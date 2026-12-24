@@ -5,9 +5,8 @@
 //
 //   1. THE HERO CALL TO ACTION is the only "Open the toolkit" in the page's
 //      first screen, and the header carries none at any width.
-//   2. THE FOOTER'S LINK COLUMNS: two across on a phone, four on a tablet. The
-//      legal links are a column on the homepage and are not repeated in the
-//      baseline row.
+//   2. THE FOOTER'S LINKS: four rows that open on a phone, columns on a tablet.
+//      The legal links are not repeated in the baseline row.
 //   3. NO SIDEWAYS SCROLL once every section has arrived, from a 320px phone to
 //      a desktop.
 import { test, expect } from './base.js'
@@ -47,18 +46,26 @@ const footerColumns = (page) => page.locator('.sp-footer .sp-footer-col').evalua
   return { columns: lefts.size, groups: cols.map((c) => c.querySelector('h3').textContent.trim()) }
 })
 
-test('390px: the footer links sit in two columns, and there is no curtain on a coarse pointer', async ({ browser }) => {
+test('390px: the footer links are four rows that open, and there is no curtain on a coarse pointer', async ({ browser }) => {
   const { ctx, page } = await touchPage(browser, 390, 844, 'a phone visitor at the foot of the page')
   await go(page, '/')
   const footer = page.locator('footer.sp-footer')
   await footer.scrollIntoViewIfNeeded()
-  const m = await footerColumns(page)
-  // Legal is a column here: the homepage's baseline row does not repeat it.
-  expect(m.groups, 'the footer link groups changed').toEqual(['Tools', 'Product', 'Learn', 'Support', 'Legal'])
-  expect(m.columns, 'the footer links are not in two columns').toBe(2)
+  const rows = footer.locator('.sp-fold h3 button')
+  await expect(rows, 'the footer rows changed').toHaveText(['Tools', 'Learn', 'Community', 'Support'])
+  for (const name of ['Tools', 'Learn', 'Community', 'Support']) {
+    const row = rows.filter({ hasText: name })
+    await row.tap()
+    await expect(row).toHaveAttribute('aria-expanded', 'true')
+    // Mutation: leave the last row open as well, or open a row on no links.
+    await expect(footer.locator('.sp-fold button[aria-expanded="true"]')).toHaveCount(1)
+    expect(await footer.locator(`#sp-fold-${name} a`).count(), `${name} opens on almost no links`).toBeGreaterThan(2)
+  }
+  await expect(footer.locator('#sp-fold-Support a')).not.toHaveCount(0)
+  // Legal sits in the last line: the homepage's baseline row does not repeat it.
   await expect(footer.locator('.sp-footer-legal-links'), 'the legal links are repeated in the baseline row').toHaveCount(0)
   for (const name of ['Privacy', 'Terms', 'Credits']) {
-    const box = await footer.locator('.sp-footer-col--legal').getByRole('link', { name, exact: true }).boundingBox()
+    const box = await footer.locator('.sp-fold-line').getByRole('link', { name, exact: true }).boundingBox()
     expect(box.height, `${name} is under a 44px target`).toBeGreaterThanOrEqual(44)
   }
   await page.waitForTimeout(500)

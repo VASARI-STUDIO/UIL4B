@@ -1,6 +1,7 @@
 // Premium-home regression coverage: the public promise, interactive proof and
 // responsive information hierarchy must remain usable without animation.
 import { test, expect } from './base.js'
+import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { go, goRaw, homeSectionsLoaded, ready, watch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
@@ -241,8 +242,8 @@ test.describe('premium homepage', () => {
     await expect(cta).toHaveAttribute('href', '/projects')
     // The hero's second link goes to the plans page, not to a section.
     await expect(page.locator('#top .hh-ghost')).toHaveAttribute('href', '/plans')
-    // Every bookmark row is a link in the bookmarks section on a phone as well.
-    await expect(page.locator('#bookmarks a.bmp-card')).toHaveCount(BOOKMARK_ROWS.length)
+    // Every bookmark is a link in the bookmarks section on a phone as well.
+    await expect(page.locator('#bookmarks ul a')).toHaveCount(BOOKMARK_COUNT)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

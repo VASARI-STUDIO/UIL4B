@@ -422,7 +422,7 @@ test('picking a project at 1440 selects its tile and nothing else', async ({ bro
   }
 })
 
-for (const width of [390, 320]) {
+for (const width of [768]) {
   test(`at ${width} the picked project's tile slides fully onto the screen`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 844, touch: true })
     try {
@@ -654,7 +654,7 @@ test('Shift+Tab from card 3 while it slides over card 2 lands on a control that 
   }
 })
 
-for (const [width, height, touch] of [[1023, 768, false], [768, 1024, false], [390, 844, true], [320, 640, true], [1440, 540, false], [1440, 560, false], [1366, 657, false], [1280, 600, false]]) {
+for (const [width, height, touch] of [[1023, 768, false], [768, 1024, false], [1440, 540, false], [1440, 560, false], [1366, 657, false], [1280, 600, false]]) {
   test(`at ${width}x${height} the cards are a plain column: nothing sticks and nothing is inert`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height, touch })
     try {
@@ -679,7 +679,7 @@ for (const [width, height, touch] of [[1023, 768, false], [768, 1024, false], [3
   })
 }
 
-for (const [label, width, height, touch, stacked] of [['1440', 1440, 900, false, true], ['390', 390, 844, true, false], ['320', 320, 640, true, false]]) {
+for (const [label, width, height, touch, stacked] of [['1440', 1440, 900, false, true], ['768', 768, 1024, true, false]]) {
   test(`at ${label} a visitor who asked for no motion gets the same still cards, by the OS and by the Settings`, async ({ browser }) => {
     for (const how of ['os', 'settings']) {
       const ctx = await browser.newContext({
@@ -705,9 +705,9 @@ for (const [label, width, height, touch, stacked] of [['1440', 1440, 900, false,
   })
 }
 
-// ── phone ──────────────────────────────────────────────────────────────────────
+// ── tablet ─────────────────────────────────────────────────────────────────────
 
-for (const width of [390, 320]) {
+for (const width of [768]) {
   test(`at ${width} the section does not scroll sideways and every control is on the screen`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height: 844, touch: true })
     try {

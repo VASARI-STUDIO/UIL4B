@@ -1,0 +1,209 @@
+// THE HOMEPAGE'S OWN PHONE SECTIONS (src/components/home/phone), used the way a phone visitor uses
+// them: the demo, the bookmarks, the four tools, the exports, the kits and the plans.
+//
+// Each test names the mutation that makes it fail.
+import { test, expect } from './base.js'
+import { go, homeSectionsLoaded, watch } from './helpers.js'
+import { KIT_MENU } from '../../src/config/exportKitMenu.js'
+
+async function phone(browser, { width = 390, height = 664, loaded = true, ...more } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, permissions: ['clipboard-read', 'clipboard-write'], ...more })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor reading the homepage on a phone')
+  await go(page, '/')
+  if (loaded) await homeSectionsLoaded(page)
+  return { ctx, page }
+}
+const clip = (page) => page.evaluate(() => navigator.clipboard.readText())
+const y = (page) => page.evaluate(() => Math.round(window.scrollY))
+/** Draw one finger from a to b. `pause` lets the page answer between moves, as a hand would. */
+async function finger(page, a, b, pause = 16) {
+  const cdp = await page.context().newCDPSession(page)
+  const send = (type, x, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy }] })
+  await send('touchStart', a.x, a.y)
+  for (let i = 1; i <= 12; i += 1) { await send('touchMove', a.x + ((b.x - a.x) * i) / 12, a.y + ((b.y - a.y) * i) / 12); await page.waitForTimeout(pause) }
+  await send('touchEnd')
+  await page.waitForTimeout(400)
+}
+
+for (const height of [664, 600]) {
+  test(`390x${height}: the whole demo is on the first screen, above the bottom bar`, async ({ browser }) => {
+    const { ctx, page } = await phone(browser, { height, loaded: false })
+    const box = await page.locator('.phd').boundingBox()
+    const bar = await page.locator('nav.pnav-tabs').boundingBox()
+    // Mutation: raise the hero's minimum height past 568px.
+    expect(box.y + box.height, 'the bottom bar covers the demo').toBeLessThanOrEqual(bar.y)
+    expect(box.height).toBeGreaterThan(200)
+    await ctx.close()
+  })
+}
+
+test('the demo moves on by itself, stops on Pause, and stays on a chosen tab', async ({ browser }) => {
+  const { ctx, page } = await phone(browser, { loaded: false })
+  const tab = page.locator('.phd [role="tab"][aria-selected="true"]')
+  await expect(tab).toHaveText('Palette')
+  await expect(tab, 'the demo never moved on').toHaveText('Icons', { timeout: 15000 })
+  await page.getByRole('button', { name: 'Pause the demo' }).tap()
+  const still = await page.locator('.phd-view').innerHTML()
+  await page.waitForTimeout(4000)
+  // Mutation: drop `on` from the timer's guard in PhoneDemo.jsx.
+  expect(await page.locator('.phd-view').innerHTML(), 'Pause did not stop it').toBe(still)
+  await page.getByRole('tab', { name: 'Export' }).tap()
+  await expect(tab).toHaveText('Export')
+  await expect(page.locator('.phd').getByRole('link', { name: 'Export your brand' })).toHaveAttribute('href', '/projects')
+  expect(await page.locator('#top').evaluate((el) => el.scrollLeft), 'a tab slid the hero sideways').toBe(0)
+  await ctx.close()
+})
+
+test('with reduced motion the demo starts paused and one name is already lit', async ({ browser }) => {
+  const { ctx, page } = await phone(browser, { reducedMotion: 'reduce' })
+  await expect(page.getByRole('button', { name: 'Play the demo' })).toBeVisible()
+  await page.locator('#bookmarks').scrollIntoViewIfNeeded()
+  const slider = page.locator('#bookmarks input[type="range"]')
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Palette generator/)
+  await page.waitForTimeout(2500)
+  // Mutation: drop `reduced` from the opening show's guard in PhoneBookmarks.jsx.
+  await expect(slider, 'a name lit by itself').toHaveAttribute('aria-valuetext', /^Palette generator/)
+  await ctx.close()
+})
+
+test('a finger on the names scrolls the page up and down, and lights names from side to side', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.evaluate(() => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().top - 72, behavior: 'instant' }))
+  const slider = page.locator('#bookmarks input[type="range"]')
+  // It lights the first names by itself.
+  await expect(slider).toHaveAttribute('aria-valuetext', /replaced by/, { timeout: 8000 })
+  const box = await page.locator('.phb-strip').boundingBox()
+  const mid = box.y + box.height / 2
+  const before = await y(page)
+  await finger(page, { x: 20, y: mid }, { x: 372, y: mid })
+  expect(await y(page), 'a sideways drag moved the page').toBe(before)
+  await expect(slider).toHaveAttribute('aria-valuetext', /^Image description writer/)
+  await expect(page.locator('.phb-card a')).toHaveAttribute('href', /alt-text/)
+  // Mutation: `touch-action: none` on .phb-strip in home-phone-bookmarks.css.
+  await finger(page, { x: 200, y: mid + 60 }, { x: 200, y: mid - 60 })
+  expect(await y(page) - before, 'the names blocked a scroll').toBeGreaterThan(60)
+  await ctx.close()
+})
+
+test('the bookmarks run into the app and back, and the keyboard goes with them', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  const section = page.locator('#bookmarks')
+  await section.scrollIntoViewIfNeeded()
+  const high = async () => Math.round((await section.boundingBox()).height)
+  const before = await high()
+  await section.getByRole('button', { name: 'Put them in one app' }).tap()
+  await expect(section.getByText('26 bookmarks. One app.')).toBeVisible()
+  await expect(section.locator('.phb-tools a')).toHaveCount(13)
+  // Mutation: drop the focus call for the 'app' view.
+  await expect(section.locator('.phb-app')).toBeFocused()
+  expect(await high(), 'the section changed height').toBe(before)
+  await section.getByRole('button', { name: 'Show the names' }).tap()
+  await expect(section.getByRole('button', { name: 'Put them in one app' })).toBeFocused()
+  await ctx.close()
+})
+
+test('one tool is open at a time, and the pressed row stays under the thumb', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  const row = (name) => page.locator('.pho-tools .pho-row').filter({ hasText: name })
+  await expect(row('Icon Library')).toHaveAttribute('aria-expanded', 'true')
+  await row('File Converter').scrollIntoViewIfNeeded()
+  const top = (await row('File Converter').boundingBox()).y
+  await row('File Converter').tap()
+  await expect(page.locator('.pho-tools .pho-row[aria-expanded="true"]')).toHaveCount(1)
+  // Mutation: drop the scrollBy in PhoneTools.jsx.
+  expect(Math.abs((await row('File Converter').boundingBox()).y - top), 'the row jumped away').toBeLessThanOrEqual(2)
+  await expect(page.locator('.pho-res p').first(), 'the photo was never measured').toHaveText(/smaller|larger|Same size/, { timeout: 15000 })
+  await page.locator('.pho-tools').getByRole('button', { name: 'PNG' }).tap()
+  await expect(page.locator('.pho-res p').first()).toHaveText(/larger|smaller|Same size/, { timeout: 15000 })
+  await ctx.close()
+})
+
+test('the palette keeps a locked colour, copies one, and carries all five to the tool', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.locator('.pho-row').filter({ hasText: 'Palette Builder' }).tap()
+  const codes = page.locator('.pho-pal-c code')
+  const first = await codes.allInnerTexts()
+  await page.locator('.pho-pal-l').first().tap()
+  await page.locator('.pho-panel').getByRole('button', { name: 'Randomise' }).tap()
+  const next = await codes.allInnerTexts()
+  expect(next[0], 'a locked colour changed').toBe(first[0])
+  expect(next.slice(1), 'Randomise changed nothing').not.toEqual(first.slice(1))
+  await expect(page.locator('.pho-panel a.pho-btn')).toHaveAttribute('href', new RegExp(`c=${next.map((h) => h.slice(1)).join('(?:,|%2C)')}$`, 'i'))
+  await page.locator('.pho-pal-c').nth(1).tap()
+  await expect(codes.nth(1)).toHaveText('Copied')
+  expect(await clip(page)).toBe(next[1])
+  await ctx.close()
+})
+
+test('a failed icon search says so and tries again', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.locator('.pho-ic').scrollIntoViewIfNeeded()
+  await ctx.setOffline(true)
+  await page.getByRole('searchbox', { name: 'Search icons' }).last().fill('camera')
+  await expect(page.locator('.pho-ic--msg')).toContainText('Check your connection')
+  // Mutation: drop the rejection handler in IconPanel.
+  await expect(page.locator('.pho-ic--msg').getByRole('button', { name: 'Try again' })).toBeVisible()
+  await ctx.close()
+})
+
+test('Exports copies the ramp and the type scale in the format picked', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  const section = page.locator('#exports')
+  const seen = []
+  for (const name of await section.locator('.pho-seg button').allInnerTexts()) {
+    await section.locator('.pho-seg').getByRole('button', { name, exact: true }).tap()
+    await section.getByRole('button', { name: `Copy ${name}` }).tap()
+    await expect(section.getByRole('button', { name: 'Copied' })).toBeVisible()
+    const text = await clip(page)
+    expect(text, `${name} lost a colour or the type scale`).toMatch(/blue-?["\s\S]*500[\s\S]*text/)
+    seen.push(text)
+    await expect(section.getByRole('button', { name: `Copy ${name}` })).toBeVisible({ timeout: 4000 })
+  }
+  expect(new Set(seen).size, 'two formats copy the same text').toBe(3)
+  await ctx.close()
+})
+
+test('a kit opens on every one of its pages, and closes by its button, Escape and Back', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  const kit = KIT_MENU[0]
+  const cover = page.locator('.pho-strip button').first()
+  const dialog = page.getByRole('dialog', { name: new RegExp(kit.name) })
+  for (const close of [() => dialog.getByRole('button', { name: 'Close' }).tap(), () => page.keyboard.press('Escape'), () => page.goBack()]) {
+    await cover.tap()
+    await expect(dialog).toBeVisible()
+    await expect(dialog.locator('.phv-page')).toHaveCount(kit.sample.names.length)
+    await close()
+    // Mutation: drop useCloseOnBack in PhoneKitViewer.jsx.
+    await expect(dialog).toHaveCount(0)
+    expect(new URL(page.url()).pathname, 'closing the kit left the page').toBe('/')
+  }
+  await ctx.close()
+})
+
+test('a kit page that fails to load offers another try', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.locator('.pho-strip').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(500)
+  let blocked = true
+  await page.route('**/export-kits/**', (route) => (blocked && route.request().resourceType() === 'image' ? route.abort() : route.continue()))
+  await page.locator('.pho-strip button').nth(1).tap()
+  const again = page.getByRole('dialog').getByRole('button', { name: 'Try again' }).first()
+  await expect(again).toBeVisible()
+  blocked = false
+  const failed = await page.locator('.phv-page--msg').count()
+  await again.tap()
+  await expect(page.locator('.phv-page--msg')).toHaveCount(failed - 1)
+  await ctx.close()
+})
+
+test('the plans say what is free and what is Pro', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  const section = page.locator('#plans')
+  await section.scrollIntoViewIfNeeded()
+  await expect(section.getByRole('row')).toHaveCount(7)
+  await expect(section.getByRole('link', { name: 'Use it free' })).toHaveAttribute('href', '/projects')
+  await expect(section.getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans')
+  for (const n of [0, 1]) expect((await section.locator('.pho-act a').nth(n).boundingBox()).height).toBeGreaterThanOrEqual(44)
+  await ctx.close()
+})

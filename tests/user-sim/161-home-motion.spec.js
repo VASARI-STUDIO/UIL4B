@@ -30,7 +30,7 @@ import { go, goHoldingApp, homeSectionsLoaded, watch } from './helpers.js'
 
 const PERSONA = 'a first-time visitor on the front door'
 const ENTRANCE = /^hh-panel-(in|fade)$/
-const BOOKMARK_MOTION = /^bm/
+const BOOKMARK_MOTION = /^(bm|phb-)/
 
 const PROBE = `
 (() => {
@@ -141,8 +141,19 @@ const FOLDER_NAMES = ['Fonts', 'Icons', 'Image', 'Colours']
 /** The bookmarks section's folder buttons that are drawn (the desktop stage or the phone layout, never both). */
 const folderButton = (page, name) => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button')
   .filter({ hasText: name }).and(page.locator(':visible')).first()
-/** Press the four folders (a real change each time; Colours is the start). A press stops the tour. */
+/** Press the four folders (a real change each time; Colours is the start). A press stops the tour.
+ *  A phone has no folders: there the slider lights four names. */
 async function switchTools(page) {
+  const slider = page.locator('#bookmarks input[type="range"]')
+  if (await slider.count()) {
+    await slider.focus()
+    for (const [key, name] of [['End', /^Image description writer/], ['ArrowLeft', /./], ['Home', /^Palette generator/], ['ArrowRight', /./]]) {
+      await page.keyboard.press(key)
+      await expect(slider).toHaveAttribute('aria-valuetext', name)
+      await page.waitForTimeout(350)
+    }
+    return
+  }
   for (const name of FOLDER_NAMES) {
     await folderButton(page, name).click()
     await page.waitForTimeout(350)
@@ -398,8 +409,8 @@ for (const view of [1440]) {
   })
 }
 
-for (const view of [768, 390, 320]) {
-  test(`T3 the phone bookmarks change only when a folder is pressed, and keep their height (${view}px)`, async ({ browser }) => {
+for (const view of [768]) {
+  test(`T3 the tablet bookmarks change only when a folder is pressed, and keep their height (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
@@ -497,7 +508,13 @@ for (const view of [1440, 768, 390]) {
     await page.locator('#bookmarks').scrollIntoViewIfNeeded()
     const top = () => page.evaluate(() => document.querySelector('#exports-h').getBoundingClientRect().top + window.scrollY)
     const start = await top()
-    for (const name of FOLDER_NAMES) {
+    if (view < 768) {
+      await switchTools(page)
+      expect(await top(), 'the Exports heading moved as the names lit').toBe(start)
+      await page.locator('#bookmarks .phb-all').click()
+      await expect(page.locator('#bookmarks .phb-tools a')).toHaveCount(13)
+      expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
+    } else for (const name of FOLDER_NAMES) {
       await folderButton(page, name).click()
       await page.waitForTimeout(350)
       expect(await top(), `the Exports heading moved after opening ${name}`).toBe(start)
@@ -506,7 +523,7 @@ for (const view of [1440, 768, 390]) {
   })
 }
 
-for (const view of [1440, 390]) {
+for (const view of [1440, 768]) {
   test(`T5 the community band prints no figure, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
