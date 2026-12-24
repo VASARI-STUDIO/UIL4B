@@ -328,7 +328,7 @@ export default function Pricing() {
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
       : `${liveTotal} today, then ${liveTotal} each month.`
     if (offer.trialDays) {
-      if (noTrialOffer?.total != null) detail2 = `Or ${money(noTrialOffer.total)} month to${NBSP}month, charged${NBSP}today.`
+      if (noTrialOffer?.total != null) detail2 = `Or ${money(noTrialOffer.total)} month to month, charged${NBSP}today.`.replace(/ (?!charged)/g, NBSP)
     } else if (bestOffer?.total != null && bestOffer.id !== offer.id) {
       detail2 = `Or ${money(perMonth(bestOffer.total, bestOffer.months))} a month, billed ${BILLED_EVERY[bestOffer.id]}.`
     }
