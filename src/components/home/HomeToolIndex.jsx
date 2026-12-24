@@ -16,19 +16,6 @@ import '../../styles/pages/home-tool-index.css'
 const PREVIEW = '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
 const BETA = createTools().filter((t) => t.beta && !t.soon)
 
-// What each tool is for, in a few words, for the phone's small tiles.
-const BRIEF = {
-  gradient: 'Blends as CSS',
-  contrast: 'Test two colours',
-  tint: 'Shades from one colour',
-  semantic: 'Status colours',
-  'font-pair': 'Fonts that match',
-  'type-scale': 'A set of text sizes',
-  emoji: 'Find and copy',
-  ratio: 'Work out sizes',
-  'alt-text': 'Describe images',
-}
-
 export default function HomeToolIndex({ exclude = [] }) {
   const groups = toolGroups({ exclude })
   const all = groups.flatMap((g) => g.tools)
@@ -47,7 +34,7 @@ export default function HomeToolIndex({ exclude = [] }) {
               <h4 className="hti-gl"><i className="hti-dot" aria-hidden="true" />{g.label}</h4>
               <ul className="hti-rows">
                 {g.tools.map((t) => (
-                  <li key={t.id}><ToolRow tool={t} cx="hti" thumb={!preview} brief={BRIEF[t.id]} onIntent={intent} /></li>
+                  <li key={t.id}><ToolRow tool={t} cx="hti" thumb={!preview} onIntent={intent} /></li>
                 ))}
               </ul>
             </div>

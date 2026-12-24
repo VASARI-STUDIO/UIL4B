@@ -12,10 +12,10 @@
 .phb-names { position: absolute; inset: 0 0 50px; }
 .phb-names span { position: absolute; bottom: 2px; left: calc(8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5)); color: var(--mark); transform: translateX(-50%); writing-mode: vertical-rl; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
 [data-theme="light"] .phb-names span { color: var(--mark-light); }
-.phb-names b { display: block; padding: 8px 0; font-weight: inherit; }
+.phb-names b { display: block; margin: 0 -6px; padding: 8px 6px; font-weight: inherit; }
 .phb-stage[data-lit] .phb-names span { opacity: .68; }
 .phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; transition: none; }
-.phb-names span[data-on] b { padding: 8px 6px; border-radius: 8px; background: var(--mark); color: #0F0F10; font-weight: 600; box-shadow: 0 0 0 4px var(--bg); }
+.phb-names span[data-on] b { border-radius: 8px; background: var(--mark); color: #0F0F10; box-shadow: 0 0 0 4px var(--bg); }
 [data-theme="light"] .phb-names span[data-on] b { background: var(--mark-light); color: #FFFFFF; }
 .phb-lines { position: absolute; left: 0; bottom: 0; width: 100%; overflow: visible; }
 .phb-lines path { fill: none; stroke: var(--mark); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms var(--ease) calc(var(--k) * 14ms), opacity 160ms; }

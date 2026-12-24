@@ -35,28 +35,12 @@
 @media (hover: hover) { .hti-all:hover { background: #DEDDD8; } }
 .hti-beta { margin: 0; font-size: 14px; line-height: 20px; color: rgba(var(--ink), .62); }
 .hti-beta a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
-.hti-brief { display: none; }
 @media (max-width: 767px) {
-  .hti { margin-top: 32px; padding-top: 32px; }
-  /* Three across: picture, name and a few words. The full line about each tool is still read out. */
-  .hti-sub { font-size: 15px; line-height: 22px; }
-  .hti-body { margin-top: 20px; }
-  .hti-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .hti-group, .hti-rows { display: contents; }
-  .hti-gl, .hti-desc { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .hti-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; height: 100%; padding: 6px 6px 10px; border-radius: 14px; background: var(--hm-frame); box-shadow: inset 0 0 0 1px var(--hair); }
-  /* The picture fills the tile's width, so nothing drawn in it is cut */
-  .hti-thumb { width: 100%; border-radius: 8px; }
-  .hti-text { padding: 0 4px; }
-  .hti-row::before { content: none; }
-  .hti-name { font-size: 14px; line-height: 18px; }
-  .hti-brief { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: rgba(var(--ink), .72); }
-  .hti-go { display: none; }
-  .hti-foot { display: block; margin-top: 24px; }
+  .hti { margin-top: 56px; padding-top: 24px; }
+  .hti-foot { display: block; }
   .hti-all { display: flex; width: 100%; }
   .hti-beta { margin-top: 8px; }
 }
-@media (max-width: 359px) { .hti-thumb .spt-ts { zoom: .78; } .hti-text { padding: 0 2px; } .hti-name { letter-spacing: -.02em; } }
 @media (min-width: 768px) {
   .hti-h { font-size: 36px; }
   .hti-groups { column-count: 2; column-gap: var(--s-6); }

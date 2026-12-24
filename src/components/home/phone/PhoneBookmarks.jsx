@@ -206,7 +206,7 @@ export default function PhoneBookmarks() {
           <div className="phb-card">
             {mark && (
               <Link to={mark.href} aria-label={`Open ${mark.tool}. It replaces ${mark.title}.`}>
-                <span className="phb-what" style={{ '--mark': mark.dark, '--mark-light': mark.light }}>
+                <span key={mark.title} className="phb-what" style={{ '--mark': mark.dark, '--mark-light': mark.light }}>
                   <b>{mark.title}</b>
                   <span><em>Open </em>{mark.tool}</span>
                 </span>

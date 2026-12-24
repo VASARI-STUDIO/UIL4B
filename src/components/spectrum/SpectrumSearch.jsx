@@ -38,8 +38,7 @@ export default function SpectrumSearch({ labelledBy }) {
   const [typed, setTyped] = useState(null)
   const [caret, setCaret] = useState(false)
   // One-way: set when the pass ends, the bar is taken, or it holds a value.
-  // A phone never types: the search is below the product there, and the phrase simply stays.
-  const [stopped, setStopped] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 767px)').matches)
+  const [stopped, setStopped] = useState(false)
 
   const running = !reducedMotion && !stopped
 

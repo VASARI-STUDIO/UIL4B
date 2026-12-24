@@ -4,6 +4,7 @@
 // Each test names the mutation that makes it fail.
 import { test, expect } from './base.js'
 import { go, homeSectionsLoaded, watch } from './helpers.js'
+import { ICONIFY_STUB_HEADER, REFUSED_VALUE } from './iconify-stub.js'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
 
 async function phone(browser, { width = 390, height = 664, loaded = true, ...more } = {}) {
@@ -29,6 +30,9 @@ async function finger(page, a, b, pause = 16) {
 for (const height of [664, 600]) {
   test(`390x${height}: the whole demo is on the first screen, above the bottom bar`, async ({ browser }) => {
     const { ctx, page } = await phone(browser, { height, loaded: false })
+    await page.locator('.phd').waitFor()
+    // The panel rises 12px as it enters; measure it at rest.
+    await page.waitForFunction(() => document.querySelector('.hh-fig').getAnimations().every((a) => a.playState === 'finished'))
     const box = await page.locator('.phd').boundingBox()
     const bar = await page.locator('nav.pnav-tabs').boundingBox()
     // Mutation: raise the hero's minimum height past 568px.
@@ -139,11 +143,15 @@ test('the palette keeps a locked colour, copies one, and carries all five to the
 test('a failed icon search says so and tries again', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   await page.locator('.pho-ic').scrollIntoViewIfNeeded()
-  await ctx.setOffline(true)
+  let down = true
+  await page.route((u) => u.pathname === '/search', (route) => (down ? route.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': ICONIFY_STUB_HEADER, [ICONIFY_STUB_HEADER]: REFUSED_VALUE }, body: '' }) : route.fallback()))
   await page.getByRole('searchbox', { name: 'Search icons' }).last().fill('camera')
   await expect(page.locator('.pho-ic--msg')).toContainText('Check your connection')
   // Mutation: drop the rejection handler in IconPanel.
   await expect(page.locator('.pho-ic--msg').getByRole('button', { name: 'Try again' })).toBeVisible()
+  down = false
+  await page.locator('.pho-ic--msg').getByRole('button', { name: 'Try again' }).tap()
+  await expect(page.locator('.pho-ic--msg'), 'Try again did not ask again').not.toContainText('Check your connection')
   await ctx.close()
 })
 

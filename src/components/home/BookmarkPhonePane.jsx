@@ -1,32 +1,29 @@
-import { Link } from 'react-router-dom'
+import { Glyph } from './BookmarkGlyphs.jsx'
 import {
-  ALT_TEXT, CONTRAST_TEXT, DOT, EMOJI, PALETTE, PASSES_AA, TOOLS, TYPE_RATIO, TYPE_SCALE, bookmarksOf,
+  ALT_TEXT, CONTRAST_TEXT, EMOJI, PALETTE, PASSES_AA, TOOLS, TYPE_RATIO, TYPE_SCALE,
 } from './bookmarksData.js'
 import { BRAND, ICON_SEARCH, PHOTO, SAMPLE_PAGE, TYPE } from './uil4bKit.js'
 import { ICON_SET, SEMANTIC, TINT } from './bookmarksSample.jsx'
 
 // THE PHONE LAYOUT'S PANE: the open folder's tools at work, four layers in one
-// grid cell, one height for every folder so nothing below it moves. The same UI L4B
-// kit sample as the desktop window, drawn for a narrow column.
+// grid cell, 296px tall so nothing below it moves. The same UI L4B kit sample as
+// the desktop window, drawn for a narrow column. It is decoration over the
+// toolkit list below it, so it is hidden from assistive tech.
 //
-// A row is a tool's output, its name and the bookmarks it replaces, and the whole row is
-// the link to that tool. Only the tool's name is its spoken name; the bookmarks are its
-// description. The closed folders' layers are `visibility: hidden`, so their links are
-// out of reach.
+// A card is a tool's output. The hot card takes a ring, the others lose their
+// hairline and their words drop to .40; colour is never dimmed.
 
-function Card({ j, tall, children }) {
-  const tool = TOOLS[j]
+const TOOL = (j) => TOOLS[j].name
+
+function Card({ j, hot, wide, children, footClass }) {
   return (
-    <Link className={`bmp-card${tall ? ' bmp-tall' : ''}`} to={tool.href} data-j={j} aria-describedby={`bmp-d-${tool.key}`}>
-      <div className="bmp-art" aria-hidden="true">{children}</div>
-      <div className="bmp-ft">
-        <span className="bmp-nm">{tool.name}</span>
-        <span className="bmp-was" aria-hidden="true">
-          {bookmarksOf(j).map((name) => <span key={name}><i style={{ background: DOT[tool.group] }} />{name}</span>)}
-        </span>
+    <div className={`bmp-card${wide ? ' bmp-wide' : ''}${hot === j ? ' hot' : ''}`} data-j={j}>
+      {children}
+      <div className={`bmp-ft bmp-dim${footClass ? ` ${footClass}` : ''}`}>
+        <span className="bmp-gl"><Glyph name={TOOLS[j].key} /></span>
+        <span>{TOOL(j)}</span>
       </div>
-      <svg className="bmp-go" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4.5 2.5 8 6l-3.5 3.5" /></svg>
-    </Link>
+    </div>
   )
 }
 
@@ -41,25 +38,25 @@ function Photo({ name, w, className, sizes }) {
   )
 }
 
-export default function BookmarkPhonePane({ open }) {
+export default function BookmarkPhonePane({ open, hot, paneRef }) {
   const [blue] = PALETTE
   const gradient = `${PALETTE[1].hex}, ${blue.hex} 55%, ${PALETTE[2].hex}`
   const lyr = (i) => (i === open ? 'bmp-lyr on' : 'bmp-lyr')
   return (
-    <div className="bmp-pane">
+    <div className={hot == null ? 'bmp-pane' : 'bmp-pane has-hot'} data-r7ap-pane ref={paneRef} aria-hidden="true">
       <div className="bmp-lyrs">
         <div className={lyr(0)}>
           <div className="bmp-grid bmp-grid0">
-            <Card j={0}>
+            <Card j={0} hot={hot?.j} wide>
               <div className="bmp-pv">
                 <div className="bmp-pal">
                   {PALETTE.map((c) => (
-                    <i key={c.name} style={{ background: c.hex }} />
+                    <div key={c.name} style={{ background: c.hex, color: c.ink }}><b>{c.name}</b><span className="bmp-mono">{c.hex}</span></div>
                   ))}
                 </div>
               </div>
             </Card>
-            <Card j={1}>
+            <Card j={1} hot={hot?.j}>
               <div className="bmp-pv bmp-mid">
                 <div className="bmp-sem">
                   {SEMANTIC.map(([name, ramp]) => (
@@ -68,17 +65,17 @@ export default function BookmarkPhonePane({ open }) {
                 </div>
               </div>
             </Card>
-            <Card j={2}>
+            <Card j={2} hot={hot?.j}>
               <div className="bmp-pv">
                 <div className="bmp-tint">{TINT.map((c, k) => <i key={c} className={k === 5 ? 'b' : undefined} style={{ background: c }} />)}</div>
               </div>
             </Card>
-            <Card j={3}>
+            <Card j={3} hot={hot?.j}>
               <div className="bmp-pv"><div className="bmp-grad" style={{ '--g': gradient }} /></div>
             </Card>
-            <Card j={4}>
+            <Card j={4} hot={hot?.j}>
               <div className="bmp-pv bmp-mid">
-                <div className="bmp-ctr"><b>{CONTRAST_TEXT}<small>:1</small></b>{PASSES_AA ? <span >AA</span> : null}</div>
+                <div className="bmp-ctr"><b>{CONTRAST_TEXT}<small>:1</small></b>{PASSES_AA ? <span className="bmp-dim">AA</span> : null}</div>
               </div>
             </Card>
           </div>
@@ -86,22 +83,23 @@ export default function BookmarkPhonePane({ open }) {
 
         <div className={lyr(1)}>
           <div className="bmp-grid bmp-grid1">
-            <Card j={5}>
-              <div className="bmp-pv">
+            <Card j={5} hot={hot?.j} wide>
+              <div className="bmp-pv bmp-dim">
                 <div className="bmp-gal">
                   <div><div className="bmp-gn bmp-word">{TYPE.family}</div><div className="bmp-gm">Sans serif &middot; 8 styles</div></div>
                   <div><div className="bmp-gn bmp-dms">{TYPE.mono}</div><div className="bmp-gm">Monospace &middot; 9 weights</div></div>
                 </div>
               </div>
             </Card>
-            <Card j={6}>
-              <div className="bmp-pv bmp-fp">
+            <Card j={6} hot={hot?.j}>
+              <div className="bmp-pv bmp-dim bmp-fp">
                 <div className="bmp-word bmp-w22">{BRAND}</div>
                 <div className="bmp-dm">{SAMPLE_PAGE.tagline}</div>
+                <div className="bmp-fpc"><div>Heading<span>{TYPE.family}</span></div><div>Mono<span>{TYPE.mono}</span></div></div>
               </div>
             </Card>
-            <Card j={7}>
-              <div className="bmp-pv bmp-ts">
+            <Card j={7} hot={hot?.j}>
+              <div className="bmp-pv bmp-dim">
                 {[TYPE_SCALE[1], TYPE_SCALE[2], TYPE_SCALE[3]].map((size) => (
                   <div key={size} className="bmp-aa" style={{ fontSize: size }}>Aa</div>
                 ))}
@@ -112,8 +110,11 @@ export default function BookmarkPhonePane({ open }) {
 
         <div className={lyr(2)}>
           <div className="bmp-grid bmp-grid2">
-            <Card j={8} tall>
-              <div className="bmp-pv bmp-ic">
+            <Card j={8} hot={hot?.j} wide>
+              <div className="bmp-pv bmp-dim bmp-ic">
+                <div className="bmp-sunbox">
+                  <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON_SET[0]}</svg>
+                </div>
                 <div className="bmp-ic5">
                   {ICON_SET.map((shape, k) => (
                     <span key={k} className={k === 0 ? 'sel' : undefined}>
@@ -124,7 +125,7 @@ export default function BookmarkPhonePane({ open }) {
                 <div className="bmp-meta"><span>{ICON_SEARCH}</span><span className="bmp-sv">SVG &middot;<code className="bmp-mono">24px</code></span></div>
               </div>
             </Card>
-            <Card j={9} tall>
+            <Card j={9} hot={hot?.j} wide>
               <div className="bmp-pv bmp-em">
                 <div className="bmp-em6">{EMOJI.map((e, k) => <span key={e} className={k === EMOJI.length - 1 ? 'sel' : undefined}>{e}</span>)}</div>
               </div>
@@ -134,33 +135,31 @@ export default function BookmarkPhonePane({ open }) {
 
         <div className={lyr(3)}>
           <div className="bmp-grid bmp-grid3">
-            <Card j={12} tall>
-              <div className="bmp-pv bmp-altc">
-                <Photo name="riders" w={322} className="bmp-alt" sizes="144px" />
-                <p className="bmp-at">{ALT_TEXT}</p>
-              </div>
-            </Card>
-            <Card j={10}>
+            <Card j={10} hot={hot?.j} wide>
               <div className="bmp-pv bmp-fc">
                 <Photo name="riders" w={322} className="bmp-fcp" sizes="78px" />
-                <div className="bmp-fcc">
+                <div className="bmp-fcc bmp-dim">
                   <code className="bmp-mono">{PHOTO.file}</code>
-                  <div className="bmp-cv">JPG &rarr; WEBP</div>
+                  <div className="bmp-cv"><span className="bmp-gl"><Glyph name="convert" /></span><span>JPG &rarr; WEBP</span></div>
                   <code className="bmp-mono bmp-out">{PHOTO.file.replace('.jpg', '.webp')}</code>
                 </div>
               </div>
             </Card>
-            <Card j={11}>
+            <Card j={11} hot={hot?.j} footClass="bmp-nog">
               <div className="bmp-pv bmp-asr">
                 <Photo name="blue-jacket" w={224} className="bmp-asp" sizes="62px" />
-                <div ><b>1080<i>w</i></b><b>1350<i>h</i></b><small>4:5</small></div>
+                <div className="bmp-dim"><b>1080<i>w</i></b><b>1350<i>h</i></b><small>4:5</small></div>
+              </div>
+            </Card>
+            <Card j={12} hot={hot?.j} footClass="bmp-nog">
+              <div className="bmp-pv">
+                <Photo name="riders" w={322} className="bmp-alt" sizes="(max-width: 767px) 50vw, 280px" />
+                <p className="bmp-at bmp-dim">{ALT_TEXT}</p>
               </div>
             </Card>
           </div>
         </div>
       </div>
-      {/* Outside the links, so each describes its tool without becoming part of its name */}
-      {TOOLS.map((tool, j) => <span key={tool.id} id={`bmp-d-${tool.key}`} hidden>Replaces {bookmarksOf(j).join(' and ')}.</span>)}
     </div>
   )
 }

@@ -10,7 +10,6 @@
 //
 //   5. Desktop: the Converter's Size row resizes the output and the output line reports the new size.
 //   6. Desktop: the Fonts "Side by side" chip shows as pressed and swaps the list for the comparison.
-//   7. Phone (390): Icons, Fonts and Converter each show a three-way choice with one control under it.
 //
 // MUTATIONS (each turns a test red):
 //   - make `mix` in paletteLogic.js return the fresh colours for locked ones -> test 1.

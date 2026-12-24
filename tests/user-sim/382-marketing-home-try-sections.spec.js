@@ -3,7 +3,7 @@
 //
 //   · each of the four tools can be reached from its name, at a desktop and a phone width
 //   · the tools stand apart: the gap between one tool's frame and the next is wide
-//     (96px from 1024, 104 from 768; on a phone the four share one spot); the tools that are not current are
+//     (96px from 1024, 104 from 768, 80 under it); the tools that are not current are
 //     dimmed to 88% and the hairlines between them sit outside the dimming
 //   · the settle: a scroll that ends within reach of a tool eases onto it, and it is
 //     left alone where it would undo the visitor (the cases are listed at the settle block)
@@ -30,7 +30,7 @@ async function openTool(page, i) {
   await expect(page.locator(`#ht-s-${i}`)).toBeInViewport()
 }
 
-for (const [width, height] of [[1440, 900], [1024, 768], [820, 1180]]) {
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
@@ -57,8 +57,8 @@ for (const [width, height] of [[1440, 900], [1024, 768], [820, 1180]]) {
       await page.locator('#try').scrollIntoViewIfNeeded()
       const gaps = await page.locator('.ht-stage').evaluateAll((els) => els.slice(1).map((el, i) => el.getBoundingClientRect().top - els[i].getBoundingClientRect().bottom))
       expect(gaps).toHaveLength(3)
-      // The values the stylesheet sets (96 from 1024, 104 from 768).
-      const least = 88
+      // The values the stylesheet sets (96 from 1024, 80 on a tablet).
+      const least = width >= 1024 ? 88 : 72
       for (const g of gaps) expect(g, `a ${Math.round(g)}px gap is too tight at ${width}`).toBeGreaterThanOrEqual(least)
     })
 
@@ -87,7 +87,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [820, 1180]]) {
 // The section's one scroll listener does three jobs: keep the names in step with the
 // tool in view, settle a tool onto its spot when the wheel stops, and leave a name click
 // to scroll to its tool. Each is read here at a desktop and a phone width.
-for (const [width, height] of [[1440, 900], [820, 1180]]) {
+for (const [width, height] of [[1440, 900], [768, 1024]]) {
   test.describe(`home try section follows the scroll at ${width}`, () => {
     test.use({ viewport: { width, height } })
     const wide = width >= 1024
@@ -195,7 +195,7 @@ const unmoving = (page, ms) => page.evaluate((hold) => new Promise((resolve) => 
   requestAnimationFrame(tick)
 }), ms)
 
-for (const [width, height] of [[1440, 900], [820, 1180]]) {
+for (const [width, height] of [[1440, 900], [768, 1024]]) {
   test.describe(`home try settle at ${width}`, () => {
     test.use({ viewport: { width, height } })
     const wide = width >= 1024
@@ -284,9 +284,8 @@ for (const [width, height] of [[1440, 900], [820, 1180]]) {
 
     if (!wide) {
       test('a tool taller than the window below the names row is never settled onto', async ({ page }) => {
-        // The tools are about 700px tall at 820, so an 1180px window fits all of them: use a
-        // shorter window where tool 2 is still taller than the window less the names row.
-        await page.setViewportSize({ width: 820, height: 640 })
+        // A short window, where tool 2 is taller than the room under the names row.
+        await page.setViewportSize({ width: 768, height: 600 })
         await arrive(page, 1)
         const taller = await page.locator('#ht-s-2').evaluate((el) => el.getBoundingClientRect().height - (window.innerHeight - 60))
         expect(taller, 'tool 2 must still be too tall for this window, or this test proves nothing').toBeGreaterThan(0)
@@ -539,5 +538,4 @@ test.describe('home converter tabs', () => {
     await expect(stage.locator('.ht-cv-grid li')).toHaveCount(8)
   })
 })
-
 

@@ -534,5 +534,3 @@ html[data-reduced-motion="true"] .hsv-ov .hsv-btn:active { transform: none; }
   html:not([data-reduced-motion="false"]) .hsv-ov .hsv-btn { transition: none; }
   html:not([data-reduced-motion="false"]) .hsv-ov .hsv-btn:active { transform: none; }
 }
-
-@media (max-width: 767px) { .hsc .hsc-foot { margin-top: 24px; padding-top: 0; border-top: 0; } }

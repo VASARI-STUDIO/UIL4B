@@ -136,8 +136,7 @@ async function scrollThrough(page, step = 600, pause = 70) {
   await page.waitForTimeout(400)
 }
 
-// The phone's four folders share one line, so there "Icons and emoji" is "Icons" and "Image tools" is "Images".
-const FOLDER_NAMES = ['Fonts', 'Icons', 'Image', 'Colours']
+const FOLDER_NAMES = ['Fonts', 'Icons and emoji', 'Image tools', 'Colours']
 /** The bookmarks section's folder buttons that are drawn (the desktop stage or the phone layout, never both). */
 const folderButton = (page, name) => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button')
   .filter({ hasText: name }).and(page.locator(':visible')).first()
@@ -164,8 +163,8 @@ const tourRunning = (page) => page.evaluate(() => {
   const fill = [...document.querySelectorAll('#bookmarks .bm-fill')].find((el) => el.getClientRects().length)
   return !!fill && getComputedStyle(fill).animationPlayState === 'running'
 })
-const pauseButton = (page) => page.locator('#bookmarks .bm-pause')
-const tourStage = (page) => page.locator('#bookmarks .bm-stage')
+const pauseButton = (page) => page.locator('#bookmarks .bm-pause, #bookmarks .bmp-pb').and(page.locator(':visible')).first()
+const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data-r7ap-stage]').and(page.locator(':visible')).first()
 
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
@@ -273,7 +272,8 @@ async function exercise(page) {
   await scrollThrough(page)
   await page.locator('#bookmarks').scrollIntoViewIfNeeded()
   await switchTools(page)
-  await page.locator('#proof').scrollIntoViewIfNeeded()
+  // A phone draws no community band.
+  if (await page.locator('#proof').isVisible()) await page.locator('#proof').scrollIntoViewIfNeeded()
 }
 
 const REDUCED = {
@@ -332,7 +332,7 @@ test('T3 with motion on and a wide window, the same walk does produce the named 
 })
 
 // Headings are plain text: no entrance, reveal or word rise on any h1, h2 or h3.
-for (const view of [1440, 390]) {
+for (const view of [1440, 768]) {
   test(`T3 no animation runs on any h1, h2 or h3 through a full scroll at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -348,8 +348,7 @@ for (const view of [1440, 390]) {
 }
 
 // The bookmarks tour: it runs while its stage is on screen, Pause holds it, and a folder click stops it for good.
-// Below 1024px there is no tour (see the phone test under these).
-for (const view of [1440]) {
+for (const view of [1440, 768]) {
   test(`T3 the bookmarks tour runs in view, Pause holds it and Play resumes it (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
@@ -405,29 +404,6 @@ for (const view of [1440]) {
     expect(await tourRunning(page), 'the tour ran on after a folder was picked').toBe(false)
     await expect(folderButton(page, 'Image tools'), 'the tour moved off the picked folder').toHaveAttribute('aria-pressed', 'true')
     await expect(pauseButton(page)).toHaveAttribute('aria-label', 'Play the folder tour')
-    await ctx.close()
-  })
-}
-
-for (const view of [768]) {
-  test(`T3 the tablet bookmarks change only when a folder is pressed, and keep their height (${view}px)`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, view)
-    await go(page, '/')
-    await homeSectionsLoaded(page)
-    const section = page.locator('#bookmarks')
-    await section.scrollIntoViewIfNeeded()
-    await expect(folderButton(page, 'Colours')).toHaveAttribute('aria-pressed', 'true')
-    await page.waitForTimeout(3800) // longer than one folder's 3200ms on the desktop tour
-    await expect(folderButton(page, 'Colours'), 'a folder opened by itself').toHaveAttribute('aria-pressed', 'true')
-    await expect(section.locator('.bm-pause:visible, .bm-fill:visible')).toHaveCount(0)
-    const height = async () => Math.round((await section.boundingBox()).height)
-    const before = await height()
-    for (const name of FOLDER_NAMES) {
-      await folderButton(page, name).click()
-      await expect(folderButton(page, name)).toHaveAttribute('aria-pressed', 'true')
-      expect(await height(), `${name} changed the section's height`).toBe(before)
-      expect(await section.locator('a.bmp-card:visible').count()).toBeGreaterThan(0)
-    }
     await ctx.close()
   })
 }

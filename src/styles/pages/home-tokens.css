@@ -55,48 +55,15 @@
   }
 }
 
-/* One short type scale on a phone: 12 for labels, 14 for controls and notes, 16 for reading, 26 for a
-   heading inside a section, 36 for a section's own. The first and last headings are 40. */
+/* On a phone every section heading is one size, and the final call's button is a plain pill. */
 @media (max-width: 767px) {
-  .spectrum.spectrum-home {
-    --t-label: calc(12px * var(--ws-t, 1));
-    --t-note: calc(14px * var(--ws-t, 1));
-    --t-body: calc(16px * var(--ws-t, 1));
-    --t-sub: calc(26px * var(--ws-t, 1));
-    --t-head: calc(36px * var(--ws-t, 1));
-  }
-  .spectrum.spectrum-home :is(.hx-tag, .kb-cap, .kb-pnum .hx-mono, .hpl-badge, .hpl-save) { font-size: var(--t-label); }
-  .spectrum.spectrum-home :is(
-    .hh-note, .bmp-bar-c, .ht-next, .ht-pal-nm, .ht-pal-role, .ht-seg, .ht-btn, .ht-go,
-    .hx-note, .hx-seg, .hx-aa, .kb-pname, .kb-pnum, .hsc-rowlabel, .hsc-rownote, .hsc-name,
-    .hpl-freefoot, .hpl-small, .hpl-link
-  ) { font-size: var(--t-note); }
-  .spectrum.spectrum-home :is(
-    .hh-sub, .sp-search-ghost, .sp-search-rot, .ht-lead, .hti-sub, .hx-say > p:not(.hx-note), .hx-row:not(.hx-pc),
-    .hsc-cta, .hp-way, .hpl-plan, .hpl-billed, .hpl-row-t, .hpl-more, .hpl-ghost, .hpl-freelist, .hpl-minus
-  ) { font-size: var(--t-body); }
-  .spectrum.spectrum-home :is(.hti-h, .hx-say h3, .hpl-tagline) { font-size: var(--t-sub); line-height: 1.12; }
-  .spectrum.spectrum-home :is(.bm-h, .ht-h2, .hx-h2, .hsc-h, .hsc-h-line, .hp-h, .hpl-h2) { font-size: var(--t-head); line-height: 1.08; }
-  .spectrum.spectrum-home :is(.hpl-amount, .hm-close h2, .hm-close-in) { font-size: calc(40px * var(--ws-t, 1)); line-height: 1.05; }
+  .spectrum.spectrum-home { --t-head: calc(36px * var(--ws-t, 1)); }
   .spectrum.spectrum-home .hh-sub { text-wrap: balance; }
-  /* One main button everywhere on the phone page: a plain pill with its words in the middle */
-  .spectrum.spectrum-home :is(.hpl-go-icon, .hm-close-icon) { display: none; }
-  .spectrum.spectrum-home :is(.hpl-go, .hm-close-cta) { justify-content: center; height: 52px; min-height: 52px; padding: 0 24px; }
-  /* The kits' link is a line of text, so the filled button stays the page's one loud control */
-  .spectrum.spectrum-home .hsc-foot { margin-top: 8px; padding-top: 0; border-top: 0; }
-  .spectrum.spectrum-home .hsc-cta { display: inline-flex; justify-content: flex-start; gap: 4px; height: 44px; margin-top: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-  .spectrum.spectrum-home .hsc-cta .mi-go { width: 24px; height: 24px; background: none; }
-  /* Price, button, then what is in it */
-  .spectrum.spectrum-home .hpl-pro .hpl-foot { margin-top: 0; }
-  .spectrum.spectrum-home .hpl-pro .hpl-prolist { margin-top: 8px; }
-  .spectrum.spectrum-home .hti-beta { text-align: center; }
+  .spectrum.spectrum-home :is(.hm-close h2, .hm-close-in) { font-size: calc(40px * var(--ws-t, 1)); line-height: 1.05; }
+  .spectrum.spectrum-home .hm-close-icon { display: none; }
+  .spectrum.spectrum-home .hm-close-cta { justify-content: center; height: 52px; min-height: 52px; padding: 0 24px; }
 }
-@media (max-width: 374px) {
-  .spectrum.spectrum-home { --t-head: calc(32px * var(--ws-t, 1)); --t-sub: calc(24px * var(--ws-t, 1)); }
-  /* The same lines for every tool, so the four share one spot */
-  .spectrum.spectrum-home .ht-lead { font-size: var(--t-note); }
-}
-@media (max-width: 335px) { .spectrum.spectrum-home .ht-lead { min-height: 66px; } }
+@media (max-width: 374px) { .spectrum.spectrum-home { --t-head: calc(32px * var(--ws-t, 1)); } }
 
 /* The 104px that clears the sticky nav lives on the page scroller, so it holds
    for an anchor jump, a Lenis glide and keyboard focus alike (focus is kept

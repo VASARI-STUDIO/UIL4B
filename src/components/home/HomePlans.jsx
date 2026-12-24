@@ -4,7 +4,6 @@ import { themeById } from '../../config/exportFormats'
 import { THEME_FACTS, proRows } from '../../config/planFacts'
 import { usePrices } from '../../hooks/usePrices'
 import { useProLayer } from '../../contexts/ProLayerContext'
-import { useMediaOn } from '../tools-map/toolIndexHooks'
 import { FreeList, ProList } from './PlanLists'
 import { freePrice, planPriceFacts } from './plansPrices'
 import '../../styles/pages/home-plans.css'
@@ -101,7 +100,6 @@ export default function HomePlans() {
   const facts = useMemo(() => planPriceFacts(prices), [prices])
   const proCount = proRows().length
   const { openLayer } = useProLayer()
-  const phone = useMediaOn('(max-width: 767px)')
 
   // With a trial on offer a plain click opens the sign-up layer on yearly; a
   // modified click, or no trial, keeps the plain link to /plans.
@@ -111,20 +109,6 @@ export default function HomePlans() {
     event.preventDefault()
     openLayer({ billing: 'yearly' })
   }
-
-  // On a phone the button follows the price; a wider card keeps it at its foot.
-  const foot = (
-    <div className="hpl-foot">
-      <Link className="hpl-btn hpl-go" to="/plans" onClick={onGo}>
-        <span>{facts?.cta || 'Start Pro'}</span>
-        <GoArrow />
-      </Link>
-      <p className="hpl-small">
-        Cancel any time. You pick yearly or monthly on the next page.{' '}
-        <Link className="hpl-link" to="/plans">Compare every limit</Link>
-      </p>
-    </div>
-  )
 
   return (
     <section id="plans" ref={sectionRef} className="hpl" aria-labelledby="plans-h">
@@ -171,7 +155,6 @@ export default function HomePlans() {
               <PlanFigure />
             </div>
 
-            {phone && foot}
             <ProList collapsed={!expanded} />
             <button
               type="button"
@@ -186,7 +169,16 @@ export default function HomePlans() {
               </svg>
             </button>
 
-            {!phone && foot}
+            <div className="hpl-foot">
+              <Link className="hpl-btn hpl-go" to="/plans" onClick={onGo}>
+                <span>{facts?.cta || 'Start Pro'}</span>
+                <GoArrow />
+              </Link>
+              <p className="hpl-small">
+                Cancel any time. You pick yearly or monthly on the next page.{' '}
+                <Link className="hpl-link" to="/plans">Compare every limit</Link>
+              </p>
+            </div>
           </div>
         </div>
       </div>

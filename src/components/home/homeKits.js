@@ -2,7 +2,7 @@
 // pictures in public/home-exports/v2/<id>/ (made by scripts/render-home-kit-pages.mjs and scripts/shrink-home-kit-pages.py); nothing else lists kits.
 //
 // `pages` is the kit's guideline pages in order, by name; the book and the sheet show every one. `shot`
-// names the page the Studio kits row shows, and `use` the one it shows on a phone, where only a bold page reads.
+// names the page the Studio kits row shows.
 // Files: p01-s / p01-m / p01-l are page 1 (strip thumb, sheet tile, large).
 
 import { EXPORT_THEMES } from '../../data/exportThemes.js'
@@ -25,7 +25,6 @@ export const KITS = Object.freeze([
     name: BRAND,
     business: KIT_BUSINESS,
     shot: 'palette',
-    use: 'social',
     pages: Object.freeze([
       'cover', 'contents', 'who', 'open-logo', 'mark', 'versions', 'space', 'misuse', 'open-tokens', 'palette', 'system',
       'pairs', 'tints', 'faces', 'scale', 'weights', 'grid', 'open-parts', 'device', 'open-use', 'digital', 'social',
@@ -39,7 +38,6 @@ export const KITS = Object.freeze([
     name: BRAND,
     business: KIT_BUSINESS,
     shot: 'palette',
-    use: 'social',
     pages: Object.freeze([
       'cover', 'contents', 'who', 'open-brand', 'lines', 'open-logo', 'mark', 'versions', 'space', 'misuse', 'open-graphic',
       'device', 'imagery', 'open-colour', 'palette', 'system', 'tints', 'pairs', 'proportion', 'open-type', 'faces', 'scale',
@@ -62,8 +60,6 @@ export const kitPageSrc = (kit, n, tag) => `${DIR}/${kit.id}/p${pad(n)}-${tag}.w
 
 /** The page number the Studio kits row shows for a kit. */
 export const shotPage = (kit) => kit.pages.indexOf(kit.shot) + 1
-
-export const inUsePage = (kit) => kit.pages.indexOf(kit.use) + 1
 
 /** How many grid columns make the contact sheet end on a full row, from `options`; else the most even last row. */
 export function sheetColumns(count, options = [5, 6, 7, 8]) {

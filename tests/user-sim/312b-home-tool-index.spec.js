@@ -4,7 +4,6 @@
 //      showcase's own four tools are not repeated.
 //   2. "See all N tools" goes to /tools.
 //   3. 1440: hovering a row, and focusing one with the keyboard, swaps the one preview frame to that tool.
-//   4. 390 touch: every row shows its own thumb and there is no preview frame.
 //
 // MUTATIONS (each turns a test red):
 //   - drop an `exclude` id, or a group from toolGroups.js -> the row count / names in test 1.

@@ -14,8 +14,7 @@ import '../../styles/pages/home-try.css'
 
 // TRY THE TOOLS. Four tools, each in a fixed 600px frame, so nothing shifts as
 // they load. From 1024px the names column is pinned and the tools scroll past on
-// the right; under 1024 the same markup is a sticky names row over four chapters. On a
-// phone the four share one spot and a name shows its tool there, so nothing scrolls or settles.
+// the right; under 1024 the same markup is a sticky names row over four chapters.
 // The active tool follows the scroll: the tool whose frame is nearest the middle of
 // the window (with a margin before it hands over), or, under 1024, the last chapter
 // whose top has passed a line a third of the way down. Clicking a name scrolls to
@@ -25,7 +24,6 @@ import '../../styles/pages/home-try.css'
 // description crossfades in one fixed slot under the names, so nothing translates.
 
 const WIDE = '(min-width: 1024px)'
-const PHONE = '(max-width: 767px)'
 // Under 1200: the sticky names row is 44px tall, and a chapter lands 16px below it.
 const NAMES_H = 44
 const CHAPTER_GAP = 16
@@ -104,10 +102,8 @@ export default function HomeTry() {
   useEffect(() => () => clearTimeout(destTimer.current), [])
 
   const isWide = () => typeof window !== 'undefined' && window.matchMedia?.(WIDE).matches
-  const isPhone = () => typeof window !== 'undefined' && window.matchMedia?.(PHONE).matches
 
   const track = useCallback(() => {
-    if (isPhone()) return
     const els = stages.current.filter(Boolean)
     if (els.length !== TOOLS.length) return
     if (dest.current) {
@@ -164,7 +160,7 @@ export default function HomeTry() {
     }
     const settle = () => {
       timer = 0
-      if (held || touching || isPhone()) return
+      if (held || touching) return
       const lenis = getLenis()
       if (!lenis || lenis.isStopped) { startAt = null; return }
       if (lenis.isScrolling) { arm(); return }
@@ -248,7 +244,6 @@ export default function HomeTry() {
   const go = (i) => {
     const el = stages.current[i]
     if (!el) return
-    if (isPhone()) { setCur(i); return }
     dest.current = { i }
     clearTimeout(destTimer.current)
     destTimer.current = setTimeout(() => { dest.current = null }, 900)

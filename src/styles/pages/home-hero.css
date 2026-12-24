@@ -18,6 +18,7 @@
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
+  min-height: 900px;
   padding: var(--hh-nav-h) 0 56px;
   overflow: hidden;
   background: var(--hm-ground);
@@ -53,7 +54,7 @@
   width: 100%;
   max-width: calc(1400px * var(--ws, 1));
   margin: 0 auto;
-  padding: 20px clamp(20px, 4vw, 52px) 0;
+  padding: clamp(48px, 6vw, 84px) clamp(20px, 4vw, 52px) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -171,7 +172,7 @@
 }
 
 /* ── the search ───────────────────────────────────────────────────────────────
-   SpectrumSearch (its look is spectrum.css, `.sp-search`) after the loop. The
+   SpectrumSearch (its look is spectrum.css, `.sp-search`) under the links. The
    hero is dark in either page theme, so the tokens that bar and its results read
    are restated here with the dark theme's values, scoped to this wrapper. The
    results open as a layer under the bar, over the loop, so a search never moves
@@ -186,14 +187,11 @@
   --accent-mid: color-mix(in srgb, var(--accent) 78%, var(--accent-paper));
   position: relative;
   z-index: 2;
-  box-sizing: border-box;
-  width: calc(100% - 40px);
+  width: 100%;
   max-width: 660px;
-  margin: 32px auto 0;
+  margin-top: 24px;
   text-align: left;
 }
-/* The hero clips its glow; an open list hangs past its foot, over the section below. */
-.hh-hero:has(.hh-search .hcmd-results) { z-index: 3; overflow: visible; }
 .hh-search .hcmd-results {
   position: absolute;
   top: 100%;
@@ -222,7 +220,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: calc(1240px * var(--ws, 1));
-  margin: 40px auto 0;
+  margin: 56px auto 0;
   padding: 0 clamp(20px, 4vw, 52px);
   overflow: hidden;
   display: flex;

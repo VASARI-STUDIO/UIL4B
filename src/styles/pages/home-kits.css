@@ -129,23 +129,3 @@ html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linea
 
 /* Studio kits row: captions wrap, so a long sample-brand line never runs into the next tile */
 .hsc-row--kits .hsc-cap2 { white-space: normal; }
-
-/* On a phone the export card's book already leafs through every page of this kit, so the sheet of the same pages
-   steps aside, and the book's stage is as tall as the book. */
-@media (max-width: 767px) {
-  .hsc .kb-sheet { display: none; }
-  .kb-art[data-show="guide"] .hx-stage { height: auto; padding: 16px 16px 20px; }
-  .kb-art[data-show="guide"] .kb-view { position: relative; left: auto; top: auto; width: 100%; }
-  .kb-art[data-show="guide"] .kb-bar { display: none; }
-  /* The line above it already says the page and the total. */
-  .kb-sub { display: none; }
-  /* The two kits stand one above the other at the full width, each on a page that shows it in use. */
-  .hsc .hsc-row--kits { flex-direction: column; gap: 24px; overflow: visible; }
-  .hsc .hsc-row--kits > li { width: 100%; }
-  .hsc .hsc-row--kits .hsc-page { height: auto; aspect-ratio: 16 / 9; }
-  .hsc .hsc-row--kits .hsc-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .hsc .hsc-row--kits .hsc-cap2 { margin: 0; }
-  /* A white page needs an edge on the light ground, and the enlarge mark stays light on its dark disc. */
-  .hsc .hsc-row--kits .hsc-open::after { opacity: 1; box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .12); }
-  .hsc .hsc-row--kits .hsc-zoom { color: #EFEEEA; }
-}

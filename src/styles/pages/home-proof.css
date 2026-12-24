@@ -104,8 +104,5 @@
   .hp-sub { font-size:calc(17px * var(--ws-t,1)); }
 }
 
-/* The first row above it already leads to the same place. */
-@media (max-width: 767px) { .hp-share { display: none; } }
-
 /* The phone page has these links in its footer's Community row. */
 @media (max-width: 767px) { .spectrum-home .hp { display: none; } }

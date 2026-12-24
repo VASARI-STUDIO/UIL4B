@@ -11,7 +11,7 @@ import { assertStripperWorks, read, stripComments } from './helpers/source-text.
 import { LIVE_TOOLS, TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import {
-  CONTRAST_TEXT, CYCLE_MS, FOLDERS, SETS, STEP_MS, TOOLS,
+  CONTRAST_TEXT, CYCLE_MS, FOLDERS, GROUPS, SETS, STEP_MS, TOOLS,
 } from '../../src/components/home/bookmarksData.js'
 
 const HOOK = stripComments(read('src/components/home/useBookmarkTour.js'))
@@ -40,7 +40,7 @@ test('there is a pause button, and reduced motion removes the tour and the butto
   // Mutation: remove the button, or its `mode !== 'off'` guard.
   assert.match(VIEW, /className="bm-pause"/)
   assert.match(VIEW, /mode !== 'off'/)
-  assert.match(HOOK, /useReducedMotion\(\)/)
+  assert.match(HOOK, /prefersReducedMotion\(\)/)
   assert.match(HOOK, /reduced \? 'off' : chosen/)
   // Mutation: let the fill render without `run` (the clock only exists while running).
   assert.match(VIEW, /i === open && run \?/)
@@ -121,17 +121,36 @@ test('the heading stands alone, with no sub-line under it', () => {
 const PHONE = stripComments(read('src/components/home/BookmarkPhone.jsx'))
 const PANE = stripComments(read('src/components/home/BookmarkPhonePane.jsx'))
 
-test('the phone layout has no tour: it changes only when a folder is pressed', () => {
-  // Mutation: watch the phone layout with the tour's hook, or render the fill in it.
-  assert.match(VIEW, /useBookmarkTour\(stageEl, groupOf, rowsOf\)/)
-  assert.match(VIEW, /<BookmarkPhone tour=\{tour\} \/>/)
-  assert.match(PHONE, /onClick=\{tour\.folder\(i\)\.onClick\}/)
+test('the phone layout shares the section\'s one tour and watches only through the autoplay owner', () => {
+  // Mutation: pass `stageEl` alone to the hook, or drop either ref callback from the JSX.
+  assert.match(VIEW, /useBookmarkTour\(watched, groupOf, rowsOf\)/)
+  assert.match(VIEW, /\[stageEl, phoneStageEl, phonePaneEl\]/)
+  assert.match(VIEW, /<BookmarkPhone tour=\{tour\} stageRef=\{setPhoneStageEl\} paneRef=\{setPhonePaneEl\} \/>/)
+  assert.match(PHONE, /data-r7ap-stage ref=\{stageRef\}/)
+  assert.match(PANE, /data-r7ap-pane ref=\{paneRef\}/)
+  // Mutation: add an observer or a scroll listener to the phone files.
   for (const src of [PHONE, PANE]) {
-    assert.doesNotMatch(src, /IntersectionObserver|onScroll|bm-fill|setTimeout|setInterval/)
+    assert.doesNotMatch(src, /IntersectionObserver/)
+    assert.doesNotMatch(src, /['"]scroll['"]|onScroll/)
   }
 })
 
-test('every tool replaces two bookmarks, listed together', () => {
+test('the phone layout has its own pause button that reduced motion removes', () => {
+  // Mutation: remove the `mode !== 'off'` guard, or point the button at something other than the tour's toggle.
+  assert.match(PHONE, /mode !== 'off' \? \(\s*<button type="button" className="bmp-pb"/)
+  assert.match(PHONE, /onClick=\{tour\.toggle\}/)
+  // Mutation: let the fill render without `run`.
+  assert.match(PHONE, /i === open && run \?/)
+})
+
+test('a folder button and a pair of bookmarks hand control to the reader through the tour', () => {
+  // Mutation: set `onClick` to a local handler that does not call the tour.
+  assert.match(PHONE, /onClick=\{tour\.folder\(i\)\.onClick\}/)
+  assert.match(PHONE, /onClick=\{\(\) => tour\.togglePair\(p\.j\)\}/)
+})
+
+test('every phone pair is two bookmarks that share one tool', () => {
+  // The phone draws each folder's bookmarks two at a time under one tool.
   // Mutation: add a bookmark to a folder without its twin, or reorder two rows in ITEMS.
   FOLDERS.forEach((f) => {
     assert.equal(f.items.length % 2, 0, `${f.name} holds an odd number of bookmarks`)
@@ -141,17 +160,23 @@ test('every tool replaces two bookmarks, listed together', () => {
   })
 })
 
-test('every phone picture is the link to its tool, in its own folder, and none is lost', () => {
-  // Mutation: drop a <Card>, move one to another folder's layer, or link it elsewhere.
-  assert.match(PANE, /<Link className=\{`bmp-card[^>]* to=\{tool\.href\}/)
-  const layers = PANE.split(/<div className=\{lyr\(\d\)\}>/).slice(1)
-  assert.equal(layers.length, FOLDERS.length)
-  layers.forEach((layer, g) => {
-    const drawn = [...layer.matchAll(/<Card j=\{(\d+)\}/g)].map((m) => Number(m[1]))
-    // The order on screen is the layout's choice; which tools are there is not.
-    assert.deepEqual(drawn.sort((a, b) => a - b), TOOLS.flatMap((tool, j) => (tool.group === g ? [j] : [])), FOLDERS[g].name)
-  })
+test('the phone toolkit links every tool, grouped by the four folders\' colours', () => {
+  // Mutation: filter the list, or link to something other than the tool's own route.
+  assert.match(PHONE, /<Link className=\{hot && hot\.j === j \? 'bmp-tool hot' : 'bmp-tool'\} to=\{tool\.href\}/)
+  assert.match(PHONE, /TOOLS\.map\(\(tool, j\) => \(tool\.group === g \?/)
+  assert.equal(GROUPS.length, FOLDERS.length)
+  GROUPS.forEach((_, g) => assert.ok(TOOLS.some((t) => t.group === g), `group ${g} holds no tool`))
   TOOLS.forEach((t) => assert.ok(t.href && t.href.startsWith('/'), `${t.id} has no route`))
+})
+
+test('tapping a pair stops the tour, lights its tool, and a second tap or a new folder puts it out', () => {
+  // Mutation: drop `stop()`, drop the toggle-off branch, or drop the `at !== open` clause in `lit`.
+  assert.match(HOOK, /const togglePair = \(tool\) => \{\s*stop\(\)/)
+  assert.match(HOOK, /cur && cur\.j === tool && cur\.src === 'tap' && cur\.at === open \? null : \{ j: tool, ks: rowsOf\(tool\), src: 'tap', at: open \}/)
+  assert.match(HOOK, /const lit = hot && hot\.src === 'tap' && hot\.at !== open \? null : hot/)
+  // Mutation: return `hot` instead of `lit`, or forget to return togglePair.
+  assert.match(HOOK, /hot: lit,/)
+  assert.match(HOOK, /\r?\n {4}togglePair,/)
 })
 
 test('the tour clock reaches every folder once and the phone and desktop share the folder count', () => {
