@@ -61,7 +61,11 @@ function releaseBrowserScroll() {
   if (!held) return
   const { pathname, search, hash, restoration } = held
   held = null
-  window.history.scrollRestoration = restoration
+  // A reload puts the old scroll position back as it finishes loading, over a
+  // landing made before that, so the browser gets its say back only afterwards.
+  const handBack = () => { window.history.scrollRestoration = restoration }
+  if (document.readyState === 'complete') handBack()
+  else window.addEventListener('load', () => setTimeout(handBack), { once: true })
   // Only if the visitor is still on the same page with no fragment of its own.
   const { location } = window
   if (location.pathname === pathname && location.search === search && !location.hash) {
