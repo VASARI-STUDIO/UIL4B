@@ -67,6 +67,8 @@ export default function useRowEdge(cardRef, key) {
         const { bottom } = stage.getBoundingClientRect()
         const trim = opening ? rowTrim(rowsOf(stage, true), bottom, MOST_WITH_FIELD) || rowTrim(rowsOf(stage, false), bottom) : 0
         stage.style.clipPath = trim ? `inset(0 0 ${trim}px 0)` : ''
+        // The role outlines are a layer over the page: they leave with the row they frame.
+        card.style.setProperty('--sc-row-trim', `${trim ? trim + 2 : 0}px`)
       })
     }
     const sizes = new ResizeObserver(measure)
@@ -81,6 +83,7 @@ export default function useRowEdge(cardRef, key) {
       sizes.disconnect()
       stage.removeEventListener('scroll', measure)
       stage.style.clipPath = ''
+      card.style.removeProperty('--sc-row-trim')
     }
   }, [cardRef, key])
 }

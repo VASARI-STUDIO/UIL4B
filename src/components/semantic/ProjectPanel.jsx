@@ -17,7 +17,7 @@ const NAME_LABEL = 'Project name'
 // The month in letters, so 9/1 is never read as the wrong day.
 const savedOn = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function ProjectPanel({ mode, onClose, onSaveInstead, toast }) {
+export default function ProjectPanel({ mode, right = 16, onClose, onSaveInstead, toast }) {
   const { saveProject, projects, loadProject, design, remountTool, sayProjectKept } = useProject()
   const phone = useMediaQuery('(max-width: 767px)')
   const [name, setName] = useState('')
@@ -115,7 +115,7 @@ export default function ProjectPanel({ mode, onClose, onSaveInstead, toast }) {
     )
   }
   return (
-    <div id="stc-save-panel" ref={popRef} className="stc-save-panel" role="dialog" aria-label={title} tabIndex={-1}>
+    <div id="stc-save-panel" ref={popRef} className="stc-save-panel" style={{ '--sc-panel-right': `${right}px` }} role="dialog" aria-label={title} tabIndex={-1}>
       <div className="stc-save-title">{title}</div>
       <div className="stc-save-body">{body}</div>
     </div>

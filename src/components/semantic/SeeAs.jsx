@@ -66,9 +66,10 @@ export function seeAsFlag({ live, mode, both, vision }) {
   const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => seenGap(live, m, vision))
   if (gaps.some((g) => g == null)) return null
   const ok = gaps.every((g) => g >= SEE_AS_MIN_GAP)
+  const seen = `With ${visionLabel(vision).toLowerCase()} colour blindness, success and error`
   return {
     tone: ok ? 'ok' : 'error',
-    text: ok ? `Seen as ${visionLabel(vision)}, success and error are easy to tell apart.` : `Seen as ${visionLabel(vision)}, success and error look alike. Their icons and words still tell them apart.`,
+    text: ok ? `${seen} are easy to tell apart${both ? '' : ` in ${mode} mode`}.` : `${seen} look alike${both ? '' : ` in ${mode} mode`}. Icons and words still tell them apart.`,
   }
 }
 

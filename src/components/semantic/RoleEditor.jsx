@@ -12,7 +12,7 @@ const RANGES = { error: 'purple and orange-red', warning: 'orange-red and yellow
 // The plain name of a hue, up to each limit. The names match the ones offered under Choose a hue.
 const HUES = [[10, 'Red'], [32, 'Orange'], [43, 'Amber'], [66, 'Yellow'], [95, 'Lime'], [152, 'Green'], [166, 'Emerald'], [184, 'Teal'], [194, 'Cyan'], [208, 'Sky'], [231, 'Blue'], [250, 'Indigo'], [295, 'Purple'], [338, 'Pink'], [354, 'Rose'], [360, 'Red']]
 
-export default function RoleEditor({ role, api, onMore, onDone, result }) {
+export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone, result }) {
   const meta = STATE_META[role]
   const baseHex = api.baseOf(role)
   const [draft, setDraft] = useState(null)
@@ -78,7 +78,7 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
           result={<><span className="sc-picker-note">Only the hue is used.</span>{result}</>}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
       </div>
-      <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" onClick={onMore} />
+      <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMore} />
       <FrameButton ref={done} kind="out" onClick={onDone}>Done</FrameButton>
     </div>
     <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}

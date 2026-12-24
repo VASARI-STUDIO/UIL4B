@@ -679,3 +679,53 @@ test.describe('r · refused codes, menus that say what they do, and saving from 
     })
   })
 })
+
+test.describe('s · menus and panels sit with what opened them', () => {
+  test('a colour\'s menu is titled with the colour and outlines it, while another is being edited', async ({ page }) => {
+    await open(page)
+    await page.locator('#sc-edit-error').click()
+    await button(page, 'More for Warning').click()
+    await expect(page.getByRole('menu').last()).toContainText('Warning')
+    await expect(item(page, 'Edit colour')).toBeVisible()
+    await expect(page.locator('.sc-colour[data-selected]')).toHaveCount(1)
+    await expect(page.locator('.sc-colour[data-selected]')).toHaveAttribute('aria-label', 'Warning')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sc-colour[data-selected]')).toHaveAttribute('aria-label', 'Error')
+  })
+
+  test('the saved-projects panel lines up under Save or share', async ({ page }) => {
+    await open(page, { width: 1024, height: 768, plan: 'pro' })
+    const opener = await button(page, 'Save or share').boundingBox()
+    await menu(page, 'Save or share', 'Save to a project')
+    const panel = page.getByRole('dialog', { name: 'Save to a project' })
+    await expect(panel).toBeVisible()
+    const box = await panel.boundingBox()
+    expect(Math.abs(box.x + box.width - (opener.x + opener.width))).toBeLessThanOrEqual(2)
+  })
+
+  test('See as says which colour blindness and theme it shows, and Turn off ends it', async ({ page }) => {
+    await open(page, { plan: 'pro' })
+    await menu(page, 'More', 'See as colour-blind', 'Red-weak')
+    const line = page.locator('.sc-summary')
+    await expect(line).toContainText('With red-weak colour blindness, success and error')
+    await expect(line).toContainText('in light mode')
+    await button(page, 'Turn off').click()
+    await expect(line).not.toContainText('colour blindness')
+    await expect(page.locator('.sc-board')).toHaveCSS('filter', 'none')
+  })
+
+  test.describe('on a small touch phone', () => {
+    test.use({ viewport: { width: 390, height: 600 }, hasTouch: true, isMobile: true })
+    test('with roles shown, no message is cut in half above More below', async ({ page }) => {
+      await open(page, { width: 390, height: 600 })
+      await openPreview(page)
+      await preview(page).getByRole('button', { name: 'Show roles' }).click()
+      await expect.poll(() => preview(page).evaluate((d) => {
+        const stage = d.querySelector('.tp-stage')
+        const trim = Number((getComputedStyle(stage).clipPath.match(/inset\(0px 0px ([\d.]+)px/) || [])[1] || 0)
+        const edge = stage.getBoundingClientRect().bottom - trim
+        return [...stage.querySelectorAll('.ss-msg')].filter((m) => { const b = m.getBoundingClientRect(); return b.top < edge - 1 && b.bottom > edge + 1 }).length
+      })).toBe(0)
+    })
+  })
+})

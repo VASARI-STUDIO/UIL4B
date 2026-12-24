@@ -95,7 +95,7 @@
 .stc .stc-save-panel {
   position: fixed;
   top: calc(var(--chrome-h, 64px) + 62px);
-  right: max(16px, env(safe-area-inset-right, 0px));
+  right: max(16px, var(--sc-panel-right, 16px), env(safe-area-inset-right, 0px));
   z-index: 60;
   display: grid;
   gap: 8px;
@@ -108,7 +108,7 @@
   background: var(--tl-card);
   box-shadow: 0 0 0 1px var(--tl-line-2), 0 12px 32px -12px rgba(0, 0, 0, .3);
 }
-:is(.stc, .tl-sheet-layer) .stc-save-title { font-size: 18px; line-height: 24px; font-weight: 500; color: var(--tl-ink); }
+:is(.stc, .tl-sheet-layer) .stc-save-title { font-size: 18px; line-height: 24px; font-weight: 600; color: var(--tl-ink); }
 :is(.stc, .tl-sheet-layer) .stc-save-body { display: grid; gap: 8px; padding: 4px 4px 8px; }
 .stc .stc-save-panel .stc-save-body { padding: 0; }
 :is(.stc, .tl-sheet-layer) .stc-save-label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--tl-ink); }
@@ -537,6 +537,8 @@
   .sc-picker-sheet .cpk-close::before, .sc-picker-sheet .cpk-close::after { content: ''; position: absolute; left: 15px; top: 21px; width: 14px; height: 1.5px; border-radius: 1px; background: currentColor; transform: rotate(45deg); }
   .sc-picker-sheet .cpk-close::after { transform: rotate(-45deg); }
 }
+.pop.sc-picker-sheet .cpk-head-name { color: var(--v3-ink); font-weight: 600; }
+@media (min-width: 768px) { .pop.sc-picker-sheet .cpk-head-name { font-size: 16px; line-height: 24px; letter-spacing: 0; } }
 .sc-picker-note { flex: 1 0 100%; order: 1; color: var(--v3-sec); font: 400 13px/18px var(--font); }
 @media (max-width: 767px) {
   .pop.cpk-pop.sc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
@@ -545,6 +547,8 @@
 /* The message takes the label's place, so the field never moves. */
 .sc-brand-error { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sc-summary { align-self: center; padding: 0 40px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+.sc-vision-off { margin: -10px -4px; padding: 10px 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sc-vision-off:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 8px; }
 .sc-bottom--edit { background: var(--v3-ground); color: var(--v3-ink); }
 .sc-editor { display: grid; grid-template-columns: auto minmax(180px, 1fr); align-content: center; align-items: center; gap: 0 24px; min-width: 0; padding: 6px 16px 6px 20px; }
 .sc-editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
@@ -556,6 +560,9 @@
 .sc .sc-hue { grid-template-columns: 36px minmax(0, 1fr) 58px; gap: 0 12px; }
 .sc-editor-note { grid-column: 1 / -1; min-height: 18px; margin: 0; font-size: 12px; line-height: 18px; color: var(--v3-sec); }
 .sc-editor-error { color: var(--err-strong); }
+/* The open picker has its own hue bar and hint, so the strip's copies step back. */
+@media (min-width: 768px) { .sc-editor:has(.cpk-trigger[aria-expanded="true"]) > :not(.sc-editor-head, .sc-editor-error) { visibility: hidden; } }
+.sc-phone-editor:has([aria-haspopup="menu"][aria-expanded="true"]) { opacity: 0; }
 .sc .sc-edit-code > input[aria-invalid="true"] { border-color: var(--err-strong); outline-color: var(--err-strong); }
 .sc-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .sc-set-dots { display: flex; flex: none; gap: 4px; }
@@ -683,7 +690,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 }
 @container (width < 52.857em) and (height < 54.286em) { .sc-order-low, .sc-order-extra { display: none; } }
 @container (width < 30.714em) {
-  .sc-orders-inner { padding: 16px; gap: 12px; }
+  .sc-orders-inner { padding: 16px; gap: 12px; grid-template-rows: auto auto auto 1fr; }
   .sc-orders-head h2 { font-size: 22px; }
   .sc-deliveries { padding: 12px 14px; }
   .sc-deliveries .sc-sample-go, .sc-order-table > .sc-order-row { display: none; }
@@ -691,6 +698,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-order-error .sc-order-row > :nth-child(3) { display: none; }
   .sc-error-detail { flex-direction: column; align-items: start; gap: 10px; }
   .sc-order-side { flex-direction: column; }
+  .sc-order-side > .sc-alert { flex: none; }
 }
 @container (width < 52.857em) and (height < 45.714em) { .sc-progress, .sc-meter, .sc-quantity { display: none; } }
 @container (height < 690px) { .sc-pickup { display: none; } }
@@ -873,17 +881,30 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 
 /* ── Preview window: sizes and spare room ──────── */
 .sc-preview-dialog :is(.sc-rt, .sc-try, .sc-one-l, .sc-chipbtn, .sc-sb, .sc-sm-row.is-head) { font-size: 13px; }
-/* With the roles outlined, the opening view runs to its edge, or an outline would frame a hidden row. */
-.sc-preview-dialog--roles .tp-stage { clip-path: none !important; }
+/* A row held back at the edge takes its outline with it. */
+.sc-preview-dialog .ps-rings { clip-path: inset(0 0 var(--sc-row-trim, 0px) 0); }
 /* The outline for a colour stands clear of the focus ring it frames. */
 .sc-preview-dialog .sc-sb.is-focus { --ps-ring-pad: 5; }
-/* The phone window's Light and Dark match the page's own pair. */
-.sc-preview-dialog .ps--phone .ps-seg { background: none; }
-.sc-preview-dialog .ps--phone .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
+/* The window's Light and Dark match the page's own pair. */
+.sc-preview-dialog .ps-seg { padding: 0; background: none; }
+.sc-preview-dialog .ps .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
 .sc-preview-dialog .ps--phone .tp-more-band:not(:empty) { padding-bottom: 8px; }
 .sc-preview-dialog .ss-msg-in { --ps-ring-pad: 5; display: inline-flex; align-items: center; gap: 6px; }
 .sc-preview-dialog .ss--phone .ss-msg { margin-block: 4px; }
 @media (min-width: 768px) and (max-width: 1279px) { .sc-preview-dialog .ss-toast { bottom: 16px; } }
+@media (min-width: 768px) {
+  .sc-preview-dialog .ps-tog { font-size: 14px; }
+  .sc-preview-dialog .sc-sm-id { gap: 8px; }
+  .sc-preview-dialog .sc-sm-id .sc-try { position: relative; }
+  .sc-preview-dialog .sc-sm-id .sc-try::after { content: ''; position: absolute; inset: -8px -4px; }
+}
+/* On a tablet the names of all four colours come before their numbers. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .sc-preview-dialog .ps-foot { gap: 8px; padding-inline: 8px; }
+  .sc-preview-dialog .ps-foot .ps-lg { padding-inline: 8px; }
+  .sc-preview-dialog .ps-foot .ps-lg em { display: none; }
+  .sc-preview-dialog .ps-foot .ps-lrow ~ .ps-trace { width: auto; }
+}
 /* States spreads its rows over the window, so nothing sits blank under it. */
 .sc-preview-dialog .sc-states { display: flex; flex-direction: column; }
 @container frame (min-width: 640px) {
