@@ -243,6 +243,16 @@ test('adding #compare to the address of an open plans page opens the comparison,
 })
 
 for (const theme of ['light', 'dark']) {
+  test(`the Pro button keeps its own shape under a finger, and the browser's tint only with less motion, in ${theme}`, async ({ page }) => {
+    watch(page, 'someone tapping the Pro button')
+    await page.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
+    await go(page, '/plans')
+    const tint = () => page.locator('.hpl-pro .hpl-btn').first().evaluate((el) => getComputedStyle(el).webkitTapHighlightColor)
+    expect(await tint()).toBe('rgba(0, 0, 0, 0)')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    expect(await tint()).not.toBe('rgba(0, 0, 0, 0)')
+  })
+
   for (const who of ['a visitor while prices are down', 'a visitor with no price in their currency']) {
     test(`the docked bar's button can be read by ${who}, in ${theme}`, async ({ page }) => {
       watch(page, who)
