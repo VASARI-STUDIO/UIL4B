@@ -195,7 +195,7 @@ for (const preview of PREVIEWS) {
 
 const DOCKS = [
   { name: 'Font Pair', url: '/create/font-pair', widths: [360, 375, 390, 412, 430, 440], sites: ['light', 'dark'], previews: ['matching', 'opposite'] },
-  { name: 'Semantic Colour', url: '/create/semantic-color', open: openSemantic, widths: [360, 390, 430], sites: ['light'], previews: ['matching'] },
+  { name: 'Semantic Colour', url: '/create/semantic-color', open: openSemantic, themeInHeader: true, widths: [360, 390, 430], sites: ['light'], previews: ['matching'] },
 ]
 const THEME = { light: 'Light', dark: 'Dark' }
 
@@ -228,8 +228,11 @@ test.describe('the phone dock reads every scene name in full', () => {
             for (const preview of tool.previews) {
               const theme = preview === 'matching' ? site : site === 'light' ? 'dark' : 'light'
               const when = `${scene}, ${theme} preview`
-              await openSheet()
+              // Font Pair keeps the theme in the sheet; Semantic Colour's window keeps it in the header, behind the sheet.
               const themeButton = page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: THEME[theme] })
+              if (tool.themeInHeader) {
+                if (await sheet.count()) { await page.getByRole('button', { name: 'Close previews' }).click(); await expect(sheet).toHaveCount(0) }
+              } else await openSheet()
               await themeButton.click()
               await openSheet()
               await expect(themeButton).toHaveAttribute('aria-pressed', 'true')
@@ -376,6 +379,9 @@ async function pressCheck(page, root) {
   await page.getByRole('dialog', { name: 'More', exact: true }).locator('.ps-tog').click()
 }
 
+// Semantic Colour's phone scenes fit a tall phone whole, so nothing scrolls there: a real phone's shorter window.
+const shortWindow = (preview, width) => (preview.name === (width >= 768 ? 'Gradient' : 'Semantic Colour') ? 600 : HEIGHT)
+
 for (const width of [390, 1440]) {
   test.describe(`at ${width}px another scene opens at its top`, () => {
     for (const preview of scrollTools(width)) {
@@ -384,7 +390,7 @@ for (const width of [390, 1440]) {
         test(`${preview.name}, by ${by}`, async ({ page }) => {
           watch(page, `a visitor changing scene in ${preview.name} at ${width}px with ${by}`)
           // At 1440 by 800 only one Gradient scene scrolls, so nothing could be shown: a shorter window.
-          await page.setViewportSize({ width, height: preview.name === 'Gradient' && width >= 768 ? 600 : HEIGHT })
+          await page.setViewportSize({ width, height: shortWindow(preview, width) })
           const root = await openStage(page, preview)
           const count = await sceneCount(page, root)
           const forward = Array.from({ length: count - 1 }, (_, i) => i + 1)
@@ -411,7 +417,7 @@ for (const width of [390, 1440]) {
     for (const preview of scrollTools(width)) {
       test(`${preview.name}: theme and check switches`, async ({ page }) => {
         watch(page, `a visitor switching theme part way down ${preview.name} at ${width}px`)
-        await page.setViewportSize({ width, height: HEIGHT })
+        await page.setViewportSize({ width, height: preview.name === 'Semantic Colour' ? shortWindow(preview, width) : HEIGHT })
         const root = await openStage(page, preview)
         const count = await sceneCount(page, root)
         // The first scene that scrolls (the Gradient Hero does not at 1440).
