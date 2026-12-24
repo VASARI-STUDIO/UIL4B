@@ -21,7 +21,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     watch(page, 'someone mistyping a hex')
     await go(page, '/create/contrast')
     await fgInput(page).fill('#6B72Z')
-    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Showing #6B7280.')
+    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name.')
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'true')
     await expect(fgInput(page)).toHaveAccessibleDescription(/Try #1A2B3C, rgb\(\) or a name/)
     // It speaks politely, not as an alert.
@@ -32,7 +32,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
 
     await pick(page, 'background')
     await bgInput(page).fill('#GGGGGG')
-    await expect(hint(page, 'bg')).toHaveText('Try #1A2B3C, rgb() or a name. Showing #FFFFFF.')
+    await expect(hint(page, 'bg')).toHaveText('Try #1A2B3C, rgb() or a name.')
   })
 
   // Leaving the field puts the last valid colour back, so the field is valid
@@ -60,7 +60,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await fgInput(page).pressSequentially('deeppurple')
     await fgInput(page).press('Enter')
     await expect(fgInput(page)).toHaveValue('#112233')
-    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Showing #112233.')
+    await expect(hint(page, 'fg')).toHaveText('“deeppurple” is not a colour. Try #1A2B3C, rgb() or a name.')
   })
 
   // BREAK: read only hex on blur and each of these is refused.
@@ -80,7 +80,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     for (const typed of ['#12', 'reddish']) {
       await fgInput(page).fill(typed)
       await fgInput(page).press('Enter')
-      await expect(hint(page, 'fg'), typed).toHaveText('Try #1A2B3C, rgb() or a name. Showing #AABBCC.')
+      await expect(hint(page, 'fg'), typed).toHaveText(`“${typed}” is not a colour. Try #1A2B3C, rgb() or a name.`)
     }
   })
 
@@ -93,7 +93,7 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await expect(fgInput(page)).toHaveValue('#6B7280')
     // The page marks the field invalid for as long as the refusal is still being said.
     await expect(fgInput(page)).toHaveAttribute('aria-invalid', 'true')
-    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Showing #6B7280.')
+    await expect(hint(page, 'fg')).toHaveText('“#6B72Z” is not a colour. Try #1A2B3C, rgb() or a name.')
 
     // A valid edit survives a blur untouched, and clears the hint.
     await fgInput(page).fill('#1F2937')
@@ -106,7 +106,12 @@ test.describe('Contrast Checker · a hex that is not finished or not right', () 
     await expect(hint(page, 'fg')).not.toHaveText('')
     await fgInput(page).press('Enter')
     await expect(fgInput(page)).toHaveValue('#1F2937')
-    await expect(hint(page, 'fg')).toHaveText('Try #1A2B3C, rgb() or a name. Showing #1F2937.')
+    await expect(hint(page, 'fg')).toHaveText('“nope!” is not a colour. Try #1A2B3C, rgb() or a name.')
+
+    // A long refusal is cut short, so the message stays one thought.
+    await fgInput(page).fill('banana-yellowish')
+    await fgInput(page).press('Enter')
+    await expect(hint(page, 'fg')).toHaveText('“banana-yellow…” is not a colour. Try #1A2B3C, rgb() or a name.')
   })
 })
 

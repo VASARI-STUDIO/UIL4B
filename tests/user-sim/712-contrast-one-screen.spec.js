@@ -6,7 +6,7 @@ import { openPaletteTools } from './palette-helpers.js'
 
 const PALETTE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220']
 const NINE = [...PALETTE, '#9F1239', '#65A30D', '#7C2D12', '#6D28D9']
-const TABLET_DESK = [[768, 1024], [900, 700], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]
+const TABLET_DESK = [[768, 1024], [900, 700], [1024, 768], [1280, 800], [1366, 1024], [1440, 900], [1920, 1080]]
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -140,6 +140,18 @@ test.describe('links and the address', () => {
     await expectPair(page, '#6B7280', '#EEDDCC')
   })
 
+  test('a link with a colour that cannot be read says so and names what is shown instead', async ({ page }) => {
+    watch(page, 'someone opening a broken link')
+    const told = page.locator('.toast.show')
+    for (const [query, fg, bg] of [['fg=112233&bg=nope', '#112233', '#FFFFFF'], ['fg=zz&bg=EEDDCC', '#6B7280', '#EEDDCC']]) {
+      await go(page, `/create/contrast?${query}`)
+      await expect(told).toContainText(`A colour in this link could not be read. Showing ${fg} on ${bg}.`)
+    }
+    await go(page, '/create/contrast?fg=112233&bg=EEDDCC')
+    await expectPair(page, '#112233', '#EEDDCC')
+    await expect(told).toHaveCount(0)
+  })
+
   test('an edited pair replaces the address, survives reload and survives choosing the tool again', async ({ page }) => {
     watch(page, 'someone checking their own two colours')
     await go(page, '/create/contrast')
@@ -173,6 +185,7 @@ test.describe('the number, the verdict and the five tests', () => {
       await expect(verdictLine(page)).toContainText(`${two}:1.`)
       await expect(verdictHead(page)).toHaveText(head)
       await expect(results(page)).toHaveText([...marks].map((m) => (m === 'P' ? 'Pass' : 'Fail')))
+      await expect(page.locator('.cc-check-need')).toHaveText(['4.5:1', '7:1', '3:1', '4.5:1', '3:1'])
       await expect(page.locator('.cc-check')).toContainText(['Normal text, AA', 'Normal text, AAA', 'Large text, AA', 'Large text, AAA', 'UI parts and graphics, AA'])
     }
   })
@@ -189,6 +202,7 @@ test.describe('the number, the verdict and the five tests', () => {
     const ratios = cards.map((c) => +c[1])
     const failing = ratios.filter((r) => r < 4.5)
     expect(ratios.slice(0, failing.length)).toEqual([...failing].sort((a, b) => a - b))
+    await expect(page.locator('.cc-pair-group h3').first()).toContainText('Fails AA')
   })
 
   test('the levels dialog is modal and words the thresholds correctly, with a new-tab article link', async ({ page }) => {
@@ -197,11 +211,17 @@ test.describe('the number, the verdict and the five tests', () => {
     const opener = page.getByRole('button', { name: 'What the levels mean' })
     await opener.click()
     const dialog = page.getByRole('dialog', { name: 'What the levels mean' })
-    for (const words of ['4.5:1', '3:1', '7:1', /24\spx/, /18\.66\spx/]) await expect(dialog).toContainText(words)
+    await expect(dialog.locator('p')).toHaveText([
+      'AA is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.',
+      'AAA is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.',
+      /^Large text is 24\spx and up, or 18\.66\spx and up if bold\.$/,
+    ])
     await expect(dialog).not.toContainText(/\b19\s?px/)
     const link = dialog.getByRole('link', { name: 'How contrast is measured (opens in a new tab)' })
     await expect(link).toHaveAttribute('target', '_blank')
     await expect(link).toHaveAttribute('rel', /noopener/)
+    const colours = await link.evaluate((a) => [getComputedStyle(a).color, getComputedStyle(a.querySelector('svg')).stroke])
+    expect(colours[1], 'the arrow follows the link colour').toBe(colours[0])
     await expectModal(page, dialog, opener)
   })
 })
@@ -244,6 +264,30 @@ test.describe('fixes', () => {
     }
   })
 
+  test('a pair with one dark and one saturated colour is offered two fixes, each painted as promised', async ({ page }) => {
+    watch(page, 'a designer fixing a green button label')
+    await go(page, '/create/contrast?fg=000099&bg=009900')
+    await expect(big(page)).toHaveText('3.8:1')
+    const rows = page.locator('.cc-fix')
+    await expect(rows).toHaveCount(2)
+    const offered = (await rows.locator('small').allTextContents()).map((t) => t.trim())
+    expect(ratioOf(offered[0], '#009900')).toBeGreaterThanOrEqual(4.5)
+    expect(ratioOf('#000099', offered[1])).toBeGreaterThanOrEqual(4.5)
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(offered[0].slice(i, i + 2), 16))
+    expect(b, `the text fix ${offered[0]} is still blue`).toBeGreaterThan(Math.max(r, g))
+    const painted = await rows.locator('.cc-fix-chip').evaluateAll((els) => {
+      const hex = (c) => '#' + c.match(/\d+/g).slice(0, 3).map((n) => Number(n).toString(16).padStart(2, '0')).join('').toUpperCase()
+      return els.map((el) => [hex(getComputedStyle(el).color), hex(getComputedStyle(el).backgroundColor)])
+    })
+    expect(painted).toEqual([[offered[0], '#009900'], ['#000099', offered[1]]])
+  })
+
+  test('two greys a step apart are still offered a way out', async ({ page }) => {
+    await go(page, '/create/contrast?fg=808080&bg=7F7F7F')
+    await expect(page.locator('.cc-fixes-sec h2')).toHaveText('Change one colour to reach 4.5:1')
+    await expect(page.locator('.cc-fix')).toHaveCount(2)
+  })
+
   test('the fixes aim at the next level missed, and stop once AAA is met', async ({ page }) => {
     await go(page, '/create/contrast?fg=FF0000&bg=FFFFFF')
     await expect(page.locator('.cc-fixes-sec h2')).toHaveText('Change one colour to reach 4.5:1')
@@ -278,11 +322,16 @@ test.describe('fixes', () => {
   })
 
   test('a typed colour with no palette column is offered Use and Copy, never Apply', async ({ page }) => {
+    await clipboard(page)
     await seed(page, NINE)
     await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
-    await page.locator('.cc-fix').first().getByRole('button', { name: /^More for #/ }).click()
-    await expect(menuItem(page, 'Copy code')).toBeVisible()
-    await expect(menuItem(page, 'Apply to palette')).toHaveCount(0)
+    const row = page.locator('.cc-fix').first()
+    const hex = (await row.locator('small').textContent()).trim()
+    await expect(row.getByRole('button', { name: /^Use #/ })).toBeVisible()
+    await expect(row.getByRole('button', { name: /^More for #/ })).toHaveCount(0)
+    await row.getByRole('button', { name: `Copy ${hex}`, exact: true }).click()
+    expect(await lastCopy(page)).toBe(hex)
+    await expect(page.getByRole('button', { name: /Apply to palette/ })).toHaveCount(0)
   })
 })
 
@@ -300,6 +349,8 @@ test.describe('palette and hand-off', () => {
     const dialog = page.getByRole('dialog', { name: 'Start from' })
     for (const hex of [...PALETTE, '#FFFFFF', '#0B0C0E']) await expect(dialog.locator(`.cc-swatch[aria-label$=", ${hex}"]`)).toHaveCount(1)
     await expect(dialog.getByRole('heading', { name: 'Your palette' })).toBeVisible()
+    // The pairs are named by the palette's own roles.
+    await expect(dialog.locator('.cc-pair').first()).toContainText(/Primary|Secondary|Accent|Subtle|Deep/)
   })
 
   test('Check contrast from the Palette Builder keeps the pair, the role names and the way back', async ({ page }) => {
@@ -358,7 +409,7 @@ test.describe('palette and hand-off', () => {
     await page.keyboard.press('Escape')
     await more(page).click()
     await expect(menuItem(page, 'Copy result')).toBeVisible()
-    await expect(page.getByRole('menuitemcheckbox', { name: 'Preview on your palette' })).toHaveCount(0)
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Use palette colours in Preview' })).toHaveCount(0)
     await seed(page)
     await page.evaluate(() => sessionStorage.clear())
     await go(page, forged)
@@ -386,6 +437,11 @@ test.describe('palette and hand-off', () => {
       await page.keyboard.press(key)
       await expect(dialog).toHaveCount(0)
       await expect(verdictLine(page)).toContainText(`${want}:1.`)
+      // The chosen pair is what the address holds, and what a reload shows.
+      const chosen = [await (await side(page, 'text')).inputValue(), await (await side(page, 'background')).inputValue()]
+      await expect.poll(() => [query(page).fg, query(page).bg]).toEqual(chosen.map((c) => c.slice(1)))
+      await page.reload()
+      await expectPair(page, ...chosen)
     }
   })
 })
@@ -411,11 +467,11 @@ test.describe('typing and swapping', () => {
     await expect(hint).toHaveText('')
     await expect(field).toHaveAttribute('aria-invalid', 'false')
     await field.fill('#GGGGGG')
-    await expect(hint).toContainText('Showing #6B7280.')
+    await expect(hint).toHaveText('Try #1A2B3C, rgb() or a name.')
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     await field.blur()
     await expect(field).toHaveValue('#6B7280')
-    await expect(hint).toContainText('Showing #6B7280.')
+    await expect(hint).toHaveText('“#GGGGGG” is not a colour. Try #1A2B3C, rgb() or a name.')
     for (const [typed, hex] of [['rgb(17, 34, 51)', '#112233'], ['hsl(0, 100%, 50%)', '#FF0000'], ['rebeccapurple', '#663399']]) {
       await field.fill(typed)
       await field.press('Enter')
@@ -519,15 +575,15 @@ test.describe('the page itself', () => {
     }
   })
 
-  test('Check sizes names both limits over the field and button, and a phone says which the pair misses', async ({ browser, page }) => {
+  test('The size labels name both limits over the field and button, and says which the pair misses at every width', async ({ browser, page }) => {
     const caption = (p) => p.locator('.cc-sample-form .cc-cap')
-    await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
-    await expect(caption(page)).toHaveText('Edges need 3:1, words 4.5:1')
     // 2.54:1 misses both limits, 4.47:1 only the one for words, 18.88:1 neither.
     for (const [fg, tail] of [['9CA3AF', '. Fails'], ['777777', '. Words fail'], ['111111', '']]) {
       const { ctx, page: small } = await phone(browser)
       await go(small, `/create/contrast?fg=${fg}&bg=FFFFFF`)
       await expect(caption(small), fg).toHaveText(`Edges need 3:1, words 4.5:1${tail}`)
+      await go(page, `/create/contrast?fg=${fg}&bg=FFFFFF`)
+      await expect(caption(page), `${fg} on a desktop`).toHaveText(`Edges need 3:1, words 4.5:1${tail}`)
       await ctx.close()
     }
   })
@@ -788,4 +844,218 @@ test.describe('the More menu on a phone and a desktop', () => {
       await ctx.close()
     })
   }
+})
+
+test.describe('the sample and the result hold still', () => {
+  // 21.00, 4.54, 3.03 and 2.32 to 1 on white: one pair for each verdict.
+  const FOUR = ['#000000', '#767676', '#949494', '#AAAAAA']
+  for (const [width, height] of [[1440, 900], [390, 844], [320, 640]]) {
+    test(`at ${width}x${height} no block changes size between verdicts, the number stays inside the sample and nothing is cut`, async ({ browser }) => {
+      const isPhone = width < 768
+      const ctx = await browser.newContext({ viewport: { width, height }, isMobile: isPhone, hasTouch: isPhone })
+      const page = await ctx.newPage()
+      watch(page, 'someone trying colours one after another')
+      await go(page, '/create/contrast')
+      const seen = []
+      for (const fg of FOUR) {
+        for (const [which, value] of [['text', fg], ['background', '#FFFFFF']]) {
+          await (await side(page, which)).fill(value)
+          // A phone edits in a panel that takes the dock's place until Done.
+          if (isPhone) await page.getByRole('button', { name: 'Done' }).click()
+        }
+        seen.push(await page.evaluate(() => {
+          const box = (s) => document.querySelector(s)?.getBoundingClientRect()
+          const stage = document.querySelector('.cc-stage')
+          const b = stage.getBoundingClientRect()
+          const num = box('.cc-ratio-num')
+          return {
+            sizes: ['.cc-stage', '.cc-verdict', '.cc-tests', '.cc-details'].map((s) => Math.round(box(s)?.height || 0)),
+            page: document.documentElement.scrollHeight,
+            number: num.top >= b.top && num.left >= b.left && num.right <= b.right && num.bottom <= b.bottom,
+            cut: [...stage.querySelectorAll('.cc-sample > div')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.right + 1 || r.left < b.left - 1 || (stage.tabIndex !== 0 && r.bottom > b.bottom + 1) }).map((e) => e.className),
+          }
+        }))
+      }
+      for (const one of seen) expect(one).toMatchObject({ number: true, cut: [], page: seen[0].page })
+      expect(seen[0].sizes[0], 'the sample was measured').toBeGreaterThan(100)
+      seen[0].sizes.forEach((size, i) => {
+        const all = seen.map((one) => one.sizes[i])
+        expect(Math.max(...all) - Math.min(...all), `block ${i} across the four pairs: ${all}`).toBeLessThanOrEqual(1)
+      })
+      await ctx.close()
+    })
+  }
+
+  test('the sample is painted in the two colours only, and changing them animates nothing inside it', async ({ page }) => {
+    watch(page, 'a designer checking the pair is not corrected')
+    await go(page, '/create/contrast')
+    await setPair(page, '#777777', '#FFFFFF')
+    const animations = await page.evaluate(() => document.getAnimations().filter((a) => a.constructor.name === 'CSSAnimation' && a.effect?.target?.closest?.('.cc-stage')).map((a) => a.animationName))
+    expect(animations).toEqual([])
+    // The size captions are the page's own words, in black or white, so they are left out.
+    const painted = () => page.locator('.cc-stage').evaluate((stage) => {
+      const allowed = new Set(['rgb(119, 119, 119)', 'rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)'])
+      const wrong = []
+      let words = 0
+      for (const el of [stage, ...stage.querySelectorAll('*')]) {
+        if (el.closest('.cc-cap, .sr-only, svg')) continue
+        const s = getComputedStyle(el)
+        const found = [['fill', s.backgroundColor], ...(parseFloat(s.borderTopWidth) ? [['edge', s.borderTopColor]] : [])]
+        if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) { words += 1; found.push(['text', s.color]) }
+        for (const [kind, colour] of found) if (!allowed.has(colour)) wrong.push(`${el.className} ${kind} ${colour}`)
+      }
+      return { wrong, words: words > 3 }
+    })
+    await expect.poll(painted).toEqual({ wrong: [], words: true })
+  })
+
+  test('Show size labels turns the size captions off and on again', async ({ page }) => {
+    await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
+    const captions = page.locator('.cc-stage .cc-cap')
+    await expect(captions).toHaveCount(4)
+    for (const count of [0, 4]) {
+      await more(page).click()
+      await page.getByRole('menuitemcheckbox', { name: 'Show size labels' }).click()
+      await page.keyboard.press('Escape')
+      await expect(captions).toHaveCount(count)
+    }
+  })
+
+  for (const [width, height] of [[1440, 900], [1280, 800], [768, 1024]]) {
+    test(`at ${width}x${height} the last thing in the result column can be brought into view without moving the page`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast?fg=AAAAAA&bg=FFFFFF')
+      const tall = () => page.evaluate(() => document.documentElement.scrollHeight)
+      const before = await tall()
+      const last = page.getByRole('button', { name: 'What the levels mean' })
+      await last.scrollIntoViewIfNeeded()
+      await expect(last).toBeInViewport({ ratio: 1 })
+      expect(await tall()).toBe(before)
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    })
+  }
+
+  test('the levels dialog stays inside a 320px screen', async ({ browser }) => {
+    const { ctx, page } = await phone(browser, 320, 568)
+    await go(page, '/create/contrast')
+    await more(page).click()
+    await menuItem(page, 'What the levels mean').click()
+    const dialog = page.getByRole('dialog', { name: 'What the levels mean' })
+    await expect(dialog).toBeVisible()
+    const out = await dialog.evaluate((d) => ({
+      past: [d, ...d.querySelectorAll('p, a')].filter((e) => e.getBoundingClientRect().right > innerWidth + 0.5 || e.getBoundingClientRect().left < -0.5).map((e) => e.tagName),
+      sideways: d.scrollWidth - d.clientWidth,
+      page: document.documentElement.scrollWidth - innerWidth,
+    }))
+    expect(out).toEqual({ past: [], sideways: 0, page: 0 })
+    await ctx.close()
+  })
+})
+
+test.describe('shape and naming', () => {
+  test('buttons are pills, the hex field is not, and the result and colour controls are named', async ({ page }) => {
+    await go(page, '/create/contrast')
+    const bar = page.getByRole('group', { name: 'Contrast Checker actions' })
+    await expect(bar).toBeVisible()
+    await expect(page.getByRole('complementary', { name: 'Contrast result' }).locator('.cc-check')).toHaveCount(5)
+    await expect(page.getByRole('textbox', { name: 'Text colour' })).toHaveCount(1)
+    const shapes = await page.locator('.cc').evaluate((host) => [...host.querySelectorAll('.tf-bar button, .cc-fix-use, .cc-copy-codes, input[type="text"]')]
+      .filter((el) => el.getBoundingClientRect().width > 0)
+      .map((el) => ({ tag: el.tagName, name: el.getAttribute('aria-label') || el.textContent.trim(), pill: parseFloat(getComputedStyle(el).borderTopLeftRadius) + 0.5 >= Math.min(el.getBoundingClientRect().width, el.getBoundingClientRect().height) / 2 })))
+    expect(shapes.filter((s) => s.tag === 'BUTTON').length).toBeGreaterThan(5)
+    expect(shapes.filter((s) => s.tag === 'BUTTON' && !s.pill), 'buttons that are not pills').toEqual([])
+    expect(shapes.filter((s) => s.tag === 'INPUT' && s.pill), 'fields drawn as pills').toEqual([])
+  })
+})
+
+test.describe('the whole palette and its fixes', () => {
+  const FAILING = '/create/contrast?fg=F59E0B&bg=F7F7F4&from=palette&fgRole=secondary&bgRole=subtle'
+  const applyRow = async (page, index) => {
+    await page.locator('.cc-fix').nth(index).getByRole('button', { name: /^More for #/ }).click()
+    await menuItem(page, 'Apply to palette').click()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
+  const undoOnToast = (page) => page.locator('.toast.show .toast-action')
+
+  test('every colour of a nine-colour palette is a swatch, with white and near black', async ({ page }) => {
+    await seed(page, NINE)
+    await go(page, '/create/contrast')
+    await page.getByRole('button', { name: 'Start from' }).click()
+    const swatches = page.getByRole('dialog', { name: 'Start from' }).locator('.cc-swatch')
+    await expect(swatches).toHaveCount(NINE.length + 2)
+    for (const hex of NINE) await expect(page.locator(`.cc-swatch[aria-label$=", ${hex}"]`)).toBeVisible()
+  })
+
+  test('a fix is a step of the colour\'s own tints, and the builder can undo it once applied', async ({ page }) => {
+    watch(page, 'a designer fixing Secondary on the page ground')
+    await seed(page, NINE)
+    await go(page, FAILING)
+    const row = page.locator('.cc-fix').first()
+    await expect(row.locator('.cc-fix-desc > span')).toHaveText(/^Text:\s.+\s(50|[1-9]00|950)$/)
+    const hex = (await row.locator('small').textContent()).toUpperCase()
+    await applyRow(page, 0)
+    const back = page.getByRole('link', { name: 'Back to palette' })
+    await expect(back).toHaveAttribute('title', 'Back to your palette. 1 change applied.')
+    await back.click()
+    const second = page.locator('.plb-col').nth(1).locator('.plb-hex').first()
+    await expect(second).toHaveText(new RegExp(hex.slice(1), 'i'))
+    await page.locator('.plb-undo').click()
+    await expect(second).toHaveText(/F59E0B/i)
+  })
+
+  test('two applies and two undos each return the palette as it was', async ({ page }) => {
+    await seed(page, NINE)
+    await go(page, FAILING)
+    for (let round = 0; round < 2; round += 1) {
+      await applyRow(page, 0)
+      await expect.poll(() => stored(page), `round ${round + 1} applied`).not.toEqual(NINE)
+      await undoOnToast(page).click()
+      await expect.poll(() => stored(page), `round ${round + 1} undone`).toEqual(NINE)
+    }
+  })
+
+  test('after two fixes, one Undo takes back the newest only', async ({ page }) => {
+    watch(page, 'a designer applying two fixes in a row')
+    await seed(page, NINE)
+    await go(page, FAILING)
+    // The background goes first: the text colour is still the handed-off one, so it can still be applied.
+    await applyRow(page, 1)
+    await expect.poll(() => stored(page)).not.toEqual(NINE)
+    const afterFirst = await stored(page)
+    await applyRow(page, 0)
+    await expect.poll(() => stored(page)).not.toEqual(afterFirst)
+    await undoOnToast(page).click()
+    await expect.poll(() => stored(page)).toEqual(afterFirst)
+  })
+})
+
+test.describe('Preview on arrival', () => {
+  const dialogOf = (page) => page.getByRole('dialog', { name: 'Contrast preview' })
+  const openPreview = async (page) => {
+    await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
+    await page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'Preview', exact: true }).click()
+  }
+  for (const [width, height, device] of [[900, 800, 'Phone'], [1024, 768, 'Tablet'], [1180, 820, 'Tablet'], [1279, 800, 'Tablet'], [1280, 800, 'Desktop']]) {
+    test(`at ${width}x${height} it opens on ${device}, with the product screens grouped`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await openPreview(page)
+      const devices = dialogOf(page).getByRole('group', { name: 'Device' })
+      await expect(devices.getByRole('button', { name: device })).toHaveAttribute('aria-pressed', 'true')
+      await expect(devices.locator('[aria-pressed="true"]')).toHaveCount(1)
+      await expect(dialogOf(page).locator('.ps-glabel')).toHaveText(['Product screens', 'Plain pages'])
+      for (const scene of ['Sign-up', 'Pricing', 'Alert']) await expect(dialogOf(page).getByRole('tab', { name: new RegExp(`^${scene}`) })).toHaveAccessibleDescription('Product screens')
+    })
+  }
+
+  test('on a phone the legend is behind a Parts button', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
+    await more(page).click()
+    await menuItem(page, 'Preview').click()
+    const parts = dialogOf(page).getByRole('button', { name: 'Parts', exact: true })
+    await expect(parts).toBeVisible()
+    await parts.click()
+    await expect(page.locator('.ctd-lg').first()).toBeVisible()
+    await ctx.close()
+  })
 })

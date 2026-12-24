@@ -399,7 +399,7 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
 }
 
 test('at 800 the footer gives the result in words and leaves the size note to screen readers', async ({ browser }) => {
-  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, /^Passes$/]]) {
+  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, 'Every part passes']]) {
     const { ctx, page } = await open(browser, { width: 800, height: 900, query })
     await openDialog(page)
     const foot = dialog(page).locator('.ps-foot')

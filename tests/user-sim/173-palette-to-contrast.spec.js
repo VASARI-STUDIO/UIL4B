@@ -167,12 +167,12 @@ test.describe('the palette inside the checker', () => {
     await seed(page, { harmony: 'analogous' })
     await go(page, '/create/contrast?fg=F59E0B&bg=F7F7F4&from=palette&fgRole=secondary&bgRole=subtle')
     // A palette colour is fixed with a step of its own tint ramp ("Text: Analogous −30° 700").
-    await expect(fixNames(page).first()).toHaveText(/^(Text: Analogous −30° \d+|Darken Analogous −30°)$/)
-    await expect(fixNames(page).nth(1)).toHaveText(/^(Background: Soft −15° \d+|(Lighten|Darken) Soft −15°)$/)
+    await expect(fixNames(page).first()).toHaveText(/^(Text: Analogous −30°\s\d+|Darken Analogous −30°)$/)
+    await expect(fixNames(page).nth(1)).toHaveText(/^(Background: Soft −15°\s\d+|(Lighten|Darken) Soft −15°)$/)
     const input = await field(page, 'text')
     await input.fill('#0F766E')
     await input.press('Enter')
-    await expect(fixNames(page).first()).toHaveText(/^(Text: Analogous \+30° \d+|(Lighten|Darken) Analogous \+30°)$/)
+    await expect(fixNames(page).first()).toHaveText(/^(Text: Analogous \+30°\s\d+|(Lighten|Darken) Analogous \+30°)$/)
     await input.fill('#E07B00')
     await input.press('Enter')
     await expect(fixNames(page).first()).toHaveText('Darken text')
@@ -218,12 +218,12 @@ test.describe('the palette inside the checker', () => {
     })
   }
 
-  test('"Preview on your palette" paints the scenes around the pair, and turning it off leaves the pair alone', async ({ page }) => {
+  test('"Use palette colours in Preview" paints the scenes around the pair, and turning it off leaves the pair alone', async ({ page }) => {
     watch(page, 'someone checking two brand colours from their palette')
     await seed(page)
     await go(page, '/create/contrast?fg=1E3A8A&bg=0F766E&from=palette&fgRole=primary&bgRole=accent')
     const dialog = page.getByRole('dialog', { name: 'Contrast preview' })
-    const item = page.getByRole('menuitemcheckbox', { name: 'Preview on your palette' })
+    const item = page.getByRole('menuitemcheckbox', { name: 'Use palette colours in Preview' })
     const look = async () => {
       await bar(page).getByRole('button', { name: 'Preview', exact: true }).click()
       const scene = dialog.locator('.ctd-pg').first()
