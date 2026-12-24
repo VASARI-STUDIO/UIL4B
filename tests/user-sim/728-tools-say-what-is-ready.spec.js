@@ -12,6 +12,10 @@ test('SEO: an empty form waits instead of warning, and copies once there is some
   await expect(page.locator('.seo-check .seo-tone--warn, .seo-check .seo-tone--err')).toHaveCount(0)
   await expect(page.getByText(/No image set/)).toHaveCount(0)
 
+  // A description alone is not enough: tags without a title are not ready to paste.
+  await page.getByRole('textbox', { name: /^Meta description/ }).fill('Work out the matching size for any ratio.')
+  await expect(copy).toBeDisabled()
+
   await page.getByRole('textbox', { name: /^Page title/ }).fill('Free Aspect Ratio Calculator')
   await expect(copy).toBeEnabled()
   const address = page.locator('.seo-check').filter({ hasText: 'Page URL' })
