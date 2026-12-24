@@ -56,17 +56,19 @@ for (const width of WIDTHS) {
         await expect(panel(page)).toBeVisible()
         await settle(page)
         const m = await panel(page).evaluate((el) => {
-          const rows = [...el.querySelectorAll('.mx-row')].map((r) => ({
+          const rows = [...el.querySelectorAll('.mx-row, .mx-tool')].map((r) => ({
             text: r.textContent.trim(),
             h: r.getBoundingClientRect().height,
-            wrapped: (() => { const nm = r.querySelector('.mx-nm'); return nm.getBoundingClientRect().height > 21 || nm.scrollHeight > nm.clientHeight + 1 })(),
+            tool: r.classList.contains('mx-tool'),
+            // A tool's name may take two lines below 1280; a row's name never does.
+            wrapped: (() => { const nm = r.querySelector('.mx-nm'); const max = r.classList.contains('mx-tool') && window.innerWidth < 1280 ? 41 : 21; return nm.getBoundingClientRect().height > max || nm.scrollHeight > nm.clientHeight + 1 })(),
           }))
           const inner = el.querySelector('.mx-panel-in').getBoundingClientRect().height
           const cs = getComputedStyle(el)
           return { rows, inline: el.style.height, height: el.getBoundingClientRect().height, inner, border: parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) }
         })
         expect(m.rows.length, 'the panel lists rows').toBeGreaterThan(3)
-        expect(m.rows.filter((r) => r.h > 44.5 || r.wrapped).map((r) => `${r.text}: ${r.h}px, wrapped ${r.wrapped}`), 'rows that wrap').toEqual([])
+        expect(m.rows.filter((r) => (!r.tool && r.h > 44.5) || r.wrapped).map((r) => `${r.text}: ${r.h}px, wrapped ${r.wrapped}`), 'rows that wrap').toEqual([])
         expect(m.inline, 'no inline height').toBe('')
         expect(Math.round(m.height), 'not the old fixed 594px stage height').not.toBe(594)
         expect(Math.abs(m.height - (m.inner + m.border)), `panel ${m.height}px vs content ${m.inner}px: it should hug its content`).toBeLessThanOrEqual(2)

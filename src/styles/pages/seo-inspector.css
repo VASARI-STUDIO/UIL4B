@@ -65,7 +65,7 @@
 /* ── Tabs ─────────────────────────────────────────────────────────────────── */
 
 /* The three tools are one switch: a raised pill on a quiet track. The Copy action is the ink pill. */
-.seo-page .seo-tabs { display: grid; grid-template-columns: repeat(3, max-content); gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 10px; padding: 3px; background: var(--tl-card2); border: 1px solid var(--tl-line); border-radius: 999px; }
+.seo-page .seo-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 10px; padding: 3px; background: var(--tl-card2); border: 1px solid var(--tl-line); border-radius: 999px; }
 
 .seo-page .seo-tab {
   display: inline-flex;
@@ -84,6 +84,11 @@
   box-shadow: none;
   cursor: pointer;
   transition: color var(--dur-1) ease, background var(--dur-1) ease, border-color var(--dur-1) ease;
+}
+
+/* Large text on a narrow screen takes a second line. */
+@media (max-width: 767px) {
+  .seo-page .seo-tab { justify-content: center; line-height: 1.2; text-align: center; white-space: normal; }
 }
 
 .seo-page .seo-tab:hover { color: var(--tl-ink); }

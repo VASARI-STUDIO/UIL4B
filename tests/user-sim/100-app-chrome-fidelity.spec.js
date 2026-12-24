@@ -76,11 +76,10 @@ test.describe('the app header', () => {
 })
 
 test.describe('the mega menus', () => {
-  test('each is one surface, with derived counts and no descriptions', async ({ page }) => {
+  test('each is one surface, with one link at its foot and no descriptions', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
-    // Each panel's foot carries a count line derived from the data (the 119 rebuild put it back on Tools).
-    const expectFoot = { Create: /^\w+ live tools( and \w+ in beta)?, across colour, type, icons, media and AI\.$/, Discover: /^\w+ libraries, free to browse\.$/, Learn: /^\w+ published guides, more on the way\.$/ }
+    const foot = { Create: ['Build a brand kit', 'All tools'], Discover: ['All libraries'], Learn: ['All guides'] }
     for (const name of ['Create', 'Discover', 'Learn']) {
       // The visible label for Create is now "Tools"; the arrow beside each link opens its menu.
       await page.getByRole('button', { name: `${name === 'Create' ? 'Tools' : name} menu` }).click()
@@ -93,9 +92,9 @@ test.describe('the mega menus', () => {
         return r.width > 200 && r.height > 120 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !el.closest('.pnav-prev')
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
-      await expect(menu.locator('.mx-note')).toHaveText(expectFoot[name])
-      await expect(menu.locator('.mx-foot [data-pnav-menuitem]').first()).toHaveText(name === 'Learn' ? 'See all guides' : name === 'Create' ? 'View all tools' : 'View all libraries')
-      await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag)')).toHaveCount(0)
+      await expect(menu.locator('.mx-note, .mx-foot, .mx-promo')).toHaveCount(0)
+      await expect(menu.locator('.mx-side [data-pnav-menuitem]')).toHaveText(foot[name])
+      await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag), .mx-tool small:not(.mx-tag)')).toHaveCount(0)
       await page.keyboard.press('Escape')
     }
   })

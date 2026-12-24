@@ -172,15 +172,15 @@ test.describe('the nav does not animate layout', () => {
     await openMenu(page)
 
     const clean = await layoutTransitions(page, LAYOUT_PROPS)
-    const before = clean.found.filter((f) => f.className.includes('mx-cols'))
-    expect(before, '.mx-cols already animates a layout property — the control cannot prove anything').toEqual([])
+    const before = clean.found.filter((f) => f.className.includes('mx-shelf'))
+    expect(before, '.mx-shelf already animates a layout property — the control cannot prove anything').toEqual([])
 
     // Give one real nav element one real layout transition, through the
     // cascade, exactly as a careless edit to global.css would.
-    await page.addStyleTag({ content: '.mx-cols{transition:gap 1s linear}' })
+    await page.addStyleTag({ content: '.mx-shelf{transition:gap 1s linear}' })
 
     const dirty = await layoutTransitions(page, LAYOUT_PROPS)
-    const caught = dirty.found.filter((f) => f.className.includes('mx-cols'))
+    const caught = dirty.found.filter((f) => f.className.includes('mx-shelf'))
     expect(caught.length, 'the probe did not see a transition:gap that is definitely on the element').toBeGreaterThan(0)
     expect(caught[0].props.join(','), 'the probe saw the element but misread its property or duration').toContain('gap 1s')
     expect(dirty.scanned, 'the two sweeps did not look at the same nav').toBe(clean.scanned)
@@ -275,42 +275,26 @@ test.describe('the nav does not animate layout', () => {
     ).toBe(0)
   })
 
-  // The hover: background only. The row takes a quiet wash and the glyph comes up
-  // to the row's ink; nothing slides (no name shift, no glyph shift, no row shift)
-  // and no tile is drawn behind the glyph at rest or on hover. The FIRST row is lit
-  // at rest, as every menu opens, so the second row is the one pointed at.
-  test('a row hover changes colour only: nothing moves and no tile is drawn behind the glyph', async ({ page }) => {
-    watch(page, 'a visitor pointing at one tool')
+  // The hover: background only. The row takes a quiet wash; the name does not slide and the row does not move.
+  test('a row hover changes colour only: nothing moves', async ({ page }) => {
+    watch(page, 'a visitor pointing at one guide')
     await go(page, ROUTE)
-    await openMenu(page)
+    await openMenu(page, 'Learn')
 
     const row = page.locator('#pnav-mega .mx-row').nth(1)
     const read = () => row.evaluate((el) => ({
-      icon: getComputedStyle(el.querySelector('.mx-gl')).transform,
-      rowX: el.offsetLeft,
+      rowX: el.getBoundingClientRect().x,
+      nameX: el.querySelector('.mx-nm').getBoundingClientRect().x,
       background: getComputedStyle(el).backgroundColor,
-      tile: getComputedStyle(el.querySelector('.mx-gl')).backgroundColor,
-      name: getComputedStyle(el.querySelector('.mx-nm')).transform,
     }))
-
+    await expect.poll(() => page.evaluate(() => document.querySelector('#pnav-mega').getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
     const rest = await read()
     await row.hover()
-    // The row going live (it drives the stage) is the hover's visible effect; wait for it rather than a timer.
-    await expect(row).toHaveAttribute('data-live', '')
-    // Read the hovered state only once no colour transition is still running.
-    await expect.poll(
-      () => row.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length),
-      { message: 'the hover colour transitions never finished' },
-    ).toBe(0)
+    await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     const hot = await read()
 
-    expect(rest.tile, 'a tile is drawn behind the glyph at rest').toBe('rgba(0, 0, 0, 0)')
     expect(rest.background, 'the row is washed at rest').toBe('rgba(0, 0, 0, 0)')
-    expect(rest.name, 'the name is shifted at rest').toBe('none')
-    expect(hot.name, 'the name slides on hover').toBe('none')
-    expect(hot.tile, 'a tile appears behind the glyph on hover').toBe('rgba(0, 0, 0, 0)')
-    expect(hot.background, 'the row takes the quiet wash on hover').not.toBe('rgba(0, 0, 0, 0)')
-    expect(hot.icon, 'the glyph slot itself moves on hover').toBe(rest.icon)
+    expect(hot.nameX, 'the name slides on hover').toBe(rest.nameX)
     expect(hot.rowX, 'the row moves when it is pointed at').toBe(rest.rowX)
   })
 })
@@ -337,10 +321,10 @@ test.describe('the menu stays operable and says what it did', () => {
     await expect(create, 'Escape closed the panel and dropped focus on the floor').toBeFocused()
   })
 
-  test('a focused row is marked the same way a hovered one is', async ({ page }) => {
+  test('a focused picture is marked, and plays the way a hovered one does', async ({ page }) => {
     watch(page, 'a keyboard user who cannot hover')
     await go(page, ROUTE)
-    await openMenu(page)
+    await openMenu(page, 'Discover')
 
     // Keyboard parity is the reason the rail exists on :focus-visible as well as
     // :hover. Without it the arrow path through the panel is invisible, and the
@@ -352,7 +336,7 @@ test.describe('the menu stays operable and says what it did', () => {
     // nothing else, so an otherwise identical version of this test reported a
     // missing rail on a nav that has one. Tabbing is also the path the user
     // actually takes, which is the better reason.
-    const onARow = () => page.evaluate(() => document.activeElement?.classList?.contains('mx-row') === true)
+    const onARow = () => page.evaluate(() => document.activeElement?.classList?.contains('mx-tool') === true)
     let steps = 0
     while (steps < 12 && !(await onARow())) {
       await page.keyboard.press('Tab')
@@ -361,14 +345,9 @@ test.describe('the menu stays operable and says what it did', () => {
 
     expect(await onARow(), `tabbing from the trigger never reached a tool row in ${steps} presses`).toBe(true)
 
-    // A focused row goes live the way a hovered one does (it drives the stage), and shows a ring.
-    await expect(page.locator('#pnav-mega .mx-row[data-live]'), 'a focused row does not go live the way a hovered one does').toHaveCount(1)
-    const landed = await page.evaluate(() => ({
-      outline: getComputedStyle(document.activeElement).outlineWidth,
-      live: document.activeElement.hasAttribute('data-live'),
-    }))
-    expect(landed.live, 'the live row is not the focused one').toBe(true)
-    expect(landed.outline, 'a focused row has no visible ring').not.toBe('0px')
+    const focused = page.locator('#pnav-mega .mx-tool:focus')
+    await expect(focused.locator('.tool-art'), 'a focused picture does not play the way a hovered one does').toHaveAttribute('data-on', 'true')
+    expect(await focused.locator('.mx-pic').evaluate((el) => getComputedStyle(el).outlineWidth), 'a focused picture has no visible ring').toBe('2px')
   })
 })
 
@@ -398,11 +377,11 @@ test.describe('reduced motion', () => {
         `${how} did not reach data-reduced-motion`,
       ).toBe('true')
 
-      await openMenu(page)
+      await openMenu(page, 'Discover')
 
       const durations = await page.evaluate(() => {
         const menu = document.querySelector('#pnav-mega')
-        const row = menu.querySelector('.mx-row .mx-nm')
+        const row = menu.querySelector('.mx-tool .mx-nm')
         const ms = (v) => Math.max(...v.split(',').map((s) => parseFloat(s) * (s.includes('ms') ? 1 : 1000) || 0))
         return {
           menuAnimation: ms(getComputedStyle(menu.querySelector('.mx-panel-in')).animationDuration),
@@ -417,9 +396,17 @@ test.describe('reduced motion', () => {
       // THE POINT OF REDUCED MOTION IS NOT SILENCE, IT IS THAT NOTHING WAS
       // ONLY EVER SAID BY MOVING. The row still has to report that it is the
       // one being pointed at.
-      const row = page.locator('#pnav-mega .mx-row').nth(1)
-      await row.hover()
-      await expect(row, 'with motion off, a hovered row does not report that it is the one being pointed at').toHaveAttribute('data-live', '', { timeout: 3000 })
+      const lib = page.locator('#pnav-mega .mx-tool').nth(1)
+      await lib.hover()
+      await expect(lib.locator('.tool-art'), 'with motion off, a hovered picture does not report that it is the one being pointed at').toHaveAttribute('data-on', 'true', { timeout: 3000 })
+
+      // Tools is pictures: the pointed one still changes to its end frame, without playing the strip.
+      await page.keyboard.press('Escape')
+      await openMenu(page)
+      const tool = page.locator('#pnav-mega .mx-tool').nth(1)
+      await tool.hover()
+      await expect(tool.locator('.tool-art')).toHaveAttribute('data-on', 'true')
+      expect(await tool.locator('.tool-art i').evaluate((el) => getComputedStyle(el).transitionProperty), 'the strip still plays with motion off').toBe('none')
 
       await ctx.close()
     })

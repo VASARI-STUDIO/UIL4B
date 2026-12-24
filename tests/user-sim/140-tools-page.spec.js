@@ -108,7 +108,11 @@ test.describe('/tools content', () => {
     // Compared by the tools in each group (the menu and the map read the same tool groups),
     // beta tools set aside because the map gathers them in the last group.
     const betaIds = new Set(LIVE.filter((t) => t.beta).map((t) => t.id))
-    const header = await menu.locator('.mx-fam').evaluateAll((fams) => fams.map((f) => [...f.querySelectorAll('[data-row-id]')].map((r) => r.dataset.rowId)))
+    // The desktop shelf puts Icons before Typography so that each row of pictures fills; the groups are then
+    // read back in the map's order (which the phone sheet shares).
+    await expect(menu.locator('.mx-fam h3')).toHaveText(['Colour', 'Icons', 'Typography', 'Media', 'AI'])
+    const header = await menu.locator('.mx-fam').evaluateAll((fams) => ['Colour', 'Typography', 'Icons', 'Media', 'AI']
+      .map((label) => [...fams.find((f) => f.querySelector('h3').textContent === label).querySelectorAll('[data-row-id]')].map((r) => r.dataset.rowId)))
     // Which tools sit in which group, in group order. (The order inside a group is the menu's own and is not compared.)
     const headerIds = header.map((g) => g.filter((id) => !betaIds.has(id)).sort()).filter((g) => g.length)
     const mapIds = await page.locator('.tm-group').evaluateAll((gs) => gs.map((g) => [...g.querySelectorAll('[data-tool-row]')].map((r) => r.dataset.toolRow)))

@@ -51,9 +51,11 @@ async function seed(page, { guide = true, seen = true } = {}) {
 /** The Create menu's brand kit button, reached and pressed with the keyboard. */
 async function pressBrandKitByKeyboard(page, width) {
   if (width === 390) {
-    // On a phone the entry is the first row of /tools, where the Tools tab lands.
+    // On a phone the entry is the first row of /tools, reached from the Tools tab's sheet.
     const tools = page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true })
     await tools.focus()
+    await page.keyboard.press('Enter')
+    await page.locator('.mx-sheet').getByRole('link', { name: 'All tools', exact: true }).focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/\/tools$/)
     const row = page.locator('.tm-kit-row')

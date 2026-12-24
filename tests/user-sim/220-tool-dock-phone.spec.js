@@ -46,7 +46,7 @@ const TOOLS = [
   { route: '/create/gradient', title: 'Gradient', primary: /^Save or share/, open: openGradientControls, field: (page) => page.getByRole('textbox', { name: 'Stop 1 hex' }), sheet: 'More' },
   { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, open: openTintControls, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
-  { route: '/create/alt-text', title: 'Alt Text Generator', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
+  { route: '/create/alt-text', title: 'Alt Text', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
   { route: '/create/type-scale', title: 'Type Scale', primary: /^Copy CSS/, dockControls: [/Scale, families and fine tuning/, /^Save to a project/, /^Copy CSS/], open: (page) => page.getByRole('button', { name: /Scale, families and fine tuning/ }).tap(), field: (page) => page.locator('#tsc-sample') },
 ]
 

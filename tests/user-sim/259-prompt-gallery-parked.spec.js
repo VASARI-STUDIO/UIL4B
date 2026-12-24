@@ -76,9 +76,8 @@ test.describe('the open Community row', () => {
     await page.getByRole('button', { name: 'Discover menu', exact: true }).click()
     const menu = page.getByRole('region', { name: 'Discover menu' })
     await expect(menu).toBeVisible()
-    // POSITIVE CONTROL: the menu still has its other column and links.
+    // POSITIVE CONTROL: the menu still has its other links.
     await expect(menu.locator('a:not(.pnav-reco-link)', { hasText: 'Palette Library' })).toBeVisible()
-    await expect(menu.locator('.mx-fam h3', { hasText: 'Inspiration' })).toHaveCount(1)
     const row = menu.locator('[data-row-id="inspiration"]')
     await expect(row).toHaveCount(1)
     await expect(row).toHaveAttribute('href', '/community')
