@@ -168,7 +168,7 @@ test.describe('New project while the allowance is not known', () => {
     expect([...account].sort(), 'the account holds exactly its three').toEqual(['r1', 'r2', 'r3'])
     await expect(newProject).toBeEnabled()
     await newProject.click()
-    await expect(page.getByTestId('project-create-refusal')).toContainText(`Your ${CAP} projects are saved.`)
+    await expect(page.getByTestId('project-create-refusal')).toContainText('Your 4 projects are saved. Pro gives you as many as you like.')
   })
 
   test('when the list failed to load on a device with no copy, New project says it cannot check and offers Try again', async ({ page }) => {

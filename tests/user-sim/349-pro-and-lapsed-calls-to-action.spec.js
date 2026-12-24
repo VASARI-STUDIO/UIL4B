@@ -123,7 +123,7 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     await expect((await openAccountMenu(page)).getByRole('link', { name: 'Get Pro' })).toBeVisible()
     await page.keyboard.press('Escape')
     await page.getByRole('tab', { name: 'Plan and billing' }).click()
-    const upgrade = page.locator('#set-support').getByRole('link', { name: 'Get Pro' })
+    const upgrade = page.locator('#set-support').getByRole('link', { name: 'Start 7-day free trial' })
     await expect(upgrade, 'the plan card offers Pro again').toBeVisible()
     await expect(upgrade).toHaveAttribute('href', /^\/plans\?billing=/)
     await expect(page.locator('#set-support').getByText('You’re on UI L4B Pro'), 'no Pro wording for a lapsed account').toHaveCount(0)

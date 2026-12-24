@@ -284,7 +284,7 @@ test.describe('Brand Starter: the allowance line', () => {
     watch(page, 'a signed-out visitor reading the Brand Starter allowance')
     await go(page, '/create/auto-builder')
     const line = page.getByTestId('brand-starter-allowance')
-    await expect(line).toContainText('Sign in to use your 1 generation.')
+    await expect(line).toContainText('Your first brand starter is free with an account.')
     await expect(line).not.toContainText('once per account')
   })
 
