@@ -1,6 +1,7 @@
 // The contents for /privacy and /terms: one list of clause links, two shapes.
 //
-//   · 768px and wider: the list sits open under the title, one link per line.
+//   · 1024px and wider: the list sits beside the text and stays in view.
+//   · 768px to 1023px: the list sits open under the title.
 //   · 767px and narrower: a closed "Contents" disclosure over the same list, so
 //     a phone opens on the title and the first clause rather than on a screen
 //     of links. Every title wraps in full; nothing scrolls sideways.
