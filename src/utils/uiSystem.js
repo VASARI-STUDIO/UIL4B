@@ -1,5 +1,6 @@
 import { contrastRatio, hctToHex, hexToHct } from './colors.js'
 import { normaliseHex } from './paletteAdjust.js'
+import { cutRatio } from './shownRatio.js'
 
 export const UI_SYSTEM_SHADES = [100, 200, 300, 400, 500, 600, 700, 800, 900]
 export const UI_SYSTEM_GROUPS = [
@@ -43,10 +44,10 @@ function contrastEvidence(hex) {
   const recommended = black >= white ? BLACK : WHITE
   const ratio = Math.max(black, white)
   return {
-    black: Math.round(black * 100) / 100,
-    white: Math.round(white * 100) / 100,
+    black: cutRatio(black),
+    white: cutRatio(white),
     recommended,
-    ratio: Math.round(ratio * 100) / 100,
+    ratio: cutRatio(ratio),
     aaNormal: ratio >= 4.5,
     aaLarge: ratio >= 3,
     aaUi: ratio >= 3,
@@ -168,20 +169,20 @@ function makeScheme(groups, theme) {
       name,
       fill: mapped.fill,
       foreground: mapped.onFill,
-      ratio: Math.round(contrastRatio(mapped.fill.hex, mapped.onFill.hex) * 100) / 100,
+      ratio: cutRatio(contrastRatio(mapped.fill.hex, mapped.onFill.hex)),
     })
     pairs.push({
       name: `${name}-container`,
       fill: mapped.container,
       foreground: mapped.onContainer,
-      ratio: Math.round(contrastRatio(mapped.container.hex, mapped.onContainer.hex) * 100) / 100,
+      ratio: cutRatio(contrastRatio(mapped.container.hex, mapped.onContainer.hex)),
     })
   }
   pairs.unshift({
     name: 'canvas',
     fill: roles.canvas,
     foreground: roles['on-canvas'],
-    ratio: Math.round(contrastRatio(roles.canvas.hex, roles['on-canvas'].hex) * 100) / 100,
+    ratio: cutRatio(contrastRatio(roles.canvas.hex, roles['on-canvas'].hex)),
   })
   return { theme, roles, pairs }
 }
