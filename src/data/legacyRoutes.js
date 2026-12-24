@@ -77,7 +77,6 @@ export const CREATE_ROUTE_MIGRATION = Object.freeze([
   ['/ui-builder-cat', '/create/palette'],
   ['/ui-builder', '/create/palette'],
   ['/box-shadow', '/create/gradient'],
-  ['/auto-builder', '/create/auto-builder'],
   // Imagery & Media
   ['/imagery', '/create/file-converter'],
   ['/file-converter', '/create/file-converter'],
@@ -208,7 +207,18 @@ export const SURFACE_ROOT_ALIASES = Object.freeze([
   ['/create/color', '/create/palette'],
 ])
 
-// The whole set, in the order it is written to vercel.json.
+// Pages held back for now. A TEMPORARY redirect at the edge: a held page may come
+// back, so its address is not handed over for good. To bring one back, delete its
+// line and run `npm run sync:rewrites`. A held page gets no shell, sitemap entry or
+// llms.txt line (scripts/route-matrix.mjs).
+export const HELD_ROUTES = Object.freeze([
+  ['/auto-builder', '/tools'],
+  ['/create/auto-builder', '/tools'],
+  ['/compare/coolors', '/tools'],
+  ['/compare/guideit', '/tools'],
+])
+
+// The permanent set, in the order it is written to vercel.json.
 export const LEGACY_REDIRECTS = Object.freeze([
   ...CREATE_ROUTE_MIGRATION,
   ...RETIRED_ROUTES,
@@ -221,10 +231,12 @@ export const LEGACY_REDIRECTS = Object.freeze([
 // landing without re-entering the tool dispatcher; `/welcome` sits beside it.
 export const EARLY_RETURN_REDIRECTS = Object.freeze(['/welcome', '/color/ui'])
 
-// The pairs App.jsx renders as `<Navigate>` routes.
-export const CLIENT_REDIRECT_ROUTES = Object.freeze(
-  LEGACY_REDIRECTS.filter(([from]) => !EARLY_RETURN_REDIRECTS.includes(from)),
-)
+// The pairs App.jsx renders as `<Navigate>` routes. /create/auto-builder is a Create
+// route, which App.jsx dispatches above the router, so the edge alone holds it.
+export const CLIENT_REDIRECT_ROUTES = Object.freeze([
+  ...LEGACY_REDIRECTS.filter(([from]) => !EARLY_RETURN_REDIRECTS.includes(from)),
+  ...HELD_ROUTES.filter(([from]) => !from.startsWith('/create/')),
+])
 
 /**
  * The client router's version of what the edge does for a redirect with a

@@ -22,7 +22,6 @@
 
 const row = (h1, size, w, intro) => ({ h1, size, w, ...(intro ? { intro } : {}) })
 
-import { comparesForTool } from './compare-copy.mjs'
 import { TOOLS_LEAD } from '../src/data/toolsLead.js'
 import { PAGE_HEADINGS } from '../src/data/pageHeadings.js'
 
@@ -371,6 +370,5 @@ export function toolLinks(slug, learnTitle) {
       return [toolRoute(s), TOOL_CONTENT[s].name]
     }),
     ...(t.extraLinks || []),
-    ...comparesForTool(slug),
   ]
 }
