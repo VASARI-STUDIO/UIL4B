@@ -138,15 +138,15 @@ test('Settings never decides the cadence itself', () => {
   assert.match(src, /subscriptionCadence\(/)
 })
 
-test('"no card needed" stays out of the surfaces that sell Pro, and cancelling is offered only to an account', () => {
-  // Cancelling is real now (the Customer Portal), so the line may appear, but
-  // only where the reader has a subscription to cancel from.
+test('"no card needed" stays out of the surfaces that sell Pro, and no visitor is sent to Settings to cancel', () => {
+  // Cancelling any time is a term of the offer, so everyone may read it. Where to
+  // cancel (Settings) is only for a reader who has an account.
   for (const file of [SURFACES.settings, SURFACES.modal]) {
     assert.ok(!/no card/i.test(code(file)), `${file} promises "no card needed"`)
   }
-  const lines = code(SURFACES.modal).split('\n').filter((l) => /cancel any ?time/i.test(l))
+  const lines = code(SURFACES.modal).split('\n').filter((l) => /cancel[^`'"]*settings/i.test(l))
   for (const l of lines) {
-    assert.match(l, /\buser \?/, `the upgrade modal offers cancelling to a visitor with no account: ${l.trim()}`)
+    assert.match(l, /\buser \?/, `the upgrade modal sends a visitor with no account to Settings: ${l.trim()}`)
   }
 })
 

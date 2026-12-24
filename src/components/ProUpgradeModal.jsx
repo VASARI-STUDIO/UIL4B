@@ -164,14 +164,13 @@ function ProofPane({ opts, meta }) {
 }
 
 // What is charged and when, for the cadence selected. Live prices only.
-// Cancelling is offered only to an account: a visitor has nothing to cancel.
-function chargeLine(plan, user) {
+// Cancelling is a term of the offer, so a visitor reads it too, as on /plans.
+function chargeLine(plan) {
   const total = money(plan.total, plan)
-  const cancel = user ? ' Cancel any time.' : ''
   const every = plan.months === 12 ? 'a year' : plan.months === 1 ? 'each month' : `every ${plan.months} months`
   return plan.trialDays > 0
-    ? `Free for ${plan.trialDays} days, then ${total} ${every}.${cancel}`
-    : `${total} today, then ${total} ${every}.${cancel}`
+    ? `Free for ${plan.trialDays} days, then ${total} ${every}. Cancel any time.`
+    : `${total} today, then ${total} ${every}. Cancel any time.`
 }
 
 // The dated steps of the bill for the chosen cadence: what is paid today, when
@@ -346,7 +345,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   // body on phones; CSS shows one copy per breakpoint, so only one is ever read.
   const note = (where) => (
     <p className={`pg-note ${where}`}>
-      {settled && choice ? `${chargeLine(choice, user)} ` : ''}
+      {settled && choice ? `${chargeLine(choice)} ` : ''}
       <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
     </p>
   )

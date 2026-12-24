@@ -227,16 +227,17 @@ test.describe('closing, focus and the keyboard', () => {
 })
 
 test.describe('who is asking, and what the money lines say', () => {
-  test('signed out: says what they were about to do, omits the Settings line', async ({ browser }) => {
+  test('signed out: says what they were about to do and that they can cancel, without naming Settings', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, DESK, { plan: null })
     await expect(dialog.locator('.pg-sub')).toContainText('You were about to build with the Analogous colour system')
     await expect(dialog.locator('.pg-sub')).toContainText('you’ll come back to this page')
-    await expect(dialog.locator('.pg-note').filter({ visible: true })).not.toContainText('Cancel any time')
+    await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time.')
+    await expect(dialog.locator('.pg-note').filter({ visible: true })).not.toContainText('Settings')
     await expect(dialog.locator('.pg-link').filter({ visible: true })).toHaveAttribute('href', '/plans')
     await ctx.close()
   })
 
-  test('signed in: the note names Settings and See all plans goes to plain /plans', async ({ browser }) => {
+  test('signed in: the note says they can cancel and See all plans goes to plain /plans', async ({ browser }) => {
     const { ctx, page, dialog } = await open(browser, DESK)
     await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time.')
     await dialog.getByRole('link', { name: 'See all plans' }).click()
