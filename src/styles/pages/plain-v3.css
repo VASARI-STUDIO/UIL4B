@@ -200,7 +200,6 @@
   border-top: 1px solid var(--plv-hair);
 }
 .pv3.lgl .lgl-h {
-  border-radius: 2px;
   margin: 0 0 16px;
   font-family: var(--plv-font);
   font-weight: 600;
