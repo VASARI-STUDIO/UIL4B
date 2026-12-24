@@ -173,6 +173,27 @@ test('a failed icon search says so and tries again', async ({ browser }) => {
   await ctx.close()
 })
 
+const BROKEN = { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }
+const NOTES = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('notes') }
+const GOOD = { name: 'good.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64') }
+for (const [what, picks, carried] of [['a damaged photo, then a text file', [BROKEN, NOTES], null], ['a good photo, then a text file', [GOOD, NOTES], GOOD]]) {
+  test(`${what}: only a photo that opened goes on to the full tool`, async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await page.getByRole('button', { name: 'File Converter' }).tap()
+    const panel = page.locator('#pho-p-file-converter')
+    for (const file of picks) {
+      await panel.locator('input[type="file"]').setInputFiles(file)
+      await expect(panel.locator('.pho-res')).toContainText(file === NOTES ? 'Try a JPG, PNG or WebP' : file === GOOD ? 'larger' : 'too large or damaged')
+    }
+    await panel.getByRole('link').tap()
+    await expect(page.locator('.fc-page, [class^="fc-"]').first()).toBeVisible()
+    // Mutation: hand on pick.file in useTryMeasure.js whether or not it opened.
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(carried ? 1 : 0)
+    if (carried) await expect(page.getByRole('button', { name: `Remove ${carried.name}` })).toBeVisible()
+    await ctx.close()
+  })
+}
+
 test('a photo that won’t open leaves the sample in place and says what to try', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   await page.getByRole('button', { name: 'File Converter' }).tap()
