@@ -46,3 +46,15 @@ test('a chosen format, a tab and the filled button have no ring', async ({ page 
     expect(!r.drawn || r.opacity === 0, sel).toBe(true)
   }
 })
+
+test('on a phone Contact support is a plain text link, so it has no ring', async ({ page }) => {
+  watch(page, 'a visitor looking for help on a phone')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await go(page, '/learn/help')
+  const link = page.locator('.hlp-contact-link:visible').first()
+  await link.scrollIntoViewIfNeeded()
+  await link.hover()
+  expect((await ring(link)).drawn, 'under the pointer').toBe(false)
+  await link.focus()
+  expect((await ring(link)).drawn, 'with keyboard focus').toBe(false)
+})
