@@ -547,6 +547,7 @@
 /* The message takes the label's place, so the field never moves. */
 .sc-brand-error { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sc-summary { align-self: center; padding: 0 40px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
+.stc .tf-b--out + .tf-b--out { margin-left: var(--s-2, 8px); }
 .sc-vision-off { margin: -10px -4px; padding: 10px 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sc-vision-off:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 8px; }
 .sc-bottom--edit { background: var(--v3-ground); color: var(--v3-ink); }
@@ -673,6 +674,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-quantity .sc-sample-go { padding: 0 10px; }
   .sc-progress { font-size: 12px; }
 }
+@container (width < 20em) { .sc-orders-head h2 span { display: none; } }
 /* Narrower than a tablet on end (two themes side by side): the order numbers and the field's label go. */
 @container (width < 35em) {
   .sc-sample-field > span, .sc-order-row > :first-child { display: none; }
