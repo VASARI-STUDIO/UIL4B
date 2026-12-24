@@ -4,7 +4,7 @@
    --c-rg ring) apply. Only the four roles carry colour. Every class here is ss-* so nothing can reach
    another sheet. */
 
-.stc .stc-frame.ss:not(.is-thumb) {
+.stc .stc-frame.ss {
   display: flex; flex-direction: column; height: auto; min-height: 100%;
   border: 0; border-radius: 0;
 }

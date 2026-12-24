@@ -65,7 +65,7 @@ function Ratio({ p, mode, role }) {
 
 export default function PairsTable({ light, dark, mode, baseOf, phone }) {
   const [open, setOpen] = useState({})
-  const wide = useMediaQuery('(min-width: 1000px)')
+  const wide = useMediaQuery('(min-width: 768px)')
   const by = { light, dark }
   const verdict = <p className="sc-pair-verdict">{verdictOf(light, dark)}</p>
   // On a wide window the reasons sit in one line per pair above the table, with one button a role.

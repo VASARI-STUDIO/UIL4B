@@ -342,7 +342,7 @@ const ALLOWED = {
     '.sc-copy-code': 'code',
     '.sc .sc-brand input:not([type="color"])': 'hex',
     '.sc .sc-edit-code > input': 'hex',
-    '.sc-phone-code > :last-child': 'hex',
+    '.sc-phone-code > :nth-child(2)': 'hex',
     '.stc-menu-note code': 'code',
     '.stc .stc-rb-hex': 'hex',
     '.stc .stc-hex': 'hex',

@@ -23,7 +23,7 @@
 .stc .stc-label { font-size: 13px; line-height: 20px; color: var(--tl-dim); white-space: nowrap; }
 .stc .stc-hint { margin: 0; font-size: 13px; line-height: 20px; color: var(--tl-dim); }
 .stc code, .stc-menu-note code { font-family: var(--mono); font-size: 12.5px; color: var(--tl-ink); }
-.stc .stc-note { margin: 0; font-size: 12.5px; line-height: 18px; color: var(--tl-dim); }
+.stc .stc-note { margin: 0; text-wrap: balance; font-size: 12.5px; line-height: 18px; color: var(--tl-dim); }
 
 /* ── Start row ───────────────────────────────────────────────────────────── */
 .stc .stc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
@@ -614,12 +614,10 @@
 .stc .stc-lock { flex: none; margin-left: 2px; }
 .stc .stc-seg-v { margin-left: 2px; color: var(--sel-ink); font-weight: 600; }
 
-/* The popup's picture and its words. The popup sits inside `.stc`, so the frame styles apply
-   to the thumbnail frames; each is drawn at its own size and scaled down whole. */
+/* The popup's picture: the person's own four colours, before and after, with a line of words. */
 .stc .stc-try { display: grid; justify-items: center; gap: 12px; min-width: 0; }
 .stc .stc-try-txt { display: grid; justify-items: center; gap: 6px; min-width: 0; }
-.stc .stc-try-line, .stc .stc-try-m { margin: 0; font-size: 13px; line-height: 18px; color: var(--pg-sec, var(--tl-dim)); }
-.stc .stc-try-m { font-variant-numeric: tabular-nums; }
+.stc .stc-try-line, .stc .stc-try-m { margin: 0; font-size: 13px; line-height: 18px; color: var(--pg-sec, var(--tl-dim)); text-wrap: balance; }
 .stc .stc-try-undo {
   min-height: 40px;
   padding: 0 16px;
@@ -636,33 +634,22 @@
 .stc .stc-try-undo:active { transform: scale(.97); }
 .stc .stc-try-undo:focus-visible { outline: 2px solid var(--pg-ink, var(--focus-ink)); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .stc .stc-try-undo:hover { background: var(--pg-hl, var(--tl-wash-2)); } }
-.stc .stc-thumb {
-  --tw: 1280; --th: 800; --ts: .22;
-  position: relative;
-  width: calc(var(--tw) * var(--ts) * 1px);
-  height: calc(var(--th) * var(--ts) * 1px);
-  max-width: 100%;
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-  pointer-events: none;
-}
-.stc .stc-thumb.is-both { --tw: 1280; --th: 800; --ts: .12; display: flex; gap: 8px; width: auto; height: auto; overflow: visible; }
-.stc .stc-th { position: relative; flex: none; width: calc(var(--tw) * var(--ts) * 1px); height: calc(var(--th) * var(--ts) * 1px); overflow: hidden; border-radius: var(--radius-panel); }
-.stc .stc-frame.is-thumb {
-  position: relative;
-  width: calc(var(--tw) * 1px);
-  height: calc(var(--th) * 1px);
-  border-radius: var(--radius-panel);
-  transform: scale(var(--ts));
-  transform-origin: 0 0;
-}
-.stc :is(.stc-thumb, .stc-th) > .stc-frame.is-thumb { position: absolute; inset: 0 auto auto 0; }
+.stc .stc-proof { display: flex; gap: 8px; width: min(256px, 100%); pointer-events: none; }
+.stc .stc-proof-side { flex: 1; min-width: 0; }
+.stc .stc-proof p { margin: 0 0 6px; font-size: 13px; line-height: 18px; font-weight: 500; text-align: left; color: var(--pg-sec, var(--tl-dim)); }
+.stc .stc-proof ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.stc .stc-proof li { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.stc .stc-proof li > svg { flex: none; }
 @media (max-width: 767px) {
-  /* The popup's picture is a 112px band above the words: the thumbnail beside the lines. */
+  /* On a phone the picture is a short band above the words: each side is one row of icons, beside the lines. */
+  .stc .pg-dialog.pg-vr > .pg-pane[data-pane="proof"]:has(.stc-try) { height: auto; }
   .stc .stc-try { padding-right: 40px; grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; gap: 12px; text-align: left; }
   .stc .stc-try-txt { justify-items: start; gap: 4px; }
-  .stc .stc-thumb { --ts: .12; }
-  .stc .stc-thumb.is-both { --ts: .07; gap: 4px; }
+  .stc .stc-proof { display: grid; gap: 6px; width: auto; }
+  .stc .stc-proof p { margin-bottom: 4px; font-size: 12px; line-height: 16px; }
+  .stc .stc-proof ul { grid-template-columns: repeat(4, 32px); }
+  .stc .stc-proof li { justify-content: center; height: 28px; padding: 0; }
+  .stc .stc-proof li > span { display: none; }
   .stc .stc-try-line { font-size: 12px; line-height: 16px; }
   .stc .stc-try-m { display: none; }
   .stc .stc-try-undo { min-height: 44px; min-width: 44px; padding: 0 12px; }
@@ -720,7 +707,7 @@
 .sc-message-copy { display: block; min-width: 0; }
 .sc-message-copy b { display: block; color: var(--sc-text); font-size: 16px; line-height: 22px; font-weight: 650; }
 .sc-message-copy > span { display: block; text-wrap: pretty; }
-.sc-order-side .sc-message-copy b { text-wrap: balance; }
+.sc-order-side .sc-message-copy :is(b, span) { text-wrap: balance; }
 .sc-deliveries { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; }
 .sc-deliveries > .sc-message-copy { flex: 1; }
 .sc-order-table { display: flex; flex-direction: column; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; }
@@ -801,7 +788,7 @@
 .sc .sc-edit-code > input { flex: none; width: 112px; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--v3-ring); border-radius: 0; background: transparent; color: var(--v3-ink); font: 500 17px/1.3 var(--mono); }
 .sc-role-picker { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px #80808055; }
 .sc-role-picker:focus-within { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
-.sc .sc-hue { grid-template-columns: 36px minmax(0, 1fr) 40px; gap: 0 12px; }
+.sc .sc-hue { grid-template-columns: 36px minmax(0, 1fr) 58px; gap: 0 12px; }
 .sc-editor-note { grid-column: 1 / -1; min-height: 18px; margin: 0; font-size: 12px; line-height: 18px; color: var(--v3-sec); }
 .sc-editor-error { color: var(--err-strong); }
 .sc-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -992,7 +979,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-edit-code { flex: none; width: 126px; }
   .sc .sc-edit-code > input { height: 44px; width: 82px; padding-inline: 0; font-size: 15px; }
   .sc .sc-role-picker { width: 44px; height: 44px; padding: 10px; box-shadow: none; }
-  .sc .sc-hue { grid-template-columns: 48px minmax(0, 1fr) 40px; gap: 0 10px; }
+  .sc .sc-hue { grid-template-columns: 48px minmax(0, 1fr) 58px; gap: 0 10px; }
   .sc-editor-note { min-height: 36px; font-size: 12px; line-height: 16px; }
   /* One mark for the chosen colour, on the colour itself. */
   .sc .sc-phone-role[aria-pressed="true"]::after { display: none; }

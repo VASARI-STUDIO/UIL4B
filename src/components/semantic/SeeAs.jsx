@@ -2,7 +2,7 @@ import { stateTokens } from '../../utils/semanticRoleModel'
 import { hexToOklch } from '../../utils/colors'
 import Menu from './Menu'
 import SemIcon from './SemIcon'
-import SemanticScene from '../tool-previews/semantic/scenes'
+import RoleProof from './RoleProof'
 
 // See as: the stage as a colour-blind viewer would see it. The three views are the
 // Machado et al. (2009) matrices at full severity, applied to linear RGB (the default
@@ -49,19 +49,23 @@ function seenHex(hex, vision) {
   return `#${out.map((n) => n.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** How far apart the Success and Error icons sit in lightness (0 to 1) as `vision` shows them. */
-export function iconGap(live, mode, vision) {
+/** How far apart Success and Error look (OKLab distance) as `vision` shows them: the closer of their fills and their icons. */
+export function seenGap(live, mode, vision) {
   const tk = stateTokens(live, mode)
   if (!tk.success?.border || !tk.error?.border) return null
-  const L = (hex) => hexToOklch(seenHex(hex, vision))[0] / 100
-  return Math.abs(L(tk.success.border) - L(tk.error.border))
+  const lab = (hex) => {
+    const [l, c, h] = hexToOklch(seenHex(hex, vision))
+    return [l / 100, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
+  }
+  const apart = (a, b) => { const [x, y] = [lab(a), lab(b)]; return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) }
+  return Math.min(apart(tk.success.rest.fill, tk.error.rest.fill), apart(tk.success.border, tk.error.border))
 }
 
-// The footer line while a view is on: the lightness gap it measures, put into plain words. 0.1 is where the two icons stop reading as different lightness (judgement).
-export const SEE_AS_MIN_GAP = 0.1
+// The footer line while a view is on, in plain words. Below 0.15 the two read as shades of one colour (judgement).
+export const SEE_AS_MIN_GAP = 0.15
 export function seeAsFlag({ live, mode, both, vision }) {
   if (!vision || vision === 'typical') return null
-  const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => iconGap(live, m, vision))
+  const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => seenGap(live, m, vision))
   if (gaps.some((g) => g == null)) return null
   const ok = gaps.every((g) => g >= SEE_AS_MIN_GAP)
   return {
@@ -118,27 +122,18 @@ export function SeeAsControl({ isPro, vision, onPick, onTry }) {
   )
 }
 
-// What the Pro popup shows on the right: the user's Repairs screen, under the view they tried.
-export function SeeAsThumb({ live, mode, vision }) {
-  return (
-    <div className="stc-thumb" aria-hidden="true">
-      <SemanticScene live={live} mode={mode} scene="app" filter={visionFilter(vision)} thumb />
-    </div>
-  )
-}
-
 // The popup's words and picture for a Free viewer trying See as.
 export function seeAsTry({ live, mode, vision = TRY_VISION }) {
-  const gap = iconGap(live, mode, vision)
+  const gap = seenGap(live, mode, vision)
   return {
     gate: 'semantic-see-as',
     title: 'See how colour-blind users read your roles',
     subtitle: 'Pro previews red-weak, green-weak and blue-weak vision on your own roles, and measures how far apart success and error stay.',
     lock: 'See as is Pro',
     reason: 'see your roles as colour-blind users do',
-    thumb: <SeeAsThumb live={live} mode={mode} vision={vision} />,
+    thumb: <RoleProof live={live} solid sides={[{ label: 'Typical', mode }, { label: visionLabel(vision), mode, filter: visionFilter(vision) }]} />,
     trying: visionLabel(vision),
-    measure: gap == null ? null : `Success and error icons differ by ${gap.toFixed(2)}`,
+    measure: gap == null ? null : gap >= SEE_AS_MIN_GAP ? 'Success and error are easy to tell apart.' : 'Success and error look alike. Icons and words tell them apart.',
   }
 }
 

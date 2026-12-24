@@ -1,4 +1,4 @@
-import SemanticScene from '../tool-previews/semantic/scenes'
+import RoleProof from './RoleProof'
 import { ProLock } from './SeeAs'
 
 // Both themes: the stage twice, light beside dark.
@@ -15,16 +15,6 @@ export function BothControl({ isPro, both, onToggle, onTry }) {
   )
 }
 
-// The user's Repairs screen in two halves, light and dark, drawn from their roles.
-export function BothThumb({ live }) {
-  return (
-    <div className="stc-thumb is-both" aria-hidden="true">
-      <div className="stc-th"><SemanticScene live={live} mode="light" scene="app" thumb /></div>
-      <div className="stc-th"><SemanticScene live={live} mode="dark" scene="app" thumb /></div>
-    </div>
-  )
-}
-
 export function bothTry({ live }) {
   return {
     gate: 'semantic-both-themes',
@@ -32,7 +22,7 @@ export function bothTry({ live }) {
     subtitle: 'Pro puts both modes side by side on the stage, so you can read every role in light and dark at once.',
     lock: 'Both themes is Pro',
     reason: 'see light and dark side by side',
-    thumb: <BothThumb live={live} />,
+    thumb: <RoleProof live={live} sides={[{ label: 'Light', mode: 'light' }, { label: 'Dark', mode: 'dark' }]} />,
     trying: 'Both themes',
     measure: null,
   }

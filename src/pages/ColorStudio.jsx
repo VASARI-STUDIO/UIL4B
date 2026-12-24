@@ -248,7 +248,7 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'codes', label: 'Copy all codes', onSelect: () => copy(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n')) },
     { id: 'download', label: 'Download status colours page', onSelect: () => setExportOpen(true) },
     ...(canSaveProjects ? [{ id: 'save', label: 'Save to a project', onSelect: () => setProjectPanel('save') }] : []),
-    ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', label: 'Open a saved set', onSelect: () => setProjectPanel('open') }] : []),
+    ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', label: 'Open a project', onSelect: () => setProjectPanel('open') }] : []),
   ]
   const mainItems = [
     ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => { setPreviewMode(mode); setWindowId('preview') } }, { id: 'from', label: 'Start from', onSelect: () => subMenu('start') }] : []),
@@ -316,9 +316,10 @@ export default function ColorStudio({ onCopy, toast }) {
         </span>)}
       </button>) : <>
         <div className="sc-colours">{DRAW_ORDER.map((r) => <section key={r} className="sc-colour" data-selected={editing === r ? '' : undefined} aria-label={STATE_META[r].label}>
-          {shownModes.map((m, i) => { const t = tokens[m][r]; return <div key={m} className="sc-colour-half" style={roleStyle(t)}>
-            <div className="sc-colour-head"><button type="button" id={!i ? `sc-edit-${r}` : undefined} data-role={r} className="sc-colour-name" aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>{shownBoth ? `${STATE_META[r].label} · ${cap(m)}` : STATE_META[r].label}</button>
-              {!i && editing !== r && <button type="button" className="sc-role-more" aria-label={`More for ${STATE_META[r].label}`} aria-haspopup="menu" aria-expanded={menu?.id === 'role' && menu?.role === r} onClick={(e) => openMenu('role', e, r)} onKeyDown={menuKeys('role', r)}><ToolIcon name="dots-three" size={20} /></button>}
+          {/* The fill and its label are the same in light and dark, so one band serves both. */}
+          {[mode].map((m) => { const t = tokens[m][r]; return <div key={m} className="sc-colour-half" style={roleStyle(t)}>
+            <div className="sc-colour-head"><button type="button" id={`sc-edit-${r}`} data-role={r} className="sc-colour-name" aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>{STATE_META[r].label}</button>
+              {editing !== r && <button type="button" className="sc-role-more" aria-label={`More for ${STATE_META[r].label}`} aria-haspopup="menu" aria-expanded={menu?.id === 'role' && menu?.role === r} onClick={(e) => openMenu('role', e, r)} onKeyDown={menuKeys('role', r)}><ToolIcon name="dots-three" size={20} /></button>}
             </div>
             <div className="sc-colour-foot"><button type="button" className="sc-copy-code" aria-label={`Copy ${api.baseOf(r)}`} onClick={() => copy(api.baseOf(r))}>{api.baseOf(r)}<ToolIcon name="copy" size={16} /></button><span className="sc-colour-ratio">{t.rest.ink === '#FFFFFF' ? 'White' : 'Black'} text {rr(t.rest.ratio)} {t.rest.ratio >= 7 ? 'AAA' : t.rest.ratio >= 4.5 ? 'AA' : 'Fail'}</span></div>
           </div> })}

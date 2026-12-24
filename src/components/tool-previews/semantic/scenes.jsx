@@ -149,9 +149,9 @@ function FormScene({ phone }) {
 
 /**
  * One scene in one mode, on the user's roles. `filter` is a CSS filter value (the See as view);
- * `thumb` draws the App scene small and inert for the Pro popup. `phone` is the narrow variant.
+ * `phone` is the narrow variant.
  */
-export default function SemanticScene({ live, mode, scene, filter, thumb = false, phone = false }) {
+export default function SemanticScene({ live, mode, scene, filter, phone = false }) {
   const frameRef = useRef(null)
   const descId = useId()
   const { tk, ground } = useFrameTokens(live, mode, frameRef)
@@ -164,18 +164,18 @@ export default function SemanticScene({ live, mode, scene, filter, thumb = false
   return (
     <div
       ref={frameRef}
-      className={`stc-frame ss ss--${scene}${phone ? ' ss--phone' : ''}${thumb ? ' is-thumb' : ''}`}
+      className={`stc-frame ss ss--${scene}${phone ? ' ss--phone' : ''}`}
       data-theme={mode}
       data-scene={scene}
       data-vision={filter ? '' : undefined}
       style={vars}
     >
-      {scene === 'states' && !thumb ? body : (
-        <figure className="ss-fig" role="img" aria-label={`${name} scene in ${mode} mode`} aria-describedby={thumb ? undefined : descId}>
+      {scene === 'states' ? body : (
+        <figure className="ss-fig" role="img" aria-label={`${name} scene in ${mode} mode`} aria-describedby={descId}>
           <div className="ss-fig-in" inert>{body}</div>
         </figure>
       )}
-      {!thumb && <p id={descId} className="ss-sr">{`${name}. ${roleWords(measured, mode)}`}</p>}
+      <p id={descId} className="ss-sr">{`${name}. ${roleWords(measured, mode)}`}</p>
     </div>
   )
 }

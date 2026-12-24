@@ -9,6 +9,9 @@ import ColourPicker from './ColourPicker'
 const HEX = /^#?[0-9a-f]{6}$/i
 const RANGES = { error: 'purple and orange-red', warning: 'orange-red and yellow-green', success: 'yellow-green and blue-green', info: 'blue-green and purple' }
 
+// The plain name of a hue, up to each limit. The names match the ones offered under Choose a hue.
+const HUES = [[10, 'Red'], [32, 'Orange'], [43, 'Amber'], [66, 'Yellow'], [95, 'Lime'], [152, 'Green'], [166, 'Emerald'], [184, 'Teal'], [194, 'Cyan'], [208, 'Sky'], [231, 'Blue'], [250, 'Indigo'], [295, 'Purple'], [338, 'Pink'], [354, 'Rose'], [360, 'Red']]
+
 export default function RoleEditor({ role, api, onMore, onDone, result }) {
   const meta = STATE_META[role]
   const baseHex = api.baseOf(role)
@@ -55,8 +58,9 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
   while (hue - mid > 180) hue -= 360
   while (hue - mid < -180) hue += 360
   hue = Math.max(arc.lo, Math.min(arc.hi, hue))
-  // Red sits either side of 0, so the slider runs below it; the number shown is the usual 0 to 359.
+  // Red sits either side of 0, so the slider runs below it; the name is read from the usual 0 to 359.
   const degrees = ((Math.round(hue) % 360) + 360) % 360
+  const hueName = HUES.find(([limit]) => degrees < limit)[1]
   const customNote = api.isCustom(role)
     ? `${meta.label} stays between ${RANGES[role]}. We used ${baseHex}.`
     : 'Choose a hue or paste a colour. Pasted colours use hue only.'
@@ -73,9 +77,9 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
       <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" onClick={onMore} />
       <FrameButton ref={done} kind="out" onClick={onDone}>Done</FrameButton>
     </div>
-    <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={`${degrees} degrees`}
+    <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}
       style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
-      onChange={(e) => { setDraft(null); setSaid(null); api.restoreRole(role, { custom: Number(e.target.value) }) }} /><output>{degrees}°</output></label>
+      onChange={(e) => { setDraft(null); setSaid(null); api.restoreRole(role, { custom: Number(e.target.value) }) }} /><output>{hueName}</output></label>
     <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote}</p>
   </div>
 }
