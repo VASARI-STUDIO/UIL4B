@@ -85,6 +85,11 @@ html:has(.spectrum-home) { scroll-padding-top: 104px; }
   outline-width: var(--hm-ring-w, 2px);
   outline-color: var(--hm-ink);
 }
+/* A link to a section moves focus to its heading, for the keyboard and screen readers. It is not a
+   control, so it draws no ring. */
+@media (min-width: 768px) {
+  .spectrum.spectrum-home :is(h2, #top)[tabindex="-1"]:focus { outline: none; }
+}
 
 /* The two scaled stages (the hero loop slot and the bookmarks stage) take their
    scale from --hm-zoom, which the width steps in home-hero.css and
