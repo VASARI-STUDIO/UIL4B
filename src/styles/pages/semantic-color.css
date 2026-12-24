@@ -576,7 +576,8 @@
 }
 @media (min-width: 768px) and (max-width: 1279px) { .pop.cpk-pop.sc-picker-sheet--hue[data-pop-fixed="true"] { left: 280px !important; } }
 @media (min-width: 768px) and (max-width: 999px) { .pop.cpk-pop.sc-picker-sheet--hue[data-pop-fixed="true"] { left: 244px !important; } }
-.sc-picker-sheet--hue .cpk-tools { margin-top: 4px; }
+.pop.cpk-pop.sc-picker-sheet .cpk-tools.cpk-tools { margin-top: 8px; }
+@media (min-width: 768px) { .pop.cpk-pop.sc-picker-sheet--hue.sc-picker-sheet--hue { width: 262px; min-width: 0; max-width: 262px; } .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-edit-code { margin-left: 8px; } }
 .sc-phone-editor:has([aria-haspopup="menu"][aria-expanded="true"]) { opacity: 0; }
 .sc .sc-edit-code > input[aria-invalid="true"] { border-color: var(--err-strong); outline-color: var(--err-strong); }
 .sc-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -912,7 +913,8 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 /* The phone window's Light and Dark match the page's own pair. */
 .sc-preview-dialog .ps--phone .ps-seg { padding: 0; background: none; }
 .sc-preview-dialog .ps :is(.ps-seg button, .ps-tab:not(.is-on)) { color: var(--v3-ink); }
-.sc-preview-dialog .ps-tog[aria-pressed="false"] i { background: var(--v3-sec); }
+.sc-preview-dialog .ps-tog[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--v3-sec); }
+.sc-preview-dialog .ps-tog[aria-pressed="false"] i::after { background: var(--v3-sec); box-shadow: none; transform: scale(.75); }
 .sc-preview-dialog .ps--phone .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
 .sc-preview-dialog .ps--phone .tp-more-band:not(:empty) { padding-bottom: 8px; }
 .sc-preview-dialog .ss-msg-in { --ps-ring-pad: 5; display: inline-flex; align-items: center; gap: 6px; }
@@ -931,6 +933,7 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
   .sc-preview-dialog .ps-foot .ps-lg { padding-inline: 8px; }
   .sc-preview-dialog .ps-foot .ps-lg em { display: none; }
   .sc-preview-dialog .sc-cell .sc-rt { font-size: 12px; }
+  .sc-preview-dialog .sc-cell :is(.sc-sb, .sc-try) { width: 56px; padding-inline: 0; }
   .sc-preview-dialog .ps-foot .ps-lrow ~ .ps-trace { width: auto; margin-right: 16px; }
 }
 /* States spreads its rows over the window, so nothing sits blank under it. */
