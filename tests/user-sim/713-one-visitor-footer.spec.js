@@ -70,3 +70,29 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
     })
   })
 }
+
+// BREAK: in home-footer.css make `.sp-fold ul` a grid of two equal columns again.
+for (const width of [320, 360, 390]) {
+  test(`${width}: the footer reads whole with text at double size`, async ({ page }) => {
+    watch(page, 'someone whose phone draws text twice as large')
+    await page.setViewportSize({ width, height: 664 })
+    for (const route of ['/tools', '/create/emoji']) {
+      await go(page, route)
+      for (const row of await page.locator('.sp-fold button').all()) await row.click()
+      const faults = await page.locator('.sp-footer').evaluate((foot) => {
+        const all = [...foot.querySelectorAll('*')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+        for (const [el, size] of all) el.style.fontSize = `${size * 2}px`
+        const links = [...foot.querySelectorAll('a, button')].map((el) => {
+          const text = document.createRange(); text.selectNodeContents(el)
+          return [el.textContent.trim(), text.getBoundingClientRect()]
+        }).filter(([, r]) => r.width)
+        const out = links.filter(([, r]) => r.right > innerWidth || r.left < 0).map(([name]) => `${name} is cut off`)
+        links.forEach(([a, r], i) => links.slice(i + 1).forEach(([b, s]) => {
+          if (r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 8 && s.top < r.bottom - 8) out.push(`${a} is over ${b}`)
+        }))
+        return out
+      })
+      expect(faults, route).toEqual([])
+    }
+  })
+}
