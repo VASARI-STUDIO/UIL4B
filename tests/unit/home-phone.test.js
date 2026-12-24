@@ -72,7 +72,6 @@ test('the folded footer keeps every link the columns have', () => {
   for (const list of ['tools', 'learn', 'product', 'support', 'legal']) assert.match(FOLD, new RegExp(`\\b${list}\\b[,.)\\]]`))
   assert.match(FOLD, /not\(learn, '\/community'\)[\s\S]*at\(learn, '\/community'\)/)
   assert.match(FOLD, /at\(support, '\/feedback'\)[\s\S]*not\(support, '\/feedback'\)/)
-  assert.match(FOLD, /'\/compare\/'/)
   assert.match(FOLD, /at\(product, '\/discover', '\/roadmap'\)/)
   assert.match(FOLD, /at\(product, '\/plans'\)/)
 })

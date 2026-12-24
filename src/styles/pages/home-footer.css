@@ -250,7 +250,7 @@
   margin-block: -4px;
 }
 .sp-footer--home .sp-footer-place { margin-left: auto; }
-.sp-footer--home .sp-footer-attrib-icon { width: 12px; height: 12px; margin-left: .25em; vertical-align: -1px; }
+.sp-footer .sp-footer-attrib-icon { width: 12px; height: 12px; margin-left: .25em; vertical-align: -1px; }
 
 /* The wordmark sits on the footer's bottom edge, its lower 18% clipped. */
 .sp-footer--home .sp-footer-mark { overflow: hidden; }
@@ -276,28 +276,19 @@
   .sp-footer--home .sp-footer-say { max-width: none; }
 }
 
-/* Phones: the headline line over the columns two across, every link and
-   bottom-line row a 44px target. Legal stays a column here (it is not repeated
-   in the baseline). */
+/* Phones: the headline line over the link rows that open, and every bottom-line row a 44px target. */
 @media (max-width: 767px) {
   .sp-footer--home .sp-footer-inner { padding-bottom: 0; }
   .sp-footer--home .sp-footer-grid { grid-template-columns: minmax(0, 1fr); row-gap: 32px; padding-top: 32px; }
   .sp-footer--home .sp-footer-say { font-size:calc(22px * var(--ws-t,1)); max-width: 14ch; }
-  /* Two stacks of whole columns in reading order, balanced by the browser, so a
-     short group is not left beside a tall gap. */
-  .sp-footer.sp-footer--home .sp-footer-links { display: block; columns: 2; column-gap: 16px; }
-  .sp-footer.sp-footer--home .sp-footer-col { break-inside: avoid; padding-bottom: 28px; }
-  .sp-footer.sp-footer--home .sp-footer-col--legal { display: block; }
-  .sp-footer--home .sp-footer-col-h { display: block; min-height: 0; padding-bottom: 0; font-size:calc(13px * var(--ws-t,1)); }
-  .sp-footer--home .sp-footer-col ul { margin-top: 8px; gap: 0; }
-  .sp-footer.sp-footer--home .sp-footer-col a { display: flex; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal { gap: 0 20px; margin-top: 24px; }
   .sp-footer.sp-footer--home .sp-footer-legal > * { display: flex; align-items: center; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal a,
   .sp-footer.sp-footer--home .app-footer-note { display: inline-flex; align-items: center; min-height: 44px; }
   .sp-footer.sp-footer--home .sp-footer-legal a.sp-footer-attrib { padding-block: 0; margin-block: 0; }
-  .sp-footer--home .sp-footer-place { flex: 1 0 100%; margin-left: 0; gap: .35em; }
-  .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 48px; }
+  .sp-footer--home .sp-footer-place { flex: 1 0 100%; flex-wrap: wrap; margin-left: 0; gap: .35em; }
+  /* Whole letters: the page ends at the bottom bar, where a clipped word looks covered */
+  .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 40px; margin-bottom: 20px; transform: none; }
 
   .sp-footer--home .sp-footer-horizon,
   .sp-footer--home .sp-footer-core { height: 280px; }
@@ -327,14 +318,44 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
    four columns instead of five, four across on a tablet. Phones keep the
    single-column stack above. */
 
-/* ── Light theme: /tools and /mobile ────────────────────────────────────────────
+/* ── Footer on the other visitor pages (`.sp-footer--themed`) ─────────────────────
+   The page margin lives on the homepage's root, so this footer carries its own. The typeface is the page's. */
+.sp-footer.sp-footer--themed {
+  --gutter-x: 52px;
+}
+@media (max-width: 1199px) { .sp-footer.sp-footer--themed { --gutter-x: 40px; } }
+@media (max-width: 767px) { .sp-footer.sp-footer--themed { --gutter-x: 16px; } }
+
+/* Plain and centred, with no arrow. Filled, so the hover is a small change of tone. */
+.sp-footer.sp-footer--themed .sp-footer-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 24px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--v3-ink);
+  color: var(--v3-on-ink);
+  font-family: inherit;
+  font-size: calc(16px * var(--ws-t, 1));
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.sp-footer.sp-footer--themed .sp-footer-cta:active { transform: scale(.97); }
+@media (forced-colors: active) { .sp-footer.sp-footer--themed .sp-footer-cta { border: 1px solid; } }
+@media (hover: hover) { .sp-footer.sp-footer--themed .sp-footer-cta:hover { background: var(--v3-ink-hover); color: var(--v3-on-ink); } }
+
+/* ── Light theme: every page but the homepage and /plans ────────────────────────────────────────────
    The homepage's closing block stays dark in every theme (see the top of this
    file). The sales pages keep the theme: the final call and the footer take the
    page's ground and ink, the wash drops to .3 and its band halves, and the
-   screen-blend core is hidden (it vanishes on a light ground). Scoped to .mkt, so
-   the homepage and /plans are untouched. */
+   screen-blend core is hidden (it vanishes on a light ground). Scoped to .mkt and
+   .sp-footer--themed, so the homepage and /plans are untouched. */
 [data-theme="light"] .mkt .hm-close,
-[data-theme="light"] .mkt .sp-footer.sp-footer--home {
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) {
   background: var(--v3-ground);
   color: var(--v3-ink);
 }
@@ -360,30 +381,30 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
 }
 [data-theme="light"] .mkt .hm-close-cta:focus-visible,
 [data-theme="light"] .mkt .hm-close-ghost:focus-visible,
-[data-theme="light"] .mkt .sp-footer--home a:focus-visible,
-[data-theme="light"] .mkt .sp-footer--home .app-footer-note:focus-visible { outline-color: var(--v3-ink); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) a:focus-visible,
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .app-footer-note:focus-visible { outline-color: var(--v3-ink); }
 
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-grid { border-top-color: var(--v3-hair); }
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-col-h { color: var(--v3-ink); }
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-col a,
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal a,
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .app-footer-note { color: var(--v3-sec); }
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal { color: var(--v3-sec); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-grid { border-top-color: var(--v3-hair); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-col-h { color: var(--v3-ink); }
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-col a,
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal a,
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .app-footer-note { color: var(--v3-sec); }
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal { color: var(--v3-sec); }
 @media (hover: hover) {
-  [data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-col a:hover,
-  [data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal a:hover,
-  [data-theme="light"] .mkt .sp-footer.sp-footer--home .app-footer-note:hover { color: var(--v3-ink); }
+  [data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-col a:hover,
+  [data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal a:hover,
+  [data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .app-footer-note:hover { color: var(--v3-ink); }
 }
-[data-theme="light"] .mkt .sp-footer.sp-footer--home .sp-footer-legal a.sp-footer-attrib,
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-mark .brand-logo { color: var(--v3-ink); }
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-horizon { height: 340px; opacity: .3; }
-[data-theme="light"] .mkt .sp-footer--home .sp-footer-core { display: none; }
+[data-theme="light"] .sp-footer.sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-legal a.sp-footer-attrib,
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-mark .brand-logo { color: var(--v3-ink); }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-horizon { height: 340px; opacity: .3; }
+[data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-core { display: none; }
 @media (max-width: 767px) {
-  [data-theme="light"] .mkt .sp-footer--home .sp-footer-horizon { height: 190px; }
+  [data-theme="light"] .sp-footer--home:is(.mkt *, .sp-footer--themed) .sp-footer-horizon { height: 190px; }
 }
 
 /* ── The homepage on a phone ─────────────────────────────────────────────────
-   The final call is centred, and the footer's links are four rows that open (FooterFold.jsx). */
+   The final call is centred, and the footer drops its headline line, which the call above it says. */
 @media (max-width: 767px) {
   .spectrum-home .hm-close { --hm-close-gap: 48px; padding-top: 72px; }
   .spectrum-home .hm-close-in { text-align: center; }
@@ -391,19 +412,25 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
   .spectrum-home .hm-close-cta { margin-top: 24px; }
   .spectrum-home .sp-footer-grid { padding-top: 0; border-top: 0; }
   .spectrum-home .sp-footer-brand { display: none; }
-  .spectrum-home .sp-footer.sp-footer--home .app-footer-note { font-family: var(--hm-font); }
-  /* Whole letters: the page ends at the bottom bar, where a clipped word looks covered */
-  .spectrum-home .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 40px; margin-bottom: 20px; transform: none; }
-  .spectrum-home .sp-footer.sp-footer--home .sp-footer-links { display: block; columns: auto; }
 }
+
+/* ── The link rows on a phone (FooterFold.jsx) ───────────────────────────────
+   Light on dark at the homepage and /plans; everywhere else they take the page's theme. */
+.sp-fold { grid-column: 1 / -1; --fold-ink: #EFEEEA; --fold-link: rgba(239, 238, 234, .74); --fold-sign: rgba(239, 238, 234, .62); --fold-line: rgba(239, 238, 234, .12); }
+[data-theme="light"] :is(.mkt *, .sp-footer--themed) .sp-fold,
+.sp-footer--app .sp-fold { --fold-ink: var(--v3-ink); --fold-link: var(--v3-sec); --fold-sign: var(--v3-sec); --fold-line: var(--v3-hair); }
+/* An opened row stays under the thumb: without this the browser keeps the text below it still instead. */
+.sp-footer { overflow-anchor: none; }
 .sp-fold h3 { margin: 0; }
-.sp-fold > div { border-top: 1px solid rgba(239, 238, 234, .12); }
-.sp-fold button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: #EFEEEA; font: 500 16px/1.3 var(--hm-font); text-align: left; cursor: pointer; }
-.sp-fold svg { color: rgba(239, 238, 234, .62); }
-.sp-fold ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; padding-bottom: 12px; }
-.sp-footer--home .sp-fold a { display: flex; align-items: center; min-height: 44px; font-size: 16px; color: rgba(239, 238, 234, .74); text-decoration: none; }
-.sp-fold > div:last-of-type { border-bottom: 1px solid rgba(239, 238, 234, .12); }
+.sp-fold > div { border-top: 1px solid var(--fold-line); }
+.sp-fold button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: var(--fold-ink); font-family: inherit; font-size: 16px; font-weight: 500; line-height: 1.3; text-align: left; cursor: pointer; }
+.sp-fold svg { flex: none; color: var(--fold-sign); }
+/* Two across. A link too long for its half, as with enlarged text, takes a line to itself. */
+.sp-fold ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; column-gap: 16px; padding-bottom: 12px; }
+.sp-fold ul:not(.sp-fold-line) li { flex: 1 0 calc(50% - 8px); white-space: nowrap; }
+.sp-footer .sp-fold a { display: flex; align-items: center; min-height: 44px; font-size: 16px; color: var(--fold-link); text-decoration: none; }
+.sp-fold > div:last-of-type { border-bottom: 1px solid var(--fold-line); }
 /* 20px between words, all of it inside the links' own tap areas */
 .sp-fold .sp-fold-line { display: flex; flex-wrap: wrap; gap: 0; margin: 8px -10px 0; padding: 0; }
-.sp-footer--home .sp-fold .sp-fold-line a { padding: 0 10px; font-size: 14px; }
-.sp-fold :is(a, button):active { color: #EFEEEA; }
+.sp-footer .sp-fold .sp-fold-line a { padding: 0 10px; font-size: 14px; }
+.sp-footer .sp-fold :is(a, button):active { color: var(--fold-ink); }

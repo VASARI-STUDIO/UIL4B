@@ -300,14 +300,14 @@ for (const { url, current } of TAB_ROUTES.filter((r) => ['Tools', 'Discover'].in
 }
 
 // ── footer headings ──────────────────────────────────────────────────────────
-// The one site footer (SpectrumFooter): a hidden h2 names the link block, and each column is an h3 under it.
+// The one site footer (SpectrumFooter): a hidden h2 names the link block, and each column is an h3 under it. On a phone each row that opens is.
 for (const size of SIZES) {
   for (const account of [SIGNED_OUT, FREE]) {
-    test(`footer link columns are h3 headings under one h2, ${account.name} at ${size.name}`, async ({ browser }) => {
+    test(`footer link groups are h3 headings under one h2, ${account.name} at ${size.name}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, account, '/privacy')
       await expect(page.locator('footer.sp-footer'), 'precondition: the V3 footer is rendered').toHaveCount(1)
-      await expect(page.locator('footer.sp-footer .sp-footer-col')).toHaveCount(6)
-      await expect(page.locator('footer.sp-footer h3.sp-footer-col-h')).toHaveText(['Tools', 'Project', 'Product', 'Learn', 'Support', 'Legal'])
+      await expect(page.locator('footer.sp-footer').getByRole('heading', { level: 3 }))
+        .toHaveText(size === PHONE ? ['Tools', 'Learn', 'Community', 'Support'] : ['Tools', 'Product', 'Learn', 'Support', 'Legal'])
       await expect(page.locator('footer.sp-footer').getByRole('heading', { level: 2 })).toHaveText(['Site links'])
       await expect(page.locator('footer.app-footer, footer .app-footer-group')).toHaveCount(0)
       await ctx.close()
