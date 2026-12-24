@@ -367,9 +367,10 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     await enterDark(page)
     await openWithPointer(page, 'Create')
 
-    // The panel keeps its 1px border in dark, and now also carries the large shadow token.
-    const frame = await page.locator('#pnav-mega').evaluate((el) => { const cs = getComputedStyle(el); return { shadow: cs.boxShadow, border: cs.borderTopWidth } })
+    // The panel hangs from the bar with no top edge, keeps its 1px border on the other sides in dark, and now also carries the large shadow token.
+    const frame = await page.locator('#pnav-mega').evaluate((el) => { const cs = getComputedStyle(el); return { shadow: cs.boxShadow, border: cs.borderLeftWidth, top: cs.borderTopWidth } })
     expect(frame.border).toBe('1px')
+    expect(frame.top).toBe('0px')
     expect(frame.shadow, 'the panel lifts off the page in dark').not.toBe('none')
 
     // The panel carries the border alone in dark, and its rows and promo stay readable.

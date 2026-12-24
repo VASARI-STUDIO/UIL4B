@@ -82,9 +82,6 @@ const ALLOWED = {
     '.pnav-prev-hex': 'hex',
     '.pnav-prev-ratio b': 'hex',
   },
-  'nav-bar.css': {
-    '.pnav-find-kbd': 'kbd', // the Ctrl K hint in the search pill
-  },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',
   },
@@ -100,8 +97,11 @@ const ALLOWED = {
     '.uis-role-map dd': 'token',
     '.uis-seed-hex': 'hex',
   },
-  'global.css': {
+  'nav-bar.css': {
     '.pnav-find-kbd': 'kbd',
+    '.sw-shut kbd': 'kbd',
+  },
+  'global.css': {
     '.adm-list-name.mono': 'code',
     '.adm-table .mono': 'code',
     '.code': 'code',

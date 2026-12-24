@@ -313,7 +313,7 @@ export default function HomeCommandBar({ labelledBy, demo = true, demoRunning = 
   }
 
   return (
-    <div className="hcmd" data-open={open || undefined}>
+    <div className="hcmd" data-page-search="" data-open={open || undefined}>
       <div className="hcmd-bar">
         <span className="hcmd-prompt" aria-hidden="true">&gt;</span>
         <input

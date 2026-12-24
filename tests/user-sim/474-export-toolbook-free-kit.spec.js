@@ -56,6 +56,9 @@ async function openExport(page, plan) {
   await signIn(page, { plan, projects: [savedProject()] })
   await go(page, '/projects/tidewater')
   await page.locator('.pjv-go').first().click()
+  // Export is live once the tool itself has arrived.
+  await expect(page.locator('.pjv-go')).toHaveCount(0)
+  await expect(page.locator('.pnav-export.is-live').first()).toBeVisible()
   await page.getByRole('button', { name: /^Export/ }).first().click()
   const panel = exportPanel(page)
   await expect(panel).toBeVisible()

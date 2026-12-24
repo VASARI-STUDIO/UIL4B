@@ -373,12 +373,12 @@ for (const theme of THEMES) {
     })
   })
 
-  test(`signed in on /settings, no tab reads as selected, ${theme}`, async ({ browser }) => {
+  test(`signed in on /settings, You reads as selected, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, FREE, '/settings')
     const tabs = await readTabs(page)
     expect(tabs.length, 'POSITIVE CONTROL: the bar is drawn').toBe(4)
-    expect(selectedLabels(tabs), 'Settings owns no tab').toEqual([])
-    expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual([])
+    expect(selectedLabels(tabs), 'Settings belongs to You').toEqual(['You'])
+    expect(tabs.filter((t) => t.current === 'page').map((t) => t.label)).toEqual(['You'])
     await shot(page, `tabs-signed-in-settings-390-${theme}`)
     await ctx.close()
   })
@@ -474,10 +474,11 @@ for (const theme of THEMES) {
 }
 
 // ── from 768 the phone controls are not there ────────────────────────────────
-test('the tab bar is gone at 768 touch, and so is the menu button: destinations are in the bar and More', async ({ browser }) => {
+test('the tab bar is gone at 768 touch, and so is the menu button: all five destinations are in the bar', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, TABLET, 'light', null, '/create/palette')
   await expect(page.locator('.pnav-mobile')).toBeHidden()
-  await expect(page.locator('.pnav-dest-link--more')).toBeVisible()
+  await expect(page.locator('.pnav-dest-link--more')).toHaveCount(0)
+  for (const name of ['Tools', 'Discover', 'Learn', 'Plans', 'Dashboard']) await expect(page.locator('.pnav-dests').getByRole('link', { name, exact: true })).toBeVisible()
   await expect(page.locator('.pnav-tabs')).toBeHidden()
   await shot(page, 'no-tab-bar-768-light')
   await ctx.close()

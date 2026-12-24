@@ -49,8 +49,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: var(--arc-w, 0);
-  height: var(--arc-h, 0);
+  width: calc(var(--arc-w, 0) * var(--arc-k, 1));
+  height: calc(var(--arc-h, 0) * var(--arc-k, 1));
   max-width: 100%;
 }
 /* The shape, drawn at the box's real size so the stroke and corners are exact
@@ -304,6 +304,18 @@
   :where(html:not([data-reduced-motion="false"])) .arc-page .rc-vis-frame { transition: none; }
 }
 
+/* Beside the controls the answer stays in view while they scroll, and with the height for it the shape is drawn larger
+   in a frame of one height, so a new ratio moves nothing below it. */
+@media (min-width: 901px) and (min-height: 700px) {
+  .arc-page .arc-main { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + var(--tl-gap)); }
+}
+@media (min-width: 901px) {
+  .arc-page .rc-vis-stage { min-height: 264px; }
+}
+@media (min-width: 1100px) and (min-height: 800px) {
+  .arc-page .rc-vis-stage { --arc-k: 1.5; min-height: 384px; }
+}
+
 /* ── Focus ──────────────────────────────────────────────────────────────── */
 .arc-page .arc-opt:focus-visible,
 .arc-page .arc-stat:focus-visible { outline-offset: -2px; }
@@ -339,6 +351,9 @@
   background: var(--tl-card);
 }
 
+/* The small shape belongs to the phone's pinned size row. */
+.arc-page .rc-result-shape { display: none; }
+
 /* Phone: the size leads, then the shape, the picker and the stats. */
 @media (max-width: 767px) {
   .arc-page .tl-grid { display: flex; flex-direction: column; gap: var(--tl-gap); }
@@ -365,7 +380,8 @@
     border-bottom: 1px solid var(--tl-line);
     background: var(--v3-ground);
   }
-  .arc-page .rc-result-ratio { display: block; min-width: 0; margin-left: auto; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tl-dim); }
+  .arc-page .rc-result-shape { display: flex; flex: 0 0 auto; margin-left: auto; padding-left: 8px; }
+  .arc-page .rc-result-ratio { display: block; min-width: 0; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tl-dim); }
   .arc-page .rc-vis-stage { min-height: 147px; padding: 6px; }
 }
 
@@ -379,6 +395,8 @@
 @media (max-width: 360px) {
   .arc-page .rc-dim { font-size: 25px; padding-inline: 2px; }
   .arc-page .rc-times { font-size: 16px; }
+  .arc-page .rc-result-shape { padding-left: 0; }
+  .arc-page .rc-result-shape .arc-thumb { display: none; }
 }
 
 /* Ratio and Orientation are the answer: they get a double cell and the larger

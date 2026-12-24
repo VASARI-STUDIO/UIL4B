@@ -159,7 +159,7 @@ test('signed out, Log in opens the sign-in dialog directly', () => {
   const src = stripJs(read(PILL_NAV))
   assert.match(src, /const startLogin = \(\) => \{ closeAll\(\); openLogin\(\) \}/)
   assert.match(src, /const startSignup = \(\) => \{ closeAll\(\); openLogin\(\{ signup: true \}\) \}/)
-  assert.match(src, /onClick=\{\(\) => \{ if \(menuOffline\.online\) startLogin\(\) \}\}/,
+  assert.match(src, /onLogin: \(\) => \{ if \(menuOffline\.online\) startLogin\(\) \}/,
     'the signed-out header control no longer calls startLogin')
   assert.doesNotMatch(src, /Sign in|Sign up/, 'one wording: Log in')
 })
@@ -172,11 +172,12 @@ test('the theme switch lives in the Account menu, not as a one-press cycle in th
 
 test('the search control names its shortcut by platform', () => {
   const src = stripJs(read(PILL_NAV))
-  assert.match(src, /Search tools and guides/, 'the pill\'s label is gone')
+  const actions = stripJs(read('src/components/nav/HeaderActions.jsx'))
+  assert.match(actions, /Search tools and guides/, 'the pill\'s label is gone')
   const hint = stripJs(read('src/hooks/useShortcutHint.js'))
   assert.match(src, /const shortcut = useShortcutHint\(\)/)
   assert.match(hint, /apple \? '(?:⌘|\\u2318)K' : 'Ctrl K'/)
-  assert.match(src, /aria-keyshortcuts=\{shortcut === 'Ctrl K' \? 'Control\+K' : 'Meta\+K'\}/)
+  assert.match(actions, /aria-keyshortcuts=\{search\.shortcut === 'Ctrl K' \? 'Control\+K' : 'Meta\+K'\}/)
   assert.match(hint, /useSyncExternalStore\(noopSubscribe, isApplePlatform, \(\) => false\)/)
   const bar = stripJs(read('src/components/HomeCommandBar.jsx'))
   assert.match(bar, /event\.key !== 'k' && event\.key !== 'K'/)

@@ -60,6 +60,23 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
   })
 }
 
+// Seen to fail: drop `position: sticky` from .arc-main in aspect-ratio.css.
+test.describe('1440, further down the controls', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  test('the shape and the size stay in view, and a new ratio moves nothing below the shape', async ({ page }) => {
+    watch(page, 'setting the pixel density at a desk')
+    await go(page, '/create/aspect-ratio')
+    const top = (sel) => page.locator(sel).first().evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    const size = await top('.rc-result-dims')
+    await page.getByRole('button', { name: '1:1', exact: true }).click()
+    expect(await top('.rc-result-dims')).toBe(size)
+    await page.evaluate(() => window.scrollTo({ top: 9999, behavior: 'instant' }))
+    await expect(page.locator('.rc-vis-box')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.arc-stats')).toBeInViewport({ ratio: 1 })
+    expect(await top('.arc-stage')).toBeGreaterThanOrEqual(await page.locator('.tl-toolbar').evaluate((el) => Math.round(el.getBoundingClientRect().bottom)))
+  })
+})
+
 test.describe('1440', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
   test('the size stays under the shape', async ({ page }) => {
