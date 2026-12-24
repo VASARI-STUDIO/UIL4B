@@ -54,6 +54,26 @@ test('at 320 the Pro button is where it was while the prices load, and nothing s
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
+for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`at ${width} the Monthly and Yearly switch holds still when the prices load`, async ({ page }) => {
+    watch(page, 'someone reaching for Monthly while the prices load')
+    await page.setViewportSize({ width, height })
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await stub(page, held)
+    await go(page, '/plans')
+    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('—')
+    const segs = () => page.locator('.pl-switch .pl-seg').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.width] }))
+    await expect(page.getByRole('radio', { name: 'Yearly', exact: true })).toBeVisible()
+    const loading = await segs()
+    release()
+    await expect(page.getByRole('radio', { name: /Save \d+%/ })).toBeVisible()
+    const loaded = await segs()
+    loading.flat().forEach((n, i) => expect(Math.abs(loaded.flat()[i] - n), 'the switch moved').toBeLessThanOrEqual(1))
+  })
+}
+
 // A price such as A$6.25 wraps "a month, billed yearly" below 370, so each
 // currency is walked through every price state and the Pro button's top and
 // the Pro card's height are compared with the loading state.

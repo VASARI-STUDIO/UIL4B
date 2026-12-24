@@ -306,6 +306,14 @@
   transition: transform 150ms var(--pa-ease);
 }
 .pricing .pl-save { color: var(--ok-strong); }
+.pricing .pl-seglab { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
+.pricing .pl-seglab > span { grid-area: 1 / 1; }
+.pricing .pl-seglab[data-hold]::before {
+  content: attr(data-hold);
+  content: attr(data-hold) / "";
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
 .pricing .pl-seg:active { transform: scale(.97); }
 .pricing .pl-seg.pl-on { background: rgba(var(--sp-ink-rgb), .14); color: var(--sp-ink); }
 /* Light: a white thumb, so the green saving on it reads (4.5:1 needs more than the grey gives). */

@@ -502,7 +502,10 @@ export default function Pricing() {
           onClick={() => chooseBilling(o.id)}
           onKeyDown={(event) => onSegKey(event, index)}
         >
-          {o.saving > 0 ? <>{o.label} · <span className="pl-save">Save {o.saving}%</span></> : o.label}
+          {/* Until the live price gives a saving its room is held, so the switch never changes width. */}
+          <span className="pl-seglab" data-hold={o.months > 1 && !(o.saving > 0) ? `${o.label} · Save 00%` : undefined}>
+            <span>{o.saving > 0 ? <>{o.label} · <span className="pl-save">Save {o.saving}%</span></> : o.label}</span>
+          </span>
         </button>
       ))}
     </div>
