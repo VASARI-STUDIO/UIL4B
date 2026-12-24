@@ -57,8 +57,6 @@ const EXPECTED_CRAWLER_ROUTES = [
   ...new Set([
     ...STATIC_INDEXABLE_ROUTES, ...LIVE_CREATE_ROUTES, ...LIVE_DISCOVER_ROUTES,
     ...LEARN_ARTICLE_ROUTES,
-    // d6cce201a: the comparison pages are in the crawler sitemap
-    '/compare/coolors', '/compare/guideit',
     // Built-in maker profile and the showcase pieces served as pages.
     '/u/uil4b',
     ...['book-screen', 'fieldwork-cover', 'fieldwork-palette', 'foundry-cover', 'foundry-device',

@@ -86,7 +86,6 @@ import { CREATE_HOMES_THAT_RENDER } from './route-matrix.mjs'
 import { SITE_ORIGIN } from '../src/utils/routeMeta.js'
 import { cardFor, cardUrl } from './share-cards.mjs'
 import { CURRENCY_CODE, jsonLdScript } from './site-pricing.mjs'
-import { COMPARE } from './compare-copy.mjs'
 
 const toolOwnsRoute = (t, route) =>
   norm(t.route) === route || (t.views || []).some((v) => norm(v) === route)
@@ -105,11 +104,9 @@ const norm = (p) => {
  */
 export function crumbName(route) {
   const r = norm(route)
-  return SHORT_CRUMBS[r] || COMPARE_CRUMBS[r] || pageName(PAGE_TITLES[r])
+  return SHORT_CRUMBS[r] || pageName(PAGE_TITLES[r])
 }
 
-// A comparison's crumb is its short name ("UI L4B vs Coolors"), not its search title.
-const COMPARE_CRUMBS = Object.freeze(Object.fromEntries(Object.values(COMPARE).map((c) => [c.route, c.card.name])))
 
 // The four hub pages carry a keyword title for search; a trail wants the short
 // name people click on.
@@ -130,8 +127,6 @@ export function parentOf(pathname) {
   const route = norm(pathname)
   if (route.startsWith('/discover/')) return '/discover'
   if (route.startsWith('/learn/')) return '/learn'
-  // No /compare hub page exists, so a comparison sits under the Tools hub, the nearest real page.
-  if (route.startsWith('/compare/')) return '/tools'
   const group = CREATE_GROUPS.find((g) => g.tools.some((t) => toolOwnsRoute(t, route)))
   if (!group) return null
   const home = norm(group.home)
