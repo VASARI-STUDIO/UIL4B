@@ -225,7 +225,7 @@ test.describe('n · the preview scenes', () => {
     for (const role of ROLES) await expect(figure).toHaveAccessibleDescription(new RegExp(`${LABEL[role]}: lowest pair \\d+(\\.\\d)?:1, (all pass|\\d+ to fix)`))
   })
 
-  for (const [width, height] of [[768, 1024], [820, 1180], [1024, 768], [390, 844]]) {
+  for (const [width, height] of [[768, 1024], [820, 1180], [1024, 768], [390, 844], [320, 568]]) {
     test(`every scene draws its text at 11px or more at ${width}x${height}`, async ({ page }) => {
       await open(page, { width, height })
       await openPreview(page)
@@ -272,12 +272,16 @@ test.describe('n · the preview scenes', () => {
       for (const [name, id] of SCENES) {
         await pickScene(page, name, id)
         if (!(await scrollers(page, 'end')).length) continue
-        const blank = await preview(page).evaluate((host) => {
-          const f = host.querySelector('.stc-frame:not(.is-thumb)')
-          const foot = Math.max(...[...f.querySelectorAll('*')].filter((c) => !c.closest('.ss-sr, .sr-only') && !c.children.length).map((c) => c.getBoundingClientRect().bottom))
-          return host.querySelector('.ps-info').getBoundingClientRect().top - foot
-        })
-        expect(blank, `${name}: blank under the content`).toBeLessThanOrEqual(40)
+        // A "More below" strip leaves just after the last pixel is reached, so
+        // the gap is read until it settles.
+        await expect.poll(async () => {
+          await scrollers(page, 'end')
+          return preview(page).evaluate((host) => {
+            const f = host.querySelector('.stc-frame:not(.is-thumb)')
+            const foot = Math.max(...[...f.querySelectorAll('*')].filter((c) => !c.closest('.ss-sr, .sr-only') && !c.children.length).map((c) => c.getBoundingClientRect().bottom))
+            return host.querySelector('.ps-info').getBoundingClientRect().top - foot
+          })
+        }, `${name}: blank under the content`).toBeLessThanOrEqual(40)
       }
     })
   }
