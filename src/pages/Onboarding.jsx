@@ -607,12 +607,15 @@ export default function Onboarding() {
                       className="ob-sw"
                       role="radio"
                       data-sw={b.id}
-                      aria-label={`Use ${b.name}’s colours, a sample kit`}
+                      aria-label={`${b.name}: use these colours, a sample kit`}
                       aria-checked={start === b.id}
                       tabIndex={(start ? start === b.id : i === 0) ? 0 : -1}
                       onClick={() => chooseSample(b.id)}
                     >
-                      <i style={{ backgroundColor: b.action }} />
+                      <span className="ob-sw-strip" aria-hidden="true">
+                        {b.colors.map((c) => <i key={c.hex} style={{ backgroundColor: c.hex }} />)}
+                      </span>
+                      {b.name}
                     </button>
                   ))}
                 </div>

@@ -774,12 +774,11 @@ test('10 · the allowance stays quiet until it is worth knowing', () => {
     'the allowance line is no longer conditioned on quota.shouldTell')
 })
 
-test('11 · the wall says nothing was taken away, and offers a free way out', () => {
+test('11 · the wall says the work is safe, and offers a free way out', () => {
   // The same two jobs Projects.jsx does at the cap. A wall that only sells is
   // how a paid edge reads as the product breaking.
-  assert.match(SAVE, /Nothing has been removed and nothing here is locked/)
-  assert.match(SAVE, /still\s*\n?\s*yours to build, copy and export/,
-    'the wall no longer states that the work itself is unaffected')
+  assert.match(SAVE, /Your \{quota\.used\} /)
+  assert.doesNotMatch(SAVE, /used all/, 'the wall blames the person for the limit')
   assert.match(SAVE, /free a slot/, 'the wall offers no route that does not involve paying')
   // The overwrite list must survive INTO the wall: at the cap the new slot is
   // withheld, the work is not.

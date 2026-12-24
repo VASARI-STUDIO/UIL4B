@@ -348,8 +348,8 @@ button.plb-varrow:hover{background:var(--v3-rowh)}
 .plb-galpopup-note{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:12px;font-weight:600;color:var(--v3-sec)}
 .plb-galpopup-body .plb-menu-sub a{color:var(--v3-ink);text-decoration:underline;text-underline-offset:2px}
 .plb-galpopup-body .plb-menu-sub a:hover{text-decoration:underline}
-.plb-histclear{margin-top:6px;color:var(--v3-sec);font-size:12px}
-.plb-histclear:hover{color:var(--danger)}
+.plb-histclear{margin-top:6px;color:var(--danger);font-size:12px}
+.plb-histclear:hover{background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger)}
 /* ── Split-screen colour-vision check (community import) ── */
 .plb-cvd-row{display:flex;flex-direction:column;gap:8px}
 .plb-cvd-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:rgba(var(--v3-ink-rgb),.86)}
