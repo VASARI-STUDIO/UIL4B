@@ -50,7 +50,7 @@ function BrandColour({ value, onChange }) {
     const read = readTypedColour(draft)
     setDraft(null)
     if (read.hex) { onChange(read.hex.toUpperCase()); setError('') }
-    else setError(read.reason === 'transparent' ? 'Use a solid colour.' : 'Not a colour. Try #2563EB.')
+    else setError(read.reason === 'transparent' ? 'Use a solid colour.' : `Not a colour. Try ${value}.`)
   }
   return <div className="sc-brand" style={{ '--sc-fill': value, '--sc-ink': textColorForBg(value) }}>
     <div><label htmlFor="sc-brand" className={error ? 'sr-only' : undefined}>Your colour</label>{error && <span id="sc-brand-error" className="sc-brand-error" role="status">{error}</span>}<input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
@@ -303,7 +303,7 @@ export default function ColorStudio({ onCopy, toast }) {
     <FrameWork className={phone ? 'sc-rows' : 'sc-board'} style={{ filter }}>
       {phone ? DRAW_ORDER.map((r) => <button type="button" key={r} id={`sc-edit-${r}`} data-role={r} className="sc-phone-role" aria-description={`Change ${STATE_META[r].label}`} aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>
         {shownModes.map((m) => <span key={m} className="sc-phone-half" style={{ ...roleStyle(tokens[m][r]), '--sc-page': GROUNDS[m], '--sc-body': m === 'dark' ? '#F1F0EC' : '#121418' }}>
-          <span className="sc-phone-code"><span>{shownBoth ? cap(m) : STATE_META[r].label}</span><span>{api.baseOf(r)}</span></span><span className="sc-phone-message"><Message role={r} short compact={shownBoth} /></span>
+          <span className="sc-phone-code"><span>{shownBoth ? cap(m) : STATE_META[r].label}</span><span>{api.baseOf(r)}</span>{!shownBoth && <ToolIcon name="pencil-simple" size={14} />}</span><span className="sc-phone-message"><Message role={r} short compact={shownBoth} /></span>
         </span>)}
       </button>) : <>
         <div className="sc-colours">{DRAW_ORDER.map((r) => <section key={r} className="sc-colour" data-selected={editing === r ? '' : undefined} aria-label={STATE_META[r].label}>
@@ -332,7 +332,7 @@ export default function ColorStudio({ onCopy, toast }) {
     </Dialog>
     <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{{ error: 'Error is for things that failed or cannot continue.', warning: 'Warning is for things that need attention before continuing.', success: 'Success is for things that are complete or ready.', info: 'Information is for things to know or work in progress.' }[detailsRole]}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
     <Dialog open={windowId === 'shortcuts'} onClose={() => setWindowId(null)} title="Keyboard shortcuts" size="m" closeOnScrim showClose className="sc-info-dialog"><p>Ctrl/Cmd+Z: undo. Ctrl/Cmd+Shift+Z or Ctrl+Y: redo.</p><p>Escape: close the current menu, window or editor. Enter: finish typing a colour.</p><p>In menus: arrows, Home, End and typing find a choice. In Preview: arrow keys switch scene tabs.</p></Dialog>
-    <Dialog open={windowId === 'about'} onClose={() => setWindowId(null)} title="About this page" size="m" closeOnScrim showClose className="sc-info-dialog"><p>{INTRO}</p><p>Your colour is a comparison swatch for this visit. Changing it keeps your role colours and saved palette.</p><p>Codes use their hue within each role’s range. Base step chooses the shown shade and the plain CSS name. Both themes use the same saved ramp.</p><p>The orders screen is sample content. Preview also has the App screen, Form and States.</p></Dialog>
+    <Dialog open={windowId === 'about'} onClose={() => setWindowId(null)} title="About this page" size="m" closeOnScrim showClose className="sc-info-dialog"><p>{INTRO}</p><p>Your colour is a comparison swatch for this visit. Changing it keeps your role colours and saved palette.</p><p>A pasted colour keeps only its hue, held close to its role. Base step chooses the shown shade and the plain CSS name. Both themes use the same saved ramp.</p><p>The orders screen is sample content. Preview also has the App screen, Form and States.</p></Dialog>
     {projectPanel && <ProjectPanel mode={projectPanel} toast={toast} onClose={() => setProjectPanel(null)} />}
     {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={exportProjectName({ projects, design })} onClose={() => setExportOpen(false)} />}
     {popup}

@@ -57,18 +57,16 @@ export function iconGap(live, mode, vision) {
   return Math.abs(L(tk.success.border) - L(tk.error.border))
 }
 
-// The footer line while a view is on: the lightness gap it measures, in plain words, with its own
-// verdict. 0.1 is where the two icons stop reading as different lightness (judgement).
+// The footer line while a view is on: the lightness gap it measures, put into plain words. 0.1 is where the two icons stop reading as different lightness (judgement).
 export const SEE_AS_MIN_GAP = 0.1
 export function seeAsFlag({ live, mode, both, vision }) {
   if (!vision || vision === 'typical') return null
   const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => iconGap(live, m, vision))
   if (gaps.some((g) => g == null)) return null
-  const sized = both ? `${gaps[0].toFixed(2)} in light and ${gaps[1].toFixed(2)} in dark` : gaps[0].toFixed(2)
   const ok = gaps.every((g) => g >= SEE_AS_MIN_GAP)
   return {
     tone: ok ? 'ok' : 'error',
-    text: `Seen as ${visionLabel(vision)}: success and error icons differ by ${sized} in lightness${ok ? '' : '. The icon and the word carry the difference'}`,
+    text: ok ? `Seen as ${visionLabel(vision)}, success and error are easy to tell apart.` : `Seen as ${visionLabel(vision)}, success and error look alike. Their icons and words still tell them apart.`,
   }
 }
 
