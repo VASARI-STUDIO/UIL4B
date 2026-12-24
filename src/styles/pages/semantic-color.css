@@ -797,7 +797,19 @@
 .sc-menu .v3m-tx { flex: 1; }
 /* Every set keeps the tick's column, so the colours line up. */
 .sc-menu [role="menuitemradio"]:not(:has(.v3m-tick))::after { content: ''; flex: none; width: 16px; }
-.sc-info-dialog p { margin: 12px 0; font-size: 14px; line-height: 1.5; }
+.sc-info-dialog p { margin: 12px 0; font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+/* Details: one measured result a row, so the ratios line up at every width. */
+.sc-info-dialog.stc .stc-chips-list { display: grid; gap: 0; }
+.sc-info-dialog.stc .stc-chip { min-height: 40px; padding: 0; gap: 8px; border: 0; border-top: 1px solid var(--v3-hair); border-radius: 0; background: none; font-size: 14px; line-height: 20px; }
+.sc-info-dialog.stc .stc-chip-name { flex: 1; }
+.sc-info-dialog.stc .stc-chip > svg { margin-left: 0; }
+.sc-nobreak { white-space: nowrap; }
+.sc-keys { margin: 12px 0 0; font-size: 14px; line-height: 20px; }
+.sc-keys > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; border-top: 1px solid var(--v3-hair); }
+.sc-keys dd { display: flex; flex: none; margin: 0; }
+.sc-keys dd > span { display: inline-flex; align-items: center; gap: 4px; }
+.sc-keys-or { margin: 0 4px 0 8px; color: var(--v3-sec); }
+.sc-keys kbd { min-width: 28px; padding: 3px 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--v3-ring); font-family: var(--font); font-size: 13px; line-height: 18px; font-weight: 500; text-align: center; }
 .sc-info-dialog h3 { margin: 18px 0 8px; font-size: 15px; }
 .sc-pairs-dialog, .sc-info-dialog { position: relative; }
 :root :is(.sc-pairs-dialog, .sc-info-dialog) > .ov-dialog-x { position: absolute; right: 16px; top: 16px; width: 36px; height: 36px; display: grid; place-items: center; z-index: 1; }
@@ -988,7 +1000,6 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-preview-dialog.ov-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
   .sc-preview-dialog .ps--phone :is(.tp-fitted, .tp-viewport) { width: 100% !important; }
   .sc-pairs-dialog.ov-dialog { width: 100%; }
-  .sc-info-dialog .stc-chip { min-height: 32px; }
   :root :is(.sc-pairs-dialog, .sc-info-dialog) > .ov-dialog-x { width: 44px; height: 44px; top: 10px; right: 10px; }
   .sc[data-keyboard] .sc-hue { display: none; }
 }
