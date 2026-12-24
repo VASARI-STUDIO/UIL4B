@@ -1,4 +1,5 @@
 import { useState, useMemo, useId } from 'react'
+import useMediaQuery from '../../hooks/useMediaQuery'
 import { canonicalUrl } from '../../utils/canonicalUrl'
 import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
 
@@ -180,88 +181,96 @@ export default function MetaInspector({ onCopy, toast }) {
   const previewTitle = title.trim() || 'Your page title appears here'
   const previewDesc = description.trim() || 'Your meta description appears here. Aim for a compelling, keyword-rich summary that earns the click from the search results.'
   const isMobile = device === 'mobile'
+  // One column: the result being written sits ahead of the fields, in the page and in the reading order.
+  const phone = useMediaQuery('(max-width: 760px)')
+
+  const inputs = (
+    <div className="seo-inputs">
+      <label className="seo-field">
+        <span className="seo-field-label">Page title <em>{title.trim().length}/{TITLE_MAX}</em></span>
+        <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Free Aspect Ratio Calculator | UI L4B" />
+        <span className="seo-meter"><span className={`seo-meter-fill seo-tone--${meterTone(title.trim().length, TITLE_MIN, TITLE_MAX)}`} style={{ width: `${Math.min(100, (title.trim().length / TITLE_MAX) * 100)}%` }} /></span>
+      </label>
+
+      <label className="seo-field">
+        <span className="seo-field-label">Meta description <em>{description.trim().length}/{DESC_MAX}</em></span>
+        <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} placeholder="Lock a ratio, enter one dimension, and get the matching size with a live preview…" />
+        <span className="seo-meter"><span className={`seo-meter-fill seo-tone--${meterTone(description.trim().length, DESC_MIN, DESC_MAX)}`} style={{ width: `${Math.min(100, (description.trim().length / DESC_MAX) * 100)}%` }} /></span>
+      </label>
+
+      {/* The error sits outside the label so it describes the input
+          instead of becoming part of its name. */}
+      <div className="seo-field">
+        <label className="seo-field-label" htmlFor={urlId}>Page URL</label>
+        <input
+          id={urlId} type="text" inputMode="url" value={url} onChange={e => setUrl(e.target.value)}
+          aria-invalid={urlError ? true : undefined}
+          aria-describedby={urlError ? `${urlId}-error` : undefined}
+          placeholder="https://uil4b.com/create/aspect-ratio"
+        />
+        {urlError && (
+          <p className="seo-field-error seo-tone--err" id={`${urlId}-error`}>
+            {urlError} The canonical link and og:url tags are left out until then.
+          </p>
+        )}
+      </div>
+
+      <label className="seo-field">
+        <span className="seo-field-label">Target keyword <em>optional</em></span>
+        <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="aspect ratio calculator" />
+      </label>
+    </div>
+  )
+
+  const scoreCard = (
+    <div className={`seo-score seo-tone--${scoreBand.tone}${empty ? ' is-empty' : ''}`}>
+      {!empty && <div className="seo-score-num">{score}</div>}
+      <div className="seo-score-meta">
+        <div className="seo-score-band">{scoreBand.label}</div>
+        <div className="seo-score-lbl">{empty ? 'Add a page title to start' : 'SEO score'}</div>
+      </div>
+      <div className="seo-score-bar"><div className="seo-score-bar-fill" style={{ width: `${empty ? 0 : score}%` }} /></div>
+    </div>
+  )
+
+  const searchPreview = (
+    <div className="seo-preview seo-preview--search">
+      <div className="seo-preview-head">
+        <span>Search preview</span>
+        <div className="seo-seg">
+          <button type="button" className={device === 'desktop' ? 'is-active' : ''} aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Desktop</button>
+          <button type="button" className={device === 'mobile' ? 'is-active' : ''} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Mobile</button>
+        </div>
+      </div>
+      <div className={`seo-serp${isMobile ? ' is-mobile' : ''}`}>
+        <div className="seo-serp-url">
+          <span className="seo-serp-fav" />
+          <span className="seo-serp-domain">{domain}{crumbs.length > 0 && <span className="seo-serp-path"> › {crumbs.join(' › ')}</span>}</span>
+        </div>
+        <div className="seo-serp-title">{truncate(previewTitle, isMobile ? 55 : 60)}</div>
+        <div className="seo-serp-desc">{truncate(previewDesc, isMobile ? 130 : 160)}</div>
+      </div>
+    </div>
+  )
+
+  const socialCard = (
+    <div className="seo-preview">
+      <div className="seo-preview-head"><span>Social card</span></div>
+      <div className="seo-social">
+        <div className="seo-social-img"><span>No image set · 1200 × 630</span></div>
+        <div className="seo-social-body">
+          <div className="seo-social-domain">{domain.toUpperCase()}</div>
+          <div className="seo-social-title">{truncate(previewTitle, 70)}</div>
+          <div className="seo-social-desc">{truncate(previewDesc, 120)}</div>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <>
       <div className="seo-grid">
-        {/* Inputs */}
-        <div className="seo-inputs">
-          <label className="seo-field">
-            <span className="seo-field-label">Page title <em>{title.trim().length}/{TITLE_MAX}</em></span>
-            <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Free Aspect Ratio Calculator | UI L4B" />
-            <span className="seo-meter"><span className={`seo-meter-fill seo-tone--${meterTone(title.trim().length, TITLE_MIN, TITLE_MAX)}`} style={{ width: `${Math.min(100, (title.trim().length / TITLE_MAX) * 100)}%` }} /></span>
-          </label>
-
-          <label className="seo-field">
-            <span className="seo-field-label">Meta description <em>{description.trim().length}/{DESC_MAX}</em></span>
-            <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} placeholder="Lock a ratio, enter one dimension, and get the matching size with a live preview…" />
-            <span className="seo-meter"><span className={`seo-meter-fill seo-tone--${meterTone(description.trim().length, DESC_MIN, DESC_MAX)}`} style={{ width: `${Math.min(100, (description.trim().length / DESC_MAX) * 100)}%` }} /></span>
-          </label>
-
-          {/* The error sits outside the label so it describes the input
-              instead of becoming part of its name. */}
-          <div className="seo-field">
-            <label className="seo-field-label" htmlFor={urlId}>Page URL</label>
-            <input
-              id={urlId} type="text" inputMode="url" value={url} onChange={e => setUrl(e.target.value)}
-              aria-invalid={urlError ? true : undefined}
-              aria-describedby={urlError ? `${urlId}-error` : undefined}
-              placeholder="https://uil4b.com/create/aspect-ratio"
-            />
-            {urlError && (
-              <p className="seo-field-error seo-tone--err" id={`${urlId}-error`}>
-                {urlError} The canonical link and og:url tags are left out until then.
-              </p>
-            )}
-          </div>
-
-          <label className="seo-field">
-            <span className="seo-field-label">Target keyword <em>optional</em></span>
-            <input type="text" value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="aspect ratio calculator" />
-          </label>
-        </div>
-
-        {/* Previews + score */}
-        <div className="seo-preview-col">
-          <div className={`seo-score seo-tone--${scoreBand.tone}${empty ? ' is-empty' : ''}`}>
-            {!empty && <div className="seo-score-num">{score}</div>}
-            <div className="seo-score-meta">
-              <div className="seo-score-band">{scoreBand.label}</div>
-              <div className="seo-score-lbl">{empty ? 'Add a page title to start' : 'SEO score'}</div>
-            </div>
-            <div className="seo-score-bar"><div className="seo-score-bar-fill" style={{ width: `${empty ? 0 : score}%` }} /></div>
-          </div>
-
-          <div className="seo-preview">
-            <div className="seo-preview-head">
-              <span>Search preview</span>
-              <div className="seo-seg">
-                <button type="button" className={device === 'desktop' ? 'is-active' : ''} aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Desktop</button>
-                <button type="button" className={device === 'mobile' ? 'is-active' : ''} aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}>Mobile</button>
-              </div>
-            </div>
-            <div className={`seo-serp${isMobile ? ' is-mobile' : ''}`}>
-              <div className="seo-serp-url">
-                <span className="seo-serp-fav" />
-                <span className="seo-serp-domain">{domain}{crumbs.length > 0 && <span className="seo-serp-path"> › {crumbs.join(' › ')}</span>}</span>
-              </div>
-              <div className="seo-serp-title">{truncate(previewTitle, isMobile ? 55 : 60)}</div>
-              <div className="seo-serp-desc">{truncate(previewDesc, isMobile ? 130 : 160)}</div>
-            </div>
-          </div>
-
-          <div className="seo-preview">
-            <div className="seo-preview-head"><span>Social card</span></div>
-            <div className="seo-social">
-              <div className="seo-social-img"><span>No image set · 1200 × 630</span></div>
-              <div className="seo-social-body">
-                <div className="seo-social-domain">{domain.toUpperCase()}</div>
-                <div className="seo-social-title">{truncate(previewTitle, 70)}</div>
-                <div className="seo-social-desc">{truncate(previewDesc, 120)}</div>
-              </div>
-            </div>
-          </div>
-        </div>
+        {phone ? <>{scoreCard}{searchPreview}{inputs}{socialCard}</> : <>{inputs}<div className="seo-preview-col">{scoreCard}{searchPreview}{socialCard}</div></>}
       </div>
 
       {/* Checklist */}

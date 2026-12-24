@@ -35,7 +35,7 @@
 //   · feedback.css: drop `height: 48px` from `.fb-input`: "targets" fails;
 //   · seo-inspector.css: restore `border: 1px solid var(--border)` and a radius
 //     on `.seo-preview`: "no card inside a card" fails (the social frame sits in it);
-//   · seo-inspector.css: delete the `order: -1` on `.seo-score`: "score ahead
+//   · seo-inspector.css: give `.seo-score` `order: 1` in the one-column rule: "score ahead
 //     of the fields" fails at 390;
 //   · seo-inspector.css: set `.seo-social-domain` back to 10.5px: "no text
 //     under 12px" fails.
@@ -306,7 +306,7 @@ for (const view of VIEWS) {
               score: rect('.seo-page .seo-score'),
               field: rect('.seo-page .seo-field input'),
               fieldLabel: rect('.seo-page .seo-field-label'),
-              preview: rect('.seo-page .seo-preview'),
+              preview: rect('.seo-page .seo-serp'),
             }
           })
           const floor = await floorOf(page)
@@ -314,8 +314,8 @@ for (const view of VIEWS) {
             // SCORE FIRST: on the first screen and ahead of the fields.
             expect(pos.score.bottom, 'the score is not on the first screen').toBeLessThanOrEqual(floor)
             expect(pos.score.top, 'the score comes after the fields').toBeLessThan(pos.field.top)
-            expect(pos.score.height, 'the score summary is about 88px high').toBeLessThan(110)
-            expect(pos.preview.top, 'the previews come after the fields').toBeGreaterThan(pos.field.top)
+            expect(pos.score.height, 'the score summary is one line').toBeLessThan(64)
+            expect(pos.preview.top, 'the search result comes after the fields').toBeLessThan(pos.field.top)
           } else {
             // TWO COLUMNS: the previews column starts level with the first field.
             expect(pos.score.left, 'two columns at 768').toBeGreaterThan(pos.field.right - 1)

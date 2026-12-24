@@ -379,14 +379,22 @@
 
 /* ── Widths, touch ────────────────────────────────────────────────────────── */
 
-/* One column: the score leads, then the fields, then the previews. The preview
-   column is dissolved into the grid so its score can be ordered ahead of the
-   fields while the two previews stay behind them. */
+/* One column: the score on one line, the search result, the fields, the social
+   card. The result stays under the nav while the fields scroll, so what is typed
+   shows as it is typed. Its heading and device switch scroll away, which is why
+   the section itself is dissolved: the result then sticks for the whole grid. */
 @media (max-width: 760px) {
-  .seo-page .seo-grid { display: flex; flex-direction: column; align-items: stretch; gap: 20px; }
-  .seo-page .seo-preview-col { display: contents; }
-  .seo-page .seo-score { order: -1; min-height: 88px; padding: 14px 16px; }
-  .seo-page .seo-preview { order: 1; }
+  .seo-page .seo-grid { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+  .seo-page .seo-score,
+  .seo-page .seo-score.is-empty { grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; min-height: 48px; padding: 5px 14px 7px; }
+  .seo-page .seo-score.is-empty { grid-template-columns: minmax(0, 1fr); }
+  .seo-page .seo-score-num { font-size: 26px; }
+  .seo-page .seo-score-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .seo-page .seo-score-bar { height: 4px; margin-top: 4px; }
+  .seo-page .seo-preview--search { display: contents; }
+  .seo-page .seo-preview--search .seo-serp { margin: -22px calc(var(--tl-gut, 16px) * -1) 0; padding: 4px var(--tl-gut, 16px) 10px; background: var(--v3-ground); border-bottom: 1px solid var(--tl-line); }
+  .seo-page .seo-preview--search .seo-serp.is-mobile { max-width: none; }
+  .seo-page .seo-serp-desc { line-height: 1.4; }
   .seo-page .seo-about { margin-bottom: 16px; font-size: 14px; }
   .seo-page .seo-field-label { font-size: 14px; }
   .seo-page .seo-btn { font-size: 14px; }
@@ -397,6 +405,13 @@
   .seo-page .seo-tags-note { font-size: 14px; }
   .seo-page .seo-check-label { font-size: 14px; }
   .seo-page .seo-social-title { font-size: 15px; }
+}
+
+@media (max-width: 760px) and (min-height: 480px) {
+  /* Under the tool's own bar; the address line slides behind it, so the pinned part is the title and the description. */
+  .seo-page .seo-preview--search .seo-serp { position: sticky; top: calc(var(--nav-clear) + var(--tl-bar-h, 63px) - 29px); z-index: 5; }
+  /* A focused field scrolls to below the pinned result. */
+  .seo-page .seo-field :is(input, textarea) { scroll-margin-top: calc(var(--nav-clear) + var(--tl-bar-h, 63px) + 130px); }
 }
 
 @media (max-width: 560px) {
