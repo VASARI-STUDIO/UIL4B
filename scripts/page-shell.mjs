@@ -45,7 +45,6 @@ import { makerByHandle, pieceById } from '../src/data/communityShowcase.js'
 import { PAGE_HEADINGS } from '../src/data/pageHeadings.js'
 import { DEFAULT_LAYOUT, GUIDE_LAYOUT, SHELL_COPY, TOOL_CONTENT, toolLinks, toolSlugFor } from './shell-copy.mjs'
 import { jsonLdScript } from './site-pricing.mjs'
-import { COMPARE, COMPARE_CHECKED, COMPARE_COLUMN, compareLinks, compareSlugFor } from './compare-copy.mjs'
 import { learnFaqFor } from './learn-faq.mjs'
 
 const text = (s) => String(s)
@@ -124,37 +123,14 @@ export function faqRowsFor(route) {
   const r = norm(route)
   // A tool page shows no questions, so it carries no FAQPage data either
   // (TOOL_CONTENT[slug].faq is kept for a later home for them).
-  const compare = compareSlugFor(r)
-  if (compare) return COMPARE[compare].faq
   const article = guideFor(r)
   return article ? learnFaqFor(article.slug) : undefined
 }
 
-/** FAQPage data for any route that shows questions (a tool, a comparison, a Learn guide). '' elsewhere. */
+/** FAQPage data for any route that shows questions (a Learn guide). '' elsewhere. */
 export function faqJsonLd(route) {
   const rows = faqRowsFor(route)
   return rows ? faqPage(rows) : ''
-}
-
-/**
- * A comparison page's body, as the hidden shell prose. Same rows the page draws
- * (src/pages/Compare.jsx reads scripts/compare-copy.mjs too).
- */
-export function compareProseFor(slug) {
-  const c = COMPARE[slug]
-  const rows = c.rows.filter(([, , ours]) => ours)
-  return '<section>'
-    + `<h2>The difference at a glance</h2><table><thead><tr><th>What</th><th>${text(c.rival)}</th><th>UI L4B</th></tr></thead><tbody>`
-    + rows.map(([k, theirs, ours]) => `<tr><th>${text(k)}</th><td>${text(theirs)}</td><td>${text(ours)}</td></tr>`).join('')
-    + '</tbody></table>'
-    + `<h2>When to pick ${text(c.rival)}</h2><ul>${c.pickRival.map((s) => `<li>${text(s)}</li>`).join('')}</ul>`
-    + '<h2>When to pick UI L4B</h2>'
-    + `<ul>${c.pickUs.map((s) => `<li>${text(s)}</li>`).join('')}</ul>`
-    + faqProse(c.faq)
-    + `<h2>Sources</h2><p>Facts about ${text(c.rival)} are from its own pages, read on ${COMPARE_CHECKED}.</p>`
-    + `<ul>${c.sources.map(([label, href]) => `<li><a href="${attr(href)}">${text(label)}</a></li>`).join('')}</ul>`
-    + `<h2>Try it in UI L4B</h2><ul>${compareLinks(slug).map(([href, label]) => `<li><a href="${attr(href)}">${text(label)}</a></li>`).join('')}</ul>`
-    + '</section>'
 }
 
 /** A community piece or maker page is headed by its own name, from the data the page draws. */
@@ -185,12 +161,6 @@ export function shellContentFor(route, guideBodies = {}) {
       + (sources ? `<h2>Sources</h2><ul>${sources}</ul>` : '')
       + '</article>'
     return { h1: PAGE_HEADINGS[r] || article.title, intro: article.dek, prose, ...GUIDE_LAYOUT }
-  }
-  const compare = compareSlugFor(r)
-  if (compare) {
-    // The page's own h1 and opener, in the column src/pages/Compare.jsx uses.
-    const c = COMPARE[compare]
-    return { h1: c.h1, intro: c.opener, prose: compareProseFor(compare), size: 'display', w: COMPARE_COLUMN }
   }
   // The page's own heading, intro and column where scripts/shell-copy.mjs has
   // them, so the shell does not change words or position when React mounts.

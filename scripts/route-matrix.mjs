@@ -51,7 +51,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PAGE_TITLES } from '../src/data/routeMetaGated.js'
 import { CREATE_GROUPS, CREATE_HOMES_THAT_RENDER, createRoutes } from '../src/data/toolTree.js'
-import { LEGACY_REDIRECTS } from '../src/data/legacyRoutes.js'
+import { HELD_ROUTES, LEGACY_REDIRECTS } from '../src/data/legacyRoutes.js'
 import { isPrivateRoute, isSoonRoute, robotsFor } from '../src/utils/routeMeta.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -92,6 +92,7 @@ export { CREATE_HOMES_THAT_RENDER }
 const SOON_SURFACES = Object.freeze([])
 
 const RETIRED = new Set(LEGACY_REDIRECTS.map(([from]) => from))
+const HELD = new Set(HELD_ROUTES.map(([from]) => from))
 
 const norm = (p) => {
   const s = String(p || '/').split('?')[0].split('#')[0].toLowerCase()
@@ -105,6 +106,7 @@ export function allKnownRoutes() {
     ...createRoutes(),
     ...UNTITLED_APP_ROUTES,
     ...RETIRED,
+    ...HELD,
   ].map(norm))].sort()
 }
 
@@ -123,6 +125,9 @@ export function classifyRoute(pathname) {
   }
   if (RETIRED.has(route)) {
     return { route, prerender: false, reason: 'retired URL — answered with a 301 at the edge (src/data/legacyRoutes.js)' }
+  }
+  if (HELD.has(route)) {
+    return { route, prerender: false, reason: 'held back: answered with a temporary redirect at the edge (src/data/legacyRoutes.js)' }
   }
   if (isPrivateRoute(route)) {
     return { route, prerender: false, reason: 'private, authenticated or admin — noindex by routeMeta.js' }
@@ -184,7 +189,7 @@ export function prerenderRoutes() {
 export function clientOnlyRoutes() {
   const { excluded } = routeMatrix()
   return excluded
-    .filter((r) => r.route !== '/' && !RETIRED.has(r.route))
+    .filter((r) => r.route !== '/' && !RETIRED.has(r.route) && !HELD.has(r.route))
     .map((r) => r.route)
     .sort()
 }
