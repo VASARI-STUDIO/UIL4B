@@ -127,7 +127,7 @@ html[data-theme="dark"] .spt .spt-art { outline-color: oklch(1 0 0 / .1); }
 .spt .spt-lab { font: 500 13px/1.25 var(--font); color: var(--sp-dim); white-space: nowrap; }
 .spt .spt-ink { color: var(--sp-ink); }
 .spt .spt-art .v { font-family: var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.spt .spt-art .spt-alt-l, .spt .spt-art .spt-alt-s { font-family: var(--mono); }
+.spt .spt-art .spt-alt-l { font-family: var(--mono); }
 .spt .spt-big { font: 600 56px/1 var(--display); letter-spacing: -.03em; color: var(--hue-strong); font-variant-numeric: tabular-nums; }
 
 /* Icon Library: the grid and the pick are one cluster, centred, so there is no hole
@@ -195,11 +195,8 @@ html[data-theme="dark"] .spt .spt-art { outline-color: oklch(1 0 0 / .1); }
    stroke. It follows the caption rule above at the same weight, so it overrides that
    rule's left, right, bottom and centring. */
 .spt .spt-art--thumb > .spt-fr-lab { left: auto; right: 24%; top: 36%; bottom: auto; text-align: right; color: var(--hue-strong); }
-.spt .spt-alt-s { display: none; }
 @container spt-plate (max-width: 150px) {
   .spt .spt-fr-lab, .spt .spt-alt-l { display: none; }
-  .spt .spt-alt-s { display: block; }
-  .spt .spt-emo { font-size:calc(20px * var(--ws-t,1)); gap: 6px; }
 }
 
 /* Hover moments: fine pointers only, on the card's hover or keyboard focus, and only
@@ -225,8 +222,8 @@ html[data-reduced-motion="true"] .spt .spt-card .spt-ghost { transition: none; }
   html:not([data-reduced-motion="false"]) .spt .spt-card .spt-ghost { transition: none; }
 }
 
-/* Row thumbs the site map adds: Palette, Contrast, Font Gallery, Type Scale, 3D, the
-   File Converter bars and the workshop tile. Same 160 x 100 canvas as the thumbs above. */
+/* Row thumbs the site map adds: Palette, Contrast, Font Gallery, Type Scale, 3D
+   and the workshop tile. Same 160 x 100 canvas as the thumbs above. */
 .spt .spt-ct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
 .spt .spt-ct-b { display: grid; place-items: center; width: 36%; aspect-ratio: 1; border-radius: 8px; background: var(--ct-bg); color: var(--ct-fg); box-shadow: inset 0 0 0 1px var(--sp-line-strong); font: 600 22px/1 var(--display); }
 .spt .spt-ct-r { display: grid; gap: 4px; }
@@ -236,21 +233,16 @@ html[data-reduced-motion="true"] .spt .spt-card .spt-ghost { transition: none; }
 .spt .spt-ts > span { font-size: calc(var(--ts-px) * 1px); }
 .spt .spt-ts > .spt-ts-top { color: var(--hue-strong); }
 .spt .spt-solid { fill: color-mix(in oklab, var(--hue) 22%, var(--plate)); stroke: var(--hue-strong); stroke-width: 1.5; stroke-linejoin: round; }
-.spt .spt-fct { position: absolute; inset: 12%; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
-.spt .spt-fct-n { font: 600 20px/1 var(--display); letter-spacing: -.02em; color: var(--hue-strong); font-variant-numeric: tabular-nums; }
-.spt .spt-fct-svg { display: block; width: 100%; height: 22px; }
 .spt .spt-art--thumb > .spt-tile { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: color-mix(in oklab, var(--hue) 22%, var(--plate)); color: var(--hue-strong); }
 .spt .spt-tile svg { width: 18px; height: 18px; }
-@container spt-plate (max-width: 150px) {
-  .spt .spt-ct { gap: 8px; }
-  .spt .spt-ct-b { font-size:calc(15px * var(--ws-t,1)); border-radius: 6px; }
-  .spt .spt-ct-n { font-size:calc(14px * var(--ws-t,1)); }
-  .spt .spt-ct-r .spt-lab { display: none; }
-  .spt .spt-ts { gap: 4px; }
-  .spt .spt-ts > span { font-size: calc(var(--ts-px) * .75px); }
-  .spt .spt-fct { gap: 6px; }
-  .spt .spt-fct-n { font-size:calc(16px * var(--ws-t,1)); }
-}
+/* The small drawings: type in canvas units, so it scales with the picture. */
+.spt .spt-th-n { font: 600 44px var(--display); letter-spacing: -1px; fill: var(--hue-strong); font-variant-numeric: tabular-nums; }
+.spt .spt-th-track { fill: var(--sp-line-strong); }
+.spt .spt-th-aa { font: 600 46px var(--display); letter-spacing: -1px; }
+.spt .spt-th-ts { font-family: var(--display); font-weight: 600; fill: var(--sp-dim); }
+.spt .spt-th-ts .spt-ts-top { fill: var(--hue-strong); }
+.spt .spt-th-emo { font-size: 58px; }
+.spt .spt-th-alt { font: 500 28px var(--mono); fill: var(--sp-ink); }
 
 /* Roadmap voting: the /tools foot group and the /roadmap page. Sans only; the
    group is .spt-group, so the rail, gap and stacking breakpoint are inherited. */
