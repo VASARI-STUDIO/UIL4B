@@ -7,6 +7,7 @@ import { KIT_MENU, samplePageUrl } from '../../../config/exportKitMenu'
 import { COLOUR_NAMES, FONT_SAMPLE, KIT_ICONS, PALETTE_SAMPLE, SAMPLE_PAGE } from '../uil4bKit'
 import { ROLES, build, mix } from '../try/paletteLogic'
 import { UIL4B_BODIES } from '../try/uil4bIcons'
+import { PAUSE, TABS } from './demoStill.js'
 import { LockIcon } from './phoneParts'
 import '../../../styles/pages/home-phone-demo.css'
 
@@ -14,7 +15,6 @@ import '../../../styles/pages/home-phone-demo.css'
 // Left alone it moves on by itself, three beats to a view. Choosing a tab stays on that view, which
 // keeps changing; the pause button stops everything. With reduced motion it starts paused.
 
-const TABS = ['Palette', 'Icons', 'Type', 'Export']
 const BEATS = 3
 const BEAT_MS = 1700
 // The hues the palette shows between returns to the kit's own five colours.
@@ -81,6 +81,7 @@ function Type({ beat }) {
     <div className="phd-type" style={{ fontFamily: face.family }}>
       <p>{FONT_SAMPLE}</p>
       <p>{SAMPLE_PAGE.lead}</p>
+      <p>Aa Bb Cc 0123456789</p>
       <p>{face.name}</p>
     </div>
   )
@@ -135,7 +136,7 @@ export default function PhoneDemo({ active }) {
         </div>
         <button type="button" className="phd-pause" aria-label={on ? 'Pause the demo' : 'Play the demo'} onClick={() => setOn(!on)}>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
-            {on ? <path d="M3 2h2.500v10H3zM8.500 2H11v10H8.500z" /> : <path d="M3.500 1.800 12 7l-8.500 5.200z" />}
+            {on ? <path d={PAUSE} /> : <path d="M3.500 1.800 12 7l-8.500 5.200z" />}
           </svg>
         </button>
       </div>

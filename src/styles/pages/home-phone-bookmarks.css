@@ -4,16 +4,18 @@
 .phb { box-sizing: border-box; padding: var(--section-y) 0; color: var(--hm-ink); font-family: var(--hm-font); --bg: var(--hm-ground); --ease: cubic-bezier(.23, 1, .32, 1); }
 .phb * { box-sizing: border-box; }
 .phb-h { margin: 0 var(--gutter-x) 8px; font-size: var(--t-head); font-weight: 600; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
-.phb-stage { position: relative; height: 372px; }
+.phb-stage { position: relative; display: flex; flex-direction: column; min-height: 372px; }
 .phb-stage :is(button, a) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 /* ── the names and their lines ── */
-.phb-strip { position: relative; height: 238px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; border-radius: 12px; }
-.phb-names { position: absolute; inset: 0 0 50px; }
+.phb-strip { flex: none; position: relative; height: 238px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; border-radius: 12px; }
+/* These stay one size when the browser's text is made larger: 26 of them share the width. The card
+   and the list of tools say the same names in text that grows. */
+.phb-names { position: absolute; inset: 0 0 50px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .phb-names span { position: absolute; bottom: 2px; left: calc(8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5)); color: var(--mark); transform: translateX(-50%); writing-mode: vertical-rl; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
 [data-theme="light"] .phb-names span { color: var(--mark-light); }
 .phb-names b { display: block; margin: 0 -6px; padding: 8px 6px; font-weight: inherit; }
-.phb-stage[data-lit] .phb-names span { opacity: .82; }
+.phb-stage[data-lit] .phb-names span { opacity: 1; }
 .phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; transition: none; }
 /* The lit name is wider than its place: the two it covers step out rather than show half a letter */
 .phb-stage[data-lit] .phb-names span[data-under] { opacity: 0; transition: none; }
@@ -30,33 +32,33 @@
 .phb-strip:has(input:focus-visible) { outline: 2px solid var(--hm-ink); outline-offset: -2px; }
 
 /* ── the app and the card ── */
-.phb-card { position: relative; height: 80px; }
-.phb-tile { position: absolute; left: 0; top: 8px; z-index: 1; width: 64px; height: 64px; cursor: pointer; }
+.phb-card { position: relative; display: grid; min-height: 80px; }
+.phb-tile { position: absolute; left: 0; top: calc(50% - 32px); z-index: 1; width: 64px; height: 64px; cursor: pointer; }
 .phb :is(i, em) { font-style: normal; }
 .phb-tile i { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 16px; background: #2A60E8; color: #FFFFFF; }
 .phb-tile svg { width: 36px; }
-.phb .phb-card a { position: absolute; inset: 0 12px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 84px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); color: var(--hm-ink); text-decoration: none; animation: phb-in 260ms var(--ease); }
+.phb .phb-card a { min-width: 0; margin: 0 12px; display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 84px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); color: var(--hm-ink); text-decoration: none; animation: phb-in 260ms var(--ease); }
 @keyframes phb-in { from { opacity: 0; } }
 .phb-what { flex: 1; min-width: 0; }
 .phb-what b { display: block; font-size: 18px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
 .phb-what span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; color: var(--mark); }
 [data-theme="light"] .phb-what span { color: var(--mark-light); }
 .phb-art { flex: none; width: 84px; height: 60px; overflow: hidden; border-radius: 12px; outline: 1px solid rgba(var(--hm-ink-rgb), .12); outline-offset: -1px; }
-.phb .phb-all { position: absolute; left: var(--gutter-x); right: var(--gutter-x); bottom: 0; height: 44px; border: 1px solid rgba(var(--hm-ink-rgb), .18); border-radius: 999px; background: transparent; color: var(--hm-ink); font: 500 16px/1 var(--hm-font); cursor: pointer; }
+.phb .phb-all { position: relative; min-height: 44px; margin: auto var(--gutter-x) 0; padding: 4px 16px; border: 1px solid rgba(var(--hm-ink-rgb), .18); border-radius: 999px; background: transparent; color: var(--hm-ink); font: 500 16px/1.2 var(--hm-font); cursor: pointer; }
 
 /* ── the names run into the app ── */
 .phb-stage[data-going] .phb-names span:nth-child(n) { opacity: 0; transform: translate(calc(-50% + (56px - (8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5))) * .9), 210px) scale(.25); transition: transform 380ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 7ms), opacity 120ms linear calc(var(--k) * 7ms + 260ms); }
 .phb-stage[data-going] .phb-lines path:nth-child(n) { opacity: 0; transition: opacity 200ms linear 260ms; }
 .phb-stage[data-going] .phb-tile i { animation: phb-gulp 260ms var(--ease) 360ms; }
 @keyframes phb-gulp { 45% { transform: scale(1.12); } }
-.phb .phb-app { display: flex; flex-direction: column; margin: 0 var(--gutter-x); padding: 0 6px 4px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); outline: none; animation: phb-open 320ms var(--ease); }
+.phb .phb-app { margin: 0 var(--gutter-x); padding: 0 6px 4px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); outline: none; animation: phb-open 320ms var(--ease); }
 @keyframes phb-open { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-.phb-app p { flex: none; display: flex; align-items: center; gap: 12px; height: 54px; margin: 0; padding: 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.phb-app p { flex: none; display: flex; align-items: center; gap: 12px; min-height: 54px; margin: 0; padding: 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .phb-app p i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #2A60E8; color: #FFFFFF; }
 .phb-app p svg { width: 18px; }
 .phb-tools { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; }
 .phb .phb-tools :is(a, button) { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 0 0 8px; border: 0; border-radius: 10px; background: none; color: var(--hm-ink); font: 500 15px/1.15 var(--hm-font); text-align: left; text-decoration: none; cursor: pointer; }
-.phb .phb-tools button { color: var(--hm-ink-3); }
+.phb .phb-tools button { color: var(--hm-ink-2); }
 .phb-tools svg { flex: none; color: var(--mark); }
 [data-theme="light"] .phb-tools svg { color: var(--mark-light); }
 .phb .phb-tools button svg { color: inherit; }

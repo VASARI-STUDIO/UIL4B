@@ -1,3 +1,4 @@
+import LoopStill from './LoopStill'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { Link } from 'react-router-dom'
@@ -85,7 +86,7 @@ export default function HomeHero() {
       <figure className="hh-fig" data-ready={loopReady || undefined}>
         <div className="hh-slot" data-size={size} data-playing={playing ? 'true' : 'false'} ref={setFrameEl}>
           <ChunkBoundary key={size} fallback={<LoopStandIn size={size} onReady={markReady} />}>
-            <Suspense fallback={null}>
+            <Suspense fallback={size === 'phone' ? <div className="hh-loop"><LoopStill size={size} /></div> : null}>
               <HeroLoop size={size} playing={playing} onReady={markReady} />
             </Suspense>
           </ChunkBoundary>

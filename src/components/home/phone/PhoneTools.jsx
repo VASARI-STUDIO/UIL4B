@@ -19,7 +19,7 @@ import '../../../styles/pages/home-phone.css'
 // the tool, then the rest of the tools as plain links.
 
 const OpenTool = ({ to, name, onClick }) => (
-  <Link className="pho-btn ui-pill-out" to={to} onClick={onClick}>Open tool<span className="sr-only">, {name}</span></Link>
+  <Link className="pho-btn ui-pill-out" to={to} aria-label={`Open tool, ${name}`} onClick={onClick}>Open tool</Link>
 )
 
 // ── Palette Builder ──────────────────────────────────────────────────────────
@@ -116,7 +116,7 @@ function IconPanel({ name }) {
       )}
       <p className="sr-only" role="status">{say || (copied === 'failed' ? 'Couldn’t copy. Try again.' : copied ? `Copied ${picked.name} as SVG.` : '')}</p>
       <div className="pho-ft">
-        <button type="button" className="pho-btn ui-pill-out" onClick={() => copy(svgOf(picked))}>{copied === 'failed' ? 'Try again' : copied ? 'Copied' : 'Copy SVG'}</button>
+        <button type="button" className="pho-btn ui-pill-out" disabled={state !== ''} onClick={() => copy(svgOf(picked))}>{copied === 'failed' ? 'Try again' : copied ? 'Copied' : 'Copy SVG'}</button>
         <OpenTool name={name} to={route('icons')} />
       </div>
     </>
@@ -178,8 +178,8 @@ function ConverterPanel({ name }) {
   }
   return (
     <>
-      {pick
-        ? <img className="pho-photo" src={pick.url} alt="The photo you chose" />
+      {pick && (src || !failed)
+        ? <img className="pho-photo" src={pick.url} alt="The photo you chose" data-wait={!src || undefined} />
         : (
           <picture>
             <source type="image/avif" srcSet="/home-try/riders-640.avif 640w, /home-try/riders-1280.avif 1280w" sizes="calc(100vw - 56px)" />
@@ -188,7 +188,7 @@ function ConverterPanel({ name }) {
         )}
       <div className="pho-res" aria-live="polite" data-wait={!failed && pct == null}>
         <p>{failed ? 'That file won’t open' : figure}</p>
-        <p>{failed ? 'Try a JPG, PNG or WebP.' : `${pct == null ? '' : `${formatBytes(src.before)} to ${formatBytes(size)}. `}Your photo stays on your phone.`}</p>
+        <p>{failed ? (src ? 'Try a JPG, PNG or WebP.' : 'It may be too large or damaged. Try another photo.') : `${pct == null ? '' : `${formatBytes(src.before)} to ${formatBytes(size)}. `}Your photo stays on your phone.`}</p>
       </div>
       <Choices label="Output format" items={FORMATS.map(([label]) => label)} value={fmt} onPick={setFmt} />
       <div className="pho-ft">
@@ -212,8 +212,12 @@ const DEMOS = [
 ]
 const REST = toolGroups({ exclude: DEMOS.map(([id]) => id) }).flatMap((g) => g.tools)
 
+// Kept while the app is open, so coming back from a tool finds the row as it was left.
+let lastOpen = 'icons'
+
 export default function PhoneTools() {
-  const [open, setOpen] = useState('icons')
+  const [open, setOpen] = useState(lastOpen)
+  useEffect(() => { lastOpen = open }, [open])
   // The pressed row and where it stood, so a panel closing above it doesn't pull it away from the thumb.
   const pressed = useRef(null)
   useLayoutEffect(() => {

@@ -18,7 +18,7 @@ const DRAW = {
   contrast: () => <span style={{ ...paper, background: CONTRAST_PAIR.bg, color: CONTRAST_PAIR.fg, fontSize: 18, fontWeight: 600 }}>{CONTRAST_TEXT}:1</span>,
   gallery: () => <span style={{ ...paper, fontSize: 28 }}><b style={{ fontWeight: 600 }}>A</b><b style={{ fontWeight: 500, fontFamily: `"${TYPE.mono}", monospace` }}>A</b></span>,
   pair: () => <span style={{ ...paper, flexDirection: 'column', alignItems: 'flex-start', paddingLeft: 10, gap: 5 }}><b style={{ fontSize: 17, fontWeight: 600 }}>Heading</b><span style={{ fontSize: 12 }}>Body text</span></span>,
-  scale: () => <span style={{ ...paper, alignItems: 'baseline', paddingTop: 12, fontWeight: 600 }}>{[13, 20, 30].map((s) => <span key={s} style={{ fontSize: s }}>Aa</span>)}</span>,
+  scale: () => <span style={{ ...paper, alignItems: 'baseline', gap: 4, paddingTop: 16, fontWeight: 600 }}>{[11, 17, 24].map((s) => <span key={s} style={{ fontSize: s }}>Aa</span>)}</span>,
   icons: () => <span style={paper}><Icon k={0} /><Icon k={2} /></span>,
   emoji: () => <span style={{ ...paper, fontSize: 24 }}>🎨✨</span>,
   convert: () => <span style={{ ...paper, flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}><span>PNG</span><span style={{ color: '#2A60E8' }}>→ WebP</span></span>,

@@ -228,6 +228,7 @@
 }
 /* Clear until HomeHero says the loop has drawn something, then its one entrance. */
 .hh-fig:not([data-ready]) { opacity: 0; }
+.boot-shell .hh-fig { display: none; }
 .hh-fig[data-ready] { animation: hh-panel-in 300ms cubic-bezier(.23, 1, .32, 1) 80ms both; }
 @media (min-width: 1440px) {
   .hh-fig { max-width: calc(1400px * var(--ws, 1)); }
@@ -310,9 +311,8 @@
     --hh-nav-h: 64px;
     /* clip, not hidden: a hidden box still scrolls when something inside takes focus. */
     overflow: clip;
-    height: 100svh;
-    min-height: 568px;
-    max-height: 780px;
+    /* At least the first screen, and taller when the text is made larger. */
+    min-height: clamp(568px, 100svh, 780px);
     padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
   .hh-glow {
@@ -323,26 +323,48 @@
     opacity: .42;
     filter: blur(64px);
   }
-  .hh-copy { flex: none; padding: 14px 16px 0; }
+  .hh-copy { flex: none; padding: 6px 16px 0; }
   .hh-h1 { max-width: none; font-size: 34px; line-height: 1.06; letter-spacing: -.034em; }
-  .hh-sub { max-width: 19em; text-wrap: balance; margin-top: 8px; line-height: 1.4; }
+  .hh-sub { max-width: 19em; text-wrap: balance; margin-top: 6px; line-height: 1.4; }
   .spectrum .hh-copy .hh-sub { font-size: calc(15px * var(--ws-t, 1)); }
-  .hh-cta { width: 100%; margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; }
-  .hh-go, .hh-ghost { height: 48px; justify-content: center; padding: 0 12px; font-size: calc(16px * var(--ws-t, 1)); }
+  .hh-cta { width: 100%; margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .hh-go { flex: 1.35 1 0; }
+  .hh-ghost { flex: 1 1 0; }
+  .hh-go, .hh-ghost { min-width: max-content; height: auto; min-height: 48px; justify-content: center; padding: 0 12px; font-size: calc(16px * var(--ws-t, 1)); }
   .hh-go-disc, .hh-note, .hh-search { display: none; }
-  .hh-fig { flex: 1; min-height: 0; width: auto; max-width: none; margin: 16px 16px 0; padding: 0; overflow: visible; }
+  .hh-fig { position: relative; flex: 1 0 13em; width: auto; max-width: none; margin: 12px 16px 0; padding: 0; overflow: visible; }
+  .hh-fig .hh-slot { position: absolute; inset: 0; width: auto; height: auto; }
   .hh-loop { width: 100%; height: 100%; overflow: hidden; border: 0; border-radius: 16px; background: var(--hl-frame); box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
-  /* Until the demo arrives, its frame already holds the palette it opens on, in the same five columns:
-     first in the served shell, which has no frame of its own, then in the empty slot and loop. */
+  /* The demo's first frame (components/home/phone/demoStill.js) is in the served page and in the loop
+     until the demo lands on it, so there is no entrance, with or without reduced motion. */
   .hh-fig:not([data-ready]) { opacity: 1; }
-  /* Over that picture there is no entrance, with or without reduced motion. */
   html .hh-hero .hh-fig.hh-fig[data-ready] { animation: none !important; }
-  .hh-slot:empty { border-radius: 16px; box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
-  .boot-shell .hh-hero::after { content: ""; flex: 1; min-height: 0; margin: 16px 16px 0; border-radius: 16px; --hl-frame: #0B0C0E; box-shadow: 0 0 0 1px rgba(239, 238, 234, .12); }
-  [data-theme="light"] .boot-shell .hh-hero::after { --hl-frame: #FFFFFF; box-shadow: 0 0 0 1px rgba(15, 15, 16, .12); }
-  .boot-shell .hh-hero::after, .hh-slot:empty, .hh-loop:empty { background: linear-gradient(90deg, #2A60E8 23.985%, #0F0F10 0 42.435%, #F5F5F2 0 60.886%, #FFF 0 79.336%, #1E40AF 0) 0 44px / 100% calc(100% - 44px) no-repeat var(--hl-frame); }
+  .boot-shell .hh-fig { display: block; }
+  .phd, .hh-still { display: flex; flex-direction: column; height: 100%; color: var(--hl-ink); text-align: left; }
+  .phd code, .hh-still code { letter-spacing: 0; }
+  .hh-loop .phd-bar { flex: none; display: flex; min-height: 44px; padding: 0 4px; }
+  .hh-loop .phd-bar > div { flex: 1; display: flex; }
+  .hh-loop .phd-bar > div > * { position: relative; flex: 1; display: grid; place-items: center; font-size: 14px; color: rgba(var(--hl-ink-rgb), .64); }
+  .hh-loop .phd-bar :is([aria-selected="true"], [data-on]) { color: var(--hl-ink); font-weight: 500; }
+  .hh-loop .phd-bar :is([aria-selected="true"], [data-on])::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: currentColor; }
+  .hh-loop .phd-bar .phd-pause { flex: 0 0 44px; display: grid; place-items: center; }
+  .hh-loop .phd-view { flex: 1; min-height: 0; }
+  .hh-loop .phd-view > * { height: 100%; }
+  .hh-loop .phd-cols { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) 1.12fr; }
+  .hh-loop .phd-cols > * { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12px 2px 12px 8px; text-align: left; transition: background-color 420ms cubic-bezier(.23, 1, .32, 1), color 200ms; }
+  .hh-loop .phd-cols > *:first-child { padding-left: 14px; }
+  .hh-loop .phd-cols b { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .hh-loop .phd-cols code { display: block; font: 500 11px/1.35 var(--mono); overflow-wrap: anywhere; }
+  /* The demo's code never came: its palette stays, with no tabs to press. */
+  .hh-loop:empty { background: linear-gradient(90deg, #2A60E8 23.985%, #0F0F10 0 42.435%, #F5F5F2 0 60.886%, #FFF 0 79.336%, #1E40AF 0); }
 }
 @media (max-width: 374px) {
+  .hh-loop .phd-bar > div > * { font-size: 13px; }
+  .hh-loop .phd-cols { grid-template-columns: 1.24fr repeat(3, 1fr) 1.24fr; }
+  .hh-loop .phd-cols > * { padding-left: 6px; padding-right: 0; }
+  .hh-loop .phd-cols > *:first-child { padding-left: 8px; }
+  .hh-loop .phd-cols b { font-size: 12px; }
+  .hh-loop .phd-cols code { font-size: 10.5px; }
   .hh-h1 { font-size: 30px; }
   .hh-go, .hh-ghost { font-size: calc(15px * var(--ws-t, 1)); }
 }
@@ -371,12 +393,3 @@ html[data-reduced-motion="true"] .hh-ghost { transition: none; }
 html[data-reduced-motion="true"] .hh-go:active,
 html[data-reduced-motion="true"] .hh-ghost:active { transform: none; }
 html[data-reduced-motion="true"] .hh-go-disc > svg { transition: none; transform: none !important; }
-
-/* The smallest phones: 34px keeps "brand kit," whole on three lines with no overflow. */
-@media (max-width: 340px) {
-  .hh-h1 {
-    font-size: 34px;
-    line-height: 1.06;
-    letter-spacing: -.025em;
-  }
-}

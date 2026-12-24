@@ -2,6 +2,7 @@ import { Suspense, useEffect } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { loopFrame } from './heroLoopSize'
 import { loadHomeFaces } from './homeFaces'
+import LoopStill from './LoopStill'
 
 // THE HERO LOOP'S MODULE, loaded on its own so it never sits on the hero's
 // critical path. HomeHero reserves this frame's box before the module arrives
@@ -55,7 +56,7 @@ export default function HeroLoop({ size, playing, onReady }) {
   return (
     <div className="hh-loop" data-size={size} style={loopFrame(size)} aria-hidden={Panel ? undefined : 'true'}>
       {Panel && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoopStill size={size} />}>
           <Panel active={playing} />
           {onReady && <LoopReady onReady={onReady} />}
         </Suspense>

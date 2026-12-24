@@ -222,9 +222,9 @@ export default function PhoneBookmarks() {
             <span className="phb-tile" ref={tile} aria-hidden="true" onClick={gather}><i><Logo /></i></span>
           </div>
           <button ref={again} type="button" className="phb-all ui-pill-out" onClick={gather}>Put them in one app</button>
-          <List />
         </div>
       )}
+      {view !== 'app' && <List />}
     </section>
   )
 }

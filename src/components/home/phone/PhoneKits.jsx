@@ -24,6 +24,7 @@ export default function PhoneKits() {
         <source type="image/avif" srcSet={busSet('avif')} sizes="100vw" />
         <img className="pho-bus" src="/home-exports/busstop-kit-800.webp" srcSet={busSet('webp')} sizes="100vw" width="1104" height="1380" loading="lazy" decoding="async" alt="A bus stop poster in L4B Blue with the UI L4B logo, reading Build the kit once" />
       </picture>
+      <p className="pho-cap">A poster made with UI L4B’s own brand kit.</p>
       <ul className="pho-strip" role="list" aria-label="Brand kits" data-overflow-ok="">
         {KIT_MENU.map((kit) => (
           <li key={kit.id}>

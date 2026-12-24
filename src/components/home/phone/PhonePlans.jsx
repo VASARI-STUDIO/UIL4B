@@ -18,9 +18,9 @@ const ROWS = [
   ['Tools', all(TOOL_COUNT), all(TOOL_COUNT)],
   ['Brand kits', String(THEME_FACTS.freeCount + (freeEditionKitNames() ? 1 : 0)), all(THEME_FACTS.count)],
   ['Saved projects', String(FREE_SAVE_LIMITS.projects), 'Unlimited'],
-  ['AI a day', String(AI_LIMITS.free.daily), String(AI_LIMITS.pro.daily)],
+  ['AI uses a day', String(AI_LIMITS.free.daily), String(AI_LIMITS.pro.daily)],
   ['Colour systems', String(FREE_COLOUR_SYSTEMS.length), all(COLOUR_SYSTEMS.length)],
-  ['Our name on files', 'Yes', 'No'],
+  ['Files without our name', 'No', 'Yes'],
 ]
 
 export default function PhonePlans() {

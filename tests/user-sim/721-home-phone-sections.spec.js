@@ -155,6 +155,39 @@ test('a failed icon search says so and tries again', async ({ browser }) => {
   await ctx.close()
 })
 
+test('a photo that won’t open leaves the sample in place and says what to try', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.getByRole('button', { name: 'File Converter' }).tap()
+  const panel = page.locator('#pho-p-file-converter')
+  await expect(panel.locator('.pho-res')).toContainText('smaller', { timeout: 15000 })
+  await panel.locator('input[type="file"]').setInputFiles({ name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') })
+  await expect(panel.locator('.pho-res')).toContainText('That file won’t open')
+  // Mutation: draw the picked photo whether or not it opened.
+  await expect(panel.locator('img.pho-photo')).toHaveAttribute('alt', /riders/)
+  expect(await panel.locator('img.pho-photo').evaluate((el) => el.naturalWidth), 'a broken picture is on show').toBeGreaterThan(0)
+  await ctx.close()
+})
+
+for (const width of [390, 320]) {
+  test(`${width}: text at twice the size keeps every word and price`, async ({ browser }) => {
+    const { ctx, page } = await phone(browser, { width })
+    await page.evaluate(() => {
+      const all = [...document.querySelectorAll('main *')].filter((el) => !el.closest('.phb-names')).map((el) => {
+        const cs = getComputedStyle(el)
+        return [el, parseFloat(cs.fontSize), parseFloat(cs.lineHeight)]
+      })
+      for (const [el, size, line] of all) { el.style.fontSize = `${size * 2}px`; if (line) el.style.lineHeight = `${line * 2}px` }
+    })
+    // Mutation: give the hero, its buttons or the ramp rows a fixed height again.
+    const spilt = await page.evaluate(() => [...document.querySelectorAll('.hh-go, .hh-ghost, .pho-btn, .phb-all, .pho-ramp li, .pho-tw :is(th, td), .phd-cols > *')]
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent))
+    expect(spilt, 'words spill out of their box').toEqual([])
+    expect((await page.locator('.phd').boundingBox()).height, 'the demo was squeezed out').toBeGreaterThan(200)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways').toBe(width)
+    await ctx.close()
+  })
+}
+
 test('Exports copies the ramp and the type scale in the format picked', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   const section = page.locator('#exports')

@@ -226,31 +226,33 @@ for (const view of [1440, 768]) {
 
 test('T1 on a phone the served page already shows the palette, and the demo lands on it without moving', async ({ browser }) => {
   const { ctx, page } = await open(browser, 390)
+  // Paused before its first change, so the demo still shows the frame it landed on.
+  await page.addInitScript(() => localStorage.setItem('vs-appearance', JSON.stringify({ rounding: 'default', density: 'cozy', reducedMotion: true })))
+  const frame = () => {
+    const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
+    const all = (q) => [...document.querySelectorAll(q)]
+    return {
+      copy: ['.hh-h1', '.hh-sub', '.hh-go', '.hh-ghost', '.hh-fig'].map((q) => at(document.querySelector(q))),
+      columns: all('.phd-cols > *').map(at),
+      words: [...all('.phd-bar > div > *'), ...all('.phd-cols b')].map((el) => el.textContent),
+      wordsAt: [...all('.phd-bar > div > *'), ...all('.phd-cols b')].map(at),
+    }
+  }
   let served = null
   await goHoldingApp(page, '/', async () => {
     await page.waitForFunction(() => {
-      const hero = document.querySelector('.boot-shell .hh-hero')
-      return hero && getComputedStyle(hero, '::after').backgroundImage.includes('rgb(42, 96, 232)')
+      const bar = document.querySelector('.boot-shell .hh-still .phd-bar')
+      return bar && bar.getBoundingClientRect().height === 44
     }, null, { timeout: 8000 })
     await page.evaluate(() => document.fonts.ready)
-    served = await page.evaluate(() => {
-      const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
-      const frame = getComputedStyle(document.querySelector('.boot-shell .hh-hero'), '::after')
-      const cta = document.querySelector('.hh-cta').getBoundingClientRect()
-      return { picture: frame.backgroundImage, height: Math.round(parseFloat(frame.height)), top: Math.round(cta.bottom + parseFloat(frame.marginTop)), copy: ['.hh-h1', '.hh-sub', '.hh-go', '.hh-ghost'].map((q) => at(document.querySelector(q))) }
-    })
+    served = await page.evaluate(frame)
   })
-  expect(served.picture, 'the served frame is empty').toContain('rgb(42, 96, 232)')
+  expect(served.words, 'the served frame is empty').toEqual(['Palette', 'Icons', 'Type', 'Export', 'L4B Blue', 'Ink', 'Ivory', 'White', 'Blue 700'])
   await settled(page)
   await page.evaluate(() => document.fonts.ready)
-  const now = await page.evaluate(() => {
-    const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
-    const fig = document.querySelector('.hh-fig')
-    return { fig: at(fig), opacity: getComputedStyle(fig).opacity, copy: ['.hh-h1', '.hh-sub', '.hh-go', '.hh-ghost'].map((q) => at(document.querySelector(q))) }
-  })
-  expect(now.copy, 'the headline block moved when the app arrived').toEqual(served.copy)
-  expect([now.fig[1], now.fig[3]], 'the demo is not where its picture was').toEqual([served.top, served.height])
-  expect(now.opacity).toBe('1')
+  const now = await page.evaluate(frame)
+  expect(now, 'something moved when the app arrived').toEqual(served)
+  expect(await page.locator('.hh-fig').evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
   const names = (await hm(page, () => window.__hm.anims)).map((a) => a.name)
   expect(names.filter((n) => /^hh-panel-/.test(n)), 'the panel entered over its own picture').toEqual([])
   await ctx.close()

@@ -49,16 +49,19 @@ const footerColumns = (page) => page.locator('.sp-footer .sp-footer-col').evalua
 test('390px: the footer links are four rows that open, and there is no curtain on a coarse pointer', async ({ browser }) => {
   const { ctx, page } = await touchPage(browser, 390, 844, 'a phone visitor at the foot of the page')
   await go(page, '/')
+  await homeSectionsLoaded(page)
   const footer = page.locator('footer.sp-footer')
   await footer.scrollIntoViewIfNeeded()
   const rows = footer.locator('.sp-fold h3 button')
   await expect(rows, 'the footer rows changed').toHaveText(['Tools', 'Learn', 'Community', 'Support'])
   for (const name of ['Tools', 'Learn', 'Community', 'Support']) {
     const row = rows.filter({ hasText: name })
+    const top = () => row.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    const before = await top()
     await row.tap()
     await expect(row).toHaveAttribute('aria-expanded', 'true')
-    // Mutation: leave the last row open as well, or open a row on no links.
-    await expect(footer.locator('.sp-fold button[aria-expanded="true"]')).toHaveCount(1)
+    // Mutation: close the last row as this one opens, or open a row on no links.
+    expect(Math.abs((await top()) - before), `${name} moved under the thumb`).toBeLessThan(1)
     expect(await footer.locator(`#sp-fold-${name} a`).count(), `${name} opens on almost no links`).toBeGreaterThan(1)
   }
   // Legal sits in the last line: the homepage's baseline row does not repeat it.
