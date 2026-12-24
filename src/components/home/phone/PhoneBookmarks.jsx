@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Glyph } from '../BookmarkGlyphs'
 import BookmarkSample from '../BookmarkSample'
@@ -32,6 +32,30 @@ const Logo = () => (
   <svg viewBox="0 0 323.61 200" fill="currentColor" aria-hidden="true"><path d="M0 0H100V123.61A123.61 123.61 0 0 0 126.43 200H76.39A76.39 76.39 0 0 1 0 123.61Z" /><path d="M125 0H177.79A47.21 47.21 0 0 1 225 47.21V125H276.39A47.21 47.21 0 0 1 323.61 172.21V200H201.39A76.39 76.39 0 0 1 125 123.61Z" /></svg>
 )
 
+// Drawn once. A finger can cross all 26 in half a second, so a step only moves `data-on`
+// (see `both` below) and swaps the card: none of these render again.
+const Names = memo(function Names() {
+  return (
+    <div className="phb-names" aria-hidden="true">
+      {MARKS.map((m, k) => <span key={m.title} style={{ '--k': k, '--d': m.dark, '--l': m.light }}><b>{m.title}</b></span>)}
+    </div>
+  )
+})
+const Lines = memo(function Lines() {
+  return (
+    <svg className="phb-lines" height={LINES_H} aria-hidden="true">
+      {MARKS.map((m, k) => <path key={m.title} pathLength="1" style={{ '--k': k, '--d': m.dark, '--l': m.light }} />)}
+    </svg>
+  )
+})
+const List = memo(function List() {
+  return (
+    <ul className="sr-only">
+      {MARKS.map((m) => <li key={m.title}><Link to={m.href} tabIndex={-1}>{m.title}, replaced by {m.tool}</Link></li>)}
+    </ul>
+  )
+})
+
 export default function PhoneBookmarks() {
   const reduced = useReducedMotion()
   const [stage, setStage] = useState(null)
@@ -43,7 +67,6 @@ export default function PhoneBookmarks() {
   const [view, setView] = useState('names')
   const width = useRef(0)
   const at = useRef(0) // 0 with the app in the middle, 1 with it at the card's edge
-  const paths = useRef([])
   const tile = useRef(null)
   const tools = useRef(null)
   const again = useRef(null)
@@ -57,16 +80,16 @@ export default function PhoneBookmarks() {
 
   const draw = useCallback(() => {
     const w = width.current
-    if (!w) return
+    if (!w || !stage) return
     const mid = w / 2 + (TILE - w / 2) * at.current
     const spread = 2.1 - at.current
-    paths.current.forEach((el, k) => {
+    stage.querySelectorAll('.phb-lines path').forEach((el, k) => {
       const x = xOf(k, w)
       const end = mid + (k - (MARKS.length - 1) / 2) * spread
       el.setAttribute('d', `M${x} 0C${x} ${LINES_H * 0.62} ${end} ${LINES_H * 0.3} ${end} ${LINES_H}`)
     })
     if (tile.current) tile.current.style.transform = `translateX(${mid - 32}px)`
-  }, [])
+  }, [stage])
 
   useLayoutEffect(() => {
     if (!stage) return undefined
@@ -76,6 +99,13 @@ export default function PhoneBookmarks() {
     watch.observe(stage)
     return () => watch.disconnect()
   }, [stage, view, draw])
+
+  useLayoutEffect(() => {
+    if (!stage || now < 0) return undefined
+    const both = [stage.querySelectorAll('.phb-names span')[now], stage.querySelectorAll('.phb-lines path')[now]]
+    both.forEach((el) => el.setAttribute('data-on', ''))
+    return () => both.forEach((el) => el.removeAttribute('data-on'))
+  }, [stage, now])
 
   // The app slides to the card's edge when the first name lights.
   const on = now >= 0
@@ -161,16 +191,8 @@ export default function PhoneBookmarks() {
       ) : (
         <div className="phb-stage" ref={setStage} data-seen={seen || reduced || undefined} data-lit={on || undefined} data-going={view === 'going' || undefined} inert={view === 'going'}>
           <div className="phb-strip" {...strip}>
-            <div className="phb-names" aria-hidden="true">
-              {MARKS.map((m, k) => (
-                <span key={m.title} data-on={k === now || undefined} style={{ '--k': k, '--d': m.dark, '--l': m.light }}><b>{m.title}</b></span>
-              ))}
-            </div>
-            <svg className="phb-lines" height={LINES_H} aria-hidden="true">
-              {MARKS.map((m, k) => (
-                <path key={m.title} ref={(el) => { if (el) paths.current[k] = el }} pathLength="1" data-on={k === now || undefined} style={{ '--k': k, '--d': m.dark, '--l': m.light }} />
-              ))}
-            </svg>
+            <Names />
+            <Lines />
             <input
               type="range"
               min="1"
@@ -194,9 +216,7 @@ export default function PhoneBookmarks() {
             <span className="phb-tile" ref={tile} aria-hidden="true" onClick={gather}><i><Logo /></i></span>
           </div>
           <button ref={again} type="button" className="phb-all ui-pill-out" onClick={gather}>Put them in one app</button>
-          <ul className="sr-only">
-            {MARKS.map((m) => <li key={m.title}><Link to={m.href} tabIndex={-1}>{m.title}, replaced by {m.tool}</Link></li>)}
-          </ul>
+          <List />
         </div>
       )}
     </section>

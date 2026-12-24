@@ -14,7 +14,7 @@
 [data-theme="light"] .phb-names span { color: var(--l); }
 .phb-names b { display: block; padding: 8px 0; font-weight: inherit; }
 .phb-stage[data-lit] .phb-names span { opacity: .42; }
-.phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; }
+.phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; transition: none; }
 .phb-names span[data-on] b { padding: 8px 6px; border-radius: 8px; background: var(--d); color: #0F0F10; font-weight: 600; box-shadow: 0 0 0 4px var(--bg); }
 [data-theme="light"] .phb-names span[data-on] b { background: var(--l); color: #FFFFFF; }
 .phb-lines { position: absolute; left: 0; bottom: 0; width: 100%; overflow: visible; }
@@ -22,7 +22,7 @@
 [data-theme="light"] .phb-lines path { stroke: var(--l); }
 .phb-stage[data-seen] .phb-lines path { stroke-dashoffset: 0; }
 .phb-stage[data-lit] .phb-lines path { opacity: .3; }
-.phb-stage[data-lit] .phb-lines path[data-on] { opacity: 1; stroke-width: 3; }
+.phb-stage[data-lit] .phb-lines path[data-on] { opacity: 1; stroke-width: 3; transition: none; }
 .phb-strip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .phb-strip:has(input:focus-visible) { outline: 2px solid var(--hm-ink); outline-offset: -2px; border-radius: 12px; }
 
@@ -42,8 +42,8 @@
 .phb .phb-all { position: absolute; left: var(--gutter-x); right: var(--gutter-x); bottom: 0; height: 44px; border: 1px solid rgba(var(--hm-ink-rgb), .18); border-radius: 999px; background: transparent; color: var(--hm-ink); font: 500 16px/1 var(--hm-font); cursor: pointer; }
 
 /* ── the names run into the app ── */
-.phb-stage[data-going] .phb-names span { opacity: 0; transform: translate(calc(-50% + (56px - (8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5))) * .9), 210px) scale(.25); transition: transform 380ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 7ms), opacity 120ms linear calc(var(--k) * 7ms + 260ms); }
-.phb-stage[data-going] .phb-lines path { opacity: 0; transition: opacity 200ms linear 260ms; }
+.phb-stage[data-going] .phb-names span:nth-child(n) { opacity: 0; transform: translate(calc(-50% + (56px - (8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5))) * .9), 210px) scale(.25); transition: transform 380ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 7ms), opacity 120ms linear calc(var(--k) * 7ms + 260ms); }
+.phb-stage[data-going] .phb-lines path:nth-child(n) { opacity: 0; transition: opacity 200ms linear 260ms; }
 .phb-stage[data-going] .phb-tile i { animation: phb-gulp 260ms var(--ease) 360ms; }
 @keyframes phb-gulp { 45% { transform: scale(1.12); } }
 .phb .phb-app { display: flex; flex-direction: column; margin: 0 var(--gutter-x); padding: 0 6px 4px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); outline: none; animation: phb-open 320ms var(--ease); }
