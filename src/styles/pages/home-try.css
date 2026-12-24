@@ -419,6 +419,8 @@
 .ht-cv-thumb { position: relative; min-height: 0; border-radius: 12px; overflow: hidden; background: var(--l2); }
 .ht-cv-thumb picture { display: contents; }
 .ht-cv-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 12px; object-fit: cover; object-position: center 55%; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; }
+/* Until a chosen photo has opened, neither it nor the browser's broken-picture mark is drawn. */
+.ht-cv-photo[data-wait] { visibility: hidden; }
 .ht-cv-info { min-width: 0; display: flex; flex-direction: column; }
 .ht-cv-name { margin: 0; font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
 .ht-cv-meta, .ht-cv-bytes { margin: 4px 0 0; min-height: 16px; font-family: var(--mono); font-size: 12px; line-height: 16px; color: rgba(var(--ink), .72); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -428,7 +430,7 @@
 [data-theme="light"] .ht-cv-fig[data-tone="win"] { color: #3F6B34; }
 .ht-cv-fig[data-load="true"] { width: 160px; border-radius: 12px; background: var(--l2); }
 .ht-cv-out { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: rgba(var(--ink), .62); }
-.ht-cv-out.is-alert { color: var(--hm-ink); }
+.ht-cv-out.is-alert { color: var(--hm-ink); overflow-wrap: anywhere; }
 @container (max-width: 579px) { .ht-cv-fig { height: 40px; font-size: 34px; line-height: 40px; } }
 @container (max-width: 459px) { .ht-cv-fig { height: 36px; font-size: 26px; line-height: 36px; } }
 /* A 320 phone leaves the result column about 140px: the figure and the last tab's name shrink to fit. */
