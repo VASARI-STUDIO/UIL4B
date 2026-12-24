@@ -24,7 +24,7 @@
 // Tap is stubbed on the browser fixture, and tests/unit/one-tap-stub.test.js
 // fails the build for any spec that reaches past it.
 import { test, expect } from './base.js'
-import { go, watch, expectRendered } from './helpers.js'
+import { go, watch, expectRendered, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import {
   EXPORT_FORMATS,
@@ -35,6 +35,7 @@ import {
   freeThemes,
   themeExports,
 } from '../../src/config/exportFormats.js'
+import { THEME_FACTS } from '../../src/config/planFacts.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
@@ -84,6 +85,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const benefitText = await page.evaluate(() => document.querySelector('table')?.innerText ?? '')
 
@@ -114,6 +116,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     // Open every question: a closed answer is hidden and has no text to read.
     const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
@@ -135,6 +138,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const text = await page.locator('.pricing main').innerText()
     const systemsFree = COLOUR_SYSTEMS.filter((s) => s.free).length
@@ -168,6 +172,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     // Everything the page says about what a free account gets: the Free cell of
     // each row, and the line for what both plans share. A Pro-only export has a
@@ -208,6 +213,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const row = ledgerRow(page, 'Export kits')
     await expect(row, 'the ledger has no export-themes row').toHaveCount(1)
@@ -285,7 +291,7 @@ test.describe('/plans advertises only what the product has', () => {
       page.locator('.hpl-free').getByRole('link', { name: 'Open the toolkit' }),
       page.locator('.hpl-pro .pa-cta').locator('a, button').first(),
       page.locator('.hm-close').getByRole('link', { name: 'Open the toolkit' }),
-      page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }),
+      page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' }),
     ]
     for (const cta of ctas) {
       await expect(cta).toBeVisible()
@@ -311,6 +317,7 @@ test.describe('/plans advertises only what the product has', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     const text = await page.locator('.pricing main').innerText()
     const banned = [
@@ -336,13 +343,14 @@ test.describe('/plans says what it claims', () => {
     watch(page, PERSONA)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
 
     await expect(page.getByRole('heading', { level: 1 }))
       .toHaveText('Start free. Upgrade to Pro when you need more.')
 
     await expect(page.locator('.pa-lead')).toHaveText(
-      `Pro lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
-      + 'gives you unlimited projects, and removes the “Made with UI L4B” line from your exports.',
+      `Pro gives you all ${THEME_FACTS.countWord} kits, ${AI_LIMITS.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
+      + 'unlimited projects and exports without the “Made with UI L4B” line.',
     )
     await expect(page.locator('.pl-same td')).toContainText(`All ${numberWord(TOOL_COUNT)} tools.`)
   })
@@ -356,6 +364,7 @@ test.describe('/plans says what it claims', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
     const text = (await page.locator('body').innerText()).toLowerCase()
     for (const phrase of ['no card', 'in two clicks', 'version history']) {
       expect(text, `/plans says "${phrase}"`).not.toContain(phrase)
@@ -380,6 +389,7 @@ test.describe('/plans says what it claims', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
     const main = page.locator('.pricing main')
     await expect(main).toContainText(/palettes?/i)
     // The Image Prompt tool is hidden (not built), so only a library claim counts.
@@ -392,12 +402,13 @@ test.describe('/plans says what it claims', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
+    await openComparison(page)
     const faq = page.locator('section[aria-labelledby="pl-faq-h"]')
     for (const q of await faq.getByRole('button').all()) await q.click()
     const text = await faq.innerText()
     expect(text, 'the privacy answer names the Alt Text Generator').toMatch(/Alt Text Generator sends your image/)
-    expect(text, 'the privacy answer names Brand Starter').toMatch(/Brand Starter sends the brief you type/)
-    expect(text, 'both disclosures end on the AI provider').toMatch(/to an AI provider/)
+    expect(text, 'the privacy answer covers every AI feature, typed or uploaded').toMatch(/send what you type or upload to an AI provider/)
+    expect(await page.locator('.pricing main').innerText(), 'Plans names Brand Starter').not.toMatch(/Brand Starter/i)
     expect(text, 'the FAQ names a tool that is not built').not.toMatch(/Image Prompt|Prompt Generator|prompt writing/i)
   })
 })

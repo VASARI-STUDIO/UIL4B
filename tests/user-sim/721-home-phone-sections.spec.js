@@ -296,6 +296,64 @@ test('a kit page that fails to load offers another try', async ({ browser }) => 
   await ctx.close()
 })
 
+for (const width of [320, 390]) {
+  test(`with text at twice its size nothing is cut off at ${width}px`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 664 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    const page = await ctx.newPage()
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await expect(page.locator('.phone-text-probe')).toBeAttached()
+    await expect(page.locator('html')).not.toHaveAttribute('data-large-text')
+    // What a phone's own text setting does: every size doubles and the page keeps its width.
+    const double = () => page.evaluate(() => {
+      const all = [...document.querySelectorAll('body *:not(svg, svg *, [data-doubled])')]
+      const sizes = all.map((el) => [parseFloat(getComputedStyle(el).fontSize), parseFloat(getComputedStyle(el).lineHeight)])
+      all.forEach((el, i) => {
+        el.dataset.doubled = ''
+        el.style.setProperty('font-size', `${sizes[i][0] * 2}px`, 'important')
+        if (sizes[i][1]) el.style.setProperty('line-height', `${sizes[i][1] * 2}px`, 'important')
+      })
+    })
+    await double()
+    // Mutation: drop the useLargeText() call from PhoneDemo.jsx.
+    await expect(page.locator('html')).toHaveAttribute('data-large-text')
+    const cut = await page.evaluate(() => {
+      const wide = document.documentElement.clientWidth
+      const words = '.phd-bar button, .pho-row, .pho-pal-c span, .pho-btn, .pho-seg button, .pho-rest a, .pho-tw th, .pho-tw td, .hm-close-cta, .sp-fold a'
+      return [...document.querySelectorAll(words)].filter((el) => el.getClientRects().length).flatMap((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const box = range.getBoundingClientRect()
+        const own = el.getBoundingClientRect()
+        const fits = box.left >= -1 && box.right <= wide + 1 && el.scrollWidth <= el.clientWidth + 1 && box.height <= own.height + 1
+        return fits ? [] : [`${el.className || el.tagName}: ${el.textContent.trim().slice(0, 24)}`]
+      })
+    })
+    // Mutation: remove any one rule from home-phone-large.css.
+    expect(cut).toEqual([])
+    // Mutation: hide the table's empty corner with display: none.
+    const cells = await page.locator('.pho-tw tr').evaluateAll((rows) => rows.map((row) => [...row.children].filter((cell) => getComputedStyle(cell).display !== 'none').length))
+    expect(new Set(cells)).toEqual(new Set([3]))
+    // Mutation: drop the .phd-type or .phd-cols rules from home-phone-large.css.
+    for (const name of ['Palette', 'Type']) {
+      await page.locator('.phd-bar button', { hasText: name }).tap()
+      await page.waitForTimeout(150)
+      await double()
+      const lost = await page.locator('.phd-view').evaluate((view) => {
+        const edge = view.getBoundingClientRect()
+        return [...view.querySelectorAll('p, b, code')].filter((el) => el.getClientRects().length).flatMap((el) => {
+          const box = el.getBoundingClientRect()
+          const line = parseFloat(getComputedStyle(el).lineHeight)
+          const whole = box.bottom <= edge.bottom + 1 && box.right <= edge.right + 1 && el.scrollWidth <= el.clientWidth + 1
+          return whole && (el.tagName === 'P' || el.clientHeight < line * 1.5) ? [] : [el.textContent]
+        })
+      })
+      expect(lost, `${name} in the demo`).toEqual([])
+    }
+    await ctx.close()
+  })
+}
+
 test('a window crossing between computer and phone width swaps the sections without an error', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
@@ -322,7 +380,7 @@ test('the plans say what is free and what is Pro', async ({ browser }) => {
   await section.scrollIntoViewIfNeeded()
   await expect(section.getByRole('row')).toHaveCount(7)
   await expect(section.getByRole('link', { name: 'Use it free' })).toHaveAttribute('href', '/projects')
-  await expect(section.getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans')
+  await expect(section.getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans#compare')
   for (const n of [0, 1]) expect((await section.locator('.pho-act a').nth(n).boundingBox()).height).toBeGreaterThanOrEqual(44)
   await ctx.close()
 })

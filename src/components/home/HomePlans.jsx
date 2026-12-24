@@ -1,7 +1,7 @@
 import { Children, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { themeById } from '../../config/exportFormats'
-import { THEME_FACTS, proRows } from '../../config/planFacts'
+import { FREE_ACCOUNT_LINE, THEME_FACTS, proRows } from '../../config/planFacts'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { usePrices } from '../../hooks/usePrices'
 import { useProLayer } from '../../contexts/ProLayerContext'
@@ -126,7 +126,7 @@ export default function HomePlans() {
             <FreeList />
             <div className="hpl-freefoot">
               <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-              <p>No account needed to start.</p>
+              <p>{FREE_ACCOUNT_LINE}</p>
             </div>
           </div>
 
@@ -173,7 +173,7 @@ export default function HomePlans() {
               </Link>
               <p className="hpl-small">
                 Cancel any time. You pick yearly or monthly on the next page.{' '}
-                <Link className="hpl-link" to="/plans">Compare every limit</Link>
+                <Link className="hpl-link" to="/plans#compare">Compare every limit</Link>
               </p>
             </div>
           </div>

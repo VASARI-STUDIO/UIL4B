@@ -171,7 +171,7 @@
 .ps--index .ps-seg,.ps--index .ps-tog{flex:none}
 .ps--index .ps-x--head{grid-area:1/2/2/3;justify-self:end;align-self:center;margin-right:var(--s-3);z-index:1}
 
-.ps--index .ps-ilist{grid-area:2/1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:6px;overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--v3-hair)}
+.ps--index .ps-ilist{grid-area:2/1;display:flex;flex-direction:column;min-height:0;min-width:0;padding:6px;overflow-y:auto;scroll-padding-block:var(--s-3);overscroll-behavior:contain;border-right:1px solid var(--v3-hair)}
 .ps--index .ps-list{flex:none;padding:0;gap:2px}
 .ps--index .ps-glabel{margin:0;padding:0;font-size:0;height:1px;background:var(--v3-hair);margin:var(--s-2) 6px;overflow:hidden}
 .ps--index .ps-glabel:first-child{display:none}
@@ -182,6 +182,7 @@
 .ps--index .ps-tab-t{display:block;min-width:0;max-width:100%}
 .ps--index .ps-tab-n{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;font-weight:500;line-height:14px}
 .ps--index .ps-list .ps-tab.is-on{background:var(--v3-l2);font-weight:inherit}
+html[data-theme="dark"] .ps--index .ps-list .ps-tab.is-on{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 .ps--index .ps-list .ps-tab.is-on .ps-tab-n{font-weight:600}
 .ps--index .ps-list .ps-tab small.ps-tab-2{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .ps--index .ps-ifoot{display:none}
@@ -280,6 +281,7 @@
 .ps--keyed .ps-grid .ps-key{width:100%;height:64px;border-radius:8px}
 .ps--keyed .ps-grid .ps-tab-n{display:block;font-size:14px;font-weight:500;line-height:18px}
 .ps--keyed .ps-grid .ps-tab.is-on{background:var(--v3-l2)}
+html[data-theme="dark"] .ps--keyed .ps-grid .ps-tab.is-on{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 .ps--keyed .ps-grid .ps-tab.is-on .ps-tab-n{font-weight:600}
 .ps--keyed .ps-grid .ps-tab small.ps-tab-2{display:block;font-size:12px;line-height:16px;color:var(--v3-sec)}
 .ps--keyed .ps-sheet .ps-more-row{display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);min-height:48px;padding:0 var(--s-3)}
@@ -306,7 +308,11 @@
 .ps--keyed .ps-rows .ps-tab-n{display:block;font-size:15px;line-height:20px}
 .ps--keyed .ps-rows .ps-tab small.ps-tab-2{display:block;font-size:13px;line-height:16px;color:var(--v3-sec)}
 .ps--keyed .ps-rows .ps-tab.is-on{background:var(--v3-l2);font-weight:inherit}
+html[data-theme="dark"] .ps--keyed .ps-rows .ps-tab.is-on{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 .ps--keyed .ps-rows .ps-tab.is-on .ps-tab-n{font-weight:600}
 /* Footer note (opt-in): one line after the trace, only into leftover width; a phone shows it in the Colours sheet instead. */
 .ps-fnote{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--v3-sec)}
 .ps--phone .ps-fnote{display:none}
+/* A scene's row answers a press, by mouse or finger: darker than hover, and darker again on the open row. */
+html .ps.ps :is(.ps-list,.ps-grid,.ps-rows) .ps-tab:active{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
+html .ps.ps :is(.ps-list,.ps-grid,.ps-rows) .ps-tab.is-on:active{background:color-mix(in srgb,var(--v3-ink) 20%,transparent)}

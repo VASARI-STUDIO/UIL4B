@@ -43,17 +43,19 @@ export default function PhonePlans() {
       <h2 id="plans-h" className="pho-h" tabIndex={-1}>Free to build it. Pro to hand it over.</h2>
       <div className="pho-tw">
         <span className="pho-ring ui-pill-out" aria-hidden="true" />
-        <table>
+        <table role="table">
           <colgroup><col /><col /><col /></colgroup>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Free<strong>{freePrice()}</strong><small>No card</small></th>
-              <th scope="col">Pro{facts && <><strong>{facts.perMonth}</strong><small>{facts.billedLine}</small></>}</th>
+          <thead role="rowgroup">
+            <tr role="row">
+              <td role="cell" />
+              <th role="columnheader" scope="col">Free<strong>{freePrice()}</strong><small>No card</small></th>
+              <th role="columnheader" scope="col">Pro{facts && <><strong>{facts.perMonth}</strong><small>{facts.billedLine}</small></>}</th>
             </tr>
           </thead>
-          <tbody>
-            {ROWS.map(([what, free, pro]) => <tr key={what}><th scope="row">{what}</th><td>{free}</td><td>{pro}</td></tr>)}
+          <tbody role="rowgroup">
+            {ROWS.map(([what, free, pro]) => (
+              <tr key={what} role="row"><th role="rowheader" scope="row">{what}</th><td role="cell">{free}</td><td role="cell">{pro}</td></tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -61,7 +63,7 @@ export default function PhonePlans() {
         <Link className="pho-btn pho-btn--fill" to="/plans" onClick={onGo}>{facts?.cta || 'Start Pro'}</Link>
         <Link className="pho-btn ui-pill-out" to="/projects">Use it free</Link>
       </div>
-      <p className="pho-terms">{facts?.terms} Cancel any time. <Link className="pho-link" to="/plans">Compare every limit</Link></p>
+      <p className="pho-terms">{facts?.terms} Cancel any time. <Link className="pho-link" to="/plans#compare">Compare every limit</Link></p>
     </section>
   )
 }

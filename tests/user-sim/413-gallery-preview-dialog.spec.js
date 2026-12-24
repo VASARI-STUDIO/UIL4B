@@ -13,7 +13,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const LIBS = [
-  { route: '/discover/palettes', noun: 'palette', editor: 'Open in Palette Builder' },
+  { route: '/discover/palettes', noun: 'palette', editor: 'Open in Palette' },
   { route: '/discover/gradients', noun: 'gradient', editor: 'Open in Gradient Generator' },
 ]
 const OPEN_TILE = 'button[aria-label^="Preview "]:not([data-gate-fade] *)'

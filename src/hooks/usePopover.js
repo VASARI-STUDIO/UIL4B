@@ -129,6 +129,17 @@ export function placePopover(trigger, panel) {
   if (panel.dataset.popFixed === 'true') {
     const bottom = bottomObstruction()
     const top = topObstruction() + EDGE_PAD
+    // `data-pop-beside`: a tall panel opened from a tool's own column sits to the left of that column, level with
+    // its trigger, so the controls it was opened from stay in view. Without the room it hangs below as usual.
+    const column = panel.dataset.popBeside === 'true' ? trigger.closest('.tl-panel')?.getBoundingClientRect() : null
+    if (column && column.left - w - EDGE_PAD * 2 >= vw / 3) {
+      const y = Math.max(top, Math.min(anchor.top, bottom - h - EDGE_PAD * 2))
+      setIfChanged(panel, 'data-pop-side', 'bottom')
+      panel.style.setProperty('--pop-max-h', `${Math.max(0, bottom - y - EDGE_PAD * 2)}px`)
+      panel.style.setProperty('--select-left', `${column.left - w - EDGE_PAD}px`)
+      panel.style.setProperty('--select-top', `${y}px`)
+      return
+    }
     const below = Math.max(0, bottom - Math.max(top, anchor.bottom) - EDGE_PAD * 2)
     const above = Math.max(0, Math.min(bottom, anchor.top) - top - EDGE_PAD)
     const side = h > below && above > below ? 'top' : 'bottom'

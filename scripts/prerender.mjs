@@ -45,7 +45,6 @@ import { applyPhoneBar } from './phone-bar-shell.mjs'
 import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
 import { applyPageShell, assertPageShellApplied, faqJsonLd, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
 import { toolCardFor } from './shell-copy.mjs'
-import { compareCardFor } from './compare-copy.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
 import { routePageFiles } from '../src/utils/routeChunks.js'
 import { PRIVATE_SHELL_ROUTES, privateShellMeta } from './private-shells.mjs'
@@ -354,7 +353,7 @@ async function main() {
       description,
       robots: robotsFor(route),
       canonical: canonicalUrl(route),
-      card: route === '/home' ? HOME_CARD : (toolCardFor(route) || compareCardFor(route) || cardFor(route)),
+      card: route === '/home' ? HOME_CARD : (toolCardFor(route) || cardFor(route)),
       schema: toolApp + faqJsonLd(route) + breadcrumbJsonLd(route, ORIGIN) + articleJsonLd(route, ORIGIN),
       replaceSiteApp: !!toolApp,
       ogType: guideFor(route) ? 'article' : undefined,

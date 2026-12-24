@@ -22,7 +22,7 @@ const FILLED = [
   ['/', '.ht-go[data-fill="true"]', 'the filled tool link'],
   ['/', '.hti-all', 'See all tools'],
   ['/', '.hx-pill', 'the exports pill'],
-  ['/plans', '.pl-pill', 'the plans page pill'],
+  ['/plans#compare', '.pl-pill', 'the plans page pill'],
 ]
 
 const ratioOf = (el) => el.evaluate((node) => {
@@ -67,7 +67,7 @@ for (const theme of ['light', 'dark']) {
     watch(page, 'someone pointing at a filled button')
     await page.route('**/api/get-prices*', (route) => route.fulfill({ json: PRICES }))
     await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
-    for (const path of ['/', '/plans']) {
+    for (const path of ['/', '/plans#compare']) {
       await go(page, path)
       if (path === '/') await mountAll(page)
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)

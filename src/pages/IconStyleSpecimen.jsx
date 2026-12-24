@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
@@ -46,6 +46,28 @@ function useVariants(ref, tier, resolving) {
 const DownloadGlyph = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
 )
+
+// Nothing draws this name: say so, and search the library from here.
+function NoSuchIcon({ base }) {
+  const navigate = useNavigate()
+  const search = (e) => {
+    e.preventDefault()
+    const q = new FormData(e.currentTarget).get('q').trim()
+    navigate(q ? `/create/icons?${new URLSearchParams({ q })}` : '/create/icons')
+  }
+  return (
+    <>
+      <div role="status">
+        <h1 className="iss-title">No icon called “{base}”</h1>
+        <p className="iss-meta">Check the spelling, or search for what it shows, such as “heart” or “arrow”.</p>
+      </div>
+      <form className="iss-search" role="search" onSubmit={search}>
+        <input className="iss-search-input" name="q" type="search" aria-label="Search icons" placeholder="Search icons" autoComplete="off" enterKeyHint="search" />
+        <button type="submit" className="iss-btn iss-btn--main">Search</button>
+      </form>
+    </>
+  )
+}
 
 export default function IconStyleSpecimen() {
   const { name: param = '' } = useParams()
@@ -109,13 +131,15 @@ export default function IconStyleSpecimen() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
           Icon Library
         </Link>
+        {none ? <NoSuchIcon base={base} /> : <>
         <h1 className="iss-title">{base || 'Icon styles'}</h1>
         <p className="iss-meta">
           {ref ? `${ready ? `${variants.length} variants` : 'Every style'} across ${ready ? `${packs.length} ${packs.length === 1 ? 'pack' : 'packs'}` : 'the packs that draw it'}` : 'Open an icon from the library to see it in every style.'}
         </p>
+        </>}
       </div>
 
-      {ref && (
+      {ref && !none && (
         <div className="iss-toolbar" role="toolbar" aria-label="Sheet export">
           <button type="button" className="iss-btn" onClick={downloadSvg} disabled={!ready} aria-label="Download SVG sheet">
             <DownloadGlyph />
@@ -141,7 +165,7 @@ export default function IconStyleSpecimen() {
         </div>
       )}
 
-      {ref && (
+      {ref && !none && (
         <ul className="iss-grid" aria-busy={loading} aria-label={`${base} in every style`}>
           {loading && Array.from({ length: 8 }, (_, i) => (
             <li key={i} className="iss-card iss-card--wait" aria-hidden="true"><span className="iss-wait" /></li>
@@ -157,13 +181,6 @@ export default function IconStyleSpecimen() {
             </li>
           ))}
         </ul>
-      )}
-
-      {!loading && ref && !variants.length && !failed && (
-        <div className="iss-empty" role="status">
-          <p className="iss-note">No icon called {base} was found in any pack.</p>
-          <Link className="iss-link" to="/create/icons">Back to Icon Library</Link>
-        </div>
       )}
 
       {ready && (

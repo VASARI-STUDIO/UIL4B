@@ -8,7 +8,6 @@ import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { COMPARE_ROUTES, COMPARE } from './compare-copy.mjs'
 import { LEARN_FAQ } from './learn-faq.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -18,7 +17,6 @@ const ok = (cond, msg) => { if (!cond) fails.push(msg) }
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
 
 const routes = [
-  ...COMPARE_ROUTES,
   ...Object.keys(LEARN_FAQ).map((s) => `/learn/${s}`),
 ]
 for (const route of routes) {
@@ -33,7 +31,6 @@ for (const route of routes) {
   const ld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
   const faq = ld.find((b) => b['@type'] === 'FAQPage')
   ok(faq, `${route}: no FAQPage data`)
-  if (route.startsWith('/compare/')) ok(ld.some((b) => b['@type'] === 'BreadcrumbList'), `${route}: no BreadcrumbList`)
   const all = html.slice(html.indexOf('<div class="boot-prose"'))
   const from = all.indexOf('<h2>Questions</h2>')
   ok(from > -1, `${route}: no Questions block in the shell text`)
@@ -46,18 +43,5 @@ for (const route of routes) {
   if (route.startsWith('/learn/')) ok(all.includes('href="/create/'), `${route}: no link to its tool`)
 }
 
-const sitemap = await readFile(path.join(root, 'public', 'sitemap.xml'), 'utf8')
-const llms = await readFile(path.join(dist, 'llms.txt'), 'utf8')
-for (const r of COMPARE_ROUTES) {
-  ok(sitemap.includes(`<loc>https://uil4b.com${r}</loc>`), `${r}: not in sitemap.xml`)
-  ok(llms.includes(`(https://uil4b.com${r})`), `${r}: not in llms.txt`)
-  let linked = false
-  for (const t of COMPARE[r.split('/').pop()].tools) {
-    const f = path.join(dist, t[0].slice(1), 'index.html')
-    if (existsSync(f) && (await readFile(f, 'utf8')).includes(`href="${r}"`)) linked = true
-  }
-  ok(linked, `${r}: no tool shell links to it`)
-}
-
 if (fails.length) { console.error(`check-seo3: ${fails.length} failure(s)\n- ${fails.join('\n- ')}`); process.exit(1) }
-console.log(`check-seo3: ${routes.length} routes ok (head, card, breadcrumb, FAQPage = page questions), sitemap, llms.txt and tool links ok`)
+console.log(`check-seo3: ${routes.length} routes (head, card, FAQPage = page questions) ok`)
