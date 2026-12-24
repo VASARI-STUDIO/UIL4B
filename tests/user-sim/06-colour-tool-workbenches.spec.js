@@ -3,7 +3,8 @@
 // adjustments, and narrow screens so the workbenches fail safely under pressure.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openPresets, openSemanticPairs, openContrastPairs } from './tool-views.js'
+import { openPresets, openContrastPairs } from './tool-views.js'
+import * as sem from './semantic-page.js'
 import { normalizeClipboardText } from '../../src/hooks/useClipboard.js'
 
 test.describe('Gradient Generator workbench resilience', () => {
@@ -152,85 +153,68 @@ test.describe('Gradient Generator workbench resilience', () => {
   })
 })
 
-// The page has no code panel and no bundle cards any more (SPEC section 2, "removed / replaced"):
-// the CSS is read from Copy CSS (SPEC 3.1 item 1), the sets sit in the "Start from" menu (3.1
-// item 3) and a role's outside systems are under its More > Source menu.
-const copiedCss = async (page) => {
-  await page.getByRole('button', { name: 'Copy CSS' }).click()
-  return page.evaluate(() => navigator.clipboard.readText())
-}
-const startFrom = (page) => page.getByRole('button', { name: /^Start from:/ })
-const roleBlock = (page, role) => page.getByRole('complementary', { name: 'Role colours' }).locator(`[data-role="${role}"]`)
-
 test.describe('Semantic Colour system workflow', () => {
+  const start = (page) => page.getByRole('button', { name: /^Start from/ })
+  const cssOf = async (page) => {
+    await sem.button(page, 'Copy CSS').click()
+    return normalizeClipboardText(await page.evaluate(() => navigator.clipboard.readText())).toLowerCase()
+  }
+  const roleList = async (page, role, list) => {
+    await sem.menu(page, `More for ${role}`, list)
+    const open = page.getByRole('menu').last()
+    await expect(open.getByRole('menuitemradio').first()).toBeVisible()
+    return open
+  }
+  const closeMenu = async (page) => {
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
+  }
+
   test('a designer can choose a bundle, a base step and a custom hue', async ({ page }) => {
     watch(page, 'product designer')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
     await go(page, '/create/semantic-color')
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Semantic Colour' })).toBeVisible()
-    const start = startFrom(page)
-    await expect(start).toContainText('Balanced')
-    const sets = page.getByRole('dialog', { name: 'Start from' })
-    await start.click()
-    await expect(sets.getByRole('button', { name: 'Balanced' })).toHaveAttribute('aria-pressed', 'true')
-    await sets.getByRole('button', { name: 'Vivid' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Semantic Colour' })).toBeAttached()
+    await expect(start(page)).toContainText('Balanced')
+    await start(page).click()
+    await expect(page.getByRole('menuitemradio', { name: 'Balanced' })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('menuitemradio', { name: 'Vivid' }).click()
     // Choosing closes the menu, returns focus to its button and the button names the set.
-    await expect(sets).toHaveCount(0)
-    await expect(start).toBeFocused()
-    await expect(start).toContainText('Vivid')
-    // Keyboard: Enter opens it, the pressed set is Vivid, Escape closes it and refocuses the button.
-    await start.press('Enter')
-    await expect(sets.getByRole('button', { name: 'Vivid' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(sets.getByRole('button', { name: 'Balanced' })).toHaveAttribute('aria-pressed', 'false')
-    await page.keyboard.press('Escape')
-    await expect(sets).toHaveCount(0)
-    await expect(start).toBeFocused()
+    await expect(page.getByRole('menu')).toHaveCount(0)
+    await expect(start(page)).toBeFocused()
+    await expect(start(page)).toContainText('Vivid')
+    // Keyboard: Enter opens it, Vivid is ticked, Escape closes it and refocuses the button.
+    await start(page).press('Enter')
+    await expect(page.getByRole('menuitemradio', { name: 'Vivid' })).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByRole('menuitemradio', { name: 'Balanced' })).toHaveAttribute('aria-checked', 'false')
+    await closeMenu(page)
+    await expect(start(page)).toBeFocused()
 
-    const css = await copiedCss(page)
+    const css = await cssOf(page)
     expect(css).toContain('--color-success:')
     expect(css).toContain('--color-success-50:')
     expect(css).toContain('--color-info-900:')
 
-    // The base step moves the aliases and the rail's read-out, not the ramps.
-    const alias = (text) => text.match(/--color-success: (#[0-9a-f]{6})/i)[1]
-    const at500 = alias(css)
-    const step600 = page.getByRole('group', { name: 'Base step' }).getByRole('button', { name: '600' })
-    await step600.click()
-    await expect(step600).toHaveAttribute('aria-pressed', 'true')
-    expect(alias(await copiedCss(page))).not.toBe(at500)
-    await expect(page.getByRole('button', { name: 'Base step 600. Change it' })).toBeVisible()
+    // The base step moves the aliases, not the ramps.
+    const alias = (text) => text.match(/--color-success: (#[0-9a-f]{6})/)[1]
+    await sem.menu(page, 'More', 'Base step', '600')
+    expect(alias(await cssOf(page))).not.toBe(alias(css))
 
-    // Custom: the last entry of the role's More > Source menu. It keeps the role's hue arc and
-    // brings a hex field that rotates a pasted colour into it.
-    const success = roleBlock(page, 'success')
-    await success.getByRole('button', { name: 'More options for Success' }).click()
-    const more = page.getByRole('dialog', { name: 'More for Success' })
-    await expect(more.getByRole('group', { name: 'Source' }).getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'false')
-    await expect(success.getByText(/^Custom: the hue of your colour/)).toHaveCount(0)
-    await more.getByRole('group', { name: 'Source' }).getByRole('button', { name: 'Custom' }).click()
-    await expect(success.getByText(/^Custom: the hue of your colour/)).toBeVisible()
-    await success.getByRole('button', { name: 'More options for Success' }).click()
-    await expect(more.getByRole('button', { name: 'Custom' })).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press('Escape')
-
-    const successHex = success.getByRole('textbox', { name: 'Success hex' })
-    // A bad hex is explained under the field, in the row, and linked to it.
-    const hexErr = success.locator('#stc-hexmsg-success')
-    await expect(hexErr).toHaveText('')
-    await successHex.fill('bad!')
-    await expect(hexErr).toHaveText(/^Try #2563EB, rgb\(\) or a name\. Still using #[0-9A-F]{6}\.$/)
-    await expect(successHex).toHaveAttribute('aria-invalid', 'true')
-    await expect(successHex).toHaveAttribute('aria-describedby', 'stc-hexmsg-success')
-    // The explanation goes away once the text is a hex.
-    await successHex.fill('#16A34A')
-    await expect(hexErr).toHaveText('')
-    await expect(successHex).not.toHaveAttribute('aria-invalid', 'true')
-    await successHex.blur()
-    await expect(successHex).toHaveValue(/^#[0-9A-F]{6}$/)
-    await expect(success.getByRole('group', { name: 'Success hue' }).locator('[aria-pressed="true"]')).toHaveCount(0)
-
-    await page.screenshot({ path: test.info().outputPath('semantic-colours-desktop.png'), fullPage: true })
+    // Custom is the last source. It keeps the role's hue arc; a wrong code is explained.
+    await sem.menu(page, 'More for Success', 'Source', 'Custom')
+    await expect((await roleList(page, 'Success', 'Source')).getByRole('menuitemradio', { name: 'Custom' })).toHaveAttribute('aria-checked', 'true')
+    await closeMenu(page)
+    await page.locator('#sc-edit-success').click()
+    const hex = page.getByRole('textbox', { name: 'Success hex' })
+    await hex.fill('bad!')
+    await hex.press('Enter')
+    await expect(hex).toHaveAttribute('aria-invalid', 'true')
+    await expect(hex).toHaveAccessibleDescription(/Try #|Not a colour/)
+    await hex.fill('#16A34A')
+    await expect(hex).not.toHaveAttribute('aria-invalid', 'true')
+    await hex.blur()
+    await expect(hex).toHaveValue(/^#[0-9A-F]{6}$/)
   })
 
   // Pending is not a state: blue Information covers it, and purple is an
@@ -246,24 +230,21 @@ test.describe('Semantic Colour system workflow', () => {
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
     await go(page, '/create/semantic-color')
 
-    // Four role blocks in the rail, in order, and the stage shows the page's scene.
-    const blocks = page.getByRole('complementary', { name: 'Role colours' }).locator('[data-role]')
-    await expect(blocks).toHaveCount(4)
-    await expect(blocks.locator('.stc-rb-name')).toHaveText(['Success', 'Warning', 'Error', 'Information'])
-    await expect(page.getByRole('img', { name: 'App screen scene in light mode' })).toBeVisible()
+    const names = page.locator('.sc-colour-name')
+    await expect(names).toHaveText(['Error', 'Warning', 'Success', 'Information'])
     const body = await page.evaluate(() => document.querySelector('main').innerText)
     expect(body, 'pending is still on the page').not.toMatch(/pending/i)
 
-    const blue = await copiedCss(page)
-    expect(blue).not.toMatch(/pending/i)
+    const blue = await cssOf(page)
+    expect(blue).not.toMatch(/pending/)
     expect(blue).toContain('--color-info-500: #3b82f6')
 
-    // Purple (the Purple chip, INFO_PURPLE[1]), and the cached shades other exports read.
-    const info = roleBlock(page, 'info').getByRole('group', { name: 'Information hue' })
-    await info.getByRole('button', { name: 'Purple' }).click()
-    await expect(info.getByRole('button', { name: 'Purple' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(info.getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'false')
-    const purple = await copiedCss(page)
+    await sem.menu(page, 'More for Information', 'Choose a hue', 'Purple')
+    const hues = await roleList(page, 'Information', 'Choose a hue')
+    await expect(hues.getByRole('menuitemradio', { name: 'Purple' })).toHaveAttribute('aria-checked', 'true')
+    await expect(hues.getByRole('menuitemradio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'false')
+    await closeMenu(page)
+    const purple = await cssOf(page)
     expect(purple).toContain('--color-info-500: #a855f7')
     expect(purple).not.toContain('#3b82f6')
     const cached = await page.evaluate(() => JSON.parse(localStorage.getItem('vs-state-shades') || '{}'))
@@ -280,55 +261,51 @@ test.describe('Semantic Colour system workflow', () => {
     })
     await go(page, '/create/semantic-color')
     // The four saved roles are kept: that is the Cool bundle.
-    await expect(startFrom(page)).toContainText('Cool')
-    await expect(page.getByRole('complementary', { name: 'Role colours' }).locator('[data-role]')).toHaveCount(4)
-    // Opening the page writes nothing back (a stale copy must never overwrite the project, SPEC 7 bug 1),
-    // so the first edit is what drops pending from the saved design.
-    await roleBlock(page, 'success').getByRole('group', { name: 'Success hue' }).getByRole('button', { name: 'Green' }).click()
+    await expect(start(page)).toContainText('Cool')
+    await expect(page.locator('.sc-colour')).toHaveCount(4)
+    // Opening the page writes nothing back, so the first edit is what drops pending from the saved design.
+    await sem.menu(page, 'More for Success', 'Choose a hue', 'Green')
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}').states || {}))
       .not.toHaveProperty('pending')
   })
 
-  // Each role's hues are chips in a named group and its outside systems are in More > Source;
-  // exactly one entry across the two says it is on.
+  // A role's hues and its outside systems are two lists in its menu; exactly one
+  // entry across the two says it is on.
   test('each role says which preset is on, and it follows a change', async ({ page }) => {
     watch(page, 'a designer on a screen reader choosing a success green')
     await go(page, '/create/semantic-color')
-    const success = roleBlock(page, 'success')
-    const hues = success.getByRole('group', { name: 'Success hue' })
-    await expect(hues.getByRole('button')).toHaveText(['Green', 'Teal', 'Emerald'])
-    await expect(hues.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(hues.locator('[aria-pressed="true"]')).toHaveCount(1)
-    await hues.getByRole('button', { name: 'Teal' }).click()
-    await expect(hues.getByRole('button', { name: 'Teal' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(hues.getByRole('button', { name: 'Green' })).toHaveAttribute('aria-pressed', 'false')
-    await expect(hues.locator('[aria-pressed="true"]')).toHaveCount(1)
+    const expectTicks = async (list, names, ticked) => {
+      const open = await roleList(page, 'Success', list)
+      await expect(open.getByRole('menuitemradio')).toHaveText(names)
+      await expect(open.locator('[aria-checked="true"]')).toHaveText(ticked)
+      await closeMenu(page)
+    }
+    const hues = ['Green', 'Teal', 'Emerald']
+    const sources = ['Apple', 'Material', 'Tailwind', 'Custom']
+    await expectTicks('Choose a hue', hues, ['Green'])
+    await expectTicks('Source', sources, [])
+    await sem.menu(page, 'More for Success', 'Choose a hue', 'Teal')
+    await expectTicks('Choose a hue', hues, ['Teal'])
     // The set no longer matches, so "Start from" says Custom.
-    await expect(startFrom(page)).toContainText('Custom')
-
-    // An outside system takes the selection from the chips, and the menu says which is on.
-    await success.getByRole('button', { name: 'More options for Success' }).click()
-    const source = page.getByRole('dialog', { name: 'More for Success' }).getByRole('group', { name: 'Source' })
-    await expect(source.getByRole('button')).toHaveText(['Apple', 'Material', 'Tailwind', 'Custom'])
-    await expect(source.locator('[aria-pressed="true"]')).toHaveCount(0)
-    await source.getByRole('button', { name: 'Apple' }).click()
-    await expect(hues.locator('[aria-pressed="true"]')).toHaveCount(0)
-    await success.getByRole('button', { name: 'More options for Success' }).click()
-    await expect(source.getByRole('button', { name: 'Apple' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(source.locator('[aria-pressed="true"]')).toHaveCount(1)
+    await expect(start(page)).toContainText('Custom')
+    await sem.menu(page, 'More for Success', 'Source', 'Apple')
+    await expectTicks('Choose a hue', hues, [])
+    await expectTicks('Source', sources, ['Apple'])
   })
 
   test('the semantic editor and its contrast table remain contained on a narrow screen', async ({ page }) => {
     watch(page, 'mobile product designer')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/semantic-color')
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 
-    await expect(startFrom(page)).toBeVisible()
-    await openSemanticPairs(page)
-    await expect(page.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
-    const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
-    expect(hasOverflow, 'Semantic Colours should not create page-level horizontal overflow').toBe(false)
-    await page.screenshot({ path: test.info().outputPath('semantic-colours-mobile.png'), fullPage: true })
+    await page.locator('#sc-edit-success').click()
+    await expect(page.getByRole('textbox', { name: 'Success hex' })).toBeInViewport({ ratio: 1 })
+    expect(await sideways()).toBeLessThanOrEqual(1)
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    const pairs = await sem.openPairs(page)
+    await expect(pairs).toBeInViewport()
+    expect(await sideways(), 'Semantic Colours should not create page-level horizontal overflow').toBeLessThanOrEqual(1)
   })
 })
 
