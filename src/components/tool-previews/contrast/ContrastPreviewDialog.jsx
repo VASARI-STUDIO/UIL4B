@@ -126,6 +126,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
           title={scene.name}
+          phoneTitle="Preview"
+          themeLabel="Surround"
           onClose={onClose}
           layout={layout}
           scenes={sceneList}
@@ -150,8 +152,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           legendTitle="Parts in this scene"
           legendLabel="Parts"
           legend={legend}
-          flag={!phoneLayout && wide && !roomy ? { ...flagFull, text: flagFull.short || 'Every part passes' } : flag}
-          flagShort="Passes"
+          flag={!phoneLayout && wide && !roomy ? { ...flagFull, text: flagFull.short } : flag}
+          flagShort="Every part passes"
           note={NOTE}
         />
       </div>

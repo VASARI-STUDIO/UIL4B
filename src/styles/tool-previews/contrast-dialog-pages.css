@@ -37,9 +37,14 @@
 .ctd-pg--alert .pg-nav{margin-left:auto;gap:28px}
 
 /* Show parts: one outline per group with a failing part, 12px outside its content, no label. */
-.ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:12px;border-radius:2px}
+.ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:6px;border-radius:2px}
+.ctd-pg [data-group="nav"]{align-self:center}
 /* Nothing fails: Show parts outlines the same groups in the pass colour, so the switch always answers. */
-.ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:12px;border-radius:2px}
+.ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:6px;border-radius:2px}
+/* These run to the page's edges, so the outline sits round what is in them. */
+.ctd .ctd-pg .su-stats[data-group]{outline-width:0}
+.ctd .ctd-pg .su-stats[data-gfail] .su-dl{outline:1.5px solid var(--ctd-c-err);outline-offset:6px;border-radius:2px}
+.ctd[data-parts="pass"] .ctd-pg .su-stats .su-dl{outline:1.5px solid var(--ctd-c-ok);outline-offset:6px;border-radius:2px}
 
 /* ── Sign-up ─────────────────────────────────────────────────────────────── */
 .su-signin{display:inline-flex;padding:10px 18px;border:1px solid var(--pair-fg);border-radius:999px;font-size:15px;font-weight:600}

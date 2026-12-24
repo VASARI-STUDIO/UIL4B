@@ -178,6 +178,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
   // other way (a swap, the picker, a palette swatch).
   const [rejectedAt, setRejectedAt] = useState(null)
   const [solidOnly, setSolidOnly] = useState(false)
+  const [refusedText, setRefusedText] = useState('')
   // The colour before typing began. A half-typed word or hex can pass through a real one ("dee" in
   // "deeppurple"), so a refused value goes back to this and not to whatever was last read on the way.
   const before = useRef(committed)
@@ -197,6 +198,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
     if (typed.hex) { setRaw(typed.hex); before.current = normaliseHex(typed.hex); return true }
     setSolidOnly(typed.reason === 'transparent')
     setRejectedAt(before.current)
+    setRefusedText(raw.trim().length > 14 ? `${raw.trim().slice(0, 13)}…` : raw.trim())
     onRaw(before.current)
     return false
   }
@@ -246,7 +248,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
         {(bad || refused) && (
           <>
             <ToolIcon name="warning" size={14} className="cc-hint-ico" />
-            <span>{solidOnly || (bad && readTypedColour(raw).reason === 'transparent') ? 'Use a solid colour.' : 'Try #1A2B3C, rgb() or a name.'} Showing {committed}.</span>
+            <span>{solidOnly || (bad && readTypedColour(raw).reason === 'transparent') ? `Use a solid colour. Showing ${committed}.` : bad ? 'Try #1A2B3C, rgb() or a name.' : `“${refusedText}” is not a colour. Try #1A2B3C, rgb() or a name.`}</span>
           </>
         )}
       </p>
@@ -274,6 +276,13 @@ export default function ContrastChecker({ onCopy, toast }) {
     }
     return { fg: given.fg || '#6B7280', bg: given.bg || '#FFFFFF', auto: false }
   })
+  // A link whose colours cannot be read says so, or the sample pair would pass for the link's own.
+  const badLink = useRef(['fg', 'bg'].some((side) => searchParams.get(side) && !normaliseHex(searchParams.get(side))))
+  useEffect(() => {
+    if (!badLink.current) return
+    badLink.current = false
+    toast?.(`A colour in this link could not be read. Showing ${seed.fg} on ${seed.bg}.`, 'info')
+  }, [toast, seed])
   // The Palette Builder adds where it came from and what each side is in the
   // palette (utils/contrastHandoff). Read once like the pair, so a reload of the
   // same address keeps both the pair and the way back. A role is only kept when
@@ -642,6 +651,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       })}
     </ul>
   )
+  const copyFix = (fix) => copyOut(fix.hex, `Copied ${fix.hex}. Your colours have not changed.`)
   const fixList = goal && (
     <section className="cc-fixes-sec">
       <h2>{fixes.length ? `Change one colour to reach ${goal.min}:1` : 'Neither colour can fix this alone'}</h2>
@@ -649,14 +659,14 @@ export default function ContrastChecker({ onCopy, toast }) {
         <div key={fix.key} className="cc-fix">
           <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">{floorTo(fix.ratio, 1).toFixed(1)}</span>
           <span className="cc-fix-desc">
-            <span>{fix.tint ? `${fix.side === 'text' ? 'Text' : 'Background'}: ${fix.name} ${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
+            <span>{fix.tint ? `${fix.side === 'text' ? 'Text' : 'Background'}: ${fix.name}\u00a0${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
             <small>{fix.hex}</small>
           </span>
           <FrameButton className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}, ${ratioStr(fix.ratio)} to 1`} onClick={() => applyFix(fix)}>Use</FrameButton>
-          <FrameMenu label={`More for ${fix.hex}`} items={[
-            ...(fix.column >= 0 ? [{ id: 'apply', label: 'Apply to palette', onSelect: () => applyToPalette(fix) }] : []),
-            { id: 'copy', label: 'Copy code', onSelect: () => copyOut(fix.hex, `Copied ${fix.hex}. Your colours have not changed.`) },
-          ]} />
+          {fix.column >= 0 ? <FrameMenu label={`More for ${fix.hex}`} items={[
+            { id: 'apply', label: 'Apply to palette', onSelect: () => applyToPalette(fix) },
+            { id: 'copy', label: 'Copy code', onSelect: () => copyFix(fix) },
+          ]} /> : <FrameButton icon="copy" aria-label={`Copy ${fix.hex}`} onClick={() => copyFix(fix)} />}
         </div>
       ))}
       {!fixes.length && <p className="cc-lede">Neither colour can reach {goal.min}:1 on its own here: they sit too close in lightness. Change both, or start from a palette pair.</p>}
@@ -666,8 +676,10 @@ export default function ContrastChecker({ onCopy, toast }) {
   const moreItems = [
     ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => openDialog() }] : []),
     ...copyItems,
-    ...(hasPalette ? [{ id: 'around', label: 'Preview on your palette', role: 'menuitemcheckbox', checked: aroundOn, onSelect: () => setAroundOn(!aroundOn) }] : []),
-    { id: 'sizes', label: 'Check sizes', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
+    'sep',
+    ...(hasPalette ? [{ id: 'around', label: 'Use palette colours in Preview', role: 'menuitemcheckbox', checked: aroundOn, onSelect: () => setAroundOn(!aroundOn) }] : []),
+    { id: 'sizes', label: 'Show size labels', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
+    'sep',
     ...(phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []),
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
@@ -691,7 +703,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       </>}
     </>
   )
-  const cap = (label, min) => check && <span className="cc-cap">{label}, needs {min}:1{phone && !passes(min) ? '. Fails' : ''}</span>
+  const cap = (label, min) => check && <span className="cc-cap">{label}, needs {min}:1{passes(min) ? '' : '. Fails'}</span>
 
   return (
     <ToolFrame
@@ -712,7 +724,7 @@ export default function ContrastChecker({ onCopy, toast }) {
         >
           <div className="cc-sample">
             <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div></div>
-            <div className="cc-sample-form">{check && <span className="cc-cap">Edges need 3:1, words 4.5:1{phone && !passes(4.5) ? (passes(3) ? '. Words fail' : '. Fails') : ''}</span>}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
+            <div className="cc-sample-form">{check && <span className="cc-cap">Edges need 3:1, words 4.5:1{passes(4.5) ? '' : passes(3) ? '. Words fail' : '. Fails'}</span>}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
             <div className="cc-sample-large">{cap('24 px', 3)}Easy to read at a glance?</div>
             <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold holds up at a smaller size.</div>
             <div className="cc-sample-body">{cap('16 px', 4.5)}<span className="cc-body-long">The ratio compares</span><span className="cc-body-short">Compares</span> how light two colours are.<span className="cc-body-hue"> It ignores hue.</span></div>
@@ -721,7 +733,7 @@ export default function ContrastChecker({ onCopy, toast }) {
         {!phone && <FrameSide label="Contrast result">{verdictBlock}{checks}{fixList}{levelsButton}</FrameSide>}
       </FrameWork>
       {phone ? (
-        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1. ${verdict.note}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel">{fixList}{checks}{levelsButton}</FramePanel> : <>
+        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1. ${verdict.note}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel" tools={<ToolIcon name={verdict.icon} size={20} className={`cc-panel-ico cc-tone--${verdict.tone}`} />}>{fixList}{checks}{levelsButton}</FramePanel> : <>
           <button type="button" id="cc-details" className="cc-details" aria-expanded="false" onClick={() => setPanel('details')}>
             <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span></b><span className="cc-row-more">Details<ToolIcon name="caret-right" size={20} /></span>
           </button>
@@ -749,7 +761,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       </Dialog>
       <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog tf-outline">
         <p><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</p>
-        <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI components have no AAA level.</p>
+        <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.</p>
         <p><strong>Large text</strong> is 24&nbsp;px and up, or 18.66&nbsp;px and up if bold.</p>
         <a href="/learn/colour-contrast" target="_blank" rel="noopener">How contrast is measured<ToolIcon name="arrow-square-out" size={14} /><span className="sr-only"> (opens in a new tab)</span></a>
       </Dialog>

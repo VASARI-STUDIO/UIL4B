@@ -98,16 +98,23 @@
 .cc-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
 .cc-dot { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); flex: none; }
 .cc-pick-role { font-size: 13px; color: var(--t1); }
-.cc-field { min-width: 0; margin-left: 8px; }
+.cc-field { position: relative; min-width: 0; margin-left: 8px; }
 .cc-field-row { display: flex; align-items: center; border: 1px solid var(--bh); border-radius: 10px; background: var(--v3-raised); }
 .cc .cc-hex-input { width: max(88px, calc(7ch + 20px)); height: 34px; min-height: 0; padding: 0 8px; background: transparent; border: 0; border-radius: 9px; color: var(--v3-ink); font: 400 14px/1.3 var(--mono); letter-spacing: -.03em; }
 .cc-field-row:has(.cc-hex-input:focus-visible) { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 .cc .cc-hex-input:focus-visible { outline: 0; }
 .cc .cc-picker { width: 30px; height: 30px; min-height: 0; flex: none; margin-right: 2px; border-radius: 8px; }
 .cc-field-row:has([aria-invalid="true"]) { border-color: var(--tf-err); }
-.cc-hint { position: absolute; top: calc(100% + 2px); right: 0; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; font-weight: 500; line-height: 17px; white-space: nowrap; color: var(--tf-err); }
+.cc-hint { position: absolute; top: calc(100% + 4px); left: 0; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; font-weight: 500; line-height: 17px; white-space: nowrap; color: var(--tf-err); }
 .cc-hint > svg { flex: none; }
 .cc-details, .cc-phone-actions { display: none; }
+/* The note reads on from its heading, so the pairs start sooner. */
+.cc-start-dialog .cc-pair-group > :is(h3, h3 + .cc-lede) { display: inline; }
+.cc-start-dialog .cc-pair-group > h3 { margin-right: 8px; }
+.cc-start-dialog .cc-pair-grid { margin-top: 8px; }
+/* The picker: one surface under the hue bar, codes in capitals like the rest of the page. */
+.cc-pop .cpk-instrument { background: transparent; border-bottom-color: transparent; }
+.cc-pop .cpk-hex[value^="#"] { text-transform: uppercase; }
 .cc-start-dialog h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
 .cc-start-dialog .ov-dialog-x, .cc-levels-dialog .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .cc-start-dialog .ov-dialog-title, .cc-levels-dialog .ov-dialog-title { padding-right: 36px; }
@@ -210,6 +217,9 @@
   .cc .tf-panel:has(.cc-field) .tf-done { margin-block: 4px; }
   .cc .tf-done { padding-inline: 14px; }
   .cc .cc-details-panel { display: flex; flex-direction: column; gap: 16px; }
+  .cc .cc-details-panel .tf-panel-h { padding-top: 12px; }
+  .cc .cc-panel-ico { order: -1; flex: none; align-self: flex-start; margin-top: 1px; }
+  .cc-pop[data-pop-fixed="true"] .cpk-swatches { grid-template-columns: repeat(5, 1fr); }
   .cc-check { min-height: 40px; font-size: 15px; }
   .cc .cc-levels { min-height: 44px; }
   .cc-hint { position: static; order: 1; flex: 0 0 100%; align-items: flex-start; white-space: normal; }
@@ -222,6 +232,7 @@
   .cc-pop .cpk-instrument .cpk-hue::-moz-range-track { height: 44px; }
   .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
+@media (min-width: 768px) and (pointer: coarse) { .cc .tf-bar { padding-block: 4px; } }
 @media (max-width: 359px) { .cc .tf-bar { padding-inline: 4px; } .cc .cc-start { padding-inline: 4px; } }
 @media (max-width: 389px) { .cc-row-long { display: none; } .cc .cc-row-short { display: inline; } }
 @media (max-width: 375px) { .cc .cc-swap span { display: none; } .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }

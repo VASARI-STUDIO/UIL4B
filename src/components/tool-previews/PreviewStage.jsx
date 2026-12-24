@@ -105,8 +105,8 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
   )
 }
 
-function ThemeSwitch({ theme, onTheme }) {
-  return (
+function ThemeSwitch({ theme, onTheme, label }) {
+  const seg = (
     <div className="ps-seg" role="group" aria-label="Preview theme">
       {['light', 'dark'].map((m) => (
         <button key={m} type="button" aria-pressed={theme === m} onClick={() => onTheme(m)}>
@@ -115,6 +115,8 @@ function ThemeSwitch({ theme, onTheme }) {
       ))}
     </div>
   )
+  // `label`: what the switch changes, for a tool where it is not the scene itself.
+  return label ? <div className="ps-theme"><span className="ps-theme-l" aria-hidden="true">{label}</span>{seg}</div> : seg
 }
 
 // The footer legend never clips: it wraps to a second line at most, then scrolls sideways (no
@@ -367,6 +369,9 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   from the page when not given
  */
 export default function PreviewStage({
+  // The phone header's own title, when the scene is already named in the dock, and a word beside Light and Dark.
+  phoneTitle,
+  themeLabel,
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
@@ -617,7 +622,7 @@ export default function PreviewStage({
           <span className="ps-sp" />
           {deviceSwitch}
           {roleToggle}
-          <ThemeSwitch theme={theme} onTheme={onTheme} />
+          <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />
         </div>
         <aside className="ps-ilist">
           {!scenes.some((s) => s.group) && <p className="ps-rail-h">{railHeading}</p>}
@@ -664,7 +669,7 @@ export default function PreviewStage({
         {!inline && (
           <div className="ps-head">
             <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
-            {keyed ? (
+            {phoneTitle ? <h2 className="ps-title ps-title--keyed"><b>{phoneTitle}</b></h2> : keyed ? (
               compare ? (
                 <h2 className="ps-title ps-title--keyed ps-title--stack">
                   <b>{title}</b><small>{sceneName}</small>
@@ -675,7 +680,7 @@ export default function PreviewStage({
                 </h2>
               )
             ) : <h2 className="ps-title">{title}</h2>}
-            <ThemeSwitch theme={theme} onTheme={onTheme} />
+            <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />
             {keyed && devices && (
               <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
                 <ToolIcon name="dots-three" size={20} />
