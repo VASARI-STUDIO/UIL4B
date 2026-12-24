@@ -81,7 +81,7 @@ for (const [width, height] of [[390, 664], [320, 568]]) {
       const side = (sel) => page.locator(sel).first().evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.right] })
       expect((await side('.seo-score-copy'))[0], 'clear of the tool name').toBeGreaterThanOrEqual((await page.locator('#seo-title').evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right })) - 1)
       const down = page.locator('.seo-score-copy')
-      for (let y = await page.evaluate(() => window.scrollY); y < await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight); y += 60) {
+      for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight); y += 20) {
         await page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), y)
         await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 30))) }))
         const stray = await down.evaluateAll(([el]) => {
