@@ -154,6 +154,7 @@
   display: grid; grid-template-columns: 200px 1fr; grid-template-rows: 44px 1fr;
 }
 .bm-win::after { content: ''; position: absolute; inset: 0; border-radius: 16px; border: 1px solid rgba(var(--hm-ink-rgb), .16); pointer-events: none; }
+[data-theme="light"] .bm-win { --bm-pass: #276747; }
 .bm-win-h {
   grid-column: 1 / -1; height: 44px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px;
   border-bottom: 1px solid rgba(var(--hm-ink-rgb), .08); font-size: 14px; font-weight: 500;

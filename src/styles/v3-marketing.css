@@ -43,24 +43,45 @@
 .mkt .mk-body { font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--mk-sec); }
 .mkt .mk-mono { font-family: var(--mono, "Geist Mono", ui-monospace, monospace); font-size:calc(12px * var(--ws-t,1)); font-variant-numeric: tabular-nums; }
 
-/* ── pills ── */
-.mkt .mk-pill, .mkt .mk-out { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; }
-.mkt .mk-pill { min-height: 52px; padding: 0 6px 0 24px; background: var(--sp-ink); color: var(--sp-page); font-size:calc(16px * var(--ws-t,1)); transition: background-color 150ms ease, transform 150ms var(--mk-ease); }
+/* ── the filled pill ──
+   Plain and centred. Its hover is the colour-band ring, drawn 3px off the pill's edge
+   because the pill is filled: it thickens, turns once to 140deg, then holds. */
+.mkt .mk-pill { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--sp-ink); color: var(--sp-page); font-size:calc(16px * var(--ws-t,1)); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; transition: background-color 150ms ease, transform 150ms var(--mk-ease); }
 .mkt .mk-pill:active { transform: scale(.97); }
-.mkt .mk-out { min-height: 44px; padding: 0 6px 0 18px; background: transparent; border: 1px solid var(--sp-line-strong); color: var(--sp-ink); font-size:calc(14px * var(--ws-t,1)); }
 .mkt .mk-intro-copy .mk-pill { margin-top: 24px; }
-.mkt .mk-go { position: relative; display: inline-grid; place-items: center; overflow: hidden; border-radius: 999px; transition: background-color 150ms ease; }
-.mkt .mk-go--ink { width: 40px; height: 40px; background: rgba(var(--sp-page-rgb), .1); }
-.mkt .mk-go--out { width: 32px; height: 32px; background: rgba(var(--sp-ink-rgb), .08); }
-.mkt .mk-arrow { transition: transform 260ms cubic-bezier(.25, 1, .5, 1); }
+.mkt .mk-pill::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  padding: var(--chroma-w);
+  border-radius: inherit;
+  background: conic-gradient(from var(--chroma-angle), hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  pointer-events: none;
+  --chroma-angle: 0deg;
+  --chroma-w: .5px;
+  transition: opacity 280ms cubic-bezier(.25, 1, .5, 1), --chroma-w 0s linear 280ms, --chroma-angle 0s linear 280ms;
+}
 @media (hover: hover) and (pointer: fine) {
   .mkt .mk-pill:hover { background: var(--sp-ink-hover); color: var(--sp-page); }
-  .mkt .mk-pill:hover .mk-go--ink { background: rgba(var(--sp-page-rgb), .16); }
-  .mkt .mk-out:hover .mk-go--out { background: rgba(var(--sp-ink-rgb), .14); }
-  .mkt :is(.mk-pill, .mk-out):hover .mk-arrow { transform: rotate(45deg); transition-duration: 320ms; }
+  .mkt .mk-pill:hover::before {
+    opacity: 1;
+    --chroma-w: 1.5px;
+    --chroma-angle: 140deg;
+    transition: opacity 320ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-w 360ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-angle 560ms cubic-bezier(.45, .05, .3, 1) 40ms;
+  }
 }
-.mkt :is(.mk-pill, .mk-out):focus-visible .mk-arrow { transform: rotate(45deg); transition-duration: 320ms; }
-.mkt :is(.mk-pill, .mk-out, a, button, input):focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
+/* The ink focus ring takes the same place, so the two never draw together. */
+.mkt .mk-pill:focus-visible::before { content: none; }
+html[data-reduced-motion="true"] .mkt .mk-pill::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .mkt .mk-pill::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
+}
+@media (forced-colors: active) { .mkt .mk-pill::before { content: none; } }
+.mkt :is(.mk-pill, a, button, input):focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 2px; }
 
 /* ── intro ── */
 .mkt .mk-intro { padding-top: var(--section-y-join); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 24px; align-items: start; }
@@ -81,14 +102,12 @@
 .mkt .mk-card h3 { margin-top: 20px; }
 .mkt .mk-card > :first-child { margin-top: 0; }
 .mkt .mk-card .mk-body { margin-top: 8px; }
-.mkt .mk-card .mk-out { align-self: flex-start; margin-top: 20px; }
 .mkt .mk-lead-card { grid-column: 1 / span 7; grid-row: 1 / span 2; }
 .mkt .mk-card-a { grid-column: 8 / span 5; grid-row: 1; }
 .mkt .mk-card-b { grid-column: 8 / span 5; grid-row: 2; }
 .mkt .mk-wide { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto auto 1fr; column-gap: 48px; align-content: start; }
 .mkt .mk-wide > * { grid-column: 1; }
 .mkt .mk-card.mk-wide > .mk-demo:last-child { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; align-self: start; }
-.mkt .mk-wide .mk-out { grid-row: 4; justify-self: start; align-self: end; }
 .mkt .mk-card-ic { grid-column: 1 / span 7; grid-row: 4; }
 .mkt .mk-card-fc { grid-column: 8 / span 5; grid-row: 4; }
 .mkt .mk-card.mk-lead-card > .mk-demo:last-child { flex: 1; grid-template-rows: auto 1fr; margin-top: 32px; }
@@ -216,7 +235,6 @@
   .mkt .mk-card, .mkt .mk-lead-card, .mkt .mk-card-a, .mkt .mk-card-b, .mkt .mk-card-ic, .mkt .mk-card-fc { grid-column: span 6; grid-row: auto; }
   .mkt .mk-wide { grid-column: 1 / -1; grid-row: auto; display: flex; }
   .mkt .mk-card.mk-wide > .mk-demo:last-child { margin-top: 24px; }
-  .mkt .mk-wide .mk-out { align-self: flex-start; order: 0; }
   .mkt .mk-group { grid-template-columns: minmax(0, 1fr); }
   .mkt .mk-group h3 { padding: 0 0 8px; }
   .mkt .mk-lead-card .mk-ramp { min-height: 200px; }
@@ -228,8 +246,8 @@
   .mkt .mk-card, .mkt .mk-lead-card, .mkt .mk-card-a, .mkt .mk-card-b, .mkt .mk-card-ic, .mkt .mk-card-fc, .mkt .mk-wide { grid-column: 1 / -1; }
   /* The phone has no hero palette: the Palette card is the first one. */
   .mkt .mk-pal { display: none; }
-  /* The hero pill spans the column, label left and arrow right, like the close pill. */
-  .mkt .mk-intro-copy .mk-pill { display: flex; justify-content: space-between; }
+  /* The hero pill spans the column. */
+  .mkt .mk-intro-copy .mk-pill { display: flex; }
   /* A card's padding is 16px on a phone. */
   .mkt .mk-card { padding: 16px; }
   /* The closing band is left-aligned on a phone. The two-class rules at the top of
@@ -271,18 +289,18 @@
 }
 
 /* ── reduced motion: opacity only, nothing turns or presses ── */
-html[data-reduced-motion="true"] .mkt :is(.mk-ramp li, .mk-pill, .mk-out, .mk-go, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button) { transition: none; }
-html[data-reduced-motion="true"] .mkt :is(.mk-pill, .mk-out, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button):active { transform: none; }
-html[data-reduced-motion="true"] .mkt .mk-arrow, html[data-reduced-motion="true"] .mkt :is(.mk-pill, .mk-out, .mk-row):hover .mk-arrow, html[data-reduced-motion="true"] .mkt :is(.mk-pill, .mk-out, .mk-row):focus-visible .mk-arrow { transform: none; transition: none; }
+html[data-reduced-motion="true"] .mkt :is(.mk-ramp li, .mk-pill, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button) { transition: none; }
+html[data-reduced-motion="true"] .mkt :is(.mk-pill, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button):active { transform: none; }
+html[data-reduced-motion="true"] .mkt .mk-arrow, html[data-reduced-motion="true"] .mkt .mk-row:hover .mk-arrow, html[data-reduced-motion="true"] .mkt .mk-row:focus-visible .mk-arrow { transform: none; transition: none; }
 html[data-reduced-motion="true"] .mkt .mk-card :is(.spt-i2, .spt-l2) { display: none; }
 html[data-reduced-motion="true"] .mkt .mk-card :is(.spt-i1, .spt-l1) { opacity: 1; transition: none; }
 html[data-reduced-motion="true"] .mkt .mk-card .spt-cut { animation: none; }
 html[data-reduced-motion="true"] .mkt .mk-card .spt-ghost { transition: none; }
 html[data-reduced-motion="true"] .mkt .mk-phones { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .mkt :is(.mk-ramp li, .mk-pill, .mk-out, .mk-go, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button) { transition: none; }
-  html:not([data-reduced-motion="false"]) .mkt :is(.mk-pill, .mk-out, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button):active { transform: none; }
-  html:not([data-reduced-motion="false"]) .mkt .mk-arrow, html:not([data-reduced-motion="false"]) .mkt :is(.mk-pill, .mk-out, .mk-row):hover .mk-arrow, html:not([data-reduced-motion="false"]) .mkt :is(.mk-pill, .mk-out, .mk-row):focus-visible .mk-arrow { transform: none; transition: none; }
+  html:not([data-reduced-motion="false"]) .mkt :is(.mk-ramp li, .mk-pill, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button) { transition: none; }
+  html:not([data-reduced-motion="false"]) .mkt :is(.mk-pill, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button):active { transform: none; }
+  html:not([data-reduced-motion="false"]) .mkt .mk-arrow, html:not([data-reduced-motion="false"]) .mkt .mk-row:hover .mk-arrow, html:not([data-reduced-motion="false"]) .mkt .mk-row:focus-visible .mk-arrow { transform: none; transition: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-card :is(.spt-i2, .spt-l2) { display: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-card :is(.spt-i1, .spt-l1) { opacity: 1; transition: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-card .spt-cut { animation: none; }
@@ -300,8 +318,4 @@ html[data-reduced-motion="true"] .mkt .mk-phones { scroll-behavior: auto; }
 .spt .mk-intro--solo { padding-bottom: 0; }
 @media (min-width: 1200px) {
   .spt .mk-phones { margin-top: 40px; }
-}
-/* Inline links and small buttons reach 44px on a touch screen. */
-@media (pointer: coarse) {
-  .spt .mk-out { min-height: 44px; }
 }
