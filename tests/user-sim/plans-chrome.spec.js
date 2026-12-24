@@ -4,7 +4,7 @@
 //   · the docked bar stays on screen from the Retry press until the price lands
 //   · the headline states no price, so it stays true on any currency, and fits the screen
 import { test, expect } from './base.js'
-import { go, watch, openComparison } from './helpers.js'
+import { go, watch, signIn, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-AU' })
@@ -124,7 +124,7 @@ test('at 390 the docked bar stays on screen from the Retry press until the price
     return answer(LIVE)(route)
   })
   await go(page, '/plans')
-  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('Unavailable')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('Price not loaded')
 
   const bar = page.locator('.pl-bar')
   await page.evaluate(() => window.scrollTo(0, document.querySelector('.pl-panel, .pl-srow')?.getBoundingClientRect().top + window.scrollY))
@@ -243,6 +243,25 @@ test('adding #compare to the address of an open plans page opens the comparison,
 })
 
 for (const theme of ['light', 'dark']) {
+  for (const who of ['a visitor', 'a Pro customer']) test(`the Pro card's button dims instead of shrinking for ${who} with less motion, in ${theme}`, async ({ page }) => {
+    watch(page, who)
+    if (who === 'a Pro customer') await signIn(page, { plan: 'pro' })
+    await page.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
+    await go(page, '/plans')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const button = page.locator('.hpl-pro .pa-cta').locator('a, button').first()
+    await expect(button).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)')
+    await expect(button).toHaveCSS('opacity', '1')
+    await button.scrollIntoViewIfNeeded()
+    await button.hover()
+    await page.mouse.down()
+    await expect(button).toHaveCSS('opacity', '0.7')
+    await expect(button).toHaveCSS('transform', 'none')
+    // Let go away from the button, so nothing opens.
+    await page.mouse.move(2, 300)
+    await page.mouse.up()
+  })
+
   for (const who of ['a visitor while prices are down', 'a visitor with no price in their currency']) {
     test(`the docked bar's button can be read by ${who}, in ${theme}`, async ({ page }) => {
       watch(page, who)
@@ -253,7 +272,7 @@ for (const theme of ['light', 'dark']) {
         : answer({ source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } }))
       await go(page, '/plans')
       await compareButton(page).evaluate((el) => el.scrollIntoView({ block: 'center' }))
-      const button = page.locator('.pl-bar .pl-bar-ghost')
+      const button = page.locator('.pl-bar :is(.pl-bar-go, .pl-bar-ghost)')
       await expect(button).toBeInViewport()
       const ratio = await button.evaluate((el) => {
         const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })

@@ -176,7 +176,7 @@
   gap: 12px 24px;
 }
 /* An account already on Pro has nothing to choose: the heading, what it pays, then the account button; from
-   768 the price sits beside the button. The price row holds one height, so the button is still while the
+   768 the button sits beside the price. The price row holds one height, so the button is still while the
    price loads. The two kits run across the panel. */
 .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
@@ -185,18 +185,20 @@
 .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 1; grid-row: 4; align-self: start; display: block; max-width: none; min-height: 0; margin-top: 20px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { margin-top: 0; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 12px; min-height: 0; }
+/* What follows a trial or a plan's end is read at full strength. */
+.pricing .pa-pair .pa-pro-grid--mine .pa-foot--date { color: var(--hpl-ink); }
 .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 3; margin: 16px 0 0; min-height: 40px; }
-.pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 40px; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 40px; font-variant-numeric: proportional-nums; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-per { flex-basis: auto; }
 .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 5; margin-top: 24px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 768px) {
-  /* The same columns and gap as the pictures under it, so the price starts on the second picture's edge. */
+  /* The same columns and gap as the pictures under it, so the button starts on the second picture's edge. */
   .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-row: 3; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 2; grid-row: 3; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; }
   /* Level with the button beside it. */
-  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 2; margin-top: 20px; min-height: 48px; align-content: center; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; margin-top: 20px; min-height: 48px; align-content: center; }
   .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-row: 4; }
 }
 .pricing .pa-act--none { margin-top: 8px; min-height: 0; gap: 0; }
@@ -255,8 +257,13 @@
 .pricing .hm-close-cta { justify-content: center; height: auto; padding: 0 28px; }
 /* A label that wraps stays centred. */
 .pricing :is(.pa-go, .pa-act .hpl-ghost, .pl-bar-go, .hm-close-cta) > span { text-align: center; }
-/* A price wider than its card breaks rather than leaving it; no price does at normal size. */
-.pricing .pa-amt { max-width: 100%; overflow-wrap: break-word; }
+/* Half a price reads as another price, so at very large text it is drawn smaller instead of broken,
+   and so is a date, which would leave its day on a line alone.
+   The width is in the row's own text size, so no price changes at normal size. */
+.pricing .pa-price { container-type: inline-size; }
+.pricing .pa-amt { max-width: 100%; }
+.pricing .pa-amt:not(.pa-amt--word) { white-space: nowrap; }
+@container (max-width: 10em) { .pricing :is(.pa-amt:not(.pa-amt--word), .pa-amt--date) { zoom: .75; } }
 
 /* A filled button only shifts its tone on hover; the coloured ring belongs to the outline buttons. */
 .pricing .hpl-btn:hover,
@@ -328,6 +335,13 @@
   visibility: hidden;
 }
 .pricing .pl-seg:active { transform: scale(.97); }
+/* These answer a press by shrinking, so the browser's square tint stays off their round shape.
+   With less motion they dim instead. */
+.pricing :is(.hpl-btn, .pl-seg, .pl-bar-go, .hm-close-ghost) { -webkit-tap-highlight-color: transparent; }
+html[data-reduced-motion="true"] .pricing :is(.hpl-btn, .pl-seg, .hm-close-ghost):active { opacity: .7; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .pricing :is(.hpl-btn, .pl-seg, .hm-close-ghost):active { opacity: .7; transform: none; }
+}
 .pricing .pl-seg.pl-on { background: rgba(var(--sp-ink-rgb), .14); color: var(--sp-ink); }
 /* Light: a white thumb, so the green saving on it reads (4.5:1 needs more than the grey gives). */
 [data-theme="light"] .pricing .pl-seg.pl-on { background: var(--pa-panel); }
@@ -721,8 +735,11 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   /* The text side may shrink and ends in an ellipsis, so the button never leaves the screen. */
   .pricing .pl-bar-text { flex: 1 1 auto; min-width: 0; }
   /* With very large text the price line has no room, and the button keeps the row. */
+  .pricing .pl-bar-alone { display: none; }
   @container (max-width: 16em) {
     .pricing .pl-bar-text { display: none; }
+    .pricing .pl-bar-full { display: none; }
+    .pricing .pl-bar-alone { display: inline; }
     .pricing .pl-bar-go { margin-inline: auto; }
   }
   .pricing .pl-bar-top,
@@ -745,6 +762,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     text-decoration: none;
     transition: background-color 150ms ease;
   }
+  .pricing button.pl-bar-go { justify-content: center; border: 0; font-family: inherit; cursor: pointer; }
   .pricing .pl-bar-go:active { background: rgba(var(--sp-ink-rgb), .78); }
   .pricing .pl-bar-ghost {
     flex: 1 1 auto;
@@ -923,10 +941,13 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 /* The height the price will need is shared above and below the status. */
 .pricing .pa-pro-grid .pa-price:has(.pa-amt--word) { align-content: center; }
 @media (min-width: 768px) { .pricing .pa-amt--word { font-size: calc(28px * var(--ws-t,1)); } }
+@media (min-width: 768px) { .pricing .pa-amt--word.pa-amt--date { font-size: calc(22px * var(--ws-t,1)); } }
 
 /* The plan we want chosen reads as the lead card: the Free card's ground and a
    2px ink border, not a washed grey fill that looks disabled. */
 .pricing .hpl-pro { --hpl-fill: var(--hpl-free-bg); border-width: 2px; }
 
 /* Note shown once after leaving an unpaid checkout */
-.pricing .pa-left-note { margin: 16px 0 0; max-width: 62ch; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.pricing .pa-left-note { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; max-width: 62ch; font-size: calc(15px * var(--ws-t, 1)); font-weight: 500; line-height: 1.5; color: var(--sp-ink); }
+.pricing .pa-left-note svg { flex: none; width: 1.1em; height: 1.1em; margin-top: .2em; }
+@media (min-width: 768px) { .pricing .pa-left-note { font-size: calc(16px * var(--ws-t, 1)); } }
