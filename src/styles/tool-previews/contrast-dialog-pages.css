@@ -37,9 +37,15 @@
 .ctd-pg--alert .pg-nav{margin-left:auto;gap:28px}
 
 /* Show parts: one outline per group with a failing part, 12px outside its content, no label. */
-.ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:12px;border-radius:2px}
+.ctd-pg [data-group][data-gfail]{outline:1.5px solid var(--ctd-c-err);outline-offset:6px;border-radius:2px}
+.ctd-pg [data-group="nav"]{align-self:center}
 /* Nothing fails: Show parts outlines the same groups in the pass colour, so the switch always answers. */
-.ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:12px;border-radius:2px}
+.ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:6px;border-radius:2px}
+.ctd .ctd-pg .pg-menu[data-group]{outline-offset:-1px;border-radius:9px}
+/* These run to the page's edges, so the outline sits round what is in them. */
+.ctd .ctd-pg .su-stats[data-group]{outline-width:0}
+.ctd .ctd-pg .su-stats[data-gfail] .su-dl{outline:1.5px solid var(--ctd-c-err);outline-offset:6px;border-radius:2px}
+.ctd[data-parts="pass"] .ctd-pg .su-stats .su-dl{outline:1.5px solid var(--ctd-c-ok);outline-offset:6px;border-radius:2px}
 
 /* ── Sign-up ─────────────────────────────────────────────────────────────── */
 .su-signin{display:inline-flex;padding:10px 18px;border:1px solid var(--pair-fg);border-radius:999px;font-size:15px;font-weight:600}
@@ -135,6 +141,8 @@
   .su-copy{grid-column:1 / span 6}
   .su-visual{grid-column:7 / -1}
   .su-copy h1{font-size:46px}
+  .su-copy{padding-top:32px}
+  .su-form{margin-top:32px}
   .su-fields{grid-template-columns:1fr}
   .su-dl{gap:24px}
   .su-stats{grid-template-columns:1fr;row-gap:12px}
@@ -152,11 +160,21 @@
 .ctd-pg.is-narrow{--gut:20px}
 .is-narrow .pg-top{height:56px}
 .is-narrow.ctd-pg--signup .su-main{display:flex;flex-direction:column;padding:0}
-.is-narrow .su-visual{order:-1;padding:0}
+/* The photo leads and the walk's facts follow the form. */
+.is-narrow .su-visual{display:contents}
+.is-narrow .su-photo{order:-1}
 .is-narrow .su-photo{flex:none;min-height:0;aspect-ratio:3 / 2;border-radius:0}
-.is-narrow .su-stats{display:block;padding:16px var(--gut) 0}
+/* A real phone: the photo and headline give way, so the first screen reaches what the scene is for: a field, or a price. */
+.ctd[data-layout="strip"] .is-narrow .su-photo{aspect-ratio:auto;height:clamp(48px,calc(100dvh - 594px),260px)}
+.ctd[data-layout="strip"] .is-narrow .su-photo img{object-position:70% 32%}
+.ctd[data-layout="strip"] .is-narrow .pc-band{aspect-ratio:auto;height:clamp(56px,calc(100dvh - 568px),240px)}
+.ctd[data-layout="strip"] .is-narrow .su-copy{padding-top:20px}
+.ctd[data-layout="strip"] .is-narrow .su-copy h1{max-width:none;font-size:32px;line-height:1.08}
+.ctd[data-layout="strip"] .is-narrow .su-lede{margin-top:16px;font-size:15px;line-height:1.45}
+.ctd[data-layout="strip"] .is-narrow .su-form{margin-top:20px}
+.is-narrow .su-stats{display:block;padding:0 var(--gut) 40px}
 .is-narrow .su-stats p{display:none}
-.is-narrow .su-copy{padding:32px var(--gut) 48px}
+.is-narrow .su-copy{padding:32px var(--gut)}
 .is-narrow .su-copy h1{font-size:38px;line-height:1.04}
 .is-narrow .su-lede{font-size:16px}
 .is-narrow .su-form{margin-top:32px}
@@ -169,7 +187,7 @@
 .is-narrow .pc-band{height:auto;aspect-ratio:16 / 10}
 .is-narrow .pc-intro{display:block;padding:24px var(--gut) 20px}
 .is-narrow .pc-intro h1{font-size:32px;line-height:1.08}
-.is-narrow .pc-lede{margin-top:12px;font-size:15px}
+.is-narrow .pc-lede{margin:28px var(--gut) 0;font-size:15px}
 .pc-phone{padding:0 var(--gut)}
 .pc-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border:1.5px solid var(--pair-fg);border-radius:8px}
 .pc-seg span{display:flex;align-items:center;justify-content:center;height:40px;border-radius:5px;font-size:14px;font-weight:700}

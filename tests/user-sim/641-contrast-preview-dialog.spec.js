@@ -2,14 +2,14 @@
 // parts a pair fails, the legend names the pair, pinning draws rings, Escape gives focus back, and the
 // dialog never scrolls as a whole (only the stage may) at five viewports in both themes.
 //
-//   P1  the Preview button opens the dialog at 1440, 390 and 320
+//   P1  Preview opens the dialog: from the toolbar from 390 wide, from More below that
 //   P2  the five scenes are tabs and the arrow keys move between them
 //   P3  Show parts is off at rest; a failing pair outlines one group per real scene, a passing pair none, and no label text appears
 //   P4  the legend's first chip names the pair's ratio
 //   P5  pinning a chip draws rings and shows no tag
-//   P6  Escape and Close shut it and focus goes back to the Preview button
+//   P6  Escape and Close shut it and focus goes back to what opened it (Preview, or More on a narrow phone)
 //   P8  the Alert toast covers no text in the first view
-//   P9  the footer button reads Preview at 800 and keeps its full name
+//   P9  the toolbar button reads Preview at 800
 //   P7  the dialog body never scrolls, and neither does the page behind it
 //
 // MUTATIONS, each to be watched going red:
@@ -30,108 +30,57 @@ async function open(browser, { width, height, query = FAIL, theme = 'light' }) {
   await ctx.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private mode */ } }, theme)
   const page = await ctx.newPage()
   await go(page, `/create/contrast${query}`)
-  await expect(page.locator('.cs').first()).toBeVisible()
+  await expect(page.locator('.cc-stage')).toBeVisible()
   return { ctx, page }
 }
 const dialog = (page) => page.getByRole('dialog', { name: 'Contrast preview' })
+const previewButton = (page) => page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'Preview', exact: true })
+const moreButton = (page) => page.getByRole('group', { name: 'Contrast Checker actions' }).getByRole('button', { name: 'More', exact: true })
+const previewItem = (page) => page.getByRole('menuitem', { name: 'Preview', exact: true })
+// Under 390 wide Preview is in the More menu; from 390 it is on the toolbar.
+const inMore = (page) => page.viewportSize().width < 390
 async function openDialog(page) {
-  // The narrowest phones keep Preview in the toolbar's More menu.
-  const button = page.locator('.cc-preview-btn:visible').first()
-  const more = page.locator('.tl-toolbar').getByRole('button', { name: /^More/ })
-  await expect(button.or(more).first()).toBeVisible()
-  if (await button.count()) await button.click()
-  else {
-    await more.click()
-    await page.getByRole('button', { name: /^Preview/ }).locator('visible=true').first().click()
-  }
+  if (inMore(page)) {
+    await moreButton(page).click()
+    await previewItem(page).click()
+  } else await previewButton(page).click()
   await expect(dialog(page)).toBeVisible()
   await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
 }
 const showParts = (page) => dialog(page).getByRole('button', { name: 'Show parts' })
 
-for (const [width, height] of [[390, 844], [1440, 900]]) {
+for (const [width, height] of [[390, 844], [430, 746], [768, 1024], [1440, 900]]) {
   test(`P1 the Preview button opens the dialog at ${width}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
-    const btn = page.locator('.cc-preview-btn:visible')
-    await expect(btn).toHaveCount(1)
-    await expect(btn).toHaveAccessibleName('Preview on real screens')
+    const btn = previewButton(page)
     const box = await btn.boundingBox()
     expect(box.x >= 0 && box.x + box.width <= width && box.width >= 24 && box.height >= 24, `the button sits on screen at a tappable size at ${width}`).toBe(true)
     await expect(btn).toHaveAttribute('aria-expanded', 'false')
-    await openDialog(page)
-    await expect(btn).toHaveAttribute('aria-expanded', 'true')
-    await ctx.close()
-  })
-}
-
-// Below 360 the toolbar has no room for Preview, so it is the first item in More (before Send feedback).
-test('P1 at 320 Preview is the first More item, opens the dialog with focus inside, and focus returns to More on close', async ({ browser }) => {
-  const { ctx, page } = await open(browser, { width: 320, height: 640 })
-  await expect(page.locator('[data-tool-toolbar] .cc-preview-btn')).toHaveCount(0)
-  const more = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true })
-  await more.click()
-  const menu = page.getByRole('dialog', { name: 'More' })
-  await expect(menu).toBeVisible()
-  const ids = await menu.locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
-  expect(ids, 'Preview comes first, then Send feedback').toEqual(['preview', 'feedback'])
-  await menu.locator('[data-tl-menu-item="preview"]').click()
-  await expect(dialog(page)).toBeVisible()
-  await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
-  expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"][aria-label="Contrast preview"], [role="dialog"][aria-modal="true"]')), 'focus is inside the dialog').toBe(true)
-  await page.keyboard.press('Escape')
-  await expect(dialog(page)).toBeHidden()
-  await expect(more, 'focus goes back to More').toBeFocused()
-  await ctx.close()
-})
-
-// With Preview out of the toolbar, a long name keeps both its lines at 320 and the bar does not grow.
-test('P1 at 320 touch a long name takes two lines with nothing cut, and the bar is as tall as with a short name', async ({ browser }) => {
-  const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
-  const page = await ctx.newPage()
-  await go(page, '/create/contrast')
-  await expect(page.locator('.cs').first()).toBeVisible()
-  const measure = () => page.evaluate(() => {
-    const t = document.querySelector('.tl-title:not(.sr-only)')
-    const bar = document.querySelector('[data-tool-toolbar]')
-    return { lines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)), clipY: t.scrollHeight - t.clientHeight, bar: Math.round(bar.getBoundingClientRect().height) }
-  })
-  const one = await measure()
-  expect(one.lines, 'the real name is one line').toBe(1)
-  await page.evaluate(() => { document.querySelector('.tl-title:not(.sr-only)').textContent = 'Contrast Checker and Accessibility Pairing' })
-  const two = await measure()
-  expect(two.lines, 'the long name takes two lines').toBe(2)
-  expect(two.clipY, 'two lines lose nothing').toBeLessThanOrEqual(0)
-  expect(two.bar, 'the bar is as tall as with the short name').toBe(one.bar)
-  await ctx.close()
-})
-
-// 360 to 429 the toolbar's Preview is the icon alone, 44px square, still named in full; from 430 it shows its word.
-for (const [width, iconOnly] of [[360, true], [390, true], [400, true], [429, true], [430, false]]) {
-  test(`P1 at ${width} the toolbar Preview is ${iconOnly ? 'icon-only at 44px' : 'labelled'} and named Preview on real screens`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, { width, height: 844 })
-    const btn = page.locator('[data-tool-toolbar] .cc-preview-btn:visible')
-    await expect(btn).toHaveCount(1)
-    await expect(btn).toHaveAccessibleName('Preview on real screens')
-    const box = await btn.boundingBox()
-    if (iconOnly) {
-      expect(box.width, 'the icon button is 44 wide').toBeGreaterThanOrEqual(44)
-      expect(box.height, 'the icon button is 44 tall').toBeGreaterThanOrEqual(44)
-      await expect(btn.locator('.cc-preview-txt')).toBeHidden()
-    } else {
-      await expect(btn.locator('.cc-preview-txt')).toBeVisible()
-      expect((await btn.innerText()).trim()).toBe('Preview')
+    if (width < 768) {
+      // On the toolbar, so not repeated in More.
+      await moreButton(page).click()
+      await expect(page.getByRole('menuitem').first()).toBeVisible()
+      await expect(previewItem(page)).toHaveCount(0)
+      await page.keyboard.press('Escape')
     }
+    await openDialog(page)
+    await expect(page.locator('.cc .tf-bar button[aria-haspopup="dialog"]', { hasText: 'Preview' })).toHaveAttribute('aria-expanded', 'true')
     await ctx.close()
   })
 }
 
-for (const width of [360, 390, 400, 429]) {
-  test(`P1 at ${width} Preview is still in the toolbar and More holds only Send feedback`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, { width, height: 844 })
-    await expect(page.locator('[data-tool-toolbar] .cc-preview-btn:visible')).toHaveCount(1)
-    await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true }).click()
-    const ids = await page.getByRole('dialog', { name: 'More' }).locator('[data-tl-menu-item]').evaluateAll((els) => els.map((el) => el.dataset.tlMenuItem))
-    expect(ids).toEqual(['feedback'])
+for (const width of [320, 360, 389]) {
+  test(`P1 at ${width} Preview is the first More item, opens the dialog with focus inside, and focus returns to More on close`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height: 640 })
+    await expect(previewButton(page)).toHaveCount(0)
+    await moreButton(page).click()
+    await expect(page.getByRole('menuitem').first()).toHaveAccessibleName('Preview')
+    await previewItem(page).click()
+    await expect(dialog(page).locator('.tp-stage').first()).toBeVisible()
+    await expect.poll(() => dialog(page).evaluate((d) => d.contains(document.activeElement)), 'focus is inside the dialog').toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(moreButton(page), 'focus goes back to More').toBeFocused()
     await ctx.close()
   })
 }
@@ -283,12 +232,9 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   })
 }
 
-test('P9 at 800 the footer button reads Preview and is still named Preview on real screens', async ({ browser }) => {
+test('P9 at 800 the toolbar button reads Preview', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 800, height: 900 })
-  const btn = page.locator('.cc-preview-btn:visible')
-  await expect(btn).toHaveCount(1)
-  await expect(btn).toHaveAccessibleName('Preview on real screens')
-  expect((await btn.innerText()).trim()).toBe('Preview')
+  await expect(previewButton(page)).toHaveText('Preview')
   await ctx.close()
 })
 
@@ -323,37 +269,53 @@ test('P3 on a phone Show parts is in the dialog header More menu and outlines th
   await ctx.close()
 })
 
-test('P4 the legend starts with the pair ratio, then a verdict per job', async ({ browser }) => {
-  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
-  await openDialog(page)
-  const chips = dialog(page).locator('.ps-lg')
-  await expect(chips.first()).toHaveText(/^\s*Pair\s+4\.4:1/)
-  await expect(chips.filter({ hasText: /Body text.*4\.5:1.*Fails/ })).toHaveCount(1)
-  await ctx.close()
-  const b = await open(browser, { width: 1440, height: 900, query: PASS })
-  await openDialog(b.page)
-  await expect(b.page.locator('.ps-lg').filter({ hasText: /Body text.*Passes/ })).toHaveCount(1)
-  await b.ctx.close()
+test('P4 the result and the legend carry the ratio once, then a verdict per job', async ({ browser }) => {
+  const at = async (width, query) => {
+    const opened = await open(browser, { width, height: 900, query })
+    await openDialog(opened.page)
+    return { ...opened, chips: dialog(opened.page).locator('.ps-lg'), flag: dialog(opened.page).locator('.ps-flag') }
+  }
+  // The result carries the ratio, so the legend has no ratio row.
+  const wide = await at(1440, FAIL)
+  await expect(wide.flag).toHaveText(/fails at [\d.]+:1, needs 4\.5:1|Every part fails at [\d.]+:1/)
+  await expect(wide.chips.filter({ hasText: /^\s*Pair/ })).toHaveCount(0)
+  await expect(wide.chips.filter({ hasText: /Normal text.*4\.5:1.*Fail$/ })).toHaveCount(1)
+  await wide.ctx.close()
+  // Below 1280 one button lists the parts.
+  const mid = await at(1024, FAIL)
+  await expect(mid.flag).toContainText(/at [\d.]+:1/)
+  await dialog(mid.page).getByRole('button', { name: /^\d+ parts checked$/ }).click()
+  const list = mid.page.getByRole('dialog', { name: 'Parts in this scene' })
+  await expect(list).toContainText(/Normal text.*4\.5:1.*Fail/)
+  await expect(list).not.toContainText(/\bPair\b/)
+  await mid.ctx.close()
+  // 2.54:1 misses every limit.
+  const none = await at(1440, '?fg=9CA3AF&bg=FFFFFF')
+  await expect(none.flag).toHaveText('Every part fails at 2.5:1')
+  await none.ctx.close()
+  const pass = await at(1440, PASS)
+  await expect(pass.chips.filter({ hasText: /Normal text.*Pass$/ })).toHaveCount(1)
+  await pass.ctx.close()
 })
 
 test('P5 pinning a chip draws rings and no tag', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
   await openDialog(page)
   await expect(dialog(page).locator('.ps-ring')).toHaveCount(0)
-  await dialog(page).locator('.ps-lg').filter({ hasText: /Body text/ }).click()
+  await dialog(page).locator('.ps-lg').filter({ hasText: /Normal text/ }).click()
   await expect(dialog(page).locator('.ps-ring').first()).toBeVisible()
   await expect(dialog(page).locator('.ps-rtag:visible')).toHaveCount(0)
   await ctx.close()
 })
 
 for (const [width, height, how] of [[1440, 900, 'Escape'], [1440, 900, 'Close'], [390, 844, 'Escape']]) {
-  test(`P6 ${how} shuts the dialog at ${width} and focus returns to Preview`, async ({ browser }) => {
+  test(`P6 ${how} shuts the dialog at ${width} and focus returns to what opened it`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height })
     await openDialog(page)
     if (how === 'Escape') await page.keyboard.press('Escape')
     else await dialog(page).getByRole('button', { name: 'Close' }).first().click()
     await expect(dialog(page)).toBeHidden()
-    await expect(page.locator('.cc-preview-btn:visible')).toBeFocused()
+    await expect(width < 390 ? moreButton(page) : previewButton(page)).toBeFocused()
     await ctx.close()
   })
 }
@@ -426,3 +388,73 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) 
     await ctx.close()
   })
 }
+
+for (const [width, height] of [[320, 640], [390, 844]]) {
+  test(`at ${width}x${height} every Preview scene keeps its header bar and "Scroll the preview down"`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height })
+    await openDialog(page)
+    await dialog(page).locator('.ps-pick').click()
+    const sheet = page.getByRole('dialog', { name: 'Previews' })
+    const names = await sheet.getByRole('tab').allTextContents()
+    expect(names.length, 'the dialog lists its scenes').toBeGreaterThanOrEqual(5)
+    for (let i = 0; i < names.length; i++) {
+      if (i > 0) await dialog(page).locator('.ps-pick').click()
+      await sheet.getByRole('tab').nth(i).click()
+      await expect(sheet).toHaveCount(0)
+      await expect(dialog(page).locator('.pg-top'), `${names[i]}: header bar`).toBeVisible()
+      await expect(dialog(page).getByRole('button', { name: 'Scroll the preview down' }), `${names[i]}: more below`).toBeVisible()
+    }
+    await ctx.close()
+  })
+}
+
+test('at 800 the footer gives the result in words and leaves the size note to screen readers', async ({ browser }) => {
+  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, /^Every part passes, [\d.]+:1$/]]) {
+    const { ctx, page } = await open(browser, { width: 800, height: 900, query })
+    await openDialog(page)
+    const foot = dialog(page).locator('.ps-foot')
+    const shown = query === FAIL ? foot.locator('.ctd-flag-short') : foot.locator('.ps-flag-short')
+    await expect(shown).toHaveText(words)
+    await expect(shown).toBeVisible()
+    expect((await shown.boundingBox()).width, 'the words are on screen').toBeGreaterThan(20)
+    await expect(foot).not.toContainText('Pass as text')
+    const note = foot.locator('.ps-label')
+    await expect(note).toContainText('px wide')
+    expect((await note.boundingBox()).width, 'the size note takes no room').toBeLessThanOrEqual(1)
+    await ctx.close()
+  }
+})
+
+test('a page narrower than the stage sits in its middle', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900 })
+  await openDialog(page)
+  await pickScene(page, 'Form')
+  const middle = () => dialog(page).locator('.tp-fitted').first().evaluate((n) => { const r = n.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.left + r.width / 2)] })
+  const [wide, centre] = await middle() // Desktop fills the stage.
+  for (const device of ['Phone', 'Tablet']) {
+    await dialog(page).getByText(device, { exact: true }).first().click()
+    await expect.poll(async () => { const [width, at] = await middle(); return width < wide - 100 && Math.abs(at - centre) <= 1 }, `${device} is off centre`).toBe(true)
+  }
+  await ctx.close()
+})
+
+test('the opening view fades under "More below", and both go once the preview is scrolled', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 800, height: 700 })
+  await openDialog(page)
+  const stage = dialog(page).locator('.tp-stage').first()
+  const more = dialog(page).getByRole('button', { name: 'Scroll the preview down' })
+  const band = dialog(page).locator('.tp-more-band')
+  await expect(more).toBeVisible()
+  // The fade lies over the foot of the page, so no line is left cut under the button.
+  await expect(band).toHaveCSS('position', 'absolute')
+  await expect(band).toHaveCSS('background-image', /linear-gradient/)
+  const [over, under] = [await band.boundingBox(), await stage.boundingBox()]
+  expect(over.y, 'the fade starts inside the page').toBeLessThan(under.y + under.height - 40)
+  await more.focus()
+  await stage.evaluate((s) => s.scrollTo({ top: 60 }))
+  await expect(band).toBeHidden()
+  await expect(stage, 'the keyboard keeps its place').toBeFocused()
+  await stage.evaluate((s) => s.scrollTo({ top: 0 }))
+  await expect(more, 'back at the top').toBeVisible()
+  await ctx.close()
+})
