@@ -58,8 +58,8 @@ const audit = (page) => page.evaluate(() => {
   // One row = the vertical centres line up (a short title or chip is centred against the 44px buttons, so tops differ).
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   if (kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar wraps: ' + kids.map((c) => `${name(c)}@${Math.round(mid(c))}`).join(' '))
-  // Semantic Colour is a one-screen frame with no .tl-body: its root is the tool area.
-  const area = document.querySelector('.tl-body, .sc')
+  // Semantic Colour and Contrast are one-screen frames with no .tl-body: their root is the tool area.
+  const area = document.querySelector('.tl-body, .sc, .cc')
   // A closed <details> keeps its content laid out (content-visibility), so ask it directly: only the summary shows.
   const inClosedDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary')
   const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') && !inClosedDetails(el) }
@@ -104,29 +104,6 @@ for (const theme of ['light', 'dark']) {
         await page.screenshot({ path: `${SHOTS}/${tool.route.split('/').pop()}-390-${theme}.png` })
       })
     }
-
-    // Rewritten (PR 193): the four view pills are gone. The promise that survives is that the
-    // dock under the Contrast preview (scene picker, Check toggle, Details pill) is one line whose
-    // labels fit their buttons, at 390 and 320.
-    test("Contrast's dock buttons sit inside the screen on one line, with their labels whole", async ({ page }) => {
-      for (const width of [390, 320]) {
-        await page.setViewportSize({ width, height: 844 })
-        await go(page, '/create/contrast')
-        await expect(page.locator('.ps-dock')).toBeVisible()
-        await expect(page.locator('.cc-details')).toBeVisible()
-        const btns = await page.evaluate(() => [...document.querySelectorAll('.ps-dock button, .cc-details')].filter((b) => b.offsetWidth > 0).map((b) => {
-          const r = b.getBoundingClientRect()
-          return { label: b.textContent.trim(), dock: !!b.closest('.ps-dock'), top: Math.round(r.top), right: r.right, clipped: b.scrollWidth > b.clientWidth + 1 }
-        }))
-        expect(btns.map((b) => b.label).join('|'), `dock at ${width}`).toMatch(/Text/)
-        expect(btns.map((b) => b.label)).toContain('Details')
-        for (const b of btns) {
-          expect(b.right, `${b.label} at ${width}`).toBeLessThanOrEqual(width + 0.5)
-          expect(b.clipped, `${b.label} is clipped at ${width}`).toBe(false)
-        }
-        expect(new Set(btns.filter((b) => b.dock).map((b) => b.top)).size, `one line at ${width}: ${JSON.stringify(btns)}`).toBe(1)
-      }
-    })
 
     test("Gradient's toolbar keeps only the name, Random, Random settings and More; the Pick… chip shows its label", async ({ page }) => {
       await go(page, '/create/gradient')

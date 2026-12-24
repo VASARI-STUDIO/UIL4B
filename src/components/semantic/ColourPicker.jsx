@@ -19,6 +19,12 @@ export default function ColourPicker({ value, onChange, label, className, childr
     window.addEventListener('resize', place)
     return () => { window.removeEventListener('resize', place); root.style.removeProperty('--sc-picker-bottom') }
   }, [open, phone, hueOnly])
+  // The slider's handle shows the colour it is choosing.
+  useLayoutEffect(() => {
+    if (!open) return undefined
+    document.documentElement.style.setProperty('--sc-picker-colour', value)
+    return () => document.documentElement.style.removeProperty('--sc-picker-colour')
+  }, [open, value])
   const close = () => {
     const notation = document.querySelector('.sc-picker-sheet .menu-select-trigger[aria-expanded="true"]')
     if (notation) {

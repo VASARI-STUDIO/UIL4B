@@ -72,8 +72,8 @@ export default function OrdersBoard({ tokens, mode, brand, onEdit }) {
         </div>
         <div className="sc-order-side">
           <button className="sc-alert sc-stock" {...pick('warning')}><Message role="warning" /><span className="sc-meter"><i /></span><span className="sc-quantity"><span className="sc-sample-field"><span>How many</span>24</span><span className="sc-sample-go">Order more</span></span></button>
-          <button className="sc-alert sc-shipment" {...pick('success')}><Message role="success" /><span className="sc-shipment-note">Tracking is in your receipt.</span><span className="sc-progress"><span>Packed</span><span>Sent</span><span>Delivered</span></span></button>
-          <section className="sc-pickup"><h3>Collect from Spokes</h3><p>Bring your order number.</p><dl><div><dt>Weekdays</dt><dd>9 am–6 pm</dd></div><div><dt>Saturday</dt><dd>9 am–4 pm</dd></div><div><dt>Sunday</dt><dd>Closed</dd></div></dl></section>
+          <button className="sc-alert sc-shipment" {...pick('success')}><Message role="success" /><span className="sc-shipment-note">Tracking is on the receipt.</span><span className="sc-progress"><span>Packed</span><span>Sent</span><span>Delivered</span></span></button>
+          <section className="sc-pickup"><h3>Collect from Spokes</h3><p>Customers bring their order number.</p><dl><div><dt>Weekdays</dt><dd>9 am–6 pm</dd></div><div><dt>Saturday</dt><dd>9 am–4 pm</dd></div><div><dt>Sunday</dt><dd>Closed</dd></div></dl></section>
         </div>
       </div>
     </section>

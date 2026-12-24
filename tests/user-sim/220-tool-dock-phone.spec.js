@@ -3,8 +3,8 @@
 // Below 768px ToolLayout (src/components/tool/ToolLayout.jsx) moves each tool's
 // primary out of the top toolbar into a fixed bar, `[data-tl-dock]`, where a
 // thumb reaches it. From 768px the primary stays in the toolbar and there is no
-// dock. For Palette, Gradient, Tint, Contrast, Aspect & Resolution, Alt Text,
-// and Type Scale, on a touch screen at 390 and 360:
+// dock. For Palette, Gradient, Tint, Aspect & Resolution, Alt Text and
+// Type Scale, on a touch screen at 390 and 360:
 //   · the dock shows, its button is at least 44px and the primary is not also
 //     in the toolbar; the page does not scroll sideways;
 //   · Type Scale's dock holds three controls, the scale button that opens the
@@ -45,7 +45,6 @@ const TOOLS = [
   { route: '/create/palette', title: 'Palette Generator', primary: /^Save or share/, sheet: 'Extra tools' },
   { route: '/create/gradient', title: 'Gradient', primary: /^Save or share/, open: openGradientControls, field: (page) => page.getByRole('textbox', { name: 'Stop 1 hex' }), sheet: 'More' },
   { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, open: openTintControls, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
-  { route: '/create/contrast', title: 'Contrast Checker', primary: /^Copy/, field: (page) => page.locator('.cc-hex-input').first() },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
   { route: '/create/alt-text', title: 'Alt Text Generator', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
   { route: '/create/type-scale', title: 'Type Scale', primary: /^Copy CSS/, dockControls: [/Scale, families and fine tuning/, /^Save to a project/, /^Copy CSS/], open: (page) => page.getByRole('button', { name: /Scale, families and fine tuning/ }).tap(), field: (page) => page.locator('#tsc-sample') },

@@ -58,7 +58,6 @@ const TOOLS = [
   { route: '/create/gradient', actions: ['Random', { row: 'Back to the previous gradient', menu: 'Back' }, { row: 'Redo', menu: 'Redo' }, 'Reset'], primary: /^Save or share/, title: 'Gradient', phoneDock: true },
   // Under 768 the Preview button is its own toolbar item and stays on the row at every width (icon-only at 320),
   // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
-  { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true, menuExtras: (width) => (width < 360 ? 1 : 0) },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
   // Studio tools. The converter's and the Brand Starter's run actions live
   // with their inputs (the action bar, the brief), so their toolbars have no

@@ -12,7 +12,7 @@ const TOOLS = [
   { route: '/create/font-pair', stage: '.ps-pane-stage' },
   { route: '/create/type-scale', stage: '#tsc-view-panel' },
   { route: '/create/gradient', stage: '.grd-stage' },
-  { route: '/create/contrast', stage: '.ps-pane-stage' },
+  { route: '/create/contrast', stage: '.cc-stage', bar: '.cc .tf-bar' },
   { route: '/create/semantic-color', stage: '.sc-board', bar: '.tf-bar' },
   { route: '/create/tint', stage: '.tt-stage' },
 ]

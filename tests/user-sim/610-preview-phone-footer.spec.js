@@ -28,11 +28,11 @@ const COLOURS = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 
 // `.ps-info` height in px at 390 on the build before the footer trace (dist-104, the floating-tag frame), measured once with the legend
 // closed and again with a legend chip on; the two were equal on every tool.
-const INFO_H = { palette: 44, contrast: 0, 'semantic-color': 44, 'font-pair': 40, 'type-scale': 44 }
+const INFO_H = { palette: 44, contrast: 44, 'semantic-color': 44, 'font-pair': 40, 'type-scale': 44 }
 
 const TOOLS = [
   { route: 'palette', more: 'header' },
-  { route: 'contrast', more: null },
+  { route: 'contrast', more: 'header' },
   { route: 'semantic-color', more: null },
   { route: 'font-pair', more: null },
   { route: 'type-scale', more: 'header' },
@@ -59,15 +59,15 @@ async function open(page, route) {
   // Type Scale's frame lives in a dialog: the Preview button opens it.
   if (route === 'type-scale') await openTypeScalePreview(page)
   if (route === 'semantic-color') await openPreview(page)
+  // So does Contrast's, from its toolbar at this width.
+  if (route === 'contrast') await page.getByRole('button', { name: 'Preview', exact: true }).click()
   await expect(page.locator('.ps--phone').first()).toBeVisible()
 }
 
 // Turns a trace on the way a phone user would: the dock check toggle where it shows, then a legend chip in the sheet.
-async function traceOn(page, route) {
+async function traceOn(page) {
   const tog = page.locator('.ps-dock .ps-tog:visible')
   if (await tog.count() && (await tog.getAttribute('aria-pressed')) === 'false') await tog.click()
-  // Contrast shows the pair as a comparison on a phone: it has no legend chips, so no trace can be turned on.
-  if (route === 'contrast') return
   // Type Scale's dock check is hidden (the check lives in the header More sheet), so it traces through the Sizes chip like the rest.
   await page.locator('.ps-dock .ps-quiet').last().click()
   await page.locator('.ps-sheet .ps-lg').first().click()
@@ -103,7 +103,7 @@ for (const t of TOOLS) {
       await open(page, t.route)
       await traceOn(page, t.route)
       const m = await measure(page)
-      expect(m.traceCount, '.ps-trace count').toBe(t.route === 'contrast' ? 0 : 1)
+      expect(m.traceCount, '.ps-trace count').toBe(1)
       expect(m.traceOutsideInfo, '.ps-trace outside .ps-info').toBe(0)
       expect(m.statuses, 'role=status elements inside the frame').toEqual(['ps-info'])
       await expect(page.locator('.ps-rtag')).toHaveCount(0)

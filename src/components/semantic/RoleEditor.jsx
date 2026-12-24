@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { FrameButton } from '../tool/ToolFrame'
+import ToolIcon from '../tool/ToolIcon'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { readTypedColour, stillTyping } from '../../utils/typedColour'
-import { hexToHsl, hslToHex } from '../../utils/colors'
-import { ROLE_ARCS, STATE_META, presetsFor } from './config'
+import { hexToHsl, hslToHex, textColorForBg } from '../../utils/colors'
+import { ROLE_ARCS, STATE_META, presetColourName, presetsFor } from './config'
 import ColourPicker from './ColourPicker'
 
 const HEX = /^#?[0-9a-f]{6}$/i
@@ -12,7 +13,7 @@ const RANGES = { error: 'purple and orange-red', warning: 'orange-red and yellow
 // The plain name of a hue, up to each limit. The names match the ones offered under Choose a hue.
 const HUES = [[10, 'Red'], [32, 'Orange'], [43, 'Amber'], [66, 'Yellow'], [95, 'Lime'], [152, 'Green'], [166, 'Emerald'], [184, 'Teal'], [194, 'Cyan'], [208, 'Sky'], [231, 'Blue'], [250, 'Indigo'], [295, 'Purple'], [338, 'Pink'], [354, 'Rose'], [360, 'Red']]
 
-export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone, result }) {
+export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone, result, summary }) {
   const meta = STATE_META[role]
   const baseHex = api.baseOf(role)
   const [draft, setDraft] = useState(null)
@@ -25,7 +26,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   useEffect(() => { (phone ? done : code).current?.focus({ preventScroll: true }) }, [phone, role])
   const arc = ROLE_ARCS[role]
   // The picker offers this role's own colours, not greys, which have no hue to take.
-  const swatchNames = useMemo(() => Object.fromEntries([...presetsFor(role, api.infoHue)].reverse().map((p) => [p.shades[api.baseIdx].toLowerCase(), p.name])), [role, api.infoHue, api.baseIdx])
+  const swatchNames = useMemo(() => Object.fromEntries([...presetsFor(role, api.infoHue)].reverse().map((p) => [p.shades[api.baseIdx].toLowerCase(), presetColourName(role, api.infoHue, p.name)])), [role, api.infoHue, api.baseIdx])
   const swatches = useMemo(() => [...new Set(presetsFor(role, api.infoHue).map((p) => p.shades[api.baseIdx].toLowerCase()))], [role, api.infoHue, api.baseIdx])
   const notRead = `Not a colour. Try ${baseHex}, rgb() or a name.`
   const shown = said?.at === baseHex || (draft !== null && said) ? said : null
@@ -68,7 +69,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   const hueName = HUES.find(([limit]) => degrees < limit)[1]
   const customNote = api.isCustom(role)
     ? `Stays between ${RANGES[role]}. We used ${baseHex}.`
-    : 'Pasted colours use hue only.'
+    : 'We keep the hue and set the shade.'
   // On a wide strip the hue bar sits between the code and Done, so it is reached between them too.
   const hueRow = <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}
       style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
@@ -82,13 +83,15 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
         <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`${meta.label} colour`} swatches={swatches} swatchNames={swatchNames}
           result={<><span className="sc-picker-note">We keep the hue and set the shade.</span>{result}</>}
-          onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
+          onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }}><span className="sc-role-pencil" style={{ background: baseHex, color: textColorForBg(baseHex) }}><ToolIcon name="pencil-simple" size={16} /></span></ColourPicker>
       </div>
       {wide && hueRow}
       <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMore} />
       <FrameButton ref={done} kind="out" onClick={onDone}>Done</FrameButton>
     </div>
     {!wide && hueRow}
+    {/* Seen while the picker is open, in the room the hue bar leaves. */}
+    <p className="sc-editor-summary">{summary}</p>
     <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote}</p>
   </div>
 }

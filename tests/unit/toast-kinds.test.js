@@ -36,10 +36,10 @@ export function toastCalls(code) {
 }
 
 // A message held in a variable can't be read here, so it has to state its kind.
-// These three only ever carry good news: "… copied" labels and the palette's own
+// These four only ever carry good news: "… copied" labels and the palette's own
 // "loaded" lines.
 const NAME_ONLY = /^\s*[\w.]+\s*$/
-const GOOD_NEWS = new Set(['AiPromptGenerator.jsx label', 'PaletteGalleryGrid.jsx label', 'PaletteBuilder.jsx msg'])
+const GOOD_NEWS = new Set(['AiPromptGenerator.jsx label', 'PaletteGalleryGrid.jsx label', 'PaletteBuilder.jsx msg', 'ContrastChecker.jsx said'])
 
 const hasKind = (text) => /'(?:error|info|warning)'/.test(text)
 

@@ -8,9 +8,9 @@ import { part } from './sceneParts.js'
 // Stand-in photo until the real one lands: swap this one constant.
 const PHOTO = { src: '/samples/from-image/leaf.webp', thumb: '/samples/from-image/leaf-thumb.webp' }
 
-// The toast rides the bottom of the visible stage. The scene is scaled to fit, so its sticky offset is
-// in scene pixels: 72 screen pixels clears the 56px "More below" band in the index layout, 16 in the
-// phone layout (where that band sits outside the stage). It waits at the foot of the page instead on a
+// The toast rides the bottom of the visible stage: 32 screen pixels up, or 112 while "More below" and
+// its fade are there. The scene is scaled to fit and a sticky offset is in unscaled pixels, so each
+// offset is worked out from where the toast should show. It waits at the foot of the page instead on a
 // phone stage too short to hold it under the alert's button, and on a scaled one, where a sticky offset
 // drifts as the page scrolls.
 function useToastLane() {
@@ -22,11 +22,16 @@ function useToastLane() {
     const place = () => {
       const scale = page.offsetWidth ? page.getBoundingClientRect().width / page.offsetWidth : 1
       const index = lane.closest('.ctd')?.dataset.layout === 'index'
-      const clear = index ? 72 : 16
-      lane.style.bottom = `${Math.round(clear / (scale || 1))}px`
+      const clear = 112
       const stage = lane.closest('.tp-stage')
       const act = page.querySelector('.al-act')
-      if (!stage || !act) return
+      if (!stage) return
+      // How much of the unscaled page the stage shows before any scroll.
+      const shown = stage.clientHeight - (page.getBoundingClientRect().top - stage.getBoundingClientRect().top + stage.scrollTop)
+      const offset = (up) => `${Math.round(shown - (shown - up) / (scale || 1))}px`
+      lane.style.setProperty('--al-rest', offset(32))
+      lane.style.setProperty('--al-opening', offset(clear))
+      if (!act) return
       const actFoot = (act.getBoundingClientRect().bottom - page.getBoundingClientRect().top) + 8
       const toastTop = stage.clientHeight - clear - lane.firstElementChild.getBoundingClientRect().height
       lane.toggleAttribute('data-foot', !index && (scale < 0.99 || toastTop < actFoot))
@@ -63,11 +68,11 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
           <p className="al-sub" data-group="intro" {...p('body')}>Four shade plants for a south-facing balcony, with a care card for each.</p>
           <div className="al-alert" data-group="alert">
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" {...p('alert-icon')}><path d="M10 2 19 18H1L10 2Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M10 8v4.5M10 15v.1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
-            <p {...p('alert-text')}><b>Your card ending 4417 expires this month</b>Update it by 28 December so your January box can ship.</p>
+            <p {...p('alert-text')}><b>Card ending 4417 expires this month</b>Update it by 28 December so your January box can ship.</p>
             <span className="al-act" {...p('button-label')}>Update card</span>
           </div>
           <dl className="al-sum" data-group="summary">
-            <div><dt {...p('label')}>Delivery</dt><dd {...p('figures')}>Fri 9 Jan, 8 am to 1 pm</dd></div>
+            <div><dt {...p('label')}>Delivery</dt><dd {...p('figures')}>Fri 8 Jan, 8 am to 1 pm</dd></div>
             <div><dt {...p('label')}>Box</dt><dd {...p('body')}>Shade, small</dd></div>
             <div><dt {...p('label')}>Price</dt><dd {...p('figures')}>$64.00</dd></div>
             <div><dt {...p('label')}>Delivery fee</dt><dd {...p('figures')}>$9.50</dd></div>
@@ -76,14 +81,14 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
         </section>
         <aside className="al-visual">
           <figure className="al-photo"><Photo photo={PHOTO} sizes={narrow ? '350px' : '380px'} /></figure>
-          <p className="al-cap" {...p('help')}>In this box: a begonia, two ferns and a peace lily.</p>
+          <p className="al-cap" {...p('help')}>Care tip: mist the leaves once a week.</p>
         </aside>
       </div>
 
       <div className="al-lane" ref={laneRef}>
         <div className="al-toast" data-group="toast">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" {...p('alert-icon')}><path d="m3.5 9.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span {...p('alert-text')}>Delivery moved to 9 January</span>
+          <span {...p('alert-text')}>Delivery moved to 8 January</span>
           <u {...p('button-label')}>Undo</u>
         </div>
       </div>

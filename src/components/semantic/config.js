@@ -28,6 +28,16 @@ export const ROLE_ARCS = roleHueArcs(STATE_REF_HEX)
 export { STATE_REF_HEX }
 
 // The preset list a role offers: Information's depends on its hue family.
+// In the picker a preset is named by its colour. The company names stay on the sets in Start from.
+const COLOUR_NAMES = {
+  success: { Apple: 'Bright', Material: 'Leaf' },
+  warning: { Apple: 'Tangerine', Material: 'Marigold' },
+  error: { Apple: 'Scarlet', Material: 'Coral' },
+  info: { Apple: 'Azure', Material: 'Light' },
+  purple: { Apple: 'Orchid', Material: 'Grape' },
+}
+export const presetColourName = (state, infoHue, name) => COLOUR_NAMES[state === 'info' && infoHue === 'purple' ? 'purple' : state]?.[name] ?? name
+
 export const presetsFor = (state, infoHue) => (state === 'info' && infoHue === 'purple' ? INFO_PURPLE : STATE_PRESETS[state])
 
 // One row of hue chips per role. `sel` is the index into the role's preset list;

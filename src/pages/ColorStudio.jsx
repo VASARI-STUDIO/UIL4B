@@ -327,7 +327,7 @@ export default function ColorStudio({ onCopy, toast }) {
   </>
   // An open colour menu outlines the colour it belongs to.
   const outlined = (['role', 'hues', 'source'].includes(menu?.id) && menu.role) || editing
-  const editor = editing && <RoleEditor key={editing} role={editing} api={editApi} menuOpen={!!menu && menu.role === editing} onMore={(e) => openMenu('role', e, editing)} onDone={closeEditor}
+  const editor = editing && <RoleEditor key={editing} role={editing} api={editApi} summary={summary} menuOpen={!!menu && menu.role === editing} onMore={(e) => openMenu('role', e, editing)} onDone={closeEditor}
     result={<span className="sc-picker-result" style={{ ...roleStyle(tokens[mode][editing]), '--sc-body': mode === 'dark' ? '#F1F0EC' : '#121418' }}><Message role={editing} short /></span>} />
   const pMode = previewMode || mode
   const legend = roleLegend(pairs[pMode], tokens[pMode], api.baseOf)

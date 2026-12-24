@@ -7,7 +7,7 @@
 // items only (never Close), and Escape or Close hands focus back to the More button. A tap or click open leaves
 // focus on the first item with no focus ring; a keyboard open keeps the ring.
 //
-//   1. At 390 touch, on the Contrast checker, Font Gallery, Type Scale and the Palette Builder: Enter on More
+//   1. At 390 touch, on Font Gallery, Type Scale and the Palette Builder: Enter on More
 //      focuses the first menu item (or something inside it), Shift+Tab reaches Close, ArrowDown moves on to the
 //      next item, Escape and the Close button both return focus to More.
 //   2. At 1440: Enter on More lands on the first item and Escape returns focus to More. Clicking outside
@@ -24,7 +24,6 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const TOOLS = [
-  { name: 'Contrast checker', url: '/create/contrast' },
   { name: 'Font Gallery', url: '/create/font-gallery' },
   { name: 'Type Scale', url: '/create/type-scale' },
   { name: 'Palette Builder', url: '/create/palette' },

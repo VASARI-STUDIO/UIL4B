@@ -456,7 +456,7 @@ test('/create/gradient · a saved project’s preset meta line is not truncated 
 // Targets under the 24px floor
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('the colour picker’s hue slider is a 24px target on /create/contrast and /create/tint', async ({ browser }) => {
+test('the colour picker’s hue slider is a 24px target on /create/tint', async ({ browser }) => {
   // `.cpk-instrument .cpk-hue` was 22px tall on all four tools that mount the
   // picker. It is the one control in the picker a phone user drags.
   //
@@ -464,7 +464,7 @@ test('the colour picker’s hue slider is a 24px target on /create/contrast and 
   // report 22.
   test.setTimeout(60_000)
   const failures = []
-  for (const route of ['/create/contrast', '/create/tint']) {
+  for (const route of ['/create/tint']) {
     const { ctx, page } = await at(browser, 390)
     watch(page, 'someone dragging the hue slider with a thumb')
     await go(page, route)

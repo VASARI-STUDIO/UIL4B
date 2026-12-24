@@ -53,3 +53,15 @@ test('the retired scene names are gone from src/', () => {
   walk(new URL('../../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
   assert.deepEqual(hits, [])
 })
+
+test('a preset is named by its colour in the picker, never by a company', async () => {
+  const { presetColourName, presetsFor } = await import('../../src/components/semantic/config.js')
+  for (const role of ['success', 'warning', 'error', 'info']) {
+    for (const hue of ['blue', 'purple']) {
+      const unique = new Map(presetsFor(role, hue).map((p) => [p.shades[5].toLowerCase(), p.name]).reverse())
+      const names = [...unique.values()].map((n) => presetColourName(role, hue, n))
+      assert.deepEqual(names.filter((n) => /Apple|Material|Tailwind/.test(n)), [], `${role} ${hue}`)
+      assert.equal(new Set(names).size, names.length, `${role} ${hue} has two presets with one name`)
+    }
+  }
+})
