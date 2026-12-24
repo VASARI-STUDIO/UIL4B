@@ -291,7 +291,7 @@ test.describe('the comparison head carries the Pro price once the pair has scrol
         const t = document.querySelector('table')
         window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY + 400)
       })
-      await expect(head.locator('.pl-headlabel')).toHaveText(`Pro · ${money(LIVE.yearly.usd / 12)} a month, billed yearly`)
+      await expect(head.locator('.pl-headlabel')).toHaveText(`Pro · ${money(LIVE.yearly.usd)} a year After 7 days free. Cancel any time.`)
       await expect(headPill).toHaveAttribute('href', '/checkout?plan=yearly')
       const stuckTop = await head.locator('th').first().evaluate((th) => ({ top: th.getBoundingClientRect().top, css: parseFloat(getComputedStyle(th).top) }))
       expect(Math.abs(stuckTop.top - stuckTop.css), 'the head did not stick under the nav').toBeLessThan(2)

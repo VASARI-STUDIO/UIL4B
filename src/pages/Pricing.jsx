@@ -462,7 +462,11 @@ export default function Pricing() {
 
   const showSwitch = !isPro && state !== 'no-currency'
   const showPill = live && !isPro
-  const stickyPro = stuck && showPill ? `Pro · ${liveAmount} a month, billed ${BILLED_EVERY[offer.id]}` : 'Pro'
+  // The docked bar and the stuck table head: what is charged, and when.
+  const chargeWhen = offer.trialDays ? `After ${offer.trialDays} days free.` : 'Charged today.'
+  const stickyPro = stuck && showPill
+    ? <><span>Pro · <strong className="hpl-num">{liveTotal}</strong> a {unitOf(offer)}</span> <span className="pl-headsub">{chargeWhen} Cancel any time.</span></>
+    : 'Pro'
   const pillOn = stuck && showPill
 
   // The same card, built once so the pair can seat it before or after Free (see `proFirst`).
@@ -708,8 +712,8 @@ export default function Pricing() {
           {barKind === 'price' && (
             <>
               <div key={`bar-${fxKey}`} className={`pl-bar-text${fx}`}>
-                <p className="pl-bar-top"><span className="pl-bar-pro">Pro · </span>{liveAmount} a month</p>
-                <p className="pl-bar-sub">{offer.months > 1 ? `${liveTotal} billed ${BILLED_EVERY[offer.id]}` : `billed ${BILLED_EVERY[offer.id]}`}</p>
+                <p className="pl-bar-top"><span className="pl-bar-pro">Pro · </span><strong className="hpl-num">{liveTotal}</strong> a {unitOf(offer)}</p>
+                <p className="pl-bar-sub"><span>{chargeWhen}</span> <span>Cancel any time.</span></p>
               </div>
               <Link className="pl-bar-go" to={proTo} onClick={openPro} tabIndex={barOn ? 0 : -1}>
                 <span key={`bar-label-${fxKey}`} className={fx.trim() || undefined}>{label}</span>
