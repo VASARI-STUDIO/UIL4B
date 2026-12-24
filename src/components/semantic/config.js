@@ -32,14 +32,14 @@ export { STATE_REF_HEX }
 const COLOUR_NAMES = {
   success: { Apple: 'Bright', Material: 'Leaf' },
   warning: { Apple: 'Tangerine' },
-  error: { Apple: 'Scarlet', Material: 'Coral' },
+  error: { Apple: 'Scarlet' },
   info: { Apple: 'Azure', Material: 'Light' },
   purple: { Apple: 'Orchid', Material: 'Grape' },
 }
 export const presetColourName = (state, infoHue, name) => COLOUR_NAMES[state === 'info' && infoHue === 'purple' ? 'purple' : state]?.[name] ?? name
 
-// Material's orange looks the same as Apple's, so the Warning picker offers one of them. Both stay in Start from and Source.
-export const pickerPresets = (state, infoHue) => presetsFor(state, infoHue).filter((p) => !(state === 'warning' && p.name === 'Material'))
+// Material's orange and red look the same as Apple's, so the Warning and Error pickers offer one of each. Both stay in Start from and Source.
+export const pickerPresets = (state, infoHue) => presetsFor(state, infoHue).filter((p) => !(['warning', 'error'].includes(state) && p.name === 'Material'))
 
 export const presetsFor = (state, infoHue) => (state === 'info' && infoHue === 'purple' ? INFO_PURPLE : STATE_PRESETS[state])
 
