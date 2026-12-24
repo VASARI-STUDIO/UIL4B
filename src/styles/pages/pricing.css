@@ -750,6 +750,12 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-covers { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* A narrow tablet: the price's label sits under it in every state, so the button holds still when a price lands. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 89px; align-content: flex-start; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-per { flex-basis: 100%; }
+}
+
 /* Phone. */
 @media (max-width: 767px) {
   .pricing .pl-t { display: none; }
