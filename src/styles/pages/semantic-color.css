@@ -849,6 +849,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 /* The sample screen is 1280 wide, so the window is exactly that plus its edges. */
 .sc-preview-dialog .tp-viewport { display: grid; }
 .sc-preview-dialog .ss--app:not(.ss--phone) .ss-act { justify-self: end; }
+.sc-preview-dialog .ss:not(.ss--phone) .ss-main--form { justify-self: center; width: 100%; }
 .sc-preview-dialog .ss .ss-tr.is-fail { box-shadow: none; }
 .sc-preview-dialog .ss .ss-fd.is-fail { padding-left: 0; border-left: 0; }
 .sc-preview-dialog .ss--phone .ss-tr.is-fail { padding-left: 0; }
@@ -856,7 +857,20 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 .sc-preview-dialog > .ov-dialog-body { height: 100%; padding: 0; }
 .sc-preview-dialog > .ov-dialog-body > .ov-dialog-title { display: none; }
 .sc-preview-dialog .ps { height: 100%; }
+/* One look for "chosen", as on the page. */
+.sc-preview-dialog :is(.ps-seg button[aria-pressed="true"], .ps-tabs .ps-tab.is-on, .ps-list .ps-tab.is-on) { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); color: var(--v3-ink); }
 .sc-pairs-dialog.ov-dialog { width: min(1220px, calc(100vw - 32px)); max-width: none; }
+/* Tablets: all four roles fit across, so nothing is found only by scrolling sideways. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .sc-pair-grid { min-width: 0; }
+  .sc-pair-grid :is(th, td) { padding: 8px 6px; }
+  .sc-pair-grid thead > tr:first-child th:first-child { width: 132px; }
+  .sc-pair-grid tbody th { font-size: 14px; }
+  .sc-pair-grid .stc-pt-aa { width: min(64px, 100%); }
+}
+/* Portrait tablets: the window is as tall as the sample needs, and the size note gives its room to the ratios. */
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 860px) { .sc-preview-dialog.ov-dialog { height: 800px; } }
+@media (min-width: 768px) and (max-width: 899px) { .sc-preview-dialog .ps-foot [data-scale-label] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); } }
 @container (width < 200px) { .sc-copy-code { font-size: 22px; gap: 4px; } .sc-copy-code svg { display: none; } }
 @container (width < 150px) { .sc-colour-ratio { font-size: 11px; } }
 @container (width < 65.714em) {
@@ -985,6 +999,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc .sc-phone-role[aria-pressed="true"] .sc-phone-code { box-shadow: inset 0 0 0 3px var(--sc-fill), inset 0 0 0 5px var(--sc-ink); }
   .sc .sc-phone-role:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: -3px; z-index: 1; }
   .sc-preview-dialog.ov-dialog { width: 100vw; height: 100dvh; border-radius: 0; }
+  .sc-preview-dialog .ps--phone :is(.tp-fitted, .tp-viewport) { width: 100% !important; }
   .sc-pairs-dialog.ov-dialog { width: 100%; }
   .sc-info-dialog .stc-chip { min-height: 32px; }
   :root :is(.sc-pairs-dialog, .sc-info-dialog) > .ov-dialog-x { width: 44px; height: 44px; top: 10px; right: 10px; }

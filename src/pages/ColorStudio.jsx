@@ -10,6 +10,7 @@ import { useProject } from '../contexts/ProjectContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import useMediaQuery from '../hooks/useMediaQuery'
+import useRowEdge from '../components/tool-previews/contrast/useRowEdge'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
@@ -37,7 +38,14 @@ import '../styles/deferred/colour.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/semantic-color.css'
 
-const VIEWPORTS = { app: { width: 1280, height: 600 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
+// Ends the sample's opening view between two rows. Its own part, so it starts when the window opens.
+function RowEdge({ view, children }) {
+  const box = useRef(null)
+  useRowEdge(box, view)
+  return <div ref={box} style={{ display: 'contents' }}>{children}</div>
+}
+// The sample is drawn at a width the window can show near its real size: a desktop, or a tablet.
+const VIEWPORTS = { full: { width: 1280, height: 600 }, small: { width: 1120, height: 600 }, tablet: { width: 760, height: 600 } }
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 const normaliseHex = (s) => /^#?[0-9a-f]{6}$/i.test(s || '') ? `#${s.replace('#', '').toUpperCase()}` : null
 const radio = (id, label, checked, onSelect) => ({ id, label, role: 'menuitemradio', checked, onSelect })
@@ -68,6 +76,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const { theme } = useTheme()
   const phone = useMediaQuery('(max-width: 767px)')
   const wide = useMediaQuery('(min-width: 1000px)')
+  const roomy = useMediaQuery('(min-width: 1280px)')
   const api = useSemanticRoles(design, setStates)
   useStudioSync({ design, setPalette, setTints, setGradient })
   const [initial] = useState(api.snapshot)
@@ -326,9 +335,9 @@ export default function ColorStudio({ onCopy, toast }) {
     <Menu key={`${menu?.id}-${menu?.role || ''}`} open={!!menu} onClose={() => setMenu(null)} anchor={menu?.anchor} label={menuNames[menu?.id] || 'More'} items={lists[menu?.id] || []} viaKeyboard={menu?.keyboard} width={menu?.id === 'start' ? 292 : 260} className="sc-menu" />
     <Dialog open={windowId === 'pairs'} onClose={() => setWindowId(null)} title="Text pairs" size="l" closeOnScrim showClose className="stc sc-pairs-dialog"><PairsTable light={pairs.light} dark={pairs.dark} mode={mode} baseOf={api.baseOf} phone={phone} /></Dialog>
     <Dialog open={windowId === 'preview'} onClose={() => setWindowId(null)} title="Preview" size="l" closeOnScrim className="stc sc-preview-dialog">
-      <PreviewStage title="Preview" onClose={() => setWindowId(null)} layout={phone ? 'phone' : 'tabs'} scenes={SCENES} sceneId={sceneId} sceneName={scene.name} onScene={setSceneId} theme={pMode} onTheme={setPreviewMode} checkLabel="Show roles" check={previewRoles} onCheckChange={setPreviewRoles} legendFold legendTitle={phone ? 'Roles' : undefined} legend={shownBoth ? [] : legend}
+      <RowEdge view={`${sceneId} ${phone} ${wide} ${roomy} ${pMode} ${previewRoles}`}><PreviewStage title="Preview" onClose={() => setWindowId(null)} layout={phone ? 'phone' : 'tabs'} scenes={SCENES} sceneId={sceneId} sceneName={scene.name} onScene={setSceneId} theme={pMode} onTheme={setPreviewMode} checkLabel="Show roles" check={previewRoles} onCheckChange={setPreviewRoles} legendFold legendTitle={phone ? 'Roles' : undefined} legend={shownBoth ? [] : legend}
         flag={seeAsFlag({ live: api.live, mode: pMode, both: shownBoth, vision: shownVision }) || roleFlag(pairs[pMode], pMode)}
-        panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: 360, height: 200 } : VIEWPORTS[sceneId]} />
+        panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: 360, height: 200 } : VIEWPORTS[shownBoth ? 'tablet' : roomy ? 'full' : wide ? 'small' : 'tablet']} /></RowEdge>
     </Dialog>
     <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{{ error: 'Error is for things that failed or cannot continue.', warning: 'Warning is for things that need attention before continuing.', success: 'Success is for things that are complete or ready.', info: 'Information is for things to know or work in progress.' }[detailsRole]}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
     <Dialog open={windowId === 'shortcuts'} onClose={() => setWindowId(null)} title="Keyboard shortcuts" size="m" closeOnScrim showClose className="sc-info-dialog"><p>Ctrl/Cmd+Z: undo. Ctrl/Cmd+Shift+Z or Ctrl+Y: redo.</p><p>Escape: close the current menu, window or editor. Enter: finish typing a colour.</p><p>In menus: arrows, Home, End and typing find a choice. In Preview: arrow keys switch scene tabs.</p></Dialog>
