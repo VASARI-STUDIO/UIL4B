@@ -470,8 +470,8 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
    bar scrolls away there; global.css keeps every bar in the page on a screen under 480px high). */
 .iel-page #emoji-search-status{scroll-margin-top:calc(var(--nav-clear) + 8px + var(--lib-toolbar-h,52px) + 16px)}
 @media(max-width:640px){
-  /* The ring of page ground hides the glyphs passing between the nav and the bar. */
-  .iel-page.lib-surface .lbry-toolbar.emoji-toolbar{position:sticky;top:var(--nav-clear);margin-bottom:16px;box-shadow:var(--shadow-s),0 0 0 9px var(--v3-ground)}
+  /* The ring of page ground hides the glyphs passing between the nav and the bar; the two beside it cover the gaps outside the round corners. */
+  .iel-page.lib-surface .lbry-toolbar.emoji-toolbar{position:sticky;top:var(--nav-clear);margin-bottom:16px;box-shadow:var(--shadow-s),0 0 0 9px var(--v3-ground),-20px -9px 0 0 var(--v3-ground),20px -9px 0 0 var(--v3-ground)}
   .iel-page #emoji-search-status{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 16px)}
   /* Moving back up by keyboard stops below the bar, not behind it. */
   .iel-page .emoji-cell:focus-visible{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 12px)}
