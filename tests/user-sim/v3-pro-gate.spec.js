@@ -319,6 +319,9 @@ test.describe('who is asking, and what the money lines say', () => {
         const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
         for (const [node, px] of sizes) node.style.fontSize = `${px * n}px`
       }, scale)
+      // The sheet itself clips and nobody can scroll it, so nothing may run past its edge.
+      const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)
+      expect(hidden, `content out of reach at ${scale}x text`).toBeLessThanOrEqual(1)
       const note = dialog.locator('.pg-note').filter({ visible: true })
       await note.scrollIntoViewIfNeeded()
       await expect(note, `the terms at ${scale}x text`).toBeInViewport({ ratio: 0.99 })
