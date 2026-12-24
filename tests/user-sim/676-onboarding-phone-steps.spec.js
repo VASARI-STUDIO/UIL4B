@@ -115,3 +115,16 @@ for (const plan of ['free', 'pro']) {
     await expect(line).toHaveCount(plan === 'free' ? 1 : 0)
   })
 }
+
+// Seen to fail: show `.ob-exp` on phones again in v3-onboarding.css, or draw the sample as one dot.
+test('the sample says what it is, and the name field is on the top half of the last step', async ({ page }) => {
+  watch(page, 'making a first kit on a phone')
+  await open(page, 664)
+  const sample = page.locator('[data-sw=uil4b]')
+  await expect(sample).toHaveText('UI L4B')
+  await expect(sample.locator('.ob-sw-strip i')).toHaveCount(5)
+  await page.locator('[data-go]').click()
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Name your kit')
+  await expect.poll(async () => { const b = await page.locator('#onb-name').boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(400)
+})

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import useModalDialog from '../hooks/useModalDialog'
+import scrollCue from '../utils/scrollCue'
 
 // The Font Gallery's Filters sheet and its list / grid toggle. The page owns
 // every value; this file only draws them. A change applies at once, and the
@@ -130,7 +131,7 @@ export default function FiltersSheet({
           </div>
         </div>
 
-        <div className="fg-sheet-body">
+        <div className="fg-sheet-body" ref={scrollCue}>
           {previewFirst && previewGroup}
           <div className="fg-sheet-group" role="group" aria-labelledby="fg-sheet-cat">
             <span className="fg-sheet-k" id="fg-sheet-cat">Category</span>

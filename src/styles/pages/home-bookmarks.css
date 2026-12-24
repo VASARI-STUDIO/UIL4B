@@ -14,9 +14,7 @@
 }
 .bm *, .bm *::before { box-sizing: border-box; }
 .bm-h { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; font-size: 60px; font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-align: center; text-wrap: balance; }
-/* A link to this section moves the keyboard to the heading. It is not a control, so it draws no ring. */
-.spectrum.spectrum-home .bm .bm-h:focus { outline: none; }
-/* That link lands the heading 24px under the header, whatever the header's height, so the names and the
+/* A link to this section lands the heading 24px under the header, whatever the header's height, so the names and the
    button below them fit. The page adds 104px of its own to every landing (home-tokens.css), taken off here. */
 .spectrum.spectrum-home .bm.bm { scroll-margin-top: calc(var(--nav-clear) + 16px - 104px - var(--section-y-join)); }
 

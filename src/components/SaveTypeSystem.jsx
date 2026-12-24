@@ -139,7 +139,7 @@ function BookmarkIcon() {
  * be revealed by editing a stylesheet or flipping a class.
  */
 export function SaveTypeSystemMenu({
-  quota, projects, isPro, label, summary, name, onName, onSave, onOverwrite, onUpgrade,
+  quota, projects, label, summary, name, onName, onSave, onOverwrite, onUpgrade,
 }) {
   const recent = projects.slice(-OVERWRITE_SHOWN)
   return (
@@ -153,10 +153,9 @@ export function SaveTypeSystemMenu({
             Your {quota.used} {quota.used === 1 ? 'project is' : 'projects are'} saved. Want room for more?
           </p>
           <p className="svt-wall-body">
-            Nothing has been removed and nothing here is locked &mdash; {label} is still
-            yours to build, copy and export. To keep it as its own project, free a slot
-            on <NavLink to="/projects" className="svt-link">your projects</NavLink>, or
-            overwrite one below.
+            Save over one below, or free a slot
+            in <NavLink to="/projects" className="svt-link">your projects</NavLink>. Pro
+            gives you room for more.
           </p>
           <NavLink to="/plans" className="btn btn-accent btn-s svt-wall-btn" onClick={onUpgrade}>
             See what Pro adds
@@ -195,7 +194,7 @@ export function SaveTypeSystemMenu({
           {/* Survives into the wall on purpose. Savee blocks the paid step over a
               toast that still reads "Site saved": at the cap the NEW slot is
               withheld, never the work. */}
-          <div className="svt-menu-sub">Overwrite existing</div>
+          <div className="svt-menu-sub">Save over a project</div>
           <div className="svt-list">
             {recent.map((p) => (
               <button key={p.id} type="button" className="svt-item" onClick={() => onOverwrite(p)}>
@@ -206,12 +205,6 @@ export function SaveTypeSystemMenu({
         </>
       )}
 
-      {!isPro && (
-        <p className="svt-foot">
-          Browsing, pairing, scales and exports stay free &mdash; the plan only decides
-          how many systems you can keep.
-        </p>
-      )}
     </div>
   )
 }

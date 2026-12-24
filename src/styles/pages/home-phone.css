@@ -8,6 +8,8 @@
 .pho button, .phv button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .pho .sp-ph { display: block; }
 .pho-h { margin: 0; font-size: var(--t-head); font-weight: 600; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+/* A link to a section moves focus to its heading for screen readers. It isn't a control, so no box. */
+@media (max-width: 767px) { :is(.pho-h, .phb-h, #start-h, .hh-hero):focus { outline: none; } }
 .pho-sub { color: var(--hm-ink-3); text-wrap: pretty; }
 .pho .pho-sub { margin-top: 12px; }
 

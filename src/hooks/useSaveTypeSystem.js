@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import usePopover from './usePopover'
 import { useProject } from '../contexts/ProjectContext'
-import { useSubscription } from '../contexts/SubscriptionContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import { reportUpgradeGate, useProModal } from '../contexts/ProModalContext'
 import { projectQuota } from '../utils/projectQuota'
@@ -39,7 +38,6 @@ import { isChangedElsewhereError, isNotSavedError } from '../utils/sharedStore'
  */
 export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }) {
   const { design, saveProject, overwriteProject, changeProjectDesign, projects, canSaveProjects, projectLimit, sayProjectKept } = useProject()
-  const { isPro } = useSubscription()
   const { requireLogin } = useLoginPrompt()
   const { openProModal } = useProModal()
 
@@ -153,7 +151,6 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }
     menuProps: {
       quota,
       projects,
-      isPro,
       label,
       summary,
       name,
