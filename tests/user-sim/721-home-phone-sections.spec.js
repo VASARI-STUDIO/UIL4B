@@ -331,6 +331,25 @@ for (const width of [320, 390]) {
     })
     // Mutation: remove any one rule from home-phone-large.css.
     expect(cut).toEqual([])
+    // Mutation: hide the table's empty corner with display: none.
+    const cells = await page.locator('.pho-tw tr').evaluateAll((rows) => rows.map((row) => [...row.children].filter((cell) => getComputedStyle(cell).display !== 'none').length))
+    expect(new Set(cells)).toEqual(new Set([3]))
+    // Mutation: drop the .phd-type or .phd-cols rules from home-phone-large.css.
+    for (const name of ['Palette', 'Type']) {
+      await page.locator('.phd-bar button', { hasText: name }).tap()
+      await page.waitForTimeout(150)
+      await double()
+      const lost = await page.locator('.phd-view').evaluate((view) => {
+        const edge = view.getBoundingClientRect()
+        return [...view.querySelectorAll('p, b, code')].filter((el) => el.getClientRects().length).flatMap((el) => {
+          const box = el.getBoundingClientRect()
+          const line = parseFloat(getComputedStyle(el).lineHeight)
+          const whole = box.bottom <= edge.bottom + 1 && box.right <= edge.right + 1 && el.scrollWidth <= el.clientWidth + 1
+          return whole && (el.tagName === 'P' || el.clientHeight < line * 1.5) ? [] : [el.textContent]
+        })
+      })
+      expect(lost, `${name} in the demo`).toEqual([])
+    }
     await ctx.close()
   })
 }
