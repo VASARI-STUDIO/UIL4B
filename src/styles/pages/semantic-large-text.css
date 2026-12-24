@@ -1,0 +1,107 @@
+/* Semantic Colour on a phone whose reader has enlarged the text (components/semantic/LargeText.jsx
+   sets data-large-text). Parts stack, take the height they need, and the page scrolls. */
+.sc-text-probe { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; font: 400 16px/1 monospace; letter-spacing: 0; white-space: nowrap; }
+
+@media (max-width: 767px) {
+  html[data-large-text] :is(.sc, .sc-menu, .sc-picker-sheet, .sc-preview-dialog, .sc-pairs-dialog, .sc-info-dialog) * { line-height: 1.3 !important; }
+
+  /* The page scrolls instead of holding one screen. */
+  html[data-large-text] .sc.tf.tf { height: auto; min-height: 0; overflow: visible; }
+  html[data-large-text]:has(.sc.tf) body { padding-bottom: calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px); }
+  html[data-large-text] .sc .tf-work.tf-work, html[data-large-text] .sc .sc-rows.sc-rows { flex: none; height: auto; overflow: visible; }
+  html[data-large-text] .sc .tf-bar.tf-bar { flex-wrap: wrap; height: auto; padding-block: 4px; }
+  html[data-large-text] .sc .tf-b { height: auto; min-height: 44px; }
+
+  /* Each colour: its name and code on one band, its message under it. */
+  html[data-large-text] .sc .sc-phone-role.sc-phone-role { flex: none; flex-direction: column; }
+  html[data-large-text] .sc .sc-phone-code { width: auto; padding: 10px 52px 10px 16px; }
+  html[data-large-text] .sc .sc-phone-code > svg { top: 50%; right: 16px; bottom: auto; margin: -10px 0 0; width: 20px; height: 20px; }
+  html[data-large-text] .sc .sc-phone-message.sc-phone-message { align-items: flex-start; margin: 8px; padding: 12px; }
+  html[data-large-text] .sc .sc-phone-message > svg { margin-top: 8px; }
+  html[data-large-text] .sc .sc-message-copy > span.sc-message-copy, html[data-large-text] .sc .sc-phone-message .sc-message-copy > span { display: block; }
+
+  /* Your colour, then the line about it, then the actions. */
+  html[data-large-text] .sc .sc-bottom, html[data-large-text] .sc .sc-brand { height: auto; }
+  html[data-large-text] .sc .sc-brand { padding-block: 10px; }
+  html[data-large-text] .sc .sc-brand div :is(label, .sc-brand-error) { position: static; display: block; }
+  html[data-large-text] .sc .sc-brand.sc-brand input:not([type="color"]) { width: 100%; height: auto; min-height: 44px; padding: 0; }
+  html[data-large-text] .sc > .sc-summary.sc-summary { display: block; height: auto; margin: 0; padding: 12px 16px 4px; color: var(--v3-ink); visibility: visible; }
+  html[data-large-text] .sc .sc-phone-actions { flex-wrap: wrap; padding-block: 8px; }
+  html[data-large-text] .sc .sc-phone-actions .tf-b { flex: 1 1 auto; }
+
+  /* The strip that edits one colour stays on screen, under the colour it changes. */
+  html[data-large-text] .sc .sc-phone-editor { position: sticky; bottom: 0; z-index: 5; background: var(--v3-ground); border-top: 1px solid var(--v3-ring); }
+  html[data-large-text] .sc .sc-phone-role { scroll-margin-top: 64px; }
+  html[data-large-text] .sc .sc-editor-head .sc-role-more { margin-left: auto; }
+  html[data-large-text] .sc .sc-editor-head { display: flex; flex-wrap: wrap; }
+  html[data-large-text] .sc .sc-editor-head > b { flex: 1 0 100%; }
+  html[data-large-text] .sc .sc-edit-code { flex: 1 1 100%; width: auto; }
+  html[data-large-text] .sc .sc-edit-code.sc-edit-code > input { flex: 1; width: auto; height: auto; min-height: 44px; }
+  html[data-large-text] .sc .sc-hue.sc-hue { display: flex; flex-wrap: wrap; height: auto; }
+  html[data-large-text] .sc .sc-hue > input { flex: 1 0 100%; order: 3; }
+}
+@media (max-width: 379px) { html[data-large-text] .sc .sc-theme { flex: 1 0 calc(100% - 44px); } }
+
+@media (max-width: 767px) {
+  /* Menus: long names take a second line. */
+  html[data-large-text] .sc-menu .v3m-i { height: auto; min-height: 46px; }
+  html[data-large-text] .sc-menu .v3m-l { white-space: normal; overflow-wrap: break-word; }
+
+  /* Preview: the head, the notes and the dock wrap, and the window scrolls if they fill it. */
+  html[data-large-text] .sc-preview-dialog .ps.ps--phone { height: auto; min-height: 100%; }
+  html[data-large-text] .sc-preview-dialog .ps--phone :is(.ps-head, .ps-info, .ps-dock) { flex-wrap: wrap; height: auto; }
+  html[data-large-text] .sc-preview-dialog .ps--phone .ps-panes { flex: 1 0 340px; }
+  html[data-large-text] .sc-preview-dialog .ps--phone .ps-head { position: sticky; top: 0; z-index: 4; background: var(--v3-ground); }
+  html[data-large-text] .sc-preview-dialog .ps-sheet .ps-lg { height: auto; min-height: 48px; white-space: normal; flex-wrap: wrap; }
+  html[data-large-text] .sc-preview-dialog .ps--phone .ps-info > span { overflow: visible; white-space: normal; }
+  html[data-large-text] .sc-preview-dialog.sc-preview-dialog .ps--phone .ps-dock > * { flex: 1 1 auto; width: auto; max-width: none; }
+  html[data-large-text] .sc-preview-dialog .ps--phone .ps-pick-n { overflow: visible; }
+
+  html[data-large-text] .sc-preview-dialog .ps-sheet .ps-tab { height: auto; min-height: 48px; padding-block: 6px; }
+
+  /* The sample pages go to one column. */
+  html[data-large-text] .sc-preview-dialog .ss-tr.ss-tr { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+  html[data-large-text] .sc-preview-dialog .ss-tr .ss-bdg.ss-bdg { height: auto; padding-block: 2px; }
+  html[data-large-text] .sc-preview-dialog :is(.ss-banner, .ss-fmt, .ss-btns, .ss-note, .sc-one-try) { flex-wrap: wrap; height: auto; }
+  html[data-large-text] .sc-preview-dialog .ss-btns > * { flex: 1 0 100%; }
+  html[data-large-text] .sc-preview-dialog .sc-one-chips { display: flex; flex-wrap: wrap; }
+  html[data-large-text] .sc-preview-dialog .sc-one-chips > button { height: auto; min-height: 44px; }
+  html[data-large-text] .sc-preview-dialog .sc-one { height: auto; align-content: start; gap: 12px; }
+  html[data-large-text] .sc-preview-dialog .sc-one-grid.sc-one-grid { grid-template: none; grid-auto-rows: max-content; }
+  html[data-large-text] .sc-preview-dialog :is(.sc-one-cell, .sc-one-cell .sc-cell) { height: auto; grid-template-rows: none; grid-auto-rows: max-content; }
+
+  /* Text pairs: Light, Dark and Needs wrap, each with its own name. */
+  html[data-large-text] .sc-pairs-dialog .stc-pt tr[data-pair][data-pair] { grid-template: "pair pair" "lt dk" "nd nd" "res res" / minmax(0, 1fr) minmax(0, 1fr); gap: 8px 16px; }
+  html[data-large-text] .sc-pairs-dialog .stc-pt tr[data-pair][data-pair] .stc-pt-needs::before { display: inline; margin-right: 8px; font-size: inherit; }
+  html[data-large-text] .sc-pairs-dialog .stc-pt tr[data-pair] .stc-pt-ratio::before { font-size: .8em; line-height: 1.3; }
+  html[data-large-text] .sc-pairs-dialog .stc-pt-res { text-align: left; }
+
+  /* The Pro windows show the sample above its words. */
+  html[data-large-text]:has(.sc.tf) .stc-try { grid-template-columns: minmax(0, 1fr); }
+  html[data-large-text]:has(.sc.tf) .stc .pg-dialog.pg-vr { overflow-y: auto; }
+  html[data-large-text]:has(.sc.tf) .stc .pg-dialog.pg-vr :is(.pg-main, .pg-bd, .pg-pane) { flex: none; height: auto; max-height: none; overflow: visible; }
+}
+
+@media (max-width: 767px) {
+  /* Your colour's own error takes the lines it needs. */
+  html[data-large-text] .sc .sc-brand .sc-brand-error { white-space: normal; overflow: visible; text-overflow: clip; }
+
+  /* Details: each reading wraps inside the window. */
+  html[data-large-text] .sc-info-dialog .stc-chip.stc-chip { flex-wrap: wrap; height: auto; white-space: normal; }
+
+  /* The Download window: two looks to a row, names in full, and a preview message with room. */
+  html[data-large-text]:has(.sc.tf) .kps-sheet * { line-height: 1.3 !important; }
+  html[data-large-text]:has(.sc.tf) .kps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-large-text]:has(.sc.tf) .kps-look-name { overflow: visible; white-space: normal; }
+  html[data-large-text]:has(.sc.tf) .kps-body { display: block; }
+  html[data-large-text]:has(.sc.tf) .kps-body > * + * { margin-top: 16px; }
+  html[data-large-text]:has(.sc.tf) .kps-body :is(.kps-preview, .kps-looks, .kps-look) { display: block; }
+  html[data-large-text]:has(.sc.tf) .kps-body .kps-label { margin-bottom: 8px; }
+  html[data-large-text]:has(.sc.tf) .kps-look-name { display: block; margin-top: 4px; }
+  html[data-large-text]:has(.sc.tf) .kps-file { flex-wrap: wrap; }
+  html[data-large-text]:has(.sc.tf) .kps-fail { position: relative; inset: auto; padding: 16px; }
+  html[data-large-text]:has(.sc.tf) .kps-preview:has(.kps-fail) .kps-page { display: none; }
+
+  /* The account window's heading keeps clear of its Close button. */
+  html[data-large-text]:has(.sc.tf) .ui-login.pp :is(h1, h2) { padding-right: 44px; }
+}

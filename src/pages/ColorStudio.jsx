@@ -27,6 +27,7 @@ import OrdersBoard, { Message } from '../components/semantic/OrdersBoard'
 import { DRAW_ORDER, roleStyle } from '../components/semantic/ordersContent'
 import PairsTable from '../components/semantic/PairsTable'
 import ProjectPanel from '../components/semantic/ProjectPanel'
+import LargeText from '../components/semantic/LargeText'
 import Shortcuts from '../components/semantic/Shortcuts'
 import StatusChips from '../components/semantic/StatusChips'
 import useProTry from '../components/semantic/ProTry'
@@ -40,6 +41,7 @@ import '../styles/deferred/account.css'
 import '../styles/deferred/colour.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/semantic-color.css'
+import '../styles/pages/semantic-large-text.css'
 
 // Ends the sample's opening view between two rows. Its own part, so it starts when the window opens.
 function RowEdge({ view, children }) {
@@ -372,6 +374,7 @@ export default function ColorStudio({ onCopy, toast }) {
     <Dialog open={windowId === 'shortcuts'} onClose={() => setWindowId(null)} title="Keyboard shortcuts" size="m" closeOnScrim showClose className="sc-info-dialog"><Shortcuts /></Dialog>
     <Dialog open={windowId === 'about'} onClose={() => setWindowId(null)} title="About this page" size="m" closeOnScrim showClose className="sc-info-dialog"><p>{INTRO}</p><p>Paste a colour and we use its hue, kept close to its role, so an error still looks like an error.</p><p>Your colour is only there to compare. Changing it never changes the four colours or your saved palette.</p><p>Base step picks the shade you see, and the one that gets the plain name in the CSS, such as <span className="sc-nobreak">--color-success</span>. Light and dark share the same shades.</p><p>The orders page is a sample. Preview has three more: App screen, Form and States.</p></Dialog>
     {projectPanel && <ProjectPanel mode={projectPanel} right={panelRight} toast={toast} onSaveInstead={saveProject} onClose={() => setProjectPanel(null)} />}
+    <LargeText editing={editing} />
     {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={exportProjectName({ projects, design })} onClose={() => setExportOpen(false)} />}
     {popup}
     <UIKitGuide step="semantic" />

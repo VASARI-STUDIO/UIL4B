@@ -792,6 +792,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc .tf-bar :is(.tf-b--out, .tf-b--fill) { padding-inline: 12px; }
   .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 12px; }
   .sc-start-label { margin-right: -3px; }
+  .sc .sc-theme button { min-width: 44px; }
 }
 @media (min-width: 768px) and (max-width: 799px) and (pointer: coarse) { .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 4px; } .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 8px; } }
 @media (min-width: 768px) and (pointer: coarse) {
@@ -870,7 +871,6 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-phone-message .sc-message-copy b { font-size: 14px; line-height: 18px; }
 }
 @media (max-width: 767px) and (max-height: 579px) { .sc[data-panel] .sc-bottom { display: none; } }
-@media (max-width: 359px) and (max-height: 639px) { .sc > .sc-summary--short { font-size: 12px; line-height: 15px; } }
 @media (max-width: 389px) {
   .sc-editor-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
   .sc-editor-head > b { grid-column: 1 / -1; }

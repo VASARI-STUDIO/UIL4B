@@ -818,3 +818,61 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
     })
   }
 })
+
+// A phone set to larger text enlarges the words without telling the page. This doubles each element's text once, as it appears.
+test.describe('text at 200% on a phone', () => {
+  const enlarge = (page) => page.evaluate(() => {
+    const done = new WeakSet()
+    const size = (e) => parseFloat(getComputedStyle(e).fontSize)
+    const double = () => {
+      const fresh = [...document.querySelectorAll('body *')].filter((e) => !done.has(e))
+      const sizes = fresh.map((e) => { const par = e.parentElement; return done.has(par) && Math.abs(size(e) - size(par)) < .01 ? size(e) : size(e) * 2 })
+      fresh.forEach((e, i) => { e.style.setProperty('font-size', `${sizes[i]}px`, 'important'); done.add(e) })
+    }
+    double()
+    new MutationObserver(double).observe(document.body, { childList: true, subtree: true })
+  })
+  // Words or controls past either edge of the screen, or cut inside their own box.
+  const lost = (root) => root.evaluate((el) => [...el.querySelectorAll('*')].filter((e) => {
+    const r = e.getBoundingClientRect()
+    if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden' || e.closest('svg, thead, .sr-only, .stc-sr, .ss-sr, .sc-text-probe')) return false
+    const words = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())
+    return ((words || e.matches('button, input, a')) && (r.right > innerWidth + 1 || r.left < -1)) || ((words || e.matches('input')) && e.clientWidth && e.scrollWidth > e.clientWidth + 2)
+  }).map((e) => `${e.className || e.tagName}: ${(e.textContent || e.value || '').trim().slice(0, 24)}`))
+  const windows = {
+    'Text pairs': async (page) => { await button(page, 'Text pairs').click(); return page.getByRole('dialog', { name: 'Text pairs' }) },
+    'More': async (page) => { await button(page, 'More').click(); return page.getByRole('menu').last() },
+    'Start from': async (page) => { await menu(page, 'More', 'Start from'); return page.getByRole('menu').last() },
+    'Save or share': async (page) => { await button(page, 'Save or share').click(); return page.getByRole('menu').last() },
+    'Preview': async (page) => { await menu(page, 'More', 'Preview'); return preview(page) },
+    'the strip': async (page) => { await page.locator('.sc-phone-role').first().click(); return page.locator('.sc-phone-editor') },
+    'Details': async (page) => { await page.locator('.sc-phone-role').first().click(); await page.getByRole('button', { name: 'More for Error' }).click(); await item(page, /details/i).click(); return page.getByRole('dialog', { name: 'Error details' }) },
+  }
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+    test.describe(`${width}x${height}`, () => {
+      test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+      test('the page scrolls, and nothing is cut, covered or off screen', async ({ page }) => {
+        await open(page, { width, height })
+        await expect(page.locator('html')).not.toHaveAttribute('data-large-text')
+        await enlarge(page)
+        await expect(page.locator('html')).toHaveAttribute('data-large-text')
+        expect(await lost(page.locator('.sc'))).toEqual([])
+        for (const name of ['More', 'Text pairs', 'Save or share', 'Copy CSS']) await button(page, name).click({ trial: true })
+        const covered = await page.locator('.sc').evaluate((el) => {
+          const parts = [...el.querySelectorAll('.tf-bar, .sc-phone-code, .sc-phone-message, .sc-brand, .sc-summary, .sc-phone-actions')].map((e) => ({ n: e.className, r: e.getBoundingClientRect() }))
+          return parts.flatMap((a, i) => parts.slice(i + 1).filter((b) => a.r.bottom > b.r.top + 1 && b.r.bottom > a.r.top + 1 && a.r.right > b.r.left + 1 && b.r.right > a.r.left + 1).map((b) => `${a.n} over ${b.n}`))
+        })
+        expect(covered).toEqual([])
+      })
+      for (const [name, show] of Object.entries(windows)) {
+        test(`${name}: every word and control stays on screen`, async ({ page }) => {
+          await open(page, { width, height })
+          await enlarge(page)
+          const root = await show(page)
+          await expect(root).toBeVisible()
+          await expect.poll(() => lost(root)).toEqual([])
+        })
+      }
+    })
+  }
+})
