@@ -267,11 +267,11 @@ test('P4 the legend starts with the pair ratio, then a verdict per job', async (
   await openDialog(page)
   const chips = dialog(page).locator('.ps-lg')
   await expect(chips.first()).toHaveText(/^\s*Pair\s+4\.4:1/)
-  await expect(chips.filter({ hasText: /Body text.*4\.5:1.*Fails/ })).toHaveCount(1)
+  await expect(chips.filter({ hasText: /Normal text.*4\.5:1.*Fails/ })).toHaveCount(1)
   await ctx.close()
   const b = await open(browser, { width: 1440, height: 900, query: PASS })
   await openDialog(b.page)
-  await expect(b.page.locator('.ps-lg').filter({ hasText: /Body text.*Passes/ })).toHaveCount(1)
+  await expect(b.page.locator('.ps-lg').filter({ hasText: /Normal text.*Passes/ })).toHaveCount(1)
   await b.ctx.close()
 })
 
@@ -279,7 +279,7 @@ test('P5 pinning a chip draws rings and no tag', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
   await openDialog(page)
   await expect(dialog(page).locator('.ps-ring')).toHaveCount(0)
-  await dialog(page).locator('.ps-lg').filter({ hasText: /Body text/ }).click()
+  await dialog(page).locator('.ps-lg').filter({ hasText: /Normal text/ }).click()
   await expect(dialog(page).locator('.ps-ring').first()).toBeVisible()
   await expect(dialog(page).locator('.ps-rtag:visible')).toHaveCount(0)
   await ctx.close()
@@ -384,3 +384,48 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
     await ctx.close()
   })
 }
+
+test('at 800 the footer gives the result in words and leaves the size note to screen readers', async ({ browser }) => {
+  for (const [query, words] of [[FAIL, /^Normal text fails( \(\d+ more\))?$/], [PASS, /^Passes$/]]) {
+    const { ctx, page } = await open(browser, { width: 800, height: 900, query })
+    await openDialog(page)
+    const foot = dialog(page).locator('.ps-foot')
+    const shown = query === FAIL ? foot.locator('.ctd-flag-short') : foot.locator('.ps-flag-short')
+    await expect(shown).toHaveText(words)
+    await expect(shown).toBeVisible()
+    expect((await shown.boundingBox()).width, 'the words are on screen').toBeGreaterThan(20)
+    await expect(foot).not.toContainText('Pass as text')
+    const note = foot.locator('.ps-label')
+    await expect(note).toContainText('px wide')
+    expect((await note.boundingBox()).width, 'the size note takes no room').toBeLessThanOrEqual(1)
+    await ctx.close()
+  }
+})
+
+// Lines of text in the preview that the bottom of what is shown cuts through.
+const cutLines = (stage) => stage.evaluate((s) => {
+  const inset = parseFloat(s.style.clipPath.match(/inset\(\S+ \S+ ([\d.]+)px/)?.[1] || '0')
+  const edge = s.getBoundingClientRect().bottom - inset
+  const walk = document.createTreeWalker(s.querySelector('.tp-viewport'), NodeFilter.SHOW_TEXT)
+  const cut = []
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.data.trim()) continue
+    const range = document.createRange()
+    range.selectNodeContents(n)
+    const hit = [...range.getClientRects()].find((r) => r.top + r.height / 4 < edge && r.bottom - r.height / 4 > edge); if (hit) cut.push(`${n.data.trim().slice(0, 20)} ${Math.round(hit.top)}-${Math.round(hit.bottom)} edge ${Math.round(edge)} in ${n.parentElement.tagName}.${n.parentElement.className}`)
+  }
+  return { inset, cut }
+})
+
+test('the opening view ends between two rows, and the trim goes once the preview is scrolled', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 800, height: 700 })
+  await openDialog(page)
+  const stage = dialog(page).locator('.tp-stage').first()
+  await expect.poll(async () => (await cutLines(stage)).inset, 'the view is trimmed on opening').toBeGreaterThan(0)
+  await expect.poll(async () => (await cutLines(stage)).cut, 'lines cut by the edge').toEqual([])
+  await stage.evaluate((s) => s.scrollTo({ top: 60 }))
+  await expect(stage).toHaveCSS('clip-path', 'none')
+  await stage.evaluate((s) => s.scrollTo({ top: 0 }))
+  await expect.poll(async () => (await cutLines(stage)).inset, 'trimmed again at the top').toBeGreaterThan(0)
+  await ctx.close()
+})

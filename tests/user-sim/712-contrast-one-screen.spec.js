@@ -518,6 +518,19 @@ test.describe('the page itself', () => {
     }
   })
 
+  test('Check sizes names both limits over the field and button, and a phone says which the pair misses', async ({ browser, page }) => {
+    const caption = (p) => p.locator('.cc-sample-form .cc-cap')
+    await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
+    await expect(caption(page)).toHaveText('Edges need 3:1, words 4.5:1')
+    // 2.54:1 misses both limits, 4.47:1 only the one for words, 18.88:1 neither.
+    for (const [fg, tail] of [['9CA3AF', '. Fails'], ['777777', '. Words fail'], ['111111', '']]) {
+      const { ctx, page: small } = await phone(browser)
+      await go(small, `/create/contrast?fg=${fg}&bg=FFFFFF`)
+      await expect(caption(small), fg).toHaveText(`Edges need 3:1, words 4.5:1${tail}`)
+      await ctx.close()
+    }
+  })
+
   test('Tab and Shift+Tab close the More menu, Escape returns focus to More', async ({ page }) => {
     for (const [width, height] of [[390, 664], [1440, 900]]) {
       await page.setViewportSize({ width, height })
