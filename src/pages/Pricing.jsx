@@ -98,7 +98,7 @@ const FAQS = [
   },
   {
     q: 'Do my files get uploaded?',
-    a: 'Most image and video work runs in the browser. The AI features are the exception: the Alt Text Generator sends your image, and Brand Starter sends the brief you type, to an AI provider.',
+    a: 'Most image and video work runs in the browser. The AI features are the exception: they send what you type or upload to an AI provider. The Alt Text Generator sends your image, for example.',
   },
   {
     q: 'What counts as one generation?',
