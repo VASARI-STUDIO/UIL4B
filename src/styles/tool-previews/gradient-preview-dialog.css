@@ -14,7 +14,7 @@
 
 .gpv-copy{height:44px;display:inline-flex;align-items:center;gap:var(--s-2);padding:0 var(--s-4);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
 /* The tool page clears bare buttons, so these name the dialog to keep their look. */
-.gpv .gpv-copy{padding:0 var(--s-4);border:0;border-radius:999px;font-size:14px;font-weight:600}
+.gpv .gpv-copy{justify-content:center;white-space:nowrap;padding:0 var(--s-4);border:0;border-radius:999px;font-size:14px;font-weight:600}
 .gpv:not(.gpg) .gpv-copy:not(.gpv-fix){background:var(--v3-ink);color:var(--v3-on-ink)}
 .gpv .gpv-copy.gpv-fix{background:transparent;color:var(--v3-ink);box-shadow:inset 0 0 0 1px var(--v3-hl20)}
 .gpv :focus-visible{outline:2px solid var(--focus-ink,var(--v3-ink));outline-offset:2px}
@@ -41,7 +41,7 @@
 .gpv-dockfixes button[aria-pressed="true"]{background:var(--v3-ink);color:var(--v3-on-ink);box-shadow:none}
 
 /* On a sideways phone the row is one line: the picker keeps its width, so Done stays where Fix text was. */
-@media (min-width:430px){
+@media (min-width:540px){
   .gpv .ps-dock:has(.gpv-fix) .ps-pick{flex:0 0 136px}
   .gpv .ps-dock:has(.gpv-fix) .ps-dock-act{flex:1;gap:var(--s-2)}
   .gpv .ps-dock:has(.gpv-fix) .gpv-copy.gpv-fix{flex:none;min-width:88px}
@@ -49,7 +49,7 @@
 
 /* A narrow phone cannot fit the scene picker beside Copy CSS and Check text: the picker takes its
    own row, so the scene's name is always readable. */
-@media (max-width:429.98px){
+@media (max-width:539.98px){
   .gpv .ps-dock:has(.ps-tog,.gpv-fix){flex-wrap:wrap}
   .gpv .ps-dock:has(.ps-tog,.gpv-fix) .ps-pick{flex:1 0 100%}
   .gpv .ps-dock:has(.ps-tog,.gpv-fix) .ps-dock-act{flex:1 0 auto;gap:var(--s-2)}
@@ -59,4 +59,8 @@
   .gpv .ps-dock:has(.gpv-fix) .gpv-copy.gpv-fix{flex:none;min-width:80px}
   .gpv .ps-dock:has(.gpv-dockfixes) .ps-dock-act{flex:1 1 100%;min-width:0;gap:var(--s-2)}
   .gpv .ps-dock:has(.gpv-fix) .gpv-copy svg{display:none}
+}
+/* The narrowest phones have no width to spare: a wider fallback font must not push a button to a new row. */
+@media (max-width:359.98px){
+  .gpv .ps-dock:has(.gpv-fix) .gpv-copy.gpv-fix{min-width:68px}
 }
