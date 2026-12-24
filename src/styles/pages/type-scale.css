@@ -405,8 +405,8 @@
   .tsc-page .tsc-row:has(.is-first) .tsc-row-cp { display: none; }
   .tsc-page .tsc-row { grid-template-columns: 88px minmax(0, 1fr); }
   .tsc-page .tsc-use { padding-inline: 16px; }
-  /* The open settings leave a short screen little room, so the steps come first and these lines wait. */
-  .tsc-page:has(.tsc-sheet[data-open="true"]) :is(.tsc-use, .tsc-fit-note) { display: none; }
+  /* The open settings leave a short screen little room, so the steps come first and this line waits. */
+  .tsc-page:has(.tsc-sheet[data-open="true"]) .tsc-use { display: none; }
 
   .tsc-page .tsc-sheet {
     --tsc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom) + env(safe-area-inset-bottom, 0px));

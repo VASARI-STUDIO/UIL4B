@@ -646,7 +646,7 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   font-weight: 600;
   cursor: pointer;
 }
-.tt .tl-dock { gap: var(--s-2); }
+.tt .tt-sheet-pill { margin-inline-end: var(--s-2); }
 .tt .tt-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
 .tt .tt-sheet {
   position: fixed;
