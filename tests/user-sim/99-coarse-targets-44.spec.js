@@ -33,6 +33,14 @@ async function hitArea(page, selector) {
   }, selector)
 }
 
+/** Open one of the phone homepage's four tools. */
+async function openTool(page, name) {
+  const row = page.getByRole('button', { name, exact: true })
+  await row.scrollIntoViewIfNeeded()
+  if (await row.getAttribute('aria-expanded') !== 'true') await row.tap()
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+}
+
 const CASES = [
   // V3 Community: the header's two buttons and a tile's "..." menu. (The heart
   // discs are hidden on a phone, so they have no 44px target to measure here;
@@ -60,15 +68,16 @@ const CASES = [
     sels: ['.ui-login-x'],
   },
   { route: '/projects', signin: true, sels: ['.dc-b .bn'] },
-  // The sales page's Try-the-tools palette (its tool tabs, lock buttons and Randomise) and the sales footer's link rows.
+  // The homepage on a phone: a tool's row, the palette's colours, locks and Randomise, the plans' buttons and the footer's rows.
+  // Then the sales footer's link rows.
   {
     route: '/',
     label: '/ (Try the tools)',
     open: async (page) => {
       await homeSectionsLoaded(page)
-      await page.locator('#try').scrollIntoViewIfNeeded()
+      await openTool(page, 'Palette Builder')
     },
-    sels: ['#ht-n-0', '#ht-s-0 .ht-lock', '#ht-s-0 :not(.ht-tb) > .ht-btn'],
+    sels: ['.pho-row', '.pho-pal-c', '.pho-pal-l', '.pho-ft .pho-btn', '.pho-rest a', '.pho-act .pho-btn', '.sp-fold button', '.sp-fold-line a'],
   },
   { route: '/plans', sels: ['.sp-footer .sp-footer-col a'] },
   // The footer's small print on a tool page: the icon sets' links, the author credit and the about note.
@@ -111,8 +120,8 @@ for (const c of CASES) {
 }
 
 // Controls drawn closer together than 44px cannot each own a 44px square; what
-// they must not do is steal each other's taps. The icon tiles in the homepage's
-// Try-the-tools grid sit 12px apart across and 4px down: a tap 10px either side of a tile's centre
+// they must not do is steal each other's taps. The icon tiles on the
+// phone homepage sit side by side: a tap 10px either side of a tile's centre
 // still lands inside its own painted box, so it must pick that tile and not a
 // neighbour's, and a tap 21px above the centre must still be on it.
 test('/: a tap beside an icon tile picks that tile, not its neighbour', async ({ browser }) => {
@@ -122,20 +131,18 @@ test('/: a tap beside an icon tile picks that tile, not its neighbour', async ({
   await go(page, '/')
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
   await homeSectionsLoaded(page)
-  await page.locator('#try').scrollIntoViewIfNeeded()
-  await page.locator('#ht-n-1').click()
-  await expect(page.locator('#ht-s-1')).toBeVisible()
-  const tiles = page.locator('#ht-s-1 .ht-ic-t')
+  await openTool(page, 'Icon Library')
+  const tiles = page.locator('.pho-ic button')
   await expect(tiles.first()).toBeVisible({ timeout: 15000 })
   await tiles.first().scrollIntoViewIfNeeded()
   const result = await page.evaluate(() => {
     const navBottom = document.querySelector('.pnav').getBoundingClientRect().bottom
-    const chips = [...document.querySelectorAll('#ht-s-1 .ht-ic-t')]
+    const chips = [...document.querySelectorAll('.pho-ic button')]
     return chips.map((el, i) => {
       const r = el.getBoundingClientRect()
       const cx = r.left + r.width / 2
       const cy = r.top + r.height / 2
-      const at = (x, y) => chips.indexOf(document.elementFromPoint(x, y)?.closest('.ht-ic-t'))
+      const at = (x, y) => chips.indexOf(document.elementFromPoint(x, y)?.closest('.pho-ic button'))
       return { i, centre: at(cx, cy) === i, onScreen: cy - 21 >= navBottom && cy + 21 <= innerHeight && r.width > 0, left: at(cx - 10, cy), right: at(cx + 10, cy), up: at(cx, cy - 21) }
     }).filter((s) => s.onScreen && s.centre)
   })
@@ -167,7 +174,7 @@ test('/create/palette: the tools sheet dividers run straight', async ({ browser 
   await ctx.close()
 })
 
-// The Try-the-tools palette's Randomise button is drawn 44px tall on a phone. A real
+// The phone homepage's Randomise button is drawn 44px tall on a phone. A real
 // touch tap 4px in from the bottom edge, and points at both ends and the top edge, must land on it and
 // change the colours: the hit box is the whole button, not a smaller inner area.
 test('/: Randomise is drawn at least 44px tall and a tap near its bottom edge changes the colours', async ({ browser }) => {
@@ -177,8 +184,8 @@ test('/: Randomise is drawn at least 44px tall and a tap near its bottom edge ch
   await go(page, '/')
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true)
   await homeSectionsLoaded(page)
-  await page.locator('#try').scrollIntoViewIfNeeded()
-  const button = page.locator('#ht-s-0 :not(.ht-tb) > .ht-btn').first()
+  await openTool(page, 'Palette Builder')
+  const button = page.getByRole('button', { name: 'Randomise', exact: true })
   await expect(button).toBeVisible({ timeout: 15000 })
   // Centre it, clear of the fixed bar and the window's edge, so every point can be hit-tested.
   await button.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
@@ -191,7 +198,7 @@ test('/: Randomise is drawn at least 44px tall and a tap near its bottom edge ch
   })
   expect(corner, 'an end or an edge of the Randomise button misses it').toEqual([true, true, true, true])
 
-  const hexes = () => page.locator('#ht-s-0 .ht-pal-hex').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')).join('|'))
+  const hexes = () => page.locator('.pho-pal code').allInnerTexts().then((all) => all.join('|'))
   const before = await hexes()
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height - 4)
   await expect.poll(hexes, { message: 'a tap near the bottom edge of Randomise did not change the colours' }).not.toBe(before)

@@ -20,10 +20,9 @@
 //     tint.css: "Tint at 768 is two columns" fails;
 //   - set `inline: true` on the `back` item in GradientGenerator.jsx: "Gradient's
 //     toolbar keeps only the name, Random, Random settings and More" fails;
-//   - set `.sc-key span` back to 10.5px in semantic-color.css (or `.tsc-row-name` to 11px): the
+//   - set `.sc-summary` to 10.5px in semantic-color.css (or `.tsc-row-name` to 11px): the
 //     12px floor fails;
-//   - delete the `@media (pointer: coarse) { .stc .stc-linkbtn { min-height: 44px } }` rule:
-//     "Semantic Colour's base step fits" fails;
+//   - give the menu rows a 30px height: "Semantic Colour's base step fits" fails;
 //   - delete `.bs-btn--primary:disabled` in brand-starter.css: "the disabled
 //     Generate label reads at 3:1" fails;
 //   - delete the briefRef effect in BrandStarter.jsx: the textarea reports
@@ -54,12 +53,13 @@ const audit = (page) => page.evaluate(() => {
   const vw = window.innerWidth
   const name = (el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`
   if (document.documentElement.scrollWidth > vw + 1) bad.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${vw}`)
-  const bar = document.querySelector('[data-tool-toolbar], .cc .tf-bar')
+  const bar = document.querySelector('[data-tool-toolbar], .tf-bar')
   const kids = bar ? [...bar.children].filter((c) => c.offsetWidth > 0) : []
   // One row = the vertical centres line up (a short title or chip is centred against the 44px buttons, so tops differ).
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   if (kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar wraps: ' + kids.map((c) => `${name(c)}@${Math.round(mid(c))}`).join(' '))
-  const area = document.querySelector('.tl-body, .cc')
+  // Semantic Colour and Contrast are one-screen frames with no .tl-body: their root is the tool area.
+  const area = document.querySelector('.tl-body, .sc, .cc')
   // A closed <details> keeps its content laid out (content-visibility), so ask it directly: only the summary shows.
   const inClosedDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary')
   const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') && !inClosedDetails(el) }
@@ -123,33 +123,27 @@ for (const theme of ['light', 'dark']) {
       expect(await pick.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     })
 
-    test("Semantic Colour's base step fits, and the stage's small text is 12px", async ({ page }) => {
-      // One Base step for all roles: a 48px "Base" menu button on a phone, and a "Base step 500.
-      // Change it" link in the role rail, which a phone keeps in the Roles sheet. Both are 44px
-      // targets on touch. The scene key line is gone; the smallest text left on the stage is the
-      // status line and the dock labels, measured here (the legend chips sit in the Colours sheet).
+    test("Semantic Colour's base step fits, and the page's small text is 12px", async ({ page }) => {
+      // One Base step for all four colours: a row of the More menu that opens its three steps.
       await go(page, '/create/semantic-color')
-      const base = page.getByRole('button', { name: 'Base step, 500' })
-      await expect(base).toBeVisible()
-      await page.locator('.stc-rolesbtn').click()
-      const link = page.getByRole('dialog', { name: 'Roles' }).getByRole('button', { name: 'Base step 500. Change it' })
-      await expect(link).toBeVisible()
-      await page.locator('.ps-dock').waitFor({ state: 'attached' })
-      const fit = await page.evaluate(() => {
-        const box = (el) => { const r = el.getBoundingClientRect(); return { right: r.right, w: r.width, h: r.height } }
-        return {
-          vw: window.innerWidth,
-          base: box(document.querySelector('.stc-base-btn')),
-          link: box(document.querySelector('.stc-sheet .stc-linkbtn')),
-          keys: [...document.querySelectorAll('.ps-info, .ps-info *, .ps-dock *')].filter((el) => el.getClientRects().length && el.textContent.trim()).map((el) => parseFloat(getComputedStyle(el).fontSize)),
-        }
-      })
-      expect(fit.base.right, 'the Base step button sits inside the viewport').toBeLessThanOrEqual(fit.vw + 0.5)
-      expect(fit.base.h, 'the Base step button is a 44px target').toBeGreaterThanOrEqual(44)
-      expect(fit.link.right, 'the Base step link sits inside the viewport').toBeLessThanOrEqual(fit.vw + 0.5)
-      expect(fit.link.h, 'the Base step link is a 44px target').toBeGreaterThanOrEqual(44)
-      expect(fit.keys.length, 'the stage text rendered').toBeGreaterThan(0)
-      expect(Math.min(...fit.keys), 'every status line and dock text is at least 12px').toBeGreaterThanOrEqual(12)
+      const fits = async (row, what) => {
+        await expect(row, what).toBeVisible()
+        const b = await row.boundingBox()
+        expect(b.x, `${what} starts inside the screen`).toBeGreaterThanOrEqual(-0.5)
+        expect(b.x + b.width, `${what} ends inside the screen`).toBeLessThanOrEqual(390.5)
+        expect(b.height, `${what} is a 44px target`).toBeGreaterThanOrEqual(43.5)
+      }
+      await page.getByRole('button', { name: 'More', exact: true }).click()
+      const row = page.getByRole('menu').last().locator('[role^="menuitem"]').filter({ hasText: 'Base step' })
+      await fits(row, 'the Base step row')
+      await row.click()
+      for (const step of ['400', '500', '600']) await fits(page.getByRole('menu').last().getByRole('menuitemradio', { name: step }), `step ${step}`)
+      await page.keyboard.press('Escape')
+      const sizes = await page.evaluate(() => [...document.querySelectorAll('.sc-summary, .sc-phone-role *, .sc-phone-actions *')]
+        .filter((el) => el.getClientRects().length && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+        .map((el) => parseFloat(getComputedStyle(el).fontSize)))
+      expect(sizes.length, 'the page text rendered').toBeGreaterThan(4)
+      expect(Math.min(...sizes), 'every line of page text is at least 12px').toBeGreaterThanOrEqual(12)
     })
 
     test('the disabled Generate label reads at 3:1', async ({ page }) => {

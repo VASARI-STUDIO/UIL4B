@@ -1,9 +1,9 @@
 // ICON LIBRARY: WHO OPENS COLOURED, BRANDS, FLAGS AND MY ICONS, AND THE EIGHT NEWEST FREE PACKS AT 768.
 //
 // The tier table (src/data/iconPackTiers.js) puts every Coloured pack, brand set and flag set on Pro. So at 1440:
-//   1. Signed out, Coloured / Brands / Flags show the wall "<Type> is Pro" with Log in first and "See Pro plans"
+//   1. Signed out, Coloured / Brands / Flags show the wall "<Type> comes with Pro" with Log in first and "See what Pro adds"
 //      second, no cells, and not one Iconify request for a pack in that type.
-//   2. Free, the same three show the wall "<Type> is Pro" with "See what Pro includes", no Log in, no cells, no
+//   2. Free, the same three show the wall "<Type> comes with Pro" with "See what Pro adds", no Log in, no cells, no
 //      request for a pack in that type.
 //   3. Pro, the same three show a grid of cells and no wall.
 //   4. My icons is never walled, for anyone: the Saved icon in the store shows for all three, the free note
@@ -86,14 +86,14 @@ for (const view of VIEWS) {
 
       const wall = page.locator(WALL)
       await expect(wall).toBeVisible({ timeout: 20000 })
-      await expect(wall.locator('#ig-gate-h')).toHaveText(`${view.label} is Pro`)
+      await expect(wall.locator('#ig-gate-h')).toHaveText(`${view.label} comes with Pro`)
       await expect(page.locator(REAL_CELL), 'a walled view holds no cells').toHaveCount(0)
-      const plans = wall.getByRole('link', { name: 'See Pro plans' })
+      const plans = wall.getByRole('link', { name: 'See what Pro adds' })
       if (who.plan === null) {
         await expect(wall.getByRole('button', { name: 'Log in' })).toBeVisible()
         await expect(plans).toHaveAttribute('href', '/plans')
       } else {
-        await expect(wall.getByRole('button', { name: 'See what Pro includes' })).toBeVisible()
+        await expect(wall.getByRole('button', { name: 'See what Pro adds' })).toBeVisible()
         await expect(wall.getByRole('button', { name: 'Log in' }), 'a signed-in viewer is not asked to log in').toHaveCount(0)
         await expect(plans).toHaveCount(0)
       }
@@ -140,7 +140,7 @@ for (const who of AUDIENCES) {
     if (who.plan === 'pro') {
       await expect(hint, 'Pro has no free-plan note').toHaveCount(0)
     } else {
-      await expect(hint).toHaveText(/Free plan saves up to \d+ icons per project/)
+      await expect(hint).toHaveText(/\d+ icons in each project, free\./)
       await expect(hint).not.toContainText('Infinity')
     }
   })
@@ -191,7 +191,7 @@ test('768: signed out, each of the eight newest packs asks for a free account', 
   await expect(page.locator(REAL_CELL).first()).toBeVisible({ timeout: 20000 })
   for (const p of NEW_PACKS) {
     await pickPack(page, p.prefix)
-    await expect(page.locator(WALL), `${p.label} is behind the free-account wall`).toContainText(`${p.label} needs a free account`, { timeout: 10000 })
+    await expect(page.locator(WALL), `${p.label} is behind the free-account wall`).toContainText(`Open ${p.label} with a free account`, { timeout: 10000 })
     await expect(page.locator(REAL_CELL)).toHaveCount(0)
   }
   expect(NEW_PACKS.filter((p) => prefixes.has(p.prefix)).map((p) => p.prefix), 'no request for a walled pack').toEqual([])

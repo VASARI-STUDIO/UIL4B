@@ -90,5 +90,5 @@ test('the image action identifies the Pro export on a free account', async ({ pa
   await go(page, '/create/gradient')
   await page.getByRole('button', { name: 'Save or share' }).click()
   await page.getByRole('button', { name: 'Download Plain PNG Pro' }).click()
-  await expect(page.getByRole('heading', { name: 'Export your fill as an image' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Save it as a PNG with Pro' })).toBeVisible()
 })

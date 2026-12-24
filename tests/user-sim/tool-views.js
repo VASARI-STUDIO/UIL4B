@@ -1,5 +1,5 @@
-// Where the three tool pages keep what used to sit under them (PR #1270): the presets of the
-// Gradient tool, the contrast table of Semantic Colour and the swatches and pairs of the Contrast
+// Where the tool pages keep what used to sit under them (PR #1270): the presets of the
+// Gradient tool, and the swatches and pairs of the Contrast
 // Checker. Specs that test those features open the view first with these.
 import { expect } from './base.js'
 
@@ -20,29 +20,6 @@ export async function openPresets(page) {
   else await viaMore(page, 'Presets')
   await expect(dlg).toBeVisible()
   return dlg
-}
-
-/** Opens the Pairs table view on Semantic Colour (the page toolbar's "Pairs table", or its More when narrow). */
-export async function openSemanticPairs(page) {
-  const pairs = page.locator('.stc-pairs-view')
-  if (await pairs.isVisible()) return pairs
-  const bar = page.locator('[data-tool-toolbar]')
-  const inline = bar.getByRole('button', { name: 'Pairs table', exact: true })
-  if (await inline.isVisible().catch(() => false)) await inline.click()
-  else {
-    await bar.getByRole('button', { name: 'More', exact: true }).click()
-    await page.getByText('Pairs table', { exact: true }).first().click()
-  }
-  await expect(pairs).toBeVisible()
-  return pairs
-}
-
-/** Opens "About this page" (the intro line) from the page toolbar's More. */
-export async function openSemanticAbout(page) {
-  await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true }).click()
-  const about = page.locator('.stc-about')
-  await expect(about).toBeVisible()
-  return about
 }
 
 /** On a phone, open the Contrast Checker's Details sheet (WCAG list, explainer, nearest colours). A no-op from 901px, where they are on the page. */

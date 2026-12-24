@@ -432,17 +432,18 @@ test('the signed-out wall offers the free account, and the paid wall offers Pro'
   // Behaviour first: the copy every gate prints.
   for (const name of ['iconGroups', 'prompts']) {
     const { anon, pro } = GALLERY_GATE_COPY[name]
-    assert.equal(anon.action, 'Log in', `${name}: the account rung is not Log in`)
-    assert.equal(anon.secondary, 'See the plans', `${name}: the account rung lost its plans link`)
-    assert.equal(pro.action, 'See what Pro includes', `${name}: the Pro rung lost its action`)
+    assert.equal(anon.action, 'Create a free account', `${name}: the account rung does not offer the account`)
+    assert.equal(anon.secondary, 'Log in', `${name}: the account rung lost its Log in`)
+    assert.equal(pro.action, 'See what Pro adds', `${name}: the Pro rung lost its action`)
   }
   // Then the prompt gate: it renders both kinds of gate, opens the sign-in flow
   // for the account one and branches on the rung.
   const prompt = stripComments(read('src/components/prompt/PromptGate.jsx'))
   assert.ok(prompt.includes('kind="anon"') && prompt.includes('kind="pro"'), 'prompts does not render both rungs of the gate')
   assert.ok(prompt.includes('copy.anon.action') && prompt.includes('copy.pro.action'), "prompts' gate does not use the shared actions")
-  assert.ok(/secondary=\{\{ label: copy\.anon\.secondary, to: '\/plans' \}\}/.test(prompt), "prompts' account gate must link to the plans")
-  assert.ok(/onLogin|requireLogin\('[a-z ]+'\)/.test(prompt), "prompts' account gate must open the sign-in flow")
+  assert.ok(/primary=\{\{ label: copy\.anon\.action, onClick: \(\) => requireLogin\('[a-z ]+', \{ free: true, signup: true \}\) \}\}/.test(prompt),
+    "prompts' main button must open the create-account view")
+  assert.ok(/secondary=\{\{ label: copy\.anon\.secondary, onClick: onLogin \}\}/.test(prompt), "prompts' small link must sign in")
   assert.ok(/tier === 'anonymous'/.test(prompt) || /anonymous =\s*tier === 'anonymous'/.test(prompt),
     'prompts does not branch on the rung, so one of its two gates is unreachable')
 })
@@ -455,7 +456,7 @@ test('the palette and gradient gate sends a signed-out viewer to sign up and a f
     assert.deepEqual(account.primary, { label: 'Create a free account', action: 'signup' }, `${kind}: signed out, the primary is not sign up`)
     assert.deepEqual(account.secondary, { label: 'Log in', action: 'login' }, `${kind}: signed out lost its Log in`)
     const free = libraryGateCopy(kind, { variant: 'more', anonymous: false, ...counts })
-    assert.deepEqual(free.primary, { label: 'Upgrade to Pro', action: 'plans' }, `${kind}: a free account is not sent to the plans`)
+    assert.deepEqual(free.primary, { label: 'See what Pro adds', action: 'plans' }, `${kind}: a free account is not sent to the plans`)
     assert.equal(free.secondary, undefined, `${kind}: a free account was offered a second way on`)
     const unknown = libraryGateCopy(kind, { variant: 'unknown', anonymous: false, ...counts })
     assert.equal(unknown.primary.action, 'plans', `${kind}: an unanswerable filter must still end at the plans for a free account`)

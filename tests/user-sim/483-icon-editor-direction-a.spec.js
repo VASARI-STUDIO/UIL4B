@@ -75,7 +75,7 @@ test.describe('size chips', () => {
   test('Custom opens the Pro prompt for a Free viewer and the size stays', async ({ browser }) => {
     const { ctx, page } = await open(browser)
     await sizes(page).getByRole('radio', { name: /^Custom/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Save this icon at any size', exact: true })).toBeVisible()
     await expect(page.locator('.ied-cus'), 'no field for a Free viewer').toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(sizes(page).getByRole('radio', { name: '24 pixels' })).toHaveAttribute('aria-checked', 'true')

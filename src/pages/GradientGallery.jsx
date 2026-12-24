@@ -546,7 +546,7 @@ export default function GradientGallery({ toast }) {
           <GalleryCloseCta
             className="grg-cta"
             detail={ladderLine}
-            action="See what Pro includes"
+            action="See what Pro adds"
             to="/plans"
           />
         )

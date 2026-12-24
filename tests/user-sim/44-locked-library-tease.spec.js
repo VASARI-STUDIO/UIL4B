@@ -370,7 +370,7 @@ test.describe('a locked library row hands nothing over — signed in, free', () 
     // reached by Tab in either direction. So this focuses it the way a keyboard
     // user would rather than clicking it.
     const gate = page.locator('.geg[data-gate="free"]')
-    const cta = gate.getByRole('link', { name: 'Upgrade to Pro', exact: true })
+    const cta = gate.getByRole('link', { name: 'See what Pro adds', exact: true })
     await expect(cta).toBeVisible()
     await cta.focus()
     await expect(cta).toBeFocused()

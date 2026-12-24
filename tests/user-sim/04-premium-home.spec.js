@@ -3,6 +3,7 @@
 import { test, expect } from './base.js'
 import { go, goRaw, homeSectionsLoaded, ready, watch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
+import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
 
 const PERSONA = 'prospective UI-system builder'
@@ -242,7 +243,7 @@ test.describe('premium homepage', () => {
     // The hero's second link goes to the plans page, not to a section.
     await expect(page.locator('#top .hh-ghost')).toHaveAttribute('href', '/plans')
     // Every bookmark row is a link in the bookmarks section on a phone as well.
-    await expect(page.locator('#bookmarks a.bmp-tool')).toHaveCount(BOOKMARK_ROWS.length)
+    await expect(page.locator('#bookmarks ul a')).toHaveCount(BOOKMARK_COUNT)
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

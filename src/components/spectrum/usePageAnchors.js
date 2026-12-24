@@ -61,7 +61,11 @@ function releaseBrowserScroll() {
   if (!held) return
   const { pathname, search, hash, restoration } = held
   held = null
-  window.history.scrollRestoration = restoration
+  // A reload puts the old scroll position back as it finishes loading, over a
+  // landing made before that, so the browser gets its say back only afterwards.
+  const handBack = () => { window.history.scrollRestoration = restoration }
+  if (document.readyState === 'complete') handBack()
+  else window.addEventListener('load', () => setTimeout(handBack), { once: true })
   // Only if the visitor is still on the same page with no fragment of its own.
   const { location } = window
   if (location.pathname === pathname && location.search === search && !location.hash) {
@@ -90,8 +94,7 @@ let relandPending = typeof window !== 'undefined' && takeRelandMark()
  *  download, main.jsx). A fragment still being landed goes back into the URL,
  *  which the reload reads at that moment, and the reloaded page is told to land
  *  it again. */
-export function prepareReload() {
-  const hash = held ? held.hash : ''
+export function prepareReload(hash = held ? held.hash : '') {
   releaseBrowserScroll()
   if (hash.length < 2) return
   try { window.sessionStorage.setItem(RELAND_KEY, hash) } catch { /* the reloaded page keeps the browser's own scroll */ }

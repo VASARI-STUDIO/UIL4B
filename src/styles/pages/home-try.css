@@ -163,7 +163,7 @@
   .ht-btn:hover { background: var(--ht-wash); }
   .ht-seg button:hover:not([aria-checked="true"]):not(:disabled), .ht-tabs button:hover:not([aria-selected="true"]) { background: var(--ht-wash); color: var(--hm-ink); }
   .ht-go[data-fill="false"]:hover { background: var(--l2); }
-  .ht-go[data-fill="true"]:hover { background: #F7F6F2; border-color: #F7F6F2; }
+  .ht-go[data-fill="true"]:hover { background: var(--hm-fill-hover); border-color: var(--hm-fill-hover); }
 }
 @media (pointer: coarse) {
   .ht-btn, .ht-go { min-height: 44px; height: 44px; }
@@ -178,6 +178,8 @@
 .ht-ln { flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 20px; color: rgba(var(--ink), .86); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ht-ln [data-s] { display: none; }
 @container (max-width: 459px) { .ht-ln [data-l] { display: none; } .ht-ln [data-s] { display: inline; } }
+/* A narrow card wraps the line rather than cutting it: two 18px lines are the height of the link beside it. */
+@media (min-width: 768px) { @container (max-width: 459px) { .ht-ln { line-height: 18px; white-space: normal; } } }
 .ht-go {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px 0 14px;
   border: 1px solid rgba(var(--ink), .44); border-radius: var(--btn-radius); background: transparent; color: var(--hm-ink);

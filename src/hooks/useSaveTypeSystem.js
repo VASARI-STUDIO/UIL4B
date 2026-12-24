@@ -60,8 +60,8 @@ export function useSaveTypeSystem({ gate, label, summary, toast, shown, picked }
       projects: projects.map((p) => ({ name: p.name })),
       limit: quota.limit,
       caption: 'Palette, fonts and type scale are saved together.',
-      title: 'Keep every type system you build',
-      subtitle: `The free plan holds ${quota.limit} saved projects — palette, fonts and type scale together. Pro removes the cap, so every pairing and scale you build keeps its own project.`,
+      title: `Your ${quota.used} ${quota.used === 1 ? 'project is' : 'projects are'} saved. Want room for more?`,
+      subtitle: 'Pro gives each type system its own project.',
     })
   }, [gate, openProModal, projects, quota.limit])
 

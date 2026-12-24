@@ -896,6 +896,7 @@ export default function TintTool({ onCopy, toast }) {
                   <div key={s.id} className={on ? 'tt-src is-on' : 'tt-src'}>
                     <ColorPickerPop
                       portal
+                      beside
                       value={s.hex}
                       onChange={(hex) => setSourceHex(s.id, hex.toUpperCase())}
                       ariaLabel={`Pick base colour ${i + 1}`}

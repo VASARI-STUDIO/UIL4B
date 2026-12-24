@@ -195,6 +195,8 @@ export default function ColorPickerPop({
   // name. It used to be "Presets" on screen and "Preset colours" to a screen
   // reader, which is two names for one thing.
   swatchesLabel = 'Preset colours',
+  // Optional { hex: name }: shown under each preset and read out before its code.
+  swatchNames,
   disabled = false,
   onDisabledClick,
   triggerClassName = '',
@@ -211,6 +213,8 @@ export default function ColorPickerPop({
   // Close with an X at every size, for a tool whose other windows do.
   closeX = false,
   portal = false,
+  // From a tool's side column on a wide screen: open beside the column, not over its controls.
+  beside = false,
 }) {
   const [open, setOpen] = useState(false)
   const [format, setFormat] = useState(readNotation)
@@ -536,8 +540,9 @@ export default function ColorPickerPop({
             aria-selected={sw === liveHex}
             className={`cpk-swatch${sw === liveHex ? ' is-active' : ''}`}
             style={{ background: sw }}
-            aria-label={sw}
+            aria-label={gridKey === 'presets' && swatchNames?.[sw] ? `${swatchNames[sw]}, ${sw}` : sw}
             title={sw}
+            data-name={gridKey === 'presets' ? swatchNames?.[sw] : undefined}
             tabIndex={i === stop ? 0 : -1}
             onFocus={() => setRoving((r) => (r[gridKey] === sw ? r : { ...r, [gridKey]: sw }))}
             onClick={() => selectColor(sw)}
@@ -620,7 +625,8 @@ export default function ColorPickerPop({
           <div ref={scrimRef} className="menu-select-scrim cpk-scrim" aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
-        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
+        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined}
+          data-pop-beside={beside ? 'true' : undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
           {/* The panel says which colour it is editing, in the shared .pop-head
               voice. Near-free on a surface with one picker; the difference
               between usable and guesswork on a gradient with five stops, a

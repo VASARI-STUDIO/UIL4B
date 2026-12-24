@@ -7,7 +7,7 @@ import { useNear } from './useNear'
 import { ADJ, COLOUR_NAMES, PALETTE_SAMPLE, ROLES, TEMP, VISIONS, build, mix, snap, statusLine } from './paletteLogic'
 
 // PALETTE BUILDER. The UI L4B kit's five colours in the five roles the full tool uses,
-// with lock, Randomise, Adjust all and Vision. "Open in Palette Builder" carries
+// with lock, Randomise, Adjust all and Vision. "Open in Palette" carries
 // the colours on screen as ?c=, which the full tool reads for any visitor, so a
 // free visitor lands on the same colours. The colour engine (the app's own adjust,
 // vision, ramp and naming) is read in once the frame is near the window.
@@ -209,7 +209,7 @@ export default function PaletteTool() {
 
         {/* Phone: the toolbar and the four sliders become one control under a three-way choice. */}
         <div className="ht-well">
-          <Radios label="What the Palette Builder can do" items={PHONE_MODES} value={mode} onPick={setMode} className="ht-ab" />
+          <Radios label="What Palette can do" items={PHONE_MODES} value={mode} onPick={setMode} className="ht-ab" />
           <div className="ht-ctl">
             {mode === 0 && <button type="button" className="ht-btn ht-grow" onClick={randomise}>Randomise the rest</button>}
             {mode === 1 && (
@@ -223,7 +223,7 @@ export default function PaletteTool() {
           </div>
         </div>
       </div>
-      <ToolLink to={href} fill={flow.carried} line={line} short={line}>Open in Palette Builder</ToolLink>
+      <ToolLink to={href} fill={flow.carried} line={line} short={line}>Open in Palette</ToolLink>
     </>
   )
 }

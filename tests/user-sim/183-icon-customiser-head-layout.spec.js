@@ -642,7 +642,7 @@ test.describe('SVG code disclosure', () => {
     const { ctx, page } = await openCustomiser(browser)
     await summary(page).click()
     await tileFor(page, 'Sharp').click()
-    await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })).toBeVisible()
     await expect(codeCopy(page)).not.toHaveAttribute('aria-disabled', /.*/)
     await expect(codeBox(page)).not.toHaveClass(/is-locked/)
     await expect(codeBox(page).locator('code')).toContainText('<svg')

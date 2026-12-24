@@ -12,7 +12,7 @@ const PAGES = [
   ['Gradient Library', '/discover/gradients', 'Clear search'],
   ['Button Library', '/discover/buttons', 'Clear search'],
   ['Community', '/community', 'Clear search'],
-  ['Credits', '/credits', /^Show all \d+ credits$/],
+  ['Credits', '/credits', 'Show all credits'],
   ['Font Gallery', '/create/font-gallery', 'Clear search'],
 ]
 

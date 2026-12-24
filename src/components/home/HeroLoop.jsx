@@ -1,21 +1,22 @@
 import { Suspense, useEffect } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
-import { LOOP_SIZES } from './heroLoopSize'
+import { loopFrame } from './heroLoopSize'
 import { loadHomeFaces } from './homeFaces'
+import LoopStill from './LoopStill'
 
 // THE HERO LOOP'S MODULE, loaded on its own so it never sits on the hero's
 // critical path. HomeHero reserves this frame's box before the module arrives
 // (home-hero.css, `.hh-slot`), so mounting it moves nothing.
 //
 // It draws one size, the one HomeHero picked, inside the frame at that size's
-// fixed dimensions. Each size is its own chunk, so a visitor downloads only the
+// fixed dimensions (the phone's fills the room left on the first screen). Each size is its own chunk, so a visitor downloads only the
 // loop they see. A size without a panel stays an empty frame, hidden from
 // assistive tech.
 const PANELS = {
   large: lazy(() => import('./hero-loop/LoopLarge')),
   wide: lazy(() => import('./hero-loop/LoopStandard')),
   tablet: lazy(() => import('./hero-loop/LoopTablet')),
-  phone: lazy(() => import('./hero-loop/LoopPhone')),
+  phone: lazy(() => import('./phone/PhoneDemo')),
 }
 
 // Rendered beside the panel inside its own Suspense boundary, so its effect runs
@@ -27,7 +28,6 @@ function LoopReady({ onReady }) {
 }
 
 export default function HeroLoop({ size, playing, onReady }) {
-  const { width, height } = LOOP_SIZES[size] || LOOP_SIZES.wide
   const Panel = PANELS[size]
 
   // The Font Pair scene sets the sample brand's heading and its alternatives in
@@ -54,9 +54,9 @@ export default function HeroLoop({ size, playing, onReady }) {
   }, [Panel])
 
   return (
-    <div className="hh-loop" data-size={size} style={{ width, height }} aria-hidden={Panel ? undefined : 'true'}>
+    <div className="hh-loop" data-size={size} style={loopFrame(size)} aria-hidden={Panel ? undefined : 'true'}>
       {Panel && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoopStill size={size} />}>
           <Panel active={playing} />
           {onReady && <LoopReady onReady={onReady} />}
         </Suspense>

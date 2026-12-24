@@ -53,7 +53,7 @@ function EmojiExport({ prefix, name, toneId }) {
         if (!blob) throw new Error('no file')
         saveBlobAs(blob, made.file || `${icon}.${format}`)
         setNote(`Saved ${made.file || format.toUpperCase()}`)
-      } else if (made.status === 'pro-required') setNote('Export needs a Pro plan.')
+      } else if (made.status === 'pro-required') setNote('Save this emoji with Pro.')
       else if (made.status === 'signed-out') setNote('Sign in again to export.')
       else if (made.status === 'missing') setNote('This style has no artwork for this emoji.')
       else setNote('Couldn’t make the file. Try again.')

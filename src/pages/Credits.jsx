@@ -50,6 +50,7 @@ import { allPackCredits, licenceOf } from '../data/iconPackCredits'
 // a package reads to a text scan exactly like one that IMPORTS it; the generator
 // records the run that caught that. tests/unit/credits-coverage.test.js fails
 // the build if it has drifted from public/fonts/, package.json or node_modules/.
+import { focusAfterReset } from '../utils/focusAfterReset'
 import creditsManifest from '../data/creditsManifest.json'
 import nearestSources from '../../scripts/nearest-sources/systems.json'
 import '../styles/pages/credits.css'
@@ -309,14 +310,13 @@ export default function Credits() {
           spellCheck="false"
         />
         <p className="crd-search-status" role="status">
-          {searching ? `${shown} of ${credits} credits match.` : ''}
+          {searching && (shown > 0 ? `${shown} of ${credits} credits match.` : `Nothing here matches “${query.trim()}”.`)}
         </p>
       </div>
 
       {searching && shown === 0 && (
         <div className="crd-empty">
-          <p>Nothing here matches “{query.trim()}”.</p>
-          <button type="button" onClick={() => { setQuery(''); document.getElementById(searchId)?.focus() }}>Show all {credits} credits</button>
+          <button type="button" className="ui-pill ui-pill-out" onClick={(event) => { setQuery(''); focusAfterReset(event, { field: '.crd-search-input', landing: 'h1' }) }}>Show all credits</button>
         </div>
       )}
 

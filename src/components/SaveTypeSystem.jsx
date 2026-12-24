@@ -150,7 +150,7 @@ export function SaveTypeSystemMenu({
         // THE WALL. No input, no save button -- absent, not disabled.
         <div className="svt-wall" data-testid="type-save-wall">
           <p className="svt-wall-head">
-            Your {quota.limit} projects are saved
+            Your {quota.used} {quota.used === 1 ? 'project is' : 'projects are'} saved. Want room for more?
           </p>
           <p className="svt-wall-body">
             Save over one below, or free a slot
@@ -182,8 +182,8 @@ export function SaveTypeSystemMenu({
               first project turns a foot in the door into a meter (P-003). */}
           {quota.shouldTell && (
             <p className="svt-allowance" data-testid="type-save-allowance">
-              {quota.remaining} more project{quota.remaining === 1 ? '' : 's'} on the free
-              plan. <NavLink to="/plans" className="svt-link">See what Pro adds</NavLink>.
+              Room for {quota.remaining} more project{quota.remaining === 1 ? '' : 's'} on Free.{' '}
+              <NavLink to="/plans" className="svt-link">See what Pro adds</NavLink>.
             </p>
           )}
         </>

@@ -40,6 +40,7 @@ import { LEARN_ARTICLES } from '../data/learnIndex'
 import { TOOL_COUNT, numberWord } from '../components/spectrum/spectrumFacts'
 import { useLiftSearch } from '../hooks/useLiftSearch'
 import searchTextUrl from 'virtual:learn-search-text-url'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import { helpTerms, searchHelp } from '../utils/helpSearch'
 import { snippetAround } from '../utils/learnSearch'
 import '../styles/pages/content.css'
@@ -248,6 +249,9 @@ export default function HelpCentre() {
               ? `No exact match for \u201c${q.trim()}\u201d. The closest:`
               : `${found.hits.length} ${found.hits.length === 1 ? 'result' : 'results'} for \u201c${q.trim()}\u201d`)}
           </p>
+          {!found.hits.length && (
+            <button type="button" className="ui-pill ui-pill-out hlr-clear" onClick={(event) => { setQ(''); focusAfterReset(event, { field: '#hlf-q', landing: 'h1' }) }}>Clear search</button>
+          )}
           <ul className="hlr-jobs" id="about">
             {found.hits.map((hit) => (
               <li key={hit.article.slug}>

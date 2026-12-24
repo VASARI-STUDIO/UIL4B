@@ -44,7 +44,8 @@ const KEEP = {
   activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
   // colour chip with its role name under it, in one 10px-cornered target)
-  swatch: ['cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
+  // (sc-alert and sc-error-detail: a whole sample message that opens its colour, so it keeps the message's 14px corners)
+  swatch: ['sc-alert', 'sc-error-detail', 'cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
     // the Spectrum page's two contrast swatches: tap to step each colour through the ramp
     'mk-swatch'],
   // rows in a menu, list or popover
@@ -53,6 +54,8 @@ const KEEP = {
     'tl-menu-row', 'fgd-menu-item', 'ic-acc-head', 'ic-menu-row', 'arc-select-btn', 'arc-opt', 'pvd-opt',
     // the export dialog's rail: one row per kind of export, like the preview dialog's; its tab bar, page thumbnails and template cards are square-cornered picks
     'xd-type', 'xd-tab', 'xd-gal-b', 'xd-thumb', 'xd-tpl-card',
+    // the phone homepage's four tool rows: a full-width name that opens a panel; its corners only show in the focus outline
+    'pho-row',
     // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
     'xk-card', 'xk-tile', 'xk-pg',
     // the template card's shared class

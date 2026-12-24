@@ -118,7 +118,7 @@ for (const vp of VIEWPORTS) {
       if (gradientStubsCarryType) {
         await expect(gate.getByRole('heading')).toHaveText(/^\d+ more radial gradients? with Pro$/)
       }
-      await expect(gate.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/plans')
+      await expect(gate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
 
       const fade = page.locator('[data-gate-fade]')
       await expectFadeIsClean(fade)
