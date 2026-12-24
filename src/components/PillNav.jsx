@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
+import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, NAV_FOLDED_IDS, resolveNavOwner } from '../data/navigation'
@@ -259,6 +260,7 @@ function AppHeader() {
   const exportDesign = useExportDesign()
   const shortcut = useShortcutHint()
   const location = useLocation()
+  const navType = useNavigationType()
   const navigate = useNavigate()
 
   const path = (location.pathname || '/').replace(/\/+$/, '') || '/'
@@ -612,8 +614,20 @@ function AppHeader() {
     closeAll()
     // The header button asks for no file in particular: the dialog opens on the brand menu.
     setExportPreset(null)
+    setExportKit('')
     setExportOpen(true)
   }
+  // Back from the plans page opens Export again where it was left. The page's own design can arrive a moment after the page.
+  const [exportBack, setExportBack] = useState('')
+  const [exportKit, setExportKit] = useState('')
+  useEffect(() => { setExportBack(takeExportReturn(location.pathname, navType === 'POP')) }, [location.key, location.pathname, navType])
+  useEffect(() => {
+    if (!exportBack || !canExport) return
+    setExportBack('')
+    openExport()
+    setExportKit(exportBack)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportBack, canExport])
   // With nothing to export the button explains itself instead of opening the
   // dialog: a toast on a phone, where there is no hover, a hint beside the
   // button everywhere else.
@@ -1178,7 +1192,7 @@ function AppHeader() {
       )}
       {exportOpen && (
         <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} projectId={exportTarget?.id} />
+          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} startKit={exportKit} projectId={exportTarget?.id} />
         </Suspense>
       )}
     </>

@@ -45,7 +45,7 @@ function NameLine({ lead, name, project, onRenameState, field = false }) {
     return (
       <div className="xd-name xd-name--field">
         <span className="xd-name-l">{lead}</span>
-        {!project ? <p className="xd-note"><strong>{name || 'Your brand'}</strong>. Once you save this as a project, its name goes here.</p> : <span className="xd-name-v">
+        {!project ? <p className="xd-note"><strong>{name || 'Your brand'}</strong>. A saved project’s name goes here.</p> : <span className="xd-name-v">
           <strong>{name}</strong>
           <button type="button" className="xd-link" ref={trigger} onClick={() => { setDraft(name); setEditing(true) }}>Rename</button>
         </span>}

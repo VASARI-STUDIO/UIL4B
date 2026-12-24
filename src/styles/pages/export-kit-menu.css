@@ -114,7 +114,7 @@
 @media (max-width:1199px){.xk-sbar{row-gap:4px}.xk-sbar .xk-about{flex:0 0 100%}}
 .xk-rt{position:absolute;top:16px;right:16px}.xk .xk-rt .xk-ib{background:var(--v3-wash)}
 body:has(.xd--kit) .toast{visibility:hidden}
-.xk-snote{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
+.xk-snote svg{flex:none;margin-right:-6px;color:var(--xk-danger)}.xk-snote{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
 .xk-sv{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--v3-wash) transparent}
 .xk-sv[data-mode="side"]{display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:12px 0 8px}
 .xk-sv[data-mode="one"]{display:grid;place-items:center;overflow:hidden;margin:4px 0 8px}
@@ -153,7 +153,7 @@ body:has(.xd--kit) .toast{visibility:hidden}
 .xk-tabs{flex:1 1 auto;max-width:344px}.xk-tabs button{height:44px;font-size:15px}
 .xk-tiles.xk-n2{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* an opened page on a phone or tablet: press it to see it as tall as the screen */
-.xk .xk-grow{position:absolute;inset:0;padding:0;border:0;border-radius:12px;background:none}.xk-grow span{position:absolute;right:0;top:calc(100% + 6px);display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:#1C1D20;color:#F5F5F2}.xk-grow.beside span{top:auto;bottom:0;right:auto;left:calc(100% + 6px)}
+.xk .xk-grow{position:absolute;inset:0;padding:0;border:0;border-radius:12px;background:none}.xk-grow span{position:absolute;right:0;top:calc(100% + 6px);display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:var(--v3-wash);color:var(--v3-ink)}.xk-grow.beside span{top:auto;bottom:0;right:auto;left:calc(100% + 6px)}
 .xk #xk-one-t:focus{outline:none}
 .xk-sv[data-mode="big"]{display:flex;align-items:center;overflow:auto hidden;overscroll-behavior-x:contain;margin:4px 0 12px;padding:0 16px}.xk-sv[data-mode="big"]>.xk-frame{margin-inline:auto}
 /* what can't be changed just now looks it */
@@ -223,7 +223,7 @@ body:has(.xd--kit) .toast{visibility:hidden}
   .xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:8px;border-radius:0 0 10px 10px}
 }
 @media (min-width:768px) and (max-width:1023px){.xk-nm{flex-direction:row;align-items:center}.xk .xk-seg button,.xk .xk-edit{height:44px}}
-@media (min-width:360px) and (max-width:767px){
+@media (max-width:767px){
   .xk-files{display:flex;gap:8px;align-items:center}.xk-files .xk-big{flex:1 1 auto}.xk-files .xk-two{flex:none;margin:0}
   .xk .xk-files .xk-seg button{height:44px;padding:0 8px;font-size:14px}.xk-files .xk-two .xk-seg i{display:none}
   .xk-wide{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.xk-slim{display:inline}
@@ -233,11 +233,11 @@ body:has(.xd--kit) .toast{visibility:hidden}
   .xk-row{padding:0 16px 4px}
   .xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:4px}
   .xk .xk-sv[data-mode="wall"]{padding-top:4px}
-  .xk-about.is-plain{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
-  /* whose pages these are, over the wall's foot, so it takes no height from them */
-  .xk-about.is-over{position:absolute;left:16px;bottom:60px;z-index:2;padding:4px 12px;border-radius:999px;background:#1C1D20;color:#F5F5F2;font-weight:500;line-height:20px;pointer-events:none}
 }
-@media (max-width:359px){.xk-row{padding:0 12px 8px}.xk-row:has(.xk-pager){justify-content:center}.xk-row:has(.xk-pager)>.xk-seg{display:none}}
+@media (max-width:767px){.xk .xk-sv[data-mode="one"]{margin:0}}
+@media (max-width:359px){.xk-row{gap:4px;padding:0 12px 2px}}
+@media (max-width:359px) and (min-height:521px) and (max-height:640px){.xk .xk-hd{height:48px}.xk .xk-pk{padding-top:8px}.xk .xk-ft{padding-bottom:calc(4px + env(safe-area-inset-bottom))}}
+@media (min-width:768px) and (max-width:1023px){.xk .xk-gate .xk-link{margin-block:-12px}}
 /* a phone on its side, or a zoomed window: the wall beside the choices; narrower than that, everything scrolls as one */
 @media (max-width:1023px) and (max-height:520px) and (min-width:640px){
   .xk-b{display:grid;grid-template:"hd hd" 52px "st ch" minmax(0,1fr) / minmax(0,1fr) minmax(320px,46%)}
@@ -261,9 +261,11 @@ body:has(.xd--kit) .toast{visibility:hidden}
   .xk-im{aspect-ratio:2.2/1}.xk-pk{padding-top:8px}.xk .xk-lb--kit{margin-bottom:5px}.xk-card{gap:6px}.xk-nm{min-height:17px;line-height:17px}.xk-opt{gap:4px}.xk-ft{gap:2px;padding-top:2px}
 }
 @media (max-width:767px) and (min-height:521px) and (max-height:640px){.xk-nm{min-height:16px;line-height:16px}.xk-go .xk-primary,.xk-go .xk-edit,.xk .xk-ft>.xk-primary{height:44px}.xk-ft{padding-bottom:calc(6px + env(safe-area-inset-bottom))}.xk-msg,.xk-gate{min-height:18px;line-height:18px}.xk .xk-lb--kit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media (min-width:360px) and (max-width:767px) and (max-height:640px){.xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:0}.xk-pk{padding-top:12px}.xk-card{gap:5px}.xk-opt{gap:4px}.xk-ft{gap:4px;padding-top:0}}
+@media (max-width:767px) and (max-height:640px){.xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:0}.xk-pk{padding-top:12px}.xk-card{gap:5px}.xk-opt{gap:4px}.xk-ft{gap:4px;padding-top:0}}
 @media (max-width:767px) and (max-height:640px){.xk-fields{gap:14px}.xk-fields .xk-in textarea{min-height:72px}}
-@media (max-width:359px){.xk-nm>span:first-child svg{position:absolute;top:4px;left:4px;width:16px;height:16px;padding:2px;border-radius:999px;background:var(--v3-raised)}.xk-hd{gap:0;padding:0 4px 0 12px}.xk-tabs button{padding:0 11px}}
+/* a very narrow phone: the ring and the bold name show the picked kit, and the lock sits by the name, so the pictures stay clear */
+@media (max-width:359px) and (min-height:521px){.xk-grid{gap:0 6px}.xk-pk{padding-inline:12px}.xk-nm{flex-direction:row;justify-content:flex-start;gap:3px;font-size:12px}.xk-nm>span:first-child svg{display:none}.xk-nm .xk-tag:not(.xk-free){position:static;order:-1;width:12px;height:16px;background:none}.xk-nm .xk-tag:not(.xk-free) svg{width:12px;height:12px}.xk-nm .xk-tag.xk-free{right:3px;top:3px;height:16px;padding:0 5px}.xk .xk-files .xk-seg button{padding:0 4px;font-size:13px}.xk-files{gap:4px}}
+@media (max-width:359px){.xk-hd{gap:0;padding:0 4px 0 12px}.xk-tabs button{padding:0 11px}}
 @media (max-width:379px){.xk-row .xk-seg button{padding:0 8px}.xk-pager p{min-width:36px}.xk .xk-seeall{padding:0 12px}.xk-edit{padding:0 10px}}
 @media (pointer:coarse){.xk button,.xk-link,.xk select{min-height:44px}.xk .xk-ib{width:44px;height:44px}.xk .xk-seg button{min-width:44px}}
 html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{animation:none!important;transition:none!important}

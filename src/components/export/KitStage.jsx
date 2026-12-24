@@ -49,7 +49,17 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
 // Says what the Sample switch beside it already says, so a short phone gives its line to the pages (export-kit-menu.css).
 const PLAIN_SAMPLE = 'Sample pages, in our brand'
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry, asked }) {
+// What the pages on show are, said in one line: beside the switches from 768px, and in the foot on a phone.
+export function pagesLine({ web, canLive, signedIn, mine, one, yoursShown }) {
+  if (web) return !canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours'
+  if (!canLive) return 'Sample pages. Pro makes them in your brand'
+  if (signedIn) return null
+  if (!mine) return PLAIN_SAMPLE
+  if (!one) return 'First page is yours. Log in for the rest'
+  return yoursShown ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours'
+}
+
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry, asked, held }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const stRef = useRef(null)
@@ -75,8 +85,6 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const roomy = !desk && (phone ? stage >= ((a4 ? (width - 32) * 0.66 : width - 32) * size.h) / size.w + (a4 ? 0 : 120) : height >= 360)
   const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
-  // A phone's wall has no line of words under it: the same words lie over its foot.
-  const chip = phone && every && !full
   const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
   const pairs = a4 && desk
   const spread = one ? spreadOf(one, count, { pairs }) : null
@@ -158,7 +166,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const showsOwn = own && canLive && (signedIn ? !stoodIn : Boolean(mine) && !(one && yours && !spread.includes(yours)))
 
   // What the pages on show are, said in one line.
-  const about = offline ? null : web ? (!canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours') : !canLive ? 'Sample pages. Pro makes them in your brand' : signedIn ? null : mine ? (one ? (spread.includes(yours) ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours') : 'First page is yours. Log in for the rest') : PLAIN_SAMPLE
+  const about = offline || phone ? null : pagesLine({ web, canLive, signedIn, mine, one, yoursShown: Boolean(one) && spread.includes(yours) })
 
   const myPage = (b) => (
     <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
@@ -169,10 +177,10 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   const slow = useAfter(drawing, SLOW_AFTER_MS)
   const stageNote = (() => {
-    if (offline) return <><b>You’re offline.</b> Missing pages load when you’re back.</>
+    if (offline) return <><b>You’re offline.</b> {held ? `${held} pages show when you’re back.` : 'Missing pages load when you’re back.'}</>
     if (own && !canLive) return null
     if (wantLive && !web && live.status === 'upgrade') return 'These are samples. Pro draws them in your brand.'
-    if (stoodIn && answer.status === 'unavailable') return <>{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={onRetry}>Try again</button>}</>
+    if (stoodIn && answer.status === 'unavailable') return <><Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1" size={16} />{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={onRetry}>Try again</button>}</>
     if (drawing) return slow ? 'Still drawing your pages. This can take a minute.' : 'Drawing your pages…'
     return null
   })()
@@ -265,6 +273,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           {about && <p className={`xk-about ${asked ? 'is-asked' : ''}`}>{about}</p>}
         </div>
       )}
+      <p className="xk-sr" role="status">{asked && about ? about : ''}</p>
       <div role="status">{stageNote && <p className="xk-snote">{stageNote}</p>}</div>
       <div className="xk-sv" ref={svRef} {...swipe} {...(bigPage ? { tabIndex: 0, role: 'group', 'aria-label': 'Page, slides sideways' } : {})} data-mode={web ? 'web' : bigPage ? 'big' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
       {desk && one > 0 && !web && (
@@ -276,15 +285,15 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       )}
       {!desk && !full && (
         <>
-          {!one && about && <p className={`xk-about ${chip && ((mine && yours) || asked) ? 'is-over' : chip || about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
-          {one > 0 && !web && !liveOk && !drawing && <p className="xk-about">{one === yours ? `Your colours. This is page ${one} of the book` : !own ? 'Sample page' : !canLive ? 'Sample page. Pro makes it in your brand' : signedIn ? 'Sample page' : 'Sample page. Log in to see yours'}</p>}
+          {!one && about && <p className={`xk-about ${asked ? 'is-asked' : ''}`}>{about}</p>}
+          {!phone && one > 0 && !web && !liveOk && !drawing && <p className="xk-about">{one === yours ? `Your colours. This is page ${one} of the book` : !own ? 'Sample page' : !canLive ? 'Sample page. Pro makes it in your brand' : signedIn ? 'Sample page' : 'Sample page. Log in to see yours'}</p>}
           <div className="xk-row">
             {whose}
             {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All pages</button>}
             {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{expand}See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">
-                <button type="button" className="xk-ib" aria-label="All pages" onClick={() => setOne(0)}>{grid}</button>
+                {!phone && <button type="button" className="xk-seeall" onClick={() => setOne(0)}>{grid}All pages</button>}
                 {turn(-1)}
                 <p id="xk-one-t" tabIndex={-1} aria-live="polite">{spread.join(' and ')}{!drawing && ` of ${count}`}</p>
                 {turn(1)}
@@ -323,7 +332,8 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
   const down = Math.max(0, room.h - bar) / f.h
   // Seen bigger, a desktop's page takes the full height of an upright screen and slides sideways, instead of staying the width it was.
   const pan = big && !mob && down > across
-  const z = Math.max(0, pan ? Math.min(1, down) : Math.min(across, down))
+  // It starts no larger than shows the site's whole headline, about the first 700px of it.
+  const z = Math.max(0, pan ? Math.min(1, down, room.w / 700) : Math.min(across, down))
   return (
     <div ref={site} className={`xk-site ${mob ? 'mob' : ''} ${pan ? 'is-pan' : ''}`} {...(pan ? { tabIndex: 0, role: 'group', 'aria-label': 'Website, slides sideways' } : {})}>
       <div className="xk-scr" style={{ width: f.w * z, height: f.h * z + bar }}>
@@ -333,7 +343,7 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
             ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
             : !doc && offline && got !== src
             ? <div className="xk-none"><b>{kit.name} website</b><span>This needs a connection.</span></div>
-            : <iframe tabIndex={-1} onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+            : <iframe key={doc ? 'own' : src /* a changed address inside one frame would be a step of its own for the browser's Back */} tabIndex={-1} onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
         </div>
       </div>
     </div>

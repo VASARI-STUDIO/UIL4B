@@ -64,7 +64,7 @@ for (const size of SIZES) {
       const whose = panel.getByRole('group', { name: 'Whose brand' })
       await expect(whose.getByRole('button', { name: /UI L4B$/ })).toHaveAttribute('aria-pressed', 'true')
       await expect(whose.getByRole('button', { name: 'Your brand' })).toHaveAttribute('aria-pressed', 'false')
-      await expect(panel.locator('.xk-about:visible')).toHaveText('Sample website. Log in to see yours')
+      await expect(panel.getByText(/^Sample website\. Log in to see yours\.?$/)).toBeVisible()
       await whose.getByRole('button', { name: 'Your brand' }).click()
       await expect(panel.locator('#ui-login-title')).toBeVisible()
       await page.keyboard.press('Escape')
@@ -101,7 +101,7 @@ for (const size of SIZES) {
       // The free file to export is Toolbook's website.
       await chooseFormat(panel, 'guidelines-html')
       await expect(primaryButton(panel)).toHaveText('Download website')
-      await expect(dockStatus(panel)).toHaveText(SIGNED_OUT_LINE)
+      await expect(dockStatus(panel)).toHaveText(size.width < 768 ? 'Sample website. Log in to see yours.' : SIGNED_OUT_LINE)
       await primaryButton(panel).click()
 
       const form = panel.locator('.xd-signin')

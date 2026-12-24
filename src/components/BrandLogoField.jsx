@@ -257,6 +257,8 @@ export default function BrandLogoField({ use = 'guidelines' }) {
       <input
         ref={fileRef}
         type="file"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
         accept={ACCEPT_ATTR}
         className="sr-only"
         aria-hidden="true"

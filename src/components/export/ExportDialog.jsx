@@ -7,6 +7,7 @@ import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useCloseOnBack, useInertBehind } from '../../hooks/useCloseOnBack'
 import useExportRunner from '../../hooks/useExportRunner'
+import { rememberExport } from '../../utils/exportReturn'
 import { exportProjectName } from '../../utils/projectFileName'
 import { readLastTheme, storeLastPick } from '../../config/dialogExport'
 import { pickerThemesFor, themeForFile } from '../../config/exportThemePicker'
@@ -28,7 +29,7 @@ const PRO_KIT = '38-foundry'
 const FIELD = 'input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=file],[type=color]),textarea,select,[contenteditable="true"]'
 const isField = (el) => Boolean(el && el.matches && el.matches(FIELD))
 
-export default function ExportDialog({ onClose, projectId }) {
+export default function ExportDialog({ onClose, projectId, startKit }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const roomy = useMediaQuery('(min-width: 560px)')
@@ -48,7 +49,8 @@ export default function ExportDialog({ onClose, projectId }) {
   const project = projectId ? projects.find((p) => String(p.id) === String(projectId)) || null : null
   const name = exportProjectName({ projects, projectId, design, working })
 
-  const lastKit = readLastTheme('guidelines')
+  // Back from the plans page, the kit it was left on comes first.
+  const [lastKit] = useState(() => startKit || readLastTheme('guidelines'))
   const kitSaved = pickerThemesFor('guidelines').some((t) => t.id === lastKit)
   const [kitPick, setKitPick] = useState(() => (kitSaved ? lastKit : isPro ? PRO_KIT : themeForFile('guidelines', undefined)))
   const kitTouched = useRef(false)
@@ -120,6 +122,7 @@ export default function ExportDialog({ onClose, projectId }) {
     if (runner.done) { onCloseRef.current(); return }
     if (signingIn) return
     storeLastPick({ type: 'branding', category: 'slides', file }, { theme: kit })
+    if (blocked) rememberExport(window.location.pathname, kit)
     const result = await runner.run(file, { projectId, theme: kit, signIn: askToSignIn, page })
     if (result?.status === 'upgrade') onCloseRef.current()
   }

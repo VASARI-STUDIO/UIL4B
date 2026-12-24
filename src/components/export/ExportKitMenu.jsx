@@ -15,7 +15,7 @@ import PaletteExport from './PaletteExport'
 import { useExport } from '../../contexts/ExportContext'
 import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail, { PEN } from './KitRail'
-import KitStage, { ICON } from './KitStage'
+import KitStage, { ICON, pagesLine } from './KitStage'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
 
@@ -64,6 +64,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const css = !project && exportActions?.path === '/create/palette' ? exportActions.css || '' : ''
   const [tab, setTab] = useState('kit')
   const [toolRun, setToolRun] = useState('')
+  // Offline, a shape that was never drawn can't be: the pages already on show stay.
+  const [drawnShape, setDrawnShape] = useState(ONE_PAGE_SIZE[shape])
+  if (online && drawnShape !== ONE_PAGE_SIZE[shape]) setDrawnShape(ONE_PAGE_SIZE[shape])
   const [toolZoom, setToolZoom] = useState(false)
   const [askedFor, setAskedFor] = useState('')
   const tool = tab === 'tool' && Boolean(css)
@@ -158,7 +161,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     setOwn(v)
     // A locked kit answers beside the switch: the line about its pages comes forward.
     setAskedFor(v && blocked ? kit.id : '')
-    if (v && locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
+    if (v && locked && phone) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
   }
 
   // ── the foot
@@ -174,6 +177,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   let label = web ? 'Download website' : isPdf ? 'Save as PDF' : 'Download images'
   let disabled = false
   let msg = isPro ? 'Every page, in your brand, with no credit line.' : 'Free with login. Has a “Made with UI L4B” credit.'
+  // A phone has one line for it all: what the pages on show are, and how to see your own. The log-in names the credit.
+  const line = phone && !user && !tool && pagesLine({ web, canLive, mine, one, yoursShown: Boolean(colour.html) && one === colourNo })
+  if (line && (mine ? colour.html : web)) msg = `${line}.`
   if (checking) { label = 'Checking your plan…'; disabled = true; msg = '' }
   else if (blocked) label = runner.upgradeTarget?.(fileId, project?.id)?.checkout ? 'Get Pro' : 'See what Pro adds'
   else if (wait) { label = wait; disabled = true; msg = LIMIT_LINE }
@@ -198,8 +204,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const sub = back || toolBig || !desk && (view === 'all' || view === 'edit' || bigPage)
   const full = toolBig || bigPage || (!desk && view === 'all' && !one)
   const count = pages || kit.sample.names.length
-  const brandWords = mine ? 'Log in to see the rest in your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
-  const fullTitle = back ? 'Log in to export' : toolBig ? <>{locked ? `${kit.name} sample` : 'Your colours'}<span>Slide to see it all</span></> : bigPage ? <>Page {one}{(phone || bookShape === '16x9') && <span>Slide to see it all</span>}</> : view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample'}{device === 'desk' && upright && '. Slide to see it all'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
+  const brandWords = mine ? 'Log in to see the rest' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
+  // An opened page on a phone is a step in: its way back takes the tabs' place.
+  const pageView = phone && one > 0 && !web && !sub && !tool
+  const fullTitle = back ? 'Export your kit' : toolBig ? <>{locked ? `${kit.name} sample` : 'Your colours'}<span>Slide to see it all</span></> : bigPage ? <>Page {one}{(phone || bookShape === '16x9') && <span>Slide to see it all</span>}</> : view === 'all' && web ? <>{kit.name}<span>{device === 'desk' && upright ? 'Slide to see it all' : own && canLive && user ? 'Your website' : 'Sample website'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
@@ -212,7 +220,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         live={live}
         site={site}
         wantLive={wantLive}
-        shape={bookShape}
+        shape={online ? bookShape : drawnShape}
+        held={!online && !web && drawnShape !== bookShape ? (bookShape === '16x9' ? 'Wide' : 'A4') : ''}
         web={web}
         one={one}
         setOne={openOne}
@@ -284,8 +293,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       <div className="xk-b">
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
           {sub && <button type="button" className="xk-ib" aria-label="Back" onClick={() => { if (back) onSignIn(false); else { setToolZoom(false); setView('') } }}><Icon d={ICON.l} /></button>}
-          <h2 className={`xd-title xk-title ${css && !sub ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
-          {css && !sub && (
+          <h2 className={`xd-title xk-title ${(css && !sub) || pageView ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
+          {pageView && <button type="button" className="xk-seeall" onClick={() => setOne(0)}><Icon d={ICON.l} />All pages</button>}
+          {css && !sub && !pageView && (
             <div className="xk-seg xk-tabs" role="group" aria-label="What to export">
               {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} aria-disabled={busy || signingIn || undefined} onClick={() => pickTab(id)}>{text}</button>)}
             </div>
@@ -330,8 +340,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                   <>
                     {showGate ? (
                       <section className="xk-gate" aria-labelledby="xk-gate-h">
-                        <p id="xk-gate-h" tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
-                        {desk && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
+                        <p id="xk-gate-h" className={phone ? undefined : 'xk-sr'} tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
+                        {!phone && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
                       </section>
                     ) : msg && <p className="xk-msg" role="status">{msg}</p>}
                     <div className="xk-go">
