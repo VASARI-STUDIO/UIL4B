@@ -194,6 +194,19 @@ test('P3 an outline round words holds the words and stays clear of its neighbour
   await ctx.close()
 })
 
+test('P3 on phones the name of the outlined part is whole or gives way, never cut', async ({ browser }) => {
+  for (const query of [PASS, FAIL]) for (const width of [320, 360, 390]) {
+    const { ctx, page } = await open(browser, { width, height: 664, query })
+    await openDialog(page)
+    await dialog(page).locator('.ps-dock .ps-quiet').click()
+    await page.locator('.ps-sheet .ps-lg').first().click()
+    await expect(rings(page).first()).toBeVisible()
+    const cut = await dialog(page).locator('.ps-info .ps-tr-n').first().evaluate((n) => (n.checkVisibility() ? n.scrollWidth - n.clientWidth : 0))
+    expect(cut, `name cut at ${width}`).toBeLessThanOrEqual(0)
+    await ctx.close()
+  }
+})
+
 // The first view ends above "More below", between two lines and never through one.
 for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]) {
   test(`P10 no line of any scene is cut above "More below" at ${width}x${height}`, async ({ browser }) => {

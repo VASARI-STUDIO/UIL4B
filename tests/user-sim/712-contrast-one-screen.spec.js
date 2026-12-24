@@ -252,6 +252,7 @@ test.describe('the colour picker', () => {
     for (const width of [320, 340, 360, 375, 390, 430]) {
       await page.setViewportSize({ width, height: 664 })
       await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
+      await expect(page.locator('.cc-picker-pair'), `the pair as text at ${width}`).toBeVisible()
     }
   })
 
