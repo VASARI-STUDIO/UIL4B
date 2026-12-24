@@ -111,7 +111,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const shortcuts = useRef(null)
   const messageOpener = useRef(null)
   const clearResetMessage = () => setResetAction(null)
-  const copy = (value, message) => { clearResetMessage(); if (!message) return onCopy?.(value); return onCopy?.(value, { quiet: true })?.then?.((ok) => { if (ok) toast?.(message) }) }
+  const copy = (value, message) => { clearResetMessage(); if (!message) return onCopy?.(value); return onCopy?.(value, { quiet: true })?.then?.((ok) => { if (ok) toast?.(message, 'success') }) }
   const snapshot = () => ({ ...api.snapshot(), brand })
   const remember = (before, key = '') => {
     clearResetMessage()
@@ -364,7 +364,7 @@ export default function ColorStudio({ onCopy, toast }) {
     <Menu key={`${menu?.id}-${menu?.role || ''}`} open={!!menu} onClose={() => setMenu(null)} anchor={menu?.anchor} label={menuNames[menu?.id] || 'More'} head={menu && (['base', 'vision', 'role', 'hues', 'source'].includes(menu.id) || (phone && menu.id === 'start')) ? { title: menu.id === 'role' ? STATE_META[role].label : menuNames[menu.id] } : null} items={lists[menu?.id] || []} viaKeyboard={menu?.keyboard} width={menu?.id === 'start' ? 320 : 260} className="sc-menu" />
     <Dialog open={windowId === 'pairs'} onClose={() => setWindowId(null)} title="Text pairs" size="l" closeOnScrim showClose className="stc sc-pairs-dialog"><PairsTable light={pairs.light} dark={pairs.dark} mode={mode} baseOf={api.baseOf} phone={phone} /></Dialog>
     <Dialog open={windowId === 'preview'} onClose={() => setWindowId(null)} title="Preview" size="l" closeOnScrim className="stc sc-preview-dialog">
-      <RowEdge view={`${sceneId} ${phone} ${wide} ${roomy} ${pMode} ${previewRoles}`}><PreviewStage title="Preview" onClose={() => setWindowId(null)} layout={phone ? 'phone' : 'tabs'} scenes={SCENES} sceneId={sceneId} sceneName={scene.name} onScene={setSceneId} theme={pMode} onTheme={setPreviewMode} checkLabel="Show roles" check={previewRoles} onCheckChange={setPreviewRoles} legendFold legendTitle={phone ? 'Roles' : undefined} legend={shownBoth ? [] : legend}
+      <RowEdge view={`${sceneId} ${phone} ${wide} ${roomy} ${pMode} ${previewRoles}`}><PreviewStage title="Preview" onClose={() => setWindowId(null)} layout={phone ? 'phone' : 'tabs'} scenes={SCENES} sceneId={sceneId} sceneName={scene.name} onScene={setSceneId} theme={pMode} onTheme={setPreviewMode} checkLabel="Show roles" check={previewRoles} onCheckChange={setPreviewRoles} legendFold traceNamed legendTitle={phone ? 'Roles' : undefined} legend={shownBoth ? [] : legend}
         flag={seeAsFlag({ live: api.live, mode: pMode, both: shownBoth, vision: shownVision }) || roleFlag(pairs[pMode], pMode)}
         panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: tiny ? 320 : 360, height: 200 } : VIEWPORTS[shownBoth ? 'tablet' : roomy ? 'full' : wide ? 'small' : 'tablet']} /></RowEdge>
     </Dialog>

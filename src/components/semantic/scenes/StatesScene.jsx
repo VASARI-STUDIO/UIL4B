@@ -43,11 +43,12 @@ export default function StatesScene({ tk }) {
   return (
     <div className="sc sc-states">
       <div className="sc-sm">
-        <div className="sc-sm-row is-head" aria-hidden="true"><span />{KINDS.map(([k, l]) => <span key={k}>{l}</span>)}</div>
+        <div className="sc-sm-row is-head" aria-hidden="true"><span />{KINDS.map(([k, l]) => <span key={k}>{l}</span>)}<span>Live</span></div>
         {roles.map((role) => (
           <div className="sc-sm-row" key={role}>
-            <div className={`sc-sm-id r-${role}`}><b><RoleGlyph role={role} size={16} />{STATE_META[role].label}</b><Try role={role} /></div>
+            <div className={`sc-sm-id r-${role}`}><b><RoleGlyph role={role} size={16} />{STATE_META[role].label}</b></div>
             {KINDS.map(([k, l]) => <Cell key={k} role={role} kind={k} label={l} tk={tk} />)}
+            <div className="sc-cell sc-cell-live"><Try role={role} /><span className="sc-rt" aria-hidden="true">&nbsp;</span></div>
           </div>
         ))}
         <ul className="sc-sel-list" role="img" aria-label="Selected rows in a list, one each for Error, Warning, Success and Information">
