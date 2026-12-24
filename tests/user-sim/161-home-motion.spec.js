@@ -228,6 +228,11 @@ test('T1 on a phone the served page already shows the palette, and the demo land
   const { ctx, page } = await open(browser, 390)
   let served = null
   await goHoldingApp(page, '/', async () => {
+    await page.waitForFunction(() => {
+      const hero = document.querySelector('.boot-shell .hh-hero')
+      return hero && getComputedStyle(hero, '::after').backgroundImage.includes('rgb(42, 96, 232)')
+    }, null, { timeout: 8000 })
+    await page.evaluate(() => document.fonts.ready)
     served = await page.evaluate(() => {
       const at = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round) }
       const frame = getComputedStyle(document.querySelector('.boot-shell .hh-hero'), '::after')

@@ -335,7 +335,8 @@
   /* Until the demo arrives, its frame already holds the palette it opens on, in the same five columns:
      first in the served shell, which has no frame of its own, then in the empty slot and loop. */
   .hh-fig:not([data-ready]) { opacity: 1; }
-  .hh-fig.hh-fig[data-ready] { animation: none; }
+  /* Over that picture there is no entrance, with or without reduced motion. */
+  html .hh-hero .hh-fig.hh-fig[data-ready] { animation: none !important; }
   .hh-slot:empty { border-radius: 16px; box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
   .boot-shell .hh-hero::after { content: ""; flex: 1; min-height: 0; margin: 16px 16px 0; border-radius: 16px; --hl-frame: #0B0C0E; box-shadow: 0 0 0 1px rgba(239, 238, 234, .12); }
   [data-theme="light"] .boot-shell .hh-hero::after { --hl-frame: #FFFFFF; box-shadow: 0 0 0 1px rgba(15, 15, 16, .12); }
@@ -348,7 +349,7 @@
 
 /* ── reduced motion ───────────────────────────────────────────────────────── */
 
-@media (prefers-reduced-motion: reduce) and (min-width: 768px) {
+@media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .hh-fig[data-ready] {
     animation: hh-panel-fade 200ms ease-out 80ms both !important;
     animation-duration: 200ms !important;
@@ -360,15 +361,22 @@
   html:not([data-reduced-motion="false"]) .hh-ghost:active { transform: none; }
   html:not([data-reduced-motion="false"]) .hh-go-disc > svg { transition: none; transform: none !important; }
 }
-@media (min-width: 768px) {
-  html[data-reduced-motion="true"] .hh-fig[data-ready] {
-    animation: hh-panel-fade 200ms ease-out 80ms both !important;
-    animation-duration: 200ms !important;
-    animation-delay: 80ms !important;
-  }
+html[data-reduced-motion="true"] .hh-fig[data-ready] {
+  animation: hh-panel-fade 200ms ease-out 80ms both !important;
+  animation-duration: 200ms !important;
+  animation-delay: 80ms !important;
 }
 html[data-reduced-motion="true"] .hh-go,
 html[data-reduced-motion="true"] .hh-ghost { transition: none; }
 html[data-reduced-motion="true"] .hh-go:active,
 html[data-reduced-motion="true"] .hh-ghost:active { transform: none; }
 html[data-reduced-motion="true"] .hh-go-disc > svg { transition: none; transform: none !important; }
+
+/* The smallest phones: 34px keeps "brand kit," whole on three lines with no overflow. */
+@media (max-width: 340px) {
+  .hh-h1 {
+    font-size: 34px;
+    line-height: 1.06;
+    letter-spacing: -.025em;
+  }
+}
