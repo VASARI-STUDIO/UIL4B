@@ -41,6 +41,7 @@
 .ctd-pg [data-group="nav"]{align-self:center}
 /* Nothing fails: Show parts outlines the same groups in the pass colour, so the switch always answers. */
 .ctd[data-parts="pass"] .ctd-pg [data-group]{outline:1.5px solid var(--ctd-c-ok);outline-offset:6px;border-radius:2px}
+.ctd .ctd-pg .pg-menu[data-group]{outline-offset:-1px}
 /* These run to the page's edges, so the outline sits round what is in them. */
 .ctd .ctd-pg .su-stats[data-group]{outline-width:0}
 .ctd .ctd-pg .su-stats[data-gfail] .su-dl{outline:1.5px solid var(--ctd-c-err);outline-offset:6px;border-radius:2px}

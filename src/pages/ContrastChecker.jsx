@@ -679,7 +679,8 @@ export default function ContrastChecker({ onCopy, toast }) {
     'sep',
     ...(hasPalette ? [{ id: 'around', label: 'Use palette colours in Preview', role: 'menuitemcheckbox', checked: aroundOn, onSelect: () => setAroundOn(!aroundOn) }] : []),
     { id: 'sizes', label: 'Show size labels', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
-    'sep',
+    // A phone's list is longer, and one divider fewer keeps its last row whole.
+    ...(phone ? [] : ['sep']),
     ...(phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []),
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]

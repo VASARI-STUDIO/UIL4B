@@ -44,7 +44,7 @@
 .ctd .ps-theme-l{font-size:13px;color:var(--v3-sec)}
 @media (max-width:359.98px),(min-width:768px) and (max-width:1023.98px){.ctd .ps-theme-l{display:none}}
 /* Phone: both dock buttons look pressable, and the scene sheet's rows are as tall as their words. */
-.ctd .ps-dock :is(.ps-pick,.ps-quiet){border-color:var(--bh)}
+.ctd .ps--phone .ps-dock :is(.ps-pick,.ps-quiet){border:1px solid color-mix(in srgb,var(--v3-ink) 24%,transparent)}
 .ctd .ps--keyed .ps-grid .ps-tab{min-height:56px}
 /* No scene keys: the rail and sheets are names only. */
 .ctd .ps-key{display:none}
