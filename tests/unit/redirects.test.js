@@ -403,11 +403,15 @@ test('every listed prerendered route is indexable and serves the runtime\'s own 
   }
 })
 
-test('every hidden-tool shell is noindex,follow with no canonical', {
+test('every hidden tool is held offline, or served noindex,follow with no canonical', {
   skip: !built && 'run `npm run build` first',
 }, () => {
   const hiddenRoutes = prerenderRoutes().filter((route) => resolveTool(route).tool?.hidden)
-  assert.ok(hiddenRoutes.length > 0, 'no hidden-tool shells were checked')
+  const held = new Set(HELD_ROUTES.map(([from]) => from))
+  const hiddenTools = CREATE_GROUPS.filter((g) => !g.soon).flatMap((g) => g.tools).filter((t) => t.hidden && !t.soon).map((t) => t.route)
+  for (const path of hiddenTools) {
+    assert.ok(held.has(path) || hiddenRoutes.includes(path), `${path} is hidden but is neither held nor served as a noindex shell`)
+  }
   for (const route of hiddenRoutes) {
     const html = read(`dist${route}/index.html`)
     const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/)?.[1]
