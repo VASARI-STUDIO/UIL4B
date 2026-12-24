@@ -254,6 +254,9 @@ export default function ColorPickerPop({
   const copyTimer = useRef(0)
   const copySeq = useRef(0)
   const badPress = useRef(false)
+  // With `keepTyped`: whether a press on the panel is what moves focus, and the field as it now stands (see leaveField).
+  const pressing = useRef(false)
+  const field = useRef({ text: '', refused: false })
   const copyText = useClipboard(NOOP)
   const coarse = useMediaQuery('(pointer: coarse)')
   // Which swatch holds the grid's one Tab stop, per grid, by colour rather than
@@ -470,6 +473,28 @@ export default function ColorPickerPop({
     selectColor(parsed.hex)
   }
 
+  // Leaving the field for another control on the panel. The message, and a new Recent colour, both take
+  // room, which would move that control from under the press; so they wait until the press has ended.
+  useEffect(() => { field.current = { text: hexText, refused: hexError } }, [hexText, hexError])
+  const leaveField = () => {
+    if (!keepTyped || !pressing.current) { applyTypedColor(); return }
+    if (hexText === formatColor(liveHex, format)) return
+    const typed = hexText
+    const parsed = parseColor(typed)
+    if (parsed) commit(hexToHsv(parsed.hex))
+    const ends = ['pointerup', 'mouseup', 'pointercancel']
+    const settle = () => {
+      ends.forEach((end) => window.removeEventListener(end, settle, true))
+      window.setTimeout(() => {
+        if (!popRef.current) return
+        if (parsed) remember(parsed.hex)
+        else if (field.current.text === typed && !field.current.refused) refuse()
+      }, 30)
+    }
+    ends.forEach((end) => window.addEventListener(end, settle, true))
+  }
+  const notePress = keepTyped ? () => { pressing.current = true; window.setTimeout(() => { pressing.current = false }, 0) } : undefined
+
   // Copies the value on screen. Text edited but not yet committed is committed
   // first, the way Enter would; text that will not parse copies nothing and gets
   // the same refusal as Enter. Never recorded in Recent: copying is not choosing.
@@ -621,7 +646,8 @@ export default function ColorPickerPop({
           <div ref={scrimRef} className="menu-select-scrim cpk-scrim" aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
-        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}>
+        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}
+          onPointerDownCapture={notePress} onMouseDownCapture={notePress}>
           {/* The panel says which colour it is editing, in the shared .pop-head
               voice. Near-free on a surface with one picker; the difference
               between usable and guesswork on a gradient with five stops, a
@@ -636,10 +662,7 @@ export default function ColorPickerPop({
                 its own way out, and puts focus back on the trigger like Escape does. */}
             {(sheet || closeX) && (
               <button type="button" className={`cpk-close${closeX ? ' cpk-close--x' : ''}`} aria-label={closeX ? 'Close' : undefined}
-                // Leaving the field would show its message and move this button from under the press, so the
-                // field keeps focus until the click, which still takes a code that can be read.
-                onMouseDown={keepTyped ? (e) => e.preventDefault() : undefined}
-                onClick={() => { if (keepTyped && parseColor(hexText)) applyTypedColor(); triggerRef.current?.focus({ preventScroll: true }); close() }}>
+                onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
                 {closeX ? <ToolIcon name="x" size={18} /> : 'Close'}
               </button>
             )}
@@ -744,7 +767,7 @@ export default function ColorPickerPop({
                 setCopyFailed(false)
                 if (hexError && parseColor(e.target.value)) setHexError(false)
               }}
-              onBlur={() => { setCopyFailed(false); applyTypedColor() }}
+              onBlur={() => { setCopyFailed(false); leaveField() }}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyTypedColor() } }}
             />
           </div>

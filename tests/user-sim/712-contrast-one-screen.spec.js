@@ -304,6 +304,44 @@ test.describe('the colour picker', () => {
     })
   }
 
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+    test(`after a code it cannot read, the next tap works at ${width}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })
+      const page = await ctx.newPage()
+      await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+      await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).tap()
+      await page.getByRole('button', { name: 'Pick text colour' }).tap()
+      const field = page.locator('.cpk-hex')
+      for (const code of ['#444444', '#555555', '#333333']) { await field.fill(code); await field.press('Enter') }
+      await expect(page.locator('.cpk-hint')).toHaveText('')
+      // Every tap lands where the control was before the field was left.
+      const tap = async (target) => {
+        await target.scrollIntoViewIfNeeded()
+        const box = await target.boundingBox()
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+      }
+      const colour = () => page.evaluate(() => new URL(location.href).searchParams.get('fg')?.replace('#', '').toUpperCase())
+      for (const [name, target] of [['a recent colour', page.locator('.cpk-swatches').first().getByRole('option', { name: /444444/i })], ['a preset', page.locator('.cpk-swatches').last().getByRole('option').nth(3)]]) {
+        const before = await colour()
+        await field.fill('nope')
+        await tap(target)
+        await expect.poll(colour, name).not.toBe(before)
+        await expect(field, name).not.toHaveValue('nope')
+        await expect(page.locator('.cpk-hint'), name).toHaveText('')
+      }
+      // Copy cannot copy a code it cannot read, so it says why, once the tap is over.
+      await field.fill('nope')
+      await tap(page.locator('.cpk-copy'))
+      await expect(page.locator('.cpk-hint')).toContainText('read that')
+      await field.fill('nope')
+      await field.press('Enter')
+      await field.fill('zzz')
+      await tap(page.locator('.cpk-format'))
+      await expect(page.getByRole('option', { name: 'RGB' }).or(page.getByRole('menuitemradio', { name: 'RGB' })).first()).toBeVisible()
+      await ctx.close()
+    })
+  }
+
   test('on a touch tablet every control in it is 44px tall, and its heading fits', async ({ browser }) => {
     for (const [width, height] of [[768, 1024], [1024, 768]]) {
       const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: true })
