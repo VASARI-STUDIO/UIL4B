@@ -728,8 +728,11 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   /* The text side may shrink and ends in an ellipsis, so the button never leaves the screen. */
   .pricing .pl-bar-text { flex: 1 1 auto; min-width: 0; }
   /* With very large text the price line has no room, and the button keeps the row. */
+  .pricing .pl-bar-alone { display: none; }
   @container (max-width: 16em) {
     .pricing .pl-bar-text { display: none; }
+    .pricing .pl-bar-full { display: none; }
+    .pricing .pl-bar-alone { display: inline; }
     .pricing .pl-bar-go { margin-inline: auto; }
   }
   .pricing .pl-bar-top,

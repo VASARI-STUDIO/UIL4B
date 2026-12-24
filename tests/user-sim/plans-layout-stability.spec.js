@@ -242,6 +242,25 @@ for (const width of [320, 360, 390]) {
   })
 }
 
+test('with text at twice the size, the docked bar still says what its button reloads', async ({ page }) => {
+  watch(page, 'someone with large text while prices are down')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.route('**/api/get-prices*', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))
+  await go(page, '/plans')
+  const bar = page.locator('.pl-bar')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('Price not loaded')
+  await page.getByText('When am I charged?').first().evaluate((n) => n.scrollIntoView({ block: 'center' }))
+  await expect(bar).toHaveAttribute('data-on', 'true')
+  await expect(bar.getByRole('button', { name: 'Try again', exact: true })).toBeVisible()
+  await doubleText(page)
+  const button = bar.getByRole('button', { name: 'Reload the price', exact: true })
+  await expect(button).toBeVisible()
+  await expect(bar.getByText('We couldn’t load the Pro price.')).toBeHidden()
+  const box = await button.boundingBox()
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+})
+
 test('at 320 the Pro account button and a long price fit with text at twice the size', async ({ page }) => {
   watch(page, 'someone with large text and a longer price')
   await page.setViewportSize({ width: 320, height: 664 })

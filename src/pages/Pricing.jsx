@@ -808,7 +808,8 @@ export default function Pricing() {
               aria-busy={state === 'retrying' ? 'true' : undefined}
               tabIndex={barOn ? 0 : -1}
             >
-              {stateCopy.button}
+              {/* At very large text the sentence beside it is dropped, so the button says what it reloads. */}
+              {stateCopy.alone ? <><span className="pl-bar-full">{stateCopy.button}</span><span className="pl-bar-alone">{stateCopy.alone}</span></> : stateCopy.button}
             </button>
             </>
           )}
