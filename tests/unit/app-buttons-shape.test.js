@@ -44,7 +44,8 @@ const KEEP = {
   activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
   // colour chip with its role name under it, in one 10px-cornered target)
-  swatch: ['cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
+  // (sc-alert and sc-error-detail: a whole sample message that opens its colour, so it keeps the message's 14px corners)
+  swatch: ['sc-alert', 'sc-error-detail', 'cc-swatch', 'cpk-trigger', 'cpk-dropper', 'cpk-swatch', 'cpk-preset', 'grd-stop-swatch', 'emoji-skin-btn', 'tt-cell', 'tt-note', 'uh-card-pick', 'emoji-cell',
     // the Spectrum page's two contrast swatches: tap to step each colour through the ramp
     'mk-swatch'],
   // rows in a menu, list or popover

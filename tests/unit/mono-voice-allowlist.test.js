@@ -345,9 +345,11 @@ const ALLOWED = {
   },
   'pages/semantic-color.css': {
     '.stc code': 'code',
-    '.stc-menu-note code': 'code',
-    '.stc .stc-rb-hex': 'hex',
-    '.stc .stc-hex': 'hex',
+    '.sc-copy-code': 'code',
+    '.sc .sc-brand input:not([type="color"])': 'hex',
+    '.sc .sc-edit-code > input': 'hex',
+    '.sc-phone-code > :nth-child(2)': 'hex',
+    '.sc-info-dialog.stc .stc-chip-name small': 'hex',
   },
   'pages/seo-inspector.css': {
     '.seo-page .seo-tags-code': 'code',

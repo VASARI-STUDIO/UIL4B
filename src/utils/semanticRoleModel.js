@@ -41,10 +41,26 @@ function walkIndex(shades, from, floor, grounds, dark) {
   return dir > 0 ? shades.length - 1 : 0
 }
 
+/**
+ * The colour that clears `floor` on every ground, and what to call it: a step of the ramp when one
+ * does, else the end step taken just far enough toward black (white on a dark page). Material's
+ * darkest amber is 3.4:1 on its own wash, so without this its text could never be read.
+ */
+function legible(shades, from, floor, grounds, dark) {
+  const i = walkIndex(shades, from, floor, grounds, dark)
+  const clears = (hex) => grounds.every((g) => contrastRatio(hex, g) >= floor)
+  if (clears(shades[i])) return { hex: shades[i], step: stepName(i) }
+  for (let amount = 0.02; amount < 1; amount += 0.02) {
+    const hex = mixHex(shades[i], dark ? '#FFFFFF' : '#000000', amount)
+    if (clears(hex)) return { hex, step: `${stepName(i)}, ${dark ? 'lightened' : 'darkened'}` }
+  }
+  return { hex: shades[i], step: stepName(i) }
+}
+
 /** The legible step as a colour (the preview's contrast walk). */
 export function legibleStep(shades, from, floor, ground, dark) {
   const wash = washOver(ground, shades[from])
-  return shades[walkIndex(shades, from, floor, [wash, ground], dark)]
+  return legible(shades, from, floor, [wash, ground], dark).hex
 }
 
 const clampIdx = (i, n) => Math.max(0, Math.min(n - 1, i))
@@ -122,16 +138,16 @@ export function semanticPairs(design, mode, ground = GROUNDS[mode] || GROUNDS.li
     if (!usable(shades)) return { ...head, measurable: false, status: 'unmeasured', failing: 0, pairs: [] }
     const base = shades[baseAt]
     const wash = washOver(ground, base)
-    const textAt = walkIndex(shades, baseAt, 4.5, [wash, ground], dark)
-    const iconAt = walkIndex(shades, baseAt, 3, [wash, ground], dark)
-    const ringAt = walkIndex(shades, baseAt, 3, [ground], dark)
+    const words = legible(shades, baseAt, 4.5, [wash, ground], dark)
+    const icon = legible(shades, baseAt, 3, [wash, ground], dark)
+    const ring = legible(shades, baseAt, 3, [ground], dark)
     const ink = textColorForBg(base)
     const pairs = [
-      pair('text-page', 'Text on page', shades[textAt], ground, 4.5, true, { step: stepName(textAt) }),
-      pair('text-wash', 'Text on wash', shades[textAt], wash, 4.5, true, { step: stepName(textAt) }),
-      pair('icon-page', 'Icon and border on page', shades[iconAt], ground, 3, false, { step: stepName(iconAt) }),
+      pair('text-page', 'Text on page', words.hex, ground, 4.5, true, { step: words.step }),
+      pair('text-wash', 'Text on wash', words.hex, wash, 4.5, true, { step: words.step }),
+      pair('icon-page', 'Icon and border on page', icon.hex, ground, 3, false, { step: icon.step }),
       pair('label-fill', 'Label on fill', ink, base, 4.5, true, { step: stepName(baseAt) }),
-      pair('focus-ring', 'Focus ring on page', shades[ringAt], ground, 3, false, { step: stepName(ringAt) }),
+      pair('focus-ring', 'Focus ring on page', ring.hex, ground, 3, false, { step: ring.step }),
     ]
     const failing = pairs.filter(needsFix).length
     return { ...head, measurable: true, status: failing ? 'fix' : 'pass', failing, pairs }
@@ -155,9 +171,9 @@ export function stateTokens(design, mode, ground = GROUNDS[mode] || GROUNDS.ligh
     if (!usable(shades)) { out[role] = null; continue }
     const base = shades[baseAt]
     const wash = washOver(ground, base)
-    const textHex = shades[walkIndex(shades, baseAt, 4.5, [wash, ground], dark)]
-    const iconHex = shades[walkIndex(shades, baseAt, 3, [wash, ground], dark)]
-    const ringHex = shades[walkIndex(shades, baseAt, 3, [ground], dark)]
+    const textHex = legible(shades, baseAt, 4.5, [wash, ground], dark).hex
+    const iconHex = legible(shades, baseAt, 3, [wash, ground], dark).hex
+    const ringHex = legible(shades, baseAt, 3, [ground], dark).hex
     const fill = (hex, offset) => {
       const f = offset === 0 ? { hex, ink: textColorForBg(hex), ratio: contrastRatio(textColorForBg(hex), hex) } : fillStep(shades, baseAt, offset, dir)
       return { fill: up(f.hex), ink: up(f.ink), ratio: f.ratio, step: offset === 0 ? stepName(baseAt) : stepName(f.index) }

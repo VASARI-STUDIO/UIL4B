@@ -36,6 +36,7 @@
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
 import { go, watch, signIn, openGradientControls } from './helpers.js'
+import { openPreview } from './semantic-page.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -163,13 +164,13 @@ test('the semantic-colour scenes are depictions, not controls that do nothing', 
   await go(page, '/create/semantic-color')
   await settled(page)
 
-  const stage = page.getByRole('region', { name: 'Scenes' })
-  await expect(stage).toBeVisible()
+  // The scenes are in the Preview window.
+  const stage = await openPreview(page)
   for (const scene of ['App screen', 'Form']) {
-    await page.getByRole('tablist', { name: 'Previews' }).first().getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+    await stage.getByRole('tablist', { name: 'Previews' }).first().getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
     // BOTH of the stage's modes: the switch repaints the same nodes.
     for (const mode of ['Light', 'Dark']) {
-      await page.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: mode, exact: true }).click()
+      await stage.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: mode, exact: true }).click()
       const fig = stage.getByRole('img', { name: `${scene} scene in ${mode.toLowerCase()} mode` })
       // POSITIVE CONTROL: the depiction rendered, in the mode asked for, with a described
       // measurement for every role (so it is not an empty frame that passes for want of controls).
@@ -195,11 +196,8 @@ test('the semantic-colour scenes are depictions, not controls that do nothing', 
 // under 24px. Before the change `.stc-sc-ghost` (71.7x21.0) and `.stc-sc-link`
 // (54.3x14.0) were present in all 22 cells, and the Load chips added two more
 // in every signed-in cell.
-// The count of controls the sweep must have examined is the page's real count, not the old page's
-// 40+: the ramps (forty tone cells) and the seven pills per role are gone (SPEC section 2). On a
-// phone (under 768) three of the four roles are collapsed accordion rows, so the first read
-// finds 19; each role is then opened in turn and read again, so a control inside a collapsed row
-// is still measured. Wider, the whole rail is open and the page has 41 to 42 (the bar is 35 so one control more or less is not a false alarm).
+// The page is read at rest, then with each of the four colours being edited, so the editor's
+// controls are measured too. A phone rests on 13 or more controls, a wider window on 20 or more.
 for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 1920]) {
   test(`/create/semantic-color has no target under 24px at ${width}`, async ({ browser }) => {
     const { ctx, page } = await at(browser, width)
@@ -209,30 +207,20 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     await settled(page)
 
     // POSITIVE CONTROL: the measurement examined a real number of controls.
-    const phone = width < 1200 // below 1200px the role rail is in the Roles sheet
-    const examined = await page.evaluate(() => document.querySelectorAll('main a[href], main button, main input, main select, main [role=button]').length)
-    // A phone's role rail is in the Roles sheet, so the resting page has 13 to 14 controls (toolbar,
-    // dock, stage); the rail's are measured once the sheet is open, below.
-    expect(examined, `${width}: nothing to measure`).toBeGreaterThan(phone ? 10 : 35)
+    const examined = await page.evaluate(() => document.querySelectorAll('.sc a[href], .sc button, .sc input, .sc select, .sc [role=button]').length)
+    expect(examined, `${width}: nothing to measure`).toBeGreaterThan(width < 768 ? 10 : 19)
 
-    const small = await page.evaluate(UNDERSIZED, ['main', MIN_TARGET])
+    const small = await page.evaluate(UNDERSIZED, ['.sc', MIN_TARGET])
     expect(small, `${width}: control(s) under ${MIN_TARGET}px`).toEqual([])
 
-    if (phone) {
-      await page.locator('.stc-rolesbtn').click()
-      await expect(page.getByRole('dialog', { name: 'Roles' })).toBeVisible()
-      const toggles = page.locator('.stc-rb-toggle')
-      expect(await toggles.count(), `${width}: the four role rows`).toBe(4)
-      for (let i = 0; i < 4; i++) {
-        await toggles.nth(i).click()
-        await expect(toggles.nth(i)).toHaveAttribute('aria-expanded', 'true')
-        await settled(page)
-        // The open row's own controls are in the page now: its hex, colour well, More and hue chips.
-        const open = await page.locator('.stc-rb-body:not([hidden]) :is(button, input)').count()
-        expect(open, `${width}: role ${i + 1} opened with its controls`).toBeGreaterThanOrEqual(5)
-        const smallOpen = await page.evaluate(UNDERSIZED, ['main', MIN_TARGET])
-        expect(smallOpen, `${width}: control(s) under ${MIN_TARGET}px with role ${i + 1} open`).toEqual([])
-      }
+    for (const role of ['error', 'warning', 'success', 'info']) {
+      await page.locator(`#sc-edit-${role}`).click()
+      await expect(page.locator(`#sc-hue-${role}`)).toBeVisible()
+      await settled(page)
+      const open = await page.evaluate(UNDERSIZED, ['.sc', MIN_TARGET])
+      expect(open, `${width}: control(s) under ${MIN_TARGET}px while editing ${role}`).toEqual([])
+      await page.getByRole('button', { name: 'Done', exact: true }).click()
+      await expect(page.locator(`#sc-hue-${role}`)).toHaveCount(0)
     }
     await ctx.close()
   })
@@ -242,10 +230,8 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
 // /create/semantic-color — the Save panel (ProjectPanel)
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// Save is a row of the toolbar's More menu (SPEC section 3.1); choosing it opens ProjectPanel,
-// a labelled dialog ("Save to a project") on desktop and tablet and a bottom sheet on a phone.
-// The old page's own `.stc-save-trigger` is gone, so "says it is open" is now carried by the
-// More button (aria-haspopup, aria-expanded) and the panel's role and name.
+// Save is a row of the "Save or share" menu; choosing it opens ProjectPanel, a labelled dialog
+// ("Save to a project") on desktop and tablet and a bottom sheet on a phone.
 //
 // The contract `src/hooks/usePopover.js` exists to give, and which the first version of this
 // panel did not have: Escape closes it AND hands focus back, a press anywhere else closes it,
@@ -253,11 +239,10 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
 //
 // MUTATION: drop `usePopover(true, close)` out of ProjectPanel.jsx and the Escape and outside-press
 // assertions below go red.
+const saveOpener = (page) => page.getByRole('button', { name: 'Save or share', exact: true }).filter({ visible: true })
 async function openSavePanel(page) {
-  const more = page.getByRole('button', { name: 'More', exact: true })
-  await more.click()
-  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Save', exact: true }).click()
-  return more
+  await saveOpener(page).click()
+  await page.getByRole('menuitem', { name: 'Save to a project', exact: true }).click()
 }
 
 test('the Save panel says it is open, and Escape closes it', async ({ browser }) => {
@@ -267,11 +252,11 @@ test('the Save panel says it is open, and Escape closes it', async ({ browser })
   await go(page, '/create/semantic-color')
   await settled(page)
 
-  const more = page.getByRole('button', { name: 'More', exact: true })
-  await expect(more).toBeVisible()
+  const opener = saveOpener(page)
+  await expect(opener).toBeVisible()
   // POSITIVE CONTROL: shut, the opener says so rather than saying nothing.
-  await expect(more).toHaveAttribute('aria-expanded', 'false')
-  await expect(more).toHaveAttribute('aria-haspopup', 'dialog')
+  await expect(opener).toHaveAttribute('aria-expanded', 'false')
+  await expect(opener).toHaveAttribute('aria-haspopup', 'menu')
   await expect(page.getByRole('dialog', { name: 'Save to a project' })).toHaveCount(0)
 
   await openSavePanel(page)
@@ -288,11 +273,11 @@ test('the Save panel says it is open, and Escape closes it', async ({ browser })
   await ctx.close()
 })
 
-// Escape closes the panel AND hands focus back to the control that opened it (the toolbar's More
+// Escape closes the panel AND hands focus back to the control that opened it (the "Save or share"
 // button): dropping focus to <body> is the half that gets forgotten, and some screen readers
 // announce it as a page change. Kept apart from the test above so a fault here cannot hide the
 // outside-press test below it.
-test('the Save panel hands focus back to More when Escape closes it', async ({ browser }) => {
+test('the Save panel hands focus back to its button when Escape closes it', async ({ browser }) => {
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'someone saving a state palette into a project, by keyboard')
   await signIn(page, { plan: 'free', projects: 2 })
@@ -305,8 +290,7 @@ test('the Save panel hands focus back to More when Escape closes it', async ({ b
   await page.keyboard.press('Escape')
   await settled(page)
   await expect(page.locator('.stc-save-panel')).toHaveCount(0)
-  expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName),
-    'Escape closed the panel but dropped focus').toBe('More')
+  await expect(saveOpener(page), 'Escape closed the panel but dropped focus').toBeFocused()
 
   await ctx.close()
 })
@@ -328,7 +312,7 @@ test('a press outside closes the Save panel', async ({ browser }) => {
   await ctx.close()
 })
 
-test('the project-name field has a name, not only a placeholder', async ({ browser }) => {
+test('the project-name field has a visible name, not only a placeholder', async ({ browser }) => {
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'someone naming a project with a screen reader on')
   await signIn(page, { plan: 'free', projects: 1 })
@@ -339,15 +323,15 @@ test('the project-name field has a name, not only a placeholder', async ({ brows
 
   const field = page.locator('.stc-save-input')
   await expect(field).toBeVisible()
-  // POSITIVE CONTROL: it is the field that takes the name, not some other input.
-  await expect(field).toHaveAttribute('placeholder', 'Name this project')
+  // The name is printed beside the field, so it stays when something is typed.
+  await expect(page.locator('.stc-save-panel').getByText('Project name', { exact: true })).toBeVisible()
   // THE ASSERTION. A placeholder is not an accessible name: it is removed from
   // the box the moment a character is typed, and several screen readers do not
   // announce it at all.
   expect(await field.evaluate((el) => {
     const byFor = el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)
     return el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.closest('label') ? 'wrapping-label' : '') || (byFor ? 'label-for' : '')
-  }), 'the only thing naming this field is its placeholder').toBe('Project name')
+  }), 'the only thing naming this field is its placeholder').toBe('label-for')
   // And the browser's own role-and-name computation agrees.
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveCount(1)
 
