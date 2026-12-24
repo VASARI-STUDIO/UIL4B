@@ -614,8 +614,9 @@ test.describe('r · refused codes, menus that say what they do, and saving from 
     await page.getByRole('button', { name: /^Warning colour/ }).first().click()
     const sheet = page.locator('.sc-picker-sheet')
     await expect(sheet).toContainText('We keep the hue and set the shade.')
-    const own = STATE_PRESETS.warning.map((p) => p.shades[STEPS.indexOf('500')].toLowerCase())
-    const named = own.filter((h, i) => own.indexOf(h) === i).map((h) => `${STATE_PRESETS.warning[own.indexOf(h)].name}, ${h}`)
+    // Named by colour, and once each: Material's orange looks the same as Apple's, so only one is offered.
+    const at = (name) => STATE_PRESETS.warning.find((p) => p.name === name).shades[STEPS.indexOf('500')].toLowerCase()
+    const named = [['Amber', 'Amber'], ['Yellow', 'Yellow'], ['Orange', 'Orange'], ['Tangerine', 'Apple']].map(([shown, set]) => `${shown}, ${at(set)}`)
     const offered = await sheet.getByRole('listbox', { name: 'Preset colours' }).getByRole('option').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
     expect(offered).toEqual(named)
   })

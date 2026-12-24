@@ -703,7 +703,7 @@ const ROLE_HUES = [
 const ROLE_LABELS = ['Success', 'Warning', 'Error', 'Information']
 
 test('S3 · every Semantic Colour role lists its hues and sources inside the screen', async ({ browser }) => {
-  budget(STC_WIDTHS.length)
+  budget(STC_WIDTHS.length * 3) // eight menus at each width
   const damage = []
   for (const w of STC_WIDTHS) {
     const { ctx, page } = await open(browser, w, 900, '/create/semantic-color', '.sc', { touch: w < 800 })

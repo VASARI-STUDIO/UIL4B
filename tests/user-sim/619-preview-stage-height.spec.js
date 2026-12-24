@@ -388,8 +388,8 @@ async function pressCheck(page, root) {
   await page.getByRole('dialog', { name: 'More', exact: true }).locator('.ps-tog').click()
 }
 
-// Semantic Colour's phone scenes fit a tall phone whole, so nothing scrolls there: a real phone's shorter window.
-const shortWindow = (preview, width) => (preview.name === (width >= 768 ? 'Gradient' : 'Semantic Colour') ? 600 : HEIGHT)
+// Semantic Colour's phone scenes fit whole from 390 by 600 up, so nothing scrolls there: the shortest phone's window.
+const shortWindow = (preview, width) => (width >= 768 ? (preview.name === 'Gradient' ? 600 : HEIGHT) : (preview.name === 'Semantic Colour' ? 568 : HEIGHT))
 
 for (const width of [390, 1440]) {
   test.describe(`at ${width}px another scene opens at its top`, () => {
