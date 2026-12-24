@@ -352,7 +352,7 @@ export default function Pricing() {
   if (isPro) {
     proCta = (
       <Link ref={ctaRef} className="hpl-btn hpl-ghost ui-pill-out" to="/settings" state={{ section: 'support' }}>
-        View account details
+        <span>View account details</span>
       </Link>
     )
   } else if (state === 'cadence-missing') {

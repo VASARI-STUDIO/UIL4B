@@ -229,3 +229,19 @@ for (const width of [320, 360, 390]) {
     expect(await cutOff(page, '.pf--layer')).toEqual([])
   })
 }
+
+test('at 320 the Pro account button and a long price fit with text at twice the size', async ({ page }) => {
+  watch(page, 'someone with large text and a longer price')
+  await page.setViewportSize({ width: 320, height: 664 })
+  const long = { ...LIVE, monthly: { aud: 19.99 }, yearly: { aud: 150 } }
+  await page.route('**/api/get-prices*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(withAvailability(long)) }))
+  await go(page, '/plans')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('A$12.50')
+  await doubleText(page)
+  expect(await cutOff(page, 'main')).toEqual([])
+  await signIn(page, { plan: 'pro' })
+  await go(page, '/plans')
+  await expect(page.getByRole('link', { name: 'View account details' })).toBeVisible()
+  await doubleText(page)
+  expect(await cutOff(page, 'main')).toEqual([])
+})

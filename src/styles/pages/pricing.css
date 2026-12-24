@@ -254,7 +254,9 @@
 }
 .pricing .hm-close-cta { justify-content: center; height: auto; padding: 0 28px; }
 /* A label that wraps stays centred. */
-.pricing :is(.pa-go, .pl-bar-go, .hm-close-cta) > span { text-align: center; }
+.pricing :is(.pa-go, .pa-act .hpl-ghost, .pl-bar-go, .hm-close-cta) > span { text-align: center; }
+/* A price wider than its card breaks rather than leaving it; no price does at normal size. */
+.pricing .pa-amt { max-width: 100%; overflow-wrap: break-word; }
 
 /* A filled button only shifts its tone on hover; the coloured ring belongs to the outline buttons. */
 .pricing .hpl-btn:hover,
@@ -618,7 +620,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     padding: 0 22px;
     white-space: normal;
   }
-  .pricing .pa-act .hpl-ghost { display: flex; justify-content: center; width: 100%; margin-top: 20px; min-height: 52px; }
+  .pricing .pa-act .hpl-ghost { white-space: normal; display: flex; justify-content: center; width: 100%; margin-top: 20px; min-height: 52px; }
   /* Two lines held (live: the cancel line and the Stripe line), so an outage or a retry does not pull the page up. */
   .pricing .pa-foot { margin-top: 12px; min-height: 4.5em; font-size:calc(14px * var(--ws-t,1)); }
   .pricing .pa-act--none .pa-foot,
