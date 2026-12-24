@@ -339,6 +339,16 @@ test('P14 on a phone the footer gives the chosen part its own result', async ({ 
   }
 })
 
+test('P14 zoomed in or on its side, the page sits in the middle', async ({ browser }) => {
+  for (const [width, height] of [[720, 450], [932, 430]]) {
+    const { ctx, page } = await open(browser, { width, height })
+    await openDialog(page)
+    const box = await dialog(page).locator('.tp-fitted').boundingBox()
+    expect(Math.abs(box.x + box.width / 2 - width / 2), `centred at ${width}`).toBeLessThanOrEqual(8)
+    await ctx.close()
+  }
+})
+
 test('P14 Show parts never moves a word', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
   await openDialog(page)

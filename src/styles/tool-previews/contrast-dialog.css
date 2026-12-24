@@ -92,6 +92,8 @@
 /* A page narrower than the stage sits in its middle, and the hairline is the page's. */
 .ctd .ps--index .tp-frame--bare .tp-stage{place-items:start center}
 .ctd .ps--index .tp-fitted{box-shadow:0 0 0 1px var(--v3-hair)}
+/* Wider than a phone but in its layout (a phone on its side, a page zoomed to 200%): the page sits in the middle. */
+@media (min-width:431px){.ctd .ps--phone .tp-fitted{margin-inline:auto;box-shadow:0 0 0 1px var(--v3-hair)}}
 .ctd .ps--index .tp-frame{gap:0}
 .ctd .ps--index .ps-stagewrap{padding-bottom:0}
 .ctd .tp-viewport :is(h1,h2,h3){text-wrap:balance}
