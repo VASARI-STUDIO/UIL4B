@@ -313,6 +313,24 @@ export default function Pricing() {
     if (price.loaded) keepCtaFocus.current = false
   }, [price.loaded, state, offer.id])
 
+  // What a Pro account is on: a trial, a plan set to end, or neither. Read off the
+  // same fields Settings prints, and only a date still to come is said.
+  const [openedAt] = useState(() => Date.now())
+  // A date most of a year off carries its year, or it could be read as the one just gone; its month is short to keep it on one line.
+  const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, ms - openedAt > 300 * 86_400_000
+    ? { day: 'numeric', month: 'short', year: 'numeric' }
+    : { day: 'numeric', month: 'long' })
+  const trialEnd = Number.isFinite(subscription?.trialEndsAt) ? subscription.trialEndsAt : null
+  const onTrial = isPro && subscription?.status === 'trialing' && (trialEnd === null || trialEnd > openedAt)
+  const ending = isPro && !!subscription?.cancelAtPeriodEnd
+  const endsOn = ending && subscription.currentPeriodEnd > openedAt ? dayMonth(subscription.currentPeriodEnd) : ''
+
+  // The date stands where a price would: no amount is known, and the date is the news.
+  const dateSay = endsOn ? ['Pro ends on', endsOn] : !ending && onTrial && trialEnd ? ['Free until', dayMonth(trialEnd)] : null
+  // The plan is named from the account's own record, never from the switch or a list price: the record
+  // holds no amount, so today's price could differ from what this account pays.
+  const planName = accountOffer ? `${accountOffer.label} plan` : 'Pro plan'
+
   // The words the price slot prints, by state.
   const bestOffer = offers.find((o) => o.id === DEFAULT_BILLING)
   const noTrialOffer = offers.find((o) => !o.trialDays)
@@ -323,7 +341,10 @@ export default function Pricing() {
   let foot1
   let foot2 = ''
   if (isPro) {
-    foot1 = 'Manage your plan and receipts in Settings.'
+    if (endsOn) foot1 = `${accountOffer ? `${planName}. ` : ''}Your saved projects stay.`
+    else if (ending) foot1 = 'Pro ends when this billing period does. Your saved projects stay.'
+    else if (dateSay) foot1 = `Your ${accountOffer ? planName.toLowerCase() : planName} is charged after the trial. Cancel any time before it ends.`
+    else if (subscription) foot1 = 'Your receipts are in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
@@ -352,7 +373,7 @@ export default function Pricing() {
   if (isPro) {
     proCta = (
       <Link ref={ctaRef} className="hpl-btn hpl-ghost ui-pill-out" to="/settings" state={{ section: 'support' }}>
-        <span>View account details</span>
+        <span>Manage plan</span>
       </Link>
     )
   } else if (state === 'cadence-missing') {
@@ -527,7 +548,7 @@ export default function Pricing() {
           <div className="pa-proline">
             <div className="pa-planrow">
               <h2 className="hpl-plan">Pro</h2>
-              {isPro && <span className="pa-tag pa-tag--pro">Your plan</span>}
+              {isPro && <span className="pa-tag pa-tag--pro">{onTrial ? 'Free trial' : 'Your plan'}</span>}
             </div>
             {!switchByPrice && billingSwitch}
           </div>
@@ -535,11 +556,8 @@ export default function Pricing() {
           {switchByPrice && billingSwitch}
           {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
               no live price, and nothing when its record names no cadence. */}
-          {isPro ? accountOffer && (
-            <p className="pa-price" aria-live="polite">
-              {live && <span className="pa-amt">{liveTotal}</span>}
-              <span className="pa-per">{live ? `a ${unitOf(offer)}` : `Billed ${BILLED_EVERY[offer.id]}.`}</span>
-            </p>
+          {isPro ? (
+            <p className="pa-price"><span className="pa-amt pa-amt--word pa-amt--date"><span>{dateSay ? <>{dateSay[0]} <span className="pa-sentence">{dateSay[1]}</span></> : planName}</span></span></p>
           ) : (
             <p key={fxKey} className={`pa-price${fx}`} aria-live="polite">
               <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>
@@ -556,9 +574,9 @@ export default function Pricing() {
         <PlanFigure />
         <div className={`pa-act${hasAction ? '' : ' pa-act--none'}`} ref={actRef}>
           {hasAction && <div className="pa-cta">{proCta}</div>}
-          <div key={`foot-${fxKey}`} className={`pa-foot${fx}`}>
+          <div key={`foot-${fxKey}`} className={`pa-foot${onTrial || ending ? ' pa-foot--date' : ''}${fx}`}>
             {/* A sentence that does not fit moves down whole. */}
-            <p>{(foot1.match(/[^.]+\./g) || []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
+            <p>{(foot1 ? foot1.split(/(?<=\.)\s+/) : []).map((s, i) => <Fragment key={s}>{i > 0 && ' '}<span className="pa-sentence">{s.trim()}</span></Fragment>)}</p>
             <p>{foot2}</p>
           </div>
         </div>
@@ -591,7 +609,7 @@ export default function Pricing() {
           {isPro || wide
             ? <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
             : <p className="pa-lead"><a className="pa-tofree" href="#free">Free is {freeAmount}</a>{STACKED_LEAD}</p>}
-          {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
+          {leftCheckout && <p className="pa-left-note" role="status"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>No charge. {offer.label} is still selected.</p>}
         </header>
 
         <div className="pa-wrap">
@@ -787,12 +805,13 @@ export default function Pricing() {
             <p className="pl-bar-text pl-bar-say">{stateCopy.bar || stateCopy.line1}</p>
             <button
               type="button"
-              className="hm-close-ghost ui-pill-out pl-bar-ghost"
+              className="pl-bar-go"
               onClick={proCta.props.onClick}
               aria-busy={state === 'retrying' ? 'true' : undefined}
               tabIndex={barOn ? 0 : -1}
             >
-              {stateCopy.button}
+              {/* At very large text the sentence beside it is dropped, so the button says what it reloads. */}
+              {stateCopy.alone ? <><span className="pl-bar-full">{stateCopy.button}</span><span className="pl-bar-alone">{stateCopy.alone}</span></> : stateCopy.button}
             </button>
             </>
           )}

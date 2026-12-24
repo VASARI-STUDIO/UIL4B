@@ -550,13 +550,16 @@ export const PRICE_STATE_COPY = Object.freeze({
 })
 
 /* On /plans nobody has started paying, so an outage says what it means for the reader.
- *   bar  the line beside the docked bar's button, which sits away from the price. */
+ *   bar    the line beside the docked bar's button, which sits away from the price.
+ *   alone  that button's own words where very large text leaves the line no room. */
 const PLANS_STATE_COPY = Object.freeze({
   unreachable: {
-    line1: 'We couldn’t load the price. Nothing has been charged.',
+    word: 'Price not loaded',
+    line1: 'Nothing has been charged.',
     line2: '',
     button: 'Try again',
     bar: 'We couldn’t load the Pro price.',
+    alone: 'Reload the price',
   },
 })
 
