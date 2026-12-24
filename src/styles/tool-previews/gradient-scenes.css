@@ -25,9 +25,14 @@
 .gp-checkbox{position:absolute;inset:-16px;pointer-events:none;visibility:hidden}
 .gp-burger{width:24px;height:2px;background:#FFFFFF;box-shadow:0 7px #FFFFFF,0 -7px #FFFFFF}
 .gp-hero.is-phone nav{height:60px;padding:0 18px}
-.gp-hero.is-phone .gp-hc{padding:40px 18px 24px}
-.gp-hero.is-phone .gp-text h1{font-size:44px}
-.gp-hero.is-phone .gp-text p{font-size:18px}
+.gp-hero.is-phone .gp-hc{padding:20px 18px 24px}
+.gp-hero.is-phone .gp-text h1{font-size:34px}
+.gp-hero.is-phone .gp-text p{font-size:16px}
+.gp-hero.is-short nav{height:44px}
+.gp-hero.is-short .gp-hc{padding-top:6px;padding-bottom:12px}
+.gp-hero.is-short .gp-text h1{font-size:30px}
+.gp-hero.is-short .gp-ctas{margin-top:14px}
+.gp-hero.is-short .gp-text{width:fit-content}
 .gp-hero.is-phone .gp-checkbox{inset:-10px}
 .gp-hero.is-phone .gp-scrim{inset:-14px;border-radius:16px}
 

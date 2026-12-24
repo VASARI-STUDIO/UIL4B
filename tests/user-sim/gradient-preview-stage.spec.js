@@ -1,7 +1,7 @@
 // /create/gradient: the Preview dialog on the shared PreviewStage frame.
 //
-//   - Hero is the default scene, and "Check text" is on: the text block is ringed, the tag reports
-//     the lowest white-text ratio and the footer flag carries the same number;
+//   - Hero is the default scene and the footer flag carries the lowest white-text ratio. "Check text"
+//     is off while the text passes and on when it fails: the text block is ringed and the tag explains;
 //   - when the check fails, "Move text up" and "Add scrim" are offered; each changes the preview
 //     scene only (the page's own CSS is untouched), and the scrim rides along in the copied CSS;
 //   - Social card, App icon and Spec card are the other scenes; the old thumbnails are gone;
@@ -10,8 +10,8 @@
 // Captures go to .claude/scratch/gradient/<scene>-<width>-<theme>.png.
 //
 // MUTATIONS (each turns the tests named red):
-//   the check defaulting to off                                -> "opens on the Hero with the text check on"
-//   the footer flag using the error colour when it passes      -> "opens on the Hero with the text check on"
+//   the check defaulting to on                                 -> "opens on the Hero uncovered, with the result in the footer"
+//   the footer flag using the error colour when it passes      -> "opens on the Hero uncovered, with the result in the footer"
 //   textCheck ignoring the scrim                               -> "Add scrim lifts the ratio ..."
 //   the scrim rule left out of the copied CSS                  -> "Add scrim lifts the ratio ..."
 //   Move text up not moving the block                          -> "Move text up moves the block ..."
@@ -46,7 +46,7 @@ async function openPreview(page, gradient) {
   const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
   await expect(dialog).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  await expect(dialog.locator('.gpv-ring')).toBeVisible()
+  await expect(dialog.locator('.ps-flag').first()).toBeVisible()
   return dialog
 }
 
@@ -59,10 +59,12 @@ const shot = async (page, name) => { fs.mkdirSync(SCRATCH, { recursive: true });
 test.describe('Gradient preview at 1440', () => {
   test.beforeEach(({ page }) => { watch(page, 'a designer checking their gradient as a hero, a card and an icon') })
 
-  test('opens on the Hero with the text check on', async ({ page }) => {
+  test('opens on the Hero uncovered, with the result in the footer', async ({ page }) => {
     const dialog = await openPreview(page, PASSING)
     await expect(dialog.getByRole('tab', { name: /^Hero/ })).toHaveAttribute('aria-selected', 'true')
-    await expect(dialog.getByRole('button', { name: 'Check text' })).toHaveAttribute('aria-pressed', 'true')
+    const toggle = dialog.getByRole('button', { name: 'Check text' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await expect(dialog.locator('.gpv-ring')).toHaveCount(0)
     await expect(dialog.getByRole('heading', { name: 'Colour, type and icons in one brand kit.' })).toBeAttached()
     await expect(dialog.getByText('Start free').first()).toBeAttached()
     await expect(dialog.getByText('See the tools')).toBeAttached()
@@ -71,17 +73,19 @@ test.describe('Gradient preview at 1440', () => {
     const colour = await dialog.locator('.ps-flag').first().evaluate((el) => getComputedStyle(el).color)
     const ok = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--ok-strong)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })
     expect(colour).toBe(ok)
+    await shot(page, 'hero-1440-light')
+    await toggle.click()
     await expect(dialog.locator('.gpv-tag')).toContainText('White text: lowest')
     await expect(dialog.locator('.gpv-tag')).toContainText('Approximate')
-    await shot(page, 'hero-1440-light')
   })
 
-  test('the check can be switched off and on again', async ({ page }) => {
-    const dialog = await openPreview(page, PASSING)
+  test('a failing check opens by itself, and can be switched off and on again', async ({ page }) => {
+    const dialog = await openPreview(page, FAILING)
+    await expect(dialog.locator('.gpv-ring')).toBeVisible()
     const toggle = dialog.getByRole('button', { name: 'Check text' })
     await toggle.click()
     await expect(dialog.locator('.gpv-ring')).toHaveCount(0)
-    await expect(dialog.locator('.ps-flag')).toHaveCount(0)
+    await expect(dialog.locator('.ps-flag').first(), 'the result stays in the footer').toBeVisible()
     await toggle.click()
     await expect(dialog.locator('.gpv-ring')).toBeVisible()
   })

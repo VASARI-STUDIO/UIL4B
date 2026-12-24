@@ -121,6 +121,17 @@ export function expandQuery(q) {
 /** Queries offered on the first screen and under an empty result. Each one is a real search. */
 export const POPULAR_ICON_QUERIES = ['cold', 'arrow', 'home', 'user', 'check', 'star', 'chart', 'money']
 
+/** The built-in outline icon that pictures a suggested word, or undefined. */
+export function builtinIconFor(word, icons) {
+  const outline = (icons || []).filter(icon => icon.p === 'L' || icon.p === 'T')
+  const names = [word, ...(ICON_CONCEPTS.find(concept => concept.key === word)?.stems || [])]
+  for (const name of names) {
+    const hit = outline.find(icon => icon.n === name) || outline.find(icon => icon.n.startsWith(`${name}-`))
+    if (hit) return hit
+  }
+  return undefined
+}
+
 /**
  * Suggestions for a query that found nothing: concepts whose name or an alias shares a word
  * (or a prefix of at least three letters) with it, then the popular queries, never repeating
