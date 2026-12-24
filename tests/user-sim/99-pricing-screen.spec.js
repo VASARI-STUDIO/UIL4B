@@ -463,7 +463,7 @@ test.describe('the Pro CTA starts the real upgrade', () => {
     await go(page, '/plans')
     await expectRendered(page)
     await expect(pro(page).getByRole('link', { name: 'View account details' })).toHaveAttribute('href', '/settings')
-    await expect(pro(page).getByRole('link', { name: /Upgrade to Pro|free trial/ })).toHaveCount(0)
+    await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ })).toHaveCount(0)
   })
 
   test('the Pro button is the one accent fill, readable at AA at rest and hovered, in both themes', async ({ browser }) => {
@@ -565,7 +565,7 @@ test.describe('when one cadence has no price in the page currency', () => {
     await go(page, '/plans?billing=monthly')
     await expectRendered(page)
     await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
-    await expect(pro(page).getByRole('link', { name: /Upgrade to Pro|free trial/ })).toHaveCount(0)
+    await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ })).toHaveCount(0)
   })
 
   test('the Yearly detail does not name a monthly price the service serves from its fallback table', async ({ page }) => {
@@ -608,7 +608,7 @@ test.describe('when the price service cannot answer', () => {
     await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
     await expect(pro(page).locator('.pa-amt')).toHaveClass(/pa-amt--word/)
     await expect(pro(page).locator('.pa-per'), 'a cadence is printed beside no price').toHaveCount(0)
-    await expect(pro(page).getByRole('link', { name: /Upgrade to Pro|free trial/ }), 'a checkout is offered with no price').toHaveCount(0)
+    await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ }), 'a checkout is offered with no price').toHaveCount(0)
     await expect(pro(page).getByRole('button', { name: 'Pricing unavailable right now' })).toHaveCount(0)
     await expect(pro(page).locator('#pricing-noprice')).toContainText('so no checkout can start')
     await expect(page.getByText(/Save d+%/), 'a saving is claimed with no prices to compute it').toHaveCount(0)

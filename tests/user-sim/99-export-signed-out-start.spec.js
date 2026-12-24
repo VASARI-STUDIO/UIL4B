@@ -47,7 +47,7 @@ for (const size of SIZES) {
 
       await kitCard(panel, 'Foundry').click()
       const gate = panel.locator('.xk-gate')
-      await expect(gate.locator('h2')).toHaveText('Foundry is part of Pro')
+      await expect(gate.locator('h2')).toHaveText('Take your Foundry kit with you')
       await expect(gate, 'the menu Pro prompt names no page count').not.toContainText(/\d+\s*pages?/i)
       await expect(primaryButton(panel)).toHaveText('Get Pro')
     })
@@ -78,7 +78,7 @@ for (const size of SIZES) {
 
       for (const name of ['Fieldwork', 'Daybook']) {
         await kitCard(panel, name).click()
-        await expect(panel.locator('.xk-gate h2'), name).toHaveText(`${name} is part of Pro`)
+        await expect(panel.locator('.xk-gate h2'), name).toHaveText(`Take your ${name} kit with you`)
         await expect(panel.locator('.xk-gate'), name).not.toContainText(/\d+\s*pages?/i)
         await expect(primaryButton(panel), name).toHaveText('Get Pro')
       }

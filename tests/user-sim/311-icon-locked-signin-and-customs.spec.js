@@ -47,7 +47,7 @@ test.describe('(a) a Pro pack for a signed-out visitor', () => {
     await expect(wall).toBeVisible()
     await expect(wall).toContainText('Simple Icons comes with Pro')
     await expect(wall.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
-    await expect(wall.getByRole('link', { name: 'See what Pro adds' }), 'no straight-to-plans primary').toHaveCount(0)
+    await expect(wall.getByRole('link'), 'one link only: no straight-to-plans primary beside it').toHaveCount(1)
 
     await wall.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByRole('dialog'), 'the primary button opens the sign-in dialog').toBeVisible()

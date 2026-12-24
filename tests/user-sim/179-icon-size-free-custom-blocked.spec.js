@@ -54,7 +54,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
   test.describe(who, () => {
     test('sees Custom marked Pro, and pressing it opens the custom-size popup', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
-      await expect(page.getByText('Custom size is Pro', { exact: true }), 'the text hint is gone').toHaveCount(0)
+      await expect(page.getByText(/Custom sizes? (is|come with) Pro/), 'the text hint is gone').toHaveCount(0)
       await expect(customRadio(page), 'the Custom cell says Pro to a screen reader').toHaveAccessibleName('Custom, Pro')
       // The chip's Pro mark is a lock; its name carries the word for a screen reader (checked above).
       await expect(customRadio(page).locator('svg'), 'the Custom chip has a lock').toBeVisible()
@@ -101,7 +101,7 @@ test('a Pro viewer is never blocked at a custom size, and sees no hint or reason
   const { ctx, page } = await openAs(browser, 'pro')
   await expect(customRadio(page), 'the cell is there to be tagged').toHaveAccessibleName('Custom')
   await expect(page.locator('.ied-sizes-rail .ied-sz-n svg:not(.ied-sz-tick)'), 'a Pro viewer sees no Pro mark').toHaveCount(0)
-  await expect(page.getByText('Custom size is Pro', { exact: true })).toHaveCount(0)
+  await expect(page.getByText(/Custom sizes? (is|come with) Pro/)).toHaveCount(0)
   await customRadio(page).click()
   await sizeInput(page).fill('40')
   await sizeInput(page).press('Enter')

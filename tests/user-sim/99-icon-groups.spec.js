@@ -184,7 +184,7 @@ test.describe('icon groups', () => {
     // A deep link to the locked group shows the wall and fetches nothing.
     await go(page, `${ROUTE}?group=commerce`)
     const lockedGate = page.locator('.geg')
-    await expect(lockedGate.getByRole('heading', { name: `${COMMERCE.label} is Pro` })).toBeVisible()
+    await expect(lockedGate.getByRole('heading', { name: `${COMMERCE.label} comes with Pro` })).toBeVisible()
     await expect(lockedGate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(lockedGate.getByRole('button', { name: 'Log in' }), 'a free account does not open a Pro group').toHaveCount(0)
     await expect(page.locator('.igp-grid')).toHaveCount(0)
