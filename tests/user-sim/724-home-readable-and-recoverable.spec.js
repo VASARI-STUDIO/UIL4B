@@ -187,3 +187,22 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   expect(lines.filter((l) => l.cut || l.height > 36), 'a wider letter cuts a line').toEqual([])
   expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([53])
 })
+
+test('three picked fonts are named in full from 768 to 1440', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await go(page, '/#try')
+  await mountAll(page)
+  const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
+  await third.scrollIntoViewIfNeeded()
+  await third.click()
+  const line = page.locator('.ht-fn-tray .ht-fn-trn')
+  await expect(line).toHaveText(/, .+ and /)
+  const cut = []
+  for (let width = 768; width <= 1440; width += 16) {
+    await page.setViewportSize({ width, height: 900 })
+    // Mutation: keep the line on one row.
+    const [over, height] = await line.evaluate((el) => [el.scrollWidth - el.clientWidth, el.offsetHeight])
+    if (over > 0 || height > 36) cut.push(width)
+  }
+  expect(cut).toEqual([])
+})

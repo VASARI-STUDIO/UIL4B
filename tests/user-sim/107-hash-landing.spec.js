@@ -139,6 +139,7 @@ async function homeLanding(page, id) {
   }).toBe(true)
   return page.evaluate((id) => ({
     top: document.getElementById(id).getBoundingClientRect().top,
+    heading: document.querySelector(`#${id} h2`).getBoundingClientRect().top,
     bar: document.querySelector('.pnav').getBoundingClientRect().height,
   }), id)
 }
@@ -211,8 +212,12 @@ for (const [old, current] of [['bench', 'bookmarks'], ['specimens', 'exports'], 
     watch(page, 'a visitor following an old homepage link')
     await go(page, `/home#${old}`)
     await expect(page).toHaveURL(new RegExp(`/home#${current}$`))
-    const { top, bar } = await homeLanding(page, current)
-    expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
+    const { top, heading, bar } = await homeLanding(page, current)
+    // The bookmarks land by their heading: the space above it goes under the bar, so the picture and its button fit.
+    if (current === 'bookmarks') {
+      expect(heading, 'the heading must be clear of the nav bar').toBeGreaterThanOrEqual(bar)
+      expect(heading - bar, 'the heading must be just under the nav bar').toBeLessThanOrEqual(48)
+    } else expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
   })
 }
 
