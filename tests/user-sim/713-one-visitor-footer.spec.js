@@ -2,11 +2,11 @@
 //
 // MUTATION: in SpectrumFooter.jsx draw <Sky /> or the wordmark on `home` alone, or bring the Project column
 // back outside the app, and the visitor pages fail. Put an icon back in `.sp-footer-cta` and the plain-button
-// check fails. Take 'compare' out of footerRoutes.js and /compare/coolors fails.
+// check fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const VISITOR = ['/', '/plans', '/tools', '/learn', '/learn/help', '/discover', '/sitemap', '/privacy', '/compare/coolors']
+const VISITOR = ['/', '/plans', '/tools', '/learn', '/learn/help', '/discover', '/sitemap', '/privacy']
 const HAS_ITS_OWN_CALL = new Set(['/', '/plans', '/tools'])
 
 for (const [width, height] of [[1440, 900], [390, 664]]) {

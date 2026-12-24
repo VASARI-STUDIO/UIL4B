@@ -62,15 +62,10 @@ const PROJECT = [
 
 // PRODUCT and LEARN: the destinations the drawn columns do not reach, sorted by
 // kind. The sitemap sits in the baseline row, not in a column.
-// The two comparison pages are named as their share cards name them, and written
-// out: scripts/compare-copy.mjs is 11KB of page copy the footer would drag into
-// the entry chunk.
 const PRODUCT = [
   ['/discover', 'Discover'],
   ['/plans', 'Plans'],
   ...(TOOL_VOTES_ON ? [['/roadmap', 'Roadmap']] : []),
-  ['/compare/coolors', 'UI L4B vs Coolors'],
-  ['/compare/guideit', 'UI L4B vs Guideit'],
 ]
 const LEARN = [
   ['/learn', 'Learn'],
