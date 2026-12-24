@@ -5,6 +5,9 @@ import {
   RASTER_STEPS, describeLogo, logoBytes, readLogo, sanitiseSvg, svgIntrinsicSize,
 } from '../utils/brandLogo'
 
+// A message under a scrolled field can land below the fold, so it brings itself into view.
+const showError = (el) => el?.scrollIntoView({ block: 'nearest' })
+
 // THE LOGO CONTROL — the one place UIL4B accepts something it did not generate.
 //
 // It lives INSIDE the export panel, next to the format that needs it, rather
@@ -141,6 +144,7 @@ export default function BrandLogoField({ use = 'guidelines' }) {
   const { design, updateDesign } = useProject()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [added, setAdded] = useState(false)
   const fileRef = useRef(null)
   const addRef = useRef(null)
   const id = useId()
@@ -190,8 +194,10 @@ export default function BrandLogoField({ use = 'guidelines' }) {
           bytes: logoBytes(stored.src),
         },
       })
+      setAdded(true)
     } catch (err) {
       setError(err?.message || 'That logo could not be read. Try another file.')
+      setAdded(false)
     } finally {
       setBusy(false)
     }
@@ -199,6 +205,7 @@ export default function BrandLogoField({ use = 'guidelines' }) {
 
   const remove = () => {
     setError('')
+    setAdded(false)
     updateDesign({ logo: null })
     // Remove goes away with the logo, so the keyboard moves to the button that stays.
     addRef.current?.focus({ preventScroll: true })
@@ -217,7 +224,8 @@ export default function BrandLogoField({ use = 'guidelines' }) {
             )}
         </span>
         <span className="exp-logo-text">
-          <span className="exp-logo-name">{logo ? describeLogo(logo) : 'Your logo'}</span>
+          <span className="exp-logo-name">Your logo</span>
+          {logo && <span className="exp-logo-hint exp-logo-file">{describeLogo(logo)}</span>}
           <span className="exp-logo-hint">
             {logo ? copy.set : copy.empty}
           </span>
@@ -244,7 +252,8 @@ export default function BrandLogoField({ use = 'guidelines' }) {
         {ACCEPT_LABEL}, up to {MAX_LOGO_LABEL}. SVG is sharpest.
         {copy.grounds && ' Use a transparent background.'}
       </p>
-      {error && <p className="exp-logo-error" id={`${id}-error`} role="alert">{error}</p>}
+      {error && <p className="exp-logo-error" id={`${id}-error`} role="alert" ref={showError}>{error}</p>}
+      <span className="sr-only" role="status">{logo && !busy && !error && added ? 'Logo added.' : ''}</span>
       <input
         ref={fileRef}
         type="file"

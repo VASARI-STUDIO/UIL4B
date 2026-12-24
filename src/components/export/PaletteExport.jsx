@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useProModal } from '../../contexts/ProModalContext'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
 import useAfter from '../../hooks/useAfter'
@@ -38,7 +38,7 @@ const CssView = ({ css }) => (
   </div>
 )
 
-export default function PaletteExport({ kit, onKit, isPro, checking, design, name, owner, css, desk, primaryRef, onClose, onStop, onRunState }) {
+export default function PaletteExport({ kit, onKit, isPro, checking, design, name, owner, css, desk, primaryRef, onClose, onStop, onRunState, big, setBig }) {
   const { openProModal } = useProModal()
   const exporter = useKitPageExport()
   const { busy, done, error, retryIn, reset } = exporter
@@ -54,11 +54,23 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   const run = code ? '' : busy ? 'making' : done ? 'done' : error ? 'failed' : ''
   const slow = useAfter(busy, SLOW_AFTER_MS)
 
-  // Escape cancels a picture being made before it closes the screen.
+  // Escape cancels a picture being made, or leaves the bigger picture, before it closes the screen.
   useEffect(() => {
-    onStop(busy ? reset : null)
+    onStop(busy ? reset : big ? () => setBig(false) : null)
     return () => onStop(null)
-  }, [busy, reset, onStop])
+  }, [busy, reset, big, setBig, onStop])
+  // The bigger picture takes the focus to its heading, and gives it back to the picture's own button.
+  const sheet = useRef(null)
+  const wasBig = useRef(big)
+  useEffect(() => {
+    if (wasBig.current === big) return undefined
+    wasBig.current = big
+    const raf = requestAnimationFrame(() => {
+      const root = sheet.current?.closest('.xk')
+      root?.querySelector(big ? '.xk-title' : '.xk-seeall')?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [big])
   useEffect(() => { onRunState(run) }, [run, onRunState])
 
   // Focus goes to what making, done and failed say, and back to the main button after them.
@@ -97,7 +109,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   const stage = (
     <section className="xk-st" aria-label="Preview" key="stage">
       {desk && <div className="xk-sbar" />}
-      <div className="xk-tv">
+      <div className="xk-tv" ref={sheet} {...(big ? { 'data-big': '', tabIndex: 0, role: 'group', 'aria-label': 'Picture, slides sideways' } : {})}>
         {code ? <CssView css={css} /> : (
           <div className="xk-sheet">
             <ScaledPage html={colour.html} sample={sample} loading={allowed && !colour.html && !colour.failed} label title={locked ? `${kit.name} page, sample` : 'Your colours'} />
@@ -107,7 +119,12 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           </div>
         )}
       </div>
-      {!(code && desk) && <p className="xk-tcap">{code ? picked.use : locked ? `Sample page from ${kit.name}` : <>{!desk && `${picked.use}, `}<span>{KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}</span></>}</p>}
+      {!(code && desk) && !big && (
+        <div className="xk-tcap">
+          <p>{code ? picked.use : locked ? `${kit.name} sample` : <>{!desk && 'PNG, '}<span>{KIT_PAGE_PNG.width} × {KIT_PAGE_PNG.height}</span></>}</p>
+          {!desk && !code && !run && (locked || colour.html) && <button type="button" className="xk-seeall" onClick={() => setBig(true)}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} sw={2} />See it bigger</button>}
+        </div>
+      )}
       {desk && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} size={16} sw={2} /></button></div>}
     </section>
   )
@@ -136,7 +153,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   )
 
   const panel = run && (
-    <section className={`xk-run ${run} ${wait ? 'is-wait' : ''}`} role={run === 'failed' ? 'alert' : 'status'}>
+    <section className={`xk-run ${run} ${wait ? 'is-wait' : ''}`} {...(wait ? { role: 'group', 'aria-labelledby': 'xk-run-h', 'aria-describedby': 'xk-run-p' } : { role: run === 'failed' ? 'alert' : 'status' })}>
       {run === 'making' && (
         <>
           <h3 id="xk-run-h" tabIndex={-1}>Making your image</h3>
@@ -155,7 +172,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
       {run === 'failed' && (
         <>
           <h3 id="xk-run-h" tabIndex={-1}><Icon d={wait ? CLOCK : STOP} />{wait ? 'A short wait, then export again' : `Your image ${error === FAILED_LINE ? 'didn’t build' : 'isn’t ready'}`}</h3>
-          <p>{error === FAILED_LINE ? 'Nothing was downloaded. Try again.' : error}</p>
+          <p id="xk-run-p">{error === FAILED_LINE ? 'Nothing was downloaded. Try again.' : error}</p>
           <div className="xk-ways"><button type="button" className="xk-link" onClick={() => { reset(); toPrimary() }}>Change file</button></div>
           <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={wait ? true : undefined} onClick={go}>{wait || 'Try again'}</button>
         </>
@@ -174,7 +191,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           {locked ? (
             <section className="xk-gate" aria-labelledby="xk-gate-h">
               <p id="xk-gate-h" tabIndex={-1}>Your colours in {kit.name}, with Pro.</p>
-              {desk ? <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button> : <span>Toolbook is free.</span>}
+              {desk && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
             </section>
           ) : msg && <p className="xk-msg" role="status">{msg}</p>}
           <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(checking && !code) || wait ? true : undefined} onClick={go}>{label}</button>
@@ -184,5 +201,5 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
     </div>
   )
 
-  return desk ? [choices, stage] : [stage, choices]
+  return desk ? [choices, stage] : big ? [stage] : [stage, choices]
 }

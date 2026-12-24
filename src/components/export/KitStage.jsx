@@ -49,7 +49,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
 // Says what the Sample switch beside it already says, so a short phone gives its line to the pages (export-kit-menu.css).
 const PLAIN_SAMPLE = 'Sample pages, in our brand'
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry, asked }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const stRef = useRef(null)
@@ -75,7 +75,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const roomy = !desk && (phone ? stage >= ((a4 ? (width - 32) * 0.66 : width - 32) * size.h) / size.w + (a4 ? 0 : 120) : height >= 360)
   const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
-  // A phone's wall has no line of words under it: a chip on the first sample page says the same.
+  // A phone's wall has no line of words under it: the same words lie over its foot.
   const chip = phone && every && !full
   const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
   const pairs = a4 && desk
@@ -91,7 +91,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       const p = spread.length
       const gap = 2
       // Seen bigger, a page takes the full height and slides sideways.
-      const fit = bigPage ? height * (size.w / size.h) : Math.min(width - (desk ? 80 : 32), Math.max(120, height * (size.w / size.h) * p) + (p - 1) * gap)
+      const fit = bigPage ? height * (size.w / size.h) : Math.min(width - (desk ? 80 : 32), Math.max(120, (height - (desk || a4 ? 0 : 84)) * (size.w / size.h) * p) + (p - 1) * gap)
       const w = Math.max(120, Math.floor(fit))
       return { ...wallLayout({ count, size, columns, width: w, one: p > 1 ? spread : spread[0], gap, pad: 0, peek: 0 }), frameW: w }
     }
@@ -101,7 +101,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     }
     const pad = phone ? 16 : desk ? 24 : 32
     return { ...wallLayout({ count, size, columns, width, order, lead: order[0], gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
-  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk, bigPage])
+  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk, a4, bigPage])
 
   const corner = one ? 12 : 10
   const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, `${layout.css}\n${pageCorners(layout.boxes, size, corner)}`) : ''), [liveOk, live.html, layout.css, layout.boxes, size, corner])
@@ -223,7 +223,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           <Picture key={`${kit.id}${shape}${b.n}`} offline={offline} className="xk-pgimg" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
         ))}
         {myBox && myPage(myBox)}
-        {!desk && !bigPage && <button type="button" className="xk-grow" aria-label={`See page ${one} bigger`} onClick={() => setView('page')}><span>{expand}</span></button>}
+        {!desk && !bigPage && <button type="button" className={`xk-grow ${a4 ? 'beside' : ''}`} aria-label={`See page ${one} bigger`} onClick={() => setView('page')}><span>{expand}</span></button>}
       </div>
     )
   } else {
@@ -246,7 +246,6 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           >
             {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{b.n === yours ? 'Your colours' : nameOf(b.n)}</span>
-            {chip && yours > 0 && i === 1 && <span className="xk-chip" aria-hidden="true">Sample</span>}
           </button>
         ))}
       </div>
@@ -263,7 +262,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
         <div className="xk-sbar">
           {whose}
           {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || yours || 1) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
-          {about && <p className="xk-about">{about}</p>}
+          {about && <p className={`xk-about ${asked ? 'is-asked' : ''}`}>{about}</p>}
         </div>
       )}
       <div role="status">{stageNote && <p className="xk-snote">{stageNote}</p>}</div>
@@ -277,7 +276,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       )}
       {!desk && !full && (
         <>
-          {!one && about && <p className={`xk-about ${chip || about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
+          {!one && about && <p className={`xk-about ${chip && ((mine && yours) || asked) ? 'is-over' : chip || about === PLAIN_SAMPLE ? 'is-plain' : ''}`}>{about}</p>}
           {one > 0 && !web && !liveOk && !drawing && <p className="xk-about">{one === yours ? `Your colours. This is page ${one} of the book` : !own ? 'Sample page' : !canLive ? 'Sample page. Pro makes it in your brand' : signedIn ? 'Sample page' : 'Sample page. Log in to see yours'}</p>}
           <div className="xk-row">
             {whose}
