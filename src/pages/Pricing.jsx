@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
@@ -190,7 +191,27 @@ export default function Pricing() {
   // Under 768 the Pro list shows its first rows; this opens the rest.
   const [allRows, setAllRows] = useState(false)
   // The line-by-line comparison repeats the two cards in more detail, so it is closed at rest.
-  const [compareOpen, setCompareOpen] = useState(false)
+  // A link to /plans#compare has asked for it, so it arrives open, there or from this page.
+  const [compareOpen, setCompareOpen] = useState(() => location.hash === '#compare')
+  const [compareFor, setCompareFor] = useState(location.key)
+  if (compareFor !== location.key) {
+    setCompareFor(location.key)
+    if (location.hash === '#compare') setCompareOpen(true)
+  }
+  // Closed, it stays reachable by find-in-page where the browser has `until-found`. React drops
+  // that value of `hidden`, so it is set on the element; elsewhere it is a plain `hidden`.
+  const compareRef = useRef(null)
+  useLayoutEffect(() => {
+    const body = compareRef.current
+    if (compareOpen) body.removeAttribute('hidden')
+    else body.setAttribute('hidden', 'onbeforematch' in document.body ? 'until-found' : '')
+  }, [compareOpen])
+  useEffect(() => {
+    const body = compareRef.current
+    const onMatch = () => flushSync(() => setCompareOpen(true))
+    body.addEventListener('beforematch', onMatch)
+    return () => body.removeEventListener('beforematch', onMatch)
+  }, [])
   // Under 1200 a docked bar carries the Pro action whenever the page's own
   // action is off screen.
   const [barOn, setBarOn] = useState(false)
@@ -557,7 +578,7 @@ export default function Pricing() {
             </div>
           </div>
 
-          <section className="pl-panel" aria-labelledby="pl-tbl-h">
+          <section className="pl-panel" id="compare" aria-labelledby="pl-tbl-h">
             <h2 id="pl-tbl-h" className="pl-cmph">
               <button
                 type="button"
@@ -573,7 +594,7 @@ export default function Pricing() {
                 </svg>
               </button>
             </h2>
-            <div id="pl-cmp-body" hidden={!compareOpen}>
+            <div id="pl-cmp-body" ref={compareRef}>
             <table className="pl-t">
               <caption className="sr-only">Free and Pro compared</caption>
               <thead>

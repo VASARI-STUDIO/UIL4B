@@ -164,7 +164,7 @@ export default function HomePlans() {
               </Link>
               <p className="hpl-small">
                 Cancel any time. You pick yearly or monthly on the next page.{' '}
-                <Link className="hpl-link" to="/plans">Compare every limit</Link>
+                <Link className="hpl-link" to="/plans#compare">Compare every limit</Link>
               </p>
             </div>
           </div>

@@ -14,6 +14,8 @@ const stub = (page, delay) => page.route('**/api/get-prices*', async (route) => 
   if (delay) await delay
   await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(withAvailability(LIVE)) })
 })
+// The two lines of terms (42) and the space round them; more than this and the price has left its button.
+const MAX_PRICE_GAP = 100
 const cta = (page) => page.locator('.hpl-pro .pa-cta').locator('a, button').first()
 const top = async (page) => Math.round((await cta(page).boundingBox()).y + await page.evaluate(() => window.scrollY))
 
@@ -134,5 +136,24 @@ for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1024, 800],
     release()
     await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
     expect(await at(), 'the button moved when the price landed').toEqual(before)
+  })
+}
+
+for (const [width, height] of [[1200, 900], [1440, 900], [1920, 1080]]) {
+  test(`at ${width} the price stays close above its button`, async ({ page }) => {
+    watch(page, 'someone reading the price and reaching for the button')
+    await page.setViewportSize({ width, height })
+    await stub(page)
+    await go(page, '/plans')
+    const price = page.locator('.hpl-pro .pa-amt')
+    await expect(price).toHaveText(/A\$/)
+    for (const cadence of ['Yearly', 'Monthly']) {
+      await page.getByRole('radiogroup', { name: 'Billing' }).getByRole('radio', { name: new RegExp(`^${cadence}`) }).click()
+      const a = await price.boundingBox()
+      const b = await cta(page).boundingBox()
+      const gap = Math.round(b.y - (a.y + a.height))
+      expect(gap, `${cadence}: the price and its button have drifted apart`).toBeLessThanOrEqual(MAX_PRICE_GAP)
+      expect(gap, `${cadence}: the price overlaps its button`).toBeGreaterThan(0)
+    }
   })
 }

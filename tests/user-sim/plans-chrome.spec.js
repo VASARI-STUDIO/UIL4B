@@ -175,3 +175,50 @@ for (const width of [320, 390]) {
     expect(fit.right, 'the headline runs past the screen edge').toBeLessThanOrEqual(fit.vw)
   })
 }
+
+const compareButton = (page) => page.getByRole('button', { name: 'Compare Free and Pro line by line' })
+const nearTop = (page) => page.locator('#compare').evaluate((el) => {
+  const gap = el.getBoundingClientRect().top - document.querySelector('nav.pnav').getBoundingClientRect().bottom
+  return gap >= 0 && gap <= 40
+})
+for (const [width, height] of [[1440, 900], [390, 664]]) {
+  test(`at ${width} the homepage's "Compare every limit" lands on the comparison, already open`, async ({ page }) => {
+    watch(page, 'someone on the homepage who wants the details')
+    await page.setViewportSize({ width, height })
+    await stubLive(page)
+    await go(page, '/')
+    const link = page.locator('#plans').getByRole('link', { name: 'Compare every limit' })
+    // The section arrives as it is scrolled to.
+    await page.locator('#plans').scrollIntoViewIfNeeded()
+    await link.scrollIntoViewIfNeeded()
+    await link.click()
+    await expect(page).toHaveURL(/\/plans#compare$/)
+    await expect(compareButton(page)).toHaveAttribute('aria-expanded', 'true')
+    await expect(page.locator(width < 768 ? '.pl-stack' : '.pl-t')).toBeVisible()
+    await expect.poll(() => nearTop(page), { message: 'the comparison is not at the top of the screen' }).toBe(true)
+  })
+}
+
+test('the comparison opens by keyboard, keeps its controls out of Tab while closed, and find-in-page reaches it', async ({ page }) => {
+  watch(page, 'someone using a keyboard on the plans page')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await stubLive(page)
+  await go(page, '/plans')
+  const button = compareButton(page)
+  const body = page.locator('#pl-cmp-body')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  expect(await body.getAttribute('hidden'), 'closed text is out of reach of find-in-page')
+    .toBe(await page.evaluate(() => ('onbeforematch' in document.body ? 'until-found' : '')))
+  await button.focus()
+  await page.keyboard.press('Tab')
+  expect(await body.evaluate((el) => el.contains(document.activeElement)), 'Tab went into the closed comparison').toBe(false)
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.pl-t')).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.locator('.pl-t')).toBeHidden()
+  await body.evaluate((el) => el.dispatchEvent(new Event('beforematch', { bubbles: true })))
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+})
