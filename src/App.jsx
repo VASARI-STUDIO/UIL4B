@@ -115,8 +115,6 @@ const ButtonLibrary = lazy(() => import('./pages/ButtonLibrary'))
 // chromeless (SurfaceIndex mounts its own nav); its articles are not, the same
 // way /discover is chromeless and /discover/palettes is not.
 const LearnArticle = lazy(() => import('./pages/LearnArticle'))
-// A comparison page (/compare/coolors, /compare/guideit), inside the app shell like a Learn article.
-const Compare = lazy(() => import('./pages/Compare'))
 // One icon in every style it comes in. A param route inside the app shell, so it is not prerendered.
 const IconStyleSpecimen = lazy(() => import('./pages/IconStyleSpecimen'))
 const NotFound = lazy(() => import('./pages/NotFound'))
@@ -742,7 +740,6 @@ function AppInner({ toast }) {
                   LearnArticle rather than matching here, so /learn/nonsense is a
                   real 404 instead of a 200 with the landing page's content. */}
               <Route path="/learn/:slug" element={<LearnArticle />} />
-              <Route path="/compare/:slug" element={<Compare />} />
               <Route path="/create/icons/:name/styles" element={<IconStyleSpecimen />} />
 
               {/* Account, billing, legal and system pages — rendered inside the
