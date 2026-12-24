@@ -92,3 +92,17 @@
 @media (max-width: 328px) { .dsh-plans { min-height: 1889px; } }
 @media (max-width: 323px) { .dsh-try { min-height: 5044px; } }
 @media (max-width: 320px) { .dsh-try { min-height: 5086px; } }
+
+/* A section whose file never arrived: a short message at its own height, so
+   nothing is held open for it. */
+.dsh-failed { box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 96px 24px; text-align: center; color: var(--hm-ink); }
+.dsh-failed h2 { width: fit-content; margin: 0 auto; font-size: 32px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.dsh-failed p { margin: 12px 0 0; font-size: 16px; line-height: 1.5; color: var(--hm-ink-2); }
+.dsh-failed-go { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.dsh-failed-go .hp-pill { border: 0; font-family: inherit; cursor: pointer; }
+.dsh-failed-link { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 1px solid var(--hm-line); border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--hm-ink); text-decoration: none; }
+@media (max-width: 767px) {
+  .dsh-failed { padding: 64px 24px; }
+  .dsh-failed h2 { font-size: 28px; }
+  .dsh-failed-go { flex-direction: column; }
+}

@@ -1,4 +1,7 @@
 import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import useOnline from '../../hooks/useOnline'
+import { prepareReload } from '../spectrum/usePageAnchors'
 import ChunkBoundary from './ChunkBoundary'
 import './deferredSection.css'
 
@@ -22,12 +25,45 @@ const NEAR_PX = 600
 // the section renders its own id (so an in-page link has something to land on
 // until it does); the sections the page wraps itself already carry theirs.
 // `data-deferred-hold` marks it for usePageAnchors and landOnHash, which wait
-// until none is left before they land an arriving hash. A stand-in whose chunk
-// failed to download is `failed`: it keeps its size and id but is no longer
-// waited for, since nothing is coming to replace it.
-function Hold({ holdId, size, holdRef, failed = false }) {
-  const marker = failed ? { 'data-deferred-failed': '' } : { 'data-deferred-hold': '' }
-  return <div ref={holdRef} id={holdId} className={`dsh-${size}`} aria-hidden="true" {...marker} />
+// until none is left before they land an arriving hash.
+function Hold({ holdId, size, holdRef }) {
+  return <div ref={holdRef} id={holdId} className={`dsh-${size}`} aria-hidden="true" data-deferred-hold="" />
+}
+
+// What a section says when its chunk never arrived. `anchor` is the section's id
+// on the page and `heading` the id its own h2 would have had, so links into the
+// page and the landmarks around it still work.
+const FAILED = {
+  bookmarks: { anchor: 'bookmarks', heading: 'bm-h', title: 'The bookmarks didn’t load' },
+  try: { anchor: 'try', heading: 'try-h', title: 'The tools didn’t load' },
+  exports: { anchor: 'exports', heading: 'exports-h', title: 'The exports didn’t load' },
+  examples: { anchor: 'examples', heading: 'examples-h', title: 'The examples didn’t load' },
+  plans: { anchor: 'plans', heading: 'plans-h', title: 'The plans didn’t load', link: { to: '/plans', label: 'See the plans page' } },
+}
+
+// Trying again loads the page afresh at this section, as RouteErrorBoundary does:
+// a stylesheet that failed once is not asked for again by the same document.
+// Offline that would swap a working page for the browser's error page, so the
+// button waits for the connection.
+function Failed({ holdId, size }) {
+  const online = useOnline()
+  const { anchor, heading, title, link } = FAILED[size]
+  const Box = holdId ? 'section' : 'div'
+  const again = () => {
+    prepareReload(`#${anchor}`)
+    window.history.replaceState(window.history.state, '', `#${anchor}`)
+    window.location.reload()
+  }
+  return (
+    <Box id={holdId} className="dsh-failed" aria-labelledby={holdId ? heading : undefined} data-deferred-failed="">
+      <h2 id={heading} tabIndex={-1}>{title}</h2>
+      <p role="status">{online ? 'Trying again usually fixes it.' : 'You’re offline. Reconnect and you can try again.'}</p>
+      <div className="dsh-failed-go">
+        {online && <button type="button" className="hp-pill" onClick={again}>Try again</button>}
+        {link && <Link className="dsh-failed-link ui-pill-out" to={link.to}>{link.label}</Link>}
+      </div>
+    </Box>
+  )
 }
 
 /** `children` is a lazy section; `size` names its stand-in height in
@@ -65,7 +101,7 @@ export default function DeferredSection({ ready, holdId, size, load, children })
   const hold = <Hold holdId={holdId} size={size} holdRef={holdRef} />
   if (!open) return hold
   return (
-    <ChunkBoundary fallback={<Hold holdId={holdId} size={size} failed />}>
+    <ChunkBoundary fallback={<Failed holdId={holdId} size={size} />}>
       <Suspense fallback={hold}>{children}</Suspense>
     </ChunkBoundary>
   )

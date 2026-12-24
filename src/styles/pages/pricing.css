@@ -363,6 +363,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 .pricing .pl-pill.is-on { opacity: 1; visibility: visible; }
 @media (hover: hover) {
   .pricing .pl-pill:hover { background: #F7F6F2; }
+  [data-theme="light"] .pricing .pl-pill:hover { background: var(--sp-ink-hover); }
 }
 
 /* ── Price and notes: the page's one moment, a 200ms fade after the first use ── */

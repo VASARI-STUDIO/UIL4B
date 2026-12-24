@@ -163,7 +163,7 @@
   .ht-btn:hover { background: var(--ht-wash); }
   .ht-seg button:hover:not([aria-checked="true"]):not(:disabled), .ht-tabs button:hover:not([aria-selected="true"]) { background: var(--ht-wash); color: var(--hm-ink); }
   .ht-go[data-fill="false"]:hover { background: var(--l2); }
-  .ht-go[data-fill="true"]:hover { background: #F7F6F2; border-color: #F7F6F2; }
+  .ht-go[data-fill="true"]:hover { background: var(--hm-fill-hover); border-color: var(--hm-fill-hover); }
 }
 @media (pointer: coarse) {
   .ht-btn, .ht-go { min-height: 44px; height: 44px; }

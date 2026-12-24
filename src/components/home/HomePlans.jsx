@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Children, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { themeById } from '../../config/exportFormats'
 import { THEME_FACTS, proRows } from '../../config/planFacts'
+import useMediaQuery from '../../hooks/useMediaQuery'
 import { usePrices } from '../../hooks/usePrices'
 import { useProLayer } from '../../contexts/ProLayerContext'
 import { FreeList, ProList } from './PlanLists'
@@ -12,8 +13,11 @@ import '../../styles/pages/home-plans.css'
 // from plansPrices.js (the plan ladder, with live prices once they arrive) and
 // every list line from planFacts.js; nothing here is typed.
 //
-// The cards sit Free then Pro in the DOM. Under 1200px the stylesheet shows Pro
-// first, because the offer is what a thumb or a scroll should reach first.
+// Side by side the cards run Free then Pro. Stacked, Pro comes first, because the
+// offer is what a thumb or a scroll should reach first. PlanCards changes the
+// order in the DOM, so the keyboard and a screen reader meet the cards in the
+// order they are seen (home-plans.css stacks them at the same width).
+const STACKED = '(max-width: 1199px)'
 
 // The prices are fetched only once the section is within this distance of the
 // viewport. The fallback figures render before that.
@@ -70,6 +74,11 @@ function PlanFigure() {
   )
 }
 
+function PlanCards({ children }) {
+  const cards = Children.toArray(children)
+  return <div className="hpl-grid">{useMediaQuery(STACKED) ? cards.reverse() : cards}</div>
+}
+
 export default function HomePlans() {
   const sectionRef = useRef(null)
   const [near, setNear] = useState(false)
@@ -109,7 +118,7 @@ export default function HomePlans() {
           </h2>
         </div>
 
-        <div className="hpl-grid">
+        <PlanCards>
           <div className="hpl-card hpl-free">
             <h3 className="hpl-plan">Free</h3>
             <p className="hpl-amount">{freePrice()}</p>
@@ -168,7 +177,7 @@ export default function HomePlans() {
               </p>
             </div>
           </div>
-        </div>
+        </PlanCards>
       </div>
     </section>
   )

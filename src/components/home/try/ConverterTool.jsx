@@ -111,7 +111,7 @@ export default function ConverterTool() {
   const qualitySeg = (props) => <Radios items={QUALITIES.map(String)} value={qi} onPick={setQi} isDisabled={() => png} {...props} />
   const sizeSeg = (props) => <Radios items={LIMIT_LABELS} value={limIndex} onPick={setLim} isDisabled={limitOff} {...props} />
 
-  let line = pick ? `Your photo carries over as ${fmtName}.` : 'Many photos at once need the full tool.'
+  let line = pick ? `Your photo carries over as ${fmtName}.` : 'Many photos need the full tool.'
   // The phone disables Quality for PNG with no row note beside it, so the line says why.
   if (png && setting === 1) line = 'PNG is lossless, so quality does not apply.'
 

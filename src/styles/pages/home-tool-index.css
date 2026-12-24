@@ -32,7 +32,7 @@
   transition: background-color 150ms var(--ease), transform 120ms var(--ease);
 }
 .hti-all:active { transform: scale(.97); }
-@media (hover: hover) { .hti-all:hover { background: #DEDDD8; } }
+@media (hover: hover) { .hti-all:hover { background: var(--hm-fill-hover); } }
 .hti-beta { margin: 0; font-size: 14px; line-height: 20px; color: rgba(var(--ink), .62); }
 .hti-beta a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 767px) {

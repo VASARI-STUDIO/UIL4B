@@ -90,8 +90,7 @@ let relandPending = typeof window !== 'undefined' && takeRelandMark()
  *  download, main.jsx). A fragment still being landed goes back into the URL,
  *  which the reload reads at that moment, and the reloaded page is told to land
  *  it again. */
-export function prepareReload() {
-  const hash = held ? held.hash : ''
+export function prepareReload(hash = held ? held.hash : '') {
   releaseBrowserScroll()
   if (hash.length < 2) return
   try { window.sessionStorage.setItem(RELAND_KEY, hash) } catch { /* the reloaded page keeps the browser's own scroll */ }
