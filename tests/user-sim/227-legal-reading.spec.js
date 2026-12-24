@@ -297,3 +297,14 @@ test('the date and table labels are set in the sans, not mono capitals', async (
   await ctx.close()
 })
 
+
+test('at 1440 the reading text keeps a comfortable line and the tables fill the column', async ({ browser }) => {
+  const { ctx, page } = await open(browser, '/privacy')
+  const m = await page.evaluate(() => {
+    const box = (sel) => document.querySelector(sel).getBoundingClientRect()
+    return { text: box('.lgl .lgl-sec .lgl-p').width, table: box('.lgl .lgl-doc table').right, page: box('.lgl').right }
+  })
+  expect(m.text).toBeLessThanOrEqual(620)
+  expect(Math.abs(m.table - m.page), 'the table ends on the page edge').toBeLessThanOrEqual(2)
+  await ctx.close()
+})
