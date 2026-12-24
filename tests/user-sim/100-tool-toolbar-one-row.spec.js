@@ -58,7 +58,6 @@ const TOOLS = [
   { route: '/create/gradient', actions: ['Random', { row: 'Back to the previous gradient', menu: 'Back' }, { row: 'Redo', menu: 'Redo' }, 'Reset'], primary: /^Save or share/, title: 'Gradient', phoneDock: true },
   // Under 768 the Preview button is its own toolbar item and stays on the row at every width (icon-only at 320),
   // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
-  { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true, menuExtras: (width) => (width < 360 ? 1 : 0) },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
   // Signed out, so Save and Open are not offered here. The page's own Download menu is gone (SPEC 3.1 item 1):
   // Download status colours page (the primary) opens the kit page sheet and Copy CSS is on the row where it fits, else in More.
