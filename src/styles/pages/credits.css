@@ -318,7 +318,6 @@ a.crd-row-link .crd-row-name {
   color: var(--t2);
   max-width: 68ch;
 }
-.crd-foot code { font-family: var(--mono); font-size: max(12px, .95em); color: var(--t1); margin: 0 3px; }
 
 /* ── Focus. Never removed, only drawn. ──
  * The radius is declared at rest on every control above, not here: a focus style

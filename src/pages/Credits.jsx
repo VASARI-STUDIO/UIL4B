@@ -290,11 +290,9 @@ export default function Credits() {
           <span><b>{DIRECT_DEPENDENCIES.length + FIREBASE_PACKAGES.length}</b> packages</span>
         </p>
         <p className="pv-lede">
-          UI L4B is built on other people’s work. Everything below is here because
-          its licence asks for it, or because leaving it out would be mean. Every
-          row is read from the same tables the product runs on, so a set, a
-          typeface or a package cannot ship here uncredited. Every link out of
-          the product, to a project, a licence or a package, opens in a new tab.
+          UI L4B is built on other people’s work. These are the icon sets,
+          typefaces and packages in it, with the licence each one carries. Links
+          to projects and licences open in a new tab.
         </p>
       </header>
 
@@ -351,7 +349,7 @@ export default function Credits() {
                         <span className="crd-row-name">{pack.name}</span>
                         <span className="crd-row-by">{pack.author} · <code>{pack.prefix}</code></span>
                       </Ext>
-                      {pack.licenceUrl !== licence.url && (
+                      {pack.licenceUrl && (
                         <Ext className="crd-row-side" href={pack.licenceUrl}>licence</Ext>
                       )}
                       {pack.note && <span className="crd-row-note">{pack.note}</span>}
@@ -492,11 +490,8 @@ export default function Credits() {
       )}
 
       <p className="crd-foot">
-        Nothing on this page is typed twice. The icon sets come from the same
-        table that decides who may browse them, the notices come from the licence
-        files served beside the fonts, and the packages come from
-        <code>package.json</code>. If something is missing, it is missing from
-        one of those, and that is the only place to fix it.
+        Spotted a missing or wrong credit?{' '}
+        <Link to="/feedback">Tell us</Link> and we will put it right.
       </p>
     </div>
   )

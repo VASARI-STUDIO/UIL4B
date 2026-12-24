@@ -127,14 +127,22 @@ for (const route of ROUTES) {
           // The list runs in two columns: within one column, rows may wrap and the gap between them is 8px of margin.
           if (i && Math.abs(r.left - rows[i - 1].left) < 2) expect(r.top - rows[i - 1].bottom, `link ${i} is 8px below link ${i - 1}`).toBeGreaterThanOrEqual(7.5)
         }
-        expect(new Set(rows.map((r) => Math.round(r.left))).size, "the contents runs in two columns").toBe(2)
-        // The list sits under the title and above the first clause.
-        const order = await page.evaluate(() => {
-          const y = (sel) => document.querySelector(sel).getBoundingClientRect().top
-          return [y('.lgl-head h1'), y('.pv-toc'), y('.lgl-sec')]
+        const beside = view === 'desktop'
+        expect(new Set(rows.map((r) => Math.round(r.left))).size, 'the contents runs in two columns under the title, one beside the text').toBe(beside ? 1 : 2)
+        const at = await page.evaluate(() => {
+          const box = (sel) => document.querySelector(sel).getBoundingClientRect().toJSON()
+          return { h1: box('.lgl-head h1'), toc: box('.pv-toc'), sec: box('.lgl-sec') }
         })
-        expect(order[0]).toBeLessThan(order[1])
-        expect(order[1]).toBeLessThan(order[2])
+        expect(at.h1.top).toBeLessThan(at.toc.top)
+        if (!beside) expect(at.toc.top).toBeLessThan(at.sec.top)
+        else {
+          expect(at.sec.left, 'the text sits beside the contents').toBeGreaterThan(at.toc.right + 40)
+          expect(at.sec.right, 'and the page uses its right half').toBeGreaterThan(1000)
+          await page.locator('.lgl-sec').nth(4).scrollIntoViewIfNeeded()
+          await page.mouse.wheel(0, 600)
+          await expect.poll(() => page.evaluate(() => document.querySelector('.pv-toc-link').getBoundingClientRect().top), 'the contents follows you down').toBeGreaterThan(60)
+          await expect(links.first()).toBeInViewport()
+        }
         await ctx.close()
       })
     }
