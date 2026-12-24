@@ -15,8 +15,8 @@
 // piece changes the data and not the test.
 //
 // MUTATION (restore after each; written, not yet run: see the hand-over):
-//   Community.jsx: change the Inspiration kind test to `p.kind === 'Icon'`
-//       -> "2. Inspiration shows only the photo pieces"
+//   Community.jsx: offer KINDS instead of SHOWN_KINDS
+//       -> "2. every Kind on offer has a piece in it"
 //   Community.jsx: drop `&& (!query || pieceHaystack(p).includes(query))`
 //       -> "3. a brand name narrows the grid to that brand"
 //   pieceUi.jsx: remove the `<span className="cm-sample"> · Sample</span>`
@@ -58,11 +58,19 @@ test.describe('Community Hub: browse', () => {
     watch(page, 'a visitor narrowing the Community Hub')
     await go(page, '/community')
 
-    // MUTATION: change the Inspiration kind test to `p.kind === 'Icon'` and this fails.
-    // The kit has no photo pieces, so Inspiration is empty: the empty state names the way out.
-    await kindButton(page, 'Inspiration').click()
-    const photos = SHOWCASE_PIECES.filter(isInspiration)
-    await expect(tiles(page), '2. Inspiration shows only the photo pieces').toHaveCount(photos.length)
+    // MUTATION: offer KINDS instead of SHOWN_KINDS and this fails: Inspiration has no pieces.
+    const kinds = page.getByRole('radiogroup', { name: 'Kind' }).locator('label')
+    await expect(kindButton(page, 'Inspiration')).toHaveCount(SHOWCASE_PIECES.some(isInspiration) ? 1 : 0)
+    for (const name of await kinds.allInnerTexts()) {
+      await kindButton(page, name).click()
+      await expect(tiles(page).first(), `2. every Kind on offer has a piece in it: ${name}`).toBeVisible()
+    }
+
+    // Two filters can still meet on nothing: the empty state names the way out.
+    const bare = SHOWCASE_TOPICS.find((t) => !SHOWCASE_PIECES.some((p) => p.kind === 'Icon' && p.topic === t))
+    await kindButton(page, 'Icons').click()
+    await page.getByRole('button', { name: /^Topic/ }).click()
+    await page.getByRole('menuitemradio', { name: bare, exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible()
     await page.getByRole('button', { name: 'Show everything' }).click()
     await expect(tiles(page)).toHaveCount(SHOWCASE_PIECES.length)
