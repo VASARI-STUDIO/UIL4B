@@ -1,9 +1,12 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useProject } from '../contexts/ProjectContext'
 import {
   ACCEPT_ATTR, ACCEPT_LABEL, ACCEPT_TYPES, MAX_LOGO_BYTES, MAX_LOGO_LABEL,
   RASTER_STEPS, describeLogo, logoBytes, readLogo, sanitiseSvg, svgIntrinsicSize,
 } from '../utils/brandLogo'
+
+// A message under a scrolled field can land below the fold, so it brings itself into view.
+const showError = (el) => el?.scrollIntoView({ block: 'nearest' })
 
 // THE LOGO CONTROL — the one place UIL4B accepts something it did not generate.
 //
@@ -126,7 +129,7 @@ async function shrinkRaster(dataUrl) {
 const USE_COPY = {
   guidelines: {
     set: 'Used on the cover, the mark page, every brand ground and the clear-space rule.',
-    empty: 'Optional. It adds the mark, the mark on every brand ground, and the clear-space rule. Without one, those pages show a placeholder mark.',
+    empty: 'Optional. Without one, the logo pages show a placeholder mark.',
     grounds: true,
   },
   kit: {
@@ -141,14 +144,17 @@ export default function BrandLogoField({ use = 'guidelines' }) {
   const { design, updateDesign } = useProject()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [added, setAdded] = useState(false)
   const fileRef = useRef(null)
+  const addRef = useRef(null)
+  const id = useId()
   const logo = readLogo(design)
 
   const accept = async (file) => {
     setError('')
     if (!file) return
     if (!ACCEPT_TYPES.includes(file.type)) {
-      setError(`That is a ${file.type || 'file of unknown type'}. Upload ${ACCEPT_LABEL}.`)
+      setError('That file won’t work as a logo. Use one of the types above.')
       return
     }
     setBusy(true)
@@ -188,8 +194,10 @@ export default function BrandLogoField({ use = 'guidelines' }) {
           bytes: logoBytes(stored.src),
         },
       })
+      setAdded(true)
     } catch (err) {
       setError(err?.message || 'That logo could not be read. Try another file.')
+      setAdded(false)
     } finally {
       setBusy(false)
     }
@@ -197,7 +205,10 @@ export default function BrandLogoField({ use = 'guidelines' }) {
 
   const remove = () => {
     setError('')
+    setAdded(false)
     updateDesign({ logo: null })
+    // Remove goes away with the logo, so the keyboard moves to the button that stays.
+    addRef.current?.focus({ preventScroll: true })
   }
 
   return (
@@ -213,7 +224,8 @@ export default function BrandLogoField({ use = 'guidelines' }) {
             )}
         </span>
         <span className="exp-logo-text">
-          <span className="exp-logo-name">{logo ? describeLogo(logo) : 'Your logo'}</span>
+          <span className="exp-logo-name">Your logo</span>
+          {logo && <span className="exp-logo-hint exp-logo-file">{describeLogo(logo)}</span>}
           <span className="exp-logo-hint">
             {logo ? copy.set : copy.empty}
           </span>
@@ -222,6 +234,8 @@ export default function BrandLogoField({ use = 'guidelines' }) {
           <button
             type="button"
             className="btn btn-s"
+            ref={addRef}
+            aria-describedby={error ? `${id}-types ${id}-error` : `${id}-types`}
             onClick={() => fileRef.current?.click()}
             disabled={busy}
           >
@@ -234,14 +248,17 @@ export default function BrandLogoField({ use = 'guidelines' }) {
           )}
         </span>
       </div>
-      <p className="exp-logo-note">
-        {ACCEPT_LABEL}, up to {MAX_LOGO_LABEL}. SVG is best: vector, sharp at any size, always fits.
-        {copy.grounds && ' Your mark is set on white, on black and on every palette colour, so give it a transparent background.'}
+      <p className="exp-logo-note" id={`${id}-types`}>
+        {ACCEPT_LABEL}, up to {MAX_LOGO_LABEL}. SVG is sharpest.
+        {copy.grounds && ' Use a transparent background.'}
       </p>
-      {error && <p className="exp-logo-error" role="alert">{error}</p>}
+      {error && <p className="exp-logo-error" id={`${id}-error`} role="alert" ref={showError}>{error}</p>}
+      <span className="sr-only" role="status">{logo && !busy && !error && added ? 'Logo added.' : ''}</span>
       <input
         ref={fileRef}
         type="file"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : undefined}
         accept={ACCEPT_ATTR}
         className="sr-only"
         aria-hidden="true"

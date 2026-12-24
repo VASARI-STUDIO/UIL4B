@@ -34,27 +34,33 @@ const LOOKS = KIT_MENU.map((k) => ({ id: k.id, name: k.name, kit: k }))
 const TOOL_TITLE = Object.freeze({ palette: 'colour page', tints: 'tints page', semantic: 'colour roles page', 'type-scale': 'type scale page', 'font-pair': 'type page' })
 // A page that is not the tool's usual one is named for what it draws.
 const PAGE_TITLE = Object.freeze({ 'status-colours': 'status colours page', 'tint-steps': 'tints page' })
-const GATE = 'kit-page-png'
+// What the Pro offer says when a Pro look is asked for as a PNG.
+export const KIT_PAGE_PRO = Object.freeze({
+  gate: 'kit-page-png',
+  eyebrow: 'Pro looks',
+  title: 'Download it in every look',
+  subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
+})
 
 // The preview carries its own ground, so the document margin and page shadow of the print layout are taken off.
-const FIT_CSS = '<style>html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}section.pg{margin:0!important;box-shadow:none!important}</style>'
+const FIT_CSS = '<style>:root{forced-color-adjust:none}html,body{margin:0!important;padding:0!important;background:transparent!important;overflow:hidden!important}section.pg{margin:0!important;box-shadow:none!important}</style>'
 const fitted = (html) => (html.includes('</head>') ? html.replace('</head>', `${FIT_CSS}</head>`) : FIT_CSS + html)
 
 const toast = (message, type = 'success') => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message, type } }))
 
 /** The page, scaled to its box: a frame of the real size, shrunk by transform. No permissions, never allow-same-origin. */
-function ScaledPage({ html, sample, title, loading = false, label = false }) {
+export function ScaledPage({ html, sample, title, loading = false, label = false, size: { w, h } = { w: PAGE.width, h: PAGE.height } }) {
   const box = useRef(null)
   const [scale, setScale] = useState(0)
   useEffect(() => {
     const el = box.current
     if (!el) return undefined
-    const measure = () => setScale(el.clientWidth / PAGE.width)
+    const measure = () => setScale(el.clientWidth / w)
     measure()
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
     ro?.observe(el)
     return () => ro?.disconnect()
-  }, [])
+  }, [w])
   const srcDoc = useMemo(() => (html ? fitted(html) : ''), [html])
   return (
     <div ref={box} className="kps-page" data-loading={loading || undefined}>
@@ -66,7 +72,7 @@ function ScaledPage({ html, sample, title, loading = false, label = false }) {
           sandbox={BOOK_FRAME_SANDBOX}
           srcDoc={srcDoc}
           tabIndex={-1}
-          style={{ width: PAGE.width, height: PAGE.height, transform: `scale(${scale})` }}
+          style={{ width: w, height: h, transform: `scale(${scale})` }}
         />
       )}
     </div>
@@ -139,12 +145,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   }, [prices])
 
   const openPro = useCallback(() => {
-    openProModal({
-      gate: GATE,
-      eyebrow: 'Pro looks',
-      title: 'Download it in every look',
-      subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
-    })
+    openProModal({ ...KIT_PAGE_PRO, gate: KIT_PAGE_PRO.gate })
   }, [openProModal])
 
   const download = async () => {

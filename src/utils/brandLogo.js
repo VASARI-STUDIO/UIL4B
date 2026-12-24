@@ -212,12 +212,12 @@ export function readLogo(design) {
   }
 }
 
-/** "logo.svg · SVG · 512 × 128 · 14 KB", for the upload control to show back. */
+/** Each part keeps its own words together on a narrow line: "logo.svg · SVG · 512 × 128 · 14 KB", for the upload control to show back. */
 export function describeLogo(logo) {
   if (!logo) return ''
   const kind = logo.type === 'image/svg+xml' ? 'SVG' : logo.type.replace('image/', '').toUpperCase()
-  const size = logo.width && logo.height ? `${Math.round(logo.width)} × ${Math.round(logo.height)}` : null
-  const kb = `${Math.max(1, Math.round(logo.bytes / 1024))} KB`
+  const size = logo.width && logo.height ? `${Math.round(logo.width)}\u00a0×\u00a0${Math.round(logo.height)}` : null
+  const kb = `${Math.max(1, Math.round(logo.bytes / 1024))}\u00a0KB`
   return [logo.name || 'Your logo', kind, size, kb].filter(Boolean).join(' · ')
 }
 
