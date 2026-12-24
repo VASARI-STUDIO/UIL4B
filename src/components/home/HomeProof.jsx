@@ -34,7 +34,7 @@ export default function HomeProof() {
         <div className="hp-share">
           <div>
             <p className="hp-share-h">Share yours.</p>
-            <p className="hp-share-p">Send in your work for review. Approved palettes and gradients join the library for signed-in members.</p>
+            <p className="hp-share-p">Send in your work for review. Approved palettes and gradients join the Discover libraries for signed-in members.</p>
           </div>
           <Link className="hp-pill" to="/community">Share your work</Link>
         </div>
