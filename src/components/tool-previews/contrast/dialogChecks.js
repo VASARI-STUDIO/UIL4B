@@ -30,6 +30,15 @@ export function legendRows(jobs, ratio) {
   return jobs.map((j) => ({ key: j.key, label: j.name, verb: j.many ? 'need' : 'needs', text: needsLabel(j.needs), pass: !fails(j, ratio) }))
 }
 
+/** One job's own result, for a footer that already names the job. A fail repeats the name, as it takes the whole line. */
+export function jobFlag(job, ratio) {
+  const r = ratioLabel(ratio)
+  const needs = needsLabel(job.needs)
+  return fails(job, ratio)
+    ? { tone: 'error', icon: 'x-circle', text: `${job.name} ${job.many ? 'fail' : 'fails'} at ${r}, needs ${needs}` }
+    : { tone: 'ok', icon: 'check-circle', text: `Pass at ${r}, needs ${needs}` }
+}
+
 /** The footer result for a scene's jobs. `brief` is for a footer that also lists every job and what it needs. */
 export function sceneFlag(jobs, ratio) {
   const r = ratioLabel(ratio)

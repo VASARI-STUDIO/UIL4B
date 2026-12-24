@@ -361,8 +361,9 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
- * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string, lead?: boolean, hug?: boolean}[]} [props.legend]
- *   `hug`: a kind of text, so its rings go round the words and not the whole block
+ * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string, lead?: boolean, hug?: boolean, flag?: {tone: 'error'|'ok', icon?: string, text: string}}[]} [props.legend]
+ *   `hug`: a kind of text, so its rings go round the words and not the whole block; `flag`: this row's own
+ *   result, which a phone's footer gives while the row is traced (its list is in a sheet, out of sight)
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
@@ -626,7 +627,10 @@ export default function PreviewStage({
     </div>
   ) : (medium && !compare ? <span className="ps-medium">{medium}</span> : null)
 
-  const flagNode = flagObj && !compare && (
+  const rowFlag = !index && showing && traced.flag
+  const flagNode = rowFlag ? (
+    <span className={rowFlag.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}><ToolIcon name={rowFlag.icon || 'warning'} size={16} />{rowFlag.text}</span>
+  ) : flagObj && !compare && (
     <span className={flagObj.tone === 'ok' ? 'ps-flag is-ok' : 'ps-flag'}>
       <ToolIcon name={flagObj.icon || (flagObj.tone === 'ok' ? 'check' : 'warning')} size={16} />{index && flagObj.tone === 'ok' ? <span className="ps-flag-t"><span className="ps-flag-full">{flagObj.text}</span><span className="ps-flag-short" aria-hidden="true">{flagShort}</span></span> : flagObj.text}
     </span>

@@ -14,7 +14,7 @@ import { SignupScene, PricingScene, AlertScene, TextPageScene, FormPageScene } f
 import { loadSceneFonts, SCENE_FONTS } from './scenes/sceneParts.js'
 import useOpeningView from './useOpeningView.js'
 import ToolIcon from '../../tool/ToolIcon'
-import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
+import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag, jobFlag } from './dialogChecks.js'
 import { ratioLabel } from './checks.js'
 import { contrastRatio } from '../../../utils/colors'
 import '../../../styles/tool-previews/contrast-dialog.css'
@@ -87,6 +87,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
     key: r.key,
     hug: !['ui', 'edge'].includes(r.key),
     lead: !r.pass && all.findIndex((x) => !x.pass) === i,
+    flag: jobFlag(scene.jobs[i], ratio),
     name: (
       <span className="ctd-lg" data-key={r.key}>
         <span className="ctd-lg-n">{r.label}</span>{' '}

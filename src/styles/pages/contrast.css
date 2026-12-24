@@ -127,7 +127,13 @@
 .cc-pop .cpk-hex[value^="#"] { text-transform: uppercase; }
 @media (min-width: 768px) { .cc-pop .cpk-format { padding-left: 8px; } }
 /* Clear of the code field's focus ring. */
-.cc-pop .cpk-tools { margin-top: 8px; }
+.cc-pop .cpk-tools { order: 1; margin-top: 8px; }
+/* What is wrong with a code sits right under its field. */
+.cc-pop .cpk-value { display: flex; flex-direction: column; }
+/* The "more" fade lies on the panel's own edge, past its padding, so no row shows sharp below it. */
+.cc-pop[data-more]::after { bottom: calc(-1 * var(--s-3) - env(safe-area-inset-bottom, 0px)); }
+/* The shortest phones: both rows of preset colours stay in view, with or without a message. */
+@media (max-width: 359px) and (max-height: 620px) { .cc-pop .cpk-pad { height: 100px; } }
 @media (max-height: 600px) { .cc-pop[data-pop-fixed="true"].cc-picker-sheet .cpk-section { margin-top: -6px; } }
 .cc-start-dialog h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
 .cc-start-dialog .ov-dialog-x, .cc-levels-dialog .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer; }
@@ -157,8 +163,7 @@
 .cc-start-dialog :is(button, a):focus-visible, .cc-levels-dialog a:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 .cc-start-dialog button:active { transform: scale(.97); }
 @media (hover: hover) { .cc-start-dialog button:not([aria-pressed="true"], .ov-dialog-x):hover { background: var(--v3-l2); } }
-.cc-levels-dialog p { text-wrap: balance; font-size: 15px; line-height: 1.5; color: var(--t1); margin: 0 0 18px; }
-@media (max-width: 359px) { .cc-levels-dialog p { text-wrap: pretty; } }
+.cc-levels-dialog p { max-width: 46ch; text-wrap: pretty; font-size: 15px; line-height: 1.5; color: var(--t1); margin: 0 0 18px; }
 .cc-levels-dialog a { text-decoration: underline; display: inline-flex; gap: 6px; align-items: center; min-height: 44px; color: var(--v3-ink); font-size: 14px; text-underline-offset: 3px; }
 @media (min-width: 1200px) { .cc .cc-start { margin-left: 16px; } .cc .cc-swap { margin-right: 8px; } }
 /* On a tablet the sliders take their own row, so each is long enough to aim. */
@@ -245,8 +250,9 @@
   .cc .cc-details-panel { display: flex; flex-direction: column; gap: 16px; }
   .cc .cc-details-panel .tf-panel-h { padding-top: 12px; }
   .cc .cc-panel-ico { order: -1; flex: none; align-self: flex-start; margin-top: 1px; }
-  .cc-pop[data-pop-fixed="true"] .cpk-value { gap: 8px; }
-  .cc-pop[data-pop-fixed="true"] .cpk-hint:empty { min-height: 4px; margin: 0; }
+  .cc-pop[data-pop-fixed="true"] .cpk-value { gap: 0; }
+  .cc-pop[data-pop-fixed="true"] .cpk-hint { min-height: 0; line-height: 1.4; }
+  .cc-pop[data-pop-fixed="true"] .cpk-hint:empty { margin: 0; }
   .cc-pop[data-pop-fixed="true"] .cpk-swatches { grid-template-columns: repeat(5, 1fr); }
   .cc-pop[data-pop-fixed="true"] .cpk-swatch { width: 100%; height: 44px; aspect-ratio: auto; }
   .cc-check { min-height: 40px; font-size: 15px; }

@@ -65,6 +65,9 @@
 .ctd .ps-sheet .ps-note + .ps-note{margin-top:var(--s-3)}
 .ctd .ps-sheet-x{top:var(--s-4)}
 .ctd .ps-sheet-t{margin-bottom:var(--s-1)}
+/* The sheets rise the way the colour picker's does. */
+@media (prefers-reduced-motion:no-preference){.ctd .ps-sheet{animation:ctd-sheet-in .2s cubic-bezier(.22,1,.36,1)}}
+@keyframes ctd-sheet-in{from{transform:translateY(28px)}to{transform:none}}
 /* Under the scene, the chosen part's name and count; its verdict is beside it. */
 .ctd .ps-info .ps-trace .ps-tr-n :is(.ctd-lg-v,.ctd-lg-j){display:none}
 .ctd .ps-info .ps-tr-n{white-space:nowrap}

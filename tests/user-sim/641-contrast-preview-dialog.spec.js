@@ -323,6 +323,44 @@ test('P13 on a tablet the parts button shows it opens, and the brands note is th
   await ctx.close()
 })
 
+test('P14 on a phone the footer gives the chosen part its own result', async ({ browser }) => {
+  for (const width of [320, 390]) {
+    const { ctx, page } = await open(browser, { width, height: 664, query: '?fg=8A919E&bg=FFFFFF' })
+    await openDialog(page)
+    const info = dialog(page).locator('.ps-info')
+    for (const [part, words] of [['UI parts', /Pass at 3\.1\d?:1, needs 3:1/], ['Normal text', /Normal text fails at 3\.1\d?:1, needs 4\.5:1/]]) {
+      await dialog(page).locator('.ps-dock .ps-quiet').click()
+      await dialog(page).locator('.ps-sheet .ps-lg').filter({ hasText: part }).click()
+      await expect(info.locator('.ps-flag'), `${part} at ${width}`).toHaveText(words)
+      const box = await info.evaluate((n) => n.scrollWidth - n.clientWidth)
+      expect(box, `${part} fits at ${width}`).toBeLessThanOrEqual(0)
+    }
+    await ctx.close()
+  }
+})
+
+test('P14 Show parts never moves a word', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: PASS })
+  await openDialog(page)
+  const places = () => dialog(page).locator('.tp-viewport [data-role]').evaluateAll((ns) => ns.filter((n) => n.getClientRects().length).map((n) => {
+    const r = document.createRange()
+    r.selectNodeContents(n)
+    return [...r.getClientRects()].map((q) => `${Math.round(q.left)},${Math.round(q.top)},${Math.round(q.width)}`).join(' ')
+  }))
+  for (const scene of SCENES) {
+    await dialog(page).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+    await expect(dialog(page).locator('.ctd-card, .tp-viewport').first()).toBeVisible()
+    await page.waitForTimeout(400)
+    const off = await places()
+    await dialog(page).locator('.ps-tog').first().click()
+    await expect(dialog(page).locator('.ps-ring').first()).toBeVisible()
+    expect(await places(), scene).toEqual(off)
+    await dialog(page).locator('.ps-tog').first().click()
+    await expect(dialog(page).locator('.ps-ring')).toHaveCount(0)
+  }
+  await ctx.close()
+})
+
 test('P13 the phone scene sheet gives every scene one full row', async ({ browser }) => {
   for (const [width, height] of [[320, 568], [390, 664]]) {
     const { ctx, page } = await open(browser, { width, height, query: PASS })

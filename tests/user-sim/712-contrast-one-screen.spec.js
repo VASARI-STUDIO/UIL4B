@@ -282,6 +282,23 @@ test.describe('the colour picker', () => {
     }
   })
 
+  test('on the shortest phone both rows of preset colours stay in view beside a message', async ({ page }) => {
+    watch(page, 'someone who mistypes a colour on a small phone')
+    await page.setViewportSize({ width: 320, height: 568 })
+    await go(page, '/create/contrast')
+    await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).click()
+    await page.getByRole('button', { name: 'Pick text colour' }).click()
+    const field = page.locator('.cpk-hex')
+    await field.fill('banana!')
+    await field.press('Enter')
+    const hint = page.locator('.cpk-hint')
+    await expect(hint).toContainText('read that')
+    await expect(page.locator('.cpk-swatches button').last()).toBeInViewport({ ratio: 1 })
+    const [f, h, tools] = [await field.boundingBox(), await hint.boundingBox(), await page.locator('.cpk-tools').boundingBox()]
+    expect(h.y, 'the message is under its field').toBeGreaterThanOrEqual(f.y + f.height)
+    expect(tools.y, 'and above the tools').toBeGreaterThanOrEqual(h.y + h.height)
+  })
+
   test('beside the sliders its heading fits next to the ratio', async ({ page }) => {
     watch(page, 'someone changing the background on a computer')
     for (const [width, height] of [[1440, 900], [768, 1024]]) {
