@@ -527,7 +527,8 @@
 .sc-picker-sheet .cpk-swatches { gap: 8px; }
 .sc-picker-sheet .cpk-hex { text-transform: uppercase; }
 .sc-picker-sheet--hue .cpk-swatches.cpk-swatches { max-width: none; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.sc-picker-sheet--hue .cpk-swatch { width: 100%; aspect-ratio: auto; height: 44px; }
+.sc-picker-sheet--hue .cpk-swatch { position: relative; width: 100%; aspect-ratio: auto; height: 44px; margin-bottom: 20px; }
+.sc-picker-sheet--hue .cpk-swatch::after { content: attr(data-name); position: absolute; inset: calc(100% + 5px) -4px auto; font: 500 12px/16px var(--font); color: var(--v3-ink); text-align: center; white-space: nowrap; }
 /* On a phone the picker is a sheet like the page's others: the same title, margins and round X. */
 @media (max-width: 767px) {
   .pop.sc-picker-sheet.sc-picker-sheet { padding-inline: 16px; }
@@ -548,6 +549,8 @@
 .sc-brand-error { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sc-summary { align-self: center; padding: 0 40px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
 .stc .tf-b--out + .tf-b--out { margin-left: var(--s-2, 8px); }
+/* The ring stays inside the button, clear of the bar's edge and of Preview. */
+.sc .tf-bar .tf-b--icon:focus-visible { outline-offset: -2px; }
 .sc-vision-off { margin: -10px -4px; padding: 10px 4px; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sc-vision-off:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; border-radius: 8px; }
 .sc-bottom--edit { background: var(--v3-ground); color: var(--v3-ink); }
@@ -562,7 +565,9 @@
 .sc-editor-note { grid-column: 1 / -1; min-height: 18px; margin: 0; font-size: 12px; line-height: 18px; color: var(--v3-sec); }
 .sc-editor-error { color: var(--err-strong); }
 /* The open picker has its own hue bar and hint, so the strip's copies step back. */
-@media (min-width: 768px) { .sc-editor:has(.cpk-trigger[aria-expanded="true"]) > :not(.sc-editor-head, .sc-editor-error) { visibility: hidden; } }
+@media (min-width: 768px) {
+  .sc-editor:has(.cpk-trigger[aria-expanded="true"]) > :not(.sc-editor-head, .sc-editor-error), .sc-editor:has(.cpk-trigger[aria-expanded="true"]) .sc-editor-head input { visibility: hidden; }
+}
 .sc-phone-editor:has([aria-haspopup="menu"][aria-expanded="true"]) { opacity: 0; }
 .sc .sc-edit-code > input[aria-invalid="true"] { border-color: var(--err-strong); outline-color: var(--err-strong); }
 .sc-set { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -675,9 +680,14 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-progress { font-size: 12px; }
 }
 @container (width < 20em) { .sc-orders-head h2 span { display: none; } }
+/* Two themes side by side: spare height is shared evenly between the cards. */
+@container (width < 30.714em) {
+  .sc-orders-inner { grid-template-rows: none; align-content: space-between; }
+  .sc-order-side { display: contents; }
+}
 /* Narrower than a tablet on end (two themes side by side): the order numbers and the field's label go. */
 @container (width < 35em) {
-  .sc-sample-field > span, .sc-order-row > :first-child { display: none; }
+  .sc-order-row > :first-child { display: none; }
   .sc-order-row { grid-template-columns: minmax(0, 1fr) 4.429em 8.857em; }
 }
 @container (height < 540px) { .sc-meter { display: none; } .sc-quantity { margin-top: 14px; } }
@@ -692,7 +702,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 }
 @container (width < 52.857em) and (height < 54.286em) { .sc-order-low, .sc-order-extra { display: none; } }
 @container (width < 30.714em) {
-  .sc-orders-inner { padding: 16px; gap: 12px; grid-template-rows: auto auto auto 1fr; }
+  .sc-orders-inner { padding: 16px; gap: 12px; }
   .sc-orders-head h2 { font-size: 22px; }
   .sc-deliveries { padding: 12px 14px; }
   .sc-deliveries .sc-sample-go, .sc-order-table > .sc-order-row { display: none; }
@@ -703,6 +713,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc-order-side > .sc-alert { flex: none; }
 }
 @container (width < 52.857em) and (height < 45.714em) { .sc-progress, .sc-meter, .sc-quantity { display: none; } }
+@container (width < 30.714em) and (40em <= height < 45.714em) { .sc-meter { display: block; margin: 10px 0 2px; } }
 @container (height < 690px) { .sc-pickup { display: none; } }
 @media (hover: hover) {
   .sc-role-more:hover { background: color-mix(in srgb, var(--sc-ink) 14%, transparent); }
@@ -886,9 +897,12 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 /* A row held back at the edge takes its outline with it. */
 .sc-preview-dialog .ps-rings { clip-path: inset(0 0 var(--sc-row-trim, 0px) 0); }
 /* The outline for a colour stands clear of the focus ring it frames. */
-.sc-preview-dialog .sc-sb.is-focus { --ps-ring-pad: 5; }
+.sc-preview-dialog .sc-sb.is-focus { --ps-ring-pad: 8; }
+.sc-preview-dialog .sc-sb { margin-block: 8px; }
+.sc-preview-dialog .ss-in + .ss-msg { margin-top: 4px; }
 /* The window's Light and Dark match the page's own pair. */
 .sc-preview-dialog .ps-seg { padding: 0; background: none; }
+.sc-preview-dialog .ps .ps-seg button { color: var(--v3-ink); }
 .sc-preview-dialog .ps .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
 .sc-preview-dialog .ps--phone .tp-more-band:not(:empty) { padding-bottom: 8px; }
 .sc-preview-dialog .ss-msg-in { --ps-ring-pad: 5; display: inline-flex; align-items: center; gap: 6px; }
@@ -902,10 +916,10 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 }
 /* On a tablet the names of all four colours come before their numbers. */
 @media (min-width: 768px) and (max-width: 899px) {
-  .sc-preview-dialog .ps-foot { gap: 8px; padding-inline: 8px; }
+  .sc-preview-dialog .ps-foot { gap: 8px; padding-inline: 8px 16px; }
   .sc-preview-dialog .ps-foot .ps-lg { padding-inline: 8px; }
   .sc-preview-dialog .ps-foot .ps-lg em { display: none; }
-  .sc-preview-dialog .ps-foot .ps-lrow ~ .ps-trace { width: auto; }
+  .sc-preview-dialog .ps-foot .ps-lrow ~ .ps-trace { width: auto; margin-right: 16px; }
 }
 /* States spreads its rows over the window, so nothing sits blank under it. */
 .sc-preview-dialog .sc-states { display: flex; flex-direction: column; }
@@ -918,8 +932,12 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
   .sc-preview-dialog .sc-one-chips { grid-template-columns: repeat(4, auto); }
   .sc-preview-dialog .sc-one-grid { grid-auto-rows: minmax(92px, 1fr); max-height: 380px; }
   .sc-preview-dialog .sc-one-cell { padding-bottom: 6px; }
+  .sc-preview-dialog .sc-one-cell .sc-sb { margin-block: 3px; }
 }
 /* The scene's name gives way last: the dock's own space goes first, then the word beside the swatch icon. */
+/* One side margin for the scene, the status line and the bottom controls. */
+.sc-preview-dialog .ps--phone .ps-info { padding-inline: 20px; }
+@media (min-width: 380px) and (max-width: 767px) { .sc-preview-dialog .ps.ps--phone .ps-dock { padding-inline: 12px; } }
 @media (max-width: 429.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { gap: var(--s-1); padding-inline: var(--s-2); } }
 @media (max-width: 379.98px) { .stc .ps.ps--phone .ps-dock > .ps-quiet { width: 44px; padding-inline: 0; gap: 0; font-size: 0; justify-content: center; } }
 @media (max-width: 359.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { padding-inline: 6px 4px; } }

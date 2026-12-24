@@ -24,6 +24,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   useEffect(() => { (phone ? done : code).current?.focus({ preventScroll: true }) }, [phone, role])
   const arc = ROLE_ARCS[role]
   // The picker offers this role's own colours, not greys, which have no hue to take.
+  const swatchNames = useMemo(() => Object.fromEntries([...presetsFor(role, api.infoHue)].reverse().map((p) => [p.shades[api.baseIdx].toLowerCase(), p.name])), [role, api.infoHue, api.baseIdx])
   const swatches = useMemo(() => [...new Set(presetsFor(role, api.infoHue).map((p) => p.shades[api.baseIdx].toLowerCase()))], [role, api.infoHue, api.baseIdx])
   const notRead = `Not a colour. Try ${baseHex}, rgb() or a name.`
   const shown = said?.at === baseHex || (draft !== null && said) ? said : null
@@ -74,7 +75,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
           aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? shown?.typed ?? baseHex}
           onChange={(e) => type(e.target.value)} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
-        <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`Pick ${meta.label} colour`} swatches={swatches}
+        <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`Pick ${meta.label} colour`} swatches={swatches} swatchNames={swatchNames}
           result={<><span className="sc-picker-note">Only the hue is used.</span>{result}</>}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
       </div>

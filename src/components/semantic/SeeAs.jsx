@@ -47,30 +47,35 @@ function seenHex(hex, vision) {
   return `#${out.map((n) => n.toString(16).padStart(2, '0')).join('')}`
 }
 
-/** How far apart Success and Error look (OKLab distance) as `vision` shows them: the closer of their fills and their icons. */
-export function seenGap(live, mode, vision) {
+/** How far apart two roles look (OKLab distance) as `vision` shows them: the closer of their fills and their icons. */
+export function seenGap(live, mode, vision, one = 'success', two = 'error') {
   const tk = stateTokens(live, mode)
-  if (!tk.success?.border || !tk.error?.border) return null
+  if (!tk[one]?.border || !tk[two]?.border) return null
   const lab = (hex) => {
     const [l, c, h] = hexToOklch(seenHex(hex, vision))
     return [l / 100, c * Math.cos(h * Math.PI / 180), c * Math.sin(h * Math.PI / 180)]
   }
   const apart = (a, b) => { const [x, y] = [lab(a), lab(b)]; return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) }
-  return Math.min(apart(tk.success.rest.fill, tk.error.rest.fill), apart(tk.success.border, tk.error.border))
+  return Math.min(apart(tk[one].rest.fill, tk[two].rest.fill), apart(tk[one].border, tk[two].border))
 }
 
 // The footer line while a view is on, in plain words. Below 0.15 the two read as shades of one colour (judgement).
 export const SEE_AS_MIN_GAP = 0.15
+const PAIRS = [['success', 'error'], ['warning', 'success'], ['warning', 'error'], ['info', 'success'], ['info', 'error'], ['info', 'warning']]
 export function seeAsFlag({ live, mode, both, vision }) {
   if (!vision || vision === 'typical') return null
-  const gaps = (both ? ['light', 'dark'] : [mode]).map((m) => seenGap(live, m, vision))
-  if (gaps.some((g) => g == null)) return null
-  const ok = gaps.every((g) => g >= SEE_AS_MIN_GAP)
-  const seen = `With ${visionLabel(vision).toLowerCase()} colour blindness, success and error`
-  return {
-    tone: ok ? 'ok' : 'error',
-    text: ok ? `${seen} are easy to tell apart${both ? '' : ` in ${mode} mode`}.` : `${seen} look alike${both ? '' : ` in ${mode} mode`}. Icons and words still tell them apart.`,
-  }
+  const modes = both ? ['light', 'dark'] : [mode]
+  const gaps = PAIRS.map((pair) => ({ pair, gap: Math.min(...modes.map((m) => seenGap(live, m, vision, ...pair) ?? Infinity)) }))
+  if (gaps.some((g) => g.gap === Infinity)) return null
+  const alike = gaps.filter((g) => g.gap < SEE_AS_MIN_GAP).sort((a, b) => a.gap - b.gap)
+  // Success and error mean opposite things, so they are named first; otherwise the closest two are.
+  const worst = alike.find((g) => g.pair[0] === 'success') || alike[0]
+  const seen = `With ${visionLabel(vision).toLowerCase()} colour blindness,`
+  const where = both ? '' : ` in ${mode} mode`
+  const name = (r) => (r === 'info' ? 'information' : r)
+  return worst
+    ? { tone: 'error', text: `${seen} ${name(worst.pair[0])} and ${name(worst.pair[1])} look alike${where}. Icons and words still tell them apart.` }
+    : { tone: 'ok', text: `${seen} all four are easy to tell apart${where}.` }
 }
 
 // The popup's words and picture for a Free viewer trying See as.

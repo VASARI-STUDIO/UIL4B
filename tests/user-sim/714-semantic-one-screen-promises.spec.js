@@ -615,8 +615,9 @@ test.describe('r · refused codes, menus that say what they do, and saving from 
     const sheet = page.locator('.sc-picker-sheet')
     await expect(sheet).toContainText('Only the hue is used.')
     const own = STATE_PRESETS.warning.map((p) => p.shades[STEPS.indexOf('500')].toLowerCase())
+    const named = own.filter((h, i) => own.indexOf(h) === i).map((h) => `${STATE_PRESETS.warning[own.indexOf(h)].name}, ${h}`)
     const offered = await sheet.getByRole('listbox', { name: 'Preset colours' }).getByRole('option').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
-    expect(offered).toEqual([...new Set(own)])
+    expect(offered).toEqual(named)
   })
 
   test('Reset this colour waits for a change, and puts that colour back', async ({ page }) => {
@@ -707,7 +708,7 @@ test.describe('s · menus and panels sit with what opened them', () => {
     await open(page, { plan: 'pro' })
     await menu(page, 'More', 'See as colour-blind', 'Red-weak')
     const line = page.locator('.sc-summary')
-    await expect(line).toContainText('With red-weak colour blindness, success and error')
+    await expect(line).toContainText('With red-weak colour blindness, success and error look alike')
     await expect(line).toContainText('in light mode')
     await button(page, 'Turn off').click()
     await expect(line).not.toContainText('colour blindness')
