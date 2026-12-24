@@ -374,6 +374,12 @@
   .arc-page .arc-panel :is(input, button) { scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + 72px); }
 }
 
+/* Five-digit sizes and the ratio share one row on the narrowest phones. */
+@media (max-width: 360px) {
+  .arc-page .rc-dim { font-size: 25px; padding-inline: 2px; }
+  .arc-page .rc-times { font-size: 16px; }
+}
+
 /* Ratio and Orientation are the answer: they get a double cell and the larger
    figure; the rest of the strip is detail. */
 .arc-page .arc-stat--lead { grid-column: span 2; }

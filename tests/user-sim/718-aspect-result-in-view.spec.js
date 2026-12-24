@@ -34,6 +34,26 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
       await expect(page.locator('.rc-result-dims--empty')).toBeVisible()
       expect(Math.abs((await box(page.locator('.rc-result-dims'))).top - b.bottom), 'the row holds its place when a field is empty').toBeLessThanOrEqual(2)
       expect(Math.abs((await box(known)).top - before), 'the field does not jump').toBeLessThanOrEqual(2)
+      await known.fill('1920')
+
+      // Emptying a ratio field keeps the presets above it, so it stays where it was and clear of the pinned row.
+      const ratio = page.getByRole('spinbutton', { name: 'Ratio width' })
+      await ratio.focus()
+      const at = (await box(ratio)).top
+      await ratio.fill('')
+      await expect(page.locator('.rc-result-dims--empty')).toBeVisible()
+      expect(Math.abs((await box(ratio)).top - at), 'the ratio field does not jump').toBeLessThanOrEqual(2)
+
+      // The widest answer still fits its row.
+      await ratio.fill('99999')
+      await page.getByRole('spinbutton', { name: 'Ratio height' }).fill('99998')
+      await known.fill('99999')
+      const fits = await page.locator('.rc-result-dims').evaluate((el) => {
+        const label = el.querySelector('.rc-result-ratio')
+        return { row: el.scrollWidth - el.clientWidth, label: label.scrollWidth - label.clientWidth, text: label.textContent }
+      })
+      expect(fits.row, 'the row overflows').toBeLessThanOrEqual(0)
+      expect(fits.label, `"${fits.text}" is cut`).toBeLessThanOrEqual(0)
     })
   })
 }
