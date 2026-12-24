@@ -61,6 +61,6 @@
 @media (max-width: 452px) { .dsh-try { min-height: 1005px; } .dsh-exports { min-height: 705px; } }
 @media (max-width: 417px) { .dsh-try { min-height: 984px; } }
 @media (max-width: 382px) { .dsh-try { min-height: 979px; } }
-@media (max-width: 374px) { .dsh-try { min-height: 938px; } }
+@media (max-width: 374px) { .dsh-try { min-height: 938px; } .dsh-examples { min-height: 908px; } }
 @media (max-width: 340px) { .dsh-try { min-height: 925px; } }
 @media (max-width: 336px) { .dsh-plans { min-height: 837px; } }
