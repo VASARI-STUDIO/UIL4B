@@ -47,6 +47,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
   const desk = useMediaQuery('(min-width: 1024px)')
+  const upright = useMediaQuery('(orientation: portrait)')
   const online = useOnline()
   const checking = planKnown === false
   syncPreviewOwner(user?.uid, isPro)
@@ -92,11 +93,15 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
 
+  const { busy, done, error, notice, retryIn } = runner
+  // On a phone or tablet an opened page can be seen bigger still: as tall as the screen, slid sideways.
+  const bigPage = !desk && view === 'page' && one > 0
+
   // One page and Edit content take Escape first; the dialog asks `onStop` before it closes.
   useEffect(() => {
-    onStop(one || view ? () => { if (one) setOne(0); else setView('') } : null)
+    onStop(one || view ? () => { if (bigPage) setView(''); else if (one) setOne(0); else setView('') } : null)
     return () => onStop(null)
-  }, [one, view, onStop])
+  }, [one, view, bigPage, onStop])
 
   // Focus on a view change: into the new view's heading, and back to the control the person came from when they leave it. The control
   // is remembered when a view opens (a page button is found again by its number, as the wall is drawn afresh).
@@ -106,8 +111,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     opener.current = !el || el === document.body ? null : el.dataset?.n ? `.xk-pg[data-n="${el.dataset.n}"]` : el
   }
   const openOne = useCallback((n) => { if (n && !one) { remember(); setView('') } setOne(n) }, [one])
-  const openView = useCallback((v) => { if (v && !view) remember(); setView(v) }, [view])
-  const viewKey = one ? 'one' : view
+  const openView = useCallback((v) => { if (v && v !== 'page' && !view) remember(); setView(v) }, [view])
+  const viewKey = bigPage ? 'page' : one ? 'one' : view === 'page' ? '' : view
   const prevKey = useRef(viewKey)
   useEffect(() => {
     const prev = prevKey.current
@@ -117,7 +122,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       const root = dialogRef.current
       if (!root) return
       const o = opener.current
-      const back = !viewKey || prev === 'one'
+      const back = !viewKey || (prev === 'one' && !bigPage)
       // The All pages / One page switch stays on screen, so it keeps the focus it was pressed with.
       const on = document.activeElement
       if (back && root.contains(on) && on.closest('.xk-seg[aria-label="View"]')) { opener.current = null; return }
@@ -132,7 +137,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       ;(to || root).focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(raf)
-  }, [viewKey, dialogRef])
+  }, [viewKey, bigPage, dialogRef])
 
   const pickKit = (id) => { if (runner.busy || signingIn) return; runner.reset(); setOne(0); onKit(id) }
   const pickTab = (id) => { if (runner.busy || signingIn || id === tab) return; runner.reset(); setOne(0); setView(''); setToolRun(''); setTab(id) }
@@ -152,7 +157,6 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   }
 
   // ── the foot
-  const { busy, done, error, notice, retryIn } = runner
   const slow = useAfter(busy, SLOW_AFTER_MS)
   // The quiet buttons go away when they are used, so focus moves to the button that stays.
   const toPrimary = () => requestAnimationFrame(() => primaryRef.current?.focus({ preventScroll: true }))
@@ -185,16 +189,15 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   }, [run, primaryRef])
 
   const showGate = blocked && !busy && !done
-  const sub = !desk && (view === 'all' || view === 'edit')
-  const full = !desk && view === 'all' && !one
-  const phoneEdit = phone && view === 'edit'
+  const sub = !desk && (view === 'all' || view === 'edit' || bigPage)
+  const full = bigPage || (!desk && view === 'all' && !one)
   const count = pages || kit.sample.names.length
   const brandWords = mine ? 'Log in to see the rest in your brand' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
-  const fullTitle = view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample brand'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
+  const fullTitle = bigPage ? <>Page {one}{(phone || bookShape === '16x9') && <span>Slide to see it all</span>}</> : view === 'all' && web ? <>{kit.name} website<span>{own && canLive && user ? 'Your brand' : 'Sample'}{device === 'desk' && upright && '. Slide to see it all'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
-  const stageEl = phoneEdit ? null : (
+  const stageEl = (
       <KitStage
         kit={kit}
         own={own}
@@ -219,6 +222,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         offline={!online}
         onClose={onClose}
         full={full}
+        bigPage={bigPage}
+        onRetry={() => { pickOwn(true); toPrimary() }}
       />
   )
 
@@ -236,7 +241,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       {run === 'done' && (
         <>
           <h3 id="xk-run-h" tabIndex={-1}>{mark('m5 12.5 4.5 4.5L19 7')}{notice ? notice.lead : doneInfo?.opened ? 'Your book is ready to save' : `${web ? 'Website' : isPdf ? 'Book' : 'Page images'} downloaded`}</h3>
-          <p>{notice ? notice.detail : doneInfo?.opened ? 'In the print window, choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.` : 'Your file is in your downloads.'}</p>
+          <p>{notice ? notice.detail : doneInfo?.opened ? 'In the print window, choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.${web ? ' Unzip it, then open index.html.' : ''}` : 'Your file is in your downloads.'}</p>
           <button type="button" className="xk-primary" ref={primaryRef} onClick={() => { runner.reset(); toPrimary() }}>Get another file</button>
         </>
       )}
@@ -266,6 +271,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       data-full={full ? '' : undefined}
       data-run={(tool ? toolRun : run) || undefined}
       data-signin={signingIn ? '' : undefined}
+      data-edit={editing && !tool ? '' : undefined}
     >
       <div className="xk-b">
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
@@ -273,7 +279,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           <h2 className={`xd-title xk-title ${css && !sub ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
           {css && !sub && (
             <div className="xk-seg xk-tabs" role="group" aria-label="What to export">
-              {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} onClick={() => pickTab(id)}>{text}</button>)}
+              {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} aria-disabled={busy || signingIn || undefined} onClick={() => pickTab(id)}>{text}</button>)}
             </div>
           )}
           {!desk && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
@@ -317,7 +323,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                     {showGate ? (
                       <section className="xk-gate" aria-labelledby="xk-gate-h">
                         <p id="xk-gate-h" tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
-                        {kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
+                        {!desk && kit.id !== FREE_KIT && <span>Toolbook is free.</span>}
+                        {desk && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
                       </section>
                     ) : msg && <p className="xk-msg" role="status">{msg}</p>}
                     <div className="xk-go">

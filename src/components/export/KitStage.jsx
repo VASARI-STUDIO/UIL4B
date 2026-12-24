@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import useAfter from '../../hooks/useAfter'
 import { wallLayout } from '../../utils/exportWall'
+import { SLOW_AFTER_MS } from '../../utils/exportRefusal'
 import { ScaledPage } from './KitPageSheet'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
 import { bookWithLayout, pageCorners, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
@@ -47,7 +49,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
 // Says what the Sample switch beside it already says, so a short phone gives its line to the pages (export-kit-menu.css).
 const PLAIN_SAMPLE = 'Sample pages, in our brand'
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const stRef = useRef(null)
@@ -70,7 +72,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
   // A phone or tablet with room for a whole wide page and a good part of the next runs down too, so nothing is cut to a sliver.
-  const roomy = !a4 && !desk && (phone ? stage >= ((width - 32) * size.h) / size.w + 120 : height >= 360)
+  const roomy = !desk && (phone ? stage >= ((a4 ? (width - 32) * 0.66 : width - 32) * size.h) / size.w + (a4 ? 0 : 120) : height >= 360)
   const every = !web && !one && (desk || view === 'all' || roomy)
   const side = !web && !one && !every
   // A phone's wall has no line of words under it: a chip on the first sample page says the same.
@@ -88,7 +90,8 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     if (spread) {
       const p = spread.length
       const gap = 2
-      const fit = Math.min(width - (desk ? 80 : 32), Math.max(120, height * (size.w / size.h) * p) + (p - 1) * gap)
+      // Seen bigger, a page takes the full height and slides sideways.
+      const fit = bigPage ? height * (size.w / size.h) : Math.min(width - (desk ? 80 : 32), Math.max(120, height * (size.w / size.h) * p) + (p - 1) * gap)
       const w = Math.max(120, Math.floor(fit))
       return { ...wallLayout({ count, size, columns, width: w, one: p > 1 ? spread : spread[0], gap, pad: 0, peek: 0 }), frameW: w }
     }
@@ -98,7 +101,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     }
     const pad = phone ? 16 : desk ? 24 : 32
     return { ...wallLayout({ count, size, columns, width, order, lead: order[0], gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
-  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk])
+  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk, bigPage])
 
   const corner = one ? 12 : 10
   const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, `${layout.css}\n${pageCorners(layout.boxes, size, corner)}`) : ''), [liveOk, live.html, layout.css, layout.boxes, size, corner])
@@ -134,7 +137,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   // One page: the left and right arrows turn the page (the pair, on a wide A4 stage). Home and End go to the first and last.
   useEffect(() => {
-    if (!one) return undefined
+    if (!one || bigPage) return undefined
     const key = (e) => {
       if (!/^(Arrow(Left|Right)|Home|End)$/.test(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return
       e.preventDefault()
@@ -145,7 +148,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [one, count, pairs, setOne])
+  }, [one, count, pairs, setOne, bigPage])
 
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
@@ -164,12 +167,13 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   )
   const myBox = yours ? shown.find((b) => b.n === yours) : null
 
+  const slow = useAfter(drawing, SLOW_AFTER_MS)
   const stageNote = (() => {
     if (offline) return <><b>You’re offline.</b> Missing pages load when you’re back.</>
     if (own && !canLive) return null
     if (wantLive && !web && live.status === 'upgrade') return 'These are samples. Pro draws them in your brand.'
-    if (stoodIn && answer.status === 'unavailable') return <>{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={answer.retry}>Try again</button>}</>
-    if (drawing) return 'Drawing your pages…'
+    if (stoodIn && answer.status === 'unavailable') return <>{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={onRetry}>Try again</button>}</>
+    if (drawing) return slow ? 'Still drawing your pages. This can take a minute.' : 'Drawing your pages…'
     return null
   })()
 
@@ -187,7 +191,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   }
   // On a touch screen a sideways swipe turns the page.
   const from = useRef(null)
-  const swipe = one && !web ? {
+  const swipe = one && !web && !bigPage ? {
     onTouchStart: (e) => { from.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null },
     onTouchEnd: (e) => {
       const a = from.current, z = e.changedTouches[0]
@@ -201,6 +205,8 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   } : null
   const grid = <Icon d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z" size={18} />
 
+  const expand = <Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />
+
   // ── what the stage shows
   let body
   if (web) {
@@ -211,12 +217,13 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (
-      <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="img" aria-label={`${kit.name}, ${names1}`}>
+      <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="group" aria-label={`${kit.name}, ${names1}`}>
         {frame}
         {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
           <Picture key={`${kit.id}${shape}${b.n}`} offline={offline} className="xk-pgimg" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
         ))}
         {myBox && myPage(myBox)}
+        {!desk && !bigPage && <button type="button" className="xk-grow" aria-label={`See page ${one} bigger`} onClick={() => setView('page')}><span>{expand}</span></button>}
       </div>
     )
   } else {
@@ -260,7 +267,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
         </div>
       )}
       <div role="status">{stageNote && <p className="xk-snote">{stageNote}</p>}</div>
-      <div className="xk-sv" ref={svRef} {...swipe} data-mode={web ? 'web' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
+      <div className="xk-sv" ref={svRef} {...swipe} {...(bigPage ? { tabIndex: 0, role: 'group', 'aria-label': 'Page, slides sideways' } : {})} data-mode={web ? 'web' : bigPage ? 'big' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
       {desk && one > 0 && !web && (
         <div className="xk-cap">
           {turn(-1)}
@@ -275,7 +282,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
           <div className="xk-row">
             {whose}
             {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All pages</button>}
-            {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}><Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />See it bigger</button>}
+            {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{expand}See it bigger</button>}
             {one > 0 && !web && (
               <div className="xk-pager" role="group" aria-label="Page">
                 <button type="button" className="xk-ib" aria-label="All pages" onClick={() => setOne(0)}>{grid}</button>

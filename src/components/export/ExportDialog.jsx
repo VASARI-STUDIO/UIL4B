@@ -64,8 +64,9 @@ export default function ExportDialog({ onClose, projectId }) {
   // Layout effect: the refs are current at commit, before paint and before any key event can reach requestClose.
   useLayoutEffect(() => { busyRef.current = busy; cancelRef.current = runner.cancel; onCloseRef.current = onClose })
   // The inline sign-in: askToSignIn() opens the panel and resolves true once signed in, false when it is dismissed.
-  // Escape and Cancel close only the panel and put focus back on Export.
+  // Escape and Cancel close only the panel and put focus back on what opened it.
   const primaryRef = useRef(null)
+  const askedFrom = useRef(null)
   const finishSignIn = useCallback((ok) => {
     const resolve = signInGate.current
     if (!resolve) return
@@ -76,14 +77,16 @@ export default function ExportDialog({ onClose, projectId }) {
     resolve(ok)
     // The button is back one frame after the panel goes; while the plan loads it is disabled, so the card holds focus instead.
     requestAnimationFrame(() => {
+      const from = !ok && askedFrom.current?.isConnected ? askedFrom.current : null
       const btn = primaryRef.current
-      ;(btn && !btn.disabled ? btn : btn?.closest('.xd-card'))?.focus({ preventScroll: true })
+      ;(from || (btn && !btn.disabled ? btn : btn?.closest('.xd-card')))?.focus({ preventScroll: true })
     })
   }, [])
   const askToSignIn = () => new Promise((resolve) => {
     // A new account lands on onboarding; this is where it comes back to.
     stashResumeTarget()
     signInGate.current = resolve
+    askedFrom.current = document.activeElement === document.body ? null : document.activeElement
     setSigningIn(true)
   })
   useEffect(() => () => { signInGate.current?.(false) }, [])

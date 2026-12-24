@@ -174,7 +174,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           {locked ? (
             <section className="xk-gate" aria-labelledby="xk-gate-h">
               <p id="xk-gate-h" tabIndex={-1}>Your colours in {kit.name}, with Pro.</p>
-              <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>
+              {desk ? <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button> : <span>Toolbook is free.</span>}
             </section>
           ) : msg && <p className="xk-msg" role="status">{msg}</p>}
           <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(checking && !code) || wait ? true : undefined} onClick={go}>{label}</button>

@@ -69,7 +69,7 @@ for (const size of SIZES) {
       await expect(panel.locator('#ui-login-title')).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(primaryButton(panel)).toHaveText('Download website')
-      await expect(primaryButton(panel)).toBeFocused()
+      await expect(whose.getByRole('button', { name: 'Your brand' })).toBeFocused()
     })
 
     test('can move between the kits: every one but Toolbook is Pro and shows its gate; Toolbook again is free', async ({ page }) => {

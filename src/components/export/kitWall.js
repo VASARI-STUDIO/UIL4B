@@ -4,7 +4,7 @@
 
 /** Whole columns a stage of this width holds (the wall draws one more, cut by the right edge). A4 pages are taller, so they get more. */
 export function wallColumns({ width, phone, a4 }) {
-  if (phone) return 2
+  if (phone) return a4 ? 3 : 2
   const w = width || 1032
   return a4 ? (w >= 900 ? 4 : 3) : (w >= 700 ? 3 : 2)
 }
