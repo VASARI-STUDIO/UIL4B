@@ -44,7 +44,7 @@ for (const width of WIDTHS) {
         await chevron(page, label).click()
         await expect(panel(page)).toBeVisible()
         await settle(page)
-        const logoLeft = await page.locator('.pnav-logo').first().evaluate((el) => el.getBoundingClientRect().left)
+        const logoLeft = await page.locator('.pnav-logo svg:visible').first().evaluate((el) => el.getBoundingClientRect().left)
         const panelLeft = await panel(page).evaluate((el) => el.getBoundingClientRect().left)
         expect(Math.abs(panelLeft - logoLeft), `panel ${panelLeft} vs logo ${logoLeft}`).toBeLessThanOrEqual(1)
       })
@@ -95,39 +95,49 @@ for (const width of WIDTHS) {
       await expect(tools).toHaveAttribute('aria-expanded', 'false')
     })
 
-    test('the label link navigates, the chevron is a separate 44px square', async ({ page }) => {
+    test('the label link navigates, the chevron is a separate control, 32px for a mouse and 44px for a finger', async ({ page, browser }) => {
       watch(page, `split trigger at ${width}`)
       await ready(page, '/home')
       const b = await chevron(page, 'Tools').boundingBox()
-      expect(Math.round(b.width), 'chevron width').toBe(44)
+      expect(Math.round(b.width), 'chevron width').toBe(32)
       expect(Math.round(b.height), 'chevron height').toBe(44)
       await page.locator('.pnav-dest-link--menu', { hasText: 'Tools' }).click()
       await expect(page).toHaveURL(/\/tools$/)
+      const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: true, isMobile: true })
+      const touch = await context.newPage()
+      await ready(touch, '/home')
+      const t = await chevron(touch, 'Tools').boundingBox()
+      expect([Math.round(t.width), Math.round(t.height)], 'chevron for a finger').toEqual([44, 44])
+      await context.close()
     })
 
-    test('the location capsule is flush with the bar bottom on /tools and absent on /home', async ({ page }) => {
-      watch(page, `capsule at ${width}`)
-      const capsule = () => page.evaluate(() => {
-        const label = document.querySelector('.pnav-dest.is-active .pnav-label')
-        if (!label) return null
-        const cs = getComputedStyle(label, '::after')
-        if (cs.content === 'none' || cs.display === 'none') return null
-        let holder = label
-        while (holder && getComputedStyle(holder).position === 'static') holder = holder.parentElement
-        const hr = holder.getBoundingClientRect()
-        const border = parseFloat(getComputedStyle(holder).borderBottomWidth) || 0
-        const bar = document.querySelector('.pnav').getBoundingClientRect()
-        const bottom = hr.bottom - border - parseFloat(cs.bottom)
-        return { position: cs.position, w: parseFloat(cs.width), h: parseFloat(cs.height), bottom, barBottom: bar.bottom }
+    test('the current page is a tab that opens into the page on /tools, and /home has none', async ({ page }) => {
+      watch(page, `current tab at ${width}`)
+      const tab = () => page.evaluate(() => {
+        const item = document.querySelector('.pnav-dest.is-active')
+        if (!item) return null
+        const cs = getComputedStyle(item, '::after')
+        const box = item.getBoundingClientRect()
+        return {
+          word: item.querySelector('.pnav-label').textContent.trim(),
+          drawn: cs.content !== 'none' && cs.display !== 'none',
+          colour: cs.backgroundColor,
+          page: getComputedStyle(document.body).backgroundColor,
+          bar: getComputedStyle(document.querySelector('.pnav')).backgroundColor,
+          bottom: box.bottom - parseFloat(cs.bottom),
+          barBottom: document.querySelector('.pnav').getBoundingClientRect().bottom,
+        }
       })
       await ready(page, '/tools')
-      const here = await capsule()
-      expect(here, 'a capsule on /tools').not.toBeNull()
-      expect(here.position).toBe('absolute')
-      expect([here.w, here.h], 'a 28 x 3 capsule').toEqual([28, 3])
-      expect(Math.abs(here.bottom - here.barBottom), `capsule bottom ${here.bottom} vs bar bottom ${here.barBottom}`).toBeLessThanOrEqual(1)
+      const here = await tab()
+      expect(here, 'a tab on /tools').not.toBeNull()
+      expect(here.word).toBe('Tools')
+      expect(here.drawn).toBe(true)
+      expect(here.colour, 'the tab takes the page colour').toBe(here.page)
+      expect(here.colour, 'and stands out from the bar').not.toBe(here.bar)
+      expect(Math.abs(here.bottom - here.barBottom), `tab bottom ${here.bottom} vs bar bottom ${here.barBottom}`).toBeLessThanOrEqual(1)
       await ready(page, '/home')
-      expect(await capsule(), 'no capsule on /home').toBeNull()
+      expect(await tab(), 'no tab on /home').toBeNull()
     })
   })
 }

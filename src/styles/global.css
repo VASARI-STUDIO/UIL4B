@@ -251,7 +251,7 @@
    on --bg-0, 3.17 on --bg-1 and 3.03 on a card; --edge-h #76777C (4.53 on the
    page) is the hover step above it. Light --border is 1.31:1 on its page, so
    light edges are #8C897E (3.21 on --bg-0, 3.50 on white) and #6F6D65 (4.75). */
-[data-theme="dark"]{--bg-0:#060607;--bg-1:#0B0C0E;--bg-2:#111215;--bg-3:#17181B;--bg-4:#202125;--border:#202125;--bh:#303136;--edge:#606166;--edge-h:#76777C;--t0:#F2F1EC;--t1:#BFBEB6;--t2:#9F9F98;--t3:#8E8E88;--cbg:#0B0C0E;--hvr:rgba(242,241,236,.065);--card:#111215;--card-grad:#111215;--inp:#111215;--shadow-xs:0 1px 2px rgba(0,0,0,.4);--shadow-s:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.35);--shadow-m:0 2px 4px rgba(0,0,0,.45),0 8px 24px -6px rgba(0,0,0,.5);--shadow-l:0 4px 8px rgba(0,0,0,.5),0 24px 48px -12px rgba(0,0,0,.6);--shadow-glow:0 8px 32px -8px var(--accent-glow);--ring:inset 0 1px 0 rgba(255,255,255,.06);--shadow:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.35);--warm-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.35);--warm-shadow-lg:0 4px 8px rgba(0,0,0,.5),0 24px 48px -12px rgba(0,0,0,.6);--ok:#4ade80;--warn:#facc15;--err:#f87171;--icon-inv:invert(1);--link:#8FAEFF;--link-hover:#B6CCFF;--scrim:rgba(3,3,4,.68);
+[data-theme="dark"]{--bg-0:#060607;--bg-1:#0B0C0E;--bg-2:#111215;--bg-3:#17181B;--bg-4:#202125;--bar:var(--border);--border:#202125;--bh:#303136;--edge:#606166;--edge-h:#76777C;--t0:#F2F1EC;--t1:#BFBEB6;--t2:#9F9F98;--t3:#8E8E88;--cbg:#0B0C0E;--hvr:rgba(242,241,236,.065);--card:#111215;--card-grad:#111215;--inp:#111215;--shadow-xs:0 1px 2px rgba(0,0,0,.4);--shadow-s:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.35);--shadow-m:0 2px 4px rgba(0,0,0,.45),0 8px 24px -6px rgba(0,0,0,.5);--shadow-l:0 4px 8px rgba(0,0,0,.5),0 24px 48px -12px rgba(0,0,0,.6);--shadow-glow:0 8px 32px -8px var(--accent-glow);--ring:inset 0 1px 0 rgba(255,255,255,.06);--shadow:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.35);--warm-shadow:0 1px 2px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.35);--warm-shadow-lg:0 4px 8px rgba(0,0,0,.5),0 24px 48px -12px rgba(0,0,0,.6);--ok:#4ade80;--warn:#facc15;--err:#f87171;--icon-inv:invert(1);--link:#8FAEFF;--link-hover:#B6CCFF;--scrim:rgba(3,3,4,.68);
   /* --hi is DELIBERATELY the same value in both themes — the highlight does not
      lighten in dark the way the accent does. Spec: design-language-v2.md#the-highlight-is-a-new-scarce-role
      Budget: at most one --hi element per viewport. It reads as a marker pen. */
@@ -259,7 +259,7 @@
 /* ── LIGHT — V2 reseed. NOTE: the authoritative light values are the second
    [data-theme="light"] block further down (same specificity, later wins). Both
    are kept in agreement so reading either one tells the truth. ── */
-[data-theme="light"]{--bg-0:#F5F5F2;--bg-1:#FFFFFF;--bg-2:#F6F5F1;--bg-3:#E4E2DA;--bg-4:#D6D3C8;--border:#DAD8CF;--bh:#C0BDB0;--edge:#8C897E;--edge-h:#6F6D65;--ring:inset 0 1px 0 rgba(255,255,255,.7);--t0:#0F0F10;--t1:#50504A;--t2:#5F5F59;--t3:#66665F;--cbg:#F6F5F1;--hvr:rgba(15,15,16,.04);--card:#FFFFFF;--card-grad:#FFFFFF;--inp:#FFFFFF;--shadow-xs:0 1px 2px rgba(0,0,0,.04);--shadow-s:0 1px 3px rgba(16,24,40,.06);--shadow-m:0 4px 12px -2px rgba(16,24,40,.08);--shadow-l:0 12px 32px -8px rgba(16,24,40,.12);--shadow:0 1px 3px rgba(16,24,40,.06);--warm-shadow:0 1px 3px rgba(16,24,40,.06);--warm-shadow-lg:0 12px 32px -8px rgba(16,24,40,.12);--ok:#16a34a;--warn:#ca8a04;--err:#dc2626;--icon-inv:none;--brand-mark:#2A60E8;--brand-mark-ground:#EFEEE9;--link:#1F4FD8;--link-hover:#123AAE;--scrim:rgba(15,15,16,.32);--hi:#E9FF64;--hi-fg:#0F0F10;--glass-bg:color-mix(in srgb,#fff 72%,transparent);--glass-border:var(--border);--glass-shadow:0 8px 28px -14px rgba(16,24,40,.18)}
+[data-theme="light"]{--bg-0:#F5F5F2;--bg-1:#FFFFFF;--bg-2:#F6F5F1;--bg-3:#E4E2DA;--bg-4:#D6D3C8;--bar:var(--bg-3);--border:#DAD8CF;--bh:#C0BDB0;--edge:#8C897E;--edge-h:#6F6D65;--ring:inset 0 1px 0 rgba(255,255,255,.7);--t0:#0F0F10;--t1:#50504A;--t2:#5F5F59;--t3:#66665F;--cbg:#F6F5F1;--hvr:rgba(15,15,16,.04);--card:#FFFFFF;--card-grad:#FFFFFF;--inp:#FFFFFF;--shadow-xs:0 1px 2px rgba(0,0,0,.04);--shadow-s:0 1px 3px rgba(16,24,40,.06);--shadow-m:0 4px 12px -2px rgba(16,24,40,.08);--shadow-l:0 12px 32px -8px rgba(16,24,40,.12);--shadow:0 1px 3px rgba(16,24,40,.06);--warm-shadow:0 1px 3px rgba(16,24,40,.06);--warm-shadow-lg:0 12px 32px -8px rgba(16,24,40,.12);--ok:#16a34a;--warn:#ca8a04;--err:#dc2626;--icon-inv:none;--brand-mark:#2A60E8;--brand-mark-ground:#EFEEE9;--link:#1F4FD8;--link-hover:#123AAE;--scrim:rgba(15,15,16,.32);--hi:#E9FF64;--hi-fg:#0F0F10;--glass-bg:color-mix(in srgb,#fff 72%,transparent);--glass-border:var(--border);--glass-shadow:0 8px 28px -14px rgba(16,24,40,.18)}
 /* ── THE ACCENT FAMILY — `UIL4B App.dc.html` lines 1397-1403 ─────────────────
    the accent is #2A60E8 with #F4F7FF ink in
    BOTH themes, and the hover mixes 24% toward paper. So `--accent` is one value
@@ -567,24 +567,24 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
 /* A border is cut down to whole screen pixels: 1.5px is a true 1.5px at 2x but would be 1px on an ordinary screen, no thicker than at rest.
    There it is drawn at 2px. */
 @media (max-resolution:1.49dppx){:root{--chroma-snap:1.3334}}
-:where(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)){position:relative}
-:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square))::before{content:"";position:absolute;inset:-1px;border:calc(var(--chroma-w) * var(--chroma-snap,1)) solid transparent;border-radius:inherit;background:conic-gradient(from var(--chroma-angle),hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%)) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0) border-box;-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;opacity:0;pointer-events:none;transition:opacity 280ms cubic-bezier(.25,1,.5,1),--chroma-w 0s linear 280ms,--chroma-angle 0s linear 280ms}
+:where(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)){position:relative}
+:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square))::before{content:"";position:absolute;inset:-1px;border:calc(var(--chroma-w) * var(--chroma-snap,1)) solid transparent;border-radius:inherit;background:conic-gradient(from var(--chroma-angle),hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%)) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0) border-box;-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;opacity:0;pointer-events:none;transition:opacity 280ms cubic-bezier(.25,1,.5,1),--chroma-w 0s linear 280ms,--chroma-angle 0s linear 280ms}
 :is(.tl,.tl-sheet-layer) .tl-tray .tl-btn::before{content:none}
 @media (hover:hover) and (pointer:fine){
-  :is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):hover:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-w 360ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-angle 560ms cubic-bezier(.45,.05,.3,1) 40ms}
+  :is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):hover:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-w 360ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-angle 560ms cubic-bezier(.45,.05,.3,1) 40ms}
 }
 @media (hover:none){
-  :is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):active:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:none}
+  :is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):active:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:none}
 }
 /* Keyboard focus shows the same ring at any pointer, so a phone with a keyboard or switch gets it too (hover alone left focus with no ring). */
-:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):focus-visible:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1),--chroma-w 360ms cubic-bezier(.25,1,.5,1),--chroma-angle 560ms cubic-bezier(.45,.05,.3,1)}
+:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):focus-visible:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1),--chroma-w 360ms cubic-bezier(.25,1,.5,1),--chroma-angle 560ms cubic-bezier(.45,.05,.3,1)}
 /* Reduced motion: a still ring at its final width and angle with a 120ms fade. */
-html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,.tl-btn)::before{--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 120ms linear!important}
+html[data-reduced-motion="true"] :is(.btn,.ui-pill-out,.ui-ring,.pnav-ring,.tl-btn)::before{--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 120ms linear!important}
 @media (prefers-reduced-motion:reduce){
-  html:not([data-reduced-motion="false"]) :is(.btn,.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,.tl-btn)::before{--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 120ms linear!important}
+  html:not([data-reduced-motion="false"]) :is(.btn,.ui-pill-out,.ui-ring,.pnav-ring,.tl-btn)::before{--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 120ms linear!important}
 }
 @media (forced-colors:active){
-  :is(.btn,.ui-pill-out,.ui-ring,.spnav-search,.spnav-icon,.tl-btn)::before{content:none}
+  :is(.btn,.ui-pill-out,.ui-ring,.pnav-ring,.tl-btn)::before{content:none}
 }
 /* Press: every pill button shrinks to .97 over 150ms; disabled controls and
    reduced motion do not scale. */
@@ -2793,15 +2793,11 @@ html.lenis{scroll-behavior:auto!important}
 /* The lockup is 35px wider than the old text wordmark, which overflows the row between 768 and 939px, so there the symbol stands alone. */
 .brand-logo-narrow{display:none}
 .pnav-word .brand-logo-narrow{display:none}
-@media(min-width:768px) and (max-width:939px){.pnav-word .brand-logo-wide{display:none}.pnav-word .brand-logo-narrow{display:block}}
 
 /* Search (App lines 103-107): flex 1 1 240px up to 380px, 41px, 12px radius,
    an ink .045 wash inside an ink .09 hairline, the magnifier and placeholder in
    ink-faint, a mono "/" keycap at the end. It is a button that opens the
    command palette, which searches the same index. */
-.pnav-search{flex:1 1 240px;min-width:0;max-width:380px;display:flex}
-@media(hover:hover){.pnav-search-field:hover{background:var(--bg-2);border-color:var(--bh)}}
-.pnav-search-ico{flex:0 0 auto;width:15px;height:15px}
 @keyframes pnav-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
 
 /* The theme cycle (App line 108): 36px, 12px radius, ink .06, no border. It
@@ -2822,38 +2818,8 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-iconbtn{display:grid;place-items:center;flex:0 0 auto;width:38px;height:38px;padding:0;border:0;border-radius:var(--btn-radius);background:rgba(var(--ink-rgb),.045);color:rgba(var(--ink-rgb),.82);cursor:pointer;text-decoration:none;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
 @media(hover:hover){.pnav-iconbtn:hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}}
 .pnav-iconbtn[aria-expanded="true"]{background:rgba(var(--ink-rgb),.08);color:rgb(var(--ink-rgb))}
-/* Export and Dashboard: labelled quiet pills on the icon buttons' material (ink
-   .045 under ink .82, ink .07 on hover). 9px of padding round 14px type at 1.2
-   gives the same 34.8px box as Upgrade. */
-.pnav-act-wrap{position:relative;display:inline-flex;flex:0 0 auto}
-.pnav-act{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:9px 14px 9px 12px;border:0;border-radius:var(--radius-pill);background:rgba(var(--ink-rgb),.045);color:rgba(var(--ink-rgb),.82);font-family:var(--font);font-size:var(--fs-14);font-weight:400;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
-.pnav-act svg{flex:0 0 auto}
-@media(hover:hover){.pnav-act:not([aria-disabled="true"]):hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}}
-.pnav-act[aria-expanded="true"],.pnav-act[aria-current="page"]{background:rgba(var(--ink-rgb),.08);color:rgb(var(--ink-rgb))}
-.pnav-act[aria-current="page"]{font-weight:560}
-.pnav-act[aria-disabled="true"]{background:rgba(var(--ink-rgb),.03);color:rgba(var(--ink-rgb),.5);cursor:default}
-/* The current page's heavier label would widen the button; an invisible copy
-   at that weight reserves the room so nothing shifts between pages. */
-/* The hint for a disabled Export. Hidden by visibility, not removed, so the
-   button's aria-describedby always has something to read. */
-.pnav-tip{position:absolute;top:50%;right:calc(100% + 8px);left:auto;transform:translateY(-50%);z-index:130;padding:6px;border:1px solid rgba(var(--ink-rgb),.13);border-radius:var(--radius-s);background:var(--card);box-shadow:0 12px 30px -16px rgba(var(--shade-rgb),var(--shade-a));color:rgb(var(--ink-rgb));font-size:var(--fs-12);font-weight:400;line-height:1.3;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--dur-1) var(--ease-standard),visibility 0s linear var(--dur-1)}
-.pnav-tip.is-open{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
-/* Carries the pointer across the gap between the button and the hint. */
-.pnav-tip::before{content:"";position:absolute;top:0;bottom:0;left:100%;width:8px}
-.pnav-tip--below{top:calc(100% + 8px);right:auto;left:50%;transform:translateX(-50%)}
-.pnav-tip--below::before{top:-8px;bottom:auto;left:0;right:0;width:auto;height:8px}
-@media(max-width:899px){
-  .pnav-tip{top:calc(100% + 8px);right:auto;left:50%;transform:translateX(-50%)}
-  .pnav-tip::before{top:-8px;bottom:auto;left:0;right:0;width:auto;height:8px}
-}
-:where(html[data-reduced-motion="true"]) .pnav-tip{transition:none !important}
-@media(prefers-reduced-motion:reduce){
-  :where(html:not([data-reduced-motion="false"])) .pnav-tip{transition:none !important}
-}
 /* Signed out there is no avatar; "Log in" sits where the file has none, so it
    is as quiet as a menu trigger. */
-.pnav-login{padding:9px 10px;border:0;border-radius:var(--btn-radius);background:transparent;color:rgba(var(--ink-rgb),var(--ink-dim));font-family:var(--font);font-size:var(--fs-14);font-weight:400;line-height:1.2;white-space:nowrap;cursor:pointer}
-@media(hover:hover){.pnav-login:hover{color:rgb(var(--ink-rgb))}}
 /* Upgrade (App line 122): a pill, 9px 18px, 14px / 560, the accent fill under
    #F4F7FF (4.98:1); hover mixes 24% toward paper. */
 .pnav-upgrade{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:9px 18px;border-radius:var(--radius-pill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-14);font-weight:560;line-height:1.2;white-space:nowrap;text-decoration:none;transition:background var(--dur-1) var(--ease-standard)}
@@ -2862,30 +2828,13 @@ html.lenis{scroll-behavior:auto!important}
    on #F4F7FF, an ink .13 ring. The disc is on .pnav-avatar so the button can
    grow its hit area on touch without growing the disc. */
 .pnav-pop-wrap{position:relative;flex:0 0 auto}
-.pnav-avatar-btn{position:relative;display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;padding:0;border:0;border-radius:var(--radius-pill);background:transparent;cursor:pointer}
-.pnav-avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:var(--radius-pill);border:1px solid rgba(var(--ink-rgb),.13);background:var(--avatar-grad);color:var(--avatar-ink);object-fit:cover;font-family:var(--font);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;text-transform:none}
-.pnav-avatar-btn[aria-expanded="true"] .pnav-avatar{box-shadow:0 0 0 3px rgba(var(--ink-rgb),.1)}
-/* Held in the avatar's place while the account loads: its box, nothing drawn. */
-.pnav-avatar-slot{display:block;flex:0 0 auto;width:34px;height:34px}
-.pnav-more{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;padding:0;border:1px solid rgba(var(--ink-rgb),.13);border-radius:var(--radius-pill);background:transparent;color:rgba(var(--ink-rgb),.82);cursor:pointer}
-@media(hover:hover){.pnav-more:hover{background:rgba(var(--ink-rgb),.07)}}
-.pnav-more[aria-expanded="true"]{background:rgba(var(--ink-rgb),.08)}
 .pnav-mobile{display:none}
 
 /* Folding, so the row never wraps. Measured in the report. */
-@media(max-width:1099px){
-  .pnav-search{flex:0 0 auto;max-width:none}
-  .pnav-search-field{width:36px;height:36px;padding:0;justify-content:center}
-  .pnav-search-ph,.pnav-search-kbd{display:none}
-}
 /* Labelled Export and Dashboard take the last of the room signed out, so the
    groups sit closer together until the row has space again. */
 @media(min-width:900px) and (max-width:979px){
   .pnav-inner{gap:10px}
-}
-@media(max-width:899px){
-  .pnav-act{justify-content:center;gap:0;width:38px;height:38px;padding:0}
-  .pnav-act-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 }
 
 /* ── The account popover: kept, on the file's materials ─────────────────── */
@@ -3016,14 +2965,7 @@ html.lenis{scroll-behavior:auto!important}
   .pnav-inner{gap:10px;padding:0 16px}
   .pnav-logo{margin-right:auto}
   .pnav-word{font-size:var(--fs-21);font-weight:560;letter-spacing:-.01em}
-  .pnav .pnav-theme,.pnav-items,.pnav-act--dash,.pnav-login,.pnav-inner .pnav-upgrade,.pnav-more-wrap,.pnav-tip{display:none}
-  .pnav-actions{margin-left:0;gap:10px}
-  .pnav-search{flex:0 0 auto;max-width:none}
-  .pnav-search-field{color:rgb(var(--ink-rgb))}
-  .pnav-search-ph,.pnav-search-kbd{display:none}
-  .pnav-act.pnav-export{width:36px;height:36px;border:1px solid var(--border);background:var(--inp);color:rgb(var(--ink-rgb))}
-  .pnav-act.pnav-export[aria-disabled="true"]{color:rgba(var(--ink-rgb),.5)}
-  .pnav-avatar-btn,.pnav-avatar,.pnav-avatar-slot{width:36px;height:36px}
+  .pnav .pnav-theme,.pnav-inner .pnav-upgrade{display:none}
   .pnav-mobile{display:grid;place-items:center;flex:0 0 auto;width:36px;height:36px;padding:0;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--inp);color:rgb(var(--ink-rgb));cursor:pointer}
   .pnav-mobile[aria-expanded="true"]{background:rgba(var(--ink-rgb),.08)}
   /* The drawn circle stays 36px; its hit area is 44px at phone width whatever
@@ -3038,18 +2980,11 @@ html.lenis{scroll-behavior:auto!important}
    control (the logo, a trigger) only grows in height, so neighbours never share a point.
    The menu button is not listed: its one 44px ::after is in the max-width:767px block above. */
 @media(pointer:coarse),(max-width:767px){
-  .pnav-search-field,.pnav-theme,.pnav-iconbtn,.pnav-act,.pnav-more,.pnav-avatar-btn,.pnav-logo,.pnav-trigger,.pnav-login,.pnav-upgrade{position:relative}
+  .pnav-theme,.pnav-iconbtn,.pnav-logo,.pnav-trigger,.pnav-upgrade{position:relative}
   /* Hit areas extend beyond the compact circles without changing row layout. */
-  .pnav-search-field,.pnav-export,.pnav-avatar-btn,.pnav-logo{overflow:visible}
-  .pnav-search-field::after,.pnav-export::after,.pnav-avatar-btn::after,.pnav-logo::after{pointer-events:auto}
-  .pnav-search-field::after,.pnav-theme::after,.pnav-iconbtn::after,.pnav-act::after,.pnav-more::after,.pnav-avatar-btn::after,.pnav-logo::after,.pnav-trigger::after,.pnav-login::after,.pnav-upgrade::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
-}
-/* From 768px the theme button (36px) and the avatar (34px) sit 8px apart, and two
-   centred 44px areas need 9px, so they would share a 1px strip. The avatar is the
-   last control, so its area shifts 1px outward: the two areas meet edge to edge and
-   each is still 44px. */
-@media(pointer:coarse) and (min-width:768px){
-  .pnav-avatar-btn::after{transform:translate(calc(-50% + 1px),-50%)}
+  .pnav-logo{overflow:visible}
+  .pnav-logo::after{pointer-events:auto}
+  .pnav-theme::after,.pnav-iconbtn::after,.pnav-logo::after,.pnav-trigger::after,.pnav-upgrade::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 }
 @media(pointer:coarse){
   .pnav-pop-item{min-height:44px}
@@ -3074,7 +3009,6 @@ html.lenis{scroll-behavior:auto!important}
 .pnav-acc-trigger[aria-expanded="true"]{background:rgba(var(--ink-rgb),.14);color:rgb(var(--ink-rgb));cursor:default}
 .pnav-acc-trigger:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
 .pnav-acc-panel{padding:0 0 14px}
-.pnav-acc-link:active,.pnav-acc-link:hover{background:rgba(var(--ink-rgb),.07);color:rgb(var(--ink-rgb));text-decoration:none}
 .pnav-sheet-group{display:grid;gap:2px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(var(--ink-rgb),.08)}
 .pnav-sheet-row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 8px;border:0;border-radius:var(--radius);background:none;color:rgba(var(--ink-rgb),.86);font-family:var(--font);font-size:var(--fs-15);font-weight:400;text-align:left;text-decoration:none;cursor:pointer}
 .pnav-sheet-row svg{flex:0 0 auto;color:rgba(var(--ink-rgb),var(--ink-dim))}
@@ -3099,13 +3033,12 @@ html.lenis{scroll-behavior:auto!important}
     .pnav-tab[aria-disabled="true"]:hover{color:rgba(var(--ink-rgb),var(--ink-dim))}
   }
   .pnav-tab[aria-disabled="true"]{opacity:.55;cursor:default}
-  /* Only one tab is drawn as selected: ink, weight and a bar on the bar's top
-     edge. It is the route's tab, or, while the menu sheet is open, the tab for
+  /* Only one tab is drawn as selected: ink and
+     weight. It is the route's tab, or, while the menu sheet is open, the tab for
      the section the sheet shows (PhoneTabBar sets is-current for both). A tab
      that is merely hovered or focused is never drawn this way, so two tabs never
-     both read as current, and the bar is a cue that does not depend on colour. */
+     both read as current, and the weight is a cue that does not depend on colour. */
   .pnav-tab.is-current{color:rgb(var(--ink-rgb));font-weight:560}
-  .pnav-tab.is-current::before{content:"";position:absolute;top:-6px;left:50%;width:24px;height:2px;margin-left:-12px;border-radius:0 0 var(--radius-2) var(--radius-2);background:currentColor}
   .pnav-tab:focus-visible{outline:2px solid var(--focus-ink);outline-offset:-2px}
   html.has-tabbar body{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom))}
   /* The bar is fixed over the bottom of the scrollport. Without this, a control
@@ -5170,44 +5103,19 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    the only cue. The outline pills (.pnav-find, .pnav-loginpill) carry
    .ui-pill-out, which the chromatic outline above already covers.
    Doubled `.pnav.pnav` beats the older shell rules without touching them. */
-@media(max-width:767px){:root{--nav-h:56px}}
-.pnav.pnav{background:var(--bg-0);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--border);font-family:var(--font)}
-.pnav.pnav .pnav-inner{gap:var(--s-4,16px);padding:0 max(var(--s-4,16px),env(safe-area-inset-right,0px)) 0 max(var(--s-4,16px),env(safe-area-inset-left,0px))}
-@media(min-width:768px){.pnav.pnav .pnav-inner{padding:0 max(var(--s-5,24px),env(safe-area-inset-right,0px)) 0 max(var(--s-5,24px),env(safe-area-inset-left,0px))}}
-@media(min-width:1100px){.pnav.pnav .pnav-inner{gap:var(--s-6,32px);padding:0 max(var(--s-6,32px),env(safe-area-inset-right,0px)) 0 max(var(--s-6,32px),env(safe-area-inset-left,0px))}}
+:root{--nav-h:56px}
+.pnav.pnav{background:var(--bar);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;font-family:var(--font)}
 .pnav-dests{display:flex;align-items:center;gap:var(--s-1,4px);flex:0 0 auto;min-width:0}
 .pnav-dest{position:relative;display:inline-flex;align-items:center;height:44px;border-radius:var(--btn-radius);color:var(--t1);font:500 var(--fs-14,14px)/1 var(--font);white-space:nowrap;transition:color var(--dur-1) var(--ease-standard),background-color var(--dur-1) var(--ease-standard)}
 .pnav-dest-link{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:44px;padding:0 var(--s-4,16px);border:0;border-radius:var(--btn-radius);background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}
 .pnav-dest-link--menu{padding-right:var(--s-1,4px);border-top-right-radius:0;border-bottom-right-radius:0}
-.pnav-dest-link--more{display:inline-flex;flex-direction:row;flex-wrap:nowrap;white-space:nowrap;gap:var(--s-2,8px)}
 /* Reserve the bold width so the row never shifts when a label becomes active. */
 .pnav-dest-link[data-label]::after{content:attr(data-label);height:0;overflow:hidden;visibility:hidden;font-weight:600}
-.pnav-dest-link--menu::after,.pnav-dest-link--more::after{display:none}
+.pnav-dest-link--menu::after{display:none}
 .pnav-dest-arrow{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:var(--btn-radius);background:none;color:inherit;cursor:pointer}
 .pnav-dest-arrow .pnav-chev{width:12px;height:12px;opacity:1;transition:transform var(--dur-2) var(--ease-out)}
-.pnav-dest-arrow[aria-expanded="true"] .pnav-chev,.pnav-dest-link--more[aria-expanded="true"] .pnav-chev{transform:rotate(180deg)}
-@media(hover:hover){.pnav-dest:hover{background:var(--bg-2);color:var(--t0)}}
-.pnav-dest.is-active{background:var(--bg-3);color:var(--t0)}
-.pnav-dest.is-active .pnav-dest-link{font-weight:600}
-.pnav-dest.is-active .pnav-dest-link::before{content:"";position:absolute;left:50%;bottom:6px;width:16px;height:2px;border-radius:0;background:var(--t0);transform:translateX(-50%)}
-.pnav-dest.is-active .pnav-dest-link--menu::before{left:calc(50% + 6px)}
-.pnav-dest-link:focus-visible,.pnav-dest-arrow:focus-visible,.pnav-find:focus-visible,.pnav-loginpill:focus-visible,.pnav-avatar-btn:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
-.pnav-dest .pnav-pop--more{position:absolute;top:calc(100% + 10px);left:0;right:auto;width:240px}
-/* Right cluster: Search, Export, Dashboard, account. */
-.pnav.pnav .pnav-actions{gap:var(--s-2,8px);margin-left:auto}
-.pnav-find,.pnav-loginpill{display:inline-flex;align-items:center;justify-content:center;gap:var(--s-2,8px);height:44px;border:1px solid var(--border);border-radius:var(--btn-radius);background:none;color:var(--t2);font:500 var(--fs-14,14px)/1 var(--font);white-space:nowrap;cursor:pointer}
-.pnav-find{width:44px;padding:0}
-.pnav-find-text,.pnav-find-kbd{display:none}
-.pnav-find-kbd{padding:2px 6px;border:1px solid var(--border);border-radius:var(--btn-radius);font:400 12px/1.2 var(--mono);color:var(--t2)}
-.pnav-loginpill{padding:0 var(--s-4,16px);color:var(--t1)}
-@media(hover:hover){.pnav-find:hover,.pnav-loginpill:hover{color:var(--t0)}}
-@media(min-width:1200px){.pnav-find{width:280px;justify-content:flex-start;padding:0 var(--s-3,12px) 0 var(--s-4,16px)}.pnav-find-text{display:inline;flex:1 1 auto;text-align:left}.pnav-find-kbd{display:inline-block}}
-.pnav.pnav .pnav-act.pnav-export{height:44px;min-width:44px;padding:0 var(--s-4,16px);border-radius:var(--btn-radius);background:none;color:var(--t1);font:500 var(--fs-14,14px)/1 var(--font)}
-@media(max-width:1099px){.pnav.pnav .pnav-act.pnav-export{width:44px;padding:0;justify-content:center}.pnav.pnav .pnav-export .pnav-act-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}}
-.pnav.pnav .pnav-avatar-btn,.pnav.pnav .pnav-avatar-slot{width:44px;height:44px}
-.pnav.pnav .pnav-avatar{width:32px;height:32px}
-.pnav.pnav .pnav-avatar-btn{border-radius:var(--btn-radius)}
-.pnav.pnav .pnav-avatar-btn.is-active{background:var(--bg-3)}
+.pnav-dest-arrow[aria-expanded="true"] .pnav-chev{transform:rotate(180deg)}
+.pnav-dest-link:focus-visible,.pnav-dest-arrow:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
 /* 768 and up has no hamburger: the destinations are in the bar and in More. */
 .pnav.pnav .pnav-mobile{display:none}
 /* The phone bar keeps the wordmark, Search, Export and the account; the
@@ -5215,9 +5123,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 @media(max-width:767px){
   /* The Menu tab in the bottom bar opens the sheet, so the header has no second menu button. Signed out, the Log in pill stays in the header; signed in, the avatar does. */
   .pnav.pnav .pnav-mobile{display:none}
-  .pnav-dests,.pnav-dest--dash{display:none}
-  .pnav.pnav .pnav-actions{margin-left:0}
-  .pnav-find{width:44px}
+  .pnav-dests{display:none}
 }
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){transition:none}}
 html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){transition:none}
@@ -5248,6 +5154,6 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
 
 /* The You sheet: the account group leads, Learn and help follows. */
 .mx-sheet-scroll.is-account{display:flex;flex-direction:column}
-.mx-sheet-scroll.is-account>.pnav-sheet-acct{order:-1;margin-top:0;padding-top:0;border-top:0}
+.mx-sheet-scroll.is-account>.pnav-sheet-acct{margin-top:0;padding-top:0;border-top:0}
 .pnav-sheet-glabel{margin:0;padding:4px 8px 6px;font:600 13px/1.4 var(--font);color:var(--t2)}
 .pnav-sheet-note{margin:0;font-size:13px;line-height:1.4;color:var(--t2)}

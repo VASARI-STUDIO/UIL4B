@@ -21,7 +21,7 @@ import { stripCss } from '../helpers/strip-comments.js'
 
 const TARGETS = [
   // search bars
-  '.pnav-search-field', '.lbry-search', '.adm-search',
+  '.lbry-search', '.adm-search',
   // pill toolbars and segmented trays
   '.lbry-toolbar', '.lbry-filters', '.lbry-filter-ind', '.theme-seg',
   '.adm-tabs', '.fc-seg', '.fc-seg-opt',
@@ -77,18 +77,15 @@ const endsWithTarget = (sel, target) => {
 // names one of these selectors may not set a height, border or ground of its own
 // unless it is one of the readings below, so a page-level override that brings a
 // second search height back fails here with the file named.
-//   - height / min-height: var(--search-h); the collapsed header search is a 36px
-//     icon button, so .pnav-search-field may also say 36px
+//   - height / min-height: var(--search-h)
 //   - border: 1px solid var(--border); border-color: var(--border)
 //   - background: var(--inp), or var(--bg-3) in a dark-only rule
-//   - the V3 header search (.pnav-search-field in v3-shell.css only) is a
-//     borderless L2 pill: border:0, background var(--v3-l2), 36px on desktop and
-//     44px on the phone header. The V3 library search (.lbry-search in
-//     library-v3.css only) is the same pill: its toolbar sets --search-h to 36px
-//     on desktop and 44px on the phone. The rule file is part of the reading, so
-//     the same declarations anywhere else still fail.
+//   - the V3 library search (.lbry-search in library-v3.css only) is a
+//     borderless L2 pill: border:0, background var(--v3-l2). Its toolbar sets
+//     --search-h to 36px on desktop and 44px on the phone. The rule file is part
+//     of the reading, so the same declarations anywhere else still fail.
 // Not in the family, so not listed: .hcmd-bar (the 60px hero command bar).
-const SEARCH_BARS = ['.pnav-search-field', '.lbry-search', '.adm-search']
+const SEARCH_BARS = ['.lbry-search', '.adm-search']
 const declared = (body, prop) => {
   const m = body.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`))
   return m ? m[1].trim().replace(/\s+/g, ' ') : null
@@ -106,28 +103,26 @@ for (const target of SEARCH_BARS) {
     const sized = hits.filter((r) => declared(r.body, 'height') || declared(r.body, 'min-height'))
     assert.ok(sized.length > 0, `${target} sets no height: renamed, or the list is stale`)
     const bad = []
-    const v3Header = (r) => (target === '.pnav-search-field' && r.file.endsWith('v3-shell.css'))
-      || (target === '.lbry-search' && r.file.endsWith('library-v3.css'))
+    const v3Pill = (r) => target === '.lbry-search' && r.file.endsWith('library-v3.css')
     for (const r of hits) {
       for (const prop of ['height', 'min-height']) {
         const v = declared(r.body, prop)
         if (v === null || v === 'var(--search-h)') continue
-        if (target === '.pnav-search-field' && prop === 'height' && v === '36px') continue
-        if (v3Header(r) && prop === 'height' && v === '44px') continue
+        if (v3Pill(r) && prop === 'height' && v === '44px') continue
         bad.push(`${r.file}: ${prop}:${v}`)
       }
       const border = declared(r.body, 'border')
-      if (border !== null && border !== '1px solid var(--border)' && !(v3Header(r) && border === '0')) bad.push(`${r.file}: border:${border}`)
+      if (border !== null && border !== '1px solid var(--border)' && !(v3Pill(r) && border === '0')) bad.push(`${r.file}: border:${border}`)
       const color = declared(r.body, 'border-color')
       if (color !== null && color !== 'var(--border)') bad.push(`${r.file}: border-color:${color}`)
       const ground = declared(r.body, 'background')
       // Dark --inp equals the toolbar card, so a dark-only rule may step up to
       // --bg-3, or to its V3 token --v3-l2.
       const darkStep = (ground === 'var(--bg-3)' || ground === 'var(--v3-l2)') && r.selectors.every((sel) => sel.startsWith('[data-theme="dark"]'))
-      const v3Fill = v3Header(r) && ground === 'var(--v3-l2)'
+      const v3Fill = v3Pill(r) && ground === 'var(--v3-l2)'
       if (ground !== null && ground !== 'var(--inp)' && !darkStep && !v3Fill) bad.push(`${r.file}: background:${ground}`)
     }
-    assert.deepEqual(bad, [], `${target} must use --search-h, 1px solid var(--border) and var(--inp) (V3 header: 36/44px, no border, var(--v3-l2))`)
+    assert.deepEqual(bad, [], `${target} must use --search-h, 1px solid var(--border) and var(--inp) (V3 library: 44px, no border, var(--v3-l2))`)
   })
 }
 

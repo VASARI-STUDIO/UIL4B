@@ -106,10 +106,15 @@ test.describe('1 — Export is in the header at every width and the phone sheet 
 
       const header = page.locator('.pnav-export')
       await expect(header).toBeVisible()
-      await expect(header).toHaveAttribute('aria-disabled', 'true')
-      await header.click({ force: true })
-      await expect(page.locator('.toast.show')).toContainText('Open a project to export it')
+      await header.click()
+      const explains = page.locator('#pnav-export-pop')
+      await expect(explains).toContainText('Open a project to export it')
+      const way = explains.getByRole('link')
+      await expect(way, 'the way on is the project itself').toHaveCount(1)
+      await expect(way).toHaveAttribute('href', /^\/projects\/.+/)
       await expect(page.locator('[role="dialog"][aria-labelledby="exp-title"]')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(explains).toHaveCount(0)
 
       await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
       const sheet = page.locator('.pnav-sheet')
