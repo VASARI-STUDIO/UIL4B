@@ -108,6 +108,7 @@ export default function useSemanticRoles(design, setStates) {
     setRoles((s) => ({ ...s, [role]: DEFAULT_SELECTION[role] }))
   }
   const resetAll = () => { setInfoHue('blue'); setRoles({ ...DEFAULT_SELECTION }); setBaseIdx(STATE_LABELS.indexOf('500')) }
+  const isDefault = localKey === keyOf(DEFAULT_SELECTION, 'blue', '500')
   const snapshot = () => ({ roles, infoHue, baseIdx })
   const restore = (s) => { setRoles(s.roles); setInfoHue(s.infoHue); setBaseIdx(s.baseIdx) }
 
@@ -116,6 +117,6 @@ export default function useSemanticRoles(design, setStates) {
   return {
     live, roles, infoHue, baseIdx, baseStep: STATE_LABELS[baseIdx], setBaseStep: (step) => setBaseIdx(STATE_LABELS.indexOf(step)),
     shadesOf, baseOf, isCustom: (r) => isCustom(roles[r]),
-    activeBundle, pickBundle, pickChip, chipOn, pickSource, sourceOn, pickCustom, applyHex, restoreRole, resetRole, resetAll, snapshot, restore, rampCss,
+    activeBundle, pickBundle, pickChip, chipOn, pickSource, sourceOn, pickCustom, applyHex, restoreRole, resetRole, resetAll, isDefault, snapshot, restore, rampCss,
   }
 }

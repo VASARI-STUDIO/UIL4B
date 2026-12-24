@@ -20,11 +20,25 @@ export function rowTrim(rows, bottom, most = MOST) {
 
 const isField = (el) => Boolean(el) && el.getBoundingClientRect().height <= 72 && parseFloat(getComputedStyle(el).borderTopWidth) > 0
 
+// One entry per line of text. A heading's box holds all its lines, and tight lines overlap, so each
+// line is read from the text itself and counts no taller than the line height it is set at.
+function linesOf(el, scale) {
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  const set = parseFloat(getComputedStyle(el).lineHeight) * scale || Infinity
+  return [...range.getClientRects()].filter((r) => r.height).map((r) => {
+    const middle = (r.top + r.bottom) / 2
+    const half = Math.min(r.height * 0.8, set) / 2
+    return { top: middle - half, bottom: middle + half }
+  })
+}
+
 function rowsOf(stage, withField) {
+  const page = stage.querySelector('.tp-viewport')
+  const scale = page?.offsetWidth ? page.getBoundingClientRect().width / page.offsetWidth : 1
   return [...stage.querySelectorAll('.tp-viewport *')].flatMap((el) => {
     if ([...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) {
-      // Tight headings overlap their own lines, so each line counts from its letters, not its box.
-      const lines = [...el.getClientRects()].map((r) => ({ top: r.top + r.height * 0.1, bottom: r.bottom - r.height * 0.1 }))
+      const lines = linesOf(el, scale)
       const field = withField && isField(el.nextElementSibling) ? el.nextElementSibling.getBoundingClientRect() : null
       return field && lines.length === 1 && field.top >= lines[0].bottom ? [{ top: lines[0].top, bottom: field.bottom + 4 }] : lines
     }

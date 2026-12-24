@@ -1,20 +1,6 @@
 import RoleProof from './RoleProof'
-import { ProLock } from './SeeAs'
 
 // Both themes: the stage twice, light beside dark.
-// Pro turns it on and off. A Free viewer presses once, it is applied, and the Pro popup opens.
-export function BothControl({ isPro, both, onToggle, onTry }) {
-  return (
-    <button
-      type="button" className={isPro ? 'ps-quiet' : 'ps-quiet stc-pro'}
-      aria-pressed={isPro ? both : undefined} aria-haspopup={isPro ? undefined : 'dialog'}
-      onClick={(e) => (isPro ? onToggle() : onTry(e.currentTarget))}
-    >
-      Both themes{!isPro && <><ProLock /><span className="stc-sr">, Pro</span></>}
-    </button>
-  )
-}
-
 export function bothTry({ live }) {
   return {
     gate: 'semantic-both-themes',

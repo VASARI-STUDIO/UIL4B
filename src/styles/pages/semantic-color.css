@@ -10,91 +10,25 @@
  * `:is(.stc, .tl-sheet-layer)` rather than `.stc` alone. */
 
 /* ── Page frame ──────────────────────────────────────────────────────────── */
-.stc .stc-page {
-  --stc-gap: 16px;
-  display: grid;
-  gap: var(--stc-gap);
-  align-content: start;
-  max-width: 1400px;
-  margin-inline: auto;
-}
-.stc .stc-lead { margin: 0; max-width: 62ch; font-size: 15px; line-height: 22px; color: var(--tl-dim); }
-.stc .stc-h2 { margin: 0; font-family: var(--font); font-size: 15px; font-weight: 560; line-height: 1.3; letter-spacing: -.01em; color: var(--tl-ink); }
-.stc .stc-label { font-size: 13px; line-height: 20px; color: var(--tl-dim); white-space: nowrap; }
-.stc .stc-hint { margin: 0; font-size: 13px; line-height: 20px; color: var(--tl-dim); }
-.stc code, .stc-menu-note code { font-family: var(--mono); font-size: 12.5px; color: var(--tl-ink); }
+.stc code { font-family: var(--mono); font-size: 12.5px; color: var(--tl-ink); }
 .stc .stc-note { margin: 0; text-wrap: balance; font-size: 12.5px; line-height: 18px; color: var(--tl-dim); }
 
 /* ── Start row ───────────────────────────────────────────────────────────── */
-.stc .stc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.stc .stc-base { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
-.stc .stc-base .tl-pills { flex-wrap: nowrap; }
 
 /* A pill-shaped trigger: "Start from: Balanced", "Base 500". */
-.stc .stc-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--tl-line-2);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--tl-ink);
-  font-family: var(--font);
-  font-size: 13.5px;
-  line-height: 20px;
-  white-space: nowrap;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 120ms var(--tl-ease, ease-out), background-color 150ms ease, border-color 150ms ease;
-}
-.stc .stc-pill-k { color: var(--tl-dim); }
-.stc .stc-pill-v { font-weight: 560; }
-.stc .stc-pill-caret { flex: none; color: var(--tl-dim); transition: transform 180ms ease; }
-.stc .stc-pill[aria-expanded="true"] { background: var(--tl-wash-2); }
-.stc .stc-pill[aria-expanded="true"] .stc-pill-caret { transform: rotate(180deg); }
-.stc .stc-pill:active { transform: scale(.97); }
-.stc .stc-pill[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
-@media (hover: hover) and (pointer: fine) {
-  .stc .stc-pill:not([disabled]):hover { background: var(--tl-wash-2); border-color: var(--tl-ink); }
-}
 
 /* ── Focus: one 2px ring on every control this page draws ───────────────── */
-.stc .stc-pill:focus-visible,
-.stc .stc-icon-btn:focus-visible,
-.stc .stc-hue:focus-visible,
-.stc .stc-linkbtn:focus-visible,
-.stc .stc-rb-toggle:focus-visible,
 .stc .stc-save-item:focus-visible,
-.stc .stc-save-input:focus-visible,
-.stc .stc-hex:focus-visible,
-.stc .stc-well--pick:focus-within,
-.stc-menu-list .stc-mi:focus-visible {
+.stc .stc-save-input:focus-visible {
   outline: 2px solid var(--focus-ink);
   outline-offset: 2px;
 }
 /* On the filled (selected) row the ring sits inside and flips to the on-ink tone. */
-.stc-menu-list .stc-mi[aria-pressed="true"]:focus-visible { outline-color: var(--focus-halo); outline-offset: -4px; }
 
 /* ── Layout: stage and role rail ─────────────────────────────────────────── */
-.stc .stc-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "stage" "rail";
-  gap: 24px;
-  align-items: start;
-  min-width: 0;
-}
-.stc .stc-stage { grid-area: stage; min-width: 0; }
-.stc .stc-rail { grid-area: rail; min-width: 0; }
-@media (min-width: 1200px) {
-  .stc .stc-main { grid-template-columns: minmax(0, 1fr) 328px; grid-template-areas: "stage rail"; }
-}
 /* Wide enough, the rail takes 400px so the three measured chips share one row and the four
    roles fit a 900px-tall screen with the stage beside them. */
 @media (min-width: 1360px) {
-  .stc .stc-main { grid-template-columns: minmax(0, 1fr) 400px; }
   .stc .stc-chips-list { flex-wrap: nowrap; }
   .stc .stc-chip { padding: 0 6px; gap: 4px; }
 }
@@ -102,137 +36,14 @@
 .stc .stc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 /* ── Role rail: hairlines between blocks, never boxes ───────────────────── */
-.stc .stc-rail { display: grid; gap: 0; align-content: start; }
-.stc .stc-rail-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
-.stc .stc-linkbtn {
-  padding: 4px 0;
-  border: 0;
-  background: transparent;
-  color: var(--tl-dim);
-  font-family: var(--font);
-  font-size: 13px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.stc .stc-linkbtn b { color: var(--tl-ink); font-weight: 560; }
-@media (hover: hover) and (pointer: fine) { .stc .stc-linkbtn:hover { color: var(--tl-ink); } }
 /* On touch the link is a 44px target; the text stays where it was. */
-@media (pointer: coarse) { .stc .stc-linkbtn { min-height: 44px; } }
-.stc .stc-linkbtn:active { opacity: .7; }
-@media (min-width: 600px) and (max-width: 1199px) {
-  .stc .stc-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
-  .stc .stc-rail-top { grid-column: 1 / -1; }
-}
-
-.stc .stc-rb { display: grid; gap: 6px; align-content: start; min-width: 0; padding: 8px 0; border-top: 1px solid var(--tl-line); }
-.stc .stc-rb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.stc .stc-rb-id { display: grid; min-width: 0; }
-.stc .stc-rb-name { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 560; line-height: 20px; color: var(--tl-ink); }
-.stc .stc-rb:not(.is-compact) .stc-rb-hex { display: none; }
-.stc .stc-rb-hex { font-family: var(--mono); font-size: 12px; line-height: 18px; color: var(--tl-dim); }
-.stc .stc-rb-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 
 /* Accordion rows on a phone: swatch, name, hex, status, caret in a 72px row. */
-.stc .stc-rb.is-compact { gap: 0; padding: 0; }
-.stc .stc-rb-toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 72px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--radius-panel);
-  background: transparent;
-  color: var(--tl-ink);
-  font-family: var(--font);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-.stc .stc-rb-toggle .stc-status { margin-left: auto; }
-.stc .stc-rb-toggle[aria-expanded="true"] .stc-well { display: none; }
-.stc .stc-rb-caret { flex: none; color: var(--tl-dim); transition: transform 180ms ease; }
-.stc .stc-rb-toggle[aria-expanded="true"] .stc-rb-caret { transform: rotate(180deg); }
-.stc .stc-rb-toggle:active { background: var(--tl-wash-on); }
-@media (hover: hover) and (pointer: fine) { .stc .stc-rb-toggle:hover { background: var(--tl-wash-2); } }
-.stc .stc-rb-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 4px 16px; }
-.stc .stc-rb-body[hidden] { display: none; }
 
 /* Colour well, native picker over it. */
-.stc .stc-well {
-  position: relative;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-panel);
-  box-shadow: inset 0 0 0 1px var(--tl-line-2);
-}
-.stc .stc-well--pick { cursor: pointer; transition: transform 120ms ease; }
-.stc .stc-well--pick input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.stc .stc-well--pick:active { transform: scale(.97); }
 /* The head swatch is decoration; the picker well in an open row keeps the 44px target. */
-.stc .stc-rb-toggle .stc-well { width: 40px; height: 40px; }
-
-.stc .stc-hex {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--tl-line);
-  border-radius: var(--radius-control);
-  background: var(--tl-wash-2);
-  color: var(--tl-ink);
-  font-family: var(--mono);
-  font-size: 13px;
-  text-transform: uppercase;
-  transition: border-color 150ms ease, background-color 150ms ease;
-}
-.stc .stc-hex[aria-invalid="true"] { border-color: var(--err-strong); }
-.stc .stc-hex[disabled] { opacity: .5; cursor: not-allowed; }
-@media (hover: hover) and (pointer: fine) { .stc .stc-hex:not([disabled]):hover { border-color: var(--tl-line-2); } }
-.stc .stc-hexmsg { margin: 0; font-size: 12px; line-height: 18px; color: var(--err-strong); }
-.stc .stc-hexmsg:empty { display: none; }
-
-.stc .stc-icon-btn {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--tl-dim);
-  cursor: pointer;
-  transition: transform 120ms ease, background-color 150ms ease, color 150ms ease;
-}
-.stc .stc-icon-btn[aria-expanded="true"] { background: var(--tl-wash-on); color: var(--tl-ink); }
-.stc .stc-icon-btn:active { transform: scale(.96); background: var(--tl-wash-on); }
-.stc .stc-icon-btn[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
-@media (hover: hover) and (pointer: fine) { .stc .stc-icon-btn:not([disabled]):hover { background: var(--tl-wash-2); color: var(--tl-ink); } }
 
 /* One row of hue chips; the selected chip takes the shared selection tokens. */
-.stc .stc-hues { display: flex; flex-wrap: wrap; gap: 6px; }
-.stc .stc-hue {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--tl-line);
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--tl-dim);
-  font-family: var(--font);
-  font-size: 12.5px;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
-.stc .stc-hue[aria-pressed="true"] { border-color: var(--sel-edge); background: var(--sel-wash); color: var(--sel-ink); }
-.stc .stc-hue:active { transform: scale(.97); }
-.stc .stc-hue[disabled] { opacity: .5; cursor: not-allowed; transform: none; }
-@media (hover: hover) and (pointer: fine) { .stc .stc-hue:not([disabled]):not([aria-pressed="true"]):hover { border-color: var(--tl-line-2); color: var(--tl-ink); } }
-@media (forced-colors: active) { .stc .stc-hue[aria-pressed="true"] { border-color: Highlight; } }
 
 /* ── Measured status ─────────────────────────────────────────────────────── */
 .stc .stc-status {
@@ -275,33 +86,10 @@
 .stc .stc-chip.is-fail svg, .stc .stc-chip.is-fail .stc-chip-word { color: var(--err-strong); }
 
 /* ── Menus (popover on desktop and tablet, sheet on a phone) ─────────────── */
-.stc .stc-menu { position: relative; display: inline-flex; min-width: 0; }
-.stc .stc-pop { right: auto; left: 0; }
-.stc .stc-pop[data-align="end"] { left: auto; right: 0; }
-:is(.stc, .tl-sheet-layer) .stc-menu-list { display: grid; gap: 8px; }
-:is(.stc, .tl-sheet-layer) .stc-menu-group { display: grid; gap: 2px; }
-:is(.stc, .tl-sheet-layer) .stc-menu-group + .stc-menu-group { padding-top: 8px; border-top: 1px solid var(--tl-line); }
-:is(.stc, .tl-sheet-layer) .stc-menu-head { padding: 4px 12px; font-size: 12px; font-weight: 560; color: var(--tl-dim); }
-:is(.stc, .tl-sheet-layer) .stc-menu-note { margin: 0; padding: 8px 12px 4px; font-size: 12.5px; line-height: 18px; color: var(--tl-dim); }
-:is(.stc, .tl-sheet-layer) .stc-mi { border-radius: var(--radius-panel); }
-:is(.stc, .tl-sheet-layer) .stc-mi:active { background: var(--tl-wash-on); }
-:is(.stc, .tl-sheet-layer) .stc-mi[disabled] { opacity: .5; cursor: not-allowed; }
-:is(.stc, .tl-sheet-layer) .stc-mi-check { flex: none; margin-left: auto; }
 /* The selected entry is an ink fill with a check; no side stripe. The doubled class
    lifts it over the shared row's own hover colour. */
-:is(.stc, .tl-sheet-layer) .stc-mi.stc-mi[aria-pressed="true"],
-:is(.stc, .tl-sheet-layer) .stc-mi.stc-mi[aria-pressed="true"]:hover { background: var(--v3-ink); color: var(--v3-on-ink); }
-:is(.stc, .tl-sheet-layer) .stc-mi[aria-pressed="true"] .stc-mi-check { color: var(--v3-on-ink); }
-:is(.stc, .tl-sheet-layer) .stc-dots { display: inline-flex; gap: 3px; flex: none; }
-:is(.stc, .tl-sheet-layer) .stc-dots i { width: 10px; height: 10px; border-radius: var(--radius-control); box-shadow: inset 0 0 0 1px var(--tl-line-2); }
-:is(.stc, .tl-sheet-layer) .stc-about { display: grid; gap: 4px; padding: 8px 12px; font-size: 13.5px; line-height: 20px; color: var(--tl-dim); }
-:is(.stc, .tl-sheet-layer) .stc-about b { color: var(--tl-ink); font-weight: 560; }
-:is(.stc, .tl-sheet-layer) .stc-about p { margin: 0; }
 
 /* ── Dock (phone): Copy CSS beside the one primary ──────────────────────── */
-.stc .stc-dock { display: flex; align-items: center; gap: 8px; }
-.stc .stc-dock .tl-btn--square { flex: none; width: 52px; height: 52px; min-height: 52px; }
-.stc .stc-dock .tl-btn--accent { flex: 1 1 auto; height: 52px; min-height: 52px; }
 
 /* ── Project panel (Save and Open) ───────────────────────────────────────── */
 .stc .stc-save-panel {
@@ -458,58 +246,15 @@
 
 /* ── Phone: intro moves to More, Start from and Base share one row ──────── */
 @media (max-width: 767px) {
-  .stc .stc-page { --stc-gap: 12px; }
   /* No rail on a phone: its empty row left 24px of scroll under the preview. */
-  .stc .stc-main { grid-template-areas: "stage"; }
-  .stc .stc-lead { display: none; }
-  .stc .stc-controls { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 8px; }
-  .stc .stc-controls .stc-menu { display: flex; }
-  .stc .stc-controls .stc-pill { width: 100%; min-height: 48px; justify-content: flex-start; }
-  .stc .stc-controls .stc-pill-caret { margin-left: auto; }
-  .stc .stc-hue { min-height: 44px; }
-  .stc .stc-hex, .stc .stc-icon-btn, .stc .stc-well { height: 44px; }
-  .stc .stc-icon-btn, .stc .stc-well--pick { width: 44px; height: 44px; }
-  .stc .stc-hex { font-size: 16px; }
   .stc .stc-save-input { font-size: 16px; }
   .stc .stc-chip { min-height: 32px; }
 }
 /* Below 360 "Start from: Balanced" is wider than its half of the row, so the name goes under the label. */
-@media (max-width: 359px) {
-  .stc .stc-controls { grid-template-columns: minmax(0, 1fr) auto; }
-  .stc .stc-controls .stc-start { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "k caret" "v caret"; align-content: center; gap: 0 6px; text-align: left; }
-  .stc .stc-start .stc-pill-k { grid-area: k; font-size: 11px; line-height: 14px; }
-  .stc .stc-start .stc-pill-v { grid-area: v; line-height: 18px; }
-  .stc .stc-start .stc-pill-caret { grid-area: caret; align-self: center; }
-}
 @media (pointer: coarse) {
-  .stc .stc-icon-btn { width: 44px; height: 44px; }
-  .stc .stc-hue, .stc .stc-hex { min-height: 44px; }
   .stc .stc-save-item { min-height: 44px; }
 }
-:where(html[data-reduced-motion="true"]) .stc .stc-pill,
-:where(html[data-reduced-motion="true"]) .stc .stc-hue,
-:where(html[data-reduced-motion="true"]) .stc .stc-icon-btn,
-:where(html[data-reduced-motion="true"]) .stc .stc-well--pick { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-:where(html[data-reduced-motion="true"]) .stc .stc-pill:active,
-:where(html[data-reduced-motion="true"]) .stc .stc-hue:active,
-:where(html[data-reduced-motion="true"]) .stc .stc-icon-btn:active,
-:where(html[data-reduced-motion="true"]) .stc .stc-well--pick:active { transform: none; }
-:where(html[data-reduced-motion="true"]) .stc .stc-pill-caret,
-:where(html[data-reduced-motion="true"]) .stc .stc-rb-caret { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-pill,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-hue,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-icon-btn,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-well--pick { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-pill:active,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-hue:active,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-icon-btn:active,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-well--pick:active { transform: none; }
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-pill-caret,
-  :where(html:not([data-reduced-motion="false"])) .stc .stc-rb-caret { transition: none; }
-}
 @media (forced-colors: active) {
-  :is(.stc, .tl-sheet-layer) .stc-mi[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .stc .stc-chip.is-fail { border-color: LinkText; }
 }
 
@@ -519,9 +264,6 @@
    stage's mode only makes its own column heavier; both always show. */
 .stc .stc-pairs { min-width: 0; }
 /* The table sits in the stage frame's place: same height, scrolls inside itself. */
-.stc .stc-pairsframe { height: 620px; overflow: auto; overscroll-behavior: contain; padding: 8px 16px 16px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--card); }
-@media (min-width: 768px) { .stc .stc-pairsframe { height: 560px; } }
-@media (max-width: 767px) { .stc .stc-pairsframe { height: auto; overflow: visible; padding: 8px 12px 12px; } }
 .stc .stc-pt { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 20px; color: var(--tl-ink); }
 .stc .stc-pt caption { padding-bottom: 8px; text-align: left; }
 .stc .stc-pt th, .stc .stc-pt td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--tl-line); text-align: left; vertical-align: middle; font-weight: 400; }
@@ -573,10 +315,6 @@
 .stc .stc-pt-caret { flex: none; color: var(--tl-dim); transition: transform 180ms ease; }
 .stc .stc-pt tbody[data-open] .stc-pt-caret { transform: rotate(180deg); }
 @media (hover: hover) and (pointer: fine) { .stc .stc-pt-toggle:is(button):hover { background: var(--tl-wash-2); } }
-@media (min-width: 1200px) {
-  /* The rail spans both rows; the spare height goes to the table row, not the stage. */
-  .stc .stc-main { grid-template-rows: auto 1fr; }
-}
 @media (max-width: 767px) {
   .stc .stc-pt, .stc .stc-pt tbody, .stc .stc-pt tr, .stc .stc-pt th, .stc .stc-pt td, .stc .stc-pt caption { display: block; }
   .stc .stc-pt thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
@@ -611,8 +349,6 @@
 
 /* ── Pro views: See as and Both themes ───────────────────────────────────── */
 .stc .stc-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
-.stc .stc-lock { flex: none; margin-left: 2px; }
-.stc .stc-seg-v { margin-left: 2px; color: var(--sel-ink); font-weight: 600; }
 
 /* The popup's picture: the person's own four colours, before and after, with a line of words. */
 .stc .stc-try { display: grid; justify-items: center; gap: 12px; min-width: 0; }
@@ -663,12 +399,6 @@
 
 /* ── The preview on the shared stage ─────────────────────────────────────── */
 /* One box, sized from the room under it (useFitFrame in the page), so the page never scrolls. */
-.stc .stc-frame-box { height: var(--stc-frame-h, 560px); overflow: hidden; contain: layout paint; border: 1px solid var(--tl-line); border-radius: 18px; background: var(--tl-card); }
-.stc .stc-frame-box > .ps { height: 100%; }
-.stc .stc-frame-box .ps-quiet { height: 44px; font-size: 14px; font-weight: 500; }
-.stc .stc-frame-box .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
-.stc .stc-pairs-view { display: grid; align-content: start; gap: 12px; height: 100%; overflow: auto; overscroll-behavior: contain; padding: 16px; }
-.stc .stc-pairs-view .stc-back { justify-self: start; }
 
 /* The shared-frame page. Existing sheet, measurement and Pro styles above also
    serve the original scenes, which stay in Preview. */
@@ -761,7 +491,9 @@
 .sc-brand > div { flex: 1; min-width: 0; }
 .sc-brand label { display: block; font-size: 15px; font-weight: 500; }
 .sc .sc-brand input:not([type="color"]) { display: block; width: min(100%, 11ch); height: 32px; padding: 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--sc-ink) 50%, transparent); border-radius: 0; background: transparent; color: var(--sc-ink); font: 500 24px/1.3 var(--mono); letter-spacing: -.05em; box-shadow: none; }
-.sc .sc-brand input:focus-visible { outline-color: var(--sc-ink); }
+/* The ring goes round the whole band: the field has no room for one of its own. */
+.sc .sc-brand input:focus-visible { outline: none; }
+.sc-brand:has(input:focus-visible) { outline: 2px solid var(--sc-ink); outline-offset: -5px; }
 .sc .sc-brand-picker { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; }
 .sc-picker-wrap { display: inline-flex; flex: none; }
 .sc .sc-brand-picker { padding: 0; border: 0; background: transparent; color: var(--sc-ink); }
@@ -1052,24 +784,12 @@ html:has(.sc.tf) body .toast.toast { min-height: 44px; max-height: 56px; margin:
 }
 html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.sc, .sc-menu) * { scroll-behavior: auto; } }
-.stc .stc-pairs-view .stc-pairsframe { height: auto; overflow: visible; border: 0; padding: 0; }
 
 /* Phone: a Roles pill in the dock and the bottom sheet it opens. */
-.stc .stc-rolesbtn { flex: 0 0 auto; height: 52px; padding: 0 20px; border: 1px solid var(--tl-line); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.stc .stc-rolesbtn[aria-expanded="true"] { background: var(--tl-line); }
 /* From 768 the dock and the Roles pill sit in the toolbar row, at the toolbar's own
    44px, so the bar keeps the height every other tool's bar has. */
-@media (min-width: 768px) {
-  .stc .stc-dock .tl-btn--square { width: 44px; height: 44px; min-height: 44px; }
-  .stc .stc-dock .tl-btn--accent { height: 44px; min-height: 44px; }
-  .stc .stc-rolesbtn { height: 44px; }
-}
 .stc .stc-sheet { --stc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom)); position: fixed; inset-inline: 0; bottom: var(--stc-sheet-bottom); z-index: 60; display: flex; flex-direction: column; max-height: min(72dvh, 560px); border: 1px solid var(--tl-line); border-bottom: 0; border-radius: 20px 20px 0 0; background: var(--tl-card); box-shadow: 0 -8px 24px rgb(0 0 0 / .12); }
-.stc .stc-sheet-t { margin: 0; padding: 8px 16px; min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
-.stc .stc-sheet-x { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
-.stc .stc-sheet-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 20px; }
 @media (max-width: 767px) {
-  .stc .stc-frame-box { border-radius: 14px; }
   .stc .ps--phone .ps-head { height: 52px; }
   /* At the end of a scroll the "More below" band has nothing in it: give its 44px back, so no blank is left. */
   .stc .ps--phone .tp-more-band:empty { display: none; }
@@ -1078,45 +798,18 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
   html.has-tabbar:has(.stc) body { padding-bottom: 0; }
 }
 /* A short phone: the footer and the scene picker give their spare padding to the preview. */
-@media (max-width: 767px) and (max-height: 699px) {
-  .stc .stc-frame-box .ps--phone .ps-info { min-height: 0; padding-block: 4px; }
-  .stc .stc-frame-box .ps--phone .ps-dock { padding: 4px 12px; }
-}
 
 /* See as and Both themes in the toolbar: the stage's quiet pill at the toolbar's own height. */
-.stc .stc-bar-pro .ps-quiet { height: 36px; padding: 0 14px; font-size: 14px; font-weight: 500; }
-.stc .stc-bar-pro .ps-quiet[aria-pressed="true"] { background: var(--v3-hl20); }
 
 /* ── Touch at any width: every control is at least 44px ─────────────────── */
 /* The desktop layout keeps its 36 to 40px controls for a mouse; a touch screen
    wide enough to show it (a large tablet in landscape) gets full-size targets. */
-@media (pointer: coarse) {
-  .stc .stc-pill { min-height: 44px; }
-  .stc .stc-bar-pro .stc-pro { height: 44px; }
-  .stc .stc-well--pick { width: 44px; height: 44px; }
-}
 /* Those taller rows make the role rail longer than the stage beside it, which would
    push the page past the screen. With the rail beside the stage on a touch screen,
    the stage sets the row's height and the rail scrolls inside it. */
-@media (min-width: 1200px) and (pointer: coarse) {
-  .stc .stc-main { align-items: stretch; }
-  .stc .stc-stage { align-self: start; }
-  .stc .stc-rail { contain: size; position: relative; overflow-y: auto; overscroll-behavior: contain; }
-}
 
 /* ── Tablet (768 to 1199): the four roles stay on the page as a summary; a tap opens the Roles sheet
    on that role. Each is a 44px target: swatch, name and the measured ratio. ───────────────────── */
-.stc .stc-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.stc .stc-sum-btn {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 12px;
-  border: 1px solid var(--tl-line); border-radius: 999px; background: transparent; color: inherit;
-  font: inherit; font-size: 13px; line-height: 1.2; cursor: pointer; white-space: nowrap; overflow: hidden;
-}
-.stc .stc-sum-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
-.stc .stc-sum-name { font-weight: 560; overflow: hidden; text-overflow: ellipsis; }
-.stc .stc-sum-ratio { margin-inline-start: auto; color: var(--tl-dim); font-variant-numeric: tabular-nums; }
-@media (hover: hover) and (pointer: fine) { .stc .stc-sum-btn:hover { background: var(--tl-wash-2); } }
-.stc .stc-sum-btn:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 
 /* Tablet: the "More below" cue sits at the left, over the app screen's empty sidebar, not over the table rows. */
 @media (min-width: 768px) and (max-width: 1199.98px) {
@@ -1125,11 +818,39 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 
 /* The brand kit walkthrough moves these buttons up into the toolbar, beside Back and More, where the
    download's words ran off the screen. There it is an icon button, named by its aria-label. */
-@media (max-width: 559.98px) {
-  html.bkit-on .stc .stc-dock .tl-btn--accent { flex: none; width: 44px; padding: 0; }
-  html.bkit-on .stc .stc-dock .stc-dl-label { display: none; }
-}
 /* The title gives way before a button does. */
 @media (max-width: 479.98px) {
   html.bkit-on .stc .tl-toolbar .tl-title { flex-shrink: 1; min-width: 0; }
+}
+
+/* ── Preview window: sizes and spare room ──────── */
+.sc-preview-dialog :is(.sc-rt, .sc-try, .sc-one-l, .sc-chipbtn, .sc-sb, .sc-sm-row.is-head) { font-size: 13px; }
+/* With the roles outlined, the opening view runs to its edge, or an outline would frame a hidden row. */
+.sc-preview-dialog--roles .tp-stage { clip-path: none !important; }
+/* States spreads its rows over the window, so nothing sits blank under it. */
+.sc-preview-dialog .sc-states { display: flex; flex-direction: column; }
+@container frame (min-width: 640px) {
+  .sc-preview-dialog .sc-sm { display: flex; flex: 1; flex-direction: column; }
+  .sc-preview-dialog .sc-sm-row:not(.is-head) { flex: 1 0 76px; height: auto; max-height: 120px; }
+}
+@container frame (max-width: 639px) {
+  .sc-preview-dialog .sc-one { flex: 1; grid-template-rows: auto 1fr auto; }
+  .sc-preview-dialog .sc-one-chips { grid-template-columns: repeat(4, auto); }
+  .sc-preview-dialog .sc-one-grid { grid-auto-rows: minmax(92px, 1fr); max-height: 380px; }
+  .sc-preview-dialog .sc-one-cell { padding-bottom: 6px; }
+}
+/* The scene's name gives way last: the dock's own space goes first, then the word beside the swatch icon. */
+@media (max-width: 429.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { gap: var(--s-1); padding-inline: var(--s-2); } }
+@media (max-width: 379.98px) { .stc .ps.ps--phone .ps-dock > .ps-quiet { width: 44px; padding-inline: 0; gap: 0; font-size: 0; justify-content: center; } }
+@media (max-width: 359.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { padding-inline: 6px 4px; } }
+
+@media (max-width: 767px) {
+  /* The "more" fade sits on the sheet's edge, not above its padding, where it crossed the swatches. */
+  .sc-picker-sheet[data-more]::after { bottom: calc(-1 * var(--s-3)); }
+  /* A menu longer than the screen shows a shadow at the edge it continues past. */
+  .sc-menu.v3m--sheet { background: linear-gradient(var(--m-bg) 30%, transparent) top / 100% 24px no-repeat local, linear-gradient(transparent, var(--m-bg) 70%) bottom / 100% 24px no-repeat local, linear-gradient(rgb(0 0 0 / .16), transparent) top / 100% 10px no-repeat scroll, linear-gradient(transparent, rgb(0 0 0 / .16)) bottom / 100% 10px no-repeat scroll, var(--m-bg); }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  .sc-menu.v3m--sheet { max-height: calc(100dvh - 88px); }
+  .sc-menu.v3m--sheet .v3m-i { min-height: 46px; padding-block: 5px; }
 }

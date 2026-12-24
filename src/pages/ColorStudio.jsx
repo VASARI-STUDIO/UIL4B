@@ -78,6 +78,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const phone = useMediaQuery('(max-width: 767px)')
   const wide = useMediaQuery('(min-width: 1000px)')
   const roomy = useMediaQuery('(min-width: 1280px)')
+  const tiny = useMediaQuery('(max-width: 359px)')
   const api = useSemanticRoles(design, setStates)
   useStudioSync({ design, setPalette, setTints, setGradient })
   const [initial] = useState(api.snapshot)
@@ -254,17 +255,17 @@ export default function ColorStudio({ onCopy, toast }) {
   const mainItems = [
     ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => { setPreviewMode(mode); setWindowId('preview') } }, { id: 'from', label: 'Start from', onSelect: () => subMenu('start') }] : []),
     ...((!wide && !phone) || (phone && editing) ? [{ id: 'pairs', label: 'Text pairs', onSelect: () => setWindowId('pairs') }] : []),
-    { id: 'both', label: 'Both themes', pro: !proUser, ...(proUser ? { role: 'menuitemcheckbox', checked: shownBoth } : {}), onSelect: () => proUser ? setCompare(!compare) : tryBoth() },
+    { id: 'both', label: 'Both themes', pro: !proUser, ...(!proUser ? {} : phone ? { value: shownBoth ? 'On' : 'Off' } : { role: 'menuitemcheckbox', checked: shownBoth }), onSelect: () => proUser ? setCompare(!compare) : tryBoth() },
     { id: 'vision', label: 'See as', value: shownVision === 'typical' ? undefined : VISIONS.find((v) => v.id === shownVision)?.label, pro: !proUser, onSelect: () => proUser ? subMenu('vision') : tryVision() },
     { id: 'base', label: 'Base step', value: api.baseStep, onSelect: () => subMenu('base') },
-    ...(phone && editing ? [...saveItems, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
+    ...(phone && editing ? [{ id: 'save', label: 'Save or share', onSelect: () => subMenu('save') }, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
     'sep',
     { id: 'roles', label: 'Show roles', onSelect: () => {
       setPreviewRoles(false); setPreviewMode(mode); setWindowId('preview')
       // The outlines are measured, so they wait until the window has stopped opening.
       setTimeout(() => Promise.allSettled((document.querySelector('.sc-preview-dialog')?.getAnimations({ subtree: true }) || []).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)).then(() => setPreviewRoles(true)), 60)
     } },
-    { id: 'reset', label: 'Reset all four', onSelect: () => change(api.resetAll, '', true) },
+    { id: 'reset', label: 'Reset all four', disabled: api.isDefault, onSelect: () => change(api.resetAll, '', true) },
     { id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') },
     { id: 'about', label: 'About this page', onSelect: () => setWindowId('about') },
   ]
@@ -334,12 +335,13 @@ export default function ColorStudio({ onCopy, toast }) {
       {!phone && (editor || <p className="sc-summary" role="status">{summary}</p>)}
     </div>
     {phone && (editing ? <section className="sc-phone-editor" aria-label={`Change ${STATE_META[editing].label}`}>{editor}</section> : <><p className="sc-summary" role="status">{summary}</p><div className="sc-phone-actions"><FrameButton aria-haspopup="dialog" onClick={() => setWindowId('pairs')}>Text pairs</FrameButton>{saveButton(true)}<FrameButton kind="fill" onClick={copyCss}>Copy CSS</FrameButton></div></>)}
+    {/* eslint-disable-next-line react-hooks/refs -- the anchor is an element kept in state, not a ref */}
     <Menu key={`${menu?.id}-${menu?.role || ''}`} open={!!menu} onClose={() => setMenu(null)} anchor={menu?.anchor} label={menuNames[menu?.id] || 'More'} items={lists[menu?.id] || []} viaKeyboard={menu?.keyboard} width={menu?.id === 'start' ? 292 : 260} className="sc-menu" />
     <Dialog open={windowId === 'pairs'} onClose={() => setWindowId(null)} title="Text pairs" size="l" closeOnScrim showClose className="stc sc-pairs-dialog"><PairsTable light={pairs.light} dark={pairs.dark} mode={mode} baseOf={api.baseOf} phone={phone} /></Dialog>
-    <Dialog open={windowId === 'preview'} onClose={() => setWindowId(null)} title="Preview" size="l" closeOnScrim className="stc sc-preview-dialog">
+    <Dialog open={windowId === 'preview'} onClose={() => setWindowId(null)} title="Preview" size="l" closeOnScrim className={`stc sc-preview-dialog${previewRoles ? ' sc-preview-dialog--roles' : ''}`}>
       <RowEdge view={`${sceneId} ${phone} ${wide} ${roomy} ${pMode} ${previewRoles}`}><PreviewStage title="Preview" onClose={() => setWindowId(null)} layout={phone ? 'phone' : 'tabs'} scenes={SCENES} sceneId={sceneId} sceneName={scene.name} onScene={setSceneId} theme={pMode} onTheme={setPreviewMode} checkLabel="Show roles" check={previewRoles} onCheckChange={setPreviewRoles} legendFold legendTitle={phone ? 'Roles' : undefined} legend={shownBoth ? [] : legend}
         flag={seeAsFlag({ live: api.live, mode: pMode, both: shownBoth, vision: shownVision }) || roleFlag(pairs[pMode], pMode)}
-        panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: 360, height: 200 } : VIEWPORTS[shownBoth ? 'tablet' : roomy ? 'full' : wide ? 'small' : 'tablet']} /></RowEdge>
+        panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: tiny ? 320 : 360, height: 200 } : VIEWPORTS[shownBoth ? 'tablet' : roomy ? 'full' : wide ? 'small' : 'tablet']} /></RowEdge>
     </Dialog>
     <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{{ error: 'Error is for things that failed or cannot continue.', warning: 'Warning is for things that need attention before continuing.', success: 'Success is for things that are complete or ready.', info: 'Information is for things to know or work in progress.' }[detailsRole]}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
     <Dialog open={windowId === 'shortcuts'} onClose={() => setWindowId(null)} title="Keyboard shortcuts" size="m" closeOnScrim showClose className="sc-info-dialog"><Shortcuts /></Dialog>

@@ -1,7 +1,5 @@
 import { stateTokens } from '../../utils/semanticRoleModel'
 import { hexToOklch } from '../../utils/colors'
-import Menu from './Menu'
-import SemIcon from './SemIcon'
 import RoleProof from './RoleProof'
 
 // See as: the stage as a colour-blind viewer would see it. The three views are the
@@ -74,54 +72,6 @@ export function seeAsFlag({ live, mode, both, vision }) {
   }
 }
 
-// The Pro views as menu groups: a Free viewer's rows try the view and raise the Pro popup; `pro`
-// carries the state (see ColorStudio).
-export function proGroups(pro) {
-  if (!pro.isPro) {
-    return [{ head: 'Views', items: [
-      { label: 'See as', hint: 'Pro', onSelect: () => pro.tryVision() },
-      { label: 'Both themes', hint: 'Pro', onSelect: () => pro.tryBoth() },
-    ] }]
-  }
-  return [
-    { head: 'See as', items: VISIONS.map((v) => ({ label: v.label, pressed: pro.vision === v.id, onSelect: () => pro.onVision(v.id) })) },
-    { head: 'Views', items: [{ label: 'Both themes', pressed: pro.both, onSelect: pro.onBoth }] },
-  ]
-}
-
-// The 12px lock after a Pro control's label. Free sees it; Pro does not.
-export function ProLock() {
-  return (
-    <svg className="stc-lock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <rect x="4" y="10.5" width="16" height="10.5" rx="1.5" /><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
-    </svg>
-  )
-}
-
-// The bar control. Pro opens the four views; Free presses once, the view is applied and
-// the Pro popup opens (`onTry`).
-export function SeeAsControl({ isPro, vision, onPick, onTry }) {
-  const on = vision !== 'typical'
-  if (!isPro) {
-    return (
-      <button type="button" className="ps-quiet stc-pro" aria-pressed={on} aria-haspopup="dialog" onClick={(e) => onTry(e.currentTarget)}>
-        See as<ProLock /><span className="stc-sr">, Pro</span>
-      </button>
-    )
-  }
-  return (
-    <Menu
-      label="See as" align="end"
-      groups={[{ head: 'See as', items: VISIONS.map((v) => ({ label: v.label, pressed: vision === v.id, onSelect: () => onPick(v.id) })) }]}
-      trigger={(p) => (
-        <button type="button" className="ps-quiet" aria-pressed={on} {...p}>
-          See as{on ? <span className="stc-seg-v">{visionLabel(vision)}</span> : null}<SemIcon name="caret" size={14} />
-        </button>
-      )}
-    />
-  )
-}
-
 // The popup's words and picture for a Free viewer trying See as.
 export function seeAsTry({ live, mode, vision = TRY_VISION }) {
   const gap = seenGap(live, mode, vision)
@@ -135,18 +85,4 @@ export function seeAsTry({ live, mode, vision = TRY_VISION }) {
     trying: visionLabel(vision),
     measure: gap == null ? null : gap >= SEE_AS_MIN_GAP ? 'Success and error are easy to tell apart.' : 'Success and error look alike. Icons and words tell them apart.',
   }
-}
-
-// A phone's one "More" pill for the two Pro views: the tool's Menu, opened as a sheet.
-export function ViewsMore({ pro }) {
-  return (
-    <Menu
-      label="More" align="end" groups={proGroups(pro)}
-      trigger={(p) => (
-        <button type="button" className="ps-quiet" aria-pressed={pro.vision !== 'typical' || pro.both} {...p}>
-          More<SemIcon name="caret" size={14} />
-        </button>
-      )}
-    />
-  )
 }
