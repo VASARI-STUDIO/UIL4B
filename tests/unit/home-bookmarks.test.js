@@ -1,8 +1,8 @@
-// THE BOOKMARKS SECTION: SOURCE RULES AND DATA RULES.
+// THE BOOKMARKS SECTION FROM 768px UP: SOURCE RULES, DATA RULES AND ITS LINES.
 //
-// The tour must be driven only by the page's one autoplay owner, hold on a
-// pause button, and not run at all under reduced motion. The folder, tool and
-// timing data the lines and the sub-line depend on must stay consistent.
+// The opening show must be driven only by the page's one autoplay owner, have a pause button, and not
+// run at all under reduced motion. The folder and tool data the names and links depend on must stay
+// consistent. Phones have their own section and their own tests (home-phone.test.js).
 //
 // Each test names the mutation that makes it fail.
 import { test } from 'node:test'
@@ -10,178 +10,97 @@ import assert from 'node:assert/strict'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 import { LIVE_TOOLS, TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
-import {
-  CONTRAST_TEXT, CYCLE_MS, FOLDERS, GROUPS, SETS, STEP_MS, TOOLS,
-} from '../../src/components/home/bookmarksData.js'
+import { CONTRAST_TEXT, FOLDERS, GROUPS, TOOLS } from '../../src/components/home/bookmarksData.js'
+import { linePath, windowLine } from '../../src/components/home/bookmarkLines.js'
 
-const HOOK = stripComments(read('src/components/home/useBookmarkTour.js'))
 const VIEW = stripComments(read('src/components/home/HomeBookmarks.jsx'))
+const PICTURES = stripComments(read('src/components/home/BookmarkTool.jsx'))
 
 test('the stripper still works, so every source read below can be trusted', () => {
   assertStripperWorks(assert)
 })
 
-test('the tour is driven by the autoplay owner and watches nothing itself', () => {
-  // Mutation: delete the useAutoplaySlot call, or add `new IntersectionObserver` to the hook.
-  assert.match(HOOK, /useAutoplaySlot\('tour'/)
-  assert.doesNotMatch(HOOK, /IntersectionObserver/)
-  assert.doesNotMatch(VIEW, /IntersectionObserver/)
+test('the opening show is driven by the autoplay owner, and nothing listens for scroll', () => {
+  // Mutation: delete the useAutoplaySlot call, or add an IntersectionObserver or a scroll listener.
+  assert.match(VIEW, /useAutoplaySlot\('tour', stage\)/)
+  assert.match(VIEW, /if \(!run \|\| !playing \|\| reduced \|\| view !== 'names'\) return undefined/)
+  assert.doesNotMatch(VIEW, /IntersectionObserver|['"]scroll['"]|onScroll/)
 })
 
-test('nothing listens for scroll', () => {
-  // Mutation: add `addEventListener('scroll', ...)` or an `onScroll` prop to either file.
-  for (const src of [HOOK, VIEW]) {
-    assert.doesNotMatch(src, /['"]scroll['"]/)
-    assert.doesNotMatch(src, /onScroll/)
-  }
+test('there is a pause button, and reduced motion removes it with the show', () => {
+  // Mutation: remove the button, or its `!reduced` guard.
+  assert.match(VIEW, /\{!reduced && \(\s*<button type="button" className="bm-pause"/)
 })
 
-test('there is a pause button, and reduced motion removes the tour and the button', () => {
-  // Mutation: remove the button, or its `mode !== 'off'` guard.
-  assert.match(VIEW, /className="bm-pause"/)
-  assert.match(VIEW, /mode !== 'off'/)
-  assert.match(HOOK, /prefersReducedMotion\(\)/)
-  assert.match(HOOK, /reduced \? 'off' : chosen/)
-  // Mutation: let the fill render without `run` (the clock only exists while running).
-  assert.match(VIEW, /i === open && run \?/)
-})
-
-test('every folder holds as many bookmarks as it says', () => {
+test('every folder holds as many bookmarks as it says, two to a tool', () => {
   // Mutation: add or drop a row in ITEMS, or change a count in bookmarkFolders.js.
   FOLDERS.forEach((f) => assert.equal(f.items.length, f.count, f.name))
   assert.equal(FOLDERS.reduce((n, f) => n + f.items.length, 0), BOOKMARK_COUNT)
-  assert.equal(SETS.reduce((n, lines) => n + lines.length, 0), BOOKMARK_COUNT)
-})
-
-test('the window lists the listed non-beta tools', () => {
-  // Mutation: add a tool to TOOL_ROWS that is not live, or retire a live one.
-  // The count (TOOL_COUNT) is every tool /tools lists, beta included; the window shows the non-beta ones.
-  const nonBeta = LIVE_TOOLS.filter((t) => !t.beta)
-  assert.equal(TOOLS.length, nonBeta.length)
-  assert.equal(new Set(TOOLS.map((t) => t.id)).size, nonBeta.length)
-  assert.equal(LIVE_TOOLS.length, TOOL_COUNT)
-})
-
-test('the window states no tool count of its own', () => {
-  // The window leaves out beta tools, so a count here would disagree with /tools.
-  // Mutation: put `{TOOLS.length} tools` back in either header.
-  for (const file of ['src/components/home/BookmarkPhone.jsx', 'src/components/home/HomeBookmarks.jsx']) {
-    const src = stripComments(read(file))
-    assert.doesNotMatch(src, /TOOLS\.length\b.{0,3}tools|numberWord\(TOOLS\.length\)/, `${file} counts the rows`)
-  }
-})
-
-test('the sample contrast reads 5.3 and the cycle is 12.8 seconds', () => {
-  // Mutation: change the foreground or background colour; change STEP_MS.
-  assert.equal(CONTRAST_TEXT, '5.3')
-  assert.equal(STEP_MS, 3200)
-  assert.equal(CYCLE_MS, 12800)
-})
-
-test('a mouse or pen over the section never pauses the tour', () => {
-  const CSS = read('src/styles/pages/home-bookmarks.css').replace(/\/\*[\s\S]*?\*\//g, '')
-  const PHONE_SRC = stripComments(read('src/components/home/BookmarkPhone.jsx'))
-  // Mutation: bring back a `surface` prop set (onPointerEnter/onPointerLeave holding the tour) and spread it on the menu, sub-menu, window or phone layout.
-  assert.doesNotMatch(HOOK, /\bsurface\b/)
-  for (const src of [VIEW, PHONE_SRC]) assert.doesNotMatch(src, /tour\.surface/)
-  // Mutation: restore a `pointerHold` state, or any hold that is not a finger or a keyboard focus.
-  assert.doesNotMatch(HOOK, /pointerHold|holdPointer/)
-  assert.match(HOOK, /paused: !playing \|\| touchHold \|\| focusHold,/)
-  // Every call that holds the tour for a pointer is for a touch: no mouse, pen or fine-pointer test gates one.
-  const holds = HOOK.split('\n').filter((l) => /holdTouch\((true|false)\)/.test(l))
-  assert.equal(holds.length, 3, 'the finger down, up and cancel handlers')
-  holds.forEach((l) => assert.match(l, /e\.pointerType === 'touch'/))
-  // The folder buttons are the only pointer-enter handler left, and they open a folder rather than hold the tour.
-  assert.equal((HOOK.match(/onPointerEnter/g) || []).length, 1)
-  assert.match(HOOK, /onPointerEnter: \(e\) => \{\s*if \(!finePointer\(e\)\) return\s*clearTimeout\(timers\.current\.intent\)/)
-  // Mutation: add `.bm:hover .bm-fill`, `.bm-stage:hover ...` or any hover rule that sets animation-play-state.
-  assert.doesNotMatch(CSS, /:hover[^{]*\{[^}]*animation-play-state/)
-  // The fill is paused by the one `.bm-paused` class and nothing else.
-  assert.equal((CSS.match(/animation-play-state/g) || []).length, 1)
-  assert.match(CSS, /\.bm-paused \.bm-fill\s*\{\s*animation-play-state:\s*paused;\s*\}/)
-})
-
-test('the pause control, keyboard focus, the autoplay owner and reduced motion still hold the tour', () => {
-  // Mutation: stop the toggle setting 'stopped', or drop the focus hold from `paused`.
-  assert.match(HOOK, /if \(mode === 'run'\) \{\s*setChosen\('stopped'\)\s*return\s*\}/)
-  assert.match(HOOK, /t\.matches\(':focus-visible'\)/)
-  assert.match(HOOK, /setFocusHold\(true\)/)
-  assert.match(HOOK, /paused: !playing \|\|/)
-  assert.match(VIEW, /tour\.paused \? 'bm-paused' : ''/)
-  assert.match(VIEW, /onClick=\{tour\.toggle\}/)
-})
-
-test('the heading stands alone, with no sub-line under it', () => {
-  // Mutation: put the "tools that would otherwise be … tabs" line back.
-  assert.doesNotMatch(VIEW, /bm-sub"|tools that would otherwise be/)
-})
-
-// ── the layout below 1024px ─────────────────────────────────────────────────
-
-const PHONE = stripComments(read('src/components/home/BookmarkPhone.jsx'))
-const PANE = stripComments(read('src/components/home/BookmarkPhonePane.jsx'))
-
-test('the phone layout shares the section\'s one tour and watches only through the autoplay owner', () => {
-  // Mutation: pass `stageEl` alone to the hook, or drop either ref callback from the JSX.
-  assert.match(VIEW, /useBookmarkTour\(watched, groupOf, rowsOf\)/)
-  assert.match(VIEW, /\[stageEl, phoneStageEl, phonePaneEl\]/)
-  assert.match(VIEW, /<BookmarkPhone tour=\{tour\} stageRef=\{setPhoneStageEl\} paneRef=\{setPhonePaneEl\} \/>/)
-  assert.match(PHONE, /data-r7ap-stage ref=\{stageRef\}/)
-  assert.match(PANE, /data-r7ap-pane ref=\{paneRef\}/)
-  // Mutation: add an observer or a scroll listener to the phone files.
-  for (const src of [PHONE, PANE]) {
-    assert.doesNotMatch(src, /IntersectionObserver/)
-    assert.doesNotMatch(src, /['"]scroll['"]|onScroll/)
-  }
-})
-
-test('the phone layout has its own pause button that reduced motion removes', () => {
-  // Mutation: remove the `mode !== 'off'` guard, or point the button at something other than the tour's toggle.
-  assert.match(PHONE, /mode !== 'off' \? \(\s*<button type="button" className="bmp-pb"/)
-  assert.match(PHONE, /onClick=\{tour\.toggle\}/)
-  // Mutation: let the fill render without `run`.
-  assert.match(PHONE, /i === open && run \?/)
-})
-
-test('a folder button and a pair of bookmarks hand control to the reader through the tour', () => {
-  // Mutation: set `onClick` to a local handler that does not call the tour.
-  assert.match(PHONE, /onClick=\{tour\.folder\(i\)\.onClick\}/)
-  assert.match(PHONE, /onClick=\{\(\) => tour\.togglePair\(p\.j\)\}/)
-})
-
-test('every phone pair is two bookmarks that share one tool', () => {
-  // The phone draws each folder's bookmarks two at a time under one tool.
-  // Mutation: add a bookmark to a folder without its twin, or reorder two rows in ITEMS.
   FOLDERS.forEach((f) => {
-    assert.equal(f.items.length % 2, 0, `${f.name} holds an odd number of bookmarks`)
     for (let k = 0; k < f.items.length; k += 2) {
-      assert.equal(f.items[k][1], f.items[k + 1][1], `${f.items[k][0]} and ${f.items[k + 1][0]} do not share a tool`)
+      assert.equal(f.items[k][1], f.items[k + 1]?.[1], `${f.items[k][0]} has no partner for the same tool`)
     }
   })
 })
 
-test('the phone toolkit links every tool, grouped by the four folders\' colours', () => {
-  // Mutation: filter the list, or link to something other than the tool's own route.
-  assert.match(PHONE, /<Link className=\{hot && hot\.j === j \? 'bmp-tool hot' : 'bmp-tool'\} to=\{tool\.href\}/)
-  assert.match(PHONE, /TOOLS\.map\(\(tool, j\) => \(tool\.group === g \?/)
+test('the app lists every tool outside beta, each with a route and a picture, and states no tool count', () => {
+  // Mutation: add a tool to TOOL_ROWS that is not live, retire a live one, or drop a drawing.
+  const nonBeta = LIVE_TOOLS.filter((t) => !t.beta)
+  assert.equal(TOOLS.length, nonBeta.length)
+  assert.equal(new Set(TOOLS.map((t) => t.id)).size, nonBeta.length)
+  assert.equal(LIVE_TOOLS.length, TOOL_COUNT)
   assert.equal(GROUPS.length, FOLDERS.length)
   GROUPS.forEach((_, g) => assert.ok(TOOLS.some((t) => t.group === g), `group ${g} holds no tool`))
-  TOOLS.forEach((t) => assert.ok(t.href && t.href.startsWith('/'), `${t.id} has no route`))
+  TOOLS.forEach((t) => {
+    assert.ok(t.href?.startsWith('/'), `${t.id} has no route`)
+    assert.match(PICTURES, new RegExp(`\\n  ${t.key}: \\(`), `${t.id} has no picture`)
+  })
+  // The window leaves out beta tools, so a count here would disagree with /tools.
+  assert.doesNotMatch(VIEW, /TOOLS\.length\b.{0,3}tools/)
 })
 
-test('tapping a pair stops the tour, lights its tool, and a second tap or a new folder puts it out', () => {
-  // Mutation: drop `stop()`, drop the toggle-off branch, or drop the `at !== open` clause in `lit`.
-  assert.match(HOOK, /const togglePair = \(tool\) => \{\s*stop\(\)/)
-  assert.match(HOOK, /cur && cur\.j === tool && cur\.src === 'tap' && cur\.at === open \? null : \{ j: tool, ks: rowsOf\(tool\), src: 'tap', at: open \}/)
-  assert.match(HOOK, /const lit = hot && hot\.src === 'tap' && hot\.at !== open \? null : hot/)
-  // Mutation: return `hot` instead of `lit`, or forget to return togglePair.
-  assert.match(HOOK, /hot: lit,/)
-  assert.match(HOOK, /\r?\n {4}togglePair,/)
+test('the sample contrast reads 5.3', () => {
+  // Mutation: change the foreground or background colour.
+  assert.equal(CONTRAST_TEXT, '5.3')
 })
 
-test('the tour clock reaches every folder once and the phone and desktop share the folder count', () => {
-  // Mutation: change the modulus in `onFillEnd`, or add a fifth folder to one list only.
-  assert.match(HOOK, /setOpen\(\(cur\) => \(cur \+ 1\) % FOLDERS\.length\)/)
-  assert.equal(FOLDERS.length, 4)
-  assert.equal(SETS.length, FOLDERS.length)
+test('the heading stands alone, with no sub-line under it', () => {
+  // Mutation: put a line back between the heading and the stage.
+  assert.match(VIEW, /Say goodbye to bookmark folders\.<\/h2>\s*<div\s+ref=\{setStage\}/)
+})
+
+// ── the lines ───────────────────────────────────────────────────────────────
+
+const nums = (d) => d.match(/-?[\d.]+/g).map(Number)
+const at = { W: 1000, mid: 262, half: 150, tall: 368, side: 0, y: 40, row: -6.5, start: 180, bend: 220 }
+
+test('a line leaves its name level, never doubles back, and ends at the app\'s edge', () => {
+  // Mutation: swap `bend` and `start`, or end the curve at the middle of the stage.
+  const [x0, y0, bend, c1, cy1, c2, cy2, x3, y3] = nums(linePath(at).d)
+  assert.deepEqual([x0, y0, bend, cy1], [180, 40, 220, 40])
+  assert.ok(x0 < bend && bend <= c1 && c1 <= c2 && c2 <= x3)
+  assert.equal(x3, 350)
+  assert.equal(cy2, y3)
+  assert.equal(y3, 262 - 6.5 * 14)
+})
+
+test('on a narrow stage the lines fan out over the app\'s side, short of its corners', () => {
+  // Mutation: use the wide spread at every width, or let it run past the corners.
+  const last = (row, tall) => nums(linePath({ ...at, W: 720, half: 94, tall, row }).d).at(-1)
+  assert.ok(last(6.5, 280) - last(-6.5, 280) > 13 * 14)
+  for (const tall of [240, 280, 400]) assert.ok(last(6.5, tall) <= 262 + tall / 2 - 24, `${tall}px tall`)
+})
+
+test('the right side is the left side mirrored', () => {
+  // Mutation: forget to mirror one of the x values.
+  const l = nums(linePath(at).d)
+  const r = nums(linePath({ ...at, side: 1 }).d)
+  ;[0, 2, 3, 5, 7].forEach((i) => assert.equal(r[i], 1000 - l[i], `value ${i}`))
+  ;[1, 4, 6, 8].forEach((i) => assert.equal(r[i], l[i], `value ${i}`))
+})
+
+test('no line is drawn beside the open window where there is no room for one', () => {
+  // Mutation: remove the 72px check in windowLine.
+  assert.equal(windowLine({ ...at, half: 440 }).d, null)
+  assert.ok(windowLine({ ...at, half: 390 }).d)
 })

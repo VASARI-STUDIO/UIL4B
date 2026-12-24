@@ -21,7 +21,7 @@
 .mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 @media(hover:hover){.mx-panel .mx-row:hover{background:color-mix(in srgb,var(--t0) 6%,transparent);text-decoration:none}}
 :is(.mx-panel,.mx-sheet) .mx-row:active{background:color-mix(in srgb,var(--t0) 12%,transparent)}
-/* Below 1280 the longest title takes the room it needs, so it stays on one line in the fallback font too. */
+/* Below 1280 the longest title takes the room it needs, so it stays on one line where a browser draws the letters wider. */
 @media(max-width:1279px){.mx-names{grid-template-columns:auto auto}.mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:auto auto}}
 @media(max-width:1099px){.mx-fam h3{padding-left:8px}.mx-row{padding:0 8px;font-size:14px}}
 
@@ -89,7 +89,7 @@
 .mx-sheet .mx-nm{overflow-wrap:anywhere;hyphens:auto}
 .mx-sheet .mx-row .mx-nm{hyphens:manual;overflow-wrap:break-word}
 /* Room for the longest name whole with large text on the narrowest phones. */
-@media(max-width:359px){.mx-sheet .mx-shelf[data-shelf="discover"] .mx-nm{margin-right:-8px;letter-spacing:-.02em}}
+@media(max-width:359px){.mx-sheet .mx-shelf[data-shelf="discover"] .mx-nm{margin-right:-8px;letter-spacing:-.02em}.mx-sheet .mx-shelf[data-shelf="discover"] li:nth-child(even) .mx-nm{margin-right:-14px}}
 .mx-sheet .mx-shelf[data-shelf="create"] h3{padding-left:4px}
 /* Tools: tall tiles with so the pictures fill the sheet. */
 /* A group keeps its fifths of the row until large text needs more, so a lone tool gets a whole tile. */
