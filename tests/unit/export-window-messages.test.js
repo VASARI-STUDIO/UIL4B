@@ -33,13 +33,13 @@ test('a 429 with a wait carries the reason; one without keeps the fixed line', (
 
 test('a build failure gives a next step, and says nothing was downloaded once', () => {
   const m = failureMessage(FAILED_LINE)
-  assert.equal(m, 'That file didn’t build. Nothing was downloaded. Try again, or export the website instead.')
+  assert.equal(m, 'Nothing was downloaded. Try again, or get the website instead.')
   assert.equal((m.match(/nothing was/gi) || []).length, 1)
 })
 
 test('lines that already say nothing was made are not doubled, and the website export has no website hint', () => {
   assert.equal(failureMessage(PLAN_CHECK_LINE), PLAN_CHECK_LINE)
   assert.equal(failureMessage(pro403.line), pro403.line)
-  assert.equal(failureMessage(FAILED_LINE, true), 'That file didn’t build. Nothing was downloaded.')
+  assert.equal(failureMessage(FAILED_LINE, true), 'Nothing was downloaded.')
   assert.equal(failureMessage('This design is too large to export. Try a smaller logo.'), 'This design is too large to export. Try a smaller logo. Nothing was downloaded.')
 })

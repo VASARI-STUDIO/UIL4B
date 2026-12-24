@@ -164,9 +164,9 @@ for (const vp of VIEWPORTS) {
         // 1025px: at 768 the topics sit beside the search and start above its bottom.
         expect(m.links[0].top, 'the topics are not on their own row under the search').toBeGreaterThanOrEqual(m.searchBottom)
         // The index takes the page frame's side padding, as every reading page does: 3% of the
-        // screen, 12 to 36px. MUTATION: restore a 16px padding on `.srf .srf-wrap` for the
+        // screen, 16 to 36px. MUTATION: restore a 12px padding on `.srf .srf-wrap` for the
         // Learn index (surface.css) and both checks fail.
-        const gutter = Math.min(36, Math.max(12, vp.width * 0.03))
+        const gutter = Math.min(36, Math.max(16, vp.width * 0.03))
         // `.srf .srf-wrap` (surface.css) and the gutter and the link-edge checks above and below fail.
         expect(m.gutterL).toBeCloseTo(gutter, 1)
         expect(m.gutterR).toBeCloseTo(gutter, 1)

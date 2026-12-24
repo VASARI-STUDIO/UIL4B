@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
+import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { warmMenuArt } from './nav/menuModel'
 import { SEARCH_KEY } from '../config/shortcuts'
@@ -239,6 +240,7 @@ function AppHeader() {
   const exportDesign = useExportDesign()
   const shortcut = useShortcutHint()
   const location = useLocation()
+  const navType = useNavigationType()
   const navigate = useNavigate()
 
   const path = (location.pathname || '/').replace(/\/+$/, '') || '/'
@@ -562,8 +564,29 @@ function AppHeader() {
     closeAll()
     // The header button asks for no file in particular: the dialog opens on the brand menu.
     setExportPreset(null)
+    setExportKit('')
     setExportOpen(true)
   }
+  // Back from the plans page opens Export again where it was left. The page's own design can arrive a moment after the page.
+  const [exportBack, setExportBack] = useState('')
+  const [exportKit, setExportKit] = useState('')
+  useEffect(() => { setExportBack(takeExportReturn(location.pathname, navType === 'POP')) }, [location.key, location.pathname, navType])
+  // Back pressed before the plans page has drawn: the router never left this page, so nothing above runs again.
+  useEffect(() => {
+    if (exportOpen) return undefined
+    const onPop = () => { if (window.location.pathname === location.pathname) setExportBack(takeExportReturn(location.pathname, true)) }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [exportOpen, location.pathname])
+  useEffect(() => {
+    if (!exportBack || !canExport) return
+    setExportBack('')
+    // Nothing pressed Export this time, so its button takes the focus first: closing the window gives it back there.
+    document.querySelector('.pnav-export')?.focus({ preventScroll: true })
+    openExport()
+    setExportKit(exportBack)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportBack, canExport])
   const onLogoClick = (e) => {
     if (logoTapGuarded()) {
       e.preventDefault()
@@ -1020,7 +1043,7 @@ function AppHeader() {
       )}
       {exportOpen && (
         <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} projectId={exportTarget?.id} />
+          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} startKit={exportKit} projectId={exportTarget?.id} />
         </Suspense>
       )}
     </>

@@ -553,7 +553,7 @@ test.describe('flow 4 — each live free format downloads under its own name', (
       await chooseFormat(page, fmt.id)
       const cta = primaryButton(page)
       // The label says what will happen, not what it costs.
-      await expect(cta).toHaveText('Export website')
+      await expect(cta).toHaveText('Download website')
       await expect(cta).not.toContainText(/Pro|Soon/)
       const [download] = await Promise.all([page.waitForEvent('download'), cta.click()])
       expect(download.suggestedFilename(), `${fmt.name} must download as its own format`).toMatch(FILE[fmt.id])
@@ -576,10 +576,10 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await expect(exportPanel(page)).toBeVisible()
     // A Pro kit in the brand kits menu: the document is locked for a free account and the button is the one Upgrade offer.
     await chooseFormat(page, 'guidelines', 'Foundry')
-    await expect(primaryButton(page)).toHaveText('Upgrade to Pro')
+    await expect(primaryButton(page)).toHaveText('See what Pro adds')
     // The wall goes to /plans, and asks
     // for nothing on the way.
-    await page.getByRole('button', { name: /Upgrade to Pro/i }).click()
+    await page.getByRole('button', { name: 'See what Pro adds', exact: true }).click()
     await expect(page).toHaveURL(/\/plans(\?|$)/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await context.close()

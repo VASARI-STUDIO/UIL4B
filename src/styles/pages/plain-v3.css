@@ -72,7 +72,7 @@
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: clamp(24px, 4vw, 48px) 0 clamp(72px, 9vw, 128px);
+  padding: clamp(18px, 1.67vw, 24px) 0 clamp(72px, 9vw, 128px);
   font-family: var(--plv-font);
   color: var(--plv-ink);
 }

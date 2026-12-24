@@ -41,7 +41,7 @@ export const KIT_MENU = Object.freeze([
     id: '45-uil4b', slug: 'toolbook', name: 'Toolbook', sampleBrand: 'UI L4B',
     sample: {
       lead: 4, three: [6, 10, 20],
-      loud: [20, 6, 19, 22, 8, 10, 16, 12, 18, 3, 9, 1],
+      loud: [20, 6, 19, 22, 8, 10, 16, 12, 18, 3, 1],
       first: [17, 11, 15, 5, 18, 2],
       names: 'Cover|About|The mark, opener|The mark|Construction|The mark on colours|Misuse|Colour, opener|Colours|Colour roles|Type|Expression, opener|Device|Voice|Words|In use, opener|Social|Email|Slides|Partners|Files|Contact'.split('|'),
     },

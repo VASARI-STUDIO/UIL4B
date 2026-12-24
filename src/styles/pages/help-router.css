@@ -322,7 +322,7 @@ html[data-reduced-motion="true"] .hlp .hlr-demo { animation-name: hlr-demo-fade;
    Search first, then the jobs as rows. The two-column stage is gone: every
    answer opens under its own row at every width. */
 .hlp{max-width:760px;margin-inline:auto}
-.hlp .hlp-hero{padding-top:var(--s-7);gap:var(--s-5)}
+.hlp .hlp-hero{padding-top:clamp(18px,1.67vw,24px);gap:var(--s-5)}
 .hlp .hlp-hint{margin-top:calc(var(--s-4) - var(--s-5));font-size:15px;line-height:22px;color:var(--cpg-dim)}
 .hlp .hlp-hint-a{display:inline-flex;align-items:center;min-height:44px;margin-block:-11px;font-weight:500;color:var(--cpg-ink);text-decoration:underline;text-decoration-color:currentColor;text-underline-offset:3px;border-radius:4px}
 @media (hover:hover){.hlp .hlp-hint-a:hover{text-decoration-thickness:2px}}
