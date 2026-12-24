@@ -142,7 +142,7 @@ export default function GalleryPreviewDialog({ kind, items, index, onIndex, onCl
 
   if (!item) return null
   const to = isPalette ? (item.pro ? '/create/palette' : paletteBuilderUrl(item.colors)) : gradientToolUrl(item)
-  const editor = isPalette ? 'Open in Palette Builder' : 'Open in Gradient Generator'
+  const editor = isPalette ? 'Open in Palette' : 'Open in Gradient Generator'
   // The gradient frame carries its own Copy CSS (with the scrim, when one is on), so the foot drops the plain copy.
   const actions = (actionsOf ? actionsOf(item) : []).filter((a) => isPalette || a.key !== 'css')
   const meta = metaOf ? metaOf(item) : ''
