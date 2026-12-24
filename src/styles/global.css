@@ -4894,7 +4894,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .svt-menu{position:absolute;bottom:calc(100% + 8px);right:0;left:auto;z-index:40;width:min(320px,calc(100vw - 32px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg)}
 /* In a toolbar at the top of the page there is no room above, so it opens downward. */
 @media (min-width:768px){.tl-toolbar .svt-menu{top:calc(100% + 8px);bottom:auto}}
-.svt-wall-btn{margin-top:12px;width:100%}
+.svt-wall-btn{margin-top:12px;width:100%;justify-content:center}
 @media (max-width:767px){
   /* The menu opens UPWARD from a button that sits mid-screen, and at the
      project cap the wall makes it 419px tall: at 390px the wall's heading was

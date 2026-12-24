@@ -383,12 +383,10 @@ html[data-reduced-motion="true"] .fdx-licence-link{transition:none}
 .svt-menu .svt-save{font-size:var(--fs-caption)}
 .svt-allowance{margin:10px 2px 0;font-size:var(--fs-caption);line-height:1.55;color:var(--t2)}
 .svt-link{color:var(--accent-text);font-weight:600}
-/* The wall. An accent edge and a solid border, never a dashed skeleton: this is
-   a stated limit, not a row that failed to load. */
-.svt-wall{padding:12px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius-l);background:var(--cbg)}
+/* The wall sits straight on the menu: a card inside a card would be a double panel. */
+.svt-wall{padding:2px}
 .svt-wall-head{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--t0)}
 .svt-wall-body{margin:0;font-size:var(--fs-caption);line-height:1.6;color:var(--t1)}
-.svt-foot{margin:12px 2px 0;padding-top:10px;border-top:1px solid var(--border);font-size:var(--fs-caption);line-height:1.55;color:var(--t2)}
 /* ── The catalogue notice's retry button, on the three pages that show it ────
    global.css draws it with a --brand border and --accent-strong text that
    inverts to an --accent-strong fill on hover: two legacy literals that do not

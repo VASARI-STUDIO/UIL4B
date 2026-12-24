@@ -32,6 +32,8 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
       const before = f.top
       await known.fill('')
       await expect(page.locator('.rc-result-dims--empty')).toBeVisible()
+      // Seen to fail: put the dashes back in this row in RatioCalculator.jsx.
+      await expect(page.locator('.rc-result-dims--empty')).toHaveText('Enter a size greater than 0 px.')
       expect(Math.abs((await box(page.locator('.rc-result-dims'))).top - b.bottom), 'the row holds its place when a field is empty').toBeLessThanOrEqual(2)
       expect(Math.abs((await box(known)).top - before), 'the field does not jump').toBeLessThanOrEqual(2)
       await known.fill('1920')

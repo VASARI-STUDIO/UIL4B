@@ -669,8 +669,9 @@ export default function RatioCalculator({ onCopy }) {
             </div>
           </div>
 
-          {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing. */}
-          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true"><span className="rc-times">–</span><span className="rc-times">×</span><span className="rc-times">–</span></div>}
+          {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing,
+              and says what is missing: the message beside the field can sit under the Copy bar. */}
+          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true">{validRatio ? knownError : ratioError}</div>}
 
           {out && diag && (
             <div className="rc-out">

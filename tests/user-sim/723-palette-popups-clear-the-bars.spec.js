@@ -1,6 +1,6 @@
 // The Palette tool's pop-ups end above the bars under the colours, and the swap menu opens beside its button.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 
 const box = async (locator) => { const b = await locator.boundingBox(); return { ...b, bottom: b.y + b.height, right: b.x + b.width } }
 const openMore = async (page, index, item) => {
@@ -53,4 +53,19 @@ test.describe('on a computer', () => {
       await expect(page.locator('.plb-swappop')).toHaveCount(0)
     }
   })
+})
+
+// Seen to fail: put the plan paragraph back at the foot of the menu, or the box back round the limit message.
+test('the type scale Save panel stays small and says the work is safe at the limit', async ({ page }) => {
+  watch(page, 'saving a fourth type scale at a desk')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn(page, { plan: 'free', projects: 3 })
+  await go(page, '/create/type-scale')
+  await page.locator('.tsc-dock').getByRole('button', { name: 'Save to a project' }).click()
+  const menu = page.locator('.svt-menu')
+  await expect(menu).toContainText('Your 3 projects are saved')
+  await expect(menu).not.toContainText(/used all|locked|removed/)
+  expect((await menu.boundingBox()).height).toBeLessThanOrEqual(380)
+  const wall = menu.getByTestId('type-save-wall')
+  expect(await wall.evaluate((el) => getComputedStyle(el).borderTopWidth), 'no card inside the menu').toBe('0px')
 })

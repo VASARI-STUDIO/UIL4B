@@ -370,6 +370,7 @@
 }
 
 @media (max-width: 767px) and (min-height: 480px) {
+  .arc-page .rc-result-dims--empty { font-size: 14px; font-weight: 500; line-height: 18px; color: var(--err-strong, var(--err)); }
   .arc-page .rc-result-dims { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) - 1px); z-index: 5; }
   .arc-page .arc-panel :is(input, button) { scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + 72px); }
 }
