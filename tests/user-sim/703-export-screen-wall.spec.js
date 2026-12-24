@@ -835,6 +835,27 @@ for (const [width, height] of [[320, 568], [390, 600], [390, 664], [768, 1024]])
   })
 }
 
+for (const [width, height] of [[640, 360], [664, 390], [844, 390]]) {
+  test(`a phone on its side at ${width}x${height}: the tick is whole, names stand apart, and nothing passes the margin or wraps`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    const cards = panel.locator('.xk-card')
+    for (const i of [0, 1, 2, 3]) {
+      await cards.nth(i).click()
+      const name = cards.nth(i).locator('.xk-nm>span:first-child')
+      await expect.poll(async () => (await name.locator('svg').boundingBox())?.width || 0).toBeGreaterThanOrEqual(12)
+      const end = await name.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right })
+      if (i < 3) expect(end).toBeLessThanOrEqual((await cards.nth(i + 1).boundingBox()).x - 2)
+    }
+    await cards.nth(1).click()
+    const main = panel.getByRole('button', { name: 'See what Pro adds' })
+    const right = (await main.boundingBox()).x + (await main.boundingBox()).width
+    for (const seg of await panel.locator('.xk-pk .xk-seg').all()) { const b = await seg.boundingBox(); expect(b.x + b.width).toBeLessThanOrEqual(right + 1) }
+    expect(await main.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return { lines: new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size, over: el.scrollWidth > el.clientWidth } })).toEqual({ lines: 1, over: false })
+  })
+}
+
 for (const height of [768, 900, 1100]) {
   test(`on a computer ${height} tall, the window never cuts through the words of the top bar`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height })
