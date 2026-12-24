@@ -73,15 +73,6 @@ const ALLOWED = {
     '.pl-modal-prompt pre': 'ask',
     '.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key': 'kbd', // the C shortcut hint on a focused icon tile
   },
-  // the menu stage's output readouts: palette hex values, ramp and scale labels, a CSS snippet.
-  // --mx-mono is the stage's alias of --mono, declared on these two roots.
-  'menu-stage.css': {
-    '.mx-panel': 'hex',
-    '.mx-sheet': 'hex',
-    // the Create menu's palette bands: the kit's hex values and contrast ratios, which are literal values
-    '.pnav-prev-hex': 'hex',
-    '.pnav-prev-ratio b': 'hex',
-  },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',
   },

@@ -52,7 +52,7 @@ async function glide(page, from, to, steps = 40) {
 
 for (const vw of [1920, 2560]) {
   test.describe(`mega menu at ${vw}`, () => {
-    test('frame: Tools and Learn are 1680px, Discover 1000px, all at the logo edge and under the bar', async ({ browser }) => {
+    test('frame: all three menus are 1680px, at the logo edge and under the bar', async ({ browser }) => {
       const { ctx, page } = await open(browser, vw)
       const bar = await rect(page.locator('.pnav').first())
       const logo = await rect(page.locator('.pnav-logo svg:visible').first())
@@ -61,7 +61,7 @@ for (const vw of [1920, 2560]) {
         await expect(panel(page)).toBeVisible()
         await settled(page)
         const p = await rect(panel(page))
-        expect(Math.round(p.w), `${name} panel width`).toBe(name === 'Discover' ? 1000 : 1680)
+        expect(Math.round(p.w), `${name} panel width`).toBe(1680)
         expect(Math.abs(p.x - logo.x), `${name} panel at the logo edge: x ${p.x}, logo ${logo.x}`).toBeLessThanOrEqual(1)
         expect(p.y, `${name} panel starts below the bar`).toBeGreaterThanOrEqual(bar.bottom - 1)
         await page.keyboard.press('Escape')
@@ -79,7 +79,7 @@ for (const vw of [1920, 2560]) {
       await expect(panel(page)).toBeVisible()
       await settled(page)
       // The last tool row of the index, so the path is long and diagonal.
-      const rows = panel(page).locator('.mx-row[href]')
+      const rows = panel(page).locator('.mx-row[href], .mx-tool[href]')
       const target = rows.nth((await rows.count()) - 1)
       const lb = await rect(target)
       const end = { x: lb.x + lb.w / 2, y: lb.y + lb.h / 2 }

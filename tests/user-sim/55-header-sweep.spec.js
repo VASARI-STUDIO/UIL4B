@@ -58,7 +58,7 @@ const EYEBROWS = [
   { route: '/create/gradient', cls: '.ggn-eyebrow', text: 'Create / Colour', h1: 'Gradient' },
   { route: '/create/contrast', cls: '.sec-h-eyebrow', text: 'Colour', h1: 'Contrast Checker' },
   { route: '/create/aspect-ratio', cls: '.sec-h-eyebrow', text: 'Imagery', h1: 'Aspect & Resolution' },
-  { route: '/create/alt-text', cls: '.sec-h-eyebrow', text: 'AI Tools', h1: 'Alt Text Generator' },
+  { route: '/create/alt-text', cls: '.sec-h-eyebrow', text: 'AI Tools', h1: 'Alt Text' },
   { route: '/create/file-converter', cls: '.sec-h-eyebrow', text: 'File Converter', h1: 'File Converter' },
 ]
 

@@ -48,8 +48,8 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then the pr
     const row = el.closest('[data-row-id]')
     if (row) return `row:${row.getAttribute('data-row-id')}`
     if (el.classList.contains('mx-pin')) return 'star'
-    if (el.closest('.mx-promo')) return `promo:${(el.textContent || '').trim()}`
-    if (el.closest('.mx-foot')) return `foot:${(el.textContent || '').trim()}`
+    if (el.matches('.mx-promo-cta')) return `promo:${(el.textContent || '').trim()}`
+    if (el.closest('.mx-side')) return `foot:${(el.textContent || '').trim()}`
     return `other:${(el.textContent || '').trim()}`
   })
   const seen = []
@@ -71,10 +71,10 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then the pr
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
 
   // Keep tabbing from wherever focus is now. The late callback must not have moved it.
-  const rowIds = await page.locator('#pnav-mega .mx-row[data-row-id]').evaluateAll((els) => els.map((el) => `row:${el.getAttribute('data-row-id')}`))
-  const footLabels = await page.locator('#pnav-mega .mx-foot a, #pnav-mega .mx-foot button').evaluateAll((els) => els.map((el) => `foot:${(el.textContent || '').trim()}`))
-  expect(rowIds.length, 'the Create index lists its rows').toBeGreaterThan(8)
-  expect(footLabels.length, 'the Create foot has links').toBeGreaterThan(0)
+  const rowIds = await page.locator('#pnav-mega .mx-tool[data-row-id]').evaluateAll((els) => els.map((el) => `row:${el.getAttribute('data-row-id')}`))
+  const footLabels = await page.locator('#pnav-mega .mx-side a').evaluateAll((els) => els.map((el) => `foot:${(el.textContent || '').trim()}`))
+  expect(rowIds.length, 'the Tools shelf lists its tools').toBeGreaterThan(8)
+  expect(footLabels.length, 'the view-all link is beside the shelf').toBeGreaterThan(0)
   expect(await stop(), `the late focus must not move focus off ${seen[1]}`).toBe(seen[1])
   for (let i = 0; i < rowIds.length + footLabels.length + 4; i++) {
     const next = await tab().catch(() => null)
@@ -88,7 +88,7 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then the pr
   const rowCount = seen.filter((s) => s.startsWith('row:')).length
   expect(rowCount, `the walk reaches every row. ${walked}`).toBe(rowIds.length)
   const after = seen.slice(rowCount)
-  expect(after[0], 'the promo pill follows the last row').toBe('promo:Build a brand kit')
-  expect(after.slice(1), 'the foot links follow, in order').toEqual(footLabels)
+  expect(after[0], 'the brand-kit button follows the last tool').toBe('promo:Build a brand kit')
+  expect(after.slice(1), 'the view-all link follows').toEqual(footLabels)
   await ctx.close()
 })

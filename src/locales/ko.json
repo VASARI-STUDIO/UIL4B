@@ -120,7 +120,7 @@
       "description": "오픈소스 아이콘 팩을 검색하고 SVG 또는 JSX를 복사."
     },
     "altText": {
-      "label": "Alt Text Generator",
+      "label": "Alt Text",
       "description": "Generate accessible alt text for images in batch using Gemini."
     },
     "docsDesign": {

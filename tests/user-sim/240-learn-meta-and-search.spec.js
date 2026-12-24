@@ -112,7 +112,7 @@ test.describe('header search shows guides as guides', () => {
 })
 
 test.describe('punctuated multi-word queries find their tool', () => {
-  for (const [query, label] of [['tint, generator', 'Tint'], ['tint generator.', 'Tint'], ['alt-text generator', 'Alt Text Generator']]) {
+  for (const [query, label] of [['tint, generator', 'Tint'], ['tint generator.', 'Tint'], ['alt-text generator', 'Alt Text']]) {
     test(`"${query}" finds ${label}`, async ({ page }) => {
       watch(page, 'a visitor typing a tool name with punctuation')
       await go(page, '/learn')
@@ -127,6 +127,6 @@ test.describe('punctuated multi-word queries find their tool', () => {
     await go(page, '/')
     const box = page.locator('.sp-search input.hcmd-input')
     await box.fill('alt-text generator')
-    await expect(page.locator('.hcmd-row-title', { hasText: /^Alt Text Generator$/ }).first()).toBeVisible()
+    await expect(page.locator('.hcmd-row-title', { hasText: /^Alt Text$/ }).first()).toBeVisible()
   })
 })

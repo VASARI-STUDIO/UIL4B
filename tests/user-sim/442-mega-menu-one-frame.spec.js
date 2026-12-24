@@ -1,6 +1,6 @@
 // The three desktop menus (Tools, Discover, Learn) share ONE frame origin: the same left (the logo edge),
-// the same top (8px under the bar) and one opening origin. Width differs by design: Tools and Learn are
-// min(1680px, viewport - 64px), Discover is capped at 1000px; height hugs each panel's content. Test seam:
+// the same top (8px under the bar) and one opening origin. All three share one width:
+// min(1680px, viewport - 64px); height hugs each panel's content. Test seam:
 // the open panel (#pnav-mega) under the header triggers (.pnav-dest-arrow) at /create/palette.
 //
 // Run: LANE=onef PLAYWRIGHT_PORT=4330 npx playwright test -c pw-lane.config.js tests/user-sim/442-mega-menu-one-frame.spec.js
@@ -73,7 +73,7 @@ test.describe('one frame for the three menus', () => {
         expect(f[name].right, `${name} right edge`).toBeLessThanOrEqual(vw - gutter + 1)
       }
       if (names.includes('Learn')) expect(near(f.Learn.w, f.Create.w), `Learn width ${f.Learn.w} vs ${f.Create.w}`).toBe(true)
-      expect(f.Discover.w, 'Discover is capped at 1000px').toBeLessThanOrEqual(1000.5)
+      expect(near(f.Discover.w, f.Create.w), `Discover width ${f.Discover.w} vs ${f.Create.w}`).toBe(true)
       await ctx.close()
     })
   }

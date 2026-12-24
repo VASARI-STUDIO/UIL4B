@@ -85,7 +85,7 @@ test.describe('the Tools menu opens each free tool', () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, '/learn/help')
       await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
-      const link = page.locator(`#pnav-mega a.mx-row[href="${tool.route}"]`)
+      const link = page.locator(`#pnav-mega a.mx-tool[href="${tool.route}"]`)
       await expect(link, `${tool.label} is not in the Tools menu`).toBeVisible()
       await link.click()
       await assertOpened(page, tool, 'the Tools menu')

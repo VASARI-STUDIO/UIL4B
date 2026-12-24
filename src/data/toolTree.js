@@ -408,7 +408,7 @@ import { LEARN_ARTICLES, LEARN_ARTICLE_ROUTES, readingMinutes } from './learnInd
 
 export const LEARN_GROUPS = [
   // Reference pages share the Learn prefix with published guides.
-  { id: 'principles', label: 'Design Principles', desc: 'The rules behind interfaces that work.', route: '/learn/principles', soon: false },
+  { id: 'principles', label: 'Design principles', desc: 'The rules behind interfaces that work.', route: '/learn/principles', soon: false },
   { id: 'themes', label: 'UI Themes', desc: 'Dark, light and custom theme systems.', route: '/learn/theme-systems', soon: false },
   { id: 'brand', label: 'Brand Colour Guide', desc: 'Choose brand colours with confidence.', route: '/learn/brand-colour', soon: false },
   { id: 'typography', label: 'Typography Guide', desc: 'Type that reads and scales cleanly.', route: '/learn/typeface-metrics', soon: false },

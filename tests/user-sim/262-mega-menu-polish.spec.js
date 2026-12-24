@@ -17,7 +17,7 @@
 //       one is, so the check can fail).
 //     · "3D Model Converter" is whole beside its Beta tag at 1024, 1440 and in the phone sheet.
 //     · Learn: every guide is listed once, and the
-//       foot link reads "See all guides".
+//       foot link reads "All guides".
 //
 //   Brand kit card: a list box and the Create menu each hide it while open, and it returns when they close.
 //
@@ -96,7 +96,7 @@ async function openMenu(page, size, name) {
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
-  await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
+  await expect(page.locator('#pnav-mega .mx-row, #pnav-mega .mx-tool').first()).toBeVisible()
   await settle(page, '#pnav-mega')
 }
 
@@ -112,7 +112,7 @@ async function openSheet(page, size, section) {
   await page.evaluate((id) => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: id }, cancelable: true })), SECTION_ID[section])
   await expect(sheetOf(page)).toBeVisible()
   await expect(seg(page, section)).toHaveAttribute('aria-pressed', 'true')
-  await expect(sheetOf(page).locator('.mx-sh-row').first()).toBeVisible()
+  await expect(sheetOf(page).locator('.mx-row, .mx-tool').first()).toBeVisible()
   await settle(page, '.pnav-sheet')
 }
 async function openYouSheet(page) {
@@ -204,7 +204,7 @@ for (const theme of THEMES) {
       }
 
       // The deepest tool row, brought into view the way a person scrolls to it.
-      const altText = sheetOf(page).locator('.mx-sh-row', { hasText: 'Alt Text' })
+      const altText = sheetOf(page).locator('.mx-tool', { hasText: 'Alt Text' })
       await altText.scrollIntoViewIfNeeded()
       const altBox = await altText.boundingBox()
       expect(altBox.y + altBox.height, 'the Alt Text row is wholly inside the scroll area').toBeLessThanOrEqual((await area()).bottom + 0.5)
@@ -233,7 +233,8 @@ for (const theme of THEMES) {
       await expect(tab('Dashboard'), 'POSITIVE CONTROL: the route\'s tab is current').toHaveAttribute('aria-current', 'page')
 
       await openSheet(page, PHONE, 'Create')
-      await expect(tab('You')).toHaveAttribute('aria-expanded', 'true')
+      await expect(tab('Tools'), 'the tab that opens this sheet').toHaveAttribute('aria-expanded', 'true')
+      await expect(tab('You')).toHaveAttribute('aria-expanded', 'false')
       await expect(tab('You')).not.toHaveClass(/is-current/)
       await expect(tab('Dashboard')).toHaveAttribute('aria-current', 'page')
       for (const name of ['Discover', 'Learn', 'Create']) {
@@ -270,7 +271,7 @@ test('at 768 there is no menu button and the Tools arrow opens a panel that fits
 test('opening Create from Discover marks no row as the current page, 1440 mouse', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/discover')
   await openMenu(page, DESKTOP, 'Create')
-  const rows = await page.locator('#pnav-mega .mx-row').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-row-id'), current: el.getAttribute('aria-current') })))
+  const rows = await page.locator('#pnav-mega .mx-tool').evaluateAll((els) => els.map((el) => ({ id: el.getAttribute('data-row-id'), current: el.getAttribute('aria-current') })))
   expect(rows.map((r) => r.id), 'POSITIVE CONTROL: Palette is listed').toContain('palette')
   expect(rows.filter((r) => r.current), 'rows marked as the current page').toEqual([])
   await ctx.close()
@@ -279,70 +280,80 @@ test('opening Create from Discover marks no row as the current page, 1440 mouse'
 test('opening Create from Discover marks no row as the current page, phone sheet', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, PHONE, 'light', '/discover')
   await openSheet(page, PHONE, 'Create')
-  await expect(sheetOf(page).locator('.mx-sh-row[href="/create/palette"]'), 'POSITIVE CONTROL: Palette is listed').toHaveCount(1)
-  await expect(sheetOf(page).locator('.mx-sh-row[aria-current="page"]')).toHaveCount(0)
+  await expect(sheetOf(page).locator('.mx-tool[href="/create/palette"]'), 'POSITIVE CONTROL: Palette is listed').toHaveCount(1)
+  await expect(sheetOf(page).locator('.mx-tool[aria-current="page"]')).toHaveCount(0)
   await ctx.close()
 })
 
 test('on the Palette page the Palette row, and only it, is marked current', async ({ browser }) => {
   const { ctx, page } = await openPage(browser, DESKTOP, 'light', '/create/palette')
   await openMenu(page, DESKTOP, 'Create')
-  const marked = await page.locator('#pnav-mega .mx-row[aria-current="page"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-row-id')))
+  const marked = await page.locator('#pnav-mega .mx-tool[aria-current="page"]').evaluateAll((els) => els.map((el) => el.getAttribute('data-row-id')))
   expect(marked).toEqual(['palette'])
   await ctx.close()
 })
 
-// ── Create: the longest tool name is whole beside its Beta tag ───────────────
+// ── Create: the longest tool name is whole above its Beta tag ────────────────
 // Measured on the glyphs themselves (a Range over the text outside the tag), whatever the boxes do.
 const nameBesideTag = (row) => row.evaluate((el) => {
   const tag = el.querySelector('.mx-tag')
   const range = document.createRange()
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
   let right = -Infinity
+  let left = Infinity
+  let bottom = -Infinity
   let text = ''
   const tops = new Set()
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (!n.textContent.trim() || n.parentElement.closest('.mx-tag')) continue
     // Hidden twins (aria-hidden decoration used by the name's moment) are not the name.
     if (n.parentElement.closest('[aria-hidden="true"]')) continue
+    // A long name carries a short one for narrower panels; only the one drawn counts.
+    if (!n.parentElement.getClientRects().length) continue
     range.selectNodeContents(n)
-    for (const r of range.getClientRects()) { right = Math.max(right, r.right); tops.add(Math.round(r.top)) }
+    for (const r of range.getClientRects()) { right = Math.max(right, r.right); left = Math.min(left, r.left); bottom = Math.max(bottom, r.bottom); tops.add(Math.round(r.top)) }
     text += n.textContent
   }
   const clipped = [...el.querySelectorAll('*')].filter((child) => child.scrollWidth > child.clientWidth + 1 && getComputedStyle(child).overflow !== 'visible').length
   const r = el.getBoundingClientRect()
   const t = tag.getBoundingClientRect()
-  return { text: text.replace(/\s+/g, ' ').trim(), textRight: right, tagLeft: t.left, tagRight: t.right, rowRight: r.right, lines: tops.size, clipped }
+  return { text: text.replace(/\s+/g, ' ').trim(), textLeft: left, textRight: right, textBottom: bottom, tagTop: t.top, tagLeft: t.left, tagRight: t.right, rowLeft: r.left, rowRight: r.right, lines: tops.size, clipped }
 })
 
 for (const theme of THEMES) {
   for (const size of [LAPTOP, DESKTOP]) {
-    test(`3D Model Converter is whole beside its Beta tag, ${size.tag}, ${theme}`, async ({ browser }) => {
+    test(`3D Model Converter is whole above its Beta tag, ${size.tag}, ${theme}`, async ({ browser }) => {
       const { ctx, page } = await openPage(browser, size, theme, '/discover')
       await openMenu(page, size, 'Create')
-      const row = page.locator('#pnav-mega .mx-row[data-row-id="3d-converter"]')
+      const row = page.locator('#pnav-mega .mx-tool[data-row-id="3d-converter"]')
       await expect(row).toBeVisible()
       const m = await nameBesideTag(row)
-      expect(m.text).toBe('3D Model Converter')
-      expect(m.clipped, 'nothing in the row is clipped').toBe(0)
-      expect(m.textRight, 'the name ends before the tag begins').toBeLessThanOrEqual(m.tagLeft)
-      expect(m.tagRight, 'the tag stays inside its row').toBeLessThanOrEqual(m.rowRight)
-      expect(m.lines, 'the name stays on one line').toBe(1)
+      // Drawn short at every size; the link keeps the full name.
+      expect(m.text).toBe('3D Model')
+      await expect(row).toHaveAccessibleName(/3D Model Converter/)
+      expect(m.clipped, 'nothing in the link is clipped').toBe(0)
+      expect(m.textBottom, 'the name ends above the tag').toBeLessThanOrEqual(m.tagTop + 1)
+      expect(m.textLeft, 'the name stays inside its link').toBeGreaterThanOrEqual(m.rowLeft - 0.5)
+      expect(m.textRight, 'the name stays inside its link').toBeLessThanOrEqual(m.rowRight + 0.5)
+      expect(m.tagRight, 'the tag stays inside its link').toBeLessThanOrEqual(m.rowRight + 0.5)
+      // Two lines are allowed below 1280.
+      expect(m.lines, 'the name takes too many lines').toBeLessThanOrEqual(size.width >= 1280 ? 1 : 2)
       await ctx.close()
     })
   }
 
-  test(`3D Model Converter is whole beside its Beta tag, phone sheet, ${theme}`, async ({ browser }) => {
+  test(`3D Model Converter is whole above its Beta tag, phone sheet, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, PHONE, theme, '/discover')
     await openSheet(page, PHONE, 'Create')
-    const row = sheetOf(page).locator('.mx-sh-row[href="/create/3d-converter"]')
+    const row = sheetOf(page).locator('.mx-tool[href="/create/3d-converter"]')
     await row.scrollIntoViewIfNeeded()
     const m = await nameBesideTag(row)
-    expect(m.text).toBe('3D Model Converter')
-    expect(m.clipped, 'nothing in the row is clipped').toBe(0)
-    expect(m.textRight, 'the name ends before the tag begins').toBeLessThanOrEqual(m.tagLeft)
-    expect(m.tagRight, 'the tag stays inside its row').toBeLessThanOrEqual(m.rowRight)
-    expect(m.lines, 'the name and tag stay on one line').toBe(1)
+    expect(m.text, 'the sheet uses the short name').toBe('3D Model')
+    expect(m.clipped, 'nothing in the link is clipped').toBe(0)
+    expect(m.textBottom, 'the name ends above the tag').toBeLessThanOrEqual(m.tagTop + 1)
+    expect(m.textLeft, 'the name stays inside its link').toBeGreaterThanOrEqual(m.rowLeft - 0.5)
+    expect(m.textRight, 'the name stays inside its link').toBeLessThanOrEqual(m.rowRight + 0.5)
+    expect(m.lines, 'the short name stays on one line').toBe(1)
     await ctx.close()
   })
 }
@@ -358,7 +369,7 @@ for (const size of [LAPTOP_LEARN, DESKTOP]) {
       for (const article of LEARN_ARTICLES) {
         await expect(page.locator(`#pnav-mega .mx-row[href="/learn/${article.slug}"]`), `${article.slug} is listed once`).toHaveCount(1)
       }
-      await expect(page.locator('#pnav-mega .mx-foot a', { hasText: 'See all guides' })).toHaveCount(1)
+      await expect(page.locator('#pnav-mega .mx-side a', { hasText: 'All guides' })).toHaveCount(1)
       await ctx.close()
     })
   }
@@ -371,7 +382,7 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
   await go(page, '/discover')
   await hydrated(page, '.pnav-dest-arrow')
   await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
-  // The brand kit is the foot's button (SPEC.md:94, :111).
+  // The brand kit is the button beside the shelf.
   const cta = page.locator('#pnav-mega .mx-promo-cta', { hasText: 'Build a brand kit' })
   await expect(cta).toBeVisible()
   await cta.click()
@@ -404,4 +415,24 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
   await page.keyboard.press('Escape')
   await expect(page.locator('.pnav-menu')).toHaveCount(0)
   await back()
+})
+
+test('hover keeps the menu\'s own look: every foot link underlines the same way, no new border on the side button', async ({ browser }) => {
+  const { ctx, page } = await openPage(browser, { width: 1440, height: 900 }, 'light', '/create/palette')
+  for (const name of ['Discover', 'Learn', 'Tools']) {
+    await page.getByRole('button', { name: `${name} menu` }).click()
+    const foot = page.locator('.mx-panel .mx-side a.mx-foot-link')
+    await expect(foot).toHaveCSS('text-decoration-line', 'none')
+    await foot.hover()
+    await expect(foot).toHaveCSS('text-decoration-line', 'underline')
+    await page.mouse.move(700, 850)
+    await page.keyboard.press('Escape')
+  }
+  await page.getByRole('button', { name: 'Tools menu' }).click()
+  const side = page.locator('.mx-panel .mx-side .mx-promo-cta').first()
+  const rest = await side.evaluate((el) => getComputedStyle(el).borderTopColor)
+  await side.hover()
+  await page.waitForTimeout(400)
+  expect(await side.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(rest)
+  await ctx.close()
 })

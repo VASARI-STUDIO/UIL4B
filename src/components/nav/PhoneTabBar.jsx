@@ -4,8 +4,9 @@ import FoldersGlyph from './FoldersGlyph'
 import { PHONE_TABS } from '../../data/navigation'
 
 // THE PHONE BOTTOM BAR (design 13 Dec, §3.4). One bar, on every page at phone
-// width, Home included: Tools, Discover, Dashboard, You. Tools, Discover and
-// Dashboard are links; You opens the sheet on its account section, signed in or
+// width, Home included: Tools, Discover, Dashboard, You. Tools is a link to
+// /tools whose tap opens the sheet of tools (its "All tools" goes to the page);
+// Discover and Dashboard are plain links; You opens the sheet on its account section, signed in or
 // out (Learn, Plans and Help live in its "Learn and help" group).
 //
 // ONE NODE FOR THE WHOLE VISIT. PillNav is mounted by several page shells (the
@@ -59,22 +60,24 @@ function YouGlyph() {
 const GLYPHS = { create: PaletteGlyph, discover: CompassGlyph, dashboard: () => <FoldersGlyph size={20} /> }
 
 // ── The store: what PillNav last told the bar ────────────────────────────────
-let state = { owner: null, menuOpen: false, youCurrent: false, youPage: false }
+let state = { owner: null, menuOpen: false, youCurrent: false, toolsOpen: false, youPage: false }
 let actions = { navigate: null, onNavigate: null, onMenu: null, path: null }
-// A Menu tap waiting for its page: the path it was made on.
+// A tap that opens the sheet, waiting for its page: the path it was made on and its section.
 let pendingMenu = null
 const listeners = new Set()
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
 const getState = () => state
 function setState(next) {
-  if (next.owner === state.owner && next.menuOpen === state.menuOpen && next.youCurrent === state.youCurrent && next.youPage === state.youPage) return
+  if (next.owner === state.owner && next.menuOpen === state.menuOpen && next.youCurrent === state.youCurrent && next.toolsOpen === state.toolsOpen && next.youPage === state.youPage) return
   state = next
   listeners.forEach((fn) => fn())
 }
 
+// The browser keeps modified and non-primary clicks (new tab, copy link).
+const plain = (event) => !(event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+
 function go(event, to) {
-  // Let the browser have modified and non-primary clicks (new tab, copy link).
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (!plain(event)) return
   event.preventDefault()
   actions.onNavigate?.()
   // With the Menu sheet open its history entry is replaced, so Back from the
@@ -85,21 +88,28 @@ function go(event, to) {
 // Back moves the URL before the page shell it lands on has mounted. A tap in
 // that gap would reach the shell on its way out and be lost with it, so it is
 // held for the PillNav that renders the new path.
-function tapMenu() {
+function tapMenu(section) {
   if (actions.path !== window.location.pathname) {
-    pendingMenu = window.location.pathname
+    pendingMenu = { path: window.location.pathname, section }
     return
   }
-  actions.onMenu?.()
+  actions.onMenu?.(section)
+}
+
+function tapTools(event) {
+  if (!plain(event)) return
+  event.preventDefault()
+  tapMenu('create')
 }
 
 function Bar() {
-  const { owner, menuOpen, youCurrent, youPage } = useSyncExternalStore(subscribe, getState, getState)
+  const { owner, menuOpen, youCurrent, toolsOpen, youPage } = useSyncExternalStore(subscribe, getState, getState)
   return (
     <>
       {TABS.map((tab) => {
         const Glyph = GLYPHS[tab.id]
         const current = owner === tab.id && !youCurrent
+        const tools = tab.id === 'create'
         return (
           <a
             key={tab.id}
@@ -107,7 +117,9 @@ function Bar() {
             className={'pnav-tab' + (current ? ' is-current' : '')}
             aria-label={tab.label}
             aria-current={current ? 'page' : undefined}
-            onClick={(event) => go(event, tab.to)}
+            aria-haspopup={tools ? 'dialog' : undefined}
+            aria-expanded={tools ? toolsOpen : undefined}
+            onClick={tools ? tapTools : (event) => go(event, tab.to)}
           >
             <Glyph />
             {/* The one name too long for the narrowest phone with large text may take two lines there; the label keeps it one word when read aloud. */}
@@ -120,8 +132,8 @@ function Bar() {
         className={'pnav-tab pnav-tab--menu' + (youCurrent ? ' is-current' : '')}
         aria-current={youPage ? 'page' : undefined}
         aria-haspopup="dialog"
-        aria-expanded={menuOpen}
-        onClick={tapMenu}
+        aria-expanded={menuOpen && !toolsOpen}
+        onClick={() => tapMenu('account')}
       >
         <YouGlyph />
         <span>You</span>
@@ -186,7 +198,7 @@ function ensureHost() {
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 // Rendered by PillNav; draws nothing itself, only keeps the bar's node informed.
-export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, youPage = false, onMenu, onNavigate, navigate, path }) {
+export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, toolsOpen = false, youPage = false, onMenu, onNavigate, navigate, path }) {
   // Always the latest handlers, without re-rendering the bar.
   useBeforePaint(() => {
     actions = { navigate, onNavigate, onMenu, path }
@@ -194,18 +206,18 @@ export default function PhoneTabBar({ owner, menuOpen, youCurrent = false, youPa
   // A tap held while this path's shell was mounting opens the sheet now.
   useBeforePaint(() => {
     if (pendingMenu === null) return
-    const mine = pendingMenu === path
+    const { path: tapped, section } = pendingMenu
     pendingMenu = null
-    if (mine) onMenu()
+    if (tapped === path) onMenu(section)
   }, [path])
   useBeforePaint(() => {
     // A PillNav is mounting, so this route has a bar.
     if (suppressed) suppressPhoneBar(false)
     ensureHost()
-    setState({ owner, menuOpen, youCurrent, youPage })
-  }, [owner, menuOpen, youCurrent, youPage])
+    setState({ owner, menuOpen, youCurrent, toolsOpen, youPage })
+  }, [owner, menuOpen, youCurrent, toolsOpen, youPage])
   // A sheet that unmounted with its PillNav is closed; the owner stays until
   // the next PillNav publishes, so the bar never blanks between shells.
-  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false, youCurrent: false, youPage: state.youPage }), [])
+  useBeforePaint(() => () => setState({ owner: state.owner, menuOpen: false, youCurrent: false, toolsOpen: false, youPage: state.youPage }), [])
   return null
 }
