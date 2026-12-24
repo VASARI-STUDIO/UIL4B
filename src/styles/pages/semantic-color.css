@@ -401,6 +401,27 @@
   .stc .stc-try-m { display: none; }
   .stc .stc-try-undo { min-height: 44px; min-width: 44px; padding: 0 12px; }
 }
+/* On a short phone the window grows towards the top of the screen and closes up its gaps, so the
+   price is whole above the button. Enlarged text scrolls the window as one page instead. */
+@media (max-width: 767px) and (max-height: 760px) {
+  html:not([data-large-text]) .stc .pg-dialog.pg-vr:has(.stc-try) { max-height: calc(100% - 12px); }
+}
+@media (max-width: 767px) and (max-height: 699px) {
+  html:not([data-large-text]) .stc .pg-dialog.pg-vr:has(.stc-try) .pg-title { padding-block: 10px 4px; }
+  html:not([data-large-text]) .stc .pg-dialog.pg-vr:has(.stc-try) .pg-fold-btn { margin-top: 4px; }
+  html:not([data-large-text]) .stc .pg-dialog.pg-vr:has(.stc-try) .pg-seg { margin-top: 8px; }
+  html:not([data-large-text]) .stc .pg-dialog.pg-vr:has(.stc-try) .pg-blk { margin-top: 12px; }
+  html:not([data-large-text]) .stc .pg-dialog.pg-vr:has(.stc-try) .pg-amt { font-size: 32px; }
+}
+/* Shorter still, the two samples share one row with Undo. The line of words stays for screen readers. */
+@media (max-width: 767px) and (max-height: 599px) {
+  html:not([data-large-text]) .stc .stc-try .stc-proof { display: flex; gap: 8px; }
+  html:not([data-large-text]) .stc .stc-try .stc-proof ul { grid-template-columns: repeat(4, 20px); gap: 3px; }
+  html:not([data-large-text]) .stc .stc-try .stc-proof li { height: 24px; border-radius: 6px; }
+  html:not([data-large-text]) .stc .stc-try .stc-proof li > svg { width: 12px; height: 12px; }
+  html:not([data-large-text]) .stc .stc-try :is(.stc-try-line, .stc-try-m) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html:not([data-large-text]) .stc .stc-try .stc-try-undo { min-height: 44px; padding: 0 8px; }
+}
 :where(html[data-reduced-motion="true"]) .stc .stc-try-undo { transition: background-color 150ms ease; }
 :where(html[data-reduced-motion="true"]) .stc .stc-try-undo:active { transform: none; }
 @media (prefers-reduced-motion: reduce) {
