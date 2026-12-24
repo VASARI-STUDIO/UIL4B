@@ -139,6 +139,7 @@ async function homeLanding(page, id) {
   }).toBe(true)
   return page.evaluate((id) => ({
     top: document.getElementById(id).getBoundingClientRect().top,
+    heading: document.querySelector(`#${id} h2`).getBoundingClientRect().top,
     bar: document.querySelector('.pnav').getBoundingClientRect().height,
   }), id)
 }
@@ -158,26 +159,26 @@ test('a fresh sales hash lands its section 104px from the top', async ({ page })
 })
 
 test('a section link from another route lands on the sales page', async ({ page }) => {
-  watch(page, 'a visitor following Exports from the footer on the sitemap page')
-  await go(page, '/sitemap')
-  await page.locator('.sp-footer a[href="/home#exports"]').first().click()
+  watch(page, 'a visitor following a link to Exports from the community page')
+  await go(page, '/community')
+  await navigateInRouter(page, '/home#exports')
   await ready(page, '/home')
   await expect(page).toHaveURL(/\/home#exports$/)
   const { top, bar } = await homeLanding(page, 'exports')
   expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
 })
 
-test('a footer section link from another route puts focus on the section heading', async ({ page }) => {
-  watch(page, 'a keyboard visitor following Exports from the footer on the sitemap page')
-  await go(page, '/sitemap')
-  await page.locator('.sp-footer a[href="/home#exports"]').first().click()
+test('a section link from another route puts focus on the section heading', async ({ page }) => {
+  watch(page, 'a keyboard visitor following a link to Exports from the community page')
+  await go(page, '/community')
+  await navigateInRouter(page, '/home#exports')
   await ready(page, '/home')
   await homeLanding(page, 'exports')
   await expect(page.locator('#exports-h')).toBeFocused()
 })
 
 test('a section that arrives after the landing deadline still takes focus on its heading', async ({ page }) => {
-  watch(page, 'a keyboard visitor following Exports from the footer on a slow connection')
+  watch(page, 'a keyboard visitor following a link to Exports on a slow connection')
   // Hold the Exports chunk past the 3s landing deadline, so the jump meets the loading stand-in first.
   // Red if the landing focuses the stand-in and lets focus fall to the page when the real section replaces it.
   let held = 0
@@ -186,8 +187,8 @@ test('a section that arrives after the landing deadline still takes focus on its
     await new Promise((resolve) => setTimeout(resolve, 4500))
     await route.continue()
   })
-  await go(page, '/sitemap')
-  await page.locator('.sp-footer a[href="/home#exports"]').first().click()
+  await go(page, '/community')
+  await navigateInRouter(page, '/home#exports')
   await ready(page, '/home')
   await homeLanding(page, 'exports')
   expect(held, 'the Exports chunk was never requested, so nothing was held').toBeGreaterThan(0)
@@ -211,8 +212,12 @@ for (const [old, current] of [['bench', 'bookmarks'], ['specimens', 'exports'], 
     watch(page, 'a visitor following an old homepage link')
     await go(page, `/home#${old}`)
     await expect(page).toHaveURL(new RegExp(`/home#${current}$`))
-    const { top, bar } = await homeLanding(page, current)
-    expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
+    const { top, heading, bar } = await homeLanding(page, current)
+    // The bookmarks land by their heading: the space above it goes under the bar, so the picture and its button fit.
+    if (current === 'bookmarks') {
+      expect(heading, 'the heading must be clear of the nav bar').toBeGreaterThanOrEqual(bar)
+      expect(heading - bar, 'the heading must be just under the nav bar').toBeLessThanOrEqual(48)
+    } else expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
   })
 }
 

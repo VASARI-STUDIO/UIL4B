@@ -6,19 +6,19 @@ import { part } from './sceneParts.js'
 // Stand-in photo until the real one lands: swap this one constant.
 const PHOTO = { src: '/samples/from-image/coast.webp', thumb: '/samples/from-image/coast-thumb.webp' }
 
-export default function SignupScene({ fg, bg, ratio, theme, check, narrow, chrome }) {
-  const p = (r) => part(r, ratio, check)
+export default function SignupScene({ fg, bg, ratio, theme, narrow }) {
+  const p = part
   return (
-    <Page scene="signup" name="Sign-up form" what="a Moonah Point Walks booking page" accent="oklch(0.74 0.12 52)" {...{ fg, bg, ratio, theme, check, narrow, chrome }}>
+    <Page scene="signup" name="Sign-up form" what="a Moonah Point Walks booking page" accent="oklch(0.74 0.12 52)" {...{ fg, bg, ratio, theme, narrow }}>
       <header className="pg-top">
-        <div className="pg-wm" data-group="brand" {...p('large')}>
+        <div className="pg-wm" {...p('large')}>
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M14.5 2.2a9 9 0 1 0 5.3 13.2A7.4 7.4 0 0 1 14.5 2.2Z" fill="var(--accent)" /></svg>
           Moonah Point
         </div>
         {narrow ? (
-          <span className="pg-menu" data-group="nav" {...p('body')}>Menu</span>
+          <span className="pg-menu" {...p('body')}>Menu</span>
         ) : (
-          <div className="pg-navwrap" data-group="nav">
+          <div className="pg-navwrap">
             <nav className="pg-nav" {...p('body')}>
               <span className="is-cur">Walks</span><span>Dates</span><span>Gift a walk</span><span>Journal</span>
             </nav>
@@ -29,10 +29,10 @@ export default function SignupScene({ fg, bg, ratio, theme, check, narrow, chrom
 
       <div className="su-main">
         <section className="su-copy">
-          <h1 data-group="headline" {...p('large')}>Walk the headland at last light</h1>
-          <p className="su-lede" data-group="intro" {...p('body')}>The cliff track with a ranger, timed so you reach the lookout as the sun goes. Groups of twelve, Thursdays and Saturdays.</p>
+          <h1 {...p('large')}>Walk the headland at last light</h1>
+          <p className="su-lede" {...p('body')}>The cliff track with a ranger, timed so you reach the lookout as the sun goes. Groups of twelve, Thursdays and Saturdays.</p>
 
-          <div className="su-form" data-group="form">
+          <div className="su-form">
             <div className="su-fields">
               <div className="su-f is-wide">
                 <span className="su-lab" {...p('label')}>Full name</span>
@@ -71,7 +71,7 @@ export default function SignupScene({ fg, bg, ratio, theme, check, narrow, chrom
           <figure className="su-photo">
             <Photo photo={PHOTO} sizes={narrow ? '390px' : '600px'} />
           </figure>
-          <div className="su-stats" data-group="stats">
+          <div className="su-stats">
             <dl className="su-dl">
               <div><dt {...p('label')}>Distance</dt><dd {...p('large')}>6.2 km</dd></div>
               <div><dt {...p('label')}>Walking time</dt><dd {...p('large')}>2 h 40</dd></div>

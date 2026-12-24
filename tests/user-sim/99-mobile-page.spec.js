@@ -230,32 +230,16 @@ test.describe('the back gesture and the sheet', () => {
 })
 
 test.describe('the footers', () => {
-  test('/mobile keeps the home-style footer: Tools, Explore, Support and Legal, no Project column, no Cookies', async ({ page }) => {
+  test('/mobile keeps the home-style footer: five columns, no Cookies', async ({ page }) => {
     await go(page, '/mobile')
     const footer = page.locator('footer.sp-footer')
-    // Mutation: drop `home` or render the Project column on the homepage style → the headings change.
+    // Mutation: drop or add a column → the headings change.
     await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Product', 'Learn', 'Support', 'Legal'])
     await expect(footer.locator('.sp-footer-col').first().locator('a')).toHaveText(['All tools', 'Colour', 'Type', 'Assets', 'Imagery'])
     await expect(footer.getByRole('link', { name: 'Cookies' }), 'there is no cookies page to link').toHaveCount(0)
     await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\.$/)
     await expect(footer.locator('.app-footer-note')).toHaveCount(1)
     await expect(footer.locator('.sp-footer-attrib')).toHaveAttribute('href', 'https://dylan-coleman.com/')
-  })
-
-  test('a page on the plain footer (/sitemap) keeps the Project column, and its anchors are real sales-page sections', async ({ page }) => {
-    await go(page, '/sitemap')
-    const footer = page.locator('footer.sp-footer')
-    await expect(footer.locator('.sp-footer-col-h')).toHaveText(['Tools', 'Project', 'Product', 'Learn', 'Support', 'Legal'])
-    await expect(footer.locator('.sp-footer-copy')).toHaveText(/^© \d{4} UI L4B\.$/)
-    // Off the sales page the PROJECT links carry the page with them…
-    const project = await footer.locator('.sp-footer-col').nth(1).locator('a')
-      .evaluateAll((els) => els.map((a) => a.getAttribute('href')))
-    expect(project).toEqual(['/home#bookmarks', '/home#try', '/home#exports', '/home#examples'])
-    // …and on it, they are sections that exist.
-    await go(page, '/')
-    for (const id of ['bookmarks', 'try', 'exports', 'examples']) {
-      await expect(page.locator(`#${id}`), `#${id} is not on the sales page`).toHaveCount(1)
-    }
   })
 })
 
@@ -344,7 +328,7 @@ test.describe('the closing band and footer, light and dark', () => {
     const ratio = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
     const cs = (sel) => getComputedStyle(document.querySelector(sel))
     const bg = parse(cs('.sp-footer--home').backgroundColor)
-    const text = ['.sp-footer-say', '.sp-footer-col-h', '.sp-footer-copy', '.sp-footer-place', '.sp-footer-col a'].map((sel) => [sel, ratio(parse(cs(sel).color), bg)])
+    const text = ['.sp-footer-say', ...(document.querySelector('.sp-fold') ? ['.sp-fold button', '.sp-fold-line a'] : ['.sp-footer-col-h', '.sp-footer-col a']), '.sp-footer-copy', '.sp-footer-place'].map((sel) => [sel, ratio(parse(cs(sel).color), bg)])
     const band = ['.hm-close h2', '.hm-close p'].map((sel) => [sel, ratio(parse(cs(sel).color), parse(cs('.hm-close').backgroundColor))])
     return {
       closeBg: cs('.hm-close').backgroundColor, footBg: cs('.sp-footer--home').backgroundColor,
@@ -392,17 +376,6 @@ test.describe('the closing band and footer, light and dark', () => {
       await ctx.close()
     })
   }
-
-  test('at 390 the footer keeps its groups in two stacks, with Legal under Support', async ({ browser }) => {
-    const { ctx, page } = await ctxAt(browser, 390)
-    await go(page, '/mobile')
-    const [tools, , , support, legal] = await page.locator('footer .sp-footer-col-h').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top) } }))
-    // Mutation: delete `columns: 2` on .sp-footer-links in home-footer.css -> everything stacks in one column.
-    expect(legal.x, 'Legal shares a column with Support').toBe(support.x)
-    expect(legal.y, 'Legal sits under Support').toBeGreaterThan(support.y)
-    expect(support.x, 'Support is in the second column').toBeGreaterThan(tools.x)
-    await ctx.close()
-  })
 
   test('at 390 the first phone and its caption start at the content edge', async ({ browser }) => {
     const { ctx, page } = await ctxAt(browser, 390, { reducedMotion: 'reduce' })

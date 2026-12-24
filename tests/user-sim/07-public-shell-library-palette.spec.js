@@ -172,6 +172,8 @@ test.describe('public UI quality release', () => {
         const seen = await attrib.evaluate((el, mode) => {
           const root = document.documentElement
           const previous = root.getAttribute('data-theme')
+          // The link fades between colours; read the settled one.
+          el.style.transition = 'none'
           root.setAttribute('data-theme', mode)
           // TWO channel scales are in play and mixing them silently produces a
           // plausible wrong number: backgroundColor comes back as rgb() on

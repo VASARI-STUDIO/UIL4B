@@ -34,11 +34,11 @@
   --ws-scrim: rgba(9, 10, 12, .34);
 
   /* THE PAGE, NOT THE SHELL, SETS THE MEASURE. The design's <main> is 1240 wide with
-     clamp(12px,3vw,36px) inside it; .app-page already insets by that same
+     clamp(16px,3vw,36px) inside it; .app-page already insets by that same
      clamp, which would stack under the design's padding and narrow a phone. So the root
      steps back out of the shell's inset and the inner column takes the design's exact
      box. */
-  margin-inline: calc(-1 * clamp(12px, 3vw, 36px));
+  margin-inline: calc(-1 * clamp(16px, 3vw, 36px));
   color: var(--t0);
   font-family: var(--font);
 }
@@ -58,7 +58,7 @@ div.uh.uh { padding-top: 0; }
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
-  padding: clamp(14px, 2.6vw, 32px) clamp(12px, 3vw, 36px) 0;
+  padding: clamp(14px, 2.6vw, 32px) clamp(16px, 3vw, 36px) 0;
   box-sizing: border-box;
 }
 .uh .uh-main > * { min-width: 0; }

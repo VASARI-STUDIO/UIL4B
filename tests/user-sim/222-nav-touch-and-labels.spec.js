@@ -325,22 +325,19 @@ for (const size of [PHONE, TABLET, DESKTOP]) {
 
 // ── 3e: the legal links, once at every width ─────────────────────────────────
 const LEGAL = [['Privacy', '/privacy'], ['Terms', '/terms'], ['Credits', '/credits']]
-// Groups: Tools, Project, Explore and Support, plus Legal once it is a column.
 const WIDTHS = [
-  { width: 390, inColumn: false, groups: 5 },
-  { width: 760, inColumn: false, groups: 5 },
-  { width: 761, inColumn: true, groups: 6 },
-  { width: 768, inColumn: true, groups: 6 },
-  { width: 1440, inColumn: true, groups: 6 },
+  { width: 390 },
+  { width: 767 },
+  { width: 768 },
+  { width: 1440 },
 ]
 
-// The home-style footer (the front page, /tools and /mobile) keeps the LEGAL column at every width and has no baseline row of them.
-// Under 768 the front page folds its columns into rows, with the legal links in one line below them.
-const HOME_FOOTER_ROUTES = [['/', 'front page'], ['/tools', '/tools'], ['/mobile', '/mobile']]
-for (const [route, label] of HOME_FOOTER_ROUTES) {
+// Every footer has a LEGAL column. Under 768 the columns fold into rows, with the legal links in one line below them.
+const FOOTER_ROUTES = [['/', 'front page'], ['/tools', '/tools'], ['/mobile', '/mobile'], ['/community', '/community']]
+for (const [route, label] of FOOTER_ROUTES) {
   for (const w of WIDTHS) {
     const touch = w.width <= 768
-    const folded = route === '/' && w.width < 768
+    const folded = w.width < 768
     test(`${label} at ${w.width}: Privacy, Terms and Credits are shown once, in the ${folded ? 'line under the rows' : 'LEGAL column'}`, async ({ browser }) => {
       const { ctx, page } = await open(browser, { name: String(w.width), width: w.width, height: 900, touch }, 'a visitor reading the footer')
       await go(page, route)
@@ -358,36 +355,10 @@ for (const [route, label] of HOME_FOOTER_ROUTES) {
   }
 }
 
-// Every marketing page that keeps the plain footer (here /sitemap) carries both sets and lets CSS choose.
-for (const w of WIDTHS) {
-  const touch = w.width <= 768
-  test(`/sitemap at ${w.width}: Privacy, Terms and Credits are shown once, in the ${w.inColumn ? 'LEGAL column' : 'baseline row'}`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, { name: String(w.width), width: w.width, height: 900, touch }, 'a visitor reading the footer')
-    await go(page, '/sitemap')
-    const footer = page.locator('footer.sp-footer')
-    await footer.scrollIntoViewIfNeeded()
-    const keep = w.inColumn ? '.sp-footer-col--legal' : '.sp-footer-legal-links'
-    const drop = w.inColumn ? '.sp-footer-legal-links' : '.sp-footer-col--legal'
-    for (const [name, href] of LEGAL) {
-      // Both are in the page, which is what lets CSS choose without a re-render.
-      await expect(footer.locator(`a[href="${href}"]`), `${name} should be in the page twice`).toHaveCount(2)
-      // For a person, and for a screen reader, it is there once.
-      await expect(footer.getByRole('link', { name, exact: true }), `${name} should be reachable once`).toHaveCount(1)
-      await expect(footer.locator(`${keep} a[href="${href}"]`)).toBeVisible()
-      await expect(footer.locator(`${drop} a[href="${href}"]`)).toBeHidden()
-    }
-    await expect(footer.getByRole('navigation', { name: 'Legal' })).toHaveCount(w.inColumn ? 0 : 1)
-    const groups = await footer.locator('.sp-footer-col').evaluateAll((cols) => cols.filter((c) => c.getClientRects().length > 0).length)
-    expect(groups, `${w.width}px should draw ${w.groups} link groups`).toBe(w.groups)
-    if (w.inColumn) await expect(footer.locator('.sp-footer-col--legal .sp-footer-col-h')).toHaveText('Legal')
-    await ctx.close()
-  })
-}
-
 // Nothing in the footer's link markup changes after it first appears, at either
-// side of the 760/761 line, and its height is the same once it has settled.
-for (const width of [760, 761]) {
-  test(`/sitemap at ${width}: the footer's links and height do not change after it first appears`, async ({ browser }) => {
+// side of the 767/768 line, and its height is the same once it has settled.
+for (const width of [767, 768]) {
+  test(`/community at ${width}: the footer's links and height do not change after it first appears`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { name: String(width), width, height: 900, touch: false }, 'a visitor loading the page')
     await page.addInitScript(() => {
       const state = { first: null, linkChanges: 0 }
@@ -406,7 +377,7 @@ for (const width of [760, 761]) {
         }
       }).observe(document, { childList: true, subtree: true })
     })
-    await go(page, '/sitemap')
+    await go(page, '/community')
     await page.locator('footer.sp-footer').scrollIntoViewIfNeeded()
     await page.waitForTimeout(800)
     const seen = await page.evaluate(() => {
@@ -414,8 +385,8 @@ for (const width of [760, 761]) {
       return { ...window.__footerWatch, links: f.querySelectorAll('a[href="/privacy"]').length, height: f.getBoundingClientRect().height }
     })
     expect(seen.first, 'the footer was never seen to appear').not.toBeNull()
-    expect(seen.first.links, 'the footer did not start with both legal sets').toBe(2)
-    expect(seen.links).toBe(2)
+    expect(seen.first.links, 'the footer did not start with its legal links').toBe(1)
+    expect(seen.links).toBe(1)
     expect(seen.linkChanges, 'footer links were added or removed after the first render').toBe(0)
     expect(seen.height, 'the footer changed height after it first appeared').toBeCloseTo(seen.first.height, 0)
     await ctx.close()

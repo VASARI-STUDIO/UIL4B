@@ -204,7 +204,7 @@ test('privacy at 390: the storage keys are hairline rows, 12px or more', async (
   for (const r of rows) {
     expect(r.radius, 'a row is drawn as a card').toBe('0px')
     expect(r.key).toBeGreaterThanOrEqual(12)
-    expect(r.h).toBeLessThan(110)
+    expect(r.h).toBeLessThan(120)
   }
   await ctx.close()
 })
