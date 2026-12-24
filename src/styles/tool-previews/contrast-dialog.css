@@ -21,8 +21,6 @@
 /* The toast rides higher while "More below" and its fade are there. */
 .ctd .al-lane{bottom:var(--al-rest,32px)}
 .ctd .ctd-card[data-opening] .al-lane{bottom:var(--al-opening,112px)}
-/* In the footer's row the limit stands alone, so every part fits beside the result. */
-.ctd .ps-chips .ctd-lg-verb{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* The pinned part is marked in the row itself; its line is left to screen readers. */
 .ctd .ps--index .ps-lrow ~ .ps-trace{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* In a list the marks line up on the right. */
