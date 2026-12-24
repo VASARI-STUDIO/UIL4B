@@ -343,8 +343,9 @@
   .phd, .hh-still { display: flex; flex-direction: column; height: 100%; color: var(--hl-ink); text-align: left; }
   .phd code, .hh-still code { letter-spacing: 0; }
   .hh-loop .phd-bar { flex: none; display: flex; min-height: 44px; padding: 0 4px; }
-  .hh-loop .phd-bar > div { flex: 1; display: flex; }
-  .hh-loop .phd-bar > div > * { position: relative; flex: 1; display: grid; place-items: center; font-size: 14px; color: rgba(var(--hl-ink-rgb), .64); }
+  /* Equal tabs; with much larger text they keep their words whole and slide sideways. */
+  .hh-loop .phd-bar > div { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .hh-loop .phd-bar > div > * { position: relative; flex: 1; min-width: max-content; padding: 0 4px; display: grid; place-items: center; font-size: 14px; color: rgba(var(--hl-ink-rgb), .64); }
   .hh-loop .phd-bar :is([aria-selected="true"], [data-on]) { color: var(--hl-ink); font-weight: 500; }
   .hh-loop .phd-bar :is([aria-selected="true"], [data-on])::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: currentColor; }
   .hh-loop .phd-bar .phd-pause { flex: 0 0 44px; display: grid; place-items: center; }

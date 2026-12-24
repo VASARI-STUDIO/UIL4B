@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import useModalDialog from '../../../hooks/useModalDialog'
@@ -11,7 +11,7 @@ import { samplePageUrl } from '../../../config/exportKitMenu'
 
 const LARGE = 2.8
 
-function KitPage({ kit, n, total }) {
+function KitPage({ kit, n, total, onSize }) {
   const [state, setState] = useState('')
   const [tries, setTries] = useState(0)
   const [large, setLarge] = useState(false)
@@ -23,8 +23,10 @@ function KitPage({ kit, n, total }) {
     tapped.current = null
     const by = large ? LARGE - 1 : 1 / LARGE - 1
     frame.current.scrollLeft = large ? x * by : 0
-    frame.current.parentElement.scrollTop += y * by
-  }, [large])
+    const pages = frame.current.parentElement
+    pages.scrollTop += y * by
+    onSize(pages)
+  }, [large, onSize])
   const onTap = (e) => {
     const box = frame.current.getBoundingClientRect()
     // A key press has no point: the page's own top left corner stays put.
@@ -66,6 +68,12 @@ export default function PhoneKitViewer({ kit, tier, onClose }) {
   useCloseOnBack(true, onClose)
   useInertBehind(true)
   const [at, setAt] = useState(1)
+  // Whether a large page is on screen, which is what the line under the pages is about.
+  const [close, setClose] = useState(false)
+  const look = useCallback((box) => {
+    const { top, bottom } = box.getBoundingClientRect()
+    setClose([...box.querySelectorAll('[data-large]')].some((el) => { const r = el.getBoundingClientRect(); return r.bottom > top + 8 && r.top < bottom - 8 }))
+  }, [])
   const total = kit.sample.names.length
   const onScroll = (e) => {
     const box = e.currentTarget
@@ -73,6 +81,7 @@ export default function PhoneKitViewer({ kit, tier, onClose }) {
     const middle = box.scrollTop + box.clientHeight / 2
     const here = [...box.children].filter((el) => el.offsetTop - box.offsetTop <= middle).length
     setAt(end ? total : box.scrollTop < 8 ? 1 : here)
+    look(box)
   }
   return createPortal(
     <div className="phv" ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
@@ -84,9 +93,9 @@ export default function PhoneKitViewer({ kit, tier, onClose }) {
         </button>
       </header>
       <div className="phv-pages" role="group" aria-label={`${kit.name} pages`} tabIndex={0} onScroll={onScroll}>
-        {kit.sample.names.map((name, i) => <KitPage key={name} kit={kit} n={i + 1} total={total} />)}
+        {kit.sample.names.map((name, i) => <KitPage key={name} kit={kit} n={i + 1} total={total} onSize={look} />)}
       </div>
-      <footer><p><span>Tap a page to read it up close.</span><span>Tap again to see the whole page.</span></p><Link className="pho-btn pho-btn--fill" to="/projects">Open the toolkit</Link></footer>
+      <footer><p>{close ? 'Tap again to see the whole page.' : 'Tap a page to read it up close.'}</p><Link className="pho-btn pho-btn--fill" to="/projects">Open the toolkit</Link></footer>
     </div>,
     document.body,
   )

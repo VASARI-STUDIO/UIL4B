@@ -266,6 +266,20 @@ test('a tap makes a kit page large about the point tapped, and another puts it b
   await ctx.close()
 })
 
+test('the line under the kit pages is about the page on screen', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await page.locator('.pho-strip button').first().tap()
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('.phv-frame button').first().tap()
+  await expect(dialog.getByText('Tap again to see the whole page.')).toBeVisible()
+  // Mutation: drop look(box) from onScroll in PhoneKitViewer.jsx.
+  await dialog.locator('.phv-pages').evaluate((el) => { el.scrollTop = el.scrollHeight })
+  await expect(dialog.getByText('Tap a page to read it up close.')).toBeVisible()
+  await dialog.locator('.phv-pages').evaluate((el) => { el.scrollTop = 0 })
+  await expect(dialog.getByText('Tap again to see the whole page.')).toBeVisible()
+  await ctx.close()
+})
+
 test('a kit page that fails to load offers another try', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   await page.locator('.pho-strip').scrollIntoViewIfNeeded()
