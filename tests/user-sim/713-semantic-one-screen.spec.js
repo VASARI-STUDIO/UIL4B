@@ -252,6 +252,9 @@ test.describe('d · Pro views', () => {
         }, { message: `${name}: room under the price` }).toBeGreaterThanOrEqual(0)
         await expect(popup(page).getByRole('button', { name: 'Undo' }), name).toBeInViewport({ ratio: 1 })
         await expect.poll(() => blocked(page, '.pg-dialog :is(.stc-try-undo, .pg-x, .pg-go, .pg-later)'), { message: name }).toEqual([])
+        await expect(popup(page).getByText(/^You are trying .* It is undone when you close this\.$/), name).toBeInViewport({ ratio: 1 })
+        const [undo, close] = [await popup(page).getByRole('button', { name: 'Undo' }).boundingBox(), await popup(page).locator('.pg-x').boundingBox()]
+        expect(close.x - (undo.x + undo.width), `${name}: space between Undo and Close`).toBeGreaterThanOrEqual(8)
         await popup(page).getByRole('button', { name: 'Undo' }).click()
         await expect(popup(page)).toHaveCount(0)
       }
