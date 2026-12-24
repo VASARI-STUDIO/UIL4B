@@ -18,7 +18,7 @@ test.describe('Community is findable from Discover', () => {
     await expect(menu).toBeVisible()
     // POSITIVE CONTROL: a library row is in the same menu.
     await expect(menu.locator('a:not(.pnav-reco-link)', { hasText: 'Palette Library' })).toBeVisible()
-    const row = menu.locator('a.mx-row', { hasText: 'Community' })
+    const row = menu.locator('a.mx-tool', { hasText: 'Community' })
     await expect(row).toHaveCount(1)
     await expect(row).toHaveAttribute('href', '/community')
     await expect(row.locator('.soon-badge')).toHaveCount(0)

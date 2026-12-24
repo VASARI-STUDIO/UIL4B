@@ -88,7 +88,7 @@ test.describe('desktop bar at 1440', () => {
       await trigger.click()
       await expect(trigger).toHaveAttribute('aria-expanded', 'true')
       await expect(page.locator('#pnav-mega')).toBeVisible()
-      expect(await page.locator('#pnav-mega .mx-row').count()).toBeGreaterThan(2)
+      expect(await page.locator('#pnav-mega .mx-row, #pnav-mega .mx-tool').count()).toBeGreaterThan(2)
       await page.keyboard.press('Escape')
       await expect(page.locator('#pnav-mega')).toBeHidden()
       await expect(trigger).toBeFocused()
@@ -304,26 +304,24 @@ test.describe('phone at 390 (touch)', () => {
     await ctx.close()
   })
 
-  test('Start for free in the signed-out sheet draws the chroma ring, and a keyboard focus turns it', async ({ browser }) => {
-    // A mouse context at phone width: a touch screen draws the turned ring at rest (hover:none), so it could not tell.
+  // MUTATION: drop the `content:none` rule for .mx-start in menu-stage.css: the ring comes back.
+  test('Start for free in the signed-out sheet is filled, so it has no chroma ring, and a keyboard focus shows', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { who: null })
     // The You sheet has no Start for free; the sheet's tool sections do, and open on a phone for the open-menu event.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })))
     const up = page.locator('.pnav-sheet .pnav-upgrade')
     await expect(up).toBeVisible()
-    const ring = () => up.evaluate((el) => {
-      const cs = getComputedStyle(el, '::before')
-      return { content: cs.content, bg: cs.backgroundImage, a: cs.getPropertyValue('--mi-a').trim() }
-    })
-    const rest = await ring()
-    expect(rest.content).not.toBe('none')
-    expect(rest.bg).toContain('conic-gradient')
+    const look = (el) => el.evaluate((node) => ({ ring: getComputedStyle(node, '::before').content, fill: getComputedStyle(node).backgroundColor, outline: getComputedStyle(node).outlineStyle }))
+    const rest = await look(up)
+    expect(rest.ring).toBe('none')
+    expect(rest.fill, 'it is a filled button').not.toBe('rgba(0, 0, 0, 0)')
+    // Positive control: the quiet button beside it does carry one.
+    expect((await look(page.locator('.mx-sh-foot button'))).ring).not.toBe('none')
     await up.focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
     await expect(up).toBeFocused()
-    await page.waitForTimeout(700)
-    expect((await ring()).a).not.toBe(rest.a)
+    expect((await look(up)).outline, 'keyboard focus is drawn').toBe('solid')
     await ctx.close()
   })
 
@@ -402,13 +400,13 @@ test.describe('phone at 390 (touch)', () => {
     })
   }
 
-  test('footer: two columns of links, every link a 44px target', async ({ browser }) => {
+  test('footer: every link and every row that opens is a 44px target', async ({ browser }) => {
     const { ctx, page } = await open(browser, PHONE, { touch: true, url: '/privacy' })
     const footer = page.locator('footer.sp-footer')
     await footer.scrollIntoViewIfNeeded()
-    // The Legal column is hidden on a phone (its links sit in the baseline row), so a zero-height box is not a target.
-    const hs = (await footer.locator('.sp-footer-links a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))).filter((h) => h > 0)
-    expect(hs.length).toBeGreaterThan(5)
+    for (const row of await footer.locator('.sp-fold h3 button').all()) await row.tap()
+    const hs = await footer.locator('.sp-footer-links :is(a, button)').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))
+    expect(hs.length).toBeGreaterThan(15)
     for (const h of hs) expect(h).toBeGreaterThanOrEqual(43.5)
     await ctx.close()
   })
