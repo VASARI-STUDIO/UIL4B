@@ -61,10 +61,10 @@ const CURRENCIES = [
 for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
   test.describe(`${name} prices`, () => {
     test.use({ locale })
-    for (const width of [320, 365, 390, 768]) {
-      test(`at ${width} the Pro button and card hold still through loading, outage, retry and live prices`, async ({ page }) => {
+    for (const [width, height] of [[320, 800], [365, 800], [390, 800], [768, 800], [900, 800], [1200, 900], [1280, 720], [1366, 768], [1440, 900], [1920, 1080]]) {
+      test(`at ${width} by ${height} the Pro button and card hold still through loading, outage, retry and live prices`, async ({ page }) => {
         watch(page, `someone on a ${width}px screen while the prices come and go`)
-        await page.setViewportSize({ width, height: 800 })
+        await page.setViewportSize({ width, height })
         let calls = 0
         const gates = []
         await page.route('**/api/get-prices*', async (route) => {

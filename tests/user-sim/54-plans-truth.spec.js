@@ -35,6 +35,7 @@ import {
   freeThemes,
   themeExports,
 } from '../../src/config/exportFormats.js'
+import { THEME_FACTS } from '../../src/config/planFacts.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
@@ -285,7 +286,7 @@ test.describe('/plans advertises only what the product has', () => {
       page.locator('.hpl-free').getByRole('link', { name: 'Open the toolkit' }),
       page.locator('.hpl-pro .pa-cta').locator('a, button').first(),
       page.locator('.hm-close').getByRole('link', { name: 'Open the toolkit' }),
-      page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }),
+      page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' }),
     ]
     for (const cta of ctas) {
       await expect(cta).toBeVisible()
@@ -341,8 +342,8 @@ test.describe('/plans says what it claims', () => {
       .toHaveText('Start free. Upgrade to Pro when you need more.')
 
     await expect(page.locator('.pa-lead')).toHaveText(
-      `Pro lifts AI from ${AI_LIMITS.free.daily} to ${AI_LIMITS.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
-      + 'gives you unlimited projects, and removes the “Made with UI L4B” line from your exports.',
+      `Pro gives you all ${THEME_FACTS.countWord} kits, ${AI_LIMITS.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, `
+      + 'unlimited projects and exports without the “Made with UI L4B” line.',
     )
     await expect(page.locator('.pl-same td')).toContainText(`All ${numberWord(TOOL_COUNT)} tools.`)
   })

@@ -28,7 +28,7 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Pro is active on this account.')
+    await expect(pro(page).locator('.pa-active')).toHaveText('Everything below is yours to use.')
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
     await expect(pro(page).locator('.pa-per')).toHaveText('a month')
     await expect(pro(page).locator('.pa-slot')).toContainText('US$7 billed monthly.')
@@ -54,7 +54,7 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Pro is active on this account.')
+    await expect(pro(page).locator('.pa-active')).toHaveText('Everything below is yours to use.')
     await expect(pro(page).locator('.pa-amt'), 'a price was printed with no cadence to base it on').toHaveCount(0)
     await expect(pro(page).locator('.pa-per')).toHaveCount(0)
     await expect(pro(page).locator('.pa-slot')).not.toContainText(/US\$|billed/)
@@ -68,7 +68,7 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Pro is active on this account.')
+    await expect(pro(page).locator('.pa-active')).toHaveText('Everything below is yours to use.')
     await expect(pro(page)).not.toContainText(/Unavailable|Stripe/)
     await expect(pro(page).locator('.pa-amt')).toHaveCount(0)
   })

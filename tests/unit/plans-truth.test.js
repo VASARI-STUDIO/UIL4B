@@ -297,16 +297,16 @@ test('/plans does not ship the design’s untrue claims', () => {
 })
 
 test('/plans derives the numbers inside the sub-line', () => {
-  // "Pro lifts AI from 5 to 30 generations a day, opens all eight colour
+  // "Pro gives you all four kits, 30 AI generations a day, all eight colour
   // systems…" — every number is read from the config that enforces it. The line
-  // quotes the two ends of the daily limit rather than a multiple, because
-  // "six times" is true of the daily ceiling and false of the monthly one
-  // (300 against 40).
+  // quotes the daily limit rather than a multiple, because "six times" is true of
+  // the daily ceiling and false of the monthly one (300 against 40).
   const code = stripComments(PLANS)
   const sub = /const HERO_LEAD =\s*`([^`]*)`/.exec(code)
   assert.ok(sub, 'the sub-line constant was not found')
-  assert.match(sub[1], /AI from \$\{AI\.free\.daily\} to \$\{AI\.pro\.daily\} generations a day/,
-    'the AI ends of the sub-line are typed rather than read from AI_LIMITS')
+  assert.match(sub[1], /\$\{AI\.pro\.daily\} AI generations a day/,
+    'the AI figure in the sub-line is typed rather than read from AI_LIMITS')
+  assert.match(sub[1], /all \$\{THEME_FACTS\.countWord\} kits/, 'the kit count in the sub-line is typed')
   assert.match(sub[1], /\$\{numberWord\(COLOUR_SYSTEMS\.length\)\} colour systems/, 'the colour-system count in the sub-line is typed')
   assert.ok(!/\btimes\b/.test(sub[1]), 'the sub-line claims a multiple, which the monthly ceiling does not bear out')
   assert.ok(!/\d/.test(sub[1].replace(/\$\{[^}]*\}/g, '').replace(/UI ?L4B/g, '')), 'the sub-line types a digit the config owns')

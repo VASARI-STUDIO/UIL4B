@@ -195,12 +195,12 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
       await sw.click()
       await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
       await expect(group.getByRole('radio', { name: /^Monthly/ })).toBeChecked()
-      await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
+      await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Get Pro/ })).toBeFocused()
       expect(await topOf(page), 'the Pro button did not return').toBe(live)
     })
   }
 
-  test('while the price is checked, the Pro button and the closing Choose Pro are not links to checkout', async ({ page }) => {
+  test('while the price is checked, the Pro button and the closing Pro button are not links to checkout', async ({ page }) => {
     watch(page, 'a visitor on a slow connection')
     let release
     const held = new Promise((resolve) => { release = resolve })
@@ -209,11 +209,11 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
     await expect(pro(page).locator('.pa-amt')).toHaveText('—')
     await expect(pro(page).locator('.pa-cta').getByRole('link'), 'a checkout link while the price is unknown').toHaveCount(0)
     await expect(pro(page).locator('.pa-cta button')).toHaveAttribute('aria-disabled', 'true')
-    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }), 'closing Choose Pro links to checkout before a price').toHaveCount(0)
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' }), 'closing Pro button links to checkout before a price').toHaveCount(0)
     release()
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
     await expect(pro(page).locator('.pa-cta').getByRole('link')).toHaveAttribute('href', '/checkout?plan=yearly')
-    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=yearly')
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' })).toHaveAttribute('href', '/checkout?plan=yearly')
   })
 
   test('with prices already cached, Retry live pricing fetches again and lands on the buy link', async ({ page }) => {
@@ -243,6 +243,6 @@ test.describe('/plans shows the unavailable state in the buyable state\'s slots'
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
     expect(calls, 'Retry made no request').toBe(2)
     await expect(retry).toHaveCount(0)
-    await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Upgrade to Pro/ })).toBeFocused()
+    await expect(pro(page).locator('.pa-cta').getByRole('link', { name: /free trial|Get Pro/ })).toBeFocused()
   })
 })

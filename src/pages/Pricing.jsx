@@ -57,7 +57,7 @@ const NBSP = ' '
 // A plain line with no price claim, so it stays true whatever the live price or currency is.
 const HEADLINE = PAGE_HEADINGS['/plans']
 
-const HERO_LEAD =`Pro lifts AI from ${AI.free.daily} to ${AI.pro.daily} generations a day, opens all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, gives you unlimited projects, and removes the ${MADE_WITH_LINE} from your exports.`
+const HERO_LEAD = `Pro gives you all ${THEME_FACTS.countWord} kits, ${AI.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, unlimited projects and exports without the ${MADE_WITH_LINE}.`
 
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
@@ -149,7 +149,7 @@ function ProValue({ row }) {
 }
 
 const unitOf = (offer) => (offer.months === 12 ? 'year' : 'month')
-const ctaLabel = (offer) => (offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Upgrade to Pro')
+const ctaLabel = (offer) => (offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro')
 
 const SEG_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
 
@@ -302,11 +302,11 @@ export default function Pricing() {
   } else if (live) {
     detail1 = offer.trialDays
       ? `Free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}.`
-      : `Billed monthly. No free trial on ${offer.label}; billing starts today.`
+      : `${liveTotal} today, then ${liveTotal} each month.`
     if (offer.trialDays) {
-      if (noTrialOffer?.total != null) detail2 = `${noTrialOffer.label} is ${money(noTrialOffer.total)}${NBSP}a${NBSP}month, with no${NBSP}free${NBSP}trial.`
+      if (noTrialOffer?.total != null) detail2 = `Or ${money(noTrialOffer.total)} month to month, charged${NBSP}today.`
     } else if (bestOffer?.total != null && bestOffer.id !== offer.id) {
-      detail2 = `${bestOffer.label} works out at ${money(perMonth(bestOffer.total, bestOffer.months))} a month.`
+      detail2 = `${bestOffer.label} is ${money(perMonth(bestOffer.total, bestOffer.months))} a month${bestOffer.trialDays ? `, with ${bestOffer.trialDays} days${NBSP}free` : ''}.`
     }
     foot1 = CANCEL_LINE
     foot2 = STRIPE_LINE
@@ -412,11 +412,11 @@ export default function Pricing() {
     return () => observer.disconnect()
   }, [hasAction, state, isPro])
 
-  // The closing "Choose Pro" is the same destination as the Pro button. A Pro
+  // The closing Pro button is the same action as the panel's, so it has the same words. A Pro
   // account has nothing to buy and a missing price means no offer.
   const closePro = isPro || outage ? null : !live ? (
     // Checking the price: the button holds its place and links nowhere.
-    <button type="button" className="hm-close-cta" aria-disabled="true">Choose Pro</button>
+    <button type="button" className="hm-close-cta" aria-disabled="true">{label}</button>
   ) : (
     <Link
       className="hm-close-cta"
@@ -424,9 +424,17 @@ export default function Pricing() {
       aria-disabled={proBusy ? 'true' : undefined}
       onClick={openPro}
     >
-      Choose Pro
+      {label}
     </Link>
   )
+
+  // Beside the closing button: what is charged, and when.
+  let closeLead = `Free is ${freeAmount}, with no time limit.`
+  if (closePro && live) {
+    closeLead = offer.trialDays
+      ? `Free is ${freeAmount}. Pro is free for ${offer.trialDays} days, then ${liveTotal} a ${unitOf(offer)}. Cancel any time.`
+      : `Free is ${freeAmount}. Pro is ${liveTotal} today, then ${liveTotal} each month. Cancel any time.`
+  }
 
   // Free's card is placed in the markup by `proFirst`: Pro first when it has an
   // action and the cards are stacked (its switch and button are the first thing a
@@ -487,7 +495,7 @@ export default function Pricing() {
               </div>
             )}
           </div>
-          {isPro && <p className="pa-active">Pro is active on this account.</p>}
+          {isPro && <p className="pa-active">Everything below is yours to use.</p>}
           <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
           <p key={fxKey} className={`pa-price${fx}${hidePrice ? ' pa-price--hold' : ''}`} aria-live="polite">
             {!hidePrice && <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>}
@@ -544,7 +552,7 @@ export default function Pricing() {
           </div>
 
           <section className="pl-panel" aria-labelledby="pl-tbl-h">
-            <h2 id="pl-tbl-h" className="sr-only">Every limit</h2>
+            <h2 id="pl-tbl-h" className="sr-only">What you get on each plan</h2>
             <table className="pl-t">
               <caption className="sr-only">Free and Pro compared</caption>
               <thead>
@@ -685,7 +693,7 @@ export default function Pricing() {
         <HomeFinalCall
           toolkitTo="/projects"
           heading={`Start with all ${numberWord(TOOL_COUNT)} tools.`}
-          lead={`Free is ${freeAmount}. Pro raises the limits and removes the “Made with UI L4B” line.`}
+          lead={closeLead}
           actions={(
             <>
               <Link className="hm-close-ghost ui-pill-out" to="/projects">Open the toolkit</Link>

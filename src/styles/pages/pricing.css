@@ -92,7 +92,9 @@
   .pricing .pa-pair > .hpl-free { grid-column: 1; border-width: 2px; }
   .pricing .pa-pair > .hpl-pro { grid-column: 2; }
   /* Two lines held in every price state: the button sits above them and must not move when a price lands. */
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-foot { min-height: 3em; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-foot { flex-basis: 100%; min-height: 3em; }
+  /* The price's terms run to two lines in every state. */
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) > .pa-slot { min-height: 42px; }
   .pricing .pa-pair .hpl-freelist,
   .pricing .pa-pair .hpl-prolist { margin: 32px 0 0; padding-top: 28px; }
   /* Free's button shares Pro's line: the same height, with the same two lines held under it. */
@@ -750,7 +752,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 }
 
 /* A narrow tablet: the price's label sits under it in every state, so the button holds still when a price lands. */
-@media (min-width: 768px) and (max-width: 899px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 89px; align-content: flex-start; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-per { flex-basis: 100%; }
 }
@@ -809,7 +811,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-more-h { font-size:calc(17px * var(--ws-t,1)); line-height: 1.3; }
   .pricing .pa-more-p { font-size:calc(15px * var(--ws-t,1)); }
 }
-/* From 378 the plan's name and the switch share a row and the gaps tighten, so the
+/* From 378 the plan's name and the switch share a row the price's terms run to two
+   lines, and the gaps tighten, so the
    whole Pro button is on a phone's first screen. */
 @media (min-width: 378px) and (max-width: 767px) {
   .pricing .pa-proline { display: flex; min-height: 44px; }
@@ -817,6 +820,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pl-seg { flex: none; height: 36px; padding: 0 11px; }
   .pricing .hpl-tagline { margin-top: 14px; }
   .pricing .pa-price { margin-top: 8px; }
+  .pricing .pa-slot { min-height: 42px; }
   .pricing .pa-pro .pa-pro-grid { margin-top: -6px; }
   .pricing .pa-pro .pa-cta > * { margin-top: 8px; }
 }
