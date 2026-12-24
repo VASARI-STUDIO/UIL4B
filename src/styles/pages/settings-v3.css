@@ -18,7 +18,7 @@ html[data-theme="light"] .stg.stg {
 .stg.stg :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* head: h1, status line, section bar */
-.stg.stg .stg-bar { display: block; min-height: 0; margin: 0; padding: 56px 0 0; border: 0; }
+.stg.stg .stg-bar { display: block; min-height: 0; margin: 0; padding: clamp(18px, 1.67vw, 24px) 0 0; border: 0; }
 .stg.stg .stg-title { font-family: inherit; font-size: var(--fs-page-title); line-height: 1; font-weight: 600; letter-spacing: -.04em; color: var(--ink); white-space: normal; }
 .stg.stg .stg-status { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--sec); max-width: 62ch; }
 .stg.stg .stg-status a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(var(--ink-rgb), .35); }
