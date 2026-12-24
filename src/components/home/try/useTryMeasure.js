@@ -77,6 +77,9 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
       const size = await encode(canvas, format, format === 'image/png' ? undefined : quality / 100)
       if (cancelled) return
       if (size == null) { setFailed('open'); setBroken(true); return }
+      // A photo too large for one format can still be saved in the next.
+      setBroken(false)
+      setFailed((was) => (was === 'open' ? false : was))
       setOut({ size, type: format, limit, w: canvas.width, h: canvas.height })
     }, 150)
     return () => { cancelled = true; clearTimeout(timer) }

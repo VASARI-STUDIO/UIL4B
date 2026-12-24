@@ -111,7 +111,7 @@ export default function ConverterTool() {
   const qualitySeg = (props) => <Radios items={QUALITIES.map(String)} value={qi} onPick={setQi} isDisabled={() => png} {...props} />
   const sizeSeg = (props) => <Radios items={LIMIT_LABELS} value={limIndex} onPick={setLim} isDisabled={limitOff} {...props} />
 
-  let line = pick ? `Your photo carries over as ${fmtName}.` : 'Many photos need the full tool.'
+  let line = file ? `Your photo carries over as ${fmtName}.` : 'Many photos need the full tool.'
   // The phone disables Quality for PNG with no row note beside it, so the line says why.
   if (png && setting === 1) line = 'PNG is lossless, so quality does not apply.'
 
@@ -249,7 +249,7 @@ export default function ConverterTool() {
       <ToolLink
         to={mode === 0 ? route('file-converter') : `${route('file-converter')}?mode=${MODE_IDS[mode]}`}
         onClick={mode === 0 ? carry : undefined}
-        fill={mode === 0 && Boolean(pick)}
+        fill={mode === 0 && Boolean(file)}
         line={mode === 0 ? line : screen.line}
         short={mode === 0 ? undefined : screen.short}
       >
