@@ -107,7 +107,7 @@ export default function Projects() {
       return
     }
     if (canSaveProjects && atProjectLimit) {
-      setCapRefusal(`Your ${projects.length} ${projects.length === 1 ? 'project is' : 'projects are'} saved. Pro gives you as many as you like.`)
+      setCapRefusal(`The Free plan saves up to ${projectLimit} projects. Pro saves as many as you like.`)
       return
     }
     setCapRefusal('')

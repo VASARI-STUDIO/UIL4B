@@ -12,7 +12,7 @@ import { loadAuthSdk } from '../../utils/firebaseAccess'
 import { requestKitPage } from '../../utils/exportThemeRequest'
 import { documentDesign } from '../../utils/exportDocument'
 import { detectCurrency } from '../../utils/currency'
-import { PLAN_LADDER, formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadder'
+import { formatMoney, livePlans, resolvePlanLadder } from '../../config/planLadder'
 import { BOOK_FRAME_SANDBOX, KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
@@ -138,16 +138,14 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
     return `${plan.trialDays} days free, then ${formatMoney(plan.total, plan.currency, { qualify: true })} ${every}`
   }, [prices])
 
-  const trialDays = PLAN_LADDER.find((p) => p.trialDays > 0)?.trialDays
-
   const openPro = useCallback(() => {
     openProModal({
       gate: GATE,
       eyebrow: 'Pro looks',
-      title: `See ${kit.name} in your brand`,
-      subtitle: 'This is a sample. Pro draws it in your colours and type.',
+      title: 'Download it in every look',
+      subtitle: 'Foundry, Fieldwork and Daybook, in your own colours and type, without the UI L4B mark.',
     })
-  }, [openProModal, kit.name])
+  }, [openProModal])
 
   const download = async () => {
     if (waiting) return
@@ -164,7 +162,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
   const slow = useAfter(busy, SLOW_AFTER_MS)
   const error = exporter.error || (retryIn > 0 ? LIMIT_LINE : '')
   const primary = !allowed
-    ? <button type="button" className="kps-btn kps-btn--primary" onClick={openPro}>{trialDays ? `Start ${trialDays}-day free trial` : 'Get Pro'}</button>
+    ? <button type="button" className="kps-btn kps-btn--primary" onClick={openPro}>Start the 7-day free trial</button>
     : (
       <button type="button" className="kps-btn kps-btn--primary" onClick={download} aria-disabled={waiting || undefined} aria-busy={busy || undefined}>
         {busy ? 'Making the PNG…' : retryIn > 0 ? `Try again in ${retryIn}s` : 'Download PNG'}
@@ -234,7 +232,7 @@ export default function KitPageSheet({ tool, design, projectName = '', onClose }
 
           {!allowed && (
             <p className="kps-pro" role="status">
-              This is a sample. Pro draws {kit.name} in your colours and type.{trial ? ` ${trial}.` : ''}
+              This is a sample page. Pro draws {kit.name} in your own colours and type, without the UI L4B mark.{trial ? ` ${trial}.` : ' Start with a 7-day free trial.'}
             </p>
           )}
           {!user && allowed && <p className="kps-note">No account needed for the Toolbook PNG.</p>}
