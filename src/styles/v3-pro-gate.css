@@ -444,7 +444,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-dialog { grid-template-columns: 300px minmax(0, 1fr); }
   /* Wide enough for "Complementary comes with Pro" and five whole colour codes. */
   .pg-dialog.pg-vr { grid-template-columns: minmax(0, 1fr) 304px; }
-  .pg-hex { gap: 4px; }
+  /* Each code gets 49px: Linux rounds every character up to a whole pixel. */
+  .pg-hex { gap: 2px; }
   .pg-pane { padding: 40px 24px; }
   .pg-title { max-width: 432px; padding: 56px 24px 0; }
   .pg-bd { padding: 0 24px 24px; }
@@ -535,7 +536,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
     .pg-title::before { content: ""; float: right; width: 54px; height: 1em; }
     .pg-go { line-height: 1.2; }
     .pg-seg { border-radius: 26px; }
-    .pg-sg { border-radius: 22px; white-space: normal; }
+    .pg-sg { white-space: normal; }
   }
   .pg-ft {
     position: relative;

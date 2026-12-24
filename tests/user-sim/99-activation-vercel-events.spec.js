@@ -46,7 +46,7 @@ test('a signed-out visitor meeting a Pro gate is counted with the gate id', asyn
   await go(page, '/create/palette')
   await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
   await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
-  await expect(page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
   await expect.poll(() => named(page, 'upgrade_gate_shown'))
     .toContainEqual({ name: 'upgrade_gate_shown', data: { gate: 'palette-hct-picker' } })
 })

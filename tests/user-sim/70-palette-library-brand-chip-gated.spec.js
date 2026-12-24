@@ -136,7 +136,7 @@ async function expectNoMatchStateGone(page) {
 // Brand + Warm: until the Pro stubs carry `moods` a locked row cannot be matched
 // against a mood, so the gate speaks for the whole library (variant "unknown");
 // once they do, it names the filtered count. Either way: one gate, one primary.
-async function expectBrandMoodGate(page, who) {
+async function expectBrandMoodGate(page) {
   const block = gate(page)
   await expect(block).toBeVisible()
   await expect(block.getByRole('heading')).toBeVisible()
@@ -198,7 +198,7 @@ for (const width of [390, 1440]) {
 
       test('Brand with a mood is still exactly one offer', async ({ page }) => {
         await openBrand(page, { mood: 'Warm' })
-        await expectBrandMoodGate(page, 'free')
+        await expectBrandMoodGate(page)
       })
 
       test('a collection with open rows keeps its open tiles and gets the "N of M" gate, not the brand one (control)', async ({ page }) => {
@@ -252,7 +252,7 @@ for (const width of [390, 1440]) {
 
       test('Brand with a mood is still exactly one offer', async ({ page }) => {
         await openBrand(page, { mood: 'Warm' })
-        await expectBrandMoodGate(page, 'anon')
+        await expectBrandMoodGate(page)
       })
     })
 

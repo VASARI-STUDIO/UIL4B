@@ -47,7 +47,7 @@ const STARTING_GIVE_UP_MS = 6000
 // USD prints as "US$", as on /plans, never a bare "$" that could read as the
 // visitor's own dollar.
 // The longest name in a heading may break at a hyphen when large text leaves it no room.
-const softBreak = (text) => (typeof text === 'string' ? text.replace(/(comple)(mentary)/i, '$1\u00AD$2') : text)
+const softBreak = (text) => (typeof text === 'string' ? text.replace(/comple(?=mentary)/i, (part) => `${part}\u00AD`) : text)
 const money = (amount, plan) => formatMoney(amount, plan.currency, { qualify: true })
 
 const addDays = (date, days) => { const d = new Date(date); d.setDate(d.getDate() + days); return d }
