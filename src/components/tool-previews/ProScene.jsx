@@ -23,7 +23,8 @@ export const paletteMessage = (colors, theme, source = 'uil4b-scene') => ({
 // nothing else, so it is a public file. It draws in the same sandbox and by the same message as a
 // scene, and says when it has painted, with the two small stills (wide, upright) in the same colours
 // for the blurred background. `onFail` runs when it cannot be fetched or drawn.
-const PIECE_WAIT = 8000
+// The words and buttons work while the picture is on its way, so a slow phone gets time to draw it.
+const PIECE_WAIT = 15000
 const SMALL_PICTURE = /^data:image\/(png|webp);base64,[A-Za-z0-9+/=]{1,40000}$/
 function ProPiece({ src, colors, onStills, onFail }) {
   const ref = useRef(null)
@@ -69,7 +70,7 @@ export function proOffer({ prices, currency, loaded }) {
   const term = best.months === 12 ? 'a year' : best.months === 1 ? 'a month' : `every ${best.months} months`
   return {
     cta: `Start ${best.trialDays}-day free trial`,
-    terms: `Then ${best.totalLabel} ${term}.${best.months > 1 ? ` That’s ${best.amountLabel} a month.` : ''}`,
+    terms: `Then ${best.totalLabel} ${term}${best.months > 1 ? ` (${best.amountLabel} a month)` : ''}. Cancel any time.`,
   }
 }
 
@@ -87,8 +88,7 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
         <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
         <p>{scene.line}</p>
         <Link className="psc-btn" to="/plans">{cta}</Link>
-        {/* Where it needs two lines, it breaks between the sentences. */}
-        <p className="psc-terms">{terms.split(/(?<=\.) (?=That)/).map((s, i) => <span key={s}>{i ? ' ' : ''}<span>{s}</span></span>)}</p>
+        <p className="psc-terms">{terms.split(/(?<=\.) (?=Cancel)/).map((s, i) => <span key={s}>{i ? ' ' : ''}<span>{s}</span></span>)}</p>
         <button type="button" className="ui-pill-out psc-no" onClick={onDismiss}>Not now</button>
       </div>
     </section>

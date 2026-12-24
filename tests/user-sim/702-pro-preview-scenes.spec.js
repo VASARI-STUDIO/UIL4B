@@ -319,6 +319,28 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
   })
 }
 
+for (const [width, height] of [[1440, 900], [390, 664], [320, 568]]) {
+  test(`the price, the monthly figure and Cancel any time sit under the trial button at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const offer = (await setupPiece(page)).locator('.psc-offer')
+    await expect(offer.locator('.psc-terms')).toHaveText(/^Then \D*\d+(\.\d\d)? a year \(\D*\d+(\.\d\d)? a month\)\. Cancel any time\.$/)
+    const [go, terms, no] = await Promise.all(['.psc-btn', '.psc-terms', '.psc-no'].map((c) => offer.locator(c).boundingBox()))
+    expect(terms.y - go.y - go.height, 'the price sits closer to its button than to Not now').toBeLessThan(no.y - terms.y - terms.height + 1)
+  })
+}
+
+test('the offer has one focus mark, and its outline stops turning', async ({ page }) => {
+  const offer = (await setupPiece(page)).locator('.psc-offer')
+  await offer.locator('.psc-btn').focus()
+  await page.keyboard.press('Tab')
+  await expect(offer.locator('.psc-no')).toBeFocused()
+  const mark = () => offer.evaluate((el) => {
+    const no = el.querySelector('.psc-no')
+    return { outline: getComputedStyle(no).outlineStyle, ring: getComputedStyle(no, '::before').display, turns: getComputedStyle(el).animationIterationCount }
+  })
+  await expect.poll(mark).toEqual({ outline: 'solid', ring: 'none', turns: '1' })
+})
+
 test('without the piece the offer still stands, and without a price it promises no trial', async ({ page }) => {
   const dialog = await setupPiece(page, { piece: 404, prices: false })
   const offer = dialog.locator('.psc-offer[data-piece="false"]')
