@@ -50,7 +50,7 @@ test.describe('a Pro account sees the cadence it pays on', () => {
 
   const longDay = (page, ms) => page.evaluate((at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }), ms)
 
-  test('someone on a trial reads when it ends and what is charged then', async ({ page }) => {
+  test('someone on a trial reads when it ends, and no amount the record cannot back', async ({ page }) => {
     watch(page, 'someone partway through a free trial')
     await stub(page)
     const ends = Date.now() + 5 * 86_400_000
@@ -59,7 +59,21 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
-    await expect(pro(page).locator('.pa-foot')).toContainText(`Free until ${await longDay(page, ends)}, then US$48 a year. Cancel any time before then.`)
+    await expect(pro(page).locator('.pa-foot')).toContainText(`Free until ${await longDay(page, ends)}. Cancel any time before then.`)
+    await expect(pro(page).locator('.pa-per')).toHaveText('Yearly plan')
+    await expect(pro(page).locator('.pa-pro-grid'), 'a list price was printed as this account’s charge').not.toContainText('US$')
+  })
+
+  test('a trial with no recorded end date is still called a trial, and names no date', async ({ page }) => {
+    watch(page, 'someone on a trial whose record has no end date')
+    await stub(page)
+    await signIn(page, { plan: 'pro', subscription: active({ status: 'trialing', interval: 'yearly', trialEndsAt: null }) })
+    await go(page, '/plans')
+    await expectRendered(page)
+
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Free trial')
+    await expect(pro(page).locator('.pa-foot')).toHaveText('Manage your plan and receipts in Settings.')
+    await expect(pro(page).locator('.pa-pro-grid')).not.toContainText(/US\$|Free until|Invalid/)
   })
 
   for (const status of ['active', 'trialing']) {
@@ -72,7 +86,8 @@ test.describe('a Pro account sees the cadence it pays on', () => {
       await expectRendered(page)
 
       await expect(pro(page).locator('.pa-foot')).toContainText(`Pro ends on ${await longDay(page, ends)}. Your saved projects stay.`)
-      await expect(pro(page).locator('.pa-foot'), 'a cancelled plan was told it will be charged').not.toContainText(/then US\$|Free until/)
+      await expect(pro(page).locator('.pa-foot'), 'a cancelled plan was told it will be charged').not.toContainText(/US\$|Free until/)
+      await expect(pro(page).locator('.pa-price')).toHaveText('Yearly plan')
     })
   }
 

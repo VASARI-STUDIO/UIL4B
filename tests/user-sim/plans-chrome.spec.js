@@ -253,7 +253,7 @@ for (const theme of ['light', 'dark']) {
         : answer({ source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } }))
       await go(page, '/plans')
       await compareButton(page).evaluate((el) => el.scrollIntoView({ block: 'center' }))
-      const button = page.locator('.pl-bar .pl-bar-ghost')
+      const button = page.locator('.pl-bar :is(.pl-bar-go, .pl-bar-ghost)')
       await expect(button).toBeInViewport()
       const ratio = await button.evaluate((el) => {
         const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })

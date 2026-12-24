@@ -176,7 +176,7 @@
   gap: 12px 24px;
 }
 /* An account already on Pro has nothing to choose: the heading, what it pays, then the account button; from
-   768 the price sits beside the button. The price row holds one height, so the button is still while the
+   768 the button sits beside the price. The price row holds one height, so the button is still while the
    price loads. The two kits run across the panel. */
 .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
@@ -193,12 +193,12 @@
 .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 5; margin-top: 24px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 768px) {
-  /* The same columns and gap as the pictures under it, so the price starts on the second picture's edge. */
+  /* The same columns and gap as the pictures under it, so the button starts on the second picture's edge. */
   .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-row: 3; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 2; grid-row: 3; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; }
   /* Level with the button beside it. */
-  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 2; margin-top: 20px; min-height: 48px; align-content: center; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; margin-top: 20px; min-height: 48px; align-content: center; }
   .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-row: 4; }
 }
 .pricing .pa-act--none { margin-top: 8px; min-height: 0; gap: 0; }
@@ -747,6 +747,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     text-decoration: none;
     transition: background-color 150ms ease;
   }
+  .pricing button.pl-bar-go { justify-content: center; border: 0; font-family: inherit; cursor: pointer; }
   .pricing .pl-bar-go:active { background: rgba(var(--sp-ink-rgb), .78); }
   .pricing .pl-bar-ghost {
     flex: 1 1 auto;

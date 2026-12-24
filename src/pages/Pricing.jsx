@@ -317,7 +317,8 @@ export default function Pricing() {
   // same fields Settings prints, so the two never disagree.
   const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })
   const [openedAt] = useState(() => Date.now())
-  const onTrial = isPro && subscription?.status === 'trialing' && subscription.trialEndsAt > openedAt
+  const trialEnd = Number.isFinite(subscription?.trialEndsAt) ? subscription.trialEndsAt : null
+  const onTrial = isPro && subscription?.status === 'trialing' && (trialEnd === null || trialEnd > openedAt)
   const ending = isPro && !!subscription?.cancelAtPeriodEnd
   const endsOn = ending && subscription.currentPeriodEnd > openedAt ? dayMonth(subscription.currentPeriodEnd) : ''
 
@@ -332,7 +333,7 @@ export default function Pricing() {
   let foot2 = ''
   if (isPro) {
     if (ending) foot1 = `Pro ends ${endsOn ? `on ${endsOn}` : 'when this billing period does'}. Your saved projects stay.`
-    else if (onTrial) foot1 = `Free until ${dayMonth(subscription.trialEndsAt)}, then ${accountOffer && live ? `${liveTotal} a ${unitOf(offer)}` : 'billing starts'}. Cancel any time before then.`
+    else if (onTrial && trialEnd) foot1 = `Free until ${dayMonth(trialEnd)}. Cancel any time before then.`
     else foot1 = 'Manage your plan and receipts in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
@@ -545,12 +546,16 @@ export default function Pricing() {
           {switchByPrice && billingSwitch}
           {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
               no live price, and nothing when its record names no cadence. */}
-          {isPro ? accountOffer && (
+          {/* On a trial or a cancelled plan only the cadence is named: the record holds no amount, so the
+              list price could differ from the next charge, or there may be no next charge. */}
+          {isPro ? accountOffer && (onTrial || ending ? (
+            <p className="pa-price"><span className="pa-per">{offer.label} plan</span></p>
+          ) : (
             <p className="pa-price" aria-live="polite">
               {live && <span className="pa-amt">{liveTotal}</span>}
               <span className="pa-per">{live ? `a ${unitOf(offer)}` : `Billed ${BILLED_EVERY[offer.id]}.`}</span>
             </p>
-          ) : (
+          )) : (
             <p key={fxKey} className={`pa-price${fx}`} aria-live="polite">
               <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>
               {live && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}
@@ -797,7 +802,7 @@ export default function Pricing() {
             <p className="pl-bar-text pl-bar-say">{stateCopy.bar || stateCopy.line1}</p>
             <button
               type="button"
-              className="hm-close-ghost ui-pill-out pl-bar-ghost"
+              className="pl-bar-go"
               onClick={proCta.props.onClick}
               aria-busy={state === 'retrying' ? 'true' : undefined}
               tabIndex={barOn ? 0 : -1}
