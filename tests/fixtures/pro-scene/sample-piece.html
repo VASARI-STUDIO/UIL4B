@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sample piece</title></head>
+<body style="margin:0;height:100vh">
+<script>
+addEventListener('message', (e) => {
+  if (e.source !== parent || e.data?.source !== 'uil4b-piece' || e.data.type !== 'palette') return
+  document.body.style.background = e.data.colors[0]
+  document.body.dataset.painted = e.data.colors.join()
+  const still = (w, h) => {
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d')
+    x.fillStyle = e.data.colors[0]
+    x.fillRect(0, 0, w, h)
+    return c.toDataURL('image/png')
+  }
+  parent.postMessage({ source: 'uil4b-piece', type: 'painted', stills: [still(64, 40), still(64, 109)] }, '*')
+})
+</script>
+</body>
+</html>

@@ -21,30 +21,31 @@ const active = (extra) => ({ status: 'active', currentPeriodEnd: Date.now() + 30
 const pro = (page) => page.locator('.hpl-pro')
 
 test.describe('a Pro account sees the cadence it pays on', () => {
-  test('a monthly subscriber reads US$7 a month, billed monthly', async ({ page }) => {
+  test('a monthly subscriber reads US$7 a month', async ({ page }) => {
     watch(page, 'a monthly subscriber checking their plan')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active({ interval: 'monthly' }) })
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Pro is active on this account.')
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
     await expect(pro(page).locator('.pa-per')).toHaveText('a month')
-    await expect(pro(page).locator('.pa-slot')).toContainText('US$7 billed monthly.')
-    await expect(pro(page).locator('.pa-slot')).not.toContainText(/yearly|US\$48/)
+    await expect(pro(page).locator('.pa-price')).not.toContainText(/yearly|US\$48/)
+    await expect(pro(page).locator('.pa-slot'), 'a subscriber is shown terms to buy').toHaveCount(0)
   })
 
-  test('a yearly subscriber reads US$4 a month, billed yearly, and US$48 billed yearly', async ({ page }) => {
+  test('a yearly subscriber reads what they pay, US$48 a year', async ({ page }) => {
     watch(page, 'a yearly subscriber checking their plan')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active({ interval: 'yearly' }) })
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
-    await expect(pro(page).locator('.pa-per')).toHaveText('a month, billed yearly')
-    await expect(pro(page).locator('.pa-slot')).toContainText('US$48 billed yearly.')
+    await expect(page.getByRole('heading', { level: 1 }), 'a subscriber is told to upgrade').toHaveText('You’re on Pro. Every kit and tool is yours.')
+    await expect(page.locator('.pa-lead')).toHaveText(/^You have all four kits/)
+    await expect(pro(page).locator('.pa-amt')).toHaveText('US$48')
+    await expect(pro(page).locator('.pa-per')).toHaveText('a year')
   })
 
   test('a Pro account whose cadence is unknown sees no price, only that Pro is active', async ({ page }) => {
@@ -54,10 +55,10 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Pro is active on this account.')
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
     await expect(pro(page).locator('.pa-amt'), 'a price was printed with no cadence to base it on').toHaveCount(0)
     await expect(pro(page).locator('.pa-per')).toHaveCount(0)
-    await expect(pro(page).locator('.pa-slot')).not.toContainText(/US\$|billed/)
+    await expect(pro(page).locator('.pa-pro-top')).not.toContainText(/US\$|billed/i)
     await expect(pro(page), 'an outage word reached a Pro account').not.toContainText('Unavailable')
   })
 
@@ -68,9 +69,10 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Pro is active on this account.')
-    await expect(pro(page)).not.toContainText(/Unavailable|Stripe/)
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
+    await expect(pro(page)).not.toContainText(/Unavailable|Stripe|couldn’t load/)
     await expect(pro(page).locator('.pa-amt')).toHaveCount(0)
+    await expect(pro(page).locator('.pa-per'), 'how often they pay is known without a price').toHaveText('Billed monthly.')
   })
 })
 
@@ -81,6 +83,7 @@ test.describe('the comparison head offers checkout only for a live price on a Fr
     await signIn(page, { plan: 'free' })
     await go(page, '/plans')
     await expectRendered(page)
+    await expect(page.getByText(/Start without an account/), 'someone with an account is offered one').toHaveCount(0)
     await expect(page.locator('thead a.pl-pill')).toHaveCount(1)
     await expect(page.locator('thead a.pl-pill')).toHaveAttribute('href', '/checkout?plan=yearly')
   })
@@ -123,6 +126,8 @@ test.describe('the order the pair is read in', () => {
       await page.locator('.pa-pair').evaluate((el) => el.scrollIntoView())
       await page.locator('#main').focus()
       await page.keyboard.press('Tab')
+      // Stacked, the intro's own link to Free comes before the pair.
+      if (!wide) await page.keyboard.press('Tab')
       expect(await page.evaluate(() => document.activeElement.closest('.hpl-pro, .hpl-free')?.className.includes('hpl-pro')), `the first stop in the pair is not in ${wide ? 'Free' : 'Pro'}`).toBe(!wide)
 
       const [freeBox, proBox] = await Promise.all([page.locator('.hpl-free').boundingBox(), pro(page).boundingBox()])
@@ -130,6 +135,18 @@ test.describe('the order the pair is read in', () => {
       else expect(proBox.y, 'Pro is not first on a narrow screen').toBeLessThan(freeBox.y)
     })
   }
+})
+
+test('on a phone the intro says Free is there, and its link brings the Free panel up', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await stub(page)
+  await go(page, '/plans')
+  const link = page.locator('.pa-lead').getByRole('link', { name: 'Free is US$0' })
+  await expect(link).toBeInViewport()
+  await link.click()
+  await expect(page.locator('.hpl-free .hpl-plan')).toBeInViewport()
+  const top = await page.evaluate(() => document.querySelector('.hpl-free').getBoundingClientRect().top - document.querySelector('nav, header').getBoundingClientRect().bottom)
+  expect(top, 'the panel lands under the top bar').toBeGreaterThanOrEqual(0)
 })
 
 test.describe('with no Pro action', () => {
@@ -143,5 +160,71 @@ test.describe('with no Pro action', () => {
     await expect(page.locator('.hpl-pro .pa-cta')).toHaveCount(0)
     const kinds = await page.locator('.pa-pair').evaluate((el) => [...el.children].map((c) => (c.classList.contains('hpl-pro') ? 'pro' : 'free')))
     expect(kinds, 'Pro comes first although it has no action').toEqual(['free', 'pro'])
+  })
+})
+
+test.describe('the two panels line up, and Pro has one outline', () => {
+  const states = [
+    ['signed out', null],
+    ['a Free account', { plan: 'free' }],
+    ['a Pro account with a known cadence', { plan: 'pro', subscription: active({ interval: 'monthly' }) }],
+    ['a Pro account with no cadence', { plan: 'pro', subscription: active() }],
+  ]
+  for (const [who, account] of states) {
+    test(`${who}: the tops, the lists and the bottoms share a line at 1200 and 1440`, async ({ page }) => {
+      watch(page, 'someone comparing the two panels')
+      await stub(page)
+      if (account) await signIn(page, account)
+      for (const width of [1200, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await go(page, '/plans')
+        await expect(page.locator('.pa-pair .pa-cta')).toBeVisible()
+        const edge = await page.evaluate(() => Object.fromEntries(['.hpl-free', '.hpl-pro', '.hpl-freelist', '.hpl-prolist'].map((s) => {
+          const r = document.querySelector(`.pa-pair ${s}`).getBoundingClientRect()
+          return [s, { top: r.top, bottom: r.bottom }]
+        })))
+        for (const side of ['top', 'bottom']) {
+          expect(Math.abs(edge['.hpl-free'][side] - edge['.hpl-pro'][side]), `the panels' ${side}s differ at ${width}`).toBeLessThan(1)
+          expect(Math.abs(edge['.hpl-freelist'][side] - edge['.hpl-prolist'][side]), `the lists' ${side}s differ at ${width}`).toBeLessThan(1)
+        }
+      }
+    })
+  }
+
+  test('the outline is the only coloured line on the Pro panel: it turns, and holds still with reduced motion', async ({ page }) => {
+    watch(page, 'someone looking at the Pro panel')
+    await stub(page)
+    await go(page, '/plans')
+    await expect(pro(page).locator('.hpl-edge')).toHaveCount(0)
+    const angle = () => pro(page).evaluate((el) => getComputedStyle(el).getPropertyValue('--chroma-angle'))
+    const first = await angle()
+    await expect.poll(angle, { message: 'the outline does not turn' }).not.toBe(first)
+    await pro(page).hover()
+    const hovered = await angle()
+    await expect.poll(angle, { message: 'the outline stops on hover' }).not.toBe(hovered)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(angle).toBe('140deg')
+    expect(await pro(page).evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  })
+
+  test('the trial button is plain words and shifts tone on hover; the coloured ring is on the outline button', async ({ page }) => {
+    watch(page, 'someone about to start a trial')
+    await stub(page)
+    await go(page, '/plans')
+    const trial = pro(page).locator('.pa-cta a')
+    await expect(trial).toHaveText('Start 7-day free trial')
+    await expect(trial.locator('svg')).toHaveCount(0)
+    const fill = () => trial.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const rest = await fill()
+    await trial.hover()
+    await expect.poll(fill, { message: 'the trial button does not answer the pointer' }).not.toBe(rest)
+    expect(await trial.evaluate((el) => getComputedStyle(el, '::before').content), 'a filled button has a ring').toBe('none')
+
+    const open = page.locator('.hpl-free').getByRole('link', { name: 'Open the toolkit' })
+    const ring = () => open.evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
+    expect(await ring(), 'the ring is on before anyone points at the button').toBe(0)
+    await open.hover()
+    await expect.poll(ring, { message: 'the ring does not show on hover' }).toBeGreaterThan(0.9)
   })
 })

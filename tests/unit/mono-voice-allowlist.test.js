@@ -171,7 +171,6 @@ const ALLOWED = {
     '.cc-pick-code b': 'hex',
   },
   'pages/credits.css': {
-    '.crd-foot code': 'code',
     '.crd-more summary code': 'code',
     '.crd-row--pkg .crd-row-name': 'token',
   },
