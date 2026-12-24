@@ -65,7 +65,7 @@ export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
           </>
         )}
       </nav>
-      <div className="gp-hc" style={top == null ? undefined : { paddingTop: top }}>
+      <div className="gp-hc" style={top == null ? undefined : { paddingTop: top, paddingBottom: 0 }}>
         <div ref={text} className="gp-text">
           {scrim && <span className="gp-scrim" data-scrim style={{ background: scrim.colour, opacity: scrim.opacity }} />}
           <i className="gp-checkbox" data-check-box aria-hidden="true" />

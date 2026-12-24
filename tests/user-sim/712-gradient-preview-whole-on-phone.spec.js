@@ -1,11 +1,12 @@
 // The Gradient preview's hero is as tall as its stage on a phone, so the whole gradient shows at once.
 //
 // MUTATION: give the phone hero its old fixed 700px viewport in GradientPreviewDialog.jsx, or put the second
-// line back on a short stage (`short={false}`), and these fail.
+// line back on a short stage (`short={false}`), and these fail. Keep the moved text's place in state instead of
+// working it out from the scene's size, and the resize test fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-for (const [width, height] of [[390, 664], [390, 600], [390, 844]]) {
+for (const [width, height] of [[390, 664], [390, 600], [390, 568], [390, 752], [390, 844], [320, 568]]) {
   test.describe(`gradient preview at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
@@ -30,6 +31,53 @@ for (const [width, height] of [[390, 664], [390, 600], [390, 844]]) {
       await expect(page.locator('.gpv-ring')).toHaveCount(0)
       await check.tap()
       await expect(page.locator('.gpv-ring')).toBeVisible()
+    })
+  })
+}
+
+test.describe('gradient preview when the screen changes', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('moved text stays in the picture, and its ring stays off the More below button', async ({ page }) => {
+    watch(page, 'a designer whose browser bars come and go')
+    // Pale at the top and dark at the foot, so Move text up has to send the text down.
+    const stops = [['#FFFFFF', 0], ['#FFF3A0', 55], ['#101A4A', 75], ['#0B1030', 100]].map(([color, position]) => ({ color, position }))
+    await page.addInitScript((g) => localStorage.setItem('vs-current-design', JSON.stringify({ gradient: g })), { type: 'linear', angle: 180, stops })
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: 'Preview', exact: true }).first().tap()
+    await page.getByRole('button', { name: 'Fix text' }).tap()
+    await page.getByRole('button', { name: 'Move text up' }).tap()
+    const inside = () => page.evaluate(() => {
+      const t = document.querySelector('.gp-text').getBoundingClientRect()
+      const s = document.querySelector('.tp-stage').getBoundingClientRect()
+      return t.top >= s.top - 1 && t.bottom <= s.bottom + 1
+    })
+    await expect.poll(inside).toBe(true)
+    await page.setViewportSize({ width: 390, height: 664 })
+    await expect.poll(inside, 'after the screen gets shorter').toBe(true)
+    await expect(page.getByRole('button', { name: 'Scroll the preview down' })).toHaveCount(0)
+  })
+})
+
+for (const [width, height] of [[390, 600], [320, 568]]) {
+  test.describe(`gradient preview from Discover at ${width}x${height}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+    test('the whole gradient shows, with one filled button', async ({ page }) => {
+      watch(page, 'a visitor opening a gradient from the library')
+      await go(page, '/discover/gradients')
+      await page.getByRole('button', { name: /^Preview/ }).first().tap()
+      await expect(page.locator('.gp-hero')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Scroll the preview down' })).toHaveCount(0)
+      const dock = await page.locator('.gpg .ps-dock').evaluate((el) => {
+        const parts = [...el.querySelectorAll('.gpv-copy, .ps-tog')].map((b) => b.getBoundingClientRect())
+        return {
+          rows: new Set(parts.map((r) => Math.round(r.top + r.height / 2))).size,
+          touching: parts.some((r, i) => i && r.left - parts[i - 1].right < 4),
+          filled: [...el.querySelectorAll('.gpv-copy')].filter((b) => getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)').length,
+        }
+      })
+      expect(dock).toEqual({ rows: 1, touching: false, filled: 0 })
     })
   })
 }
