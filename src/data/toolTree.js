@@ -365,7 +365,7 @@ const DISCOVER_SPEC = [
   // `library: false`: the counts and sentences that say "libraries" skip it
   // (DISCOVER_LIBRARIES below). The id stays `inspiration` because the menu
   // glyph and its hover moment are keyed on it.
-  { id: 'inspiration', label: 'Community', desc: 'Browse design inspiration, save your favourites and submit your own.', route: '/community', soon: false, library: false },
+  { id: 'inspiration', label: 'Community', desc: 'Browse sample designs, save your favourites and send in your work for review.', route: '/community', soon: false, library: false },
   // The Prompt Library (/discover/prompts) is parked behind the admin gate, so
   // no public list names it. Add its row back here when it opens up, and turn
   // on PROMPT_LIBRARY_OPEN below.
