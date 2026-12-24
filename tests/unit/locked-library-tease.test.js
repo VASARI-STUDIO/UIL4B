@@ -274,7 +274,7 @@ test('the CTA number is derived from the data, never written as a literal', () =
   // added to brandPalettes.js, and a wall that lies about its own size is the
   // cheapest possible way to lose trust.
   const builder = stripComments(read('src/pages/PaletteBuilder.jsx'))
-  assert.ok(/Another \$\{locked/.test(builder), 'src/pages/PaletteBuilder.jsx must interpolate the remaining count into its heading')
+  assert.ok(/Pro opens all \$\{LIBRARY_TOTALS\.brandPalettes\} brand palettes/.test(builder), 'src/pages/PaletteBuilder.jsx must interpolate the brand count into the brand system wall')
   // The galleries' gates take their words from data/galleryGateCopy.js, whose
   // builders print only the number they are handed (behaviour, checked here
   // with a count no library holds). The pages must hand them live counts.
