@@ -27,7 +27,9 @@ for (const [w, h, who] of [[390, 664, 'signed out'], [1440, 900, 'signed in with
       await expect(page.locator('#dc-hint')).toHaveText('Pick a tool to open it with #FF0000.')
       await link(page, 'contrast').click()
       await expect(page).toHaveURL(/\/create\/contrast\?fg=FF0000/i)
-      await expect(page.locator('main input').first()).toHaveValue(/#?FF0000/i)
+      // A phone shows the pair as two buttons; wider pages show the code in a field.
+      if (w === 390) await expect(page.locator('.cc-phone-actions button').first()).toContainText('#FF0000')
+      else await expect(page.locator('main input').first()).toHaveValue(/#?FF0000/i)
     })
 
     test('tint opens on the pasted colour', async ({ page }) => {

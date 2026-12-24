@@ -34,7 +34,8 @@ async function assertOpened(page, tool, how) {
 }
 
 async function pressPrimary(page, tool) {
-  const primary = page.locator('.tl-primary, [data-tl-dock]').getByRole('button').first()
+  // A one-screen tool's primary action is the filled button in its own frame.
+  const primary = page.locator('.tl-primary, [data-tl-dock]').getByRole('button').or(page.locator('.tf .tf-b--fill')).first()
   if (!(await primary.count())) return false
   await expect(primary, `${tool.label}'s primary action is not usable`).toBeEnabled()
   page.once('filechooser', () => {})

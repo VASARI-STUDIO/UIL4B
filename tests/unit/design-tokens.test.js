@@ -56,6 +56,7 @@ const definedTokens = () => new Set([...CSS.matchAll(/(--[a-z0-9-]+)\s*:/gi)].ma
 //   --fpr-  Font Pair preview
 //   --plb-  Palette Builder board
 //   --stc-  style-guide preview
+//   --tf-track, --tf-thumb  ColourSliders (each slider's own track and thumb colour)
 //   --cc-   Contrast Checker live pair
 //   --cq-   the admin community queue previews
 //   --quota- the AI quota meter fill
@@ -63,7 +64,7 @@ const definedTokens = () => new Set([...CSS.matchAll(/(--[a-z0-9-]+)\s*:/gi)].ma
 //   --si-   the sliding pill: useSlideIndicator measures the selected pill (--si-x/-y/-w/-h/-r)
 const RUNTIME_FAMILIES = [
   '--uis-', '--pv-', '--tsc-', '--tt-', '--tpv-', '--fg-', '--fgd-', '--fpr-',
-  '--plb-', '--stc-', '--cc-', '--cq-', '--quota-', '--hw-type-', '--cs-', '--si-', '--ied-g-',
+  '--tf-track', '--tf-thumb', '--plb-', '--stc-', '--cc-', '--cq-', '--quota-', '--hw-type-', '--cs-', '--si-', '--ied-g-',
 ]
 
 // Exact names set inline by a component, not a family: the /login wall gives

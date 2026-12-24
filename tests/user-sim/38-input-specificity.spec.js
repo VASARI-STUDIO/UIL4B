@@ -36,9 +36,9 @@ const MONO = /Geist Mono/
 const FIELDS = [
   {
     route: '/create/contrast', sel: '.cc-hex-input', name: 'contrast checker hex field',
-    // The pair bar's field: 0 12px. Its r12 equals the reset's radius, so radius
+    // The field's own 0 8px. Radius
     // is no longer evidence either way; the padding and the mono face are.
-    want: { fontFamily: MONO, padding: '0px 12px' },
+    want: { fontFamily: MONO, padding: '0px 8px' },
     wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px' },
   },
   {
@@ -162,6 +162,7 @@ test.describe('component input classes outrank the type reset', () => {
       await go(page, route)
       // Tint's fields sit in the Controls sheet on a phone.
       if (route === '/create/tint') await openTintControls(page)
+      if (route === '/create/contrast') await page.locator('#cc-pick-text').click()
       // Gradient's stop fields sit in the Controls sheet on a phone.
       if (route === '/create/gradient') await openGradientControls(page)
       // Wait for the surface to hydrate — an empty list would pass vacuously.
