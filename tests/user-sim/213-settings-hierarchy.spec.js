@@ -503,11 +503,11 @@ test.describe('settings hierarchy: measure', () => {
     const width = (selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().width)
     for (const id of ['account', 'support', 'accessibility', 'language', 'data', 'privacy']) {
       await openSection(page, id)
-      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(1168, 0)
+      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(1240, 0)
       const cards = await page.locator(`#set-${id} .settings-card`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
       expect(cards.length, `${id}: no card found`).toBeGreaterThan(0)
       // Account and Plan and billing use the whole column; the rest are one card of at most 760px.
-      const cap = id === 'account' || id === 'support' ? 1168.5 : 760.5
+      const cap = id === 'account' || id === 'support' ? 1240.5 : 760.5
       for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(cap)
       const gap = await page.locator(`#set-${id}`).evaluate((el) => {
         const edge = document.querySelector('.settings-content').getBoundingClientRect().right

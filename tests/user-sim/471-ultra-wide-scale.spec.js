@@ -24,8 +24,8 @@ const FRAME = 'frame'
 const AT_1440 = {
   '/': 1348,
   '/tools': 1336,
-  '/discover': 1240,
-  '/discover/palettes': 1168,
+  '/discover': 1336,
+  '/discover/palettes': 1240,
   '/learn': FRAME,
   // 1300: the "Try" row's first chip starts at 82px, 17px left of the search field, inside the grid's own
   // 46-1394 column; it widens the ink, not the layout (it was 1282 before that row).
