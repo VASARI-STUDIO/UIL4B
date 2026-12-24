@@ -59,7 +59,7 @@ test('on a phone Contact support is a plain text link, so it has no ring', async
   expect((await ring(link)).drawn, 'with keyboard focus').toBe(false)
 })
 
-// Seen to fail: draw the ring with `padding` and a content-box mask again in global.css.
+// Seen to fail: draw the ring with `padding` and a content-box mask again in global.css, or take out --chroma-snap.
 for (const scale of [1, 2]) {
   test.describe(`at ${scale}x`, () => {
     test.use({ deviceScaleFactor: scale })
@@ -98,7 +98,7 @@ for (const scale of [1, 2]) {
         }, { data: shot, scale }))
       }
       expect(new Set(sides.map((s) => new Set(s.split('/')).size)), `top/right/bottom/left: ${sides.join(', ')}`).toEqual(new Set([1]))
-      expect(Number(sides[0].split('/')[0]), 'there is a ring to measure').toBeGreaterThan(0)
+      expect(Number(sides[0].split('/')[0]), 'thicker than the 1px it rests at on an ordinary screen').toBeGreaterThanOrEqual(2)
     })
   })
 }
