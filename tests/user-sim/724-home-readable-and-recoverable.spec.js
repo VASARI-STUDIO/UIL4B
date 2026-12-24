@@ -221,11 +221,14 @@ test('three picked fonts are named in full from 768 to 1440', async ({ page }) =
 })
 
 for (const width of [768, 1440]) {
-  test(`a link to a section focuses its heading without drawing a box round it, ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 })
+  test(`a link to a section focuses its heading without drawing a box round it, ${width}px`, async ({ context }) => {
+    let page
     const box = () => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle)
     for (const [hash, heading] of [['top', '#top'], ['bookmarks', '#bm-h'], ['try', '#try-h'], ['exports', '#exports-h'], ['examples', '#examples-h'], ['plans', '#plans-h'], ['start', '#start-h']]) {
-      await page.goto('about:blank')
+      // A page of its own each time, so every link is an arrival.
+      await page?.close()
+      page = await context.newPage()
+      await page.setViewportSize({ width, height: 900 })
       await go(page, `/#${hash}`)
       await expect(page.locator(heading)).toBeFocused({ timeout: 15000 })
       // Mutation: drop the :focus rule in home-tokens.css.
