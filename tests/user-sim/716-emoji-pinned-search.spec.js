@@ -59,6 +59,36 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
   })
 }
 
+// Seen to fail: take the two -20px and 20px shadows off .emoji-toolbar in icon-emoji-library.css.
+test.describe('the pinned bar on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+  test('no emoji show between it and the header, corners included', async ({ page }) => {
+    watch(page, 'scrolling the emoji on a phone')
+    await go(page, '/create/emoji')
+    const bar = page.locator('.emoji-toolbar')
+    // Solid black emoji on a white page, so any dark pixel in the gap is one showing through.
+    await page.addStyleTag({ content: ':root{--v3-ground:#fff!important}.emoji-cell{background:#000!important;border-radius:0!important}.emoji-toolbar{border-color:#fff!important}.pnav,.pnav *{border-color:#fff!important}' })
+    for (const top of [900, 913, 926, 939]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top)
+      await page.waitForTimeout(150)
+      const y = Math.round((await bar.boundingBox()).y)
+      const shot = (await page.screenshot({ clip: { x: 0, y: y - 7, width: 390, height: 12 } })).toString('base64')
+      const dark = await page.evaluate(async (data) => {
+        const image = new Image()
+        image.src = `data:image/png;base64,${data}`
+        await image.decode()
+        const g = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d')
+        g.drawImage(image, 0, 0)
+        const p = g.getImageData(0, 0, image.width, image.height).data
+        let n = 0
+        for (let i = 0; i < p.length; i += 4) if (p[i] < 100) n++
+        return n
+      }, shot)
+      expect(dark, `emoji showing at ${top}`).toBe(0)
+    }
+  })
+})
+
 test.describe('sideways', () => {
   test.use({ viewport: { width: 664, height: 390 }, isMobile: true, hasTouch: true })
   test('a phone on its side keeps the bar in the page', async ({ page }) => {
