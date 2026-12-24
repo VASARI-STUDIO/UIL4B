@@ -98,16 +98,6 @@ function radioKey(event, select) {
   select(radios[i])
 }
 
-function GoArrow() {
-  return (
-    <span className="ob-go-well" aria-hidden="true">
-      <svg className="ob-go-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5 12h14M13 6l6 6-6 6" />
-      </svg>
-    </span>
-  )
-}
-
 function BackButton({ onBack }) {
   return (
     <button type="button" className="ob-back" data-back="1" onClick={onBack}>
@@ -630,7 +620,6 @@ export default function Onboarding() {
               <div className="ob-foot">
                 <button type="button" className="ob-pill" data-go="1" onClick={press}>
                   {pill}
-                  <GoArrow />
                 </button>
               </div>
               <div className="ob-other">
@@ -689,7 +678,6 @@ export default function Onboarding() {
               <div className="ob-foot ob-a" style={{ '--d': '350ms' }}>
                 <button type="button" className="ob-pill" data-go="1" onClick={press}>
                   {pill}
-                  <GoArrow />
                 </button>
               </div>
             </>
@@ -721,17 +709,13 @@ export default function Onboarding() {
               </div>
               <div className="ob-foot">
                 <button type="button" className="ob-pill" data-go="1" aria-busy={saving} onClick={press}>
+                  {saving && (
+                    <svg className="ob-spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
+                      <circle className="ob-spin-track" cx="8" cy="8" r="7" />
+                      <path d="M8 1a7 7 0 0 1 7 7" strokeLinecap="round" />
+                    </svg>
+                  )}
                   {pill}
-                  <span className="ob-go-well" aria-hidden="true">
-                    {saving ? (
-                      <svg className="ob-spin" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle className="ob-spin-track" cx="8" cy="8" r="7" />
-                        <path d="M8 1a7 7 0 0 1 7 7" strokeLinecap="round" />
-                      </svg>
-                    ) : (
-                      <svg className="ob-go-arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                    )}
-                  </span>
                 </button>
                 {errored && (
                   <p className="ob-status is-err" role="alert">

@@ -36,7 +36,7 @@ function ExportNeedsLogin({ from }) {
       soft
       title="Log in to export this kit"
       body="This project is saved to an account, so log in to open it and export its kit."
-      actions={<EdgePill to="/login" state={{ from }} go>Log in</EdgePill>}
+      actions={<EdgePill to="/login" state={{ from }}>Log in</EdgePill>}
       trail={[
         { to: '/', label: 'Back to the homepage' },
         { to: '/learn/help', label: 'Help centre' },
