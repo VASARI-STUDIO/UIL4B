@@ -136,7 +136,7 @@ test.describe('the billing switch', () => {
     await expect(option(page, 'Yearly'), 'the switch is one tab stop').toHaveAttribute('tabindex', '-1')
     await expect(pro(page).locator('.pa-amt')).toHaveText(money(LIVE.monthly.usd))
     await expect(note(page)).toContainText(`${money(LIVE.monthly.usd)} today, then ${money(LIVE.monthly.usd)} each month.`)
-    await expect(note(page)).toContainText(`Yearly is ${money(LIVE.yearly.usd / 12)} a month, with 7 days free.`)
+    await expect(note(page)).toContainText(`Yearly is ${money(LIVE.yearly.usd / 12)} a month, with 7 days\u00a0free.`)
     await expect(proCta(page)).toHaveText('Get Pro')
 
     await choose(page, 'Yearly')
