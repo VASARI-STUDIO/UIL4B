@@ -379,7 +379,8 @@ for (const width of [390, 768, 1280]) {
       await addImages(page, ['hero.png'])
 
       // The allowance is a line until it has something to say; at the wall it is the meter.
-      await expect(page.locator('.quota-msg')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
+      await expect(page.locator('.quota-msg--out')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
+      await expect(page.locator('.quota-msg:not(.quota-msg--out)')).toHaveText(`Want ${AI_LIMITS.pro.daily} a day? See what Pro adds.`)
       const primary = primaryOf(page, width)
       await expect(primary).toHaveText(/^See plans$/)
       await expect(primary).toHaveAttribute('href', '/plans')
@@ -408,7 +409,8 @@ test.describe('Pro at the limit', () => {
     }, AI_LIMITS.pro.daily)
     await go(page, '/create/alt-text')
     await addImages(page, ['hero.png'])
-    await expect(page.locator('.quota-msg')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
+    await expect(page.locator('.quota-msg--out')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
+    await expect(page.locator('.quota-msg'), 'Pro gets the reset line alone').toHaveCount(1)
     await expect(bar(page).locator('.tl-btn--accent'), 'Pro has no primary at the wall').toHaveCount(0)
     await rowOf(page, 'hero.png').getByRole('button', { name: 'Write', exact: true }).click()
     await expect(page.locator('.alt-row-problem')).toBeVisible()

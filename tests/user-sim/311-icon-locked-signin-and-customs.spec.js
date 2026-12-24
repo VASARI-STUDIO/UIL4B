@@ -5,7 +5,7 @@
 //
 //   (a) Signed out, choosing a Pro pack shows the gate wall with a "Log in"
 //       primary button (it opens the sign-in dialog) and a "See what Pro adds" link
-//       to /plans. Its copy says the pack is Pro.
+//       to /plans. Its copy says the pack comes with Pro.
 //   (b) A hostile record in localStorage `vs-custom-icons` runs nothing when My
 //       icons opens, nothing hostile reaches the page, and a clean record draws as
 //       <svg><use></svg> inside the grid.
@@ -41,11 +41,11 @@ test.describe('(a) a Pro pack for a signed-out visitor', () => {
     await go(page, ROUTE)
     await expect(page.locator('.ic').first()).toBeVisible({ timeout: 20_000 })
 
-    // A Pro pack: the wall says it is Pro, its primary button is Log in, its second link is the plans.
+    // A Pro pack: the wall says it comes with Pro, its primary button is Log in, its second link is the plans.
     await chooseIconPack(page, 'simple-icons')
     const wall = page.locator('.ig-gate')
     await expect(wall).toBeVisible()
-    await expect(wall).toContainText('Simple Icons is Pro')
+    await expect(wall).toContainText('Simple Icons comes with Pro')
     await expect(wall.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(wall.getByRole('link', { name: 'See what Pro adds' }), 'no straight-to-plans primary').toHaveCount(0)
 

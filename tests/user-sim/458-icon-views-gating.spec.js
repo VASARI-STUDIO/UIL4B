@@ -1,9 +1,9 @@
 // ICON LIBRARY: WHO OPENS COLOURED, BRANDS, FLAGS AND MY ICONS, AND THE EIGHT NEWEST FREE PACKS AT 768.
 //
 // The tier table (src/data/iconPackTiers.js) puts every Coloured pack, brand set and flag set on Pro. So at 1440:
-//   1. Signed out, Coloured / Brands / Flags show the wall "<Type> is Pro" with Log in first and "See what Pro adds"
+//   1. Signed out, Coloured / Brands / Flags show the wall "<Type> comes with Pro" with Log in first and "See what Pro adds"
 //      second, no cells, and not one Iconify request for a pack in that type.
-//   2. Free, the same three show the wall "<Type> is Pro" with "See what Pro adds", no Log in, no cells, no
+//   2. Free, the same three show the wall "<Type> comes with Pro" with "See what Pro adds", no Log in, no cells, no
 //      request for a pack in that type.
 //   3. Pro, the same three show a grid of cells and no wall.
 //   4. My icons is never walled, for anyone: the Saved icon in the store shows for all three, the free note
@@ -86,7 +86,7 @@ for (const view of VIEWS) {
 
       const wall = page.locator(WALL)
       await expect(wall).toBeVisible({ timeout: 20000 })
-      await expect(wall.locator('#ig-gate-h')).toHaveText(`${view.label} is Pro`)
+      await expect(wall.locator('#ig-gate-h')).toHaveText(`${view.label} comes with Pro`)
       await expect(page.locator(REAL_CELL), 'a walled view holds no cells').toHaveCount(0)
       const plans = wall.getByRole('link', { name: 'See what Pro adds' })
       if (who.plan === null) {
