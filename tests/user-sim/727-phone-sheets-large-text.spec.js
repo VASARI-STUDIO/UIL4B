@@ -1,0 +1,144 @@
+// The phone sheets with the phone's text at double size: every word is on screen, whole, and clear of the words
+// beside it, and nothing pinned covers what is being read.
+// Seen to fail: on Aspect ratio with the toolbar's height not measured; in the filters with three fixed columns
+// or line heights in px; in onboarding with `.ob-skip` kept on one line; on Tint and Type Scale with rows that
+// cannot wrap.
+import { test, expect } from './base.js'
+import { go, signIn, watch } from './helpers.js'
+
+test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+const SIZES = [[320, 600], [360, 664], [390, 664]]
+
+const doubleText = (page) => page.evaluate(() => {
+  for (const el of document.querySelectorAll('body *')) el.style?.removeProperty('font-size')
+  const all = [...document.querySelectorAll('body *')].filter((el) => el.style).map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+  for (const [el, size] of all) el.style.setProperty('font-size', `${size * 2}px`, 'important')
+})
+
+// Words inside `scope` that run off the screen, or lie over one another.
+const faults = (scope) => scope.evaluate((root) => {
+  const out = []
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const words = []
+  while (walk.nextNode()) {
+    const el = walk.currentNode.parentElement
+    if (!walk.currentNode.data.trim() || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+    let clipped = false, pinned = false
+    for (let up = el; up && up !== root.parentElement; up = up.parentElement) {
+      const cs = getComputedStyle(up)
+      if (cs.position === 'fixed' || cs.position === 'sticky') pinned = up
+      // Words kept for a screen reader alone are a 1px box.
+      if (cs.position === 'absolute' && up.offsetWidth <= 1) clipped = true
+    }
+    if (clipped) continue
+    const range = document.createRange()
+    range.selectNodeContents(walk.currentNode)
+    for (const r of range.getClientRects()) if (r.width > 1) words.push([walk.currentNode.data.trim().slice(0, 24), r, el, pinned])
+  }
+  for (const [name, r] of words) if (r.right > innerWidth + 1 || r.left < -1) out.push(`${name} runs off the screen`)
+  words.forEach(([a, r, ea, pa], i) => words.slice(i + 1).forEach(([b, s, eb, pb]) => {
+    // The page scrolls behind a pinned bar.
+    if (ea === eb || pa !== pb) return
+    const x = Math.min(r.right, s.right) - Math.max(r.left, s.left), y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top)
+    if (x > 2 && y > Math.min(r.height, s.height) * 0.35) out.push(`${a} is over ${b}`)
+  }))
+  return [...new Set(out)]
+})
+
+// A field whose value is wider than the field.
+const cutValues = (fields) => fields.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.value))
+
+for (const [width, height] of SIZES) {
+  test.describe(`${width}x${height}, text at double size`, () => {
+    test.use({ viewport: { width, height } })
+
+    test('Aspect ratio: the message for an empty field sits whole under the toolbar', async ({ page }) => {
+      watch(page, 'someone with large phone text finding a size')
+      await go(page, '/create/aspect-ratio')
+      await doubleText(page)
+      await page.locator('.rc-known input').first().fill('')
+      const message = page.locator('.rc-result-dims--empty')
+      await expect(message).toBeVisible()
+      await expect.poll(async () => {
+        const bar = await page.locator('.arc-page .tl-toolbar').boundingBox()
+        const box = await message.boundingBox()
+        return Math.round(box.y - bar.y - bar.height)
+      }).toBeGreaterThanOrEqual(-1)
+      expect(await message.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+      expect(await cutValues(page.locator('.rc-ratio-row input'))).toEqual([])
+      expect(await faults(page.locator('.arc-sides'))).toEqual([])
+    })
+
+    test('Font filters: every choice reads whole', async ({ page }) => {
+      watch(page, 'someone with large phone text narrowing the fonts')
+      await go(page, '/create/font-gallery')
+      await page.getByRole('button', { name: /^Filters/ }).first().click()
+      await expect(page.locator('.fg-sheet-body')).toBeVisible()
+      await doubleText(page)
+      expect(await faults(page.locator('.fg-sheet-body'))).toEqual([])
+      const show = page.locator('.fg-sheet-btn--primary')
+      expect(await show.evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])).toEqual([0, 0])
+    })
+
+    test('Tint: the controls and the dock stay on screen', async ({ page }) => {
+      watch(page, 'someone with large phone text making tints')
+      await go(page, '/create/tint')
+      await page.getByRole('button', { name: 'Controls', exact: true }).click()
+      await expect(page.locator('.tt-sheet')).toBeVisible()
+      await doubleText(page)
+      expect(await faults(page.locator('.tt-sheet'))).toEqual([])
+      expect(await cutValues(page.locator('.tt-hex-input'))).toEqual([])
+      expect(await faults(page.locator('.tl-dock'))).toEqual([])
+      for (const name of ['Add a colour', 'Import from palette', 'Controls', /Copy or save/]) {
+        const box = await page.getByRole('button', { name }).first().boundingBox()
+        expect(box.x, String(name)).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width, String(name)).toBeLessThanOrEqual(width)
+      }
+    })
+
+    test('Type Scale: the width choices, the sheet head and Done stay on screen', async ({ page }) => {
+      watch(page, 'someone with large phone text setting a scale')
+      await go(page, '/create/type-scale')
+      await doubleText(page)
+      expect(await faults(page.locator('.tsc-width-seg'))).toEqual([])
+      await page.locator('.tl-dock button[aria-controls], .tl-dock button[aria-expanded]').first().click()
+      await expect(page.locator('.tsc-sheet')).toBeVisible()
+      await doubleText(page)
+      expect(await faults(page.locator('.tsc-sheet-head'))).toEqual([])
+      const done = await page.locator('.tsc-sheet-done').boundingBox()
+      expect(done.x + done.width).toBeLessThanOrEqual(width)
+    })
+
+    test('Onboarding: the top row and each step read whole', async ({ page }) => {
+      watch(page, 'someone with large phone text making a first kit')
+      await signIn(page, { onboarded: false, plan: 'free' })
+      await go(page, '/home')
+      await go(page, '/onboarding')
+      for (const step of [1, 2, 3]) {
+        await expect(page.locator(`.ob[data-beat="${step}"]`)).toBeVisible()
+        await doubleText(page)
+        expect(await faults(page.locator('.ob-bar')), `top row, step ${step}`).toEqual([])
+        expect(await faults(page.locator('.ob-left')), `step ${step}`).toEqual([])
+        expect(await page.locator('.ob-col-h').evaluateAll((all) => all.filter((el) => el.offsetWidth > 1 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)), `colour names, step ${step}`).toEqual([])
+        if (step < 3) await page.locator('[data-go]').click()
+      }
+    })
+
+    test('Report: the support link is clear of the pinned buttons when it takes focus', async ({ page }) => {
+      watch(page, 'someone with large phone text reporting a design')
+      await go(page, '/community')
+      await page.getByRole('button', { name: /^Actions for / }).first().click()
+      await page.getByRole('menuitem', { name: 'Report', exact: true }).click()
+      const form = page.getByRole('dialog', { name: 'Report content' })
+      await expect(form).toBeVisible()
+      await doubleText(page)
+      const link = form.getByRole('link', { name: /support@/ })
+      for (let i = 0; i < 16 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab')
+      await expect(link).toBeFocused()
+      await expect.poll(async () => {
+        const at = await link.boundingBox(), bar = await form.locator('.fb-actions').boundingBox()
+        return Math.round(bar.y - at.y - at.height)
+      }).toBeGreaterThanOrEqual(0)
+    })
+  })
+}

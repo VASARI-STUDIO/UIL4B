@@ -1031,7 +1031,7 @@ export default function TintTool({ onCopy, toast }) {
   const flag = tintFlag(scale.steps, steps, previewTheme === 'dark')
   const sheetPill = phone && (
     <button ref={sheetBtn} type="button" className="tt-sheet-pill" aria-haspopup="dialog" aria-expanded={sheetOpen} onClick={() => setSheetOpen(!sheetOpen)}>
-      <ToolIcon name="sliders-horizontal" size={18} />Controls
+      <ToolIcon name="sliders-horizontal" size={18} /><span className="tt-sheet-label">Controls</span>
     </button>
   )
 

@@ -964,11 +964,12 @@ html[data-reduced-motion="true"] .tl-sheet-layer[data-page~="fg-page"] .tl-sheet
 .fg-page .fg-sheet-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .fg-page .fg-sheet-k { font-size:calc(13px * var(--ws-t,1)); line-height: 1.3; color: var(--tl-soft); }
 .fg-page .fg-sheet-v { font-size:calc(13px * var(--ws-t,1)); color: var(--tl-soft); font-variant-numeric: tabular-nums; }
-.fg-page .fg-sheet-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+/* Three across; fewer when the phone's text is large. */
+.fg-page .fg-sheet-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.2em, (100% - 16px) / 3)), 1fr)); gap: 8px; }
 .fg-page .fg-sheet-pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .fg-page .fg-sheet-btn {
   min-height: 44px;
-  padding: 0 20px;
+  padding: 6px 20px;
   font-family: var(--font);
   font-size:calc(15px * var(--ws-t,1));
   font-weight:560;
@@ -1034,6 +1035,11 @@ html[data-reduced-motion="true"] .tl-sheet-layer[data-page~="fg-page"] .tl-sheet
 .fg-page .fg-sheet-field::placeholder { color: var(--tl-dim); }
 .fg-page .fg-sheet-foot { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--tl-line); }
 .fg-page .fg-sheet-btn { min-height: 48px; }
+/* Large phone text runs to two or three lines: a squarer corner keeps the words inside the button. */
+.fg-page .fg-sheet-foot { container-type: inline-size; }
+@container (max-width: 17em) {
+  .fg-page .fg-sheet-foot .fg-sheet-btn { padding: 8px 12px; border-radius: 28px; }
+}
 
 /* While the preview text is being typed the sheet shrinks to its field, so the
    keyboard leaves room to see the bands change behind a thinner scrim. */
@@ -1236,8 +1242,8 @@ html .fg-page .fg-chips { animation-duration: auto !important; }
   .fg-page .tl-toolbar .fg-filt:not(:has(.fg-filt-badge)) { width: 44px; }
 }
 /* Category pills in the Filters sheet carry their count. */
-.fg-page .fg-sheet-pill--cat { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 4px; min-height: 44px; line-height: 18px; }
-.fg-page .fg-sheet-pill--cat em { font-style: normal; font-size:calc(12px * var(--ws-t,1)); line-height: 14px; font-weight: 400; color: var(--fg-pill-sub); font-variant-numeric: tabular-nums; }
+.fg-page .fg-sheet-pill--cat { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 0 4px; min-height: 44px; line-height: calc(18em / 14); }
+.fg-page .fg-sheet-pill--cat em { font-style: normal; font-size:calc(12px * var(--ws-t,1)); line-height: calc(14em / 12); font-weight: 400; color: var(--fg-pill-sub); font-variant-numeric: tabular-nums; }
 @media (hover: hover) {
   .fg-page .fg-chip[aria-pressed="false"]:hover { background: color-mix(in srgb, var(--tl-ink) 10%, var(--tl-page)); }
 }

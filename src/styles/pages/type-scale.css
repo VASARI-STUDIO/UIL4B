@@ -105,11 +105,11 @@
 /* The token, its value and the Copy label stack in the left cell. */
 .tsc-page .tsc-row-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 2px; }
 /* Literal values only are mono: the token and the size / lead. The --text- prefix is read, not shown. */
-.tsc-page .tsc-row-name { overflow: hidden; font-family: var(--mono); font-size: 13px; line-height: 18px; color: var(--tl-ink); text-overflow: ellipsis; white-space: nowrap; }
+.tsc-page .tsc-row-name { overflow: hidden; font-family: var(--mono); font-size: 13px; line-height: calc(18em / 13); color: var(--tl-ink); text-overflow: ellipsis; white-space: nowrap; }
 .tsc-page .tsc-row-prefix { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tsc-page .tsc-row-num { font-family: var(--mono); font-size: 13px; line-height: 16px; color: var(--tl-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tsc-page .tsc-row-num { font-family: var(--mono); font-size: 13px; line-height: calc(16em / 13); color: var(--tl-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* Copy shows on hover and focus; after a press the two words cross-fade to Copied. */
-.tsc-page .tsc-row-cp { display: inline-grid; margin-top: 6px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--tl-dim); opacity: 0; pointer-events: none; transition: opacity 150ms var(--tl-ease); }
+.tsc-page .tsc-row-cp { display: inline-grid; margin-top: 6px; font-size: 13px; line-height: calc(18em / 13); font-weight: 500; color: var(--tl-dim); opacity: 0; pointer-events: none; transition: opacity 150ms var(--tl-ease); }
 .tsc-page .tsc-row-cp > span { grid-area: 1 / 1; transition: opacity 300ms var(--tl-ease); }
 .tsc-page .tsc-cp-b { opacity: 0; }
 .tsc-page .tsc-row-cp.is-did { opacity: 1; }
@@ -140,9 +140,9 @@
   letter-spacing: var(--tsc-heading-ls);
 }
 /* A step too big for the whole line shows its first word at the step's true size, the size its row prints. */
-.tsc-page .tsc-row-text.is-loading { font-family: var(--font); font-size: 15px; font-weight: 500; line-height: 24px; letter-spacing: 0; color: var(--tl-dim); }
-.tsc-page .tsc-row-cap { display: block; margin-top: 4px; font-family: var(--font); font-size: 13px; line-height: 16px; font-weight: 400; letter-spacing: 0; color: var(--tl-dim); }
-.tsc-page .tsc-row-err { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 36px; margin: -8px 0; font-family: var(--font); font-size: 14px; line-height: 20px; font-weight: 400; letter-spacing: 0; color: var(--tl-soft); }
+.tsc-page .tsc-row-text.is-loading { font-family: var(--font); font-size: 15px; font-weight: 500; line-height: calc(24em / 15); letter-spacing: 0; color: var(--tl-dim); }
+.tsc-page .tsc-row-cap { display: block; margin-top: 4px; font-family: var(--font); font-size: 13px; line-height: calc(16em / 13); font-weight: 400; letter-spacing: 0; color: var(--tl-dim); }
+.tsc-page .tsc-row-err { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 36px; margin: -8px 0; font-family: var(--font); font-size: 14px; line-height: calc(20em / 14); font-weight: 400; letter-spacing: 0; color: var(--tl-soft); }
 .tsc-page .tsc-retry {
   min-height: 36px; margin: -4px 0; padding: 0 16px; border: 0; border-radius: 999px;
   background: var(--tl-wash-on); color: var(--tl-ink); font: 500 14px/1 var(--font); cursor: pointer;
@@ -439,8 +439,8 @@
   .tsc-page .tsc-sheet[data-open="true"] { display: flex; }
   /* The Code tab is the taller sheet; its code scrolls with the sheet. */
   .tsc-page .tsc-sheet[data-tab="code"] { height: min(72dvh, 620px); }
-  .tsc-page .tsc-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--tl-hair); }
-  .tsc-page .tsc-sheet-tabs { flex: 1 1 auto; max-width: 224px; flex-wrap: nowrap; }
+  .tsc-page .tsc-sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--tl-hair); }
+  .tsc-page .tsc-sheet-tabs { flex: 1 1 auto; max-width: max(224px, 14em); flex-wrap: nowrap; }
   .tsc-page .tsc-sheet-tabs .tsc-sheet-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 12px; white-space: nowrap; }
   .tsc-page .tsc-sheet-done { flex: none; }
   .tsc-page .tsc-sheet-body { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: max(0px, env(safe-area-inset-left, 0px)); }
@@ -549,7 +549,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 .tsc-page .tsc-width-bar .tsc-width-note { flex: 1 1 240px; }
 @media (max-width: 1023px) {
   .tsc-page .tsc-width-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .tsc-page .tsc-width-bar .tsc-width-seg { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tsc-page .tsc-width-bar .tsc-width-seg { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(min-content, 1fr)); }
   .tsc-page .tsc-width-btn { justify-content: center; min-width: 0; padding-inline: 6px; white-space: nowrap; }
   /* The pressed button is a full 44px target on touch. */
   @media (pointer: coarse) { .tsc-page .tsc-width-btn { min-height: 44px; } }
@@ -595,7 +595,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 @media (max-width: 1023px) {
   .tsc-page .tsc-view[data-view="stack"] { display: grid; gap: 24px; min-width: 0; }
   .tsc-page .tsc-view[data-view="stack"] .tsc-page-view { gap: 0; }
-  .tsc-page .tsc-steps-line { margin: 0; padding: 12px 16px 0; font-size: max(var(--fs-caption), 13px); line-height: 18px; color: var(--tl-ink); font-variant-numeric: tabular-nums; }
+  .tsc-page .tsc-steps-line { margin: 0; padding: 12px 16px 0; font-size: max(var(--fs-caption), 13px); line-height: calc(18em / 13); color: var(--tl-ink); font-variant-numeric: tabular-nums; }
   .tsc-page .tsc-steps-line + .tsc-use { padding-top: 8px; }
   .tsc-page .tsc-fit-note { margin: 0 0 8px; padding: 4px 16px 0; line-height: 18px; color: var(--tl-dim); text-wrap: pretty; }
   .tsc-page .tsc-kerb { scroll-margin-top: calc(var(--tsc-top) + 4px); }
@@ -728,6 +728,14 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 @media (max-width: 1023px) {
   .tsc-page .tsc-width-btn { padding-inline: 6px; }
 }
+/* Large phone text: the three widths keep their names on one row and drop their sizes. */
+@media (max-width: 767px) {
+  .tsc-page .tsc-width-bar { container-type: inline-size; }
+  @container (max-width: 17em) {
+    .tsc-page .tl-pills.tsc-width-seg .tl-pill.tsc-width-btn { padding-inline: 2px; }
+    .tsc-page .tsc-width-btn .tsc-width-px { display: none; }
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill:not(.is-on):hover { color: var(--tl-ink); background: color-mix(in srgb, var(--tl-ink) 8%, transparent); }
 }
@@ -737,8 +745,8 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 .tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 20px; }
 .tsc-page .tsc-fr-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tsc-page .tsc-fr-n { flex: 1 1 auto; display: grid; min-width: 0; }
-.tsc-page .tsc-fr-name { font-size: 24px; line-height: 30px; overflow-wrap: anywhere; color: var(--tl-ink); }
-.tsc-page .tsc-fr-meta { font-size: 13px; line-height: 18px; color: var(--tl-dim); }
+.tsc-page .tsc-fr-name { font-size: 24px; line-height: calc(30em / 24); overflow-wrap: anywhere; color: var(--tl-ink); }
+.tsc-page .tsc-fr-meta { font-size: 13px; line-height: calc(18em / 13); color: var(--tl-dim); }
 .tsc-page .tsc-fr-chip,
 .tsc-page .tsc-fr-ib,
 .tsc-page .tsc-fr-opt {
