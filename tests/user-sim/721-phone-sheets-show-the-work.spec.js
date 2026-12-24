@@ -31,7 +31,8 @@ test('Tint: the ramp changes in view while its controls are open', async ({ page
 })
 
 // Seen to fail: show `.tsc-use` while the sheet is open, or put the sheet's least height back to 300px.
-test('Type Scale: the largest step is in view above the open settings', async ({ page }) => {
+for (const [width, height] of [[390, 664], [390, 600], [320, 600]]) test(`Type Scale at ${width}x${height}: the largest step is in view above the open settings`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
   watch(page, 'someone choosing a ratio on a phone')
   await go(page, '/create/type-scale')
   await page.locator('.tsc-dock-ratio').tap()
@@ -67,4 +68,19 @@ test('Report: Send stays in view, and the last field still scrolls clear of it',
   const mail = form.locator('.rp-link')
   await form.locator('.fb-body').evaluate((el) => { el.scrollTop = el.scrollHeight })
   await expect.poll(() => onTop(mail), { message: 'the last line is clear of the buttons' }).toBe(true)
+})
+
+// Seen to fail: put the message back under the reasons in ContentReportDialog.jsx.
+test('Report: sending it empty shows what is missing, at 320x600', async ({ page }) => {
+  watch(page, 'someone sending a report with nothing chosen')
+  await page.setViewportSize({ width: 320, height: 600 })
+  await go(page, '/community')
+  await page.getByRole('button', { name: /^Actions for / }).first().tap()
+  await page.getByRole('menuitem', { name: 'Report', exact: true }).tap()
+  const form = page.getByRole('dialog', { name: 'Report content' })
+  await form.getByRole('button', { name: 'Send report' }).tap()
+  const message = form.locator('#rp-reason-error')
+  await expect.poll(() => onTop(message), { message: 'the message is on screen' }).toBe(true)
+  const m = await box(message)
+  expect(m.bottom).toBeLessThanOrEqual((await box(form.getByRole('button', { name: 'Send report' }))).y)
 })

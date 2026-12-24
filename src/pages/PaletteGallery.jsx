@@ -544,7 +544,7 @@ export default function PaletteGallery({ toast }) {
           // tier is the gate's to answer, never an empty state.
           <LibraryEmpty
             className="pgl-empty"
-            title="No palettes match that combination."
+            title={query.trim() && group === 'all' && mood === 'all' ? `No palettes match “${query.trim()}”.` : 'No palettes match that combination.'}
             detail={query.trim()
               ? `Try a broader search, or ${clearPhrase(query, group !== 'all' || mood !== 'all')} to see every palette.`
               : 'Clear the filters to see every palette.'}

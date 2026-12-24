@@ -4,6 +4,8 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+// 600 high is a phone with its browser's bars showing.
+const SIZES = [[390, 664], [390, 600], [320, 600]]
 
 const PAGES = [
   ['Palette Library', '/discover/palettes', 'Clear search'],
@@ -14,11 +16,14 @@ const PAGES = [
   ['Font Gallery', '/create/font-gallery', 'Clear search'],
 ]
 
-for (const [name, route, out] of PAGES) {
+for (const [width, height] of SIZES) for (const [name, route, out] of PAGES) {
   // Seen to fail: on Credits with the button taken out, and on the libraries with the phone rules for
   // `.lbry-empty` taken out of library-v3.css.
-  test(`${name}: nothing found, and the way out is on screen and works`, async ({ page }) => {
+  test(`${name} at ${width}x${height}: nothing found, and the way out is on screen and works`, async ({ page }) => {
     watch(page, `someone whose search finds nothing on ${route}`)
+    await page.setViewportSize({ width, height })
+    // The font list answers, so its “showing a bundled list” notice is not on the page.
+    await page.route('**/api/fonts', (r) => r.fulfill({ json: { fonts: ['Inter', 'Lora', 'Karla'].map((name) => ({ name, category: 'sans-serif', variants: ['regular'], subsets: ['latin'] })) } }))
     await go(page, route)
     const field = page.locator('main').locator('input[type="search"]:visible, input[type="text"]:visible').first()
     await field.fill('zzqxkw')
@@ -32,6 +37,7 @@ for (const [name, route, out] of PAGES) {
     }), { message: 'the whole button is on screen and nothing covers it' }).toBe(true)
     await button.tap()
     await expect(field).toHaveValue('')
+    await expect.poll(() => page.evaluate(() => document.activeElement !== document.body), { message: 'focus is not lost to the page' }).toBe(true)
     await expect(button).toHaveCount(0)
   })
 }

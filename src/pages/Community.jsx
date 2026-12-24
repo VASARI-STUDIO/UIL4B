@@ -9,6 +9,7 @@ import { PieceGrid, SampleLine } from '../components/community/pieceUi'
 import { usePieceActions, useTileMenu } from '../components/community/pieceActions'
 import { UPLOADS_OPEN } from '../config/communityUploads'
 import { SHOWCASE_PIECES, SHOWCASE_TOPICS, pieceHaystack } from '../data/communityShowcase'
+import { focusAfterReset } from '../utils/focusAfterReset'
 import '../styles/pages/community.css'
 
 const KINDS = [
@@ -106,8 +107,12 @@ export default function Community({ toast }) {
   }, [kind, topic, query, sort, actions.saves])
 
   const waiting = hub.rows.filter((r) => r.kind !== 'image' && hub.statusOf(r) === 'Pending review').length
-  const clear = () => { setTyped(''); setQuery('') }
-  const reset = () => { clear(); setKind('all'); setTopic('All'); setSort('newest') }
+  const clear = (event) => {
+    setTyped('')
+    setQuery('')
+    if (event) focusAfterReset(event, { field: '#cm-q', landing: '.cm-count' })
+  }
+  const reset = (event) => { clear(event); setKind('all'); setTopic('All'); setSort('newest') }
   const busy = hub.authLoading
 
   const share = (
@@ -194,7 +199,7 @@ export default function Community({ toast }) {
             <Picker label="Topic" valueLabel={topic} groups={[{ ...topicGroup, title: null }]} />
           </>
         )}
-        {phone && <p className="cm-count" aria-live="polite">{unit(shown.length)}</p>}
+        {phone && <p className={shown.length ? 'cm-count' : 'cm-count cm-sr'} aria-live="polite">{unit(shown.length)}</p>}
         {!phone && <Segmented label="Sort" options={SORTS} value={sort} onChange={setSort} />}
       </div>
 

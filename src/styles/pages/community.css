@@ -348,6 +348,12 @@
   .cm-disc::before, .cm-more::before { inset: -6px; }
   .cm-empty { gap: 8px; padding: 16px 0 48px; }
   .cm-empty > .cm-btn { margin-top: 4px; }
+  /* With the browser's bars showing there is room for the message and the button, not the hint between them. */
+  @media (max-height: 640px) {
+    .cm-toolbar + .cm-empty { padding-top: 10px; }
+    .cm-toolbar + .cm-empty .cm-empty-h { font-size: 20px; }
+    .cm-toolbar + .cm-empty .cm-empty-h ~ .cm-empty-t { display: none; }
+  }
   .cm-close { flex-direction: column; align-items: stretch; margin-top: 64px; padding: 24px 20px; }
   .cm-close p { font-size: 20px; }
   .cm-close .cm-btn { width: 100%; }
