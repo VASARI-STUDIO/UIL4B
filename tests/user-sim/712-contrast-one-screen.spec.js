@@ -131,6 +131,7 @@ test.describe('links and the address', () => {
     watch(page, 'someone opening a shared pair')
     await go(page, '/create/contrast?fg=1F2937&bg=F8FAFC')
     await expectPair(page, '#1F2937', '#F8FAFC')
+    await expect(big(page)).toHaveText('14.0:1') // 14.02:1 by the formula above
     await go(page, '/create/contrast?fg=123&bg=abc')
     await expectPair(page, '#112233', '#AABBCC')
     await go(page, '/create/contrast?fg=112233&bg=nope')
@@ -699,6 +700,43 @@ test.describe('Preview', () => {
       await page.keyboard.press('Escape')
       await expect(page.getByRole('dialog')).toHaveCount(0)
     }
+    await ctx.close()
+  })
+})
+
+test.describe('the phone dock', () => {
+  // BREAK: take var(--tf-kb) out of the frame height in tool-frame.css.
+  test('the keyboard does not cover the field being typed in, and the dock comes back', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    // Headless Chromium has no on-screen keyboard: a visual viewport the test can shrink stands in.
+    await page.addInitScript(() => {
+      const fake = new EventTarget()
+      let lost = 0
+      Object.defineProperties(fake, { height: { get: () => window.innerHeight - lost }, width: { get: () => window.innerWidth }, scale: { get: () => 1 }, offsetTop: { get: () => 0 }, offsetLeft: { get: () => 0 } })
+      Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => fake })
+      window.__keyboard = (px) => { lost = px; fake.dispatchEvent(new Event('resize')) }
+    })
+    await go(page, '/create/contrast?fg=767676&bg=FFFFFF')
+    const field = await side(page, 'text')
+    await field.tap()
+    await page.evaluate(() => window.__keyboard(300))
+    const bottom = (locator) => locator.evaluate((el) => el.getBoundingClientRect().bottom)
+    await expect.poll(() => bottom(field), 'the field is under the keyboard').toBeLessThanOrEqual(844 - 300)
+    await expect.poll(() => bottom(page.getByRole('button', { name: 'Done' })), 'Done is under the keyboard').toBeLessThanOrEqual(844 - 300)
+    await page.evaluate(() => window.__keyboard(0))
+    await page.getByRole('button', { name: 'Done' }).click()
+    await expect(page.locator('.cc-copy-codes')).toBeInViewport({ ratio: 1 })
+    await ctx.close()
+  })
+
+  // BREAK: give .cc-phone-actions a z-index above the site sheet.
+  test('the tab bar\'s own sheet covers the dock', async ({ browser }) => {
+    const { ctx, page } = await phone(browser)
+    await go(page, '/create/contrast')
+    const dock = await page.locator('.cc-copy-codes').boundingBox()
+    await page.locator('.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()
+    await expect(page.locator('.pnav-sheet')).toBeVisible()
+    await expect.poll(() => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.pnav-sheet'), [dock.x + dock.width / 2, dock.y + dock.height / 2]), 'the dock shows through the sheet').toBe(true)
     await ctx.close()
   })
 })
