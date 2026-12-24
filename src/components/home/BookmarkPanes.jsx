@@ -11,8 +11,10 @@ import { BRAND, ICON_SEARCH, PHOTO, SAMPLE_PAGE, TYPE } from './uil4bKit.js'
 // UI L4B kit sample. The cards are decoration over the sidebar, which is the real
 // set of links, so they are hidden from assistive tech and out of the tab order.
 
-const ink = (a) => `rgba(239,238,234,${a})`
-const PASS = '#84BF9F'
+// The page's own ink, so the words read in light and in dark.
+const ink = (a) => `rgba(var(--hm-ink-rgb),${a})`
+const INK = 'rgb(var(--hm-ink-rgb))'
+const PASS = 'var(--bm-pass, #84BF9F)'
 const mono = 'bm-mono'
 
 const swatchText = { fontSize: 12, lineHeight: '16px' }
@@ -125,7 +127,7 @@ export default function BookmarkPanes({ open, cardCls }) {
         <Card {...card} j={5} width={344} height={260} wide>
           {[[TYPE.family, TYPE.stack, TYPE.headingWeight, 'Sans serif · 8 styles', true], [TYPE.mono, TYPE.monoStack, 400, 'Monospace · 9 weights', false]].map(([name, family, weight, meta, first]) => (
             <div key={name} className="ink" style={{ height: first ? 103 : 104, boxSizing: 'border-box', borderTop: first ? undefined : `1px solid ${ink(0.08)}`, display: 'grid', gridTemplateColumns: '1fr 24px', alignContent: 'center', columnGap: 12 }}>
-              <div style={{ gridColumn: 1, whiteSpace: 'nowrap', fontSize: 28, lineHeight: '32px', color: '#EFEEEA', fontFamily: family, fontWeight: weight, letterSpacing: first ? '-0.02em' : undefined }}>{name}</div>
+              <div style={{ gridColumn: 1, whiteSpace: 'nowrap', fontSize: 28, lineHeight: '32px', color: INK, fontFamily: family, fontWeight: weight, letterSpacing: first ? '-0.02em' : undefined }}>{name}</div>
               <div style={{ gridColumn: 1, marginTop: 6, ...caption }}>{meta}</div>
               <span style={{ gridColumn: 2, gridRow: '1 / 3', alignSelf: 'center', width: 24, height: 24, boxSizing: 'border-box', borderRadius: 12, border: `1px solid ${ink(0.16)}`, display: 'grid', placeItems: 'center', color: ink(0.72) }}>
                 <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
@@ -134,7 +136,7 @@ export default function BookmarkPanes({ open, cardCls }) {
           ))}
         </Card>
         <Card {...card} j={6} width={168} height={260} ink>
-          <div style={{ fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight, fontSize: 28, lineHeight: 1, letterSpacing: '-0.03em', color: '#EFEEEA', whiteSpace: 'nowrap' }}>{BRAND}</div>
+          <div style={{ fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight, fontSize: 28, lineHeight: 1, letterSpacing: '-0.03em', color: INK, whiteSpace: 'nowrap' }}>{BRAND}</div>
           <div style={{ marginTop: 10, fontFamily: TYPE.stack, fontWeight: 400, fontSize: 16, lineHeight: 1.45, color: ink(0.86) }}>{SAMPLE_PAGE.tagline}</div>
           <div style={{ marginTop: 12, fontFamily: TYPE.stack, fontWeight: 400, fontSize: 13, lineHeight: 1.5, color: ink(0.72) }}>{SAMPLE_PAGE.lead}</div>
           <div style={{ marginTop: 'auto', fontSize: 12, lineHeight: '16px' }}>
@@ -147,7 +149,7 @@ export default function BookmarkPanes({ open, cardCls }) {
             {TYPE_SCALE.map((size) => (
               <div key={size} style={{ display: 'flex', alignItems: 'baseline' }}>
                 <span className={mono} style={{ flex: 'none', width: 24, color: ink(0.62) }}>{size}</span>
-                <span style={{ fontFamily: TYPE.stack, fontWeight: 600, fontSize: size, lineHeight: 1.1, color: '#EFEEEA' }}>Aa</span>
+                <span style={{ fontFamily: TYPE.stack, fontWeight: 600, fontSize: size, lineHeight: 1.1, color: INK }}>Aa</span>
               </div>
             ))}
           </div>
@@ -160,7 +162,7 @@ export default function BookmarkPanes({ open, cardCls }) {
 
       <Layer on={open === 2} title="Icons" cols="344px" rows="340px 180px">
         <Card {...card} j={8} width={344} height={340} ink>
-          <div style={{ width: 320, height: 168, borderRadius: 8, background: ink(0.03), display: 'grid', placeItems: 'center', color: '#EFEEEA' }}>
+          <div style={{ width: 320, height: 168, borderRadius: 8, background: ink(0.03), display: 'grid', placeItems: 'center', color: INK }}>
             <svg aria-hidden="true" width="112" height="112" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flex: 'none' }}>{ICON_SET[0]}</svg>
           </div>
           <div style={{ marginTop: 12, display: 'flex', gap: 5 }}>
@@ -195,17 +197,17 @@ export default function BookmarkPanes({ open, cardCls }) {
             <Picture name="riders" w1={322} w={120} h={196} style={{ width: 120, height: 196, borderRadius: 8, objectPosition: '80% 50%' }} />
             <div className="ink" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
               <span className={mono} style={{ color: ink(0.62) }}>{PHOTO.file}</span>
-              <span style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, lineHeight: '24px', fontWeight: 600, color: '#EFEEEA' }}>
+              <span style={{ marginTop: 12, display: 'flex', alignItems: 'center', gap: 8, fontSize: 16, lineHeight: '24px', fontWeight: 600, color: INK }}>
                 <Glyph name="convert" size={18} /> JPG &rarr; WEBP
               </span>
-              <span className={mono} style={{ marginTop: 12, color: '#EFEEEA' }}>{PHOTO.file.replace('.jpg', '.webp')}</span>
+              <span className={mono} style={{ marginTop: 12, color: INK }}>{PHOTO.file.replace('.jpg', '.webp')}</span>
             </div>
           </div>
         </Card>
         <Card {...card} j={11} width={168} height={260} pvStyle={{ alignItems: 'center' }}>
           <Picture name="blue-jacket" w1={224} w={112} h={140} style={{ width: 112, height: 140, borderRadius: 6, objectPosition: 'center 45%' }} />
           <div className="ink" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <span style={{ fontSize: 20, lineHeight: '20px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#EFEEEA' }}>1080 &times; 1350</span>
+            <span style={{ fontSize: 20, lineHeight: '20px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: INK }}>1080 &times; 1350</span>
             <span style={{ marginTop: 6, ...caption }}>4:5 &middot; Portrait</span>
           </div>
         </Card>
