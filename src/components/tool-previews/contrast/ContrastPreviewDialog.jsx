@@ -12,6 +12,7 @@ import { slotColours, tokens as paletteRoleTokens } from '../palette/tokens.js'
 import { chromeFor } from './scenes.jsx'
 import { SignupScene, PricingScene, AlertScene, TextPageScene, FormPageScene } from './scenes/DialogScenes.jsx'
 import { SCENE_FONTS } from './scenes/sceneParts.js'
+import useRowEdge from './useRowEdge.js'
 import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
 import '../../../styles/tool-previews/contrast-dialog.css'
 import '../../../styles/tool-previews/contrast-dialog-pages.css'
@@ -92,6 +93,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   // Pinning a chip brings the first element doing that job into view (the stage scrolls, nothing
   // else moves). The chip's job is read from its own data-key; an unpin click is left alone.
   const cardRef = useRef(null)
+  useRowEdge(cardRef, `${layout} ${scene.id} ${device.id} ${check}`)
   const onPinCapture = (e) => {
     const chip = e.target.closest?.('.ps-lg')
     const key = chip?.querySelector('[data-key]')?.dataset.key
@@ -146,6 +148,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           legendLabel="Pair"
           legend={legend}
           flag={flag}
+          flagShort="Passes"
           note={NOTE}
         />
       </div>

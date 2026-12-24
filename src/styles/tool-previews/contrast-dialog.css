@@ -23,10 +23,8 @@
 .ctd .ps--index .ps-panes{outline:0}
 .ctd .ps--index .tp-stage{box-shadow:inset 0 0 0 1px var(--v3-hair)}
 .ctd .ps--index .tp-more-band{padding-top:6px;align-items:center}
-/* While there is more to see, the page fades out, so no line is cut through. */
-.ctd .ps--index .tp-frame:has(.tp-more-band .tp-more) .tp-stage{mask-image:linear-gradient(to top,transparent,#000 56px)}
-/* One look for "chosen" in the window: the scene list's grey. */
-.ctd .ps--index .ps-seg button[aria-pressed="true"]{background:color-mix(in srgb,var(--v3-ink) 12%,transparent);color:var(--v3-ink)}
+/* One look for "chosen" in the window, clear in light and dark. */
+.ctd :is(.ps-seg button[aria-pressed="true"],.ps-list .ps-tab.is-on){background:color-mix(in srgb,var(--v3-ink) 12%,transparent);color:var(--v3-ink)}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
 /* clip, not hidden: hidden would make the viewport the scroller, and the Alert toast could not stick to the stage. */
 .ctd .tp-viewport{display:flex;flex-direction:column;overflow:clip}
@@ -57,14 +55,12 @@
   .ctd .ps--index .ps-foot .ps-flag>svg{display:inline-block;vertical-align:-3px;margin-right:6px}
   .ctd .ps--index .ps-chips .ps-lg{gap:4px;padding:0 8px;font-size:12px}
 }
-/* 768 to 899: too narrow for the words, so the flag is its warning icon (the title and screen readers
-   carry the sentence), the footer gap tightens and a job chip still sits beside "+N more". */
+/* 768 to 899: the pair and the flag keep their words; the size note is left to screen readers, as the
+   device switch above already says it. */
 @media (min-width:768px) and (max-width:899.98px){
   .ctd .ps--index .ps-foot{gap:var(--s-2)}
-  .ctd .ps--index .ps-foot .ps-flag{position:relative;flex:none;max-width:none}
-  .ctd .ps--index .ps-foot .ps-flag>svg{margin-right:0}
-  .ctd .ps--index .ps-foot .ps-flag>span{position:absolute;inset:0}
-  .ctd .ps--index .ps-foot .ps-flag :is(.ctd-flag-short,.ps-flag-short){display:none}
+  .ctd .ps--index .ps-foot .ps-flag{flex:none;max-width:none}
+  .ctd .ps--index .ps-foot .ps-label{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
 }
 .ctd .ctd-flag-short{display:inline}
 .ctd .ctd-flag-full{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

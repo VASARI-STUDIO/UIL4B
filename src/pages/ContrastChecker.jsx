@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import ColorPickerPop from '../components/ColorPickerPop'
 import ToolFrame, { FrameButton, FrameMenu, FrameSpace, FrameWork, FrameSide, FrameStrip, FramePanel } from '../components/tool/ToolFrame'
 import ToolIcon from '../components/tool/ToolIcon'
@@ -712,7 +712,7 @@ export default function ContrastChecker({ onCopy, toast }) {
         >
           <div className="cc-sample">
             <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div></div>
-            <div className="cc-sample-form">{cap('Field edge and button', 3)}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
+            <div className="cc-sample-form">{check && <span className="cc-cap">Edges need 3:1, words 4.5:1{phone && !passes(4.5) ? (passes(3) ? '. Words fail' : '. Fails') : ''}</span>}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
             <div className="cc-sample-large">{cap('24 px', 3)}Easy to read at a glance?</div>
             <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold holds up at a smaller size.</div>
             <div className="cc-sample-body">{cap('16 px', 4.5)}<span className="cc-body-long">The ratio compares</span><span className="cc-body-short">Compares</span> how light two colours are.<span className="cc-body-hue"> It ignores hue.</span></div>
@@ -739,7 +739,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           </div>
         </section>
         <p className="cc-pairs-summary">{passingPairs} of {pairs.length} pairs pass AA for body text</p>
-        <p className="cc-lede">{hasPalette ? 'Pick one to check it.' : 'Sample pairs. Build a palette to check your own.'}</p>
+        <p className="cc-lede">{hasPalette ? 'Pick one to check it.' : <>These are samples. <Link to="/create/palette">Build a palette</Link> to check your own.</>}</p>
         {pairGroups.map((group) => <section key={group.job} className="cc-pair-group">
           <h3>{group.title}</h3>{group.note && <p className="cc-lede">{group.note}</p>}
           <div className="cc-pair-grid">{group.pairs.map((p) => <button key={`${p.fg}-${p.bg}`} type="button" className="cc-pair" aria-pressed={p.fg === fg && p.bg === bg} aria-label={`Check ${p.label}, ${ratioStr(p.ratio)} to 1, ${markOf(p.ratio)}`} onClick={() => { setPair({ fg: p.fg, bg: p.bg }); setStartOpen(false) }}>

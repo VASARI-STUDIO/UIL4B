@@ -118,6 +118,9 @@
 .cc-swatch { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
 .cc-swatch span { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); }
 .cc-swatch[aria-pressed="true"] { background: var(--cc-chosen); }
+.cc-lede a { color: var(--v3-ink); text-underline-offset: 3px; }
+.cc-lede a:hover { text-decoration-thickness: 2px; }
+@media (pointer: coarse) { .cc-lede a { display: inline-block; padding-block: 11px; margin-block: -11px; } }
 .cc-pairs-summary, .cc-lede { font-size: 14px; line-height: 1.5; color: var(--t1); margin: 6px 0; }
 .cc-pair-group { margin-top: 18px; }
 .cc-pair-grid { margin-inline: -8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
@@ -143,11 +146,11 @@
 /* A tablet on end: the colours take the full width, with the result in two columns under them. */
 @media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) {
   .cc .tf-work { flex-direction: column; }
-  .cc .tf-side { width: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr auto; gap: 14px 40px; padding: 24px 28px 12px; }
+  .cc .tf-side { width: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 14px 40px; padding: 24px 28px 12px; }
   .cc .tf-side > .cc-verdict { grid-area: 1 / 1; }
   .cc .tf-side > .cc-tests { grid-area: 2 / 1 / 4 / 2; }
   .cc .tf-side > .cc-fixes-sec { grid-area: 1 / 2 / 3 / 3; }
-  .cc .tf-side > .cc-levels { grid-area: 3 / 2; }
+  .cc .tf-side > .cc-levels { grid-area: 3 / 2; margin-top: 6px; }
 }
 @media (min-width: 768px) and (pointer: coarse) {
   .cc .cc-picker { width: 44px; height: 44px; margin-right: 0; }
