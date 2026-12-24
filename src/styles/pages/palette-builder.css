@@ -215,7 +215,8 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   pointer-events: none;
   transition: opacity .14s ease, transform .14s var(--tl-ease), background .16s ease;
 }
-.plb .plb-swappop { top: calc(100% + 8px); right: 0; left: auto; transform: none; }
+.plb .plb-swapwrap { position: relative; display: flex; }
+.plb .plb-swappop { top: 50%; right: calc(100% + 8px); left: auto; transform: translateY(-50%); pointer-events: auto; }
 /* A tap on the bare swatch (.plb-col--tools) or the keyboard reaching a
    control in it shows the stack. */
 .plb .plb-col--tools .plb-tool--quick,
@@ -690,7 +691,6 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
   .plb .plb-col-tools { position: static; display: flex; gap: 8px; order: 0; }
   .plb .plb-col-quick { display: none; }
   .plb .plb-tool--quick { display: none; }
-  .plb .plb-swappop { top: calc(100% + 4px); }
   .plb .plb-ramp { display: none; }
   .plb .plb-col-body { flex: 1; min-width: 0; gap: 4px; order: 1; }
   /* Room for two lines of name, always. A two-word name that does not fit the

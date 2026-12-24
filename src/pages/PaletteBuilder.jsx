@@ -1168,7 +1168,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       const ramp = column.querySelector('.plb-ramp').getBoundingClientRect()
       const trigger = pickerIdx != null || (ramp.width === 0 && ramp.height === 0) ? tools : ramp
       const top = Math.max(0, visibleRect('.pnav')?.bottom ?? 0) + margin
-      const bottom = Math.min(window.innerHeight, visibleRect('.pnav-tabs')?.top ?? window.innerHeight) - margin
+      // The panel ends above whatever bar stands under the colours: the phone's tab bar and Save bar, or a wider screen's Adjust sliders.
+      const bars = ['.pnav-tabs', '.plb .tl-dock', window.innerWidth >= 768 && '.plb-adjust'].filter(Boolean).map((bar) => visibleRect(bar)?.top ?? window.innerHeight).filter((y) => y - top > 240)
+      const bottom = Math.min(window.innerHeight, ...bars) - margin
       const available = Math.max(0, bottom - top)
       panel.style.setProperty('--plb-pop-max-height', `${available}px`)
       const rect = panel.getBoundingClientRect()
@@ -3688,22 +3690,38 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       <ToolIcon name="pencil-simple" size={15} />
                     </button>
                     {adjusted.length > 1 && (
-                      <button
-                        type="button"
-                        className={swapIdx === i ? 'plb-tool plb-tool--quick plb-tool--swap plb-tool--on' : 'plb-tool plb-tool--quick plb-tool--swap'}
-                        title="Choose a swap direction"
-                        aria-label={`Choose a direction to swap ${role}`}
-                        aria-haspopup="menu"
-                        aria-expanded={swapIdx === i}
-                        ref={swapIdx === i ? swapTriggerRef : undefined}
-                        onClick={(e) => {
-                          swapPointerRef.current = e.detail > 0
-                          setTintsIdx(null); setPickerIdx(null); setCtxMenu(null)
-                          setSwapIdx(cur => (cur === i ? null : i))
-                        }}
-                      >
-                        <ToolIcon name="arrows-left-right" size={15} />
-                      </button>
+                      <span className="plb-swapwrap">
+                        <button
+                          type="button"
+                          className={swapIdx === i ? 'plb-tool plb-tool--quick plb-tool--swap plb-tool--on' : 'plb-tool plb-tool--quick plb-tool--swap'}
+                          title="Choose a swap direction"
+                          aria-label={`Choose a direction to swap ${role}`}
+                          aria-haspopup="menu"
+                          aria-expanded={swapIdx === i}
+                          ref={swapIdx === i ? swapTriggerRef : undefined}
+                          onClick={(e) => {
+                            swapPointerRef.current = e.detail > 0
+                            setTintsIdx(null); setPickerIdx(null); setCtxMenu(null)
+                            setSwapIdx(cur => (cur === i ? null : i))
+                          }}
+                        >
+                          <ToolIcon name="arrows-left-right" size={15} />
+                        </button>
+                        {swapIdx === i && (
+                          <div className="plb-pop plb-swappop" role="menu" aria-label={`Swap ${role}`}>
+                            {i > 0 && (
+                              <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'left'); setSwapIdx(null); setToolsIdx(null) }}>
+                                <IcoArrowLeft /> Swap left
+                              </button>
+                            )}
+                            {i < colors.length - 1 && (
+                              <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'right'); setSwapIdx(null); setToolsIdx(null) }}>
+                                Swap right <IcoArrowRight />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </span>
                     )}
                     {adjusted.length > 2 && (
                       <button
@@ -3741,20 +3759,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   >
                     <ToolIcon name="dots-three" size={15} />
                   </button>
-                  {swapIdx === i && (
-                    <div className="plb-pop plb-swappop" role="menu" aria-label={`Swap ${role}`}>
-                      {i > 0 && (
-                        <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'left'); setSwapIdx(null); setToolsIdx(null) }}>
-                          <IcoArrowLeft /> Swap left
-                        </button>
-                      )}
-                      {i < colors.length - 1 && (
-                        <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'right'); setSwapIdx(null); setToolsIdx(null) }}>
-                          Swap right <IcoArrowRight />
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* The 5-bar tint strip (D:1022-1026): one button — it opens

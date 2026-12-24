@@ -182,13 +182,16 @@
 
 .ob-try { margin-top: 20px; }
 .ob-lab2 { margin-bottom: 8px; font-size: 13px; font-weight: 500; line-height: 20px; color: var(--v3-t56); }
-.ob-sws { display: flex; height: 36px; margin-left: -4px; }
-.ob-sw { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px 0; border-radius: 999px; transition: transform 120ms var(--v3-ease); }
-.ob-sw i { display: block; width: 36px; height: 36px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(var(--v3-ink-rgb), .16); }
-@media (hover: hover) and (pointer: fine) { .ob-sw:hover i { outline: 2px solid rgba(var(--v3-ink-rgb), .35); outline-offset: 2px; } }
-.ob-sw[aria-checked="true"] i { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
-.ob .ob-sw:focus-visible { outline: 0; }
-.ob .ob-sw:focus-visible i { outline: 2px solid var(--v3-ink); outline-offset: 4px; }
+.ob-sws { display: flex; flex-wrap: wrap; gap: 8px; }
+.ob-sw {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 8px; border: 1px solid var(--v3-hl20);
+  border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--v3-ink); transition: background-color 120ms var(--ease-standard, ease), transform 120ms var(--ease-standard, ease);
+}
+.ob-sw-strip { display: flex; height: 28px; border-radius: 999px; overflow: hidden; outline: 1px solid rgba(var(--v3-ink-rgb), .16); outline-offset: -1px; }
+.ob-sw-strip i { width: 16px; }
+@media (hover: hover) and (pointer: fine) { .ob-sw:hover { background: rgba(var(--v3-ink-rgb), .05); } }
+.ob-sw[aria-checked="true"] { border-color: var(--v3-ink); box-shadow: inset 0 0 0 1px var(--v3-ink); }
+.ob .ob-sw:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 .ob-sw:active { transform: scale(.97); }
 
 .ob-back {
@@ -411,7 +414,10 @@
   .ob-hello { margin-top: 8px; }
   .ob-h1 { margin-top: 16px; font-size: 36px; }
   .ob-left--b2 .ob-h1 { margin-top: 24px; max-width: none; }
-  .ob-left--b3 .ob-h1 { margin-top: 16px; max-width: none; }
+  .ob-left--b3 .ob-h1 { margin-top: 28px; max-width: none; }
+  /* The job of this step is one field: the sample export pictures stay on wider screens. */
+  .ob-exp-c,
+  .ob-exp { display: none; }
   .ob-lead { margin-top: 12px; max-width: 44ch; font-size: 15px; line-height: 22px; }
   .ob-left--b2 .ob-lead { margin-top: 8px; }
   .ob-left--b3 .ob-lead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: 0; }
@@ -426,8 +432,6 @@
   .ob-help { height: auto; min-height: 20px; margin-top: 0; line-height: 20px; }
   .ob-try { margin-top: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
   .ob-lab2 { margin: 0; line-height: 16px; }
-  .ob-sws { height: auto; margin-left: 0; }
-  .ob-sw { margin: 0; }
   .ob-pairs { margin-top: 24px; }
   .ob-pair { height: auto; min-height: 52px; padding: 6px 16px; }
   .ob-pair-n { line-height: 22px; }
