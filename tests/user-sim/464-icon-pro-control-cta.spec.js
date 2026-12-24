@@ -49,7 +49,7 @@ test.describe('free viewer', () => {
     await tile(page, 'Sharp').click()
     const dialog = popup(page, 'Keep the Sharp look')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('You just tried the Sharp line style, a Pro feature. Upgrade to keep using it.')).toBeVisible()
+    await expect(dialog.getByText('Pro adds the Sharp and Crisp line styles.')).toBeVisible()
     await expect(dialog).toHaveAttribute('data-gate', 'icon-try-line-sharp')
     await expect(dialog.getByRole('link', { name: 'See all plans' })).toHaveAttribute('href', '/plans')
     await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')

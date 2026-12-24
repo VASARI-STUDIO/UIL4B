@@ -27,7 +27,7 @@ test('Free at the daily wall: the reset in UTC, and a way to the plans', async (
   const msg = page.locator('.quota-msg')
   await expect(msg).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
   await expect(msg).not.toContainText('midnight')
-  await expect(page.getByRole('link', { name: `Get ${AI_LIMITS.pro.daily} a day with Pro` })).toHaveAttribute('href', '/plans')
+  await expect(page.locator('.quota-msg').getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
 })
 
 test('Pro at the wall is told when it resets, and is not sold the plan they have', async ({ page }) => {

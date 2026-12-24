@@ -99,7 +99,7 @@ test('a full project row in the save picker opens the Pro prompt', async ({ brow
   await expect(row, 'the full row is pressable, not disabled').toBeEnabled()
   await expect(row).not.toHaveAttribute('aria-disabled', 'true')
   await row.click()
-  await expect(page.getByRole('dialog', { name: 'This project is full', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /icons? (is|are) saved\. Want room for more\?/  })).toBeVisible()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vs-custom-icons') || '[]').length), 'a full project took another icon').toBe(LIMIT)
   await ctx.close()
 })
