@@ -77,6 +77,14 @@
   .psc-words .psc-terms{margin-top:var(--s-1);line-height:18px}
   .ps .psc-no{margin-top:14px}
 }
+/* A usual phone inside its browser bars: a little less air round the words, so the piece is big enough to read. */
+@container psc (max-width:599.98px) and (min-height:450.02px) and (max-height:560px){
+  .psc-words{padding:16px 20px}
+  .psc-words p{margin-top:6px;line-height:22px}
+  .ps .psc-words .psc-btn{min-height:50px;margin-top:14px}
+  .psc-words .psc-terms{line-height:18px}
+  .ps .psc-no{margin-top:14px}
+}
 /* A tablet: a wider card, so very large text leaves the piece its height and Not now stays in view. */
 @container psc (min-width:480px) and (max-width:599.98px) and (min-height:600px){
   .psc-offer[data-piece="true"]{max-width:420px}
