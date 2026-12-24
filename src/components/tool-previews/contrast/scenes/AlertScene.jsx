@@ -67,7 +67,7 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
             <span className="al-act" {...p('button-label')}>Update card</span>
           </div>
           <dl className="al-sum" data-group="summary">
-            <div><dt {...p('label')}>Delivery</dt><dd {...p('figures')}>Fri 9 Jan, 8 am to 1 pm</dd></div>
+            <div><dt {...p('label')}>Delivery</dt><dd {...p('figures')}>Fri 8 Jan, 8 am to 1 pm</dd></div>
             <div><dt {...p('label')}>Box</dt><dd {...p('body')}>Shade, small</dd></div>
             <div><dt {...p('label')}>Price</dt><dd {...p('figures')}>$64.00</dd></div>
             <div><dt {...p('label')}>Delivery fee</dt><dd {...p('figures')}>$9.50</dd></div>
@@ -83,7 +83,7 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
       <div className="al-lane" ref={laneRef}>
         <div className="al-toast" data-group="toast">
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" {...p('alert-icon')}><path d="m3.5 9.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <span {...p('alert-text')}>Delivery moved to 9 January</span>
+          <span {...p('alert-text')}>Delivery moved to 8 January</span>
           <u {...p('button-label')}>Undo</u>
         </div>
       </div>

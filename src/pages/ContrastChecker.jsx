@@ -103,7 +103,7 @@ const TESTS = [
 const VERDICTS = {
   aaa: { tone: 'ok', icon: 'check-circle', head: 'Passes AAA for all text', short: 'Passes AAA', brief: 'AAA', note: 'Clears every check.' },
   aa: { tone: 'ok', icon: 'check-circle', head: 'Passes AA for all text', short: 'Passes AA', brief: 'AA', note: 'AAA needs 7:1.' },
-  large: { tone: 'warn', icon: 'warning', head: 'Large text and UI parts only', short: 'Large text and UI only', brief: 'Large only', note: 'Body text needs 4.5:1.' },
+  large: { tone: 'warn', icon: 'warning', head: 'Large text and UI parts only', short: 'Large text and UI only', brief: 'Large only', note: 'Normal text needs 4.5:1.' },
   fail: { tone: 'err', icon: 'x-circle', head: 'Fails every WCAG check', short: 'Fails every check', brief: 'Fails', note: 'Large text needs 3:1.' },
 }
 const verdictOf = (r) => VERDICTS[r >= 7 ? 'aaa' : r >= 4.5 ? 'aa' : r >= 3 ? 'large' : 'fail']
@@ -738,7 +738,7 @@ export default function ContrastChecker({ onCopy, toast }) {
             {swatches.map((swatch) => <button key={swatch.hex} type="button" className="cc-swatch" aria-label={`${swatch.name}, ${swatch.hex}`} aria-pressed={swatch.hex === current} onClick={() => { (target === 'text' ? setFgHex : setBgHex)(swatch.hex); setStartOpen(false) }}><span style={{ background: swatch.hex }} aria-hidden="true" /></button>)}
           </div>
         </section>
-        <p className="cc-pairs-summary">{passingPairs} of {pairs.length} pairs pass AA for body text</p>
+        <p className="cc-pairs-summary">{passingPairs} of {pairs.length} pairs pass AA for normal text</p>
         <p className="cc-lede">{hasPalette ? 'Pick one to check it.' : <>These are samples. <Link to="/create/palette">Build a palette</Link> to check your own.</>}</p>
         {pairGroups.map((group) => <section key={group.job} className="cc-pair-group">
           <h3>{group.title}</h3>{group.note && <p className="cc-lede">{group.note}</p>}

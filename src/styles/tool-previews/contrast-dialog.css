@@ -33,6 +33,8 @@
 /* Phone dock: Show parts lives in the header's More menu; the legend button has no icon. */
 .ctd .ps-dock>.ps-tog{display:none}
 .ctd .ps-dock .ps-swatches{display:none}
+/* A failure takes the whole line; the size note stays for screen readers, never cut short. */
+.ctd .ps--phone .ps-info:has(.ps-flag:not(.is-ok)) [data-scale-label]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* No scene keys: the rail and sheets are names only. */
 .ctd .ps-key{display:none}
 @media (min-width:1024px){

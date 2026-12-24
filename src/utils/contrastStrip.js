@@ -105,5 +105,5 @@ export function failuresFirstGroups(pairs) {
   const failing = list.filter((p) => p.ratio < AA_BODY).sort((a, b) => a.ratio - b.ratio)
   const groups = groupPairs(list.filter((p) => p.ratio >= AA_BODY))
   if (!failing.length) return groups
-  return [{ job: 'fail', title: 'Fails AA for body text', note: 'Worst first', pairs: failing }, ...groups]
+  return [{ job: 'fail', title: 'Fails AA for normal text', note: 'Worst first', pairs: failing }, ...groups]
 }

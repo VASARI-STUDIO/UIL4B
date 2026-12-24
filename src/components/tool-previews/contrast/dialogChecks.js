@@ -4,7 +4,7 @@
 import { TEXT_NEEDS, LARGE_NEEDS, ratioLabel, needsLabel, passes } from './checks.js'
 
 export const JOBS = {
-  body: { key: 'body', name: 'Body text', needs: TEXT_NEEDS },
+  body: { key: 'body', name: 'Normal text', needs: TEXT_NEEDS },
   large: { key: 'large', name: 'Large text', needs: LARGE_NEEDS },
   ui: { key: 'ui', name: 'UI parts', needs: LARGE_NEEDS },
 }

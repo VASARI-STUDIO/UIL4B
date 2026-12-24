@@ -24,7 +24,7 @@ const DEVICES = [
 ]
 const NOTE = 'Sample content. Every brand here is made up.'
 const KEY = 'ctd-show-parts'
-const PRODUCT_GROUP = 'Real screens'
+const PRODUCT_GROUP = 'Product screens'
 const PLAIN_GROUP = 'Plain pages'
 
 const SCENES = [
@@ -50,6 +50,7 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
 export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, onClose }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
+  const roomy = useMediaQuery('(min-width: 1280px)')
   const tall = useMediaQuery('(min-height: 500px)')
   const layout = !tall || !mid ? 'phone' : 'index'
   const phoneLayout = layout === 'phone'
@@ -64,7 +65,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const [check, setCheck] = useState(readCheck)
   const scene = SCENES.find((s) => s.id === sceneId) || SCENES[0]
 
-  const auto = phoneLayout || !wide ? 'phone' : 'desktop'
+  // Each window opens on the device it can show near its real size.
+  const auto = phoneLayout || !wide ? 'phone' : roomy ? 'desktop' : 'tablet'
   const device = DEVICES.find((d) => d.id === (picked || auto)) || DEVICES[2]
   const narrow = device.width < 700
   const chrome = useMemo(
@@ -145,7 +147,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           fill
           railHeading="Scenes"
           legendTitle="Parts in this scene"
-          legendLabel="Pair"
+          legendLabel="Parts"
           legend={legend}
           flag={flag}
           flagShort="Passes"

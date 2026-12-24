@@ -154,6 +154,8 @@
 .is-narrow.ctd-pg--signup .su-main{display:flex;flex-direction:column;padding:0}
 .is-narrow .su-visual{order:-1;padding:0}
 .is-narrow .su-photo{flex:none;min-height:0;aspect-ratio:3 / 2;border-radius:0}
+/* A real phone: the photo gives way, so the first screen shows the pair in words, not a picture. */
+.ctd[data-layout="strip"] .is-narrow .su-photo{aspect-ratio:auto;height:clamp(88px,calc(100dvh - 510px),260px)}
 .is-narrow .su-stats{display:block;padding:16px var(--gut) 0}
 .is-narrow .su-stats p{display:none}
 .is-narrow .su-copy{padding:32px var(--gut) 48px}
