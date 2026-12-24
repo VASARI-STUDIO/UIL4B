@@ -780,14 +780,49 @@ test('offline, picking a shape that was never drawn keeps the pages on show and 
   await routeKitPage(page)
   const { panel } = await openExport(page)
   await expect(panel.locator('.xk-pg img').first()).toBeVisible()
+  await expect(mine(panel)).toHaveCount(1)
   const wide = await panel.locator('.xk-pg').nth(1).boundingBox()
   await context.setOffline(true)
   await panel.getByRole('button', { name: 'A4', exact: true }).click()
   await expect(panel.getByText('A4 pages show when you’re back.')).toBeVisible()
   expect((await panel.locator('.xk-pg').nth(1).boundingBox()).width).toBe(wide.width)
+  await expect(mine(panel), 'their own page stays with the pages on show').toHaveCount(1)
+  await expect(whose(panel).getByRole('button', { name: /Your brand/ })).toHaveAttribute('aria-pressed', 'true')
   await context.setOffline(false)
   await expect.poll(async () => { const b = await panel.locator('.xk-pg').nth(1).boundingBox(); return b.height > b.width }).toBe(true)
 })
+
+test('at 320 the picked kit has a tick, in the lock’s place on a Pro kit, and every name fits its card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  for (const name of ['Toolbook', 'Foundry', 'Fieldwork', 'Daybook']) {
+    const card = kitCard(panel, name)
+    await card.click()
+    await expect(card).toHaveAttribute('aria-pressed', 'true')
+    await expect(card.locator('.xk-nm>span:first-child svg')).toBeVisible()
+    const box = await card.boundingBox()
+    const label = await card.locator('.xk-nm>span:first-child').boundingBox()
+    expect(label.x + label.width, name).toBeLessThanOrEqual(box.x + box.width + 1)
+  }
+})
+
+for (const [width, height] of [[320, 568], [390, 600], [390, 664], [768, 1024]]) {
+  test(`at ${width}x${height} the bigger website opens with its whole headline on screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await panel.getByRole('button', { name: 'Website', exact: true }).click()
+    await panel.getByRole('button', { name: 'See it bigger' }).click()
+    await expect(panel.locator('.xk-site.is-pan')).toBeVisible()
+    const frame = panel.locator('.xk-view iframe')
+    const heading = panel.frameLocator('.xk-view iframe').locator('h1').first()
+    await expect(heading).toBeVisible({ timeout: 15000 })
+    const words = await heading.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return Math.max(...[...r.getClientRects()].map((b) => b.right)) })
+    const at = await frame.evaluate((el) => { const b = el.getBoundingClientRect(); return { x: b.x, z: b.width / el.offsetWidth } })
+    expect(at.x + words * at.z).toBeLessThanOrEqual(width - 8)
+  })
+}
 
 for (const height of [768, 900, 1100]) {
   test(`on a computer ${height} tall, the window never cuts through the words of the top bar`, async ({ page }) => {

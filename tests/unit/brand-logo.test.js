@@ -91,6 +91,7 @@ test('a hostile file NAME cannot travel either', () => {
   // It is not sanitised here on purpose — the document escapes it — so the
   // contract this asserts is only the length bound. describeLogo() is UI text.
   assert.ok(describeLogo(logo).includes('SVG'))
+  assert.match(describeLogo(logo), /\d\u00a0KB$/, 'the size and its unit stay on one line')
 })
 
 test('sanitiseSvg refuses the markup an <img> would neutralise anyway', () => {

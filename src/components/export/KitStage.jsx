@@ -332,8 +332,8 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
   const down = Math.max(0, room.h - bar) / f.h
   // Seen bigger, a desktop's page takes the full height of an upright screen and slides sideways, instead of staying the width it was.
   const pan = big && !mob && down > across
-  // It starts no larger than shows the site's whole headline, about the first 700px of it.
-  const z = Math.max(0, pan ? Math.min(1, down, room.w / 700) : Math.min(across, down))
+  // It starts no larger than shows the site's whole headline, about the first 740px of it, with a margin after it.
+  const z = Math.max(0, pan ? Math.min(1, down, room.w / 755) : Math.min(across, down))
   return (
     <div ref={site} className={`xk-site ${mob ? 'mob' : ''} ${pan ? 'is-pan' : ''}`} {...(pan ? { tabIndex: 0, role: 'group', 'aria-label': 'Website, slides sideways' } : {})}>
       <div className="xk-scr" style={{ width: f.w * z, height: f.h * z + bar }}>

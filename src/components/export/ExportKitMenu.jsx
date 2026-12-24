@@ -75,6 +75,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const bookShape = ONE_PAGE_SIZE[shape] || '16x9'
   const fileId = web ? 'guidelines-html' : file === 'PNG' ? 'guidelines-png' : 'guidelines'
 
+  // The shape on show: offline, the last one drawn, so the person's own pages stay up with it.
+  const seenShape = online ? bookShape : drawnShape
+
   // Pro kits are drawn in your own brand for Pro only; a plan without it sees the sample, and the foot says why.
   const locked = !checking && !isPro && themedFileIsPro('guidelines', kit.id)
   const blocked = locked || runner.isRefused(fileId, kit.id)
@@ -85,14 +88,14 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   // The live answers: the book (its page count and ids are the customer's real ones) and the website. Only asked for when the person
   // sees their own brand and the plan may.
   const wantLive = own && canLive && Boolean(user)
-  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape, offline: !online })
+  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: seenShape, offline: !online })
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, offline: !online })
   // Signed out, the free kit still shows the person's own colour page: the same no-login picture "This palette" shows. Asked for only
   // when they came with a palette of their own, and never for a Pro kit.
   const owner = `${user?.uid || ''}:${isPro}`
   const colourNo = kit.sample.names.indexOf(kit.own.names[kitPageFor('palette', kit.id)]) + 1
   const maybeMine = !user && canLive && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web
-  const colour = useColourPage({ kit: kit.id, allowed: maybeMine && online && own && !tool, design, name, owner, page: bookShape === '16x9' ? undefined : bookShape })
+  const colour = useColourPage({ kit: kit.id, allowed: maybeMine && online && own && !tool, design, name, owner, page: seenShape === '16x9' ? undefined : seenShape })
   // Offline, a page that was already drawn stays; one that wasn't can't be asked for.
   const canMine = maybeMine && (online || Boolean(colour.html))
   const mine = canMine && own && !colour.failed
@@ -220,7 +223,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         live={live}
         site={site}
         wantLive={wantLive}
-        shape={online ? bookShape : drawnShape}
+        shape={seenShape}
         held={!online && !web && drawnShape !== bookShape ? (bookShape === '16x9' ? 'Wide' : 'A4') : ''}
         web={web}
         one={one}
