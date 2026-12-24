@@ -262,17 +262,30 @@ test('P3 on a phone Show parts is in the dialog header More menu and outlines th
   await ctx.close()
 })
 
-test('P4 the legend starts with the pair ratio, then a verdict per job', async ({ browser }) => {
-  const { ctx, page } = await open(browser, { width: 1440, height: 900, query: FAIL })
-  await openDialog(page)
-  const chips = dialog(page).locator('.ps-lg')
-  await expect(chips.first()).toHaveText(/^\s*Pair\s+4\.4:1/)
-  await expect(chips.filter({ hasText: /Normal text.*4\.5:1.*Fails/ })).toHaveCount(1)
-  await ctx.close()
-  const b = await open(browser, { width: 1440, height: 900, query: PASS })
-  await openDialog(b.page)
-  await expect(b.page.locator('.ps-lg').filter({ hasText: /Normal text.*Passes/ })).toHaveCount(1)
-  await b.ctx.close()
+test('P4 the result and the legend carry the ratio once, then a verdict per job', async ({ browser }) => {
+  const at = async (width, query) => {
+    const opened = await open(browser, { width, height: 900, query })
+    await openDialog(opened.page)
+    return { ...opened, chips: dialog(opened.page).locator('.ps-lg'), flag: dialog(opened.page).locator('.ps-flag') }
+  }
+  // From 1280 the result carries the ratio, so the legend has no ratio row.
+  const wide = await at(1440, FAIL)
+  await expect(wide.flag).toHaveText(/fails at [\d.]+:1, needs 4\.5:1|Every part fails at [\d.]+:1/)
+  await expect(wide.chips.filter({ hasText: /^\s*Pair/ })).toHaveCount(0)
+  await expect(wide.chips.filter({ hasText: /Normal text.*4\.5:1.*Fails/ })).toHaveCount(1)
+  await wide.ctx.close()
+  // Below 1280 the legend starts with the pair's ratio and the result is short.
+  const mid = await at(1024, FAIL)
+  await expect(mid.chips.first()).toHaveText(/^\s*Pair\s+[\d.]+:1/)
+  await expect(mid.flag).not.toContainText(':1')
+  await mid.ctx.close()
+  // 2.54:1 misses every limit.
+  const none = await at(1440, '?fg=9CA3AF&bg=FFFFFF')
+  await expect(none.flag).toHaveText('Every part fails at 2.5:1')
+  await none.ctx.close()
+  const pass = await at(1440, PASS)
+  await expect(pass.chips.filter({ hasText: /Normal text.*Passes/ })).toHaveCount(1)
+  await pass.ctx.close()
 })
 
 test('P5 pinning a chip draws rings and no tag', async ({ browser }) => {

@@ -6,7 +6,7 @@ import { openPaletteTools } from './palette-helpers.js'
 
 const PALETTE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220']
 const NINE = [...PALETTE, '#9F1239', '#65A30D', '#7C2D12', '#6D28D9']
-const TABLET_DESK = [[768, 1024], [1024, 768], [1440, 900]]
+const TABLET_DESK = [[768, 1024], [900, 700], [1024, 768], [1280, 800], [1440, 900], [1920, 1080]]
 
 const lum = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -472,7 +472,7 @@ test.describe('the page itself', () => {
   })
 
   test('phones: no sideways scroll, no page scroll, the sample is seen, the dock keeps its words', async ({ browser }) => {
-    for (const [width, height] of [[320, 640], [360, 640], [390, 844], [430, 746]]) {
+    for (const [width, height] of [[320, 640], [360, 640], [390, 844], [430, 746], [480, 800], [640, 900]]) {
       const { ctx, page } = await phone(browser, width, height)
       await clipboard(page)
       await seed(page)
@@ -662,7 +662,7 @@ test.describe('Preview', () => {
       await dialog.getByRole('tab').nth(i).click()
       await expect(dialog.getByRole('tab').nth(i)).toHaveAttribute('aria-selected', 'true')
       await expect.poll(() => dialog.locator('.tp-stage').evaluate((s) => s.getBoundingClientRect().height > 200 && s.innerText.trim().length > 20)).toBe(true)
-      await expect(dialog.locator('.ctd-lg').first()).toContainText('4.4:1')
+      await expect(dialog.locator('.ps-flag')).toContainText('4.4:1')
       // At 4.47:1 every scene has a job that fails and one that passes.
       await expect(dialog.locator('.ctd-lg-f').first()).toHaveText('Fails')
       await expect(dialog.locator('.ctd-lg-p').first()).toHaveText('Passes')
@@ -739,4 +739,53 @@ test.describe('the phone dock', () => {
     await expect.poll(() => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.pnav-sheet'), [dock.x + dock.width / 2, dock.y + dock.height / 2]), 'the dock shows through the sheet').toBe(true)
     await ctx.close()
   })
+})
+
+test.describe('the More menu on a phone and a desktop', () => {
+  const ringed = (page) => page.evaluate(() => {
+    const a = document.activeElement
+    const paint = getComputedStyle(a)
+    return a.matches(':focus-visible') || (paint.outlineStyle !== 'none' && parseFloat(paint.outlineWidth) > 0)
+  })
+
+  for (const [kind, width, height] of [['phone', 390, 844], ['desktop', 1440, 900]]) {
+    // BREAK: in the shared Menu, move focus to the wrong end on open, or drop the Home and End keys.
+    test(`${kind}: Home, End and the arrows reach every row, a tap shows no ring and a tap outside closes it`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width, height }, isMobile: kind === 'phone', hasTouch: kind === 'phone' })
+      const page = await ctx.newPage()
+      await go(page, '/create/contrast')
+      const press = () => (kind === 'phone' ? more(page).tap() : more(page).click())
+      await page.evaluate(() => {
+        window.__focused = []
+        document.addEventListener('focusin', (e) => { if (e.target.closest('[role="menu"]') && e.target.getAttribute('role') !== 'menu') window.__focused.push(e.target.textContent.trim()) })
+      })
+      await press()
+      const rows = page.locator('.v3m [data-menu-row]')
+      await expect(rows.first()).toBeVisible()
+      // The shared menu keeps focus on itself after a tap or click: no row is picked out, so no ring.
+      await expect.poll(() => page.evaluate(() => !!document.activeElement.closest('.v3m') || !!document.activeElement.querySelector('[role="menuitem"]')), 'focus stayed outside the menu').toBe(true)
+      expect(await ringed(page), 'a ring after a tap or click').toBe(false)
+      expect(await page.evaluate(() => window.__focused.length), 'a row took focus on a tap or click').toBe(0)
+      await page.mouse.click(5, height / 2)
+      await expect(page.getByRole('menu')).toHaveCount(0)
+
+      await more(page).focus()
+      await page.keyboard.press('Enter')
+      await expect(rows.first()).toBeFocused()
+      expect(await ringed(page), 'no ring after a keyboard open').toBe(true)
+      await page.keyboard.press('End')
+      await expect(rows.last()).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(rows.first()).toBeFocused()
+      const count = await rows.count()
+      expect(count).toBeGreaterThan(3)
+      for (let i = 1; i < count; i += 1) {
+        await page.keyboard.press('ArrowDown')
+        await expect(rows.nth(i)).toBeFocused()
+      }
+      await page.keyboard.press('Escape')
+      await expect(more(page)).toBeFocused()
+      await ctx.close()
+    })
+  }
 })
