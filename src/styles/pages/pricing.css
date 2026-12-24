@@ -103,7 +103,14 @@
   .pricing .pa-freefig { margin: 16px 0 20px; }
   /* The offer takes the height the pictures set, so no gap opens over the button. */
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-top: 36px; }
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: 38px; }
+  /* What height is left goes between the heading and the price, so the price, its terms and the button stay together. */
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) { grid-template-rows: 1fr auto auto; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-pro-top { align-self: stretch; display: flex; flex-direction: column; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: auto; padding-top: 24px; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-act { margin-top: 16px; }
+  /* Beside a Pro account that shows its price, Free spreads evenly to the same height. */
+  .pricing .pa-pair:has(.pa-pro-grid--mine):not(:has(.pa-price--hold)) .hpl-amount { margin-top: 28px; }
+  .pricing .pa-pair:has(.pa-pro-grid--mine):not(:has(.pa-price--hold)) .pa-freefig { margin: 28px 0 32px; }
   /* The shorter Free list spreads to the height of Pro's. */
   .pricing .pa-pair .hpl-freelist { align-content: space-between; gap: 12px; }
   /* Three columns, so nine rows leave no gap; the icon sits on the title's line and the text takes the full column. */
@@ -164,21 +171,21 @@
   gap: 12px 24px;
 }
 /* An account already on Pro has nothing to choose: the heading runs on one line, the price it pays
-   sits under it with the account button at the far end of the same row, and the two kits run side by
+   sits under it with the account button beside it, and the two kits run side by
    side across the panel. With no price to show, the button takes that row alone. */
 .pricing .pa-pair .pa-pro-grid--mine .pa-slot { min-height: 0; }
 @media (min-width: 768px) {
-  .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; }
+  .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-proline { grid-column: 1; grid-row: 1; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-active { grid-column: 1; grid-row: 2; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-proline { grid-column: 1 / -1; grid-row: 1; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-active { grid-column: 1 / -1; grid-row: 2; }
   .pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1 / -1; grid-row: 3; max-width: none; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 4; margin: 20px 0 0; min-height: 0; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 44px; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-price--hold { display: none; }
   .pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 1; grid-row: 5; margin: 4px 0 0; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 2; grid-row: 4 / span 2; align-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: none; min-height: 0; margin-top: 16px; }
-  .pricing .pa-pair .pa-pro-grid--mine:has(.pa-price--hold) > .pa-act { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px 24px; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 2; grid-row: 4 / span 2; align-self: end; display: flex; gap: 12px 20px; max-width: none; min-height: 0; margin-top: 16px; }
+  .pricing .pa-pair .pa-pro-grid--mine:has(.pa-price--hold) > .pa-act { grid-column: 1 / -1; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; margin-top: 0; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 0; min-height: 0; }
   .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 6; margin-top: 24px; }
@@ -192,7 +199,7 @@
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
-.pricing .pa-foot p { margin: 0; text-wrap: balance; }
+.pricing .pa-foot p { margin: 0; text-wrap: pretty; }
 
 .pricing .pa-proline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .pricing .pa-active {
@@ -243,6 +250,10 @@
 /* A filled button only shifts its tone on hover; the coloured ring belongs to the outline buttons. */
 .pricing .hpl-btn:hover,
 .pricing :is(.hm-close-cta, .hm-close-ghost):hover { text-decoration: none; }
+/* Dark: a pale pill steps down, since there is no room to step up. */
+@media (hover: hover) {
+  html:not([data-theme="light"]) .pricing.pricing :is(.pa-go, .hm-close-cta):hover { background: #D3D3CE; }
+}
 
 /* The kit pictures. */
 .pricing .pa-covers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -313,7 +324,7 @@
 /* 1200 to 1249: the price column is under 303px, so the price label wraps under
    the amount on Yearly; both billing states hold one height so the panels never change height. */
 @media (min-width: 1200px) and (max-width: 1249px) {
-  .pricing .pa-price { min-height: 86px; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 110px; }
   /* The cancel line takes two lines here, so three are held. */
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-foot { min-height: 4.5em; }
   .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .hpl-freefoot { min-height: calc(56px + 12px + 60.75px * var(--ws-t, 1)); }
@@ -334,7 +345,7 @@
   .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .pa-freefig { margin: 12px 0 16px; }
   .pricing .pa-hpl .hpl-free .hpl-amount { margin-top: 0; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-top: 12px; }
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: 16px; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { padding-top: 16px; }
   .pricing .pa-slot { min-height: 42px; }
   .pricing .pa-act:not(.pa-act--none) { margin-top: 16px; }
 }
@@ -404,6 +415,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 .pricing .pl-r > .pl-f { color: rgba(var(--sp-ink-rgb), .62); }
 .pricing .pl-r > .pl-p { color: rgba(var(--sp-ink-rgb), .86); }
 .pricing .pl-n { font-weight: 500; color: rgba(var(--sp-ink-rgb), .86); font-variant-numeric: tabular-nums; }
+/* Free's figures keep the quiet of their line, so Pro's are the ones that stand out. */
+.pricing :is(.pl-f, .pl-val--free) .pl-n { color: inherit; }
 .pricing .pl-v { display: inline-flex; align-items: flex-start; gap: 10px; }
 .pricing .pl-v svg { flex: none; margin-top: 3px; }
 .pricing .pl-f .pl-v svg { stroke: rgba(var(--sp-ink-rgb), .56); }
@@ -502,7 +515,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 .pricing .pa-more { margin-top: 48px; }
 .pricing .pa-more-h { margin: 0; font-size:calc(20px * var(--ws-t,1)); font-weight: 500; line-height: 1.35; }
 .pricing .pa-more-p { margin: 8px 0 0; font-size:calc(16px * var(--ws-t,1)); line-height: 1.6; color: rgba(var(--sp-ink-rgb), .68); }
-.pricing .pa-help { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
+.pricing .pa-help { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; padding-block: 0; }
 
 /* The closing lead breaks evenly, so no single word is left on the last line. */
 .pricing .hm-close p { text-wrap: balance; }
@@ -733,7 +746,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 
 /* A three-figure price such as A$6.25 drops its label a line here, so that line is held. */
 @media (min-width: 1250px) and (max-width: 1299px) {
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 86px; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 110px; }
 }
 
 /* A narrow tablet: the price's label sits under it in every state, so the button holds still when a price lands. */
@@ -746,6 +759,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 @media (max-width: 767px) {
   .pricing .pl-t { display: none; }
   .pricing .pl-stack { display: block; }
+  /* A feature keeps the colour it has on wider screens and in the comparison. */
+  .pricing .hpl-prolist svg { stroke: var(--hpl-c); }
   /* "Unlimited saves" shows with the first rows; "Show all" still opens the rest. */
   .pricing .hpl-prolist[data-collapsed="true"] li:last-child { display: flex; }
   .pricing .pa-pair .hpl-row-s { font-size: calc(15px * var(--ws-t,1)); }
