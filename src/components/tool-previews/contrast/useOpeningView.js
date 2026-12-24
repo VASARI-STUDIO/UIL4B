@@ -4,20 +4,21 @@ import { useEffect, useState } from 'react'
 
 const CLEAR = 8 // from the last line to the button
 const REACH = 160 // the most that is held back to keep a line whole
+const REACH_BOX = 240 // and to keep a box whole, when nothing nearer does
 
 // Fields with their label, and boxes with an edge: half of one looks like a mistake.
 const BLOCKS = '.su-f,.fm-f,.al-alert,.al-toast,.pc-seg'
 
 /** Where the page ends, from the stage's foot: `cover` is the height held back, `rings` where outlines close. */
-function ending(stage) { return endOf(stage, true) || endOf(stage, false) }
+function ending(stage) { return endOf(stage, true) || endOf(stage, true, REACH_BOX) || endOf(stage, false) }
 
-function endOf(stage, whole) {
+function endOf(stage, whole, reach = REACH) {
   const foot = stage.getBoundingClientRect().bottom
   const button = stage.closest('.tp-frame')?.querySelector('.tp-more')?.getBoundingClientRect()
   const limit = (button?.height ? button.top : foot - 60) - CLEAR
   // Every line of words, and every field and button, that must not be cut.
   const spans = []
-  const add = (r) => { if (r.height && r.bottom > limit - REACH && r.top < foot) spans.push([r.top, r.bottom]) }
+  const add = (r) => { if (r.height && r.bottom > limit - reach && r.top < foot) spans.push([r.top, r.bottom]) }
   const range = document.createRange()
   stage.querySelectorAll('.tp-viewport').forEach((page) => {
     const words = document.createTreeWalker(page, NodeFilter.SHOW_TEXT)
@@ -40,7 +41,7 @@ function endOf(stage, whole) {
     page.querySelectorAll('[data-role~="ui"],[data-role~="edge"],[data-role~="button-label"],.al-toast').forEach((el) => add(el.getBoundingClientRect()))
   })
   spans.sort((a, b) => a[0] - b[0])
-  let last = limit - REACH
+  let last = limit - reach
   let from = null
   let to = limit
   for (const [top, bottom] of [...spans, [foot, foot]]) {

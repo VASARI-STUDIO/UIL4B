@@ -261,7 +261,8 @@
   .cc-hint:not(:empty) { padding: 2px 0 6px; }
   .cc-hint > svg { margin-top: 1px; }
   .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 16px; font-weight: 600; color: var(--v3-ink); }
-  @media (max-width: 359px) { .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 14px; } }
+  /* The X's own space reaches the edge, which leaves the heading room where text runs wider. */
+  @media (max-width: 359px) { .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 14px; } .cc-pop[data-pop-fixed="true"] .cpk-close--x { margin-right: -10px; } }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
   /* The picker's sheet takes the height it needs, whatever is under it. */
   .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }

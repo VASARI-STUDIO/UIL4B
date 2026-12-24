@@ -68,7 +68,7 @@ export default function AlertScene({ fg, bg, ratio, theme, narrow }) {
           <p className="al-sub" {...p('body')}>Four shade plants for a south-facing balcony, with a care card for each.</p>
           <div className="al-alert">
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" {...p('alert-icon')}><path d="M10 2 19 18H1L10 2Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M10 8v4.5M10 15v.1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
-            <p {...p('alert-text')}><b>Card ending 4417 expires this month</b>Update it by 28 December so your January box can ship.</p>
+            <p {...p('alert-text')}><b>Card ending 4417 expires soon</b>Update it by 28 December so your January box can ship.</p>
             <span className="al-act" {...p('button-label')}>Update card</span>
           </div>
           <dl className="al-sum">

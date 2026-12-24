@@ -14,7 +14,8 @@
 /* Until its type and photo are in, a scene is the pair's plain ground; then it comes up in one go. */
 .ctd .ctd-pg>*,.ctd :is(.ps-rings,.tp-more){transition:opacity .15s var(--ease-out,ease-out)}
 .ctd [data-waiting] .ctd-pg>*,.ctd [data-waiting] :is(.ps-rings,.tp-more){opacity:0;transition:none}
-/* All three results fit beside the verdict. */
+/* All three results fit beside the verdict; where a machine's text runs wider, "needs" goes before a result does. */
+.ctd .ps-chips.is-compact .ctd-lg-verb{display:none}
 @media (min-width:1280px){.ctd .ps--index .ps-chips .ps-lg{padding-inline:8px}}
 @media (min-width:1280px) and (max-width:1399.98px){.ctd .ps--index .ps-chips .ps-lg{gap:4px;padding-inline:6px}.ctd .ps-ltitle{display:none}}
 /* A part's three states read apart: a hairline under the pointer, a grey fill once chosen, darker while pressed. */
@@ -99,7 +100,7 @@ html:has(.ctd) .v3m-layer{display:none}
 .ctd .ps--index .tp-frame--bare .tp-stage{place-items:start center}
 .ctd .ps--index .tp-fitted{box-shadow:0 0 0 1px var(--v3-hair)}
 /* Wider than a phone but in its layout (a phone on its side, a page zoomed to 200%): the page sits in the middle. */
-@media (min-width:431px){.ctd .ps--phone .tp-fitted{margin-inline:auto;box-shadow:0 0 0 1px var(--v3-hair)}}
+@media (min-width:481px){.ctd .ps--phone .tp-fitted{margin-inline:auto;box-shadow:0 0 0 1px var(--v3-hair)}}
 .ctd .ps--index .tp-frame{gap:0}
 .ctd .ps--index .ps-stagewrap{padding-bottom:0}
 .ctd .tp-viewport :is(h1,h2,h3){text-wrap:balance}

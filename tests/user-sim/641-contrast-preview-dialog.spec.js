@@ -208,9 +208,12 @@ test('P3 on phones the name of the outlined part is whole or gives way, never cu
 })
 
 // The first view ends above "More below", between two lines and never through one.
-for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]) {
-  test(`P10 no line of any scene is cut above "More below" at ${width}x${height}`, async ({ browser }) => {
+// `wider` is a machine that draws text wider than this one, which wraps lines sooner.
+const WIDER = '*{letter-spacing:.3px !important}'
+for (const [width, height, wider] of [[390, 664], [390, 600], [768, 1024], [1440, 900], [390, 664, true], [390, 600, true]]) {
+  test(`P10 no line of any scene is cut above "More below" at ${width}x${height}${wider ? ' with wider text' : ''}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width, height, query: PASS })
+    if (wider) await page.addStyleTag({ content: WIDER })
     await openDialog(page)
     let held = 0
     for (const scene of SCENES) {
@@ -250,15 +253,35 @@ for (const [width, height] of [[390, 664], [390, 600], [768, 1024], [1440, 900]]
   })
 }
 
+for (const width of [393, 412, 430, 440]) {
+  test(`P14 the page reaches both edges of a ${width} wide phone, and the alert shows without a scroll`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height: 664, query: PASS })
+    await page.addStyleTag({ content: WIDER })
+    await openDialog(page)
+    for (const scene of SCENES) {
+      await dialog(page).locator('.ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+      await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+      const at = await page.evaluate(() => { const v = document.querySelector('.ctd .tp-viewport').getBoundingClientRect(); return [Math.round(v.left), Math.round(v.right), document.querySelector('.ctd .tp-stage').scrollWidth] })
+      expect(at, scene).toEqual([0, width, width])
+      if (scene !== 'Alert') continue
+      await expect.poll(() => page.evaluate(() => document.querySelector('.ctd .al-alert').getBoundingClientRect().bottom <= document.querySelector('.ctd .tp-more').getBoundingClientRect().top)).toBe(true)
+      await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ctd-card')).getPropertyValue('--ctd-cover')))).toBeLessThan(180)
+    }
+    await ctx.close()
+  })
+}
+
 test('P4 from 1280 the footer lists every kind of part in every scene, and none waits behind "+1 more"', async ({ browser }) => {
   const kinds = [3, 3, 3, 3, 3]
-  for (const [query, width] of [[FAIL, 1280], [FAIL, 1440], [PASS, 1440], [FAIL, 1600]]) {
+  for (const [query, width, wider] of [[FAIL, 1280], [FAIL, 1440], [PASS, 1440], [FAIL, 1600], [FAIL, 1280, true], [FAIL, 1440, true]]) {
     const { ctx, page } = await open(browser, { width, height: 900, query })
+    if (wider) await page.addStyleTag({ content: WIDER })
     await openDialog(page)
     for (const [i, scene] of SCENES.entries()) {
       await pickScene(page, scene)
       await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
-      await expect(dialog(page).locator('.ps-lg:visible'), `${scene} at ${width}: kinds listed`).toHaveCount(kinds[i])
+      await expect(dialog(page).locator('.ps-lg:visible'), `${scene} at ${width}${wider ? ' with wider text' : ''}: kinds listed`).toHaveCount(kinds[i])
       await expect(dialog(page).getByRole('button', { name: /^\+\d+ more/ })).toHaveCount(0)
     }
     await ctx.close()

@@ -254,6 +254,10 @@ test.describe('the colour picker', () => {
       await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), `heading cut at ${width}`).toBe(0)
       await expect(page.locator('.cc-picker-pair'), `the pair as text at ${width}`).toBeVisible()
     }
+    // Some machines draw text a little wider.
+    await page.addStyleTag({ content: '.cpk-head *{letter-spacing:.3px !important}' })
+    await page.setViewportSize({ width: 320, height: 664 })
+    await expect.poll(() => name.evaluate((n) => n.scrollWidth - n.clientWidth), 'heading cut with wider text').toBe(0)
   })
 
   test('a code it cannot read stays in the field, marked, until it is fixed', async ({ page }) => {

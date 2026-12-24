@@ -3,7 +3,7 @@
 // Light and Dark paint only the scene's neutral surroundings. "Show parts" outlines, in place, one
 // kind of part at a time, a failing kind first; the legend says which kind, what it needs and whether
 // it passes, and choosing another kind there moves the outlines to it.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
@@ -25,6 +25,10 @@ const DEVICES = [
   { id: 'tablet', label: 'Tablet', width: 768 },
   { id: 'desktop', label: 'Desktop', width: 1280 },
 ]
+// A phone a little wider than the page fills with it; past PHONE_MAX the page sits in the middle.
+const PHONE_MAX = 480
+const onResize = (fn) => { window.addEventListener('resize', fn); return () => window.removeEventListener('resize', fn) }
+const windowWidth = () => window.innerWidth
 const NOTE = 'Branding projects. Sample content.'
 const KEY = 'ctd-show-parts'
 const WAIT = 900 // the longest a scene is held back for its type and photo
@@ -78,6 +82,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const auto = phoneLayout || !wide ? 'phone' : roomy ? 'desktop' : 'tablet'
   const device = DEVICES.find((d) => d.id === (picked || auto)) || DEVICES[2]
   const narrow = device.width < 700
+  const across = useSyncExternalStore(onResize, windowWidth)
+  const pageWidth = phoneLayout && narrow && across > device.width && across <= PHONE_MAX ? across : device.width
   const chrome = useMemo(
     () => chromeFor(theme, paletteColors ? paletteRoleTokens(slotColours(paletteColors), theme === 'dark') : null),
     [theme, paletteColors],
@@ -170,7 +176,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           check={check}
           onCheckChange={(on) => { setCheck(on); writeCheck(on) }}
           panes={[{ key: 'one', node }]}
-          viewport={{ width: device.width, height: device.id === 'phone' ? 700 : 800 }}
+          viewport={{ width: pageWidth, height: device.id === 'phone' ? 700 : 800 }}
           fill
           railHeading="Scenes"
           legendTitle={phoneLayout ? `Parts in this scene, ${ratioLabel(ratio)}` : 'Parts in this scene'}
