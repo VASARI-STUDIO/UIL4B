@@ -1,6 +1,6 @@
 /* The bookmarks section from 768px up (components/home/HomeBookmarks.jsx). The names stand down both
    sides, a line runs from each into the app in the middle. The stage is one height in every state, so
-   nothing below it moves: 14 rows, the wider side, plus the gap between its two groups and the buttons. */
+   nothing below it moves: 14 rows, the wider side, plus the gap between its two groups. */
 .bm {
   --ease: cubic-bezier(.23, 1, .32, 1);
   --row: 36px;
@@ -14,11 +14,11 @@
 }
 .bm *, .bm *::before { box-sizing: border-box; }
 .bm-h { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; font-size: 60px; font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-align: center; text-wrap: balance; }
-/* A link to this section lands the heading 24px under the header, whatever the header's height, so the names and the
-   button below them fit. The page adds 104px of its own to every landing (home-tokens.css), taken off here. */
+/* A link to this section lands the heading 24px under the header, whatever the header's height, so the names
+   fit below it. The page adds 104px of its own to every landing (home-tokens.css), taken off here. */
 .spectrum.spectrum-home .bm.bm { scroll-margin-top: calc(var(--nav-clear) + 16px - 104px - var(--section-y-join)); }
 
-.bm-stage { position: relative; isolation: isolate; max-width: 1336px; height: calc(var(--row) * 14 + 20px + 36px); margin: var(--drop) auto 0; }
+.bm-stage { position: relative; isolation: isolate; max-width: 1336px; height: calc(var(--row) * 14 + 20px); margin: var(--drop) auto 0; }
 /* On a very wide screen the stage grows with the rest of the page; --hm-zoom is applied in home-tokens.css. */
 @media (min-width: 1920px) { .bm-stage { --hm-zoom: var(--ws, 1); } .bm-h { font-size: calc(60px * var(--ws, 1)); } }
 @media (max-width: 1023px) { .bm { --drop: 48px; } .bm-h { font-size: 44px; } }
@@ -28,7 +28,7 @@
 @media (max-height: 799px) { .bm { --row: 32px; --drop: 32px; } }
 
 /* ── the names ── */
-.bm-names { position: absolute; inset: 0 0 36px; display: flex; justify-content: space-between; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
+.bm-names { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
 .bm-side { display: grid; gap: 20px; justify-items: start; }
 .bm-side + .bm-side { justify-items: end; }
 .bm-group { display: grid; justify-items: inherit; }
@@ -58,10 +58,10 @@
 .bm-stage[data-choosing] .bm-lines g:not([data-hot]) { opacity: .34; }
 
 /* ── the app, showing the lit name's tool ── */
-.bm-app, .bm-win { position: absolute; z-index: 2; left: 50%; top: calc(50% - 18px); transform: translate(-50%, -50%); overflow: hidden; border-radius: 24px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .14); }
+.bm-app, .bm-win { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: hidden; border-radius: 24px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .14); }
 .bm-app { width: var(--app); }
 .bm-app-h, .bm-win-h { display: flex; align-items: center; gap: 12px; margin: 0; font-weight: 600; letter-spacing: -.01em; }
-.bm-app-h { height: 52px; padding: 0 16px; font-size: 15px; cursor: pointer; }
+.bm-app-h { height: 52px; padding: 0 16px; font-size: 15px; }
 .bm-logo { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: #2A60E8; color: #FFFFFF; }
 .bm-logo svg { width: 18px; }
 .bm .bm-tool { display: block; color: var(--hm-ink); text-decoration: none; border-radius: 0 0 24px 24px; }
@@ -86,14 +86,8 @@
 /* The longest tool name and its arrow, on one line in the narrowest card. */
 @media (max-width: 819px) { .bm-what { padding-inline: 12px; } .bm-what b { gap: 4px; margin-right: -4px; font-size: 15px; } }
 
-/* ── the buttons under it ── */
-.bm-acts { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
-.bm-acts > * { pointer-events: auto; }
-.bm .bm-act { height: 44px; padding: 0 22px; border: 1px solid rgba(var(--hm-ink-rgb), .18); border-radius: 999px; background: var(--hm-ground); color: var(--hm-ink); font: 500 15px/1 var(--hm-font); white-space: nowrap; cursor: pointer; }
-.bm-pause { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: rgba(var(--hm-ink-rgb), .72); cursor: pointer; transition: background-color 120ms, color 120ms; }
-.bm :is(a, button):focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
+.bm a:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
 .bm .bm-tool:focus-visible { outline-offset: -4px; }
-@media (hover: hover) { .bm-pause:hover { background: rgba(var(--hm-ink-rgb), .08); color: var(--hm-ink); } }
 
 /* ── the names run into the app ── */
 .bm-stage[data-view="going"] .bm-name.bm-name.bm-name { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); transition: transform 400ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 5ms), opacity 120ms linear calc(var(--k) * 5ms + 280ms); }
@@ -107,9 +101,7 @@
 .bm-stage[data-view="app"] .bm-lines { -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 16%, #000 84%, transparent 98%); mask-image: linear-gradient(90deg, transparent 2%, #000 16%, #000 84%, transparent 98%); }
 
 /* ── open: every tool a link ── */
-/* Midway between the heading and the button. */
-.spectrum.spectrum-home .bm .bm-win { scroll-margin-top: calc(var(--nav-clear) + 8px - 104px); }
-.bm-win { top: calc(50% - 18px - var(--drop) / 2); width: 780px; padding: 0 28px 12px; outline: none; animation: bm-open 340ms var(--ease); }
+.bm-win { width: 780px; padding: 0 28px 12px; animation: bm-open 340ms var(--ease); }
 /* Under 1200px the colour tools need two rows, so every group is set on the same three columns. */
 @media (max-width: 1199px) {
   .bm-win { width: min(720px, 100%); padding: 0 24px 12px; }
@@ -118,7 +110,6 @@
 }
 @media (max-width: 1199px) and (min-height: 800px) { .bm .bm-win .bm-row :is(a, h3) { height: 48px; line-height: 48px; } }
 @keyframes bm-open { from { opacity: 0; transform: translate(-50%, -50%) scale(.95); } 30% { opacity: 1; } }
-.bm-win:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
 .bm-win-h { height: 64px; font-size: 18px; }
 .bm-row { display: grid; grid-template-columns: 76px 1fr; padding: 8px 0; border-top: 1px solid rgba(var(--hm-ink-rgb), .1); }
 .bm-row h3 { margin: 0; color: var(--mark); font-size: 15px; font-weight: 500; line-height: 40px; }
