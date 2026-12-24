@@ -247,6 +247,7 @@
   .stc .sc-one-try { display: grid; justify-items: start; gap: 8px; }
   .stc .sc-one-try .sc-try { height: 44px; padding: 0 20px; font-size: 14px; }
 }
+@media (max-width: 767px) and (max-height: 640px) { .stc .sc-one-try { display: flex; align-items: center; gap: 12px; } }
 :where(html[data-reduced-motion="true"]) .stc .sc-try { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   :where(html:not([data-reduced-motion="false"])) .stc .sc-try { transition: none; }
