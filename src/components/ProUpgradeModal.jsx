@@ -46,6 +46,8 @@ const STARTING_GIVE_UP_MS = 6000
 
 // USD prints as "US$", as on /plans, never a bare "$" that could read as the
 // visitor's own dollar.
+// The longest name in a heading may break at a hyphen when large text leaves it no room.
+const softBreak = (text) => (typeof text === 'string' ? text.replace(/(comple)(mentary)/i, '$1\u00AD$2') : text)
 const money = (amount, plan) => formatMoney(amount, plan.currency, { qualify: true })
 
 const addDays = (date, days) => { const d = new Date(date); d.setDate(d.getDate() + days); return d }
@@ -369,7 +371,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         {withPane && PaneView && !opts.visualRight && <PaneView opts={opts} meta={meta} />}
         <div className="pg-main">
           {/* Outside the scrolling body, so nothing can scroll or take focus behind it. */}
-          <h2 className="pg-title" id={`${uid}-title`}>{title}</h2>
+          <h2 className="pg-title" id={`${uid}-title`}>{softBreak(title)}</h2>
           <div className="pg-bd">
             <p className="pg-sub" id={`${uid}-sub`}>{reasonSub || subtitle}</p>
             {withPane && <p className="sr-only" id={`${uid}-lock`}>{meta.lock}.</p>}

@@ -332,6 +332,30 @@ test.describe('who is asking, and what the money lines say', () => {
     }
   })
 
+  for (const width of [320, 360, 390]) {
+    test(`phone ${width}: text at twice the size is never cut off`, async ({ browser }) => {
+      const { ctx, dialog } = await open(browser, [width, 664])
+      await dialog.evaluate((el) => {
+        const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
+        for (const [node, px] of sizes) node.style.fontSize = `${px * 2}px`
+      })
+      const cut = await dialog.evaluate((el) => {
+        const bad = []
+        for (const n of el.querySelectorAll('.pg-title, .pg-sub, .pg-fold-btn, .pg-sg, .pg-price, .pg-stop > *, .pg-go, .pg-later, .pg-note')) {
+          if (!n.checkVisibility({ checkVisibilityCSS: true })) continue
+          const range = document.createRange(); range.selectNodeContents(n)
+          const text = range.getBoundingClientRect(); const box = n.getBoundingClientRect()
+          const tall = n.matches('.pg-go, .pg-sg') && text.height > box.height + 1
+          if (text.right > Math.min(box.right, innerWidth) + 1 || text.left < Math.max(box.left, 0) - 1 || tall) bad.push(n.textContent.trim().slice(0, 40))
+        }
+        return bad
+      })
+      expect(cut).toEqual([])
+      expect(await dialog.locator('.pg-bd').evaluate((el) => el.scrollWidth - el.clientWidth), 'the body scrolls sideways').toBeLessThanOrEqual(1)
+      await ctx.close()
+    })
+  }
+
   test('tablet: the lock line and every colour code show in full', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, [768, 1024])
     const cut = await dialog.locator('.pg-lock span, .pg-hex span').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).map((el) => el.textContent))
