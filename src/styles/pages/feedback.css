@@ -18,7 +18,7 @@
 /* `.fb-page` is the only child of the app page. It keeps the app page's frame;
    --fb-gut mirrors that frame's side padding for the send bar to bleed into. */
 .app-page:has(> .fb-page) {
-  --fb-gut: clamp(12px, 3vw, 36px);
+  --fb-gut: clamp(16px, 3vw, 36px);
   padding-top: calc(var(--chrome-h) + clamp(32px, 5vw, 56px));
 }
 

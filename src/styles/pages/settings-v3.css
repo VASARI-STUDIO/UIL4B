@@ -18,7 +18,7 @@ html[data-theme="light"] .stg.stg {
 .stg.stg :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* head: h1, status line, section bar */
-.stg.stg .stg-bar { display: block; min-height: 0; margin: 0; padding: 56px 0 0; border: 0; }
+.stg.stg .stg-bar { display: block; min-height: 0; margin: 0; padding: clamp(18px, 1.67vw, 24px) 0 0; border: 0; }
 .stg.stg .stg-title { font-family: inherit; font-size: var(--fs-page-title); line-height: 1; font-weight: 600; letter-spacing: -.04em; color: var(--ink); white-space: normal; }
 .stg.stg .stg-status { margin: 16px 0 0; font-size: 14px; line-height: 1.45; color: var(--sec); max-width: 62ch; }
 .stg.stg .stg-status a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(var(--ink-rgb), .35); }
@@ -398,7 +398,7 @@ html[data-reduced-motion="true"] .stg.stg .mi-go > .mi-a { transition: none; }
 /* Wide screens: the page fills its frame. Each plain section sets its heading
    beside its cards, so rows do not stretch and no side is left empty. */
 @media (min-width: 1200px) {
-  .stg.stg .settings-section:not(#set-account, #set-support, [hidden]) { display: grid; grid-template-columns: 360px minmax(0, 1fr); column-gap: 48px; align-content: start; }
+  .stg.stg .settings-section:not(#set-account, #set-support, [hidden]) { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 760px); column-gap: 48px; align-content: start; }
   .stg.stg .settings-section:not(#set-account, #set-support) > * { grid-column: 2; min-width: 0; }
   .stg.stg .settings-section:not(#set-account, #set-support) > .settings-section-h { grid-column: 1; grid-row: 1 / span 20; }
 }

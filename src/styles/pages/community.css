@@ -12,7 +12,7 @@
   max-width: 1440px;
   width: 100%;
   margin: 0 auto;
-  padding: 48px var(--cm-gutter) 96px;
+  padding: clamp(32px, 4vw, 56px) var(--cm-gutter) 96px;
   color: var(--v3-ink);
   font-size: 16px;
   line-height: 1.5;
@@ -327,7 +327,7 @@
 
 /* ── Phone ───────────────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
-  .cm-page { --cm-gutter: 16px; padding-top: 24px; padding-bottom: 64px; }
+  .cm-page { --cm-gutter: 16px; padding-bottom: 64px; }
   .cm-head { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .cm-h1 { font-size: 40px; }
   .cm-lead { font-size: 16px; }

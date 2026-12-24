@@ -232,13 +232,13 @@ for (const view of VIEWS) {
           expect(card.pad).toBe('0px')
 
           // THE FORM FILLS THE PAGE FRAME: one column, the frame's side padding (3% of
-          // the screen, 12 to 36px) on each side. Stopping short of either edge is the fault.
+          // the screen, 16 to 36px) on each side. Stopping short of either edge is the fault.
           // MUTATION: give `.fb-page` a max-width of 640px below 900px and the right gap fails at 768.
           const box = await page.locator('.fb-page .fb-form').evaluate((el) => {
             const r = el.getBoundingClientRect()
             return { left: r.left, right: window.innerWidth - r.right, width: r.width }
           })
-          const gutter = Math.min(36, Math.max(12, view.viewport.width * 0.03))
+          const gutter = Math.min(36, Math.max(16, view.viewport.width * 0.03))
           expect(Math.abs(box.left - gutter), `the form starts ${Math.round(box.left)}px in`).toBeLessThanOrEqual(1.5)
           expect(Math.abs(box.right - gutter), `the form stops ${Math.round(box.right)}px short`).toBeLessThanOrEqual(1.5)
 
