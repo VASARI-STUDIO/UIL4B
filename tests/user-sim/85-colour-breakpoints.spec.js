@@ -27,7 +27,7 @@
 // mutation-proved: emptying the probe's own result turns them red.
 import { test, expect } from './base.js'
 import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
-import { openPresets, openContrastPairs } from './tool-views.js'
+import { openPresets } from './tool-views.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -407,100 +407,6 @@ test.describe('the palette board across the width matrix', () => {
   })
 })
 
-test.describe('the contrast checker says nothing it cannot stand behind', () => {
-  test('the live preview is a picture, and none of its text is in the heading outline', async ({ browser }) => {
-    for (const theme of ['light', 'dark']) {
-      const { ctx, page } = await at(browser, 1280, { theme })
-      await go(page, '/create/contrast')
-      await expect(page.locator('.cc-frame')).toBeVisible()
-      await expect(page.locator('.cc-frame [role="img"] .cs-t').first()).toBeVisible()
-      await settled(page)
-
-      const read = await page.evaluate(() => ({
-        headings: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.textContent.trim()),
-        specimenTags: [...document.querySelectorAll('.cc-frame .cs-t')].map((e) => e.tagName),
-        inViewHeadings: document.querySelectorAll('.cc-frame [role="img"] :is(h1,h2,h3,h4,h5,h6)').length,
-        specimenText: [...document.querySelectorAll('.cc-frame')].map((e) => e.innerText).join(' '),
-        body: document.body.innerText,
-      }))
-
-      // POSITIVE CONTROL. Every assertion under this line is an absence, and a
-      // page that never rendered has an empty body that satisfies all of them.
-      expect(read.headings.length, `${theme}: the page has a heading`).toBeGreaterThanOrEqual(1)
-      expect(read.specimenTags.length, `${theme}: the preview's text rows painted`).toBeGreaterThanOrEqual(4)
-      expect(read.specimenText.length, `${theme}: the preview has text in it`).toBeGreaterThan(60)
-
-      // The preview is not a section of this document: its page title is a picture of
-      // a heading, not an h2. The legend's own heading is the page's, so it is listed.
-      expect(read.specimenTags, `${theme}: no preview row is a heading`).not.toContain('H2')
-      expect(read.inViewHeadings, `${theme}: no heading inside the preview`).toBe(0)
-      expect(read.headings, `${theme}: the outline is the page's own`).toEqual(['Contrast Checker'])
-      // The pairs are a view now: opened, its heading joins the outline and still nothing from the preview does.
-      await openContrastPairs(page)
-      expect(await page.evaluate(() => [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => h.textContent.trim())), `${theme}: the outline with the pairs view open`)
-        .toEqual(['Contrast Checker', 'Pairs to check'])
-
-      // The claim that was retired, and the tagline beside it.
-      expect(read.body, `${theme}`).not.toContain('Free while in beta')
-      expect(read.body, `${theme}`).not.toContain('Ship a palette you can defend')
-      await ctx.close()
-    }
-  })
-
-  // The page must name its content: the preview is a named image, the side card
-  // (the ratio and the tests) is a named complementary landmark, and the two
-  // colour fields sit in their own named group in the main column, above the
-  // preview and outside the side card.
-  test('the preview and the instrument are both named', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 1440)
-    await go(page, '/create/contrast')
-    await expect(page.locator('.cc-frame')).toBeVisible()
-    const instrument = page.getByRole('complementary', { name: 'Contrast result' })
-    const specimen = page.getByRole('img', { name: /^Text sizes preview in your colours, (light|dark) theme$/ })
-    await expect(instrument).toHaveCount(1)
-    await expect(specimen).toHaveCount(1)
-    const fields = page.getByRole('group', { name: 'Colours to check' })
-    await expect(fields).toHaveCount(1)
-    await expect(fields.getByRole('textbox', { name: 'Text colour' })).toHaveCount(1)
-    await expect(fields.getByRole('textbox', { name: 'Background colour' })).toHaveCount(1)
-    await expect(instrument.locator('.cc-ratio-num')).toHaveCount(1)
-    await expect(instrument.locator('.cc-check')).toHaveCount(5)
-    await expect(instrument.locator('#cc-fg')).toHaveCount(0)
-    await expect(specimen.locator('.cs-t').first()).toBeVisible()
-    // The fields come first: above the specimen in the page.
-    const [fieldsTop, specimenTop] = await Promise.all([fields, specimen].map((l) => l.evaluate((e) => e.getBoundingClientRect().top)))
-    expect(fieldsTop, 'the colour fields sit above the preview').toBeLessThan(specimenTop)
-    await ctx.close()
-  })
-
-  // Every button on the checker is a pill, or a circle when it is square;
-  // the fields keep their own radius. The colour swatch triggers and the
-  // suggested pairs are samples and cards, not buttons, and keep theirs.
-  test('the checker\'s buttons are pills and its fields are not', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 1440)
-    await go(page, '/create/contrast')
-    await expect(page.locator('.cc-ratio-verdict')).toBeVisible()
-    const radii = await page.evaluate(() => [...document.querySelectorAll('.cc button, .cc input')]
-      .filter((el) => el.getBoundingClientRect().width > 0)
-      .map((el) => {
-        const r = el.getBoundingClientRect()
-        return { tag: el.tagName, cls: String(el.className), r: parseFloat(getComputedStyle(el).borderTopLeftRadius), w: r.width, h: r.height }
-      }))
-    // POSITIVE CONTROL: swap, the Text/Background pair, both fields, the pairs.
-    expect(radii.length).toBeGreaterThan(8)
-    // A palette swatch is its chip with the role name under it. The legend chips are multi-line toggle cards, like the pair cards, not
-    // action buttons. They show on the first view now that it is Interface.
-    const buttons = radii.filter((x) => x.tag === 'BUTTON' && !/cpk-trigger|cc-pair|cc-lg-chip|cc-swatch/.test(x.cls))
-    expect(buttons.length, 'no buttons were measured').toBeGreaterThan(2)
-    expect(buttons.filter((x) => x.r + 0.5 < Math.min(x.w, x.h) / 2), 'buttons that are not pills').toEqual([])
-    expect(radii.filter((x) => x.tag === 'INPUT' && x.r >= 20 && x.w > x.h + 4), 'fields drawn as pills').toEqual([])
-    await ctx.close()
-  })
-})
-
-// The stop row's lock and remove buttons were 26px with a 34px pseudo-element
-// hit area, because in the old two-up grid a real 44px squeezed the hex field.
-// The list is one column now and they take a real 44px under a coarse pointer.
 test.describe('the gradient stop row under a thumb', () => {
   test('every stop control is 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)

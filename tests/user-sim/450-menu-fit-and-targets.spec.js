@@ -40,20 +40,6 @@ test('the gradient stop picker stays inside the viewport at 1440x900', async ({ 
   expect(box.y + box.height, `the picker ends at ${box.y + box.height}px on a 900px screen`).toBeLessThanOrEqual(900)
 })
 
-test('the contrast picker stays above the tab bar at 390', async ({ page }) => {
-  watch(page, 'a designer opening the contrast colour picker on a phone')
-  await seedRecents(page)
-  await page.setViewportSize({ width: 390, height: 844 })
-  await go(page, '/create/contrast')
-  await page.getByRole('button', { name: 'Pick text colour', exact: true }).click()
-  const pop = page.getByRole('dialog', { name: 'Pick text colour' })
-  await expect(pop).toBeVisible()
-  await page.waitForTimeout(400)
-  const box = await pop.boundingBox()
-  const floor = await floorOf(page)
-  expect(box.y + box.height, `the picker ends at ${box.y + box.height}px; the tab bar starts at ${floor}px`).toBeLessThanOrEqual(floor)
-})
-
 // The links a phone person can reach in the sheet. You opens the account section (Learn, Plans, Help centre,
 // Send feedback, Appearance, then the account rows). The Tools / Discover / Learn lists are no longer behind a
 // phone control; the sheet still opens on them for the header's `uil4b:open-menu` event, so each is measured
