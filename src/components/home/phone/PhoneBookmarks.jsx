@@ -37,14 +37,14 @@ const Logo = () => (
 const Names = memo(function Names() {
   return (
     <div className="phb-names" aria-hidden="true">
-      {MARKS.map((m, k) => <span key={m.title} style={{ '--k': k, '--d': m.dark, '--l': m.light }}><b>{m.title}</b></span>)}
+      {MARKS.map((m, k) => <span key={m.title} style={{ '--k': k, '--mark': m.dark, '--mark-light': m.light }}><b>{m.title}</b></span>)}
     </div>
   )
 })
 const Lines = memo(function Lines() {
   return (
     <svg className="phb-lines" height={LINES_H} aria-hidden="true">
-      {MARKS.map((m, k) => <path key={m.title} pathLength="1" style={{ '--k': k, '--d': m.dark, '--l': m.light }} />)}
+      {MARKS.map((m, k) => <path key={m.title} pathLength="1" style={{ '--k': k, '--mark': m.dark, '--mark-light': m.light }} />)}
     </svg>
   )
 })
@@ -178,7 +178,7 @@ export default function PhoneBookmarks() {
           <p><i><Logo /></i>{`${MARKS.length} bookmarks. One app.`}</p>
           <div className="phb-tools">
             {TOOLS.map((t) => (
-              <Link key={t.id} to={t.href} style={{ '--d': MARKS.find((m) => m.key === t.key).dark, '--l': MARKS.find((m) => m.key === t.key).light }}>
+              <Link key={t.id} to={t.href} style={{ '--mark': MARKS.find((m) => m.key === t.key).dark, '--mark-light': MARKS.find((m) => m.key === t.key).light }}>
                 <Glyph name={t.key} size={20} />{t.name}
               </Link>
             ))}
@@ -206,7 +206,7 @@ export default function PhoneBookmarks() {
           <div className="phb-card">
             {mark && (
               <Link to={mark.href} aria-label={`Open ${mark.tool}. It replaces ${mark.title}.`}>
-                <span className="phb-what" style={{ '--d': mark.dark, '--l': mark.light }}>
+                <span className="phb-what" style={{ '--mark': mark.dark, '--mark-light': mark.light }}>
                   <b>{mark.title}</b>
                   <span><em>Open </em>{mark.tool}</span>
                 </span>

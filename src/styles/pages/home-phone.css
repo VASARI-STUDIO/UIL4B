@@ -36,7 +36,7 @@
 .pho-pal li { display: flex; height: 52px; transition: background-color 320ms cubic-bezier(.23, 1, .32, 1); }
 .pho .pho-pal-c { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-left: 14px; font-size: 15px; font-weight: 500; }
 .pho-pal-c span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pho-pal-c code { font: 500 13px/1 "Geist Mono", ui-monospace, monospace; }
+.pho-pal-c code { font: 500 13px/1 var(--mono); }
 .pho .pho-pal-l { flex: none; width: 48px; display: grid; place-items: center; }
 .pho-pal li :focus-visible { outline-color: currentColor; outline-offset: -4px; }
 
@@ -75,7 +75,7 @@
 
 /* ── exports ── */
 .pho .pho-ramp { margin: 28px calc(var(--gutter-x) * -1) 16px; }
-.pho-ramp li { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 var(--gutter-x); font: 500 14px/1 "Geist Mono", ui-monospace, monospace; }
+.pho-ramp li { display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 var(--gutter-x); font: 500 14px/1 var(--mono); }
 .pho-ramp li[data-main] { height: 104px; font-size: 20px; }
 .pho-exports > .pho-btn { margin-top: 8px; }
 

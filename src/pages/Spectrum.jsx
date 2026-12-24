@@ -56,11 +56,6 @@ export default function Spectrum() {
   usePageAnchors()
   const below = useBelowFoldReady()
   const phone = useMediaOn(PHONE)
-  const [Bookmarks, bookmarks] = phone ? [PhoneBookmarks, loadPhoneBookmarks] : [HomeBookmarks, loadBookmarks]
-  const [Tools, tools] = phone ? [PhoneTools, loadPhoneTools] : [HomeTry, loadTry]
-  const [Exports, exportsLoad] = phone ? [PhoneExports, loadPhoneExports] : [HomeExports, loadExports]
-  const [Examples, examples] = phone ? [PhoneKits, loadPhoneKits] : [HomeShowcase, loadShowcase]
-  const [Plans, plans] = phone ? [PhonePlans, loadPhonePlans] : [HomePlans, loadPlans]
   useEffect(() => prefetchBelowFold(), [])
 
   return (
@@ -75,26 +70,26 @@ export default function Spectrum() {
         <HomeHero />
 
         {/* ── Bookmarks ───────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={bookmarks}><Bookmarks /></DeferredSection>
+        <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={phone ? loadPhoneBookmarks : loadBookmarks}>{phone ? <PhoneBookmarks /> : <HomeBookmarks />}</DeferredSection>
 
         {/* ── Try the tools (slot) ────────────────────────────────────────── */}
         <section id="try" aria-labelledby="try-h">
-          <DeferredSection ready={below} size="try" load={tools}><Tools /></DeferredSection>
+          <DeferredSection ready={below} size="try" load={phone ? loadPhoneTools : loadTry}>{phone ? <PhoneTools /> : <HomeTry />}</DeferredSection>
         </section>
 
         {/* ── Exports: renders its own <section id="exports"> ─────────────── */}
-        <DeferredSection ready={below} holdId="exports" size="exports" load={exportsLoad}><Exports /></DeferredSection>
+        <DeferredSection ready={below} holdId="exports" size="exports" load={phone ? loadPhoneExports : loadExports}>{phone ? <PhoneExports /> : <HomeExports />}</DeferredSection>
 
         {/* ── Examples (slot) ─────────────────────────────────────────────── */}
         <section id="examples" aria-labelledby="examples-h" data-slot="examples">
-          <DeferredSection ready={below} size="examples" load={examples}><Examples /></DeferredSection>
+          <DeferredSection ready={below} size="examples" load={phone ? loadPhoneKits : loadShowcase}>{phone ? <PhoneKits /> : <HomeShowcase />}</DeferredSection>
         </section>
 
         {/* ── Proof: not drawn on a phone, where its links are the footer's Community row ── */}
         <HomeProof />
 
         {/* ── Plans (slot) ────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="plans" size="plans" load={plans}><Plans /></DeferredSection>
+        <DeferredSection ready={below} holdId="plans" size="plans" load={phone ? loadPhonePlans : loadPlans}>{phone ? <PhonePlans /> : <HomePlans />}</DeferredSection>
 
         {/* ── Final call: last child of main. The light behind it is drawn on
             the footer's box, so this section paints nothing of its own. ───── */}

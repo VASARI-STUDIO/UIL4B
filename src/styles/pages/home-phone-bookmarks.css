@@ -8,23 +8,23 @@
 .phb-stage :is(button, a) { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
 /* ── the names and their lines ── */
-.phb-strip { position: relative; height: 238px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.phb-strip { position: relative; height: 238px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; border-radius: 12px; }
 .phb-names { position: absolute; inset: 0 0 50px; }
-.phb-names span { position: absolute; bottom: 2px; left: calc(8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5)); color: var(--d); transform: translateX(-50%); writing-mode: vertical-rl; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
-[data-theme="light"] .phb-names span { color: var(--l); }
+.phb-names span { position: absolute; bottom: 2px; left: calc(8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5)); color: var(--mark); transform: translateX(-50%); writing-mode: vertical-rl; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
+[data-theme="light"] .phb-names span { color: var(--mark-light); }
 .phb-names b { display: block; padding: 8px 0; font-weight: inherit; }
-.phb-stage[data-lit] .phb-names span { opacity: .42; }
+.phb-stage[data-lit] .phb-names span { opacity: .68; }
 .phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; transition: none; }
-.phb-names span[data-on] b { padding: 8px 6px; border-radius: 8px; background: var(--d); color: #0F0F10; font-weight: 600; box-shadow: 0 0 0 4px var(--bg); }
-[data-theme="light"] .phb-names span[data-on] b { background: var(--l); color: #FFFFFF; }
+.phb-names span[data-on] b { padding: 8px 6px; border-radius: 8px; background: var(--mark); color: #0F0F10; font-weight: 600; box-shadow: 0 0 0 4px var(--bg); }
+[data-theme="light"] .phb-names span[data-on] b { background: var(--mark-light); color: #FFFFFF; }
 .phb-lines { position: absolute; left: 0; bottom: 0; width: 100%; overflow: visible; }
-.phb-lines path { fill: none; stroke: var(--d); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms var(--ease) calc(var(--k) * 14ms), opacity 160ms; }
-[data-theme="light"] .phb-lines path { stroke: var(--l); }
+.phb-lines path { fill: none; stroke: var(--mark); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms var(--ease) calc(var(--k) * 14ms), opacity 160ms; }
+[data-theme="light"] .phb-lines path { stroke: var(--mark-light); }
 .phb-stage[data-seen] .phb-lines path { stroke-dashoffset: 0; }
-.phb-stage[data-lit] .phb-lines path { opacity: .3; }
+.phb-stage[data-lit] .phb-lines path { opacity: .4; }
 .phb-stage[data-lit] .phb-lines path[data-on] { opacity: 1; stroke-width: 3; transition: none; }
 .phb-strip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.phb-strip:has(input:focus-visible) { outline: 2px solid var(--hm-ink); outline-offset: -2px; border-radius: 12px; }
+.phb-strip:has(input:focus-visible) { outline: 2px solid var(--hm-ink); outline-offset: -2px; }
 
 /* ── the app and the card ── */
 .phb-card { position: relative; height: 80px; }
@@ -36,8 +36,8 @@
 @keyframes phb-in { from { opacity: 0; } }
 .phb-what { flex: 1; min-width: 0; }
 .phb-what b { display: block; font-size: 18px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
-.phb-what span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; color: var(--d); }
-[data-theme="light"] .phb-what span { color: var(--l); }
+.phb-what span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.25; color: var(--mark); }
+[data-theme="light"] .phb-what span { color: var(--mark-light); }
 .phb-art { flex: none; width: 84px; height: 60px; overflow: hidden; border-radius: 12px; outline: 1px solid rgba(var(--hm-ink-rgb), .12); outline-offset: -1px; }
 .phb .phb-all { position: absolute; left: var(--gutter-x); right: var(--gutter-x); bottom: 0; height: 44px; border: 1px solid rgba(var(--hm-ink-rgb), .18); border-radius: 999px; background: transparent; color: var(--hm-ink); font: 500 16px/1 var(--hm-font); cursor: pointer; }
 
@@ -54,8 +54,8 @@
 .phb-tools { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; }
 .phb .phb-tools :is(a, button) { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 0 0 8px; border: 0; border-radius: 10px; background: none; color: var(--hm-ink); font: 500 15px/1.15 var(--hm-font); text-align: left; text-decoration: none; cursor: pointer; }
 .phb .phb-tools button { color: var(--hm-ink-3); }
-.phb-tools svg { flex: none; color: var(--d); }
-[data-theme="light"] .phb-tools svg { color: var(--l); }
+.phb-tools svg { flex: none; color: var(--mark); }
+[data-theme="light"] .phb-tools svg { color: var(--mark-light); }
 .phb .phb-tools button svg { color: inherit; }
 .phb :is(a, button):focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -2px; }
 

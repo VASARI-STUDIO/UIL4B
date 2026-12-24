@@ -1639,7 +1639,7 @@ html[data-reduced-motion="true"] .fg-loader{animation:none}
   .fnote-title{font-size:22px;letter-spacing:-.02em}
   .fnote-close{width:44px;height:44px;margin:-8px -12px 0 0}
   .fnote-para{font-size:16px;line-height:1.5}
-  .fnote-action{border-radius:var(--radius-pill,999px);font-size:15px}
+  .fnote-action{font-size:15px}
   .fnote-sign a{color:var(--t0);text-decoration:underline;text-underline-offset:3px}
   .fnote .fnote-action.btn-accent{background:var(--t0);border-color:var(--t0);color:var(--bg-1)}
   .fnote-action{flex:1 1 0;min-width:max-content;min-height:44px;padding-inline:8px;white-space:nowrap;justify-content:center;text-align:center}
