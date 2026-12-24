@@ -281,9 +281,9 @@ test.describe('Semantic Colour system workflow', () => {
       await closeMenu(page)
     }
     const hues = ['Green', 'Teal', 'Emerald']
-    const sources = ['Apple', 'Material', 'Tailwind', 'Custom']
+    const sources = ['UI L4B', 'Apple', 'Material', 'Tailwind', 'Custom']
     await expectTicks('Choose a hue', hues, ['Green'])
-    await expectTicks('Source', sources, [])
+    await expectTicks('Source', sources, ['UI L4B'])
     await sem.menu(page, 'More for Success', 'Choose a hue', 'Teal')
     await expectTicks('Choose a hue', hues, ['Teal'])
     // The set no longer matches, so "Start from" says Custom.

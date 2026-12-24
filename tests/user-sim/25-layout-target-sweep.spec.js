@@ -709,7 +709,7 @@ test('S3 · every Semantic Colour role lists its hues and sources inside the scr
     const { ctx, page } = await open(browser, w, 900, '/create/semantic-color', '.sc', { touch: w < 800 })
     for (let i = 0; i < 4; i++) {
       const role = ROLE_LABELS[i]
-      for (const [list, wanted] of [['Choose a hue', ROLE_HUES[i]], ['Source', ['Apple', 'Material', 'Tailwind', 'Custom']]]) {
+      for (const [list, wanted] of [['Choose a hue', ROLE_HUES[i]], ['Source', ['UI L4B', 'Apple', 'Material', 'Tailwind', 'Custom']]]) {
         if (w < 768) await page.locator('.sc-phone-role', { hasText: role }).click()
         await sem.menu(page, `More for ${role}`, list)
         const menu = page.getByRole('menu').last()

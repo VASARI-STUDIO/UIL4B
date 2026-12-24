@@ -861,7 +861,7 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 /* With the roles outlined, the opening view runs to its edge, or an outline would frame a hidden row. */
 .sc-preview-dialog--roles .tp-stage { clip-path: none !important; }
 /* The outline for a colour stands clear of the focus ring it frames. */
-.sc-preview-dialog .sc-sb.is-focus { --ps-ring-pad: 9; }
+.sc-preview-dialog .sc-sb.is-focus { --ps-ring-pad: 5; }
 @media (min-width: 768px) and (max-width: 1279px) { .sc-preview-dialog .ss-toast { bottom: 16px; } }
 /* States spreads its rows over the window, so nothing sits blank under it. */
 .sc-preview-dialog .sc-states { display: flex; flex-direction: column; }
