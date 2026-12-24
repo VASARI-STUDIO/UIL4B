@@ -5,7 +5,7 @@ import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import HomeFinalCall from '../components/home/HomeFinalCall'
 import { FreeList, ProFigures, ProList } from '../components/home/PlanLists'
 import { PLAN_ICON_PATHS, bandHue } from '../components/home/planListArt'
-import { FreeFigure, GoArrow, PlanFigure } from '../components/plans/PlanParts'
+import { FreeFigure, PlanFigure } from '../components/plans/PlanParts'
 import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { AI_LIMITS, FREE_SAVE_LIMITS, useSubscription } from '../contexts/SubscriptionContext'
@@ -349,13 +349,12 @@ export default function Pricing() {
     proCta = (
       <Link
         ref={ctaRef}
-        className="hpl-btn hpl-go pa-go"
+        className="hpl-btn hpl-go pa-go pa-go--plain"
         to={proTo}
         aria-disabled={proBusy ? 'true' : undefined}
         onClick={openPro}
       >
         <span key={fxKey} className={fx.trim() || undefined}>{label}</span>
-        <GoArrow />
       </Link>
     )
   } else if (state !== 'no-currency') {
@@ -415,19 +414,9 @@ export default function Pricing() {
 
   // The closing "Choose Pro" is the same destination as the Pro button. A Pro
   // account has nothing to buy and a missing price means no offer.
-  const chooseInner = (
-    <>
-      <span>Choose Pro</span>
-      <span className="mi-go hm-close-icon" aria-hidden="true">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <path d="M7 17L17 7M8 7h9v9" />
-        </svg>
-      </span>
-    </>
-  )
   const closePro = isPro || outage ? null : !live ? (
     // Checking the price: the button holds its place and links nowhere.
-    <button type="button" className="hm-close-cta" aria-disabled="true">{chooseInner}</button>
+    <button type="button" className="hm-close-cta" aria-disabled="true">Choose Pro</button>
   ) : (
     <Link
       className="hm-close-cta"
@@ -435,7 +424,7 @@ export default function Pricing() {
       aria-disabled={proBusy ? 'true' : undefined}
       onClick={openPro}
     >
-      {chooseInner}
+      Choose Pro
     </Link>
   )
 
