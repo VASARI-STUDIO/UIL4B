@@ -742,8 +742,7 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
 
   for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900]]) {
     test(`editing a colour never moves the sample, and the picker rests above the strip, at ${width}`, async ({ page }) => {
-      await page.setViewportSize({ width, height })
-      await open(page)
+      await open(page, { width, height })
       const strip = () => page.locator('.sc-bottom').evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })
       const rest = await strip()
       await page.locator('#sc-edit-success').click()
