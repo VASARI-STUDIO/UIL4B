@@ -16,7 +16,7 @@
 .phb-stage[data-lit] .phb-names span { opacity: .82; }
 .phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; transition: none; }
 /* The lit name is wider than its place: the two it covers step out rather than show half a letter */
-.phb-stage[data-lit] .phb-names :is(span[data-on] + span, span:has(+ span[data-on])) { opacity: 0; }
+.phb-stage[data-lit] .phb-names span[data-under] { opacity: 0; transition: none; }
 .phb-names span[data-on] b { border-radius: 8px; background: var(--mark); color: #0F0F10; box-shadow: 0 0 0 4px var(--bg); }
 [data-theme="light"] .phb-names span[data-on] b { background: var(--mark-light); color: #FFFFFF; }
 .phb-lines { position: absolute; left: 0; bottom: 0; width: 100%; overflow: visible; }

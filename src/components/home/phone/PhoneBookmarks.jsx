@@ -102,9 +102,15 @@ export default function PhoneBookmarks() {
 
   useLayoutEffect(() => {
     if (!stage || now < 0) return undefined
-    const both = [stage.querySelectorAll('.phb-names span')[now], stage.querySelectorAll('.phb-lines path')[now]]
+    const names = stage.querySelectorAll('.phb-names span')
+    const both = [names[now], stage.querySelectorAll('.phb-lines path')[now]]
+    const sides = [names[now - 1], names[now + 1]].filter(Boolean)
     both.forEach((el) => el.setAttribute('data-on', ''))
-    return () => both.forEach((el) => el.removeAttribute('data-on'))
+    sides.forEach((el) => el.setAttribute('data-under', ''))
+    return () => {
+      both.forEach((el) => el.removeAttribute('data-on'))
+      sides.forEach((el) => el.removeAttribute('data-under'))
+    }
   }, [stage, now])
 
   // The app slides to the card's edge when the first name lights.
