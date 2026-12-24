@@ -74,7 +74,7 @@ export default function RoleEditor({ role, api, onMore, onDone, result }) {
           aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? shown?.typed ?? baseHex}
           onChange={(e) => type(e.target.value)} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
-        <ColourPicker className="sc-role-picker" value={baseHex} label={`Pick ${meta.label} colour`} swatches={swatches}
+        <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`Pick ${meta.label} colour`} swatches={swatches}
           result={<><span className="sc-picker-note">Only the hue is used.</span>{result}</>}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
       </div>

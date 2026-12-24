@@ -14,8 +14,10 @@ import SaveRefusal from '../SaveRefusal'
 import SemIcon from './SemIcon'
 
 const NAME_LABEL = 'Project name'
+// The month in letters, so 9/1 is never read as the wrong day.
+const savedOn = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function ProjectPanel({ mode, onClose, toast }) {
+export default function ProjectPanel({ mode, onClose, onSaveInstead, toast }) {
   const { saveProject, projects, loadProject, design, remountTool, sayProjectKept } = useProject()
   const phone = useMediaQuery('(max-width: 767px)')
   const [name, setName] = useState('')
@@ -83,7 +85,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
       {recent.length > 0 && <div className="stc-save-sub">Or replace one of these</div>}
       {recent.map((p) => (
         <button key={p.id} type="button" className="stc-save-item" onClick={() => overwrite(p)}>
-          {p.name} <span className="stc-save-item-date">{new Date(p.updatedAt).toLocaleDateString()}</span>
+          {p.name} <span className="stc-save-item-date">{savedOn(p.updatedAt)}</span>
         </button>
       ))}
     </>
@@ -91,10 +93,10 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     recent.length > 0
       ? recent.map((p) => (
         <button key={p.id} type="button" className="stc-save-item" onClick={() => open(p)}>
-          {p.name} <span className="stc-save-item-date">{new Date(p.updatedAt).toLocaleDateString()}</span>
+          {p.name} <span className="stc-save-item-date">{savedOn(p.updatedAt)}</span>
         </button>
       ))
-      : <p className="stc-note">No saved projects yet. Save these colours to start one.</p>
+      : <><p className="stc-note">No saved projects yet.</p><button type="button" className="tl-btn tl-btn--accent stc-save-current" onClick={onSaveInstead}><span>Save these colours</span></button></>
   )
 
   if (phone) {

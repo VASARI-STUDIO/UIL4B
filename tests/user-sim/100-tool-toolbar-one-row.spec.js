@@ -60,11 +60,6 @@ const TOOLS = [
   // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
   { route: '/create/contrast', actions: [], primary: /^Copy/, title: 'Contrast Checker', phoneDock: true, menuExtras: (width) => (width < 360 ? 1 : 0) },
   { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
-  // Signed out, so Save and Open are not offered here. The page's own Download menu is gone (SPEC 3.1 item 1):
-  // Download status colours page (the primary) opens the kit page sheet and Copy CSS is on the row where it fits, else in More.
-  // Reset is in More at every width. On a phone Copy CSS is a 48px icon in the dock beside Export, so
-  // it leaves the row (the dock test below checks it is there).
-  { route: '/create/semantic-color', actions: ['Copy CSS'], menuOnly: ['Reset'], primary: /^Download (status colours )?page/, title: 'Semantic Colour', phoneDock: true, dockedBelow: 768, docked: ['Copy CSS'] },
   // Studio tools. The converter's and the Brand Starter's run actions live
   // with their inputs (the action bar, the brief), so their toolbars have no
   // primary; /seo's three tools are tabs under the toolbar, so its row is the
@@ -340,23 +335,6 @@ for (const tool of TOOLS) {
     }
   })
 }
-
-test('/create/semantic-color · on a phone Copy CSS is a square 44px-plus icon in the dock beside Export', async ({ page }) => {
-  watch(page, 'someone copying the semantic CSS on a phone')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await go(page, '/create/semantic-color')
-  const dock = page.locator('[data-tl-dock]')
-  await expect(dock.getByRole('button', { name: 'Download page, status colours' })).toBeVisible()
-  const copy = dock.getByRole('button', { name: 'Copy CSS' })
-  await expect(copy).toBeVisible()
-  const box = await copy.boundingBox()
-  // SPEC 3.1 asks for 48px; semantic-color.css draws it 52px (the same as Export). The test holds the
-  // floor that matters: a square touch target of at least 44px.
-  expect(Math.round(box.width), 'Copy CSS is at least 44px wide').toBeGreaterThanOrEqual(44)
-  expect(Math.round(box.height), 'Copy CSS is at least 44px tall').toBeGreaterThanOrEqual(44)
-  expect(Math.abs(box.width - box.height), 'Copy CSS is a square icon').toBeLessThanOrEqual(1)
-  await expect(page.locator('[data-tool-toolbar]').first().getByRole('button', { name: 'Copy CSS' })).toHaveCount(0)
-})
 
 test('/create/gradient · an action run from the phone overflow still does its job', async ({ page }) => {
   watch(page, 'a designer resetting a gradient from the bottom sheet')

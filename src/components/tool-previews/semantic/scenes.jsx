@@ -91,7 +91,7 @@ function AppScene({ phone }) {
       </div>
       {/* A phone reads the table first, so all four statuses are on the first screen. */}
       {phone ? <>{table}{banner}</> : <>{banner}{table}</>}
-      <p className="ss-infoline r-info" data-role="info"><Glyph role="info" size={16} />City bike has 2 of 4 jobs done.</p>
+      <p className="ss-infoline r-info" data-role="info"><Glyph role="info" size={16} />City bike will be ready on Friday.</p>
       {!phone && (
         <section className="ss-exp">
           <div className="ss-h3 ss-exp-h">Services</div>

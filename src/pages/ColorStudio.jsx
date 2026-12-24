@@ -72,7 +72,7 @@ function BrandColour({ value, onChange }) {
     <ColourPicker className="sc-brand-picker" value={value} label="Pick your comparison colour"
       result={<span className="sc-picker-comparison" style={{ background: value, color: textColorForBg(value) }}>Your colour {value}</span>}
       onChange={(hex) => { setDraft(null); setRefused(null); onChange(hex.toUpperCase()) }}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 5 5 5M12 7l5 5-8 8H4v-5l8-8Zm3-3 2-2 5 5-2 2M3 21l1-1" /></svg>
+      <ToolIcon name="pencil-simple" size={20} />
     </ColourPicker>
   </div>
 }
@@ -90,6 +90,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const api = useSemanticRoles(design, setStates)
   useStudioSync({ design, setPalette, setTints, setGradient })
   const [initial] = useState(api.snapshot)
+  const [initialCodes] = useState(() => DRAW_ORDER.map(api.baseOf))
   const [brand, setBrand] = useState(() => normaliseHex(design?.palette?.base) || '#2563EB')
   const [pickedMode, setPickedMode] = useState(null)
   const mode = pickedMode || (theme === 'dark' ? 'dark' : 'light')
@@ -109,7 +110,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const shortcuts = useRef(null)
   const messageOpener = useRef(null)
   const clearResetMessage = () => setResetAction(null)
-  const copy = (value) => { clearResetMessage(); onCopy?.(value) }
+  const copy = (value, message) => { clearResetMessage(); if (!message) return onCopy?.(value); return onCopy?.(value, { quiet: true })?.then?.((ok) => { if (ok) toast?.(message) }) }
   const snapshot = () => ({ ...api.snapshot(), brand })
   const remember = (before, key = '') => {
     clearResetMessage()
@@ -246,7 +247,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const summary = flag?.text || (failures ? `${failures} text pairs to check. Open Text pairs.` : near ? `${phone ? 'Easy' : 'All four are easy'} to read. ${STATE_META[near].label} is close to your colour.` : 'All four are easy to read, in light and dark.')
   const { isPro } = useSubscription() || {}
   const tokensCSS = useMemo(() => buildTokensCss(design, { projectName: documentProjectName(exportProjectName({ projects, design })), watermark: !isPro, scope: 'semantic', modes: true }), [design, projects, isPro])
-  const copyCss = () => copy(tokensCSS)
+  const copyCss = () => copy(tokensCSS, 'CSS copied')
   const openMenu = (id, e, r) => {
     const anchor = e.currentTarget
     const keyboard = e.detail === 0 || !!e.key
@@ -261,10 +262,10 @@ export default function ColorStudio({ onCopy, toast }) {
   // A row that opens another menu carries an arrow.
   const opens = (value) => <span className="sc-row-opens">{value}<ToolIcon name="caret-right" size={14} /></span>
   const saveItems = [
-    { id: 'codes', label: 'Copy all codes', onSelect: () => copy(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n')) },
+    { id: 'codes', label: 'Copy the four hex codes', onSelect: () => copy(DRAW_ORDER.map((r) => `${STATE_META[r].label} ${api.baseOf(r)}`).join('\n'), 'Four codes copied') },
     { id: 'download', label: 'Download status colours page', onSelect: () => setExportOpen(true) },
     ...(canSaveProjects || !user ? [{ id: 'save', label: 'Save to a project', onSelect: saveProject }] : []),
-    ...(canSaveProjects || projects.length > 0 ? [{ id: 'open', label: 'Open a project', onSelect: () => setProjectPanel('open') }] : []),
+    ...(canSaveProjects || projects.length > 0 ? ['sep', { id: 'open', label: 'Open a project', onSelect: () => setProjectPanel('open') }] : []),
   ]
   const mainItems = [
     ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => { setPreviewMode(mode); setWindowId('preview') } }, { id: 'from', label: 'Start from', value: opens(), onSelect: () => subMenu('start') }] : []),
@@ -274,7 +275,7 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'base', label: 'Base step', value: opens(api.baseStep), onSelect: () => subMenu('base') },
     ...(phone && editing ? [{ id: 'save', label: 'Save or share', value: opens(), onSelect: () => subMenu('save') }, { id: 'css', label: 'Copy CSS', onSelect: copyCss }] : []),
     'sep',
-    { id: 'roles', label: 'Show roles', onSelect: () => {
+    { id: 'roles', label: 'Show roles in Preview', onSelect: () => {
       setPreviewRoles(false); setPreviewMode(mode); setWindowId('preview')
       // The outlines are measured, so they wait until the window has stopped opening.
       setTimeout(() => Promise.allSettled((document.querySelector('.sc-preview-dialog')?.getAnimations({ subtree: true }) || []).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)).then(() => setPreviewRoles(true)), 60)
@@ -283,14 +284,15 @@ export default function ColorStudio({ onCopy, toast }) {
     ...(phone && touch ? [] : [{ id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') }]),
     { id: 'about', label: 'About this page', onSelect: () => setWindowId('about') },
   ]
+  const set = (name, codes) => <span className="sc-set"><span>{name}</span><span className="sc-set-dots" aria-hidden="true">{codes.map((hex, i) => <i key={DRAW_ORDER[i]} style={{ background: hex }} />)}</span></span>
   const startItems = [
-    { id: 'current', label: 'Your current colours', onSelect: () => change(() => api.restore(initial)) },
-    ...STATE_BUNDLES.map((b, i) => radio(b.name, <span className="sc-set"><span>{b.name}</span><span className="sc-set-dots" aria-hidden="true">{DRAW_ORDER.map((r) => <i key={r} style={{ background: presetsFor(r, api.infoHue)[r === 'info' && api.infoHue === 'purple' ? b.purple : b.config[r]].shades[api.baseIdx] }} />)}</span></span>, api.activeBundle === i, () => change(() => api.pickBundle(i)))),
+    { id: 'current', label: set('Your current colours', initialCodes), onSelect: () => change(() => api.restore(initial)) },
+    ...STATE_BUNDLES.map((b, i) => radio(b.name, set(b.name, DRAW_ORDER.map((r) => presetsFor(r, api.infoHue)[r === 'info' && api.infoHue === 'purple' ? b.purple : b.config[r]].shades[api.baseIdx])), api.activeBundle === i, () => change(() => api.pickBundle(i)))),
   ]
   const role = menu?.role || editing || 'error'
   const roleItems = [
     ...(!phone && editing !== role ? [{ id: 'change', label: 'Change', onSelect: () => edit(role) }] : []),
-    ...(phone ? [{ id: 'copy', label: 'Copy code', onSelect: () => copy(api.baseOf(role)) }] : []),
+    ...(phone ? [{ id: 'copy', label: `Copy ${api.baseOf(role)}`, onSelect: () => copy(api.baseOf(role)) }] : []),
     { id: 'ramp', label: 'Copy all shades', onSelect: () => copy(api.rampCss(role)) },
     { id: 'hues', label: 'Choose a hue', value: opens(), onSelect: () => subMenu('hues', role) },
     { id: 'source', label: 'Source', value: opens(), onSelect: () => subMenu('source', role) },
@@ -300,12 +302,12 @@ export default function ColorStudio({ onCopy, toast }) {
   const ownSource = !api.isCustom(role) && !SOURCES.some((s) => api.sourceOn(role, s.sel))
   const lists = {
     main: mainItems, start: startItems, save: saveItems, role: roleItems,
-    base: [...['400', '500', '600'].map((s) => radio(s, s, api.baseStep === s, () => change(() => api.setBaseStep(s)))), { type: 'note', text: <>{BASE_HINT} <span style={{ whiteSpace: 'nowrap' }}>--color-success</span>. This also changes the shade shown.</> }],
+    base: [...['400', '500', '600'].map((s) => radio(s, s, api.baseStep === s, () => change(() => api.setBaseStep(s)))), { type: 'note', text: <>{BASE_HINT} <span style={{ whiteSpace: 'nowrap' }}>--color-success</span>. It also changes the shade you see here.</> }],
     vision: VISIONS.map((v) => radio(v.id, v.label, shownVision === v.id, () => setVision(v.id))),
-    hues: HUE_CHIPS[role].map((chip) => radio(chip.name, chip.name, api.chipOn(role, chip), () => change(() => api.pickChip(role, chip)))),
+    hues: HUE_CHIPS[role].map((chip) => ({ ...radio(chip.name, chip.name, api.chipOn(role, chip), () => change(() => api.pickChip(role, chip))), chip: presetsFor(role, chip.hue || api.infoHue)[chip.sel].shades[api.baseIdx] })),
     source: [radio('own', 'UI L4B', ownSource, () => { if (!ownSource) change(() => api.resetRole(role)) }), ...SOURCES.map((s) => radio(s.name, s.name, api.sourceOn(role, s.sel), () => change(() => api.pickSource(role, s.sel)))), radio('custom', 'Custom', api.isCustom(role), () => change(() => api.pickCustom(role)))],
   }
-  const menuNames = { main: 'More', start: 'Start from', save: 'Save or share', role: `More for ${STATE_META[role].label}`, base: 'Base step', vision: 'See as', roles: 'Show roles', hues: `${STATE_META[role].label} hue`, source: `${STATE_META[role].label} source` }
+  const menuNames = { main: 'More', start: 'Start from', save: 'Save or share', role: `More for ${STATE_META[role].label}`, base: 'Base step', vision: 'See as colour-blind', roles: 'Show roles', hues: `${STATE_META[role].label} hue`, source: `${STATE_META[role].label} source` }
   const menuButton = (id, label, props = {}) => <FrameButton aria-haspopup="menu" aria-expanded={menu?.id === id} onClick={(e) => openMenu(id, e)} onKeyDown={menuKeys(id)} {...props}>{label}</FrameButton>
   const saveButton = (outlined) => menuButton('save', 'Save or share', { kind: outlined ? 'out' : 'plain' })
   const bar = <>
@@ -352,17 +354,17 @@ export default function ColorStudio({ onCopy, toast }) {
     </div>
     {phone && (editing ? <section className="sc-phone-editor" aria-label={`Change ${STATE_META[editing].label}`}>{editor}</section> : <><p className="sc-summary" role="status">{summary}</p><div className="sc-phone-actions"><FrameButton aria-haspopup="dialog" onClick={() => setWindowId('pairs')}>Text pairs</FrameButton>{saveButton(true)}<FrameButton kind="fill" onClick={copyCss}>Copy CSS</FrameButton></div></>)}
     {/* eslint-disable-next-line react-hooks/refs -- the anchor is an element kept in state, not a ref */}
-    <Menu key={`${menu?.id}-${menu?.role || ''}`} open={!!menu} onClose={() => setMenu(null)} anchor={menu?.anchor} label={menuNames[menu?.id] || 'More'} items={lists[menu?.id] || []} viaKeyboard={menu?.keyboard} width={menu?.id === 'start' ? 292 : 260} className="sc-menu" />
+    <Menu key={`${menu?.id}-${menu?.role || ''}`} open={!!menu} onClose={() => setMenu(null)} anchor={menu?.anchor} label={menuNames[menu?.id] || 'More'} head={menu && (['base', 'vision', 'hues', 'source'].includes(menu.id) || (phone && menu.id === 'start')) ? { title: menuNames[menu.id] } : null} items={lists[menu?.id] || []} viaKeyboard={menu?.keyboard} width={menu?.id === 'start' ? 292 : 260} className="sc-menu" />
     <Dialog open={windowId === 'pairs'} onClose={() => setWindowId(null)} title="Text pairs" size="l" closeOnScrim showClose className="stc sc-pairs-dialog"><PairsTable light={pairs.light} dark={pairs.dark} mode={mode} baseOf={api.baseOf} phone={phone} /></Dialog>
     <Dialog open={windowId === 'preview'} onClose={() => setWindowId(null)} title="Preview" size="l" closeOnScrim className={`stc sc-preview-dialog${previewRoles ? ' sc-preview-dialog--roles' : ''}`}>
       <RowEdge view={`${sceneId} ${phone} ${wide} ${roomy} ${pMode} ${previewRoles}`}><PreviewStage title="Preview" onClose={() => setWindowId(null)} layout={phone ? 'phone' : 'tabs'} scenes={SCENES} sceneId={sceneId} sceneName={scene.name} onScene={setSceneId} theme={pMode} onTheme={setPreviewMode} checkLabel="Show roles" check={previewRoles} onCheckChange={setPreviewRoles} legendFold legendTitle={phone ? 'Roles' : undefined} legend={shownBoth ? [] : legend}
         flag={seeAsFlag({ live: api.live, mode: pMode, both: shownBoth, vision: shownVision }) || roleFlag(pairs[pMode], pMode)}
         panes={(shownBoth ? ['light', 'dark'] : [pMode]).map((m) => ({ key: shownBoth ? m : 'light', label: shownBoth ? cap(m) : undefined, node: <SemanticScene live={api.live} mode={m} scene={sceneId} filter={filter} phone={phone} /> }))} viewport={phone ? { width: tiny ? 320 : 360, height: 200 } : VIEWPORTS[shownBoth ? 'tablet' : roomy ? 'full' : wide ? 'small' : 'tablet']} /></RowEdge>
     </Dialog>
-    <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{{ error: 'Error is for things that failed or cannot continue.', warning: 'Warning is for things that need attention before continuing.', success: 'Success is for things that are complete or ready.', info: 'Information is for things to know or work in progress.' }[detailsRole]}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
+    <Dialog open={windowId === 'details'} onClose={() => setWindowId(null)} title={`${STATE_META[detailsRole].label} details`} size="m" closeOnScrim showClose className="stc sc-info-dialog"><p>{{ error: 'Error is for things that failed or cannot continue.', warning: 'Warning is for things that need attention before continuing.', success: 'Success is for things that are complete or ready.', info: 'Information is for things to know or work in progress.' }[detailsRole]}</p>{['light', 'dark'].map((m) => { const measured = pairs[m].find((p) => p.role === detailsRole); return <section key={m}><h3>{cap(m)} · Base {api.baseStep}</h3>{measured.measurable ? <StatusChips pairs={measured.pairs} fillStep={api.baseStep} /> : <p>Could not measure this ramp. Check the hex.</p>}</section> })}</Dialog>
     <Dialog open={windowId === 'shortcuts'} onClose={() => setWindowId(null)} title="Keyboard shortcuts" size="m" closeOnScrim showClose className="sc-info-dialog"><Shortcuts /></Dialog>
     <Dialog open={windowId === 'about'} onClose={() => setWindowId(null)} title="About this page" size="m" closeOnScrim showClose className="sc-info-dialog"><p>{INTRO}</p><p>Paste a colour and we use its hue, kept close to its role, so an error still looks like an error.</p><p>Your colour is only there to compare. Changing it never changes the four colours or your saved palette.</p><p>Base step picks the shade you see, and the one that gets the plain name in the CSS, such as <span className="sc-nobreak">--color-success</span>. Light and dark share the same shades.</p><p>The orders page is a sample. Preview has three more: App screen, Form and States.</p></Dialog>
-    {projectPanel && <ProjectPanel mode={projectPanel} toast={toast} onClose={() => setProjectPanel(null)} />}
+    {projectPanel && <ProjectPanel mode={projectPanel} toast={toast} onSaveInstead={saveProject} onClose={() => setProjectPanel(null)} />}
     {exportOpen && <KitPageSheet tool="semantic" design={design} projectName={exportProjectName({ projects, design })} onClose={() => setExportOpen(false)} />}
     {popup}
     <UIKitGuide step="semantic" />

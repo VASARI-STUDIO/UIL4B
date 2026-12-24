@@ -3,7 +3,7 @@ import ColorPickerPop from '../ColorPickerPop'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 
-export default function ColourPicker({ value, onChange, label, className, children, result, swatches }) {
+export default function ColourPicker({ value, onChange, label, className, children, result, swatches, hueOnly = false }) {
   const ref = useRef(null)
   const [open, setOpen] = useState(false)
   const phone = useMediaQuery('(max-width: 767px)')
@@ -25,7 +25,7 @@ export default function ColourPicker({ value, onChange, label, className, childr
     if (trigger) setOpen(trigger.getAttribute('aria-expanded') !== 'true')
   }}>
     <ColorPickerPop value={value} onChange={onChange} ariaLabel={label} portal swatches={swatches}
-      triggerClassName={className} triggerChildren={children} popClassName="sc-picker-sheet"
+      triggerClassName={className} triggerChildren={children} popClassName={`sc-picker-sheet${hueOnly ? ' sc-picker-sheet--hue' : ''}`}
       headNote={result} onClose={() => {
         setOpen(false)
         requestAnimationFrame(() => {

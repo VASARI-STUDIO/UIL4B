@@ -146,29 +146,20 @@ const ADDED_SELECTORS = {
     '.cm-selects', '.cm-select', '.cm-seg', '.cm-grid', '.cm-tile', '.cm-frame', '.cm-frame-link', '.cm-tile-meta',
     '.cm-tile-title', '.cm-discs', '.cm-disc', '.cm-heart', '.cm-more', '.cm-maker-link', '.cm-sample'],
   '/create/palette': ['.tl-dock'],
-  // The rebuilt page (PR 1193): lead, Start from and Base step, the stage with its bar and frame, the role
-  // rail's blocks and measured chips, and the contrast table. The old ramp, cell and bundle classes are gone.
-  '/create/semantic-color': ['.tl-dock', '.stc-page', '.stc-lead', '.stc-controls', '.stc-pill', '.stc-start', '.stc-base', '.stc-label',
-    '.stc-main', '.stc-stage', '.stc-stagewrap', '.stc-bar', '.stc-seg', '.stc-seg-btn', '.stc-frames', '.stc-frame', '.stc-fig',
-    '.stc-rail', '.stc-rail-top', '.stc-h2', '.stc-linkbtn', '.stc-rb', '.stc-rb-head', '.stc-rb-id', '.stc-rb-name', '.stc-rb-hex',
-    '.stc-rb-row', '.stc-rb-toggle', '.stc-status', '.stc-well', '.stc-hex', '.stc-icon-btn', '.stc-hues', '.stc-hue', '.stc-chips-list',
-    '.stc-chip', '.stc-chip-name', '.stc-chip-ratio', '.stc-pairs', '.stc-dock',
-    // Re-derived from the rendered page after the preview rebuild: the preview frame (`.ps-*`, `.tp-*`),
-    // the scene (`.ss-*`), the toolbar (`.tl-*`) and the page nav. State classes (`.is-*`, `.r-*`), the
-    // toast and the in-scene toast are left out.
-    '.stc', '.stc-menu', '.stc-pill-k', '.stc-pill-v', '.stc-pill-caret', '.stc-base-btn', '.stc-frame-box', '.stc-rolesbtn',
-    '.stc-hint', '.stc-well--pick', '.stc-bar-pro',
-    '.ps', '.ps--phone', '.ps--tabs', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage',
-    '.ps-canvas', '.ps-bar', '.ps-tabs', '.ps-tab', '.ps-stagewrap', '.ps-tog', '.ps-pick', '.ps-quiet', '.ps-info', '.ps-dock',
-    '.ps-dock-act', '.ps-foot', '.ps-legend', '.ps-lg', '.ps-flag', '.ps-label',
-    '.tp-frame', '.tp-frame--bare', '.tp-stage', '.tp-fitted', '.tp-viewport',
-    '.ss', '.ss--app', '.ss--phone', '.ss-fig', '.ss-fig-in', '.ss-top', '.ss-wm', '.ss-top-l', '.ss-menu', '.ss-body', '.ss-side',
-    '.ss-main', '.ss-head', '.ss-h2', '.ss-h', '.ss-h3', '.ss-btn', '.ss-btn--out', '.ss-banner', '.ss-gl', '.ss-link', '.ss-tbl',
-    '.ss-tr', '.ss-kit', '.ss-parts', '.ss-st', '.ss-bdg', '.ss-act', '.ss-open', '.ss-infoline', '.ss-exp', '.ss-exp-h', '.ss-exp-row',
-    '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent', '.tl-back-sq',
-    '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse', '.tl-pills', '.tl-pill',
-    '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act', '.pnav-export',
-    '.pnav-dests', '.pnav-dest'],
+  // The one-screen page: the action row, the four colours, the sample orders page, Your colour, and on a phone the
+  // colour rows and the actions under them. The old lead, stage, role rail, pairs table and dock are gone from the page.
+  '/create/semantic-color': [
+    '.tl', '.tf', '.sc', '.tf-bar', '.tl-btn', '.tl-btn--square', '.tl-back-sq', '.tl-ico', '.sc-theme', '.tf-b', '.tf-b--plain',
+    '.tf-b--icon', '.tf-space', '.tf-work', '.sc-rows', '.sc-phone-role', '.sc-phone-code', '.sc-phone-halves', '.sc-phone-half',
+    '.sc-phone-message', '.sc-message-copy', '.sc-bottom', '.sc-brand', '.sc-picker-wrap', '.cpk-trigger', '.sc-brand-picker',
+    '.sc-summary', '.sc-phone-actions', '.tf-b--out', '.tf-b--fill', '.tl-btn--quiet', '.tl-btn--back', '.tl-back-pill',
+    '.tl-btn-ico', '.tl-btn-label', '.sc-start-label', '.sc-start-value', '.sc-board', '.sc-colours', '.sc-colour',
+    '.sc-colour-half', '.sc-colour-head', '.sc-colour-name', '.sc-role-more', '.sc-colour-foot', '.sc-copy-code',
+    '.sc-colour-ratio', '.sc-screens', '.sc-orders', '.sc-orders-inner', '.sc-orders-head', '.sc-sample-go', '.sc-alert',
+    '.sc-deliveries', '.sc-order-table', '.sc-order-row', '.sc-order-heading', '.sc-order-error', '.sc-order-status',
+    '.sc-error-detail', '.sc-order-extra', '.sc-order-low', '.sc-order-last', '.sc-order-side', '.sc-stock', '.sc-meter',
+    '.sc-quantity', '.sc-sample-field', '.sc-shipment', '.sc-shipment-note', '.sc-progress', '.sc-pickup',
+  ],
   '/create/gradient': ['.tl-dock'],
   // Tint: the preview on the frame (`.ps-*`, `.tp-*`, the `.tt-pv-*` scene), the stage, the dock pill, then the
   // notes, sources and chart (in the Controls sheet on a phone, so they count at 1440 only). State classes

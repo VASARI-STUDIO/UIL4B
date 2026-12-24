@@ -49,4 +49,4 @@ export const SCENES = [
 ]
 
 export const INTRO = 'Pick your error, warning, success and information colours, then check each one on real components in light and dark.'
-export const BASE_HINT = 'The step each role exports as its plain name, for example'
+export const BASE_HINT = 'This shade is copied under the plain name, such as'

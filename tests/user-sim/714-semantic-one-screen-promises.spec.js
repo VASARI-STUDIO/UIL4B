@@ -353,11 +353,11 @@ test.describe('o · keyboard order and small targets', () => {
     })
   }
 
-  for (const width of [768, 1024, 1280, 1440]) {
+  for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
     test(`the toolbar is one row at ${width}`, async ({ page }) => {
       await open(page, { width, height: 900 })
       const tops = await page.getByRole('group', { name: 'Semantic Colour actions' }).getByRole('button').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2) }))
-      expect(tops.length).toBeGreaterThan(5)
+      expect(tops.length).toBeGreaterThanOrEqual(width < 768 ? 5 : 8)
       expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2)
     })
   }
@@ -379,7 +379,7 @@ test.describe('o · keyboard order and small targets', () => {
     }
   })
 
-  test('choosing Custom again keeps the typed hue, and each refused value says why', async ({ page }) => {
+  test('choosing Custom again keeps the typed hue, and each refused value stays in the field and says why', async ({ page }) => {
     await open(page)
     await page.locator('#sc-edit-success').click()
     const field = page.getByRole('textbox', { name: 'Success hex' })
@@ -394,7 +394,8 @@ test.describe('o · keyboard order and small targets', () => {
       await field.fill(raw)
       await field.press('Enter')
       await expect(field, raw).toHaveAccessibleDescription(words)
-      await expect(field, raw).toHaveValue(typed)
+      await expect(field, raw).toHaveValue(raw)
+      await expect(page.locator('#sc-edit-success'), 'a refused value changes nothing').toContainText(typed)
     }
   })
 
@@ -480,12 +481,12 @@ test.describe('p · phone menus and the bars below', () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
     test(`at ${width} the action row sits above the tab bar, and the site menu covers it`, async ({ page }) => {
       await open(page, { width, height })
-      const nav = page.getByRole('navigation', { name: 'Primary' })
+      const nav = page.getByRole('navigation', { name: 'App sections' })
       const row = page.locator('.sc-phone-actions')
-      const tab = await nav.getByRole('button', { name: 'More', exact: true }).boundingBox()
+      const tab = await nav.boundingBox()
       const at = await row.boundingBox()
       expect(at.y + at.height).toBeLessThanOrEqual(tab.y + 1)
-      await nav.getByRole('button', { name: 'More', exact: true }).click()
+      await nav.getByRole('button', { name: 'You' }).click()
       await expect.poll(() => row.locator('button').evaluateAll((els) => els.filter((el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return hit === el || el.contains(hit) }).length)).toBe(0)
     })
     })
@@ -582,5 +583,99 @@ test.describe('q · windows, sources and the scene picker', () => {
       await expect(dialog).toBeVisible()
       await expect(dialog.locator('.sc-pair-grid')).toHaveCount(grid ? 1 : 0)
     }
+  })
+})
+
+test.describe('r · refused codes, menus that say what they do, and saving from signed out', () => {
+  for (const [name, openField] of [['Your colour', async () => {}], ['Success hex', (page) => page.locator('#sc-edit-success').click()]]) {
+    test(`${name}: a refused code stays to be put right, and goes when the colour changes`, async ({ page }) => {
+      await open(page)
+      await openField(page)
+      const field = page.getByRole('textbox', { name })
+      const start = await field.inputValue()
+      await field.fill(name === 'Your colour' ? '#d92d20' : '#0a8a50')
+      await field.press('Enter')
+      const next = await field.inputValue()
+      expect(next).not.toBe(start)
+      await field.fill('bad!')
+      await field.press('Enter')
+      await expect(field).toHaveValue('bad!')
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      if (name !== 'Your colour') await expect(code(page, 'success')).toHaveText(next)
+      await button(page, 'Undo').click()
+      await expect(field).toHaveValue(start)
+      await expect(field).not.toHaveAttribute('aria-invalid', 'true')
+    })
+  }
+
+  test('the picker for a role offers that role\'s own colours and says only the hue is used', async ({ page }) => {
+    await open(page)
+    await page.locator('#sc-edit-warning').click()
+    await page.getByRole('button', { name: /^Pick Warning/ }).first().click()
+    const sheet = page.locator('.sc-picker-sheet')
+    await expect(sheet).toContainText('Only the hue is used.')
+    const own = STATE_PRESETS.warning.map((p) => p.shades[STEPS.indexOf('500')].toLowerCase())
+    const offered = await sheet.getByRole('listbox', { name: 'Preset colours' }).getByRole('option').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    expect(offered).toEqual([...new Set(own)])
+  })
+
+  test('Reset this colour waits for a change, and puts that colour back', async ({ page }) => {
+    await open(page)
+    const start = await code(page, 'error').textContent()
+    await button(page, 'More for Error').click()
+    await expect(item(page, 'Reset this colour')).toHaveAttribute('aria-disabled', 'true')
+    await page.keyboard.press('Escape')
+    await menu(page, 'More for Error', 'Source', 'Apple')
+    await expect(code(page, 'error')).not.toHaveText(start)
+    await menu(page, 'More for Error', 'Reset this colour')
+    await expect(code(page, 'error')).toHaveText(start)
+  })
+
+  test('signed out, Save to a project asks for an account, and closing that leaves the colours', async ({ page }) => {
+    await open(page)
+    await startFrom(page, 'Vivid')
+    const kept = await code(page, 'error').textContent()
+    await menu(page, 'Save or share', 'Save to a project')
+    const ask = page.getByRole('dialog').filter({ hasText: 'save these colours to a project' })
+    await expect(ask).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(ask).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: 'Save to a project' })).toHaveCount(0)
+    await expect(code(page, 'error')).toHaveText(kept)
+  })
+
+  test('Preview: the late part has one warning mark, and States runs in the page\'s own order', async ({ page }) => {
+    await open(page)
+    await openPreview(page)
+    const late = frameOf(page).locator('.ss-tr').filter({ hasText: 'Cargo bike' })
+    await expect(late.locator('svg')).toHaveCount(1)
+    await expect(late).toContainText('See part')
+    await pickScene(page, 'States', 'states')
+    expect(await frameOf(page).locator('.sc-sm-id b').allInnerTexts()).toEqual(ROLES.map((r) => LABEL[r]))
+  })
+
+  test.describe('on a touch phone', () => {
+    test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+    test('Both themes names each colour once, beside its light and its dark message', async ({ page }) => {
+      await open(page, { width: 390, height: 664, plan: 'pro' })
+      await menu(page, 'More', 'Both themes')
+      for (const mode of ['Light', 'Dark']) await expect(button(page, mode)).toHaveAttribute('aria-pressed', 'true')
+      for (const role of ROLES) {
+        const row = page.locator(`#sc-edit-${role}`)
+        expect((await row.innerText()).split(LABEL[role]).length - 1, `${role} is named`).toBe(1)
+        expect(await row.locator('.sc-phone-mode').allInnerTexts()).toEqual(['Light', 'Dark'])
+      }
+      await button(page, 'Light').click()
+      await expect(page.locator('.sc-phone-mode')).toHaveCount(0)
+      await expect(button(page, 'Dark')).toHaveAttribute('aria-pressed', 'false')
+    })
+    test('More leaves out keyboard shortcuts, and marks the rows that open another menu', async ({ page }) => {
+      await open(page, { width: 390, height: 664 })
+      await button(page, 'More').click()
+      await expect(item(page, 'About this page')).toBeVisible()
+      await expect(page.getByRole('menu').last().getByText('Keyboard shortcuts')).toHaveCount(0)
+      const marked = await page.getByRole('menu').last().locator('[role^="menuitem"]').evaluateAll((els) => els.filter((e) => e.querySelector('.sc-row-opens svg')).map((e) => e.querySelector('.v3m-l').textContent))
+      expect(marked).toEqual(['Start from', 'Base step'])
+    })
   })
 })
