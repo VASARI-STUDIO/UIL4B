@@ -99,6 +99,12 @@ const faintText = (page, scope) => page.locator(scope).evaluate((host) => {
   return measured ? out : ['nothing measured']
 })
 
+// Which of these are not whole on the first screen (or are missing).
+const unseen = (page, selectors) => page.evaluate((list) => list.filter((s) => {
+  const b = document.querySelector(s)?.getBoundingClientRect()
+  return !b || !b.width || b.top < -0.5 || b.left < -0.5 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5
+}), selectors)
+
 // Opened as a modal: named by the caller, holds Tab, the page behind cannot be focused,
 // Escape shuts it and focus goes back to what opened it.
 async function expectModal(page, dialog, opener, { behind = true } = {}) {
@@ -486,6 +492,10 @@ test.describe('the page itself', () => {
       expect(at, `${width}x${height}`).toMatchObject({ extra: 0, wide: 0, offside: [], clipped: [], rows: 1 })
       expect(at.covered, `${width}x${height} dock under the tab bar`).toBeLessThanOrEqual(1)
       expect(at.stage, `${width}x${height} sample height`).toBeGreaterThanOrEqual(180)
+      expect(await unseen(page, ['.cc-ratio-num', '.cc-sample-large', '#cc-pick-text', '#cc-pick-background', '.cc-copy-codes']), `${width}x${height} on screen at arrival`).toEqual([])
+      const gaps = await page.locator('.cc-phone-actions > button').evaluateAll((els) => els.slice(1).map((e, i) => e.getBoundingClientRect().left - els[i].getBoundingClientRect().right))
+      expect(gaps.length).toBe(2)
+      expect(Math.min(...gaps), `${width}x${height} dock controls too close`).toBeGreaterThanOrEqual(3.5)
       await page.locator('.cc-copy-codes').click()
       await expect(page.locator('.toast.show')).toBeVisible()
       await expect.poll(() => page.evaluate(() => document.querySelector('.toast.show').getBoundingClientRect().bottom - document.querySelector('.cc-phone-actions').getBoundingClientRect().top), `${width}x${height} toast over the dock`).toBeLessThanOrEqual(1)
@@ -493,7 +503,46 @@ test.describe('the page itself', () => {
     }
   })
 
+  test('very short screens: the number is seen on arrival, nothing is cut sideways and the dock can be reached', async ({ browser }) => {
+    for (const [width, height, scrolls] of [[320, 568, false], [390, 450, true], [844, 390, true]]) {
+      const { ctx, page } = await phone(browser, width, height)
+      await seed(page)
+      await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}x${height} sideways`).toBe(0)
+      if (!scrolls) expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${width}x${height} page scroll`).toBeLessThanOrEqual(0)
+      expect(await unseen(page, ['.cc-ratio-num']), `${width}x${height}`).toEqual([])
+      const last = width <= 767 ? page.locator('.cc-copy-codes') : page.locator('.cc-levels')
+      await last.scrollIntoViewIfNeeded()
+      await last.click({ trial: true })
+      await ctx.close()
+    }
+  })
+
+  test('Tab and Shift+Tab close the More menu, Escape returns focus to More', async ({ page }) => {
+    for (const [width, height] of [[390, 664], [1440, 900]]) {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast')
+      for (const key of ['Tab', 'Shift+Tab', 'Escape']) {
+        await more(page).focus()
+        await page.keyboard.press('Enter')
+        await expect(page.getByRole('menu')).toBeVisible()
+        await page.keyboard.press(key)
+        await expect(page.getByRole('menu')).toHaveCount(0)
+        await expect(more(page)).toHaveAttribute('aria-expanded', 'false')
+        if (key === 'Escape') await expect(more(page)).toBeFocused()
+        else await expect(more(page)).not.toBeFocused()
+      }
+    }
+  })
+
   test('phone controls are 44px: page, details, edit panel, More and Start from', async ({ browser }) => {
+    for (const width of [320]) {
+      const narrow = await phone(browser, width, 640)
+      await seed(narrow.page)
+      await go(narrow.page, '/create/contrast?fg=9CA3AF&bg=FFFFFF&from=palette')
+      expect(await smallTargets(narrow.page, '.cc'), `page at ${width}`).toEqual([])
+      await narrow.ctx.close()
+    }
     const { ctx, page } = await phone(browser, 390)
     await seed(page)
     await go(page, '/create/contrast?fg=9CA3AF&bg=FFFFFF&from=palette')

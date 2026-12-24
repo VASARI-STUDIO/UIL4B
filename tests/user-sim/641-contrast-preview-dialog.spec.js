@@ -365,3 +365,22 @@ for (const [width, height] of [[320, 568], [360, 640], [390, 600], [390, 664]]) 
     await ctx.close()
   })
 }
+
+for (const [width, height] of [[320, 640], [390, 844]]) {
+  test(`at ${width}x${height} every Preview scene keeps its header bar and "Scroll the preview down"`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height })
+    await openDialog(page)
+    await dialog(page).locator('.ps-pick').click()
+    const sheet = page.getByRole('dialog', { name: 'Previews' })
+    const names = await sheet.getByRole('tab').allTextContents()
+    expect(names.length, 'the dialog lists its scenes').toBeGreaterThanOrEqual(5)
+    for (let i = 0; i < names.length; i++) {
+      if (i > 0) await dialog(page).locator('.ps-pick').click()
+      await sheet.getByRole('tab').nth(i).click()
+      await expect(sheet).toHaveCount(0)
+      await expect(dialog(page).locator('.pg-top'), `${names[i]}: header bar`).toBeVisible()
+      await expect(dialog(page).getByRole('button', { name: 'Scroll the preview down' }), `${names[i]}: more below`).toBeVisible()
+    }
+    await ctx.close()
+  })
+}
