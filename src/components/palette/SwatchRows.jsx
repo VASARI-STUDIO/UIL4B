@@ -75,7 +75,7 @@ export function SwatchRow({
     </span>
   )
   if (variant === 'static') {
-    return <li className="plb-sw-item"><div className={cls} aria-label={`${name}, Pro only`} role="group">{line}{strip}</div></li>
+    return <li className="plb-sw-item"><div className={cls} aria-label={`${name}, comes with Pro`} role="group">{line}{strip}</div></li>
   }
   return (
     <li className="plb-sw-item">
@@ -176,8 +176,8 @@ export function ProBlock({ heading, body, gate, onOpen, onNavigate }) {
       <p className="plb-sw-pro-head">{heading}</p>
       <p className="plb-sw-pro-body">{body}</p>
       {onOpen
-        ? <button type="button" className="tl-btn" onClick={onOpen}>See Pro plans</button>
-        : <Link className="tl-btn" to="/plans" onClick={() => { reportUpgradeGate(gate); onNavigate?.() }}>See Pro plans</Link>}
+        ? <button type="button" className="tl-btn" onClick={onOpen}>See what Pro adds</button>
+        : <Link className="tl-btn" to="/plans" onClick={() => { reportUpgradeGate(gate); onNavigate?.() }}>See what Pro adds</Link>}
     </div>
   )
 }

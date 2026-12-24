@@ -144,7 +144,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   let disabled = false
   if (busy) { label = 'Exporting'; disabled = true; msg = slow ? SLOW_LINE : counted ? 'Drawing your pages…' : isPdf ? 'Drawing your pages. A print window opens when they’re ready.' : 'Making your file…' }
   else if (checking) { label = 'Checking your plan…'; disabled = true }
-  else if (blocked) label = 'Upgrade to Pro'
+  else if (blocked) label = 'Get Pro'
   else if (retryIn > 0) { label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`; disabled = true; msg = error || LIMIT_LINE; tone = 'err' }
   else if (error) { label = 'Try again'; tone = 'err'; msg = failureMessage(error, web) }
   else if (done) { label = 'Done'; tone = 'ok'; msg = notice ? `${notice.lead} ${notice.detail}` : doneInfo?.opened ? 'The print window is open. Choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.` : 'Your file is in your downloads.' }
@@ -248,8 +248,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                 {showGate ? (
                   <section className="xk-gate" aria-labelledby="xk-gate-h">
                     <div>
-                      <h2 id="xk-gate-h" tabIndex={-1}>{kit.name} is part of Pro</h2>
-                      <p>Every page, drawn with your brand, with no credit line.</p>
+                      <h2 id="xk-gate-h" tabIndex={-1}>Take your {kit.name} kit with you</h2>
+                      <p>The full kit in your own colours and type, with no “Made with UI L4B” line.</p>
                     </div>
                     <dl>
                       <dt>Free</dt><dd>Toolbook in full, with a small “Made with UI L4B” line.</dd>
@@ -270,7 +270,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                   {!showGate && error && !web && !busy && <button type="button" className="xk-quiet" onClick={() => { pickShape('web'); toPrimary() }}>Export the website instead</button>}
                   {!showGate && done && !busy && <button type="button" className="xk-quiet" onClick={() => { runner.reset(); toPrimary() }}>Export another file</button>}
                   {showGate
-                    ? <button type="button" className="xk-primary" ref={primaryRef} onClick={go}>Upgrade to Pro</button>
+                    ? <button type="button" className="xk-primary" ref={primaryRef} onClick={go}>Get Pro</button>
                     : <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={disabled || undefined} aria-busy={busy || undefined} onClick={go}>{label}</button>}
                 </div>
               </>

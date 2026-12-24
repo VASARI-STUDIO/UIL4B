@@ -42,19 +42,19 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
     onClose()
     openProModal({
       gate: 'icon-projects',
-      title: 'You’re at the free project limit',
+      title: `Your ${projects.length} ${projects.length === 1 ? 'project is' : 'projects are'} saved. Want room for more?`,
       projects: projects.map((p) => ({ name: p.name })),
       limit: cap,
-      subtitle: `The free plan includes ${cap} projects. Go Pro for unlimited projects and icon saves.`,
+      subtitle: 'Pro gives you as many projects and icons as you like.',
     })
   }
-  const askForMoreRoom = () => {
+  const askForMoreRoom = (used) => {
     onClose()
     openProModal({
       gate: 'icon-project-full',
-      title: 'This project is at the free icon limit',
-      subtitle: `The free plan saves up to ${limit} icons per project. Go Pro to keep a whole group in one project.`,
-      lock: 'More icons per project are Pro',
+      title: `Your ${used} ${used === 1 ? 'icon is' : 'icons are'} saved. Want room for more?`,
+      subtitle: 'Pro keeps as many as you like in one project.',
+      lock: 'More icons per project come with Pro',
       reason: 'save more icons to this project',
     })
   }
@@ -104,7 +104,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
             <>
               <p className="igp-pick-note">
                 {capped
-                  ? `Pick where these ${count} icons live. The free plan saves up to ${limit} icons per project, so a larger group fills a project and the rest are left out.`
+                  ? `Pick where these ${count} icons live. A free project holds ${limit}, so we’ll save the first ones that fit.`
                   : `Pick where these ${count} icons live.`}
               </p>
               <div className="igp-pick-list">
@@ -117,7 +117,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
                       type="button"
                       className="igp-pick-row"
                       title={full ? `This project is at the free limit of ${limit} icons.` : undefined}
-                      onClick={() => { if (full) askForMoreRoom(); else run(p.id, p.name) }}
+                      onClick={() => { if (full) askForMoreRoom(used); else run(p.id, p.name) }}
                     >
                       <span className="igp-pick-name">{p.name}</span>
                       <span className="igp-pick-tag">
@@ -158,7 +158,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
                 )}
               </div>
               {atProjectLimit && !newOpen && (
-                <p className="igp-pick-note">You are at the free project limit. <Link to="/plans">See what Pro adds</Link></p>
+                <p className="igp-pick-note">Your {projects.length} {projects.length === 1 ? 'project is' : 'projects are'} saved. Pro gives you as many as you like. <Link to="/plans">See what Pro adds</Link></p>
               )}
               <div className="igp-pick-actions">
                 <button type="button" className="lib-btn" onClick={onClose}>Cancel</button>

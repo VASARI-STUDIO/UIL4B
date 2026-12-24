@@ -412,7 +412,7 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
   // Saving needs an account (projects belong to one), so the ask comes here and not before.
   const openSavePicker = async () => {
     if (busy) return
-    if (!user && !(await requireLogin('save these icons'))) return
+    if (!user && !(await requireLogin('save these icons', { free: true, signup: true }))) return
     setBusy(true)
     setSaveFailed(false)
     try {

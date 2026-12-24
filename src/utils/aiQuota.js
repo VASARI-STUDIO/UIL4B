@@ -108,6 +108,29 @@ export function quotaState({ server = null, localUsed = 0, dailyLimit = 0, month
   }
 }
 
+// When the next allowance arrives, on the visitor's own calendar: "today" or
+// "tomorrow" at a time for a daily one, the date for a monthly one. Without a
+// reset time the line names neither.
+export function nextAllowanceLine({ limit, resetsAt, isMonth = false, now = new Date(), timeZone } = {}) {
+  const lead = `Your next ${limit} ${limit === 1 ? 'arrives' : 'arrive'}`
+  const unknown = `Your next ${limit} ${limit === 1 ? 'is' : 'are'} on the way.`
+  if (!(resetsAt instanceof Date) || Number.isNaN(resetsAt.getTime())) return unknown
+  try {
+    const fmt = (options, date) => new Intl.DateTimeFormat('en-AU', { ...options, timeZone }).format(date)
+    const day = { day: 'numeric', month: 'long' }
+    if (isMonth) return `${lead} on ${fmt(day, resetsAt)}.`
+    const full = { ...day, year: 'numeric' }
+    const on = fmt(full, resetsAt)
+    let when = `on ${fmt(day, resetsAt)}`
+    if (on === fmt(full, now)) when = 'today'
+    // 24 hours on is the next calendar day, bar the hour a clock change moves.
+    else if (on === fmt(full, new Date(now.getTime() + 86400000))) when = 'tomorrow'
+    return `${lead} ${when} at ${fmt({ hour: 'numeric', minute: '2-digit' }, resetsAt)}.`
+  } catch {
+    return unknown
+  }
+}
+
 // Plain English for the state above. Returns null when there is nothing worth
 // saying, so a caller can render nothing rather than a reassuring non-message.
 //
@@ -115,14 +138,18 @@ export function quotaState({ server = null, localUsed = 0, dailyLimit = 0, month
 // viewer's own clock time beside it for the daily one (`timeZone` is for
 // tests; the browser's own zone is the default). A viewer already on UTC gets
 // the UTC sentence alone.
-export function quotaMessage(state, { timeZone } = {}) {
+export function quotaMessage(state, { timeZone, now } = {}) {
   if (!state?.binding) return null
   const isMonth = state.binding === 'month'
   const b = isMonth ? state.monthly : state.daily
   if (!b) return null
+  if (b.exhausted) {
+    // A day's allowance is never more than what the month still holds.
+    const left = !isMonth && state.monthly ? Math.min(b.limit, state.monthly.remaining) : b.limit
+    return nextAllowanceLine({ limit: left, resetsAt: state.resetsAt, isMonth, now, timeZone })
+  }
   const period = isMonth ? 'this month' : 'today'
   const resets = isMonth ? 'It resets on the 1st at 00:00 UTC.' : dailyResetPhrase(state.resetsAt, timeZone)
-  if (b.exhausted) return `You've used all ${b.limit} AI generations ${period}. ${resets}`
   return `${b.remaining} AI generation${b.remaining === 1 ? '' : 's'} left ${period}. ${resets}`
 }
 

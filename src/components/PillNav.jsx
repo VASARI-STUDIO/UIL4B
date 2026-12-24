@@ -961,7 +961,7 @@ function AppHeader() {
                     {planKnown && (
                       <Link className="pnav-pop-item" to={isPro ? '/settings' : '/plans'} state={isPro ? planState : undefined} replace={isPro && onSettings} onClick={closeAll}>
                         <TagIcon />
-                        <span>{isPro ? 'Manage plan' : 'Upgrade to Pro'}</span>
+                        <span>{isPro ? 'Manage plan' : 'Get Pro'}</span>
                       </Link>
                     )}
                     <Link className="pnav-pop-item" to="/learn/help" onClick={closeAll}>
@@ -1126,7 +1126,7 @@ function AppHeader() {
                     )
                   ) : showUpgrade && (
                     <Link className="pnav-sheet-row" to="/plans" onClick={closeAll}>
-                      <TagIcon /><span>Upgrade to Pro</span>
+                      <TagIcon /><span>Get Pro</span>
                     </Link>
                   )}
                 </div>

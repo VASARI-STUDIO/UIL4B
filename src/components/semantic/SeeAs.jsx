@@ -2,6 +2,7 @@ import { stateTokens } from '../../utils/semanticRoleModel'
 import { hexToOklch } from '../../utils/colors'
 import Menu from './Menu'
 import SemIcon from './SemIcon'
+import { numberWord } from '../../config/planFacts'
 import SemanticScene from '../tool-previews/semantic/scenes'
 
 // See as: the stage as a colour-blind viewer would see it. The three views are the
@@ -134,9 +135,9 @@ export function seeAsTry({ live, mode, vision = TRY_VISION }) {
   const gap = iconGap(live, mode, vision)
   return {
     gate: 'semantic-see-as',
-    title: 'See how colour-blind users read your roles',
-    subtitle: 'Pro previews red-weak, green-weak and blue-weak vision on your own roles, and measures how far apart success and error stay.',
-    lock: 'See as is Pro',
+    title: 'See your colours as colour-blind people do',
+    subtitle: `Pro shows ${numberWord(VISIONS.filter((v) => v.m).length)} kinds of colour blindness, and checks success and error still look different.`,
+    lock: 'This view comes with Pro',
     reason: 'see your roles as colour-blind users do',
     thumb: <SeeAsThumb live={live} mode={mode} vision={vision} />,
     trying: visionLabel(vision),

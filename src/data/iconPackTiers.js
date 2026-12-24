@@ -276,31 +276,31 @@ export const ICON_GATE_COPY = {
   end: {
     anon: {
       // `icons` is every icon a free account opens (iconsOpenTo, from the pack lists), not the 60 on screen.
-      heading: (icons) => `Log in to access ${icons.toLocaleString('en-AU')} ${icons === 1 ? 'icon' : 'icons'}`,
+      heading: (more) => `Open ${more.toLocaleString('en-AU')} more, free`,
       // `shown` is the icons on screen, `sets` the sets they come from, `all` the sets a free account opens.
       body: (shown, sets, all) => `You're seeing ${shown.toLocaleString()} ${shown === 1 ? 'icon' : 'icons'} from ${sets.toLocaleString()} ${sets === 1 ? 'set' : 'sets'}. A free account opens every icon across ${all.toLocaleString()} ${all === 1 ? 'set' : 'sets'}.`,
-      action: 'Log in',
-      secondary: 'See the plans',
+      action: 'Create a free account',
+      secondary: 'Log in',
     },
     free: {
-      heading: 'Brand marks, flags and emoji files are on Pro.',
+      heading: 'Want brand logos, flags and emoji files?',
       // `p` is how many packs Pro adds.
-      body: (p) => `Pro adds ${p.toLocaleString()} more ${p === 1 ? 'pack' : 'packs'}, and line caps and joins in the editor.`,
-      action: 'See what Pro includes',
+      body: (p) => `Pro adds ${p.toLocaleString()} more ${p === 1 ? 'pack' : 'packs'}.`,
+      action: 'See what Pro adds',
     },
   },
   // When a signed-out visitor picks a pack or group that needs an account.
   // `label` is a pack name OR a group name, so the sentence has to read for
   // both: "Solar needs a free account", "Solid needs a free account".
   lockedFree: {
-    heading: (label) => `${label} needs a free account`,
-    body: 'A free account opens this pack and lifts the signed-out cap.',
+    heading: (label) => `Open ${label} with a free account`,
+    body: 'It’s free, and you keep your place.',
     action: 'Log in',
   },
   // When any viewer picks a pack or group that is Pro.
   lockedPro: {
-    heading: (label) => `${label} is Pro`,
-    body: 'Brand marks, flags, emoji and the coloured sets.',
-    action: 'See what Pro includes',
+    heading: (label) => `${label} comes with Pro`,
+    body: 'Pro opens brand logos, flags, emoji files and the coloured sets.',
+    action: 'See what Pro adds',
   },
 }

@@ -4,7 +4,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { usePrices, refreshPrices } from '../hooks/usePrices'
 import { detectCurrency } from '../utils/currency'
-import { PRO_POINTS } from '../config/planFacts'
+import { PRO_POINTS, THEME_FACTS } from '../config/planFacts'
 import {
   formatMoney,
   resolvePlanLadder,
@@ -30,11 +30,12 @@ import '../styles/v3-pro-gate.css'
 //  - Nothing counts down, expires or claims scarcity. Declining is as easy as
 //    accepting.
 //  - Billing errors are logged by the price hook, never shown here.
-//  - A yearly line says what is owed over the year, never "free".
+//  - A yearly line says what is owed over the year. The line beside the button
+//    names the trial days, the amount that follows them and how often.
 //  - Reduced motion is opacity only (v3-pro-gate.css).
 
-const DEFAULT_TITLE = 'Unlock everything with Pro'
-const DEFAULT_SUBTITLE = 'Keep every tool open and every export clean. Free stays free. Pro removes the limits.'
+const DEFAULT_TITLE = 'Take your work further with Pro'
+const DEFAULT_SUBTITLE = `All ${THEME_FACTS.countWord} kits, unlimited projects, and exports without the “Made with UI L4B” line.`
 const DEFAULT_GATE = 'pro-default'
 
 // /plans' Pro lines, word for word (src/config/planFacts.js).
@@ -160,6 +161,15 @@ function ProofPane({ opts, meta }) {
       {meta.caption && <p className="pg-cap">{meta.caption}</p>}
     </aside>
   )
+}
+
+// What is charged and when, for the cadence selected. Live prices only.
+function chargeLine(plan) {
+  const total = money(plan.total, plan)
+  const every = plan.months === 12 ? 'a year' : plan.months === 1 ? 'each month' : `every ${plan.months} months`
+  return plan.trialDays > 0
+    ? `Free for ${plan.trialDays} days, then ${total} ${every}. Cancel any time.`
+    : `${total} today, then ${total} ${every}. Cancel any time.`
 }
 
 // The dated steps of the bill for the chosen cadence: what is paid today, when
@@ -325,7 +335,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     ? 'Opening plans…'
     : priceUnavailable
       ? 'Try again'
-      : hasTrial ? `Start your ${shown.trialDays}-day free trial` : 'Upgrade to Pro'
+      : hasTrial ? `Start ${shown.trialDays}-day free trial` : 'Get Pro'
 
   const reasonSub = !user && meta.reason
     ? <>You were about to <b>{meta.reason}</b>. Once your account is set up, you&rsquo;ll come back to this page.</>
@@ -334,7 +344,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   // body on phones; CSS shows one copy per breakpoint, so only one is ever read.
   const note = (where) => (
     <p className={`pg-note ${where}`}>
-      {user ? 'Cancel any time from Settings. ' : ''}
+      {settled && choice ? `${chargeLine(choice)} ` : ''}
       <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
     </p>
   )
@@ -451,7 +461,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
               {starting && <span className="pg-spin" aria-hidden="true" />}
               <span>{pillLabel}</span>
             </button>
-            <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Maybe later'}</button>
+            <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Keep going on Free'}</button>
             {note('pg-note-ft')}
           </div>
         </div>

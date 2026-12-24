@@ -14,6 +14,7 @@ import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { recordUsage, canUseFeature } from '../utils/usageTracker'
 import { useAiQuota } from '../hooks/useAiQuota'
+import { dailyResetAt, nextAllowanceLine } from '../utils/aiQuota'
 import QuotaMeter from '../components/QuotaMeter'
 import {
   AI_IMAGE_SENT, AI_TERMS_PATH, AI_REGION_TITLE, AI_REGION_ALT_BODY, AI_REGION_PANEL,
@@ -316,7 +317,7 @@ export default function AltTextGenerator({ toast }) {
     // check said they were fine — and the server's refusal then read as a
     // generic error. quota.blocked covers both, and quota.message names which.
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
-      const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
+      const why = quota.message || nextAllowanceLine({ limit: dailyLimit, resetsAt: dailyResetAt() })
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
       toast?.(why, 'error')
       return false
