@@ -199,3 +199,22 @@ test('a damaged photo in the File Converter leaves the sample on show and says s
   await expect(tool.getByRole('img', { name: 'The photo you chose' })).toHaveCount(0)
   await expect.poll(() => tool.locator('.ht-cv-thumb img').evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
 })
+
+test('three picked fonts are named in full from 768 to 1440', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await go(page, '/#try')
+  await mountAll(page)
+  const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
+  await third.scrollIntoViewIfNeeded()
+  await third.click()
+  const line = page.locator('.ht-fn-tray .ht-fn-trn')
+  await expect(line).toHaveText(/, .+ and /)
+  const cut = []
+  for (let width = 768; width <= 1440; width += 16) {
+    await page.setViewportSize({ width, height: 900 })
+    // Mutation: keep the line on one row.
+    const [over, height] = await line.evaluate((el) => [el.scrollWidth - el.clientWidth, el.offsetHeight])
+    if (over > 0 || height > 36) cut.push(width)
+  }
+  expect(cut).toEqual([])
+})
