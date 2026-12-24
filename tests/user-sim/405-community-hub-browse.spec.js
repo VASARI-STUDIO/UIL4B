@@ -37,7 +37,7 @@ test.describe('Community Hub: browse', () => {
   test('1. the whole showcase is there, every tile says it is a sample, and nothing is counted or rated', async ({ page }) => {
     watch(page, 'a visitor opening the Community Hub')
     await go(page, '/community')
-    await expect(page.getByRole('heading', { level: 1, name: 'Community Hub' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Community', exact: true })).toBeVisible()
     await expect(tiles(page)).toHaveCount(SHOWCASE_PIECES.length)
     await expect(count(page)).toHaveText(word(SHOWCASE_PIECES.length))
 
