@@ -26,7 +26,7 @@ export default function ColourSliders({ value, onChange, name, inline = false })
   }
   return ROWS.map(({ id, label, max, unit, word }) => (
     <label key={id} className={inline ? 'tf-slide tf-slide--row' : 'tf-slide'}>
-      <span className="tf-slide-k">{label}</span>
+      <span className="tf-slide-k">{id === 'h' && !inline ? 'Hue (OKLCH)' : label}</span>
       <input
         type="range"
         min="0"

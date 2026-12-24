@@ -7,16 +7,17 @@
 .cc-stage:focus-visible { outline: 2px solid var(--cc-caption); outline-offset: -4px; }
 /* The largest the number may be, measured on the stage. */
 @property --cc-num { syntax: "<length>"; inherits: true; initial-value: 0px; }
-.cc-sample { min-height: 100%; padding: 40px 48px; display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(0, 1fr) 264px; grid-template-rows: minmax(76px, 1fr) auto; gap: 32px; --cc-num: min(54cqw, 82cqh); }
+.cc-sample { min-height: 100%; padding: 40px 48px; display: grid; grid-template-columns: 276px minmax(0, 1fr) minmax(0, 1fr) 264px; grid-template-rows: minmax(76px, 1fr) auto; gap: 32px; --cc-num: min(54cqw, 82cqh); }
 .cc-sample:has(.cc-ratio-num--wide) { --cc-num: min(42cqw, 82cqh); }
 /* The samples take their height first. The number fills the row that is left, however they wrap. */
 .cc-num { grid-column: 1 / -1; min-width: 0; container-type: size; }
 .cc .cc-ratio-num { font-size: min(var(--cc-num), 118cqh); line-height: .8; padding-top: .04em; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cc-ratio-num i { font-style: normal; font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
-.cc-sample-large { font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
+.cc-sample-large { text-wrap: balance; font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
 .cc-sample-bold { text-wrap: balance; font-size: 18.66px; line-height: 1.35; font-weight: 700; }
 .cc-sample-body { font-size: 16px; line-height: 1.5; font-weight: var(--cc-weight); }
 .cc-cap { display: block; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--cc-caption); margin-bottom: 6px; }
+.cc-body-short { display: none; }
 .cc-sample-form { align-self: start; order: 1; }
 .cc-sample-form > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .cc-sample-field, .cc-sample-send { height: 48px; border-radius: 10px; display: flex; align-items: center; padding: 0 14px; font-size: 16px; white-space: nowrap; }
@@ -31,7 +32,7 @@
 }
 @container cc-stage (430px <= width < 900px) and (height < 650px) { .cc-sample { padding: 24px 28px; gap: 12px; } }
 /* Wide and short: the samples pair up, so the number keeps its size. */
-@container cc-stage (620px <= width < 900px) and (height < 520px) { .cc-sample { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(76px, 1fr) auto auto; gap: 16px 32px; } }
+@container cc-stage (620px <= width < 900px) and (height < 560px) { .cc-sample { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(76px, 1fr) auto auto; gap: 16px 32px; } }
 /* A tablet on end: the samples sit together under the number. */
 @container cc-stage (430px <= width < 900px) and (height >= 640px) {
   .cc-sample { grid-template-rows: none; align-content: space-between; gap: 24px; }
@@ -41,17 +42,35 @@
 @container cc-stage (width < 430px) {
   .cc-sample { padding: 16px 20px; grid-template-rows: none; align-content: space-between; gap: 12px; }
   .cc-num { container-type: normal; }
-  .cc-second-line { display: none; }
   .cc-sample-form { order: 1; }
   .cc-cap { margin-bottom: 2px; }
   .cc-sample-field, .cc-sample-send { height: 44px; }
   .cc .cc-ratio-num { font-size: min(30cqw, 30cqh); }
   .cc .cc-ratio-num--wide { font-size: min(26cqw, 30cqh); }
 }
-@container cc-stage (width < 430px) and (height < 340px) { .cc-sample { padding: 14px 20px; gap: 10px; } }
+@container cc-stage (width < 430px) and (height < 340px) {
+  .cc-sample { padding: 12px 20px; gap: 8px; }
+  .cc-cap { margin-bottom: 0; }
+  .cc-body-hue { display: none; }
+}
+@container cc-stage (width < 430px) and (height < 400px) { .cc-body-hue { display: none; } }
+@container cc-stage (width < 385px) and (height < 400px) { .cc-body-long { display: none; } .cc-body-short { display: inline; } }
+/* The smallest phones: every sample on one line. */
+@container cc-stage (width < 430px) and (height < 290px) {
+  .cc-sample { padding-block: 8px; gap: 5px; }
+  .cc-body-long { display: none; }
+  .cc-body-short { display: inline; }
+}
 /* Every sample stays, whatever the height: the rest scrolls. */
 @container cc-stage (width < 430px) and (height < 440px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(26cqw, 84px); } }
-@container cc-stage (width < 430px) and (height < 330px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 72px; } }
+@container cc-stage (width < 385px) and (height < 400px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 74px; } }
+@container cc-stage (width < 430px) and (height < 340px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 52px; } }
+@container cc-stage (width < 430px) and (height < 290px) { .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: 44px; } }
+/* With a panel open only whole samples stay, so none is sliced by the panel. */
+@container cc-stage (width < 430px) and (height < 280px) { .cc[data-panel] .cc-sample-form { display: none; } }
+@container cc-stage (width < 430px) and (height < 210px) { .cc[data-panel] .cc-sample-body { display: none; } }
+@container cc-stage (width < 430px) and (height < 160px) { .cc[data-panel] .cc-sample-bold { display: none; } .cc[data-panel] .cc-ratio-num { font-size: 72px; } }
+@container cc-stage (width < 430px) and (height < 110px) { .cc[data-panel] .cc-sample-large { display: none; } }
 .cc-tone--ok { color: var(--tf-ok, var(--ok-strong)); }
 .cc-tone--warn { color: var(--tf-warn, var(--warn-strong)); }
 .cc-tone--err { color: var(--tf-err, var(--err-strong)); }
@@ -119,6 +138,20 @@
   .cc .tf-strip > .cc-pick { flex: 0 0 100%; }
   .cc-field { display: flex; align-items: center; gap: 12px; }
   .cc-hint { position: static; }
+}
+/* A tablet on end: the colours take the full width, with the result in two columns under them. */
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) {
+  .cc .tf-work { flex-direction: column; }
+  .cc .tf-side { width: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr auto; gap: 14px 40px; padding: 24px 28px 12px; }
+  .cc .tf-side > .cc-verdict { grid-area: 1 / 1; }
+  .cc .tf-side > .cc-tests { grid-area: 2 / 1 / 4 / 2; }
+  .cc .tf-side > .cc-fixes-sec { grid-area: 1 / 2 / 3 / 3; }
+  .cc .tf-side > .cc-levels { grid-area: 3 / 2; }
+}
+@media (min-width: 768px) and (pointer: coarse) {
+  .cc .cc-picker { width: 44px; height: 44px; margin-right: 0; }
+  .cc .cc-hex-input { height: 44px; }
+  .cc .cc-levels { min-height: 44px; }
 }
 @media (min-width: 768px) and (max-width: 1199px) {
   .cc-pick-role { display: none; }

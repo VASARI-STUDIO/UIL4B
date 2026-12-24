@@ -649,7 +649,7 @@ export default function ContrastChecker({ onCopy, toast }) {
         <div key={fix.key} className="cc-fix">
           <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">{floorTo(fix.ratio, 1).toFixed(1)}</span>
           <span className="cc-fix-desc">
-            <span>{fix.tint ? `${fix.name} ${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
+            <span>{fix.tint ? `${fix.side === 'text' ? 'Text' : 'Background'}: ${fix.name} ${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
             <small>{fix.hex}</small>
           </span>
           <FrameButton className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}, ${ratioStr(fix.ratio)} to 1`} onClick={() => applyFix(fix)}>Use</FrameButton>
@@ -713,9 +713,9 @@ export default function ContrastChecker({ onCopy, toast }) {
           <div className="cc-sample">
             <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div></div>
             <div className="cc-sample-form">{cap('Field edge and button', 3)}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
-            <div className="cc-sample-large">{cap('24 px', 3)}Large text needs 3:1.<span className="cc-second-line"><br />Body text needs 4.5:1.</span></div>
-            <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold text counts as large from 18.66&nbsp;px.</div>
-            <div className="cc-sample-body">{cap('16 px', 4.5)}The ratio compares how light two colours are. It ignores hue.</div>
+            <div className="cc-sample-large">{cap('24 px', 3)}Easy to read at a glance?</div>
+            <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold holds up at a smaller size.</div>
+            <div className="cc-sample-body">{cap('16 px', 4.5)}<span className="cc-body-long">The ratio compares</span><span className="cc-body-short">Compares</span> how light two colours are.<span className="cc-body-hue"> It ignores hue.</span></div>
           </div>
         </section>
         {!phone && <FrameSide label="Contrast result">{verdictBlock}{checks}{fixList}{levelsButton}</FrameSide>}
