@@ -56,7 +56,7 @@ const PRO_SYSTEMS = COLOUR_SYSTEMS.length - FREE_SYSTEMS
 const TOOLS = [
   {
     id: 'palette',
-    name: 'Palette Builder',
+    name: 'Palette',
     short: 'Palette',
     lead: 'Build a full palette from one colour, with tints, shades and accessible pairings.',
     next: `Your five colours open there. ${numberWord(FREE_SYSTEMS, { capital: true })} colour systems free, ${numberWord(PRO_SYSTEMS)} more with Pro.`,
