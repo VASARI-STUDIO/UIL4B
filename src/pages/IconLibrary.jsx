@@ -3205,7 +3205,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
         >
           {!activeIcon ? (
             <div className="ied-paste">
-              <p className="ied-note">Paste the full <code>&lt;svg&gt;…&lt;/svg&gt;</code> markup. Tune it here, then copy it, or save it to Custom Icons with Pro.</p>
+              <p className="ied-note">Paste the full <code>&lt;svg&gt;…&lt;/svg&gt;</code> markup. Tune it here, then copy it or save it to a project.</p>
               <textarea
                 className="ied-ta"
                 value={pasteText}
