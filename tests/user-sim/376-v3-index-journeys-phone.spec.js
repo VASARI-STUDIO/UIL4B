@@ -119,6 +119,11 @@ test.describe('Discover on a phone', () => {
     watch(page, 'a phone visitor going to the guides')
     await go(page, '/discover')
     const foot = page.getByRole('contentinfo')
+    // On a phone the footer's links sit in rows that open.
+    const row = foot.getByRole('button', { name: 'Learn', exact: true })
+    await row.scrollIntoViewIfNeeded()
+    expect((await row.boundingBox()).height, 'the Learn row').toBeGreaterThanOrEqual(44)
+    await row.tap()
     const learn = foot.getByRole('link', { name: 'Learn', exact: true })
     await learn.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const lb = await learn.boundingBox()
