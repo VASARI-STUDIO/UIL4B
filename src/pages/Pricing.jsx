@@ -193,10 +193,12 @@ export default function Pricing() {
   // The line-by-line comparison repeats the two cards in more detail, so it is closed at rest.
   // A link to /plans#compare has asked for it, so it arrives open, there or from this page.
   const [compareOpen, setCompareOpen] = useState(() => location.hash === '#compare')
-  const [compareFor, setCompareFor] = useState(location.key)
-  if (compareFor !== location.key) {
-    setCompareFor(location.key)
-    if (location.hash === '#compare') setCompareOpen(true)
+  // The location itself is compared, not its key: a hash typed into the address bar has no key of
+  // its own. A change of query alone (a dialog opening) leaves the comparison as it was.
+  const [compareFor, setCompareFor] = useState(location)
+  if (compareFor !== location) {
+    setCompareFor(location)
+    if (location.hash === '#compare' && (compareFor.hash !== '#compare' || compareFor.search === location.search)) setCompareOpen(true)
   }
   // Closed, it stays reachable by find-in-page where the browser has `until-found`. React drops
   // that value of `hidden`, so it is set on the element; elsewhere it is a plain `hidden`.

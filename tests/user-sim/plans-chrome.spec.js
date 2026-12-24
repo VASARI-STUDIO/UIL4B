@@ -222,3 +222,48 @@ test('the comparison opens by keyboard, keeps its controls out of Tab while clos
   await body.evaluate((el) => el.dispatchEvent(new Event('beforematch', { bubbles: true })))
   await expect(button).toHaveAttribute('aria-expanded', 'true')
 })
+
+test('adding #compare to the address of an open plans page opens the comparison, and so does Forward', async ({ page }) => {
+  watch(page, 'someone who pastes a link into the tab they already have')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await stubLive(page)
+  await go(page, '/plans')
+  const button = compareButton(page)
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.evaluate(() => { window.location.hash = 'compare' })
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await button.click()
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.goBack()
+  await expect(page).toHaveURL(/\/plans$/)
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await page.goForward()
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+})
+
+for (const theme of ['light', 'dark']) {
+  for (const who of ['a visitor while prices are down', 'a visitor with no price in their currency']) {
+    test(`the docked bar's button can be read by ${who}, in ${theme}`, async ({ page }) => {
+      watch(page, who)
+      await page.setViewportSize({ width: 390, height: 664 })
+      await page.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
+      await page.route('**/api/get-prices*', who === 'a visitor while prices are down'
+        ? answer({}, 503)
+        : answer({ source: { monthly: 'live', yearly: 'live' }, monthly: { usd: 7 }, yearly: { usd: 48 } }))
+      await go(page, '/plans')
+      await compareButton(page).evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      const button = page.locator('.pl-bar .pl-bar-ghost')
+      await expect(button).toBeInViewport()
+      const ratio = await button.evaluate((el) => {
+        const px = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+        const over = (colours) => { px.clearRect(0, 0, 1, 1); for (const c of colours) { px.fillStyle = c; px.fillRect(0, 0, 1, 1) } return [...px.getImageData(0, 0, 1, 1).data] }
+        const lum = (c) => { const [r, g, b] = c.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+        const grounds = []
+        for (let n = el; n; n = n.parentElement) grounds.unshift(getComputedStyle(n).backgroundColor)
+        const [a, b] = [lum(over(grounds)), lum(over([...grounds, getComputedStyle(el).color]))].sort((x, y) => y - x)
+        return (a + 0.05) / (b + 0.05)
+      })
+      expect(ratio, 'the button text is too faint on the bar').toBeGreaterThanOrEqual(4.5)
+    })
+  }
+}

@@ -724,11 +724,16 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    /* The bar is the page's own ground, not the closing section's dark one. */
+    color: var(--sp-ink);
+    border-color: rgba(var(--sp-ink-rgb), .2);
   }
   .pricing .pl-bar-ghost:active { transform: none; }
+  .pricing .pl-bar-ghost:focus-visible { outline-color: var(--sp-ink); }
 }
 @media (max-width: 1199px) and (hover: hover) and (pointer: fine) {
   .pricing .pl-bar-go:hover { background: rgba(var(--sp-ink-rgb), .9); }
+  .pricing .pl-bar-ghost:hover { background: rgba(var(--sp-ink-rgb), .06); }
 }
 /* A link that scrolls into view stops short of the docked bar. */
 @media (max-width: 1199px) {
