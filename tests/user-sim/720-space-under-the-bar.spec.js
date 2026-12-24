@@ -42,3 +42,23 @@ for (const theme of ['light', 'dark']) {
     expect(await look('.seo-tab.is-active'), 'the chosen tool is raised').not.toBe(await look('.seo-tabs'))
   })
 }
+
+for (const width of [570, 600, 640]) {
+  test(`SEO tabs keep every word on screen with double-size text at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    watch(page, 'someone with large text')
+    await go(page, '/seo')
+    const cut = await page.locator('.seo-tabs').evaluate((row) => {
+      const all = [...row.querySelectorAll('*'), row].filter((el) => el.style).map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+      for (const [el, size] of all) el.style.setProperty('font-size', `${size * 2}px`, 'important')
+      return [...row.querySelectorAll('.seo-tab')].filter((tab) => {
+        const range = document.createRange()
+        range.selectNodeContents(tab)
+        const words = range.getBoundingClientRect()
+        const box = tab.getBoundingClientRect()
+        return words.right > box.right + 1 || words.left < box.left - 1 || words.bottom > box.bottom + 1 || box.right > innerWidth
+      }).map((tab) => tab.textContent)
+    })
+    expect(cut).toEqual([])
+  })
+}
