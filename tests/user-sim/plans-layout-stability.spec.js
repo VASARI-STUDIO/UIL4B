@@ -154,9 +154,15 @@ for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1024, 800],
     const button = page.getByRole('link', { name: 'Manage plan' })
     await expect(button).toBeVisible()
     const at = async () => { const r = await button.boundingBox(); return { x: Math.round(r.x), y: Math.round(r.y) } }
+    // The plan's name is the account's own, so it is there before any price is.
+    await expect(page.locator('.hpl-pro .pa-price')).toHaveText('Yearly plan')
     const before = await at()
+    const landed = page.waitForResponse('**/api/get-prices*')
     release()
-    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
+    await landed
+    // The Free card prints the visitor's currency only once prices are in.
+    await expect(page.locator('.pricing').getByText('A$0').first()).toBeVisible()
+    await expect(page.locator('.hpl-pro .pa-price')).toHaveText('Yearly plan')
     expect(await at(), 'the button moved when the price landed').toEqual(before)
   })
 }
@@ -246,13 +252,17 @@ test('at 320 the Pro account button and a long price fit with text at twice the 
   await doubleText(page)
   expect(await cutOff(page, 'main')).toEqual([])
   expect(await priceLines(page), 'the price is split over two lines').toBe(1)
-  for (const [interval, paid] of [['monthly', 'A$19.99'], ['yearly', 'A$150']]) {
+  await go(page, '/plans?billing=monthly')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('A$19.99')
+  await doubleText(page)
+  expect(await cutOff(page, 'main')).toEqual([])
+  expect(await priceLines(page), 'the price is split over two lines').toBe(1)
+  for (const [interval, plan] of [['monthly', 'Monthly plan'], ['yearly', 'Yearly plan']]) {
     await signIn(page, { plan: 'pro', subscription: { status: 'active', interval, currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
     await go(page, '/plans')
     await expect(page.getByRole('link', { name: 'Manage plan' })).toBeVisible()
-    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(paid)
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(plan)
     await doubleText(page)
     expect(await cutOff(page, 'main')).toEqual([])
-    expect(await priceLines(page), 'the price is split over two lines').toBe(1)
   }
 })

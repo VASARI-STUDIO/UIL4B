@@ -324,8 +324,10 @@ export default function Pricing() {
   const endsOn = ending && subscription.currentPeriodEnd > openedAt ? dayMonth(subscription.currentPeriodEnd) : ''
 
   // The date stands where a price would: no amount is known, and the date is the news.
-  const dateSay = endsOn ? `Pro ends on ${endsOn}` : !ending && onTrial && trialEnd ? `Free until ${dayMonth(trialEnd)}` : ''
-  const planName = accountOffer ? `${offer.label} plan` : ''
+  const dateSay = endsOn ? ['Pro ends on', endsOn] : !ending && onTrial && trialEnd ? ['Free until', dayMonth(trialEnd)] : null
+  // The plan is named from the account's own record, never from the switch or a list price: the record
+  // holds no amount, so today's price could differ from what this account pays.
+  const planName = accountOffer ? `${accountOffer.label} plan` : 'Pro plan'
 
   // The words the price slot prints, by state.
   const bestOffer = offers.find((o) => o.id === DEFAULT_BILLING)
@@ -337,9 +339,9 @@ export default function Pricing() {
   let foot1
   let foot2 = ''
   if (isPro) {
-    if (endsOn) foot1 = `${planName ? `${planName}. ` : ''}Your saved projects stay.`
+    if (endsOn) foot1 = `${accountOffer ? `${planName}. ` : ''}Your saved projects stay.`
     else if (ending) foot1 = 'Pro ends when this billing period does. Your saved projects stay.'
-    else if (dateSay) foot1 = `Then your ${planName ? planName.toLowerCase() : 'plan'} is charged. Cancel any time before.`
+    else if (dateSay) foot1 = `Your ${accountOffer ? planName.toLowerCase() : planName} is charged after the trial. Cancel any time before it ends.`
     else if (subscription) foot1 = 'Your receipts are in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
@@ -552,18 +554,9 @@ export default function Pricing() {
           {switchByPrice && billingSwitch}
           {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
               no live price, and nothing when its record names no cadence. */}
-          {/* On a trial or a cancelled plan no amount is printed: the record holds none, so the list
-              price could differ from the next charge, or there may be no next charge. */}
-          {isPro ? dateSay ? (
-            <p className="pa-price"><span className="pa-amt pa-amt--word pa-amt--date">{dateSay}</span></p>
-          ) : accountOffer && (onTrial || ending ? (
-            <p className="pa-price"><span className="pa-per">{planName}</span></p>
+          {isPro ? (
+            <p className="pa-price"><span className="pa-amt pa-amt--word pa-amt--date"><span>{dateSay ? <>{dateSay[0]} <span className="pa-sentence">{dateSay[1]}</span></> : planName}</span></span></p>
           ) : (
-            <p className="pa-price" aria-live="polite">
-              {live && <span className="pa-amt">{liveTotal}</span>}
-              <span className="pa-per">{live ? `a ${unitOf(offer)}` : `Billed ${BILLED_EVERY[offer.id]}.`}</span>
-            </p>
-          )) : (
             <p key={fxKey} className={`pa-price${fx}`} aria-live="polite">
               <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>
               {live && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}
@@ -614,7 +607,7 @@ export default function Pricing() {
           {isPro || wide
             ? <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
             : <p className="pa-lead"><a className="pa-tofree" href="#free">Free is {freeAmount}</a>{STACKED_LEAD}</p>}
-          {leftCheckout && <p className="pa-left-note" role="status"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>No charge made. {offer.label} is still selected.</p>}
+          {leftCheckout && <p className="pa-left-note" role="status"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>No charge. {offer.label} is still selected.</p>}
         </header>
 
         <div className="pa-wrap">

@@ -19,7 +19,7 @@ const PRICES = {
   source: Object.fromEntries(PLAN_LADDER.map((p) => [p.liveKey, 'live'])),
   ...Object.fromEntries(PLAN_LADDER.map((p) => [p.liveKey, { usd: p.approvedTotal }])),
 }
-const NOTE = 'No charge made. Monthly is still selected.'
+const NOTE = 'No charge. Monthly is still selected.'
 
 test.use({ locale: 'en-US' })
 
