@@ -200,6 +200,7 @@
   border-top: 1px solid var(--plv-hair);
 }
 .pv3.lgl .lgl-h {
+  border-radius: 2px;
   margin: 0 0 16px;
   font-family: var(--plv-font);
   font-weight: 600;
@@ -357,7 +358,7 @@
   /* Reading text keeps a comfortable line; the tables use the whole column. */
   .pv3.lgl .lgl-doc { max-width: none; }
   .pv3.lgl .lgl-sec :is(.lgl-p, .lgl-list, .lgl-aside) { max-width: 560px; }
-  .pv3.lgl .lgl-h:focus-visible { outline-offset: 6px; border-radius: 2px; }
+  .pv3.lgl .lgl-h:focus-visible { outline-offset: 6px; }
 
   .pv3 .crd-search { max-width: 720px; }
   .pv3 .crd-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; }
