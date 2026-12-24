@@ -22,8 +22,9 @@ export const loadExports = once(() => import('./HomeExports'))
 export const loadShowcase = once(() => import('./HomeShowcase'))
 export const loadPlans = once(() => import('./HomePlans'))
 
-// A phone has its own four, so it never downloads the wide page's.
+// A phone has its own five, so it never downloads the wide page's.
 export const PHONE = '(max-width: 767px)'
+export const loadPhoneBookmarks = once(() => import('./phone/PhoneBookmarks'))
 export const loadPhoneTools = once(() => import('./phone/PhoneTools'))
 export const loadPhoneExports = once(() => import('./phone/PhoneExports'))
 export const loadPhoneKits = once(() => import('./phone/PhoneKits'))
@@ -31,7 +32,7 @@ export const loadPhonePlans = once(() => import('./phone/PhonePlans'))
 
 // In the order a visitor reaches them.
 const WIDE_LOADERS = [loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans]
-const PHONE_LOADERS = [loadBookmarks, loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans]
+const PHONE_LOADERS = [loadPhoneBookmarks, loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans]
 
 // A pause after the load event before the first chunk, so the first screen's
 // own work is finished and the browser is not asked for more while it paints.

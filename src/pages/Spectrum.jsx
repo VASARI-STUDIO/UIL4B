@@ -10,7 +10,7 @@ import { useBelowFoldReady } from '../components/home/useBelowFoldReady'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import {
   PHONE, loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans,
-  loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans, prefetchBelowFold,
+  loadPhoneBookmarks, loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans, prefetchBelowFold,
 } from '../components/home/belowFoldSections'
 import { useMediaOn } from '../components/tools-map/toolIndexHooks'
 import { usePageAnchors } from '../components/spectrum/usePageAnchors'
@@ -44,8 +44,9 @@ const HomeTry = lazy(loadTry)
 const HomeExports = lazy(loadExports)
 const HomeShowcase = lazy(loadShowcase)
 const HomePlans = lazy(loadPlans)
-// Under 768 the tools, exports, kits and plans are sections of their own (components/home/phone),
+// Under 768 the bookmarks, tools, exports, kits and plans are sections of their own (components/home/phone),
 // under the same ids and headings, so every link into the page still lands.
+const PhoneBookmarks = lazy(loadPhoneBookmarks)
 const PhoneTools = lazy(loadPhoneTools)
 const PhoneExports = lazy(loadPhoneExports)
 const PhoneKits = lazy(loadPhoneKits)
@@ -55,6 +56,7 @@ export default function Spectrum() {
   usePageAnchors()
   const below = useBelowFoldReady()
   const phone = useMediaOn(PHONE)
+  const [Bookmarks, bookmarks] = phone ? [PhoneBookmarks, loadPhoneBookmarks] : [HomeBookmarks, loadBookmarks]
   const [Tools, tools] = phone ? [PhoneTools, loadPhoneTools] : [HomeTry, loadTry]
   const [Exports, exportsLoad] = phone ? [PhoneExports, loadPhoneExports] : [HomeExports, loadExports]
   const [Examples, examples] = phone ? [PhoneKits, loadPhoneKits] : [HomeShowcase, loadShowcase]
@@ -73,7 +75,7 @@ export default function Spectrum() {
         <HomeHero />
 
         {/* ── Bookmarks ───────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={loadBookmarks}><HomeBookmarks /></DeferredSection>
+        <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={bookmarks}><Bookmarks /></DeferredSection>
 
         {/* ── Try the tools (slot) ────────────────────────────────────────── */}
         <section id="try" aria-labelledby="try-h">
