@@ -268,11 +268,11 @@ test.describe('the stop tints menu', () => {
     await button.click()
     const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
     await expect(menu).toBeVisible()
-    await expect(menu.getByText('Tints are a Pro tool')).toBeVisible()
+    await expect(menu.getByText(/^Tints of #[0-9A-F]{6}, with Pro$/)).toBeVisible()
     const items = menu.getByRole('menuitem')
-    // Eleven tint rows, then the one Upgrade to Pro row under them.
+    // Eleven tint rows, then the one See what Pro adds row under them.
     await expect(items).toHaveCount(12)
-    await expect(items.last()).toHaveAccessibleName('Upgrade to Pro')
+    await expect(items.last()).toHaveAccessibleName('See what Pro adds')
     // A locked row is still pressable (it raises the gate) and says so with a lock glyph.
     await expect(items.first().locator('.v3m-tr svg'), 'a lock on a locked row').toHaveCount(1)
     await expect(items.first()).toHaveAccessibleName(/\(Pro\)$/)
@@ -300,7 +300,7 @@ test.describe('the stop tints menu', () => {
 
     await page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true }).click()
     const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu.getByRole('menuitem'), 'eleven tints and one Upgrade to Pro row').toHaveCount(12)
+    await expect(menu.getByRole('menuitem'), 'eleven tints and one See what Pro adds row').toHaveCount(12)
 
     const read = await menu.evaluate((el) => ({
       html: el.innerHTML.toUpperCase(),
@@ -349,7 +349,7 @@ test.describe('the stop tints menu', () => {
     await stopHex(page, 3).click({ button: 'right' })
     const menu = page.getByRole('menu', { name: /^Tints of stop 3,/ })
     await expect(menu).toBeVisible()
-    await expect(menu.getByText('Tints are a Pro tool')).toBeVisible()
+    await expect(menu.getByText(/^Tints of #[0-9A-F]{6}, with Pro$/)).toBeVisible()
     await page.mouse.click(5, 300)
     await expect(menu).toBeHidden()
   })

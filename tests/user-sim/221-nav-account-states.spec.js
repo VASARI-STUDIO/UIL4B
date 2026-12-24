@@ -12,7 +12,7 @@
 //     row until the plan is known, and the Menu sheet has no account group yet.
 //   · A browser with no session hint shows the signed-out controls at once, never
 //     asks Firebase until sign-in opens, and nothing in the header moves when auth answers.
-//   · Manage plan (Pro) and Upgrade to Pro (Free) are in the account surfaces,
+//   · Manage plan (Pro) and Get Pro (Free) are in the account surfaces,
 //     and none of them links to /checkout.
 //   · Offline, the sign-in rows are aria-disabled and described by an offline
 //     note; the theme still switches.
@@ -66,7 +66,7 @@ async function watchHeader(page) {
         if (nav.querySelector('.pnav-upgrade')) seen.upgrade = true
         if (nav.querySelector('.pnav-avatar-slot')) seen.slot = true
       }
-      if (sheet && [...sheet.querySelectorAll('a')].some((a) => /^(Upgrade to Pro|Manage plan)$/.test(a.textContent.trim()))) seen.planRow = true
+      if (sheet && [...sheet.querySelectorAll('a')].some((a) => /^(Get Pro|Manage plan)$/.test(a.textContent.trim()))) seen.planRow = true
     }
     new MutationObserver(look).observe(document, { childList: true, subtree: true, attributes: true })
   })
@@ -255,7 +255,7 @@ for (const size of SIZES) {
       await frames(page)
       await expect(page.locator('.pnav-upgrade')).toHaveCount(0)
       const menu = await openAccount(page, size)
-      await expect(menu.getByRole('link', { name: /^(Manage plan|Upgrade to Pro)$/ }), 'no plan row before the plan is known').toHaveCount(0)
+      await expect(menu.getByRole('link', { name: /^(Manage plan|Get Pro)$/ }), 'no plan row before the plan is known').toHaveCount(0)
       expect((await seen(page)).planRow || (await seen(page)).upgrade).toBe(false)
 
       await page.evaluate(() => window.__UIL4B_TEST_HOLD__.release())
@@ -275,9 +275,9 @@ for (const size of SIZES) {
       await frames(page)
       // Upgrade lives in the Account menu now, so the guard is on that row.
       const menu = await openAccount(page, size)
-      await expect(menu.getByRole('link', { name: /^(Manage plan|Upgrade to Pro)$/ }), 'no plan row before the plan is known').toHaveCount(0)
+      await expect(menu.getByRole('link', { name: /^(Manage plan|Get Pro)$/ }), 'no plan row before the plan is known').toHaveCount(0)
       await page.evaluate(() => window.__UIL4B_TEST_HOLD__.release())
-      await expect(menu.getByRole('link', { name: 'Upgrade to Pro' })).toBeVisible()
+      await expect(menu.getByRole('link', { name: 'Get Pro' })).toBeVisible()
       expect((await seen(page)).upgrade, 'Upgrade is never drawn in the bar').toBe(false)
       await ctx.close()
     })
@@ -329,7 +329,7 @@ for (const size of SIZES) {
   })
 
   test.describe(`plan rows at ${size.name}`, () => {
-    for (const [plan, label, href] of [['pro', 'Manage plan', '/settings'], ['free', 'Upgrade to Pro', '/plans']]) {
+    for (const [plan, label, href] of [['pro', 'Manage plan', '/settings'], ['free', 'Get Pro', '/plans']]) {
       test(`${plan}: the account menu has "${label}" to ${href} and no link goes to checkout`, async ({ browser }) => {
         const { ctx, page } = await open(browser, size, `a ${plan} member reading the plan row`)
         await signIn(page, { plan })

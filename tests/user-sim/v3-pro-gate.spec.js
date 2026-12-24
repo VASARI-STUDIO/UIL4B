@@ -227,6 +227,18 @@ test.describe('closing, focus and the keyboard', () => {
 })
 
 test.describe('who is asking, and what the money lines say', () => {
+  // Typed by hand from the stubbed prices above: US$48 a year with 7 free days, US$7 a month with none.
+  for (const [who, plan] of [['signed out', null], ['signed in', 'free']]) {
+    test(`${who}: each cadence says exactly what is charged and that it can be cancelled`, async ({ browser }) => {
+      const { ctx, dialog } = await open(browser, DESK, { plan })
+      const note = dialog.locator('.pg-note').filter({ visible: true })
+      await expect(note).toHaveText('Free for 7 days, then US$48 a year. Cancel any time. See all plans')
+      await dialog.locator('[data-seg="monthly"]').click()
+      await expect(note).toHaveText('US$7 today, then US$7 each month. Cancel any time. See all plans')
+      await ctx.close()
+    })
+  }
+
   test('signed out: says what they were about to do and that they can cancel, without naming Settings', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, DESK, { plan: null })
     await expect(dialog.locator('.pg-sub')).toContainText('You were about to build with the Analogous colour system')
@@ -253,6 +265,8 @@ test.describe('who is asking, and what the money lines say', () => {
     expect(await dialog.locator('.pg-blk').innerText(), 'no amount beside the error').not.toMatch(/[$€£]\s?\d/)
     expect(await dialog.innerText(), 'a raw network error must not reach the screen').not.toMatch(/failed to fetch/i)
     await expect(dialog.getByRole('link', { name: 'See all plans' })).toBeVisible()
+    await expect(dialog.locator('.pg-note').filter({ visible: true }), 'no charge line without a live price').toHaveText('See all plans')
+    expect(await dialog.innerText(), 'no amount anywhere in the popup').not.toMatch(/[$€£]\s?\d/)
     await ctx.close()
   })
 

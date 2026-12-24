@@ -67,7 +67,7 @@ for (const vp of VIEWPORTS) {
         const gate = page.locator('.geg')
         await expect(gate).toHaveCount(1)
         await expect(gate.getByRole("heading")).toHaveText(`${FREE_OPENS} of ${lib.total} ${lib.noun}`)
-        const action = gate.getByRole('link', { name: 'Upgrade to Pro', exact: true })
+        const action = gate.getByRole('link', { name: 'See what Pro adds', exact: true })
         await expect(action).toHaveAttribute('href', '/plans')
         await expect(gate.getByRole('button', { name: 'Log in' })).toHaveCount(0)
         await action.scrollIntoViewIfNeeded()
@@ -86,7 +86,7 @@ for (const vp of VIEWPORTS) {
         // upsell link to /plans and no sign-up button inside it.
         await expect(page.locator('.gcta a[href="/plans"], .gcta button')).toHaveCount(0)
         await expect(page.locator('.gcta')).not.toContainText(/Pro includes|free account|See the plans/i)
-        await expect(page.getByRole('link', { name: /See what Pro adds|See the plans|Upgrade to Pro/ })).toHaveCount(0)
+        await expect(page.getByRole('link', { name: /See what Pro adds|See the plans|Get Pro/ })).toHaveCount(0)
       })
     }
   })

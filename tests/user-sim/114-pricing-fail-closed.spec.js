@@ -135,7 +135,7 @@ test.describe('the upgrade modal offers only live cadences', () => {
     await expect(modal.locator('.pg-seg'), 'the switch is still drawn with no live price').toBeHidden()
     await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'the switch is still reachable with no live price').toHaveCount(0)
     expect(await modal.locator('.pg-main').innerText(), 'a default amount was printed as a price').not.toMatch(/[$€£]\s?\d/)
-    await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
+    await expect(modal.getByRole('button', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveCount(0)
   })
 
   test('with one live cadence it lists that one and quotes no default beside it', async ({ page }) => {

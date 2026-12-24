@@ -2,9 +2,9 @@
 // gallery for a signed-out viewer, and each one behaves the same way:
 //
 //   - a real heading names the section (h2, the section's aria-labelledby);
-//   - it offers the ways on that gallery's tier has. Icons keep "Log in" and "See
-//     the plans". Palettes and gradients (the LibraryGate variant, V3) lead with
-//     "Create a free account" and keep "Log in" as the second control; they carry
+//   - it offers the ways on that gallery's tier has. Icons, palettes and gradients
+//     lead with "Create a free account" and keep "Log in" as the second control;
+//     they carry
 //     NO plans link on this gate by design (the plans link sits on the Pro and
 //     "more with Pro" variants, pinned in 273, 410 and 413). Icon groups are the
 //     deliberate exception: a free account opens no more groups, so they offer
@@ -52,9 +52,9 @@ const OPEN_TILES = '.lib-results .vpt'
 const GALLERIES = [
   {
     key: 'icons', route: '/create/icons', kind: 'anon',
-    controls: [{ role: 'button', name: 'Log in' }, { role: 'link', name: 'See the plans' }],
-    login: 'Log in', signup: null, plans: 'See the plans',
-    heading: /^Log in to access [\d,]+ icons$/,
+    controls: [{ role: 'button', name: 'Create a free account' }, { role: 'button', name: 'Log in' }],
+    login: 'Log in', signup: 'Create a free account', plans: null,
+    heading: /^Open [\d,]+ more, free$/,
     body: /^You're seeing [\d,]+ icons from 5 sets\. A free account opens every icon across \d+ sets\./,
     ready: (page) => expect(page.locator('.ig .ic').first()).toBeVisible({ timeout: 20000 }),
   },

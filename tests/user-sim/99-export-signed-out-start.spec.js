@@ -34,7 +34,7 @@ for (const size of SIZES) {
   test.describe(`signed out at ${size.width}px`, () => {
     test.use({ viewport: size })
 
-    test(`opens on Export your brand with Toolbook, the free kit, unlocked; picking Foundry shows its Pro gate, with no page count, and Upgrade to Pro`, async ({ page }) => {
+    test(`opens on Export your brand with Toolbook, the free kit, unlocked; picking Foundry shows its Pro gate, with no page count, and Get Pro`, async ({ page }) => {
       watch(page, 'a visitor opening Export before making an account')
       await go(page, BOARD)
       const panel = await openFromHeader(page)
@@ -49,7 +49,7 @@ for (const size of SIZES) {
       const gate = panel.locator('.xk-gate')
       await expect(gate.locator('h2')).toHaveText('Foundry is part of Pro')
       await expect(gate, 'the menu Pro prompt names no page count').not.toContainText(/\d+\s*pages?/i)
-      await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+      await expect(primaryButton(panel)).toHaveText('Get Pro')
     })
 
     test('the pages shown are marked as the sample, and asking for your own brand opens the log-in', async ({ page }) => {
@@ -80,7 +80,7 @@ for (const size of SIZES) {
         await kitCard(panel, name).click()
         await expect(panel.locator('.xk-gate h2'), name).toHaveText(`${name} is part of Pro`)
         await expect(panel.locator('.xk-gate'), name).not.toContainText(/\d+\s*pages?/i)
-        await expect(primaryButton(panel), name).toHaveText('Upgrade to Pro')
+        await expect(primaryButton(panel), name).toHaveText('Get Pro')
       }
 
       await kitCard(panel, 'Toolbook').click()

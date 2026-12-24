@@ -152,13 +152,13 @@ test('search keeps Tab and Shift+Tab inside the panel', async ({ page }) => {
   }
 })
 
-test('/create/gradient: the free Tints menu offers Upgrade to Pro, and it goes to /plans', async ({ page }) => {
+test('/create/gradient: the free Tints menu offers See what Pro adds, and it goes to /plans', async ({ page }) => {
   watch(page, 'a free person opening Tints')
   await go(page, '/create/gradient')
   await page.getByRole('button', { name: /^Tints of stop \d+ \(Pro\)$/ }).first().click()
   const menu = page.getByRole('menu', { name: /^Tints of stop/ })
   await expect(menu).toBeVisible()
-  const upgrade = menu.getByRole('menuitem', { name: 'Upgrade to Pro' })
+  const upgrade = menu.getByRole('menuitem', { name: 'See what Pro adds' })
   await expect(upgrade, 'exactly one Upgrade action').toHaveCount(1)
   await upgrade.click()
   await expect(page).toHaveURL(/\/plans$/)

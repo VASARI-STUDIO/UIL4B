@@ -261,7 +261,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       expect(await modal.locator('.pg-main').innerText(), 'no currency amount may appear beside the error')
         .not.toMatch(/[$€£]\s?\d/)
       // No CTA that makes an offer we cannot price; the way out is still there.
-      await expect(modal.getByRole('button', { name: 'Upgrade to Pro' })).toHaveCount(0)
+      await expect(modal.getByRole('button', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveCount(0)
       await expect(modal.getByRole('button', { name: 'Try again' })).toBeVisible()
       await context.close()
     })
@@ -363,7 +363,7 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     // decision. A cadence with no trial must NOT say it.
     const cta = modal.locator('.pg-go')
     await expect(cta).toHaveText(
-      chosen.trialDays > 0 ? `Start your ${chosen.trialDays}-day free trial` : 'Upgrade to Pro',
+      chosen.trialDays > 0 ? `Start ${chosen.trialDays}-day free trial` : 'Get Pro',
     )
 
     // Declining is a real button and it hands focus back to the wall's opener.
@@ -576,10 +576,10 @@ test.describe('flow 4 — each live free format downloads under its own name', (
     await expect(exportPanel(page)).toBeVisible()
     // A Pro kit in the brand kits menu: the document is locked for a free account and the button is the one Upgrade offer.
     await chooseFormat(page, 'guidelines', 'Foundry')
-    await expect(primaryButton(page)).toHaveText('Upgrade to Pro')
+    await expect(primaryButton(page)).toHaveText('Get Pro')
     // The wall goes to /plans, and asks
     // for nothing on the way.
-    await page.getByRole('button', { name: /Upgrade to Pro/i }).click()
+    await page.getByRole('button', { name: /^Get Pro$/ }).click()
     await expect(page).toHaveURL(/\/plans(\?|$)/)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await context.close()

@@ -175,7 +175,7 @@ test.describe('the gate names what is on screen', () => {
       const cells = await open(page, width)
       const gate = page.locator('.geg[data-gate="anon"]')
       // 24 = the five sets a signed-out viewer sees plus the nineteen a free account adds.
-      await expect(gate.getByRole('heading', { level: 2 })).toHaveText(/^Log in to access [\d,]+ icons$/)
+      await expect(gate.getByRole('heading', { level: 2 })).toHaveText(/^Open [\d,]+ more, free$/)
       const body = (await gate.locator('.geg-p').textContent()).trim()
       const m = body.match(/^You're seeing ([\d,]+) icons from 5 sets\. A free account opens every icon across 32 sets\.$/)
       expect(m, `the gate body is not the expected sentence: "${body}"`).not.toBeNull()
@@ -221,32 +221,36 @@ test.describe('the gate names what is on screen', () => {
         expect(await page.locator(sel).evaluate((el) => getComputedStyle(el).textAlign), `${sel} is centre-aligned`).toBe('center')
       }
       if (width >= 768) {
-        expect(Math.abs(b.pill.t - b.link.t), 'Log in and See the plans share a row').toBeLessThanOrEqual(4)
+        expect(Math.abs(b.pill.t - b.link.t), 'Create a free account and Log in share a row').toBeLessThanOrEqual(4)
         expect(Math.abs((b.pill.l + b.link.r) / 2 - centre), 'the pair is centred as a whole').toBeLessThanOrEqual(2)
       }
     })
   }
 
-  test('390: stacked, Log in full width with See the plans under it', async ({ page }) => {
+  test('390: stacked, Create a free account full width with Log in under it', async ({ page }) => {
     watch(page, SIGNED_OUT)
     await open(page, 390)
     const b = await boxes(page, { grid: '.ig', copy: '.geg-copy', pill: '.geg-pill', link: '.geg-link' })
-    expect(b.pill.t, 'Log in sits under the copy').toBeGreaterThanOrEqual(b.copy.b - 1)
-    expect(b.link.t, 'See the plans sits under Log in').toBeGreaterThanOrEqual(b.pill.b - 1)
-    expect(Math.abs((b.pill.r - b.pill.l) - (b.grid.r - b.grid.l)), 'Log in spans the grid').toBeLessThanOrEqual(2)
-    expect(b.pill.b - b.pill.t, 'Log in is a 48px target').toBeGreaterThanOrEqual(47.5)
-    expect(b.link.b - b.link.t, 'See the plans is a 48px target').toBeGreaterThanOrEqual(47.5)
-    await expect(page.locator('.ig-end-ghost'), 'See the plans is a text link, not a ghost button').toHaveCount(0)
+    expect(b.pill.t, 'Create a free account sits under the copy').toBeGreaterThanOrEqual(b.copy.b - 1)
+    expect(b.link.t, 'Log in sits under Create a free account').toBeGreaterThanOrEqual(b.pill.b - 1)
+    expect(Math.abs((b.pill.r - b.pill.l) - (b.grid.r - b.grid.l)), 'Create a free account spans the grid').toBeLessThanOrEqual(2)
+    expect(b.pill.b - b.pill.t, 'Create a free account is a 48px target').toBeGreaterThanOrEqual(47.5)
+    expect(b.link.b - b.link.t, 'Log in is a 48px target').toBeGreaterThanOrEqual(47.5)
+    await expect(page.locator('.ig-end-ghost'), 'Log in is a text link, not a ghost button').toHaveCount(0)
   })
 
-  test('the two actions: Log in opens the login popup, See the plans goes to /plans', async ({ page }) => {
-    watch(page, SIGNED_OUT)
-    await open(page, 1440)
-    const gate = page.locator('.geg[data-gate="anon"]')
-    await expect(gate.getByRole('link', { name: 'See the plans' })).toHaveAttribute('href', '/plans')
-    await gate.getByRole('button', { name: 'Log in' }).click()
-    await expect(page.getByRole('dialog')).toBeVisible()
-  })
+  for (const [name, dialog] of [['Create a free account', /create your free account/i], ['Log in', /log in/i]]) {
+    test(`the gate's "${name}" opens its own form`, async ({ page }) => {
+      watch(page, SIGNED_OUT)
+      await open(page, 1440)
+      const gate = page.locator('.geg[data-gate="anon"]')
+      await expect(gate.locator('.geg-pill')).toHaveText('Create a free account')
+      await expect(gate.locator('.geg-link')).toHaveText('Log in')
+      await expect(gate.getByRole('link'), 'the gate offers no plans link').toHaveCount(0)
+      await gate.getByRole('button', { name, exact: true }).click()
+      await expect(page.getByRole('dialog', { name: dialog })).toBeVisible()
+    })
+  }
 })
 
 // ── S7: the footer ───────────────────────────────────────────────────────────

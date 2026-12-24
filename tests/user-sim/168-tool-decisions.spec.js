@@ -76,7 +76,7 @@ test.describe('Icon groups: equal cards, locked cards link to /plans', () => {
     await expect(locked).toHaveAttribute('href', '/plans')
     await expect(locked).toHaveAccessibleName(/, \d+ icons\. Pro: see plans$/)
     await expect(locked.locator('.lockt-tag')).toHaveText('Pro')
-    await expect(page.getByRole('link', { name: /^Upgrade to Pro to open/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Open this .* prompt with Pro/ })).toHaveCount(0)
     await locked.click()
     await expect(page).toHaveURL(/\/plans/)
   })
