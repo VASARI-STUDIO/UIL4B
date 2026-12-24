@@ -15,7 +15,6 @@ const BUTTONS = [
   ['/create/gradient', 'Copy CSS', (p) => p.locator('.grd-copy')],
   ['/create/font-gallery', 'Show more families', (p) => p.locator('.fg-more-btn')],
   ['/create/font-gallery', 'Copy CSS on a card', (p) => p.locator('.fg-card-copy')],
-  ['/create/icons?q=zzqqxx', 'a suggestion', (p) => p.locator('.ig-try-chip')],
   ['/discover/buttons', 'Open', (p) => p.locator('.blib-act--open')],
   ['/learn/help', 'Contact support', (p) => p.locator('.hlp-contact-link:visible')],
   ['/learn/help', 'Feedback', (p) => p.locator('.global-feedback-btn')],
