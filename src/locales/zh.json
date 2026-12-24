@@ -120,7 +120,7 @@
       "description": "搜索开源图标包，然后复制 SVG 或 JSX。"
     },
     "altText": {
-      "label": "Alt Text Generator",
+      "label": "Alt Text",
       "description": "Generate accessible alt text for images in batch using Gemini."
     },
     "docsDesign": {

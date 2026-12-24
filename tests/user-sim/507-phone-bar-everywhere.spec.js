@@ -114,6 +114,7 @@ test.describe('phone bar everywhere, 390', () => {
     const bar = page.locator('nav.pnav-tabs')
     const step = async (link, url) => {
       await bar.getByRole('link', { name: link, exact: true }).click()
+      if (link === 'Tools') await page.locator('.mx-sheet').getByRole('link', { name: 'All tools', exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`${url}$`))
       await expect(page.locator('#root')).not.toBeEmpty()
       expect(await page.evaluate(() => [...document.querySelectorAll('nav.pnav-tabs')].map((n) => n.__sameNode)), `still the tagged node after ${url}`).toEqual(['tagged'])

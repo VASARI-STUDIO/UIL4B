@@ -37,7 +37,7 @@ test('the site search forgives a typo and says plainly when nothing matches', as
 
 // Text boxes of the menu that intersect each other, or spill past their own row.
 const clashes = (panel) => panel.evaluate((root) => {
-  const boxes = [...root.querySelectorAll('.mx-row .mx-nm, .mx-row .mx-tag, .mx-fam h3, .mx-promo h3, .mx-promo p, .mx-promo-cta')]
+  const boxes = [...root.querySelectorAll('.mx-row .mx-nm, .mx-row .mx-tag, .mx-fam h3, .mx-promo-cta, .mx-tool .mx-nm, .mx-tool .mx-tag, .mx-side .mx-foot-link')]
     .map((el) => {
       const range = document.createRange()
       range.selectNodeContents(el)
@@ -47,7 +47,7 @@ const clashes = (panel) => panel.evaluate((root) => {
   boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
     if (a.r.left < b.r.right - 0.5 && b.r.left < a.r.right - 0.5 && a.r.top < b.r.bottom - 0.5 && b.r.top < a.r.bottom - 0.5) out.push(`${a.text} / ${b.text}`)
   }))
-  root.querySelectorAll('.mx-col').forEach((col) => {
+  root.querySelectorAll('.mx-row, .mx-tool').forEach((col) => {
     const right = col.getBoundingClientRect().right
     col.querySelectorAll('.mx-nm, .mx-tag').forEach((el) => {
       if (el.getBoundingClientRect().right > right + 0.5) out.push(`${el.textContent} leaves its column`)

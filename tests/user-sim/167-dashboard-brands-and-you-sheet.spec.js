@@ -1,11 +1,10 @@
-// The dashboard stage band and Brands section, the Tools menu promo, and the phone bar with its You sheet.
+// The dashboard stage band and Brands section, the Tools menu's side, and the phone bar with its You sheet.
 //
 // What this pins:
 //   · /projects at 1440: the stage band is 248px or taller and does not change height when the pointed-at tool
 //     changes; no tool picture or scene is drawn; nothing taller than 80px is an empty box.
 //   · Each brand row has its name as a link and exactly one pill, which names the next step or says Export.
-//   · The Tools menu promo is UI L4B's own palette as four 44px bands, every text at 12px or more, in neither
-//     of the old teal/charcoal colours, with an outline call to action.
+//   · The Tools menu's brand-kit button and view-all are 44px targets in both themes.
 //   · At 390 the bar reads Tools, Discover, Dashboard, You on every route. You opens the sheet, signed in or out,
 //     with a "Learn and help" group (Learn, Plans, Help centre, Send feedback); Sign out is the last row; You is
 //     current only while its sheet is open, and no tab is current on /learn or /plans.
@@ -13,7 +12,6 @@
 // MUTATION (make the change, the named test goes red, put it back):
 //   ToolsLauncher.jsx: render <ToolPreview> inside .dc-stage          -> "the stage band ..."
 //   BrandsBlock.jsx Row: add a second .dc-btn2                        -> "each brand row has one pill"
-//   KitSwatches.jsx: drop a colour from KIT_COLOURS                   -> "the Tools menu promo ..."
 //   PillNav.jsx: move the sign-out group above "Learn and help"        -> "Sign out is the last row"
 //   PhoneTabBar.jsx: label the fourth tab Menu                         -> "the bar reads ..."
 import { test, expect } from './base.js'
@@ -84,9 +82,9 @@ test.describe('/projects: the stage band and the Brands section', () => {
   })
 })
 
-test.describe('the Tools menu promo', () => {
+test.describe('the Tools menu beside the shelf', () => {
   for (const theme of THEMES) {
-    test(`shows UI L4B's palette as four 44px bands with text of 12px or more, in ${theme}`, async ({ page }) => {
+    test(`offers the brand kit button and view-all as 44px targets with text of 12px or more, in ${theme}`, async ({ page }) => {
       watch(page, 'a visitor opening the Tools menu')
       await page.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* blocked store */ } }, theme)
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -94,27 +92,17 @@ test.describe('the Tools menu promo', () => {
       const trigger = page.getByRole('button', { name: 'Tools menu', exact: true })
       await trigger.focus()
       await trigger.press('ArrowDown')
-      const promo = page.locator('.mx-promo')
-      await expect(promo).toBeVisible()
-      const bands = promo.locator('.pnav-prev-band')
-      await expect(bands).toHaveCount(4)
-      await expect(bands.locator('.pnav-prev-name')).toHaveText(['L4B Blue', 'Ink', 'Ivory', 'White'])
-      await expect(bands.locator('.pnav-prev-hex')).toHaveText(['#2A60E8', '#0F0F10', '#F5F5F2', '#FFFFFF'])
-      for (const h of await bands.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)))) {
-        expect(h, 'a band is under 44px').toBeGreaterThanOrEqual(44)
-      }
-      const small = await promo.evaluate((el) => [...el.querySelectorAll('*')]
-        .filter((n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()))
-        .map((n) => ({ t: n.textContent.trim().slice(0, 20), px: parseFloat(getComputedStyle(n).fontSize) }))
-        .filter((x) => x.px < 12))
-      expect(small, 'text under 12px in the promo').toEqual([])
-      const html = await promo.evaluate((el) => el.outerHTML.toLowerCase())
-      expect(html).not.toContain('#222831')
-      expect(html).not.toContain('#00adb5')
-      expect(await promo.innerText(), 'no em dash').not.toContain('\u2014')
-      const cta = promo.locator('.mx-promo-cta')
+      const side = page.locator('#pnav-mega .mx-side')
+      await expect(side).toBeVisible()
+      const cta = side.locator('.mx-promo-cta')
+      await expect(cta).toHaveText('Build a brand kit')
       await expect(cta).toHaveClass(/ui-pill-out/)
-      expect((await cta.boundingBox()).height).toBeGreaterThanOrEqual(44)
+      const all = side.getByRole('link', { name: 'All tools' })
+      await expect(all).toHaveAttribute('href', '/tools')
+      for (const target of [cta, all]) {
+        expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(43.5)
+        expect(await target.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
+      }
     })
   }
 })

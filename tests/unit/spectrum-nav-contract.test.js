@@ -133,19 +133,16 @@ test('Beta is not a second Soon, in the app header', () => {
   // One is "not yet", the other is "yes, with a stated limit". They share the
   // badge SHAPE and differ in colour, and a Soon tool can never also be Beta
   // because a tool the tree marks Soon is not mounted.
-  // The index menu (MenuIndex, from 808bf20ff) draws both as a quiet `mx-tag` word after the name, so they share
-  // the SHAPE and differ in the word and in what a screen reader hears; a Soon row announces "coming soon" and
-  // only a row that is not Soon announces "beta".
+  // In the picture shelf a Beta tool keeps its picture and carries a quiet word under its name; a Soon tool has
+  // no picture, sits in its own row and is dimmed. A screen reader hears which is which.
   const src = stripJs(read('src/components/nav/MenuIndex.jsx'))
-  assert.match(src, /\{row\.beta && <span className="mx-tag">Beta<\/span>\}/)
-  assert.match(src, /\{row\.soon && <span className="mx-tag">Soon<\/span>\}/)
-  assert.match(src, /aria-label=\{row\.soon \? `\$\{row\.label\} \(coming soon\)` : row\.beta \? `\$\{row\.label\} \(beta\)` : undefined\}/)
+  assert.match(src, /row\.beta && <small className="mx-tag">Beta<\/small>\}/)
+  assert.match(src, /className="mx-soon"[^>]*data-soon=""[^>]*aria-label=\{rowLabel\(row\)\}/)
+  assert.match(src, /row\.soon \? `\$\{row\.label\} \(coming soon\)` : row\.beta \? `\$\{row\.label\} \(beta\)` : row\.label/)
   const css = stripCss(read('src/styles/menu-stage.css'))
-  // Quiet: the tag is set in the secondary text colour at 12px, never the row's own ink. A Soon row also dims
-  // its whole name (data-soon), which a Beta row never does, so the two cannot read alike.
-  assert.match(css, /\.mx-row \.mx-tag\{[^}]*font-size:12px[^}]*color:var\(--t2\)/)
-  assert.match(css, /\.mx-row\[data-soon\]\{[^}]*color:var\(--t2\)/)
-  assert.doesNotMatch(css, /\.mx-row:not\(\[data-soon\]\)[^{]*\{[^}]*color:var\(--t2\)/)
+  assert.match(css, /\.mx-tool \.mx-tag\{[^}]*13px[^}]*color:var\(--t2\)/)
+  assert.match(css, /\.mx-soon\{[^}]*color:var\(--t2\)/)
+  assert.doesNotMatch(css, /\.mx-tool\{[^}]*color:var\(--t2\)/)
 })
 
 test('the header reads its destinations from data/navigation.js, not its own list', () => {

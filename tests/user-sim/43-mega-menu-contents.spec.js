@@ -1,20 +1,19 @@
 // The mega menu shows the product, and says where to start.
 //
-// The "Index and stage" menu (SPEC.md, 06_mega_menu): an index of every tool by family on the left, a stage
-// on the right that shows what the pointed or focused tool makes, a foot with the count and the links. This
-// file guards what a person can rely on: the stage shows real values (never a drawing of them), every
-// published guide is listed, Soon rows promise nothing, and the keyboard contract holds.
+// Tools is a shelf of pictures, one per tool, with the brand-kit button and "All tools" beside it; Discover
+// and Learn are an index of rows with a promo column and a foot. This file guards what a person can rely on:
+// every tool has its own picture which moves when pointed at, every published guide is listed, unfinished
+// entries promise nothing, and the keyboard contract holds.
 //
 // THE KEYBOARD CONTRACT IS THE POINT OF THIS FILE, not a footnote: fifteen behaviours were verified by hand
 // once and only three were ever committed as assertions, so any refactor of the panel could take the other
 // twelve without a test going red. They are written down here against the markup that ships now.
 //
 // MUTATIONS (each should fail the named test, then be put back):
-//   - Draw the stage's palette from anything but the brand's colours (Output in nav/MenuStage.jsx):
-//     "the stage draws the brand's palette as real colours" fails.
-//   - Take the foot's brand-kit button out of the keyboard ring (drop its `data-pnav-menuitem` in
-//     MenuFoot, nav/MenuIndex.jsx): "the full keyboard contract" fails.
-//   - Give `.mx-row` a `min-height` under 44px: "every row is one line and at least 44px tall" fails.
+//   - Take the brand-kit button out of the keyboard ring (drop its `data-pnav-menuitem` in nav/MenuIndex.jsx):
+//     "the full keyboard contract" fails.
+//   - Stop ToolArt setting `data-on`: "a tool picture moves while its link is pointed at" fails.
+//   - Give `.mx-tool` a fixed height under 44px: "every tool link is at least 44px tall" fails.
 import { test, expect } from './base.js'
 import { watch, go, signIn } from './helpers.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
@@ -32,10 +31,6 @@ const TRIGGERS = ['Create', 'Discover', 'Learn']
 // Under 1100 Learn folds into More and has no arrow of its own.
 const barLabel = (name) => (name === 'Create' ? 'Tools' : name)
 const hasArrow = (name, width) => name !== 'Learn' || width >= 1100
-
-// The sample brand the stage draws on while signed out (menuBrand.js): hand-checked, not derived, so the test
-// cannot agree with a bug by working its expected value out the same way the code does.
-const SAMPLE_PALETTE = [['Marigold', '#E8B23A'], ['Paper', '#F5F5F2'], ['Ledger', '#16171A'], ['Fern', '#2F6B4F'], ['Clay', '#C4664A']]
 
 // Nine shapes x three menus: the panel is the thing on screen from 900px (below that it is the sheet, which
 // has its own coverage). Tall AND short pairs at the same width are deliberate: a height regression that only
@@ -135,22 +130,15 @@ async function enterDark(page) {
 test.describe('the mega menu shows real contents and keeps its keyboard contract', () => {
   // ── The complaint: it read as a directory, not as this product ────────────
 
-  // The old test counted the palettes and gradients in Discover's promo pane. The Index and stage menu has no
-  // such counts (SPEC.md:32: Discover keeps its promo title, blurb and button as the resting stage), so what is
-  // kept is the part that still exists: the library count, and the way in.
-  test('the Discover menu counts its libraries from the tree and offers the way in', async ({ page }) => {
+  test('the Discover menu shows the five libraries and Community as pictures, with one way to them all', async ({ page }) => {
     watch(page, 'a designer scanning for something worth a tab')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Discover')
 
-    const libraries = page.locator('#pnav-mega .mx-fam', { has: page.locator('h3', { hasText: 'Libraries' }) }).locator('.mx-row')
-    await expect(libraries.first()).toHaveText('Palette Library')
-    expect(await libraries.count(), 'the Libraries family lists the five libraries').toBe(5)
-    const words = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
-    await expect(page.locator('#pnav-mega .mx-foot .mx-note')).toHaveText(`${words[await libraries.count()]} libraries, free to browse.`)
-    const cta = page.locator('#pnav-mega .mx-promo-cta')
-    await expect(cta).toHaveText(/Open Discover/)
-    await expect(cta).toHaveAttribute('href', '/discover')
+    await expect(page.locator('#pnav-mega .mx-tool .mx-nm')).toHaveText(['Palette Library', 'Gradient Library', 'Font Gallery', 'Icon Library', 'Button Library', 'Community'])
+    const all = page.locator('#pnav-mega a[href="/discover"]')
+    await expect(all).toHaveCount(1)
+    await expect(all).toHaveText('All libraries')
   })
 
   // Learn is BUILT: every guide is listed under its own page title, and the read time follows from the
@@ -165,19 +153,19 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       await expect(row, `${a.slug} is not offered in the Learn menu`).toHaveText(a.title)
     }
     await expect(page.locator('#pnav-mega a.mx-row[data-row-id^="learn-"]')).toHaveCount(LEARN_ARTICLES.length)
-    await expect(page.locator('#pnav-mega .mx-foot a', { hasText: 'See all guides' })).toBeVisible()
-    // The resting stage points at the whole shelf.
-    const cta = page.locator('#pnav-mega .mx-promo-cta')
-    await expect(cta).toHaveText('Read the guides')
-    await expect(cta).toHaveAttribute('href', '/learn')
+    const all = page.locator('#pnav-mega a[href="/learn"]')
+    await expect(all).toHaveCount(1)
+    await expect(all).toHaveText('All guides')
+    // A guide has nothing to show before it is read, so its row is its name.
+    await expect(page.locator('#pnav-mega').locator('svg:not(.mx-arr), img')).toHaveCount(0)
   })
 
-  test('the Create menu launches the guided path from its foot', async ({ page }) => {
+  test('the Create menu launches the guided path from its side', async ({ page }) => {
     watch(page, 'a new visitor asking which tool to open first')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Create')
-    // The Tools promo column's outline pill starts the walkthrough.
-    const cta = page.locator('#pnav-mega .mx-promo').getByRole('button', { name: "Build a brand kit" })
+    // The outline pill beside the shelf starts the walkthrough.
+    const cta = page.locator('#pnav-mega .mx-side').getByRole('button', { name: "Build a brand kit" })
     await expect(cta).toBeVisible()
     await cta.click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/create/palette')
@@ -185,7 +173,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
   })
 
   // Family labels are quiet captions in the body face: one colour, no rule, sentence case, untracked, never
-  // mono. (Built at 12px/600 capitals, tracked.)
+  // mono. (Tools: 13px/500, untracked.)
   test('family labels are quiet captions in the body face: one colour, no rule, sentence case', async ({ page }) => {
     watch(page, 'a scanner trying to tell the families apart')
     await go(page, MENU_ROUTE)
@@ -198,16 +186,16 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
         transform: cs.textTransform, spacing: cs.letterSpacing, rule: getComputedStyle(el, '::before').content,
       }
     }))
-    // Signed out, so a family made only of soon tools is not drawn: Colour, Typography, Icons, Media, AI.
-    expect(labels.map((l) => l.text)).toEqual(['Colour', 'Typography', 'Icons', 'Media', 'AI'])
+    // Signed out, so a family made only of soon tools is not drawn.
+    expect(labels.map((l) => l.text)).toEqual(['Colour', 'Icons', 'Typography', 'Media', 'AI'])
     expect(new Set(labels.map((l) => l.color)).size).toBe(1)
     for (const l of labels) {
-      expect(l.size, `${l.text} is not 12px`).toBe('12px')
-      expect(l.weight, `${l.text} is not weight 600`).toBe('600')
+      expect(l.size, `${l.text} is not 13px`).toBe('13px')
+      expect(l.weight, `${l.text} is not weight 500`).toBe('500')
       expect(l.family, `${l.text} is not in the body face`).toBe(faces.sans)
       expect(l.family, `${l.text} is in the mono face`).not.toBe(faces.mono)
-      expect(l.transform).toBe('uppercase')
-      expect(l.spacing, `${l.text} is tracked .06em caps`).toBe('0.72px')
+      expect(l.transform).toBe('none')
+      expect(['normal', '0px'], `${l.text} is tracked`).toContain(l.spacing)
       expect(['none', 'normal']).toContain(l.rule)
     }
   })
@@ -223,11 +211,12 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       expect(await monoText(page, '.pnav-menu'), `mono text in the ${name} menu`).toEqual([])
       const tags = await page.locator('.pnav-menu .mx-tag').evaluateAll((els) => els.map((el) => {
         const cs = getComputedStyle(el)
-        return { text: el.textContent, size: cs.fontSize, transform: cs.textTransform, spacing: cs.letterSpacing, rowSpacing: getComputedStyle(el.closest('.mx-row')).letterSpacing }
+        return { text: el.textContent, size: cs.fontSize, transform: cs.textTransform, spacing: cs.letterSpacing, rowSpacing: getComputedStyle(el.closest('.mx-row, .mx-tool')).letterSpacing }
       }))
       if (name === 'Create') expect(tags.map((t) => t.text), 'the 3D Model Converter carries its Beta tag').toContain('Beta')
       for (const t of tags) {
-        expect(t.size, `${t.text} tag is not 12px`).toBe('12px')
+        const size = '13px'
+        expect(t.size, `${t.text} tag is not ${size}`).toBe(size)
         expect(t.transform).toBe('none')
         // The tag adds no tracking of its own: it carries its row's -.01em (-0.17px on a 17px row), never positive.
         expect(parseFloat(t.spacing) || 0, 'a tag is tracked out').toBeLessThanOrEqual(0)
@@ -265,29 +254,53 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 
     // WHAT IS IN THE RING, not just how many. Every assertion below reads items[0] and items[at end] back out
     // of the live DOM, so on its own the walk would pass against a ring that had silently lost members. These
-    // names are the contract: the foot's brand-kit button and view-all are the panel's two exits.
+    // names are the contract: the brand-kit button and view-all are the panel's two exits.
     const names = items.join(' | ')
     expect(names, 'the guided path fell out of the keyboard ring').toMatch(/Build a brand kit|Resume:/)
-    expect(names, 'the view-all fell out of the keyboard ring').toContain('View all tools')
+    expect(names, 'the view-all fell out of the keyboard ring').toContain('All tools')
     // The ring opens on the first TOOL (a keyboard user must not Tab into a 1040px panel at its far right and
-    // walk back left, WCAG 2.4.3) and ends on the foot's last link (View all tools), after the promo pill.
+    // walk back left, WCAG 2.4.3) and ends on All tools, after the brand-kit button.
     expect(items[0]).toContain('Palette')
-    expect(items[items.length - 1]).toBe('View all tools')
+    expect(items[items.length - 1]).toBe('All tools')
     // The trigger handler focuses inside requestAnimationFrame twice over, so every assertion that follows a
     // trigger key has to settle rather than read the first frame. Arrow keys WITHIN the panel move focus
     // synchronously and are asserted directly.
     await expect.poll(() => focusedText(page)).toBe(items[0])
 
 
-    // 5 · ArrowDown walks forward.
-    await page.keyboard.press('ArrowDown')
+    // 5 · Left and Right step along the shelf, and wrap off both ends.
+    await page.keyboard.press('ArrowRight')
     expect(await focusedText(page)).toBe(items[1])
+    await page.keyboard.press('ArrowLeft')
+    expect(await focusedText(page)).toBe(items[0])
+    await page.keyboard.press('ArrowLeft')
+    expect(await focusedText(page)).toBe(items[items.length - 1])
+    await page.keyboard.press('ArrowRight')
+    expect(await focusedText(page)).toBe(items[0])
 
-    // 6 · ArrowUp walks back, and wraps off the top.
+    // 6 · Down goes to the next row, to the picture nearest under the one left; Up comes back; Up from the
+    // first row returns to the Tools button.
+    const under = await page.evaluate(() => {
+      const from = document.activeElement.getBoundingClientRect()
+      const mid = (r) => r.left + r.width / 2
+      const below = [...document.querySelectorAll('#pnav-mega [data-pnav-menuitem]')]
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(({ r }) => r.width > 0 && r.top >= from.bottom - 6)
+      const edge = Math.min(...below.map(({ r }) => r.top))
+      const near = below.filter(({ r }) => r.top - edge < 12)
+        .sort((a, b) => Math.abs(mid(a.r) - mid(from)) - Math.abs(mid(b.r) - mid(from)))[0]
+      return near ? near.el.getAttribute('aria-label') : null
+    })
+    expect(under, 'the shelf has no second row to move to').not.toBeNull()
+    await page.keyboard.press('ArrowDown')
+    expect(await focusedText(page)).toBe(under)
+    expect(under, 'Down stepped along the row instead of changing row').not.toBe(items[1])
     await page.keyboard.press('ArrowUp')
     expect(await focusedText(page)).toBe(items[0])
     await page.keyboard.press('ArrowUp')
-    expect(await focusedText(page)).toBe(items[items.length - 1])
+    await expect(create).toBeFocused()
+    await create.press('ArrowDown')
+    await expect.poll(() => focusedText(page)).toBe(items[0])
 
     // 7 + 8 · Home and End.
     await page.keyboard.press('Home')
@@ -322,7 +335,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     // 2 · ArrowUp opens and enters at the last ROW (the bottom of the index, not the foot).
     await create.press('ArrowUp')
     await expect(menu).toBeVisible()
-    await expect.poll(() => page.evaluate(() => document.activeElement.closest('.mx-row')?.getAttribute('data-row-id') || null)).not.toBeNull()
+    await expect.poll(() => page.evaluate(() => document.activeElement.closest('[data-row-id]')?.getAttribute('data-row-id') || null)).not.toBeNull()
     await page.keyboard.press('Escape')
 
     // 3 + 4 · Left/Right walk the three triggers, and wrap both ways.
@@ -373,7 +386,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     expect(frame.top).toBe('0px')
     expect(frame.shadow, 'the panel lifts off the page in dark').not.toBe('none')
 
-    // The panel carries the border alone in dark, and its rows and promo stay readable.
+    // The panel carries the border alone in dark, and its button keeps its words.
     await expect(page.locator('#pnav-mega .mx-promo-cta')).toHaveText('Build a brand kit')
 
     // And the keyboard contract is not a light-theme feature.
@@ -399,24 +412,26 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
         const panel = page.locator('#pnav-mega')
         const box = await panel.boundingBox()
         // A fixed panel taller than the space it has simply clips with no scrollbar to recover the bottom. The
-        // panel scrolls, stays inside the screen, and its foot can be brought into view.
+        // panel scrolls, stays inside the screen, and its last part (the foot, or Tools' side links) can be
+        // brought into view.
         expect(box.y + box.height,
           `${name} at ${size.width}x${size.height} runs past the bottom`).toBeLessThanOrEqual(size.height + 1)
-        const foot = panel.locator('.mx-foot')
+        const foot = panel.locator('.mx-side')
         await expect(foot).toBeVisible()
         await foot.scrollIntoViewIfNeeded()
         const footBox = await foot.boundingBox()
         expect(footBox.y + footBox.height, `${name} at ${size.width}x${size.height}: the foot cannot be reached`).toBeLessThanOrEqual(size.height + 1)
 
         // NOTHING MAY CLIP: -webkit-line-clamp and ellipsis render overflow as a tidy dot dot dot that looks
-        // deliberate in a screenshot. Measured: no ellipsis on the promo, no promo text wider than its box.
-        const clipped = await panel.evaluate((el) => [...el.querySelectorAll('.mx-promo *')]
+        // deliberate in a screenshot. Measured: no ellipsis, and no name or promo text wider than its box.
+        const clipped = await panel.evaluate((el) => [...el.querySelectorAll('.mx-side *, .mx-nm, .mx-tag')]
           .filter((d) => (getComputedStyle(d).textOverflow === 'ellipsis' && !d.closest('.pnav-prev')) || (d.children.length === 0 && d.scrollWidth > d.clientWidth + 1))
           .map((d) => d.textContent))
         expect(clipped, `${name} at ${size.width}x${size.height} clipped promo text`).toEqual([])
 
-        // A row is at least 44px (SPEC.md:105); a guide title that wraps grows the row.
-        const short = await panel.evaluate((el) => [...el.querySelectorAll('.mx-row')]
+        // A row or tool link is at least 44px; a title that wraps grows it.
+        expect(await panel.locator('.mx-row, .mx-tool').count(), `${name} drew no links`).toBeGreaterThan(3)
+        const short = await panel.evaluate((el) => [...el.querySelectorAll('.mx-row, .mx-tool, .mx-soon')]
           .filter((r) => r.getBoundingClientRect().height < 43.5)
           .map((r) => r.textContent.trim()))
         expect(short,
@@ -424,8 +439,8 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
         ).toEqual([])
         // And no row runs out of the index into the stage.
         const spill = await panel.evaluate((el) => {
-          const index = el.querySelector('.mx-cols').getBoundingClientRect()
-          return [...el.querySelectorAll('.mx-row')].filter((r) => r.getBoundingClientRect().right > index.right + 1).map((r) => r.textContent.trim())
+          const index = el.querySelector('.mx-names, .mx-shelf').getBoundingClientRect()
+          return [...el.querySelectorAll('.mx-row, .mx-tool')].filter((r) => r.getBoundingClientRect().right > index.right + 1).map((r) => r.textContent.trim())
         })
         expect(spill, `${name} at ${size.width}x${size.height} has a row past the index`).toEqual([])
 
@@ -469,7 +484,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
       await go(page, MENU_ROUTE)
       await openWithPointer(page, 'Learn')
       const m = await page.evaluate(() => {
-        const index = document.querySelector('#pnav-mega .mx-cols').getBoundingClientRect()
+        const index = document.querySelector('#pnav-mega .mx-names').getBoundingClientRect()
         return [...document.querySelectorAll('#pnav-mega a.mx-row[data-row-id^="learn-"]')].map((a) => {
           const nm = a.querySelector('.mx-nm')
           const lh = parseFloat(getComputedStyle(nm).lineHeight) || parseFloat(getComputedStyle(a).fontSize) * 1.3
@@ -499,7 +514,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     await go(page, MENU_ROUTE)
     for (const name of TRIGGERS) {
       await openWithPointer(page, name)
-      const rows = await page.locator('#pnav-mega .mx-row').evaluateAll((els) => els.map((el) => ({ text: el.textContent.trim(), label: el.querySelector('.mx-nm').textContent.trim() })))
+      const rows = await page.locator('#pnav-mega .mx-row, #pnav-mega .mx-tool').evaluateAll((els) => els.map((el) => ({ text: el.textContent.trim(), label: el.querySelector('.mx-nm').textContent.trim() })))
       expect(rows.length).toBeGreaterThan(3)
       for (const r of rows) expect(r.text.replace(r.label, '').trim(), `${r.label} carries more than its name`).toMatch(/^(Beta|Soon)?$/)
       await expect(page.locator('#pnav-mega .pnav-tool-desc')).toHaveCount(0)
@@ -507,47 +522,71 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
     }
   })
 
-  test('every row is one line and at least 44px tall', async ({ page }) => {
+  test('every tool link is at least 44px tall, and its name is one line from 1280', async ({ page }) => {
     watch(page, 'a scanner reading the menu')
-    await go(page, MENU_ROUTE)
-    await openWithPointer(page, 'Create')
-    const heights = await page.evaluate(() => [...new Set([...document.querySelectorAll('#pnav-mega .mx-row')]
-      .map((r) => Math.round(r.getBoundingClientRect().height)))])
-    expect(heights).toEqual([44])
-    const wrapped = await page.evaluate(() => [...document.querySelectorAll('#pnav-mega .mx-nm')]
-      .filter((l) => l.getClientRects().length > 1).map((l) => l.textContent))
-    expect(wrapped).toEqual([])
-  })
-})
-
-// ── Layout: the stage answers the row, and every row has its own glyph ─────
-test.describe('layout: the stage answers the row, and every row has its own glyph', () => {
-
-  // The old test counted live and beta tools in Create's foot. Create's foot now names a consequence instead
-  // ("Star a tool here and it joins your dashboard pins.", SPEC.md:111); the count line moved to the phone
-  // sheet's head ("13 tools and one in beta", SPEC.md:94), which the phone tests below check. Discover's and
-  // Learn's foot counts are checked in v3-mega.spec.js.
-
-  test('no two rows in one menu share a glyph', async ({ page }) => {
-    watch(page, 'a scanner telling the rows apart by icon')
-    await go(page, MENU_ROUTE)
-    // Learn's guides share the one guide glyph by design (SPEC.md:88: Guides and Design Principles share a moment), so only Create and Discover are checked.
-    for (const name of ['Create', 'Discover']) {
-      await openWithPointer(page, name)
-      const glyphs = await page.locator('#pnav-mega .mx-row .mx-gl svg').evaluateAll((els) => els.map((el) => el.innerHTML))
-      if (name === 'Create') expect(glyphs.length, 'Create drew no glyphs').toBeGreaterThan(8)
-      const seen = new Set()
-      const dupes = glyphs.filter((g) => (seen.has(g) ? true : (seen.add(g), false)))
-      expect(dupes.length, `${name} has rows that share a glyph`).toBe(0)
+    for (const width of [1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, MENU_ROUTE)
+      await openWithPointer(page, 'Create')
+      const links = await page.locator('#pnav-mega .mx-tool').evaluateAll((els) => els.map((el) => {
+        const nm = el.querySelector('.mx-nm')
+        return { name: nm.textContent, h: el.getBoundingClientRect().height, lines: Math.round(nm.getBoundingClientRect().height / parseFloat(getComputedStyle(nm).lineHeight)) }
+      }))
+      expect(links.length).toBeGreaterThan(8)
+      for (const l of links) {
+        expect(l.h, `${l.name} at ${width} is under 44px`).toBeGreaterThanOrEqual(43.5)
+        expect(l.lines, `${l.name} at ${width} wraps`).toBe(1)
+      }
       await page.keyboard.press('Escape')
     }
   })
+})
+
+// ── Pictures and glyphs: each entry is told apart by sight ─────
+test.describe('layout: every tool and library has its own picture', () => {
+
+  for (const [name, least] of [['Create', 9], ['Discover', 6]]) test(`every ${name} entry has its own picture, and the picture loads`, async ({ page }) => {
+    watch(page, 'a scanner telling the tools apart by picture')
+    await go(page, MENU_ROUTE)
+    await openWithPointer(page, name)
+    const tools = page.locator('#pnav-mega .mx-tool')
+    expect(await tools.count()).toBeGreaterThanOrEqual(least)
+    await expect.poll(() => tools.evaluateAll((els) => els.filter((el) => !(el.querySelector('.tool-art img')?.naturalWidth > 0)).map((el) => el.dataset.rowId)),
+      { message: 'tools whose picture did not load' }).toEqual([])
+    const art = await tools.evaluateAll((els) => els.map((el) => ({ id: el.dataset.rowId, art: el.querySelector('.tool-art').dataset.art, src: el.querySelector('.tool-art img').getAttribute('src') })))
+    for (const a of art) expect(a.art, `${a.id} shows another tool's picture`).toBe(a.id === 'icon-library' ? 'icons' : a.id)
+    expect(new Set(art.map((a) => a.src)).size, 'two tools share a picture').toBe(art.length)
+  })
+
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    test(`a tool picture moves while its link is pointed at, and rests after (motion: ${reducedMotion})`, async ({ page }) => {
+      watch(page, 'a visitor running the pointer along the shelf')
+      await page.emulateMedia({ reducedMotion })
+      await go(page, MENU_ROUTE)
+      await openWithPointer(page, 'Create')
+      const link = page.locator('#pnav-mega .mx-tool[data-row-id="palette"]')
+      const art = link.locator('.tool-art')
+      await expect(art).not.toHaveAttribute('data-on', /.*/)
+      await link.hover()
+      await expect(art).toHaveAttribute('data-strip', 'true')
+      await expect(art).toHaveAttribute('data-on', 'true')
+      const duration = await art.locator('i').evaluate((el) => getComputedStyle(el).transitionDuration)
+      const property = await art.locator('i').evaluate((el) => getComputedStyle(el).transitionProperty)
+      if (reducedMotion === 'reduce') expect(property, 'the strip still animates with motion off').toBe('none')
+      else {
+        expect(property).toBe('background-position')
+        expect(parseFloat(duration)).toBeGreaterThan(0)
+      }
+      await page.mouse.move(1, 899)
+      await expect(art).not.toHaveAttribute('data-on', /.*/)
+    })
+  }
 
   test('Create\'s view-all goes to /tools', async ({ page }) => {
     watch(page, 'a visitor wanting the whole tool list')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Create')
-    const link = page.locator('#pnav-mega .mx-foot a', { hasText: 'View all tools' })
+    const link = page.locator('#pnav-mega .mx-side a.mx-foot-link', { hasText: 'All tools' })
     await expect(link).toHaveAttribute('href', '/tools')
     await link.click()
     await expect.poll(() => new URL(page.url()).pathname).toBe('/tools')
@@ -558,14 +597,11 @@ test.describe('layout: the stage answers the row, and every row has its own glyp
   // (SPEC.md:93). Its intent, nothing cut off at tablet width, is the 768 drawer check in 262-mega-menu-polish.
 })
 
-test.describe('layout: the phone sheet, opened on a section, is three segments over one list of 52px rows', () => {
+test.describe('layout: the phone sheet, opened on a section, is three segments over one list', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  // No phone control opens the sheet on a Tools / Discover / Learn segment any more: the header "Open menu" is
-  // hidden at every width, the Tools and Discover tabs are links, and You opens the account section with the
-  // segment row hidden. The sheet still answers the header's `uil4b:open-menu` event on a phone by opening on
-  // the section it names, so its layout is driven through that event until the segments are reached a
-  // different way or removed.
+  // The bottom bar's Tools tab opens the sheet on Tools. Here it is opened by the header's
+  // `uil4b:open-menu` event instead, which reaches every section.
   async function openSheet(page) {
     await go(page, '/create/palette')
     await hydrated(page, '.pnav-tabs .pnav-tab--menu')
@@ -583,7 +619,7 @@ test.describe('layout: the phone sheet, opened on a section, is three segments o
   test('the segments are 44px or taller and share one top, on every tab', async ({ page }) => {
     watch(page, 'a phone visitor switching between tabs')
     await openSheet(page)
-    await expect(page.locator('.pnav-sheet .mx-sh-row').first()).toBeVisible()
+    await expect(page.locator('.pnav-sheet .mx-tool').first()).toBeVisible()
     await page.waitForTimeout(300)
     const first = await tops(page)
     for (const s of first) expect(s.height, 'a segment is under the 44px target').toBeGreaterThanOrEqual(44)
@@ -610,70 +646,104 @@ test.describe('layout: the phone sheet, opened on a section, is three segments o
     await expect(create).toHaveAttribute('aria-pressed', 'false')
   })
 
-  // The old 2-column grid of 56px rows, with an odd last tool spanning both columns, is gone by design: the
-  // sheet's families are one column of 52px rows (SPEC.md:94), and 7 or more full rows show at 390x844
-  // (SPEC.md acceptance 1a).
-  test('each family is a column of 52px rows, and seven or more rows show in full at 390x844', async ({ page }) => {
+  test('Tools is a shelf five across with short names, and seven or more tools show in full at 390x844', async ({ page }) => {
     watch(page, 'a phone visitor scanning the Create tools')
     await openSheet(page)
-    await expect(page.locator('.pnav-sheet .mx-sh-row').first()).toBeVisible()
+    await expect(page.locator('.pnav-sheet .mx-tool').first()).toBeVisible()
     await page.waitForTimeout(300)
-    const fams = await page.locator('.pnav-sheet .mx-sh-fam').evaluateAll((els) => els.map((fam) => ({
-      label: fam.querySelector('h3').textContent,
-      rows: [...fam.querySelectorAll('.mx-sh-row')].map((row) => { const r = row.getBoundingClientRect(); return { h: Math.round(r.height * 10) / 10, w: Math.round(r.width) } }),
-      width: Math.round(fam.getBoundingClientRect().width),
-    })))
-    expect(fams.length).toBeGreaterThan(3)
-    for (const fam of fams) {
-      for (const r of fam.rows) {
-        expect(r.h, `${fam.label} has a row that is not 52px`).toBeGreaterThanOrEqual(51.5)
-        expect(r.w, `${fam.label}: a row does not take the whole column`).toBeGreaterThanOrEqual(fam.width - 1)
-      }
-    }
-    const full = await page.evaluate(() => {
+    await expect(page.locator('.pnav-sheet .mx-shelf h3')).toHaveText(['Colour', 'Typography', 'Icons', 'Media', 'AI'])
+    const m = await page.evaluate(() => {
       const scroller = document.querySelector('.pnav-sheet .mx-sheet-scroll').getBoundingClientRect()
-      return [...document.querySelectorAll('.pnav-sheet .mx-sh-row')].filter((r) => { const b = r.getBoundingClientRect(); return b.top >= scroller.top - 0.5 && b.bottom <= scroller.bottom + 0.5 }).length
+      const tools = [...document.querySelectorAll('.pnav-sheet .mx-tool')].map((el) => ({ el, b: el.getBoundingClientRect() }))
+      return {
+        names: Object.fromEntries(tools.map(({ el }) => [el.dataset.rowId, el.querySelector('.mx-nm').textContent])),
+        short: tools.filter(({ b }) => b.height < 43.5 || b.width < 43.5).map(({ el }) => el.dataset.rowId),
+        across: Math.max(...tools.map(({ b }) => tools.filter((o) => Math.abs(o.b.top - b.top) < 2).length)),
+        out: tools.filter(({ b }) => b.left < scroller.left - 0.5 || b.right > scroller.right + 0.5).map(({ el }) => el.dataset.rowId),
+        full: tools.filter(({ b }) => b.top >= scroller.top - 0.5 && b.bottom <= scroller.bottom + 0.5).length,
+      }
     })
-    expect(full, 'full rows visible without scrolling').toBeGreaterThanOrEqual(7)
+    expect(m.names).toMatchObject({ contrast: 'Contrast', semantic: 'Semantic', 'font-gallery': 'Font Gallery', emoji: 'Emoji Library', 'file-converter': 'Converter', ratio: 'Aspect', '3d-converter': '3D Model' })
+    expect(m.short, 'tools under 44px').toEqual([])
+    expect(m.across, 'the shelf is not five across').toBe(5)
+    expect(m.out, 'tools past the sheet edge').toEqual([])
+    expect(m.full, 'full tools visible without scrolling').toBeGreaterThanOrEqual(7)
+  })
+
+  test('Discover is six pictures, two across, and Learn is a column of 44px names', async ({ page }) => {
+    watch(page, 'a phone visitor scanning the other two tabs')
+    await openSheet(page)
+    await segs(page).filter({ hasText: 'Discover' }).click()
+    const libs = page.locator('.pnav-sheet .mx-tool')
+    await expect(libs).toHaveCount(6)
+    const tops = await libs.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
+    expect(tops.filter((t) => t === tops[0]).length, 'two across').toBe(2)
+    expect(new Set(tops).size, 'three rows').toBe(3)
+
+    await segs(page).filter({ hasText: 'Learn' }).click()
+    const names = await page.locator('.pnav-sheet .mx-names').evaluate((list) => [...list.querySelectorAll('.mx-row')].map((row) => {
+      const r = row.getBoundingClientRect()
+      return { text: row.textContent, h: r.height, short: r.width < list.getBoundingClientRect().width - 1 }
+    }))
+    expect(names.length).toBeGreaterThan(LEARN_ARTICLES.length)
+    for (const n of names) {
+      expect(n.h, `${n.text} is under 44px`).toBeGreaterThanOrEqual(43.5)
+      expect(n.short, `${n.text} does not take the whole column`).toBe(false)
+    }
   })
 
   // The old test looked for a 44px "Open Discover" / "Read the guides" pill in each tab. The sheet has no promo
   // pill (SPEC.md:94: head, segments, pins, families, then a foot of short links), so what is checked is what
   // takes its place: the pins row, and the foot's links, all 44px targets that go to the right place.
-  test('each tab carries a row of 44px pins and a foot of 44px links that go where they say', async ({ page }) => {
+  test('each tab repeats no tool above its list and has a foot of 44px links that go where they say', async ({ page }) => {
     watch(page, 'a phone visitor wanting the next step on each tab')
     await openSheet(page)
     const cases = [
-      ['Create', ['All tools', 'Build a brand kit']],
-      ['Discover', ['All discover tools']],
+      ['Create', ['Build a brand kit', 'All tools']],
+      ['Discover', ['All libraries']],
       ['Learn', ['All guides']],
     ]
     const hrefs = { Create: '/tools', Discover: '/discover', Learn: '/learn' }
     for (const [tab, labels] of cases) {
       await segs(page).filter({ hasText: barLabel(tab) }).click()
       await expect(segs(page).filter({ hasText: barLabel(tab) })).toHaveAttribute('aria-pressed', 'true')
-      // Signed out the pins row is "Three to try first": the same three tools on every tab.
-      await expect(page.locator('.pnav-sheet .mx-sh-lab')).toHaveText('Three to try first')
-      const pins = await page.locator('.pnav-sheet .mx-sh-pins a').evaluateAll((els) => els.map((el) => ({ text: el.textContent.trim(), h: el.getBoundingClientRect().height })))
-      expect(pins.map((p) => p.text)).toEqual(['Palette', 'Contrast Checker', 'File Converter'])
-      for (const p of pins) expect(p.h, `${p.text} pin is under 44px`).toBeGreaterThanOrEqual(43.5)
+      // Signed out there is nothing pinned, so no row repeats tools the list already holds.
+      await expect(page.locator('.pnav-sheet .mx-sh-lab, .pnav-sheet .mx-sh-pins')).toHaveCount(0)
       const foot = page.locator('.pnav-sheet .mx-sh-foot a, .pnav-sheet .mx-sh-foot button')
-      await expect(foot).toHaveText(labels)
+      await expect(foot).toHaveText([...labels, 'Start for free'])
       for (const link of await foot.all()) expect((await link.boundingBox()).height, `${tab} foot link under 44px`).toBeGreaterThanOrEqual(43.5)
       await expect(page.locator('.pnav-sheet .mx-sh-foot a').first()).toHaveAttribute('href', hrefs[tab])
     }
   })
 
-  test('the head says what the tab holds, counted from the data', async ({ page }) => {
+  test('on a very short screen, where the tab bar is off the glass, the sheet still leads to the account', async ({ page }) => {
+    watch(page, 'a phone on its side')
+    await page.setViewportSize({ width: 740, height: 360 })
+    await go(page, '/create/palette')
+    await page.getByRole('button', { name: 'Open menu', exact: true }).click()
+    const row = page.locator('.pnav-sheet .pnav-sheet-toyou')
+    await row.scrollIntoViewIfNeeded()
+    expect((await row.boundingBox()).height).toBeGreaterThanOrEqual(43.5)
+    await row.click()
+    await expect(page.getByRole('dialog', { name: 'Your account' })).toBeVisible()
+    await expect(page.locator('.pnav-sheet .pnav-sheet-theme')).toBeVisible()
+    expect(await page.evaluate(() => !!document.activeElement.closest('.pnav-sheet')), 'focus stays in the sheet').toBe(true)
+  })
+
+  test('the tabs sit beside Close and name the open menu once', async ({ page }) => {
     watch(page, 'a phone visitor deciding which tab to open')
     await openSheet(page)
     const head = page.locator('.pnav-sheet .mx-sh-head')
-    await expect(head.locator('h2')).toHaveText('Tools')
-    await expect(head.locator('.mx-cnt')).toHaveText(/^\d+ tools and \w+ in beta$/)
-    await segs(page).filter({ hasText: 'Discover' }).click()
-    await expect(head.locator('.mx-cnt')).toHaveText(/^\d+ libraries, free to browse$/)
-    await segs(page).filter({ hasText: 'Learn' }).click()
-    await expect(head.locator('.mx-cnt')).toHaveText(`${LEARN_ARTICLES.length} guides, more on the way`)
+    for (const name of ['Discover', 'Learn', 'Tools']) {
+      await head.locator('.pnav-acc-trigger').filter({ hasText: name }).click()
+      await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible()
+      await expect(head.locator('.pnav-acc-trigger[aria-pressed="true"]')).toHaveText(name)
+    }
+    // The dialog's title is for screen readers; the pressed pill stays inside its track.
+    expect((await head.locator('h2').boundingBox()).width).toBeLessThanOrEqual(1)
+    const [track, close] = await Promise.all(['.pnav-acc-tabs', '.mx-close'].map((q) => head.locator(q).boundingBox()))
+    expect(await head.locator('.pnav-acc-trigger[aria-pressed="true"]').evaluate((el) => getComputedStyle(el, '::before').inset)).toBe('3px')
+    expect(Math.abs((track.y + track.height / 2) - (close.y + close.height / 2)), 'the tabs and Close share a line').toBeLessThanOrEqual(1)
   })
 
   test('no text in the sheet is set in the mono face, and its family labels and tags follow the roles', async ({ page }) => {
@@ -683,16 +753,15 @@ test.describe('layout: the phone sheet, opened on a section, is three segments o
     for (const name of ['Create', 'Discover', 'Learn']) {
       await segs(page).filter({ hasText: barLabel(name) }).click()
       await expect(segs(page).filter({ hasText: barLabel(name) })).toHaveAttribute('aria-pressed', 'true')
-      // The sheet's stills are pictures of output, aria-hidden, and may set a value that stands alone in mono.
-      expect(await monoText(page, '.pnav-sheet', '.mx-chip'), `mono text in the ${name} tab`).toEqual([])
-      const heads = await page.locator('.pnav-sheet .mx-sh-fam h3').evaluateAll((els) => els.map((el) => {
+      expect(await monoText(page, '.pnav-sheet'), `mono text in the ${name} tab`).toEqual([])
+      const heads = await page.locator('.pnav-sheet .mx-fam h3').evaluateAll((els) => els.map((el) => {
         const cs = getComputedStyle(el)
         return { text: el.textContent, size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily, transform: cs.textTransform, spacing: cs.letterSpacing }
       }))
-      expect(heads.length).toBeGreaterThan(0)
+      if (name !== 'Discover') expect(heads.length).toBeGreaterThan(0)
       for (const h of heads) {
         expect(h.size, `${h.text} is not 13px`).toBe('13px')
-        expect(h.weight, `${h.text} is not weight 600`).toBe('600')
+        expect(h.weight, `${h.text} is not weight 500`).toBe('500')
         expect(h.family).toBe(faces.sans)
         expect(h.transform).toBe('none')
         expect(['normal', '0px']).toContain(h.spacing)
@@ -707,13 +776,16 @@ test.describe('layout: the phone sheet, opened on a section, is three segments o
         expect(parseFloat(t.spacing) || 0, 'a tag is tracked out').toBeLessThanOrEqual(0)
       }
     }
-    // The Appearance label sits under the rows, in every tab.
+    // The section menus hold their own items only; the Theme label lives in You.
+    await expect(page.locator('.pnav-sheet .pnav-sheet-theme, .pnav-sheet .pnav-sheet-acct')).toHaveCount(0)
+    await page.locator('.pnav-sheet .mx-close').click()
+    await page.locator('nav.pnav-tabs').getByRole('button', { name: 'You', exact: true }).click()
     const appearance = await page.locator('.pnav-sheet .pnav-sheet-theme .pnav-pop-head').evaluate((el) => {
       const cs = getComputedStyle(el)
       return { size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily, transform: cs.textTransform, spacing: cs.letterSpacing }
     })
     expect(appearance.size).toBe('13px')
-    expect(appearance.weight).toBe('500')
+    expect(appearance.weight).toBe('600')
     expect(appearance.family).toBe(faces.sans)
     expect(appearance.transform).toBe('none')
     expect(['normal', '0px']).toContain(appearance.spacing)
