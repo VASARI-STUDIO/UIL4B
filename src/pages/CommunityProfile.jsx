@@ -11,6 +11,7 @@ import { isInspiration, makerByHandle, piecesBy } from '../data/communityShowcas
 import { gradientCss } from '../data/gradientGallery'
 import { PAGE_TITLES } from '../data/routeMetaMap'
 import useTryAgain from '../hooks/useTryAgain'
+import { UPLOADS_OPEN } from '../config/communityUploads'
 import '../styles/pages/community.css'
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -154,10 +155,10 @@ function Submissions({ hub }) {
       {rows.length === 0 ? (!hub.readFailed && read && (
         <div className="cm-empty cm-empty-left">
           <h3 className="cm-empty-h">{hub.live.length > 0 ? 'Nothing waiting for review' : 'Nothing shared yet'}</h3>
-          <p className="cm-empty-t">Share a project from your dashboard, or upload an image that shaped your work.</p>
+          <p className="cm-empty-t">{UPLOADS_OPEN ? 'Share a project from your dashboard, or upload an image that shaped your work.' : 'Share a project from your dashboard.'}</p>
           <div className="cm-row">
             <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.ask('pick')}>Share your work</button>
-            <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.ask('upload')}>Upload inspiration</button>
+            {UPLOADS_OPEN && <button type="button" className="cm-btn cm-btn-tonal" onClick={() => hub.ask('upload')}>Upload inspiration</button>}
           </div>
         </div>
       )) : (
