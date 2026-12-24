@@ -780,7 +780,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       </Dialog>
       <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog tf-outline">
         <p><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</p>
-        <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI parts have no AAA level.</p>
+        <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI&nbsp;parts have no AAA&nbsp;level.</p>
         <p><strong>Large text</strong> starts at 24&nbsp;px, or 18.66&nbsp;px bold.</p>
         <a href="/learn/colour-contrast" target="_blank" rel="noopener">How contrast is measured<ToolIcon name="arrow-square-out" size={14} /><span className="sr-only"> (opens in a new tab)</span></a>
       </Dialog>

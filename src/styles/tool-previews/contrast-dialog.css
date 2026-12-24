@@ -32,6 +32,7 @@
 /* Phone: one scene to a row, name first and what it shows beside it. */
 .ctd .ps--keyed .ps-sheet .ps-grid{grid-template-columns:minmax(0,1fr);gap:0}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-glabel{margin:var(--s-2) 0 6px}
+.ctd .ps--keyed .ps-sheet .ps-grid .ps-tab + .ps-glabel{margin-top:var(--s-4)}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-tab{min-height:44px;display:flex}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-tab-t{flex:1;display:flex;align-items:center;justify-content:space-between;gap:var(--s-3)}
 .ctd .ps--keyed .ps-sheet .ps-grid .ps-tab-n{font-size:15px}

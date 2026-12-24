@@ -250,7 +250,7 @@
   .cc .cc-details-panel { display: flex; flex-direction: column; gap: 16px; }
   .cc .cc-details-panel .tf-panel-h { padding-top: 12px; }
   .cc .cc-panel-ico { order: -1; flex: none; align-self: flex-start; margin-top: 1px; }
-  .cc-pop[data-pop-fixed="true"] .cpk-value { gap: 0; }
+  .cc-pop[data-pop-fixed="true"] .cpk-value { gap: 0; margin-bottom: 6px; }
   .cc-pop[data-pop-fixed="true"] .cpk-hint { min-height: 0; line-height: 1.4; }
   .cc-pop[data-pop-fixed="true"] .cpk-hint:empty { margin: 0; }
   .cc-pop[data-pop-fixed="true"] .cpk-swatches { grid-template-columns: repeat(5, 1fr); }
@@ -264,12 +264,15 @@
   @media (max-width: 359px) { .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 14px; } }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
   /* The picker's sheet takes the height it needs, whatever is under it. */
+  .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
+}
+/* A finger needs more of the hue bar, on a phone or a tablet. */
+@media (max-width: 767px), (pointer: coarse) {
   .cc-pop .cpk-instrument .cpk-hue { height: 44px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) 0 0 / 100% 36px no-repeat; }
   .cc-pop .cpk-instrument .cpk-hue::-webkit-slider-runnable-track { height: 44px; }
   .cc-pop .cpk-instrument .cpk-hue::-webkit-slider-thumb { margin-top: 11px; }
   .cc-pop .cpk-instrument .cpk-hue::-moz-range-track { height: 44px; }
   .cc-pop .cpk-instrument .cpk-hue::-moz-range-thumb { transform: translateY(-4px); }
-  .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
 @media (min-width: 768px) { .cc .tf-bar { padding-block: 4px; } }
 /* Room under the field for what is wrong with it. */
