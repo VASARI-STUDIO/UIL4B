@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useReducer, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useOnline from '../../hooks/useOnline'
 import { prepareReload } from '../spectrum/usePageAnchors'
@@ -48,6 +48,20 @@ const FAILED = {
 function Failed({ holdId, size }) {
   const online = useOnline()
   const { anchor, heading, title, link } = FAILED[size]
+  // A live region is read out when its words change, so it starts empty and fills on the next frame.
+  const [told, setTold] = useState(false)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setTold(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  // The button goes when the connection does. React lets go of a ref before it takes the element out,
+  // so a keyboard resting on the button moves to the heading instead of the top of the page.
+  const titleRef = useRef(null)
+  const buttonRef = useRef(null)
+  const holdButton = useCallback((el) => {
+    if (!el && buttonRef.current === document.activeElement) titleRef.current?.focus({ preventScroll: true })
+    buttonRef.current = el
+  }, [])
   const Box = holdId ? 'section' : 'div'
   const again = () => {
     prepareReload(`#${anchor}`)
@@ -56,10 +70,10 @@ function Failed({ holdId, size }) {
   }
   return (
     <Box id={holdId} className="dsh-failed" aria-labelledby={holdId ? heading : undefined} data-deferred-failed="">
-      <h2 id={heading} tabIndex={-1}>{title}</h2>
-      <p role="status">{online ? 'Trying again usually fixes it.' : 'You’re offline. Reconnect and you can try again.'}</p>
+      <h2 ref={titleRef} id={heading} tabIndex={-1}>{title}</h2>
+      <p role="status">{told && (online ? 'Trying again usually fixes it.' : 'You’re offline. Reconnect and you can try again.')}</p>
       <div className="dsh-failed-go">
-        {online && <button type="button" className="hp-pill" onClick={again}>Try again</button>}
+        {online && <button ref={holdButton} type="button" className="hp-pill" onClick={again}>Try again</button>}
         {link && <Link className="dsh-failed-link ui-pill-out" to={link.to}>{link.label}</Link>}
       </div>
     </Box>

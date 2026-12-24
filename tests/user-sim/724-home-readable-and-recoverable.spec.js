@@ -3,7 +3,8 @@
 //   1. A filled button keeps at least 4.5:1 between its words and its fill while hovered, in light and dark.
 //      A button whose resting fill follows the theme had one fixed pale hover, so in light its words vanished. The filled Settings buttons were repainted in the colour of their own fill.
 //   2. When the Plans file never downloads, the section says so, offers another try and the plans page, and
-//      holds no empty space. Offline the reload is not offered. Trying again brings the section back.
+//      holds no empty space. Offline the reload is not offered, and a keyboard that was on it moves to the
+//      heading. Trying again brings the section back. Its status line arrives empty, then fills, so it is read out.
 //   3. Where the plan cards stack, the keyboard meets them in the order they are seen.
 //   4. No sample line or status line in "Try the tools" is cut at any width from 768 to 1440.
 //
@@ -108,7 +109,14 @@ for (const width of [1440, 768, 390]) {
     watch(page, 'a visitor whose plans file never downloads')
     await page.setViewportSize({ width, height: 800 })
     let blocked = true
-    await page.route(/\/assets\/HomePlans-[\w-]+\.js(\?.*)?$/, (route) => (blocked ? route.abort('failed') : route.continue()))
+    await page.addInitScript(() => {
+      window.__said = []
+      new MutationObserver(() => {
+        const line = document.querySelector('[data-deferred-failed] [role="status"]')
+        if (line && window.__said.at(-1) !== line.textContent) window.__said.push(line.textContent)
+      }).observe(document, { childList: true, subtree: true, characterData: true })
+    })
+    await page.route(/\/assets\/(Home|Phone)Plans-[\w-]+\.js(\?.*)?$/, (route) => (blocked ? route.abort('failed') : route.continue()))
     await go(page, '/#plans')
     const box = page.locator('#plans[data-deferred-failed]')
     await expect(box).toBeAttached({ timeout: 20000 })
@@ -116,15 +124,20 @@ for (const width of [1440, 768, 390]) {
     await expect(box.getByRole('link', { name: 'See the plans page' })).toHaveAttribute('href', '/plans')
     expect((await box.boundingBox()).height, 'no space is held open for a section that is not coming').toBeLessThan(420)
 
+    await expect(box.getByRole('status')).toContainText('Trying again')
+    expect((await page.evaluate(() => window.__said))[0], 'a status line that arrives with its words in it is not read out').toBe('')
+
     const again = box.getByRole('button', { name: 'Try again' })
+    await again.focus()
     await context.setOffline(true)
     await expect(again, 'a reload with no connection would lose the page').toHaveCount(0)
     await expect(box.getByRole('status')).toContainText('offline')
+    await expect(box.getByRole('heading'), 'the keyboard keeps its place').toBeFocused()
     await context.setOffline(false)
 
     blocked = false
     await again.click()
-    await expect(page.locator('#plans .hpl-pro')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('#plans :is(.hpl-pro, .pho-act)')).toBeVisible({ timeout: 20000 })
     await expect(page).toHaveURL(/\/#plans$/)
     await expect(page.locator('#plans h2'), 'the page comes back at the plans').toBeInViewport({ timeout: 15000 })
   })
