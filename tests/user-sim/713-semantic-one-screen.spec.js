@@ -436,7 +436,7 @@ test.describe('i · text pairs', () => {
       await expect(dialog).toBeVisible()
       const cells = await dialog.evaluate((host) => {
         const lum = (css) => { const [r, g, b] = css.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
-        return [...host.querySelectorAll('[data-pair]')].flatMap((el) => [...el.querySelectorAll('[aria-hidden="true"]')].filter((s) => s.textContent === 'Aa').map((s) => {
+        return [...host.querySelectorAll('[data-pair]')].flatMap((el) => [...el.querySelectorAll('[data-colour-sample]')].map((s) => {
           const [hi, lo] = [lum(getComputedStyle(s).color), lum(getComputedStyle(s).backgroundColor)].sort((a, b) => b - a)
           return { key: el.dataset.pair, printed: parseFloat(s.nextElementSibling.textContent), real: (hi + 0.05) / (lo + 0.05) }
         }))
@@ -444,6 +444,7 @@ test.describe('i · text pairs', () => {
       expect(new Set(cells.map((c) => c.key)).size).toBe(20)
       expect(cells).toHaveLength(40)
       expect(cells.filter((c) => Math.abs(c.printed - c.real) > 0.1)).toEqual([])
+      await expect(dialog.getByText('All 40 pairs pass AA.')).toBeVisible()
     })
   }
 })

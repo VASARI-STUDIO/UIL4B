@@ -794,11 +794,11 @@
 .sc-brand-error { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
 .sc-summary { align-self: center; padding: 0 40px; font-size: 15px; line-height: 1.4; font-weight: 500; text-wrap: pretty; }
 .sc-bottom--edit { background: var(--v3-ground); color: var(--v3-ink); }
-.sc-editor { display: grid; grid-template-columns: minmax(290px, 1fr) minmax(180px, 1fr); align-content: center; align-items: center; gap: 0 24px; min-width: 0; padding: 6px 16px 6px 20px; }
+.sc-editor { display: grid; grid-template-columns: auto minmax(180px, 1fr); align-content: center; align-items: center; gap: 0 24px; min-width: 0; padding: 6px 16px 6px 20px; }
 .sc-editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
-.sc-editor-head > b { min-width: max-content; font-size: 15px; }
-.sc-edit-code { display: flex; align-items: center; flex: 1; min-width: 0; }
-.sc .sc-edit-code > input { flex: 1; width: 10ch; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--v3-ring); border-radius: 0; background: transparent; color: var(--v3-ink); font: 500 17px/1.3 var(--mono); }
+.sc-editor-head > b { min-width: max-content; margin-right: 4px; font-size: 15px; }
+.sc-edit-code { display: flex; align-items: center; gap: 12px; flex: none; min-width: 0; margin-right: 4px; }
+.sc .sc-edit-code > input { flex: none; width: 112px; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--v3-ring); border-radius: 0; background: transparent; color: var(--v3-ink); font: 500 17px/1.3 var(--mono); }
 .sc-role-picker { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px #80808055; }
 .sc-role-picker:focus-within { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
 .sc .sc-hue { grid-template-columns: 36px minmax(0, 1fr) 40px; gap: 0 12px; }
@@ -808,6 +808,8 @@
 .sc-set-dots { display: flex; gap: 4px; }
 .sc-set-dots i { display: block; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px #80808040; }
 .sc-menu .v3m-tx { flex: 1; }
+/* Every set keeps the tick's column, so the colours line up. */
+.sc-menu [role="menuitemradio"]:not(:has(.v3m-tick))::after { content: ''; flex: none; width: 16px; }
 .sc-info-dialog p { margin: 12px 0; font-size: 14px; line-height: 1.5; }
 .sc-info-dialog h3 { margin: 18px 0 8px; font-size: 15px; }
 .sc-pairs-dialog, .sc-info-dialog { position: relative; }
@@ -831,9 +833,12 @@
 .sc-pair-grid tbody th { font-size: 15px; font-weight: 500; }
 .sc-pair-grid tbody th small { display: block; margin-top: 6px; color: var(--v3-sec); font-size: 12px; font-weight: 400; }
 .sc-pair-grid .stc-pt-aa { display: flex; width: 64px; height: 40px; margin: 0 0 6px; border-radius: 8px; font-size: 19px; }
+.stc-pairs .stc-pt-aa.is-icon { box-shadow: inset 0 0 0 1.5px currentColor; }
+.stc-pairs .stc-pt-aa.is-ring > i { width: 44%; height: 40%; border-radius: 6px; outline: 2px solid currentColor; outline-offset: 2px; background: color-mix(in srgb, currentColor 14%, transparent); }
+.sc-pair-verdict { margin: 0 0 12px; font-size: 15px; line-height: 20px; color: var(--v3-sec); }
+.sc-pairs-dialog .stc-status.is-pass { padding: 0; background: none; }
 .sc-pair-ratio { display: block; font-variant-numeric: tabular-nums; }
 .sc-pair-result { display: flex; align-items: center; gap: 3px; margin-top: 3px; font-size: 11px; }
-.sc-pair-result.is-pass { color: var(--ok-strong); }
 .sc-pair-result.is-large { color: var(--warn-strong); }
 .sc-pair-result.is-fail { color: var(--err-strong); }
 body:has(.sc.tf) .pg-dialog::after { content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit; pointer-events: none; background: conic-gradient(from var(--chroma-angle), hsl(8 58% 56%), hsl(36 62% 58%), hsl(62 44% 52%), hsl(104 30% 45%), hsl(160 30% 44%), hsl(200 38% 50%), hsl(238 32% 56%), hsl(288 26% 52%), hsl(332 40% 56%), hsl(8 58% 56%)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: tf-outline 10s linear infinite; z-index: 2; }
@@ -841,17 +846,26 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) body:has(.sc.tf) .pg-dialog::after { animation: none; --chroma-angle: 140deg; } }
 .sc-pairs-dialog, .sc-info-dialog.stc { --tl-ink: var(--v3-ink); --tl-dim: var(--v3-sec); --tl-line: var(--v3-hair); --tl-line-2: var(--v3-ring); --tl-wash-2: var(--v3-rowh); }
 .sc-pairs-dialog .stc-sr, .sc-info-dialog .stc-sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
-.sc-preview-dialog.ov-dialog { width: min(1360px, calc(100vw - 32px)); max-width: none; height: calc(100dvh - 32px); max-height: none; overflow: hidden; }
+/* The sample screen is 1280 wide, so the window is exactly that plus its edges. */
+.sc-preview-dialog .tp-viewport { display: grid; }
+.sc-preview-dialog .ss--app:not(.ss--phone) .ss-act { justify-self: end; }
+.sc-preview-dialog .ss .ss-tr.is-fail { box-shadow: none; }
+.sc-preview-dialog .ss .ss-fd.is-fail { padding-left: 0; border-left: 0; }
+.sc-preview-dialog .ss--phone .ss-tr.is-fail { padding-left: 0; }
+.sc-preview-dialog.ov-dialog { width: min(1314px, calc(100vw - 32px)); max-width: none; height: calc(100dvh - 32px); max-height: none; overflow: hidden; }
 .sc-preview-dialog > .ov-dialog-body { height: 100%; padding: 0; }
 .sc-preview-dialog > .ov-dialog-body > .ov-dialog-title { display: none; }
 .sc-preview-dialog .ps { height: 100%; }
 .sc-pairs-dialog.ov-dialog { width: min(1220px, calc(100vw - 32px)); max-width: none; }
-@container (width < 200px) { .sc-copy-code { font-size: 22px; gap: 4px; } .sc-copy-code svg { display: none; } .sc-colour-ratio { font-size: 11px; } }
+@container (width < 200px) { .sc-copy-code { font-size: 22px; gap: 4px; } .sc-copy-code svg { display: none; } }
+@container (width < 150px) { .sc-colour-ratio { font-size: 11px; } }
 @container (width < 65.714em) {
   .sc-orders-inner { grid-template-columns: minmax(0, 1fr) 270px; padding: 24px 28px 28px; gap: 18px 28px; }
   .sc-order-row { grid-template-columns: 2.857em minmax(0, 1fr) 4.429em 8.857em; gap: 0 1em; }
   .sc-error-detail { padding-left: 16px; }
 }
+/* Two cards beside the table keep their own height, with no hole inside either. */
+@container (52.857em <= width < 65.714em) { .sc-order-side > .sc-alert { flex: none; } }
 @container (width < 52.857em) {
   .sc-orders-inner { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(var(--sc-table-min, 140px), 1fr) auto; align-content: start; gap: 16px; }
   .sc-order-side { flex-direction: row; gap: 12px; }

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import SemIcon from './SemIcon'
+import SemIcon, { ROLE_GLYPH } from './SemIcon'
 import { rr, STATE_META } from './config'
 import { needsFix } from '../../utils/semanticRoleModel'
 import { textColorForBg } from '../../utils/colors'
@@ -37,14 +37,26 @@ function reasonOf(p, failMode, large = false) {
     : `${where}, no step of this ramp reaches ${p.needs}:1 on ${ON[p.id]}.`
 }
 
-function Sample({ p }) {
-  return <span className="stc-pt-aa" style={{ color: p.fg, background: p.bg }} aria-hidden="true" data-colour-sample>Aa</span>
+// Each sample shows what the pair is for: words, an icon in its border, or a focus ring.
+function Sample({ p, role }) {
+  const icon = p.id === 'icon-page'
+  const ring = p.id === 'focus-ring'
+  return <span className={`stc-pt-aa${icon ? ' is-icon' : ring ? ' is-ring' : ''}`} style={{ color: p.fg, background: p.bg }} aria-hidden="true" data-colour-sample>
+    {icon ? <SemIcon name={ROLE_GLYPH[role]} size={16} /> : ring ? <i /> : 'Aa'}
+  </span>
 }
 
-function Ratio({ p, mode }) {
+// One sentence for the whole table, so a cell only speaks up when it needs fixing.
+function verdictOf(light, dark) {
+  const all = [...light, ...dark].flatMap((r) => r.pairs || [])
+  const bad = all.filter(needsFix).length
+  return bad ? `${bad} of ${all.length} pairs ${bad === 1 ? 'needs' : 'need'} fixing.` : `All ${all.length} pairs pass AA.`
+}
+
+function Ratio({ p, mode, role }) {
   return (
     <>
-      <Sample p={p} />
+      <Sample p={p} role={role} />
       <span className="stc-pt-num" aria-hidden="true">{rr(p.ratio)}</span>
       <span className="stc-sr">{cap(mode)} {rr(p.ratio)}</span>
     </>
@@ -55,6 +67,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
   const [open, setOpen] = useState({})
   const wide = useMediaQuery('(min-width: 1000px)')
   const by = { light, dark }
+  const verdict = <p className="sc-pair-verdict">{verdictOf(light, dark)}</p>
   // On a wide window the reasons sit in one line per pair above the table, with one button a role.
   const fixes = !wide ? [] : light.map((r, ri) => ({
     role: r.role,
@@ -68,6 +81,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
     }),
   })).filter((r) => r.reasons.length)
   if (wide) return <section className="stc-pairs sc-wide-pairs" aria-label="Contrast pairs">
+    {verdict}
     {fixes.length > 0 && <ul className="sc-pair-fixes">{fixes.map(({ role, reasons }) => <li key={role}>
       <span className="stc-pt-dot" style={{ background: baseOf(role) }} aria-hidden="true" />
       <div><b>{STATE_META[role].label}</b>{reasons.map((x) => <p key={x.id}>{x.label}. {x.text}</p>)}</div>
@@ -83,8 +97,8 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
           const p = by[m][ri].pairs[i]
           if (!p) return <td key={`${r.role}-${m}`}>Could not measure this ramp. Check the hex.</td>
           return <td key={`${r.role}-${m}`} data-pair={`${r.role}-${row.id}`} data-result={p.result}>
-            <Sample p={p} /><span className="sc-pair-ratio">{rr(p.ratio)}</span>
-            <span className={`sc-pair-result is-${p.result}`}><SemIcon name={ICON[p.result]} size={12} />{WORD[p.result]}</span>
+            <Sample p={p} role={r.role} /><span className="sc-pair-ratio">{rr(p.ratio)}</span>
+            <span className={needsFix(p) ? `sc-pair-result is-${p.result}` : 'stc-sr'}>{needsFix(p) && <SemIcon name={ICON[p.result]} size={12} />}{WORD[p.result]}</span>
           </td>
         }))}
       </tr>)}</tbody>
@@ -92,8 +106,9 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
   </section>
   return (
     <section className="stc-pairs" aria-label="Contrast pairs">
+      {verdict}
       <table className="stc-pt" data-mode={mode}>
-        <caption className="stc-h2">Contrast pairs for the four roles, light and dark</caption>
+        <caption className="stc-sr">Contrast pairs for the four roles, light and dark</caption>
         <thead>
           <tr>
             <th scope="col">Role and pair</th>
@@ -118,7 +133,7 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
               <span className="stc-pt-dot" style={{ background: baseOf(role) }} aria-hidden="true" />
               <span className="stc-pt-role">{meta.label}</span>
               <span className={bad ? 'stc-status is-fail' : 'stc-status is-pass'}>
-                <SemIcon name={bad ? 'x' : 'check'} size={12} stroke={2.25} />{status}
+                {bad && <SemIcon name="x" size={12} stroke={2.25} />}{status}
               </span>
               {phone && <SemIcon name="caret" size={18} className="stc-pt-caret" />}
             </>
@@ -155,12 +170,12 @@ export default function PairsTable({ light, dark, mode, baseOf, phone }) {
                     </th>
                     {MODES.map((m) => (
                       <td key={m} className={`stc-pt-ratio${mode === m ? ' is-now' : ''}`} data-label={cap(m)} data-mode={m}>
-                        <Ratio p={by[m][ri].pairs[i]} mode={m} />
+                        <Ratio p={by[m][ri].pairs[i]} mode={m} role={role} />
                       </td>
                     ))}
                     <td className="stc-pt-needs" data-label="Needs">{lp.needs}:1</td>
                     <td className={`stc-pt-res is-${res.key}`} data-label="Result">
-                      <SemIcon name={ICON[res.key]} size={14} stroke={2.25} />{res.word}
+                      {fix ? <><SemIcon name={ICON[res.key]} size={14} stroke={2.25} />{res.word}</> : <span className="stc-sr">{res.word}</span>}
                     </td>
                   </tr>
                 )

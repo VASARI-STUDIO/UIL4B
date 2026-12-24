@@ -14,7 +14,7 @@ import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 import { semanticPairs, stateTokens, GROUNDS } from '../utils/semanticRoleModel'
-import { textColorForBg } from '../utils/colors'
+import { hexToHsl, textColorForBg } from '../utils/colors'
 import { readTypedColour } from '../utils/typedColour'
 import useSemanticRoles from '../components/semantic/useSemanticRoles'
 import useStudioSync from '../components/semantic/useStudioSync'
@@ -37,7 +37,7 @@ import '../styles/deferred/colour.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/semantic-color.css'
 
-const VIEWPORTS = { app: { width: 1280, height: 700 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
+const VIEWPORTS = { app: { width: 1280, height: 600 }, form: { width: 960, height: 560 }, states: { width: 960, height: 560 } }
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 const normaliseHex = (s) => /^#?[0-9a-f]{6}$/i.test(s || '') ? `#${s.replace('#', '').toUpperCase()}` : null
 const radio = (id, label, checked, onSelect) => ({ id, label, role: 'menuitemradio', checked, onSelect })
@@ -220,7 +220,11 @@ export default function ColorStudio({ onCopy, toast }) {
   const shownModes = shownBoth ? ['light', 'dark'] : [mode]
   const flag = seeAsFlag({ live: api.live, mode, both: shownBoth, vision: shownVision })
   const failures = ['light', 'dark'].reduce((n, m) => n + pairs[m].reduce((sum, r) => sum + r.failing, 0), 0)
-  const summary = flag?.text || (failures ? `${failures} text pairs to check. Open Text pairs.` : 'All four are easy to read, in light and dark.')
+  // A status colour that sits on your colour's hue can be taken for it, so the line says so.
+  const [brandHue, brandSat] = hexToHsl(brand)
+  const apart = (r) => { const d = Math.abs(hexToHsl(api.baseOf(r))[0] - brandHue) % 360; return Math.min(d, 360 - d) }
+  const near = brandSat < 12 ? null : DRAW_ORDER.filter((r) => apart(r) <= 15).sort((a, b) => apart(a) - apart(b))[0]
+  const summary = flag?.text || (failures ? `${failures} text pairs to check. Open Text pairs.` : near ? `${phone ? 'Easy' : 'All four are easy'} to read. ${STATE_META[near].label} is close to your colour.` : 'All four are easy to read, in light and dark.')
   const { isPro } = useSubscription() || {}
   const tokensCSS = useMemo(() => buildTokensCss(design, { projectName: documentProjectName(exportProjectName({ projects, design })), watermark: !isPro, scope: 'semantic', modes: true }), [design, projects, isPro])
   const copyCss = () => copy(tokensCSS)
