@@ -550,6 +550,12 @@ export default function RatioCalculator({ onCopy }) {
     }
     return standardSizesForRatio(ratioW, ratioH)
   }, [ratioMatch, ratioW, ratioH])
+  // A ratio field emptied mid-typing keeps the last list on screen, so the fields under it do not jump.
+  const ladderName = ratioMatch?.name || simplified
+  const [lastLadder, setLastLadder] = useState({ name: '', options: [] })
+  if (validRatio && (lastLadder.options !== sizeOptions || lastLadder.name !== ladderName)) setLastLadder({ name: ladderName, options: sizeOptions })
+  const ladder = validRatio ? { name: ladderName, options: sizeOptions } : lastLadder
+
   const sizeValue = out ? sizeOptions.find(o => o.w === out.width && o.h === out.height)?.name : undefined
 
   const copySize = () => { if (out) copy(`${out.width}x${out.height}`) }
@@ -663,12 +669,18 @@ export default function RatioCalculator({ onCopy }) {
             </div>
           </div>
 
+          {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing. */}
+          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true"><span className="rc-times">–</span><span className="rc-times">×</span><span className="rc-times">–</span></div>}
+
           {out && diag && (
             <div className="rc-out">
               <div className="rc-result-dims">
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.width))} title="Copy width">{out.width}<small>W</small></button>
                 <span className="rc-times" aria-hidden="true">×</span>
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.height))} title="Copy height">{out.height}<small>H</small></button>
+                {/* Phones only: this row stays in view while the fields scroll. The shape and the Ratio cell say it too,
+                    in full when it is too long for this row. */}
+                <span className="rc-result-ratio" aria-hidden="true">{simplified.length > 6 ? `≈${round(ratioW / ratioH)}:1` : simplified}</span>
               </div>
               <div className="arc-stats">
                 <button type="button" className="arc-stat arc-stat--lead" onClick={() => copy(simplified || '')} title="Copy ratio">
@@ -740,14 +752,14 @@ export default function RatioCalculator({ onCopy }) {
               ))}
             </SlidePills>
             {presetBody}
-            {sizeOptions.length > 0 && (
+            {ladder.options.length > 0 && (
               <div className="rc-field">
                 {/* ratioMatch is null for a computed ladder, so the name comes
                     from the simplified ratio the user is actually in. */}
-                <span className="arc-field-k">Standard {ratioMatch?.name || simplified} sizes</span>
+                <span className="arc-field-k">Standard {ladder.name} sizes</span>
                 <PresetSelect
-                  placeholder={`Pick a standard ${ratioMatch?.name || simplified} size…`}
-                  options={sizeOptions} value={sizeValue} onPick={applyPixel}
+                  placeholder={`Pick a standard ${ladder.name} size…`}
+                  options={ladder.options} value={sizeValue} onPick={applyPixel}
                 />
               </div>
             )}

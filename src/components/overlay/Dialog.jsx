@@ -61,14 +61,17 @@ export default function Dialog({
           </div>
         )}
         {showClose && (
-          <button type="button" className="ov-dialog-x" onClick={onClose} aria-label="Close">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          </button>
+          <div className="ov-dialog-head">
+            <h2 id={titleId} className="ov-dialog-title">{title}</h2>
+            <button type="button" className="ov-dialog-x" onClick={onClose} aria-label="Close">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
         )}
         <div className="ov-dialog-body">
-          <h2 id={titleId} className="ov-dialog-title">{title}</h2>
+          {!showClose && <h2 id={titleId} className="ov-dialog-title">{title}</h2>}
           {children}
         </div>
       </div>
