@@ -102,7 +102,7 @@ for (const size of SIZES) {
       expect(pathOf(page), 'still on settings').toBe('/settings')
       await openSection(page, 'Plan and billing')
       await expect(page.getByText(/to see your plan and billing/i), 'a way back in is offered').toBeVisible()
-      await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/login')
+      await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute('href', '/login')
       await expect(page.getByText(/You.re on UI L4B Pro/i), 'Pro goes with the session').toHaveCount(0)
       await ctx.close()
     })

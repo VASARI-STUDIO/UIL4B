@@ -95,7 +95,7 @@ function runChecks({ title, description, url, keyword }) {
   if (urlError) {
     checks.push({ id: 'url', label: 'Page URL', status: 'fail', detail: 'Fix the address to check slug quality.', weight: 1 })
   } else if (!rawUrl) {
-    checks.push({ id: 'url', label: 'Page URL', status: 'warn', detail: 'Add the URL to check slug quality.', weight: 1 })
+    checks.push({ id: 'url', label: 'Page URL', status: 'warn', untouched: true, detail: 'Add the URL to check slug quality.', weight: 1 })
   } else {
     const slug = rawUrl.replace(/^https?:\/\//i, '').split('?')[0]
     const issues = []
@@ -283,7 +283,7 @@ export default function MetaInspector({ onCopy, toast }) {
     <div className="seo-preview">
       <div className="seo-preview-head"><span>Social card</span></div>
       <div className="seo-social">
-        <div className="seo-social-img"><span>No image set · 1200 × 630</span></div>
+        <div className="seo-social-img"><span>Your image, 1200 × 630</span></div>
         <div className="seo-social-body">
           <div className="seo-social-domain">{domain.toUpperCase()}</div>
           <div className="seo-social-title">{truncate(previewTitle, 70)}</div>
@@ -308,7 +308,7 @@ export default function MetaInspector({ onCopy, toast }) {
       <div className="seo-checklist">
         <h2 className="seo-checklist-h">Checklist</h2>
         {checks.map(c => {
-          if (empty && c.status === 'fail') c = { ...c, status: 'todo' }
+          if (c.untouched || (empty && c.status === 'fail')) c = { ...c, status: 'todo' }
           const m = STATUS_META[c.status]
           return (
             <div key={c.id} className="seo-check">
@@ -328,14 +328,14 @@ export default function MetaInspector({ onCopy, toast }) {
       <div className="seo-tags">
         <div className="seo-tags-head">
           <h2 className="seo-checklist-h seo-checklist-h--flush">Meta tags</h2>
-          <button type="button" className="seo-btn seo-btn--primary" onClick={copyTags}>
+          <button type="button" className="seo-btn seo-btn--primary" onClick={copyTags} disabled={empty}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
             </svg>
             Copy tags
           </button>
         </div>
-        <p className="seo-tags-note">Paste these into your page&rsquo;s <code>&lt;head&gt;</code>. They update live as you type above.</p>
+        <p className="seo-tags-note">Paste these into your page&rsquo;s <code>&lt;head&gt;</code>. {empty ? 'Add a page title above to copy them.' : 'They update live as you type above.'}</p>
         <pre className="seo-tags-code">{tags}</pre>
       </div>
     </>
