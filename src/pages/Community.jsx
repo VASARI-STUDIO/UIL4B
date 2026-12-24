@@ -18,6 +18,9 @@ const KINDS = [
   { id: 'icons', label: 'Icons', test: (p) => p.kind === 'Icon' },
   { id: 'inspiration', label: 'Inspiration', test: (p) => p.kind === 'Photo' },
 ]
+// A filter with nothing in it is not offered. It comes back with its first piece.
+const SHOWN_KINDS = KINDS.filter((k) => SHOWCASE_PIECES.some(k.test))
+const SHOWN_TOPICS = SHOWCASE_TOPICS.filter((t) => SHOWCASE_PIECES.some((p) => p.topic === t))
 const SORTS = [{ id: 'newest', label: 'Newest' }, { id: 'saved', label: 'Saved' }]
 const PHONE = '(max-width: 767px)'
 
@@ -111,8 +114,8 @@ export default function Community({ toast }) {
     <button type="button" className="cm-btn cm-btn-ink" onClick={() => hub.ask('pick')} disabled={busy} aria-busy={busy || undefined}>Share your work</button>
   )
 
-  const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: KINDS }
-  const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: 'All' }, ...SHOWCASE_TOPICS.map((t) => ({ id: t, label: t }))] }
+  const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: SHOWN_KINDS }
+  const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: 'All' }, ...SHOWN_TOPICS.map((t) => ({ id: t, label: t }))] }
   const sortGroup = { id: 'sort', value: sort, onChange: setSort, options: SORTS }
 
   let empty = null
@@ -186,7 +189,7 @@ export default function Community({ toast }) {
           </div>
         ) : (
           <>
-            <Segmented label="Kind" options={KINDS} value={kind} onChange={setKind} />
+            <Segmented label="Kind" options={SHOWN_KINDS} value={kind} onChange={setKind} />
             <Picker label="Topic" valueLabel={topic} groups={[{ ...topicGroup, title: null }]} />
           </>
         )}

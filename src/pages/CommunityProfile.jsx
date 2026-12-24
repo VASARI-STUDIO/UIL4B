@@ -224,6 +224,8 @@ function Profile({ hub, person, own, toast }) {
   const all = own ? [] : piecesBy(person.handle)
   const shown = all.filter((p) => (tab === 'inspiration') === isInspiration(p))
   const counts = { made: all.filter((p) => !isInspiration(p)).length, inspiration: all.filter(isInspiration).length }
+  // With no inspiration there is one list, so there is nothing to switch between.
+  const tabs = counts.inspiration > 0
   // Everything sent from this account: rows hold what is waiting, live what is approved.
   const rowIds = new Set(hub.rows.map((r) => r.id))
   const n = hub.rows.length + hub.live.filter((r) => !rowIds.has(r.id)).length
@@ -241,10 +243,13 @@ function Profile({ hub, person, own, toast }) {
         {own && <Link to="/settings" className="cm-btn cm-btn-tonal cm-p-edit">Edit profile</Link>}
       </header>
 
-      <Tabs value={tab} onChange={setTab} counts={own ? null : counts} />
-      <div role="tabpanel" id="cm-tabpanel" aria-labelledby={`cm-tab-${tab}`} className="cm-tabpanel">
+      {tabs && <Tabs value={tab} onChange={setTab} counts={own ? null : counts} />}
+      <div id="cm-tabpanel" className="cm-tabpanel" {...(tabs && { role: 'tabpanel', 'aria-labelledby': `cm-tab-${tab}` })}>
         {own && tab === 'made' && hub.live.length > 0 ? (
-          <LiveList rows={hub.live} hub={hub} />
+          <>
+            <h2 className={tabs ? 'sr-only' : 'cm-h2'}>Made</h2>
+            <LiveList rows={hub.live} hub={hub} />
+          </>
         ) : own && tab === 'made' && hub.readFailed ? (
           null // Your submissions, below, says so once
         ) : shown.length > 0 ? (
