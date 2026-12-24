@@ -195,7 +195,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const run = busy ? 'making' : done ? 'done' : error && !blocked ? 'failed' : ''
   let label = web ? 'Download website' : isPdf ? 'Save as PDF' : 'Download images'
   let disabled = false
-  let msg = isPro ? 'Every page, in your brand, with no credit line.' : `Free${user ? '' : ' with login'}. Has a “Made with UI L4B” credit.`
+  let msg = isPro ? 'Every page, in your brand, with no credit line.' : `Free${user ? '' : ' with login'}. Has a “Made with UI\u00a0L4B” credit.`
   // A phone has one line for it all: what the pages on show are, and how to see your own. The log-in names the credit.
   const line = phone && !user && !tool && pagesLine({ web, canLive, mine, one, yoursShown: Boolean(colour.html) && one === colourNo })
   if (line && (mine ? colour.html : web)) msg = `${line}.`

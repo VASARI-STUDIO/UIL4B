@@ -22,7 +22,7 @@ const FILES = [
 const TICK = 'm5 12.5 4.5 4.5L19 7'
 const STOP = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1'
 const CLOCK = 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2'
-const CREDIT = 'a “Made with UI L4B” credit.'
+const CREDIT = 'a “Made with UI\u00a0L4B” credit.'
 
 const Icon = ({ d, size = 20, sw = 2.2 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>

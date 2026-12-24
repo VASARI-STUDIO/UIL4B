@@ -81,7 +81,7 @@ export function ContentFields({ name, project, onRenameState, note = '' }) {
       </label>
       <label className="xd-name xd-name--field xk-in" htmlFor={`${id}-about`}>
         <span className="xd-name-l">About the brand</span>
-        <textarea id={`${id}-about`} rows={3} value={value(raw.description)} onChange={set('description')} maxLength={IDENTITY_DESCRIPTION_MAX} />
+        <textarea id={`${id}-about`} rows={3} onFocus={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })} value={value(raw.description)} onChange={set('description')} maxLength={IDENTITY_DESCRIPTION_MAX} />
       </label>
       <NameLine field lead="Name on every page" name={name} project={project} onRenameState={onRenameState} />
       <BrandLogoField />

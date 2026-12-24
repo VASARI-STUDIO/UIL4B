@@ -1006,6 +1006,33 @@ test.describe('larger text on a phone, upright and on its side', () => {
     })
   }
 
+  for (const [width, height, percent] of [[844, 390, 105], [667, 375, 115], [844, 390, 200], [320, 568, 115], [390, 664, 200], [768, 1024, 115]]) {
+    test(`at ${width}x${height} and ${percent}%, All pages fills the screen with pages`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await routeKitPage(page)
+      const { panel } = await openExport(page)
+      await larger(page, percent)
+      await expect(panel).toHaveAttribute('data-large', percent < 135 ? 'some' : 'more')
+      await panel.getByRole('button', { name: /all pages|^See all/i }).first().click()
+      await expect.poll(async () => (await panel.locator('.xk-sv').boundingBox()).height, 'the pages get at least half the screen').toBeGreaterThanOrEqual(height / 2)
+      await expect(panel.locator('.xk-pg').first()).toBeInViewport({ ratio: 0.8 })
+    })
+  }
+
+  test('at 200%, the About box is whole on screen when it has the focus', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await larger(page, 200)
+    await expect(panel).toHaveAttribute('data-large', 'more')
+    await panel.getByRole('button', { name: 'Edit content' }).click()
+    const about = panel.locator('textarea')
+    await panel.getByLabel('Brand line').focus()
+    await page.keyboard.press('Tab')
+    await expect(about).toBeFocused()
+    await whole(about, 'the About box')
+  })
+
   test('at 200%, going back from the log in shows the button that has the focus', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 })
     await routeKitPage(page)
