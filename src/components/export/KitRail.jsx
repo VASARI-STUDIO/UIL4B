@@ -51,7 +51,7 @@ const Seg = ({ label, items, value, onPick }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, onEdit, phone, edit, onBack, name, project, onRenameState }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, web, file, setFile, phone, edit, onBack, name, project, onRenameState }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -71,6 +71,18 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
     )
   }
   const current = web ? 'web' : shape
+  const files = <Seg label="File" value={file} onPick={setFile} items={[['PDF', 'PDF'], ['PNG', 'PNG']]} />
+  if (phone) {
+    return (
+      <div className="xk-opt">
+        <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} />
+        <div className="xk-row">
+          <Seg label="Shape" value={current} onPick={setShape} items={tileList().map((t) => [t.id, t.text])} />
+          {!web && files}
+        </div>
+      </div>
+    )
+  }
   return (
     <div className="xk-opt">
       <div className="xk-c1"><KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} /></div>
@@ -87,13 +99,8 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
         </div>
         {!web && (
           <div className="xk-two">
-            <div><div className="xk-lb"><span>File</span></div><Seg label="File" value={file} onPick={setFile} items={[['PDF', 'PDF'], ['PNG', 'PNG']]} /></div>
+            <div><div className="xk-lb"><span>File</span></div>{files}</div>
           </div>
-        )}
-        {phone && (
-          <button type="button" className="xk-edit" onClick={onEdit}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit content
-          </button>
         )}
       </div>
     </div>
