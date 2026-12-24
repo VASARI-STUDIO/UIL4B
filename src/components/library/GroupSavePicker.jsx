@@ -53,7 +53,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
     openProModal({
       gate: 'icon-project-full',
       title: `Your ${used} ${used === 1 ? 'icon is' : 'icons are'} saved. Want room for more?`,
-      subtitle: 'Pro keeps as many as you like in one project.',
+      subtitle: 'Pro fits this whole group in the project too.',
       lock: 'More icons per project come with Pro',
       reason: 'save more icons to this project',
     })

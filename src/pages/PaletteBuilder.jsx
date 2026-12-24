@@ -1789,7 +1789,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       setCatching(true)
       setHarmony(h.id)
       setColors(prev => prev.map((c, i) => (i < gen.length && !locked.has(i) ? normaliseHex(gen[i]) || c : c)))
-      tryPro({ gate: 'palette-harmony-system', title: `Keep your ${h.label} palette`, subtitle: `Pro keeps this one and opens all ${numberWord(HARMONIES.length)} colour systems.`, modal }, rollBackTrial)
+      tryPro({ gate: 'palette-harmony-system', title: `Keep your ${h.label} palette`, subtitle: `Pro keeps it and opens all ${numberWord(HARMONIES.length)} colour systems.`, modal }, rollBackTrial)
       return
     }
     setHarmony(h.id)
