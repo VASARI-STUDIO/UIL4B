@@ -20,7 +20,7 @@ const DEVICES = [
   { id: 'tablet', label: 'Tablet', width: 768 },
   { id: 'desktop', label: 'Desktop', width: 1280 },
 ]
-const NOTE = 'Sample content. Every brand here is made up.'
+const NOTE = 'Branding projects. Sample content.'
 const KEY = 'tsd-check-sizes'
 // The palette Palette Builder falls back to when nothing is saved.
 const FALLBACK = defaultPaletteBoard(() => []).colors
