@@ -117,38 +117,36 @@ test('with reduced motion nothing plays, nothing needs pausing and everything st
   await ctx.close()
 })
 
-for (const [height, held] of [[900, 'tall'], [700, 'short']]) {
-  test(`from 768 to 1600 nothing scrolls sideways, touches or is cut, on a ${held} window`, async ({ browser }) => {
-    test.setTimeout(90000)
+for (const [height, held, view] of [[900, 'tall', 'names'], [900, 'tall', 'app'], [700, 'short', 'names'], [700, 'short', 'app']]) {
+  test(`from 768 to 1600 nothing scrolls sideways, touches or is cut, on a ${held} window, ${view}`, async ({ browser }) => {
+    test.setTimeout(120000)
     const { ctx, page, stage } = await arrive(browser, { width: 768, height, reduced: true })
     const problems = []
-    for (const view of ['names', 'app']) {
-      if (view === 'app') await gather(page).click()
-      // A step of 7 lands on every kind of width; the breakpoints are added by name.
-      const widths = [...new Set([...Array.from({ length: 119 }, (_, i) => 768 + i * 7), 899, 900, 1023, 1024, 1199, 1200])]
-      for (const width of widths) {
-        await page.setViewportSize({ width, height })
-        const found = await stage.evaluate(async (el) => {
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-          const out = []
-          const root = document.documentElement
-          if (root.scrollWidth > root.clientWidth) out.push('the page scrolls sideways')
-          const box = el.getBoundingClientRect()
-          const mid = el.querySelector(el.dataset.view === 'app' ? '.bm-win' : '.bm-app').getBoundingClientRect()
-          const acts = el.querySelector('.bm-acts').getBoundingClientRect()
-          if (mid.top < box.top || mid.bottom > acts.top - 4) out.push('the app leaves its place')
-          if (mid.left < box.left - 1 || mid.right > box.right + 1) out.push('the app is wider than the stage')
-          for (const t of el.querySelectorAll('.bm-what b, .bm-what > span, .bm-win a')) if (t.scrollWidth > t.clientWidth + 1) out.push(`cut: ${t.textContent}`)
-          if (el.dataset.view === 'names') for (const n of el.querySelectorAll('.bm-name')) {
-            const r = n.getBoundingClientRect()
-            // A name's box is 6px wider than its words on each side, for its focus ring.
-            if (r.left < box.left - 7 || r.right > box.right + 7) out.push(`off the stage: ${n.textContent}`)
-            if ((r.left < mid.left ? mid.left - r.right : r.left - mid.right) < 18) out.push(`no room for a line: ${n.textContent}`)
-          }
-          return out
-        })
-        problems.push(...found.map((f) => `${view} ${width}: ${f}`))
-      }
+    if (view === 'app') await gather(page).click()
+    // A step of 7 lands on every kind of width; the breakpoints are added by name.
+    const widths = [...new Set([...Array.from({ length: 119 }, (_, i) => 768 + i * 7), 899, 900, 1023, 1024, 1199, 1200])]
+    for (const width of widths) {
+      await page.setViewportSize({ width, height })
+      const found = await stage.evaluate(async (el) => {
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const out = []
+        const root = document.documentElement
+        if (root.scrollWidth > root.clientWidth) out.push('the page scrolls sideways')
+        const box = el.getBoundingClientRect()
+        const mid = el.querySelector(el.dataset.view === 'app' ? '.bm-win' : '.bm-app').getBoundingClientRect()
+        const acts = el.querySelector('.bm-acts').getBoundingClientRect()
+        if (mid.top < box.top || mid.bottom > acts.top - 4) out.push('the app leaves its place')
+        if (mid.left < box.left - 1 || mid.right > box.right + 1) out.push('the app is wider than the stage')
+        for (const t of el.querySelectorAll('.bm-what b, .bm-what > span, .bm-win a')) if (t.scrollWidth > t.clientWidth + 1) out.push(`cut: ${t.textContent}`)
+        if (el.dataset.view === 'names') for (const n of el.querySelectorAll('.bm-name')) {
+          const r = n.getBoundingClientRect()
+          // A name's box is 6px wider than its words on each side, for its focus ring.
+          if (r.left < box.left - 7 || r.right > box.right + 7) out.push(`off the stage: ${n.textContent}`)
+          if ((r.left < mid.left ? mid.left - r.right : r.left - mid.right) < 18) out.push(`no room for a line: ${n.textContent}`)
+        }
+        return out
+      })
+      problems.push(...found.map((f) => `${view} ${width}: ${f}`))
     }
     // Mutation: widen --app's least size by 40px, or drop the 640px window under 1200px.
     expect(problems).toEqual([])
