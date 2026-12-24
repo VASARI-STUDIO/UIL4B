@@ -21,7 +21,9 @@
 .mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 @media(hover:hover){.mx-panel .mx-row:hover{background:color-mix(in srgb,var(--t0) 6%,transparent);text-decoration:none}}
 :is(.mx-panel,.mx-sheet) .mx-row:active{background:color-mix(in srgb,var(--t0) 12%,transparent)}
-@media(max-width:1099px){.mx-fam h3{padding-left:8px}.mx-names{grid-template-columns:auto auto}.mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:auto auto}.mx-row{padding:0 8px;font-size:14px}}
+/* Below 1280 the longest title takes the room it needs, so it stays on one line in the fallback font too. */
+@media(max-width:1279px){.mx-names{grid-template-columns:auto auto}.mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:auto auto}}
+@media(max-width:1099px){.mx-fam h3{padding-left:8px}.mx-row{padding:0 8px;font-size:14px}}
 
 /* TOOLS AND DISCOVER: pictures. Tools is seven to a row, and a group is as many sevenths wide as it has tools. Discover is one row of six. */
 .mx-panel .mx-shelf{min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:16px;padding:20px 24px 8px 20px}
