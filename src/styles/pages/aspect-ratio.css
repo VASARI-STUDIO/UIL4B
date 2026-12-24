@@ -360,13 +360,13 @@
     align-items: center;
     box-sizing: border-box;
     height: 54px;
-    margin: calc(var(--tl-gap) * -1) calc(var(--tl-gut, 16px) * -1) 0;
-    padding: 4px var(--tl-gut, 16px);
+    margin: calc(var(--tl-gap) * -1) calc(var(--tl-pad) * -1) 0;
+    padding: 4px var(--tl-pad);
     border-bottom: 1px solid var(--tl-line);
     background: var(--v3-ground);
   }
   .arc-page .rc-result-ratio { display: block; min-width: 0; margin-left: auto; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--tl-dim); }
-  .arc-page .rc-vis-stage { min-height: 112px; padding: 6px; }
+  .arc-page .rc-vis-stage { min-height: 147px; padding: 6px; }
 }
 
 @media (max-width: 767px) and (min-height: 480px) {
