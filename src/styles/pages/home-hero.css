@@ -325,13 +325,21 @@
   }
   .hh-copy { flex: none; padding: 14px 16px 0; }
   .hh-h1 { max-width: none; font-size: 34px; line-height: 1.06; letter-spacing: -.034em; }
-  .hh-sub { max-width: 17.5em; text-wrap: wrap; margin-top: 8px; line-height: 1.4; }
-  .spectrum.spectrum-home .hh-sub { font-size: calc(15px * var(--ws-t, 1)); }
+  .hh-sub { max-width: 19em; text-wrap: balance; margin-top: 8px; line-height: 1.4; }
+  .spectrum .hh-copy .hh-sub { font-size: calc(15px * var(--ws-t, 1)); }
   .hh-cta { width: 100%; margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; }
   .hh-go, .hh-ghost { height: 48px; justify-content: center; padding: 0 12px; font-size: calc(16px * var(--ws-t, 1)); }
   .hh-go-disc, .hh-note, .hh-search { display: none; }
   .hh-fig { flex: 1; min-height: 0; width: auto; max-width: none; margin: 16px 16px 0; padding: 0; overflow: visible; }
   .hh-loop { width: 100%; height: 100%; overflow: hidden; border: 0; border-radius: 16px; background: var(--hl-frame); box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
+  /* Until the demo arrives, its frame already holds the palette it opens on, in the same five columns:
+     first in the served shell, which has no frame of its own, then in the empty slot and loop. */
+  .hh-fig:not([data-ready]) { opacity: 1; }
+  .hh-fig[data-ready] { animation: none; }
+  .hh-slot:empty { border-radius: 16px; box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
+  .boot-shell .hh-hero::after { content: ""; flex: 1; min-height: 0; margin: 16px 16px 0; border-radius: 16px; --hl-frame: #0B0C0E; box-shadow: 0 0 0 1px rgba(239, 238, 234, .12); }
+  [data-theme="light"] .boot-shell .hh-hero::after { --hl-frame: #FFFFFF; box-shadow: 0 0 0 1px rgba(15, 15, 16, .12); }
+  .boot-shell .hh-hero::after, .hh-slot:empty, .hh-loop:empty { background: linear-gradient(90deg, #2A60E8 23.985%, #0F0F10 0 42.435%, #F5F5F2 0 60.886%, #FFF 0 79.336%, #1E40AF 0) 0 44px / 100% calc(100% - 44px) no-repeat var(--hl-frame); }
 }
 @media (max-width: 374px) {
   .hh-h1 { font-size: 30px; }

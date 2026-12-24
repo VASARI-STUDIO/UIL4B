@@ -11,8 +11,10 @@
 .phd-bar [aria-selected="true"]::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: currentColor; }
 .phd-bar .phd-pause { flex: 0 0 44px; display: grid; place-items: center; }
 
-.phd-view { flex: 1; min-height: 0; animation: phd-in 240ms ease-out; }
-.phd-view > * { height: 100%; animation: phd-in 240ms ease-out; }
+.phd-view { flex: 1; min-height: 0; }
+.phd-view > * { height: 100%; }
+/* The palette lands on the same five columns the empty frame shows, so it doesn't fade. */
+.phd-view > :not(.phd-cols) { animation: phd-in 240ms ease-out; }
 @keyframes phd-in { from { opacity: 0; } }
 
 .phd-cols { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) 1.12fr; }
