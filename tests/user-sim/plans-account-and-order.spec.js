@@ -21,30 +21,29 @@ const active = (extra) => ({ status: 'active', currentPeriodEnd: Date.now() + 30
 const pro = (page) => page.locator('.hpl-pro')
 
 test.describe('a Pro account sees the cadence it pays on', () => {
-  test('a monthly subscriber reads US$7 a month, billed monthly', async ({ page }) => {
+  test('a monthly subscriber reads US$7 a month', async ({ page }) => {
     watch(page, 'a monthly subscriber checking their plan')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active({ interval: 'monthly' }) })
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Everything below is yours to use.')
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
     await expect(pro(page).locator('.pa-amt')).toHaveText('US$7')
     await expect(pro(page).locator('.pa-per')).toHaveText('a month')
-    await expect(pro(page).locator('.pa-slot')).toContainText('US$7 billed monthly.')
-    await expect(pro(page).locator('.pa-slot')).not.toContainText(/yearly|US\$48/)
+    await expect(pro(page).locator('.pa-price')).not.toContainText(/yearly|US\$48/)
+    await expect(pro(page).locator('.pa-slot'), 'a subscriber is shown terms to buy').toHaveCount(0)
   })
 
-  test('a yearly subscriber reads US$4 a month, billed yearly, and US$48 billed yearly', async ({ page }) => {
+  test('a yearly subscriber reads what they pay, US$48 a year', async ({ page }) => {
     watch(page, 'a yearly subscriber checking their plan')
     await stub(page)
     await signIn(page, { plan: 'pro', subscription: active({ interval: 'yearly' }) })
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-amt')).toHaveText('US$4')
-    await expect(pro(page).locator('.pa-per')).toHaveText('a month, billed yearly')
-    await expect(pro(page).locator('.pa-slot')).toContainText('US$48 billed yearly.')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('US$48')
+    await expect(pro(page).locator('.pa-per')).toHaveText('a year')
   })
 
   test('a Pro account whose cadence is unknown sees no price, only that Pro is active', async ({ page }) => {
@@ -54,10 +53,10 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Everything below is yours to use.')
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
     await expect(pro(page).locator('.pa-amt'), 'a price was printed with no cadence to base it on').toHaveCount(0)
     await expect(pro(page).locator('.pa-per')).toHaveCount(0)
-    await expect(pro(page).locator('.pa-slot')).not.toContainText(/US\$|billed/)
+    await expect(pro(page).locator('.pa-pro-top')).not.toContainText(/US\$|billed/i)
     await expect(pro(page), 'an outage word reached a Pro account').not.toContainText('Unavailable')
   })
 
@@ -68,9 +67,10 @@ test.describe('a Pro account sees the cadence it pays on', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-active')).toHaveText('Everything below is yours to use.')
-    await expect(pro(page)).not.toContainText(/Unavailable|Stripe/)
+    await expect(pro(page).locator('.pa-tag--pro')).toHaveText('Your plan')
+    await expect(pro(page)).not.toContainText(/Unavailable|Stripe|couldn’t load/)
     await expect(pro(page).locator('.pa-amt')).toHaveCount(0)
+    await expect(pro(page).locator('.pa-per'), 'how often they pay is known without a price').toHaveText('Billed monthly.')
   })
 })
 

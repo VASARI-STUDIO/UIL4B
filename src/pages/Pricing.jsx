@@ -241,13 +241,11 @@ export default function Pricing() {
   // checkout: only 'live' does (planFacts.js priceState).
   const state = priceState({ price, offers, selectedId: offer.id, retrying })
   const live = canCheckout(state)
-  // A Pro account has nothing to buy, so an outage or an unknown cadence prints no price and no outage line.
-  const hidePrice = isPro && !(accountOffer && live)
   const outage = state === 'unreachable' || state === 'no-currency' || state === 'cadence-missing'
   // When another cadence still has a price the service did answer, and only the
   // selected cadence is unavailable; the note says which.
   const otherOffer = offers.find((o) => o.id !== offer.id && o.amountLabel)
-  const stateCtx = { currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: otherOffer?.label || offers.find((o) => o.id !== offer.id)?.label }
+  const stateCtx = { surface: 'plans', currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: otherOffer?.label || offers.find((o) => o.id !== offer.id)?.label }
   const stateCopy = priceStateCopy(state, stateCtx)
   // A visitor in another currency reads "US$4", never a bare "$" that could be their own.
   const money = (amount) => formatMoney(amount, currency, { qualify: true })
@@ -322,7 +320,6 @@ export default function Pricing() {
   let foot1
   let foot2 = ''
   if (isPro) {
-    if (!hidePrice) detail1 = `${liveTotal} billed ${BILLED_EVERY[offer.id]}.`
     foot1 = 'Manage your plan and receipts in Settings.'
   } else if (live) {
     detail1 = offer.trialDays
@@ -342,7 +339,6 @@ export default function Pricing() {
   }
   const priceSize = live || state === 'loading' || state === 'retrying' ? 'pa-amt' : 'pa-amt pa-amt--word'
   // Every price state holds the live slot's height, so the Pro button does not move when the price lands.
-  const detailMin = isPro ? ' pa-slot--short' : ''
   const fx = switched ? ' pl-fx' : ''
   const fxKey = switched ? billing : 'first'
 
@@ -407,6 +403,8 @@ export default function Pricing() {
   // tab order behind the picture.
   const wide = useMediaQuery('(min-width: 1200px)')
   const proFirst = hasAction && !wide
+  // With the height for it, the switch sits on the price it changes; otherwise it shares the plan's row.
+  const switchByPrice = useMediaQuery('(min-width: 1200px) and (min-height: 800px)')
 
   // The docked bar's one action, by state: Pro's pill when the live price is
   // up, the recovery button when the price is down or missing, Free's toolkit
@@ -486,10 +484,31 @@ export default function Pricing() {
   )
 
   const showSwitch = !isPro && state !== 'no-currency'
+  const billingSwitch = showSwitch && (
+    <div className="pl-switch" role="radiogroup" aria-label="Billing">
+      {offers.map((o, index) => (
+        <button
+          key={o.id}
+          type="button"
+          role="radio"
+          ref={(node) => { segRefs.current[o.id] = node }}
+          className={`pl-seg${billing === o.id ? ' pl-on' : ''}`}
+          aria-checked={billing === o.id}
+          tabIndex={billing === o.id ? 0 : -1}
+          onClick={() => chooseBilling(o.id)}
+          onKeyDown={(event) => onSegKey(event, index)}
+        >
+          {o.saving > 0 ? <>{o.label} · <span className="pl-save">Save {o.saving}%</span></> : o.label}
+        </button>
+      ))}
+    </div>
+  )
   const showPill = live && !isPro
   // The docked bar and the stuck table head: what is charged, and when.
   const chargeWhen = offer.trialDays ? `After ${offer.trialDays} days free.` : 'Charged today.'
-  const stickyPro = stuck && showPill
+  // Under 1200 the docked bar carries the price, so the head only names the plan.
+  const headPrice = stuck && showPill && wide
+  const stickyPro = headPrice
     ? <><span>Pro · <strong className="hpl-num">{liveTotal}</strong> a {unitOf(offer)}</span> <span className="pl-headsub">{chargeWhen} Cancel any time.</span></>
     : 'Pro'
   const pillOn = stuck && showPill
@@ -504,37 +523,30 @@ export default function Pricing() {
               <h2 className="hpl-plan">Pro</h2>
               {isPro && <span className="pa-tag pa-tag--pro">Your plan</span>}
             </div>
-            {showSwitch && (
-              <div className="pl-switch" role="radiogroup" aria-label="Billing">
-                {offers.map((o, index) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    role="radio"
-                    ref={(node) => { segRefs.current[o.id] = node }}
-                    className={`pl-seg${billing === o.id ? ' pl-on' : ''}`}
-                    aria-checked={billing === o.id}
-                    tabIndex={billing === o.id ? 0 : -1}
-                    onClick={() => chooseBilling(o.id)}
-                    onKeyDown={(event) => onSegKey(event, index)}
-                  >
-                    {o.saving > 0 ? <>{o.label} · <span className="pl-save">Save {o.saving}%</span></> : o.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            {!switchByPrice && billingSwitch}
           </div>
-          {isPro && <p className="pa-active">Everything below is yours to use.</p>}
           <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
-          <p key={fxKey} className={`pa-price${fx}${hidePrice ? ' pa-price--hold' : ''}`} aria-live="polite">
-            {!hidePrice && <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>}
-            {live && !hidePrice && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}
-          </p>
+          {switchByPrice && billingSwitch}
+          {/* A Pro account has nothing to buy: it reads what it pays, or only how often while there is
+              no live price, and nothing when its record names no cadence. */}
+          {isPro ? accountOffer && (
+            <p className="pa-price" aria-live="polite">
+              {live && <span className="pa-amt">{liveTotal}</span>}
+              <span className="pa-per">{live ? `a ${unitOf(offer)}` : `Billed ${BILLED_EVERY[offer.id]}.`}</span>
+            </p>
+          ) : (
+            <p key={fxKey} className={`pa-price${fx}`} aria-live="polite">
+              <span className={priceSize}>{live ? liveAmount : stateCopy.word}</span>
+              {live && <span className="pa-per">{offer.months > 1 ? `a month, billed ${BILLED_EVERY[offer.id]}` : 'a month'}</span>}
+            </p>
+          )}
         </div>
-        <div key={`slot-${fxKey}`} className={`pa-slot${detailMin}${fx}`} id={outage ? 'pricing-noprice' : undefined}>
-          <p>{detail1}</p>
-          <p>{detail2}</p>
-        </div>
+        {!isPro && (
+          <div key={`slot-${fxKey}`} className={`pa-slot${fx}`} id={outage ? 'pricing-noprice' : undefined}>
+            <p>{detail1}</p>
+            <p>{detail2}</p>
+          </div>
+        )}
         <PlanFigure />
         <div className={`pa-act${hasAction ? '' : ' pa-act--none'}`} ref={actRef}>
           {hasAction && <div className="pa-cta">{proCta}</div>}
@@ -605,7 +617,7 @@ export default function Pricing() {
                   <th scope="col" className="pl-ink">Free</th>
                   <th scope="col" className="pl-ink">
                     <div className="pl-headpro">
-                      <span key={`head-${fxKey}`} className={`pl-headlabel${stuck && showPill ? ' pl-headlabel--price' : ''}${fx}`}>{stickyPro}</span>
+                      <span key={`head-${fxKey}`} className={`pl-headlabel${headPrice ? ' pl-headlabel--price' : ''}${fx}`}>{stickyPro}</span>
                       {/* Only a live price may link to checkout; every other state, and a Pro account, has no pill in the markup. */}
                       {showPill && (
                         <Link
@@ -762,6 +774,8 @@ export default function Pricing() {
             </>
           )}
           {barKind === 'action' && (
+            <>
+            <p className="pl-bar-text pl-bar-say">{stateCopy.bar || stateCopy.line1}</p>
             <button
               type="button"
               className="hm-close-ghost ui-pill-out pl-bar-ghost"
@@ -771,6 +785,7 @@ export default function Pricing() {
             >
               {stateCopy.button}
             </button>
+            </>
           )}
           {barKind === 'toolkit' && (
             <Link className="hm-close-ghost ui-pill-out pl-bar-ghost" to="/projects" tabIndex={barOn ? 0 : -1}>Open the toolkit</Link>

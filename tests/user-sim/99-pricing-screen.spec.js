@@ -618,14 +618,14 @@ test.describe('when the price service cannot answer', () => {
     await expect(pro(page).locator('.pa-per'), 'a cadence is printed beside no price').toHaveCount(0)
     await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ }), 'a checkout is offered with no price').toHaveCount(0)
     await expect(pro(page).getByRole('button', { name: 'Pricing unavailable right now' })).toHaveCount(0)
-    await expect(pro(page).locator('#pricing-noprice')).toContainText('so no checkout can start')
+    await expect(pro(page).locator('#pricing-noprice')).toContainText('Nothing has been charged')
     await expect(page.getByText(/Save d+%/), 'a saving is claimed with no prices to compute it').toHaveCount(0)
     await expect(page.locator('main a[href*="/checkout"]').filter({ visible: true }), 'a checkout link is visible with no price').toHaveCount(0)
 
     // Recovery: the service answers on retry, and the offer returns.
     await page.unroute('**/api/get-prices')
     await stubPrices(page)
-    await pro(page).getByRole('button', { name: 'Retry live pricing' }).click()
+    await pro(page).getByRole('button', { name: 'Try again' }).click()
     await expect(pro(page).locator('.pa-amt')).toHaveText(money(LIVE.yearly.usd / 12))
     await expect(proCta(page)).toBeVisible()
   })
@@ -641,7 +641,7 @@ test.describe('when the price service cannot answer', () => {
     await expect(unavailable).toContainText('No USD price for Yearly')
     await expect(unavailable).toContainText('Monthly can be bought in USD')
     await expect(unavailable, 'the price service answered, so it is not an outage').not.toContainText(/didn.t load/)
-    await expect(pro(page).getByRole('button', { name: 'Retry live pricing' }), 'Retry cannot fix a missing price').toHaveCount(0)
+    await expect(pro(page).getByRole('button', { name: 'Try again' }), 'Retry cannot fix a missing price').toHaveCount(0)
     await expect(pro(page).getByRole('button', { name: 'Switch to Monthly' })).toBeVisible()
 
     await choose(page, 'Monthly')

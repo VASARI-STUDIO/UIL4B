@@ -544,8 +544,22 @@ export const PRICE_STATE_COPY = Object.freeze({
   live: () => ({ word: null, line1: '', line2: '', button: null, under: '' }),
 })
 
-/** The words for one state, from the one table above. */
-export const priceStateCopy = (state, ctx = {}) => PRICE_STATE_COPY[state](ctx)
+/* On /plans nobody has started paying, so an outage says what it means for the reader.
+ *   bar  the line beside the docked bar's button, which sits away from the price. */
+const PLANS_STATE_COPY = Object.freeze({
+  unreachable: {
+    line1: 'We couldn’t load the price. Nothing has been charged.',
+    line2: '',
+    button: 'Try again',
+    bar: 'We couldn’t load the Pro price.',
+  },
+})
+
+/** The words for one state, from the one table above; `surface: 'plans'` takes that page's own. */
+export const priceStateCopy = (state, ctx = {}) => ({
+  ...PRICE_STATE_COPY[state](ctx),
+  ...(ctx.surface === 'plans' ? PLANS_STATE_COPY[state] : null),
+})
 
 /**
  * Which cadence a live subscription is on, or null when the record cannot say.

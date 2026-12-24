@@ -16,6 +16,8 @@ const stub = (page, delay) => page.route('**/api/get-prices*', async (route) => 
 })
 // The two lines of terms (42) and the space round them; more than this and the price has left its button.
 const MAX_PRICE_GAP = 100
+// What sits over the price, the switch or the heading, stays with it too.
+const MAX_GAP_OVER_PRICE = 40
 const cta = (page) => page.locator('.hpl-pro .pa-cta').locator('a, button').first()
 const top = async (page) => Math.round((await cta(page).boundingBox()).y + await page.evaluate(() => window.scrollY))
 
@@ -98,7 +100,7 @@ for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
         await expect(amt).toHaveText('Unavailable')
         await measure('outage')
 
-        await pro.locator('.pa-cta').getByRole('button', { name: 'Retry live pricing' }).click()
+        await pro.locator('.pa-cta').getByRole('button', { name: 'Try again' }).click()
         await expect(pro.locator('.pa-cta button')).toHaveText('Checking Stripe…')
         await measure('retrying')
 
@@ -154,6 +156,13 @@ for (const [width, height] of [[1200, 900], [1440, 900], [1920, 1080]]) {
       const gap = Math.round(b.y - (a.y + a.height))
       expect(gap, `${cadence}: the price and its button have drifted apart`).toBeLessThanOrEqual(MAX_PRICE_GAP)
       expect(gap, `${cadence}: the price overlaps its button`).toBeGreaterThan(0)
+      const sw = await page.getByRole('radiogroup', { name: 'Billing' }).boundingBox()
+      const heading = await page.locator('.hpl-pro .hpl-tagline').boundingBox()
+      for (const [name, over, under] of [['the switch and the price', sw, a], ['the heading and the switch', heading, sw]]) {
+        const space = Math.round(under.y - (over.y + over.height))
+        expect(space, `${cadence}: ${name} overlap`).toBeGreaterThan(0)
+        expect(space, `${cadence}: a hole opened between ${name}`).toBeLessThanOrEqual(MAX_GAP_OVER_PRICE)
+      }
     }
   })
 }

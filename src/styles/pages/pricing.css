@@ -105,14 +105,14 @@
   .pricing .pa-freefig { margin: 16px 0 20px; }
   /* The offer takes the height the pictures set, so no gap opens over the button. */
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-top: 36px; }
-  /* What height is left goes between the heading and the price, so the price, its terms and the button stay together. */
+  /* What height is left goes round the switch, so the price, its terms and the button stay together. */
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) { grid-template-rows: 1fr auto auto; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-pro-top { align-self: stretch; display: flex; flex-direction: column; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: auto; padding-top: 24px; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-act { margin-top: 16px; }
   /* Beside a Pro account, Free spreads evenly to the same height. */
-  .pricing .pa-pair:has(.pa-pro-grid--mine) .hpl-amount { margin-top: 28px; }
-  .pricing .pa-pair:has(.pa-pro-grid--mine) .pa-freefig { margin: 28px 0 32px; }
+  .pricing .pa-pair:has(.pa-pro-grid--mine) .hpl-free .hpl-amount { margin-top: 32px; }
+  .pricing .pa-pair:has(.pa-pro-grid--mine) .pa-freefig { margin: 32px 0 28px; }
   /* The shorter Free list spreads to the height of Pro's. */
   .pricing .pa-pair .hpl-freelist { align-content: space-between; gap: 12px; }
   /* Three columns, so nine rows leave no gap; the icon sits on the title's line and the text takes the full column. */
@@ -172,30 +172,28 @@
   flex-wrap: wrap;
   gap: 12px 24px;
 }
-/* An account already on Pro has nothing to choose: the heading runs on one line, then the account button,
-   with the price it pays under it on a phone and beside it from 768. The button comes before the price, so
-   it holds still while the price loads and when none can be shown. The two kits run across the panel. */
+/* An account already on Pro has nothing to choose: the heading, what it pays, then the account button; from
+   768 the price sits beside the button. The price row holds one height, so the button is still while the
+   price loads. The two kits run across the panel. */
 .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-proline { grid-column: 1 / -1; grid-row: 1; }
-.pricing .pa-pair .pa-pro-grid--mine .pa-active { grid-column: 1 / -1; grid-row: 2; }
-.pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1 / -1; grid-row: 3; max-width: none; }
+.pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1 / -1; grid-row: 2; max-width: none; }
 .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 1; grid-row: 4; align-self: start; display: block; max-width: none; min-height: 0; margin-top: 20px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { margin-top: 0; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 12px; min-height: 0; }
-.pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 5; margin: 20px 0 0; min-height: 0; }
-.pricing .pa-pair .pa-pro-grid--mine .pa-price--hold { display: none; }
-.pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 1; grid-row: 6; margin: 4px 0 0; min-height: 0; }
-.pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 7; margin-top: 24px; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 3; margin: 16px 0 0; min-height: 40px; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 40px; }
+.pricing .pa-pair .pa-pro-grid--mine .pa-per { flex-basis: auto; }
+.pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 5; margin-top: 24px; }
 .pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 768px) {
   .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-row: 4 / span 2; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-row: 3; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 44px; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 2; grid-row: 4; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 2; grid-row: 5; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-row: 6; }
+  /* Level with the button beside it. */
+  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 2; margin-top: 20px; min-height: 48px; align-content: center; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-row: 4; }
 }
 .pricing .pa-act--none { margin-top: 8px; min-height: 0; gap: 0; }
 .pricing .pa-cta { flex: none; display: flex; align-items: center; }
@@ -205,16 +203,9 @@
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
-.pricing .pa-foot p { margin: 0; text-wrap: pretty; }
+.pricing .pa-foot p { margin: 0; text-wrap: balance; }
 
 .pricing .pa-proline { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.pricing .pa-active {
-  margin: 8px 0 0;
-  font-size:calc(14px * var(--ws-t,1));
-  line-height: 1.4;
-  white-space: nowrap;
-  color: rgba(var(--sp-ink-rgb), .62);
-}
 .pricing .pa-price {
   margin: 24px 0 0;
   min-height: 64px;
@@ -240,7 +231,6 @@
   line-height: 1.5;
   color: rgba(var(--sp-ink-rgb), .62);
 }
-.pricing .pa-slot--short { min-height: 21px; }
 .pricing .pa-slot p { margin: 0; text-wrap: balance; }
 
 .pricing .pa-go { min-width: 240px; }
@@ -327,13 +317,26 @@
   .pricing .pa-pro-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
 }
 
-/* 1200 to 1249: the price column is under 303px, so the price label wraps under
-   the amount on Yearly; both billing states hold one height so the panels never change height. */
+/* 1200 to 1299: the price column is too narrow for the amount and its label, so the label sits under
+   a smaller amount in every state and the panels never change height. */
+@media (min-width: 1200px) and (max-width: 1299px) {
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-amt { --pa-amt: 56px; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { box-sizing: content-box; min-height: 81px; align-content: flex-start; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-per { flex-basis: 100%; line-height: 21px; }
+}
 @media (min-width: 1200px) and (max-width: 1249px) {
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 110px; }
   /* The cancel line takes two lines here, so three are held. */
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-foot { min-height: 4.5em; }
   .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .hpl-freefoot { min-height: calc(56px + 12px + 60.75px * var(--ws-t, 1)); }
+}
+
+/* The switch over the price, the leftover height shared above and below it. */
+@media (min-width: 1200px) and (min-height: 800px) {
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-top: 28px; }
+  .pricing .pa-pro-top > .pl-switch { align-self: flex-start; margin-block: auto; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: 0; padding-top: 0; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-bottom: 16px; }
+  .pricing .pa-pro-top > .pl-switch + .pa-price { margin-top: 16px; }
 }
 
 /* Short desktop windows (a 720 or 768 high laptop): the head and the Pro card give
@@ -571,10 +574,7 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 
   .pricing .pa-pro-grid { grid-template-columns: minmax(0, 1fr); }
   .pricing .pa-slot { margin-top: 8px; min-height: 42px; }
-  .pricing .pa-slot--short { min-height: 21px; }
   .pricing .pa-price { margin-top: 20px; min-height: 0; column-gap: 10px; }
-  /* A Pro account with no price to print holds the row only side by side. */
-  .pricing .pa-price--hold { display: none; }
   .pricing .pa-per { font-size:calc(15px * var(--ws-t,1)); line-height: 1.4; }
 
   /* The action row: the button the width of the panel (420 at most on a tablet), the note under it. */
@@ -726,8 +726,11 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
     cursor: pointer;
     /* The bar is the page's own ground, not the closing section's dark one. */
     color: var(--sp-ink);
-    border-color: rgba(var(--sp-ink-rgb), .2);
+    border-color: rgba(var(--sp-ink-rgb), .5);
   }
+  /* Beside words, the button is as wide as its label. */
+  .pricing .pl-bar-say { margin: 0; font-size:calc(14px * var(--ws-t,1)); line-height: 1.35; text-wrap: balance; }
+  .pricing .pl-bar-say + .pl-bar-ghost { flex: none; }
   .pricing .pl-bar-ghost:active { transform: none; }
   .pricing .pl-bar-ghost:focus-visible { outline-color: var(--sp-ink); }
 }
@@ -746,8 +749,6 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-pro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto) 1fr; }
   .pricing .pa-pro-top { display: contents; }
   .pricing .pa-proline { grid-column: 1 / -1; grid-row: 1; }
-  /* Three lines held: the outage words run to three here, and the button must not move. */
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) > .pa-slot { min-height: 63px; }
   .pricing .pa-pro-grid > .pa-slot { grid-row: 5; }
   .pricing .pa-pro-grid > .pa-act { grid-row: 6; }
   .pricing .pa-pro-grid > .pa-fig { grid-column: 2; grid-row: 2 / span 5; margin-top: 20px; }
@@ -765,14 +766,10 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pl-t thead th:nth-child(3) { width: 38%; }
 }
 
-/* A three-figure price such as A$6.25 drops its label a line here, so that line is held. */
-@media (min-width: 1250px) and (max-width: 1299px) {
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 110px; }
-}
-
 /* A narrow tablet: the price's label sits under it in every state, so the button holds still when a price lands. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 89px; align-content: flex-start; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { min-height: 81px; align-content: flex-start; }
+  .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-amt { --pa-amt: 56px; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-per { flex-basis: 100%; }
 }
 
@@ -808,7 +805,6 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-freefig { margin: 20px 0 0; }
   .pricing .hpl-freefoot { align-self: stretch; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 20px; }
   .pricing .hpl .hpl-freefoot .hpl-ghost { min-height: 56px; }
-  .pricing .pa-active { margin-top: 16px; white-space: normal; line-height: 1.5; }
 
   /* The billing switch runs the width of the panel: a 52 track, 44 segments. */
   .pricing .pa-proline { display: block; min-height: 0; }
@@ -821,7 +817,6 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pa-amt { --pa-amt: 42px; }
   .pricing .pa-amt--word { font-size:calc(40px * var(--ws-t,1)); }
   .pricing .pa-slot { min-height: 63px; }
-  .pricing .pa-slot--short { min-height: 21px; }
   .pricing .pa-act { max-width: none; }
 
   .pricing .pl-panel { margin-top: 12px; }
@@ -885,7 +880,10 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 /* The outage word ("Unavailable") is a status, not a price: body size, so it
    does not read as a plan that does not exist. Line height is held so the card
    does not jump when the live amount returns. */
-.pricing .pa-amt--word { display: flex; align-items: center; min-height: var(--pa-amt); font-size: calc(20px * var(--ws-t,1)); font-weight: 500; letter-spacing: 0; line-height: var(--pa-amt); }
+.pricing .pa-amt--word { display: flex; align-items: center; min-height: var(--pa-amt); font-size: calc(20px * var(--ws-t,1)); font-weight: 500; letter-spacing: 0; line-height: 1.3; }
+/* The height the price will need is shared above and below the status. */
+.pricing .pa-pro-grid .pa-price:has(.pa-amt--word) { align-content: center; }
+@media (min-width: 768px) { .pricing .pa-amt--word { font-size: calc(28px * var(--ws-t,1)); } }
 
 /* The plan we want chosen reads as the lead card: the Free card's ground and a
    2px ink border, not a washed grey fill that looks disabled. */

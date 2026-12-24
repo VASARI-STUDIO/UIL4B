@@ -144,7 +144,8 @@ test('at 390 the docked bar stays on screen from the Retry press until the price
   }
   await onScreen('before Retry')
 
-  await bar.getByRole('button', { name: 'Retry live pricing' }).click()
+  await expect(bar.locator('.pl-bar-say'), 'the bar does not say what failed').toHaveText('We couldn’t load the Pro price.')
+  await bar.getByRole('button', { name: 'Try again' }).click()
   const pressed = bar.getByRole('button')
   await expect(pressed, 'the press has no answer in the bar').toHaveAttribute('aria-busy', 'true')
   await onScreen('while Retry checks')
