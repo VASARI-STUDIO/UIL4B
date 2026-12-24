@@ -7,6 +7,7 @@ import useCommunityHub from '../components/community/useCommunityHub'
 import ShareDialogs from '../components/community/ShareDialogs'
 import { PieceGrid, SampleLine } from '../components/community/pieceUi'
 import { usePieceActions, useTileMenu } from '../components/community/pieceActions'
+import { UPLOADS_OPEN } from '../config/communityUploads'
 import { SHOWCASE_PIECES, SHOWCASE_TOPICS, pieceHaystack } from '../data/communityShowcase'
 import '../styles/pages/community.css'
 
@@ -155,10 +156,10 @@ export default function Community({ toast }) {
         </div>
         <div className="cm-head-actions">
           {share}
-          <button type="button" className="cm-btn cm-btn-line" onClick={() => hub.ask('upload')} disabled={busy} aria-busy={busy || undefined}>
+          {UPLOADS_OPEN && <button type="button" className="cm-btn cm-btn-line" onClick={() => hub.ask('upload')} disabled={busy} aria-busy={busy || undefined}>
             {phone && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>}
             Upload inspiration
-          </button>
+          </button>}
         </div>
       </header>
 

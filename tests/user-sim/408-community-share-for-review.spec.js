@@ -20,6 +20,7 @@
 //       -> "4. a signed-out visitor is asked to sign in first"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { UPLOADS_OPEN } from '../../src/config/communityUploads.js'
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -129,6 +130,11 @@ test.describe('Community Hub: share for review', () => {
       await link.getByRole('button', { name: 'Send for review' }).tap()
       await expect(dialog(page, 'Sent for review')).toBeVisible()
       expect(await docsIn(page, 'community-submissions')).toHaveLength(1)
+      if (!UPLOADS_OPEN) {
+        await seeYourSubmissions(page, 'Sent for review')
+        await expect(row(page, 'Harbour Dashboard').locator('.cm-sub-status')).toHaveText('Pending review')
+        return
+      }
       await dialog(page, 'Sent for review').getByRole('button', { name: 'Done' }).tap()
 
       await header(page).getByRole('button', { name: 'Upload inspiration' }).tap()
