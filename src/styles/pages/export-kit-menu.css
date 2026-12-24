@@ -246,10 +246,10 @@ body:has(.xd--kit) .toast{visibility:hidden}
 /* an upright phone: the plan sits on the kit's picture, and the spacing is close, so the pages keep half the screen */
 @media (max-width:767px) and (min-height:521px){
   .xk-nm .xk-tag{position:absolute;right:4px;top:4px;height:20px;padding:0 6px;border-radius:999px}.xk-nm .xk-tag:not(.xk-free){background:var(--v3-raised);color:var(--v3-ink)}.xk-nm .xk-tag svg{display:none}
-  .xk-im{aspect-ratio:2.2/1}.xk-pk{padding-top:4px}.xk .xk-lb--kit{margin-bottom:5px}.xk-card{gap:3px}.xk-opt{gap:4px}.xk-ft{gap:2px;padding-top:2px}
+  .xk-im{aspect-ratio:2.2/1}.xk-pk{padding-top:4px}.xk .xk-lb--kit{margin-bottom:5px}.xk-card{gap:6px}.xk-nm{min-height:17px;line-height:17px}.xk-opt{gap:4px}.xk-ft{gap:2px;padding-top:2px}
 }
 @media (max-width:767px) and (min-height:521px) and (max-height:640px){.xk .xk-lb--kit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media (min-width:360px) and (max-width:767px) and (max-height:640px){.xk-im{aspect-ratio:2/1}.xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:0}.xk-pk{padding-top:4px}.xk-card{gap:2px}.xk-opt{gap:4px}.xk-ft{gap:4px;padding-top:0}}
+@media (min-width:360px) and (max-width:767px) and (max-height:640px){.xk-im{aspect-ratio:2/1}.xk:not([data-full]) .xk-sv[data-mode="wall"]{margin-bottom:0}.xk-pk{padding-top:4px}.xk-card{gap:5px}.xk-opt{gap:4px}.xk-ft{gap:4px;padding-top:0}}
 @media (max-width:767px) and (max-height:640px){.xk-fields{gap:14px}.xk-fields .xk-in textarea{min-height:72px}}
 @media (max-width:359px){.xk-nm>span:first-child svg{position:absolute;top:4px;left:4px;width:16px;height:16px;padding:2px;border-radius:999px;background:var(--v3-raised)}.xk-hd{gap:0;padding:0 4px 0 12px}.xk-tabs button{padding:0 11px}}
 @media (max-width:379px){.xk-row .xk-seg button{padding:0 8px}.xk-pager p{min-width:36px}.xk .xk-seeall{padding:0 12px}.xk-edit{padding:0 10px}}
