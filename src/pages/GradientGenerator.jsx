@@ -25,6 +25,7 @@ import { rangeOf, toggleIn, shiftGroup, removable } from '../utils/stopSelection
 import { emptyHistory, recordLook, undoLook, redoLook, canUndo, canRedo, startsBurst, isTextEntry, historyShortcut } from '../utils/gradientHistory'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useToolSheet from '../hooks/useToolSheet'
+import scrollCue from '../utils/scrollCue'
 import { useEscapeLayer } from '../components/palette/escapeLayer'
 import { hexToOklch } from '../utils/colors'
 import { normaliseHex, newStopColour, presetMatches } from '../utils/gradientEdit'
@@ -969,7 +970,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       // and never so tall that its top rises above the site header.
       const headTop = 64
       const cap = Math.max(160, Math.round(dockTop - headTop))
-      root.style.setProperty('--grd-sheet-max', `${Math.min(cap, Math.max(160, Math.min(sheetMax, avail - stageMin)))}px`)
+      // The sheet stands on the bottom of the screen, over the dock and the tab bar, so it gains their height.
+      const under = Math.max(0, Math.round(window.innerHeight - dockTop))
+      root.style.setProperty('--grd-sheet-max', `${Math.min(cap, Math.max(160, Math.min(sheetMax, avail - stageMin))) + under}px`)
     }
     runRef.current = run
     run()
@@ -2838,7 +2841,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           {/* Tapping a stop row brings its editor into view in the sheet; focus stays on the row. Remove does not:
               the list would scroll out from under the finger, and the next tap would land on something else. Nor does a lock,
               nor a key press, which would scroll the focused row out of sight, nor a tap in Select mode, which adds or removes the row. */}
-          <div className="grd-sheet-body" onClick={(e) => {
+          <div className="grd-sheet-body" ref={scrollCue} onClick={(e) => {
             if (e.detail === 0 || selMode || !(e.target instanceof Element) || !e.target.closest('.grd-stop-select, .grd-stop-pick')) return
             // Scroll the sheet's own scroller, never the window (scrollIntoView would also move the page behind).
             const body = e.currentTarget
