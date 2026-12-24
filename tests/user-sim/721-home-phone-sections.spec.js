@@ -296,6 +296,45 @@ test('a kit page that fails to load offers another try', async ({ browser }) => 
   await ctx.close()
 })
 
+for (const width of [320, 390]) {
+  test(`with text at twice its size nothing is cut off at ${width}px`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 664 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+    const page = await ctx.newPage()
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await expect(page.locator('.phone-text-probe')).toBeAttached()
+    await expect(page.locator('html')).not.toHaveAttribute('data-large-text')
+    // What a phone's own text setting does: every size doubles and the page keeps its width.
+    const double = () => page.evaluate(() => {
+      const all = [...document.querySelectorAll('body *:not(svg, svg *, [data-doubled])')]
+      const sizes = all.map((el) => [parseFloat(getComputedStyle(el).fontSize), parseFloat(getComputedStyle(el).lineHeight)])
+      all.forEach((el, i) => {
+        el.dataset.doubled = ''
+        el.style.setProperty('font-size', `${sizes[i][0] * 2}px`, 'important')
+        if (sizes[i][1]) el.style.setProperty('line-height', `${sizes[i][1] * 2}px`, 'important')
+      })
+    })
+    await double()
+    // Mutation: drop the useLargeText() call from PhoneDemo.jsx.
+    await expect(page.locator('html')).toHaveAttribute('data-large-text')
+    const cut = await page.evaluate(() => {
+      const wide = document.documentElement.clientWidth
+      const words = '.phd-bar button, .pho-row, .pho-pal-c span, .pho-btn, .pho-seg button, .pho-rest a, .pho-tw th, .pho-tw td, .hm-close-cta, .sp-fold a'
+      return [...document.querySelectorAll(words)].filter((el) => el.getClientRects().length).flatMap((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const box = range.getBoundingClientRect()
+        const own = el.getBoundingClientRect()
+        const fits = box.left >= -1 && box.right <= wide + 1 && el.scrollWidth <= el.clientWidth + 1 && box.height <= own.height + 1
+        return fits ? [] : [`${el.className || el.tagName}: ${el.textContent.trim().slice(0, 24)}`]
+      })
+    })
+    // Mutation: remove any one rule from home-phone-large.css.
+    expect(cut).toEqual([])
+    await ctx.close()
+  })
+}
+
 test('a window crossing between computer and phone width swaps the sections without an error', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await ctx.newPage()
