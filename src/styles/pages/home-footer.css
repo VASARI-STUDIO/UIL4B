@@ -396,6 +396,8 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
 .sp-fold svg { color: rgba(239, 238, 234, .62); }
 .sp-fold ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; padding-bottom: 12px; }
 .sp-footer--home .sp-fold a { display: flex; align-items: center; min-height: 44px; font-size: 16px; color: rgba(239, 238, 234, .74); text-decoration: none; }
-.sp-fold .sp-fold-line { display: flex; flex-wrap: wrap; gap: 0 20px; padding: 8px 0 0; border-top: 1px solid rgba(239, 238, 234, .12); }
-.sp-footer--home .sp-fold .sp-fold-line a { min-width: 44px; font-size: 14px; }
+.sp-fold > div:last-of-type { border-bottom: 1px solid rgba(239, 238, 234, .12); }
+/* 20px between words, all of it inside the links' own tap areas */
+.sp-fold .sp-fold-line { display: flex; flex-wrap: wrap; gap: 0; margin: 8px -10px 0; padding: 0; }
+.sp-footer--home .sp-fold .sp-fold-line a { padding: 0 10px; font-size: 14px; }
 .sp-fold :is(a, button):active { color: #EFEEEA; }

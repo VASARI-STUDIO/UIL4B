@@ -9,13 +9,13 @@ import { useSyncExternalStore } from 'react'
 //   large   1440 and up        1296 x 600
 //   wide    1200 to 1439       1136 x 460
 //   tablet  768 to 1199        704 x 620   (zoomed in steps by the stylesheet)
-//   phone   under 768          358 x 312 at 390 x 664; fills the first screen's room at every size
+//   phone   under 768          358 x 330 at 390 x 664; fills the first screen's room at every size
 
 export const LOOP_SIZES = Object.freeze({
   large: Object.freeze({ width: 1296, height: 600 }),
   wide: Object.freeze({ width: 1136, height: 460 }),
   tablet: Object.freeze({ width: 704, height: 620 }),
-  phone: Object.freeze({ width: 358, height: 312 }),
+  phone: Object.freeze({ width: 358, height: 330 }),
 })
 
 /** The frame's inline size. A phone's has none: the stylesheet fits it between the page's two bars. */
