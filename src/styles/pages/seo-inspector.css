@@ -392,7 +392,7 @@
   .seo-page .seo-score-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
   .seo-page .seo-score-bar { height: 4px; margin-top: 4px; }
   .seo-page .seo-preview--search { display: contents; }
-  .seo-page .seo-preview--search .seo-serp { margin: -22px calc(var(--tl-gut, 16px) * -1) 0; padding: 4px var(--tl-gut, 16px) 10px; background: var(--v3-ground); border-bottom: 1px solid var(--tl-line); }
+  .seo-page .seo-preview--search .seo-serp { margin: -22px calc(var(--tl-pad) * -1) 0; padding: 4px var(--tl-pad) 10px; background: var(--v3-ground); border-bottom: 1px solid var(--tl-line); }
   .seo-page .seo-preview--search .seo-serp.is-mobile { max-width: none; }
   .seo-page .seo-serp-desc { line-height: 1.4; }
   .seo-page .seo-about { margin-bottom: 16px; font-size: 14px; }
@@ -410,8 +410,9 @@
 @media (max-width: 760px) and (min-height: 480px) {
   /* Under the tool's own bar; the address line slides behind it, so the pinned part is the title and the description. */
   .seo-page .seo-preview--search .seo-serp { position: sticky; top: calc(var(--nav-clear) + var(--tl-bar-h, 63px) - 29px); z-index: 5; }
-  /* A focused field scrolls to below the pinned result. */
-  .seo-page .seo-field :is(input, textarea) { scroll-margin-top: calc(var(--nav-clear) + var(--tl-bar-h, 63px) + 130px); }
+  /* A focused control scrolls to below the pinned result. Padding on the page, not a margin on each control: the page has no anchor targets for it to push down. */
+  html:has(.seo-page .seo-serp) { scroll-padding-top: calc(var(--nav-clear) + var(--tl-bar-h, 63px) + 146px); }
+  .seo-page :focus-visible { scroll-margin-top: 0; }
 }
 
 @media (max-width: 560px) {

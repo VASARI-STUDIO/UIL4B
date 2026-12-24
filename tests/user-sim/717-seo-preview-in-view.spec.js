@@ -31,6 +31,31 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
         if (i < words.length - 1) await page.keyboard.press('Tab')
       }
       await expect(page.locator('.seo-serp-title')).toHaveText(words[0])
+
+      // Backwards too: whatever takes focus, from the last button up to the title, clears the pinned result.
+      await page.locator('.seo-btn--primary').focus()
+      for (let i = 0; i < 6; i += 1) {
+        await page.keyboard.press('Shift+Tab')
+        // The field settles a frame after it takes focus.
+        await expect.poll(() => page.evaluate(() => {
+          const el = document.activeElement
+          if (!el.closest('.seo-field')) return ''
+          const gap = el.getBoundingClientRect().top - document.querySelector('.seo-serp').getBoundingClientRect().bottom
+          return gap < -1 ? `"${el.placeholder}" is ${Math.round(-gap)}px behind the pinned result` : ''
+        }), { timeout: 1500 }).toBe('')
+      }
+
+      // Turning the phone mid-word keeps the field, its text and the caret.
+      await fields.nth(1).focus()
+      await page.keyboard.press('End')
+      await page.setViewportSize({ width: 844, height: 390 })
+      await expect(page.locator('.seo-preview-col')).toHaveCount(1)
+      await expect(fields.nth(1)).toBeFocused()
+      await page.keyboard.insertText(' More.')
+      await expect(fields.nth(1)).toHaveValue(`${words[1]} More.`)
+      await page.setViewportSize({ width, height })
+      await expect(page.locator('.seo-preview-col')).toHaveCount(0)
+      await expect(fields.nth(1)).toBeFocused()
     })
   })
 }

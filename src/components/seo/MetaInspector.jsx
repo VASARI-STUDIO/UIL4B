@@ -1,4 +1,4 @@
-import { useState, useMemo, useId } from 'react'
+import { Fragment, useState, useMemo, useId } from 'react'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { canonicalUrl } from '../../utils/canonicalUrl'
 import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
@@ -185,7 +185,8 @@ export default function MetaInspector({ onCopy, toast }) {
   const phone = useMediaQuery('(max-width: 760px)')
 
   const inputs = (
-    <div className="seo-inputs">
+    // On focus the browser only brings the caret into view, which can leave the field behind the pinned result.
+    <div className="seo-inputs" key="inputs" onFocus={phone ? (e) => { const el = e.target; requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest' })) } : undefined}>
       <label className="seo-field">
         <span className="seo-field-label">Page title <em>{title.trim().length}/{TITLE_MAX}</em></span>
         <input type="text" value={title} onChange={e => setTitle(e.target.value)} placeholder="Free Aspect Ratio Calculator | UI L4B" />
@@ -270,7 +271,12 @@ export default function MetaInspector({ onCopy, toast }) {
   return (
     <>
       <div className="seo-grid">
-        {phone ? <>{scoreCard}{searchPreview}{inputs}{socialCard}</> : <>{inputs}<div className="seo-preview-col">{scoreCard}{searchPreview}{socialCard}</div></>}
+        {/* Keyed and in one list, so turning the phone moves the fields without remounting the one being typed in. */}
+        {[
+          phone && <Fragment key="lead">{scoreCard}{searchPreview}</Fragment>,
+          inputs,
+          phone ? <Fragment key="social">{socialCard}</Fragment> : <div className="seo-preview-col" key="col">{scoreCard}{searchPreview}{socialCard}</div>,
+        ]}
       </div>
 
       {/* Checklist */}
