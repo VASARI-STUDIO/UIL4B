@@ -93,6 +93,8 @@
 // say `animation:none`, and none of this restates them.
 // The hero's words: one module feeds both the hydrated hero and this shell.
 import { SPECTRUM_HERO, SPECTRUM_HERO_SUB, SPECTRUM_SEARCH_PHRASES } from '../src/components/spectrum/spectrumHero.js'
+// The phone demo's first frame. home-hero.css hides it from 768px, where the demo sits lower down.
+import { DEMO_STILL } from '../src/components/home/phone/demoStill.js'
 import { NAV_DESTINATIONS } from '../src/data/navigation.js'
 import { logoSvg } from '../src/config/brandLogo.js'
 
@@ -272,6 +274,7 @@ export function homeShellRoot() {
             ${SHELL_CTA}
             ${SHELL_SEARCH}
           </div>
+          <figure class="hh-fig" aria-hidden="true"><div class="hh-slot" data-size="phone"><div class="hh-loop"><div class="hh-still">${DEMO_STILL}</div></div></div></figure>
         </section>
       </main>
       <div class="boot-decoration" aria-hidden="true">

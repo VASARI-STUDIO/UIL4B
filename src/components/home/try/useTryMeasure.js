@@ -31,6 +31,7 @@ function limited(canvas, limit) {
  */
 export function useTryMeasure({ near, source, format, quality, limit }) {
   const [pick, setPick] = useState(null)
+  // false, or why it failed: 'type' for a file that isn't a picture, 'open' for one that won't open.
   const [failed, setFailed] = useState(false)
   // { w, h, before } for the image being measured, and the latest AFTER reading.
   const [src, setSrc] = useState(null)
@@ -59,9 +60,9 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
       if (cancelled) return
       // A zero-size image, or one past the browser's canvas limit, cannot be
       // measured; it reports as unsupported rather than waiting for a figure.
-      if (!img.naturalWidth || !img.naturalHeight || !before) { setSrc(null); setFailed(true); return }
+      if (!img.naturalWidth || !img.naturalHeight || !before) { setSrc(null); setFailed('open'); return }
       setSrc({ w: img.naturalWidth, h: img.naturalHeight, before })
-    }).catch(() => { if (!cancelled) { setSrc(null); if (pick) setFailed(true) } })
+    }).catch(() => { if (!cancelled) { setSrc(null); if (pick) setFailed('open') } })
     return () => { cancelled = true }
   }, [near, pick, source])
 
@@ -73,7 +74,7 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
       const canvas = limited(canvasRef.current, limit)
       const size = await encode(canvas, format, format === 'image/png' ? undefined : quality / 100)
       if (cancelled) return
-      if (size == null) { setFailed(true); return }
+      if (size == null) { setFailed('open'); return }
       setOut({ size, type: format, limit, w: canvas.width, h: canvas.height })
     }, 150)
     return () => { cancelled = true; clearTimeout(timer) }
@@ -82,7 +83,7 @@ export function useTryMeasure({ near, source, format, quality, limit }) {
   const takeImage = (file) => {
     if (!file) return
     // A rejected file leaves the current image and its measurements untouched.
-    if (!isImage(file)) { setFailed(true); return }
+    if (!isImage(file)) { setFailed('type'); return }
     setOut(null)
     setSrc(null)
     setFailed(false)

@@ -376,3 +376,28 @@ html[data-reduced-motion="true"] :is(.hm-close-cta, .hm-close-ghost):active { tr
   [data-theme="light"] .mkt .sp-footer--home .sp-footer-horizon { height: 190px; }
 }
 
+/* ── The homepage on a phone ─────────────────────────────────────────────────
+   The final call is centred, and the footer's links are four rows that open (FooterFold.jsx). */
+@media (max-width: 767px) {
+  .spectrum-home .hm-close { --hm-close-gap: 48px; padding-top: 72px; }
+  .spectrum-home .hm-close-in { text-align: center; }
+  .spectrum-home .hm-close h2 { margin: 0 auto; max-width: 12ch; }
+  .spectrum-home .hm-close-cta { margin-top: 24px; }
+  .spectrum-home .sp-footer-grid { padding-top: 0; border-top: 0; }
+  .spectrum-home .sp-footer-brand { display: none; }
+  .spectrum-home .sp-footer.sp-footer--home .app-footer-note { font-family: var(--hm-font); }
+  /* Whole letters: the page ends at the bottom bar, where a clipped word looks covered */
+  .spectrum-home .sp-footer--home .sp-footer-mark .brand-logo { margin-top: 40px; margin-bottom: 20px; transform: none; }
+  .spectrum-home .sp-footer.sp-footer--home .sp-footer-links { display: block; columns: auto; }
+}
+.sp-fold h3 { margin: 0; }
+.sp-fold > div { border-top: 1px solid rgba(239, 238, 234, .12); }
+.sp-fold button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0; border: 0; background: none; color: #EFEEEA; font: 500 16px/1.3 var(--hm-font); text-align: left; cursor: pointer; }
+.sp-fold svg { color: rgba(239, 238, 234, .62); }
+.sp-fold ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; padding-bottom: 12px; }
+.sp-footer--home .sp-fold a { display: flex; align-items: center; min-height: 44px; font-size: 16px; color: rgba(239, 238, 234, .74); text-decoration: none; }
+.sp-fold > div:last-of-type { border-bottom: 1px solid rgba(239, 238, 234, .12); }
+/* 20px between words, all of it inside the links' own tap areas */
+.sp-fold .sp-fold-line { display: flex; flex-wrap: wrap; gap: 0; margin: 8px -10px 0; padding: 0; }
+.sp-footer--home .sp-fold .sp-fold-line a { padding: 0 10px; font-size: 14px; }
+.sp-fold :is(a, button):active { color: #EFEEEA; }

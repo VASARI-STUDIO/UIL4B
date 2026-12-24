@@ -89,8 +89,9 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await expect(page.locator('h1.hh-h1')).toHaveCount(1)
       await expect(page.locator('a.hh-go')).toHaveCount(1)
       await expect(page.locator('a.hh-ghost')).toHaveCount(1)
-      await expect(page.locator('.hh-search')).toHaveCount(1)
-      expect(await page.locator('.hh-search').evaluate((n) => n.hasAttribute('inert') || n.closest('[inert]') !== null),
+      // A phone's search is in the top bar.
+      await expect(page.locator('.hh-search')).toHaveCount(vp.width < 768 ? 0 : 1)
+      if (vp.width >= 768) expect(await page.locator('.hh-search').evaluate((n) => n.hasAttribute('inert') || n.closest('[inert]') !== null),
         'the live search is not inert').toBe(false)
 
       const tree = await page.locator('body').ariaSnapshot()

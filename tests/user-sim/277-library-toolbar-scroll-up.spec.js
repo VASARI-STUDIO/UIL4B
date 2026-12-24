@@ -3,7 +3,7 @@
 // A phone does not stick the library toolbar. Once it has scrolled away,
 // scrolling up brings it back after a short pause, fixed under the nav; the page
 // under it does not move; scrolling down sends it away; back at its own place it
-// is in the page again. Wider screens keep the sticky bar and never peek.
+// is in the page again. The Emoji Library keeps its bar pinned instead (spec 716). Wider screens keep the sticky bar and never peek.
 //
 // MUTATIONS (each should turn the named test red):
 //   - drop `useToolbarPeek` from LibraryToolbar.jsx: "scrolling up brings it
@@ -17,7 +17,6 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const LIBRARIES = [
-  { name: 'Emoji Library', route: '/create/emoji' },
   { name: 'Palette Library', route: '/discover/palettes' },
   { name: 'Gradient Library', route: '/discover/gradients' },
   { name: 'Icon Library', route: '/create/icons', bar: '.ibub' },

@@ -228,6 +228,7 @@
 }
 /* Clear until HomeHero says the loop has drawn something, then its one entrance. */
 .hh-fig:not([data-ready]) { opacity: 0; }
+.boot-shell .hh-fig { display: none; }
 .hh-fig[data-ready] { animation: hh-panel-in 300ms cubic-bezier(.23, 1, .32, 1) 80ms both; }
 @media (min-width: 1440px) {
   .hh-fig { max-width: calc(1400px * var(--ws, 1)); }
@@ -275,7 +276,7 @@
 .hh-slot[data-size="large"] { width: 1296px; height: 600px; }
 .hh-slot[data-size="wide"] { width: 1136px; height: 460px; }
 .hh-slot[data-size="tablet"] { width: 704px; height: 620px; }
-.hh-slot[data-size="phone"] { width: 358px; height: 444px; }
+.hh-slot[data-size="phone"] { width: 100%; height: 100%; }
 
 .hh-loop {
   box-sizing: border-box;
@@ -301,75 +302,73 @@
 @media (min-width: 900px) and (max-width: 1199px) and (max-height: 900px) { .hh-slot[data-size="tablet"] { --hm-zoom: 1.1; } }
 @media (min-width: 768px) and (max-width: 1199px) and (max-height: 760px) { .hh-slot[data-size="tablet"] { --hm-zoom: 1; } }
 
-/* ── phone ────────────────────────────────────────────────────────────────── */
+/* ── phone ──────────────────────────────────────────────────────────────────
+   One screen between the page's two bars: the claim, a row of two buttons, and the demo in all the
+   room that is left. The search stays in the top bar. */
 
 @media (max-width: 767px) {
   .hh-hero {
-    --hh-nav-h: 56px;
-    min-height: 844px;
-    padding-bottom: 28px;
+    --hh-nav-h: 64px;
+    /* clip, not hidden: a hidden box still scrolls when something inside takes focus. */
+    overflow: clip;
+    /* At least the first screen, and taller when the text is made larger. */
+    min-height: clamp(568px, 100svh, 780px);
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
   }
   .hh-glow {
-    left: -40%;
-    right: -40%;
-    height: 500px;
-    filter: blur(110px);
+    left: -30%;
+    right: -30%;
+    top: 34%;
+    height: 78%;
+    opacity: .42;
+    filter: blur(64px);
   }
-  .hh-copy { padding: 40px 16px 0; }
-  .hh-h1 {
-    max-width: none;
-    font-size: 40px;
-    line-height: 1.06;
-    letter-spacing: -.03em;
-  }
-  .hh-sub {
-    margin-top: 16px;
-    font-size:calc(17px * var(--ws-t,1));
-    line-height: 1.5;
-  }
-  .hh-cta {
-    margin-top: 24px;
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-  .hh-go,
-  .hh-ghost {
-    height: 52px;
-    font-size:calc(16px * var(--ws-t,1));
-  }
-  .hh-go {
-    justify-content: space-between;
-    padding: 0 6px 0 24px;
-  }
-  .hh-go-disc { width: 40px; height: 40px; }
-  .hh-go-disc > svg { width: 15px; height: 15px; }
-  .hh-ghost { justify-content: center; padding: 0; }
-  .hh-search { margin-top: 24px; }
-  .hh-search .sp-search .hcmd-bar { padding: 0 20px; }
-  .hh-search .sp-search input.hcmd-input { padding-block: 14px; }
-  .hh-search .sp-search-ghost { left: 42px; }
-
-  .hh-fig {
-    margin: 28px 16px 0;
-    width: auto;
-    max-width: none;
-    padding: 0;
-    flex: none;
-  }
-  .hh-slot { --hm-zoom: .95; }
-  .hh-loop { border-radius: 22px; }
+  .hh-copy { flex: none; padding: 6px 16px 0; }
+  .hh-h1 { max-width: none; font-size: 34px; line-height: 1.06; letter-spacing: -.034em; }
+  .hh-sub { max-width: 19em; text-wrap: balance; margin-top: 6px; line-height: 1.4; }
+  .spectrum .hh-copy .hh-sub { font-size: calc(15px * var(--ws-t, 1)); }
+  .hh-cta { width: 100%; margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .hh-go { flex: 1.35 1 0; }
+  .hh-ghost { flex: 1 1 0; }
+  .hh-go, .hh-ghost { min-width: max-content; height: auto; min-height: 48px; justify-content: center; padding: 0 12px; font-size: calc(16px * var(--ws-t, 1)); }
+  .hh-go-disc, .hh-note, .hh-search { display: none; }
+  .hh-fig { position: relative; flex: 1 0 13em; width: auto; max-width: none; margin: 12px 16px 0; padding: 0; overflow: visible; }
+  .hh-fig .hh-slot { position: absolute; inset: 0; width: auto; height: auto; }
+  .hh-loop { width: 100%; height: 100%; overflow: hidden; border: 0; border-radius: 16px; background: var(--hl-frame); box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
+  /* The demo's first frame (components/home/phone/demoStill.js) is in the served page and in the loop
+     until the demo lands on it, so there is no entrance, with or without reduced motion. */
+  .hh-fig:not([data-ready]) { opacity: 1; }
+  html .hh-hero .hh-fig.hh-fig[data-ready] { animation: none !important; }
+  .boot-shell .hh-fig { display: block; }
+  .phd, .hh-still { display: flex; flex-direction: column; height: 100%; color: var(--hl-ink); text-align: left; }
+  .phd code, .hh-still code { letter-spacing: 0; }
+  .hh-loop .phd-bar { flex: none; display: flex; min-height: 44px; padding: 0 4px; }
+  /* Equal tabs; with much larger text they keep their words whole and slide sideways. */
+  .hh-loop .phd-bar > div { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+  .hh-loop .phd-bar > div > * { position: relative; flex: 1; min-width: max-content; padding: 0 4px; display: grid; place-items: center; font-size: 14px; color: rgba(var(--hl-ink-rgb), .64); }
+  .hh-loop .phd-bar :is([aria-selected="true"], [data-on]) { color: var(--hl-ink); font-weight: 500; }
+  .hh-loop .phd-bar :is([aria-selected="true"], [data-on])::after { content: ""; position: absolute; inset: auto 12px 0; height: 2px; background: currentColor; }
+  .hh-loop .phd-bar .phd-pause { flex: 0 0 44px; display: grid; place-items: center; }
+  .hh-loop .phd-view { flex: 1; min-height: 0; }
+  .hh-loop .phd-view > * { height: 100%; }
+  .hh-loop .phd-cols { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) 1.12fr; }
+  .hh-loop .phd-cols > * { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12px 2px 12px 8px; text-align: left; transition: background-color 420ms cubic-bezier(.23, 1, .32, 1), color 200ms; }
+  .hh-loop .phd-cols > *:first-child { padding-left: 14px; }
+  .hh-loop .phd-cols b { display: block; font-size: 13px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .hh-loop .phd-cols code { display: block; font: 500 11px/1.35 var(--mono); overflow-wrap: anywhere; }
+  /* The demo's code never came: its palette stays, with no tabs to press. */
+  .hh-loop:empty { background: linear-gradient(90deg, #2A60E8 23.985%, #0F0F10 0 42.435%, #F5F5F2 0 60.886%, #FFF 0 79.336%, #1E40AF 0); }
 }
-/* On the narrowest phones the typed phrase has no room beside the key chip, and
-   a phone has no key to name. */
 @media (max-width: 374px) {
-  .hh-search .sp-search .hcmd-kbd { display: none; }
-  .hh-search .sp-search-ghost { font-size:calc(14px * var(--ws-t,1)); }
+  .hh-loop .phd-bar > div > * { font-size: 13px; }
+  .hh-loop .phd-cols { grid-template-columns: 1.24fr repeat(3, 1fr) 1.24fr; }
+  .hh-loop .phd-cols > * { padding-left: 6px; padding-right: 0; }
+  .hh-loop .phd-cols > *:first-child { padding-left: 8px; }
+  .hh-loop .phd-cols b { font-size: 12px; }
+  .hh-loop .phd-cols code { font-size: 10.5px; }
+  .hh-h1 { font-size: 30px; }
+  .hh-go, .hh-ghost { font-size: calc(15px * var(--ws-t, 1)); }
 }
-@media (max-width: 374px) { .hh-slot { --hm-zoom: .88; } }
-@media (max-width: 349px) { .hh-slot { --hm-zoom: .8; } }
 
 /* ── reduced motion ───────────────────────────────────────────────────────── */
 
@@ -395,12 +394,3 @@ html[data-reduced-motion="true"] .hh-ghost { transition: none; }
 html[data-reduced-motion="true"] .hh-go:active,
 html[data-reduced-motion="true"] .hh-ghost:active { transform: none; }
 html[data-reduced-motion="true"] .hh-go-disc > svg { transition: none; transform: none !important; }
-
-/* The smallest phones: 34px keeps "brand kit," whole on three lines with no overflow. */
-@media (max-width: 340px) {
-  .hh-h1 {
-    font-size: 34px;
-    line-height: 1.06;
-    letter-spacing: -.025em;
-  }
-}
