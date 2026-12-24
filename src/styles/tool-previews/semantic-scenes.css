@@ -80,6 +80,7 @@
 .stc .ss--phone .ss-tr.is-fail { box-shadow: inset 3px 0 0 var(--ic-error, var(--t0)); padding-left: 12px; }
 .stc .ss--phone .ss-toast { left: 16px; right: 16px; bottom: 16px; justify-content: center; }
 .stc .ss--phone .ss-main--form { padding-bottom: 16px; }
+@media (max-width: 767px) and (max-height: 640px) { .stc .ss--phone .ss-main--form { padding: 12px 20px 6px; gap: 10px; } }
 .stc .ss--phone .ss-fmt { flex-wrap: nowrap; gap: 6px; }
 .stc .ss--phone .ss-rad { padding: 0 12px; flex: 0 1 auto; white-space: nowrap; }
 .stc .ss--phone .ss-btn { flex: 1; padding: 0 12px; }

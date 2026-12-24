@@ -398,7 +398,7 @@ test('/create/semantic-color · the Custom controls are 24px targets that still 
   await page.getByRole('menu').last().getByRole('menuitem', { name: 'Source' }).click()
   await page.getByRole('menu').last().getByRole('menuitemradio', { name: 'Custom' }).click()
   const hex = page.getByRole('textbox', { name: 'Success hex' })
-  const well = page.getByRole('button', { name: 'Pick Success colour' })
+  const well = page.getByRole('button', { name: 'Success colour' })
   await expect(hex).toBeVisible()
   await expect(well).toBeVisible()
   await settle(page)

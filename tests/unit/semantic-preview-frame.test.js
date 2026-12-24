@@ -17,12 +17,12 @@ test('changing the base step changes the legend chip ratios and the flag', () =>
   assert.equal(a.length, 4)
   assert.notDeepEqual(a.map((c) => c.ratio), b.map((c) => c.ratio))
   assert.notDeepEqual(a.map((c) => c.swatch), b.map((c) => c.swatch))
-  for (const c of a) assert.match(c.ratio, /^(× )?\d+\.\d:1$/)
+  for (const c of a) assert.match(c.ratio, /^(× )?text \d+\.\d:1$/)
 })
 
 test('a chip prints the text-on-page ratio, floored, with × when it is under its threshold', () => {
   const m = semanticPairs(states('500'), 'dark')[2]
-  assert.equal(roleLegend([m], stateTokens(states('500'), 'dark'), () => '#B3261E')[0].ratio, (() => { const p = m.pairs.filter((x) => x.id.startsWith('text-')).sort((a, b) => a.ratio - b.ratio)[0]; return `${p.ratio < p.needs ? '× ' : ''}${rr(p.ratio)}` })())
+  assert.equal(roleLegend([m], stateTokens(states('500'), 'dark'), () => '#B3261E')[0].ratio, (() => { const p = m.pairs.filter((x) => x.id.startsWith('text-')).sort((a, b) => a.ratio - b.ratio)[0]; return `${p.ratio < p.needs ? '× ' : ''}text ${rr(p.ratio)}` })())
 })
 
 test('the floor holds: 4.46 reads 4.4, never 4.5, in a flag', () => {
@@ -35,7 +35,7 @@ test('the floor holds: 4.46 reads 4.4, never 4.5, in a flag', () => {
 
 test('the flag says all pass, and names a role that could not be measured', () => {
   const pass = { role: 'success', label: 'Success', measurable: true, failing: 0, pairs: [{ ratio: 7, needs: 4.5, result: 'pass' }] }
-  assert.deepEqual(roleFlag([pass], 'dark'), { tone: 'ok', text: 'All four roles pass in dark' })
+  assert.deepEqual(roleFlag([pass], 'dark'), { tone: 'ok', text: 'Easy to read in dark' })
   const lost = { role: 'info', label: 'Information', measurable: false, failing: 0, pairs: [] }
   assert.match(roleFlag([pass, lost], 'light').text, /Information couldn't be measured/)
 })

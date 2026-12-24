@@ -529,7 +529,7 @@ test.describe('q · windows, sources and the scene picker', () => {
     await page.locator('#sc-edit-success').click()
     const hex = await page.getByRole('textbox', { name: 'Success hex' }).inputValue()
     const rgb = `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
-    const paints = await page.getByRole('button', { name: 'Pick Success colour' }).evaluate((el) => [el, ...el.querySelectorAll('*')].map((n) => getComputedStyle(n).backgroundColor))
+    const paints = await page.getByRole('button', { name: 'Success colour' }).evaluate((el) => [el, ...el.querySelectorAll('*')].map((n) => getComputedStyle(n).backgroundColor))
     expect(paints).toContain(rgb)
     const slider = page.locator('#sc-hue-success')
     await expect(slider).toHaveAttribute('aria-valuetext', /^[A-Z][a-z]+( [a-z]+)?$/)
@@ -611,9 +611,9 @@ test.describe('r · refused codes, menus that say what they do, and saving from 
   test('the picker for a role offers that role\'s own colours and says only the hue is used', async ({ page }) => {
     await open(page)
     await page.locator('#sc-edit-warning').click()
-    await page.getByRole('button', { name: /^Pick Warning/ }).first().click()
+    await page.getByRole('button', { name: /^Warning colour/ }).first().click()
     const sheet = page.locator('.sc-picker-sheet')
-    await expect(sheet).toContainText('Only the hue is used.')
+    await expect(sheet).toContainText('We keep the hue and set the shade.')
     const own = STATE_PRESETS.warning.map((p) => p.shades[STEPS.indexOf('500')].toLowerCase())
     const named = own.filter((h, i) => own.indexOf(h) === i).map((h) => `${STATE_PRESETS.warning[own.indexOf(h)].name}, ${h}`)
     const offered = await sheet.getByRole('listbox', { name: 'Preset colours' }).getByRole('option').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
@@ -728,5 +728,43 @@ test.describe('s · menus and panels sit with what opened them', () => {
         return [...stage.querySelectorAll('.ss-msg')].filter((m) => { const b = m.getBoundingClientRect(); return b.top < edge - 1 && b.bottom > edge + 1 }).length
       })).toBe(0)
     })
+  })
+})
+
+test.describe('t · steady strip, and your colour in the Preview', () => {
+  test('the line that names a close colour opens that colour', async ({ page }) => {
+    await open(page)
+    const link = page.locator('.sc-summary button')
+    await expect(link).toHaveText('Information')
+    await link.click()
+    await expect(page.getByLabel('Information hex')).toBeVisible()
+  })
+
+  for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900]]) {
+    test(`editing a colour never moves the sample, and the picker rests above the strip, at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await open(page)
+      const strip = () => page.locator('.sc-bottom').evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)] })
+      const rest = await strip()
+      await page.locator('#sc-edit-success').click()
+      await expect(page.getByLabel('Success hex')).toBeVisible()
+      expect(await strip(), 'while editing').toEqual(rest)
+      const done = page.getByRole('button', { name: 'Done', exact: true })
+      const right = () => done.evaluate((el) => Math.round(el.getBoundingClientRect().right))
+      const at = await right()
+      await page.getByRole('button', { name: 'Success colour' }).click()
+      const sheet = page.locator('.sc-picker-sheet')
+      await expect(sheet).toBeVisible()
+      expect(await strip(), 'with the picker open').toEqual(rest)
+      expect(await right(), 'Done stays put').toBe(at)
+      await expect.poll(() => sheet.evaluate((el) => Math.round(el.getBoundingClientRect().bottom))).toBe(rest[0] - 8)
+    })
+  }
+
+  test('the Preview fills its main button with your colour', async ({ page }) => {
+    await open(page)
+    await page.getByLabel('Your colour').first().fill('#7A1FA2')
+    await page.getByRole('button', { name: 'Preview', exact: true }).first().click()
+    await expect(page.locator('.sc-preview-dialog .ss-btn--main')).toHaveCSS('background-color', 'rgb(122, 31, 162)')
   })
 })

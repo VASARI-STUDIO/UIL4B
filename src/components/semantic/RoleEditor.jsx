@@ -21,6 +21,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   const done = useRef(null)
   const code = useRef(null)
   const phone = useMediaQuery('(max-width: 767px)')
+  const wide = useMediaQuery('(min-width: 1200px)')
   useEffect(() => { (phone ? done : code).current?.focus({ preventScroll: true }) }, [phone, role])
   const arc = ROLE_ARCS[role]
   // The picker offers this role's own colours, not greys, which have no hue to take.
@@ -66,8 +67,12 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   const degrees = ((Math.round(hue) % 360) + 360) % 360
   const hueName = HUES.find(([limit]) => degrees < limit)[1]
   const customNote = api.isCustom(role)
-    ? `${meta.label} stays between ${RANGES[role]}. We used ${baseHex}.`
-    : 'Choose a hue or paste a colour. Pasted colours use hue only.'
+    ? `Stays between ${RANGES[role]}. We used ${baseHex}.`
+    : 'Pasted colours use hue only.'
+  // On a wide strip the hue bar sits between the code and Done, so it is reached between them too.
+  const hueRow = <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}
+      style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
+      onChange={(e) => { setDraft(null); setSaid(null); api.restoreRole(role, { custom: Number(e.target.value) }) }} /><output>{hueName}</output></label>
   return <div className="sc-editor">
     <div className="sc-editor-head"><b>{meta.label}</b>
       <div className="sc-edit-code">
@@ -75,16 +80,15 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
           aria-invalid={problem ? true : undefined} aria-describedby={`sc-edit-feedback-${role}`} value={draft ?? shown?.typed ?? baseHex}
           onChange={(e) => type(e.target.value)} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
-        <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`Pick ${meta.label} colour`} swatches={swatches} swatchNames={swatchNames}
+        <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`${meta.label} colour`} swatches={swatches} swatchNames={swatchNames}
           result={<><span className="sc-picker-note">We keep the hue and set the shade.</span>{result}</>}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }} />
       </div>
+      {wide && hueRow}
       <FrameButton icon="dots-three" aria-label={`More for ${meta.label}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={onMore} />
       <FrameButton ref={done} kind="out" onClick={onDone}>Done</FrameButton>
     </div>
-    <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}
-      style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
-      onChange={(e) => { setDraft(null); setSaid(null); api.restoreRole(role, { custom: Number(e.target.value) }) }} /><output>{hueName}</output></label>
+    {!wide && hueRow}
     <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote}</p>
   </div>
 }
