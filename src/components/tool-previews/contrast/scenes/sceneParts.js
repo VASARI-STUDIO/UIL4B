@@ -8,10 +8,7 @@
 // role also carries its job's key as a second token: `data-role="label body"`. Pinning a legend chip
 // traces every element whose roles include that key.
 //
-// With Show parts on, an element whose job the pair fails carries `data-fail="on"`, and each
-// `data-group` that holds one carries `data-gfail="on"` and gets ONE outline (see the stylesheet).
-// Groups never nest, and no text label is painted on the page: the footer chips say what fails.
-import { JOBS, fails } from '../dialogChecks.js'
+// Show parts outlines them the same way, and no text label is painted on the page: the footer names the kind.
 
 /** Which legend job each design-spec role is measured as. */
 const ROLE_JOB = {
@@ -20,13 +17,10 @@ const ROLE_JOB = {
   'ui-border': 'ui', focus: 'ui', 'alert-icon': 'ui',
 }
 
-/** The attributes for one part: its role (and its job's key), and whether Show parts marks it as failing. */
-export const part = (role, ratio, check) => {
+/** The attributes for one part: its role, and its job's key. */
+export const part = (role) => {
   const job = ROLE_JOB[role]
-  return {
-    'data-role': job === role ? role : `${role} ${job}`,
-    'data-fail': check && fails(JOBS[job], ratio) ? 'on' : undefined,
-  }
+  return { 'data-role': job === role ? role : `${role} ${job}` }
 }
 
 /** The families a page uses, as "weight size family" strings for document.fonts.load. */
@@ -36,14 +30,8 @@ export const SCENE_FONTS = [
   '400 16px "Ctd Young Serif"', '400 16px "Ctd Schibsted Grotesk"', '700 16px "Ctd Schibsted Grotesk"',
 ]
 
+/** Starts every family loading; settles once each is in or has failed. */
+export const loadSceneFonts = () => Promise.all(SCENE_FONTS.map((f) => Promise.resolve(document.fonts?.load(f)).catch(() => {})))
 
-/**
- * The attributes for one part of the plain Text and Form pages. Their legend jobs (dialogChecks.js
- * TEXT_JOBS and FORM_JOBS) are the roles themselves, so `roles` is the data-role string. `jobs` names
- * the jobs the part is measured as, which can differ from its roles (a 24px heading is traced under
- * "text" but only has to reach 3:1).
- */
-export const plainPart = (roles, jobs, ratio, check) => ({
-  'data-role': roles,
-  'data-fail': check && jobs.some((j) => fails(j, ratio)) ? 'on' : undefined,
-})
+/** The plain Text and Form pages: their legend jobs (dialogChecks.js) are the roles themselves. */
+export const plainPart = (roles) => ({ 'data-role': roles })
