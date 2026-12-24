@@ -182,7 +182,7 @@ function LegendChips({ legend, active, onTrace, showWhere = false, hiddenFrom = 
 // The index layout's legend: always one row. Every chip is measured once per legend change and per
 // resize; the chips that do not fit are hidden (out of the tab order too) and listed in a "More
 // colours" popover behind a "+N more" button. Tracing never re-measures.
-function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0 }) {
+function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0, button }) {
   const rowRef = useRef(null)
   const chipsRef = useRef(null)
   const titleRef = useRef(null)
@@ -248,7 +248,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
     const guard = new ResizeObserver(() => { if (chips.scrollWidth > chips.clientWidth + 1) fit() })
     guard.observe(chips)
     return () => { live = false; ro.disconnect(); guard.disconnect(); document.fonts?.removeEventListener?.('loadingdone', late) }
-  }, [legend, keepWhere])
+  }, [legend, keepWhere, button])
 
   // The popover opens beside its button, then slides inside the card if it would leave it.
   useLayoutEffect(() => {
@@ -265,7 +265,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
     pop.style.left = `${dx}px`
   }, [open])
 
-  const rest = legend.slice(count)
+  // `button`: no chips, one button with these words that lists them all.
+  const rest = button ? legend : legend.slice(count)
   const close = useCallback(() => setOpen(false), [])
   useEscapeLayer(open, close)
   useEffect(() => {
@@ -284,18 +285,18 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
   return (
     <div ref={rowRef} className="ps-lrow" role="group" aria-label={label}>
       {title && <b ref={titleRef} className="ps-ltitle">{title}</b>}
-      <div ref={chipsRef} className="ps-chips">
+      {!button && <div ref={chipsRef} className="ps-chips">
         <LegendChips legend={legend} active={active} onTrace={onTrace} showWhere hiddenFrom={count} />
-      </div>
+      </div>}
       <span ref={probeRef} className="ps-more ps-more-probe" aria-hidden="true">+9 more</span>
       {rest.length > 0 && (
         <div className="ps-more-wrap">
           <button ref={moreRef} type="button" className="ps-more" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {tracedHidden && <s style={{ background: tracedHidden.swatch || tracedHidden.colour }} />}
-            +{rest.length} more
+            {button || `+${rest.length} more`}
           </button>
           {open && (
-            <div ref={popRef} className="ps-pop" role="dialog" aria-label={`More ${noun.toLowerCase()}`}>
+            <div ref={popRef} className="ps-pop" role="dialog" aria-label={button ? label : `More ${noun.toLowerCase()}`}>
               {rest.map((r) => (
                 <button
                   key={r.key}
@@ -343,6 +344,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {boolean} [props.fill] the scene fills the stage height
  * @param {string} [props.railHeading] the small heading over the scene list
  * @param {string} [props.legendTitle]
+ * @param {string} [props.legendButton] index layout: one button with these words that lists every part, in place of the chips
  * @param {number} [props.legendKeepWhere] index layout: keep the where-text on the chips while at least this many fit (the rest fold into "+N more") instead of dropping it to fit more
  * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
@@ -375,7 +377,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -636,7 +638,7 @@ export default function PreviewStage({
           <div className="ps-stagewrap">{stage}</div>
           <div className="ps-foot">
             {!compare && legend.length > 0 && (
-              <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} keepWhere={legendKeepWhere} />
+              <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} keepWhere={legendKeepWhere} button={legendButton} />
             )}
             {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
             {footerNote && <span className="ps-fnote">{footerNote}</span>}

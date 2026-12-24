@@ -68,7 +68,8 @@ export function FrameButton({ kind = 'plain', icon, iconSize = 18, className, ch
 export const FrameSpace = () => <span className="tf-space" aria-hidden="true" />
 
 // A "..." button and its menu. `items` are the shared Menu's rows.
-export function FrameMenu({ label = 'More', name, items, feedback = false, className }) {
+// `feedback` ends the menu with "Send feedback"; an array puts those help rows in its group first.
+export function FrameMenu({ label = 'More', name, items, feedback = false, className, width = 240 }) {
   const [open, setOpen] = useState(null) // null, or how it opened
   const [anchor, setAnchor] = useState(null)
   const navigate = useNavigate()
@@ -80,7 +81,7 @@ export function FrameMenu({ label = 'More', name, items, feedback = false, class
     return () => { window.setTimeout(() => { if (document.activeElement === document.body) anchor?.focus({ preventScroll: true }) }, 200) }
   }, [open, anchor])
   const rows = feedback
-    ? [...items, 'sep', { id: 'feedback', label: 'Send feedback', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } }]
+    ? [...items, 'sep', ...(Array.isArray(feedback) ? feedback : []), { id: 'feedback', label: 'Send feedback', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } }]
     : items
   return (
     <>
@@ -95,7 +96,7 @@ export function FrameMenu({ label = 'More', name, items, feedback = false, class
         onClick={(e) => setOpen(open ? null : { keyboard: e.detail === 0, at: 'first' })}
         onKeyDown={(e) => { const at = menuOpenKey(e); if (at && !open) { e.preventDefault(); setOpen({ keyboard: true, at }) } }}
       />
-      <Menu open={!!open} onClose={close} anchor={anchor} label={name || label} items={rows} viaKeyboard={!!open?.keyboard} startAt={open?.at} width={240} />
+      <Menu open={!!open} onClose={close} anchor={anchor} label={name || label} items={rows} viaKeyboard={!!open?.keyboard} startAt={open?.at} width={width} />
     </>
   )
 }

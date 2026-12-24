@@ -18,6 +18,8 @@ const ROWS = [
 
 export default function PricingScene({ fg, bg, ratio, theme, check, narrow, chrome }) {
   const p = (r) => part(r, ratio, check)
+  // On a phone the prices come straight after the headline, and this reads after them.
+  const lede = <p className="pc-lede" data-group="intro" {...p('body')}>A sunlit 60 m² hall with a sprung floor and an upright piano. Heating, wifi and the kettle are in every plan.</p>
   return (
     <Page scene="pricing" name="Pricing table" what="a Bluedoor Rooms hire page" accent="oklch(0.47 0.17 263)" {...{ fg, bg, ratio, theme, check, narrow, chrome }}>
       <header className="pg-top">
@@ -39,7 +41,7 @@ export default function PricingScene({ fg, bg, ratio, theme, check, narrow, chro
 
       <section className="pc-intro">
         <h1 data-group="headline" {...p('large')}>Hire the hall by the hour, or keep a key</h1>
-        <p className="pc-lede" data-group="intro" {...p('body')}>A sunlit 60 m² room with a sprung floor and an upright piano. Heating, wifi and the kettle are in every plan.</p>
+        {!narrow && lede}
       </section>
 
       {narrow ? (
@@ -83,6 +85,7 @@ export default function PricingScene({ fg, bg, ratio, theme, check, narrow, chro
         </div>
       )}
 
+      {narrow && lede}
       <p className="pc-foot" data-group="note" {...p('body')}>Prices in AUD and include GST. Resident plans hold a $50.00 key bond, refunded when you hand the key back.</p>
     </Page>
   )

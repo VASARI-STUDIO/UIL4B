@@ -91,8 +91,10 @@
 .cc-fix { display: flex; align-items: center; gap: 4px; min-height: 60px; }
 .cc-fix-chip, .cc-pair-chip { font-variant-numeric: tabular-nums; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 14px; font-weight: 600; flex: none; margin-right: 4px; box-shadow: inset 0 0 0 1px var(--cc-ring); background: var(--cc-bg); color: var(--cc-fg); }
 .cc-fix-desc { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
-.cc-fix-desc small { display: block; font-size: 13px; color: var(--t1); }
-.cc .cc-fix-use { padding-inline: 8px; }
+.cc-fix-desc small { display: block; font-size: 13px; white-space: nowrap; color: var(--t1); }
+.cc .cc-fix-use { padding-inline: 12px; }
+/* The icon, not its button, meets the column's edge. */
+@media (min-width: 768px) { .cc-fix { gap: 2px; } .cc-fix > .tf-b:last-child { margin-right: -10px; } }
 .cc .cc-levels { color: var(--v3-ink); background: none; border: 0; padding: 0; font: inherit; font-size: 14px; text-underline-offset: 3px; text-decoration: underline; display: inline-flex; align-items: center; align-self: start; min-height: 24px; cursor: pointer; }
 .cc .cc-levels:hover { text-decoration-thickness: 2px; }
 .cc-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
@@ -113,16 +115,19 @@
 .cc-start-dialog .cc-pair-group > h3 { margin-right: 8px; }
 .cc-start-dialog .cc-pair-grid { margin-top: 8px; }
 /* The picker: one surface under the hue bar, codes in capitals like the rest of the page. */
+.cc-pop .cpk-head { padding-inline: 0; }
 .cc-pop .cpk-instrument { background: transparent; border-bottom-color: transparent; }
 .cc-pop .cpk-hex[value^="#"] { text-transform: uppercase; }
 .cc-start-dialog h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
 .cc-start-dialog .ov-dialog-x, .cc-levels-dialog .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; cursor: pointer; }
 .cc-start-dialog .ov-dialog-title, .cc-levels-dialog .ov-dialog-title { padding-right: 36px; }
+.cc-start-dialog .ov-dialog-title { margin-bottom: 18px; }
+@media (min-width: 768px) { .ov-dialog.cc-start-dialog { max-height: calc(100dvh - 64px); } }
 .cc-start-dialog .cc-targets { display: flex; gap: 4px; }
 .cc-start-dialog .cc-targets button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--v3-ink); font: inherit; font-size: 14px; cursor: pointer; }
 @media (pointer: coarse) { .cc-start-dialog .cc-targets button { min-height: 44px; padding: 0 14px; } }
 .cc-start-dialog .cc-targets [aria-pressed="true"] { background: var(--cc-chosen); font-weight: 600; }
-.cc-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px -6px 14px; }
+.cc-swatches { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px -6px 14px; }
 .cc-swatch { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: transparent; cursor: pointer; }
 .cc-swatch span { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--cc-ring); }
 .cc-swatch[aria-pressed="true"] { background: var(--cc-chosen); }
@@ -149,8 +154,9 @@
   .cc .tf-strip { padding: 12px 28px 14px; }
   .cc .tf-strip .cc-pick { margin-left: -12px; }
   .cc .tf-strip > .cc-pick { flex: 0 0 100%; }
-  .cc-field { display: flex; align-items: center; gap: 12px; }
-  .cc-hint { position: static; }
+  .cc .cc-field { flex: 1 1 0; display: flex; align-items: center; gap: 12px; }
+  .cc-field-row { flex: none; }
+  .cc-hint { position: static; flex: 1 1 0; min-width: 0; white-space: normal; text-wrap: balance; }
 }
 /* A tablet on end: the colours take the full width, with the result in two columns under them. */
 @media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) {
@@ -226,6 +232,7 @@
   .cc-hint { position: static; order: 1; flex: 0 0 100%; align-items: flex-start; white-space: normal; }
   .cc-hint:not(:empty) { padding: 2px 0 6px; }
   .cc-hint > svg { margin-top: 1px; }
+  .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 18px; font-weight: 600; color: var(--v3-ink); }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
   /* The picker's sheet takes the height it needs, whatever is under it. */
   .cc-pop .cpk-instrument .cpk-hue { height: 44px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) 0 0 / 100% 24px no-repeat; }
@@ -233,7 +240,9 @@
   .cc-pop .cpk-instrument .cpk-hue::-moz-range-track { height: 44px; }
   .pop.cpk-pop.cc-picker-sheet[data-pop-fixed="true"] { max-height: calc(100dvh - var(--chrome-h) - 8px) !important; }
 }
-@media (min-width: 768px) and (pointer: coarse) { .cc .tf-bar { padding-block: 4px; } }
+@media (min-width: 768px) { .cc .tf-bar { padding-block: 4px; } }
+/* Room under the field for what is wrong with it. */
+@media (min-width: 1024px) { .cc .tf-strip { padding-block: 0 16px; } }
 @media (max-width: 359px) { .cc .tf-bar { padding-inline: 4px; } .cc .cc-start { padding-inline: 4px; } }
 @media (max-width: 389px) { .cc-row-long { display: none; } .cc .cc-row-short { display: inline; } }
 @media (max-width: 375px) { .cc .cc-swap span { display: none; } .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }

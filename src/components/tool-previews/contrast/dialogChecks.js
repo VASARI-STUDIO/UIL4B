@@ -24,19 +24,16 @@ export const FORM_JOBS = [
 /** True when the pair fails this job. */
 export const fails = (job, ratio) => !passes(ratio, job.needs)
 
-/** One legend entry per job: the pair's ratio first, then "name needs · Passes/Fails" per job. */
+/** One legend entry per job: what it needs, and whether the pair passes. */
 export function legendRows(jobs, ratio) {
-  return [
-    { key: 'pair', label: 'Pair', text: ratioLabel(ratio), pass: null },
-    ...jobs.map((j) => ({ key: j.key, label: j.name, text: `${j.many ? 'need' : 'needs'} ${needsLabel(j.needs)}`, pass: !fails(j, ratio) })),
-  ]
+  return jobs.map((j) => ({ key: j.key, label: j.name, text: `${j.many ? 'need' : 'needs'} ${needsLabel(j.needs)}`, pass: !fails(j, ratio) }))
 }
 
 /** The footer result for a scene's jobs. */
 export function sceneFlag(jobs, ratio) {
   const r = ratioLabel(ratio)
   const bad = jobs.filter((j) => fails(j, ratio))
-  if (!bad.length) return { tone: 'ok', text: `Every part passes, ${r}`, short: 'Every part passes' }
+  if (!bad.length) return { tone: 'ok', icon: 'check-circle', text: `Every part passes, ${r}`, short: 'Every part passes' }
   const first = bad[0]
   if (bad.length === jobs.length) return { tone: 'error', icon: 'x-circle', text: `Every part fails at ${r}`, short: 'Every part fails' }
   return { tone: 'error', text: `${first.name} ${first.many ? 'fail' : 'fails'} at ${r}, needs ${needsLabel(first.needs)}`, short: `${first.name} ${first.many ? 'fail' : 'fails'}` }

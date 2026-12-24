@@ -171,37 +171,33 @@ const DIGIT_INSET = { 1: 0.12, 2: 0.048, 3: 0.03, 4: 0.037, 5: 0.04, 6: 0.037, 7
 function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, result = null }) {
   const hintId = `${id}-hint`
   const bad = showsHint(raw, valid)
-  // Leaving the field with something unreadable ("red", "zzz", an emoji) puts
-  // the last good colour back, which would also make the field valid and so
-  // silence the hint above. This remembers the colour that was kept: the hint
-  // stays until the next value that reads, or until the colour changes some
-  // other way (a swap, the picker, a palette swatch).
-  const [rejectedAt, setRejectedAt] = useState(null)
-  const [solidOnly, setSolidOnly] = useState(false)
-  const [refusedText, setRefusedText] = useState('')
+  // Leaving the field, or pressing Enter, finishes an attempt. What cannot be read stays in the
+  // field to be corrected, and the page keeps the last good colour.
+  const [finished, setFinished] = useState(false)
+  const refused = finished && !valid
   // The colour before typing began. A half-typed word or hex can pass through a real one ("dee" in
   // "deeppurple"), so a refused value goes back to this and not to whatever was last read on the way.
   const before = useRef(committed)
-  const refused = rejectedAt === committed
   const setRaw = (value) => {
-    if (normaliseHex(value)) setRejectedAt(null)
-    setSolidOnly(false)
+    setFinished(false)
     onRaw(value)
   }
+  // The field closes, or changes side, without its unread text.
+  const clear = useRef(onBlur)
+  useEffect(() => { const drop = clear.current; return () => drop() }, [])
   // rgb(), hsl(), oklch() and names are read once the person is done with the field, and become a hex.
   // True when the field now holds a colour.
   const read = () => {
     // An emptied field goes back to the colour in use, so there is nothing left to refuse.
-    if (!(raw || '').trim()) { setRejectedAt(null); setSolidOnly(false) }
-    if (valid || !(raw || '').trim()) { onBlur(); before.current = normaliseHex(raw) || committed; return true }
+    if (valid || !(raw || '').trim()) { setFinished(false); onBlur(); before.current = normaliseHex(raw) || committed; return true }
     const typed = readTypedColour(raw)
     if (typed.hex) { setRaw(typed.hex); before.current = normaliseHex(typed.hex); return true }
-    setSolidOnly(typed.reason === 'transparent')
-    setRejectedAt(before.current)
-    setRefusedText(raw.trim().length > 14 ? `${raw.trim().slice(0, 13)}…` : raw.trim())
-    onRaw(before.current)
+    if (committed !== before.current) onRaw(before.current)
+    onRaw(raw)
+    setFinished(true)
     return false
   }
+  const shown = (raw || '').trim()
   return (
     <div className="cc-field">
       <label className="sr-only" htmlFor={id}>{label}</label>
@@ -216,10 +212,18 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           onBlur={read}
           // Enter reads the value and keeps the caret here, so the keyboard never loses its place.
           onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+            if (e.nativeEvent.isComposing) return
+            if (e.key === 'Escape' && !valid) {
+              e.preventDefault()
+              setRaw(before.current)
+              onBlur()
+              return
+            }
+            if (e.key !== 'Enter') return
             // Or the same press would also work the button focus moves to.
             e.preventDefault()
             if (read()) onRead?.()
+            else e.currentTarget.select()
           }}
           inputMode="text"
           autoCapitalize="characters"
@@ -248,7 +252,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
         {(bad || refused) && (
           <>
             <ToolIcon name="warning" size={14} className="cc-hint-ico" />
-            <span>{solidOnly || (bad && readTypedColour(raw).reason === 'transparent') ? `Use a solid colour. Showing ${committed}.` : bad ? 'Try #1A2B3C, rgb() or a name.' : `“${refusedText}” is not a colour. Try #1A2B3C, rgb() or a name.`}</span>
+            <span>{readTypedColour(raw).reason === 'transparent' ? 'That colour is see-through. Use a solid one.' : refused ? `“${shown.length > 14 ? `${shown.slice(0, 13)}…` : shown}” is not a colour. Try #1A2B3C, rgb() or a name.` : 'Try #1A2B3C, rgb() or a name.'}</span>
           </>
         )}
       </p>
@@ -277,11 +281,14 @@ export default function ContrastChecker({ onCopy, toast }) {
     return { fg: given.fg || '#6B7280', bg: given.bg || '#FFFFFF', auto: false }
   })
   // A link whose colours cannot be read says so, or the sample pair would pass for the link's own.
-  const badLink = useRef(['fg', 'bg'].some((side) => searchParams.get(side) && !normaliseHex(searchParams.get(side))))
+  const badLink = useRef(['fg', 'bg'].filter((side) => searchParams.get(side) && !normaliseHex(searchParams.get(side))))
   useEffect(() => {
-    if (!badLink.current) return
-    badLink.current = false
-    toast?.(`A colour in this link could not be read. Showing ${seed.fg} on ${seed.bg}.`, 'info')
+    const [side, other] = badLink.current
+    if (!side) return
+    badLink.current = []
+    toast?.(other
+      ? `The colours in this link could not be read. Showing ${seed.fg} on ${seed.bg} instead.`
+      : `The ${side === 'fg' ? 'text' : 'background'} colour in this link could not be read. Showing ${seed[side]} instead.`, 'info')
   }, [toast, seed])
   // The Palette Builder adds where it came from and what each side is in the
   // palette (utils/contrastHandoff). Read once like the pair, so a reload of the
@@ -659,10 +666,10 @@ export default function ContrastChecker({ onCopy, toast }) {
         <div key={fix.key} className="cc-fix">
           <span className="cc-fix-chip" ref={pairRef(fix.fg, fix.bg)} aria-hidden="true">{floorTo(fix.ratio, 1).toFixed(1)}</span>
           <span className="cc-fix-desc">
-            <span>{fix.tint ? `${fix.side === 'text' ? 'Text' : 'Background'}: ${fix.name}\u00a0${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
-            <small>{fix.hex}</small>
+            <span>{fix.tint ? `${fix.name}\u00a0${fix.tint}` : `${fix.verb} ${sideNames[fix.side]}`}</span>
+            <small>{fix.tint && `${fix.side === 'text' ? 'Text' : 'Background'} `}{fix.hex}</small>
           </span>
-          <FrameButton className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}, ${ratioStr(fix.ratio)} to 1`} onClick={() => applyFix(fix)}>Use</FrameButton>
+          <FrameButton kind="out" className="cc-fix-use" aria-label={`Use ${fix.hex} for the ${fix.side}, ${ratioStr(fix.ratio)} to 1`} onClick={() => applyFix(fix)}>Use</FrameButton>
           {fix.column >= 0 ? <FrameMenu label={`More for ${fix.hex}`} items={[
             { id: 'apply', label: 'Apply to palette', onSelect: () => applyToPalette(fix) },
             { id: 'copy', label: 'Copy code', onSelect: () => copyFix(fix) },
@@ -681,9 +688,9 @@ export default function ContrastChecker({ onCopy, toast }) {
     { id: 'sizes', label: 'Show size labels', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
     // A phone's list is longer, and one divider fewer keeps its last row whole.
     ...(phone ? [] : ['sep']),
-    ...(phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []),
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
+  const helpItems = phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []
   const copyCodes = (
     <FrameButton kind="fill" className="cc-copy-codes" aria-label="Copy codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, `Copied text ${fg} and background ${bg}.`)}>
       {phone ? 'Copy' : 'Copy codes'}
@@ -697,7 +704,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
       <FrameSpace />
       {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
-      <FrameMenu feedback items={moreItems} />
+      <FrameMenu feedback={helpItems} width={hasPalette ? 288 : undefined} items={moreItems} />
       {!phone && <>
         <FrameButton kind="out" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
         {copyCodes}
@@ -734,9 +741,9 @@ export default function ContrastChecker({ onCopy, toast }) {
         {!phone && <FrameSide label="Contrast result">{verdictBlock}{checks}{fixList}{levelsButton}</FrameSide>}
       </FrameWork>
       {phone ? (
-        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1. ${verdict.note}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel" tools={<ToolIcon name={verdict.icon} size={20} className={`cc-panel-ico cc-tone--${verdict.tone}`} />}>{fixList}{checks}{levelsButton}</FramePanel> : <>
+        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1. ${verdict.note}${roles ? ` ${roles}.` : ''}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel" tools={<ToolIcon name={verdict.icon} size={20} className={`cc-panel-ico cc-tone--${verdict.tone}`} />}>{fixList}{checks}{levelsButton}</FramePanel> : <>
           <button type="button" id="cc-details" className="cc-details" aria-expanded="false" onClick={() => setPanel('details')}>
-            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span></b><span className="cc-row-more">Details<ToolIcon name="caret-right" size={20} /></span>
+            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span></b><span className="cc-row-more">{ratio < 4.5 && fixes.length ? 'Fix it' : 'Details'}<ToolIcon name="caret-right" size={20} /></span>
           </button>
           {panel === 'edit' ? <FramePanel title={chosenName} note={chosenRole} tools={editField} returnTo={`cc-pick-${target}`} onClose={() => setPanel(null)}>{sliders}</FramePanel> : <div className="cc-phone-actions">{picks}{copyCodes}</div>}
         </>

@@ -12,8 +12,10 @@ import { slotColours, tokens as paletteRoleTokens } from '../palette/tokens.js'
 import { chromeFor } from './scenes.jsx'
 import { SignupScene, PricingScene, AlertScene, TextPageScene, FormPageScene } from './scenes/DialogScenes.jsx'
 import { SCENE_FONTS } from './scenes/sceneParts.js'
-import useRowEdge from './useRowEdge.js'
+import useOpeningView from './useOpeningView.js'
+import ToolIcon from '../../tool/ToolIcon'
 import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
+import { ratioLabel } from './checks.js'
 import '../../../styles/tool-previews/contrast-dialog.css'
 import '../../../styles/tool-previews/contrast-dialog-pages.css'
 
@@ -74,29 +76,28 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
     [theme, paletteColors],
   )
 
-  // From 1280 the result beside the legend gives the ratio; below that the legend does, and the result is short.
-  const legend = useMemo(() => legendRows(scene.jobs, ratio).filter((r) => !roomy || r.key !== 'pair').map((r) => ({
+  const legend = useMemo(() => legendRows(scene.jobs, ratio).map((r) => ({
     key: r.key,
     name: (
       <span className="ctd-lg" data-key={r.key}>
         <span className="ctd-lg-n">{r.label}</span>{' '}
         <span className="ctd-lg-v">{r.text}</span>
-        {r.pass !== null && <span className="ctd-lg-j"> · <span className={r.pass ? 'ctd-lg-p' : 'ctd-lg-f'}>{r.pass ? 'Passes' : 'Fails'}</span></span>}
+        <span className={r.pass ? 'ctd-lg-j ctd-lg-p' : 'ctd-lg-j ctd-lg-f'}><ToolIcon name={r.pass ? 'check-circle' : 'x-circle'} size={16} />{r.pass ? 'Pass' : 'Fail'}</span>
       </span>
     ),
     swatch: 'transparent',
-  })), [scene, ratio, roomy])
+  })), [scene, ratio])
   const flagFull = useMemo(() => sceneFlag(scene.jobs, ratio), [scene, ratio])
-  // From 768 to 1023 the footer is one row: a short flag on screen, the full sentence kept for
-  // screen readers and the title.
-  const flag = !phoneLayout && !wide && flagFull.short
+  // From 768 to 1023 a mixed result is long, so it is short on screen, with the full sentence kept
+  // for screen readers and the title.
+  const flag = !phoneLayout && !wide && !flagFull.icon
     ? { ...flagFull, text: (<span title={flagFull.text}><span className="ctd-flag-short" aria-hidden="true">{flagFull.short}</span><span className="ctd-flag-full">{flagFull.text}</span></span>) }
     : flagFull
 
   // Pinning a chip brings the first element doing that job into view (the stage scrolls, nothing
   // else moves). The chip's job is read from its own data-key; an unpin click is left alone.
   const cardRef = useRef(null)
-  useRowEdge(cardRef, `${layout} ${scene.id} ${device.id} ${check}`)
+  useOpeningView(cardRef, `${layout} ${scene.id} ${device.id}`)
   const onPinCapture = (e) => {
     const chip = e.target.closest?.('.ps-lg')
     const key = chip?.querySelector('[data-key]')?.dataset.key
@@ -121,7 +122,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-parts={check && flagFull.tone === 'ok' ? 'pass' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
+    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink, '--ctd-page': bg }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-parts={check && flagFull.tone === 'ok' ? 'pass' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
@@ -149,11 +150,12 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           viewport={{ width: device.width, height: device.id === 'phone' ? 700 : 800 }}
           fill
           railHeading="Scenes"
-          legendTitle="Parts in this scene"
+          legendTitle={phoneLayout ? `Parts in this scene, ${ratioLabel(ratio)}` : 'Parts in this scene'}
+          legendButton={roomy ? undefined : `${legend.length} parts checked`}
           legendLabel="Parts"
           legend={legend}
-          flag={!phoneLayout && wide && !roomy ? { ...flagFull, text: flagFull.short } : flag}
-          flagShort="Every part passes"
+          flag={flag}
+          flagShort={flagFull.text}
           note={NOTE}
         />
       </div>
