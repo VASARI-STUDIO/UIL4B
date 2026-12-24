@@ -182,6 +182,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           footerNote={phoneLayout ? 'Tap a part to outline it. Tap it again to clear.' : undefined}
           note={NOTE}
           noteWithScenes
+          moreBand
         />
       </div>
     </div>

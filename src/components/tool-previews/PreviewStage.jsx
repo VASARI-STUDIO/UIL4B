@@ -366,6 +366,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   result, which a phone's footer gives while the row is traced (its list is in a sheet, out of sight)
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
+ * @param {boolean} [props.moreBand] the "More below" cue keeps clear of the scene on a phone held sideways too
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
  *   (rings, tags, fix buttons); pointer events are on for its children only
  * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
@@ -391,7 +392,7 @@ export default function PreviewStage({
   themeLabel,
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
-  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, extra, sceneName, siteTheme,
+  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, moreBand = false, extra, sceneName, siteTheme,
   subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame,
 }) {
   const phone = layout === 'phone'
@@ -593,7 +594,7 @@ export default function PreviewStage({
               scroll={phone || devicePhone}
               fit="width"
               fill={frameFill}
-              moreBand={index}
+              moreBand={index || moreBand}
               viewport={viewport}
               label={`${sceneName} preview`}
               onScale={p === first ? onScale : undefined}

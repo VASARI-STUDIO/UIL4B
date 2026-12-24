@@ -345,6 +345,8 @@ test('P14 zoomed in or on its side, the page sits in the middle', async ({ brows
     await openDialog(page)
     const box = await dialog(page).locator('.tp-fitted').boundingBox()
     expect(Math.abs(box.x + box.width / 2 - width / 2), `centred at ${width}`).toBeLessThanOrEqual(8)
+    // The page is covered from the cue's band down, so the button never lies on words.
+    await expect(dialog(page).locator('.tp-more-band .tp-more'), `the cue has its own band at ${width}`).toBeVisible()
     await ctx.close()
   }
 })
