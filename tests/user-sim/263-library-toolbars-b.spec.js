@@ -186,7 +186,7 @@ test.describe('Faded cards behind the Pro gate', () => {
     // Inert and hidden, so no way out of the fade; the gate's own link is the way on.
     await expect(fade).toHaveAttribute('aria-hidden', 'true')
     await expect(fade).toHaveAttribute('inert', '')
-    await expect(gate.getByRole('link', { name: 'Upgrade to Pro' })).toHaveAttribute('href', '/plans')
+    await expect(gate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await page.screenshot({ path: `${SHOTS}/palettes-gate-390-${theme}.png` })
   })
 })

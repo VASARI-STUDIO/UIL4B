@@ -195,6 +195,8 @@ export default function ColorPickerPop({
   // name. It used to be "Presets" on screen and "Preset colours" to a screen
   // reader, which is two names for one thing.
   swatchesLabel = 'Preset colours',
+  // Optional { hex: name }: shown under each preset and read out before its code.
+  swatchNames,
   disabled = false,
   onDisabledClick,
   triggerClassName = '',
@@ -538,8 +540,9 @@ export default function ColorPickerPop({
             aria-selected={sw === liveHex}
             className={`cpk-swatch${sw === liveHex ? ' is-active' : ''}`}
             style={{ background: sw }}
-            aria-label={sw}
+            aria-label={gridKey === 'presets' && swatchNames?.[sw] ? `${swatchNames[sw]}, ${sw}` : sw}
             title={sw}
+            data-name={gridKey === 'presets' ? swatchNames?.[sw] : undefined}
             tabIndex={i === stop ? 0 : -1}
             onFocus={() => setRoving((r) => (r[gridKey] === sw ? r : { ...r, [gridKey]: sw }))}
             onClick={() => selectColor(sw)}

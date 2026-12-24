@@ -387,7 +387,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame, cover, themes = true,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame, cover, themes = true, traceNamed = false,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -652,7 +652,7 @@ export default function PreviewStage({
             {!compare && legend.length > 0 && (
               <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} keepWhere={legendKeepWhere} button={legendButton} />
             )}
-            {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true)}
+            {(compare || legend.length === 0) ? <span className="ps-sp" /> : traceLine(true, traceNamed)}
             {footerNote && <span className="ps-fnote">{footerNote}</span>}
             {flagNode}
             <span className="ps-label" data-scale-label>{label}</span>
@@ -671,7 +671,7 @@ export default function PreviewStage({
         ? <LegendMore legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} noun={legendLabel} />
         : <Legend legend={legend} active={showing ? traced.key : null} onTrace={trace} title={legendTitle} label={legendTitle || 'Legend'} />
       )}
-      {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(true)}
+      {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(true, traceNamed)}
       {flagNode}
       <span className="ps-label" data-scale-label>{label}</span>
     </div>

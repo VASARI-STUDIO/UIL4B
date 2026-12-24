@@ -248,7 +248,7 @@ test.describe('the Brand Starter, out of allowance', () => {
 
     const wall = page.getByTestId('brand-starter-wall')
     await expect(wall).toBeVisible()
-    await expect(wall).toContainText(/one free/i)
+    await expect(wall).toContainText('What you made stays where it is')
     expect(calls).toHaveLength(1)
     await expect(page.getByTestId('brand-starter-error'), 'the wall is the whole message').toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Try again' }), 'nothing here can be tried again').toHaveCount(0)

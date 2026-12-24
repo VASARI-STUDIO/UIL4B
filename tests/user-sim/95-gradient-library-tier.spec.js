@@ -262,7 +262,7 @@ for (const rung of RUNGS) {
         await login.click()
         await expect(loginDialog(page)).toBeVisible()
       } else {
-        const cta = gate.getByRole('link', { name: 'Upgrade to Pro' })
+        const cta = gate.getByRole('link', { name: 'See what Pro adds' })
         await expect(cta).toBeVisible()
         await expect(cta).toHaveAttribute('href', '/plans')
         await cta.focus()

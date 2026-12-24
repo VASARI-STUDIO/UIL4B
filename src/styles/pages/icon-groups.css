@@ -184,6 +184,12 @@ html[data-reduced-motion="true"] .iel-page .igp-page img{transition:none}
   .iel-page .igp-page .igp-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
+/* Blurred cards finishing the last row (GroupRowFill). Below 640px the column count follows the
+   width, so none are drawn there. */
+.iel-page .igp-page .igp-cards>li.igp-fill{display:none;filter:blur(1.5px);opacity:.78;pointer-events:none}
+@media(min-width:640px) and (max-width:1023px){.iel-page .igp-page .igp-cards>li.igp-fill[data-at2]{display:flex}}
+@media(min-width:1024px){.iel-page .igp-page .igp-cards>li.igp-fill[data-at4]{display:flex}}
+
 /* The faded stand-in cards behind the index gate (GroupStandinGrid): the card's
    own frame over neutral outline shapes, with bars where the name and meta go. */
 .iel-page .igp-page .igp-card-preview svg{width:22px;height:22px;color:var(--igp-dim)}

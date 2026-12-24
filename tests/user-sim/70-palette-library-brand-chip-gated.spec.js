@@ -11,8 +11,8 @@
 // (src/components/library/LibraryGate.jsx) instead of an empty state, with the
 // way forward for the viewer's tier:
 //
-//   signed in, free   "Brand systems are part of Pro", "Upgrade to Pro" -> /plans
-//   signed out        the same heading, "See what Pro includes" -> /plans, plus a
+//   signed in, free   "Brand systems are part of Pro", "See what Pro adds" -> /plans
+//   signed out        the same heading, "See what Pro adds" -> /plans, plus a
 //                     "Log in" button. A free account does not open Brand, so no
 //                     "Create a free account" button is offered (Brand alone)
 //   Pro               brand tiles, no gate
@@ -136,7 +136,7 @@ async function expectNoMatchStateGone(page) {
 // Brand + Warm: until the Pro stubs carry `moods` a locked row cannot be matched
 // against a mood, so the gate speaks for the whole library (variant "unknown");
 // once they do, it names the filtered count. Either way: one gate, one primary.
-async function expectBrandMoodGate(page, who) {
+async function expectBrandMoodGate(page) {
   const block = gate(page)
   await expect(block).toBeVisible()
   await expect(block.getByRole('heading')).toBeVisible()
@@ -148,7 +148,7 @@ async function expectBrandMoodGate(page, who) {
     await expect(block.getByRole('heading')).toHaveText('Pro opens every palette')
     await expect(block.locator('.geg-p')).toHaveText(`Pro opens all ${LIBRARY_PALETTES.length} palettes, including every brand system.`)
     await expect(block.getByRole('button', { name: 'Create a free account' }), 'a free account does not open Brand').toHaveCount(0)
-    const name = who === 'free' ? 'Upgrade to Pro' : 'See what Pro includes'
+    const name = 'See what Pro adds'
     await expect(block.getByRole('link', { name })).toHaveAttribute('href', '/plans')
   }
   await expect(page.locator('.geg-pill'), 'the gate is exactly one primary offer').toHaveCount(1)
@@ -180,7 +180,7 @@ for (const width of [390, 1440]) {
         await expect(block.getByRole('heading')).toHaveText(HEADING)
         await expect(block.locator('.geg-p')).toHaveText(BODY)
         await expect(gateControls(page)).toHaveCount(1)
-        const link = block.getByRole('link', { name: 'Upgrade to Pro' })
+        const link = block.getByRole('link', { name: 'See what Pro adds' })
         await expect(link).toHaveCount(1)
         await expect(link).toHaveAttribute('href', '/plans')
         await expectNoMatchStateGone(page)
@@ -192,13 +192,13 @@ for (const width of [390, 1440]) {
 
       test('the link goes to the plans page', async ({ page }) => {
         await openBrand(page)
-        await gate(page).getByRole('link', { name: 'Upgrade to Pro' }).click()
+        await gate(page).getByRole('link', { name: 'See what Pro adds' }).click()
         await expect(page).toHaveURL(/\/plans$/)
       })
 
       test('Brand with a mood is still exactly one offer', async ({ page }) => {
         await openBrand(page, { mood: 'Warm' })
-        await expectBrandMoodGate(page, 'free')
+        await expectBrandMoodGate(page)
       })
 
       test('a collection with open rows keeps its open tiles and gets the "N of M" gate, not the brand one (control)', async ({ page }) => {
@@ -229,7 +229,7 @@ for (const width of [390, 1440]) {
         await expect(block.getByRole('heading')).toHaveText(HEADING)
         await expect(block.locator('.geg-p')).toHaveText(BODY)
         await expect(page.locator('.geg-pill'), 'one primary offer').toHaveCount(1)
-        const link = block.getByRole('link', { name: 'See what Pro includes' })
+        const link = block.getByRole('link', { name: 'See what Pro adds' })
         await expect(link).toHaveCount(1)
         await expect(link).toHaveAttribute('href', '/plans')
         // The redesign adds a quiet "Log in" beside the primary (a signed-out Pro
@@ -242,7 +242,7 @@ for (const width of [390, 1440]) {
 
       test('the link goes to the plans page', async ({ page }) => {
         await openBrand(page)
-        await gate(page).getByRole('link', { name: 'See what Pro includes' }).click()
+        await gate(page).getByRole('link', { name: 'See what Pro adds' }).click()
         await expect(page).toHaveURL(/\/plans$/)
       })
 
@@ -252,7 +252,7 @@ for (const width of [390, 1440]) {
 
       test('Brand with a mood is still exactly one offer', async ({ page }) => {
         await openBrand(page, { mood: 'Warm' })
-        await expectBrandMoodGate(page, 'anon')
+        await expectBrandMoodGate(page)
       })
     })
 

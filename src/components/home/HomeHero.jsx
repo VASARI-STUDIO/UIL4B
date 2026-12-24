@@ -62,14 +62,7 @@ export default function HomeHero() {
         </h1>
         <p className="hh-sub">{SPECTRUM_HERO_SUB}</p>
         <div className="hh-cta">
-          <Link className="hh-go" to="/projects">
-            Open the toolkit
-            <span className="hh-go-disc" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <path d="M7 17L17 7M8 7h9v9" />
-              </svg>
-            </span>
-          </Link>
+          <Link className="hh-go" to="/projects">Open the toolkit</Link>
           <Link className="hh-ghost ui-pill-out" to="/plans">View plans</Link>
         </div>
         <p className="hh-note">Free to start. No account needed.</p>

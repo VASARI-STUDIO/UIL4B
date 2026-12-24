@@ -60,7 +60,7 @@ for (const [width, height] of VIEWPORTS) {
         system = tools.getByRole('button', { name: 'Colour system' })
       }
       await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-      const modal = page.getByRole('dialog', { name: /Keep the Analogous system/i })
+      const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
       await expect(modal).toBeVisible()
 
       // Yearly is the default selection and the cadence that carries the trial:

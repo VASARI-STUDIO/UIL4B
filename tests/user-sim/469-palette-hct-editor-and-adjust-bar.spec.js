@@ -67,7 +67,7 @@ test.describe('The colour editor', () => {
     await page.locator('#plb-h').fill('20')
     await page.locator('.plb-col').first().hover()
     await page.getByRole('button', { name: 'Edit PRIMARY in HCT' }).click()
-    await expect(page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
     await expect(page.locator('.plb-picker')).toHaveCount(0)
     await expect(page.locator('#plb-h'), 'a refused edit bakes nothing').toHaveValue('20')
   })

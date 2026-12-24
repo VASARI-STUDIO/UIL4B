@@ -2,7 +2,7 @@
 // ESCAPE GOES BACK TO THE TOOL'S NAME, AND A REFUSED ICON SERVICE SAYS SO.
 //
 //   1. Randomise with one colour locked: the locked hex stays, the others change.
-//   2. The "Open in Palette Builder" href carries the five colours as ?c=. It changes after a
+//   2. The "Open in Palette" href carries the five colours as ?c=. It changes after a
 //      Randomise and after an Adjust slider move, and always lists five hexes.
 //   3. Escape inside a tool puts focus on that tool's name in the pinned list.
 //   4. With Iconify refusing every request, a search that is not held locally shows the error copy and

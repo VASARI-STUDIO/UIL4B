@@ -3,10 +3,11 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
+import { openPreview } from './semantic-page.js'
 
 const press = (page) => page.getByRole('button', { name: /^Preview/ }).filter({ visible: true }).first().click()
 const TOOLS = [
-  ['Semantic Colour', '/create/semantic-color', null, '.ss-main'],
+  ['Semantic Colour', '/create/semantic-color', openPreview],
   ['Palette', '/create/palette', (page) => clickPaletteAction(page, 'Preview')],
   ['Font Pair', '/create/font-pair', null, '.fpr-stage'],
   ['Type Scale', '/create/type-scale', press],
@@ -23,7 +24,7 @@ for (const [name, route, open, inPage] of TOOLS) {
     if (open) await open(page)
     await expect(root).toBeVisible()
     const tabs = root.getByRole('tab')
-    if (name !== 'Semantic Colour') await expect(tabs.first()).toBeVisible()
+    await expect(tabs.first()).toBeVisible()
     for (let i = 0; i < Math.max(1, await tabs.count()); i += 1) {
       if (await tabs.count()) await tabs.nth(i).click()
       await expect(page.locator('main, [role="main"]'), `scene ${i + 1}`).toHaveCount(1)

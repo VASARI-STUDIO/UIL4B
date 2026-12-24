@@ -14,6 +14,7 @@ import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { recordUsage, canUseFeature } from '../utils/usageTracker'
 import { useAiQuota } from '../hooks/useAiQuota'
+import { dailyResetAt, nextAllowanceLine } from '../utils/aiQuota'
 import QuotaMeter from '../components/QuotaMeter'
 import {
   AI_IMAGE_SENT, AI_TERMS_PATH, AI_REGION_TITLE, AI_REGION_ALT_BODY, AI_REGION_PANEL,
@@ -22,6 +23,7 @@ import { crossRouteHashClick } from '../components/spectrum/salesLinks'
 import useAiRegion, { regionBlockedNow } from '../hooks/useAiRegion'
 import { isRegionRefusal } from '../utils/aiRegion'
 import { tabRows, toCsv } from '../utils/csv'
+import { requestErrorMessage, statusMessage } from '../utils/requestError'
 import VerifyEmailPrompt from '../components/VerifyEmailPrompt'
 import AiLabel from '../components/AiLabel'
 import { isEmailUnverifiedReply, beginVerifyRun, refuseForVerify, verifyRetryTarget } from '../utils/aiEmailGate'
@@ -316,7 +318,7 @@ export default function AltTextGenerator({ toast }) {
     // check said they were fine — and the server's refusal then read as a
     // generic error. quota.blocked covers both, and quota.message names which.
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
-      const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
+      const why = quota.message || nextAllowanceLine({ limit: dailyLimit, resetsAt: dailyResetAt() })
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
       toast?.(why, 'error')
       return false
@@ -364,14 +366,14 @@ export default function AltTextGenerator({ toast }) {
         await delay(wait)
         return generateForItem(item, retries - 1, useTone)
       }
-      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`)
+      if (!r.ok) throw new Error(data.error || statusMessage(r.status))
       recordUsage(ALT_TEXT_TOOL_ID)
       // The server answers a reply cut off at the token ceiling with an error,
       // so any altText that arrives here is a finished answer.
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, altText: data.altText, status: 'done', tone: useTone } : p))
       return true
     } catch (err) {
-      setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: err.message } : p))
+      setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: requestErrorMessage(err) } : p))
       return false
     }
   }
@@ -499,7 +501,7 @@ export default function AltTextGenerator({ toast }) {
     write: <ToolButton variant="accent" icon="magic-wand" onClick={() => generateAll()}>{`Write alt text (${readyCount})`}</ToolButton>,
     stop: <ToolButton icon="x" aria-label="Stop after this image" onClick={() => { stopRef.current = true }}>Stop</ToolButton>,
     copy: <ToolButton variant="accent" icon="copy" onClick={copyAll}>Copy all</ToolButton>,
-    plans: <ToolButton as={Link} to="/plans" variant="accent">See plans</ToolButton>,
+    plans: <ToolButton as={Link} to="/plans" variant="accent">See what Pro adds</ToolButton>,
     none: null,
   }[primaryKind]
 
@@ -662,7 +664,7 @@ export default function AltTextGenerator({ toast }) {
                 </p>
               </div>
               {quota.message ? (
-                <QuotaMeter quota={quota} className="quota--tool" />
+                <QuotaMeter quota={quota} className="quota--tool" planButton={items.length > 0} />
               ) : (
                 <p className="alt-allowance">
                   {!user
@@ -777,7 +779,7 @@ function AltRow({ it, busy, showPlans, blocked, onRemove, onEdit, onWrite, onDec
           <p className="alt-row-problem" role="status" aria-live="polite">
             <ToolIcon name="warning-circle" size={15} />
             <span>{it.error || "That didn't work. Try again, or try a smaller image."}</span>
-            {showPlans && <Link to="/plans">See plans</Link>}
+            {showPlans && <Link to="/plans">See what Pro adds</Link>}
           </p>
         )}
         {it.status === 'ready' && it.error && <p className="alt-row-note" role="status" aria-live="polite">{it.error}</p>}

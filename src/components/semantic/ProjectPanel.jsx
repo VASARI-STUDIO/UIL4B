@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react'
 import { createPortal } from 'react-dom'
 import usePopover from '../../hooks/usePopover'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { useProject } from '../../contexts/ProjectContext'
 import { useSaveOver } from '../../contexts/SaveOverContext'
 // The free cap's refusal, rendered under the field that was refused, with the way
@@ -13,8 +14,10 @@ import SaveRefusal from '../SaveRefusal'
 import SemIcon from './SemIcon'
 
 const NAME_LABEL = 'Project name'
+// The month in letters, so 9/1 is never read as the wrong day.
+const savedOn = (at) => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default function ProjectPanel({ mode, onClose, toast }) {
+export default function ProjectPanel({ mode, right = 16, onClose, onSaveInstead, toast }) {
   const { saveProject, projects, loadProject, design, remountTool, sayProjectKept } = useProject()
   const phone = useMediaQuery('(max-width: 767px)')
   const [name, setName] = useState('')
@@ -29,6 +32,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     onClose()
   }, [onClose, opener])
   const { popRef } = usePopover(true, close)
+  useCloseOnBack(true, close)
   const saveOver = useSaveOver()
   // The project the design was opened from is offered before a new one.
   const current = mode === 'save' ? projects.find((p) => p.id === design?.source?.projectId) : null
@@ -67,19 +71,21 @@ export default function ProjectPanel({ mode, onClose, toast }) {
           <div className="stc-save-sub">Or save as a new project</div>
         </>
       )}
+      <label className="stc-save-label" htmlFor="stc-project-name">{NAME_LABEL}</label>
       <div className="stc-save-row">
         <input
-          type="text" className="stc-save-input" value={name} aria-label={NAME_LABEL} placeholder="Name this project"
+          id="stc-project-name" type="text" className="stc-save-input" value={name}
+          aria-invalid={!!error} aria-describedby={error ? 'sc-project-error' : undefined}
           onChange={(e) => { setName(e.target.value); if (error) setError('') }}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
         />
         <button type="button" className={`tl-btn${current ? '' : ' tl-btn--accent'} stc-save-go`} onClick={commit}>Save</button>
       </div>
-      {error && <SaveRefusal message={error} testId="semantic-save-refusal" />}
+      {error && <div id="sc-project-error"><SaveRefusal message={error} testId="semantic-save-refusal" /></div>}
       {recent.length > 0 && <div className="stc-save-sub">Or replace one of these</div>}
       {recent.map((p) => (
         <button key={p.id} type="button" className="stc-save-item" onClick={() => overwrite(p)}>
-          {p.name} <span className="stc-save-item-date">{new Date(p.updatedAt).toLocaleDateString()}</span>
+          {p.name} <span className="stc-save-item-date">{savedOn(p.updatedAt)}</span>
         </button>
       ))}
     </>
@@ -87,10 +93,10 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     recent.length > 0
       ? recent.map((p) => (
         <button key={p.id} type="button" className="stc-save-item" onClick={() => open(p)}>
-          {p.name} <span className="stc-save-item-date">{new Date(p.updatedAt).toLocaleDateString()}</span>
+          {p.name} <span className="stc-save-item-date">{savedOn(p.updatedAt)}</span>
         </button>
       ))
-      : <p className="stc-note">No saved projects yet. Save these colours to start one.</p>
+      : <><p className="stc-note">No saved projects yet.</p><button type="button" className="tl-btn tl-btn--accent stc-save-current" onClick={onSaveInstead}><span>Save these colours</span></button></>
   )
 
   if (phone) {
@@ -98,7 +104,6 @@ export default function ProjectPanel({ mode, onClose, toast }) {
       <div className="tl-sheet-layer stc-sheet-layer">
         <div className="tl-sheet-scrim" aria-hidden="true" onClick={close} />
         <div ref={popRef} className="tl-sheet stc-save-sheet" role="dialog" aria-label={title} tabIndex={-1}>
-          <span className="tl-sheet-grab" aria-hidden="true" />
           <div className="tl-sheet-head">
             <span className="tl-sheet-title">{title}</span>
             <button type="button" className="tl-sheet-x" onClick={close} aria-label="Close"><SemIcon name="x" size={16} /></button>
@@ -110,7 +115,7 @@ export default function ProjectPanel({ mode, onClose, toast }) {
     )
   }
   return (
-    <div id="stc-save-panel" ref={popRef} className="stc-save-panel" role="dialog" aria-label={title} tabIndex={-1}>
+    <div id="stc-save-panel" ref={popRef} className="stc-save-panel" style={{ '--sc-panel-right': `${right}px` }} role="dialog" aria-label={title} tabIndex={-1}>
       <div className="stc-save-title">{title}</div>
       <div className="stc-save-body">{body}</div>
     </div>
