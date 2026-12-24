@@ -26,6 +26,13 @@ test.describe('from the home page', () => {
     const input = page.locator('.hh-search input.hcmd-input')
     await input.fill('contrast')
     await expect(page.locator('.hh-search .hcmd-row').first()).toContainText(/contrast/i)
+    // The list hangs past the opening's foot: its last row is on top there, not cut or covered.
+    const last = page.locator('.hh-search .hcmd-row').last()
+    await last.scrollIntoViewIfNeeded()
+    expect(await last.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+    }), 'the last result is on top').toBe(true)
     await input.press('Enter')
     await onToolPage(page, '/create/contrast')
   })

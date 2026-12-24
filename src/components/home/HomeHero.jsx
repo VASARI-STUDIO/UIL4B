@@ -6,12 +6,11 @@ import SpectrumSearch from '../spectrum/SpectrumSearch'
 import { useAutoplaySlot } from './useAutoplaySlot'
 import { LOOP_SIZES, useLoopSize } from './heroLoopSize'
 import ChunkBoundary from './ChunkBoundary'
-import { useMediaOn } from '../tools-map/toolIndexHooks'
 
 const HeroLoop = lazy(() => import('./HeroLoop'))
 
 // THE HOMEPAGE HERO (`#top`): the headline, one line under it, two links, the
-// tool search and the loop panel. Layout, sizes and the one entrance live in
+// loop panel and the tool search. Layout, sizes and the one entrance live in
 // src/styles/pages/home-hero.css, imported by the page so it is in the
 // render-blocking sheet.
 //
@@ -20,10 +19,8 @@ const HeroLoop = lazy(() => import('./HeroLoop'))
 // served page. Only the loop panel enters.
 //
 // The search is the page's command bar: while it is mounted it owns Ctrl/Cmd+K
-// (the nav's palette stands down for that chord and keeps "/"). Its results
-// open over the loop rather than pushing it (home-hero.css, `.hh-search`).
-//
-// On a phone the search follows the loop, so the product is on the first screen.
+// (the nav's palette stands down for that chord and keeps "/"). It follows the
+// loop, so the product is on the first screen at every width.
 //
 // The loop's frame (`.hh-slot`) is the element the page's autoplay owner
 // watches. It is sized by CSS from the first paint, and the loop module that
@@ -41,7 +38,6 @@ function LoopStandIn({ size, onReady }) {
 
 export default function HomeHero() {
   const size = useLoopSize()
-  const phone = useMediaOn('(max-width: 767px)')
   const [frameEl, setFrameEl] = useState(null)
   // The loop reads this in the run that draws it; the frame reports its own
   // visibility to the page's autoplay owner either way.
@@ -52,15 +48,6 @@ export default function HomeHero() {
   // throughout, so waiting moves nothing.
   const [loopReady, setLoopReady] = useState(false)
   const markReady = useCallback(() => setLoopReady(true), [])
-
-  const search = (
-    <>
-      <p className="sr-only" id="hh-search-label">Search every tool</p>
-      <div className="hh-search">
-        <SpectrumSearch labelledBy="hh-search-label" />
-      </div>
-    </>
-  )
 
   return (
     <section id="top" className="hh-hero">
@@ -85,7 +72,6 @@ export default function HomeHero() {
           <Link className="hh-ghost ui-pill-out" to="/plans">View plans</Link>
         </div>
         <p className="hh-note">Free to start. No account needed.</p>
-        {!phone && search}
       </div>
 
       <figure className="hh-fig" data-ready={loopReady || undefined}>
@@ -97,7 +83,10 @@ export default function HomeHero() {
           </ChunkBoundary>
         </div>
       </figure>
-      {phone && search}
+      <p className="sr-only" id="hh-search-label">Search every tool</p>
+      <div className="hh-search">
+        <SpectrumSearch labelledBy="hh-search-label" />
+      </div>
     </section>
   )
 }

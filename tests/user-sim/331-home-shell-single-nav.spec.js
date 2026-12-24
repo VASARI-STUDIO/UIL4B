@@ -2,9 +2,9 @@
 // has a nav before React arrives. A visitor must still never meet TWO navs: not a
 // screen reader, not the keyboard, and not the DOM once the app is up.
 //
-// The contract (scripts/home-shell.mjs, shellNav / SHELL_SEARCH):
-//   - before hydration the shell nav and search frame are `inert` and
-//     `aria-hidden`: nothing in them takes focus, and the accessibility tree
+// The contract (scripts/home-shell.mjs, shellNav):
+//   - before hydration the shell nav is `inert` and `aria-hidden`, and there is
+//     no search yet: nothing takes focus there, and the accessibility tree
 //     holds no navigation landmark; the two hero buttons are real links;
 //   - after hydration exactly one `nav.pnav` exists, and it is the live one
 //     (not inert, not hidden); no shell copy of the buttons or search remains;
@@ -15,7 +15,7 @@
 // second lets it run.
 //
 // To see this fail: in scripts/home-shell.mjs take `inert` (or `aria-hidden="true"`)
-// off the <nav class="pnav"> in shellNav(), or off SHELL_SEARCH, and rebuild.
+// off the <nav class="pnav"> in shellNav(), and rebuild.
 // The held-shell cases go red (the tab walk lands in the nav, or the tree holds a
 // navigation landmark). Leave the shell nav in the page after mount and the
 // hydrated cases go red on the count.
@@ -31,7 +31,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`the home shell at ${vp.width}`, () => {
     test.use({ viewport: vp })
 
-    test('before hydration the shell nav and search are inert and hidden from assistive tech', async ({ page }) => {
+    test('before hydration the shell nav is inert and hidden from assistive tech', async ({ page }) => {
       watch(page, 'a visitor on a slow link before the app starts')
       await goHoldingApp(page, '/', async () => {
         const nav = page.locator('#boot-shell nav.pnav')
@@ -39,16 +39,13 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
         await expect(nav).toHaveAttribute('aria-hidden', 'true')
         expect(await nav.evaluate((n) => n.hasAttribute('inert')), 'shell nav is inert').toBe(true)
 
-        const search = page.locator('#boot-shell .hh-search')
-        await expect(search).toHaveCount(1)
-        await expect(search).toHaveAttribute('aria-hidden', 'true')
-        expect(await search.evaluate((n) => n.hasAttribute('inert')), 'shell search is inert').toBe(true)
+        await expect(page.locator('#boot-shell .hh-search'), 'the search arrives with the app').toHaveCount(0)
 
         // The accessibility tree: no navigation landmark, no search field, but
         // the two hero buttons are there as links with real destinations.
         const tree = await page.locator('body').ariaSnapshot()
         expect(tree, 'no navigation landmark before the real nav exists').not.toMatch(/- navigation/)
-        expect(tree, 'no textbox from the inert search frame').not.toMatch(/- textbox/)
+        expect(tree, 'no search field yet').not.toMatch(/- textbox/)
         await expect(page.getByRole('link', { name: /Open the toolkit/ })).toHaveAttribute('href', '/projects')
         await expect(page.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
 
