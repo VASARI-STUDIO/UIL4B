@@ -3,9 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
 import SpectrumFooter from '../components/spectrum/SpectrumFooter'
 import HomeFinalCall from '../components/home/HomeFinalCall'
-import { FreeList, ProList } from '../components/home/PlanLists'
+import { FreeList, ProFigures, ProList } from '../components/home/PlanLists'
 import { PLAN_ICON_PATHS, bandHue } from '../components/home/planListArt'
-import { GoArrow, PlanFigure } from '../components/plans/PlanParts'
+import { FreeFigure, GoArrow, PlanFigure } from '../components/plans/PlanParts'
 import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { AI_LIMITS, FREE_SAVE_LIMITS, useSubscription } from '../contexts/SubscriptionContext'
@@ -109,7 +109,7 @@ function groupArt(group) {
   return { d: PLAN_ICON_PATHS[PRO_ROWS[index].icon], color: bandHue('pro', index, PRO_ROWS.length) }
 }
 
-// Every number in a value is set heavier, so the eye can run down a column.
+// Every number in a Free value is set a little heavier, so the eye can run down a column.
 function Figures({ text }) {
   return (
     <span>
@@ -138,7 +138,8 @@ function FreeValue({ row }) {
   )
 }
 function ProValue({ row }) {
-  if (row.pro !== 'Included') return <Figures text={row.pro} />
+  // What Pro gives is the heaviest thing in the row: its figures, and "Unlimited" and "All 8" whole.
+  if (row.pro !== 'Included') return <span><ProFigures text={row.pro} /></span>
   return (
     <span className="pl-v">
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
@@ -444,18 +445,21 @@ export default function Pricing() {
   // otherwise. Side by side, the grid seats Free left in either order.
   const freeCard = (
     <div key="free" className="hpl-card hpl-free">
-      <div className="pa-planrow">
-        <h2 className="hpl-plan">Free</h2>
-        {user && !isPro && !subLoading && <span className="pa-tag pa-tag--free">Your plan</span>}
+      <div className="pa-freehead">
+        <div className="pa-planrow">
+          <h2 className="hpl-plan">Free</h2>
+          {user && !isPro && !subLoading && <span className="pa-tag pa-tag--free">Your plan</span>}
+        </div>
+        <p className="hpl-amount">{freeAmount}</p>
+        <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
+        <FreeFigure />
+        <div className="hpl-freefoot">
+          {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
+          <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
+          {!user && <p>You don’t need an account to start.</p>}
+        </div>
       </div>
-      <p className="hpl-amount">{freeAmount}</p>
-      <p className="hpl-note pa-freenote">You don’t need a card, and there’s no time limit.</p>
       <FreeList />
-      <div className="hpl-freefoot">
-        {/* The toolkit opens without a sign-up gate and lands on the workspace. */}
-        <Link ref={freeGoRef} className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-        {!user && <p>You don’t need an account to start.</p>}
-      </div>
     </div>
   )
 
@@ -467,8 +471,7 @@ export default function Pricing() {
   // The same card, built once so the pair can seat it before or after Free (see `proFirst`).
   const proCard = (
     <div key="pro" className="hpl-card hpl-pro pa-pro">
-      <span className="hpl-edge" aria-hidden="true" />
-      <div className="pa-pro-grid">
+      <div className={`pa-pro-grid${isPro ? ' pa-pro-grid--mine' : ''}`}>
         <div className="pa-pro-top">
           <div className="pa-proline">
             <div className="pa-planrow">
