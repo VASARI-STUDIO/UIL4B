@@ -69,7 +69,7 @@ test('Pro has six ticks, in the order the card prints them, and the checkout rea
   assert.match(PRO_POINTS[0], new RegExp(`^${AI_LIMITS.pro.daily} AI generations a day, ${AI_LIMITS.pro.monthly} a month$`))
   assert.match(PRO_POINTS[1], /^All \d+ colour systems, plus HCT editing$/)
   // Prompts are only promised while the Prompt Library is open to everyone.
-  assert.equal(PRO_POINTS[2], PROMPT_LIBRARY_OPEN ? 'Every palette, gradient, prompt and brand palette' : 'Every palette, gradient and brand palette')
+  assert.equal(PRO_POINTS[2], PROMPT_LIBRARY_OPEN ? 'Every palette, gradient and prompt, brand palettes included' : 'Every palette and gradient, brand palettes included')
   assert.match(PRO_POINTS[3], /icons, in any size and line style$/)
   assert.equal(PRO_POINTS[4], 'Unlimited saved projects and custom icons')
   assert.match(PRO_POINTS[5], /, and no “Made with UI L4B” line on anything$/)
@@ -177,7 +177,9 @@ test('the long lists have the rows the plan section prints, in order', () => {
   const by = Object.fromEntries(PRO_ROWS.map((r) => [r.id, r]))
   assert.equal(by.ai.title, `${numberWord(AI_LIMITS.pro.daily / AI_LIMITS.free.daily).replace(/^./, (c) => c.toUpperCase())} times the AI`)
   assert.equal(by.ai.sub, `${AI_LIMITS.pro.daily} generations a day and ${AI_LIMITS.pro.monthly} a month, up from ${AI_LIMITS.free.daily} and ${AI_LIMITS.free.monthly}.`)
-  assert.equal(by.library.sub, `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.gradients} gradients and ${LIBRARY_TOTALS.brandPalettes} brand palettes.`)
+  assert.equal(by.library.sub, `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.brandPalettes} of them brand palettes, and ${LIBRARY_TOTALS.gradients} gradients.`)
+  // The brand palettes are counted in the total, so they are never added to it.
+  assert.equal(LIBRARY_TOTALS.curatedPalettes + LIBRARY_TOTALS.brandPalettes, LIBRARY_TOTALS.palettes)
   if (PROMPT_LIBRARY_OPEN) assert.equal(by.prompts.sub, `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library.`)
   else assert.equal(by.prompts, undefined, 'the prompts row shows while the Prompt Library is admin-only')
   assert.ok(by['colour-systems'].sub.startsWith(`All ${COLOUR_SYSTEMS.length}, adding `))

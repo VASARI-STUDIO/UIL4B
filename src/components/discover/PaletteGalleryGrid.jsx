@@ -369,7 +369,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
                 onClick={() => onPick ? onPick(p.colors, p.name, p.id) : copyHex(hex)}
                 title={onPick ? (selected ? `Deselect ${p.name}` : `Use ${p.name}`) : `Copy ${hex}`}
                 aria-label={onPick
-                  ? (selected ? `Deselect ${p.name} and restore your previous palette` : `Use ${p.name} in the Palette Builder`)
+                  ? (selected ? `Deselect ${p.name} and restore your previous palette` : `Use ${p.name} in Palette`)
                   : `Copy ${hex}`}
               >
                 {!onPick && <span className="pgal-hex">{hex.replace('#', '')}</span>}
@@ -473,7 +473,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
                 className={`pgal-use${selected ? ' is-selected' : ''}`}
                 onClick={() => onPick(p.colors, p.name, p.id)}
                 aria-pressed={selected}
-                aria-label={selected ? `Deselect ${p.name} and restore your previous palette` : `Use ${p.name} in the Palette Builder`}
+                aria-label={selected ? `Deselect ${p.name} and restore your previous palette` : `Use ${p.name} in Palette`}
               >
                 {selected ? (
                   <><CheckGlyph /> Selected</>
@@ -488,8 +488,8 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
               <Link
                 className="pgal-use pgal-use--pro"
                 to="/create/palette"
-                aria-label={`${p.name} is a Pro brand system — open the Palette Builder to load it`}
-                title="Pro brand system — load it from the Palette Builder"
+                aria-label={`${p.name} is a Pro brand system — open Palette to load it`}
+                title="Pro brand system — load it from Palette"
               >
                 Pro <span aria-hidden="true">→</span>
               </Link>
@@ -497,7 +497,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
               <Link
                 className="pgal-use"
                 to={paletteBuilderUrl(p.colors)}
-                aria-label={`Open ${p.name} in the Palette Builder`}
+                aria-label={`Open ${p.name} in Palette`}
               >
                 Open <span aria-hidden="true">→</span>
               </Link>

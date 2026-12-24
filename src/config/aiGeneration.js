@@ -167,7 +167,7 @@ export const BRAND_STARTER_ARTEFACTS = Object.freeze([
   Object.freeze({
     id: 'palette',
     label: 'Palette',
-    opensIn: 'Palette Builder',
+    opensIn: 'Palette',
     route: '/create/palette',
     part: 'palette',
   }),

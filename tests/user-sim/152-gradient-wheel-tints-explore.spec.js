@@ -526,7 +526,7 @@ test.describe('the generator layout', () => {
       await expect(paint.locator('.grd-chips:not(.grd-chips--shades) .grd-chip'), 'nine slots: eight palette chips and the +N link').toHaveCount(8)
       await expect(paint.locator('.grd-chips--shades .grd-chip'), 'eleven shades').toHaveCount(11)
       // On a fine pointer the count is visible, with its word: "+5 more", not a bare "+5".
-      const more = paint.getByRole('link', { name: /^\+5 .*colours in Palette Builder$/ })
+      const more = paint.getByRole('link', { name: /^\+5 .*colours in Palette$/ })
       await expect(more).toBeVisible()
       await expect(more).toHaveAttribute('href', '/create/palette')
       await expect(more).toContainText('+5 more')

@@ -9,7 +9,7 @@ import { go } from './helpers.js'
 
 const SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'plans']
 
-for (const width of [320, 360, 390, 430, 600]) {
+for (const width of [320, 360, 390, 430, 600, 768, 1024, 1440]) {
   test(`no homepage section holds more room than it needs at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 664 })
     await page.addInitScript(() => {
@@ -32,7 +32,9 @@ for (const width of [320, 360, 390, 430, 600]) {
     await page.evaluate(() => document.fonts.ready)
     const held = await page.evaluate(() => window.__held)
     expect(Object.keys(held).length, 'no section was seen holding its place').toBeGreaterThan(2)
+    // From 768 up only the plans section is measured at every width.
     for (const [id, height] of Object.entries(held)) {
+      if (width >= 768 && id !== 'plans') continue
       const real = await page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().height)
       expect(height - real, `${id} holds ${height}px and is ${real}px`).toBeLessThanOrEqual(4)
       expect(real - height, `${id} holds ${height}px and is ${real}px`).toBeLessThanOrEqual(60)

@@ -1593,7 +1593,7 @@ export default function Settings({ toast }) {
   ) : (
     <div className="stg-field stg-field--empty">
       <p>Your brand colour shows here once you save a palette.</p>
-      <Link className="settings-linkbtn" to="/create/palette">Open in Palette Builder</Link>
+      <Link className="settings-linkbtn" to="/create/palette">Open in Palette</Link>
     </div>
   )
   const tierPro = (

@@ -98,7 +98,7 @@ test('the Help centre and Info centre both link to the form on Help request', ()
   // stripper is not built for, and the markup asserted here is not in a comment.
   const help = read('src/pages/HelpCentre.jsx')
   const info = read('src/pages/InfoCentre.jsx')
-  assert.match(help, /<Link className="hlp-contact-link" to="\/feedback\?type=help">Contact support<\/Link>/)
+  assert.match(help, /<Link className="hlp-contact-link[^"]*" to="\/feedback\?type=help">Contact support<\/Link>/)
   assert.match(info, /Still stuck\? <Link to="\/feedback\?type=help">Contact support<\/Link>/)
   // The content-report address stays where it was, under "Report something broken".
   assert.match(help, /mailto:support@uil4b\.com\?subject=Content%20report/)

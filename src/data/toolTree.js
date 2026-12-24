@@ -348,7 +348,7 @@ export const HOME_FAMILY_LABEL = Object.fromEntries(HOME_WORKBENCH_TABS.map((t) 
 //   them — but the test asserts every one is a route the app can actually
 //   render and is not a retired URL.
 const DISCOVER_SPEC = [
-  { id: 'palette-library', icon: 'palette', label: 'Palette Library', desc: 'Curated colour systems ready to copy, save or open in the Palette Builder.', route: '/discover/palettes', soon: false },
+  { id: 'palette-library', icon: 'palette', label: 'Palette Library', desc: 'Curated colour systems ready to copy, save or open in Palette.', route: '/discover/palettes', soon: false },
   { id: 'gradient-gallery', icon: 'gradient-library', label: 'Gradient Library', desc: 'A curated set of production-ready CSS gradients. Copy one, or open it in the generator.', route: '/discover/gradients', soon: false },
   { id: 'button-library', icon: 'button-library', label: 'Button Library', desc: 'Ten button designs with every state built in. Copy the HTML and CSS, or edit size, corners and colour with Pro.', route: '/discover/buttons', soon: false },
   { id: 'font-gallery', icon: 'type', label: 'Font Gallery', desc: 'Browse, compare and test the Google Fonts catalogue with full live specimens.', tool: 'font-gallery' },

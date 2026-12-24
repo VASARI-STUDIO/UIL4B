@@ -20,7 +20,7 @@
 // with production's own answer shape. The outage path is asserted too, because a
 // pricing page that cannot name a price must not start a checkout.
 import { test, expect } from './base.js'
-import { go, watch, expectRendered, signIn, continueWithEmail } from './helpers.js'
+import { go, watch, expectRendered, openComparison, signIn, continueWithEmail } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
 
@@ -135,9 +135,9 @@ test.describe('the billing switch', () => {
     await expect(option(page, 'Monthly')).toBeFocused()
     await expect(option(page, 'Yearly'), 'the switch is one tab stop').toHaveAttribute('tabindex', '-1')
     await expect(pro(page).locator('.pa-amt')).toHaveText(money(LIVE.monthly.usd))
-    await expect(note(page)).toContainText('Billed monthly. No free trial on Monthly; billing starts today.')
-    await expect(note(page)).toContainText(`Yearly works out at ${money(LIVE.yearly.usd / 12)} a month.`)
-    await expect(proCta(page)).toHaveText('Upgrade to Pro')
+    await expect(note(page)).toContainText(`${money(LIVE.monthly.usd)} today, then ${money(LIVE.monthly.usd)} each month.`)
+    await expect(note(page)).toContainText(`Or ${money(LIVE.yearly.usd / 12)} a month, billed yearly.`)
+    await expect(proCta(page)).toHaveText('Get Pro')
 
     await choose(page, 'Yearly')
     await expect(option(page, 'Yearly')).toBeChecked()
@@ -175,7 +175,7 @@ test.describe('the billing switch', () => {
     await expect(h1).toHaveText('Start free. Upgrade to Pro when you need more.')
     await choose(page, 'Monthly')
     await expect(h1, 'the headline changed with the cadence').toHaveText('Start free. Upgrade to Pro when you need more.')
-    await expect(page.locator('.pa-lead')).toContainText(/lifts AI from \d+ to \d+ generations a day/)
+    await expect(page.locator('.pa-lead')).toContainText(/\d+ AI generations a day/)
   })
 })
 
@@ -186,6 +186,9 @@ test.describe('the comparison table, the questions and the closing call', () => 
     await go(page, '/plans')
     await expectRendered(page)
     const table = page.getByRole('table', { name: 'Free and Pro compared' })
+    // The cards above say the same things in short, so the detail is closed until it is asked for.
+    await expect(table, 'the comparison is open at rest').toBeHidden()
+    await openComparison(page)
     await expect(table).toBeVisible()
     await expect(table.getByRole('rowheader', { name: 'AI generations (Alt Text)' })).toBeVisible()
     await expect(table.getByRole('rowheader', { name: 'Same on both plans' })).toHaveCount(1)
@@ -202,6 +205,7 @@ test.describe('the comparison table, the questions and the closing call', () => 
     watch(page, PERSONA)
     await stubPrices(page)
     await go(page, '/plans')
+    await openComparison(page)
     const weights = await page.locator('td:has(.pl-n)').first().evaluate((td) => ({
       cell: Number(getComputedStyle(td).fontWeight), number: Number(getComputedStyle(td.querySelector('.pl-n')).fontWeight),
     }))
@@ -239,16 +243,17 @@ test.describe('the comparison table, the questions and the closing call', () => 
     await expect(faq.getByRole('link', { name: 'ask support' })).toHaveAttribute('href', '/feedback')
   })
 
-  test('the closing call names the tool count, opens the toolkit, and Choose Pro follows the cadence', async ({ page }) => {
+  test('the closing call names the tool count, opens the toolkit, and the Pro button follows the cadence', async ({ page }) => {
     watch(page, PERSONA)
     await stubPrices(page)
     await go(page, '/plans')
     const close = page.locator('.hm-close')
     await expect(close.getByRole('heading')).toHaveText(`Start with all ${numberWord(TOOL_COUNT)} tools.`)
     await expect(close.getByRole('link', { name: 'Open the toolkit' })).toHaveAttribute('href', '/projects')
-    await expect(close.getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=yearly')
+    await expect(close.getByRole('link', { name: 'Start 7-day free trial' })).toHaveAttribute('href', '/checkout?plan=yearly')
     await choose(page, 'Monthly')
-    await expect(close.getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=monthly')
+    await expect(close.getByRole('link', { name: 'Get Pro' })).toHaveAttribute('href', '/checkout?plan=monthly')
+    await expect(close).toContainText(`Pro is ${money(LIVE.monthly.usd)} today, then ${money(LIVE.monthly.usd)} each month. Cancel any time.`)
   })
 })
 
@@ -264,7 +269,7 @@ test.describe('nothing moves when the cadence changes', () => {
       const top = async () => Math.round((await proCta(page).boundingBox()).y + await page.evaluate(() => window.scrollY))
       const yearly = await top()
       await choose(page, 'Monthly')
-      await expect(proCta(page)).toHaveText('Upgrade to Pro')
+      await expect(proCta(page)).toHaveText('Get Pro')
       expect(await top(), 'the Pro button moved when the cadence changed').toBe(yearly)
       await choose(page, 'Yearly')
       await expect(proCta(page)).toHaveText('Start 7-day free trial')
@@ -281,8 +286,10 @@ test.describe('the comparison head carries the Pro price once the pair has scrol
       await stubPrices(page)
       await go(page, '/plans')
       await expectRendered(page)
+      await openComparison(page)
+      await page.evaluate(() => window.scrollTo(0, 0))
       const head = page.locator('table thead')
-      const headPill = head.getByRole('link', { name: /free trial|Upgrade to Pro/ })
+      const headPill = head.getByRole('link', { name: /free trial|Get Pro/ })
       await expect(head.locator('.pl-headlabel')).toHaveText('Pro')
       await expect(headPill, 'the head button is offered before the pair has scrolled away').toHaveCount(0)
 
@@ -290,7 +297,7 @@ test.describe('the comparison head carries the Pro price once the pair has scrol
         const t = document.querySelector('table')
         window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY + 400)
       })
-      await expect(head.locator('.pl-headlabel')).toHaveText(`Pro · ${money(LIVE.yearly.usd / 12)} a month, billed yearly`)
+      await expect(head.locator('.pl-headlabel')).toHaveText(`Pro · ${money(LIVE.yearly.usd)} a year After 7 days free. Cancel any time.`)
       await expect(headPill).toHaveAttribute('href', '/checkout?plan=yearly')
       const stuckTop = await head.locator('th').first().evaluate((th) => ({ top: th.getBoundingClientRect().top, css: parseFloat(getComputedStyle(th).top) }))
       expect(Math.abs(stuckTop.top - stuckTop.css), 'the head did not stick under the nav').toBeLessThan(2)
@@ -370,27 +377,28 @@ test.describe('the Pro CTA starts the real upgrade', () => {
     await expect(page.locator('.ck-gate').getByText('Log in or create an account to pay')).toBeVisible()
   })
 
-  // The closing Choose Pro and the comparison head's button (shown once the pair has scrolled away)
+  // The closing Pro button and the comparison head's button (shown once the pair has scrolled away)
   // are the same destination as the Pro button, so they carry the chosen cadence and open the upgrade layer too.
-  test('signed out, the closing Choose Pro and the comparison head button also carry the chosen cadence', async ({ page }) => {
+  test('signed out, the closing Pro button and the comparison head button also carry the chosen cadence', async ({ page }) => {
     watch(page, 'a visitor at the end of the page before they have an account')
     await page.setViewportSize({ width: 1440, height: 900 })
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=yearly')
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Start 7-day free trial' })).toHaveAttribute('href', '/checkout?plan=yearly')
     await expect(page.locator('thead a.pl-pill')).toHaveAttribute('href', '/checkout?plan=yearly')
     await choose(page, 'Monthly')
-    await expect(page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' })).toHaveAttribute('href', '/checkout?plan=monthly')
+    await expect(page.locator('.hm-close').getByRole('link', { name: 'Get Pro' })).toHaveAttribute('href', '/checkout?plan=monthly')
     await expect(page.locator('thead a.pl-pill')).toHaveAttribute('href', '/checkout?plan=monthly')
 
     // Each of them starts the sign-up layer on this page too. Closing it
     // (Escape on step 1) leaves the visitor on /plans with nothing started.
     const popup = page.locator('[data-pro-layer]')
+    await openComparison(page)
     await page.evaluate(() => window.scrollTo(0, document.querySelector('table').getBoundingClientRect().top + window.scrollY + 400))
     // the head button is offered once the table head has scrolled under the nav
-    await page.locator('thead').getByRole('link', { name: /free trial|Upgrade to Pro/ }).click()
+    await page.locator('thead').getByRole('link', { name: /free trial|Get Pro/ }).click()
     await expect(popup, 'the docked bar button did not open the upgrade layer').toBeVisible()
     // The layer is painted before its keyboard handler is attached; the handler
     // goes on in the same effect that moves focus inside, so wait for that.
@@ -400,8 +408,8 @@ test.describe('the Pro CTA starts the real upgrade', () => {
     await expect(popup).toHaveCount(0)
     await expect(page).toHaveURL(/\/plans$/)
 
-    await page.locator('.hm-close').getByRole('link', { name: 'Choose Pro' }).click()
-    await expect(popup, 'the closing Choose Pro did not open the upgrade layer').toBeVisible()
+    await page.locator('.hm-close').getByRole('link', { name: /Get Pro|free trial/ }).click()
+    await expect(popup, 'the closing Pro button did not open the upgrade layer').toBeVisible()
     await expect(page).toHaveURL(/\/plans\?up=1&upplan=monthly$/)
   })
 
@@ -545,7 +553,7 @@ test.describe('when one cadence has no price in the page currency', () => {
     await expectRendered(page)
 
     await expect(note(page)).toContainText('Free for 7 days, then A$75 a year.')
-    await expect(note(page)).toContainText('Monthly is A$11 a month, with no free trial.')
+    await expect(note(page)).toContainText('Or A$11 month to month, charged today.')
     await expect(note(page), 'the Yearly detail printed a USD figure beside AUD ones').not.toContainText('US$')
   })
 
@@ -582,7 +590,7 @@ test.describe('when one cadence has no price in the page currency', () => {
     await expect(note(page), 'a fallback default was named as a price').not.toContainText(/billed monthly|A\$11/)
   })
 
-  test('with Yearly unbuyable in AUD, the Monthly page has no "Yearly works out at" line', async ({ page }) => {
+  test('with Yearly unbuyable in AUD, the Monthly page does not offer Yearly', async ({ page }) => {
     watch(page, 'an Australian visitor when Yearly has no AUD price')
     await stubPrices(page, {
       source: { monthly: 'live', yearly: 'live' },
@@ -593,8 +601,8 @@ test.describe('when one cadence has no price in the page currency', () => {
     await expectRendered(page)
 
     await expect(pro(page).locator('.pa-amt')).toHaveText('A$11')
-    await expect(note(page)).toContainText('Billed monthly. No free trial on Monthly; billing starts today.')
-    await expect(pro(page), 'no cross-sell for a cadence that cannot be bought here').not.toContainText('works out at')
+    await expect(note(page)).toContainText(/today, then A\$\d+(\.\d+)? each month\./)
+    await expect(pro(page), 'no cross-sell for a cadence that cannot be bought here').not.toContainText(/Yearly is/)
   })
 })
 
@@ -610,14 +618,14 @@ test.describe('when the price service cannot answer', () => {
     await expect(pro(page).locator('.pa-per'), 'a cadence is printed beside no price').toHaveCount(0)
     await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ }), 'a checkout is offered with no price').toHaveCount(0)
     await expect(pro(page).getByRole('button', { name: 'Pricing unavailable right now' })).toHaveCount(0)
-    await expect(pro(page).locator('#pricing-noprice')).toContainText('so no checkout can start')
+    await expect(pro(page).locator('#pricing-noprice')).toContainText('Nothing has been charged')
     await expect(page.getByText(/Save d+%/), 'a saving is claimed with no prices to compute it').toHaveCount(0)
     await expect(page.locator('main a[href*="/checkout"]').filter({ visible: true }), 'a checkout link is visible with no price').toHaveCount(0)
 
     // Recovery: the service answers on retry, and the offer returns.
     await page.unroute('**/api/get-prices')
     await stubPrices(page)
-    await pro(page).getByRole('button', { name: 'Retry live pricing' }).click()
+    await pro(page).getByRole('button', { name: 'Try again' }).click()
     await expect(pro(page).locator('.pa-amt')).toHaveText(money(LIVE.yearly.usd / 12))
     await expect(proCta(page)).toBeVisible()
   })
@@ -633,12 +641,12 @@ test.describe('when the price service cannot answer', () => {
     await expect(unavailable).toContainText('No USD price for Yearly')
     await expect(unavailable).toContainText('Monthly can be bought in USD')
     await expect(unavailable, 'the price service answered, so it is not an outage').not.toContainText(/didn.t load/)
-    await expect(pro(page).getByRole('button', { name: 'Retry live pricing' }), 'Retry cannot fix a missing price').toHaveCount(0)
+    await expect(pro(page).getByRole('button', { name: 'Try again' }), 'Retry cannot fix a missing price').toHaveCount(0)
     await expect(pro(page).getByRole('button', { name: 'Switch to Monthly' })).toBeVisible()
 
     await choose(page, 'Monthly')
     await expect(pro(page).locator('.pa-amt')).toHaveText(money(LIVE.monthly.usd))
-    await expect(proCta(page)).toHaveText('Upgrade to Pro')
+    await expect(proCta(page)).toHaveText('Get Pro')
     await expect(pro(page).locator('#pricing-noprice')).toHaveCount(0)
   })
 })

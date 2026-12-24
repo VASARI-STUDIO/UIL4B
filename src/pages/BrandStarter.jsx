@@ -568,7 +568,7 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
                 to={paletteBuilderUrl(result.palette.map((c) => c.hex))}
                 data-testid="brand-starter-open-palette"
               >
-                Open in Palette Builder <span aria-hidden="true">&rarr;</span>
+                Open in Palette <span aria-hidden="true">&rarr;</span>
               </Link>
             </div>
             <ul className="bs-swatches">

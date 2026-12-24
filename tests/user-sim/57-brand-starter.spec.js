@@ -27,7 +27,7 @@
 // so this uses the mounted-fixture approach, the same one #385 used for the
 // User Home and the same one 12-ui-system-builder and the type-save flow use.
 import { test, expect } from './base.js'
-import { go, watch, expectRendered } from './helpers.js'
+import { go, watch, expectRendered, openComparison } from './helpers.js'
 import {
   FREE_TOTAL_GENERATIONS,
   PRO_MONTHLY_GENERATIONS,
@@ -446,6 +446,7 @@ test.describe('the pricing page and the server agree', () => {
     watch(page, 'a visitor viewing the listed tools on plans')
     await go(page, '/plans')
     await expectRendered(page, 'the plans page')
+    await openComparison(page)
     const row = page.locator('tr', { has: page.getByRole('rowheader', { name: 'Brand Starter' }) })
     await expect(row).toHaveCount(0)
     // POSITIVE CONTROL: the comparison table is on the page, so no match means "omitted", not "not rendered".
