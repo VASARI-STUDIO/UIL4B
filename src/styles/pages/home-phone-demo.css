@@ -1,0 +1,41 @@
+/* The opening demo on a phone (components/home/phone/PhoneDemo.jsx). It fills the box the hero
+   leaves between the two bars, so nothing here sets a height. Its bar and palette are in
+   home-hero.css, shared with the still first frame. Colours are the slot's --hl-* set. */
+.phd { height: 100%; background: var(--hl-frame); }
+.phd button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.phd :focus-visible { outline-offset: -3px; }
+.phd .phd-bar button { border-radius: 10px; } /* unseen at rest; the focus outline follows it */
+
+/* The palette lands on the same five columns the still frame shows, so it doesn't fade. */
+.phd-view > :not(.phd-cols) { animation: phd-in 240ms ease-out; }
+@keyframes phd-in { from { opacity: 0; } }
+
+.phd-icons { display: grid; grid-template-columns: 1.35fr 1fr; }
+.phd-icons > div { display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px; }
+.phd-icons button { display: grid; place-items: center; border-radius: 12px; font-size: 26px; transition: background-color 160ms; }
+.phd-icons button[aria-pressed="true"] { background: #EFEEEA; color: #2A60E8; }
+[data-theme="light"] .phd-icons button[aria-pressed="true"] { background: #2A60E8; color: #FFFFFF; }
+.phd-icons > span { display: grid; place-items: center; background: #F5F5F2; color: #2A60E8; font-size: 104px; }
+.phd-icons .sp-ph { display: block; }
+
+.phd-type { display: flex; flex-direction: column; gap: 14px; padding: 16px; overflow: hidden; background: #F5F5F2; color: #0F0F10; }
+.phd-type p { flex: none; margin: 0; font-size: 16px; line-height: 1.4; }
+.phd-type p:first-child { max-width: 6em; font-size: 46px; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+.phd-type p:nth-child(3) { font-size: 26px; line-height: 1.1; white-space: nowrap; }
+.phd-type p:last-child { margin-top: auto; font: 500 13px/1.4 var(--hm-font); color: #55554F; }
+
+.phd-export { display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; }
+.phd-export img { flex: 0 1 calc((100vw - 56px) * .5625); min-height: 0; width: auto; max-width: 100%; aspect-ratio: 16 / 9; margin: auto; border-radius: 10px; background: var(--hl-card); animation: phd-in 240ms ease-out; outline: 1px solid var(--hl-img-line); outline-offset: -1px; }
+.phd-export a { flex: none; display: grid; place-items: center; height: 44px; border: 1px solid rgba(var(--hl-ink-rgb), .18); border-radius: 999px; font-size: 15px; font-weight: 500; text-decoration: none; }
+.hh-slot .phd-export a { background: transparent; color: var(--hl-ink); }
+
+@media (max-width: 374px) {
+  .phd-icons > span { font-size: 80px; }
+  .phd-type p:first-child { font-size: 38px; }
+}
+/* A short first screen: the words keep their room by giving up the paragraph. */
+@media (max-height: 640px) { .phd-type p:nth-child(2) { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .phd * { animation: none !important; transition: none !important; }
+}
+html[data-reduced-motion="true"] .phd * { animation: none !important; transition: none !important; }

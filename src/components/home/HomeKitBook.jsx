@@ -79,6 +79,7 @@ export default function KitBook({ kit }) {
     const strip = stripRef.current
     if (!strip || typeof ResizeObserver === 'undefined') return undefined
     const fit = () => {
+      if (!stripRef.current) return // the page has just swapped to its phone sections
       const { pitch, gap, cwc, vw } = geo()
       strip.style.setProperty('--tail', `${cwc + gap - vw * pitch}px`)
       rangeLabel()
