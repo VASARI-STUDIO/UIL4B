@@ -319,7 +319,7 @@ for (const [width, height] of [[390, 664], [390, 600]]) {
     await expect(bigger).toBeInViewport({ ratio: 1 })
     await bigger.click()
     await expect(panel.locator('.xk-title')).toHaveText('Toolbook websiteSample brand')
-    await expect.poll(async () => (await site.boundingBox()).width).toBeGreaterThan(Math.max(340, small.width * 1.5))
+    await expect.poll(async () => (await site.boundingBox()).width).toBeGreaterThan(small.width * 1.9)
     await expect(site).toBeInViewport({ ratio: 1 })
     await panel.getByRole('button', { name: 'Back', exact: true }).click()
     await expect(bigger).toBeFocused()
