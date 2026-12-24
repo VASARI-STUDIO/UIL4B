@@ -781,4 +781,14 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
       }
     })
   })
+  for (const [width, height] of [[320, 568], [390, 600], [390, 664]]) {
+    test.describe(`the four colours on a ${width}x${height} phone`, () => {
+      test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+      test('get at least half of the screen', async ({ page }) => {
+        await open(page, { width, height })
+        const share = await page.locator('.sc-phone-role').evaluateAll((els) => (Math.max(...els.map((e) => e.getBoundingClientRect().bottom)) - Math.min(...els.map((e) => e.getBoundingClientRect().top))) / window.innerHeight)
+        expect(share).toBeGreaterThanOrEqual(0.5)
+      })
+    })
+  }
 })

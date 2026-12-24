@@ -89,7 +89,7 @@
 .stc .ss--phone.ss--app .ss-main { padding-top: 10px; gap: 10px; }
 .stc .ss--phone.ss--app .ss-tr { min-height: 56px; padding-block: 6px; }
 /* Shorter phones: closer rows, so the message under the table is seen before a scroll. */
-@media (max-width: 767px) and (max-height: 640px) { .stc .ss--phone.ss--app .ss-tr { min-height: 52px; padding-block: 3px; row-gap: 0; } }
+@media (max-width: 767px) and (max-height: 640px) { .stc .ss--phone.ss--app .ss-tr { min-height: 52px; padding-block: 6px 5px; row-gap: 0; } .stc .ss--phone.ss--app .ss-bdg { height: 24px; } }
 /* Small phones: tight enough that the whole screen shows without a scroll. */
 @media (max-width: 767px) and (min-height: 590px) and (max-height: 640px) {
   .stc .ss--phone.ss--app .ss-top { height: 36px; }

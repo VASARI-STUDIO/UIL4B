@@ -246,7 +246,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const apart = (r) => { const d = Math.abs(hexToHsl(api.baseOf(r))[0] - brandHue) % 360; return Math.min(d, 360 - d) }
   const near = brandSat < 12 ? null : DRAW_ORDER.filter((r) => apart(r) <= 15).sort((a, b) => apart(a) - apart(b))[0]
   const summary = flag?.text || (failures ? `${failures} text pairs to check. Open Text pairs.` : near ? `${phone ? 'Easy' : 'All four are easy'} to read. ${STATE_META[near].label} is close to your colour.` : 'All four are easy to read, in light and dark.')
-  const summaryLine = <p className="sc-summary" role="status">{!flag && !failures && near ? <>{phone ? 'Easy' : 'All four are easy'} to read. <button type="button" className="sc-vision-off" onClick={(e) => edit(near, e.currentTarget)}>{STATE_META[near].label}</button> is close to your colour.</> : summary}{flag && !trialing && <> <button type="button" className="sc-vision-off" onClick={() => setVision('typical')}>Turn off</button></>}</p>
+  const summaryLine = <p className={flag ? 'sc-summary' : 'sc-summary sc-summary--short'} role="status" style={{ '--sc-ink': textColorForBg(brand) }}><span>{!flag && !failures && near ? <>{phone ? 'Easy' : 'All four are easy'} to read. <button type="button" className="sc-vision-off" onClick={(e) => edit(near, e.currentTarget)}>{STATE_META[near].label}</button> is close to your colour.</> : summary}{flag && !trialing && <> <button type="button" className="sc-vision-off" onClick={() => setVision('typical')}>Turn off</button></>}</span></p>
   const { isPro } = useSubscription() || {}
   const tokensCSS = useMemo(() => buildTokensCss(design, { projectName: documentProjectName(exportProjectName({ projects, design })), watermark: !isPro, scope: 'semantic', modes: true }), [design, projects, isPro])
   const copyCss = () => copy(tokensCSS, 'CSS copied')
@@ -328,7 +328,7 @@ export default function ColorStudio({ onCopy, toast }) {
   // An open colour menu outlines the colour it belongs to.
   const outlined = (['role', 'hues', 'source'].includes(menu?.id) && menu.role) || editing
   const editor = editing && <RoleEditor key={editing} role={editing} api={editApi} summary={summary} menuOpen={!!menu && menu.role === editing} onMore={(e) => openMenu('role', e, editing)} onDone={closeEditor}
-    result={<span className="sc-picker-result" style={{ ...roleStyle(tokens[mode][editing]), '--sc-body': mode === 'dark' ? '#F1F0EC' : '#121418' }}><Message role={editing} short /></span>} />
+    result={<span className={`sc-picker-result sc-picker-result--${editing}`} style={{ ...roleStyle(tokens[mode][editing]), '--sc-body': mode === 'dark' ? '#F1F0EC' : '#121418' }}><Message role={editing} short /></span>} />
   const pMode = previewMode || mode
   const legend = roleLegend(pairs[pMode], tokens[pMode], api.baseOf)
   const scene = SCENES.find((s) => s.id === sceneId)

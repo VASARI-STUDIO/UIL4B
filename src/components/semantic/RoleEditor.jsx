@@ -4,7 +4,7 @@ import ToolIcon from '../tool/ToolIcon'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import { readTypedColour, stillTyping } from '../../utils/typedColour'
 import { hexToHsl, hslToHex, textColorForBg } from '../../utils/colors'
-import { ROLE_ARCS, STATE_META, presetColourName, presetsFor } from './config'
+import { ROLE_ARCS, STATE_META, presetColourName, pickerPresets } from './config'
 import ColourPicker from './ColourPicker'
 
 const HEX = /^#?[0-9a-f]{6}$/i
@@ -26,8 +26,8 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   useEffect(() => { (phone ? done : code).current?.focus({ preventScroll: true }) }, [phone, role])
   const arc = ROLE_ARCS[role]
   // The picker offers this role's own colours, not greys, which have no hue to take.
-  const swatchNames = useMemo(() => Object.fromEntries([...presetsFor(role, api.infoHue)].reverse().map((p) => [p.shades[api.baseIdx].toLowerCase(), presetColourName(role, api.infoHue, p.name)])), [role, api.infoHue, api.baseIdx])
-  const swatches = useMemo(() => [...new Set(presetsFor(role, api.infoHue).map((p) => p.shades[api.baseIdx].toLowerCase()))], [role, api.infoHue, api.baseIdx])
+  const swatchNames = useMemo(() => Object.fromEntries([...pickerPresets(role, api.infoHue)].reverse().map((p) => [p.shades[api.baseIdx].toLowerCase(), presetColourName(role, api.infoHue, p.name)])), [role, api.infoHue, api.baseIdx])
+  const swatches = useMemo(() => [...new Set(pickerPresets(role, api.infoHue).map((p) => p.shades[api.baseIdx].toLowerCase()))], [role, api.infoHue, api.baseIdx])
   const notRead = `Not a colour. Try ${baseHex}, rgb() or a name.`
   const shown = said?.at === baseHex || (draft !== null && said) ? said : null
   const problem = shown?.problem || ''
