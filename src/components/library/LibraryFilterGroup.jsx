@@ -287,6 +287,22 @@ export default function LibraryFilterGroup({
 
   useEffect(() => { place() }, [place, value, options, collapsed])
 
+  // On a phone the row scrolls sideways under an edge fade, so the option just pressed may be half hidden:
+  // bring it clear of the fade. Not on arrival, and never when the row fits.
+  const seenValue = useRef(value)
+  useEffect(() => {
+    if (seenValue.current === value) return
+    seenValue.current = value
+    const on = trayRef.current?.querySelector('[data-active="true"]')
+    const rail = trayRef.current?.closest('.rail-overflow')
+    if (!on || !rail || rail.scrollWidth <= rail.clientWidth) return
+    const t = rail.getBoundingClientRect()
+    const b = on.getBoundingClientRect()
+    const clear = 40
+    const by = b.right > t.right - clear ? b.right - t.right + clear : b.left < t.left + clear ? b.left - t.left - clear : 0
+    if (by) rail.scrollLeft += by
+  }, [value])
+
   // No separate mount-time call: ResizeObserver invokes its callback once when
   // observation begins, which is both the first measurement and the only place
   // this state is set. Setting it from an effect body instead would be the
