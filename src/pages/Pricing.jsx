@@ -61,6 +61,8 @@ const HEADLINE = PAGE_HEADINGS['/plans']
 // Someone already on Pro is not told to upgrade.
 const PRO_HEADLINE = 'You’re on Pro. Every kit and tool is yours.'
 const HERO_LEAD = `Pro gives you all ${THEME_FACTS.countWord} kits, ${AI.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems, unlimited projects and exports without the ${MADE_WITH_LINE}.`
+// Under 1200px Free sits below Pro, off the first screen, so the intro names it and links down to it.
+const STACKED_LEAD = `, with all ${numberWord(TOOL_COUNT)} tools. Pro adds all ${THEME_FACTS.countWord} kits, ${AI.pro.daily} AI generations a day, all ${numberWord(COLOUR_SYSTEMS.length)} colour systems and unlimited projects.`
 
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
@@ -466,7 +468,7 @@ export default function Pricing() {
   // keyboard reaches, and it is first on the phone and tablet), Free first
   // otherwise. Side by side, the grid seats Free left in either order.
   const freeCard = (
-    <div key="free" className="hpl-card hpl-free">
+    <div key="free" id="free" tabIndex={-1} className="hpl-card hpl-free">
       <div className="pa-freehead">
         <div className="pa-planrow">
           <h2 className="hpl-plan">Free</h2>
@@ -584,7 +586,9 @@ export default function Pricing() {
       <main id="main" tabIndex={-1}>
         <header className="pa-wrap pa-head">
           <h1 className="pa-h1" id="pricing-h1">{isPro ? PRO_HEADLINE : HEADLINE}</h1>
-          <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
+          {isPro || wide
+            ? <p className="pa-lead">{isPro ? HERO_LEAD.replace('Pro gives you', 'You have') : HERO_LEAD}</p>
+            : <p className="pa-lead"><a className="pa-tofree" href="#free">Free is {freeAmount}</a>{STACKED_LEAD}</p>}
           {leftCheckout && <p className="pa-left-note" role="status">No charge was made. Your choice of plan is still selected.</p>}
         </header>
 

@@ -57,6 +57,8 @@
   letter-spacing: -.04em;
   text-wrap: balance;
 }
+.pricing .pa-tofree { color: var(--sp-ink); text-decoration: underline; text-underline-offset: .2em; }
+.pricing #free:focus { outline: none; }
 .pricing .pa-lead {
   margin: 24px 0 0;
   max-width: 60ch;
@@ -375,8 +377,8 @@
   border: 1px solid rgba(var(--sp-ink-rgb), .12);
   background: var(--pa-panel);
 }
-/* /plans#compare lands here, clear of the nav. */
-.pricing #compare { scroll-margin-top: calc(var(--chrome-h) + 16px); }
+/* /plans#compare and #free land here, clear of the nav. */
+.pricing :is(#compare, #free) { scroll-margin-top: calc(var(--chrome-h) + 16px); }
 /* Closed at rest: one row, the same press as a question below. */
 .pricing .pl-cmph { margin: 0; font-size: inherit; font-weight: inherit; }
 .pricing .pl-panel:has(#pl-cmp-body[hidden]) { padding-bottom: 0; }

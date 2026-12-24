@@ -126,6 +126,8 @@ test.describe('the order the pair is read in', () => {
       await page.locator('.pa-pair').evaluate((el) => el.scrollIntoView())
       await page.locator('#main').focus()
       await page.keyboard.press('Tab')
+      // Stacked, the intro's own link to Free comes before the pair.
+      if (!wide) await page.keyboard.press('Tab')
       expect(await page.evaluate(() => document.activeElement.closest('.hpl-pro, .hpl-free')?.className.includes('hpl-pro')), `the first stop in the pair is not in ${wide ? 'Free' : 'Pro'}`).toBe(!wide)
 
       const [freeBox, proBox] = await Promise.all([page.locator('.hpl-free').boundingBox(), pro(page).boundingBox()])
@@ -133,6 +135,18 @@ test.describe('the order the pair is read in', () => {
       else expect(proBox.y, 'Pro is not first on a narrow screen').toBeLessThan(freeBox.y)
     })
   }
+})
+
+test('on a phone the intro says Free is there, and its link brings the Free panel up', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await stub(page)
+  await go(page, '/plans')
+  const link = page.locator('.pa-lead').getByRole('link', { name: 'Free is US$0' })
+  await expect(link).toBeInViewport()
+  await link.click()
+  await expect(page.locator('.hpl-free .hpl-plan')).toBeInViewport()
+  const top = await page.evaluate(() => document.querySelector('.hpl-free').getBoundingClientRect().top - document.querySelector('nav, header').getBoundingClientRect().bottom)
+  expect(top, 'the panel lands under the top bar').toBeGreaterThanOrEqual(0)
 })
 
 test.describe('with no Pro action', () => {
