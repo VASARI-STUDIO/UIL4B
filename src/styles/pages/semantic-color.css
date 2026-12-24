@@ -783,6 +783,8 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
 }
 @media (min-width: 768px) and (max-width: 999px) { .sc.tf { --sc-rail: 236px; } }
 @media (min-width: 768px) and (max-width: 899px) { .sc .tf-bar { gap: 0; padding-inline: 12px 24px; } .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 8px; } .sc .tf-bar :is(.tf-b--out, .tf-b--fill) { padding-inline: 14px; } }
+/* Some systems draw text wider, so the row keeps room to spare. */
+@media (min-width: 768px) and (max-width: 799px) { .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 6px; } .sc .tf-bar :is(.tf-b--out, .tf-b--fill) { padding-inline: 12px; } }
 @media (min-width: 768px) and (max-width: 899px) and (pointer: coarse) {
   .sc-theme { margin-right: 12px; }
   .sc .tf-bar { padding-inline: 8px 24px; }
@@ -791,6 +793,7 @@ html[data-reduced-motion="true"] body:has(.sc.tf) .pg-dialog::after { animation:
   .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 12px; }
   .sc-start-label { margin-right: -3px; }
 }
+@media (min-width: 768px) and (max-width: 799px) and (pointer: coarse) { .sc .tf-bar .tf-b--plain:not(.tf-b--icon) { padding-inline: 4px; } .sc .tf-bar .tf-b--out + .tf-b--fill { margin-left: 8px; } }
 @media (min-width: 768px) and (pointer: coarse) {
   .sc .sc-brand input:not([type="color"]) { height: 44px; border: 0; font-size: 22px !important; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sc-ink) 50%, transparent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .sc .sc-error-detail { min-height: 44px; }
@@ -1008,7 +1011,7 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 /* One side margin for the scene, the status line and the bottom controls. */
 .sc-preview-dialog .ps--phone .ps-info { padding-inline: 20px; }
 @media (min-width: 380px) and (max-width: 767px) { .sc-preview-dialog .ps.ps--phone .ps-dock { padding-inline: 12px 16px; } }
-@media (max-width: 429.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { gap: var(--s-1); padding-inline: var(--s-2); } }
+@media (max-width: 429.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { gap: 2px; padding-inline: var(--s-2) 0; } }
 @media (max-width: 379.98px) { .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-quiet { width: auto; padding-inline: 4px 12px; } .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-quiet svg { display: none; } .stc.sc-preview-dialog .ps.ps--phone .ps-dock > *, .stc.sc-preview-dialog .ps.ps--phone .ps-dock .ps-pick-n { font-size: 14px; } }
 @media (max-width: 379.98px) { .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-pick { padding-inline: 12px 0; gap: 2px; } }
 @media (max-width: 359.98px) { .sc-preview-dialog.stc .ss--phone .ss-rad { padding-inline: 11.5px; } }

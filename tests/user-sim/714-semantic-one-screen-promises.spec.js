@@ -792,4 +792,29 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
       })
     })
   }
+  // Some systems round every letter up to a whole pixel, so the same words come out wider. A little letter spacing copies that.
+  const WIDER = '.sc *, .sc-preview-dialog * { letter-spacing: 0.4px !important }'
+  for (const touch of [false, true]) {
+    test.describe(`words drawn wider, ${touch ? 'touch' : 'mouse'}`, () => {
+      test.use({ viewport: { width: 768, height: 1024 }, hasTouch: touch, isMobile: touch })
+      test('the toolbar keeps to one row at 768', async ({ page }) => {
+        await open(page, { width: 768, height: 1024 })
+        await page.addStyleTag({ content: WIDER })
+        const middles = await page.locator('.sc .tf-bar').evaluate((bar) => [...bar.children].filter((e) => e.getBoundingClientRect().height).map((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 }))
+        expect(Math.max(...middles) - Math.min(...middles)).toBeLessThanOrEqual(2)
+      })
+    })
+  }
+  for (const height of [600, 664]) {
+    test.describe(`words drawn wider on a 390x${height} phone`, () => {
+      test.use({ viewport: { width: 390, height }, hasTouch: true, isMobile: true })
+      test('the App screen still fits whole', async ({ page }) => {
+        await open(page, { width: 390, height })
+        await page.addStyleTag({ content: WIDER })
+        await openPreview(page)
+        const stage = preview(page).locator('.tp-stage').first()
+        await expect.poll(() => stage.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+      })
+    })
+  }
 })

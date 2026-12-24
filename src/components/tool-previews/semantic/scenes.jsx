@@ -62,7 +62,7 @@ function AppScene({ phone, main }) {
   const banner = (
     <div className="ss-banner r-error" data-role="error">
       <Glyph role="error" size={18} />
-      <p>The pickup text to Mia didn’t send.</p>
+      <p>Mia’s text didn’t send.</p>
       <span className="ss-link">Try again</span>
     </div>
   )
