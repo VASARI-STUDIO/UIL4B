@@ -450,7 +450,7 @@ test.describe('(f) the kit menu: choosing a Pro kit and exporting', () => {
   test('an honest Free account choosing a Pro kit is sent to the plans page and the server is never asked', async ({ page }) => {
     watch(page, 'a Free account choosing a Pro kit')
     const { panel, log } = await openDialog(page, { client: 'free', server: 'free', file: 'guidelines', kit: 'Foundry' })
-    await expect(primaryButton(panel)).toHaveText('Upgrade to Pro')
+    await expect(primaryButton(panel)).toHaveText('Get Pro')
     await primaryButton(panel).click()
     await expect(page).toHaveURL(/\/(plans|checkout)(\?|$)/)
     expect(log, 'a locked kit never reaches the route').toHaveLength(0)
