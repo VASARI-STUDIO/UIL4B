@@ -32,9 +32,10 @@
 [data-theme="light"] .srf { --srf-edge-2: var(--v3-hair); }
 
 .srf .srf-wrap {
-  max-width: calc(1240px * var(--ws, 1) + 2 * var(--page-inline));
+  /* A wide page: the edges of Home, Tools and Community (16, then up to 52px). */
+  max-width: calc(1336px * var(--ws, 1) + 104px);
   margin: 0 auto;
-  padding: calc(var(--chrome-h) + clamp(24px, 4vw, 48px)) var(--page-inline) clamp(72px, 9vw, 152px);
+  padding: calc(var(--chrome-h) + clamp(32px, 4vw, 56px)) max(clamp(16px, 4vw, 52px), env(safe-area-inset-right, 0px)) clamp(72px, 9vw, 152px) max(clamp(16px, 4vw, 52px), env(safe-area-inset-left, 0px));
 }
 /* Content links only. The shell nav mounts inside .srf: an unscoped anchor reset ties with
    .pnav-upgrade (:where adds nothing, .srf adds one class) and, loading later, blanked the
@@ -342,4 +343,4 @@ html[data-reduced-motion="true"] .srf .srf-go-a { transform: none !important; }
 .srf--learn .lidx-ty .lidx-dek { max-width: 64ch; }
 
 /* The Learn index is a reading page: it takes the .app-page frame. */
-.srf.srf--learn .srf-wrap { max-width: calc(1240px * var(--ws, 1)); padding-inline: max(clamp(12px, 3vw, 36px), env(safe-area-inset-left, 0px)) max(clamp(12px, 3vw, 36px), env(safe-area-inset-right, 0px)); }
+.srf.srf--learn .srf-wrap { max-width: calc(1240px * var(--ws, 1) + 72px); padding-top: calc(var(--chrome-h) + clamp(24px, 4vw, 48px)); padding-inline: max(clamp(16px, 3vw, 36px), env(safe-area-inset-left, 0px)) max(clamp(16px, 3vw, 36px), env(safe-area-inset-right, 0px)); }

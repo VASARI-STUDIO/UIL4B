@@ -73,15 +73,6 @@ const ALLOWED = {
     '.pl-modal-prompt pre': 'ask',
     '.lib-surface :is(.ig,.ig-free-row) .ic .ic-copy-key': 'kbd', // the C shortcut hint on a focused icon tile
   },
-  // the menu stage's output readouts: palette hex values, ramp and scale labels, a CSS snippet.
-  // --mx-mono is the stage's alias of --mono, declared on these two roots.
-  'menu-stage.css': {
-    '.mx-panel': 'hex',
-    '.mx-sheet': 'hex',
-    // the Create menu's palette bands: the kit's hex values and contrast ratios, which are literal values
-    '.pnav-prev-hex': 'hex',
-    '.pnav-prev-ratio b': 'hex',
-  },
   'deferred/overlay.css': {
     '.cp-kbd': 'kbd',
   },
@@ -190,6 +181,9 @@ const ALLOWED = {
     '.dc-cv .tag': 'code',
     '.dc-asp .badge': 'value',
   },
+  'pages/export-kit-menu.css': {
+    '.xk .xk-css': 'code',
+  },
   'pages/export-dialog.css': {
     '.xd-man-n': 'token',
   },
@@ -231,9 +225,7 @@ const ALLOWED = {
   },
   // the homepage boards: hex, size, byte and file-name values
   'pages/home-bookmarks.css': {
-    '.bm-mono': 'value',
-    '.bmp-mono': 'value',
-    '.bmp-dms': 'kit', // the font card's mono specimen line: a sample of the kit's own mono face
+    '.bt code': 'hex', // the kit colours' hex values and the type scale's sizes, in the tool pictures
   },
   'pages/home-exports.css': {
     '.hx-mono': 'value',

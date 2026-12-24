@@ -9,6 +9,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { wallLayout } from '../../src/utils/exportWall.js'
+import { pageCorners } from '../../src/components/export/kitWall.js'
 import { KIT_MENU, bookFor, KIT_SHAPES } from '../../src/config/exportKitMenu.js'
 
 const W = KIT_SHAPES['16x9']
@@ -85,4 +86,11 @@ test('every kit and book in the config can be laid out at both widths', () => {
       assert.equal(w.boxes[0].n, bk.lead)
     }
   }
+})
+
+test('the live pages keep the same drawn corner at every size', () => {
+  const size = { w: 1280, h: 720 }
+  const css = pageCorners([{ n: 3, w: 640 }, { n: 5, w: 320 }], size, 10)
+  assert.match(css, /data-n="3"\]\{clip-path:inset\(0 round 20px\)\}/)
+  assert.match(css, /data-n="5"\]\{clip-path:inset\(0 round 40px\)\}/)
 })

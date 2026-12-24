@@ -14,6 +14,7 @@ html[data-large-text] .phd-type p:nth-child(2) { display: none; }
 html[data-large-text] .phd-type p:nth-child(3) { zoom: .6; white-space: normal; overflow-wrap: anywhere; }
 
 /* Two columns become one. */
+html[data-large-text] .phb-art { display: none; }
 html[data-large-text] .phb-app p i { flex: none; }
 html[data-large-text] .phb-tools { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-flow: row; }
 html[data-large-text] .phb .phb-tools :is(a, button) { min-height: 48px; }

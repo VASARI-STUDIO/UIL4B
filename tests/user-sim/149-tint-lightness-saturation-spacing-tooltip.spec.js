@@ -975,7 +975,7 @@ test.describe('the contrast tooltip on a phone', () => {
     await note(page, 8).tap()
     await expect(openTip(page)).toBeVisible()
     // The page heading sits behind the Controls sheet on a phone: press the sheet's own title.
-    await page.locator('.tt-sheet-t').tap()
+    await page.locator('.tt-sheet-ramp').tap()
     await expect(openTip(page)).toHaveCount(0)
   })
 

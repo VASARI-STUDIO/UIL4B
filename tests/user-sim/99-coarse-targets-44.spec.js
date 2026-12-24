@@ -69,7 +69,7 @@ const CASES = [
   },
   { route: '/projects', signin: true, sels: ['.dc-b .bn'] },
   // The homepage on a phone: a tool's row, the palette's colours, locks and Randomise, the plans' buttons and the footer's rows.
-  // Then the sales footer's link rows.
+  // Then the footer's rows, and the links inside one, on a sales page.
   {
     route: '/',
     label: '/ (Try the tools)',
@@ -79,7 +79,11 @@ const CASES = [
     },
     sels: ['.pho-row', '.pho-pal-c', '.pho-pal-l', '.pho-ft .pho-btn', '.pho-rest a', '.pho-act .pho-btn', '.sp-fold button', '.sp-fold-line a'],
   },
-  { route: '/plans', sels: ['.sp-footer .sp-footer-col a'] },
+  {
+    route: '/plans',
+    open: (page) => page.locator('.sp-fold button').first().click(),
+    sels: ['.sp-fold button', '.sp-fold ul a', '.sp-fold-line a'],
+  },
   // The footer's small print on a tool page: the icon sets' links, the author credit and the about note.
   { route: '/create/icons', sels: ['.sp-footer .sp-footer-notice-list a', '.sp-footer .sp-footer-legal a.sp-footer-attrib', '.sp-footer .app-footer-note'] },
 ]

@@ -43,9 +43,9 @@
    padding, which drops to 12px on phones while --page-inline stays at 20px. */
 .tl.seo-page {
   margin: calc(-1 * clamp(14px, 2.6vw, 32px))
-    calc(-1 * min(var(--page-inline), max(clamp(12px, 3vw, 36px), env(safe-area-inset-right, 0px))))
+    calc(-1 * min(var(--page-inline), max(clamp(16px, 3vw, 36px), env(safe-area-inset-right, 0px))))
     calc(-1 * clamp(48px, 6vw, 80px))
-    calc(-1 * min(var(--page-inline), max(clamp(12px, 3vw, 36px), env(safe-area-inset-left, 0px))));
+    calc(-1 * min(var(--page-inline), max(clamp(16px, 3vw, 36px), env(safe-area-inset-left, 0px))));
 }
 
 /* `.app-page > :first-child` pads the top of every app page; the toolbar has
@@ -64,12 +64,9 @@
 
 /* ── Tabs ─────────────────────────────────────────────────────────────────── */
 
-.seo-page .seo-tabs { display: flex; flex-wrap: nowrap; gap: 5px; margin: 0 0 10px; overflow-x: auto; scrollbar-width: none; border: 0; }
+/* The three tools are one switch: a raised pill on a quiet track. The Copy action is the ink pill. */
+.seo-page .seo-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, max-content)); gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 10px; padding: 3px; background: var(--tl-card2); border: 1px solid var(--tl-line); border-radius: 999px; }
 
-.seo-page .seo-tabs::-webkit-scrollbar { display: none; }
-
-/* Tabs are pills (the tool pattern's chips): selected is the ink wash, the
-   Copy action is the ink pill. */
 .seo-page .seo-tab {
   display: inline-flex;
   flex: none;
@@ -82,16 +79,22 @@
   white-space: nowrap;
   color: var(--tl-dim);
   background: transparent;
-  border: 1px solid var(--tl-line);
+  border: 1px solid transparent;
   border-radius: 999px;
   box-shadow: none;
   cursor: pointer;
   transition: color var(--dur-1) ease, background var(--dur-1) ease, border-color var(--dur-1) ease;
 }
 
+/* Large text on a narrow screen takes a second line. */
+@media (max-width: 767px) {
+  .seo-page .seo-tab { justify-content: center; line-height: 1.2; text-align: center; white-space: normal; }
+}
+
 .seo-page .seo-tab:hover { color: var(--tl-ink); }
 
-.seo-page .seo-tab.is-active { color: var(--sel-ink); background: var(--tl-wash-on); border-color: var(--sel-edge); box-shadow: none; }
+.seo-page .seo-tab.is-active { color: var(--tl-ink); background: var(--tl-card); border-color: var(--tl-line); }
+[data-theme="dark"] .seo-page .seo-tab.is-active { background: var(--tl-wash-on); border-color: var(--tl-line-on); }
 
 .seo-page .seo-tab:focus-visible { outline: 2px solid var(--tl-focus); outline-offset: 2px; }
 
@@ -424,18 +427,8 @@
 }
 
 @media (max-width: 560px) {
-  /* The three tools are a three-segment switch under the toolbar, 44px tall,
-     each segment a third of the width. */
-  .seo-page .seo-tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 2px;
-    padding: 3px;
-    overflow: visible;
-    background: var(--tl-card2);
-    border: 1px solid var(--tl-line);
-    border-radius: 999px;
-  }
+  /* The switch fills the row, 44px tall, each segment a third of the width. */
+  .seo-page .seo-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); width: auto; }
   .seo-page .seo-tab {
     justify-content: center;
     min-height: 44px;
@@ -444,9 +437,7 @@
     line-height: 1.15;
     text-align: center;
     white-space: normal;
-    border-color: transparent;
   }
-  .seo-page .seo-tab.is-active { background: var(--tl-card); border-color: var(--tl-line); }
   .seo-page .seo-ca-stats { grid-template-columns: repeat(2, 1fr); }
   .seo-page .seo-ca-kw-grid { grid-template-columns: 1fr; }
 }

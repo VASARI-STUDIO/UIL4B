@@ -1,90 +1,142 @@
 @font-face{font-family:'Big Shoulders Display';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/big-shoulders-display-latin.woff2') format('woff2')}
 @font-face{font-family:'Instrument Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/instrument-sans-latin.woff2') format('woff2')}
 .mx-panel,.mx-sheet{
-  --mx-page:var(--v3-ground);--mx-panel:var(--v3-raised);--mx-soft:var(--v3-l2);--mx-ink:var(--v3-ink);--mx-text2:var(--v3-sec);--mx-text3:var(--v3-t56);--mx-line:var(--v3-hair);--mx-pill:var(--v3-ink);--mx-pill-ink:var(--v3-raised);--mx-font:var(--font);--mx-mono:var(--mono);
-  --mx-h-colour:#9A3412;--mx-h-type:#6D28D9;--mx-h-icons:#166534;--mx-h-media:#155E75;--mx-h-ai:#A31450;--mx-h-discover:#854D0E;--mx-h-learn:#3F3F46;--mx-g-a:#2F6B4F;--mx-g-b:#9E4A2F;
+  --mx-page:var(--v3-ground);--mx-panel:var(--v3-raised);--mx-soft:var(--v3-l2);--mx-ink:var(--v3-ink);--mx-text2:var(--v3-sec);--mx-text3:var(--v3-t56);--mx-line:var(--v3-hair);--mx-pill:var(--v3-ink);--mx-pill-ink:var(--v3-raised);--mx-font:var(--font);
   --mx-ease-out:cubic-bezier(.23,1,.32,1);--mx-ease-in:cubic-bezier(.4,0,1,1);--mx-t-exit:150ms;--mx-t-swap:120ms;
   color:var(--mx-ink);font-family:var(--font);
 }
-[data-theme="dark"] :is(.mx-panel,.mx-sheet){--mx-h-colour:#FB923C;--mx-h-type:#A78BFA;--mx-h-icons:#4ADE80;--mx-h-media:#22D3EE;--mx-h-ai:#F472B6;--mx-h-discover:#FACC15;--mx-h-learn:#D4D4D8;--mx-g-a:#E8B23A;--mx-g-b:#D9805F}
-/* THE DESKTOP PANELS (Tools, Discover, Learn): one column per group, one 44px row per tool, a promo column behind a hairline.
+/* THE DESKTOP PANELS (Tools, Discover, Learn): one width for all three. Tools and Discover are pictures, Learn is names.
    The left edge is the logo edge (PillNav sets `left`), 8px under the bar; the height hugs the content. */
 .pnav-menu.mx-panel{position:fixed;top:calc(var(--chrome-h) + 8px);width:min(1680px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding:0;border:1px solid var(--border);border-radius:var(--radius-2xl);background:var(--card);box-shadow:var(--shadow-l);isolation:isolate;z-index:60;overflow-y:auto;overscroll-behavior:contain;animation:mx-panel-in 180ms var(--mx-ease-out);transform:none}
-@media(min-width:1100px){.pnav-menu.mx-panel{width:min(1680px,calc(100vw - 64px))}.pnav-menu.mx-panel[data-menu="discover"]{width:min(1000px,calc(100vw - 64px))}}
-@media(min-width:900px) and (max-width:1099px){.pnav-menu.mx-panel[data-menu="discover"]{width:min(1000px,calc(100vw - 48px))}}
-.mx-panel-in{flex:none;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"cols" "promo" "foot"}
-@media(min-width:1280px){.mx-panel-in{grid-template-columns:minmax(0,1fr) 384px;grid-template-areas:"cols promo" "foot foot"}}
-.mx-cols{grid-area:cols;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:32px;padding:24px 32px;min-width:0}
-.pnav-menu[data-menu="discover"] .mx-cols{grid-template-columns:repeat(2,minmax(0,1fr))}
-.pnav-menu[data-menu="learn"] .mx-cols{grid-template-columns:auto auto auto;column-gap:24px}
-/* Learn columns are as wide as their titles, so a full title fits one line; from 1280 to 1439 the promo gives the guides the width. */
-@media(min-width:1280px) and (max-width:1439px){.pnav-menu[data-menu="learn"] .mx-panel-in{grid-template-columns:minmax(0,1fr) 288px}.pnav-menu[data-menu="learn"] .mx-cols{column-gap:16px}.pnav-menu[data-menu="learn"] .mx-row{padding:0 8px;gap:8px}.pnav-menu[data-menu="learn"] .mx-fam h3{padding-left:8px}}
-.mx-col{min-width:0}
-.mx-fam+.mx-fam{margin-top:16px}
-.mx-fam h3{margin:0;height:24px;display:flex;align-items:center;padding-left:12px;font:600 12px/16px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--t2)}
-.mx-fam ul{list-style:none;margin:4px 0 0;padding:0}
-.mx-row{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:var(--radius-s);font:500 14px/20px var(--font);color:var(--t0);text-decoration:none;position:relative;isolation:isolate}
-.mx-row .mx-gl{width:16px;height:16px;flex:none;color:var(--t2);transition:color var(--mx-t-exit) var(--mx-ease-in)}
-.mx-row .mx-gl svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.875;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-.mx-row .mx-nm{display:inline-block;min-height:20px;line-height:20px;min-width:0;transition:color var(--mx-t-exit) var(--mx-ease-in)}
-.mx-row .mx-tag{flex:none;margin-left:-4px;font-size:12px;font-weight:500;color:var(--t2)}
-.mx-row[data-soon]{color:var(--t2);font-weight:400}
-.mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
-@media(hover:hover){.mx-row:not([data-soon]):hover{background:var(--bg-2)}.mx-row:not([data-soon]):hover .mx-gl{color:var(--t0)}}
-@media(max-width:1099px){.mx-cols{column-gap:24px;padding:24px}.mx-row{padding:0 8px;gap:8px}.mx-fam h3{padding-left:8px}}
-
-.mx-promo{grid-area:promo;min-width:0;display:flex;flex-direction:column;border-top:1px solid var(--border);padding:24px 32px}
-@media(min-width:1280px){.mx-promo{border-top:0;border-left:1px solid var(--border)}}
-.mx-promo h3{margin:0;font:600 17px/1.3 var(--font);letter-spacing:-.01em;color:var(--t0)}
-.mx-promo p{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--t1);max-width:40ch}
-.mx-promo .mx-promo-cta{margin-top:16px;align-self:flex-start;height:44px;padding:0 16px;font-size:14px;font-weight:500;gap:8px}
+@media(min-width:1100px){.pnav-menu.mx-panel{width:min(1680px,calc(100vw - 64px))}}
+/* One style of group label, in every panel and in the phone sheet. */
+.mx-fam h3{margin:0;min-height:20px;letter-spacing:0;text-transform:none;font:500 13px/20px var(--font);color:var(--t2);padding-left:12px}
 .mx-arr{flex:none}
-@media(max-width:1279px){.mx-promo{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:center}.mx-promo>:is(h3,p){grid-column:1}.mx-promo .mx-promo-cta{grid-column:2;grid-row:1/3;margin-top:0;align-self:center}.pnav-prev{display:none}}
 
-/* The Tools promo's picture: UI L4B's palette as four bands. The colours are data and do not follow the theme. */
-.pnav-prev{margin-top:16px}
-.pnav-prev-label{margin:0 0 8px;font:600 13px/1.4 var(--font);color:var(--t2)}
-.pnav-prev-stack{margin:0;padding:0;list-style:none;border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
-[data-theme="dark"] .pnav-prev-stack{box-shadow:inset 0 0 0 1px oklch(1 0 0 / .12)}
-.pnav-prev-band{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 14px;font:600 13px/1.2 var(--font)}
-.pnav-prev-vals{display:flex;align-items:baseline;gap:12px;min-width:0;font-size:12px;font-weight:500}
-.pnav-prev-hex{font:600 12px/1.2 var(--mono)}
-.pnav-prev-ratio b{font:600 12px/1.2 var(--mono)}
+/* LEARN: names in three columns, the guides in the first two. */
+.mx-names{display:grid;grid-template-columns:2fr 1fr;padding:20px 24px 8px 20px}
+.mx-names ul{list-style:none;margin:4px 0 0;padding:0}
+.mx-names .mx-fam[data-fam="Guides"] ul{display:grid;grid-auto-flow:column;grid-template:repeat(4,auto)/repeat(2,minmax(0,1fr))}
+.mx-row{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-s);font:500 15px/20px var(--font);color:var(--t0);text-decoration:none}
+.mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+@media(hover:hover){.mx-panel .mx-row:hover{background:color-mix(in srgb,var(--t0) 6%,transparent);text-decoration:none}}
+:is(.mx-panel,.mx-sheet) .mx-row:active{background:color-mix(in srgb,var(--t0) 12%,transparent)}
+/* Below 1280 the longest title takes the room it needs, so it stays on one line where a browser draws the letters wider. */
+@media(max-width:1279px){.mx-names{grid-template-columns:auto auto}.mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:auto auto}}
+@media(max-width:1099px){.mx-fam h3{padding-left:8px}.mx-row{padding:0 8px;font-size:14px}}
 
-.mx-foot{grid-area:foot;display:flex;align-items:center;gap:24px;padding:0 32px 0 44px;min-height:48px;border-top:1px solid var(--border);font-size:14px;color:var(--t2)}
-.mx-foot .mx-note{flex:1;min-width:0}
-.mx-foot a .mx-arr{margin-left:8px}
-.mx-foot a.mx-foot-link{color:var(--t0)}
-:is(.mx-foot,.mx-sh-foot) :is(a,button){color:var(--mx-ink);min-height:44px;display:inline-flex;align-items:center;font:inherit;font-weight:500;text-underline-offset:3px;text-decoration:none}
-:is(.mx-foot,.mx-sh-foot) button{border:0;padding:0;background:none;text-decoration:underline;cursor:pointer;text-align:left}
+/* TOOLS AND DISCOVER: pictures. Tools is seven to a row, and a group is as many sevenths wide as it has tools. Discover is one row of six. */
+.mx-panel .mx-shelf{min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:16px;padding:20px 24px 8px 20px}
+.mx-panel .mx-shelf[data-shelf="discover"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mx-panel .mx-shelf[data-shelf="discover"] .mx-pic{max-width:none}
+.mx-panel .mx-shelf .mx-fam{grid-column:span var(--mx-n);min-width:0;margin:0;position:relative}
+.mx-shelf .mx-fam{--mx-n:1}
+.mx-shelf ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--mx-n),minmax(0,1fr))}
+.mx-tool{display:block;height:100%;padding:4px 12px 8px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none}
+:is(.mx-panel,.mx-sheet) .mx-tool:hover{text-decoration:none}
+/* Every picture stands on a tile, so it lines up with its name. The page you are on has the deeper tile. */
+.mx-pic{display:block;border-radius:12px;background:color-mix(in srgb,var(--t0) 5%,transparent);transition:background-color 120ms linear}
+.mx-tool[aria-current="page"] .mx-pic{background:color-mix(in srgb,var(--t0) 15%,transparent)}
+@media(hover:hover) and (pointer:fine){.mx-tool:not([aria-current]):hover .mx-pic{background:color-mix(in srgb,var(--t0) 8%,transparent)}}
+/* On the white panel the tiles take the bar's stone, as the dashboard's do. */
+[data-theme="light"] .mx-panel .mx-pic{background:color-mix(in srgb,var(--bar) 55%,var(--card))}
+[data-theme="light"] .mx-panel .mx-tool[aria-current="page"] .mx-pic{background:var(--bg-4)}
+@media(hover:hover) and (pointer:fine){[data-theme="light"] .mx-panel .mx-tool:not([aria-current]):hover .mx-pic{background:var(--bar)}}
+.mx-tool .mx-nm{display:block;margin-top:4px}
+.mx-tool .mx-tag{display:block;font:500 13px/18px var(--font);color:var(--t2)}
+:is(.mx-panel,.mx-sheet) .mx-tool:focus-visible{outline:0}
+:is(.mx-panel,.mx-sheet) .mx-tool:focus-visible .mx-pic{outline:2px solid var(--mx-ink);outline-offset:3px}
+.mx-tool:active .tool-art{transform:scale(.97)}
+/* Chroma: the ring draws around the picture you point at, and nowhere else. */
+.mx-tool[aria-current="page"] .mx-nm{font-weight:600}
+@media(hover:hover) and (pointer:fine){
+  .mx-tool:hover .mx-pic::before{opacity:.92!important;--chroma-w:2px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-w 360ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-angle 560ms cubic-bezier(.45,.05,.3,1) 40ms}
+}
+@media(hover:none){.mx-tool:active .mx-pic::before{opacity:.92!important;--chroma-w:2px;--chroma-angle:140deg;transition:none}}
+.mx-side{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;padding:0 36px 16px 32px}
+.mx-side .mx-promo-cta.mx-promo-cta{border-color:color-mix(in srgb,var(--t0) 32%,transparent);height:44px;padding:0 16px;font-size:14px;font-weight:500;white-space:nowrap}
+.mx-side .mx-foot-link{margin-left:auto;margin-right:-8px;padding-inline:8px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;min-height:44px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none;white-space:nowrap}
+.mx-fam.mx-fam-soon{grid-column:1/-1}.mx-fam-soon ul{display:flex;flex-wrap:wrap;gap:0 20px;padding-left:12px}
+.mx-soon{display:inline-flex;align-items:center;min-height:44px;font:400 14px/20px var(--font);color:var(--t2);text-decoration:none}
+@media(hover:hover){.mx-side .mx-foot-link:hover,.mx-soon:hover{text-decoration:underline;text-underline-offset:4px}}
+/* Under 900 guide names wrap with a clear gap between columns. */
+@media(max-width:899px){
+  .mx-panel .mx-tool{padding-inline:6px;font-size:13px;line-height:18px}
+  .mx-panel .mx-shelf .mx-fam h3{padding-left:6px}
+  /* Two columns of guides, with the starting points under them, so no name wraps. */
+  .mx-panel .mx-names{grid-template-columns:minmax(0,1fr);row-gap:12px}
+  .mx-panel .mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+  .mx-panel .mx-names .mx-fam:not([data-fam="Guides"]) ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+  .mx-panel .mx-row{padding-block:4px}
+}
+@media(max-width:1099px){.mx-tool{padding-inline:8px}.mx-side{padding:0 32px 16px 28px}}
+@media(max-width:899px){.mx-side{padding:0 30px 16px 26px}}
+/* The same shelf in the phone sheet, five across. */
+.mx-sheet .mx-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 0;margin:12px -8px 0}
+.mx-sheet .mx-shelf .mx-fam{grid-column:span var(--mx-n);margin:0;min-width:0}
+/* Discover in the sheet: two across, three rows, filling the width. */
+.mx-sheet .mx-shelf[data-shelf="discover"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mx-sheet .mx-shelf[data-shelf="discover"] .mx-fam{--mx-n:2!important;grid-column:1/-1}
+.mx-sheet .mx-shelf[data-shelf="discover"] ul{row-gap:12px}
+.mx-sheet .mx-fam h3{min-height:28px;display:flex;align-items:center;padding-left:8px}
+.mx-sheet .mx-names{display:block;padding:0;margin:12px -8px 0}
+.mx-sheet .mx-names .mx-fam+.mx-fam{margin-top:12px}
+.mx-sheet .mx-names .mx-fam ul{display:block;margin:0}
+.mx-sheet .mx-row{min-height:44px;padding:8px;font-size:16px}
+.mx-sheet .mx-tool{padding:2px 4px 6px;font-size:13px;line-height:18px}
+/* Text set larger by the phone: fewer to a row, so a name keeps its column. */
+.mx-sheet .mx-shelf[data-shelf="create"] ul{font-size:13px;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(100%/var(--mx-n) - 1px,4.8em)),1fr))}
+.mx-sheet .mx-nm{overflow-wrap:anywhere;hyphens:auto}
+.mx-sheet .mx-row .mx-nm{hyphens:manual;overflow-wrap:break-word}
+/* Room for the longest name whole with large text on the narrowest phones. */
+@media(max-width:359px){.mx-sheet .mx-shelf[data-shelf="discover"] .mx-nm{margin-right:-8px;letter-spacing:-.02em}.mx-sheet .mx-shelf[data-shelf="discover"] li:nth-child(even) .mx-nm{margin-right:-14px}}
+.mx-sheet .mx-shelf[data-shelf="create"] h3{padding-left:4px}
+/* Tools: tall tiles with so the pictures fill the sheet. */
+/* A group keeps its fifths of the row until large text needs more, so a lone tool gets a whole tile. */
+.mx-sheet .mx-shelf[data-shelf="create"]{display:flex;flex-wrap:wrap;margin-inline:-4px}
+.mx-sheet .mx-shelf[data-shelf="create"] .mx-fam{flex:0 1 auto;width:calc(var(--mx-n)*20%);min-width:min(100%,4.8em);font-size:13px}
+.mx-sheet .mx-shelf[data-shelf="create"] .mx-pic{display:grid;align-items:center;aspect-ratio:1/1;max-width:112px}
+.mx-sheet .mx-shelf[data-shelf="create"] .tool-art{scale:1.03}
+.mx-sheet .mx-shelf[data-shelf="discover"] .mx-tool{padding-inline:8px;font-size:14px;line-height:20px}
+.mx-sheet .mx-shelf[data-shelf="discover"] .mx-pic{max-width:none}
+@media(max-height:619px){.mx-sheet .mx-shelf[data-shelf="create"] .mx-pic{aspect-ratio:7/6}}
+@media(max-width:359px){.mx-sheet .mx-shelf[data-shelf="create"] .mx-fam{--mx-n:3!important;width:100%}}
+@media(min-width:360px) and (max-width:379px){.mx-sheet .mx-shelf[data-shelf="create"] .mx-tool{padding-inline:2px}.mx-sheet .mx-shelf[data-shelf="create"] h3{padding-left:2px}}
+.mx-sh-foot.mx-sh-foot a,.mx-sh-foot.mx-sh-foot button{text-decoration:none}
+
+.mx-sh-foot :is(a,button){border-radius:12px;color:var(--mx-ink);min-height:44px;display:inline-flex;align-items:center;font:inherit;font-weight:500;text-underline-offset:3px;text-decoration:none}
+.mx-sh-foot button{height:44px;padding:0 16px;border:1px solid color-mix(in srgb,var(--t0) 32%,transparent);border-radius:99px;background:none;cursor:pointer}
+.mx-sh-foot a:not(.mx-start){gap:8px}
 :is(.mx-panel,.mx-sheet) :is(a,button):focus-visible{outline:2px solid var(--mx-ink);outline-offset:2px}
 @keyframes mx-stage-in{from{opacity:0}to{opacity:1}}
 @keyframes mx-panel-in{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
 .mx-sh-pins{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px}
 .mx-sh-pins a{flex:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:99px;background:var(--mx-panel);border:1px solid var(--mx-line);text-decoration:none;font-size:15px;font-weight:500}
-.mx-sh-pins a .mx-gl{width:18px;height:18px;color:var(--mx-text3)}.mx-sh-pins a .mx-gl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
 .mx-sh-lab{margin:20px 0 0;font-size:13px;font-weight:600;color:var(--mx-text2)}
-.mx-sh-fam{margin-top:16px;border-top:2px solid var(--mx-ink)}
-.mx-sh-fam h3{margin:0;font-size:13px;font-weight:600;color:var(--mx-text2);padding:12px 0 4px}
-.mx-sh-fam ul{list-style:none;margin:0;padding:0}
-.mx-sh-row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;min-height:52px;border-bottom:1px solid var(--mx-line);text-decoration:none;font-size:17px;font-weight:500;letter-spacing:-.01em}
-.mx-sh-row .mx-gl{width:20px;height:20px;color:var(--mx-text3)}.mx-sh-row .mx-gl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.mx-sh-row[data-soon]{color:var(--mx-text3);font-weight:400}
-.mx-sh-row .mx-tag{font-size:13px;color:var(--mx-text3);font-weight:400}
-.mx-chip{display:inline-flex;align-items:center;gap:3px;font:500 12px var(--mx-mono);color:var(--mx-text2);min-width:0}
-.mx-chip i{display:block;width:12px;height:20px;border-radius:3px}
-.mx-chip .mx-bar{width:64px;height:12px;border-radius:3px}
-.mx-chip .mx-aa{font:600 15px var(--mx-font);color:var(--mx-ink)}
-.mx-sh-foot{border-top:1px solid var(--mx-line);padding:4px 16px calc(4px + env(safe-area-inset-bottom));display:flex;flex-direction:row;align-items:center;gap:24px;font-size:14px;flex:none}
+.mx-sh-foot{border-top:1px solid var(--mx-line);padding:4px 16px calc(4px + env(safe-area-inset-bottom));display:flex;flex-flow:row wrap;align-items:center;gap:6px 24px;font-size:14px;flex:none}
 .mx-sh-foot a{color:var(--mx-ink);min-height:44px;display:flex;align-items:center;text-underline-offset:3px;white-space:nowrap}
 .mx-sh-head .mx-tt{flex:1;min-width:0}
-.mx-sh-head .mx-cnt{margin:2px 0 0;font-size:13px;line-height:1.3;color:var(--mx-text3)}
-@media(max-height:700px){.mx-sh-lab{margin-top:12px}.mx-sh-pins{padding-top:8px}.mx-sh-fam{margin-top:12px}.mx-sh-fam h3{padding:8px 0 2px}}
+.mx-sh-foot:has(.mx-start){min-height:64px}
+.mx-sheet:not(.mx-sheet--account) .pnav-sheet-row{padding-left:0}
+.mx-sh-foot .mx-start.mx-start{height:44px;min-height:44px;margin-left:auto;padding:0 18px;border-radius:99px;color:var(--v3-on-ink);font-size:14px;font-weight:500;white-space:nowrap}
+/* A filled button carries no ring. */
+.mx-sh-foot .mx-start::before{content:none}
+@media(max-width:409px){.mx-sh-foot{column-gap:14px}.mx-sh-foot button{padding:0 12px}.mx-sh-foot .mx-start.mx-start{padding:0 14px}}
+@media(max-width:383px){.mx-sh-foot{column-gap:8px}.mx-sh-foot button{padding:0 8px}.mx-sh-foot .mx-start.mx-start{padding:0 10px}}
+@media(max-height:700px){.mx-sh-lab{margin-top:12px}.mx-sh-pins{padding-top:8px}}
+/* The page steps back while a menu is open, so its own buttons do not read as part of the panel. */
+.mx-shade{position:fixed;inset:calc(var(--nav-top) + var(--nav-h)) 0 0;z-index:49;background:rgba(15,15,16,.32);pointer-events:none;animation:mx-stage-in 180ms ease-out}
+[data-theme="dark"] .mx-shade{background:rgba(3,3,4,.6)}
+.mx-shade[data-closing]{animation:mx-panel-out 150ms ease-in forwards}
+body:has(.mx-shade:not([data-closing])) .global-feedback-btn{visibility:hidden}
+@media(max-width:767px){.mx-shade{display:none}}
+.mx-sheet .pnav-sheet-toyou{display:none}
+@media(max-height:479px){.mx-sheet .pnav-sheet-toyou{display:flex;width:100%;border:0;background:none;text-align:left}}
 .mx-scrim{position:fixed;inset:0;background:rgba(15,15,16,.32);z-index:69}
 .pnav.pnav{z-index:50}
 .pnav-tabs.pnav-tabs{z-index:50}
 .pnav-bridge.pnav-bridge{z-index:60}
-.mx-sheet .mx-sh-row,.mx-sheet .mx-sh-pins a{color:var(--mx-ink)}
+.mx-sheet .mx-sh-pins a{color:var(--mx-ink)}
 .pnav-sheet.mx-sheet{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;padding:0;overflow:hidden;background:var(--v3-ground);animation:mx-sheet-in 240ms var(--mx-ease-out);scroll-padding:0}
 @keyframes mx-sheet-in{from{transform:translateX(100%)}to{transform:none}}
 @keyframes mx-sheet-out{from{transform:none}to{transform:translateX(100%)}}
@@ -99,32 +151,31 @@
 @keyframes mx-sheet-up{from{transform:translateY(100%)}to{transform:none}}
 @keyframes mx-sheet-down{from{transform:none}to{transform:translateY(100%)}}
 .mx-scrim[data-closing]{animation:mx-panel-out 150ms ease-in forwards;pointer-events:none}
-.mx-sh-head{display:flex;flex:none;align-items:center;gap:16px;min-height:64px;padding:9px 16px;border-bottom:1px solid var(--mx-line)}
-.mx-sh-head h2{font-size:20px;font-weight:600;line-height:1.2;margin:0}
+/* Grows with large text: the title wraps whole, and the tabs send the cross to a row of its own. */
+.mx-sh-head{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:64px;padding:9px 16px;border-bottom:1px solid var(--mx-line)}
+.mx-sh-head .mx-close{margin-left:auto}
+.mx-sh-head h2{flex:1 1 0;min-width:0;font-size:20px;font-weight:600;line-height:1.2;margin:0}
 .mx-close{width:44px;height:44px;display:grid;place-items:center;flex:none;border:1px solid var(--mx-line);border-radius:50%;background:var(--mx-panel);color:var(--mx-ink)}
-.pnav-sheet.mx-sheet .pnav-acc-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;flex:none;height:44px;min-height:44px;margin:10px 16px;padding:0;border:1px solid var(--mx-line);border-radius:var(--btn-radius);background:var(--mx-soft)}
-.pnav-sheet.mx-sheet .pnav-acc-tabs[hidden]{display:none}
-.pnav-sheet.mx-sheet .pnav-acc-trigger{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:0;border-radius:var(--btn-radius);font:500 14px var(--font);color:var(--mx-text2);background:none}
-.pnav-sheet.mx-sheet .pnav-acc-trigger[aria-pressed="true"]{background:var(--mx-panel);color:var(--mx-ink);box-shadow:0 1px 2px rgba(15,15,16,.06)}
+.pnav-sheet.mx-sheet .pnav-acc-tabs{display:grid;grid-template-columns:repeat(3,minmax(min-content,1fr));gap:0;flex:1;min-width:min-content;height:44px;margin:0;padding:0;border:0;border-radius:var(--btn-radius);background:var(--mx-soft)}
+/* Each button fills the 44px track; the pill is drawn 3px inside it. */
+.pnav-sheet.mx-sheet .pnav-acc-trigger{position:relative;isolation:isolate;min-width:0;height:44px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:0;border-radius:var(--btn-radius);font:500 14px var(--font);color:var(--mx-text2);background:none}
+.pnav-sheet.mx-sheet .pnav-acc-trigger[aria-pressed="true"]{background:none;color:var(--mx-ink);box-shadow:none}
+.pnav-sheet.mx-sheet .pnav-acc-trigger[aria-pressed="true"]::before{content:"";position:absolute;inset:3px;z-index:-1;border-radius:inherit;background:var(--mx-panel);box-shadow:0 0 0 1px var(--mx-line),0 1px 2px rgba(15,15,16,.08)}
+[data-theme="dark"] .pnav-sheet.mx-sheet .pnav-acc-trigger[aria-pressed="true"]::before{background:#2b2c2f;box-shadow:none}
+@media(forced-colors:active){.pnav-sheet.mx-sheet .pnav-acc-trigger[aria-pressed="true"]{outline:2px solid;outline-offset:-4px}}
 .mx-sheet-scroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 16px 16px;scroll-padding:6px}
 .pnav-sheet.mx-sheet .pnav-acc-panel{padding:0;margin:0;border:0;animation:none}
-.pnav-sheet.mx-sheet .mx-sh-fam{margin-top:12px}
 .mx-sh-lab{margin-top:8px}
 .mx-sh-pins{padding-top:8px}
-.mx-sh-row .mx-gl{color:var(--mx-text3)}
-.mx-sh-row>span:nth-child(2){min-width:0;line-height:1.25}
-.mx-sh-row .mx-tag{font-size:11px}
-.mx-chip{gap:2px}
-.mx-chip i{width:10px;box-shadow:inset 0 0 0 1px var(--mx-line)}
-.mx-sh-row[aria-current="page"]>span:nth-child(2){text-decoration:underline;text-underline-offset:4px}
-.mx-sh-foot{background:var(--mx-panel);gap:24px}
+.mx-sh-foot{background:var(--mx-panel)}
 .mx-sh-foot :is(a,button){white-space:nowrap;font-size:14px}
+/* The narrowest phones keep all three on one row. */
+@media(max-width:359px){.mx-sh-foot.mx-sh-foot :is(a,button),.mx-sh-foot .mx-start.mx-start{font-size:13px}.mx-sh-foot{column-gap:6px}.mx-sh-foot a:not(.mx-start){gap:4px}}
 @media(min-width:600px) and (max-width:899px){.pnav-sheet.mx-sheet{left:auto;width:520px;border-left:1px solid var(--mx-line)}}
 @media(min-width:768px) and (max-width:899px){.pnav .pnav-mobile{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--v3-hair);border-radius:50%;background:var(--v3-l2);color:var(--v3-ink)}}
 @media(max-width:767px){.pnav .pnav-mobile{width:44px;height:44px}}
-html[data-reduced-motion="true"] .pnav-menu.mx-panel{animation:mx-stage-in 120ms ease-out}
+html[data-reduced-motion="true"] .pnav-menu.mx-panel:not([data-swapping]){animation:mx-stage-in 120ms ease-out}
 html[data-reduced-motion="true"] .pnav-sheet.mx-sheet{animation:mx-stage-in 120ms ease-out}
 html[data-reduced-motion="true"] .pnav-sheet.mx-sheet[data-closing]{animation:mx-panel-out 120ms ease-in forwards}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pnav-sheet.mx-sheet[data-closing]{animation:mx-panel-out 120ms ease-in forwards}}
-@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pnav-menu.mx-panel,html:not([data-reduced-motion="false"]) .pnav-sheet.mx-sheet{animation:mx-stage-in 120ms ease-out}}
-@media(forced-colors:active){.mx-row[data-moment="gradient"] .mx-nm{background:none;-webkit-text-fill-color:currentColor}}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pnav-menu.mx-panel:not([data-swapping]),html:not([data-reduced-motion="false"]) .pnav-sheet.mx-sheet{animation:mx-stage-in 120ms ease-out}}

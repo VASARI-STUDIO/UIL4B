@@ -71,6 +71,9 @@ export function syncPreviewOwner(uid, pro) {
  */
 export const ownedPreviewKey = (theme, page, hash) => `${owner.uid ?? ''}|${owner.pro ? 'pro' : 'free'}|${previewKey(theme, page, hash)}`
 
+/** Before a person's own "Try again": an endpoint that answered 404 is asked once more. */
+export function askAgain() { missing = false }
+
 /** The stored answer for a request, or null. */
 export const cachedPreview = (theme, page, brand, size) => cache.get(previewKey(theme, size ? `${page}@${size}` : page, brandHash(brand))) || null
 

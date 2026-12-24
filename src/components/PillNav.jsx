@@ -1,6 +1,8 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom'
+import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
+import { warmMenuArt } from './nav/menuModel'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
@@ -25,9 +27,7 @@ import { useShortcutHint } from '../hooks/useShortcutHint'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
 import useBarFit from '../hooks/useBarFit'
-import { menuSheetCount } from './nav/menuModel'
 import '../styles/menu-stage.css'
-import '../styles/deferred/menu-moments.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
@@ -240,6 +240,7 @@ function AppHeader() {
   const exportDesign = useExportDesign()
   const shortcut = useShortcutHint()
   const location = useLocation()
+  const navType = useNavigationType()
   const navigate = useNavigate()
 
   const path = (location.pathname || '/').replace(/\/+$/, '') || '/'
@@ -563,8 +564,29 @@ function AppHeader() {
     closeAll()
     // The header button asks for no file in particular: the dialog opens on the brand menu.
     setExportPreset(null)
+    setExportKit('')
     setExportOpen(true)
   }
+  // Back from the plans page opens Export again where it was left. The page's own design can arrive a moment after the page.
+  const [exportBack, setExportBack] = useState('')
+  const [exportKit, setExportKit] = useState('')
+  useEffect(() => { setExportBack(takeExportReturn(location.pathname, navType === 'POP')) }, [location.key, location.pathname, navType])
+  // Back pressed before the plans page has drawn: the router never left this page, so nothing above runs again.
+  useEffect(() => {
+    if (exportOpen) return undefined
+    const onPop = () => { if (window.location.pathname === location.pathname) setExportBack(takeExportReturn(location.pathname, true)) }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [exportOpen, location.pathname])
+  useEffect(() => {
+    if (!exportBack || !canExport) return
+    setExportBack('')
+    // Nothing pressed Export this time, so its button takes the focus first: closing the window gives it back there.
+    document.querySelector('.pnav-export')?.focus({ preventScroll: true })
+    openExport()
+    setExportKit(exportBack)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exportBack, canExport])
   const onLogoClick = (e) => {
     if (logoTapGuarded()) {
       e.preventDefault()
@@ -572,12 +594,12 @@ function AppHeader() {
     }
     closeAll()
   }
-  // The bottom bar's You tab: opens the sheet on its account section (signed in
-  // or out) and closes it when open. It never changes which tab the route lights.
-  const toggleSheetFromBar = () => {
+  // The bottom bar's Tools and You tabs: each opens the sheet on its own section
+  // and closes it when open. They never change which tab the route lights.
+  const toggleSheetFromBar = (section = 'account') => {
     sheetOpener.current = document.activeElement
     setOpen(null); setMenu(null)
-    setSheetSection('account')
+    setSheetSection(section)
     setSheet((cur) => !cur)
   }
   // Only RENDERED items belong in the keyboard ring: a display:none item takes
@@ -603,6 +625,8 @@ function AppHeader() {
       event.preventDefault()
       const delta = event.key === 'ArrowRight' ? 1 : -1
       const next = visibleSections[(index + delta + visibleSections.length) % visibleSections.length]
+      // The menu left behind closes: only the word in focus may have one open.
+      if (open && open !== next.id) requestOpen(null)
       triggerRefs.current[next.id]?.focus()
       return
     }
@@ -643,15 +667,33 @@ function AppHeader() {
       }
       return
     }
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    // Tools and Discover are grids of pictures, so left and right step along it and up and down change row.
+    const grid = open === 'create' || open === 'discover'
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End', ...(grid ? ['ArrowLeft', 'ArrowRight'] : [])].includes(event.key)) return
     const items = megaItems()
     if (!items.length) return
     event.preventDefault()
     const current = items.indexOf(document.activeElement)
+    if (grid && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && current >= 0) {
+      const from = items[current].getBoundingClientRect()
+      const mid = from.left + from.width / 2
+      const down = event.key === 'ArrowDown'
+      const beyond = items.map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => (down ? box.top >= from.bottom - 6 : box.bottom <= from.top + 6))
+      // Stay among the pictures (or the links beside them) while there is a row left to go to.
+      const shelf = items[current].closest('.mx-shelf')
+      const near = beyond.filter(({ el }) => el.closest('.mx-shelf') === shelf)
+      const boxes = near.length ? near : beyond
+      if (boxes.length) {
+        const edge = down ? Math.min(...boxes.map(({ box }) => box.top)) : Math.max(...boxes.map(({ box }) => box.top))
+        const away = ({ box }) => Math.abs(box.left + box.width / 2 - mid)
+        boxes.filter(({ box }) => Math.abs(box.top - edge) < 12).sort((a, b) => away(a) - away(b))[0].el.focus()
+      } else if (!down) triggerRefs.current[open]?.focus()
+      return
+    }
     if (event.key === 'Home') items[0].focus()
     else if (event.key === 'End') items[items.length - 1].focus()
     else {
-      const delta = event.key === 'ArrowDown' ? 1 : -1
+      const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
       items[(current + delta + items.length) % items.length].focus()
     }
   }
@@ -710,15 +752,10 @@ function AppHeader() {
               ) : (
                 <div className="pnav-sheet-cta">
                   {!sheetOffline.online && <OfflineNote id={sheetOffline.noteId} />}
-                  {!accountMode && (
-                    <Link className="pnav-upgrade pnav-upgrade--block" to="/projects" onClick={closeAll}>
-                      Start for free
-                    </Link>
-                  )}
                   <button type="button" className="pnav-sheet-login" aria-haspopup="dialog" onClick={() => { if (sheetOffline.online) startLogin() }} {...sheetOffline.gate}>
                     Log in
                   </button>
-                  {accountMode && <p className="pnav-sheet-note">Save brand kits and exports to your account.</p>}
+                  <p className="pnav-sheet-note">Save brand kits and exports to your account.</p>
                   <button type="button" className="pnav-sheet-row pnav-sheet-signup" aria-haspopup="dialog" onClick={() => { if (sheetOffline.online) startSignup() }} {...sheetOffline.gate}>
                     <UserPlusIcon /><span>Create a free account</span>
                   </button>
@@ -733,6 +770,8 @@ function AppHeader() {
         className={'pnav' + (open || menu ? ' is-expanded' : '') + (under ? ' is-under' : '') + (path.startsWith('/create/') ? ' is-tool' : '')}
         aria-label="Primary"
         onMouseLeave={hoverLeave}
+        onPointerEnter={warmMenuArt}
+        onFocus={warmMenuArt}
       >
         <div className="pnav-inner">
           {/* The logo lockup, sized from .pnav-word's font-size. It goes to the
@@ -889,6 +928,7 @@ function AppHeader() {
         </div>
       </nav>
 
+      {activeSection && <div className="mx-shade" data-closing={!open || undefined} aria-hidden="true" />}
       {activeSection && (
         <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseEnter={clearClose} onMouseLeave={hoverLeave} />
       )}
@@ -914,43 +954,41 @@ function AppHeader() {
         <div className="mx-scrim" data-closing={!sheet || undefined} onClick={closeSheet} aria-hidden="true" />
         <div ref={sheetRef} className={'pnav-sheet mx-sheet' + (accountMode ? ' mx-sheet--account' : '')} data-closing={!sheet || undefined} inert={!sheet || undefined} aria-hidden={!sheet || undefined} role="dialog" aria-modal="true" aria-labelledby="mx-sheet-title">
           <div className="mx-sh-head">
-            <div className="mx-tt">
-              <h2 id="mx-sheet-title">{sheetMenu?.label || 'Your account'}</h2>
-              {sheetMenu && <p className="mx-cnt">{menuSheetCount(sheetMenu)}</p>}
-            </div>
+            {accountMode ? <div className="mx-tt"><h2 id="mx-sheet-title">Your account</h2></div> : <>
+              {/* The tabs name the open menu, so the title is for screen readers. The open one does nothing when pressed. */}
+              <h2 id="mx-sheet-title" className="sr-only">{sheetMenu?.label}</h2>
+              <div className="pnav-acc-tabs" role="group" aria-label="Menus">
+                {visibleSections.map((section) => {
+                  const expanded = sheetSection === section.id
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      className="pnav-acc-trigger"
+                      aria-pressed={expanded}
+                      aria-expanded={expanded}
+                      aria-controls={expanded ? 'pnav-acc-panel' : undefined}
+                      onClick={() => { if (!expanded) setSheetSection(section.id) }}
+                    >
+                      {section.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </>}
             <button type="button" className="mx-close" aria-label="Close menu" onClick={closeSheet}><MenuGlyph open /></button>
           </div>
-          {/* Three segments, one open panel under them. The segments are the
-              same 44px buttons at the same top on every tab, so switching
-              never moves them; the open one does nothing when pressed. */}
-          <div className="pnav-acc-tabs" hidden={accountMode || undefined}>
-            {visibleSections.map((section) => {
-              const expanded = sheetSection === section.id
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  className="pnav-acc-trigger"
-                  aria-pressed={expanded}
-                  aria-expanded={expanded}
-                  aria-controls={expanded ? 'pnav-acc-panel' : undefined}
-                  onClick={() => { if (!expanded) setSheetSection(section.id) }}
-                >
-                  {section.label}
-                </button>
-              )
-            })}
-          </div>
-          <div className={'mx-sheet-scroll' + (accountMode ? ' is-account' : '')}>
+          {/* Keyed by section, so each one opens at its top. */}
+          <div key={sheetSection} className={'mx-sheet-scroll' + (accountMode ? ' is-account' : '')}>
           {visibleSections.filter((section) => sheetSection === section.id).map((section) => (
             <div className="pnav-acc-panel" id="pnav-acc-panel" key={section.id}>
               <MenuPhoneRows section={section} showSoon={isAdmin} path={path} onPick={closeAll} />
             </div>
           ))}
 
-          {/* First in You, where it is also first on screen, so Tab follows the eye. */}
-          {accountMode && accountGroup}
-          {accountMode ? (
+          {accountMode ? <>
+            {/* First here, where it is also first on screen, so Tab follows the eye. */}
+            {accountGroup}
             <div className="pnav-sheet-group" role="group" aria-labelledby="pnav-sheet-lh">
               <p className="pnav-sheet-glabel" id="pnav-sheet-lh">Learn and help</p>
               <Link className="pnav-sheet-row" to="/learn" onClick={closeAll}><BookIcon /><span>Learn</span></Link>
@@ -959,30 +997,14 @@ function AppHeader() {
               <Link className="pnav-sheet-row" to="/learn/help" onClick={closeAll}><HelpIcon /><span>Help centre</span></Link>
               <Link className="pnav-sheet-row" to="/feedback" onClick={closeAll}><FeedbackIcon /><span>Send feedback</span></Link>
             </div>
-          ) : (
-          <div className="pnav-sheet-group">
-            {!user && !accountPending && (
-              <Link className="pnav-sheet-row" to="/plans" onClick={closeAll}>
-                <TagIcon /><span>Plans</span>
-              </Link>
-            )}
-            <Link className="pnav-sheet-row" to="/learn/help" onClick={closeAll}>
-              <HelpIcon /><span>Help centre</span>
-            </Link>
-            <Link className="pnav-sheet-row" to="/feedback" onClick={closeAll}>
-              <FeedbackIcon /><span>Send feedback</span>
-            </Link>
-          </div>
-          )}
 
           <div className="pnav-sheet-theme">
             <p className="pnav-pop-head">Theme</p>
             <ThemeChoice />
           </div>
 
-          {!accountMode && accountGroup}
-          {/* The last row of the sheet, whichever section it opened on. */}
-          {accountPending && accountMode && (
+          {/* The last row of the sheet. */}
+          {accountPending && (
             <div className="pnav-sheet-group pnav-sheet-signout pnav-sheet-wait" aria-hidden="true">
               <div className="pnav-wait-row"><i /><i /></div>
             </div>
@@ -992,8 +1014,14 @@ function AppHeader() {
               <SignOutRows onDone={closeSheetAndRestoreFocus} />
             </div>
           )}
+          </> : (
+            /* Theme, help and the account live in You. Where the tabs are off the screen, this row goes there. */
+            <button type="button" className="pnav-sheet-row pnav-sheet-toyou" onClick={() => { sheetRef.current?.querySelector('.mx-close')?.focus(); setSheetSection('account') }}>
+              <GearIcon /><span>Your account</span>
+            </button>
+          )}
           </div>
-          {sheetMenu && <MenuFoot section={sheetMenu} phone onPick={closeAll} onBrandKit={launchBrandKit} />}
+          {sheetMenu && <MenuFoot section={sheetMenu} start={!user && !accountPending} onPick={closeAll} onBrandKit={launchBrandKit} />}
         </div>
         </>
       )}
@@ -1003,6 +1031,7 @@ function AppHeader() {
         menuOpen={sheet}
         youCurrent={(sheet && accountMode) || owner?.id === 'account'}
         youPage={owner?.id === 'account'}
+        toolsOpen={sheet && sheetSection === 'create'}
         onMenu={toggleSheetFromBar}
         onNavigate={closeAll}
         navigate={navigate}
@@ -1014,7 +1043,7 @@ function AppHeader() {
       )}
       {exportOpen && (
         <Suspense fallback={null}>
-          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} projectId={exportTarget?.id} />
+          <ExportDialog onClose={() => setExportOpen(false)} preset={exportPreset} startKit={exportKit} projectId={exportTarget?.id} />
         </Suspense>
       )}
     </>

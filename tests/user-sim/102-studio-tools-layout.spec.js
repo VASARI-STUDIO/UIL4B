@@ -19,7 +19,7 @@ import { go, watch } from './helpers.js'
 
 const TOOLS = [
   { route: '/create/file-converter', name: 'File Converter', input: '.fc-drop' },
-  { route: '/create/alt-text', name: 'Alt Text Generator', input: '.alt-dropzone' },
+  { route: '/create/alt-text', name: 'Alt Text', input: '.alt-dropzone' },
   { route: '/create/auto-builder', name: 'Brand Starter', input: '#bs-brief' },
   { route: '/create/3d-converter', name: '3D Model Converter', input: '.v3d-frame' },
   { route: '/seo', name: 'Meta & SERP Inspector', input: '[role="tabpanel"] input, [role="tabpanel"] textarea' },

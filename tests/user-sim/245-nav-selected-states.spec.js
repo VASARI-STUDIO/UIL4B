@@ -7,12 +7,9 @@
 //       every row has no tile and no bar, none carries aria-current, and focus
 //       stays on the trigger. (Cause: a "featured first row" rule lit the first
 //       row of every menu; it was neither roving focus nor autofocus.)
-//     · On a page that is a menu row, that row, and only that row, has
-//       aria-current="page", a heavier label and a check, with no coloured left
-//       edge. Hovering another row gives that row the grey tile and leaves the
-//       current row's look (heavier, checked, no tile) distinct from it.
-//     · Keyboard focus and hover still light a row (the controls), so the rows
-//       are not simply unstyled.
+//     · On a page that is a menu tool, that tool, and only that tool, has aria-current="page", a heavier name
+//       and a steady ring round its picture. Pointing at another tool rings that one and rests the current ring.
+//     · Keyboard focus and hover still mark a tool (the controls).
 //
 //   Phone tab bar and sheet (390). The bar is Tools, Discover, Dashboard and You
 //     · With the You sheet open on /projects, You is the only tab that reads as selected and Dashboard
@@ -106,28 +103,30 @@ const readTabs = (page) => page.locator('.pnav-tab').evaluateAll((tabs) => tabs.
 const looksSelected = (t) => t.weight >= 560 || t.bar
 const selectedLabels = (tabs) => tabs.filter(looksSelected).map((t) => t.label)
 
-// Every mega menu row as the eye reads it. The index menu draws no tile, bar or check: the current page
-// is aria-current plus a 2px underline on the name, a hover is a 1px underline, and the row the pointer or
-// focus is on goes live (data-live) and drives the stage.
-const readRows = (page) => page.locator('#pnav-mega .mx-row').evaluateAll((rows) => rows.map((el) => {
-  const cs = getComputedStyle(el)
+// Every tool in the Tools menu as the eye reads it: a picture and a name. No tile, bar or underline: the
+// current page is aria-current, a heavier name and a steady ring round its picture; the pointed or focused
+// tool has a ring and its picture moves (data-on).
+const readRows = (page) => page.locator('#pnav-mega .mx-tool').evaluateAll((rows) => rows.map((el) => {
   const nm = getComputedStyle(el.querySelector('.mx-nm'))
   return {
     id: el.getAttribute('data-row-id'),
-    tile: cs.backgroundColor,
+    tile: getComputedStyle(el).backgroundColor,
     underline: nm.textDecorationLine.includes('underline') ? nm.textDecorationThickness : 'none',
+    weight: nm.fontWeight,
+    ring: Number(getComputedStyle(el.querySelector('.mx-pic'), '::before').opacity),
     current: el.getAttribute('aria-current'),
-    live: el.hasAttribute('data-live'),
+    live: el.querySelector('.tool-art').hasAttribute('data-on'),
     focused: el.matches(':focus'),
   }
 }))
+const ringed = (rows) => rows.filter((r) => r.ring > 0.5).map((r) => r.id)
 
 async function openCreateMenu(page, size) {
   const trigger = page.locator('.pnav-dest-arrow[aria-label="Tools menu"]')
   if (size.touch) await trigger.tap()
   else await trigger.click()
   await expect(page.locator('#pnav-mega')).toBeVisible()
-  await expect(page.locator('#pnav-mega .mx-row').first()).toBeVisible()
+  await expect(page.locator('#pnav-mega .mx-tool').first()).toBeVisible()
   // Let the panel's own entrance finish before anything is read from it.
   await page.waitForTimeout(450)
   return trigger
@@ -149,6 +148,8 @@ for (const size of [WIDE_TOUCH, DESKTOP]) {
           expect(row.current, `${row.id} is marked as the current page`).toBeNull()
           expect(row.live, `${row.id} is live before anything points at it`).toBe(false)
           expect(row.focused, `${row.id} holds focus`).toBe(false)
+          expect(row.weight, `${row.id} is set heavier, as the current page`).toBe('500')
+          expect(row.ring, `${row.id} is ringed`).toBe(0)
         }
         // Not roving focus and not autofocus: focus never left the trigger.
         await expect(trigger).toBeFocused()
@@ -163,9 +164,9 @@ for (const size of [WIDE_TOUCH, DESKTOP]) {
         await page.keyboard.press('ArrowDown')
         await expect.poll(async () => (await readRows(page)).filter((r) => r.focused).map((r) => r.id)).toEqual(['palette'])
         await expect.poll(async () => (await readRows(page)).filter((r) => r.live).map((r) => r.id),
-          { message: 'only the row focus is on is live' }).toEqual(['palette'])
-        expect(await page.locator('#pnav-mega .mx-row[data-row-id="palette"]').evaluate((el) => el.matches(':focus-visible')),
-          'the ring is keyboard focus-visible').toBe(true)
+          { message: 'only the picture focus is on moves' }).toEqual(['palette'])
+        expect(await page.locator('#pnav-mega .mx-tool[data-row-id="palette"]').evaluate((el) => el.matches(':focus-visible') && getComputedStyle(el.querySelector('.mx-pic')).outlineStyle !== 'none'),
+          'the keyboard outline is drawn round the focused picture').toBe(true)
         await shot(page, `menu-create-keyboard-${size.tag}-${theme}`)
         await ctx.close()
       })
@@ -179,11 +180,10 @@ test.describe('Create menu rows with a pointer, 1440', () => {
       const { ctx, page } = await openPage(browser, DESKTOP, theme, null, '/discover')
       await openCreateMenu(page, DESKTOP)
       expect(await page.evaluate(() => matchMedia('(hover: hover)').matches), 'this context can hover').toBe(true)
-      const target = page.locator('#pnav-mega .mx-row[data-row-id="gradient"]')
+      const target = page.locator('#pnav-mega .mx-tool[data-row-id="gradient"]')
       await target.hover()
       await expect.poll(async () => (await readRows(page)).filter((r) => r.live).map((r) => r.id)).toEqual(['gradient'])
-      await expect.poll(async () => alpha((await readRows(page)).find((r) => r.id === 'gradient').tile),
-        { message: 'a hovered row takes the grey tile' }).toBeGreaterThan(0)
+      await expect.poll(async () => ringed(await readRows(page)), { message: 'only the hovered tool is ringed' }).toEqual(['gradient'])
       await ctx.close()
     })
   }
@@ -197,10 +197,17 @@ for (const size of [WIDE_TOUCH, DESKTOP]) {
       const rows = await readRows(page)
       expect(rows.filter((r) => r.current === 'page').map((r) => r.id), 'one row is the current page').toEqual(['palette'])
       const here = rows.find((r) => r.id === 'palette')
-      // The current row is told apart by a 2px underline on its name, never by a tile.
-      expect(here.underline, 'the current row is underlined 2px').toBe('2px')
+      // The current tool is told apart by a heavier name on a deeper picture tile, never by a ring or an underline.
+      expect(here.weight, 'the current name is weight 600').toBe('600')
+      expect(here.underline, 'the current name is underlined').toBe('none')
+      await page.mouse.move(1, size.height - 2)
+      await expect.poll(async () => ringed(await readRows(page)), { message: 'no tool is ringed until it is pointed at' }).toEqual([])
+      const ground = await page.locator('#pnav-mega .mx-tool').evaluateAll((els) => els.map((el) => [el.dataset.rowId, getComputedStyle(el.querySelector('.mx-pic')).backgroundColor]))
+      const mine = ground.find(([id]) => id === 'palette')[1]
+      expect(ground.filter(([, colour]) => colour === mine).map(([id]) => id), 'only the current tool has the deeper tile').toEqual(['palette'])
       for (const row of rows.filter((r) => r.id !== 'palette')) {
-        expect(row.underline, `${row.id} is underlined like the current row`).toBe('none')
+        expect(row.weight, `${row.id} is as heavy as the current name`).toBe('500')
+        expect(row.underline, `${row.id} is underlined`).toBe('none')
         expect(alpha(row.tile), `${row.id} has a tile`).toBe(0)
       }
       await shot(page, `menu-create-on-palette-${size.tag}-${who ? 'in' : 'out'}`)
@@ -209,27 +216,31 @@ for (const size of [WIDE_TOUCH, DESKTOP]) {
   }
 }
 
-// The current row and a hovered row look different: the current page holds a 2px underline at rest; the
-// hover is a grey tile with no underline.
+// The current tool and a hovered tool look different: the current page keeps its heavier name and deeper
+// tile, and only the tool pointed at is ringed.
 for (const theme of THEMES) {
   test(`the current row and a hovered row are told apart, 1440, ${theme}`, async ({ browser }) => {
     const { ctx, page } = await openPage(browser, DESKTOP, theme, null, '/create/palette')
     await openCreateMenu(page, DESKTOP)
-    await page.locator('#pnav-mega .mx-row[data-row-id="gradient"]').hover()
-    await expect.poll(async () => alpha((await readRows(page)).find((r) => r.id === 'gradient').tile)).toBeGreaterThan(0)
-    // The row goes live a beat after the pointer arrives (hover intent), not with the CSS :hover.
-    await expect.poll(async () => (await readRows(page)).find((r) => r.id === 'gradient').live).toBe(true)
+    await page.locator('#pnav-mega .mx-tool[data-row-id="gradient"]').hover()
+    // The picture moves a beat after the pointer arrives (hover intent), not with the CSS :hover.
+    await expect.poll(async () => (await readRows(page)).filter((r) => r.live).map((r) => r.id)).toEqual(['gradient'])
+    await expect.poll(async () => ringed(await readRows(page))).toEqual(['gradient'])
     const rows = await readRows(page)
     const here = rows.find((r) => r.id === 'palette')
     const hovered = rows.find((r) => r.id === 'gradient')
     expect(here.current, 'the current row keeps aria-current').toBe('page')
     expect(hovered.current, 'the hovered row is not the current page').toBeNull()
-    expect(here.underline, 'the current row keeps its 2px underline').toBe('2px')
-    expect(hovered.underline, 'a hovered row is not underlined').toBe('none')
-    expect(hovered.live, 'the hovered row is live').toBe(true)
+    expect(here.weight, 'the current name stays heavier').toBe('600')
+    expect(hovered.weight, 'a hovered name does not turn heavy').toBe('500')
+    expect(hovered.underline, 'a hovered name is not underlined').toBe('none')
     expect(alpha(here.tile), 'the current row has no tile').toBe(0)
-    expect(alpha(hovered.tile), 'the hovered row has the tile').toBeGreaterThan(0)
+    expect(alpha(hovered.tile), 'the hovered row has no tile').toBe(0)
     await shot(page, `menu-create-current-vs-hover-1440-${theme}`)
+    // Pointing away leaves no ring behind.
+    await page.mouse.move(1, 899)
+    await expect(page.locator('#pnav-mega')).toBeVisible()
+    await expect.poll(async () => ringed(await readRows(page))).toEqual([])
     await ctx.close()
   })
 }

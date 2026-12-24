@@ -7,8 +7,9 @@ import { kitRail as rail, helpCard as card } from './kit-bar.js'
 
 async function pressEntry(page, width, label) {
   if (width === 390) {
-    // On a phone the entry is the first row of /tools, where the Tools tab lands.
+    // On a phone the entry is the first row of /tools, reached from the Tools tab's sheet.
     await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
+    await page.locator('.mx-sheet').getByRole('link', { name: 'All tools', exact: true }).click()
     await expect(page).toHaveURL(/\/tools$/)
     const row = page.locator('.tm-kit-row')
     await expect(row).toContainText(label)

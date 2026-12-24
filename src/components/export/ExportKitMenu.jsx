@@ -4,21 +4,27 @@ import { useSubscription } from '../../contexts/SubscriptionContext'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useAfter from '../../hooks/useAfter'
 import useSettled from '../../hooks/useSettled'
+import useLargeText from '../../hooks/useLargeText'
 import { KIT_MENU } from '../../config/exportKitMenu'
 import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
-import { LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
-import KitRail from './KitRail'
-import KitStage, { ICON } from './KitStage'
+import useColourPage from './useColourPage'
+import { kitPageFor } from '../../config/kitToolPages'
+import PaletteExport from './PaletteExport'
+import { useExport } from '../../contexts/ExportContext'
+import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
+import KitRail, { PEN } from './KitRail'
+import KitStage, { ICON, pagesLine } from './KitStage'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
 
-// The Export menu: the guidelines in the four kits. A rail of choices (kit, shape, file) and a dark stage that draws the pages. The
+// The Export menu: the guidelines in the four kits. A rail of choices (kit, shape, file) and a light wall that draws the pages. The
 // dialog (ExportDialog) owns the account, the runner and the way to the other files; this owns what is picked and what is drawn.
 // Every plan sees every kit's sample pages; "Your brand" is drawn live for the free kit on any plan and for every kit on Pro.
 
+const DRAWING = 'Drawing your pages…'
 const ONE_PAGE_SIZE = { '16x9': '16x9', 'a4-portrait': 'a4-portrait' }
 
 const Icon = ({ d }) => (
@@ -41,21 +47,39 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const { isPro, planKnown } = useSubscription()
   const { user } = useAuth()
   const phone = !useMediaQuery('(min-width: 768px)')
-  const wide = useMediaQuery('(min-width: 1024px)')
+  const desk = useMediaQuery('(min-width: 1024px)')
+  const upright = useMediaQuery('(orientation: portrait)')
   const online = useOnline()
+  const probeRef = useRef(null)
+  const large = useLargeText(probeRef)
   const checking = planKnown === false
   syncPreviewOwner(user?.uid, isPro)
 
   const kit = KIT_MENU.find((k) => k.id === kitId) || KIT_MENU[0]
   const [own, setOwn] = useState(true)
   const [shape, setShape] = useState('16x9')
-  const [file, setFile] = useState('PDF')
+  const [file, setFile] = useState('PDF') // 'PDF' (the book), 'PNG' (page images) or 'web'
   const [one, setOne] = useState(0)
   const [device, setDevice] = useState('desk')
   const [view, setView] = useState('')
-  const web = shape === 'web'
+  // "This palette" is offered where the palette builder has handed its live board over, with the CSS it copies itself.
+  const { exportActions } = useExport()
+  const css = !project && exportActions?.path === '/create/palette' ? exportActions.css || '' : ''
+  const [tab, setTab] = useState('kit')
+  const [toolRun, setToolRun] = useState('')
+  // Offline, a shape that was never drawn can't be: the pages already on show stay.
+  const [drawnShape, setDrawnShape] = useState(ONE_PAGE_SIZE[shape])
+  if (online && drawnShape !== ONE_PAGE_SIZE[shape]) setDrawnShape(ONE_PAGE_SIZE[shape])
+  const [toolZoom, setToolZoom] = useState(false)
+  const [askedFor, setAskedFor] = useState('')
+  const tool = tab === 'tool' && Boolean(css)
+  const toolBig = tool && toolZoom && !desk
+  const web = file === 'web'
   const bookShape = ONE_PAGE_SIZE[shape] || '16x9'
   const fileId = web ? 'guidelines-html' : file === 'PNG' ? 'guidelines-png' : 'guidelines'
+
+  // The shape on show: offline, the last one drawn, so the person's own pages stay up with it.
+  const seenShape = online ? bookShape : drawnShape
 
   // Pro kits are drawn in your own brand for Pro only; a plan without it sees the sample, and the foot says why.
   const locked = !checking && !isPro && themedFileIsPro('guidelines', kit.id)
@@ -66,24 +90,30 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const brand = useSettled(typed)
   // The live answers: the book (its page count and ids are the customer's real ones) and the website. Only asked for when the person
   // sees their own brand and the plan may.
-  const wantLive = own && canLive && Boolean(user) && online
-  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: bookShape })
-  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand })
+  const wantLive = own && canLive && Boolean(user)
+  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: seenShape, offline: !online })
+  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, offline: !online })
+  // Signed out, the free kit still shows the person's own colour page: the same no-login picture "This palette" shows. Asked for only
+  // when they came with a palette of their own, and never for a Pro kit.
+  const owner = `${user?.uid || ''}:${isPro}`
+  const colourNo = kit.sample.names.indexOf(kit.own.names[kitPageFor('palette', kit.id)]) + 1
+  const maybeMine = !user && canLive && kit.id === FREE_KIT && Boolean(css) && !exportActions?.untouched && !web
+  const colour = useColourPage({ kit: kit.id, allowed: maybeMine && online && own && !tool, design, name, owner, page: seenShape === '16x9' ? undefined : seenShape })
+  // Offline, a page that was already drawn stays; one that wasn't can't be asked for.
+  const canMine = maybeMine && (online || Boolean(colour.html))
+  const mine = canMine && own && !colour.failed
   // The page count is shown once the server has drawn the book; before that, and when it can't, nothing is claimed.
   const pages = !web && live.status === 'ok' && live.count ? live.count : 0
 
+  const { busy, done, error, notice, retryIn } = runner
+  // On a phone or tablet an opened page can be seen bigger still: as tall as the screen, slid sideways.
+  const bigPage = !desk && view === 'page' && one > 0
+
   // One page and Edit content take Escape first; the dialog asks `onStop` before it closes.
   useEffect(() => {
-    onStop(one || view ? () => { if (one) setOne(0); else setView('') } : null)
+    onStop(one || view ? () => { if (bigPage) setView(''); else if (one) setOne(0); else setView('') } : null)
     return () => onStop(null)
-  }, [one, view, onStop])
-
-  // Picking a locked kit moves focus to the prompt in the foot, as the prototype does.
-  const first = useRef(true)
-  useEffect(() => {
-    if (first.current) { first.current = false; return }
-    if (locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
-  }, [locked, kit.id])
+  }, [one, view, bigPage, onStop])
 
   // Focus on a view change: into the new view's heading, and back to the control the person came from when they leave it. The control
   // is remembered when a view opens (a page button is found again by its number, as the wall is drawn afresh).
@@ -92,9 +122,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     const el = document.activeElement
     opener.current = !el || el === document.body ? null : el.dataset?.n ? `.xk-pg[data-n="${el.dataset.n}"]` : el
   }
-  const openOne = useCallback((n) => { if (n && !one) remember(); setOne(n) }, [one])
-  const openView = useCallback((v) => { if (v && !view) remember(); setView(v) }, [view])
-  const viewKey = one ? 'one' : view
+  const openOne = useCallback((n) => { if (n && !one) { remember(); setView('') } setOne(n) }, [one])
+  const openView = useCallback((v) => { if (v && v !== 'page' && !view) remember(); setView(v) }, [view])
+  const viewKey = bigPage ? 'page' : one ? 'one' : view === 'page' ? '' : view
   const prevKey = useRef(viewKey)
   useEffect(() => {
     const prev = prevKey.current
@@ -104,66 +134,110 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       const root = dialogRef.current
       if (!root) return
       const o = opener.current
-      const back = !viewKey || prev === 'one'
+      const back = !viewKey || (prev === 'one' && !bigPage)
+      // The All pages / One page switch stays on screen, so it keeps the focus it was pressed with.
+      const on = document.activeElement
+      if (back && root.contains(on) && on.closest('.xk-seg[aria-label="View"]')) { opener.current = null; return }
       let to
       if (back) {
         opener.current = null
         to = typeof o === 'string' ? root.querySelector(o) : o?.isConnected ? o : null
-        to = to || root.querySelector(prev === 'edit' ? '.xk-edit' : prev === 'all' ? '.xk-seeall' : '.xk-seg[aria-label="View"] button')
+        to = to || root.querySelector(prev === 'edit' ? '.xk-edit' : '.xk-seeall, .xk-seg[aria-label="View"] button')
       } else {
-        to = viewKey === 'edit' ? root.querySelector('#xk-edit-h') || root.querySelector('.xk-title') : viewKey === 'one' ? root.querySelector('#xk-one-t') : root.querySelector('.xk-title')
+        to = viewKey === 'edit' ? root.querySelector('#xk-edit-h') || root.querySelector('.xk-title') : viewKey === 'one' ? root.querySelector(prev === 'page' ? '.xk-grow' : '#xk-one-t') : root.querySelector('.xk-title')
       }
-      ;(to || root).focus({ preventScroll: true })
+      // Going back in the one-column layout, the page moves to the control too.
+      ;(to || root).focus({ preventScroll: !(back && root.hasAttribute('data-large')) })
     })
     return () => cancelAnimationFrame(raf)
-  }, [viewKey, dialogRef])
+  }, [viewKey, bigPage, dialogRef])
+  // The large-text layout scrolls as one column, so a new view starts at its top.
+  // Back from the log-in, the control that has the focus is brought on screen instead.
+  const wasSigningIn = useRef(signingIn)
+  useEffect(() => {
+    const left = wasSigningIn.current && !signingIn
+    wasSigningIn.current = signingIn
+    const root = dialogRef.current
+    if (!root?.hasAttribute('data-large')) return undefined
+    if (!left) { root.querySelector('.xk-b')?.scrollTo(0, 0); return undefined }
+    const t = setTimeout(() => { if (root.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' }) }, 60)
+    return () => clearTimeout(t)
+  }, [viewKey, tab, signingIn, dialogRef])
 
   const pickKit = (id) => { if (runner.busy || signingIn) return; runner.reset(); setOne(0); onKit(id) }
+  const pickTab = (id) => { if (runner.busy || signingIn || id === tab) return; runner.reset(); setOne(0); setView(''); setToolRun(''); setTab(id) }
   const pickShape = (id) => { runner.reset(); setOne(0); setShape(id) }
-  const pickFile = (id) => { runner.reset(); setFile(id) }
+  const pickFile = (id) => { runner.reset(); setOne(0); setFile(id) }
+  // The sample pages stand in when their own didn't draw, so asking for their brand again draws it again.
+  const drawn = web ? site : live
   const pickOwn = (v) => {
+    if (v && own && wantLive && drawn.retry) { drawn.retry(); return }
+    // From an opened sample page, "Your brand" goes to the page that is theirs.
+    if (v && own && mine && one && colourNo) { setOne(colourNo); return }
     // Signed out there is no brand to show, so asking for it opens the log-in.
-    if (v && canLive && !user) { if (!runner.busy && !signingIn) askToSignIn(); return }
+    if (v && canMine && colour.failed) colour.retry()
+    if (v && canLive && !user && !canMine) { if (!runner.busy && !signingIn) askToSignIn(); return }
     setOwn(v)
-    if (v && locked) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
+    // A locked kit answers beside the switch: the line about its pages comes forward.
+    setAskedFor(v && blocked ? kit.id : '')
+    if (v && locked && phone) document.getElementById('xk-gate-h')?.focus({ preventScroll: true })
   }
 
   // ── the foot
-  const { busy, done, error, notice, retryIn } = runner
   const slow = useAfter(busy, SLOW_AFTER_MS)
   // The quiet buttons go away when they are used, so focus moves to the button that stays.
   const toPrimary = () => requestAnimationFrame(() => primaryRef.current?.focus({ preventScroll: true }))
   const doneInfo = done && typeof done === 'object' ? done : null
   const savedFile = doneInfo?.file || doneInfo?.filename || ''
-  const isPdf = !web && file === 'PDF'
-  const counted = !web && file === 'PNG'
-  const what = web ? 'website' : `${shape === 'a4-portrait' ? 'A4 tall' : '16:9'} ${file}${pages ? `, ${pages} ${pages === 1 ? 'page' : 'pages'}` : ''}`
-  let label = web ? 'Export website' : `Export ${file}`
-  let msg = ''
-  let tone = ''
+  const isPdf = file === 'PDF'
+  const noun = web ? 'website' : isPdf ? 'book' : 'page images'
+  const wait = retryIn > 0 ? `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}` : ''
+  const run = busy ? 'making' : done ? 'done' : error && !blocked ? 'failed' : ''
+  let label = web ? 'Download website' : isPdf ? 'Save as PDF' : 'Download images'
   let disabled = false
-  if (busy) { label = 'Exporting'; disabled = true; msg = slow ? SLOW_LINE : counted ? 'Drawing your pages…' : isPdf ? 'Drawing your pages. A print window opens when they’re ready.' : 'Making your file…' }
-  else if (checking) { label = 'Checking your plan…'; disabled = true }
-  else if (blocked) label = 'Upgrade to Pro'
-  else if (retryIn > 0) { label = `Try again in ${retryIn >= 60 ? `${Math.floor(retryIn / 60)}:${String(retryIn % 60).padStart(2, '0')}` : `${retryIn}s`}`; disabled = true; msg = error || LIMIT_LINE; tone = 'err' }
-  else if (error) { label = 'Try again'; tone = 'err'; msg = failureMessage(error, web) }
-  else if (done) { label = 'Done'; tone = 'ok'; msg = notice ? `${notice.lead} ${notice.detail}` : doneInfo?.opened ? 'The print window is open. Choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.` : 'Your file is in your downloads.' }
+  let msg = isPro ? 'Every page, in your brand, with no credit line.' : `Free${user ? '' : ' with login'}. Has a “Made with UI\u00a0L4B” credit.`
+  // A phone has one line for it all: what the pages on show are, and how to see your own. The log-in names the credit.
+  const line = phone && !user && !tool && pagesLine({ web, canLive, mine, one, yoursShown: Boolean(colour.html) && one === colourNo })
+  if (line && (mine ? colour.html : web)) msg = `${line}.`
+  if (checking) { label = 'Checking your plan…'; disabled = true; msg = '' }
+  else if (blocked) label = runner.upgradeTarget?.(fileId, project?.id)?.checkout ? 'Get Pro' : 'See what Pro adds'
+  else if (wait) { label = wait; disabled = true; msg = LIMIT_LINE }
   else if (!online) { disabled = true; msg = 'Export comes back when you’re connected.' }
-  else if (!user) { label = 'Log in to export'; msg = 'Log in to download Toolbook. It’s free.' }
-  else if (!isPro) msg = 'Free, with a small “Made with UI L4B” line.'
-  if (!busy && !done && !error && notice) msg = `${notice.lead} ${notice.detail}`
+  if (notice && !done) msg = `${notice.lead} ${notice.detail}`
 
-  const go = () => { if (disabled) return; onRun(fileId, kit.id, blocked, web ? undefined : shape) }
+  // Cancel gives its place back to this button, so the second click of a double-click never starts an export.
+  const go = (e) => { if (disabled || e?.detail > 1) return; onRun(fileId, kit.id, blocked, web ? undefined : shape) }
+
+  // Making, done and failed take the choices' place: focus goes to what they say, and back to the main button after them.
+  const ran = useRef(run)
+  useEffect(() => {
+    const prev = ran.current
+    ran.current = run
+    if (prev === run) return undefined
+    const raf = requestAnimationFrame(() => (run ? document.getElementById('xk-run-h') : primaryRef.current)?.focus({ preventScroll: true }))
+    return () => cancelAnimationFrame(raf)
+  }, [run, primaryRef])
+  // In the large-text layout the panel can start below the screen: show it down to its button.
+  const running = tool ? toolRun : run
+  useEffect(() => {
+    if (!running || !dialogRef.current?.hasAttribute('data-large')) return undefined
+    const raf = requestAnimationFrame(() => dialogRef.current?.querySelector('.xk-run')?.scrollIntoView({ block: 'end' }))
+    return () => cancelAnimationFrame(raf)
+  }, [running, dialogRef])
 
   const showGate = blocked && !busy && !done
-  const sub = phone && Boolean(view || one)
-  const full = phone && Boolean(one || view === 'all')
-  const phoneEdit = phone && view === 'edit'
-  const fullTitle = one || view === 'all' ? `${kit.name}${pages ? `, ${pages} pages` : ''}` : 'Edit content'
+  const back = signingIn && !desk
+  const sub = back || toolBig || !desk && (view === 'all' || view === 'edit' || bigPage)
+  const full = toolBig || bigPage || (!desk && view === 'all' && !one)
+  const count = pages || kit.sample.names.length
+  const brandWords = mine ? 'Log in to see the rest' : pages ? 'Your brand' : wantLive && !web && live.status === 'loading' ? DRAWING : 'Sample brand'
+  // An opened page on a phone is a step in: its way back takes the tabs' place.
+  const pageView = phone && one > 0 && !web && !sub && !tool
+  const fullTitle = back ? 'Export your kit' : toolBig ? <>{locked ? `${kit.name} sample` : 'Your colours'}<span> Slide to see it all</span></> : bigPage ? <>Page {one}{(phone || bookShape === '16x9') && <span> Slide to see it all</span>}</> : view === 'all' && web ? <>{kit.name}<span>{device === 'desk' && upright ? 'Slide to see it all' : own && canLive && user ? 'Your website' : 'Sample website'}</span></> : view === 'all' ? <>{kit.name}<span>{pages || !own ? `${count} pages. ${brandWords}` : brandWords}</span></> : 'Edit content'
   const editing = view === 'edit'
 
-  // The stage comes last in the page for a keyboard (after the choices and the Export button) and first for a phone's eye.
-  const stageEl = phoneEdit ? null : (
+  // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
+  const stageEl = (
       <KitStage
         kit={kit}
         own={own}
@@ -172,21 +246,60 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         live={live}
         site={site}
         wantLive={wantLive}
-        shape={bookShape}
+        shape={seenShape}
+        held={!online && !web && drawnShape !== bookShape ? (bookShape === '16x9' ? 'Wide' : 'A4') : ''}
         web={web}
         one={one}
         setOne={openOne}
         device={device}
-        setDevice={setDevice}
         setOwn={pickOwn}
+        mine={mine}
+        colourNo={colourNo}
+        colourHtml={mine ? colour.html : ''}
         phone={phone}
-        wide={wide}
+        desk={desk}
         view={view}
         setView={openView}
         offline={!online}
         onClose={onClose}
         full={full}
+        bigPage={bigPage}
+        asked={askedFor === kit.id && blocked}
+        onRetry={() => { pickOwn(true); toPrimary() }}
       />
+  )
+
+  const mark = (d) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  // A wait counts down in its button, so it is not a live region: the focus on its heading says it once.
+  const panel = run && (
+    <section className={`xk-run ${run} ${wait ? 'is-wait' : ''}`} {...(wait ? { role: 'group', 'aria-labelledby': 'xk-run-h', 'aria-describedby': 'xk-run-p' } : { role: run === 'failed' ? 'alert' : 'status' })}>
+      {run === 'making' && (
+        <>
+          <h3 id="xk-run-h" tabIndex={-1}>Making your {noun}</h3>
+          <p>{slow ? SLOW_LINE : isPdf ? 'A print window opens when it’s ready.' : 'Keep this open until it’s done.'}</p>
+          <div className="xk-bar" role="progressbar" aria-label={`Making your ${noun}`}><span /></div>
+          <button type="button" className="xk-primary xk-hollow ui-pill-out" ref={primaryRef} onClick={(e) => { if (e.detail > 1) return; runner.cancel(); toPrimary() }}>Cancel</button>
+        </>
+      )}
+      {run === 'done' && (
+        <>
+          <h3 id="xk-run-h" tabIndex={-1}>{mark('m5 12.5 4.5 4.5L19 7')}{notice ? notice.lead : doneInfo?.opened ? 'Your book is ready to save' : `${web ? 'Website' : isPdf ? 'Book' : 'Page images'} downloaded`}</h3>
+          <p>{notice ? notice.detail : doneInfo?.opened ? 'In the print window, choose Save as PDF, then Save.' : savedFile ? `${savedFile} is in your downloads.${web ? ' Unzip it, then open index.html.' : ''}` : 'Your file is in your downloads.'}</p>
+          <button type="button" className="xk-primary" ref={primaryRef} onClick={() => { runner.reset(); toPrimary() }}>Get another file</button>
+        </>
+      )}
+      {run === 'failed' && (
+        <>
+          <h3 id="xk-run-h" tabIndex={-1}>{mark(wait ? 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2' : 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1')}{wait ? 'A short wait, then export again' : <>Your {noun} {error === FAILED_LINE ? 'didn’t build' : file === 'PNG' ? 'aren’t ready' : 'isn’t ready'}</>}</h3>
+          <p id="xk-run-p">{wait ? error || LIMIT_LINE : failureMessage(error, web)}</p>
+          <div className="xk-ways">
+            <button type="button" className="xk-link" onClick={() => { runner.reset(); toPrimary() }}>Change file</button>
+            {!web && !wait && <button type="button" className="xk-link" onClick={() => { pickFile('web'); toPrimary() }}>Get the website instead</button>}
+          </div>
+          <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={disabled || undefined} onClick={go}>{wait || 'Try again'}</button>
+        </>
+      )}
+    </section>
   )
 
   return (
@@ -197,87 +310,80 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       aria-labelledby={titleId}
       tabIndex={-1}
       ref={dialogRef}
-      data-phone={phone ? '' : undefined}
+      data-phone={desk ? undefined : ''}
       data-full={full ? '' : undefined}
+      data-large={large || undefined}
+      data-run={(tool ? toolRun : run) || undefined}
+      data-signin={signingIn ? '' : undefined}
+      data-edit={editing && !tool ? '' : undefined}
     >
+      <span className="xk-probe" ref={probeRef} aria-hidden="true">Aa</span>
       <div className="xk-b">
         <header className={`xk-hd ${sub ? 'sub' : ''}`}>
-          {sub && (
-            <button type="button" className="xk-ib" aria-label="Back" onClick={() => (one ? setOne(0) : setView(''))}><Icon d={ICON.l} /></button>
+          {sub && <button type="button" className="xk-ib" aria-label="Back" onClick={() => { if (back) onSignIn(false); else { setToolZoom(false); setView('') } }}><Icon d={ICON.l} /></button>}
+          <h2 className={`xd-title xk-title ${(css && !sub) || pageView ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
+          {pageView && <button type="button" className="xk-seeall" onClick={() => setOne(0)}><Icon d={ICON.l} />All pages</button>}
+          {css && !sub && !pageView && (
+            <div className="xk-seg xk-tabs" role="group" aria-label="What to export">
+              {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} aria-disabled={busy || signingIn || undefined} onClick={() => pickTab(id)}>{text}</button>)}
+            </div>
           )}
-          <h2 className="xd-title xk-title" id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
-          {phone && (!sub || phoneEdit) && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
-          {!phone && !editing && !checking && (
-            <button type="button" className="xk-edit" onClick={() => openView('edit')}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>Edit content
-            </button>
-          )}
+          {!desk && !back && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
         </header>
-        <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
-          {phone && stageEl}
-          {!full && (
-            <section className="xk-pk" aria-label="Export options" inert={busy ? '' : undefined}>
-              <KitRail
-                kitId={kit.id}
-                onKit={pickKit}
-                isPro={isPro}
-                loading={checking}
-                shape={shape}
-                setShape={pickShape}
-                web={web}
-                file={file}
-                setFile={pickFile}
-                onEdit={() => openView('edit')}
-                phone={phone}
-                edit={editing}
-                onBack={() => setView('')}
-                name={name}
-                project={project}
-                onRenameState={onRenameState}
-              />
-            </section>
-          )}
-        </div>
-        {!full && (
-          <footer className="xk-ft">
-            {busy && <div className="xk-bar"><span /></div>}
-            {signingIn ? (
-              <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} /></div>
-            ) : (
-              <>
-                {showGate ? (
-                  <section className="xk-gate" aria-labelledby="xk-gate-h">
-                    <div>
-                      <h2 id="xk-gate-h" tabIndex={-1}>{kit.name} is part of Pro</h2>
-                      <p>Every page, drawn with your brand, with no credit line.</p>
-                    </div>
-                    <dl>
-                      <dt>Free</dt><dd>Toolbook in full, with a small “Made with UI L4B” line.</dd>
-                      <dt>Pro</dt><dd>All four kits, with no credit line.</dd>
-                    </dl>
-                  </section>
-                ) : (
-                  // Cancel sits up here, not beside the main button: that button must stay where it is, or the second click of a double-click
-                  // lands on Cancel, and a double-click on Cancel starts another export.
-                  <div className="xk-tx" data-busy={busy ? '' : undefined}>
-                    {busy && <button type="button" className="xk-quiet" onClick={() => { runner.cancel(); toPrimary() }}>Cancel</button>}
-                    <p className="xk-fileline"><b>{kit.name}</b>, {what}</p>
-                    {msg && <p className={`xk-msg ${tone}`} role={tone === 'err' ? 'alert' : 'status'} aria-live="polite">{tone === 'ok' && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" /></svg>}<span>{msg}</span></p>}
-                  </div>
-                )}
-                <div className="xk-btns">
-                  {showGate && kit.id !== FREE_KIT && <button type="button" className="xk-quiet" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook instead</button>}
-                  {!showGate && error && !web && !busy && <button type="button" className="xk-quiet" onClick={() => { pickShape('web'); toPrimary() }}>Export the website instead</button>}
-                  {!showGate && done && !busy && <button type="button" className="xk-quiet" onClick={() => { runner.reset(); toPrimary() }}>Export another file</button>}
-                  {showGate
-                    ? <button type="button" className="xk-primary" ref={primaryRef} onClick={go}>Upgrade to Pro</button>
-                    : <button type="button" className="xk-primary" ref={primaryRef} aria-disabled={disabled || undefined} aria-busy={busy || undefined} onClick={go}>{label}</button>}
-                </div>
-              </>
-            )}
-          </footer>
+        {tool && (
+          <PaletteExport kit={kit} onKit={onKit} isPro={isPro} checking={checking} design={design} name={name} owner={owner} css={css} desk={desk} primaryRef={primaryRef} onClose={onClose} onStop={onStop} onRunState={setToolRun} big={toolBig} setBig={setToolZoom} />
         )}
-        {!phone && stageEl}
+        {!tool && !desk && stageEl}
+        {!tool && !full && (
+          <div className="xk-ch">
+            <div className="xk-ch-in" inert={!!run || undefined}>
+              <section className="xk-mid xk-pk" aria-label="Export options">
+                <KitRail
+                  note={user ? '' : 'Your words show on the pages once you log in.'}
+                  kitId={kit.id}
+                  onKit={pickKit}
+                  isPro={isPro}
+                  loading={checking}
+                  shape={bookShape}
+                  setShape={pickShape}
+                  file={file}
+                  setFile={pickFile}
+                  device={device}
+                  setDevice={setDevice}
+                  desk={desk}
+                  phone={phone}
+                  onEdit={() => openView('edit')}
+                  edit={editing}
+                  onBack={() => setView('')}
+                  name={name}
+                  project={project}
+                  onRenameState={onRenameState}
+                />
+              </section>
+              <footer className="xk-ft">
+                <p className="xk-sr" role="status">{showGate && !signingIn ? `Your brand in ${kit.name}, with Pro.` : ''}</p>
+                {signingIn ? (
+                  <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} back={back} /></div>
+                ) : (
+                  <>
+                    {showGate ? (
+                      <section className="xk-gate" aria-labelledby="xk-gate-h">
+                        <p id="xk-gate-h" className={phone ? undefined : 'xk-sr'} tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
+                        {!phone && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
+                      </section>
+                    ) : msg && <p className="xk-msg" role="status">{msg}</p>}
+                    <div className="xk-go">
+                      {phone && !editing && !checking && <button type="button" className="xk-edit ui-pill-out" onClick={() => openView('edit')}><Icon d={PEN} />Edit content</button>}
+                      <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(!showGate && disabled) || undefined} onClick={go}>{label}</button>
+                    </div>
+                  </>
+                )}
+              </footer>
+            </div>
+            {panel}
+          </div>
+        )}
+        {!tool && desk && stageEl}
       </div>
     </div>
   )

@@ -1810,6 +1810,10 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
   .fb-types{grid-template-columns:repeat(2,1fr)}
   .fb-actions{flex-direction:column-reverse}
   .fb-actions .btn{width:100%;justify-content:center}
+  /* The report form is taller than a phone, so Send stays in view while its fields scroll behind it. */
+  .rp-overlay .fb-body{scroll-padding-top:16px;scroll-padding-bottom:calc(max(76px,5.5em) + env(safe-area-inset-bottom,0px))}
+  .rp-overlay .fb-body .fb-actions{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom,0px));z-index:1;flex-direction:row;margin:0 -22px calc(-22px - env(safe-area-inset-bottom,0px));padding:12px 22px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:inherit}
+  .rp-overlay .fb-body{background:inherit}
 }
 
 
@@ -3302,11 +3306,11 @@ html.lenis{scroll-behavior:auto!important}
    of the column, pushed down by .app-page's flex-grow on short pages. ══ */
 .app-shell{min-height:100dvh;display:flex;flex-direction:column;background:var(--bg-0)}
 :where(.app-shell) [id]{scroll-margin-top:var(--nav-clear)}
-/* THE DESIGN'S MAIN (App line 218): max 1240px, centred, padded
-   clamp(14px,2.6vw,32px) clamp(12px,3vw,36px) clamp(44px,6vw,80px). The top
+/* THE DESIGN'S MAIN (App line 218): 1240px of content, centred, padded
+   clamp(14px,2.6vw,32px) clamp(16px,3vw,36px) clamp(44px,6vw,80px). The top
    padding also clears the fixed header, which the design's sticky one did not
    need to. */
-.app-page{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:calc(1240px * var(--ws,1));margin:0 auto;padding:calc(var(--chrome-h) + clamp(14px,2.6vw,32px)) max(clamp(12px,3vw,36px),env(safe-area-inset-right,0px)) calc(clamp(44px,6vw,80px) + var(--feedback-inset,0px)) max(clamp(12px,3vw,36px),env(safe-area-inset-left,0px))}
+.app-page{flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:calc(1240px * var(--ws,1) + 72px);margin:0 auto;padding:calc(var(--chrome-h) + clamp(14px,2.6vw,32px)) max(clamp(16px,3vw,36px),env(safe-area-inset-right,0px)) calc(clamp(44px,6vw,80px) + var(--feedback-inset,0px)) max(clamp(16px,3vw,36px),env(safe-area-inset-left,0px))}
 /* Maintenance page: the logo sits where the nav's logo would, at the nav's
    height, so .app-page's chrome padding still clears it. Not a link. */
 .maint-head{position:absolute;top:0;left:0;right:0;z-index:1;display:flex;align-items:center;height:calc(var(--nav-top) + var(--nav-h));padding:var(--nav-top) max(clamp(16px,2vw,22px),env(safe-area-inset-right,0px)) 0 max(clamp(16px,2vw,22px),env(safe-area-inset-left,0px))}
@@ -4837,7 +4841,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
 .svt-menu{position:absolute;bottom:calc(100% + 8px);right:0;left:auto;z-index:40;width:min(320px,calc(100vw - 32px));max-height:min(72vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--warm-shadow-lg)}
 /* In a toolbar at the top of the page there is no room above, so it opens downward. */
 @media (min-width:768px){.tl-toolbar .svt-menu{top:calc(100% + 8px);bottom:auto}}
-.svt-wall-btn{margin-top:12px;width:100%}
+.svt-wall-btn{margin-top:12px;width:100%;justify-content:center}
 @media (max-width:767px){
   /* The menu opens UPWARD from a button that sits mid-screen, and at the
      project cap the wall makes it 419px tall: at 390px the wall's heading was

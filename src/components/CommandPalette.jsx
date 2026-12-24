@@ -9,6 +9,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { useWorkspace } from '../contexts/WorkspaceContext'
 import { useI18n } from '../contexts/I18nContext'
 import { useIsAdmin } from '../hooks/useIsAdmin'
+import useOnline from '../hooks/useOnline'
+import { ONLINE_ONLY, shortToolName } from './nav/menuModel'
 import useModalDialog from '../hooks/useModalDialog'
 import { takeHeld } from '../utils/searchHold'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
@@ -88,6 +90,7 @@ export default function CommandPalette({ open, onClose }) {
   // `soon` is toolTree.js's own flag, reaching here through the derived index
   // — the same one the mega-menu dims and CreateTool.jsx renders the 🤫
   // state for. It replaced a hand-set `alpha` that disagreed with all three.
+  const online = useOnline()
   const lTools = useMemo(() => localiseTools(t).filter(tl => isAdmin || !tl.soon).sort((a, b) => menuPlace(a) - menuPlace(b)), [t, isAdmin])
   const lCats = useMemo(() => localiseCategories(t), [t])
 
@@ -149,6 +152,8 @@ export default function CommandPalette({ open, onClose }) {
   // The same terms the nav search used to type into its field, from the one
   // registry list, shown as the Try row while the query is empty.
   const hints = useMemo(() => searchHints(lTools).slice(0, 4), [lTools])
+  // Shown by the same short name as the rows below it; the full name is what gets searched.
+  const chipName = (hint) => { const tool = lTools.find((row) => row.label === hint); return tool ? shortToolName(tool) : hint }
   const noMatch = query.trim() !== '' && sections.some(s => s.fallback)
   // After a search that finds nothing the list below is only a fallback, so no
   // row is armed until the person arrows or hovers: Enter must not jump to
@@ -253,7 +258,7 @@ export default function CommandPalette({ open, onClose }) {
             <div className="cp-try" role="group" aria-label="Try">
               <span className="cp-try-label" aria-hidden="true">Try</span>
               {hints.map(h => (
-                <button key={h} type="button" className="cp-try-btn" tabIndex={-1} onClick={() => setTerm(h)}>{h}</button>
+                <button key={h} type="button" className="cp-try-btn" tabIndex={-1} onClick={() => setTerm(h)}>{chipName(h)}</button>
               ))}
             </div>
           )}
@@ -299,8 +304,8 @@ export default function CommandPalette({ open, onClose }) {
                       </svg>
                     </div>
                     <div className="cp-item-body">
-                      <span className="cp-item-label">{item.label}</span>
-                      {item.description && <span className="cp-item-desc">{item.description}</span>}
+                      <span className="cp-item-label">{item.kind === 'tool' ? shortToolName(item) : item.label}</span>
+                      {item.description && <span className="cp-item-desc">{!online && ONLINE_ONLY.has(item.id) ? 'Online only. ' : ''}{item.description}</span>}
                     </div>
                     {(item.kind !== 'tool' || catLabel) && (
                       <span className="cp-item-cat">

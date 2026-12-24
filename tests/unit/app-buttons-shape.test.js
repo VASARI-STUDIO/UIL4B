@@ -58,6 +58,8 @@ const KEEP = {
     'pho-row',
     // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
     'xk-card', 'xk-tile', 'xk-pg',
+    // The clear layer over an opened page: it has the page's own corners, so its focus ring follows them.
+    'xk-grow',
     // the template card's shared class
     'xd-theme-opt',
     // the /tools brand kit entry on phones: a button drawn as one of the map's tool rows (.tm-row, a link), same 12px row corners
@@ -76,8 +78,6 @@ const KEEP = {
     'plb-match-btn',
     // a Font Pair suggestion: one full-width list row (pair, family, reason) whose hover wash has soft corners
     'fpr-card-apply',
-    // the homepage bookmark board's folder rows (sidebar list) and its phone twin's pair rows, flush to the list edge
-    'bm-fold', 'bmp-pair',
     // the dashboard's "New project, room for one more" row tile: a 12px-cornered tile in the minis row,
     // a button because it starts the guide
     'db-gt',
@@ -170,7 +170,8 @@ const KEEP_SET = new Set(Object.values(KEEP).flat())
 // The V3 library filter sheet reuses the filter class for its 48px full-width option rows.
 // The header's current page and open menu are tabs joined to the page or panel below, not buttons.
 // Contrast on phones: Text and Background are drawn as fields, a dot and a code in a 12px box.
-const KEEP_CONTEXT = ['.pnav-dest.is-active', '.pnav-dest.is-open', '.cc .cc-phone-actions', '.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
+// The Contrast preview's Parts sheet: each part is one full-width list row, at the same 12px corner as the scene rows.
+const KEEP_CONTEXT = ['.pnav-dest.is-active', '.pnav-dest.is-open', '.cc .cc-phone-actions', '.ctd .ps-sheet-chips', '.lbry-filtermenu', '.srf .lidx-tools .lbry-search-clear', '.lbry-sheet-body .lbry-filters']
 // The sales pages are built to their own drawn radii.
 const SALES_SHEETS = new Set(['spectrum.css', 'spectrum-tools.css', 'spectrum-chrome.css', 'pricing.css'])
 

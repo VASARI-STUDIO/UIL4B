@@ -1,4 +1,4 @@
-// The thirteen tool glyphs of the bookmarks window, drawn on a 24px grid at a
+// The thirteen tool glyphs of the bookmarks section, drawn on a 24px grid at a
 // 1.6px stroke. They are sized by the box that holds them.
 const PATHS = {
   palette: <><rect x="3.5" y="6" width="17" height="12" rx="2.5" /><path d="M9.2 6v12M14.8 6v12" /></>,
@@ -24,16 +24,7 @@ export function Glyph({ name, size = 16 }) {
   )
 }
 
-/** The folder outline used by the bookmarks bar and the menu rows. */
-export function FolderIcon({ size = 15, stroke = 1.7, style }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinejoin="round" style={style}>
-      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-    </svg>
-  )
-}
-
-/** The tour's pause control: bars while it runs, a triangle while it is held. */
+/** The pause control: bars while it runs, a triangle while it is held. */
 export function PauseIcon({ stopped }) {
   return stopped ? (
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5l12 7-12 7z" /></svg>

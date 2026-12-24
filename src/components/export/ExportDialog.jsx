@@ -7,6 +7,7 @@ import useMediaQuery from '../../hooks/useMediaQuery'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useCloseOnBack, useInertBehind } from '../../hooks/useCloseOnBack'
 import useExportRunner from '../../hooks/useExportRunner'
+import { rememberExport } from '../../utils/exportReturn'
 import { exportProjectName } from '../../utils/projectFileName'
 import { readLastTheme, storeLastPick } from '../../config/dialogExport'
 import { pickerThemesFor, themeForFile } from '../../config/exportThemePicker'
@@ -28,7 +29,7 @@ const PRO_KIT = '38-foundry'
 const FIELD = 'input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=file],[type=color]),textarea,select,[contenteditable="true"]'
 const isField = (el) => Boolean(el && el.matches && el.matches(FIELD))
 
-export default function ExportDialog({ onClose, projectId }) {
+export default function ExportDialog({ onClose, projectId, startKit }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const roomy = useMediaQuery('(min-width: 560px)')
@@ -48,7 +49,8 @@ export default function ExportDialog({ onClose, projectId }) {
   const project = projectId ? projects.find((p) => String(p.id) === String(projectId)) || null : null
   const name = exportProjectName({ projects, projectId, design, working })
 
-  const lastKit = readLastTheme('guidelines')
+  // Back from the plans page, the kit it was left on comes first.
+  const [lastKit] = useState(() => startKit || readLastTheme('guidelines'))
   const kitSaved = pickerThemesFor('guidelines').some((t) => t.id === lastKit)
   const [kitPick, setKitPick] = useState(() => (kitSaved ? lastKit : isPro ? PRO_KIT : themeForFile('guidelines', undefined)))
   const kitTouched = useRef(false)
@@ -64,8 +66,9 @@ export default function ExportDialog({ onClose, projectId }) {
   // Layout effect: the refs are current at commit, before paint and before any key event can reach requestClose.
   useLayoutEffect(() => { busyRef.current = busy; cancelRef.current = runner.cancel; onCloseRef.current = onClose })
   // The inline sign-in: askToSignIn() opens the panel and resolves true once signed in, false when it is dismissed.
-  // Escape and Cancel close only the panel and put focus back on Export.
+  // Escape and Cancel close only the panel and put focus back on what opened it.
   const primaryRef = useRef(null)
+  const askedFrom = useRef(null)
   const finishSignIn = useCallback((ok) => {
     const resolve = signInGate.current
     if (!resolve) return
@@ -76,17 +79,25 @@ export default function ExportDialog({ onClose, projectId }) {
     resolve(ok)
     // The button is back one frame after the panel goes; while the plan loads it is disabled, so the card holds focus instead.
     requestAnimationFrame(() => {
+      const from = !ok && askedFrom.current?.isConnected ? askedFrom.current : null
       const btn = primaryRef.current
-      ;(btn && !btn.disabled ? btn : btn?.closest('.xd-card'))?.focus({ preventScroll: true })
+      ;(from || (btn && !btn.disabled ? btn : btn?.closest('.xd-card')))?.focus({ preventScroll: true })
     })
   }, [])
   const askToSignIn = () => new Promise((resolve) => {
     // A new account lands on onboarding; this is where it comes back to.
     stashResumeTarget()
     signInGate.current = resolve
+    askedFrom.current = document.activeElement === document.body ? null : document.activeElement
     setSigningIn(true)
   })
   useEffect(() => () => { signInGate.current?.(false) }, [])
+  // The page's messages wait behind the window (export-kit-menu.css); their clock waits too.
+  useEffect(() => {
+    const cover = (on) => window.dispatchEvent(new CustomEvent('uil4b:toast-cover', { detail: { on } }))
+    cover(true)
+    return () => cover(false)
+  }, [])
   // Returns false when the window stays open. While a file is being made, the first close cancels it.
   const requestClose = useCallback(() => {
     if (signInGate.current) { finishSignIn(false); return false }
@@ -111,6 +122,7 @@ export default function ExportDialog({ onClose, projectId }) {
     if (runner.done) { onCloseRef.current(); return }
     if (signingIn) return
     storeLastPick({ type: 'branding', category: 'slides', file }, { theme: kit })
+    if (blocked) rememberExport(window.location.pathname, kit)
     const result = await runner.run(file, { projectId, theme: kit, signIn: askToSignIn, page })
     if (result?.status === 'upgrade') onCloseRef.current()
   }

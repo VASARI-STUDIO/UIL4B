@@ -646,6 +646,28 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   font-weight: 600;
   cursor: pointer;
 }
+.tt .tt-sheet-pill { margin-inline-end: var(--s-2); }
+/* Large phone text: the icon stands alone, so Copy or save keeps its words. A screen reader still hears Controls. */
+.tt .tl-dock { container-type: inline-size; }
+@container (max-width: 17em) {
+  .tt .tt-sheet-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* The sheet's rows under the same rule: choices wrap, and a slider sits under its name. */
+.tt .tt-sheet { container-type: inline-size; }
+.tt .tt-sheet .tl-sec { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 17em) {
+  .tt .tt-sheet .tt-curve { flex-wrap: wrap; }
+  .tt .tt-sheet .tt-src { gap: 4px; }
+  .tt .tt-sheet .tt-hex-input { padding-inline: 2px; }
+  .tt .tt-sheet .tl-slider--wide { flex-wrap: wrap; justify-content: space-between; }
+  .tt .tt-sheet .tl-slider--wide :is(.tl-slider-k, .tl-slider-v) { width: auto; }
+  .tt .tt-sheet .tl-slider--wide .tl-slider-v { order: 1; }
+  .tt .tt-sheet .tl-slider--wide input[type="range"] { order: 2; flex: 1 1 100%; }
+  .tt .tt-sheet .tt-note { flex-wrap: wrap; height: auto; }
+  .tt .tt-sheet .tt-note-step { width: auto; }
+  .tt .tt-sheet .tt-note-hex { flex: 0 0 auto; margin-left: auto; }
+  .tt .tt-sheet .tt-note-best { width: 100%; text-align: right; }
+}
 .tt .tt-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
 .tt .tt-sheet {
   position: fixed;
@@ -654,14 +676,17 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   z-index: 60;
   display: flex;
   flex-direction: column;
-  max-height: min(78dvh, 640px);
+  /* Never over the site's top bar. */
+  max-height: min(100dvh - var(--chrome-h) - var(--tl-dock-h) - var(--tool-dock-bottom) - 8px, 640px);
   border: 1px solid var(--tl-line);
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   background: var(--tl-card);
   box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
 }
-.tt .tt-sheet-t { margin: 0; padding: var(--s-2) var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
+.tt .tt-sheet-ramp { flex: none; display: flex; height: 44px; margin: var(--s-2) 60px var(--s-3) var(--s-4); border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--tl-line); }
+.tt .tt-sheet-ramp > span { flex: 1; display: grid; place-items: center; background: var(--tt-c, transparent); }
+.tt .tt-sheet-ramp > [data-yours]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tt-ink, currentColor); }
 .tt .tt-sheet-x {
   position: absolute; top: var(--s-2); right: var(--s-2);
   width: 44px; height: 44px; display: grid; place-items: center;
@@ -669,13 +694,17 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 }
 .tt .tt-sheet-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 var(--s-4) var(--s-5);
 }
-.tt .tt-sheet .tt-panel { border: 0; background: none; padding: 0; box-shadow: none; }
+.tt .tt-sheet .tt-panel { border: 0; background: none; padding: 0; box-shadow: none; min-width: 0; }
+/* Large phone text: labels take a second line instead of leaving the sheet. */
+.tt .tt-sheet :is(.tt-add, .tt-import) { height: auto; min-width: 0; padding-block: 8px; line-height: 1.2; white-space: normal; }
+.tt .tt-sheet .tl-sec-head { flex-wrap: wrap; }
 @media (max-width: 767px) {
   /* The dock rides above the tab bar itself, so the page does not add the bar's height again: that was the scroll. */
   html.has-tabbar:has(.tt) body { padding-bottom: 0; }

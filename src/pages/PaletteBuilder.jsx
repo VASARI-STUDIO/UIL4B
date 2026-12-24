@@ -1169,7 +1169,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       const ramp = column.querySelector('.plb-ramp').getBoundingClientRect()
       const trigger = pickerIdx != null || (ramp.width === 0 && ramp.height === 0) ? tools : ramp
       const top = Math.max(0, visibleRect('.pnav')?.bottom ?? 0) + margin
-      const bottom = Math.min(window.innerHeight, visibleRect('.pnav-tabs')?.top ?? window.innerHeight) - margin
+      // The panel ends above whatever bar stands under the colours: the phone's tab bar and Save bar, or a wider screen's Adjust sliders.
+      const bars = ['.pnav-tabs', '.plb .tl-dock', window.innerWidth >= 768 && '.plb-adjust'].filter(Boolean).map((bar) => visibleRect(bar)?.top ?? window.innerHeight).filter((y) => y - top > 240)
+      const bottom = Math.min(window.innerHeight, ...bars) - margin
       const available = Math.max(0, bottom - top)
       panel.style.setProperty('--plb-pop-max-height', `${available}px`)
       const rect = panel.getBoundingClientRect()
@@ -1668,6 +1670,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // user changes anything the effect re-runs and persists as it always did, and
   // a ?c= link, a hand-off or a saved project still persist on mount.
   const pristineRef = useRef(initial.source === 'random')
+  const cssExport = useMemo(() => {
+    const lines = adjusted.map((c, i) => {
+      const role = i < ROLES.length ? ROLES[i].toLowerCase() : `alternative-${i - ROLES.length + 1}`
+      return `  --color-${role}: ${c};`
+    })
+    return paletteCss(lines, adjusted)
+  }, [adjusted])
   // Export the adjusted board without persisting an untouched random draw.
   useEffect(() => {
     registerExport({
@@ -1677,9 +1686,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         base: seed, harmony, extraColors: adjusted.slice(ROLES.length),
         locked: [...locked], activeIdx: 0,
       } },
+      css: cssExport,
+      // A random board nobody has changed is not yet the person's palette.
+      untouched: initial.source === 'random' && adjusted.join() === initial.colors.join(),
     })
     return clearExport
-  }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
+  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, initial, registerExport, clearExport])
   const clampedRef = useRef(false)
   // The board shows something that is never saved: a free-cap trim or a Pro trial.
   const displayOnlyRef = useRef(false)
@@ -3075,14 +3087,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     importGalleryPalette(b.colors, `the ${b.name} palette`, brandTickId(b), resolveSystem(b.system || 'custom'))
   }
 
-  const cssExport = useMemo(() => {
-    const lines = adjusted.map((c, i) => {
-      const role = i < ROLES.length ? ROLES[i].toLowerCase() : `alternative-${i - ROLES.length + 1}`
-      return `  --color-${role}: ${c};`
-    })
-    return paletteCss(lines, adjusted)
-  }, [adjusted])
-
   // The single export path. Both "Copy CSS variables" (save menu) and the
   // footer's "Copy CSS" are the SAME export reached two ways, so they share one
   // function rather than each calling the hook — one call site per tool is the
@@ -3380,10 +3384,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     />
   )
   // `inMenu`: inside Extra tools the menu's own scroll edge cuts a panel off, so it opens over the menu.
+  // On a phone it is the bottom sheet, clear of the Hue bar, which cut off its Copy button and swatches.
   const seedChip = (inMenu) => (
     <span className="plb-seedpick">
       <ColorPickerPop
-        portal={inMenu}
+        portal={inMenu || phone}
         value={shownSeed}
         onChange={(hex) => setFromSeedInput(hex.toUpperCase())}
         ariaLabel="Pick seed colour"
@@ -3688,22 +3693,38 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       <ToolIcon name="pencil-simple" size={15} />
                     </button>
                     {adjusted.length > 1 && (
-                      <button
-                        type="button"
-                        className={swapIdx === i ? 'plb-tool plb-tool--quick plb-tool--swap plb-tool--on' : 'plb-tool plb-tool--quick plb-tool--swap'}
-                        title="Choose a swap direction"
-                        aria-label={`Choose a direction to swap ${role}`}
-                        aria-haspopup="menu"
-                        aria-expanded={swapIdx === i}
-                        ref={swapIdx === i ? swapTriggerRef : undefined}
-                        onClick={(e) => {
-                          swapPointerRef.current = e.detail > 0
-                          setTintsIdx(null); setPickerIdx(null); setCtxMenu(null)
-                          setSwapIdx(cur => (cur === i ? null : i))
-                        }}
-                      >
-                        <ToolIcon name="arrows-left-right" size={15} />
-                      </button>
+                      <span className="plb-swapwrap">
+                        <button
+                          type="button"
+                          className={swapIdx === i ? 'plb-tool plb-tool--quick plb-tool--swap plb-tool--on' : 'plb-tool plb-tool--quick plb-tool--swap'}
+                          title="Choose a swap direction"
+                          aria-label={`Choose a direction to swap ${role}`}
+                          aria-haspopup="menu"
+                          aria-expanded={swapIdx === i}
+                          ref={swapIdx === i ? swapTriggerRef : undefined}
+                          onClick={(e) => {
+                            swapPointerRef.current = e.detail > 0
+                            setTintsIdx(null); setPickerIdx(null); setCtxMenu(null)
+                            setSwapIdx(cur => (cur === i ? null : i))
+                          }}
+                        >
+                          <ToolIcon name="arrows-left-right" size={15} />
+                        </button>
+                        {swapIdx === i && (
+                          <div className="plb-pop plb-swappop" role="menu" aria-label={`Swap ${role}`}>
+                            {i > 0 && (
+                              <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'left'); setSwapIdx(null); setToolsIdx(null) }}>
+                                <IcoArrowLeft /> Swap left
+                              </button>
+                            )}
+                            {i < colors.length - 1 && (
+                              <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'right'); setSwapIdx(null); setToolsIdx(null) }}>
+                                Swap right <IcoArrowRight />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </span>
                     )}
                     {adjusted.length > 2 && (
                       <button
@@ -3741,20 +3762,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   >
                     <ToolIcon name="dots-three" size={15} />
                   </button>
-                  {swapIdx === i && (
-                    <div className="plb-pop plb-swappop" role="menu" aria-label={`Swap ${role}`}>
-                      {i > 0 && (
-                        <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'left'); setSwapIdx(null); setToolsIdx(null) }}>
-                          <IcoArrowLeft /> Swap left
-                        </button>
-                      )}
-                      {i < colors.length - 1 && (
-                        <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'right'); setSwapIdx(null); setToolsIdx(null) }}>
-                          Swap right <IcoArrowRight />
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* The 5-bar tint strip (D:1022-1026): one button — it opens

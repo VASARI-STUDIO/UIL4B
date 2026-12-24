@@ -184,9 +184,9 @@ test.describe('the export gate, driven', () => {
     await go(page, WORKED_BOARD)
     await openExportPanel(page)
 
-    await expect(page.locator('.xk-gate h2'), 'the Foundry kit is a Pro file for a free account').toHaveText('Foundry is part of Pro')
+    await expect(page.locator('#xk-gate-h'), 'the Foundry kit is a Pro file for a free account').toHaveText('Your brand in Foundry, with Pro.')
 
-    const action = page.getByRole('button', { name: /Upgrade to Pro/i })
+    const action = page.getByRole('button', { name: 'See what Pro adds', exact: true })
     await expect(action, 'the button must say what is about to happen').toBeVisible()
 
     const popups = []
@@ -373,7 +373,7 @@ test('a signed-in session makes no request to any Firebase host', async ({ page 
   // /create/alt-text's actual tool — named in `audit-coverage-not-run` as
   // unreachable, and unreachable is what it was.
   await go(page, '/create/alt-text')
-  await expect(page.getByRole('heading', { name: /Alt Text Generator/i })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Alt Text$/ })).toBeVisible()
 
   expect(seen, `requests reached Firebase hosts: ${seen.join(', ')}`).toHaveLength(0)
 })

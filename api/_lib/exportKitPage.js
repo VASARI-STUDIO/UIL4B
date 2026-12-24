@@ -1,6 +1,7 @@
 // One page of a guideline kit, for a tool's PNG: POST /api/ai?export=document with a body { theme, pageId, design, projectName, preview? }.
 // api/_lib/exportDocument.js hands a request that carries a `pageId` here, signed in or not. The page is drawn by the same code as the
-// kit's book (renderThemeKitPage), at 16:9, with no folio. `pageId` is the field for the page; `page` stays the size key of the book.
+// kit's book (renderThemeKitPage), with no folio. `pageId` is the field for the page; `page` stays the size key of the book. The file is
+// always 16:9: only a preview may ask for another size the kit has, and it passes the same gate and limit.
 //
 //   theme not a guideline kit                                  400 { code: 'unknown_theme' }
 //   pageId that is not a page a tool's PNG is for this kit     400 { code: 'unknown_page' }   (src/config/kitToolPages.js)
@@ -16,7 +17,7 @@
 // (a Pro kit needs Pro, signed out or Free is refused 401 or 403), and counted in its own bucket. The PNG file request never sends it.
 
 import { assertKitPageAccess } from './themeAccess.js'
-import { isV2ExportTheme } from '../../src/data/exportThemes.js'
+import { isV2ExportTheme, themeHasPage } from '../../src/data/exportThemes.js'
 import { isKitToolPage } from '../../src/config/kitToolPages.js'
 import { MAX_THEME_BODY_CHARS, renderThemeKitPage } from './exportThemeRoute.js'
 import { clientIp } from './rateLimit.js'
@@ -28,9 +29,10 @@ export const KIT_PAGE_LIMIT = Object.freeze({ bucket: 'export-kit-page', limit: 
 export const KIT_PAGE_PREVIEW_LIMIT = Object.freeze({ bucket: 'export-kit-page-preview', limit: 120, windowMs: 10 * 60 * 1000 })
 
 /** The 400 body for a theme or pageId outside the tables, or null. Reads nothing but the request. */
-export function kitPageProblem({ theme, pageId }) {
+export function kitPageProblem({ theme, pageId, page, preview }) {
   if (typeof theme !== 'string' || !isV2ExportTheme(theme)) return { error: 'Unknown export theme', code: 'unknown_theme' }
   if (!isKitToolPage(theme, pageId)) return { error: 'Unknown page', code: 'unknown_page' }
+  if (preview === true && page !== undefined && !themeHasPage(theme, page)) return { error: 'Unknown page size', code: 'unknown_page' }
   return null
 }
 
@@ -78,7 +80,7 @@ export async function serveKitPage(req, res, { body, decoded, plan, consume, eng
 
   try {
     // The person's edits ride along; the plan is the one the caller read from the account, never the request's. Edits for another kit are ignored.
-    const out = await renderThemeKitPage({ theme, pageId, design: body.design, projectName: body.projectName, free: access.credit, kitEdits: body.kitEdits, plan }, engine)
+    const out = await renderThemeKitPage({ theme, pageId, page: preview ? body.page : undefined, design: body.design, projectName: body.projectName, free: access.credit, kitEdits: body.kitEdits, plan }, engine)
     if (typeof out.html !== 'string' || !out.html) throw new Error('empty document')
     return res.status(200).json({ ok: true, theme, pageId, credit: access.credit, html: out.html })
   } catch (e) {

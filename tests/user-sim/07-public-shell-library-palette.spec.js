@@ -172,6 +172,8 @@ test.describe('public UI quality release', () => {
         const seen = await attrib.evaluate((el, mode) => {
           const root = document.documentElement
           const previous = root.getAttribute('data-theme')
+          // The link fades between colours; read the settled one.
+          el.style.transition = 'none'
           root.setAttribute('data-theme', mode)
           // TWO channel scales are in play and mixing them silently produces a
           // plausible wrong number: backgroundColor comes back as rgb() on
@@ -230,11 +232,10 @@ test.describe('public UI quality release', () => {
     await expect(sheet.locator('a[href="/plans"]').first()).toBeVisible()
     const contained = await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)
     expect(contained, 'the sheet should not overflow a 320px phone').toBe(true)
-    // Typography is one tap away through the Tools tab, which opens the tools list.
+    // Typography is one tap away through the Tools tab, which opens the sheet of tools.
     await page.keyboard.press('Escape')
     await page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true }).click()
-    await expect.poll(() => new URL(page.url()).pathname).toBe('/tools')
-    await expect(page.locator('main a[href="/create/font-gallery"]').first()).toBeVisible()
+    await expect(page.locator('.mx-sheet a[href="/create/font-gallery"]')).toBeVisible()
   })
 
   test('Icon and Emoji modes switch from the keyboard and explain offline resilience', async ({ page, context }) => {
