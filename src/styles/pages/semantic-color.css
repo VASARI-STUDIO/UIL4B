@@ -1011,7 +1011,7 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 /* One side margin for the scene, the status line and the bottom controls. */
 .sc-preview-dialog .ps--phone .ps-info { padding-inline: 20px; }
 @media (min-width: 380px) and (max-width: 767px) { .sc-preview-dialog .ps.ps--phone .ps-dock { padding-inline: 12px 16px; } }
-@media (max-width: 429.98px) { .stc .ps.ps--phone .ps-dock > .ps-pick { gap: 2px; padding-inline: var(--s-2) 0; } }
+@media (max-width: 429.98px) { .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-pick { gap: 2px; padding-inline: var(--s-2) 0; justify-content: flex-start; } }
 @media (max-width: 379.98px) { .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-quiet { width: auto; padding-inline: 4px 12px; } .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-quiet svg { display: none; } .stc.sc-preview-dialog .ps.ps--phone .ps-dock > *, .stc.sc-preview-dialog .ps.ps--phone .ps-dock .ps-pick-n { font-size: 14px; } }
 @media (max-width: 379.98px) { .stc.sc-preview-dialog .ps.ps--phone .ps-dock > .ps-pick { padding-inline: 12px 0; gap: 2px; } }
 @media (max-width: 359.98px) { .sc-preview-dialog.stc .ss--phone .ss-rad { padding-inline: 11.5px; } }
