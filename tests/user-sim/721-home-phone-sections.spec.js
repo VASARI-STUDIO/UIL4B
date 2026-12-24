@@ -230,6 +230,45 @@ for (const width of [390, 320]) {
   })
 }
 
+for (const width of [390, 360, 320]) {
+  test(`${width}: with enlarged text every bookmark name stays whole and apart`, async ({ browser }) => {
+    const { ctx, page } = await phone(browser, { width })
+    const double = () => page.evaluate(() => {
+      const all = [...document.querySelectorAll('.phb *, .phone-text-probe')].filter((el) => !el.dataset.twice).map((el) => {
+        const cs = getComputedStyle(el)
+        return [el, parseFloat(cs.fontSize), parseFloat(cs.lineHeight)]
+      })
+      for (const [el, size, line] of all) { el.dataset.twice = 'yes'; el.style.fontSize = `${size * 2}px`; if (line) el.style.lineHeight = `${line * 2}px` }
+    })
+    await expect(page.locator('.phb-names span')).toHaveCount(26)
+    await double()
+    // Mutation: drop the text observer in PhoneBookmarks.jsx, or the data-fit rules in home-phone-bookmarks.css.
+    await expect(page.locator('.phb-names')).toHaveAttribute('data-fit', '')
+    const slider = page.getByRole('slider', { name: 'Bookmarks' })
+    const wrong = []
+    // The slider already stands at 1 before anything is lit, so 1 comes last.
+    for (const k of [...Array(25).keys()].map((n) => n + 2).concat(1)) {
+      await slider.fill(String(k))
+      await double()
+      wrong.push(...await page.evaluate(() => {
+        const out = []
+        const spans = [...document.querySelectorAll('.phb-names span')]
+        const boxes = spans.map((el) => el.querySelector('b').getBoundingClientRect())
+        const strip = document.querySelector('.phb-strip').getBoundingClientRect()
+        const lit = spans.findIndex((el) => el.hasAttribute('data-on'))
+        if (boxes[lit].left < 0 || boxes[lit].right > innerWidth || boxes[lit].top < strip.top) out.push(`${spans[lit].textContent} is cut in the strip`)
+        // 12px of name and 6px either side: any wider and it covers its neighbours.
+        boxes.forEach((box, i) => { if (box.width > 25) out.push(`${spans[i].textContent} is ${Math.round(box.width)}px wide`) })
+        const what = document.querySelector('.phb-what')
+        if (what.querySelector('b').scrollWidth > what.clientWidth + 1) out.push(`${what.textContent} spills out of its card`)
+        return out
+      }))
+    }
+    expect([...new Set(wrong)]).toEqual([])
+    await ctx.close()
+  })
+}
+
 test('Exports copies the ramp and the type scale in the format picked', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   const section = page.locator('#exports')

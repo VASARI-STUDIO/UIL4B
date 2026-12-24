@@ -11,10 +11,14 @@
 .phb-strip { flex: none; position: relative; height: 238px; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; border-radius: 12px; }
 /* These stay one size when the browser's text is made larger: 26 of them share the width. The card
    and the list of tools say the same names in text that grows. */
-.phb-names { position: absolute; inset: 0 0 50px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.phb-names { --fit: 1; position: absolute; inset: 0 0 50px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .phb-names span { position: absolute; bottom: 2px; left: calc(8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5)); color: var(--mark); transform: translateX(-50%); writing-mode: vertical-rl; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
 [data-theme="light"] .phb-names span { color: var(--mark-light); }
 .phb-names b { display: block; margin: 0 -6px; padding: 8px 6px; font-weight: inherit; }
+.phb-probe { position: absolute; left: 0; bottom: 0; visibility: hidden; font-size: 12px; line-height: 1; }
+/* Where the text was made larger all the same, --fit draws each name back to 12px. */
+.phb-names[data-fit] b { zoom: var(--fit); margin: 0 calc(-6px / var(--fit)); padding: calc(8px / var(--fit)) calc(6px / var(--fit)); }
+.phb-names[data-fit] span[data-on] b { border-radius: calc(8px / var(--fit)); box-shadow: 0 0 0 calc(4px / var(--fit)) var(--bg); }
 .phb-stage[data-lit] .phb-names span { opacity: 1; }
 .phb-stage[data-lit] .phb-names span[data-on] { z-index: 1; opacity: 1; transition: none; }
 /* The lit name is wider than its place: the two it covers step out rather than show half a letter */
