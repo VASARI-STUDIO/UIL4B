@@ -13,7 +13,8 @@
 .phd-icons { display: grid; grid-template-columns: 1.35fr 1fr; }
 .phd-icons > div { display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px; }
 .phd-icons button { display: grid; place-items: center; border-radius: 12px; font-size: 26px; transition: background-color 160ms; }
-.phd-icons button[aria-pressed="true"] { background: rgba(var(--hl-ink-rgb), .1); }
+.phd-icons button[aria-pressed="true"] { background: #EFEEEA; color: #2A60E8; }
+[data-theme="light"] .phd-icons button[aria-pressed="true"] { background: #2A60E8; color: #FFFFFF; }
 .phd-icons > span { display: grid; place-items: center; background: #F5F5F2; color: #2A60E8; font-size: 104px; }
 .phd-icons .sp-ph { display: block; }
 

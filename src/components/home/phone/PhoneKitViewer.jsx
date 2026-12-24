@@ -86,7 +86,7 @@ export default function PhoneKitViewer({ kit, tier, onClose }) {
       <div className="phv-pages" role="group" aria-label={`${kit.name} pages`} tabIndex={0} onScroll={onScroll}>
         {kit.sample.names.map((name, i) => <KitPage key={name} kit={kit} n={i + 1} total={total} />)}
       </div>
-      <footer><p>Tap a page to read it up close.</p><Link className="pho-btn pho-btn--fill" to="/projects">Open the toolkit</Link></footer>
+      <footer><p><span>Tap a page to read it up close.</span><span>Tap again to see the whole page.</span></p><Link className="pho-btn pho-btn--fill" to="/projects">Open the toolkit</Link></footer>
     </div>,
     document.body,
   )

@@ -248,6 +248,8 @@ test('a tap makes a kit page large about the point tapped, and another puts it b
   await page.locator('.pho-strip button').nth(1).tap()
   const frame = page.locator('.phv-frame').nth(1)
   await expect(frame).toBeVisible()
+  // The viewer slides in; measure it at rest.
+  await page.locator('.phv').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)))
   const small = await frame.boundingBox()
   const press = { x: small.x + 300, y: small.y + 100 }
   await page.touchscreen.tap(press.x, press.y)
