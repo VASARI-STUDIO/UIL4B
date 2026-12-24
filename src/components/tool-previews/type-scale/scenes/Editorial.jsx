@@ -26,7 +26,7 @@ export default function Editorial({ steps, vars, theme, marks, layout }) {
   const { by: j } = resolveJobs(steps, JOBS)
   return (
     <Root vars={vars} theme={theme} marks={marks} layout={layout}
-      label="A feature article from a made-up farming journal, set on your type scale: masthead, headline, standfirst, byline, a lead photograph, body, a crosshead, a pull quote, a data figure, more stories and a footer.">
+      label="A feature article for a farming journal, sample content set on your type scale: masthead, headline, standfirst, byline, a lead photograph, body, a crosshead, a pull quote, a data figure, more stories and a footer.">
       <div className="tsd-e">
         <header className="tsd-e-mast">
           <div className="tsd-wrap">
