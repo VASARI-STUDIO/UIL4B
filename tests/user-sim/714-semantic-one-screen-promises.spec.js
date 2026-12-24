@@ -766,4 +766,19 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
     await page.getByRole('button', { name: 'Preview', exact: true }).first().click()
     await expect(page.locator('.sc-preview-dialog .ss-btn--main')).toHaveCSS('background-color', 'rgb(122, 31, 162)')
   })
+
+  test.describe('on a small touch phone', () => {
+    test.use({ viewport: { width: 390, height: 600 }, hasTouch: true, isMobile: true })
+    test('every Preview screen fits whole, one after another, with no "More below"', async ({ page }) => {
+      await open(page, { width: 390, height: 600 })
+      await openPreview(page)
+      for (const [name, id] of SCENES) {
+        await pickScene(page, name, id)
+        const stage = preview(page).locator('.tp-stage').first()
+        await expect.poll(() => stage.evaluate((el) => el.scrollHeight - el.clientHeight), `${name} runs over`).toBeLessThanOrEqual(1)
+        await expect(preview(page).getByRole('button', { name: 'Scroll the preview down' })).toHaveCount(0)
+        await expect.poll(() => stage.evaluate((el) => el.style.clipPath), `${name} is trimmed`).toBe('')
+      }
+    })
+  })
 })

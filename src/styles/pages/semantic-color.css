@@ -964,7 +964,8 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 .sc-preview-dialog .ps-tog[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--v3-sec); }
 .sc-preview-dialog .ps-tog[aria-pressed="false"] i::after { background: var(--v3-sec); box-shadow: none; transform: scale(.75); }
 .sc-preview-dialog .ps .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 8%, transparent); }
-.sc-preview-dialog .ps--phone .tp-more-band:not(:empty) { padding-bottom: 8px; }
+/* Over the stage's foot, not below it: a strip that took room made the next scene look too long to fit. */
+.sc-preview-dialog .ps--phone .tp-more-band:not(:empty) { position: absolute; inset: auto 0 0; z-index: 3; padding-block: 8px; background: var(--card); }
 .sc-preview-dialog .ss-msg-in { --ps-ring-pad: 5; display: inline-flex; align-items: center; gap: 6px; }
 .sc-preview-dialog .ss--phone .ss-msg { margin-block: 4px; }
 @media (min-width: 768px) and (max-width: 1279px) { .sc-preview-dialog .ss-toast { bottom: 16px; } }

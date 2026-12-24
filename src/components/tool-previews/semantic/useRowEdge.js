@@ -64,23 +64,32 @@ export default function useRowEdge(cardRef, key) {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const opening = stage.scrollTop < 2 && stage.scrollHeight > stage.clientHeight + 2
-        const { bottom } = stage.getBoundingClientRect()
+        // On a phone "More below" lies over the foot of the stage, so the view ends above it.
+        const band = card.querySelector('.ps--phone .tp-more-band:not(:empty)')
+        const cover = opening && band ? Math.round(band.getBoundingClientRect().height) : 0
+        const bottom = stage.getBoundingClientRect().bottom - cover
         const trim = opening ? rowTrim(rowsOf(stage, true), bottom, MOST_WITH_FIELD) || rowTrim(rowsOf(stage, false), bottom) : 0
-        stage.style.clipPath = trim ? `inset(0 0 ${trim}px 0)` : ''
+        const cut = trim + cover
+        stage.style.clipPath = cut ? `inset(0 0 ${cut}px 0)` : ''
         // The role outlines are a layer over the page: they leave with the row they frame.
-        card.style.setProperty('--sc-row-trim', `${trim ? trim + 2 : 0}px`)
+        card.style.setProperty('--sc-row-trim', `${cut ? cut + 2 : 0}px`)
       })
     }
     const sizes = new ResizeObserver(measure)
     sizes.observe(stage)
     const page = stage.querySelector('.tp-viewport')
     if (page) sizes.observe(page)
+    // The strip comes and goes without the stage changing size.
+    const strip = new MutationObserver(measure)
+    const holder = card.querySelector('.tp-more-band')
+    if (holder) strip.observe(holder, { childList: true })
     stage.addEventListener('scroll', measure, { passive: true })
     document.fonts?.ready.then(measure).catch(() => {})
     measure()
     return () => {
       cancelAnimationFrame(frame)
       sizes.disconnect()
+      strip.disconnect()
       stage.removeEventListener('scroll', measure)
       stage.style.clipPath = ''
       card.style.removeProperty('--sc-row-trim')
