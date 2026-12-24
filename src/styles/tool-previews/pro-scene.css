@@ -1,0 +1,143 @@
+/* A Pro preview scene: the cover (locked, loading or failed) and the frame it is drawn in.
+   The still is only 64 px wide, so there is no sharp version to find; the blur
+   leaves the scene half seen. The still is 6% bigger than its space on each side, so no soft edge shows. */
+.ps-cover{outline:0}
+.ps:has(.ps-cover) .ps-foot,.ps:has(.ps-cover) .ps-info{display:none}
+.psc{position:relative;flex:1;min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:var(--s-4);overflow:hidden;background:var(--v3-l2)}
+.psc>picture{position:absolute;inset:0}
+.psc-still{position:absolute;inset:-6%;width:112%;max-width:none;height:112%;object-fit:cover;filter:blur(20px)}
+@media (max-width:767.98px){.psc{padding:var(--s-3) var(--s-4)}.psc-still{object-position:50% 0;filter:blur(16px)}}
+.psc-card{position:relative;box-sizing:border-box;width:100%;max-width:360px;max-height:100%;overflow-y:auto;padding:var(--s-6);border-radius:16px;background:var(--v3-raised);color:var(--v3-ink);text-align:left}
+.psc-card h3{margin:var(--s-3) 0 0;font-size:24px;font-weight:600;line-height:28px;letter-spacing:-.01em;text-wrap:balance}
+.psc-card p{margin:var(--s-2) 0 0;font-size:15px;line-height:22px;color:var(--v3-sec);text-wrap:pretty}
+.ps .psc-btn{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:var(--s-5);padding:0 var(--s-5);border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font:600 15px/20px var(--font,inherit);text-decoration:none;cursor:pointer;transition:transform .14s ease-out,background-color .15s ease-out}
+@media (hover:hover){.ps .psc-btn:hover{background:color-mix(in srgb,var(--v3-ink) 86%,var(--v3-raised))}}
+.ps .psc-btn:active{transform:scale(.98)}
+.ps .psc-btn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
+.psc-note{position:relative;margin:0;padding:var(--s-2) var(--s-4);border-radius:999px;background:var(--v3-raised);color:var(--v3-ink);font-size:14px;line-height:20px}
+.tp-viewport:has(>.psc-frame){display:grid}
+.psc-frame{display:block;width:100%;height:100%;min-height:0;align-self:stretch;border:0;background:var(--v3-l2)}
+.ps-key-pro{width:100%;height:100%}
+.ps-tab-pro{display:inline-flex;align-items:center;gap:3px;margin-left:var(--s-2);font-size:12px;font-weight:600;line-height:inherit;color:var(--v3-sec);vertical-align:top}
+.ps-tab[aria-busy="true"] .ps-key-pro{opacity:.5}
+@media (max-width:1023.98px) and (min-width:768px){.ps--index .ps-tab-pro{margin-left:var(--s-1)}}
+@media (prefers-reduced-motion:reduce){.ps .psc-btn{transition:none}}
+/* A phone on its side: the whole card, button included, fits without scrolling. */
+@media (max-height:480px){
+  .psc{padding:var(--s-2)}
+  .psc-card{max-width:440px;padding:var(--s-3) var(--s-4)}
+  .psc-card h3{margin-top:0;font-size:18px;line-height:22px}
+  .psc-card p{margin-top:2px;font-size:14px;line-height:18px}
+  .ps .psc-btn{min-height:44px;margin-top:var(--s-2)}
+}
+
+/* The offer: one piece in the visitor's colours beside the words, or above them where it is narrow. */
+.psc{container:psc/size}
+.psc-offer{
+  position:relative;box-sizing:border-box;width:100%;max-width:400px;max-height:100%;display:grid;overflow:hidden;border:2px solid transparent;border-radius:24px;color:var(--v3-ink);text-align:left;
+  background:linear-gradient(var(--v3-raised),var(--v3-raised)) padding-box,conic-gradient(from var(--chroma-angle),var(--v3-hues)) border-box;
+  box-shadow:0 32px 80px rgb(0 0 0/.4);animation:psc-chroma 3s cubic-bezier(.23,1,.32,1) both;
+}
+.psc-offer[data-piece="true"]{max-width:680px;grid-template-columns:304fr 372fr;grid-template-rows:minmax(0,1fr)}
+@keyframes psc-chroma{to{--chroma-angle:360deg}}
+.psc-piece{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--v3-l2)}
+.psc-piece iframe{position:absolute;inset:0;width:100%;height:calc(100% + 2px);border:0;pointer-events:none;opacity:0;transition:opacity .24s ease-out}
+.psc-piece[data-drawn="true"] iframe{opacity:1}
+.psc-piece-palette{display:flex}
+.psc-piece-palette i{flex:1}
+.psc-piece-palette i:first-child{flex:2}
+.psc-words{display:flex;flex-direction:column;min-width:0;min-height:0;overflow-y:auto;padding:34px 32px 28px}
+.psc-words>*{flex:none}
+.psc-chips{display:flex;flex:none;width:120px;height:20px;margin-bottom:20px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px color-mix(in srgb,var(--v3-ink) 24%,transparent)}
+.psc-chips i{flex:1}
+.psc-words h3{margin:0;font-size:32px;font-weight:600;line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
+.psc-words p{margin:var(--s-3) 0 0;font-size:16px;line-height:24px;color:var(--v3-sec);text-wrap:pretty}
+.ps .psc-words .psc-btn{flex:none;min-height:52px;margin-top:var(--s-6);font-size:16px;line-height:1.25;padding-block:10px;text-align:center;text-wrap:balance}
+.psc-terms>span{display:block;text-wrap:balance}
+.psc-words .psc-terms{min-height:36px;margin-top:var(--s-2);font-size:14px;line-height:18px;text-align:center}
+.ps .psc-no{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:var(--s-5);padding:0 var(--s-4);border:1px solid color-mix(in srgb,var(--v3-ink) 28%,transparent);border-radius:999px;background:transparent;color:var(--v3-ink);font:500 14px/20px var(--font,inherit);cursor:pointer}
+.ps .psc-no:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
+.ps .psc-no:focus-visible::before{display:none}
+@container psc (max-width:599.98px) and (min-height:380px){
+  .psc-offer[data-piece="true"]{max-width:358px;display:flex;flex-direction:column}
+  /* With very large text the piece gives up all its height before the words scroll. */
+  .psc-piece{flex:0 9999 340px}
+  .psc-words{flex:0 1 auto}
+  .psc-words{padding:20px 20px 18px}
+  .psc-chips{display:none}
+  .psc-words h3{font-size:26px;line-height:28px}
+  .psc-words p{margin-top:var(--s-2)}
+  .ps .psc-words .psc-btn{margin-top:18px}
+  .psc-words .psc-terms{margin-top:6px}
+  .ps .psc-no{margin-top:var(--s-4)}
+}
+/* The piece takes the height the words leave, up to 340px, which shows the whole of it. A small phone: the same order, closer together. */
+@container psc (max-width:599.98px) and (min-height:380px) and (max-height:450px){
+  .psc-words{padding:14px 16px 12px}
+  .psc-words h3{font-size:22px;line-height:24px}
+  .psc-words p{margin-top:6px;font-size:14px;line-height:19px}
+  .ps .psc-words .psc-btn{min-height:48px;margin-top:var(--s-3)}
+  .psc-words .psc-terms{margin-top:var(--s-1);line-height:18px}
+  .ps .psc-no{margin-top:14px}
+}
+/* Words that scroll fade at the foot until the end is reached; words that fit have no scroll, so no fade. */
+@property --psc-fade{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes psc-more{from{--psc-fade:56px}to{--psc-fade:0px}}
+@supports (animation-timeline:scroll(self)){
+  .psc-offer[data-piece="true"] :is(.psc-words,.psc-say){-webkit-mask-image:linear-gradient(#000 calc(100% - var(--psc-fade)),transparent);mask-image:linear-gradient(#000 calc(100% - var(--psc-fade)),transparent);animation:psc-more linear both;animation-timeline:scroll(self)}
+}
+.psc-offer :is(.psc-words,.psc-say):focus-visible{-webkit-mask-image:none;mask-image:none;outline:2px solid var(--v3-ink);outline-offset:-2px}
+/* Where the stage is tall: with very large text only the heading and its line scroll, so the button, the price and Not now stay in view. */
+@container psc (min-height:560px){
+  .psc-offer[data-piece="true"] .psc-words{overflow:hidden}
+  .psc-offer[data-piece="true"] .psc-say{flex:0 1 auto;min-height:0;overflow-y:auto}
+}
+@container psc (min-width:600px) and (max-width:899.98px) and (min-height:380px){
+  /* Side by side while both fit. Very large text wraps under the piece, which then gives up its height, as on a phone. */
+  .psc-offer[data-piece="true"]{display:flex;flex-wrap:wrap}
+  .psc-piece{flex:9999 1 200px}
+  .psc-words{box-sizing:border-box;flex:1 0 auto;min-width:359px;max-height:calc(100cqh - 4px)}
+  .psc-words :is(h3,h3+p){width:0;min-width:100%}
+}
+/* A wide stage: the button and the price set the width of the words, so large text widens the card. */
+@container psc (min-width:900px){
+  .psc-offer[data-piece="true"]{width:fit-content;max-width:860px;grid-template-columns:304px minmax(372px,max-content)}
+  .psc-words :is(h3,h3+p){width:0;min-width:100%}
+}
+/* A usual phone inside its browser bars: a little less air round the words, so the piece is big enough to read. */
+@container psc (max-width:599.98px) and (min-height:450.02px) and (max-height:560px){
+  .psc-words{padding:16px 20px}
+  .psc-words p{margin-top:6px;line-height:22px}
+  .ps .psc-words .psc-btn{min-height:50px;margin-top:14px}
+  .psc-words .psc-terms{line-height:18px}
+  .ps .psc-no{margin-top:14px}
+}
+/* A tablet: a wider card, so very large text leaves the piece its height and Not now stays in view. */
+@container psc (min-width:480px) and (max-width:599.98px) and (min-height:600px){
+  .psc-offer[data-piece="true"]{width:fit-content;min-width:min(100%,420px);max-width:min(100%,540px)}
+  .psc-words :is(h3,h3+p){width:0;min-width:100%}
+  .psc-piece{flex-basis:396px;min-height:220px}
+}
+/* A phone on its side: the piece stays upright, and every control fits without scrolling. */
+@container psc (max-height:379.98px){
+  .psc-offer[data-piece="true"]{max-width:560px;grid-template-columns:min(36cqw,70cqh) minmax(0,1fr)}
+  .psc-words{padding:var(--s-1) var(--s-4)}
+  .psc-chips{display:none}
+  .psc-words h3{font-size:18px;line-height:22px}
+  .psc-words p{margin-top:2px;font-size:14px;line-height:18px}
+  .ps .psc-words .psc-btn{min-height:44px;margin-top:var(--s-2)}
+  .psc-words .psc-terms{min-height:18px;font-size:13px}
+  .ps .psc-no{margin-top:var(--s-1);border-color:transparent}
+}
+/* The smallest phone on its side: a narrower piece, so the price fits on one line. */
+@container psc (max-height:229.98px){
+  .psc-offer[data-piece="true"]{grid-template-columns:min(30cqw,70cqh) minmax(0,1fr)}
+  .ps .psc-words .psc-btn{margin-top:var(--s-1)}
+  .psc-terms>span{display:inline}
+  .psc-words .psc-terms{margin-top:2px}
+}
+/* The same with a little more height, as on a computer zoomed to 200%: the words get their margins back. */
+@container psc (max-height:379.98px) and (min-height:230px){.psc-words{padding:14px var(--s-4)}}
+html[data-reduced-motion="true"] .psc-offer{animation:none;--chroma-angle:140deg}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .psc-offer{animation:none;--chroma-angle:140deg}.psc-piece iframe{transition:none}}
+@media (forced-colors:active){.psc-offer{animation:none;background:Canvas;border-color:CanvasText}}

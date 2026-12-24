@@ -1,5 +1,6 @@
 // GET /api/ai?proAsset=<poster|anim|page>&id=<prompt id> — the output preview of
-// a Pro community prompt, by entitlement.
+// a Pro community prompt, by entitlement; and ?proAsset=scene&id=<tool-name>, a Pro
+// tool preview scene (one self-contained page).
 //
 // The locked prompts' previews (a poster still, a looping animation and the
 // built page) are fetched at build time from the private data repository by
@@ -14,7 +15,7 @@
 //   no preview data deployed  503
 //   Pro                       200, the bytes, with Content-Type and Content-Length
 //   always                    Cache-Control: private, no-store; Vary: Authorization
-// The page answer also carries a sandbox CSP: it is shown in a sandboxed iframe
+// The page and scene answers also carry a sandbox CSP: they are shown in a sandboxed iframe
 // by the client, and must not run with this origin's privileges if opened directly.
 
 import { requireProUser } from './serve.js'
@@ -25,16 +26,25 @@ const MODULES = {
   poster: () => import('../pro/assets/poster.js'),
   anim: () => import('../pro/assets/anim.js'),
   page: () => import('../pro/assets/page.js'),
+  scene: () => import('../pro/assets/scene.js'),
 }
 
 const TYPES = {
   poster: 'image/webp',
   anim: 'image/webp',
   page: 'text/html; charset=utf-8',
+  scene: 'text/html; charset=utf-8',
 }
 
 export const PRO_ASSET_KINDS = Object.freeze(Object.keys(MODULES))
-const ID = /^c-\d{1,4}$/
+const PROMPT_ID = /^c-\d{1,4}$/
+export const PRO_ASSET_IDS = {
+  poster: PROMPT_ID,
+  anim: PROMPT_ID,
+  page: PROMPT_ID,
+  // <tool>-<name>, e.g. palette-sample
+  scene: /^[a-z]{3,12}(-[a-z0-9]{1,20}){1,4}$/,
+}
 
 const isMissingModule = (err) => err?.code === 'ERR_MODULE_NOT_FOUND' || err?.code === 'MODULE_NOT_FOUND'
 
@@ -60,20 +70,21 @@ export async function serveProAsset(req, res, deps) {
   if (!Object.hasOwn(MODULES, kind)) {
     return res.status(400).json({ error: `Unknown preview kind — expected one of: ${PRO_ASSET_KINDS.join(', ')}` })
   }
-  if (typeof id !== 'string' || !ID.test(id)) return res.status(400).json({ error: 'Bad preview id' })
+  if (typeof id !== 'string' || !PRO_ASSET_IDS[kind].test(id)) return res.status(400).json({ error: 'Bad preview id' })
 
   const previews = await (deps.loadPreviews ?? defaultLoad)(kind)
   if (!previews) {
     console.error('proAsset: no preview data in this deployment', { kind })
     return res.status(503).json({ error: 'Preview unavailable' })
   }
-  if (!Object.hasOwn(previews, id)) return res.status(404).json({ error: 'No preview for this prompt' })
+  if (!Object.hasOwn(previews, id)) return res.status(404).json({ error: 'No preview with this id' })
 
-  const body = kind === 'page' ? Buffer.from(previews[id], 'utf8') : Buffer.from(previews[id], 'base64')
+  const isPage = kind === 'page' || kind === 'scene'
+  const body = isPage ? Buffer.from(previews[id], 'utf8') : Buffer.from(previews[id], 'base64')
   res.setHeader('Content-Type', TYPES[kind])
   res.setHeader('Content-Length', String(body.length))
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  if (kind === 'page') {
+  if (isPage) {
     res.setHeader('Content-Security-Policy', 'sandbox allow-scripts')
     res.setHeader('X-Robots-Tag', 'noindex')
   }
