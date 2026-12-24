@@ -76,6 +76,22 @@
 /* The dialog takes focus itself on a touch screen; it is not a control, so it
    draws no ring of its own. */
 .plb-savemenu:focus { outline: none; }
+/* A fade on the bottom edge, only while more rows sit below it. Sticky, so it stays put as the rows scroll. */
+.plb-savemenu { --ssm-fade: 48px; scroll-padding-block-end: var(--ssm-fade); }
+/* As a phone sheet it may rise to just under the site header, so the whole list usually fits. */
+@media (max-width: 640px) { .plb .plb-float > .plb-menu.plb-savemenu { max-height: calc(100dvh - 64px); } }
+@media (max-width: 767px) { .grd .plb-float--sheet768 > .plb-menu.plb-savemenu { max-height: calc(100dvh - 64px); } }
+.plb-savemenu[data-more="true"]::after {
+  content: "";
+  position: sticky;
+  /* Past the menu's own bottom padding, onto its edge. */
+  bottom: calc(-14px - env(safe-area-inset-bottom, 0px));
+  display: block;
+  height: var(--ssm-fade);
+  margin-top: calc(-1 * var(--ssm-fade));
+  pointer-events: none;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg-1) 0%, transparent), var(--bg-1));
+}
 /* An empty-name refusal, held under the field it refused. */
 /* Rows meet the menu row height (36px, a 20px line and 8px above and below), and
    44px on a phone sheet or touch screen. The row stays a block so a long project

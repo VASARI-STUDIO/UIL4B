@@ -38,7 +38,7 @@ import { openInNewTab } from '../utils/newTab'
 import { FREE_SAVE_LIMITS } from '../config/plans'
 import { collectionToNames, createCollectionLoader, createLimiter } from '../utils/iconifyCollectionCache'
 import { matchesRegular } from '../data/iconRegularRules'
-import { expandQuery, POPULAR_ICON_QUERIES, suggestIconQueries } from '../data/iconConcepts'
+import { expandQuery, builtinIconFor, POPULAR_ICON_QUERIES, suggestIconQueries } from '../data/iconConcepts'
 import { collapseGlyphs, matchesSearchWeight } from '../utils/iconWeightCollapse'
 import { rankIcons, readIconSearchCopyCounts } from '../utils/iconSearchRank'
 import { candidatePacks, resolveStyles, styleCandidates } from '../utils/iconStyles'
@@ -1166,6 +1166,34 @@ const iconCellKey = (icon) => `${icon.pack || ''}|${icon.name}|${icon.custom ? '
 const findIconCell = (icon) => (icon
   ? Array.from(document.querySelectorAll('.ic[data-ic]')).find(el => el.dataset.ic === iconCellKey(icon) && el.isConnected) || null
   : null)
+
+// What to do when a search finds nothing: a few searches that do work, each with its icon, and a way
+// back to everything. The icons are the built-in set; a word without one wears the search glass.
+const GLASS = 'M11 3a8 8 0 100 16 8 8 0 000-16zM21 21l-4.35-4.35'
+function EmptySearchSteps({ query, onTry, onClear }) {
+  const [set, setSet] = useState(() => builtinIcons()?.icons)
+  useEffect(() => {
+    if (set) return undefined
+    let live = true
+    loadBuiltinIcons().then((data) => { if (live) setSet(data.icons) })
+    return () => { live = false }
+  }, [set])
+  return (
+    <>
+      <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
+        {suggestIconQueries(query).filter((word) => word !== 'cold').slice(0, 6).map((word) => (
+          <button key={word} type="button" className="ig-try-chip" onClick={() => onTry(word)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={builtinIconFor(word, set)?.d || GLASS} />
+            </svg>
+            {word}
+          </button>
+        ))}
+      </div>
+      <button type="button" className="lib-btn ig-none-clear" onClick={onClear}>Clear search</button>
+    </>
+  )
+}
 
 const IconCell = memo(function IconCell({ icon, src, gone = false, showPack, packInName = false, project = '', picked, ghost = 0, idx = 0, onPick, onMenu, onCopy, onWarm, onGlyphError }) {
   const cellRef = useRef(null)
@@ -5286,6 +5314,9 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     doSearch(word, { pack, group })
   }
 
+  // From the nothing-found block, whose button goes away with it: focus moves to the search field.
+  const clearFromEmpty = () => { handleClearSearch(); searchInputRef.current?.focus({ preventScroll: true }) }
+
   const handleClearSearch = () => {
     setQuery('')
     clearTimeout(timer.current)
@@ -6853,13 +6884,10 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                 carries the only Try again; when it also says this category has no built-in
                 icons, an empty line under it would repeat the same failure. */}
             {searchEmpty && teaseBand !== 'empty' && !(loadError && !query.trim() && !hasBuiltins(category)) && (
-              <div className="pl-empty" role="status" aria-live="polite">
-                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
+              <div className="pl-empty ig-none" role="status" aria-live="polite">
                 <>
                   <p>{query.trim()
-                    ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”. Try another word, or clear the search to browse everything.`)
+                    ? (CATEGORY_EMPTY[category]?.(query.trim()) || `No icons match “${query.trim()}”.`)
                     : loadError
                       ? (category !== 'all' ? 'No built-in icons in this category right now.' : selectValue !== 'all' ? 'No icons to show — try another pack or search.' : 'No built-in icons to show right now.')
                       : 'No icons to show — try another pack or search.'}</p>
@@ -6868,14 +6896,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
                     <button type="button" className="btn pl-empty-try" onClick={() => handleCategory('all')}>Search in All</button>
                   )}
                 </>
-                {query.trim() && (
-                  <div className="ig-try ig-try--empty" role="group" aria-label="Searches to try" data-testid="ig-empty-suggest">
-                    <span className="ig-try-label">Try</span>
-                    {suggestIconQueries(query).map((word) => (
-                      <button key={word} type="button" className="ig-try-chip" onClick={() => handleTrySynonym(word)}>{word}</button>
-                    ))}
-                  </div>
-                )}
+                {query.trim() && <EmptySearchSteps query={query} onTry={handleTrySynonym} onClear={clearFromEmpty} />}
               </div>
             )}
 

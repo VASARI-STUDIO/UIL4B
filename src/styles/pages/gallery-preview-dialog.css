@@ -37,6 +37,13 @@ html[data-reduced-motion="true"] .gpg-icon,html[data-reduced-motion="true"] .gpg
 
 /* The frame's Copy CSS is a filled pill here too, whatever the host surface does to bare buttons. */
 .gpg .gpv-copy{background:var(--v3-ink);color:var(--v3-on-ink)}
+/* On a phone the way into the editor is the one filled button; the dock's own actions are quiet. */
+.gpg .ps-dock .gpv-copy{background:transparent;color:var(--v3-ink);box-shadow:inset 0 0 0 1px var(--v3-hl20)}
+.gpg .ps-dock .ps-dock-act{gap:var(--s-2)}
+@media (max-width:359.98px){
+  .gpg.gpv .ps-dock .ps-dock-act{gap:var(--s-1)}
+  .gpg.gpv .ps-dock:has(.gpv-fix) .gpv-copy.gpv-fix{min-width:70px}
+}
 /* On a phone, several actions take their own row (scrolling sideways) above the primary. */
 .gpg[data-layout="strip"] .gpg-foot--many{flex-wrap:wrap}
 .gpg[data-layout="strip"] .gpg-foot--many .gpg-actions{flex:1 0 100%;overflow:visible}
