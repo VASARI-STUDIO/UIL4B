@@ -794,7 +794,7 @@ test.describe('t · steady strip, and your colour in the Preview', () => {
   }
   // Some systems round every letter up to a whole pixel, so the same words come out wider. A little letter spacing copies that.
   // Linux already draws them about this much wider, so only the other systems are widened.
-  const WIDER = process.platform === 'linux' ? '' : '.sc *, .sc-preview-dialog * { letter-spacing: 0.4px !important }'
+  const WIDER = process.platform === 'linux' ? '/* drawn wider already */' : '.sc *, .sc-preview-dialog * { letter-spacing: 0.4px !important }'
   for (const touch of [false, true]) {
     test.describe(`words drawn wider, ${touch ? 'touch' : 'mouse'}`, () => {
       test.use({ viewport: { width: 768, height: 1024 }, hasTouch: touch, isMobile: touch })
@@ -846,6 +846,8 @@ test.describe('text at 200% on a phone', () => {
     'Start from': async (page) => { await menu(page, 'More', 'Start from'); return page.getByRole('menu').last() },
     'Save or share': async (page) => { await button(page, 'Save or share').click(); return page.getByRole('menu').last() },
     'Preview': async (page) => { await menu(page, 'More', 'Preview'); return preview(page) },
+    'Preview, Form': async (page) => { await menu(page, 'More', 'Preview'); await pickScene(page, 'Form'); return preview(page) },
+    'Preview, States': async (page) => { await menu(page, 'More', 'Preview'); await pickScene(page, 'States'); return preview(page) },
     'the strip': async (page) => { await page.locator('.sc-phone-role').first().click(); return page.locator('.sc-phone-editor') },
     'Details': async (page) => { await page.locator('.sc-phone-role').first().click(); await page.getByRole('button', { name: 'More for Error' }).click(); await item(page, /details/i).click(); return page.getByRole('dialog', { name: 'Error details' }) },
   }
@@ -864,6 +866,19 @@ test.describe('text at 200% on a phone', () => {
           return parts.flatMap((a, i) => parts.slice(i + 1).filter((b) => a.r.bottom > b.r.top + 1 && b.r.bottom > a.r.top + 1 && a.r.right > b.r.left + 1 && b.r.right > a.r.left + 1).map((b) => `${a.n} over ${b.n}`))
         })
         expect(covered).toEqual([])
+      })
+      test('Preview, States: every state can be scrolled to, and none prints over another', async ({ page }) => {
+        await open(page, { width, height })
+        await enlarge(page)
+        const root = await windows['Preview, States'](page)
+        const parts = root.locator('.sc-one-cell, .sc-one-try')
+        await expect(parts.first()).toBeVisible()
+        await expect.poll(() => parts.evaluateAll((els) => els.filter((e, i) => i && e.getBoundingClientRect().top < els[i - 1].getBoundingClientRect().bottom - 1).map((e) => e.textContent))).toEqual([])
+        for (const name of ['Disabled', 'Selected', 'Live']) {
+          const label = root.locator('.sc-one-l').filter({ hasText: name })
+          await label.scrollIntoViewIfNeeded()
+          await expect(label).toBeInViewport({ ratio: 1 })
+        }
       })
       for (const [name, show] of Object.entries(windows)) {
         test(`${name}: every word and control stays on screen`, async ({ page }) => {

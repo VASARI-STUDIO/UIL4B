@@ -67,7 +67,8 @@
   html[data-large-text] .sc-preview-dialog .sc-one-chips { display: flex; flex-wrap: wrap; }
   html[data-large-text] .sc-preview-dialog .sc-one-chips > button { height: auto; min-height: 44px; }
   html[data-large-text] .sc-preview-dialog .sc-one { height: auto; align-content: start; gap: 12px; }
-  html[data-large-text] .sc-preview-dialog .sc-one-grid.sc-one-grid { grid-template: none; grid-auto-rows: max-content; }
+  html[data-large-text] .sc-preview-dialog .sc-one-grid.sc-one-grid { grid-template: none; grid-auto-rows: max-content; max-height: none; }
+  html[data-large-text] .sc-preview-dialog .ss--phone .ss-toast.ss-toast { position: static; height: auto; min-height: 44px; margin: 16px 20px; padding-block: 8px; }
   html[data-large-text] .sc-preview-dialog :is(.sc-one-cell, .sc-one-cell .sc-cell) { height: auto; grid-template-rows: none; grid-auto-rows: max-content; }
 
   /* Text pairs: Light, Dark and Needs wrap, each with its own name. */
@@ -79,6 +80,9 @@
   /* The Pro windows show the sample above its words. */
   html[data-large-text]:has(.sc.tf) .stc-try { grid-template-columns: minmax(0, 1fr); }
   html[data-large-text]:has(.sc.tf) .stc .pg-dialog.pg-vr { overflow-y: auto; }
+  html[data-large-text]:has(.sc.tf) .stc .pg-dialog.pg-vr > .pg-x { position: sticky; top: 8px; right: auto; flex: none; order: -1; align-self: flex-end; margin: 8px 8px -52px 0; }
+  html[data-large-text]:has(.sc.tf) .stc .pg-dialog.pg-vr .pg-bd { padding-right: 60px; }
+  html[data-large-text] body:has(.sc.tf) .pg-dialog.pg-vr::after { content: none; }
   html[data-large-text]:has(.sc.tf) .stc .pg-dialog.pg-vr :is(.pg-main, .pg-bd, .pg-pane) { flex: none; height: auto; max-height: none; overflow: visible; }
 }
 
