@@ -644,8 +644,9 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
   .pricing .pl-vv { margin: 0; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; }
   .pricing .pl-val--free .pl-vv { color: rgba(var(--sp-ink-rgb), .62); }
   .pricing .pl-val--pro .pl-vv { color: rgba(var(--sp-ink-rgb), .86); }
-  .pricing .pl-stack .pl-v { display: flex; align-items: center; gap: 6px; }
-  .pricing .pl-stack .pl-v svg { margin-top: 0; }
+  /* The words set the line, not the tick, so the plan's name beside them sits level. */
+  .pricing .pl-stack .pl-v { display: flex; align-items: baseline; gap: 6px; }
+  .pricing .pl-stack .pl-v svg { align-self: center; margin-top: 0; }
   .pricing .pl-val--free .pl-v svg { stroke: rgba(var(--sp-ink-rgb), .56); }
   .pricing .pl-val--pro .pl-v svg { stroke: var(--sp-ink); }
   .pricing .pl-ssame h3 {

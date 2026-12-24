@@ -50,6 +50,21 @@ test.describe('the Pro column is reachable on a phone (A2)', () => {
     await expect(page.locator('.pl-stack')).toBeVisible()
     await expect(page.locator('.pl-t')).toBeHidden()
 
+    // The plan's name and its value share a line, with or without a tick before the words.
+    const uneven = await page.locator('.pl-stack .pl-val').evaluateAll((rows) => rows.map((row) => {
+      const mark = (el) => {
+        const probe = document.createElement('span')
+        probe.style.cssText = 'display:inline-block;width:0;height:0'
+        el.prepend(probe)
+        const y = probe.getBoundingClientRect().bottom
+        probe.remove()
+        return y
+      }
+      const words = row.querySelector('.pl-v > span') || row.querySelector('.pl-vv')
+      return { row: row.closest('.pl-srow').querySelector('dt').textContent, off: Math.abs(mark(row.querySelector('.pl-vl')) - mark(words)) }
+    }).filter((r) => r.off > 1))
+    expect(uneven, 'a plan name sits above or below its value').toEqual([])
+
     const report = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth
       const cells = [...document.querySelectorAll('.pl-stack .pl-val--pro .pl-vv')]
