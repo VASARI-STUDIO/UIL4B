@@ -107,7 +107,7 @@
 .al-main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;padding:48px var(--gut) 120px}
 .al-acct{grid-column:1 / span 7}
 .al-acct h1{font:400 44px/1.08 var(--display);letter-spacing:-.015em}
-.al-sub{margin-top:12px;max-width:48ch;font-size:17px}
+.al-sub{text-wrap:balance;margin-top:12px;max-width:48ch;font-size:17px}
 .al-alert{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:start;margin-top:32px;padding:18px 20px;border:1.5px solid var(--pair-fg);border-radius:10px}
 .al-alert svg{margin-top:2px}
 .al-alert b{display:block;font-weight:700}

@@ -256,6 +256,32 @@ test.describe('the colour picker', () => {
     }
   })
 
+  test('a code it cannot read stays in the field, marked, until it is fixed', async ({ page }) => {
+    watch(page, 'someone who mistypes a colour in the picker')
+    for (const [width, height] of [[1440, 900], [390, 664]]) {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+      if (width < 768) await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).click()
+      await page.getByRole('button', { name: 'Pick text colour' }).click()
+      const field = page.locator('.cpk-hex')
+      await field.fill('banana!')
+      await field.press('Enter')
+      await expect(page.locator('.cpk-hint')).toContainText('read that')
+      await expect(field, 'what was typed is still there').toHaveValue('banana!')
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      if (width >= 768) await expect(page.locator('.cc-hex-input').first(), 'the other field is not blamed').toHaveAttribute('aria-invalid', 'false')
+      await field.fill('#1A2B3C')
+      await field.press('Enter')
+      await expect(page.locator('.cpk-hint')).toHaveText('')
+      await field.fill('nope')
+      await field.press('Enter')
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Pick text colour' }).click()
+      await expect(field, 'opening again shows the real colour').toHaveValue(/^#1a2b3c$/i)
+      await page.keyboard.press('Escape')
+    }
+  })
+
   test('beside the sliders its heading fits next to the ratio', async ({ page }) => {
     watch(page, 'someone changing the background on a computer')
     for (const [width, height] of [[1440, 900], [768, 1024]]) {

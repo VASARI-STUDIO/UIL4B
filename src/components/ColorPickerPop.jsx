@@ -210,6 +210,7 @@ export default function ColorPickerPop({
   headNote = null,
   // Close with an X at every size, for a tool whose other windows do.
   closeX = false,
+  keepTyped = false, // a code that can't be read stays in the field to be fixed, instead of snapping back
   portal = false,
 }) {
   const [open, setOpen] = useState(false)
@@ -451,7 +452,7 @@ export default function ColorPickerPop({
   // unreadable value snaps back rather than clearing, so a typo never destroys
   // the colour that was already chosen.
   const refuse = () => {
-    setHexText(formatColor(liveHex, format))
+    if (!keepTyped) setHexText(formatColor(liveHex, format))
     setHexError(true)
     setRefusals(n => n + 1)
   }

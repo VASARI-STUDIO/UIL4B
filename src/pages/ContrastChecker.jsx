@@ -248,6 +248,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           portal={sheet}
           popClassName={`cc-pop${sheet ? ' cc-picker-sheet' : ''}`}
           closeX
+          keepTyped
           headNote={result}
           // Back closes the sheet with focus still inside it, so it goes back to the button.
           onClose={() => requestAnimationFrame(() => {
