@@ -43,7 +43,7 @@ test.describe('/mobile renders as its own page', () => {
     await expect(page.locator('main')).toHaveCount(1)
     await expect(page.locator('.mk-lead')).toContainText('Every tool works on a phone.')
     await expect(page.locator('.mk-fig figcaption')).toHaveText([
-      /^Palette Builder, full controls/,
+      /^Palette, full controls/,
       /^Icon Library, recolour and export/,
       /^Projects and your plan/,
     ])
@@ -68,7 +68,7 @@ test.describe('/mobile renders as its own page', () => {
   })
 
   const ALTS = [
-    'The Palette Builder on a phone, with colour rows and adjust sliders',
+    'Palette on a phone, with colour rows and adjust sliders',
     'The Icon Library on a phone, with search and the recolour row',
     'The workspace on a phone, with a project card showing its palette, type scale and font pair',
   ]

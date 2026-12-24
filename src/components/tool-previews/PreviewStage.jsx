@@ -42,6 +42,12 @@ export function scaleLabel(scale, size, fill, short = false) {
 
 function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
   const uid = useId()
+  const listRef = useRef(null)
+  // The open scene's row is whole in the list, also when a press landed on the part that showed.
+  const keyed = Boolean(indexKeys)
+  useEffect(() => {
+    if (keyed) listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+  }, [keyed, sceneId])
   // `indexKeys` (index layout only): each option carries its colour key and second line, and a scene
   // that starts a new `group` gets a label first. The label is a child of the tablist, not a tab,
   // and each tab in the group points at it with aria-describedby.
@@ -65,7 +71,7 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
     e.currentTarget.querySelector(`[data-scene-id="${id}"]`)?.focus()
   }
   return (
-    <div role="tablist" aria-label="Previews" aria-orientation={orientation === 'grid' ? undefined : orientation} className={className} onKeyDown={onKeyDown}>
+    <div ref={listRef} role="tablist" aria-label="Previews" aria-orientation={orientation === 'grid' ? undefined : orientation} className={className} onKeyDown={onKeyDown}>
       {scenes.map((s, i) => {
         const on = s.id === sceneId
         if (indexKeys) {
@@ -79,14 +85,15 @@ function Tabs({ scenes, sceneId, onScene, orientation, className, indexKeys }) {
                 id={`${uid}-${s.id}`}
                 data-scene-id={s.id}
                 aria-selected={on}
+                aria-busy={s.mark === 'wait' || undefined}
                 aria-describedby={s.group ? groupId(s.group) : undefined}
                 tabIndex={on ? 0 : -1}
                 className={on ? 'ps-tab is-on' : 'ps-tab'}
-                onClick={() => onScene(s.id)}
+                onClick={(e) => { onScene(s.id); e.currentTarget.scrollIntoView({ block: 'nearest' }) }}
               >
                 {indexKeys.renderKey && <span className="ps-key" aria-hidden="true">{indexKeys.renderKey(s, indexKeys.size || 'list')}</span>}
                 <span className="ps-tab-t">
-                  <span className="ps-tab-n">{s.name}</span>
+                  <span className="ps-tab-n">{s.name}{s.mark === 'locked' && <span className="ps-tab-pro"><ToolIcon name="lock-simple" size={12} />Pro</span>}</span>
                   {s.line2 && <small className="ps-tab-2">{s.line2}</small>}
                 </span>
               </button>
@@ -368,6 +375,9 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   string is an error. The ok tone shows a check icon in the ok colour.
  * @param {string} [props.legendCloseLabel] the name of the phone legend sheet's X
  * @param {boolean} [props.moreBand] the "More below" cue keeps clear of the scene on a phone held sideways too
+ * @param {boolean} [props.themes] true by default; false hides the theme switch, for a scene with one light
+ * @param {import('react').ReactNode} [props.cover] shown in place of the scene (a locked scene, or one still
+ *   loading). The theme and device switches and the scale label go with the scene.
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
  *   (rings, tags, fix buttons); pointer events are on for its children only
  * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
@@ -394,7 +404,7 @@ export default function PreviewStage({
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, moreBand = false, legendCloseLabel = 'Close colours', extra, sceneName, siteTheme,
-  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame,
+  subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame, cover, themes = true,
 }) {
   const phone = layout === 'phone'
   const index = layout === 'index'
@@ -572,11 +582,13 @@ export default function PreviewStage({
   }, [coloursOpen])
 
   const drawn = measure.scale * shrink
-  const label = scaleLabel(drawn, measure.size, fill, phone)
+  const label = cover ? null : scaleLabel(drawn, measure.size, fill, phone)
   const sceneLine2 = scenes.find((s) => s.id === sceneId)?.line2
   const first = panes[0]
 
-  const stage = (
+  const stage = cover ? (
+    <div className="ps-panes ps-cover" role="tabpanel" aria-label={sceneName}>{cover}</div>
+  ) : (
     <div
       ref={panesRef}
       className={`${compare ? 'ps-panes is-compare' : 'ps-panes'}${devicePhone && !phone ? ' is-device-phone' : ''}`}
@@ -647,7 +659,7 @@ export default function PreviewStage({
           <span className="ps-sp" />
           {deviceSwitch}
           {roleToggle}
-          <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />
+          {!cover && themes && <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />}
         </div>
         <aside className="ps-ilist">
           {!scenes.some((s) => s.group) && <p className="ps-rail-h">{railHeading}</p>}
@@ -705,7 +717,7 @@ export default function PreviewStage({
                 </h2>
               )
             ) : <h2 className="ps-title">{title}</h2>}
-            <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />
+            {!cover && themes && <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />}
             {keyed && devices && (
               <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
                 <ToolIcon name="dots-three" size={20} />
