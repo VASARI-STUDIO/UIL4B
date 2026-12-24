@@ -286,7 +286,8 @@ test('at 320 the Pro account button and a long price fit with text at twice the 
   }
   // The day stays with its month. A set day, since "30 December" is wider than most.
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 28)
-  for (const say of [{ status: 'trialing', trialEndsAt: ends.getTime() }, { status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: ends.getTime() }]) {
+  const farOff = new Date(); farOff.setMonth(farOff.getMonth() + 11, 28)
+  for (const say of [{ status: 'trialing', trialEndsAt: ends.getTime() }, { status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: ends.getTime() }, { status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: farOff.getTime() }]) {
     await signIn(page, { plan: 'pro', subscription: { interval: 'yearly', cancelAtPeriodEnd: false, currentPeriodEnd: ends.getTime(), ...say } })
     await go(page, '/plans')
     const date = page.locator('.hpl-pro .pa-price .pa-sentence')

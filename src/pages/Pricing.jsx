@@ -316,8 +316,10 @@ export default function Pricing() {
   // What a Pro account is on: a trial, a plan set to end, or neither. Read off the
   // same fields Settings prints, and only a date still to come is said.
   const [openedAt] = useState(() => Date.now())
-  // A date most of a year off carries its year, or it could be read as the one just gone.
-  const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', ...(ms - openedAt > 300 * 86_400_000 && { year: 'numeric' }) })
+  // A date most of a year off carries its year, or it could be read as the one just gone; its month is short to keep it on one line.
+  const dayMonth = (ms) => new Date(ms).toLocaleDateString(undefined, ms - openedAt > 300 * 86_400_000
+    ? { day: 'numeric', month: 'short', year: 'numeric' }
+    : { day: 'numeric', month: 'long' })
   const trialEnd = Number.isFinite(subscription?.trialEndsAt) ? subscription.trialEndsAt : null
   const onTrial = isPro && subscription?.status === 'trialing' && (trialEnd === null || trialEnd > openedAt)
   const ending = isPro && !!subscription?.cancelAtPeriodEnd
