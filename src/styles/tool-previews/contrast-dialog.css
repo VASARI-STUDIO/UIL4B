@@ -12,7 +12,10 @@
 .ctd .ps-rtag,.ctd .ps-none{display:none}
 .ctd .ps-stagewrap,.ctd .tp-stage{overscroll-behavior:contain}
 /* Legend: ratio and verdict in words, no colour dot. */
-.ctd .ps-lg s{display:none}
+.ctd :is(.ps-lg,.ps-more) s{display:none}
+/* The outline is in the verdict's colour, which the scene keeps readable on the pair. */
+.ctd .ps-ring{border:1.5px solid var(--ctd-ok);border-radius:4px;box-shadow:0 0 0 1px var(--ctd-page)}
+.ctd:has(.ps-trace .ctd-lg-f) .ps-ring{border-color:var(--ctd-err)}
 .ctd .ctd-lg-v{font-weight:500;font-variant-numeric:tabular-nums}
 .ctd .ctd-lg{display:inline-flex;align-items:center;gap:5px}
 .ctd .ctd-lg-j{display:inline-flex;align-items:center;gap:4px;font-weight:600}
@@ -29,15 +32,26 @@
 .ctd :is(.ps-pop,.ps-sheet-chips) .ctd-lg-j{margin-left:auto}
 /* The phone sheets share one left edge, and their controls one right edge. */
 .ctd .ps-sheet .ps-note{padding-inline:var(--s-3)}
+.ctd .ps-sheet .ps-note{margin-top:var(--s-2);padding-block:0}
+.ctd .ps-sheet .ps-note + .ps-note{margin-top:var(--s-3)}
+.ctd .ps-sheet-x{top:var(--s-4)}
+.ctd .ps-sheet-t{margin-bottom:var(--s-1)}
+/* Under the scene, the chosen part's name and count; its verdict is beside it. */
+.ctd .ps-info .ps-trace .ps-tr-n :is(.ctd-lg-v,.ctd-lg-j){display:none}
+.ctd .ps-info .ps-tr-n{white-space:nowrap}
+/* A failure needs the room, so the count gives way, and on a narrow phone the name does too. */
+.ctd .ps-info:has(.ps-flag:not(.is-ok)) .ps-tr-c{display:none}
+@media (max-width:374.98px){.ctd .ps-info:has(.ps-flag:not(.is-ok)) .ps-tr-vis{display:none}}
 .ctd .ps-sheet .ps-more-row .ps-tog{flex:1;flex-direction:row-reverse;justify-content:space-between;padding:0;font-size:15px}
 .ctd .ps-sheet .ps-more-row .ps-more-l{font-size:15px;font-weight:500;color:var(--v3-ink)}
 
-/* The first view fades into the page's own colour under "More below", so no line is cut and no words
-   show behind the button. Once the page scrolls, both go. */
+/* The first view ends above "More below" in the page's own colour, between two lines (useOpeningView
+   finds where), so no line is cut and no words show behind the button. Once the page scrolls, both go. */
 .ctd .tp-frame{position:relative}
-.ctd :is(.ps--index,.ps--phone) .tp-more-band{position:absolute;inset:auto 0 0;z-index:3;height:104px;min-height:0;align-items:flex-end;padding:0 0 16px;pointer-events:none;
-  background:linear-gradient(to top,var(--ctd-page) 68px,transparent) var(--ctd-page-x,0) 0/var(--ctd-page-w,100%) 100% no-repeat}
+.ctd :is(.ps--index,.ps--phone) .tp-more-band{position:absolute;inset:auto 0 0;z-index:3;height:var(--ctd-cover,104px);min-height:0;align-items:flex-end;padding:0 0 16px;pointer-events:none;
+  background:linear-gradient(to top,var(--ctd-page) var(--ctd-solid,68px),transparent) var(--ctd-page-x,0) 0/var(--ctd-page-w,100%) 100% no-repeat}
 .ctd .tp-more-band .tp-more{pointer-events:auto}
+.ctd .ctd-card[data-opening] .ps-rings{clip-path:inset(0 0 calc(var(--ctd-cover,104px) - 7px))}
 .ctd .ctd-card:not([data-opening]) .tp-more-band{display:none}
 /* The outline goes round the page itself, so "More below" sits under it, not in an empty strip inside it. */
 .ctd .ps--index .ps-panes{outline:0}
@@ -57,8 +71,8 @@
 /* Phone dock: Show parts lives in the header's More menu; the legend button has no icon. */
 .ctd .ps-dock>.ps-tog{display:none}
 .ctd .ps-dock .ps-swatches{display:none}
-/* A failure takes the whole line; the size note stays for screen readers, never cut short. */
-.ctd .ps--phone .ps-info:has(.ps-flag:not(.is-ok)) [data-scale-label]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* On a narrow phone a failure takes the whole line; the size note stays for screen readers, never cut short. */
+@media (max-width:374.98px){.ctd .ps--phone .ps-info:has(.ps-flag:not(.is-ok)) [data-scale-label]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}}
 /* The switch says what it changes: the pair itself is never recoloured. */
 .ctd .ps-theme{display:flex;align-items:center;gap:8px}
 .ctd .ps-theme-l{font-size:13px;color:var(--v3-sec)}
@@ -109,3 +123,8 @@
 /* Dark: "More below" is a dark pill with light text and a visible edge. */
 .ctd[data-theme="dark"] .tp-frame .tp-more{background:color-mix(in oklab,var(--ctd-ground) 88%,var(--ctd-ink));color:var(--ctd-ink);border-color:color-mix(in oklab,var(--ctd-ground) 55%,var(--ctd-ink))}
 @media (hover:hover){.ctd[data-theme="dark"] .tp-frame .tp-more:hover{background:color-mix(in oklab,var(--ctd-ground) 78%,var(--ctd-ink))}}
+
+/* The app's messages. One left over from the page does not cover the window; a failure still shows,
+   clear of the window's own controls. */
+html:has(.ctd) body .toast.toast:not(.toast-error){visibility:hidden}
+@media (max-width:767px){html:has(.ctd) body .toast.toast.toast-error{inset-block:calc(68px + env(safe-area-inset-top,0px)) auto!important}}

@@ -21,6 +21,15 @@ import useToolSheet from '../../hooks/useToolSheet'
 import '../../styles/tool-previews/stage.css'
 
 const PIN_MS = 3000
+
+/** The box round an element's words, or null when it has none or is filled (a button is outlined whole). */
+function wordsOf(el) {
+  if (!el.textContent.trim() || !/^(transparent|rgba\(.+, 0\))$/.test(getComputedStyle(el).backgroundColor)) return null
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  const r = range.getBoundingClientRect()
+  return r.width ? r : null
+}
 const LEGEND_MAX_H = 92 // two 44 px chip rows and a gap
 
 /** "1280 px wide, shown at 84%" or "390 px wide, actual size". `short`, on a phone: "Shown at 84%", so the number is never cut off. */
@@ -293,7 +302,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
         <div className="ps-more-wrap">
           <button ref={moreRef} type="button" className="ps-more" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {tracedHidden && <s style={{ background: tracedHidden.swatch || tracedHidden.colour }} />}
-            {button || `+${rest.length} more`}
+            {button ? (tracedHidden?.name || button) : `+${rest.length} more`}
           </button>
           {open && (
             <div ref={popRef} className="ps-pop" role="dialog" aria-label={button ? label : `More ${noun.toLowerCase()}`}>
@@ -336,6 +345,9 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   only once someone taps a legend chip (tap the same chip again to clear it).
  * @param {boolean} [props.pinSetsCheck] true by default: pinning a legend chip also turns the check on. False: a
  *   pin stands on its own (the ring and footer count show while pinned) and the check toggle drives only the host's marks.
+ * @param {boolean} [props.pinHolds] with pinSetsCheck and traceOnCheck: a pin stays until it is pressed again
+ *   (which turns the check off), on phones too. The check opens on the legend entry marked `lead`, if there is one.
+ * @param {number} [props.ringsEnd] px at the stage's foot the host covers: a ring that starts there is not drawn
  * @param {boolean} [props.check] the check's state, when the host owns it (pair with onCheckChange)
  * @param {(on: boolean) => void} [props.onCheckChange] called whenever the check turns on or off
  * @param {{key: string, label?: string, node: import('react').ReactNode}[]} props.panes one scene, or
@@ -349,7 +361,8 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  * @param {string} [props.flagShort] index layout: the short text the ok flag takes under 1024px (default "Pass as text")
  * @param {boolean} [props.legendFold] the tablet and desktop footer keeps its legend on one row and folds
  *   the chips that do not fit into a "+N more" popover (as the index layout does), instead of scrolling it
- * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string}[]} [props.legend]
+ * @param {{key: string, name: string, colour?: string, swatch?: string, ratio?: string|null, tagName?: string, hex?: string, lead?: boolean, hug?: boolean}[]} [props.legend]
+ *   `hug`: a kind of text, so its rings go round the words and not the whole block
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
@@ -375,7 +388,7 @@ export default function PreviewStage({
   phoneTitle,
   themeLabel,
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
-  defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
+  defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, extra, sceneName, siteTheme,
   subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame,
 }) {
@@ -446,7 +459,8 @@ export default function PreviewStage({
     setMeasure((prev) => (prev.scale === scale && prev.size?.width === size.width && prev.size?.height === size.height ? prev : { scale, size }))
   }, [])
 
-  const traced = legend.find((r) => r.key === role) || legend[0]
+  const lead = legend.find((r) => r.lead)
+  const traced = ((picked || !lead) && legend.find((r) => r.key === role)) || lead || legend[0]
   const showing = !compare && traced && (pinSetsCheck ? rolesOn && (traceOnCheck || picked) : picked || (rolesOn && traceOnCheck))
 
   // The ring layer: one box per element the traced colour paints, measured from the scaled scene.
@@ -479,17 +493,18 @@ export default function PreviewStage({
       // A node a media query hides (a phone-only copy at 1440) is not a place the colour is used.
       .filter((n) => n.dataset.role.split(' ').includes(traced.key) && n.getClientRects().length > 0)
     const boxes = nodes.map((n) => {
-      const r = n.getBoundingClientRect()
+      const r = (traced.hug && wordsOf(n)) || n.getBoundingClientRect()
       // A scene may set --ps-ring-pad (px, on its root) to hold the ring further off its content.
       const pad = parseFloat(getComputedStyle(n).getPropertyValue('--ps-ring-pad')) || 3
       return { left: r.left - hr.left - pad, top: r.top - hr.top - pad, width: r.width + pad * 2, height: r.height + pad * 2 }
     }).filter((b) => b.width > 6 && b.height > 6)
-    // The "More below" band sits under the stage: the layer ends where the scene does, so no ring crosses it.
     const stage = host.querySelector('.tp-stage')
+    const end = ringsEnd && stage ? stage.getBoundingClientRect().bottom - hr.top - ringsEnd : Infinity
+    // The "More below" band sits under the stage: the layer ends where the scene does, so no ring crosses it.
     const foot = stage ? Math.max(0, Math.round(hr.bottom - stage.getBoundingClientRect().bottom)) : 0
-    const next = { boxes, count: nodes.length, foot }
+    const next = { boxes: boxes.filter((b) => b.top < end - 8), count: nodes.length, foot }
     setRings((r) => (JSON.stringify(r) === JSON.stringify(next) ? r : next))
-  }, [showing, traced, sceneId, theme, measure, tick, panes])
+  }, [showing, traced, sceneId, theme, measure, tick, panes, ringsEnd])
 
   // Where the traced colour is used. It is printed in the footer, never over the scene, and the
   // polite live region announces it when the selection changes.
@@ -499,10 +514,10 @@ export default function PreviewStage({
     <span className="ps-trace" role={live ? 'status' : undefined}>
       {showing && (
         <>
-          <span className="ps-vh">{traced.tagName || traced.name} {rings.boxes.length ? `used in ${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'is not used in this scene'}</span>
+          <span className="ps-vh">{traced.tagName || traced.name} {rings.count ? `used in ${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'is not used in this scene'}</span>
           <span className="ps-tr-vis" aria-hidden="true">
             {named && <span className="ps-tr-n">{traced.tagName || traced.name}</span>}
-            <span className="ps-tr-c">{named ? '· ' : ''}{rings.boxes.length ? `${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'Not used'}</span>
+            <span className="ps-tr-c">{named ? '· ' : ''}{rings.count ? `${rings.count} ${rings.count === 1 ? 'place' : 'places'}` : 'Not used'}</span>
           </span>
         </>
       )}
@@ -514,12 +529,13 @@ export default function PreviewStage({
   const trace = (key) => {
     window.clearTimeout(pinTimer.current)
     if (!traceOnCheck && picked && showing && key === role) { setPicked(false); return }
+    if (pinHolds && showing && key === traced.key) { setPicked(false); setRolesOn(false); setColoursOpen(false); return }
     setPicked(true)
     setRole(key)
     if (pinSetsCheck) setRolesOn(true)
     if (phone) {
       setColoursOpen(false)
-      if (pinSetsCheck) pinTimer.current = window.setTimeout(() => setRolesOn(false), PIN_MS)
+      if (pinSetsCheck && !pinHolds) pinTimer.current = window.setTimeout(() => setRolesOn(false), PIN_MS)
     }
   }
 
