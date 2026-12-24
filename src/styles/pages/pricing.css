@@ -206,7 +206,7 @@
 /* A plan set to end: the button that keeps it leads, the account button beside it, or under it on a phone. */
 .pricing .pa-ending-go { display: flex; flex-direction: column; gap: 12px; }
 .pricing.pricing .pa-ending-go :is(.pa-go, .hpl-ghost) { min-width: 0; min-height: 52px; margin-top: 0; font-family: inherit; }
-.pricing .pa-ending-err { margin: 12px 0 0; font-size: calc(14px * var(--ws-t, 1)); line-height: 1.5; color: var(--danger, var(--err-strong)); }
+.pricing .pa-ending-err { margin: 12px 0 0; scroll-margin-block: 12px; font-size: calc(14px * var(--ws-t, 1)); line-height: 1.5; color: var(--danger, var(--err-strong)); }
 @media (min-width: 768px) {
   .pricing .pa-ending-go { flex-flow: row wrap; }
   .pricing.pricing .pa-ending-go .pa-go { width: auto; min-height: 48px; }

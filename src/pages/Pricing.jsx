@@ -164,6 +164,9 @@ function EndingNotice({ alertKey, line, openPortal, children }) {
   useHostBillingNotice(alertKey)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const errorRef = useRef(null)
+  // On a phone the message lands behind the tab bar, so bring it into view.
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: 'nearest' }) }, [error])
   const keep = async () => {
     if (busy) return
     setBusy(true)
@@ -183,7 +186,7 @@ function EndingNotice({ alertKey, line, openPortal, children }) {
         </button>
         {children}
       </div>
-      {error && <p className="pa-ending-err" role="alert">{error}</p>}
+      {error && <p className="pa-ending-err" role="alert" ref={errorRef}>{error}</p>}
       <div className="pa-foot pa-foot--date"><p>{line}</p></div>
     </div>
   )

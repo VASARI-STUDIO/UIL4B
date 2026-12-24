@@ -4297,7 +4297,8 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 /* Where the phone tab bar is fixed along the bottom, the banner stacks above
    it instead of under it. The 74px in both leaves a toast its own row below. */
 @media (max-width:767px){
-  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom))}
+  /* Never taller than the room under the top bar: at very large text it scrolls, so Close stays in reach. */
+  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom));max-height:calc(100dvh - var(--nav-h) - var(--tabbar-h) - 86px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
   /* A thumb gets 44px. The cross keeps its place: its larger box runs into the card's own padding. */
   .bill-banner-cta{min-height:44px;padding-inline:18px}
   .bill-banner-link{display:inline-flex;align-items:center;min-height:44px;min-width:44px}

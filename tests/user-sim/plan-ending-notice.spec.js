@@ -56,6 +56,42 @@ test('when billing will not open, the card says so and the button works again', 
   await expect(button).toBeFocused()
 })
 
+for (const [width, height] of [[320, 568], [390, 664]]) {
+  test(`at ${width}x${height} the message about billing not opening sits above the tab bar`, async ({ page }) => {
+    watch(page, 'someone on a phone whose billing page fails to open')
+    await page.setViewportSize({ width, height })
+    await signIn(page, { plan: 'pro', subscription: ending() })
+    await page.route('**/api/create-portal', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }))
+    await go(page, '/plans')
+    await card(page).getByRole('button', { name: 'Keep Pro' }).click()
+    const alert = card(page).getByRole('alert')
+    await expect(alert).not.toBeEmpty()
+    await expect.poll(() => alert.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return [r.top + 1, r.bottom - 1].every((y) => el.contains(document.elementFromPoint(r.left + 20, y)))
+    })).toBe(true)
+    await expect(card(page).getByRole('button', { name: 'Keep Pro' })).toBeInViewport({ ratio: 1 })
+  })
+}
+
+test('at 320 and 200% text the longest notice keeps Close and its buttons in reach', async ({ page }) => {
+  watch(page, 'someone on a small phone with very large text whose payment was reversed')
+  await page.setViewportSize({ width: 320, height: 568 })
+  await signIn(page, { plan: 'free', subscription: { status: 'canceled', interval: 'monthly', accessRevoked: true, accessRevokedReason: 'refund', accessRevokedAt: Date.now() - 86400000 } })
+  await go(page, '/plans')
+  await expect(notice(page)).toBeVisible()
+  await notice(page).evaluate((el) => {
+    const all = [el, ...el.querySelectorAll('*')].map((n) => [n, parseFloat(getComputedStyle(n).fontSize)])
+    for (const [n, size] of all) n.style.setProperty('font-size', `${size * 2}px`, 'important')
+  })
+  const bar = await page.locator('header.pnav, .pnav').first().boundingBox()
+  await expect.poll(async () => (await notice(page).boundingBox()).y).toBeGreaterThanOrEqual(bar.y + bar.height)
+  expect(await notice(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await notice(page).getByRole('link', { name: 'Settings' }).click({ trial: true })
+  await notice(page).locator('.bill-banner-x').click()
+  await expect(notice(page)).toHaveCount(0)
+})
+
 test('leaving Plans brings the notice back, and returning hides it again', async ({ page }) => {
   watch(page, 'someone moving between Plans and Settings')
   await signIn(page, { plan: 'pro', subscription: ending() })
