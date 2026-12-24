@@ -4,9 +4,9 @@
 import { TEXT_NEEDS, LARGE_NEEDS, ratioLabel, needsLabel, passes } from './checks.js'
 
 export const JOBS = {
-  body: { key: 'body', name: 'Body text', needs: TEXT_NEEDS },
+  body: { key: 'body', name: 'Normal text', needs: TEXT_NEEDS },
   large: { key: 'large', name: 'Large text', needs: LARGE_NEEDS },
-  ui: { key: 'ui', name: 'UI parts', needs: LARGE_NEEDS },
+  ui: { key: 'ui', name: 'UI parts', many: true, needs: LARGE_NEEDS },
 }
 
 /** The jobs of the reused Text scene, as its own rows name them. */
@@ -18,26 +18,23 @@ export const TEXT_JOBS = [
 /** The jobs of the reused Form scene. */
 export const FORM_JOBS = [
   { key: 'text', name: 'Text', needs: TEXT_NEEDS },
-  { key: 'edge', name: 'Edges and ring', needs: LARGE_NEEDS },
+  { key: 'edge', name: 'Edges and ring', many: true, needs: LARGE_NEEDS },
 ]
 
 /** True when the pair fails this job. */
 export const fails = (job, ratio) => !passes(ratio, job.needs)
 
-/** One legend entry per job: the pair's ratio first, then "name needs · Passes/Fails" per job. */
+/** One legend entry per job: what it needs, and whether the pair passes. */
 export function legendRows(jobs, ratio) {
-  return [
-    { key: 'pair', label: 'Pair', text: ratioLabel(ratio), pass: null },
-    ...jobs.map((j) => ({ key: j.key, label: j.name, text: needsLabel(j.needs), pass: !fails(j, ratio) })),
-  ]
+  return jobs.map((j) => ({ key: j.key, label: j.name, verb: j.many ? 'need' : 'needs', text: needsLabel(j.needs), pass: !fails(j, ratio) }))
 }
 
 /** The footer result for a scene's jobs. */
 export function sceneFlag(jobs, ratio) {
   const r = ratioLabel(ratio)
   const bad = jobs.filter((j) => fails(j, ratio))
-  if (!bad.length) return { tone: 'ok', text: `Every part passes, ${r}` }
+  if (!bad.length) return { tone: 'ok', icon: 'check-circle', text: `Every part passes, ${r}`, short: 'Every part passes' }
   const first = bad[0]
-  const rest = bad.length > 1 ? ` (${bad.length - 1} more)` : ''
-  return { tone: 'error', text: `${first.name} fails at ${r}, needs ${needsLabel(first.needs)}${rest}`, short: `${first.name} fails${rest}` }
+  if (bad.length === jobs.length) return { tone: 'error', icon: 'x-circle', text: `Every part fails at ${r}`, short: 'Every part fails' }
+  return { tone: 'error', text: `${first.name} ${first.many ? 'fail' : 'fails'} at ${r}, needs ${needsLabel(first.needs)}`, short: `${first.name} ${first.many ? 'fail' : 'fails'}` }
 }

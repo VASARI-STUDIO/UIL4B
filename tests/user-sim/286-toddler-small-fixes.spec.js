@@ -121,7 +121,7 @@ test.describe('Hex fields that refuse what was typed', () => {
     await expect(field).toHaveValue('#010203')
   })
 
-  test('the contrast field says why a short wrong value went back', async ({ page }) => {
+  test('the contrast field keeps a short wrong value to be corrected, says why, and Escape brings the colour back', async ({ page }) => {
     watch(page, 'someone typing a word that is not a colour')
     await go(page, '/create/contrast')
     const input = page.locator('.cc input.cc-hex-input').first()
@@ -130,9 +130,13 @@ test.describe('Hex fields that refuse what was typed', () => {
     await input.fill('zzz')
     await expect(hint, 'three characters is not yet a finished attempt').toHaveText('')
     await input.press('Enter')
-    await expect(input).toHaveValue(kept)
+    await expect(input).toHaveValue('zzz')
     await expect(hint).toContainText(CONTRAST_HINT)
     await expect(input).toHaveAccessibleDescription(new RegExp(CONTRAST_HINT))
+    expect(new URL(page.url()).search, 'the pair is untouched').not.toMatch(/zzz/i)
+    await input.press('Escape')
+    await expect(input).toHaveValue(kept)
+    await expect(hint).toHaveText('')
     await input.fill('#1F2937')
     await expect(hint).toHaveText('')
   })

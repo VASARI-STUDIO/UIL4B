@@ -46,7 +46,6 @@ const SURFACES = [
   ['/create/icons', ['.lbry-search', '.ibub', '.lib-switch-btn']],
   ['/create/font-gallery', ['.lbry-search']],
   ['/learn', ['.lbry-search']],
-  ['/create/contrast', ['.ps-seg']],
   ['/plans', ['.pl-switch']],
   ['/seo', ['.seo-seg']],
 ]
@@ -128,11 +127,8 @@ for (const width of [1440, 390]) {
 
     for (const [route, listed] of SURFACES) {
       // The one header's search is the same control on the sales pages: a pill from 1200, an icon below.
-      // On a phone the frame's Light/Dark switch lives in the scene picker sheet, not in a row of its own, so
-      // the contrast route's switch is painted from the desktop width only.
       // The homepage's own phone layout has no search bar in the page.
-      const phoneHidden = new Set(width !== 390 ? [] : { '/create/contrast': ['.ps-seg'], '/': ['.hcmd-bar'] }[route])
-      const selectors = (route === '/' ? [...listed, HEADER_SEARCH] : listed).filter((s) => !phoneHidden.has(s))
+      const selectors = route !== '/' ? listed : width === 390 ? [HEADER_SEARCH] : [...listed, HEADER_SEARCH]
       await go(page, route)
       for (const selector of selectors) {
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})

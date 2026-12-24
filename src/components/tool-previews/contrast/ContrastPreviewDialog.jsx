@@ -12,7 +12,10 @@ import { slotColours, tokens as paletteRoleTokens } from '../palette/tokens.js'
 import { chromeFor } from './scenes.jsx'
 import { SignupScene, PricingScene, AlertScene, TextPageScene, FormPageScene } from './scenes/DialogScenes.jsx'
 import { SCENE_FONTS } from './scenes/sceneParts.js'
+import useOpeningView from './useOpeningView.js'
+import ToolIcon from '../../tool/ToolIcon'
 import { JOBS, TEXT_JOBS, FORM_JOBS, legendRows, sceneFlag } from './dialogChecks.js'
+import { ratioLabel } from './checks.js'
 import '../../../styles/tool-previews/contrast-dialog.css'
 import '../../../styles/tool-previews/contrast-dialog-pages.css'
 
@@ -23,7 +26,7 @@ const DEVICES = [
 ]
 const NOTE = 'Branding projects. Sample content.'
 const KEY = 'ctd-show-parts'
-const PRODUCT_GROUP = 'Real screens'
+const PRODUCT_GROUP = 'Product screens'
 const PLAIN_GROUP = 'Plain pages'
 
 const SCENES = [
@@ -31,7 +34,7 @@ const SCENES = [
   { id: 'pricing', name: 'Pricing', subtitle: 'Bluedoor Rooms', group: PRODUCT_GROUP, line2: 'Small rows, figures', Scene: PricingScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'alert', name: 'Alert', subtitle: 'Understorey', group: PRODUCT_GROUP, line2: 'Alert, toast, icons', Scene: AlertScene, jobs: [JOBS.body, JOBS.large, JOBS.ui] },
   { id: 'text', name: 'Text', subtitle: 'Article', group: PLAIN_GROUP, line2: 'Sizes', Scene: TextPageScene, jobs: TEXT_JOBS },
-  { id: 'form', name: 'Form', subtitle: 'Settings form', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormPageScene, jobs: FORM_JOBS },
+  { id: 'form', name: 'Form', subtitle: 'Ledgerly', group: PLAIN_GROUP, line2: 'Edges and ring', Scene: FormPageScene, jobs: FORM_JOBS },
 ]
 
 const readCheck = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
@@ -49,10 +52,11 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
 export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, onClose }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
+  const roomy = useMediaQuery('(min-width: 1280px)')
   const tall = useMediaQuery('(min-height: 500px)')
   const layout = !tall || !mid ? 'phone' : 'index'
   const phoneLayout = layout === 'phone'
-  useBackClosesDialog(phoneLayout, onClose)
+  useBackClosesDialog(true, onClose)
   const dialogRef = useModalDialog(onClose)
   // The pages' faces start loading as the dialog opens, so no scene waits on a font when it is picked.
   useEffect(() => { SCENE_FONTS.forEach((f) => document.fonts?.load(f).catch(() => {})) }, [])
@@ -63,7 +67,8 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const [check, setCheck] = useState(readCheck)
   const scene = SCENES.find((s) => s.id === sceneId) || SCENES[0]
 
-  const auto = phoneLayout || !wide ? 'phone' : 'desktop'
+  // Each window opens on the device it can show near its real size.
+  const auto = phoneLayout || !wide ? 'phone' : roomy ? 'desktop' : 'tablet'
   const device = DEVICES.find((d) => d.id === (picked || auto)) || DEVICES[2]
   const narrow = device.width < 700
   const chrome = useMemo(
@@ -76,22 +81,23 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
     name: (
       <span className="ctd-lg" data-key={r.key}>
         <span className="ctd-lg-n">{r.label}</span>{' '}
-        <span className="ctd-lg-v">{r.text}</span>
-        {r.pass !== null && <span className="ctd-lg-j"> · <span className={r.pass ? 'ctd-lg-p' : 'ctd-lg-f'}>{r.pass ? 'Passes' : 'Fails'}</span></span>}
+        <span className="ctd-lg-v"><span className="ctd-lg-verb">{r.verb} </span>{r.text}</span>
+        <span className={r.pass ? 'ctd-lg-j ctd-lg-p' : 'ctd-lg-j ctd-lg-f'}><ToolIcon name={r.pass ? 'check-circle' : 'x-circle'} size={16} />{r.pass ? 'Pass' : 'Fail'}</span>
       </span>
     ),
     swatch: 'transparent',
   })), [scene, ratio])
   const flagFull = useMemo(() => sceneFlag(scene.jobs, ratio), [scene, ratio])
-  // From 768 to 1023 the footer is one row: a short flag on screen, the full sentence kept for
-  // screen readers and the title.
-  const flag = !phoneLayout && !wide && flagFull.short
+  // From 768 to 1023 a mixed result is long, so it is short on screen, with the full sentence kept
+  // for screen readers and the title.
+  const flag = !phoneLayout && !wide && !flagFull.icon
     ? { ...flagFull, text: (<span title={flagFull.text}><span className="ctd-flag-short" aria-hidden="true">{flagFull.short}</span><span className="ctd-flag-full">{flagFull.text}</span></span>) }
     : flagFull
 
   // Pinning a chip brings the first element doing that job into view (the stage scrolls, nothing
   // else moves). The chip's job is read from its own data-key; an unpin click is left alone.
   const cardRef = useRef(null)
+  useOpeningView(cardRef, `${layout} ${scene.id} ${device.id}`)
   const onPinCapture = (e) => {
     const chip = e.target.closest?.('.ps-lg')
     const key = chip?.querySelector('[data-key]')?.dataset.key
@@ -116,11 +122,13 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-parts={check && flagFull.tone === 'ok' ? 'pass' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
+    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink, '--ctd-page': bg }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-parts={check && flagFull.tone === 'ok' ? 'pass' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
           title={scene.name}
+          phoneTitle="Preview"
+          themeLabel="Surround"
           onClose={onClose}
           layout={layout}
           scenes={sceneList}
@@ -142,10 +150,12 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           viewport={{ width: device.width, height: device.id === 'phone' ? 700 : 800 }}
           fill
           railHeading="Scenes"
-          legendTitle="Parts in this scene"
-          legendLabel="Pair"
+          legendTitle={phoneLayout ? `Parts in this scene, ${ratioLabel(ratio)}` : 'Parts in this scene'}
+          legendButton={roomy ? undefined : `${legend.length} parts checked`}
+          legendLabel="Parts"
           legend={legend}
           flag={flag}
+          flagShort={flagFull.text}
           note={NOTE}
         />
       </div>
