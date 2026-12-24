@@ -21,7 +21,6 @@
   /* The quietest ink alpha text may use. Light needs more: .66 reads 5.3:1 on the
      darkest surface it sits on (the switch track), .56 reads 3.9:1. */
   --pa-quiet: .56;
-  --pa-chroma-hues: hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%);
   --hpl-ink: var(--sp-ink);
   --hpl-page: var(--sp-page);
   font-family: var(--hm-font);
@@ -164,23 +163,25 @@
   flex-wrap: wrap;
   gap: 12px 24px;
 }
-/* An account already on Pro has nothing to choose: the heading runs on one line with the price it
-   pays at the far edge, its button and note sit in a row under them, and the two kits run side by
-   side across the panel. The price adds no height, so Free ends level with or without one. */
+/* An account already on Pro has nothing to choose: the heading runs on one line, the price it pays
+   sits under it with the account button at the far end of the same row, and the two kits run side by
+   side across the panel. With no price to show, the button takes that row alone. */
 .pricing .pa-pair .pa-pro-grid--mine .pa-slot { min-height: 0; }
 @media (min-width: 768px) {
   .pricing .pa-pair .pa-pro-grid--mine { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: none; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-pro-top { display: contents; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-proline { grid-column: 1; grid-row: 1; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-active { grid-column: 1; grid-row: 2; }
-  .pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1; grid-row: 3; max-width: none; }
-  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 2; grid-row: 1 / span 2; margin: 0; min-height: 0; justify-content: flex-end; }
+  .pricing .pa-pair .pa-pro-grid--mine .hpl-tagline { grid-column: 1 / -1; grid-row: 3; max-width: none; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; grid-row: 4; margin: 20px 0 0; min-height: 0; }
+  .pricing .pa-pair .pa-pro-grid--mine .pa-amt { --pa-amt: 44px; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-price--hold { display: none; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 2; grid-row: 3; margin: 0; text-align: right; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 1 / -1; grid-row: 4; align-self: start; display: flex; max-width: none; min-height: 0; margin-top: 20px; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-slot { grid-column: 1; grid-row: 5; margin: 4px 0 0; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-act { grid-column: 2; grid-row: 4 / span 2; align-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: none; min-height: 0; margin-top: 16px; }
+  .pricing .pa-pair .pa-pro-grid--mine:has(.pa-price--hold) > .pa-act { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 12px 24px; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-act .hpl-ghost { width: auto; min-height: 48px; margin-top: 0; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-foot { margin-top: 0; min-height: 0; }
-  .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 5; margin-top: 28px; }
+  .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-column: 1 / -1; grid-row: 6; margin-top: 24px; }
   .pricing .pa-pair .pa-pro-grid--mine .pa-covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .pricing .pa-act--none { margin-top: 8px; min-height: 0; gap: 0; }
@@ -239,44 +240,9 @@
 }
 .pricing .hm-close-cta { justify-content: center; padding: 0 28px; }
 
-/* The buy buttons' hover: the colour-band ring from global.css, drawn 3px off the pill's edge
-   because the pill is filled. It thickens and turns once to 140deg, then holds. */
-.pricing :is(.pa-go, .hm-close-cta) { position: relative; }
+/* A filled button only shifts its tone on hover; the coloured ring belongs to the outline buttons. */
 .pricing .hpl-btn:hover,
-.pricing .hm-close-cta:hover { text-decoration: none; }
-.pricing :is(.pa-go, .hm-close-cta)::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  padding: var(--chroma-w);
-  border-radius: inherit;
-  background: conic-gradient(from var(--chroma-angle), var(--pa-chroma-hues));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  pointer-events: none;
-  --chroma-angle: 0deg;
-  --chroma-w: .5px;
-  transition: opacity 280ms cubic-bezier(.25, 1, .5, 1), --chroma-w 0s linear 280ms, --chroma-angle 0s linear 280ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pricing :is(.pa-go, .hm-close-cta):not([aria-disabled="true"]):hover::before {
-    opacity: 1;
-    --chroma-w: 1.5px;
-    --chroma-angle: 140deg;
-    transition: opacity 320ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-w 360ms cubic-bezier(.25, 1, .5, 1) 40ms, --chroma-angle 560ms cubic-bezier(.45, .05, .3, 1) 40ms;
-  }
-}
-/* The ink focus ring takes the same place, so the two never draw together. */
-.pricing :is(.pa-go, .hm-close-cta):focus-visible::before { content: none; }
-html[data-reduced-motion="true"] .pricing.pricing :is(.pa-go, .hm-close-cta)::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .pricing.pricing :is(.pa-go, .hm-close-cta)::before { --chroma-w: 1.5px; --chroma-angle: 140deg; transition: opacity 120ms linear; }
-}
-@media (forced-colors: active) {
-  .pricing :is(.pa-go, .hm-close-cta)::before { content: none; }
-}
+.pricing :is(.hm-close-cta, .hm-close-ghost):hover { text-decoration: none; }
 
 /* The kit pictures. */
 .pricing .pa-covers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -365,12 +331,17 @@ html[data-reduced-motion="true"] .pricing.pricing :is(.pa-go, .hm-close-cta)::be
   .pricing .pa-pair > .hpl-card { padding-top: 24px; padding-bottom: 32px; }
   /* Smaller pictures, so the two buttons still share a line above the fold. */
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) { grid-template-columns: minmax(0, 1fr) minmax(0, 300px); }
-  .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .pa-freefig { width: 256px; margin: 12px 0 16px; }
+  .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .pa-freefig { margin: 12px 0 16px; }
   .pricing .pa-hpl .hpl-free .hpl-amount { margin-top: 0; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .hpl-tagline { margin-top: 12px; }
   .pricing .pa-pro-grid:not(.pa-pro-grid--mine) .pa-price { margin-top: 16px; }
   .pricing .pa-slot { min-height: 42px; }
   .pricing .pa-act:not(.pa-act--none) { margin-top: 16px; }
+}
+
+/* A 720 high window has no room for the full-width Free picture above the button. */
+@media (min-width: 1200px) and (max-height: 739px) {
+  .pricing .pa-pair:not(:has(.pa-pro-grid--mine)) .pa-freefig { width: 256px; }
 }
 
 /* ── Comparison: a native table. No overflow on the panel, or the sticky head breaks. ── */

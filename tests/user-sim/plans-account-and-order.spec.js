@@ -191,16 +191,23 @@ test.describe('the two panels line up, and Pro has one outline', () => {
     expect(await pro(page).evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
   })
 
-  test('the trial button is plain words, and its coloured ring shows only on hover', async ({ page }) => {
+  test('the trial button is plain words and shifts tone on hover; the coloured ring is on the outline button', async ({ page }) => {
     watch(page, 'someone about to start a trial')
     await stub(page)
     await go(page, '/plans')
     const trial = pro(page).locator('.pa-cta a')
     await expect(trial).toHaveText('Start 7-day free trial')
     await expect(trial.locator('svg')).toHaveCount(0)
-    const ring = () => trial.evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
-    expect(await ring(), 'the ring is on before anyone points at the button').toBe(0)
+    const fill = () => trial.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const rest = await fill()
     await trial.hover()
-    await expect.poll(ring, { message: 'the ring does not show on hover' }).toBe(1)
+    await expect.poll(fill, { message: 'the trial button does not answer the pointer' }).not.toBe(rest)
+    expect(await trial.evaluate((el) => getComputedStyle(el, '::before').content), 'a filled button has a ring').toBe('none')
+
+    const open = page.locator('.hpl-free').getByRole('link', { name: 'Open the toolkit' })
+    const ring = () => open.evaluate((el) => Number(getComputedStyle(el, '::before').opacity))
+    expect(await ring(), 'the ring is on before anyone points at the button').toBe(0)
+    await open.hover()
+    await expect.poll(ring, { message: 'the ring does not show on hover' }).toBeGreaterThan(0.9)
   })
 })
