@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
-import { EXPORT_KIT_ROWS, EXPORT_SWITCH, EXPORT_TITLE, PANEL_LABEL, PHONE_PANEL_LABEL } from '../../src/components/home/hero-loop/loopData.js'
+import { EXPORT_KIT_ROWS, EXPORT_SWITCH, EXPORT_TITLE, PANEL_LABEL } from '../../src/components/home/hero-loop/loopData.js'
 import { stackedRows, splitRows } from '../../src/components/home/hero-loop/loopVals.js'
 
 const DIR = new URL('../../src/components/home/hero-loop/', import.meta.url)
@@ -15,7 +15,7 @@ test('the loop lists the dialog kits, in its order, the free one untagged', () =
 })
 
 test('no removed export format is named anywhere in the loop', () => {
-  for (const f of ['loopData.js', 'loopVals.js', 'loopValsPhone.js', 'LoopLarge.jsx', 'LoopStandard.jsx', 'LoopTablet.jsx', 'LoopPhone.jsx']) {
+  for (const f of ['loopData.js', 'loopVals.js', 'LoopLarge.jsx', 'LoopStandard.jsx', 'LoopTablet.jsx']) {
     const src = readFileSync(new URL(f, DIR), 'utf8')
     assert.doesNotMatch(src, /UI kit|Style guide|App-ready|ui-kit\.html|\['Slides'|\['Book'|\['Code'/, f)
   }
@@ -34,7 +34,7 @@ test('the free row stands apart from the Pro run, and the switch opens room unde
 test('the panel title is the dialog\'s and the screen-reader names speak of kits, not a book', () => {
   assert.equal(EXPORT_TITLE, 'Export your brand')
   assert.match(readFileSync(new URL('../../src/components/export/ExportKitMenu.jsx', import.meta.url), 'utf8'), /'Export your brand'/)
-  for (const label of [PANEL_LABEL, PHONE_PANEL_LABEL]) {
+  for (const label of [PANEL_LABEL]) {
     assert.doesNotMatch(label, /\bbook\b/i)
     for (const [name] of EXPORT_KIT_ROWS) assert.ok(label.includes(name), name)
   }

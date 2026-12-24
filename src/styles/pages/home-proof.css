@@ -103,3 +103,6 @@
   .hp-h { font-size:calc(48px * var(--ws-t,1)); line-height: 1.04; }
   .hp-sub { font-size:calc(17px * var(--ws-t,1)); }
 }
+
+/* The phone page has these links in its footer's Community row. */
+@media (max-width: 767px) { .spectrum-home .hp { display: none; } }

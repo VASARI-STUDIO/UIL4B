@@ -7,7 +7,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
-const LOOPS = ['LoopLarge', 'LoopStandard', 'LoopTablet', 'LoopPhone']
+const LOOPS = ['LoopLarge', 'LoopStandard', 'LoopTablet']
 const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8')
 
 test('every loop size paints the colour sheet from --hl-pop, not a fixed hex', () => {
