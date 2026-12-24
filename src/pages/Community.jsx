@@ -154,7 +154,7 @@ export default function Community({ toast }) {
       <header className="cm-head">
         <div className="cm-head-copy">
           <h1 className="cm-h1">Community Hub</h1>
-          <p className="cm-lead">Brand kits, exports and inspiration made with UI L4B.</p>
+          <p className="cm-lead">Brand kits, icons and exports made with UI L4B.</p>
           <SampleLine />
         </div>
         <div className="cm-head-actions">

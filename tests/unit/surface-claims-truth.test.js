@@ -341,9 +341,10 @@ test('nothing says visitors can share or publish their work on Community while i
   const makers = [...new Set([...read('src/data/communityShowcase.js').matchAll(/handle: '([^']+)'/g)].map((m) => m[1]))]
   assert.deepEqual(makers, ['uil4b'], 'members\' work is on show now: these words, and this check, can change')
   const words = ['src/data/toolTree.js', 'src/data/toolIndex.js', 'src/data/routeMetaMap.js', 'src/pages/SiteMap.jsx',
-    'src/components/home/HomeProof.jsx', 'public/llms.txt']
+    'src/components/home/HomeProof.jsx', 'src/pages/Community.jsx', 'src/pages/CommunityProfile.jsx',
+    'scripts/shell-copy.mjs', 'public/llms.txt']
   for (const file of words) {
     // Mutation: put any of the old lines back.
-    assert.doesNotMatch(stripComments(read(file)), /Share your designs|submit your own|Share designs and|for everyone to use|Share and Find Ideas|community inspiration/i, file)
+    assert.doesNotMatch(stripComments(read(file)), /Share your designs|submit your own|Share designs and|for everyone to use|Share and Find Ideas|community inspiration|exports and inspiration|shows here and in the libraries/i, file)
   }
 })

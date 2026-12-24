@@ -260,7 +260,7 @@ function Profile({ hub, person, own, toast }) {
         ) : (
           <div className="cm-empty cm-empty-left">
             <h2 className="cm-empty-h">{tab === 'made' ? 'Nothing made here yet' : 'No inspiration here yet'}</h2>
-            <p className="cm-empty-t">{own ? 'Work a reviewer approves shows here and in the libraries. What is still waiting is under Your submissions below.' : 'UI L4B has nothing in this section.'}</p>
+            <p className="cm-empty-t">{own ? 'Work a reviewer approves shows here, and approved palettes and gradients join the libraries. What is still waiting is under Your submissions below.' : 'UI L4B has nothing in this section.'}</p>
           </div>
         )}
       </div>
