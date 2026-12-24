@@ -1,6 +1,6 @@
 // Small fixes found by a hands-on test of the tool and library pages, one describe each.
 //
-//   1. The Suggest variations "See Pro plans" button closes its panel and goes
+//   1. The Suggest variations "See what Pro adds" button closes its panel and goes
 //      to /plans, like every other upgrade call to action. It does not stack a
 //      second dialog over the first.
 //   2. A Soon tool's URL still redirects, but the arrival says so in a toast.
@@ -52,7 +52,7 @@ test.describe('Suggest variations: the Pro button', () => {
 
         const block = panel.locator('.plb-sw-problock')
         await expect(block, 'Free sees the Pro block at the end of the list').toBeVisible()
-        await block.getByRole('link', { name: 'See Pro plans' }).click()
+        await block.getByRole('link', { name: 'See what Pro adds' }).click()
 
         await expect(page).toHaveURL(/\/plans$/)
         await expect(page.getByRole('dialog'), 'no dialog survives the trip to /plans').toHaveCount(0)

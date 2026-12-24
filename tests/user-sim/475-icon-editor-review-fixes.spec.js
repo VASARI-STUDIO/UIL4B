@@ -31,7 +31,7 @@ test('free at 390: Custom opens the Pro popup, as it does wider', async ({ brows
   const { ctx, page } = await openAs(browser, 'free', { width: 390, height: 844 })
   await expect(sizeGroup(page).locator('.ied-cell-s[data-s="20"]'), '20 has a chip at 390 too').toHaveCount(1)
   await sizeGroup(page).getByRole('radio', { name: /^Custom/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Save this icon at any size' })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Custom size' })).toHaveCount(0)
   await ctx.close()
 })
@@ -39,7 +39,7 @@ test('free at 390: Custom opens the Pro popup, as it does wider', async ({ brows
 test('Tab inside the Pro popup stays in the popup', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'free', { width: 1440, height: 900 })
   await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })
   await expect(dialog).toBeVisible()
   // The popup takes focus a beat after it shows; a Tab sent before that starts from the editor behind it.
   await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement)), { message: 'focus never moved into the Pro popup' }).toBe(true)

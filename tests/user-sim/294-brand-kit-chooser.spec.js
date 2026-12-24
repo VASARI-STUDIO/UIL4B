@@ -431,7 +431,7 @@ test.describe('The brand kit chooser', () => {
     await row.getByRole('button', { name: 'Save as project' }).click()
     const refusal = page.getByTestId('parked-save-refusal')
     await expect(refusal).toBeVisible()
-    await expect(refusal).toContainText('Free plan saves up to 3 projects')
+    await expect(refusal).toContainText('Your 3 projects are saved.')
     await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(row, 'the refusal is inside the row, which stays').toBeVisible()
     expect((await readJson(page, PARKED))?.design?.palette?.colors, 'the kit is still put aside').toEqual(WORK.palette.colors)

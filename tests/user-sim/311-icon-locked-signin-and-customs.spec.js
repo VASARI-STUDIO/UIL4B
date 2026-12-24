@@ -4,14 +4,14 @@
 // Cards 6457cc18d9 and 578fced35e (src/pages/IconLibrary.jsx, src/utils/customIcons.js).
 //
 //   (a) Signed out, choosing a Pro pack shows the gate wall with a "Log in"
-//       primary button (it opens the sign-in dialog) and a "See Pro plans" link
+//       primary button (it opens the sign-in dialog) and a "See what Pro adds" link
 //       to /plans. Its copy says the pack is Pro.
 //   (b) A hostile record in localStorage `vs-custom-icons` runs nothing when My
 //       icons opens, nothing hostile reaches the page, and a clean record draws as
 //       <svg><use></svg> inside the grid.
 //
 // MUTATION: in IconLibrary.jsx make `anonOnPro` always false -> (a) fails on the
-//   primary button being "See what Pro includes" and on the missing secondary link.
+//   primary button being "See what Pro adds" and on the missing secondary link.
 // MUTATION: in browseCustom replace `cleanCustomIcons(readCustomIcons())` with
 //   `readCustomIcons()` -> (b) fails on the script text / on* attribute being in the DOM.
 // MUTATION: in cellGlyph make `customSymbolRef(icon)` return '' -> (b) fails: the clean
@@ -46,15 +46,15 @@ test.describe('(a) a Pro pack for a signed-out visitor', () => {
     const wall = page.locator('.ig-gate')
     await expect(wall).toBeVisible()
     await expect(wall).toContainText('Simple Icons is Pro')
-    await expect(wall.getByRole('link', { name: 'See Pro plans' })).toHaveAttribute('href', '/plans')
-    await expect(wall.getByRole('link', { name: 'See what Pro includes' }), 'no straight-to-plans primary').toHaveCount(0)
+    await expect(wall.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
+    await expect(wall.getByRole('link', { name: 'See what Pro adds' }), 'no straight-to-plans primary').toHaveCount(0)
 
     await wall.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByRole('dialog'), 'the primary button opens the sign-in dialog').toBeVisible()
     await expect(page).toHaveURL(new RegExp(`${ROUTE}$`))
     await page.keyboard.press('Escape')
 
-    await wall.getByRole('link', { name: 'See Pro plans' }).click()
+    await wall.getByRole('link', { name: 'See what Pro adds' }).click()
     await expect(page).toHaveURL(/\/plans$/)
   })
 
@@ -66,7 +66,7 @@ test.describe('(a) a Pro pack for a signed-out visitor', () => {
     await chooseIconPack(page, 'solar')
     const wall = page.locator('.ig-gate')
     await expect(wall).toContainText('needs a free account')
-    await expect(wall.getByRole('link', { name: 'See Pro plans' }), 'the free wall has no plans link').toHaveCount(0)
+    await expect(wall.getByRole('link', { name: 'See what Pro adds' }), 'the free wall has no plans link').toHaveCount(0)
     await wall.getByRole('button', { name: 'Log in' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
   })

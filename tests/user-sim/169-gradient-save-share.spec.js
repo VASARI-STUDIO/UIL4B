@@ -1018,7 +1018,7 @@ test.describe('Save or share menu geometry on the gradient', () => {
 // a Pro one never does, so these run as a free member and as a signed-out visitor.
 const LOCK_NOTE = '.grd-note'
 const STOP_SWATCH = '.grd-stop-swatch'
-const PRO_PROMPT = 'Editing gallery gradients is Pro'
+const PRO_PROMPT = 'Make this gradient your own'
 const PALETTE_URL = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 const paletteMenuOf = (page) => page.getByRole('dialog', { name: 'Save, share and export this palette' })
 

@@ -1,7 +1,7 @@
 // A FREE VIEWER CAN PRESS CUSTOM SIZE, AND NOTHING CHANGES.
 //
 // Custom is marked Pro (lock and tag). A Free or signed-out viewer who presses it gets the shared Pro
-// popup headed "Custom export sizes are Pro" and the size stays at 24: no field opens, Copy SVG,
+// popup headed "Save this icon at any size" and the size stays at 24: no field opens, Copy SVG,
 // Download, Save and the code Copy stay live, and there is no preview line. (This replaces the old
 // rule where Free could preview a custom size and only the export was locked; the popup itself is
 // covered in 464-icon-pro-control-cta.spec.js.) A Pro viewer gets the field with no popup.
@@ -60,7 +60,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
       await expect(customRadio(page).locator('svg'), 'the Custom chip has a lock').toBeVisible()
       await expect(page.locator('.ied-sizes-rail .ied-sz-n svg:not(.ied-sz-tick)'), 'only the Custom cell is marked').toHaveCount(1)
       await customRadio(page).click()
-      const dialog = page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })
+      const dialog = page.getByRole('dialog', { name: 'Save this icon at any size', exact: true })
       await expect(dialog).toBeVisible()
       await expect(dialog.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
       await ctx.close()
@@ -69,7 +69,7 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
     test('pressing Custom changes nothing: no field, still 24, Copy SVG and the rest stay live, no reason line', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await customRadio(page).click()
-      await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Save this icon at any size', exact: true })).toBeVisible()
       await expect(sizeInput(page), 'a custom field opened').toHaveCount(0)
       await expect(page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: '24 pixels' })).toHaveAttribute('aria-checked', 'true')
       await expect(primary(page), 'the primary button is still Copy SVG').toHaveAccessibleName('Copy SVG')
@@ -84,9 +84,9 @@ for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out v
     test('after the popup closes, a preset still works and Copy SVG writes that file', async ({ browser }) => {
       const { ctx, page } = await openAs(browser, plan)
       await customRadio(page).click()
-      await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
+      await expect(page.getByRole('dialog', { name: 'Save this icon at any size', exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('dialog', { name: 'Save this icon at any size', exact: true })).toHaveCount(0)
       await page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name: '32 pixels' }).click()
       await primary(page).click()
       await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)

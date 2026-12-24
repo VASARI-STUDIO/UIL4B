@@ -137,7 +137,7 @@ for (const width of WIDTHS) {
 
       const notice = page.locator('.ig-notice[role="status"]')
       await expect(notice).toHaveText(new RegExp(`^${CARBON_LOGOS.length} Carbon brand logos are on Pro\\.`))
-      await expect(notice.getByRole('button', { name: 'See what Pro includes' })).toBeVisible()
+      await expect(notice.getByRole('button', { name: 'See what Pro adds' })).toBeVisible()
     })
 
     test('the Pro-only notice is for Carbon on a free account alone', async ({ page }) => {

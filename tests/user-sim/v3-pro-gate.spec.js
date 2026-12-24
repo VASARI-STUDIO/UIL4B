@@ -69,7 +69,7 @@ test.describe('desktop, 1440', () => {
     await expect(dialog).toHaveAttribute('data-gate', GATE)
     await expect(dialog).toHaveAttribute('aria-modal', 'true')
     await expect(dialog.locator('[data-pane="system"]')).toBeVisible()
-    await expect(dialog.locator('.pg-pane .pg-lock')).toContainText('Analogous is a Pro colour system')
+    await expect(dialog.locator('.pg-pane .pg-lock')).toContainText('Analogous comes with Pro')
     const box = await dialog.boundingBox()
     expect(Math.round(box.width), 'the two-pane dialog is 880px').toBe(880)
     const pane = await dialog.locator('.pg-pane').boundingBox()

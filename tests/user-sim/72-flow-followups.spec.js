@@ -294,7 +294,7 @@ test.describe('4 — an error toast stays until it is read or dismissed; a succe
 
       const toast = page.locator('.toast-error.show')
       await expect(toast).toBeVisible()
-      await expect(toast).toContainText(`Free plan saves up to ${CAP} projects`)
+      await expect(toast).toContainText(`Your ${CAP} projects are saved.`)
       await expect(toast).toHaveAttribute('role', 'alert')
       // The old clock was 1.8s for everything. An error holds for at least six.
       await page.waitForTimeout(TOAST_MIN_MS + 700)

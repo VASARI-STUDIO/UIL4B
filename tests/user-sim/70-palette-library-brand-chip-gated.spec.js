@@ -12,7 +12,7 @@
 // way forward for the viewer's tier:
 //
 //   signed in, free   "Brand systems are part of Pro", "Upgrade to Pro" -> /plans
-//   signed out        the same heading, "See what Pro includes" -> /plans, plus a
+//   signed out        the same heading, "See what Pro adds" -> /plans, plus a
 //                     "Log in" button. A free account does not open Brand, so no
 //                     "Create a free account" button is offered (Brand alone)
 //   Pro               brand tiles, no gate
@@ -148,7 +148,7 @@ async function expectBrandMoodGate(page, who) {
     await expect(block.getByRole('heading')).toHaveText('Pro opens every palette')
     await expect(block.locator('.geg-p')).toHaveText(`Pro opens all ${LIBRARY_PALETTES.length} palettes, including every brand system.`)
     await expect(block.getByRole('button', { name: 'Create a free account' }), 'a free account does not open Brand').toHaveCount(0)
-    const name = who === 'free' ? 'Upgrade to Pro' : 'See what Pro includes'
+    const name = who === 'free' ? 'Upgrade to Pro' : 'See what Pro adds'
     await expect(block.getByRole('link', { name })).toHaveAttribute('href', '/plans')
   }
   await expect(page.locator('.geg-pill'), 'the gate is exactly one primary offer').toHaveCount(1)
@@ -229,7 +229,7 @@ for (const width of [390, 1440]) {
         await expect(block.getByRole('heading')).toHaveText(HEADING)
         await expect(block.locator('.geg-p')).toHaveText(BODY)
         await expect(page.locator('.geg-pill'), 'one primary offer').toHaveCount(1)
-        const link = block.getByRole('link', { name: 'See what Pro includes' })
+        const link = block.getByRole('link', { name: 'See what Pro adds' })
         await expect(link).toHaveCount(1)
         await expect(link).toHaveAttribute('href', '/plans')
         // The redesign adds a quiet "Log in" beside the primary (a signed-out Pro
@@ -242,7 +242,7 @@ for (const width of [390, 1440]) {
 
       test('the link goes to the plans page', async ({ page }) => {
         await openBrand(page)
-        await gate(page).getByRole('link', { name: 'See what Pro includes' }).click()
+        await gate(page).getByRole('link', { name: 'See what Pro adds' }).click()
         await expect(page).toHaveURL(/\/plans$/)
       })
 

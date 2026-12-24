@@ -360,7 +360,7 @@ for (const rung of RUNGS) {
         }
         const cta = rung.wall === 'account'
           ? wall.getByRole('button', { name: 'Log in' })
-          : wall.getByRole('link', { name: /See what Pro includes/ })
+          : wall.getByRole('link', { name: /See what Pro adds/ })
         await cta.focus()
         await expect(cta).toBeFocused()
         await page.keyboard.press('Enter')

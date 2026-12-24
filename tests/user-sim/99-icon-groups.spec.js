@@ -185,7 +185,7 @@ test.describe('icon groups', () => {
     await go(page, `${ROUTE}?group=commerce`)
     const lockedGate = page.locator('.geg')
     await expect(lockedGate.getByRole('heading', { name: `${COMMERCE.label} is Pro` })).toBeVisible()
-    await expect(lockedGate.getByRole('link', { name: 'See what Pro includes' })).toHaveAttribute('href', '/plans')
+    await expect(lockedGate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(lockedGate.getByRole('button', { name: 'Log in' }), 'a free account does not open a Pro group').toHaveCount(0)
     await expect(page.locator('.igp-grid')).toHaveCount(0)
     await page.waitForTimeout(500)
@@ -206,7 +206,7 @@ test.describe('icon groups', () => {
     await expect(gate.locator('.geg-p')).toContainText(`You're seeing ${FREE.length} of the ${GROUPS.length} icon groups.`)
     // One way on, and it is Pro: no Log in, because a free account opens no more groups.
     await expect(gate.locator('a, button')).toHaveCount(1)
-    await expect(gate.getByRole('link', { name: 'See what Pro includes' })).toHaveAttribute('href', '/plans')
+    await expect(gate.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(gate.getByRole('button', { name: 'Log in' })).toHaveCount(0)
     await expect(gate.getByRole('link', { name: 'See the plans' })).toHaveCount(0)
   })

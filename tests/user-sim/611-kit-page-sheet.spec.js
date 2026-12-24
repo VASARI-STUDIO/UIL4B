@@ -61,7 +61,7 @@ test.describe('Palette: the sheet', () => {
     await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
     await expect(sheet.getByText('Sample: UI L4B')).toBeVisible()
     await expect(sheet.getByText(/This is a sample page\. Pro draws Foundry in your own colours/)).toBeVisible()
-    await expect(sheet.getByRole('button', { name: /Start the 7-day free trial/ })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: /Start 7-day free trial/ })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Use Toolbook PNG' })).toBeVisible()
     await expect(sheet.getByRole('button', { name: 'Download PNG', exact: true }), 'no PNG of a Pro look for a signed-out visitor').toHaveCount(0)
 

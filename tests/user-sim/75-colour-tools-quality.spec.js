@@ -386,7 +386,7 @@ test('at the free cap the refusal stays under the field, with a way to Pro', asy
   const refusal = page.locator('[data-testid="semantic-save-refusal"]')
   await expect(refusal).toBeVisible()
   // ProjectContext's own words, not a sentence written here.
-  await expect(refusal).toContainText('Free plan saves up to 3 projects')
+  await expect(refusal).toContainText('Your 3 projects are saved.')
   await expect(refusal).toHaveAttribute('role', 'alert')
   await expect(refusal.locator('a[href="/plans"]')).toBeVisible()
   // Under the field it refused, not above it or beside it.

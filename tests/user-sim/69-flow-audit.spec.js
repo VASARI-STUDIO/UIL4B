@@ -193,7 +193,7 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
 
       const refusal = page.getByTestId('project-create-refusal')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`Free plan saves up to ${CAP} projects`)
+      await expect(refusal).toContainText(`Your ${CAP} projects are saved.`)
       await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)

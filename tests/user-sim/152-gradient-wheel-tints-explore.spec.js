@@ -280,7 +280,7 @@ test.describe('the stop tints menu', () => {
     // aria-disabled rows still take a press (it raises the gate); reach one by keyboard.
     await items.nth(4).focus()
     await page.keyboard.press('Enter')
-    const modal = page.getByRole('dialog', { name: 'Tint any stop' })
+    const modal = page.getByRole('dialog', { name: 'Use this tint in your gradient' })
     await expect(modal).toBeVisible()
     await expect(modal, 'the modal leads with tints').toContainText('Eleven tints')
     await expect(modal, 'and drops the unrelated bullets').not.toContainText('Unlimited saved projects')
