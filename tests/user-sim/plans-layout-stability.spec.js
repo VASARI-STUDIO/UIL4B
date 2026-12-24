@@ -117,7 +117,7 @@ for (const { name, locale, live, yearly, monthly } of CURRENCIES) {
         await measure('loading')
 
         gates[0].release()
-        await expect(amt).toHaveText('Unavailable')
+        await expect(amt).toHaveText('Price not loaded')
         await measure('outage')
 
         await pro.locator('.pa-cta').getByRole('button', { name: 'Try again' }).click()
@@ -151,12 +151,18 @@ for (const [width, height] of [[320, 640], [390, 664], [768, 1024], [1024, 800],
     await stub(page, new Promise((resolve) => { release = resolve }))
     await signIn(page, { plan: 'pro', subscription: { status: 'active', interval: 'yearly', currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
     await go(page, '/plans')
-    const button = page.getByRole('link', { name: 'View account details' })
+    const button = page.getByRole('link', { name: 'Manage plan' })
     await expect(button).toBeVisible()
     const at = async () => { const r = await button.boundingBox(); return { x: Math.round(r.x), y: Math.round(r.y) } }
+    // The plan's name is the account's own, so it is there before any price is.
+    await expect(page.locator('.hpl-pro .pa-price')).toHaveText('Yearly plan')
     const before = await at()
+    const landed = page.waitForResponse('**/api/get-prices*')
     release()
-    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(/A\$/)
+    await landed
+    // The Free card prints the visitor's currency only once prices are in.
+    await expect(page.locator('.pricing').getByText('A$0').first()).toBeVisible()
+    await expect(page.locator('.hpl-pro .pa-price')).toHaveText('Yearly plan')
     expect(await at(), 'the button moved when the price landed').toEqual(before)
   })
 }
@@ -210,6 +216,12 @@ const cutOff = (page, root) => page.evaluate((sel) => {
   return bad
 }, root)
 
+// A price that breaks over two lines reads as a smaller one.
+const priceLines = (page) => page.locator('.hpl-pro .pa-amt').evaluate((n) => {
+  const range = document.createRange(); range.selectNodeContents(n)
+  return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+})
+
 for (const width of [320, 360, 390]) {
   test(`at ${width} text at twice the size is never cut off, on the page or in the payment step`, async ({ page }) => {
     watch(page, 'someone with large text choosing Pro on a phone')
@@ -230,6 +242,25 @@ for (const width of [320, 360, 390]) {
   })
 }
 
+test('with text at twice the size, the docked bar still says what its button reloads', async ({ page }) => {
+  watch(page, 'someone with large text while prices are down')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.route('**/api/get-prices*', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))
+  await go(page, '/plans')
+  const bar = page.locator('.pl-bar')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('Price not loaded')
+  await page.getByText('When am I charged?').first().evaluate((n) => n.scrollIntoView({ block: 'center' }))
+  await expect(bar).toHaveAttribute('data-on', 'true')
+  await expect(bar.getByRole('button', { name: 'Try again', exact: true })).toBeVisible()
+  await doubleText(page)
+  const button = bar.getByRole('button', { name: 'Reload the price', exact: true })
+  await expect(button).toBeVisible()
+  await expect(bar.getByText('We couldn’t load the Pro price.')).toBeHidden()
+  const box = await button.boundingBox()
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+})
+
 test('at 320 the Pro account button and a long price fit with text at twice the size', async ({ page }) => {
   watch(page, 'someone with large text and a longer price')
   await page.setViewportSize({ width: 320, height: 664 })
@@ -239,9 +270,30 @@ test('at 320 the Pro account button and a long price fit with text at twice the 
   await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('A$12.50')
   await doubleText(page)
   expect(await cutOff(page, 'main')).toEqual([])
-  await signIn(page, { plan: 'pro' })
-  await go(page, '/plans')
-  await expect(page.getByRole('link', { name: 'View account details' })).toBeVisible()
+  expect(await priceLines(page), 'the price is split over two lines').toBe(1)
+  await go(page, '/plans?billing=monthly')
+  await expect(page.locator('.hpl-pro .pa-amt')).toHaveText('A$19.99')
   await doubleText(page)
   expect(await cutOff(page, 'main')).toEqual([])
+  expect(await priceLines(page), 'the price is split over two lines').toBe(1)
+  for (const [interval, plan] of [['monthly', 'Monthly plan'], ['yearly', 'Yearly plan']]) {
+    await signIn(page, { plan: 'pro', subscription: { status: 'active', interval, currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false } })
+    await go(page, '/plans')
+    await expect(page.getByRole('link', { name: 'Manage plan' })).toBeVisible()
+    await expect(page.locator('.hpl-pro .pa-amt')).toHaveText(plan)
+    await doubleText(page)
+    expect(await cutOff(page, 'main')).toEqual([])
+  }
+  // The day stays with its month. A set day, since "30 December" is wider than most.
+  const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 28)
+  const farOff = new Date(); farOff.setMonth(farOff.getMonth() + 11, 28)
+  for (const say of [{ status: 'trialing', trialEndsAt: ends.getTime() }, { status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: ends.getTime() }, { status: 'active', cancelAtPeriodEnd: true, currentPeriodEnd: farOff.getTime() }]) {
+    await signIn(page, { plan: 'pro', subscription: { interval: 'yearly', cancelAtPeriodEnd: false, currentPeriodEnd: ends.getTime(), ...say } })
+    await go(page, '/plans')
+    const date = page.locator('.hpl-pro .pa-price .pa-sentence')
+    await expect(date).toContainText('28')
+    await doubleText(page)
+    const lines = await date.evaluate((n) => { const r = document.createRange(); r.selectNodeContents(n); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size })
+    expect(lines, 'the day is on a line without its month').toBe(1)
+  }
 })

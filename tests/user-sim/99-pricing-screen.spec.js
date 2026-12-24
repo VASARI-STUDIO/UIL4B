@@ -470,7 +470,7 @@ test.describe('the Pro CTA starts the real upgrade', () => {
     await stubPrices(page)
     await go(page, '/plans')
     await expectRendered(page)
-    await expect(pro(page).getByRole('link', { name: 'View account details' })).toHaveAttribute('href', '/settings')
+    await expect(pro(page).getByRole('link', { name: 'Manage plan' })).toHaveAttribute('href', '/settings')
     await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ })).toHaveCount(0)
   })
 
@@ -613,7 +613,7 @@ test.describe('when the price service cannot answer', () => {
     await go(page, '/plans')
     await expectRendered(page)
 
-    await expect(pro(page).locator('.pa-amt')).toHaveText('Unavailable')
+    await expect(pro(page).locator('.pa-amt')).toHaveText('Price not loaded')
     await expect(pro(page).locator('.pa-amt')).toHaveClass(/pa-amt--word/)
     await expect(pro(page).locator('.pa-per'), 'a cadence is printed beside no price').toHaveCount(0)
     await expect(pro(page).getByRole('link', { name: /Get Pro|free trial/ }), 'a checkout is offered with no price').toHaveCount(0)
