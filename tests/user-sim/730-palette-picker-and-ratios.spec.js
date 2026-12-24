@@ -1,0 +1,62 @@
+// The colour picker behind the palette's first colour opens clear of the phone's docks, and a contrast figure is
+// never rounded up to a limit it misses.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+
+for (const [width, height] of [[390, 664], [390, 600], [360, 740]]) {
+  test(`the seed picker is all above the tab bar and can be used at ${width}x${height}`, async ({ browser }) => {
+    const page = await (await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })).newPage()
+    watch(page, 'someone choosing a first colour on a phone')
+    await go(page, '/create/palette')
+    await page.locator('.plb-seedchip').first().tap()
+    const panel = page.locator('.cpk-pop')
+    await expect(panel).toBeVisible()
+    await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+    // Each control, once scrolled to, is the thing a finger lands on.
+    const covered = await panel.evaluate(async (el) => {
+      const out = []
+      for (const control of el.querySelectorAll('button, input, [role="slider"]')) {
+        if (!control.getClientRects().length) continue
+        control.scrollIntoView({ block: 'center' })
+        await new Promise((done) => requestAnimationFrame(done))
+        const r = control.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        if (!el.contains(hit)) out.push(control.getAttribute('aria-label') || control.className)
+      }
+      return out
+    })
+    expect(covered).toEqual([])
+    // The colour being changed stays in sight above the sheet.
+    const top = (await panel.boundingBox()).y
+    const first = await page.locator('.plb-col .plb-hex').first().boundingBox()
+    expect(first.y + first.height).toBeLessThanOrEqual(top)
+    await page.context().close()
+  })
+}
+
+const light = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+test('no contrast figure on the board is higher than the measured one', async ({ page }) => {
+  watch(page, 'someone checking contrast')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/create/palette')
+  let seen = 0
+  for (let round = 0; round < 4; round += 1) {
+    const rows = await page.locator('.plb-col').evaluateAll((cols) => cols.map((col) => ({
+      hex: col.querySelector('.plb-hex').textContent.trim(), title: col.querySelector('.plb-aa').title, chip: col.querySelector('.plb-aa').textContent,
+    })))
+    for (const { hex, title, chip } of rows) {
+      const l = light(hex)
+      const real = /light/i.test(title) ? 1.05 / (l + 0.05) : (l + 0.05) / 0.05
+      expect(parseFloat(title), `${hex} ${title}`).toBeLessThanOrEqual(real + 0.001)
+      expect(parseFloat(chip), `${hex} ${chip}`).toBeLessThanOrEqual(real + 0.001)
+      seen += 1
+    }
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(500)
+  }
+  expect(seen).toBeGreaterThan(12)
+})

@@ -177,3 +177,19 @@ test('edits over the bounds are 413 edits_too_large', async () => {
     assert.equal(r.body.code, 'edits_too_large')
   }
 })
+
+test('a preview may ask for A4 behind the same gate; a file is always 16:9', async () => {
+  const wide = await call({ theme: FREE_KIT, pageId: 'palette', design, preview: true })
+  const tall = await call({ theme: FREE_KIT, pageId: 'palette', design, preview: true, page: 'a4-portrait' })
+  assert.equal(tall.status, 200)
+  assert.equal(tall.body.credit, true)
+  assert.match(tall.body.html, /Made with/)
+  assert.notEqual(tall.body.html, wide.body.html)
+  const file = await call({ theme: FREE_KIT, pageId: 'palette', design, page: 'a4-portrait' })
+  assert.equal(file.body.html, wide.body.html, 'the size is ignored for a file')
+  for (const page of ['a3', '../x', 1, null, {}]) {
+    assert.equal((await call({ theme: FREE_KIT, pageId: 'palette', design, preview: true, page })).status, 400)
+  }
+  assert.equal((await call({ theme: FOUNDRY, pageId: 'palette', design, preview: true, page: 'a4-portrait' })).status, 401)
+  assert.equal((await call({ theme: FOUNDRY, pageId: 'palette', design, preview: true, page: 'a4-portrait' }, { plan: FREE })).status, 403)
+})

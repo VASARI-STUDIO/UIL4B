@@ -199,6 +199,7 @@ import '../styles/deferred/tool-shell.css'
 // wins at equal specificity — which is also what lets it re-point the
 // `--accent-strong` and `--brand` aliases for the whole page in one place.
 import '../styles/pages/palette-builder.css'
+import { shownRatio } from '../utils/shownRatio'
 
 // Palette Builder — the standalone /create/palette workbench. A full-bleed
 // board so the columns are the page, not a panel floating in chrome: a
@@ -1226,6 +1227,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [swapIdx, setSwapIdx] = useState(null)     // column with the swap-direction popover open
   const [toolsIdx, setToolsIdx] = useState(null)   // column whose quick tools a tap has opened (touch)
   const phone = usePhone()
+  const seedSheet = useMediaQuery('(max-width: 767px) and (min-height: 480px)') // sideways, a sheet would cover the colours
   const [cssSheetOpen, setCssSheetOpen] = useState(false) // Palette CSS bottom sheet (phone)
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName } as the board was when it opened
   // The sheet belongs to the phone layout. Leaving it (rotating wider) closes
@@ -1670,6 +1672,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // user changes anything the effect re-runs and persists as it always did, and
   // a ?c= link, a hand-off or a saved project still persist on mount.
   const pristineRef = useRef(initial.source === 'random')
+  const cssExport = useMemo(() => {
+    const lines = adjusted.map((c, i) => {
+      const role = i < ROLES.length ? ROLES[i].toLowerCase() : `alternative-${i - ROLES.length + 1}`
+      return `  --color-${role}: ${c};`
+    })
+    return paletteCss(lines, adjusted)
+  }, [adjusted])
   // Export the adjusted board without persisting an untouched random draw.
   useEffect(() => {
     registerExport({
@@ -1679,9 +1688,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         base: seed, harmony, extraColors: adjusted.slice(ROLES.length),
         locked: [...locked], activeIdx: 0,
       } },
+      css: cssExport,
+      // A random board nobody has changed is not yet the person's palette.
+      untouched: initial.source === 'random' && adjusted.join() === initial.colors.join(),
     })
     return clearExport
-  }, [design, colors, adjust, seed, harmony, adjusted, locked, registerExport, clearExport])
+  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, initial, registerExport, clearExport])
   const clampedRef = useRef(false)
   // The board shows something that is never saved: a free-cap trim or a Pro trial.
   const displayOnlyRef = useRef(false)
@@ -3077,14 +3089,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     importGalleryPalette(b.colors, `the ${b.name} palette`, brandTickId(b), resolveSystem(b.system || 'custom'))
   }
 
-  const cssExport = useMemo(() => {
-    const lines = adjusted.map((c, i) => {
-      const role = i < ROLES.length ? ROLES[i].toLowerCase() : `alternative-${i - ROLES.length + 1}`
-      return `  --color-${role}: ${c};`
-    })
-    return paletteCss(lines, adjusted)
-  }, [adjusted])
-
   // The single export path. Both "Copy CSS variables" (save menu) and the
   // footer's "Copy CSS" are the SAME export reached two ways, so they share one
   // function rather than each calling the hook — one call site per tool is the
@@ -3386,9 +3390,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const seedChip = (inMenu) => (
     <span className="plb-seedpick">
       <ColorPickerPop
-        portal={inMenu || phone}
+        portal={inMenu || seedSheet}
         value={shownSeed}
         onChange={(hex) => setFromSeedInput(hex.toUpperCase())}
+        popClassName="plb-seed-pop"
         ariaLabel="Pick seed colour"
         triggerClassName={`tl-btn plb-seedchip${coachOn && coachBeat === 0 ? ' is-coached' : ''}`}
         triggerChildren={(
@@ -3798,12 +3803,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 {/* THE AA CHIP (D:1032-1034): contrast is a core check, free for everyone. */}
                 <span
                   className="plb-aa"
-                  title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
-                  aria-label={`${ratio.toFixed(1)}:1 contrast with ${inkWord}`}
+                  title={`${shownRatio(ratio)}:1 with ${inkWord}`}
+                  aria-label={`${shownRatio(ratio, 1)}:1 contrast with ${inkWord}`}
                   role="img"
                 >
                   <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> with {inkWord}</span>
+                  {shownRatio(ratio, 1)}:1<span className="plb-aa-words"> with {inkWord}</span>
                 </span>
 
                 {tintsIdx === i && (

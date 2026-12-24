@@ -58,6 +58,8 @@ const KEEP = {
     'pho-row',
     // the export-kit menu: kit cards and page thumbnails are picture picks, and its option tiles are square-cornered toggles, not pill buttons
     'xk-card', 'xk-tile', 'xk-pg',
+    // The clear layer over an opened page: it has the page's own corners, so its focus ring follows them.
+    'xk-grow',
     // the template card's shared class
     'xd-theme-opt',
     // the /tools brand kit entry on phones: a button drawn as one of the map's tool rows (.tm-row, a link), same 12px row corners
@@ -100,7 +102,7 @@ const KEEP = {
     // the icon library's Pack popover rows: one full-width option, switch or nav row at the shared menu row corner (8px), like pop-item
     'ibub-row'],
   // selectable cards and tiles
-  card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'onb-option', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
+  card: ['cc-pair', 'fc-card', 'fc-frame', 'fbd-tile', 'lang-tile', 'aipg-preset', 'arc-ratio-card', 'exp-fmt',
     'fg-card-open', 'arc-stat', 'stc-bundle',
     // the icon editor's size-rail cell is a tile (the icon at its size, the number under it), a line-style
     // tile is a card (the icon in that style, its name and note), a Similar tile is a card, and a Styles

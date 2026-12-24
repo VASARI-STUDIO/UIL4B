@@ -94,11 +94,11 @@ export const fileGroup = (panelOrPage, categoryName) => rootOf(panelOrPage)
   .getByRole('radiogroup', { name: `${categoryName} file type` })
 
 /** The dock's primary button, the status line and the error line. */
-// The brand menu's foot (.xk-primary, .xk-msg) stands in for the files view's dock while the menu is showing; only one of the two is ever drawn.
-export const primaryButton = (panelOrPage) => rootOf(panelOrPage).locator('.xd-primary, .xk-primary')
+// While a file is being made, done or failed, the run panel's button is the main one and the choices behind it are hidden.
+export const primaryButton = (panelOrPage) => rootOf(panelOrPage).locator('.xd-primary, .xk-primary').filter({ visible: true })
 // Under .xd-dock: the stage has its own one-line status (.xd-stage-status), which the dock query must not match.
-export const dockStatus = (panelOrPage) => rootOf(panelOrPage).locator('.xd-dock .xd-status, .xk-msg:not(.err)')
-export const dockError = (panelOrPage) => rootOf(panelOrPage).locator('.xd-error, .xk-msg.err')
+export const dockStatus = (panelOrPage) => rootOf(panelOrPage).locator('.xd-dock .xd-status, .xk-msg')
+export const dockError = (panelOrPage) => rootOf(panelOrPage).locator('.xd-error, .xk-run.failed')
 
 /**
  * The dialog opens on "Export your brand" (the four kits). The files of the old dialog (the rail, the tabs, the dock) are one click
@@ -112,33 +112,34 @@ export async function toFileView() {
 // The four kits in the menu's order, and the guideline files the menu offers (the files view no longer has Guidelines).
 export const KIT_NAMES = Object.freeze(['Toolbook', 'Foundry', 'Fieldwork', 'Daybook'])
 export const isKitFile = (id) => id === 'guidelines' || id === 'guidelines-html' || id === 'guidelines-png'
-/** The menu's kit group, and a card, a shape tile and a file pill inside the menu. */
+/** The menu's kit group, and a card, a shape button and a file button inside the menu. */
 export const kitGroup = (panelOrPage) => rootOf(panelOrPage).getByRole('group', { name: 'Kit', exact: true })
 export const kitCard = (panelOrPage, kit) => kitGroup(panelOrPage).getByRole('button', { name: new RegExp(`^${kit}`) })
 export const shapeTile = (panelOrPage, text) => rootOf(panelOrPage).getByRole('group', { name: 'Shape', exact: true }).getByRole('button', { name: text, exact: true })
 export const filePill = (panelOrPage, text) => rootOf(panelOrPage).getByRole('group', { name: 'File', exact: true }).getByRole('button', { name: text, exact: true })
 
-/** Show "Export your brand" (the kits): go back from the files view with "Brand kits" if that is where the dialog is. */
+/** Show the choices (the kits): after a finished file, "Get another file" brings them back. */
 export async function toKitMenu(panelOrPage) {
   const panel = rootOf(panelOrPage)
-  const back = panel.getByRole('button', { name: 'Brand kits' })
   const group = kitGroup(panel)
-  await back.or(group).first().waitFor()
-  if (!(await group.count())) await back.click()
+  // A finished file takes the choices' place until "Get another file".
+  const again = panel.getByRole('button', { name: 'Get another file' })
+  await again.or(group).first().waitFor()
+  if (await again.isVisible()) await again.click()
   await group.waitFor()
 }
 
 /**
- * Pick a guideline file in the menu: the kit card, then the shape ("16:9", "A4 tall" or "Web") and, for the pages, the file (PDF or PNG).
- * 'guidelines' is PDF, 'guidelines-png' is PNG and 'guidelines-html' is the Web shape.
+ * Pick a guideline file in the menu: the kit card, then the file ("Book", "Page images" or "Website") and, for the pages, the shape
+ * ("Wide" or "A4"). 'guidelines' is the Book, 'guidelines-png' the Page images and 'guidelines-html' the Website.
  */
-export async function chooseKit(panelOrPage, kit, id = 'guidelines', shape = '16:9') {
+export async function chooseKit(panelOrPage, kit, id = 'guidelines', shape = 'Wide') {
   const panel = rootOf(panelOrPage)
   await toKitMenu(panel)
   await kitCard(panel, kit).click()
-  if (id === 'guidelines-html') { await shapeTile(panel, 'Web').click(); return }
+  if (id === 'guidelines-html') { await filePill(panel, 'Website').click(); return }
+  await filePill(panel, id === 'guidelines-png' ? 'Page images' : 'Book').click()
   await shapeTile(panel, shape).click()
-  await filePill(panel, id === 'guidelines-png' ? 'PNG' : 'PDF').click()
 }
 
 /** Choose a file: its type, then its category (Brand book only), then its pill where the category has a switch. The guidelines are in the menu (Toolbook unless a kit is named). */

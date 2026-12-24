@@ -181,6 +181,9 @@ const ALLOWED = {
     '.dc-cv .tag': 'code',
     '.dc-asp .badge': 'value',
   },
+  'pages/export-kit-menu.css': {
+    '.xk .xk-css': 'code',
+  },
   'pages/export-dialog.css': {
     '.xd-man-n': 'token',
   },
