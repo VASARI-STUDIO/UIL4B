@@ -129,7 +129,7 @@ test.describe('header search · rows land on real pages', () => {
       await expect(row.locator('.cp-item-cat'), `"${label}" is badged with a category that is not a page`).toHaveCount(0)
     }
     // POSITIVE CONTROL: a row that is a page keeps its pill.
-    await expect(rowByLabel(dialog, 'SEO Specialist').locator('.cp-item-cat')).toHaveText('Documentation')
+    await expect(rowByLabel(dialog, 'Meta & SERP Inspector').locator('.cp-item-cat')).toHaveText('Documentation')
   })
 })
 

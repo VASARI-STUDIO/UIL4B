@@ -18,8 +18,8 @@ const GAP = 16
 const SCREENS = [
   {
     id: 'palette',
-    caption: 'Palette Builder, full controls',
-    alt: 'The Palette Builder on a phone, with colour rows and adjust sliders',
+    caption: 'Palette, full controls',
+    alt: 'Palette on a phone, with colour rows and adjust sliders',
     dark: '/mobile-screens/palette-dark.webp',
     light: '/mobile-screens/palette-light.webp',
   },
