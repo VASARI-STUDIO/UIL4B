@@ -319,7 +319,7 @@ test.describe('o · keyboard order and small targets', () => {
       const stop = await page.evaluate(() => {
         const el = document.activeElement
         const s = getComputedStyle(el)
-        return { name: el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), id: el.id, ring: [el, el.parentElement, el.parentElement.parentElement].some((n) => getComputedStyle(n).outlineStyle !== 'none' || getComputedStyle(n).boxShadow !== 'none') }
+        return { name: el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), id: el.id, ring: [s, getComputedStyle(el, '::after'), getComputedStyle(el.parentElement), getComputedStyle(el.parentElement.parentElement)].some((c) => c.outlineStyle !== 'none' || c.boxShadow !== 'none') }
       })
       walked.push(stop.id?.startsWith('sc-edit-') ? stop.id : stop.name)
       if (i > 0 && !stop.ring) bare.push(stop.name)
@@ -499,25 +499,26 @@ test.describe('q · windows, sources and the scene picker', () => {
     await expect(page.locator('.sc')).not.toContainText(intro)
   })
 
-  test('each colour marks which source is on, and it follows a change', async ({ page }) => {
+  // A role's colour comes from one hue (Choose a hue) or one source (Source), so
+  // across the two menus exactly one entry is ticked.
+  test('each colour marks which hue or source is on, and it follows a change', async ({ page }) => {
     await open(page)
     const on = async () => {
-      await menu(page, 'More for Error', 'Source')
-      const marked = page.getByRole('menu').last().locator('[aria-checked="true"]')
-      await expect(marked).toHaveCount(1)
-      const names = await marked.allInnerTexts()
-      await page.keyboard.press('Escape')
-      await expect(page.getByRole('menu')).toHaveCount(0)
-      return names.map((n) => n.trim())
+      const ticked = []
+      for (const list of ['Choose a hue', 'Source']) {
+        await menu(page, 'More for Error', list)
+        const open_ = page.getByRole('menu').last()
+        await expect(open_.getByRole('menuitemradio').first()).toBeVisible()
+        for (const name of await open_.locator('[aria-checked="true"]').allInnerTexts()) ticked.push(`${list}: ${name.trim()}`)
+        await page.keyboard.press('Escape')
+        await expect(page.getByRole('menu')).toHaveCount(0)
+      }
+      return ticked
     }
-    const before = await on()
-    expect(before).toHaveLength(1)
+    await expect.poll(on).toEqual(['Choose a hue: Red'])
     await startFrom(page, 'Tailwind')
-    const after = await on()
-    expect(after).toHaveLength(1)
-    expect(after).not.toEqual(before)
+    await expect.poll(on).toEqual(['Source: Tailwind'])
   })
-
   test('the colour picker button paints the role colour, and the hue slider names it', async ({ page }) => {
     await open(page)
     await page.locator('#sc-edit-success').click()
