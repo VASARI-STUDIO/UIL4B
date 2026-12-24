@@ -31,7 +31,7 @@ const Icon = ({ g, size, font }) => (
  * block sits ({ width, height, left, top, block: {left, top, width, height} } in scene px) so the
  * host can run the text check; the invisible `data-check-box` marks where the ring goes.
  */
-export function HeroScene({ g, phone, top, scrim, onBlock }) {
+export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
   const root = useRef(null)
   const text = useRef(null)
   useLayoutEffect(() => {
@@ -55,7 +55,7 @@ export function HeroScene({ g, phone, top, scrim, onBlock }) {
     return () => ro.disconnect()
   }, [onBlock, top, phone, scrim])
   return (
-    <div ref={root} className={phone ? 'gp-hero is-phone' : 'gp-hero'} style={{ background: g.paint }} role="img" aria-label="UI L4B home hero on your gradient">
+    <div ref={root} className={phone ? `gp-hero is-phone${short ? ' is-short' : ''}` : 'gp-hero'} style={{ background: g.paint }} role="img" aria-label="UI L4B home hero on your gradient">
       <nav>
         <b>UI L4B</b>
         {phone ? <span className="gp-burger" /> : (
@@ -65,12 +65,12 @@ export function HeroScene({ g, phone, top, scrim, onBlock }) {
           </>
         )}
       </nav>
-      <div className="gp-hc" style={top == null ? undefined : { paddingTop: top }}>
+      <div className="gp-hc" style={top == null ? undefined : { paddingTop: top, paddingBottom: 0 }}>
         <div ref={text} className="gp-text">
           {scrim && <span className="gp-scrim" data-scrim style={{ background: scrim.colour, opacity: scrim.opacity }} />}
           <i className="gp-checkbox" data-check-box aria-hidden="true" />
           <h1>Colour, type and icons in one brand kit.</h1>
-          <p>Build each part with a free tool, then export the kit for Figma, Adobe or code.</p>
+          {!short && <p>Build each part with a free tool, then export the kit for Figma, Adobe or code.</p>}
           <div className="gp-ctas">
             <span className="gp-btn gp-btn--solid">Start free</span>
             <span className="gp-btn gp-btn--line">See the tools</span>
