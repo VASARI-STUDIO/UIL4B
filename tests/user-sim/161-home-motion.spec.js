@@ -38,7 +38,7 @@ const PROBE = `
   const seen = new WeakSet()
   const rect = (r) => ({ x: r.x, y: r.y, w: r.width, h: r.height })
   // The browser reports a null node for a shift source that was removed before the entry
-  // was delivered (a Try row swapped out on a folder switch, say). Such a source is placed by
+  // was delivered (a Try row swapped out as the tool changes, say). Such a source is placed by
   // where its box sits: inside the section box it counts as that section.
   const within = (r, sel) => {
     const el = document.querySelector(sel)
@@ -138,12 +138,8 @@ async function scrollThrough(page, step = 600, pause = 70) {
   await page.waitForTimeout(400)
 }
 
-const FOLDER_NAMES = ['Fonts', 'Icons and emoji', 'Image tools', 'Colours']
-/** The bookmarks section's folder buttons that are drawn (the desktop stage or the phone layout, never both). */
-const folderButton = (page, name) => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button')
-  .filter({ hasText: name }).and(page.locator(':visible')).first()
-/** Press the four folders (a real change each time; Colours is the start). A press stops the tour.
- *  A phone has no folders: there the slider lights four names. */
+/** Light four names (a real change each time), which stops the bookmarks' opening show.
+ *  A phone lights them with its slider, a computer with the names themselves. */
 async function switchTools(page) {
   const slider = page.locator('#bookmarks input[type="range"]')
   if (await slider.count()) {
@@ -155,18 +151,20 @@ async function switchTools(page) {
     }
     return
   }
-  for (const name of FOLDER_NAMES) {
-    await folderButton(page, name).click()
+  for (const name of ['Icon search', 'Modular scale', 'Alt text generator', 'Tints and shades']) {
+    await litName(page, name).check({ force: true })
+    await expect(litName(page, name)).toBeChecked()
     await page.waitForTimeout(350)
   }
 }
-/** The tour's clock, if it is running: the open folder's run-bar fill, animating. */
-const tourRunning = (page) => page.evaluate(() => {
-  const fill = [...document.querySelectorAll('#bookmarks .bm-fill')].find((el) => el.getClientRects().length)
-  return !!fill && getComputedStyle(fill).animationPlayState === 'running'
-})
-const pauseButton = (page) => page.locator('#bookmarks .bm-pause, #bookmarks .bmp-pb').and(page.locator(':visible')).first()
-const tourStage = (page) => page.locator('#bookmarks .bm-stage, #bookmarks [data-r7ap-stage]').and(page.locator(':visible')).first()
+/** A bookmark's name, by its words. */
+const litName = (page, name) => page.getByRole('radio', { name: new RegExp(`^${name} replaced by`) })
+const pauseButton = (page) => page.locator('#bookmarks .bm-pause')
+const bookmarkStage = (page) => page.locator('#bookmarks .bm-stage')
+/** The title of the tool the app is showing. */
+const toolShown = (page) => page.locator('#bookmarks .bm-what b').innerText()
+const FIRST_TOOL = 'Palette'
+const showMovesOn = (page) => expect.poll(() => toolShown(page), { message: 'the show never moved on with its stage in view' }).not.toBe(FIRST_TOOL)
 
 
 // ── T1: the cold-load hero ──────────────────────────────────────────────────
@@ -300,7 +298,7 @@ for (const view of [320, 390, 768, 1440]) {
 
 // ── T3: reduced motion, by either input ─────────────────────────────────────
 
-/** Cold load, the sections in, a full scroll, four folder presses, the figures. */
+/** Cold load, the sections in, a full scroll, four bookmarks lit, the figures. */
 async function exercise(page) {
   await go(page, '/')
   await homeSectionsLoaded(page)
@@ -360,10 +358,10 @@ test('T3 with motion on and a wide window, the same walk does produce the named 
   const { ctx, page } = await open(browser, 1440)
   await go(page, '/')
   await homeSectionsLoaded(page)
-  await tourStage(page).scrollIntoViewIfNeeded()
-  await expect.poll(() => tourRunning(page), { message: 'the tour never started with its stage in view' }).toBe(true)
+  await bookmarkStage(page).scrollIntoViewIfNeeded()
+  await showMovesOn(page)
   const names = new Set((await hm(page, () => window.__hm.anims)).map((a) => a.name))
-  for (const want of ['hh-panel-in', 'bmFill']) {
+  for (const want of ['hh-panel-in', 'bm-in']) {
     expect(names.has(want), `${want} never ran: ${[...names]}`).toBe(true)
   }
   await ctx.close()
@@ -385,63 +383,44 @@ for (const view of [1440, 768]) {
   })
 }
 
-// The bookmarks tour: it runs while its stage is on screen, Pause holds it, and a folder click stops it for good.
+// The bookmarks' opening show: it runs while its stage is on screen, Pause holds it, and it rests by itself.
 for (const view of [1440, 768]) {
-  test(`T3 the bookmarks tour runs in view, Pause holds it and Play resumes it (${view}px)`, async ({ browser }) => {
+  test(`T3 the bookmarks show runs in view, Pause holds it, Play starts it again and it comes to rest (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
-    await tourStage(page).scrollIntoViewIfNeeded()
-    await expect.poll(() => tourRunning(page), { message: 'the tour never started with its stage in view' }).toBe(true)
+    await page.waitForTimeout(2200) // longer than one tool's 1700ms
+    expect(await toolShown(page), 'the show started before its stage was in view').toBe(FIRST_TOOL)
+    await bookmarkStage(page).scrollIntoViewIfNeeded()
+    await showMovesOn(page)
     const pause = pauseButton(page)
-    await expect(pause).toHaveAttribute('aria-label', 'Pause the folder tour')
+    await expect(pause).toHaveAttribute('aria-label', 'Pause the tools')
     await pause.click()
-    await expect(pause, 'the control did not turn into Play').toHaveAttribute('aria-label', 'Play the folder tour')
-    const openFolder = () => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button[aria-pressed="true"]').and(page.locator(':visible')).first().innerText()
-    const held = await openFolder()
-    await page.waitForTimeout(3800) // longer than one folder's 3200ms
-    expect(await tourRunning(page), 'the tour kept running after Pause').toBe(false)
-    expect(await openFolder(), 'a folder opened while the tour was paused').toBe(held)
-    // The mouse stays on the button, which sits on the stage: Play starts the tour with no move away.
+    await expect(pause, 'the control did not turn into Play').toHaveAttribute('aria-label', 'Play the tools')
+    const held = await toolShown(page)
+    await page.waitForTimeout(2200)
+    expect(await toolShown(page), 'the tool changed while the show was paused').toBe(held)
     await pause.click()
-    await expect.poll(() => tourRunning(page), { message: 'Play did not start the tour again' }).toBe(true)
+    expect(await toolShown(page), 'Play did not go back to the first tool').toBe(FIRST_TOOL)
+    await showMovesOn(page)
+    // Mutation: loop the show instead of stopping it at the last tool.
+    await expect(pause, 'the show never came to rest').toHaveAttribute('aria-label', 'Play the tools', { timeout: 12000 })
+    const last = await toolShown(page)
+    await page.waitForTimeout(2200)
+    expect(await toolShown(page)).toBe(last)
     await ctx.close()
   })
 
-  // A mouse over the stage is not a hold: only Pause, keyboard focus, a finger and the autoplay owner stop the tour.
-  test(`T3 a mouse over the bookmarks stage does not pause the tour (${view}px)`, async ({ browser }) => {
+  test(`T3 a chosen name stops the bookmarks show for good (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
-    await tourStage(page).scrollIntoViewIfNeeded()
-    await expect.poll(() => tourRunning(page), { message: 'the tour never started with its stage in view' }).toBe(true)
-    const box = await tourStage(page).boundingBox()
-    // The middle of the stage, which at 1440 lands on the window (a surface that used to hold the tour).
-    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.5)
-    await page.mouse.move(box.x + box.width * 0.76, box.y + box.height * 0.5)
-    const paused = () => page.evaluate(() => document.querySelector('#bookmarks').classList.contains('bm-paused'))
-    const openFolder = () => page.locator('#bookmarks [role="group"][aria-label="Folders inside Graphic design"] button[aria-pressed="true"]').and(page.locator(':visible')).first().innerText()
-    const before = await openFolder()
-    await page.waitForTimeout(1400) // longer than the 1000ms a hold used to take to lift
-    expect(await paused(), 'the section was marked paused with a mouse over it').toBe(false)
-    expect(await tourRunning(page), 'the fill stopped with a mouse over the stage').toBe(true)
-    await page.waitForTimeout(3600) // longer than one folder's 3200ms, still hovering
-    expect(await openFolder(), 'the tour did not move on while a mouse was over the stage').not.toBe(before)
-    await ctx.close()
-  })
-
-  test(`T3 a folder click stops the bookmarks tour for good (${view}px)`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, view)
-    await go(page, '/')
-    await homeSectionsLoaded(page)
-    await tourStage(page).scrollIntoViewIfNeeded()
-    await expect.poll(() => tourRunning(page)).toBe(true)
-    await folderButton(page, 'Image tools').click()
-    await expect(folderButton(page, 'Image tools')).toHaveAttribute('aria-pressed', 'true')
-    await page.waitForTimeout(3800)
-    expect(await tourRunning(page), 'the tour ran on after a folder was picked').toBe(false)
-    await expect(folderButton(page, 'Image tools'), 'the tour moved off the picked folder').toHaveAttribute('aria-pressed', 'true')
-    await expect(pauseButton(page)).toHaveAttribute('aria-label', 'Play the folder tour')
+    await bookmarkStage(page).scrollIntoViewIfNeeded()
+    await showMovesOn(page)
+    await litName(page, 'Emoji search').check({ force: true })
+    await page.waitForTimeout(2200)
+    await expect(litName(page, 'Emoji search'), 'the show moved off the chosen name').toBeChecked()
+    await expect(pauseButton(page)).toHaveAttribute('aria-label', 'Play the tools')
     await ctx.close()
   })
 }
@@ -495,7 +474,7 @@ for (const view of [1440, 768, 390]) {
     await ctx.close()
   })
 
-  test(`T4 a full scroll and folder switches shift nothing outside the Try section at ${view}px`, async ({ browser }) => {
+  test(`T4 a full scroll and bookmark switches shift nothing outside the Try section at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await page.waitForTimeout(1800)
@@ -515,7 +494,7 @@ for (const view of [1440, 768, 390]) {
 // ── T5: content changes do not move what is below ───────────────────────────
 
 for (const view of [1440, 768, 390]) {
-  test(`T5 a folder pick leaves the Exports heading where it was at ${view}px`, async ({ browser }) => {
+  test(`T5 choosing bookmarks leaves the Exports heading where it was at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
@@ -528,10 +507,12 @@ for (const view of [1440, 768, 390]) {
       await page.locator('#bookmarks .phb-all').click()
       await expect(page.locator('#bookmarks .phb-tools a')).toHaveCount(13)
       expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
-    } else for (const name of FOLDER_NAMES) {
-      await folderButton(page, name).click()
-      await page.waitForTimeout(350)
-      expect(await top(), `the Exports heading moved after opening ${name}`).toBe(start)
+    } else {
+      await switchTools(page)
+      expect(await top(), 'the Exports heading moved as the names lit').toBe(start)
+      await page.getByRole('button', { name: 'Put them in one app' }).click()
+      await expect(page.locator('#bookmarks .bm-win a')).toHaveCount(13)
+      expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
     }
     await ctx.close()
   })

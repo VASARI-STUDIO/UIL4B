@@ -599,9 +599,9 @@ test.describe('the homepage hands over a complete outline before anything is scr
       })
 
       // POSITIVE CONTROL. Both assertions below are satisfied by a page with no
-      // headings at all, which is what a failed render looks like.
+      // headings at all, which is what a failed render looks like. The footer alone has six.
       expect(outline.dom, 'the homepage rendered almost no headings, so the assertions'
-        + ' below would pass on an empty page').toBeGreaterThan(10)
+        + ' below would pass on an empty page').toBeGreaterThan(8)
 
       expect(outline.missing,
         `${outline.dom - outline.inTree} of ${outline.dom} headings are outside the`

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import PhIcon from '../spectrum/PhIcon'
 import { KitRow, KitSheet } from './HomeKitSheet'
 import '../../styles/pages/home-showcase.css'
 
@@ -19,10 +18,7 @@ export default function HomeShowcase() {
           <KitSheet />
         </div>
         <div className="hsc-foot">
-          <Link className="hsc-cta ui-pill-out" to="/projects">
-            Open the toolkit
-            <span className="mi-go" aria-hidden="true"><PhIcon name="arrow-up-right" /></span>
-          </Link>
+          <Link className="hsc-cta ui-pill-out" to="/projects">Open the toolkit</Link>
         </div>
       </div>
     </div>
