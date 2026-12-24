@@ -25,7 +25,6 @@ const seed = (page, { harmony = 'auto', locked = [] } = {}) => page.addInitScrip
 }, { palette: PALETTE, harmony, locked })
 
 const root = (page) => page.locator('.cc')
-const query = (page) => Object.fromEntries(new URL(page.url()).searchParams)
 const backLink = (page) => page.getByRole('link', { name: 'Back to palette' })
 const bar = (page) => page.getByRole('group', { name: 'Contrast Checker actions' })
 const more = (page) => bar(page).getByRole('button', { name: 'More', exact: true })

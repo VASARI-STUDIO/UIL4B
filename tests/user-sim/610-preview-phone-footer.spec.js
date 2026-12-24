@@ -63,7 +63,7 @@ async function open(page, route) {
 }
 
 // Turns a trace on the way a phone user would: the dock check toggle where it shows, then a legend chip in the sheet.
-async function traceOn(page, route) {
+async function traceOn(page) {
   const tog = page.locator('.ps-dock .ps-tog:visible')
   if (await tog.count() && (await tog.getAttribute('aria-pressed')) === 'false') await tog.click()
   // Type Scale's dock check is hidden (the check lives in the header More sheet), so it traces through the Sizes chip like the rest.

@@ -188,6 +188,8 @@ export default function ColorPickerPop({
   onChange,
   onClose,
   ariaLabel = 'Custom colour',
+  // The heading's own words, when the full name is too long for a phone's.
+  title = null,
   swatches = DEFAULT_SWATCHES,
   // The section's name is BOTH the visible label and the listbox's accessible
   // name. It used to be "Presets" on screen and "Preset colours" to a screen
@@ -626,7 +628,7 @@ export default function ColorPickerPop({
               this same panel. Reference: Google AI Studio, Adobe Express and
               Stitch all title theirs. */}
           <p className="pop-head cpk-head">
-            <span className="cpk-head-name">{ariaLabel}</span>
+            <span className="cpk-head-name">{title || ariaLabel}</span>
             {headNote}
             <span className="cpk-chip" style={{ '--cpk-chip-color': liveHex }} aria-hidden="true" />
             {/* The sheet has no trigger in reach and no Escape key, so it carries

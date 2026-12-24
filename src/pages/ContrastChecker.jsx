@@ -242,6 +242,7 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           value={committed}
           onChange={(hex) => setRaw(hex.toUpperCase())}
           ariaLabel={`Pick ${label.toLowerCase()}`}
+          title={sheet ? label.split(' ')[0] : null}
           triggerClassName="cc-picker"
           portal={sheet}
           popClassName={`cc-pop${sheet ? ' cc-picker-sheet' : ''}`}
@@ -613,7 +614,8 @@ export default function ContrastChecker({ onCopy, toast }) {
   const chosenRole = target === 'text' ? sideRole(fg, fgRole) : sideRole(bg, bgRole)
   const chosenName = target === 'text' ? 'Text' : 'Background'
   // The picker can cover the sample and the result, so its heading carries the result.
-  const pickerResult = <span className="cc-picker-result"><ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b>{phone && ` ${verdict.brief}`}</span>
+  // A phone's sheet covers every sample, so there it shows the pair itself.
+  const pickerResult = <span className="cc-picker-result">{phone && <span className="cc-picker-pair" style={{ color: fg, backgroundColor: bg }} aria-hidden="true">Aa</span>}<ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b>{phone && ` ${verdict.brief}`}</span>
   const editField = (
     <HexField
       key={target}

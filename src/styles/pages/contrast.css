@@ -118,8 +118,8 @@
 /* The picker: one surface under the hue bar, codes in capitals like the rest of the page. */
 .cc-pop .cpk-head { padding-inline: 0; }
 .cc-pop .cpk-head-name { font-weight: 600; color: var(--v3-ink); }
-/* The field beside it already shows the colour; the result takes the room. */
-.cc-pop:not([data-pop-fixed="true"]) .cpk-head .cpk-chip { display: none; }
+/* The field or the pair already shows the colour; the result takes the room. */
+.cc-pop .cpk-head .cpk-chip { display: none; }
 .cc-pop:not([data-pop-fixed="true"]) .cc-picker-result { font-size: 13px; }
 .cc-pop .cpk-instrument { background: transparent; border-bottom-color: transparent; }
 .cc-pop .cpk-hex[value^="#"] { text-transform: uppercase; }
@@ -193,6 +193,8 @@
 @media (max-width: 767px) { .cc-pop .cpk-close--x { width: 44px; height: 44px; } }
 .cc-picker-result { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--v3-ink); font-size: 15px; font-weight: 500; }
 .cc-picker-result b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cc-picker-pair { display: grid; place-items: center; width: 32px; height: 32px; margin-right: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 30%, transparent); font-size: 14px; font-weight: 600; }
+@media (max-width: 359px) { .cc-picker-pair { display: none; } }
 @media (max-width: 767px) {
   .cc .tf-b { padding-inline: 10px; }
   .cc .tf-bar .tf-b--icon { padding: 0; }
@@ -240,7 +242,7 @@
   .cc-hint { position: static; order: 1; flex: 0 0 100%; align-items: flex-start; white-space: normal; }
   .cc-hint:not(:empty) { padding: 2px 0 6px; }
   .cc-hint > svg { margin-top: 1px; }
-  .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 18px; font-weight: 600; color: var(--v3-ink); }
+  .cc-pop[data-pop-fixed="true"] .cpk-head-name { font-size: 16px; font-weight: 600; color: var(--v3-ink); }
   .cc-start-dialog .cc-pair-grid { grid-template-columns: minmax(0, 1fr); }
   /* The picker's sheet takes the height it needs, whatever is under it. */
   .cc-pop .cpk-instrument .cpk-hue { height: 44px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00) 0 0 / 100% 24px no-repeat; }

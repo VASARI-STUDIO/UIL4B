@@ -18,14 +18,6 @@ const seedRecents = (page) => page.addInitScript(() => {
   ]))
 })
 
-// The line the picker must stay above: the fixed tab bar when one is showing,
-// else the bottom of the viewport.
-const floorOf = (page) => page.evaluate(() => {
-  const tabs = document.querySelector('.pnav-tabs')
-  const box = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect() : null
-  return box && box.height > 0 ? Math.min(innerHeight, box.top) : innerHeight
-})
-
 test('the gradient stop picker stays inside the viewport at 1440x900', async ({ page }) => {
   watch(page, 'a designer opening a gradient stop colour picker on a laptop')
   await seedRecents(page)
