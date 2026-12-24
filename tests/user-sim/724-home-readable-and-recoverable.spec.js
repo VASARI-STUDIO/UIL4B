@@ -187,3 +187,15 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   expect(lines.filter((l) => l.cut || l.height > 36), 'a wider letter cuts a line').toEqual([])
   expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([53])
 })
+
+test('a damaged photo in the File Converter leaves the sample on show and says so', async ({ page }) => {
+  await go(page, '/#try')
+  await mountAll(page)
+  await page.locator('#ht-n-3').click()
+  const tool = page.locator('#ht-s-3')
+  await tool.locator('input.ht-cv-file').setInputFiles([{ name: 'holiday.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') }])
+  await expect(tool.getByText('That photo won’t open. Try another one.')).toBeVisible()
+  // Mutation: draw the chosen photo whether or not it opened.
+  await expect(tool.getByRole('img', { name: 'The photo you chose' })).toHaveCount(0)
+  await expect.poll(() => tool.locator('.ht-cv-thumb img').evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
+})

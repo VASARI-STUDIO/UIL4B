@@ -139,8 +139,9 @@ export default function ConverterTool() {
         {mode === 0 ? (
           <div className="ht-cv-card">
             <div className="ht-cv-thumb">
-              {pick ? (
-                <img className="ht-cv-photo" src={pick.url} alt="The photo you chose" />
+              {/* A photo that won't open leaves the sample on show. */}
+              {pick && (src || !failed) ? (
+                <img className="ht-cv-photo" src={pick.url} alt="The photo you chose" data-wait={!src || undefined} />
               ) : (
                 <picture>
                   <source
@@ -167,7 +168,7 @@ export default function ConverterTool() {
               <p className="ht-cv-meta">{src ? `${src.w} × ${src.h} px` : ' '}</p>
               <div className="ht-cv-res" aria-live="polite">
                 {failed ? (
-                  <p className="ht-cv-out is-alert">That file is not supported. Try a JPG, PNG or WebP.</p>
+                  <p className="ht-cv-out is-alert">{failed === 'open' ? 'That photo won’t open. Try another one.' : 'That file is not supported. Try a JPG, PNG or WebP.'}</p>
                 ) : (
                   <>
                     <div className="ht-cv-fig" data-load={loading ? 'true' : 'false'} data-tone={tone}>{figure}</div>
