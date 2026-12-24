@@ -79,7 +79,9 @@ export default function ConverterTool() {
   const limIndex = limitOff(lim) ? 0 : lim
   const resized = fresh && src && (fresh.w !== src.w || fresh.h !== src.h)
 
-  const name = pick ? pick.name : SAMPLE_NAME
+  // A photo that won't open leaves the sample on show, under the sample's own name.
+  const shown = pick && (src || !failed) ? pick : null
+  const name = shown ? shown.name : SAMPLE_NAME
   // "Open in File Converter" carries a chosen photo with it, with the format and
   // quality on screen as its starting settings. The slot is staged only when this
   // tab will navigate (a modified click opens a tab that would never read it).
@@ -139,9 +141,8 @@ export default function ConverterTool() {
         {mode === 0 ? (
           <div className="ht-cv-card">
             <div className="ht-cv-thumb">
-              {/* A photo that won't open leaves the sample on show. */}
-              {pick && (src || !failed) ? (
-                <img className="ht-cv-photo" src={pick.url} alt="The photo you chose" data-wait={!src || undefined} />
+              {shown ? (
+                <img className="ht-cv-photo" src={shown.url} alt="The photo you chose" data-wait={!src || undefined} />
               ) : (
                 <picture>
                   <source
@@ -168,7 +169,7 @@ export default function ConverterTool() {
               <p className="ht-cv-meta">{src ? `${src.w} × ${src.h} px` : ' '}</p>
               <div className="ht-cv-res" aria-live="polite">
                 {failed ? (
-                  <p className="ht-cv-out is-alert">{failed === 'open' ? 'That photo won’t open. Try another one.' : 'That file is not supported. Try a JPG, PNG or WebP.'}</p>
+                  <p className="ht-cv-out is-alert">{failed === 'open' && pick ? `“${pick.name}” won’t open. Try another photo.` : 'That file is not supported. Try a JPG, PNG or WebP.'}</p>
                 ) : (
                   <>
                     <div className="ht-cv-fig" data-load={loading ? 'true' : 'false'} data-tone={tone}>{figure}</div>
