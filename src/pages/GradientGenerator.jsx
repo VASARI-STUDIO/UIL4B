@@ -1536,7 +1536,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     const list = []
     const current = (design?.palette?.colors || []).filter(isValidHex)
     if (current.length >= 2) {
-      list.push({ key: 'palette', name: 'Current palette', meta: 'Palette Builder', colors: current.slice(0, 5) })
+      list.push({ key: 'palette', name: 'Current palette', meta: 'Palette', colors: current.slice(0, 5) })
     }
     for (const p of projects || []) {
       const colors = (p?.design?.palette?.colors || []).filter(isValidHex)
@@ -2393,7 +2393,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
                 ))}
                 {hiddenRow > 0 && (
                   <Link to="/create/palette" className="grd-chips-more">
-                    +{hiddenRow}<span className="grd-chips-more-w"> more</span><span className="sr-only">{hiddenRow === 1 ? ' colour' : ' colours'} in Palette Builder</span>
+                    +{hiddenRow}<span className="grd-chips-more-w"> more</span><span className="sr-only">{hiddenRow === 1 ? ' colour' : ' colours'} in Palette</span>
                   </Link>
                 )}
               </div>

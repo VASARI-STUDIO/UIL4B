@@ -27,7 +27,7 @@ import { TOOLS_LEAD } from '../src/data/toolsLead.js'
 import { PAGE_HEADINGS } from '../src/data/pageHeadings.js'
 
 export const SHELL_COPY = {
-  '/community': row('Community Hub', 'display', 1336, 'Brand kits, icons and exports made with UI L4B.'),
+  '/community': row('Community', 'display', 1336, 'Brand kits, icons and exports made with UI L4B.'),
   '/credits': row('Credits & licences.', 'display', 720, 'UI L4B is built on other people’s work. Everything below is here because its licence asks for it, or because leaving it out would be mean.'),
   '/discover': row('Discover', 'display', 1240),
   '/discover/buttons': row('Button Library', 'heading', 1134, 'Ten buttons for the jobs a button does, each with hover, pressed, focus and disabled states built in. Copy the HTML and CSS, free.'),
