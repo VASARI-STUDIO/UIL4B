@@ -527,7 +527,7 @@ test.describe('Brand kit walkthrough: Name your project', () => {
 
     const refusal = page.getByTestId('brand-kit-save-refusal')
     await expect(refusal).toBeVisible()
-    await expect(refusal).toContainText('Free plan saves up to 3 projects')
+    await expect(refusal).toContainText('Your 3 projects are saved.')
     await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(page).toHaveURL(/\/create\/icons$/)
     await expect(rail(page)).toBeVisible()

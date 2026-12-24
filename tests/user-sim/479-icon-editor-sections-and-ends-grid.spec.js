@@ -58,7 +58,7 @@ test('a Free viewer pressing a Pro cell gets its popup and nothing changes', asy
   const { ctx, page } = await open(browser, 'free')
   await row(page).click()
   await grid(page).getByRole('radio', { name: 'Flat ends, bevel corners, Pro' }).click()
-  await expect(page.getByRole('dialog', { name: 'Custom ends and corners are Pro', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })).toBeVisible()
   await expect(grid(page).getByRole('radio', { name: 'Round ends, round corners' })).toHaveAttribute('aria-checked', 'true')
   await ctx.close()
 })

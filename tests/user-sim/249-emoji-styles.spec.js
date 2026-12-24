@@ -78,7 +78,7 @@ for (const view of VIEWS) {
         await expect(lock).toHaveCount(1)
         await expect(lock, 'the lock is a button that opens the popup, not a link').toHaveAttribute('aria-haspopup', 'dialog')
         await lock.click()
-        await expect(page.getByRole('dialog', { name: 'Emoji export is Pro', exact: true })).toBeVisible()
+        await expect(page.getByRole('dialog', { name: 'Take this emoji with you', exact: true })).toBeVisible()
         await page.keyboard.press('Escape')
         const tops = await dialog.locator('.emd-style').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))
         expect(new Set(tops).size, 'one line at 1440; three to a line on a phone').toBe(view.width >= 1000 ? 1 : 2)

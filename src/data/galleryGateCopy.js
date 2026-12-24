@@ -8,7 +8,7 @@
  *
  * Two gates per gallery:
  *   anon  a signed-out viewer, where a free account opens more. The primary
- *         action is "Log in"; the secondary link goes to the plans.
+ *         action creates one; the secondary link signs in.
  *   pro   a viewer for whom only Pro opens more. The primary action is the
  *         plans page.
  *
@@ -27,18 +27,18 @@ function counted(one, many, proTail = '') {
   const noun = (v) => (v === 1 ? one : many)
   return {
     anon: {
-      // `opens` is what a free account opens in all, not what is on screen.
-      heading: (opens) => `Log in to access ${n(opens)} ${noun(opens)}`,
+      // `more` is how many a free account opens beyond what is on screen.
+      heading: (more) => `Open ${n(more)} more, free`,
       // `shown` is what the viewer has now, `total` the whole library.
       body: (shown, total, opens) => `You're seeing ${n(shown)} of the ${n(total)} ${noun(total)}. A free account opens ${n(opens)}; Pro opens all ${n(total)}.`,
-      action: 'Log in',
-      secondary: 'See the plans',
+      action: 'Create a free account',
+      secondary: 'Log in',
     },
     pro: {
       // `more` is how many Pro opens beyond what the viewer has.
       heading: (more) => `Pro opens ${n(more)} more ${noun(more)}`,
       body: (shown, total, more) => `You're seeing ${n(shown)} of the ${n(total)} ${noun(total)}. Pro opens the remaining ${n(more)}${proTail}.`,
-      action: 'See what Pro includes',
+      action: 'See what Pro adds',
     },
   }
 }
@@ -51,19 +51,24 @@ export const GALLERY_GATE_COPY = {
   // Groups of icons, listed as cards on the index.
   iconGroups: {
     ...counted('icon group', 'icon groups'),
+    // The heading already says how many Pro opens, so the body only says where the viewer is.
+    pro: {
+      ...counted('icon group', 'icon groups').pro,
+      body: (shown, total) => `You're seeing ${n(shown)} of the ${n(total)} now.`,
+    },
     // One group the viewer cannot open. `icons` is how many it holds and
     // `sets` the names of the icon sets they come from.
     locked: {
       free: {
-        heading: (label) => `${label} needs a free account`,
+        heading: (label) => `Open ${label} with a free account`,
         body: (icons, sets) => `${iconCount(icons)} from ${sets}. A free account opens it.`,
         action: 'Log in',
         secondary: 'See the plans',
       },
       pro: {
-        heading: (label) => `${label} is Pro`,
+        heading: (label) => `${label} comes with Pro`,
         body: (icons, sets) => `${iconCount(icons)} from ${sets}. Pro opens it.`,
-        action: 'See what Pro includes',
+        action: 'See what Pro adds',
       },
     },
   },
@@ -122,8 +127,8 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
       heading: `Pro opens every ${lib.one}`,
       body: S > 0 ? `${seeing} ${n(S)} that match these filters. ${all}` : all,
       primary: anonymous
-        ? { label: 'See what Pro includes', action: 'plans' }
-        : { label: 'Upgrade to Pro', action: 'plans' },
+        ? { label: 'See what Pro adds', action: 'plans' }
+        : { label: 'See what Pro adds', action: 'plans' },
       secondary: anonymous ? login : undefined,
     }
   }
@@ -141,8 +146,8 @@ export function libraryGateCopy(kind, { variant, anonymous, accountAdds = true, 
   }
 
   const primary = anonymous
-    ? { label: 'See what Pro includes', action: 'plans' }
-    : { label: 'Upgrade to Pro', action: 'plans' }
+    ? { label: 'See what Pro adds', action: 'plans' }
+    : { label: 'See what Pro adds', action: 'plans' }
   const secondary = anonymous ? login : undefined
   if (variant === 'more') {
     return {

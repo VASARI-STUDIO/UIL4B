@@ -25,7 +25,7 @@ export const DEFAULT_PICK = Object.freeze({ design: 'book', format: 'pdf' })
 // file, so the trial plan is opened directly.
 export const GALLERY_CHECKOUT = '/checkout?plan=yearly&from=kit-gallery'
 // The trial button's words; the day count is read from the plan ladder, never typed.
-export const trialLabel = (days) => `Continue for ${days}-day free trial`
+export const trialLabel = (days) => `Start ${days}-day free trial`
 
 const designOf = (id) => GALLERY_DESIGNS.find((d) => d.id === id)
 

@@ -35,13 +35,13 @@ test('a collapsed system is announced, not swallowed', () => {
 test('the notice names the system the user chose', () => {
   // "Some features are Pro" teaches nothing. Naming the thing they picked is
   // what makes the upgrade legible.
-  assert.match(BUILDER, /\{collapsedSystem\}<\/strong> is a Pro system/)
+  assert.match(BUILDER, /Pro shows it in <strong>\{collapsedSystem\}<\/strong>\./)
 })
 
 test('the notice reassures that nothing was lost', () => {
   // A foot-in-the-door tier must not make the user think a downgrade destroyed
   // their work — that converts nobody and loses the account.
-  assert.match(BUILDER, /Nothing you saved has changed/)
+  assert.match(BUILDER, /Your saved palette is safe\./)
 })
 
 test('the notice offers the upgrade, and the gate is named for measurement', () => {
@@ -54,7 +54,7 @@ test('picking a Pro system still gates explicitly rather than silently', () => {
   const src = stripComments(BUILDER)
   // Try first, then catch: the branch applies the system and raises the catch through
   // tryPro, and still falls back to the plain openProModal wall when it cannot try.
-  const branch = src.match(/if \(!h\.free && !isPro\) \{[\s\S]{0,1600}?\n {6}return\n {4}\}/)
+  const branch = src.match(/if \(!h\.free && !isPro\) \{[\s\S]{0,2000}?\n {6}return\n {4}\}/)
   assert.ok(branch, 'the Pro-system branch of pickHarmony is gone')
   assert.match(branch[0], /openProModal\(\{ gate: 'palette-harmony-system'/, 'the plain wall fallback is gone')
   assert.match(branch[0], /tryPro\(\{ gate: 'palette-harmony-system'/, 'the try-first catch is gone')

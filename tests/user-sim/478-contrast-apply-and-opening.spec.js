@@ -19,7 +19,7 @@ test.describe('The HCT Pro prompt', () => {
     await go(page, `/create/palette?c=${FIVE.join(',')}`)
     await page.locator('.plb-col').first().hover()
     await page.getByRole('button', { name: 'Edit PRIMARY in HCT' }).click()
-    const dialog = page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })
+    const dialog = page.getByRole('dialog', { name: 'Tune this colour by eye' })
     await expect(dialog).toBeVisible()
 
     const ramp = dialog.locator('.pg-hct')

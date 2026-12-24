@@ -338,7 +338,7 @@ for (const [width, status, body] of [
 
     // The batch is over when the primary is pressable again. If the
     // old toast fired it is on screen right now — toasts stay for seconds.
-    await expect(primary).toHaveText(/Write alt text|Add images|See plans/, { timeout: 10000 })
+    await expect(primary).toHaveText(/Write alt text|Add images|See what Pro adds/, { timeout: 10000 })
     await expect(page.locator('.toast'), 'nothing was generated, so nothing says it was').not.toContainText(/Generated \d+ alt text/)
     await ctx.close()
   })

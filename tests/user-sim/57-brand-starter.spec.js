@@ -196,7 +196,7 @@ test.describe('the Brand Starter, on a free account', () => {
     // two things a person needs: what ran out, and that it does not come back.
     const wall = page.getByTestId('brand-starter-wall')
     await expect(wall).toBeVisible()
-    await expect(wall).toContainText(/one free/i)
+    await expect(wall).toContainText('What you made stays where it is. Pro makes 20 brand starters a month.')
     await expect(wall, 'a free allowance must never promise a reset it will not honour')
       .not.toContainText(/resets on the 1st/i)
     await expect(wall.getByRole('link', { name: /Pro/i })).toHaveAttribute('href', '/plans')

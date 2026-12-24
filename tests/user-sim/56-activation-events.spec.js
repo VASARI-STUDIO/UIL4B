@@ -66,14 +66,14 @@ test.describe('upgrade gates report under their own name', () => {
     // canonical modal. Contrast is a free check and has no wall of its own.
     await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
     await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
-    await expect(page.getByRole('dialog', { name: 'Fine-tune any colour in HCT' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
 
     await counter(page, 'gate:palette-hct-picker').toBe(1)
 
     // THE POINT. The id is an identifier, not the heading the visitor read, so a
     // copy edit cannot rename the counter.
     expect(
-      Object.keys(await usage(page)).filter(k => k.includes('Fine-tune')),
+      Object.keys(await usage(page)).filter(k => k.includes('Tune this')),
       'the wall must not be counted under its display copy',
     ).toEqual([])
     expect(

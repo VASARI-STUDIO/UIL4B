@@ -4,6 +4,7 @@ import { useSubscription } from '../contexts/SubscriptionContext'
 import { AI_LIMITS } from '../config/plans'
 import { recordUsage, canUseFeature } from '../utils/usageTracker'
 import { useAiQuota } from '../hooks/useAiQuota'
+import { dailyResetAt, nextAllowanceLine } from '../utils/aiQuota'
 import QuotaMeter from '../components/QuotaMeter'
 import { AI_IMAGE_CONSENT, AI_REGION_SCAN_NOTE } from '../config/aiImageConsent'
 import useAiRegion from '../hooks/useAiRegion'
@@ -169,7 +170,7 @@ export default function AiPromptGenerator({ toast }) {
     // MONTHLY limit could refuse a user every local check said was fine — and
     // that refusal then read as a generic error.
     if (quota.blocked || !canUseFeature(TOOL_ID, dailyLimit)) {
-      toast?.(quota.message || 'Daily limit reached. Resets at 00:00 UTC', 'error')
+      toast?.(quota.message || nextAllowanceLine({ limit: dailyLimit, resetsAt: dailyResetAt() }), 'error')
       return
     }
     setBusy(true)

@@ -1,6 +1,6 @@
 // THE SIGNED-OUT GATE LEADS WITH THE ICON COUNT, AND TWO BLURRED ROWS SIT OVER IT.
 //
-// /create/icons signed out: the gate heading reads "Log in to access N icons", N being every icon a
+// /create/icons signed out: the gate heading reads "Open N more, free", N being every icon a
 // free account opens (the sum of the free and signed-out packs' committed lists, less the Carbon
 // logo-* names that stay on Pro). Above the gate band sit two WHOLE rows of blurred tiles, one cell per
 // grid column per row, at 390, 768 and 1440: aria-hidden, nothing in them focusable, no pointer events.
@@ -49,10 +49,11 @@ test.describe('the signed-out gate', () => {
       await expect(gate).toBeVisible()
 
       const heading = (await gate.getByRole('heading', { level: 2 }).textContent()).trim()
-      const m = heading.match(/^Log in to access ([\d,]+) icons$/)
+      const m = heading.match(/^Open ([\d,]+) more, free$/)
       expect(m, `the gate heading: "${heading}"`).not.toBeNull()
       const quoted = Number(m[1].replace(/,/g, ''))
-      expect(quoted, 'the gate quotes the real total').toBeGreaterThanOrEqual(expectedFreeTotal())
+      const drawn = await page.locator('.ig .ic').count()
+      expect(quoted, 'the gate quotes what a free account adds to what is on screen').toBeGreaterThanOrEqual(expectedFreeTotal() - drawn)
       await expect(gate.locator('.geg-p'), 'the sets count stays as secondary text').toContainText(`across ${FREE_PACKS.length} sets`)
 
       const cols = await gridColumns(page)

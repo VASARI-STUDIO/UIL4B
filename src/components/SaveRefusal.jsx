@@ -4,8 +4,8 @@ import { isNotSavedMessage } from '../utils/sharedStore'
 
 // The free cap's refusal, rendered where it was thrown.
 //
-// ProjectContext throws "Free plan saves up to 3 projects — go Pro for
-// unlimited." and this component renders that sentence — the message is the
+// ProjectContext throws "Your 3 projects are saved. Pro gives you as many
+// as you like." and this component renders that sentence — the message is the
 // context's, not typed here, so the cap and its wording have one owner. What
 // this adds is the two things a vanishing toast could not carry: it stays until
 // the person acts on it, and the "go Pro" it mentions is a link they can
@@ -22,11 +22,11 @@ import { isNotSavedMessage } from '../utils/sharedStore'
 export default function SaveRefusal({ message, testId, replaceBelow = false }) {
   // "Still checking your projects" and a refused write are not the cap, so they point nowhere.
   const isCap = !isCountUnknownMessage(message) && !isNotSavedMessage(message)
-  const cap = isCap && replaceBelow ? message.match(/up to (\d+) projects/)?.[1] : null
+  const cap = isCap && replaceBelow ? message.match(/^Your (\d+) projects? /)?.[1] : null
   if (cap) {
     return (
       <p className="uh-save-refusal" role="alert" data-testid={testId}>
-        You’ve used all {cap} free projects. Replace one below, or{' '}
+        Your {cap} {cap === '1' ? 'project is' : 'projects are'} saved. Replace one below, or{' '}
         <NavLink to="/plans" className="uh-quota-link">see what Pro adds</NavLink>.
       </p>
     )

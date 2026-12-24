@@ -44,7 +44,7 @@ const svgText = (page, src) => page.evaluate(async (s) => (await fetch(s)).text(
 test('line style prompt: both sides draw ends and corners, and they differ', async ({ browser }) => {
   const { ctx, page } = await openEditor(browser)
   await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
-  await expect(page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })).toBeVisible()
   const imgs = page.locator('.pg-pair-art img')
   await expect(imgs).toHaveCount(2)
   const [mine, pro] = [await svgText(page, await imgs.nth(0).getAttribute('src')), await svgText(page, await imgs.nth(1).getAttribute('src'))]
@@ -61,7 +61,7 @@ test('a mixed pair that equals Crisp: heading, body and picture name custom ends
   const { ctx, page } = await openEditor(browser)
   await page.getByRole('button', { name: /^Ends and corners/ }).click()
   await page.getByRole('radiogroup', { name: 'Ends across, corners down' }).getByRole('radio', { name: 'Flat ends, bevel corners, Pro' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Custom ends and corners are Pro', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })
   await expect(dialog).toBeVisible()
   await expect(dialog, 'the body names the same feature').toContainText('custom ends and corners')
   await expect(dialog.locator('.vz-ends')).toBeVisible()
@@ -72,7 +72,7 @@ test('a mixed pair that equals Crisp: heading, body and picture name custom ends
 test('free at 390: Custom opens the Pro prompt, not the field', async ({ browser }) => {
   const { ctx, page } = await openEditor(browser, { plan: 'free', width: 390, height: 844 })
   await sizeGroup(page).getByRole('radio', { name: /^Custom/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Custom export sizes are Pro', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Save this icon at any size', exact: true })).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Custom size' })).toHaveCount(0)
   await ctx.close()
 })

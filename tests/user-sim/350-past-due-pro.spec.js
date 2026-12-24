@@ -77,7 +77,7 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await expect(notice.getByText('Pro stays on for 6 more days while you update your card.')).toBeVisible()
     await expect(notice.getByRole('button', { name: 'Update payment method' })).toBeEnabled()
     await expect(notice.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
-    await expect(notice.getByRole('button', { name: /^Upgrade|See plans|Subscribe/i }), 'no upgrade pitch inside the notice').toHaveCount(0)
+    await expect(notice.getByRole('button', { name: /^Upgrade|^Get Pro|See what Pro adds|free trial|See plans|Subscribe/i }), 'no upgrade pitch inside the notice').toHaveCount(0)
   })
 
   test('the notice follows the buyer to other pages', async ({ page }) => {

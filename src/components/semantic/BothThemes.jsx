@@ -28,9 +28,9 @@ export function BothThumb({ live }) {
 export function bothTry({ live }) {
   return {
     gate: 'semantic-both-themes',
-    title: 'Light and dark on one screen',
+    title: 'See light and dark side by side',
     subtitle: 'Pro puts both modes side by side on the stage, so you can read every role in light and dark at once.',
-    lock: 'Both themes is Pro',
+    lock: 'Side by side comes with Pro',
     reason: 'see light and dark side by side',
     thumb: <BothThumb live={live} />,
     trying: 'Both themes',

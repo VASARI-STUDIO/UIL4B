@@ -52,7 +52,7 @@ test.describe('icon group: save to project', () => {
     await page.getByTestId('group-save-project').click()
     const picker = page.getByTestId('group-save-picker')
     await expect(picker).toBeVisible()
-    await expect(picker).toContainText(`up to ${FREE_SAVE_LIMITS.customIcons} icons per project`)
+    await expect(picker).toContainText(`A free project holds ${FREE_SAVE_LIMITS.customIcons}`)
     await picker.locator('.igp-pick-row', { hasText: 'Seeded Project 1' }).click()
     await expect(page.getByTestId('group-save-result')).toContainText(`Saved ${FREE_SAVE_LIMITS.customIcons} of ${SIZE} icons to Seeded Project 1`)
     const list = await stored(page)

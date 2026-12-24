@@ -122,7 +122,7 @@ test('on a computer Back closes the Pro popup first, and the editor stays', asyn
   await library(page, SIZES.computer, 'free')
   await openEditor(page)
   await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
-  const popup = page.getByRole('dialog', { name: 'The Sharp line style is Pro', exact: true })
+  const popup = page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })
   await expect(popup).toBeVisible()
   await page.goBack()
   await expect(popup).toHaveCount(0)

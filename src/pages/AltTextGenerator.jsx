@@ -14,6 +14,7 @@ import useExportGate from '../hooks/useExportGate'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { recordUsage, canUseFeature } from '../utils/usageTracker'
 import { useAiQuota } from '../hooks/useAiQuota'
+import { dailyResetAt, nextAllowanceLine } from '../utils/aiQuota'
 import QuotaMeter from '../components/QuotaMeter'
 import {
   AI_IMAGE_SENT, AI_TERMS_PATH, AI_REGION_TITLE, AI_REGION_ALT_BODY, AI_REGION_PANEL,
@@ -316,7 +317,7 @@ export default function AltTextGenerator({ toast }) {
     // check said they were fine — and the server's refusal then read as a
     // generic error. quota.blocked covers both, and quota.message names which.
     if (quota.blocked || !canUseFeature(ALT_TEXT_TOOL_ID, dailyLimit)) {
-      const why = quota.message || 'Daily limit reached. Resets at 00:00 UTC'
+      const why = quota.message || nextAllowanceLine({ limit: dailyLimit, resetsAt: dailyResetAt() })
       setItems(prev => prev.map(p => p.id === item.id ? { ...p, status: 'error', error: why } : p))
       toast?.(why, 'error')
       return false
@@ -499,7 +500,7 @@ export default function AltTextGenerator({ toast }) {
     write: <ToolButton variant="accent" icon="magic-wand" onClick={() => generateAll()}>{`Write alt text (${readyCount})`}</ToolButton>,
     stop: <ToolButton icon="x" aria-label="Stop after this image" onClick={() => { stopRef.current = true }}>Stop</ToolButton>,
     copy: <ToolButton variant="accent" icon="copy" onClick={copyAll}>Copy all</ToolButton>,
-    plans: <ToolButton as={Link} to="/plans" variant="accent">See plans</ToolButton>,
+    plans: <ToolButton as={Link} to="/plans" variant="accent">See what Pro adds</ToolButton>,
     none: null,
   }[primaryKind]
 
@@ -662,7 +663,7 @@ export default function AltTextGenerator({ toast }) {
                 </p>
               </div>
               {quota.message ? (
-                <QuotaMeter quota={quota} className="quota--tool" />
+                <QuotaMeter quota={quota} className="quota--tool" planButton={items.length > 0} />
               ) : (
                 <p className="alt-allowance">
                   {!user
@@ -777,7 +778,7 @@ function AltRow({ it, busy, showPlans, blocked, onRemove, onEdit, onWrite, onDec
           <p className="alt-row-problem" role="status" aria-live="polite">
             <ToolIcon name="warning-circle" size={15} />
             <span>{it.error || "That didn't work. Try again, or try a smaller image."}</span>
-            {showPlans && <Link to="/plans">See plans</Link>}
+            {showPlans && <Link to="/plans">See what Pro adds</Link>}
           </p>
         )}
         {it.status === 'ready' && it.error && <p className="alt-row-note" role="status" aria-live="polite">{it.error}</p>}

@@ -303,9 +303,9 @@ test.describe('Palette row · pressing a chip', () => {
     await open(page)
     // POSITIVE CONTROL: the page is the locked one.
     await expect(hexOf(page, 1)).toHaveText(SEED_STOPS[0])
-    await expect(page.getByText('Gallery gradient: free to preview and copy')).toBeVisible()
+    await expect(page.getByText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')).toBeVisible()
     await chip(page, 'Secondary 500').click()
-    await expect(page.getByText('Editing gallery gradients is Pro')).toBeVisible()
+    await expect(page.getByText('Make this gradient your own')).toBeVisible()
     await expect(hexOf(page, 1), 'the free account did not get the edit').toHaveText(SEED_STOPS[0])
     await expect(statusLine(page), 'nothing was announced for an edit that did not happen').not.toContainText('set to')
     await expect(statusLine(page)).toHaveText('Paints stop 1')
