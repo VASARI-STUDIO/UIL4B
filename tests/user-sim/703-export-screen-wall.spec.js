@@ -776,6 +776,29 @@ test('Back from the plans page opens Export again on the same kit, from the webs
   await expect(kitCard(exportPanel(page), 'Foundry')).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('Back before the plans page has drawn opens Export again too', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await kitCard(panel, 'Foundry').click()
+  await expect(kitCard(panel, 'Foundry')).toHaveAttribute('aria-pressed', 'true')
+  // Back as soon as the address changes: the router is told of both moves before it draws either.
+  await page.evaluate(() => {
+    const push = window.history.pushState
+    window.history.pushState = function pushState(state, title, url) {
+      const out = push.call(this, state, title, url)
+      if (String(url).includes('/plans')) { window.__left = true; window.history.back() }
+      return out
+    }
+  })
+  await primaryButton(panel).click()
+  await page.waitForFunction(() => window.__left)
+  await expect(page).toHaveURL(/\/create\/palette/)
+  await expect(exportPanel(page)).toBeVisible({ timeout: 15000 })
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('uil4b.exportReturn'))).toBeNull()
+  await expect(kitCard(exportPanel(page), 'Foundry')).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('offline, picking a shape that was never drawn keeps the pages on show and says so', async ({ page, context }) => {
   await routeKitPage(page)
   const { panel } = await openExport(page)

@@ -621,6 +621,13 @@ function AppHeader() {
   const [exportBack, setExportBack] = useState('')
   const [exportKit, setExportKit] = useState('')
   useEffect(() => { setExportBack(takeExportReturn(location.pathname, navType === 'POP')) }, [location.key, location.pathname, navType])
+  // Back pressed before the plans page has drawn: the router never left this page, so nothing above runs again.
+  useEffect(() => {
+    if (exportOpen) return undefined
+    const onPop = () => { if (window.location.pathname === location.pathname) setExportBack(takeExportReturn(location.pathname, true)) }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [exportOpen, location.pathname])
   useEffect(() => {
     if (!exportBack || !canExport) return
     setExportBack('')
