@@ -33,10 +33,10 @@ const faults = (scope) => scope.evaluate((root) => {
     if (clipped) continue
     const range = document.createRange()
     range.selectNodeContents(walk.currentNode)
-    for (const r of range.getClientRects()) if (r.width > 1) words.push([walk.currentNode.data.trim().slice(0, 24), r, el, pinned])
+    for (const r of range.getClientRects()) if (r.width > 1) words.push([walk.currentNode.data.trim().slice(0, 24), r, pinned])
   }
   for (const [name, r] of words) if (r.right > innerWidth + 1 || r.left < -1) out.push(`${name} runs off the screen`)
-  words.forEach(([a, r, ea, pa], i) => words.slice(i + 1).forEach(([b, s, eb, pb]) => {
+  words.forEach(([a, r, pa], i) => words.slice(i + 1).forEach(([b, s, pb]) => {
     // The page scrolls behind a pinned bar.
     if (pa !== pb) return
     const x = Math.min(r.right, s.right) - Math.max(r.left, s.left), y = Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top)
