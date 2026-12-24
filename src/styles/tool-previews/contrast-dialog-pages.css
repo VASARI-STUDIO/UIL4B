@@ -166,6 +166,7 @@
 .is-narrow .su-photo{flex:none;min-height:0;aspect-ratio:3 / 2;border-radius:0}
 /* A real phone: the photo and headline give way, so the first screen reaches what the scene is for: a field, or a price. */
 .ctd[data-layout="strip"] .is-narrow .su-photo{aspect-ratio:auto;height:clamp(48px,calc(100dvh - 594px),260px)}
+.ctd[data-layout="strip"] .is-narrow .su-photo img{object-position:70% 32%}
 .ctd[data-layout="strip"] .is-narrow .pc-band{aspect-ratio:auto;height:clamp(56px,calc(100dvh - 568px),240px)}
 .ctd[data-layout="strip"] .is-narrow .su-copy{padding-top:20px}
 .ctd[data-layout="strip"] .is-narrow .su-copy h1{max-width:none;font-size:32px;line-height:1.08}

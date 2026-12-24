@@ -9,8 +9,7 @@ import { part } from './sceneParts.js'
 const PHOTO = { src: '/samples/from-image/leaf.webp', thumb: '/samples/from-image/leaf-thumb.webp' }
 
 // The toast rides the bottom of the visible stage. The scene is scaled to fit, so its sticky offset is
-// in scene pixels: 72 screen pixels clears the 56px "More below" band in the index layout, 16 in the
-// phone layout (where that band sits outside the stage). It waits at the foot of the page instead on a
+// in scene pixels: 112 screen pixels clears "More below" and the fade behind it. It waits at the foot of the page instead on a
 // phone stage too short to hold it under the alert's button, and on a scaled one, where a sticky offset
 // drifts as the page scrolls.
 function useToastLane() {
@@ -22,8 +21,8 @@ function useToastLane() {
     const place = () => {
       const scale = page.offsetWidth ? page.getBoundingClientRect().width / page.offsetWidth : 1
       const index = lane.closest('.ctd')?.dataset.layout === 'index'
-      const clear = index ? 72 : 16
-      lane.style.bottom = `${Math.round(clear / (scale || 1))}px`
+      const clear = 112
+      lane.style.setProperty('--al-scale', scale || 1)
       const stage = lane.closest('.tp-stage')
       const act = page.querySelector('.al-act')
       if (!stage || !act) return
@@ -63,7 +62,7 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
           <p className="al-sub" data-group="intro" {...p('body')}>Four shade plants for a south-facing balcony, with a care card for each.</p>
           <div className="al-alert" data-group="alert">
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" {...p('alert-icon')}><path d="M10 2 19 18H1L10 2Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M10 8v4.5M10 15v.1" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
-            <p {...p('alert-text')}><b>Your card ending 4417 expires this month</b>Update it by 28 December so your January box can ship.</p>
+            <p {...p('alert-text')}><b>Card ending 4417 expires this month</b>Update it by 28 December so your January box can ship.</p>
             <span className="al-act" {...p('button-label')}>Update card</span>
           </div>
           <dl className="al-sum" data-group="summary">
@@ -76,7 +75,7 @@ export default function AlertScene({ fg, bg, ratio, theme, check, narrow, chrome
         </section>
         <aside className="al-visual">
           <figure className="al-photo"><Photo photo={PHOTO} sizes={narrow ? '350px' : '380px'} /></figure>
-          <p className="al-cap" {...p('help')}>In this box: a begonia, two ferns and a peace lily.</p>
+          <p className="al-cap" {...p('help')}>Care tip: mist the leaves once a week.</p>
         </aside>
       </div>
 

@@ -51,7 +51,7 @@ export default function PricingScene({ fg, bg, ratio, theme, check, narrow, chro
           </div>
           <div className="pc-card">
             <div className="pc-row1"><span className="pc-name" {...p('large')}>Ten hours</span><span className="pc-price"><b {...p('large')}>$320</b> <span {...p('body')}>for 10</span></span></div>
-            <p className="pc-for" {...p('body')}>For a weekly class over a term. Best value for a term.</p>
+            <p className="pc-for" {...p('body')}>For a weekly class over a term</p>
             <dl>
               <div><dt {...p('label')}>Works out at</dt><dd {...p('figures')}>$32.00 an hour</dd></div>
               <div><dt {...p('label')}>Book ahead</dt><dd {...p('figures')}>60 days</dd></div>
@@ -65,7 +65,7 @@ export default function PricingScene({ fg, bg, ratio, theme, check, narrow, chro
         <div className="pc-plans" data-group="plans">
           <div className="pc-h is-blank" />
           <div className="pc-h"><span className="pc-name" {...p('large')}>Casual</span><span className="pc-for" {...p('body')}>For the odd class or rehearsal</span></div>
-          <div className="pc-h is-pick"><span className="pc-name" {...p('large')}>Ten hours</span><span className="pc-for" {...p('body')}>For a weekly class over a term</span><span className="pc-note" {...p('label')}>Best value for a term</span></div>
+          <div className="pc-h is-pick"><span className="pc-name" {...p('large')}>Ten hours</span><span className="pc-for" {...p('body')}>For a weekly class over a term</span></div>
           <div className="pc-h"><span className="pc-name" {...p('large')}>Resident</span><span className="pc-for" {...p('body')}>For a teacher who is here most weeks</span></div>
 
           <div className="pc-price is-blank" />

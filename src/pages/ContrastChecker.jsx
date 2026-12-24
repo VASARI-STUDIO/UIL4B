@@ -168,7 +168,7 @@ function pairRef(fg, bg) {
 // can start on the same line as the samples under it.
 const DIGIT_INSET = { 1: 0.12, 2: 0.048, 3: 0.03, 4: 0.037, 5: 0.04, 6: 0.037, 7: 0.055, 8: 0.04, 9: 0.035 }
 
-function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, result = null }) {
+function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, result = null, sheet = false }) {
   const hintId = `${id}-hint`
   const bad = showsHint(raw, valid)
   // Leaving the field, or pressing Enter, finishes an attempt. What cannot be read stays in the
@@ -223,7 +223,12 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
             // Or the same press would also work the button focus moves to.
             e.preventDefault()
             if (read()) onRead?.()
-            else e.currentTarget.select()
+            else {
+              // From its first letter, so a long entry can be read.
+              const field = e.currentTarget
+              field.setSelectionRange(0, field.value.length, 'backward')
+              requestAnimationFrame(() => { field.scrollLeft = 0 })
+            }
           }}
           inputMode="text"
           autoCapitalize="characters"
@@ -238,8 +243,8 @@ function HexField({ id, label, raw, valid, committed, onRaw, onBlur, onRead, res
           onChange={(hex) => setRaw(hex.toUpperCase())}
           ariaLabel={`Pick ${label.toLowerCase()}`}
           triggerClassName="cc-picker"
-          portal={!!result}
-          popClassName={`cc-pop${result ? ' cc-picker-sheet' : ''}`}
+          portal={sheet}
+          popClassName={`cc-pop${sheet ? ' cc-picker-sheet' : ''}`}
           closeX
           headNote={result}
           // Back closes the sheet with focus still inside it, so it goes back to the button.
@@ -287,8 +292,8 @@ export default function ContrastChecker({ onCopy, toast }) {
     if (!side) return
     badLink.current = []
     toast?.(other
-      ? `The colours in this link could not be read. Showing ${seed.fg} on ${seed.bg} instead.`
-      : `The ${side === 'fg' ? 'text' : 'background'} colour in this link could not be read. Showing ${seed[side]} instead.`, 'info')
+      ? `This link’s colours could not be read. Showing ${seed.fg} on ${seed.bg}.`
+      : `This link’s ${side === 'fg' ? 'text' : 'background'} colour could not be read. Showing ${seed[side]}.`, 'error')
   }, [toast, seed])
   // The Palette Builder adds where it came from and what each side is in the
   // palette (utils/contrastHandoff). Read once like the pair, so a reload of the
@@ -313,6 +318,8 @@ export default function ContrastChecker({ onCopy, toast }) {
   useAddressPair(fg, bg, seed, seed.auto)
   const [target, setTarget] = useState('text')
   const phone = useMediaQuery('(max-width: 767px)')
+  // Narrower phones keep Preview in the More menu.
+  const roomForPreview = useMediaQuery('(min-width: 390px)')
   const backNamed = useMediaQuery('(min-width: 768px)')
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
@@ -602,12 +609,11 @@ export default function ContrastChecker({ onCopy, toast }) {
     setDialogOpen(false)
     requestAnimationFrame(() => { if (dialogOpener.current?.isConnected) dialogOpener.current.focus({ preventScroll: true }) })
   }
+  const swatchName = (hex) => swatches.find((s) => s.hex === hex)?.name
   const chosenRole = target === 'text' ? sideRole(fg, fgRole) : sideRole(bg, bgRole)
   const chosenName = target === 'text' ? 'Text' : 'Background'
-  // The phone's picker is a sheet over the sample, so its heading carries the result.
-  const pickerResult = phone ? (
-    <span className="cc-picker-result"><ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b> {verdict.brief}</span>
-  ) : null
+  // The picker can cover the sample and the result, so its heading carries the result.
+  const pickerResult = <span className="cc-picker-result"><ToolIcon name={verdict.icon} size={16} className={`cc-tone--${verdict.tone}`} /><b>{ratioText}:1</b>{phone && ` ${verdict.brief}`}</span>
   const editField = (
     <HexField
       key={target}
@@ -617,6 +623,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       onBlur={() => (target === 'text' ? setFgInput(null) : setBgInput(null))}
       // A colour that reads puts the phone's keyboard away, so the sliders and the result come back.
       result={pickerResult}
+      sheet={phone}
       onRead={phone ? () => document.querySelector('.cc .tf-done')?.focus({ preventScroll: true }) : undefined}
     />
   )
@@ -681,13 +688,12 @@ export default function ContrastChecker({ onCopy, toast }) {
   )
   const levelsButton = <button type="button" className="cc-levels" onClick={() => setLevelsOpen(true)}>What the levels mean</button>
   const moreItems = [
-    ...(phone ? [{ id: 'preview', label: 'Preview', onSelect: () => openDialog() }] : []),
+    ...(phone && !roomForPreview ? [{ id: 'preview', label: 'Preview', onSelect: () => openDialog() }] : []),
     ...copyItems,
     'sep',
     ...(hasPalette ? [{ id: 'around', label: 'Use palette colours in Preview', role: 'menuitemcheckbox', checked: aroundOn, onSelect: () => setAroundOn(!aroundOn) }] : []),
     { id: 'sizes', label: 'Show size labels', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
-    // A phone's list is longer, and one divider fewer keeps its last row whole.
-    ...(phone ? [] : ['sep']),
+    'sep',
     { id: 'reset', label: 'Reset colours', onSelect: () => setPair({ fg: '#6B7280', bg: '#FFFFFF' }) },
   ]
   const helpItems = phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []
@@ -703,6 +709,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
       <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
       <FrameSpace />
+      {phone && roomForPreview && <FrameButton className="cc-preview" aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
       {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       <FrameMenu feedback={helpItems} width={hasPalette ? 288 : undefined} items={moreItems} />
       {!phone && <>
@@ -741,9 +748,9 @@ export default function ContrastChecker({ onCopy, toast }) {
         {!phone && <FrameSide label="Contrast result">{verdictBlock}{checks}{fixList}{levelsButton}</FrameSide>}
       </FrameWork>
       {phone ? (
-        panel === 'details' ? <FramePanel title={verdict.head} note={`${ratioText}:1. ${verdict.note}${roles ? ` ${roles}.` : ''}`} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel" tools={<ToolIcon name={verdict.icon} size={20} className={`cc-panel-ico cc-tone--${verdict.tone}`} />}>{fixList}{checks}{levelsButton}</FramePanel> : <>
+        panel === 'details' ? <FramePanel title={verdict.head} note={<>{ratioText}:1. {verdict.note}{roles && <span className="cc-note-roles">{roles}</span>}</>} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel" tools={<ToolIcon name={verdict.icon} size={20} className={`cc-panel-ico cc-tone--${verdict.tone}`} />}>{fixList}{checks}{levelsButton}</FramePanel> : <>
           <button type="button" id="cc-details" className="cc-details" aria-expanded="false" onClick={() => setPanel('details')}>
-            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span></b><span className="cc-row-more">{ratio < 4.5 && fixes.length ? 'Fix it' : 'Details'}<ToolIcon name="caret-right" size={20} /></span>
+            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span>{roles && <small>{roles}</small>}</b><span className="cc-row-more">{ratio < 4.5 && fixes.length ? 'Fix it' : 'Details'}<ToolIcon name="caret-right" size={20} /></span>
           </button>
           {panel === 'edit' ? <FramePanel title={chosenName} note={chosenRole} tools={editField} returnTo={`cc-pick-${target}`} onClose={() => setPanel(null)}>{sliders}</FramePanel> : <div className="cc-phone-actions">{picks}{copyCodes}</div>}
         </>
@@ -752,14 +759,14 @@ export default function ContrastChecker({ onCopy, toast }) {
         <section>
           <h3>{hasPalette ? 'Your palette' : 'Sample colours'}</h3>
           <div className="cc-targets" role="group" aria-label="Swatches change the">
-            {['text', 'background'].map((side) => <button key={side} type="button" aria-pressed={target === side} onClick={() => setTarget(side)}><span className="cc-dot" style={{ background: side === 'text' ? fg : bg }} aria-hidden="true" />{side === 'text' ? 'Text' : 'Background'}</button>)}
+            {['text', 'background'].map((side) => <button key={side} type="button" aria-pressed={target === side} onClick={() => setTarget(side)}><span className="cc-dot" style={{ background: side === 'text' ? fg : bg }} aria-hidden="true" />{side === 'text' ? 'Text' : 'Background'}{swatchName(side === 'text' ? fg : bg) && <small className="cc-pick-role">{swatchName(side === 'text' ? fg : bg)}</small>}</button>)}
           </div>
           <div className="cc-swatches" role="group" aria-label={`Palette colours for the ${target}`}>
             {swatches.map((swatch) => <button key={swatch.hex} type="button" className="cc-swatch" aria-label={`${swatch.name}, ${swatch.hex}`} aria-pressed={swatch.hex === current} onClick={() => { (target === 'text' ? setFgHex : setBgHex)(swatch.hex); setStartOpen(false) }}><span style={{ background: swatch.hex }} aria-hidden="true" /></button>)}
           </div>
         </section>
         <p className="cc-pairs-summary">{passingPairs} of {pairs.length} pairs pass AA for normal text</p>
-        <p className="cc-lede">{hasPalette ? 'Pick one to check it.' : <>These are samples. <Link to="/create/palette">Build a palette</Link> to check your own.</>}</p>
+        <p className="cc-lede">{hasPalette ? 'Choose a pair to check it.' : <>These are samples. <Link to="/create/palette">Build a palette</Link> to check your own.</>}</p>
         {pairGroups.map((group) => <section key={group.job} className="cc-pair-group">
           <h3>{group.title}</h3>{group.note && <p className="cc-lede">{group.note}</p>}
           <div className="cc-pair-grid">{group.pairs.map((p) => <button key={`${p.fg}-${p.bg}`} type="button" className="cc-pair" aria-pressed={p.fg === fg && p.bg === bg} aria-label={`Check ${p.label}, ${ratioStr(p.ratio)} to 1, ${markOf(p.ratio)}`} onClick={() => { setPair({ fg: p.fg, bg: p.bg }); setStartOpen(false) }}>

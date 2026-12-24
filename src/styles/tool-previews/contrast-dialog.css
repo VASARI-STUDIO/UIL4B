@@ -18,6 +18,13 @@
 .ctd .ctd-lg-j{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .ctd .ctd-lg-p{color:var(--ok-strong,var(--ok))}
 .ctd .ctd-lg-f{color:var(--err-strong)}
+/* The toast rides higher while "More below" and its fade are there. */
+.ctd .al-lane{bottom:calc(72px / var(--al-scale,1))}
+.ctd .ctd-card[data-opening] .al-lane{bottom:calc(112px / var(--al-scale,1))}
+/* In the footer's row the limit stands alone, so every part fits beside the result. */
+.ctd .ps-chips .ctd-lg-verb{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* The pinned part is marked in the row itself; its line is left to screen readers. */
+.ctd .ps--index .ps-lrow ~ .ps-trace{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}
 /* In a list the marks line up on the right. */
 .ctd :is(.ps-pop,.ps-sheet-chips) .ps-lg>span{flex:1;min-width:0;text-align:left}
 .ctd :is(.ps-pop,.ps-sheet-chips) .ctd-lg{display:flex}
@@ -34,8 +41,6 @@
   background:linear-gradient(to top,var(--ctd-page) 68px,transparent) var(--ctd-page-x,0) 0/var(--ctd-page-w,100%) 100% no-repeat}
 .ctd .tp-more-band .tp-more{pointer-events:auto}
 .ctd .ctd-card:not([data-opening]) .tp-more-band{display:none}
-.ctd .ctd-card[data-opening] .al-lane:not([data-foot]){bottom:80px}
-.ctd .al-lane{bottom:16px}
 /* The outline goes round the page itself, so "More below" sits under it, not in an empty strip inside it. */
 .ctd .ps--index .ps-panes{outline:0}
 .ctd .ps--index .tp-stage{box-shadow:inset 0 0 0 1px var(--v3-hair)}
@@ -61,6 +66,9 @@
 /* Phone: both dock buttons look pressable, and the scene sheet's rows are as tall as their words. */
 .ctd .ps--phone .ps-dock :is(.ps-pick,.ps-quiet){border:1px solid color-mix(in srgb,var(--v3-ink) 24%,transparent)}
 .ctd .ps--keyed .ps-grid .ps-tab{min-height:56px}
+/* Names start under their heading; the chosen one's ground reaches further left. */
+.ctd .ps--keyed .ps-sheet .ps-grid{padding-inline:var(--s-1)}
+.ctd .ps--keyed .ps-grid .ps-glabel{padding-left:var(--s-2)}
 /* No scene keys: the rail and sheets are names only. */
 .ctd .ps-key{display:none}
 @media (min-width:1024px){

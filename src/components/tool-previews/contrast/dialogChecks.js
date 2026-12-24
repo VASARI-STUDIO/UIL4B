@@ -26,7 +26,7 @@ export const fails = (job, ratio) => !passes(ratio, job.needs)
 
 /** One legend entry per job: what it needs, and whether the pair passes. */
 export function legendRows(jobs, ratio) {
-  return jobs.map((j) => ({ key: j.key, label: j.name, text: `${j.many ? 'need' : 'needs'} ${needsLabel(j.needs)}`, pass: !fails(j, ratio) }))
+  return jobs.map((j) => ({ key: j.key, label: j.name, verb: j.many ? 'need' : 'needs', text: needsLabel(j.needs), pass: !fails(j, ratio) }))
 }
 
 /** The footer result for a scene's jobs. */

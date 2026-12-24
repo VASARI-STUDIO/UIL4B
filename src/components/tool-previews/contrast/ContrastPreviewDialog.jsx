@@ -81,7 +81,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
     name: (
       <span className="ctd-lg" data-key={r.key}>
         <span className="ctd-lg-n">{r.label}</span>{' '}
-        <span className="ctd-lg-v">{r.text}</span>
+        <span className="ctd-lg-v"><span className="ctd-lg-verb">{r.verb} </span>{r.text}</span>
         <span className={r.pass ? 'ctd-lg-j ctd-lg-p' : 'ctd-lg-j ctd-lg-f'}><ToolIcon name={r.pass ? 'check-circle' : 'x-circle'} size={16} />{r.pass ? 'Pass' : 'Fail'}</span>
       </span>
     ),

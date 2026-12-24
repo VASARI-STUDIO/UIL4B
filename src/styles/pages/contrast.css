@@ -69,7 +69,7 @@
 /* With a panel open only whole samples stay, so none is sliced by the panel. */
 @container cc-stage (width < 430px) and (height < 280px) { .cc[data-panel] .cc-sample-form { display: none; } }
 @container cc-stage (width < 430px) and (height < 210px) { .cc[data-panel] .cc-sample-body { display: none; } }
-@container cc-stage (width < 430px) and (height < 160px) { .cc[data-panel] .cc-sample-bold { display: none; } .cc[data-panel] .cc-ratio-num { font-size: 72px; } }
+@container cc-stage (width < 430px) and (height < 154px) { .cc[data-panel] .cc-sample-bold { display: none; } .cc[data-panel] .cc-ratio-num { font-size: 72px; } }
 @container cc-stage (width < 430px) and (height < 110px) { .cc[data-panel] .cc-sample-large { display: none; } }
 .cc-tone--ok { color: var(--tf-ok, var(--ok-strong)); }
 .cc-tone--warn { color: var(--tf-warn, var(--warn-strong)); }
@@ -95,6 +95,7 @@
 .cc .cc-fix-use { padding-inline: 12px; }
 /* The icon, not its button, meets the column's edge. */
 @media (min-width: 768px) { .cc-fix { gap: 2px; } .cc-fix > .tf-b:last-child { margin-right: -10px; } }
+@media (min-width: 768px) and (pointer: fine) { .cc .cc-fix-use { padding-inline: 10px; } .cc .cc-fix > .tf-b:last-child { width: 32px; height: 32px; margin: 0 -8px 0 4px; } }
 .cc .cc-levels { color: var(--v3-ink); background: none; border: 0; padding: 0; font: inherit; font-size: 14px; text-underline-offset: 3px; text-decoration: underline; display: inline-flex; align-items: center; align-self: start; min-height: 24px; cursor: pointer; }
 .cc .cc-levels:hover { text-decoration-thickness: 2px; }
 .cc-pick { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
@@ -116,6 +117,10 @@
 .cc-start-dialog .cc-pair-grid { margin-top: 8px; }
 /* The picker: one surface under the hue bar, codes in capitals like the rest of the page. */
 .cc-pop .cpk-head { padding-inline: 0; }
+.cc-pop .cpk-head-name { font-weight: 600; color: var(--v3-ink); }
+/* The field beside it already shows the colour; the result takes the room. */
+.cc-pop:not([data-pop-fixed="true"]) .cpk-head .cpk-chip { display: none; }
+.cc-pop:not([data-pop-fixed="true"]) .cc-picker-result { font-size: 13px; }
 .cc-pop .cpk-instrument { background: transparent; border-bottom-color: transparent; }
 .cc-pop .cpk-hex[value^="#"] { text-transform: uppercase; }
 .cc-start-dialog h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px; }
@@ -198,6 +203,9 @@
   .cc-details b { flex: 1; min-width: 0; font-weight: 600; }
   .cc-row-ratio { margin-right: 4px; font-variant-numeric: tabular-nums; }
   .cc-row-short { display: none; }
+  .cc-details b > small, .cc-note-roles { display: block; }
+  .cc-details b > small { font-size: 13px; line-height: 17px; font-weight: 400; color: var(--t1); }
+  .cc .cc-preview { padding-inline: 6px; }
   .cc-details > .cc-row-more { flex: none; font-weight: 500; color: var(--t1); display: flex; align-items: center; gap: 2px; }
   @media (hover: hover) { .cc .cc-details:hover { background: var(--tf-soft); } }
   .cc .cc-details:active { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); }
@@ -245,7 +253,9 @@
 @media (min-width: 1024px) { .cc .tf-strip { padding-block: 0 16px; } }
 @media (max-width: 359px) { .cc .tf-bar { padding-inline: 4px; } .cc .cc-start { padding-inline: 4px; } }
 @media (max-width: 389px) { .cc-row-long { display: none; } .cc .cc-row-short { display: inline; } }
-@media (max-width: 375px) { .cc .cc-swap span { display: none; } .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }
+/* A phone's Swap is its icon, which leaves room for Preview. */
+@media (max-width: 767px) { .cc .cc-swap span { display: none; } .cc .cc-start { padding-inline: 4px; } }
+@media (max-width: 375px) { .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }
 @media (max-width: 359px) { .cc .cc-phone-actions { padding-inline: 8px; gap: 4px; } .cc .cc-phone-actions .tf-b:not(.cc-copy-codes) { padding-inline: 8px; gap: 6px; } .cc-phone-actions .cc-dot { width: 18px; height: 18px; } .cc-phone-actions .cc-copy-codes { padding-inline: 12px; } }
 /* Under 480px high (a phone on its side, a zoomed screen) the frame grows and the page scrolls,
    so every sample can be reached. */
