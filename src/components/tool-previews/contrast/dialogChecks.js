@@ -35,7 +35,7 @@ export function jobFlag(job, ratio) {
   const r = ratioLabel(ratio)
   const needs = needsLabel(job.needs)
   return fails(job, ratio)
-    ? { tone: 'error', icon: 'x-circle', text: `${job.name} ${job.many ? 'fail' : 'fails'} at ${r}, needs ${needs}` }
+    ? { tone: 'error', text: `${job.name} ${job.many ? 'fail' : 'fails'} at ${r}, needs ${needs}` }
     : { tone: 'ok', icon: 'check-circle', text: `Pass at ${r}, needs ${needs}` }
 }
 

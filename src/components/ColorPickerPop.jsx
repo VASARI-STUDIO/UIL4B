@@ -635,7 +635,11 @@ export default function ColorPickerPop({
             {/* The sheet has no trigger in reach and no Escape key, so it carries
                 its own way out, and puts focus back on the trigger like Escape does. */}
             {(sheet || closeX) && (
-              <button type="button" className={`cpk-close${closeX ? ' cpk-close--x' : ''}`} aria-label={closeX ? 'Close' : undefined} onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
+              <button type="button" className={`cpk-close${closeX ? ' cpk-close--x' : ''}`} aria-label={closeX ? 'Close' : undefined}
+                // Leaving the field would show its message and move this button from under the press, so the
+                // field keeps focus until the click, which still takes a code that can be read.
+                onMouseDown={keepTyped ? (e) => e.preventDefault() : undefined}
+                onClick={() => { if (keepTyped && parseColor(hexText)) applyTypedColor(); triggerRef.current?.focus({ preventScroll: true }); close() }}>
                 {closeX ? <ToolIcon name="x" size={18} /> : 'Close'}
               </button>
             )}

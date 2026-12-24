@@ -57,6 +57,7 @@
 .su-lab{font-size:14px;font-weight:600;line-height:1.3}
 .su-in{display:flex;align-items:center;height:48px;padding:0 16px;border:1px solid var(--pair-fg);border-radius:8px;font-size:16px;white-space:nowrap;overflow:hidden}
 .su-in.is-err{border-width:2px;padding:0 15px}
+.ctd-pg .is-focus{--ps-ring-pad:7}
 .su-in.is-focus{overflow:visible;outline:2px solid var(--pair-fg);outline-offset:3px}
 .su-caret{width:1.5px;height:20px;margin-left:1px;background:var(--pair-fg)}
 .su-in.is-sel{justify-content:space-between}

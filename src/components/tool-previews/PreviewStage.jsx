@@ -366,6 +366,7 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
  *   result, which a phone's footer gives while the row is traced (its list is in a sheet, out of sight)
  * @param {{tone: 'error'|'ok', text: string}|string|null} [props.flag] the footer result; a bare
  *   string is an error. The ok tone shows a check icon in the ok colour.
+ * @param {string} [props.legendCloseLabel] the name of the phone legend sheet's X
  * @param {boolean} [props.moreBand] the "More below" cue keeps clear of the scene on a phone held sideways too
  * @param {import('react').ReactNode} [props.overlay] drawn over the scene inside the scaled stage
  *   (rings, tags, fix buttons); pointer events are on for its children only
@@ -392,7 +393,7 @@ export default function PreviewStage({
   themeLabel,
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
   defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
-  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, moreBand = false, extra, sceneName, siteTheme,
+  panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, moreBand = false, legendCloseLabel = 'Close colours', extra, sceneName, siteTheme,
   subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame,
 }) {
   const phone = layout === 'phone'
@@ -779,7 +780,7 @@ export default function PreviewStage({
         )}
         {coloursOpen && (
           <div ref={coloursSheet} className="ps-sheet" role="dialog" aria-modal="true" aria-label={legendTitle || 'Colours'} tabIndex={-1}>
-            <button type="button" className="ps-x ps-sheet-x" aria-label="Close colours" onClick={closeColours}><ToolIcon name="x" size={20} /></button>
+            <button type="button" className="ps-x ps-sheet-x" aria-label={legendCloseLabel} onClick={closeColours}><ToolIcon name="x" size={20} /></button>
             <p className="ps-sheet-t">{legendTitle}</p>
             <div className="ps-sheet-chips"><LegendChips legend={legend} active={showing ? traced.key : null} onTrace={trace} showWhere /></div>
             {footerNote && <p className="ps-note">{footerNote}</p>}

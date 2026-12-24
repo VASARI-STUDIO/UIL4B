@@ -85,7 +85,12 @@
   background:linear-gradient(var(--ctd-page),var(--ctd-page)) var(--ctd-page-x,0) 0/var(--ctd-page-w,100%) 100% no-repeat}
 .ctd .tp-more-band .tp-more{pointer-events:auto}
 @media (max-height:620px){.ctd .ps--phone .tp-more-band{padding-bottom:8px}}
-.ctd .ctd-card[data-opening] .ps-rings{clip-path:inset(0 0 calc(var(--ctd-cover,104px) - 6px))}
+.ctd .ctd-card[data-opening] .ps-rings{clip-path:inset(0 0 calc(var(--ctd-rings,104px) - 1px))}
+/* The keyboard's place on the page keeps all four edges while "More below" lies over its foot. */
+.ctd .tp-stage:focus-visible .tp-ring{display:none}
+.ctd .tp-frame:has(.tp-stage:focus-visible)::after{content:"";position:absolute;inset:0;z-index:4;border:2px solid var(--focus-ink,var(--v3-ink));pointer-events:none}
+/* Chosen from a menu, the window replaces it at once: no menu words over the page. */
+html:has(.ctd) .v3m-layer{display:none}
 .ctd .ctd-card:not([data-opening]) .tp-more-band{display:none}
 /* The outline goes round the page itself, so "More below" sits under it, not in an empty strip inside it. */
 .ctd .ps--index .ps-panes{outline:0}

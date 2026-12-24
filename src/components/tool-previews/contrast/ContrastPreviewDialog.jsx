@@ -176,6 +176,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
           legendTitle={phoneLayout ? `Parts in this scene, ${ratioLabel(ratio)}` : 'Parts in this scene'}
           legendButton={roomy ? undefined : `${legend.length} parts checked`}
           legendLabel="Parts"
+          legendCloseLabel="Close parts"
           legend={legend}
           flag={flag}
           flagShort={flagFull.text}

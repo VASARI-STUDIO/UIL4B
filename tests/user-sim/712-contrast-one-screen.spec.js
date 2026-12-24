@@ -282,6 +282,28 @@ test.describe('the colour picker', () => {
     }
   })
 
+  for (const [width, height] of [[320, 568], [390, 664], [1440, 900]]) {
+    test(`the X closes on the first press at ${width}, whatever is in the field`, async ({ page }) => {
+      watch(page, 'someone who gives up on a code')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/contrast?fg=6B7280&bg=FFFFFF')
+      if (width < 768) await page.locator('.cc-phone-actions button').filter({ hasText: 'Text' }).click()
+      for (const [typed, after] of [['nope', '6B7280'], ['', '6B7280'], ['#1A2B3C', '1A2B3C']]) {
+        await page.getByRole('button', { name: 'Pick text colour' }).click()
+        await page.locator('.cpk-hex').fill(typed)
+        // Pressed where it rests, and held for as long as a finger does.
+        await page.locator('.cc-pop').evaluate((el) => Promise.all(el.getAnimations().map((m) => m.finished)))
+        const x = await page.locator('.cpk-close').boundingBox()
+        await page.mouse.move(x.x + x.width / 2, x.y + x.height / 2)
+        await page.mouse.down()
+        await page.waitForTimeout(80)
+        await page.mouse.up()
+        await expect(page.locator('.cpk-hex'), `closed with "${typed}"`).toHaveCount(0)
+        await expect.poll(() => new URL(page.url()).searchParams.get('fg')?.replace('#', '').toUpperCase() ?? '6B7280').toBe(after)
+      }
+    })
+  }
+
   test('on the shortest phone both rows of preset colours stay in view beside a message', async ({ page }) => {
     watch(page, 'someone who mistypes a colour on a small phone')
     await page.setViewportSize({ width: 320, height: 568 })

@@ -49,7 +49,7 @@ function endOf(stage, whole) {
     if (last > limit) break
   }
   if (from === null || to <= from) return whole ? null : { cover: foot - limit, rings: foot - limit }
-  return { cover: foot - to + 1, rings: Math.max(foot - to + 1, foot - from - 5) }
+  return { cover: foot - to + 1, rings: Math.max(foot - to + 1, foot - from - 8) }
 }
 
 /** Returns the height at the foot where no outline is drawn, or 0 once the page runs to the edge. */
@@ -72,6 +72,7 @@ export default function useOpeningView(cardRef, key) {
       if (!opening) { setHeld(0); return }
       const { cover, rings } = ending(stage)
       card.style.setProperty('--ctd-cover', `${Math.round(cover)}px`)
+      card.style.setProperty('--ctd-rings', `${Math.round(rings)}px`)
       setHeld(Math.round(rings))
     }
     let live = true
