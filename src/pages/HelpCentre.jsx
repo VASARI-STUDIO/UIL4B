@@ -243,14 +243,11 @@ export default function HelpCentre() {
       {found ? (
         <section className="hlr hlr-found" id="faq" aria-labelledby="hlr-q">
           <p className="hlr-rc" id="hlr-q" role="status">
-            {!found.hits.length && `Nothing matches \u201c${q.trim()}\u201d. Try a tool name, or ask us.`}
+            {!found.hits.length && `Nothing matches \u201c${q.trim()}\u201d. Try a tool name, or contact support.`}
             {found.hits.length > 0 && (found.closest
               ? `No exact match for \u201c${q.trim()}\u201d. The closest:`
               : `${found.hits.length} ${found.hits.length === 1 ? 'result' : 'results'} for \u201c${q.trim()}\u201d`)}
           </p>
-          {(!found.hits.length || found.closest) && (
-            <Link className="hlp-contact-link" to="/feedback?type=help">Contact support</Link>
-          )}
           <ul className="hlr-jobs" id="about">
             {found.hits.map((hit) => (
               <li key={hit.article.slug}>

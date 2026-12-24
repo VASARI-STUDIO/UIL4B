@@ -285,7 +285,20 @@
 }
 .pv3 .crd-search-input::placeholder { color: var(--plv-3); }
 .pv3 .crd-search-status { margin: 8px 0 0; font-size: 14px; color: var(--plv-3); }
-.pv3 .crd-empty { font-size: 17px; line-height: 1.65; color: var(--plv-2); }
+.pv3 .crd-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; margin: 0 0 72px; }
+.pv3 .crd-empty p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--plv-2); overflow-wrap: anywhere; }
+.pv3 .crd-empty button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--field-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--plv-ink);
+  font: 500 15px/1.2 var(--plv-font);
+  cursor: pointer;
+}
+.pv3 .crd-empty button:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+@media (hover: hover) { .pv3 .crd-empty button:hover { background: var(--field-fill); } }
 
 .pv3 .crd-sec { margin-bottom: 72px; }
 .pv3 .crd-sec-head { max-width: none; margin-bottom: 24px; }

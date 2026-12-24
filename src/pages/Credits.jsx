@@ -316,7 +316,10 @@ export default function Credits() {
       </div>
 
       {searching && shown === 0 && (
-        <p className="crd-empty">Nothing here matches “{query.trim()}”.</p>
+        <div className="crd-empty">
+          <p>Nothing here matches “{query.trim()}”.</p>
+          <button type="button" onClick={() => { setQuery(''); document.getElementById(searchId)?.focus() }}>Show all {credits} credits</button>
+        </div>
       )}
 
       {/* ── ICONS ────────────────────────────────────────────────────────── */}

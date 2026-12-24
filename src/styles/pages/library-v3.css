@@ -313,6 +313,13 @@
   color:var(--v3-ink);font-size:calc(14px * var(--ws-t,1));font-weight:500;
 }
 .lib-surface.lib-v3[class] .lbry-empty-clear:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
+/* On a phone the message and its way out sit straight under the search, above the tab bar. */
+@media(max-width:767px){
+  .lib-surface.lib-v3[class] .lbry-empty{gap:4px;padding:16px 20px 20px}
+  .lib-surface.lib-v3[class] .lbry-empty>svg{display:none}
+  .lib-surface.lib-v3[class] .lbry-empty-clear{height:44px;min-height:44px}
+  .lib-surface.lib-v3[class] .drh-head:has(+ .lbry-empty){display:none}
+}
 
 /* ── The page's end: the blurred rows, the heading, the pill ────────────────
    Row 1 is barely soft, row 2 is deep and clipped, and the heading rises 24px

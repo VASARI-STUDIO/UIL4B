@@ -643,6 +643,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   border-block: 1px solid var(--tl-line);
   border-radius: 0;
 }
+.fg-page .fg-empty > svg { display: none; }
+.fg-page .fg-empty .lbry-empty-clear { min-height: 44px; padding-inline: 20px; border: 1px solid var(--tl-line); background: transparent; color: var(--tl-ink); font-size: 14px; font-weight: 500; }
+@media (hover: hover) { .fg-page .fg-empty .lbry-empty-clear:hover { background: var(--tl-wash); } }
 
 /* No transitions at all under reduced motion: the wake switches at once. */
 html[data-reduced-motion="true"] .fg-page .fg-card-skeleton::after { animation: none; }

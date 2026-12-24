@@ -544,7 +544,7 @@
 @media(hover:hover){.plib-page .pl-back:hover{border-color:transparent;background:color-mix(in srgb,var(--t0) 5%,transparent)}}
 .plib-page .pl-back:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 .plib-page .pl-results-head+.pl-gallery{margin-top:0}
-.plib-page .pl-empty.lbry-empty{align-items:flex-start;text-align:left;padding:48px 0}
+.plib-page .pl-empty.lbry-empty{align-items:flex-start;text-align:left}
 
 @media(max-width:640px){
   .plib-page .pl-toolbar{margin-bottom:32px}
