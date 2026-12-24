@@ -663,12 +663,17 @@ export default function RatioCalculator({ onCopy }) {
             </div>
           </div>
 
+          {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing. */}
+          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true"><span className="rc-times">–</span><span className="rc-times">×</span><span className="rc-times">–</span></div>}
+
           {out && diag && (
             <div className="rc-out">
               <div className="rc-result-dims">
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.width))} title="Copy width">{out.width}<small>W</small></button>
                 <span className="rc-times" aria-hidden="true">×</span>
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.height))} title="Copy height">{out.height}<small>H</small></button>
+                {/* Phones only: this row stays in view while the fields scroll. The shape and the Ratio cell say it too. */}
+                <span className="rc-result-ratio" aria-hidden="true">{simplified}</span>
               </div>
               <div className="arc-stats">
                 <button type="button" className="arc-stat arc-stat--lead" onClick={() => copy(simplified || '')} title="Copy ratio">
