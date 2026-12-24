@@ -135,10 +135,13 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   margin-top: auto;
   min-height: 56px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
 }
+/* Beside the button where a readable line fits, under it where one does not. */
 .hpl-freefoot p {
+  flex: 1 1 260px;
   margin: 0;
   min-width: 0;
   font-size:calc(13px * var(--ws-t,1));
@@ -424,7 +427,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   .hpl .hpl-go { justify-content: center; padding: 0 16px; font-size:calc(15px * var(--ws-t,1)); }
   .hpl-go-icon { display: none; }
   .hpl-freefoot { flex-direction: column; align-items: stretch; gap: 10px; }
-  .hpl-freefoot p { text-align: center; }
+  .hpl-freefoot p { flex: none; text-align: center; }
 }
 
 /* ── Reduced motion: no press, no arrow turn, no hover fade ──────────────── */

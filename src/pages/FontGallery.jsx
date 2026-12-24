@@ -496,7 +496,7 @@ function GalleryCard({
       {!tiles && (
         <button
           type="button"
-          className={copied ? 'fg-card-copy is-done' : 'fg-card-copy'}
+          className={copied ? 'fg-card-copy ui-ring is-done' : 'fg-card-copy ui-ring'}
           onClick={copyCss}
           aria-label={`Copy CSS for ${font.family}`}
           tabIndex={0}
@@ -594,7 +594,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
         <div className="fg-compare-head">
           <h2 className="fg-compare-title" id="fg-compare-title"><span className="fg-compare-title-lead">Comparing </span>{fonts.length} typefaces</h2>
           <div className="fg-compare-head-actions">
-            {onClear && <button type="button" className="fg-more-btn fg-compare-clear" onClick={onClear}>Clear</button>}
+            {onClear && <button type="button" className="fg-more-btn ui-ring fg-compare-clear" onClick={onClear}>Clear</button>}
             <button type="button" className="fg-detail-close fg-compare-close" onClick={onClose} aria-label="Close the comparison">
               <CloseIcon />
             </button>
@@ -1266,7 +1266,7 @@ export default function FontGallery({ onCopy, toast }) {
               <>
                 <div ref={sentinelRef} className="fg-sentinel" aria-hidden="true" />
                 <div className="fg-more">
-                  <button type="button" className="fg-more-btn" onClick={() => setPage(p => p + 1)}>
+                  <button type="button" className="fg-more-btn ui-ring" onClick={() => setPage(p => p + 1)}>
                     Show more families ({(filtered.length - paged.length).toLocaleString()} left)
                   </button>
                 </div>
@@ -1316,7 +1316,7 @@ export default function FontGallery({ onCopy, toast }) {
             </>
           )}
           <div className="fg-compare-tray-actions">
-            <button type="button" className="fg-more-btn fg-dock-ghost" onClick={() => setCompare([])}>Clear</button>
+            <button type="button" className="fg-more-btn ui-ring fg-dock-ghost" onClick={() => setCompare([])}>Clear</button>
             {compare.length >= 2 && (
               <button type="button" className="fg-more-btn fg-dock-ink" onClick={() => setShowCompare(true)}>
                 Compare {compare.length}

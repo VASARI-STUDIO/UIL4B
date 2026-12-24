@@ -4,6 +4,7 @@ import {
   freeLines,
   proRows,
 } from '../../config/planFacts'
+import { proFigures } from '../../utils/proFigures'
 import { PLAN_ICON_PATHS, bandHue } from './planListArt'
 
 // The Free and Pro lists, one markup for every surface that prints them. The
@@ -15,6 +16,11 @@ import { PLAN_ICON_PATHS, bandHue } from './planListArt'
 // AI row lifted among the first few, so each row carries its phone position
 // (--hpl-phone-order) and the hue it takes there (--hpl-c-phone). The stylesheet
 // applies them under 768px.
+
+/** A Pro line with its figures in `.hpl-num`. The class takes its look from the page that prints the list. */
+export function ProFigures({ text }) {
+  return proFigures(text).map((run, i) => (run.strong ? <span key={i} className="hpl-num">{run.text}</span> : run.text))
+}
 
 /** The Free card's lines, then the one minus line. */
 export function FreeList() {
@@ -94,10 +100,10 @@ export function ProList({ collapsed = false }) {
               <path d={PLAN_ICON_PATHS[row.icon]} />
             </svg>
             <span>
-              <span className="hpl-row-t">{row.title}</span>
+              <span className="hpl-row-t"><ProFigures text={row.title} /></span>
               {/* The short sub-line replaces the full one under 768px. */}
-              <span className={`hpl-row-s${hasPhoneSub ? ' hpl-row-s--full' : ''}`}>{row.sub}</span>
-              {hasPhoneSub && <span className="hpl-row-s hpl-row-s--phone">{row.phoneSub}</span>}
+              <span className={`hpl-row-s${hasPhoneSub ? ' hpl-row-s--full' : ''}`}><ProFigures text={row.sub} /></span>
+              {hasPhoneSub && <span className="hpl-row-s hpl-row-s--phone"><ProFigures text={row.phoneSub} /></span>}
             </span>
           </li>
         )

@@ -22,7 +22,7 @@ const DOORS = [
   { title: 'Font Gallery', path: '/create/font-gallery' },
   { title: 'Icon Library', path: '/create/icons' },
 ]
-const TOOLS = { 'Gradient Generator': '/create/gradient', 'Palette Builder': '/create/palette' }
+const TOOLS = { 'Gradient Generator': '/create/gradient', 'Palette': '/create/palette' }
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -102,7 +102,7 @@ test.describe('Discover: what is ready today', () => {
     }
     // Two gradients and two palettes, as the section says.
     expect(picks.filter((p) => p.opens === 'Gradient Generator')).toHaveLength(2)
-    expect(picks.filter((p) => p.opens === 'Palette Builder')).toHaveLength(2)
+    expect(picks.filter((p) => p.opens === 'Palette')).toHaveLength(2)
 
     // The section says nothing about popularity or novelty it cannot know.
     // MUTATION: change the lede to "Trending today: ..." and this fails.

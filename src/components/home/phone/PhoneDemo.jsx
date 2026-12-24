@@ -9,7 +9,9 @@ import { ROLES, build, mix } from '../try/paletteLogic'
 import { UIL4B_BODIES } from '../try/uil4bIcons'
 import { PAUSE, TABS } from './demoStill.js'
 import { LockIcon } from './phoneParts'
+import { useLargeText } from './useLargeText'
 import '../../../styles/pages/home-phone-demo.css'
+import '../../../styles/pages/home-phone-large.css'
 
 // THE OPENING DEMO ON A PHONE. Four views under four tabs, filling whatever box the hero gives it.
 // Left alone it moves on by itself, three beats to a view. Choosing a tab stays on that view, which
@@ -106,6 +108,7 @@ function Export({ beat }) {
 const VIEWS = [Palette, Icons, Type, Export]
 
 export default function PhoneDemo({ active }) {
+  useLargeText()
   const [tab, setTab] = useState(0)
   const [beat, setBeat] = useState(0)
   const [held, setHeld] = useState(false)
