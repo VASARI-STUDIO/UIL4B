@@ -141,7 +141,8 @@
 
 .pricing .pa-hpl .hpl-free .hpl-amount { margin-top: 24px; font-variant-numeric: tabular-nums; }
 .pricing .pa-freenote { max-width: 34ch; line-height: 1.5; text-wrap: pretty; }
-.pricing .hpl-freefoot p { line-height: 1.5; }
+.pricing .hpl-freefoot { flex-wrap: nowrap; }
+.pricing .hpl-freefoot p { flex: 0 1 auto; line-height: 1.5; }
 /* The card sheet's quiet text, raised on light (home-plans.css keeps .56 for the homepage). */
 .pricing .hpl-note,
 .pricing .hpl-freelist .hpl-minus,
