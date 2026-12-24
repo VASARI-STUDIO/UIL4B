@@ -4,7 +4,7 @@
 //   · the docked bar stays on screen from the Retry press until the price lands
 //   · the headline states no price, so it stays true on any currency, and fits the screen
 import { test, expect } from './base.js'
-import { go, watch, openComparison } from './helpers.js'
+import { go, watch, signIn, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-AU' })
@@ -243,14 +243,23 @@ test('adding #compare to the address of an open plans page opens the comparison,
 })
 
 for (const theme of ['light', 'dark']) {
-  test(`the Pro button keeps its own shape under a finger, and the browser's tint only with less motion, in ${theme}`, async ({ page }) => {
-    watch(page, 'someone tapping the Pro button')
+  for (const who of ['a visitor', 'a Pro customer']) test(`the Pro card's button dims instead of shrinking for ${who} with less motion, in ${theme}`, async ({ page }) => {
+    watch(page, who)
+    if (who === 'a Pro customer') await signIn(page, { plan: 'pro' })
     await page.addInitScript((t) => { localStorage.setItem('vs-t', t) }, theme)
     await go(page, '/plans')
-    const tint = () => page.locator('.hpl-pro .hpl-btn').first().evaluate((el) => getComputedStyle(el).webkitTapHighlightColor)
-    expect(await tint()).toBe('rgba(0, 0, 0, 0)')
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    expect(await tint()).not.toBe('rgba(0, 0, 0, 0)')
+    const button = page.locator('.hpl-pro .pa-cta').locator('a, button').first()
+    await expect(button).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)')
+    await expect(button).toHaveCSS('opacity', '1')
+    await button.scrollIntoViewIfNeeded()
+    await button.hover()
+    await page.mouse.down()
+    await expect(button).toHaveCSS('opacity', '0.7')
+    await expect(button).toHaveCSS('transform', 'none')
+    // Let go away from the button, so nothing opens.
+    await page.mouse.move(2, 300)
+    await page.mouse.up()
   })
 
   for (const who of ['a visitor while prices are down', 'a visitor with no price in their currency']) {

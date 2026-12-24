@@ -335,10 +335,12 @@
   visibility: hidden;
 }
 .pricing .pl-seg:active { transform: scale(.97); }
-/* These answer a touch by shrinking, so the browser's square tint stays off their round shape.
-   With less motion they don't shrink, and the tint is the answer. */
-@media (prefers-reduced-motion: no-preference) {
-  :where(html:not([data-reduced-motion="true"])) .pricing :is(.hpl-btn, .pl-seg, .pl-bar-go, .hm-close-ghost) { -webkit-tap-highlight-color: transparent; }
+/* These answer a press by shrinking, so the browser's square tint stays off their round shape.
+   With less motion they dim instead. */
+.pricing :is(.hpl-btn, .pl-seg, .pl-bar-go, .hm-close-ghost) { -webkit-tap-highlight-color: transparent; }
+html[data-reduced-motion="true"] .pricing :is(.hpl-btn, .pl-seg, .hm-close-ghost):active { opacity: .7; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .pricing :is(.hpl-btn, .pl-seg, .hm-close-ghost):active { opacity: .7; transform: none; }
 }
 .pricing .pl-seg.pl-on { background: rgba(var(--sp-ink-rgb), .14); color: var(--sp-ink); }
 /* Light: a white thumb, so the green saving on it reads (4.5:1 needs more than the grey gives). */
