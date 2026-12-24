@@ -26,3 +26,19 @@ for (const [width, height, space] of [[1440, 900, 56], [390, 664, 32]]) {
     }
   })
 }
+
+// The SEO page's three tools are one switch at every width: a raised pill on a track.
+// Seen to fail: give `.seo-tab` back its own border and no track.
+for (const theme of ['light', 'dark']) {
+  test(`the SEO tools are one switch in ${theme}`, async ({ page }) => {
+    watch(page, 'someone choosing an SEO tool')
+    await page.emulateMedia({ colorScheme: theme })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/seo')
+    const look = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).backgroundColor)
+    const clear = 'rgba(0, 0, 0, 0)'
+    expect(await look('.seo-tabs'), 'the track is drawn').not.toBe(clear)
+    expect(await look('.seo-tab:not(.is-active)'), 'a resting tool is plain').toBe(clear)
+    expect(await look('.seo-tab.is-active'), 'the chosen tool is raised').not.toBe(await look('.seo-tabs'))
+  })
+}
