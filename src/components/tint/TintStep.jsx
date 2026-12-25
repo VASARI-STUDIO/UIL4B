@@ -39,10 +39,10 @@ function Level({ step, prev, first }) {
   )
 }
 
-export default function TintStep({ step, prev, first, yours, copied, onCopy, onPut, place }) {
+export default function TintStep({ step, prev, first, yours, copied, onCopy, onPut, onOpen, sel, place }) {
   const notes = contrastNotes(step.hex)
   const best = notes[0].ratio >= notes[1].ratio ? notes[0] : notes[1]
-  const name = `${step.label}, ${step.hex}. ${notes.map((n) => `${n.label} ${n.text}, ${GRADE_WORDS[n.grade]}`).join('. ')}. Lightness ${pct(step.L)}%`
+  const name = `${step.label}, ${step.hex}. ${[...notes].sort((a, b) => b.ratio - a.ratio).map((n) => `${n.label} ${n.text}, ${GRADE_WORDS[n.grade]}`).join('. ')}. Lightness ${pct(step.L)}%`
   const phoneLine = (
     <span className="tn-r2" aria-hidden="true">
       <span>{best.label} {best.text.slice(0, -2)}</span><span>{SHORT[best.grade]}</span>
@@ -51,8 +51,8 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
   const isCopied = copied === step.hex
   if (!yours) {
     return (
-      <div className="tn-c" style={inks(step.hex)} data-step={step.label}>
-        <button type="button" className="tn-hit" onClick={() => onCopy(step.hex)} aria-label={`Copy ${name}`} />
+      <div className="tn-c" style={inks(step.hex)} data-step={step.label} data-sel={sel === step.label ? '' : undefined}>
+        <button id={`tn-step-${step.label}`} type="button" className="tn-hit" onClick={() => (onOpen ? onOpen(step.label) : onCopy(step.hex))} aria-label={`${onOpen ? 'Step' : 'Copy'} ${name}`} />
         <span className="tn-r1" aria-hidden="true">
           <span className="tn-step">{step.label}</span>
           <span className="tn-hexp">{isCopied ? 'Copied' : step.hex}</span>
@@ -75,7 +75,8 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
           ariaLabel={`Your colour is step ${step.label}. Change step`}
           triggerLabel={step.label}
           value={step.label}
-          options={place.steps.map((label) => ({ value: label, label }))}
+          id="tn-pickstep"
+          options={place.steps.map((label, i) => ({ value: label, label, icon: <i className="tn-chip" style={{ '--c': place.hexes[i] }} /> }))}
           onChange={onPut}
         />
         <span className="tn-mine">Your colour</span>

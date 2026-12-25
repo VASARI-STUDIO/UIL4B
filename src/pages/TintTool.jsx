@@ -6,11 +6,14 @@ import SaveToProjectDialog from '../components/tool/SaveToProjectDialog'
 import { useGatedDownload } from '../components/converter/shared'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import ToolFrame, { FrameButton, FrameMenu, FramePanel, FrameSpace, FrameStrip, FrameWork } from '../components/tool/ToolFrame'
+import TintLevels from '../components/tint/TintLevels'
+import TintStepSheet from '../components/tint/TintStepSheet'
 import TintControls from '../components/tint/TintControls'
 import TintPicker from '../components/tint/TintPicker'
 import TintPreviewPane from '../components/tint/TintPreviewPane'
 import TintScale from '../components/tint/TintScale'
 import TintStrips from '../components/tint/TintStrips'
+import useToastPlace from '../components/tint/useToastPlace'
 import useTintLayout from '../components/tint/useTintLayout'
 import { hexToOklchRaw, oklchToHex } from '../components/tool/oklch'
 import { useProject } from '../contexts/ProjectContext'
@@ -84,9 +87,12 @@ export default function TintTool({ onCopy, toast }) {
   const [view, setView] = useState('scale')
   const layout = useTintLayout()
   const phone = layout === 'phone'
+  useToastPlace(layout)
   const navigate = useNavigate()
   const [adjusting, setAdjusting] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [sheetStep, setSheetStep] = useState('')
+  const [levels, setLevels] = useState(false)
   // Beside the open picker the scale and controls stay usable: the shared popover
   // leaves itself open for a press inside anything that carries its own id.
   useEffect(() => {
@@ -226,9 +232,17 @@ export default function TintTool({ onCopy, toast }) {
   }
   const removeSource = (id) => {
     if (sources.length <= 1) return
+    const index = sources.findIndex((s) => s.id === id)
+    const gone = sources[index]
     const next = sources.filter((s) => s.id !== id)
     setSources(next)
     if (selectedId === id) setSelectedId(next[0].id)
+    // Undo puts it back in its place, on its step, and selects what was selected.
+    const undo = () => {
+      setSources((prev) => (prev.length >= MAX_SOURCES || prev.some((s) => s.id === id) ? prev : [...prev.slice(0, index), gone, ...prev.slice(index)]))
+      setSelectedId(selectedId)
+    }
+    toast?.(`Removed ${gone.hex}`, 'success', { action: { label: 'Undo', onAction: undo } })
   }
 
   const importPalette = () => {
@@ -237,11 +251,11 @@ export default function TintTool({ onCopy, toast }) {
       .map(normaliseHex)
       .filter((c) => c && !seen.has(c) && seen.add(c))
       .slice(0, MAX_SOURCES)
-    if (!cols.length) { toast?.('No palette to import yet. Build one in the Palette tool first.', 'error'); return }
+    if (!cols.length) { toast?.('No palette yet. Make one in Palette first.', 'error'); return }
     const next = cols.map(mkSource)
     setSources(next)
     setSelectedId(next[0].id)
-    toast?.(`Imported ${cols.length} colour${cols.length > 1 ? 's' : ''} from your palette`)
+    toast?.(`Using ${cols.length} colour${cols.length > 1 ? 's' : ''} from your palette`)
   }
 
   const copyHex = (hex) => {
@@ -315,16 +329,18 @@ export default function TintTool({ onCopy, toast }) {
     { id: 'copy-scale', label: 'Copy this scale as CSS', onSelect: () => onCopy?.(cssFor(i)) },
     ...(multi ? [{ id: 'remove', label: 'Remove this colour', onSelect: () => removeSource(s.id) }] : []),
   ]
+  const meaning = { id: 'levels', label: 'What AA and AAA mean', onSelect: () => setLevels(true) }
   const feedback = { id: 'feedback', label: 'Send feedback', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } }
   const moreItems = phone
     ? [
         { id: 'import', label: 'Use your palette', onSelect: importPalette },
         { id: 'copy-scale', label: 'Copy this scale as CSS', onSelect: () => onCopy?.(cssFor(selIndex)) },
-        ...(multi ? [{ id: 'remove', label: `Remove ${selected.hex}`, onSelect: () => removeSource(selected.id) }] : []),
+        ...(multi ? [{ id: 'remove', label: `Remove ${selected.hex}`, danger: true, onSelect: () => removeSource(selected.id) }] : []),
+        meaning,
         'sep',
         feedback,
       ]
-    : [feedback]
+    : [meaning, 'sep', feedback]
 
   const output = <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account\u2026' : undefined} />
   const bar = (
@@ -345,6 +361,8 @@ export default function TintTool({ onCopy, toast }) {
       onLightness={setLightness} onSaturation={setSaturation} onSteps={pickSteps} onCurve={setCurve} onSpacing={setSpacing}
     />
   )
+  const open = phone ? scale.steps.find((t) => t.label === sheetStep) : null
+  const spread = cramped === 'light' ? scale.steps[0].label : scale.steps[scale.steps.length - 1].label
   const place = {
     input: selected.input,
     hex: selected.hex,
@@ -354,13 +372,16 @@ export default function TintTool({ onCopy, toast }) {
     picker: <TintPicker value={selected.hex} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} />,
     more: multi && layout !== 'phone' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
     inline: layout === 'tab',
-    messages: (bad || cramped) && (
+    messages: (bad || (cramped && spread !== at)) && (
       <span className="tn-say" role={bad ? 'alert' : undefined} data-err={bad ? '' : undefined}>
         {bad
           ? 'Use a code like #3366FF or 36F.'
-          : cramped === 'light'
-            ? 'Too light for every step to differ. Put your colour on a lighter step.'
-            : 'Too dark for every step to differ. Put your colour on a darker step.'}
+          : (
+            <>
+              Too {cramped} for step {at}.{' '}
+              <button type="button" onClick={() => setSourceStep(spread)}>Move it to {spread}</button>
+            </>
+          )}
       </span>
     ),
   }
@@ -371,7 +392,8 @@ export default function TintTool({ onCopy, toast }) {
       titleId="tt-title"
       className="tn"
       bar={bar}
-      panelOpen={phone && adjusting}
+      panelOpen={phone && (adjusting || !!open)}
+      data-one={open ? '' : undefined}
       data-layout={layout}
       data-picking={picking ? '' : undefined}
       data-many={multi ? '' : undefined}
@@ -386,6 +408,7 @@ export default function TintTool({ onCopy, toast }) {
         />
       )}
       {pngSheet && <KitPageSheet tool="tints" design={pngSheet.design} projectName={pngSheet.projectName} onClose={() => setPngSheet(null)} />}
+      {levels && <TintLevels onClose={() => setLevels(false)} />}
       <FrameWork className="tn-main">
         {preview ? (
           <TintPreviewPane ramp={scale.steps} count={steps} source={selIndex + 1} sourceCount={sources.length} sourceHex={selected.hex} phone={phone} />
@@ -400,6 +423,8 @@ export default function TintTool({ onCopy, toast }) {
                 copied={copiedHex}
                 onCopy={copyHex}
                 onPut={setSourceStep}
+                onOpen={phone ? setSheetStep : undefined}
+                sel={open?.label}
                 place={place}
               />
             </div>
@@ -408,7 +433,8 @@ export default function TintTool({ onCopy, toast }) {
         )}
       </FrameWork>
       {!phone && <FrameStrip label="Tint controls" className="tn-dock">{controls}</FrameStrip>}
-      {phone && (adjusting ? (
+      {open && <TintStepSheet step={open} copied={copiedHex} onCopy={copyHex} onPut={setSourceStep} onClose={() => setSheetStep('')} />}
+      {phone && !open && (adjusting ? (
         <FramePanel title="Adjust" returnTo="tn-adjust" scroll onClose={() => setAdjusting(false)}>
           {/* The shared panel's Done is drawn here as a cross, so it is read out as Close */}
           <div className="tn-adj" ref={(el) => el?.closest('.tf-panel')?.querySelector('.tf-done')?.setAttribute('aria-label', 'Close')}>{controls}</div>
