@@ -1,5 +1,6 @@
 // What the header's three menus list, and in what order. Names and routes come from the tool tree.
 import { toolGroups } from '../../data/toolGroups.js'
+import { stillOf } from '../../utils/toolArt.js'
 import { DISCOVER_LIBRARIES, NAV_SECTIONS } from '../../data/toolTree.js'
 
 /** Family order is presentation; labels, routes and availability stay in the tree. */
@@ -55,7 +56,7 @@ export function warmMenuArt() {
   if (warmed || typeof window === 'undefined' || navigator.connection?.saveData || navigator.onLine === false) return
   warmed = true
   const ids = NAV_SECTIONS.filter((s) => s.id !== 'learn').flatMap((s) => menuShelf(s, { showSoon: false }).families).flatMap((f) => f.tools.map(artOf))
-  new Set(ids).forEach((id) => { new Image().src = `/tool-art/${id}-rest.webp` })
+  new Set(ids).forEach((id) => { const image = new Image(); const { srcSet, src } = stillOf(id); image.srcset = srcSet; image.src = src })
 }
 
 /** The Icon Library opens the same place from Tools and from Discover, so it keeps one picture. */

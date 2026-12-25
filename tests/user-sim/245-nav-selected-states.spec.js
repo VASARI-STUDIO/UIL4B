@@ -113,7 +113,7 @@ const readRows = (page) => page.locator('#pnav-mega .mx-tool').evaluateAll((rows
     tile: getComputedStyle(el).backgroundColor,
     underline: nm.textDecorationLine.includes('underline') ? nm.textDecorationThickness : 'none',
     weight: nm.fontWeight,
-    ring: Number(getComputedStyle(el.querySelector('.mx-pic'), '::before').opacity),
+    ring: Number(getComputedStyle(el.querySelector('.mx-ring')).opacity),
     current: el.getAttribute('aria-current'),
     live: el.querySelector('.tool-art').hasAttribute('data-on'),
     focused: el.matches(':focus'),

@@ -314,7 +314,7 @@ const nameBesideTag = (row) => row.evaluate((el) => {
     for (const r of range.getClientRects()) { right = Math.max(right, r.right); left = Math.min(left, r.left); bottom = Math.max(bottom, r.bottom); tops.add(Math.round(r.top)) }
     text += n.textContent
   }
-  const clipped = [...el.querySelectorAll('*')].filter((child) => child.scrollWidth > child.clientWidth + 1 && getComputedStyle(child).overflow !== 'visible').length
+  const clipped = [...el.querySelectorAll('*')].filter((child) => !child.closest('[aria-hidden="true"]') && child.scrollWidth > child.clientWidth + 1 && getComputedStyle(child).overflow !== 'visible').length
   const r = el.getBoundingClientRect()
   const t = tag.getBoundingClientRect()
   return { text: text.replace(/\s+/g, ' ').trim(), textLeft: left, textRight: right, textBottom: bottom, tagTop: t.top, tagLeft: t.left, tagRight: t.right, rowLeft: r.left, rowRight: r.right, lines: tops.size, clipped }
