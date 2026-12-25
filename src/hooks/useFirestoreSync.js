@@ -177,6 +177,7 @@ export function useFirestoreSync(uid) {
           local: ls,
           session: sessionStore(),
           uid: prev,
+          discard,
           workIsSafeToLose: discard || (out.released && !holdersUnsent && getSyncState().errors.length === 0),
         })
         announceApplied(cleared)

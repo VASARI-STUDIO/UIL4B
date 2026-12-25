@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useExport } from '../../../contexts/ExportContext.jsx'
+import { useProject } from '../../../contexts/ProjectContext.jsx'
+import { normaliseHex } from '../../../utils/paletteAdjust.js'
+import { kitJobs, nearestShade, readsEasily, turnedDown } from '../../../utils/kitEdits/kitJobs.js'
+import { colourIndex, noteChange, pendingChanges, replaceColour, restoredPalette, savePlan } from '../../../utils/kitEdits/colourChange.js'
+
+// Changing a project colour from a colour field: which colour each field names, the write to the open design (and to the
+// tool behind, when it keeps its own copy), one undo step per change (kept only while this window is open), and saving only the changed colours to the project.
+export default function useColourEdit({ design, name, project, ed, store, runner, refused }) {
+  const { projects, setPalette, updateProject, saveProject } = useProject()
+  const { takePalette } = useExport()
+  const [open, setOpen] = useState(null) // the field whose picker is changing a colour, and that colour's place
+  const [turned, setTurned] = useState(null) // a picked colour the kit can't use for that field's job: shown, never applied
+  const [note, setNote] = useState('')
+  const [seed, setSeed] = useState(0) // bumped when a colour is set from inside an open picker, so the picker shows it
+  const step = useRef(null) // the change the open picker is making
+  const count = useRef(0)
+
+  const palette = design?.palette
+  const latest = useRef(palette)
+  useEffect(() => { latest.current = palette }, [palette])
+
+  const sourceId = design?.source?.projectId
+  const otherOpen = Boolean(project) && String(sourceId) !== String(project.id)
+  const target = project || projects.find((p) => String(p.id) === String(sourceId)) || null
+
+  // A field names the project colour that does its matched job; a colour the project doesn't own gets no picker. While a
+  // picker is changing one, the field keeps that place.
+  const placeOf = (field) => (open?.fieldId === field.id ? open.index : colourIndex(palette, field.jobHex))
+
+  const write = useCallback((next) => {
+    // The swatches follow at once, job for job; the page reports what it really drew when it redraws.
+    const now = kitJobs({ ...design, palette: next })
+    ed.takeSwatches(ed.fields.colours.flatMap((f) => {
+      const to = now.find((j) => j.key === f.jobKey)
+      return to && to.hex !== f.jobHex ? [[f.id, to.hex.toLowerCase()]] : []
+    }))
+    latest.current = next
+    setPalette(next)
+    takePalette(next)
+    ed.forgetColourNames()
+    setNote('')
+    if (refused) runner.reset()
+  }, [design, setPalette, takePalette, ed, refused, runner])
+  // The undo history outlives a render, so it calls whatever is current.
+  const writeRef = useRef(write)
+  useEffect(() => { writeRef.current = write }, [write])
+
+  const { announce } = ed
+  const restore = useCallback((target_, expected, index) => {
+    const next = restoredPalette(latest.current, target_, expected, index)
+    if (!next) { announce('That colour has changed since, so it was left as it is.'); return false }
+    writeRef.current(next)
+    return true
+  }, [announce])
+  // These steps write through this window's palette, so they leave the history with it.
+  useEffect(() => () => store.dropRecorded(), [store])
+
+  const change = useCallback((field, hex) => {
+    const fieldId = field.id
+    const before = latest.current
+    const index = step.current?.fieldId === fieldId ? step.current.index : colourIndex(before, field.jobHex)
+    if (!before || index < 0) return
+    const from = before.colors[index]
+    if (normaliseHex(from) === normaliseHex(hex)) { setTurned(null); return }
+    const next = replaceColour(before, from, hex, index)
+    if (!next) return
+    const out = turnedDown({ ...design, palette: next }, field.job)
+    if (out) { setTurned({ fieldId, hex: normaliseHex(hex), shade: out.shade, palette: next }); return }
+    setTurned(null)
+    next.colourChanges = noteChange(before.colourChanges, from, hex)
+    if (step.current?.fieldId !== fieldId) ed.holdJob(field)
+    if (step.current?.fieldId !== fieldId) step.current = { fieldId, n: ++count.current, index, before, after: next }
+    setOpen({ fieldId, index })
+    const s = step.current
+    s.after = next
+    write(next)
+    store.record({ undo: () => restore(s.before, s.after, s.index), redo: () => restore(s.after, s.before, s.index) }, `colour:${s.n}`)
+  }, [design, write, restore, store, ed])
+  const endChange = useCallback(() => { step.current = null; setOpen(null); setTurned(null) }, [])
+
+  const pending = pendingChanges(palette, target?.design?.palette)
+
+  const save = () => {
+    if (!target) {
+      try { saveProject(name); setNote('Project saved.') } catch (e) { setNote(e.message) }
+      return
+    }
+    const plan = savePlan(target.design?.palette, pending)
+    if (plan.changed) updateProject(target.id, { design: { ...target.design, palette: plan.palette } })
+    setPalette({ colourChanges: plan.missing })
+    setNote(plan.missing.length
+      ? `${target.name} no longer has ${plan.missing.map((c) => c.from).join(', ')}, so that colour wasn’t changed there.`
+      : `Saved to ${target.name}.`)
+  }
+
+  const colourOf = (field) => (otherOpen ? '' : normaliseHex(palette?.colors?.[placeOf(field)]) || '')
+  // The colour this field's colour was before its unsaved change, or ''.
+  const oldOf = (field) => pending.find((c) => c.to === colourOf(field))?.from || ''
+
+  return {
+    colourOf, oldOf, pending, seed,
+    // Its own undo step, never part of the change an open picker is making.
+    putBack: (field) => { const from = oldOf(field); if (!from) return; endChange(); change(field, from); endChange() },
+    // 'Easy to read' / 'Hard to read' for the colour in this field, or '' when there is nothing to say.
+    readingOf: (field) => (field.job && colourOf(field) ? (readsEasily(design, field.job, colourOf(field)) ? 'Easy to read' : 'Hard to read') : ''),
+    // The colour picked for this field that the kit can't use, `{ hex, shade }` ('light' or 'dark'), or null.
+    turnedFor: (field) => (turned?.fieldId === field.id ? turned : null),
+    useShade: (field) => {
+      const hex = turned && nearestShade({ ...design, palette: turned.palette }, field.job)
+      if (hex) { endChange(); change(field, hex); endChange(); setSeed((n) => n + 1) }
+    },
+    savedName: target?.name || '',
+    blocked: otherOpen ? 'Open this project to change its colours.' : '',
+    change, endChange, save, note,
+    unsaved: pending.length > 0,
+    saveLabel: target ? `Save to ${target.name}` : 'Save as a project',
+    // The server refuses a one-page PNG whose colours can't be told apart, without saying which pair.
+    refused: Boolean(refused) && ed.canUndo && pending.length > 0,
+    undo: ed.undo,
+  }
+}

@@ -10,6 +10,7 @@ import { FREE_KIT } from '../../data/exportThemes'
 import { themeForFile, themedFileIsPro } from '../../config/exportThemePicker'
 import { brandOf, syncPreviewOwner } from './exportPreviewClient'
 import useLivePage from './useLivePage'
+import useKitEdits, { preloadKitEdits } from '../../utils/kitEdits/useKitEdits'
 import useColourPage from './useColourPage'
 import { kitPageFor } from '../../config/kitToolPages'
 import PaletteExport from './PaletteExport'
@@ -17,8 +18,15 @@ import { useExport } from '../../contexts/ExportContext'
 import { FAILED_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE, failureMessage } from '../../utils/exportRefusal'
 import KitRail, { PEN } from './KitRail'
 import KitStage, { ICON, pagesLine } from './KitStage'
+import EditRail, { EditHeader } from './kitEditor/EditRail'
+import EditStage from './kitEditor/EditStage'
+import EditExportFoot from './kitEditor/EditExportFoot'
+import useEditor from './kitEditor/useEditor'
+import useColourEdit from './kitEditor/useColourEdit'
+import useKeyboardOpen from './kitEditor/useKeyboardOpen'
 import ExportSignIn from './ExportSignIn'
 import '../../styles/pages/export-kit-menu.css'
+import '../../styles/pages/export-kit-edit.css'
 
 // The Export menu: the guidelines in the four kits. A rail of choices (kit, shape, file) and a light wall that draws the pages. The
 // dialog (ExportDialog) owns the account, the runner and the way to the other files; this owns what is picked and what is drawn.
@@ -73,6 +81,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const [toolZoom, setToolZoom] = useState(false)
   const [askedFor, setAskedFor] = useState('')
   const tool = tab === 'tool' && Boolean(css)
+  // Set by "Edit words and pages": the content view is then the kit editor.
+  const [kitEditing, setKitEditing] = useState(false)
+  const { store, version, kitEdits } = useKitEdits(project?.id == null ? null : String(project.id), kit.id, user?.uid)
+  const editorOn = kitEditing && view === 'edit' && !tool
   const toolBig = tool && toolZoom && !desk
   const web = file === 'web'
   const bookShape = ONE_PAGE_SIZE[shape] || '16x9'
@@ -90,9 +102,25 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const brand = useSettled(typed)
   // The live answers: the book (its page count and ids are the customer's real ones) and the website. Only asked for when the person
   // sees their own brand and the plan may.
-  const wantLive = own && canLive && Boolean(user)
-  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: seenShape, offline: !online })
-  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, offline: !online })
+  const wantLive = (own || editorOn) && canLive && Boolean(user)
+  // In the kit editor the page redraws once typing has paused; the words themselves show at once (the stage echoes them to the frame).
+  const settledEdits = useSettled(kitEdits, 400)
+  const sameKit = (x, y) => (x?.kit ?? kit.id) === (y?.kit ?? kit.id)
+  const liveEdits = editorOn && sameKit(settledEdits, kitEdits) ? settledEdits : kitEdits
+  const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: seenShape, kitEdits: liveEdits, offline: !online })
+  const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits, offline: !online })
+  const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
+  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, settled: liveEdits === kitEdits, wantLive: wantLive && !web, own: canLive && Boolean(user) && !web, ownName: typed.name, kitEdits, size: seenShape, design })
+  const colours = useColourEdit({ design, name, project, ed, store, runner, refused: runner.isRefused('guidelines-png', kit.id) })
+  // Phone: while the keyboard is open the foot steps aside and the window shrinks to what is left, so the field stays in view.
+  const kb = useKeyboardOpen(editorOn && phone)
+  useEffect(() => {
+    const el = document.activeElement
+    if (kb.open && el && el.classList?.contains('xk-fi')) el.scrollIntoView({ block: 'nearest' })
+  }, [kb.open, kb.height])
+  const editedKits = useMemo(
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => KIT_MENU.filter((k) => store.editsToSend(k.id)).map((k) => k.id), [store, version])
   // Signed out, the free kit still shows the person's own colour page: the same no-login picture "This palette" shows. Asked for only
   // when they came with a palette of their own, and never for a Pro kit.
   const owner = `${user?.uid || ''}:${isPro}`
@@ -111,7 +139,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
 
   // One page and Edit content take Escape first; the dialog asks `onStop` before it closes.
   useEffect(() => {
-    onStop(one || view ? () => { if (bigPage) setView(''); else if (one) setOne(0); else setView('') } : null)
+    onStop(one || view ? () => { if (bigPage) setView(''); else if (one) setOne(0); else { setView(''); setKitEditing(false) } } : null)
     return () => onStop(null)
   }, [one, view, bigPage, onStop])
 
@@ -120,11 +148,11 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const opener = useRef(null)
   const remember = () => {
     const el = document.activeElement
-    opener.current = !el || el === document.body ? null : el.dataset?.n ? `.xk-pg[data-n="${el.dataset.n}"]` : el
+    opener.current = !el || el === document.body ? null : el.classList.contains('xk-edit-kit') ? '.xk-edit-kit' : el.dataset?.n ? `.xk-pg[data-n="${el.dataset.n}"]` : el
   }
   const openOne = useCallback((n) => { if (n && !one) { remember(); setView('') } setOne(n) }, [one])
   const openView = useCallback((v) => { if (v && v !== 'page' && !view) remember(); setView(v) }, [view])
-  const viewKey = bigPage ? 'page' : one ? 'one' : view === 'page' ? '' : view
+  const viewKey = editorOn ? 'kit' : bigPage ? 'page' : one ? 'one' : view === 'page' ? '' : view
   const prevKey = useRef(viewKey)
   useEffect(() => {
     const prev = prevKey.current
@@ -142,9 +170,17 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       if (back) {
         opener.current = null
         to = typeof o === 'string' ? root.querySelector(o) : o?.isConnected ? o : null
-        to = to || root.querySelector(prev === 'edit' ? '.xk-edit' : '.xk-seeall, .xk-seg[aria-label="View"] button')
+        to = to || root.querySelector(prev === 'edit' || prev === 'kit' ? '.xk-edit' : '.xk-seeall, .xk-seg[aria-label="View"] button')
       } else {
         to = viewKey === 'edit' ? root.querySelector('#xk-edit-h') || root.querySelector('.xk-title') : viewKey === 'one' ? root.querySelector(prev === 'page' ? '.xk-grow' : '#xk-one-t') : root.querySelector('.xk-title')
+      }
+      // Out of the kit editor, the button that opened it takes the focus where it is on screen.
+      if (back && prev === 'kit') {
+        // With a file just made the options are switched off, so its message takes the focus instead.
+        const main = () => [...root.querySelectorAll('.xk-edit-kit, #xk-run-h')].find((el) => !el.closest('[inert]'))
+        to = main() || to
+        // The press that left the editor can still be settling, so look once more.
+        setTimeout(() => { if (document.activeElement === document.body) (main() || root).focus() }, 80)
       }
       // Going back in the one-column layout, the page moves to the control too.
       ;(to || root).focus({ preventScroll: !(back && root.hasAttribute('data-large')) })
@@ -213,10 +249,10 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   useEffect(() => {
     const prev = ran.current
     ran.current = run
-    if (prev === run) return undefined
+    if (prev === run || editorOn) return undefined
     const raf = requestAnimationFrame(() => (run ? document.getElementById('xk-run-h') : primaryRef.current)?.focus({ preventScroll: true }))
     return () => cancelAnimationFrame(raf)
-  }, [run, primaryRef])
+  }, [run, primaryRef, editorOn])
   // In the large-text layout the panel can start below the screen: show it down to its button.
   const running = tool ? toolRun : run
   useEffect(() => {
@@ -237,7 +273,9 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const editing = view === 'edit'
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
-  const stageEl = (
+  const stageEl = editorOn ? (
+    <EditStage stale={liveEdits !== kitEdits} kit={kit} ed={ed} live={live} liveOk={liveOk} shape={seenShape} locked={locked} signedIn={Boolean(user)} offline={!online} phone={phone} onClose={onClose} design={design} />
+  ) : (
       <KitStage
         kit={kit}
         own={own}
@@ -310,81 +348,107 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       aria-labelledby={titleId}
       tabIndex={-1}
       ref={dialogRef}
-      data-phone={desk ? undefined : ''}
-      data-full={full ? '' : undefined}
+      data-phone={(editorOn ? !phone : desk) ? undefined : ''}
+      data-full={full && !editorOn ? '' : undefined}
+      data-run={(tool ? toolRun : editorOn ? '' : run) || undefined}
+      data-kit-editing={editorOn ? '' : undefined}
       data-large={large || undefined}
-      data-run={(tool ? toolRun : run) || undefined}
+      data-kb={kb.open ? '' : undefined}
+      style={kb.open ? { '--xk-vvh': `${kb.height}px` } : undefined}
       data-signin={signingIn ? '' : undefined}
       data-edit={editing && !tool ? '' : undefined}
     >
       <span className="xk-probe" ref={probeRef} aria-hidden="true">Aa</span>
-      <div className="xk-b">
-        <header className={`xk-hd ${sub ? 'sub' : ''}`}>
-          {sub && <button type="button" className="xk-ib" aria-label="Back" onClick={() => { if (back) onSignIn(false); else { setToolZoom(false); setView('') } }}><Icon d={ICON.l} /></button>}
-          <h2 className={`xd-title xk-title ${(css && !sub) || pageView ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
-          {pageView && <button type="button" className="xk-seeall" onClick={() => setOne(0)}><Icon d={ICON.l} />All pages</button>}
-          {css && !sub && !pageView && (
-            <div className="xk-seg xk-tabs" role="group" aria-label="What to export">
-              {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} aria-disabled={busy || signingIn || undefined} onClick={() => pickTab(id)}>{text}</button>)}
+      {editorOn ? (
+        <div className="xk-b">
+          <EditHeader titleId={titleId} kitName={kit.name} ed={ed} onBack={() => { setKitEditing(false); setView('') }} />
+          <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
+            {phone && stageEl}
+            <section className="xk-pk" aria-label="Export options" inert={runner.busy || undefined}>
+              <EditRail kit={kit} ed={ed} shape={seenShape} colours={colours} onRetry={live.status === 'unavailable' ? live.retry : undefined} />
+            </section>
+          </div>
+          <footer className="xk-ft">
+            {signingIn ? (
+              <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} /></div>
+            ) : (
+              <EditExportFoot kit={kit} ed={ed} store={store} colours={colours} runner={runner} project={project} online={online} web={web} file={file} shape={bookShape} pages={pages} checking={checking} blocked={blocked} isPro={isPro} signedIn={Boolean(user)} primaryRef={primaryRef} go={go} onFreeKit={() => pickKit(themeForFile('guidelines', FREE_KIT))} onWebsite={() => pickFile('web')} />
+            )}
+          </footer>
+          {!phone && stageEl}
+        </div>
+      ) : (
+        <div className="xk-b">
+          <header className={`xk-hd ${sub ? 'sub' : ''}`}>
+            {sub && <button type="button" className="xk-ib" aria-label="Back" onClick={() => { if (back) onSignIn(false); else { setToolZoom(false); setKitEditing(false); setView('') } }}><Icon d={ICON.l} /></button>}
+            <h2 className={`xd-title xk-title ${(css && !sub) || pageView ? 'xk-sr' : ''}`} id={titleId} tabIndex={-1}>{sub ? fullTitle : 'Export your brand'}</h2>
+            {pageView && <button type="button" className="xk-seeall" onClick={() => setOne(0)}><Icon d={ICON.l} />All pages</button>}
+            {css && !sub && !pageView && (
+              <div className="xk-seg xk-tabs" role="group" aria-label="What to export">
+                {[['tool', 'This palette'], ['kit', 'Whole brand kit']].map(([id, text]) => <button key={id} type="button" aria-pressed={id === tab} aria-disabled={busy || signingIn || undefined} onClick={() => pickTab(id)}>{text}</button>)}
             </div>
           )}
-          {!desk && !back && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
-        </header>
-        {tool && (
-          <PaletteExport kit={kit} onKit={onKit} isPro={isPro} checking={checking} design={design} name={name} owner={owner} css={css} desk={desk} primaryRef={primaryRef} onClose={onClose} onStop={onStop} onRunState={setToolRun} big={toolBig} setBig={setToolZoom} />
-        )}
-        {!tool && !desk && stageEl}
-        {!tool && !full && (
-          <div className="xk-ch">
-            <div className="xk-ch-in" inert={!!run || undefined}>
-              <section className="xk-mid xk-pk" aria-label="Export options">
-                <KitRail
-                  note={user ? '' : 'Your words show on the pages once you log in.'}
-                  kitId={kit.id}
-                  onKit={pickKit}
-                  isPro={isPro}
-                  loading={checking}
-                  shape={bookShape}
-                  setShape={pickShape}
-                  file={file}
-                  setFile={pickFile}
-                  device={device}
-                  setDevice={setDevice}
-                  desk={desk}
-                  phone={phone}
-                  onEdit={() => openView('edit')}
-                  edit={editing}
-                  onBack={() => setView('')}
-                  name={name}
-                  project={project}
-                  onRenameState={onRenameState}
-                />
-              </section>
-              <footer className="xk-ft">
-                <p className="xk-sr" role="status">{showGate && !signingIn ? `Your brand in ${kit.name}, with Pro.` : ''}</p>
-                {signingIn ? (
-                  <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} back={back} /></div>
-                ) : (
-                  <>
-                    {showGate ? (
-                      <section className="xk-gate" aria-labelledby="xk-gate-h">
-                        <p id="xk-gate-h" className={phone ? undefined : 'xk-sr'} tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
-                        {!phone && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
-                      </section>
-                    ) : msg && <p className="xk-msg" role="status">{msg}</p>}
-                    <div className="xk-go">
-                      {phone && !editing && !checking && <button type="button" className="xk-edit ui-pill-out" onClick={() => openView('edit')}><Icon d={PEN} />Edit content</button>}
-                      <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(!showGate && disabled) || undefined} onClick={go}>{label}</button>
-                    </div>
-                  </>
-                )}
-              </footer>
+            {!desk && !back && <button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button>}
+          </header>
+          {tool && (
+            <PaletteExport kit={kit} onKit={onKit} isPro={isPro} checking={checking} design={design} name={name} owner={owner} css={css} desk={desk} primaryRef={primaryRef} onClose={onClose} onStop={onStop} onRunState={setToolRun} big={toolBig} setBig={setToolZoom} />
+          )}
+          {!tool && !desk && stageEl}
+          {!tool && !full && (
+            <div className="xk-ch">
+              <div className="xk-ch-in" inert={!!run || undefined}>
+                <section className="xk-mid xk-pk" aria-label="Export options">
+                  <KitRail
+                    note={user ? '' : 'Your words show on the pages once you log in.'}
+                    kitId={kit.id}
+                    onKit={pickKit}
+                    isPro={isPro}
+                    loading={checking}
+                    shape={bookShape}
+                    setShape={pickShape}
+                    file={file}
+                    setFile={pickFile}
+                    device={device}
+                    setDevice={setDevice}
+                    desk={desk}
+                    phone={phone}
+                    onEdit={() => openView('edit')}
+                  onEditKit={() => { setKitEditing(true); openView('edit') }}
+                  onEditIntent={() => preloadKitEdits(kit.id)}
+                  edited={editedKits}
+                    edit={editing}
+                    onBack={() => setView('')}
+                    name={name}
+                    project={project}
+                    onRenameState={onRenameState}
+                  />
+                </section>
+                <footer className="xk-ft">
+                  <p className="xk-sr" role="status">{showGate && !signingIn ? `Your brand in ${kit.name}, with Pro.` : ''}</p>
+                  {signingIn ? (
+                    <div className="xd-dock xd-dock--signin"><ExportSignIn onDone={onSignIn} kit={kit.name} back={back} /></div>
+                  ) : (
+                    <>
+                      {showGate ? (
+                        <section className="xk-gate" aria-labelledby="xk-gate-h">
+                          <p id="xk-gate-h" className={phone ? undefined : 'xk-sr'} tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
+                          {!phone && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
+                        </section>
+                      ) : msg && <p className="xk-msg" role="status">{msg}</p>}
+                      <div className="xk-go">
+                        {phone && !editing && !checking && <button type="button" className="xk-edit ui-pill-out" onClick={() => openView('edit')}><Icon d={PEN} />Edit content</button>}
+                        <button type="button" className="xk-primary" ref={run ? undefined : primaryRef} aria-disabled={(!showGate && disabled) || undefined} onClick={go}>{label}</button>
+                      </div>
+                    </>
+                  )}
+                </footer>
+              </div>
+              {panel}
             </div>
-            {panel}
-          </div>
-        )}
-        {!tool && desk && stageEl}
-      </div>
+          )}
+          {!tool && desk && stageEl}
+        </div>
+      )}
     </div>
   )
 }

@@ -2496,7 +2496,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "imagery.mark": {
    "type": "logo",
@@ -4681,7 +4682,7 @@
    "size": 72,
    "lines": 1,
    "width": 1184,
-   "limit": 18,
+   "limit": 27,
    "pages": [
     "palette"
    ],
@@ -4697,7 +4698,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 15,
+   "limit": 37,
    "pages": [
     "palette"
    ],
@@ -4713,7 +4714,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 15,
+   "limit": 19,
    "pages": [
     "palette"
    ],
@@ -4729,7 +4730,7 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 15,
+   "limit": 19,
    "pages": [
     "palette"
    ],
@@ -4745,12 +4746,87 @@
    "size": 16,
    "lines": 1,
    "width": 200,
-   "limit": 15,
+   "limit": 19,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b5": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 19,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b6": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 19,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b7": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 19,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b8": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 19,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-b9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 16,
+   "lines": 1,
+   "width": 200,
+   "limit": 20,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
     "project"
    ],
    "brand": "colour"
@@ -4776,7 +4852,7 @@
    "size": 40,
    "lines": 1,
    "width": 1184,
-   "limit": 26,
+   "limit": 37,
    "pages": [
     "palette"
    ],
@@ -5565,7 +5641,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-b2": {
    "type": "text",
@@ -5579,7 +5656,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-b3": {
    "type": "logo",
@@ -5603,7 +5681,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-c2": {
    "type": "text",
@@ -5617,7 +5696,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "social.box-c3": {
    "type": "logo",

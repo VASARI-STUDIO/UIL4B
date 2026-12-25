@@ -177,6 +177,8 @@ const copyKeyName = () => (
 // On a phone the portalled panel is a bottom sheet (global.css, the same width
 // the notation sheet switches at) rather than a popover hung off its trigger.
 const SHEET_QUERY = '(max-width: 767px)'
+// A tool with its own sheet width keeps that sheet on a phone on its side too.
+const dockFor = (portal, query) => (portal && query !== SHEET_QUERY && window.matchMedia(query).matches ? 'sheet' : chooseDock(portal, SHEET_QUERY))
 
 // A restrained set: the app's neutral ramp, then a few muted hues.
 const DEFAULT_SWATCHES = [
@@ -209,6 +211,14 @@ export default function ColorPickerPop({
   // For a tool that restyles its own picker's panel; a portalled panel sits
   // outside the tool's wrapper, so a descendant selector cannot reach it.
   popClassName = '',
+  // The phone sheet's scrim and its way out, for a tool that must keep the page behind it lit.
+  scrimClassName = '',
+  closeLabel = 'Close',
+  // The widths at which the portalled panel is a bottom sheet. A tool that widens it brings the sheet's styles for those widths.
+  sheetQuery = SHEET_QUERY,
+  // A line under the title about the colour being picked, and a number the caller bumps when it sets `value` itself.
+  note,
+  seedKey,
   // What the colour does, kept in the heading while the panel covers it (a contrast ratio, say).
   headNote = null,
   // Close with an X at every size, for a tool whose other windows do.
@@ -311,12 +321,12 @@ export default function ColorPickerPop({
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         const width = window.innerWidth
-        setHeld((was) => (was.width === width ? was : { ...was, dock: chooseDock(portalRef.current, SHEET_QUERY), width }))
+        setHeld((was) => (was.width === width ? was : { ...was, dock: dockFor(portalRef.current, sheetQuery), width }))
       }, 50)
     }
     window.addEventListener('resize', rotate)
     return () => { window.clearTimeout(timer); window.removeEventListener('resize', rotate) }
-  }, [open])
+  }, [open, sheetQuery])
   useCloseOnBack(open && (phone || side), close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
@@ -333,6 +343,8 @@ export default function ColorPickerPop({
       layer = Math.max(layer, (Number.parseInt(getComputedStyle(node).zIndex, 10) || 0) + 1)
     }
     popRef.current?.style.setProperty('--cpk-layer', String(layer))
+    // Its own height, for a tool that keeps a tall picker on the screen.
+    popRef.current?.style.setProperty('--cpk-h', `${popRef.current.scrollHeight}px`)
     // The scrim sits one layer under the panel, so it carries the same number.
     scrimRef.current?.style.setProperty('--cpk-layer', String(layer))
   }, [open, portalled, popRef, triggerRef, dock])
@@ -374,7 +386,8 @@ export default function ColorPickerPop({
   useLayoutEffect(() => {
     const panel = popRef.current
     const trigger = triggerRef.current
-    if (!open || !sheet || !panel || !trigger) return undefined
+    // Only the phone sheet lifts the page: a tool's wider sheet sizes itself.
+    if (!open || !sheet || !phone || !panel || !trigger) return undefined
     // With a keyboard up the sheet rests on it, and the page stays where it is.
     const view = window.visualViewport
     if (view && window.innerHeight - view.offsetTop - view.height > KEYBOARD_MIN) return undefined
@@ -401,7 +414,7 @@ export default function ColorPickerPop({
       })
     })
     return () => { cancelAnimationFrame(frame); cancelAnimationFrame(second) }
-  }, [open, sheet, popRef, triggerRef, fitRef, recents.length, projectGroups.length])
+  }, [open, sheet, phone, popRef, triggerRef, fitRef, recents.length, projectGroups.length])
 
   const renderPopover = panel => portalled ? createPortal(panel, held.host || document.body) : panel
 
@@ -413,6 +426,13 @@ export default function ColorPickerPop({
       setHexText(formatColor(current, format))
     }
   }, [current, open, format])
+  const seeded = useRef(seedKey)
+  useEffect(() => {
+    if (seeded.current === seedKey) return
+    seeded.current = seedKey
+    setHsv(hexToHsv(current))
+    setHexText(formatColor(current, format))
+  }, [seedKey, current, format])
 
   // Dragging the pad fires this on every pointermove, so the recents list is
   // NOT written here — it would fill with twelve shades of one drag. It is
@@ -662,7 +682,7 @@ export default function ColorPickerPop({
             setHexText(formatColor(current, notation))
             // A picker drawn inline inside a modal stays inside it when it moves aside.
             const host = portal ? null : e.currentTarget.closest('[aria-modal="true"]')
-            setHeld({ dock: chooseDock(portal, SHEET_QUERY), width: window.innerWidth, host })
+            setHeld({ dock: dockFor(portal, sheetQuery), width: window.innerWidth, host })
           }
           setOpen((o) => !o)
         }}
@@ -679,7 +699,7 @@ export default function ColorPickerPop({
             panel id, so the press reaches this click handler instead of closing the
             sheet on pointer-down and letting the tap fall through to the page. */}
         {(sheet || side) && (
-          <div ref={scrimRef} className={`menu-select-scrim cpk-scrim${side ? ' cpk-scrim--side' : ''}`} aria-hidden="true" data-pop-scrim={`${ids}-pop`}
+          <div ref={scrimRef} className={`menu-select-scrim cpk-scrim${side ? ' cpk-scrim--side' : ''}${scrimClassName ? ` ${scrimClassName}` : ''}`} aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
         <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={sheet || dock === 'float' || undefined}
@@ -701,10 +721,11 @@ export default function ColorPickerPop({
             {(sheet || side || closeX) && (
               <button type="button" className={`cpk-close${closeX ? ' cpk-close--x' : ''}`} aria-label={closeX ? 'Close' : undefined}
                 onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
-                {closeX ? <ToolIcon name="x" size={18} /> : 'Close'}
+                {closeX ? <ToolIcon name="x" size={18} /> : closeLabel}
               </button>
             )}
           </p>
+          {note !== undefined && <div className="cpk-note" aria-live="polite">{note}</div>}
 
           {/* Pad and hue are ONE instrument, not two stacked fields: they share
               a bleed to the panel's edges and a single frame, divided by a

@@ -15,7 +15,7 @@ const Icon = ({ d, size = 16, sw = 2 }) => (
 export const ICON = { x: 'M18 6 6 18M6 6l12 12', l: 'm15 6-6 6 6 6', r: 'm9 6 6 6-6 6' }
 
 /** The size of an element's content box, kept up to date. */
-function useBox(ref) {
+export function useBox(ref) {
   const [box, setBox] = useState({ w: 0, h: 0 })
   useLayoutEffect(() => {
     const el = ref.current

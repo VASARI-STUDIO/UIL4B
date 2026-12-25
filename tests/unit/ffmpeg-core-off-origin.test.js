@@ -182,7 +182,13 @@ test('dist/assets stays within a few MB, not tens', { skip }, () => {
   // first intent, plus the PillNav CSS), WorkspaceContext, the tool About and
   // FAQ blocks, the /compare pages, the Learn FAQ and the batch 2 tool
   // redesigns. The ffmpeg regression (tens of MB) is still far above this.
-  const CEILING = 9_500_000
+  //
+  // Moved from 9,500,000 on 2026-12-24. The kit editor adds about 338 KB, and
+  // the same tree without it is about 9.25 MB: 237 KB is the four kits' word lists
+  // (src/data/kitSlots), each its own chunk that loads only when that kit is
+  // opened for editing, and 95 KB is the editor itself. The ffmpeg regression
+  // (tens of MB) is still far above this.
+  const CEILING = 10_000_000
   const biggest = [...assets].sort((a, b) => b.bytes - a.bytes).slice(0, 5)
   assert.ok(total <= CEILING,
     `dist/assets is ${total} bytes, over the ${CEILING}-byte ceiling. Largest five:\n  `

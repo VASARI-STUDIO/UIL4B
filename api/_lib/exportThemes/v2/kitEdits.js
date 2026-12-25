@@ -173,7 +173,8 @@ export function applyTextEdits(html, text, { free = false } = {}) {
 // value reaches every output (the book's every page, the <title>, the website, the page picture and the live preview).
 //   name    the brand name (set before the kit reads the brand)
 //   line    the website's line, about: the website's about text
-//   colour  the name of a colour on the palette page; the website renames the same colour
+//   colour  the name of a colour on the palette page: that colour is renamed on the brand, so every page and the website lay it out
+//           like any other name. 'colour-alias' is a slot only the A4 page draws a name in; matchSlots() gives that name its 16:9 id.
 /** { name, line, about, colours: [[slotId, words]] } for the edits' brand slots; every field absent when not edited. */
 export function brandEdits(kit, edits) {
   const reg = registryOf(kit), out = { colours: [] }
@@ -184,6 +185,59 @@ export function brandEdits(kit, edits) {
     else if (field === 'colour') out.colours.push([id, edits.text[id]])
   }
   return out
+}
+
+const isColourSlot = (reg, id) => reg.slots[id]?.brand === 'colour' || reg.slots[id]?.brand === 'colour-alias'
+/** The ids of a kit's colour-name slots. */
+export const colourSlotIds = (kit) => { const reg = registryOf(kit); return new Set(reg ? Object.keys(reg.slots).filter((id) => isColourSlot(reg, id)) : []) }
+
+/**
+ * A colour name as it may go into the brand data: the slot's plain text, less what could open markup, close a CSS comment or a
+ * quoted value, or read as the free credit. `*` goes on its own, so no removal can leave a comment mark behind, and the credit is
+ * taken out until none is left.
+ */
+export const colourName = (words) => {
+  let s = String(words).replace(/[<>"`\\{}*]/g, ''), was
+  do { was = s; s = s.replace(/ui\s*l4b/gi, '') } while (s !== was)
+  return s.replace(/\s+/g, ' ').trim()
+}
+
+const squash = (s) => String(s).replace(/\s+/g, '').toLowerCase()
+/**
+ * The brand's colours renamed. `drawn` is the words each edited slot draws without the edits ({ slotId: words }): a slot that does
+ * not draw one of the brand's colour names renames nothing. A name another colour already has gets a number.
+ */
+export function renameColours(colours, edits, drawn) {
+  const out = colours.map((c) => ({ ...c }))
+  const at = new Map(colours.map((c, i) => [squash(c.name), i]))
+  for (const [id, words] of edits) {
+    const i = drawn[id] ? at.get(squash(drawn[id])) : undefined, name = colourName(words)
+    if (i === undefined || !name) continue
+    const taken = new Set(out.filter((_, j) => j !== i).map((c) => c.name.toLowerCase()))
+    let n = name, k = 1
+    while (taken.has(n.toLowerCase())) n = `${name} ${++k}`
+    out[i].name = n
+  }
+  return out
+}
+
+/** The page with the slot mark taken off every colour-name slot that draws something other than a colour's name (a ratio, say). */
+export function unmarkOtherSlots(html, ids, names) {
+  const present = [...new Set([...html.matchAll(/data-slot="(palette\.[^"]*)"/g)].map((m) => m[1]))].filter((id) => ids.has(id))
+  if (!present.length) return html
+  const known = new Set(names.map(squash))
+  return Object.entries(slotWords(html, present)).reduce((out, [id, words]) => (known.has(squash(words)) ? out : out.split(` data-slot="${id}"`).join('')), html)
+}
+
+/** The page with each colour-name slot given the id `from` draws the same name under; a name `from` does not draw loses its mark. */
+export function matchSlots(html, from, ids) {
+  const idOf = new Map(Object.entries(slotWords(from, ids)).map(([id, words]) => [squash(words), id]))
+  const words = slotWords(html, ids)
+  return html.replace(/ data-slot="(palette\.[^"]*)"/g, (mark, id) => {
+    if (!Object.hasOwn(words, id)) return mark
+    const to = idOf.get(squash(words[id]))
+    return to ? ` data-slot="${to}"` : ''
+  })
 }
 
 const decodeText = (s) => s.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()

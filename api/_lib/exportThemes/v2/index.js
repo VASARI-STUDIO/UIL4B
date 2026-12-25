@@ -17,6 +17,7 @@ import { buildDoc, pageFn } from '../fonts/v2/08_v2_book/lib/doc.js'
 import { faceFor, measure } from '../fonts/v2/08_v2_book/lib/brand/fit.js'
 import { defaults } from '../fonts/v2/08_v2_book/lib/pages.js'
 import { pages as pageList } from '../fonts/v2/08_v2_book/lib/pagelist.js'
+import { A4, WIDE } from '../fonts/v2/08_v2_book/lib/anatomy.js'
 import { buildSite } from '../fonts/v2/08_v2_book/lib/site/shell.js'
 import { catalogueEntry } from '../fontCatalogue.js'
 import { buildKitSite, buildKitSitePreview, hasKitSite, kitFontNames } from './brandData.js'
@@ -32,7 +33,7 @@ import { cleanPageStates, cleanTintScale, wordmarkOf } from '../brandFromProject
 import { jobOfRole } from './colourJobs.js'
 import { wholePercents } from './percents.js'
 import { ownTypeScale, typeSteps } from './typeSteps.js'
-import { applyTextEdits, brandEdits, hasEdits, normaliseEdits, slotWords } from './kitEdits.js'
+import { applyTextEdits, brandEdits, colourSlotIds, hasEdits, matchSlots, normaliseEdits, renameColours, slotWords, unmarkOtherSlots } from './kitEdits.js'
 
 // Literal paths, so Vercel's file tracing carries every theme with the function.
 const THEMES = Object.freeze({
@@ -255,33 +256,40 @@ export function fitNames(html, theme, names) {
   })
 }
 
+const WIDE_SIZE = { w: WIDE.w, h: WIDE.h, key: WIDE.key }
 // Every page of the theme, each falling back to the library's page for its id when the theme's own cannot draw this brand.
-function guardPages(theme, free, edits, single) {
+function guardPages(theme, themeId, free, edits, single) {
   const pages = {}
+  const colourIds = colourSlotIds(themeId), names = theme.colours.map((c) => c.name)
+  // a colour name is brand data (see v2Theme), so its slot is never written over here
+  const text = edits?.text && Object.fromEntries(Object.entries(edits.text).filter(([id]) => !colourIds.has(id)))
   for (const id of pageList(theme).PRO) {
     const own = pageFn(theme, id)
     const plain = id.startsWith('open-') ? defaults.divider : defaults[id]
+    const draw = (th, size, ctx) => {
+      try { return own(th, size, ctx) } catch (err) {
+        console.warn(`[export] v2 page ${id} drawn plain (${err?.name || 'Error'})`)
+        try {
+          if (!plain || plain === own) throw err
+          return plain(th, size, ctx)
+        } catch (again) {
+          if (again?.code === 'font_missing') throw again
+          return titlePage(th, size, ctx)
+        }
+      }
+    }
     pages[id] = (th, size, ctx0) => {
       // One page on its own: only the asked-for page is drawn (the rest are empty strings), and its ctx says it stands alone, so
       // the kits leave the folio ("3 / 19") out.
       if (single && id !== single) return ''
       const ctx = single ? { ...ctx0, single: true } : ctx0
-      let html
-      try { html = own(th, size, ctx) } catch (err) {
-        console.warn(`[export] v2 page ${id} drawn plain (${err?.name || 'Error'})`)
-        try {
-          if (!plain || plain === own) throw err
-          html = plain(th, size, ctx)
-        } catch (again) {
-          if (again?.code === 'font_missing') throw again
-          html = titlePage(th, size, ctx)
-        }
-      }
-      html = withHeadingSpacing(html, th.headingSpacingFamily, th.headingSpacing)
-      html = fitNames(html, th, [th.brand.name])
+      let html = unmarkOtherSlots(withHeadingSpacing(draw(th, size, ctx), th.headingSpacingFamily, th.headingSpacing), colourIds, names)
+      // the A4 page may number its name slots another way: each name takes the id the 16:9 page draws it under, so an id is one colour
+      if (id === 'palette' && size.key === A4.key) html = matchSlots(html, draw(th, WIDE_SIZE, { ...ctx, size: WIDE_SIZE }), colourIds)
+      html = fitNames(html, th, [th.brand.name, ...(th.renamed || [])])
       if (free) html = withCredit(html, th.brand?.name)
       // the person's words go in after the credit is drawn, so no edit can take it out
-      return edits?.text ? applyTextEdits(html, edits.text, { free }) : html
+      return text ? applyTextEdits(html, text, { free }) : html
     }
   }
   return { ...theme, hooks: { ...theme.hooks, pages } }
@@ -308,6 +316,16 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   const be = edits && hasEdits(edits) ? brandEdits(themeId, edits) : null
   // through the same allowlist as a project name, so the name is safe in every file it lands in (CSS comments, JSON, file text)
   if (be?.name) { const w = wordmarkOf(be.name); if (w !== 'Your brand') b.name = w }
+  // a renamed colour is renamed on the brand, before any page is laid out
+  let renamed = []
+  if (be?.colours.length) {
+    // which colour each edited slot draws for this project: read from the palette page as drawn without the edits
+    const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
+    const drawn = slotWords(buildDoc(probe, { size: 'wide', edition: 'pro' }).html, be.colours.map(([id]) => id))
+    const was = b.colours
+    b.colours = renameColours(was, be.colours, drawn)
+    renamed = b.colours.filter((c, i) => c.name !== was[i].name).map((c) => c.name)
+  }
   // the shades behind the status colours the project set, for a page that draws them as scales
   const states = cleanPageStates(design?.states)
   if (ownStates(states)) { const sh = semanticShades(states); b.statusRamps = { success: sh.success, warning: sh.warning, danger: sh.error, info: sh.info } }
@@ -322,6 +340,7 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
     faceInfo: threeFaces(t.faceInfo, base),
   }
   theme.colours = keyColours(theme)
+  if (renamed.length) theme.renamed = renamed
   theme.allColours = allColours(theme.colours, brand, design)
   // the status colours the project set replace the kit's own on every page that draws them
   const status = statusTones(states, theme.roles)
@@ -341,19 +360,11 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   if (hasKitSite(themeId)) { let fonts; theme.deliver = () => ({ free, fonts: (fonts ||= kitFontNames(theme, brand, design)) }) }
   // the pages the person turned off or moved (read by the book library's pages(); a book with no page edits is drawn as the kit has it)
   if (edits && (edits.pages.off.length || edits.pages.order.length)) theme.pageEdit = { order: edits.pages.order, off: edits.pages.off }
-  // the website's own copy of the edits that are brand data (its line, its about text, its colour names)
-  if (be && (be.line || be.about || be.colours.length)) {
+  // the website's own copy of the edits that are brand data (its line and its about text)
+  if (be && (be.line || be.about)) {
     const siteEdit = {}
     if (be.line) siteEdit.line = be.line
     if (be.about) siteEdit.about = be.about
-    if (be.colours.length && !single) {
-      // which colour each palette name slot draws for this project: read from the palette page as drawn without the edits
-      const probe = await v2Theme(themeId, brand, design, { single: 'palette' })
-      const drawn = slotWords(buildDoc(probe, { size: 'wide', edition: 'pro' }).html, be.colours.map(([id]) => id))
-      const names = {}
-      for (const [id, words] of be.colours) if (drawn[id]) names[drawn[id]] = words
-      if (Object.keys(names).length) siteEdit.colours = names
-    }
     theme.siteEdit = siteEdit
   }
   // the status page reads the person's own states and Base step
@@ -364,7 +375,7 @@ export async function v2Theme(themeId, brand, design, { free = false, edits = nu
   const mark = typeof design?.tints?.mark === 'string' ? design.tints.mark.toUpperCase() : ''
   if (HEX6.test(mark)) theme.tintMark = mark
   addToolPage(theme, themeId, single)
-  return guardPages(theme, free, edits && hasEdits(edits) ? edits : null, single)
+  return guardPages(theme, themeId, free, edits && hasEdits(edits) ? edits : null, single)
 }
 
 const HEX6 = /^#[0-9A-F]{6}$/
@@ -378,7 +389,8 @@ function allColours(listed, brand, design) {
   const list = Array.isArray(design?.palette?.colors) ? design.palette.colors : []
   const chosen = new Set(list.slice(0, MOST_COLOURS).map(hexOf).filter(Boolean))
   if (!chosen.size) return listed
-  const known = new Map(listed.map((c) => [c.hex.toUpperCase(), c]))
+  // two jobs can hold one colour: it is drawn once, with the first one's job and that one's name
+  const known = new Map([...listed].reverse().map((c) => [c.hex.toUpperCase(), c]))
   const byHex = new Map()
   for (const c of brand.colours) {
     const hex = String(c.hex).toUpperCase()

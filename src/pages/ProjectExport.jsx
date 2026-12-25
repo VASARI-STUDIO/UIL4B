@@ -38,7 +38,7 @@ export default function ProjectExportRoute() {
 function ProjectExport({ id }) {
   const location = useLocation()
   const { loading: authLoading, user } = useAuth()
-  const { projects, canSaveProjects, projectsLoading, loadProject, renameProject } = useProject()
+  const { projects, canSaveProjects, projectsLoading, openForExport, renameProject } = useProject()
   const project = projects.find((p) => p.id === id)
   const wasSignedIn = useWasSignedIn(canSaveProjects)
 
@@ -64,8 +64,8 @@ function ProjectExport({ id }) {
   useEffect(() => { if (readPick()?.projectId === id) clearPick() }, [id])
 
   useEffect(() => {
-    if (project && !loaded.current) { loaded.current = true; loadProject(project.id) }
-  }, [project, loadProject])
+    if (project && !loaded.current) { loaded.current = true; openForExport(project.id) }
+  }, [project, openForExport])
 
   const unknown = !project && (authLoading || (canSaveProjects && projectsLoading))
   const [gaveUp, setGaveUp] = useState(false)

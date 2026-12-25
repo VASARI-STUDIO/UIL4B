@@ -8,6 +8,7 @@ import {
 } from '../../src/utils/signOutClear.js'
 import { STORAGE_INVENTORY, releaseCache, emptyMeta } from '../../src/utils/accountSync.js'
 import { CLEAR_EXCEPTIONS, keysToClear } from '../../src/utils/dataExport.js'
+import { storageKey } from '../../src/utils/kitEdits/keys.js'
 
 function store(seed = {}) {
   const m = new Map(Object.entries(seed))
@@ -122,4 +123,21 @@ test('blocked storage does not throw', () => {
   assert.deepEqual(clearAtSignOut({ local: broken, session: broken, uid: 'A', workIsSafeToLose: true }), [])
   assert.equal(isRememberDevice(broken), false)
   assert.equal(setRememberDevice(broken, true), false)
+})
+
+test('edits to the export kits stay with the person who leaves, and go on discard; nothing is left for the next one', () => {
+  const kit = '45-uil4b', other = '38-foundry'
+  const mine = storageKey('u1', 'p1', kit), next = storageKey('u10', 'p1', kit), guest = storageKey(null, 'p1', kit), guest2 = storageKey(null, null, other)
+  const seed = () => ({ [mine]: 'a', [next]: 'c', [guest]: 'g', [guest2]: 'h' })
+
+  const kept = store(seed())
+  clearAtSignOut({ local: kept, uid: 'u1', workIsSafeToLose: true })
+  assert.equal(kept.getItem(mine), 'a', 'their own edits win over the ones made before signing in')
+  assert.equal(kept.getItem(storageKey('u1', null, other)), 'h', 'a kit they never opened comes with them')
+  assert.equal(kept.getItem(next), 'c')
+  assert.ok(!kept.has(guest) && !kept.has(guest2))
+
+  const gone = store(seed())
+  clearAtSignOut({ local: gone, uid: 'u1', workIsSafeToLose: true, discard: true })
+  assert.deepEqual(gone.keys().filter((k) => k.startsWith('kitEdits:')), [next])
 })

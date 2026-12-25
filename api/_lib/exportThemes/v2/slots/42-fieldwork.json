@@ -1856,7 +1856,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "drawing": true
   },
   "faces.box2": {
    "type": "logo",
@@ -2066,7 +2067,8 @@
    ],
    "shapes": [
     "sample"
-   ]
+   ],
+   "drawing": true
   },
   "grid.text-b2": {
    "type": "text",
@@ -5158,14 +5160,30 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 67,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
+  },
+  "palette.text-f10": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 15,
+   "lines": 1,
+   "width": 670,
+   "limit": 67,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f2": {
    "type": "text",
@@ -5173,14 +5191,15 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 67,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f3": {
    "type": "text",
@@ -5188,14 +5207,15 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 67,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f4": {
    "type": "text",
@@ -5203,14 +5223,15 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 67,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f5": {
    "type": "text",
@@ -5218,14 +5239,15 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 67,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f6": {
    "type": "text",
@@ -5233,13 +5255,15 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 70,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f7": {
    "type": "text",
@@ -5247,13 +5271,15 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 70,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-f8": {
    "type": "text",
@@ -5261,13 +5287,30 @@
    "size": 15,
    "lines": 1,
    "width": 670,
-   "limit": 70,
+   "limit": 40,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour-alias"
+  },
+  "palette.text-f9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 15,
+   "lines": 1,
+   "width": 670,
+   "limit": 40,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour-alias"
   },
   "palette.text-g": {
    "type": "text",
@@ -5519,6 +5562,21 @@
    ],
    "brand": "colour"
   },
+  "palette.text-i10": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 14,
+   "lines": 1,
+   "width": 240,
+   "limit": 24,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
+  },
   "palette.text-i2": {
    "type": "text",
    "default": "Clay",
@@ -5589,7 +5647,7 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 24,
    "pages": [
     "palette"
    ],
@@ -5605,13 +5663,15 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 24,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text-i8": {
    "type": "text",
@@ -5619,13 +5679,30 @@
    "size": 16,
    "lines": 1,
    "width": 240,
-   "limit": 25,
+   "limit": 24,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample"
-   ]
+    "sample",
+    "project"
+   ],
+   "brand": "colour"
+  },
+  "palette.text-i9": {
+   "type": "text",
+   "default": "Colour name",
+   "size": 14,
+   "lines": 1,
+   "width": 240,
+   "limit": 24,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ],
+   "brand": "colour"
   },
   "palette.text-j": {
    "type": "text",

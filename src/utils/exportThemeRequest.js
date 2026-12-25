@@ -75,18 +75,21 @@ export function fileNameFrom(header, ext) {
 }
 export const zipNameFrom = (header) => fileNameFrom(header, 'zip')
 
+/** The edits part of a request body: the kit's edits when it has any, nothing otherwise. */
+export const withKitEdits = (kitEdits) => (kitEdits && typeof kitEdits === 'object' ? { kitEdits } : {})
+
 export const requestThemeExport = (request, { loadAuth, fetchImpl, signal, timeoutMs } = {}) => (
   limited((s) => askThemeExport(request, { loadAuth, fetchImpl, signal: s }), { signal, timeoutMs })
 )
 
-async function askThemeExport({ theme, row, format, design, projectName, page }, { loadAuth, fetchImpl, signal }) {
+async function askThemeExport({ theme, row, format, design, projectName, page, kitEdits }, { loadAuth, fetchImpl, signal }) {
   try {
     const sdk = await loadAuth?.()
     const user = sdk?.auth?.currentUser
     const token = user ? await user.getIdToken() : null
     if (!token) return fail('signed-out')
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, row, format, projectName, ...(page === undefined ? {} : { page }), design: documentDesign(design) })
+    const payload = JSON.stringify({ theme, row, format, projectName, ...(page === undefined ? {} : { page }), design: documentDesign(design), ...withKitEdits(kitEdits) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }, body: payload, signal,
     })
@@ -139,13 +142,13 @@ export const requestKitPage = (request, { loadAuth, fetchImpl, signal, timeoutMs
   limited((s) => askKitPage(request, { loadAuth, fetchImpl, signal: s }), { signal, timeoutMs })
 )
 
-async function askKitPage({ theme, pageId, page, design, projectName, preview = false }, { loadAuth, fetchImpl, signal }) {
+async function askKitPage({ theme, pageId, page, design, projectName, preview = false, kitEdits }, { loadAuth, fetchImpl, signal }) {
   try {
     let user = null
     try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
     const token = user ? await user.getIdToken() : null
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true, ...(page ? { page } : {}) } : {}), design: documentDesign(design) })
+    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true, ...(page ? { page } : {}) } : {}), design: documentDesign(design), ...withKitEdits(kitEdits) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, signal,
     })

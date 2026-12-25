@@ -243,7 +243,7 @@ function AppHeader() {
   const accountPending = authLoading && sessionLikely
   const { openLogin } = useLoginPrompt()
   const { isPro, planKnown } = useSubscription()
-  const { projects, loadProject } = useProject()
+  const { projects, openForExport } = useProject()
   const exportDesign = useExportDesign()
   const shortcut = useShortcutHint()
   const location = useLocation()
@@ -621,7 +621,7 @@ function AppHeader() {
   // On a project page the dialog holds that project, as the page's own export
   // action does.
   const openExport = () => {
-    if (exportTarget) loadProject(exportTarget.id)
+    if (exportTarget) openForExport(exportTarget.id)
     closeAll()
     // The header button asks for no file in particular: the dialog opens on the brand menu.
     setExportPreset(null)
