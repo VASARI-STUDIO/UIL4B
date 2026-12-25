@@ -26,6 +26,11 @@
 // A Pro tool preview scene is one self-contained page, previews/scenes/<tool>-<name>.html,
 // emitted the same way. One over SCENE_MAX_BYTES is left out with a warning: it would be
 // slow on a phone, and Vercel refuses a function response over 4.5 MB.
+// What a visitor without Pro may see of a scene (its row in the list, its small stills and its
+// one-piece page) comes from previews/scenes/shown/. emitShownScenes copies the files to
+// public/scene-stills/ (gitignored) and writes the rows to api/_lib/pro/scenes-shown.json, which
+// vite.config.js reads. So a build without the Pro data lists no scene, and never offers one
+// that the server could not send.
 //
 // WHERE IT RUNS: `npm run build` (the `prebuild` hook, so Vercel and CI get it)
 // and `npm run test:users`.
@@ -53,10 +58,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = path.join(ROOT, 'api', '_lib', 'pro')
 const LOCK_FILE = path.join(ROOT, 'pro-data.lock')
 const STAMP = path.join(OUT_DIR, '.lock')
+const STILLS_DIR = path.join(ROOT, 'public', 'scene-stills')
 const REPO = process.env.PRO_DATA_REPO || 'VASARI-STUDIO/UIL4B-pro-data'
 const MARKER = 'UIL4B-PRO-DATA'
 const ATTEMPTS = 3
 const TIMEOUT_MS = 60_000
+// While it is false, a Vercel build takes only the preview scenes (onlyScenes).
 // Flipped to true by the switch-over change, once PRO_DATA_TOKEN is set in
 // Vercel and the in-tree copies are gone.
 const REQUIRED_ON_VERCEL = false
@@ -221,6 +228,62 @@ export function emitPreviewModules(files, manifest, outDir = OUT_DIR) {
   }
 }
 
+/**
+ * The same data with only the preview scenes in it. Until the switch-over the app has its own copy
+ * of everything else, so a production build takes the scenes and leaves the libraries as they are.
+ */
+export function onlyScenes(files, manifest) {
+  const kept = { ...manifest, files: manifest.files.filter((f) => f.path.startsWith(PREVIEW_MODULES.scene.dir)) }
+  const out = new Map(kept.files.map((f) => [f.path, files.get(f.path)]))
+  out.set('manifest.json', Buffer.from(JSON.stringify(kept)))
+  return [out, kept]
+}
+
+const SHOWN_DIR = 'previews/scenes/shown/'
+const SHOWN_FILE = /^[a-z0-9-]+\.(webp|html)$/
+const SHOWN_KEYS = new Set(['id', 'name', 'line2', 'line', 'still', 'stillPhone', 'width', 'height', 'oneTheme', 'piece', 'title', 'mockups', 'art'])
+const STILL_MAX_BYTES = 4_000
+
+/**
+ * The rows a visitor may see and the public files they name, from the verified files.
+ * Throws on a row that is not safe or not whole, so a mistake in the data never ships half a scene.
+ */
+export function shownScenes(files, manifest) {
+  const listed = new Set(manifest.files.map((f) => f.path))
+  const listPath = `${SHOWN_DIR}list.json`
+  if (!listed.has(listPath)) return { rows: {}, assets: new Map() }
+  const { scenes } = JSON.parse(files.get(listPath).toString('utf8'))
+  const assets = new Map()
+  for (const row of Object.values(scenes).flat()) {
+    const bad = (why) => { throw new Error(`a shown scene ${why}`) }
+    if (!PREVIEW_MODULES.scene.id.test(row.id)) bad('has a bad id')
+    const extra = Object.keys(row).filter((k) => !SHOWN_KEYS.has(k))
+    if (extra.length) bad(`has fields it must not have: ${extra.join(', ')}`)
+    const page = `${PREVIEW_MODULES.scene.dir}${row.id}.html`
+    if (!listed.has(page) || files.get(page).length > SCENE_MAX_BYTES) bad('has no page the server can send')
+    if (!row.still) bad('has no still')
+    for (const url of [row.still, row.stillPhone, row.piece].filter(Boolean)) {
+      const name = url.startsWith('/scene-stills/') ? url.slice('/scene-stills/'.length) : ''
+      if (!SHOWN_FILE.test(name) || name.endsWith('.html') !== (url === row.piece)) bad('names a file outside /scene-stills/')
+      if (!listed.has(SHOWN_DIR + name)) bad('names a file that is not there')
+      let body = files.get(SHOWN_DIR + name)
+      if (url !== row.piece && body.length > STILL_MAX_BYTES) bad('has a still too big to be the small one')
+      // The marker says "private data"; this file is the part that is meant to be seen.
+      if (url === row.piece) body = Buffer.from(body.toString('utf8').replace(`<!-- ${MARKER} -->\n`, ''))
+      if (body.includes(MARKER)) bad('piece still carries the private marker')
+      assets.set(name, body)
+    }
+  }
+  return { rows: scenes, assets }
+}
+
+export function emitShownScenes(files, manifest, { outDir = OUT_DIR, publicDir = STILLS_DIR } = {}) {
+  const { rows, assets } = shownScenes(files, manifest)
+  fs.rmSync(publicDir, { recursive: true, force: true })
+  for (const [name, body] of assets) writeAtomic(path.join(publicDir, name), body)
+  writeAtomic(path.join(outDir, 'scenes-shown.json'), JSON.stringify(rows))
+}
+
 function write(files, manifest, sha) {
   fs.rmSync(OUT_DIR, { recursive: true, force: true })
   for (const { path: rel } of manifest.files) {
@@ -230,6 +293,7 @@ function write(files, manifest, sha) {
   }
   fs.writeFileSync(path.join(OUT_DIR, 'manifest.json'), files.get('manifest.json'))
   emitPreviewModules(files, manifest)
+  emitShownScenes(files, manifest)
   // The stamp goes last: it is what tells the next run the copy is whole.
   fs.writeFileSync(STAMP, `${sha}\n`)
 }
@@ -243,7 +307,9 @@ export async function fetchProData({ force = false, env = process.env } = {}) {
         const present = readDir(OUT_DIR)
         // Regenerated every time, so a copy written by an older version of
         // this script still gets the current modules.
-        emitPreviewModules(present, verify(present))
+        const manifest = verify(present)
+        emitPreviewModules(present, manifest)
+        emitShownScenes(present, manifest)
         log('api/_lib/pro/ already matches pro-data.lock, skipping')
         return 'present'
       }
@@ -265,7 +331,8 @@ export async function fetchProData({ force = false, env = process.env } = {}) {
     log(`fetching ${REPO} at ${sha.slice(0, 12)}`)
     files = untar(await download(sha, token))
   }
-  const manifest = verify(files)
+  let manifest = verify(files)
+  if (env.VERCEL === '1' && !REQUIRED_ON_VERCEL) [files, manifest] = onlyScenes(files, manifest)
   write(files, manifest, sha)
   log(`wrote ${manifest.files.length} files to api/_lib/pro/`)
   return 'written'
