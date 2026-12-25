@@ -246,10 +246,15 @@ test.describe('d · Pro views', () => {
         const price = popup(page).locator('.pg-ly:not(.is-off) .pg-price')
         await expect(price, name).toContainText('US$')
         // The last 12px above the button is a fade, so the price has to end before it.
-        await expect.poll(async () => {
+        const room = async () => {
           const [p, foot] = [await price.boundingBox(), await popup(page).locator('.pg-ft').boundingBox()]
           return foot.y - 12 - (p.y + p.height)
-        }, { message: `${name}: room under the price` }).toBeGreaterThanOrEqual(0)
+        }
+        await expect.poll(room, { message: `${name}: room under the price` }).toBeGreaterThanOrEqual(0)
+        // Text is a little wider on some phones and in some currencies: the lines it adds must not hide the price.
+        const wider = await page.addStyleTag({ content: '.pg-dialog :is(.pg-sub, .pg-ft *) { letter-spacing: .02em !important; }' })
+        await expect.poll(room, { message: `${name}: room under the price with wider text` }).toBeGreaterThanOrEqual(0)
+        await wider.evaluate((el) => el.remove())
         await expect(popup(page).getByRole('button', { name: 'Undo' }), name).toBeInViewport({ ratio: 1 })
         await expect.poll(() => blocked(page, '.pg-dialog :is(.stc-try-undo, .pg-x, .pg-go, .pg-later)'), { message: name }).toEqual([])
         await expect(popup(page).getByText(/^You are trying .* It is undone when you close this\.$/), name).toBeInViewport({ ratio: 1 })
