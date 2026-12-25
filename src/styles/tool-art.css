@@ -1,12 +1,14 @@
 /* A tool's picture (components/ToolArt.jsx): 24 frames in one strip. It plays once and holds, then goes back. */
-.tool-art{display:block;position:relative;aspect-ratio:3/2;user-select:none;forced-color-adjust:none}
+.tool-art{display:block;position:relative;overflow:clip;aspect-ratio:3/2;user-select:none;forced-color-adjust:none}
 /* Drawn smaller than the rest, and dark bars that would sink into a dark page. */
 .tool-art[data-art="ratio"]{scale:1.12}
 [data-theme="dark"] .tool-art[data-art="tint"]{filter:brightness(1.22)}
-.tool-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.tool-art[data-strip] img{visibility:hidden}
+.tool-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tool-art[data-strip]>img{visibility:hidden}
 .tool-art>svg{position:absolute;inset:0;margin:auto;width:24px;height:24px;color:var(--t1)}
-.tool-art i{position:absolute;inset:0;background-size:2400% 100%;background-position:0 0;transition:background-position 420ms steps(23)}
-.tool-art[data-on] i{background-position:100% 0;transition:background-position 760ms steps(23)}
+/* The whole strip slides behind the tile, so a frame change moves a finished picture and repaints nothing. */
+.tool-art i{position:absolute;inset:0 auto 0 0;width:2400%;transition:transform 420ms steps(23)}
+.tool-art i img{display:block;width:100%;height:100%}
+.tool-art[data-on] i{transform:translateX(-95.83333%);transition:transform 760ms steps(23)}
 html[data-reduced-motion="true"] .tool-art i{transition:none}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .tool-art i{transition:none}}

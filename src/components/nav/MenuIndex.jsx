@@ -26,7 +26,7 @@ function ToolShelf({ section, showSoon, path, onPick, phone = false }) {
             {family.tools.map((row) => (
               <li key={row.id}>
                 <Link className="mx-tool" to={row.route} data-row-id={row.id} aria-current={path === row.route || row.views?.includes(path) ? 'page' : undefined} aria-label={!online && ONLINE_ONLY.has(row.id) ? `${row.label} (online only)` : rowLabel(row)} onClick={onPick} data-pnav-menuitem>
-                  <span className="mx-pic pnav-ring"><ToolArt id={artOf(row)} /></span>
+                  <span className="mx-pic"><span className="mx-ring" aria-hidden="true"><i /></span><ToolArt id={artOf(row)} /></span>
                   <span className="mx-nm">{section.id === 'create' ? shortToolName(row) : row.label}</span>
                   {!online && ONLINE_ONLY.has(row.id) ? <small className="mx-tag">Online only</small> : row.beta && <small className="mx-tag">Beta</small>}
                 </Link>
@@ -67,7 +67,7 @@ export function MenuPhoneRows({ section, showSoon, path, onPick }) {
 
 export default function MegaMenu({ ref, section, closing, entrance, path, showSoon, onMouseEnter, onMouseLeave, onKeyDown, onPick, onBrandKit }) {
   const Body = section.id === 'learn' ? GuideNames : ToolShelf
-  return <div ref={ref} id="pnav-mega" className="pnav-menu mx-panel" data-menu={section.id} data-closing={closing || undefined} data-swapping={!entrance || undefined} inert={closing || undefined} aria-hidden={closing || undefined} role="region" aria-label={`${section.label} menu`} onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave} onKeyDown={onKeyDown}>
+  return <div ref={ref} id="pnav-mega" className="pnav-menu mx-panel" data-menu={section.id} data-closing={closing || undefined} data-swapping={!entrance || undefined} inert={closing || undefined} aria-hidden={closing || undefined} role="region" aria-label={`${section.label} menu`} onMouseOver={onMouseEnter} onMouseLeave={onMouseLeave} onKeyDown={onKeyDown}>
     <div className="mx-panel-in">
       <Body section={section} showSoon={showSoon} path={path} onPick={onPick} />
       <div className="mx-side">

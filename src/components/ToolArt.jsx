@@ -3,16 +3,25 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useOnline from '../hooks/useOnline'
+import { stillOf, stripOf } from '../utils/toolArt'
 import NavIcon from './NavIcon'
 import '../styles/tool-art.css'
 
 const INTENT_MS = 80
+// A pointer only passing over a tile never fetches its strip.
+const PASS_MS = 40
+// The strip is let go once it has played back to its first frame (tool-art.css).
+const BACK_MS = 460
 const ready = new Map()
 const load = (src) => {
   if (!ready.has(src)) {
-    const image = new Image()
-    image.src = src
-    ready.set(src, image.decode().catch((err) => { ready.delete(src); throw err }))
+    // Fetched, not unpacked: it is unpacked once, when it is first drawn.
+    ready.set(src, new Promise((resolve, reject) => {
+      const image = new Image()
+      image.onload = () => resolve()
+      image.onerror = (err) => { ready.delete(src); reject(err) }
+      image.src = src
+    }))
   }
   return ready.get(src)
 }
@@ -21,7 +30,7 @@ export default function ToolArt({ id }) {
   const root = useRef(null)
   const [strip, setStrip] = useState(false)
   const [on, setOn] = useState(false)
-  const src = `/tool-art/${id}.avif`
+  const src = stripOf(id)
   // Until the still arrives its place is held by a plain tile.
   const [waiting, setWaiting] = useState(true)
   // One that cannot be fetched gives way to the tool's line icon, and is asked for again after a reconnect.
@@ -35,20 +44,29 @@ export default function ToolArt({ id }) {
     const host = root.current?.closest('a,button')
     if (!host) return undefined
     let timer
+    let gone
     let wanted = false
     const play = (wait) => {
       if (wanted) return
       wanted = true
+      clearTimeout(gone)
+      clearTimeout(timer)
       const from = performance.now()
-      load(src).then(() => {
+      timer = setTimeout(() => load(src).then(() => {
         if (!wanted) return
         // The strip's first frame is the still, so it can take over before it moves.
         setStrip(true)
         clearTimeout(timer)
         timer = setTimeout(() => { if (wanted) setOn(true) }, Math.max(34, wait - (performance.now() - from)))
-      }, () => {})
+      }, () => {}), wait ? PASS_MS : 0)
     }
-    const rest = () => { wanted = false; clearTimeout(timer); setOn(false) }
+    const rest = () => {
+      if (!wanted) return
+      wanted = false
+      clearTimeout(timer)
+      setOn(false)
+      gone = setTimeout(() => setStrip(false), BACK_MS)
+    }
     const focused = () => host.matches(':focus-visible')
     const events = {
       pointerenter: (e) => { if (e.pointerType === 'mouse') play(INTENT_MS) },
@@ -62,14 +80,15 @@ export default function ToolArt({ id }) {
     return () => {
       wanted = false
       clearTimeout(timer)
+      clearTimeout(gone)
       Object.entries(events).forEach(([name, fn]) => host.removeEventListener(name, fn))
     }
   }, [src])
 
   return (
     <span ref={root} className="tool-art" data-art={id} data-wait={waiting || undefined} data-strip={strip || undefined} data-on={on || undefined} aria-hidden="true">
-      {missed ? <NavIcon id={id} /> : <img src={`/tool-art/${id}-rest.webp`} alt="" width="680" height="453" decoding="async" draggable="false" onLoad={() => setWaiting(false)} onError={() => { setMissed(true); setWaiting(true) }} />}
-      {strip && <i style={{ backgroundImage: `url(${src})` }} />}
+      {missed ? <NavIcon id={id} /> : <img {...stillOf(id)} alt="" width="480" height="320" decoding="sync" draggable="false" onLoad={() => setWaiting(false)} onError={() => { setMissed(true); setWaiting(true) }} />}
+      {strip && <i><img src={src} alt="" decoding="sync" draggable="false" /></i>}
     </span>
   )
 }

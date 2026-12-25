@@ -3,6 +3,7 @@ import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 're
 import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { warmMenuArt } from './nav/menuModel'
+import { makeTrail, turnedDown } from './nav/menuAim'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
@@ -70,6 +71,10 @@ const SALES_PATHS = new Set(['/', '/home'])
 
 // How long a pointer rests on a disabled Export before its hint appears.
 const SWITCH_MS = 150
+// Coming to rest on another name while a menu is open is a choice, so its menu need not wait that long.
+const SETTLE_MS = 70
+// A pointer that slips off the panel has this long to come back before the menu goes.
+const LEAVE_MS = 160
 // How long a hover-opened menu waits once the pointer rests elsewhere on the bar.
 const REST_MS = 250
 // A touch on the logo this soon after a route change is ignored.
@@ -308,6 +313,9 @@ function AppHeader() {
   // re-fires mouseenter on whatever trigger lands there. Hover-opens wait for a
   // real mousemove after any open/close.
   const hoverLock = useRef(false)
+  // The pointer's recent path, and the name it is on with a swap still waiting.
+  const trail = useRef(null)
+  const reaching = useRef(null)
   // How the open menu was opened: a click on a hover-opened trigger pins it.
   const openedBy = useRef(null)
   // Mirror of `open` that is current before the next render, so a hover-open and a
@@ -425,7 +433,16 @@ function AppHeader() {
         }
       }
     }
-    const onMove = () => { hoverLock.current = false }
+    trail.current ??= makeTrail()
+    const onMove = (e) => {
+      hoverLock.current = false
+      trail.current.add(e.clientX, e.clientY)
+      const waiting = reaching.current
+      if (!waiting) return
+      if (e.clientY <= waiting.middle) waiting.reached = true
+      clearTimeout(waiting.settle)
+      waiting.settle = setTimeout(waiting.show, SETTLE_MS)
+    }
     document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousemove', onMove, { passive: true })
@@ -504,14 +521,20 @@ function AppHeader() {
   }, [sheet])
 
   // Entering the panel or its bridge also cancels a pending swap to another trigger.
-  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearTimeout(openTimer.current); openTimer.current = null }
-  const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
-  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
-  const hoverOpen = (id) => {
+  const clearIntent = () => {
+    clearTimeout(openTimer.current)
+    openTimer.current = null
+    clearTimeout(reaching.current?.settle)
+    reaching.current = null
+  }
+  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearIntent() }
+  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current); clearTimeout(reaching.current?.settle) }, [])
+  const hoverOpen = (id, event) => {
     clearClose()
     clearIntent()
     if (!finePointer() || hoverLock.current || (open === id && openedBy.current === 'click')) return
     const show = () => {
+      clearIntent()
       openedBy.current = 'hover'
       setPinnedMenu(false)
       setMenu(null)
@@ -521,14 +544,36 @@ function AppHeader() {
     // that trigger on its way to a row in the open panel does not replace the panel under it.
     if (openRef.current === id) return
     openTimer.current = setTimeout(show, openRef.current ? SWITCH_MS : INTENT_MS)
+    if (!openRef.current) return
+    const box = event.currentTarget.getBoundingClientRect()
+    const middle = box.top + box.height / 2
+    trail.current?.add(event.clientX, event.clientY)
+    reaching.current = { show, middle, bottom: box.bottom, into: trail.current?.heading(), reached: event.clientY <= middle }
   }
-  const hoverLeave = (_event, wait = 80) => {
+  const hoverLeave = (_event, wait = LEAVE_MS) => {
     clearIntent()
     clearClose()
     if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), wait)
   }
   // Off a trigger but still on the bar: long enough to reach another trigger or the panel, then the menu goes.
-  const triggerLeave = (event) => hoverLeave(event, REST_MS)
+  // Arriving is read from mouseover, not mouseenter: when a menu goes while the pointer is on it, React never
+  // reports that the pointer left it, and so reports no enter for whatever is under the pointer next.
+  const over = useRef(null)
+  const triggerOver = (id, event) => {
+    if (over.current === id) return
+    over.current = id
+    hoverOpen(id, event)
+  }
+  const triggerLeave = (event) => {
+    over.current = null
+    const waiting = reaching.current
+    if (waiting) {
+      trail.current?.add(event.clientX, event.clientY)
+      // Turned down into this name's menu before the wait was over: that is the menu wanted.
+      if (event.clientY >= waiting.bottom - 1 && turnedDown(waiting.into, trail.current?.heading(), waiting.reached)) waiting.show()
+    }
+    hoverLeave(event, REST_MS)
+  }
   const toggle = (id) => {
     clearIntent()
     clearClose()
@@ -809,7 +854,7 @@ function AppHeader() {
                 <div
                   key={section.id}
                   className={'pnav-dest pnav-dest--menu' + (here ? ' is-active' : '') + (open === section.id ? ' is-open' : '')}
-                  onMouseEnter={() => hoverOpen(section.id)}
+                  onMouseOver={(event) => triggerOver(section.id, event)}
                   onMouseLeave={triggerLeave}
                 >
                   <Link
@@ -930,7 +975,7 @@ function AppHeader() {
 
       {activeSection && <div className="mx-shade" data-closing={!open || undefined} aria-hidden="true" />}
       {activeSection && (
-        <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseEnter={clearClose} onMouseLeave={hoverLeave} />
+        <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseOver={clearClose} onMouseLeave={hoverLeave} />
       )}
       {activeSection && (
         <MegaMenu
