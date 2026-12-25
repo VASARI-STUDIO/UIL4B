@@ -26,23 +26,6 @@ const look = (locator) => locator.evaluate((el) => {
 const parkPointer = (page) => page.mouse.move(2, 2)
 
 /**
- * Put the sheet that holds the global hero-input focus reset last in <head>, so it
- * wins every tie on specificity. Which sheet lands last depends on the build
- * and on how the route was reached, and the Home search fields only lose to
- * the reset when the global sheet is the later one. Forcing the worst order
- * makes the check hold whichever order a visitor's browser ends up with.
- */
-const globalSheetLast = (page) => page.evaluate(() => new Promise((resolve, reject) => {
-  const sheet = [...document.styleSheets].find((s) => {
-    try { return [...s.cssRules].some((r) => r.selectorText === 'input.hcmd-input:focus') } catch { return false }
-  })
-  if (!sheet || !sheet.ownerNode) return reject(new Error('global hero-input sheet not found'))
-  const link = sheet.ownerNode
-  link.addEventListener('load', () => resolve(), { once: true })
-  document.head.appendChild(link)
-}))
-
-/**
  * Click the field, move the pointer off it (so :hover cannot colour the
  * border), and return how it looks once the border transition has finished.
  */
@@ -144,32 +127,5 @@ for (const scheme of THEMES) {
       expectOneIndicator('gradient stop hex', await focusedLook(page, hex))
     })
 
-    test('the Home hero search draws its ring on the bar and keeps the halo and outline off the input', async ({ page }) => {
-      await go(page, '/')
-      await globalSheetLast(page)
-      const input = page.locator('.hh-search input.hcmd-input')
-      const bar = page.locator('.hh-search .hcmd-bar')
-      await expect(input).toBeVisible()
-      const ring = () => bar.evaluate((el) => {
-        const c = getComputedStyle(el)
-        return { style: c.outlineStyle, width: parseFloat(c.outlineWidth), color: c.outlineColor, shadow: c.boxShadow }
-      })
-      await input.scrollIntoViewIfNeeded()
-      await parkPointer(page)
-      const rest = await ring()
-      expect(rest.style, 'POSITIVE CONTROL: the bar has no ring before the field is focused').toBe('none')
-      await input.click()
-      await parkPointer(page)
-      await expect(input).toBeFocused()
-      expect((await look(input)).focusVisible, 'the field is not matching :focus-visible, so the check proves nothing').toBe(true)
-      await expect.poll(async () => (await ring()).style, { message: 'the bar ring never appeared' }).toBe('solid')
-      const focused = await ring()
-      expect(focused.width, 'the bar ring has no width').toBeGreaterThan(0)
-      expect(focused.color, 'the bar ring is transparent').not.toMatch(/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*0\s*\)|transparent/)
-      expect(focused.shadow, 'a halo is stacked on the bar ring').not.toMatch(/(^|\s)0px 0px 0px /)
-      const inner = await look(input)
-      expect(inner.boxShadow, 'the input paints its own halo').toBe('none')
-      expect(inner.outlineStyle, 'the input paints its own outline inside the bar ring').toBe('none')
-    })
   })
 }

@@ -1,7 +1,7 @@
 // Premium-home regression coverage: the public promise, interactive proof and
 // responsive information hierarchy must remain usable without animation.
 import { test, expect } from './base.js'
-import { go, goRaw, homeSectionsLoaded, ready, watch, pastPageSearch } from './helpers.js'
+import { go, goRaw, homeSectionsLoaded, ready, watch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
@@ -258,27 +258,20 @@ test.describe('premium homepage', () => {
 
     // A keycap drawn on a control that does not answer the key is a lie the
     // user only discovers by pressing it.
-    // The bar's search waits until the page's own has scrolled away.
     const keycap = page.locator('.pnav-find-kbd')
-    await pastPageSearch(page)
     await expect(keycap).toBeVisible()
-    const label = (await keycap.innerText()).trim()
-    await page.evaluate(() => window.scrollTo(0, 0))
-    expect(label, 'the nav keycap no longer names a key').toMatch(/K$/i)
+    expect((await keycap.innerText()).trim(), 'the nav keycap no longer names a key').toMatch(/K$/i)
 
-    // The hero's command bar owns the chord while it is on the page: the nav
-    // palette stands down, and the bar takes focus. Control+K on this platform;
-    // the page accepts either modifier.
-    const heroInput = page.locator('#top .hcmd-input')
+    // Control+K on this platform; the page accepts either modifier.
     const palette = page.getByRole('dialog', { name: /search/i })
-    await expect(heroInput, 'the hero no longer mounts its command bar').toBeVisible()
-    await expect(heroInput).not.toBeFocused()
+    await expect(palette).toHaveCount(0)
     await page.keyboard.press('Control+k')
-    await expect(heroInput, 'the keycap chord did not focus the hero command bar').toBeFocused()
-    await expect(palette, 'the chord opened the nav palette as well as focusing the hero bar').toHaveCount(0)
+    await expect(palette, 'the keycap chord did not open the search').toBeVisible()
+    await expect(palette.getByRole('combobox')).toBeFocused()
 
-    // "/" is still the nav palette's key, from anywhere that is not a text field.
-    await heroInput.evaluate((el) => el.blur())
+    // "/" is the search's other key, from anywhere that is not a text field.
+    await page.keyboard.press('Escape')
+    await expect(palette).toHaveCount(0)
     await page.keyboard.press('/')
     await expect(palette, 'the slash key did not open the search').toBeVisible()
     await expect(palette.getByRole('combobox')).toBeFocused()

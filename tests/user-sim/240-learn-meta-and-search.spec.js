@@ -100,14 +100,13 @@ test.describe('header search shows guides as guides', () => {
     await expect(group.locator('.cp-item-icon svg path').first()).toHaveAttribute('d', 'M12 2L2 7l10 5 10-5-10-5z')
   })
 
-  test('the home hero bar pills the guide as a Guide', async ({ page }) => {
+  test('the home page search lists the guide under Guides', async ({ page }) => {
     watch(page, 'a visitor searching from the front door')
     await go(page, '/')
-    const box = page.locator('.sp-search input.hcmd-input')
+    const box = await openPalette(page)
     await box.fill('brand colour')
-    const row = page.locator('.hcmd-row', { hasText: 'Brand Colour Guide' })
-    await expect(row).toHaveCount(1)
-    await expect(row.locator('.hcmd-row-cat')).toHaveText('Guide')
+    await expect(page.locator('.cp-results [role="group"][aria-label="Guides"] .cp-item-label', { hasText: 'Brand Colour Guide' })).toHaveCount(1)
+    await expect(page.locator('.cp-item-label', { hasText: 'Brand Colour Guide' })).toHaveCount(1)
   })
 })
 
@@ -122,11 +121,11 @@ test.describe('punctuated multi-word queries find their tool', () => {
     })
   }
 
-  test('the home hero bar finds them too', async ({ page }) => {
+  test('the home page search finds them too', async ({ page }) => {
     watch(page, 'a visitor typing a tool name with punctuation')
     await go(page, '/')
-    const box = page.locator('.sp-search input.hcmd-input')
+    const box = await openPalette(page)
     await box.fill('alt-text generator')
-    await expect(page.locator('.hcmd-row-title', { hasText: /^Alt Text$/ }).first()).toBeVisible()
+    await expect(page.locator('.cp-results [role="group"][aria-label="Tools"] .cp-item-label', { hasText: /^Alt Text$/ })).toBeVisible()
   })
 })

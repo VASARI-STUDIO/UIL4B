@@ -427,21 +427,6 @@ test('assertHomeShellApplied fails on a shell with a missing, duplicated or misp
   assert.throws(() => assertHomeShellApplied(behind, 'x'), /Switzer preload behind the entry script/)
 })
 
-test("the shell's search frame carries the first label the live search shows, visibly", () => {
-  const shell = homeShellRoot()
-  const first = SPECTRUM_SEARCH_PHRASES[0]
-  // The same element and class the live search renders: the ghost, then the phrase span.
-  assert.ok(shell.includes(`<span class="sp-search-ghost">Search for<span class="sp-search-rot">${first}</span></span>`))
-  // The ghost is hidden by spectrum.css while the field is `:not(:placeholder-shown)`, and an input
-  // with no placeholder attribute never matches `:placeholder-shown`: that left the phrase
-  // `display:none` until React mounted. So the shell's input has a placeholder, painted transparent.
-  const input = shell.match(/<input class="hcmd-input"[^>]*>/)[0]
-  assert.match(input, /placeholder="[^"]+"/)
-  assert.match(input, /value=""/)
-  assert.match(stripCss(read('src/styles/pages/spectrum.css')), /\.sp-search \.hcmd-input::placeholder\s*\{\s*color:\s*transparent/)
-  assert.match(stripCss(read('src/styles/pages/spectrum.css')), /\.sp-search:has\(\.hcmd-input:not\(:placeholder-shown\)\) \.sp-search-ghost\s*\{\s*display:\s*none/)
-})
-
 test('the live search starts from that same first label and the phrases are read from one module', () => {
   const live = stripJs(read('src/components/spectrum/SpectrumSearch.jsx'))
   assert.match(live, /import \{ SPECTRUM_SEARCH_PHRASES \} from '\.\/spectrumHero\.js'/)
