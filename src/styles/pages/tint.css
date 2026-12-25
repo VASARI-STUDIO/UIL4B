@@ -375,6 +375,61 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="phone"] .tf-panel .tf-done { width: 44px; height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: linear-gradient(45deg, transparent calc(50% - .75px), var(--v3-ink) 0 calc(50% + .75px), transparent 0) center / 14px 14px no-repeat, linear-gradient(-45deg, transparent calc(50% - .75px), var(--v3-ink) 0 calc(50% + .75px), transparent 0) center / 14px 14px no-repeat, color-mix(in srgb, var(--v3-ink) 6%, transparent); box-shadow: none; font-size: 0; }
 .tn[data-layout="phone"] .tf-panel .tf-done::before, .tn[data-layout="phone"] .tf-panel .tf-done::after { content: none; }
 
+/* Text enlarged by the phone or browser alone: the page finds out by measuring this line (no media query
+   moves), then takes the next smaller layout and lets everything wrap, stack and scroll. */
+.tn-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }
+.tn.tn-large[data-layout="phone"] .tn-half { grid-template-rows: none; grid-auto-rows: min-content; align-content: start; }
+.tn.tn-large[data-layout="phone"] .tn-c { justify-content: flex-start; gap: 4px; padding: 8px; overflow-wrap: break-word; }
+.tn.tn-large[data-layout="phone"] .tn-r1 { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; height: auto; }
+.tn.tn-large[data-layout="phone"] .tn-r2 { flex-direction: column; margin-top: 0; }
+.tn.tn-large[data-layout="phone"] .tn-entry { flex-wrap: wrap; }
+.tn.tn-large[data-layout="phone"] .tn-entry input { flex: 1 0 100%; font-size: 15px !important; }
+.tn.tn-large[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: 0; }
+.tn.tn-large[data-layout="phone"] .tn-say { font-size: 13px; }
+@media (max-width: 23.4375em) {
+  .tn.tn-large[data-layout="phone"] .tn-add { font-size: 0 !important; }
+}
+.tn.tn-large[data-layout="tab"] .tn-r1 { width: 104px; }
+.tn.tn-large[data-layout="tab"] .tn-hexrow { width: 290px; }
+.tn.tn-large[data-layout="tab"] .tn-entry { height: auto; }
+.tn.tn-large[data-layout="tab"] .tn-entry input { height: 52px; }
+.tn.tn-large[data-layout="tab"] .tn-lv { width: 70px; }
+.tn.tn-large[data-layout="tab"] .tn-lvw { left: 80px; }
+.tn.tn-large[data-layout="tab"] .tn-crs { grid-template-columns: 340px 1fr; width: 600px; }
+.tn.tn-large[data-layout="tab"] .tn-who { width: 160px; }
+.tn.tn-large[data-layout="tab"] .tn-use strong { width: 68px; }
+.tn.tn-large[data-layout="tab"] .tn-lo { flex-wrap: wrap; line-height: inherit; }
+.tn.tn-large[data-layout="tab"] .tn-c { min-height: 64px; }
+.tn.tn-large[data-layout="tab"][data-picking] .tn-hexrow { width: 230px; }
+.tn.tn-large[data-layout="tab"][data-picking] .tn-crs { width: auto; }
+.tn.tn-large[data-layout="tab"][data-picking] .tn-entry input { font-size: 16px; }
+.tn.tn-large[data-layout="phone"] .tn-add[aria-disabled] { font-size: 0 !important; }
+.tn.tn-large .ps--phone .ps-info .ps-flag { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.2; }
+.tn.tn-large .ps--phone .ps-dock, .tn.tn-large .ps--phone .ps-info { flex-wrap: wrap; height: auto; }
+.tn.tn-large .tn-foot .tl-export-btn { height: auto; min-height: 44px; white-space: normal; }
+.tn.tn-large .tn-foot button { height: auto; min-height: 44px; }
+.tn.tn-large .ps.ps--phone .tp-more-band { position: static; height: auto; }
+.tn.tn-large .ps.ps--phone .tp-more-band .tp-more { position: static; transform: none; margin: 4px auto; }
+/* The site's tabs grow with the text, so the tool leaves them more room. */
+html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tabbar-h: 72px; }
+@media (max-width: 22.5em) { html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tabbar-h: 82px; } }
+:root:has(.tn.tn-large[data-layout="phone"]) .pop.cpk-pop.tn-pop { top: calc(var(--chrome-h) + 96px) !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto; max-height: none; overflow-y: auto; }
+/* The folded strip keeps only your step's name, and the sheets wrap their rows. */
+.tn.tn-large[data-layout="phone"]:is([data-panel], [data-picking]) .tn-c:not(.tn-yours) .tn-step { visibility: hidden; }
+.tn.tn-large .tn-two { display: flex; flex-direction: column; }
+.tn.tn-large .tn-one dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.tn.tn-large .tn-adj .tn-tabs, .tn.tn-large .tn-adj .tn-gl { flex-wrap: wrap; }
+.tn.tn-large .tn-adj .tn-tabs { border-radius: 22px; }
+/* A sheet that can't show everything shades the edge that has more. */
+.tn.tn-large[data-layout="phone"] .tf-panel {
+  background:
+    linear-gradient(var(--v3-raised) 30%, transparent) top / 100% 48px no-repeat local,
+    linear-gradient(transparent, var(--v3-raised) 70%) bottom / 100% 48px no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--v3-ink) 18%, transparent), transparent) top / 100% 14px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--v3-ink) 18%, transparent)) bottom / 100% 14px no-repeat scroll,
+    var(--v3-raised);
+}
+
 /* Phone with a sheet open: the scale folds to a strip and stays in view */
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) { min-height: 0; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) :is(.tf-bar, .tn-others, .tn-foot) { display: none; }

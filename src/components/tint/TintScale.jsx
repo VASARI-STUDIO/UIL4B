@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import TintStep from './TintStep'
 
 // Your step is bigger than the rest, by a different amount in each layout.
@@ -7,7 +8,23 @@ const PHONE_ROW = '2.75rem'
 const YOURS_ROW = '6rem'
 const SAYING_ROW = '9.5rem'
 
-export default function TintScale({ ramp, at, layout, label, ...stepProps }) {
+export default function TintScale({ ramp, at, layout, large, label, ...stepProps }) {
+  const scale = useRef(null)
+  // With enlarged text the tiles stack past the screen, so the scale opens on your colour, and again
+  // whenever your tile changes size.
+  useEffect(() => {
+    const box = scale.current
+    const tile = box?.querySelector('.tn-yours')
+    if (!large || !tile || typeof ResizeObserver === 'undefined') return undefined
+    const watch = new ResizeObserver(() => {
+      const a = box.getBoundingClientRect()
+      const b = tile.getBoundingClientRect()
+      if (b.top < a.top || b.bottom > a.bottom) box.scrollTop += b.top - a.top - Math.max(0, (a.height - b.height) / 2)
+    })
+    watch.observe(tile)
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [large, layout, at])
   const steps = ramp.map((t) => t.label)
   const grow = GROW[layout]
   const tracks = (list, min) => list.map((t) => `minmax(${t.label === at && min === PHONE_ROW ? (stepProps.place.messages ? SAYING_ROW : YOURS_ROW) : min}, ${t.label === at ? grow : 1}fr)`).join(' ')
@@ -26,6 +43,7 @@ export default function TintScale({ ramp, at, layout, label, ...stepProps }) {
   const half = Math.ceil(ramp.length / 2)
   return (
     <div
+      ref={scale}
       className="tn-scale"
       data-steps={ramp.length}
       role="group"

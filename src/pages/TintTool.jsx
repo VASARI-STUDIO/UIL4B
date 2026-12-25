@@ -15,6 +15,7 @@ import TintScale from '../components/tint/TintScale'
 import TintStrips from '../components/tint/TintStrips'
 import useToastPlace from '../components/tint/useToastPlace'
 import useTintLayout from '../components/tint/useTintLayout'
+import useLargeText from '../hooks/useLargeText'
 import { hexToOklchRaw, oklchToHex } from '../components/tool/oklch'
 import { useProject } from '../contexts/ProjectContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -85,7 +86,9 @@ export default function TintTool({ onCopy, toast }) {
   const [saturation, setSaturation] = useState(working ? working.saturation : opened?.tune?.saturation ?? 100)
   // The scale or the sample page. Not kept.
   const [view, setView] = useState('scale')
-  const layout = useTintLayout()
+  const probe = useRef(null)
+  const big = useLargeText(probe) === 'more'
+  const layout = useTintLayout(big)
   const phone = layout === 'phone'
   useToastPlace(layout)
   const navigate = useNavigate()
@@ -343,6 +346,8 @@ export default function TintTool({ onCopy, toast }) {
     : [meaning, 'sep', feedback]
 
   const output = <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account\u2026' : undefined} />
+  const previewLabel = preview ? 'Back to scale' : 'Preview'
+  const togglePreview = () => { setAdjusting(false); setView(preview ? 'scale' : 'preview') }
   const bar = (
     <>
       <span className="tn-ttl" aria-hidden="true">Tint</span>
@@ -350,8 +355,8 @@ export default function TintTool({ onCopy, toast }) {
       {!phone && <FrameButton onClick={importPalette}>Use your palette</FrameButton>}
       <FrameSpace />
       {!phone && <FrameMenu items={moreItems} />}
-      <FrameButton kind={phone ? 'plain' : 'out'} onClick={() => { setAdjusting(false); setView(preview ? 'scale' : 'preview') }}>{preview ? 'Back to scale' : 'Preview'}</FrameButton>
-      {phone ? <FrameMenu items={moreItems} /> : output}
+      {!(phone && big) && <FrameButton kind={phone ? 'plain' : 'out'} onClick={togglePreview}>{previewLabel}</FrameButton>}
+      {phone ? <FrameMenu items={big ? [{ key: 'preview', label: previewLabel, onSelect: togglePreview }, ...moreItems] : moreItems} /> : output}
     </>
   )
   const controls = (
@@ -390,7 +395,7 @@ export default function TintTool({ onCopy, toast }) {
     <ToolFrame
       title="Tint"
       titleId="tt-title"
-      className="tn"
+      className={big ? 'tn tn-large' : 'tn'}
       bar={bar}
       panelOpen={phone && (adjusting || !!open)}
       data-one={open ? '' : undefined}
@@ -409,6 +414,7 @@ export default function TintTool({ onCopy, toast }) {
       )}
       {pngSheet && <KitPageSheet tool="tints" design={pngSheet.design} projectName={pngSheet.projectName} onClose={() => setPngSheet(null)} />}
       {levels && <TintLevels onClose={() => setLevels(false)} />}
+      <span ref={probe} className="tn-probe" aria-hidden="true">M</span>
       <FrameWork className="tn-main">
         {preview ? (
           <TintPreviewPane ramp={scale.steps} count={steps} source={selIndex + 1} sourceCount={sources.length} sourceHex={selected.hex} phone={phone} />
@@ -419,6 +425,7 @@ export default function TintTool({ onCopy, toast }) {
                 ramp={scale.steps}
                 at={at}
                 layout={layout}
+                large={big}
                 label={`${multi ? `Scale ${selIndex + 1}, ` : ''}${steps} steps of ${selected.hex}`}
                 copied={copiedHex}
                 onCopy={copyHex}
