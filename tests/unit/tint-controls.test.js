@@ -305,22 +305,23 @@ test('contrastSummary is gone; nothing asks for the whole note as one sentence',
 // ── The page uses them ──────────────────────────────────────────────────────
 
 test('the page offers lightness and saturation and no hue or chroma control', () => {
-  const src = stripComments(read('src/pages/TintTool.jsx'))
-  assert.match(src, /label="Lightness"/)
-  assert.match(src, /label="Saturation"/)
-  assert.ok(!/label="Hue"/.test(src), 'a Hue slider is back')
-  assert.ok(!/label="Chroma"/.test(src), 'a Chroma slider is back')
-  assert.ok(!/ariaLabel="(Hue|Chroma)"/.test(src))
+  const src = stripComments(read('src/components/tint/TintControls.jsx'))
+  assert.match(src, /name="Lightness"/)
+  assert.match(src, /name="Saturation"/)
+  assert.ok(!/name="(Hue|Chroma)"/.test(src), 'a Hue or Chroma control is back')
+  assert.match(stripComments(read('src/pages/TintTool.jsx')), /<TintControls/)
 })
 
 test('the page has a perceived / linear switch that feeds the ramp', () => {
-  const src = stripComments(read('src/pages/TintTool.jsx'))
-  assert.match(src, /value: 'perceived', label: 'Perceived'/)
-  assert.match(src, /value: 'linear', label: 'Linear'/)
-  assert.match(src, /tintRampForHex\(s\.hex, steps, curve, \{ spacing, lightness, saturation, at: s\.at \}\)/)
+  const controls = stripComments(read('src/components/tint/TintControls.jsx'))
+  assert.match(controls, /value: 'perceived', label: 'Perceived'/)
+  assert.match(controls, /value: 'linear', label: 'Linear'/)
+  const page = stripComments(read('src/pages/TintTool.jsx'))
+  assert.match(page, /onSpacing=\{setSpacing\}/)
+  assert.match(page, /tintRampForHex\(s\.hex, steps, curve, \{ spacing, lightness, saturation, at: s\.at \}\)/)
 })
 
-test('the tooltip mark: a tick for a pass, a dash for large text only (never a tick), a cross for a fail', () => {
+test('the grade mark: a tick for a pass, a dash for large text only (never a tick), a cross for a fail', () => {
   assert.equal(GRADE_MARKS.AAA, 'check')
   assert.equal(GRADE_MARKS.AA, 'check')
   assert.equal(GRADE_MARKS.large, 'minus')
@@ -328,61 +329,15 @@ test('the tooltip mark: a tick for a pass, a dash for large text only (never a t
   assert.equal(GRADE_MARKS.fail, 'x')
   const icons = read('src/components/tool/ToolIcon.jsx')
   assert.match(icons, /^\s*minus:/m, 'ToolIcon draws the minus glyph the large grade uses')
-  const src = stripComments(read('src/pages/TintTool.jsx'))
-  assert.match(src, /name=\{GRADE_MARKS\[n\.grade\]\}/, 'the tooltip picks its mark from GRADE_MARKS')
-  assert.match(src, /data-grade=\{n\.grade\}/, 'the row carries data-grade')
-  const css = stripComments(read('src/styles/pages/tint.css'))
-  assert.match(css, /\[data-grade="large"\] \.tt-tip-mark\s*\{\s*color: var\(--warn-strong\)/)
+  assert.match(stripComments(read('src/components/tint/TintStep.jsx')), /name=\{GRADE_MARKS\[best\.grade\]\}/, 'the step picks its mark from GRADE_MARKS')
+  assert.match(stripComments(read('src/components/tint/TintStepSheet.jsx')), /name=\{GRADE_MARKS\[n\.grade\]\}/, 'and so does the phone step sheet')
 })
 
-test('a contrast note opens on hover, focus and press, and closes on Escape', () => {
-  const src = stripComments(read('src/pages/TintTool.jsx'))
-  assert.match(src, /onPointerEnter=/)
-  assert.match(src, /onFocus=/)
-  assert.match(src, /pointerTypeRef\.current === 'touch'/)
-  assert.match(src, /useEscapeLayer\(tipOpen, dropTip\)/)
-  assert.match(src, /role="tooltip"/)
-  assert.match(src, /aria-describedby=\{tipId\}/)
-})
-
-test('the tint sheet has no transition: all and the tooltip honours reduced motion', () => {
+test('the tint sheet has no transition: all, and its movement stops for reduced motion', () => {
   const css = stripComments(read('src/styles/pages/tint.css'))
   assert.ok(!/transition\s*:\s*all/.test(css))
-  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*\.tt-tip\[data-open="true"\]\s*\{\s*animation: none/)
-  assert.match(css, /html\[data-reduced-motion="true"\] \.tt \.tt-tip\[data-open="true"\]\s*\{\s*animation: none/)
-})
-
-test('a tap pins the tooltip inline and does not copy; Copy and Close are buttons on the pinned card', () => {
-  const src = stripComments(read('src/pages/TintTool.jsx'))
-  // pressNote: the touch branch returns before copyHex, so a tap never copies.
-  const press = src.slice(src.indexOf('const pressNote'), src.indexOf('const closePinned'))
-  assert.equal(press.split('copyHex(').length - 1, 1, 'pressNote copies in one place only')
-  assert.ok(press.indexOf('copyHex(') > press.indexOf('openTip(t.label, el, true)'), 'that copy sits after the touch branch, which pins and returns')
-  assert.match(src, /className="tt-tip-copy"/)
-  assert.match(src, /className="tt-tip-close"/)
-  assert.match(src, /tt-tip--inline/)
-  assert.match(src, /tt-tip--above/)
-  assert.match(src, /className="tt-note-best"/, 'each row carries the best-grade word')
-  assert.ok(!/BEST_WORDS|BEST_RANK|bestGrade/.test(src), 'the unreachable Large and Low words are gone')
-  const css = stripComments(read('src/styles/pages/tint.css'))
-  assert.match(css, /\.tt-tip--inline\s*\{\s*position: static/, 'the pinned card is in the flow')
-  assert.match(css, /\.tt \.tt-tip\s*\{[^}]*position: fixed/, 'the hover card is fixed to the window and placed from its note, so the scrolling notes list cannot clip it')
-  assert.match(css, /\.tt-tip--above\s*\{\s*padding-top: 0;\s*padding-bottom: 6px/, 'the hover card can flip above, with its bridge underneath')
-  assert.match(css, /\.tt-note-best[^{]*\{[^}]*color: var\(--tl-dim\)/, 'the best word is in plain dim ink; the marks in the card carry the pass colours')
-  assert.ok(!/\.tt-note-best\[data-grade="(large|fail)"\]/.test(css), 'no Large or Low rule for the best word')
-  assert.match(css, /\.tt-note-wrap\s*\{[^}]*scroll-margin-bottom: 16px/, 'a pinned card scrolls into view 16px above the tab bar')
-  assert.match(css, /pointer: coarse\) and \(min-width: 768px\)\s*\{\s*\.tt \.tt-note-wrap--pinned\s*\{\s*grid-column: 1 \/ -1/, 'a pinned wrap spans the row on a wide touch screen')
-})
-
-test('the tooltip text is 12px or more, and the long help paragraph is outside the described body', () => {
-  const css = stripComments(read('src/styles/pages/tint.css'))
-  for (const sel of ['tt-notes-hint', 'tt-tip-head', 'tt-tip-ratio', 'tt-tip-grade', 'tt-tip-help', 'tt-note-step', 'tt-note-hex', 'tt-note-best']) {
-    const m = css.match(new RegExp(String.raw`\.tt \.${sel}\s*\{[^}]*font-size:\s*([\d.]+)px`))
-    assert.ok(m && Number(m[1]) >= 12, `${sel} is at least 12px`)
-  }
-  assert.match(css, /\.tt-tip-help\s*\{[^}]*line-height: 1\.5/)
-  const src = stripComments(read('src/pages/TintTool.jsx'))
-  assert.match(src, /<\/span>\s*<span className="tt-tip-help">/, 'the help paragraph follows the described body, not inside it')
-  assert.match(src, /Perceived: steps look even on each side of your colour\./, 'the Spacing line says the active pill sentence: Perceived')
-  assert.match(src, /Linear: even steps of light on each side of your colour\./, 'and Linear')
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*\.tn-levels\s*\{\s*animation: none/)
+  assert.match(css, /html\[data-reduced-motion="true"\] \.tn-levels\s*\{\s*animation: none/)
+  assert.match(css, /prefers-reduced-motion: reduce\)\s*\{[^}]*\.tn-scale\s*\{\s*transition: none/)
+  assert.match(css, /html\[data-reduced-motion="true"\][^{]*\.tn-scale\s*\{\s*transition: none/)
 })

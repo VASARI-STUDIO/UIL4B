@@ -5,7 +5,7 @@
 // The seenKeyRef guard only matters under StrictMode, which the built site does not double: to see that one fail,
 // run the "writes nothing" case against `vite --mode test` (dev).
 import { test, expect } from './base.js'
-import { go, watch, signIn, openTintControls, openProjectFromDashboard } from './helpers.js'
+import { go, watch, signIn, openTintControls, openProjectFromDashboard, tintStepButton, tintRamp, tintExport, tintYours } from './helpers.js'
 import { routeKitPage } from './kit-page-route.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
@@ -19,8 +19,8 @@ const withRamp = (tints) => ({
   tints: { ...DEFAULT_DESIGN.tints, ...tints },
 })
 
-const trigger = (page) => page.getByRole('button', { name: /^Your colour: \d+$/ })
-const onScreen = (page) => page.locator('.tt-cell').evaluateAll((els) => els.map((el) => el.getAttribute('title').split(' · ')[1].toLowerCase()))
+const trigger = (page) => tintStepButton(page)
+const onScreen = async (page) => (await tintRamp(page)).map((h) => h.toLowerCase())
 const stored = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null'), key)
 
 /** Start on this working design. Once per tab, so a reload keeps what the app wrote. */
@@ -39,7 +39,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
     await seed(page, { ...design, source: { projectId: 'p1' } })
     await go(page, '/create/tint')
 
-    await expect(trigger(page)).toHaveAccessibleName('Your colour: 300')
+    await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
     expect(await onScreen(page)).toEqual(saved)
     // Past the tool's own write delay (200 ms), so a write that is going to happen has.
     await page.waitForTimeout(700)
@@ -48,7 +48,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
     expect(projects[0].design.tints).toEqual(design.tints)
     expect(projects[0].updatedAt).toBe('2026-09-01T09:00:00.000Z')
 
-    await page.getByRole('button', { name: 'Soft ends' }).click()
+    await page.getByRole('radio', { name: 'Soft ends' }).click()
     await expect.poll(() => onScreen(page)).toEqual(hexes(OWN, 1, '300'))
   })
 
@@ -57,8 +57,8 @@ test.describe('Tint: a saved ramp on reopening', () => {
       watch(page, 'designer with an old ramp')
       await seed(page, withRamp({ scale: tintRampForHex(OWN, 9, 0, { at: '300' }).map((s) => s.hex.toLowerCase()), from }))
       await go(page, '/create/tint')
-      await expect(trigger(page)).toHaveAccessibleName('Your colour: 500')
-      await expect(page.locator('.tt-cell')).toHaveCount(11)
+      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 500. Change step')
+      await expect(page.locator('.tn-scale .tn-c')).toHaveCount(11)
     })
   }
 
@@ -70,16 +70,15 @@ test.describe('Tint: a saved ramp on reopening', () => {
       await seed(page, withRamp({}))
       await go(page, '/create/tint')
       await openTintControls(page)
-      await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(OWN)
+      await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(OWN)
       await trigger(page).click()
       await page.getByRole('option', { name: '300', exact: true }).click()
-      await expect(trigger(page)).toHaveAccessibleName('Your colour: 300')
+      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
       const shown = await onScreen(page)
       expect(shown).toEqual(hexes(OWN, 0, '300'))
       if (width < 768) await page.keyboard.press('Escape')
 
-      await page.locator('.tl-export-btn').click()
-      await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+      await tintExport(page, 'Save to project')
       const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
       await dialog.getByRole('textbox', { name: 'Project name' }).fill('Brand tints')
       await dialog.getByRole('button', { name: 'Save', exact: true }).click()
@@ -98,7 +97,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
       await expect.poll(async () => (await stored(page, 'vs-current-design')).tints?.scale?.map((h) => h.toLowerCase())).toEqual(shown)
       await go(page, '/create/tint')
       await openTintControls(page)
-      await expect(trigger(page)).toHaveAccessibleName('Your colour: 300')
+      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
       expect(await onScreen(page)).toEqual(shown)
     })
   }
@@ -119,8 +118,9 @@ test('the tints page draws a typed colour that is not in the palette, in Foundry
     sent[asked.theme] = { from: asked.design.tints?.from, html: String(answer.html || '').toLowerCase() }
   })
   await go(page, '/create/tint')
-  await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(OTHER)
-  await expect(page.locator('.tt-cell[data-yours="true"]')).toHaveAttribute('title', `500 · ${OTHER}`)
+  await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(OTHER)
+  await expect(tintYours(page)).toHaveAttribute('data-step', '500')
+  await expect.poll(async () => (await tintRamp(page))[5]).toBe(OTHER)
   // the working copy now records the typed colour, which the palette does not hold
   await expect.poll(async () => (await stored(page, 'vs-current-design')).tints.from.toUpperCase()).toBe(OTHER)
   const shown = await onScreen(page)
@@ -151,8 +151,7 @@ test('a ramp saved with its sliders moved reopens with them, and a control keeps
   expect(set).not.toEqual(['0', '100'])
   const shown = await onScreen(page)
   await page.keyboard.press('Escape')
-  await page.locator('.tl-export-btn').click()
-  await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+  await tintExport(page, 'Save to project')
   const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
   await dialog.getByRole('textbox', { name: 'Project name' }).fill('Tuned tints')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()

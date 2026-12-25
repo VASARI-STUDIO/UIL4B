@@ -1,0 +1,160 @@
+// /create/tint on one screen: the scale, your colour and the bottom bar are all in
+// view without scrolling the page, and the things a person does to the scale work.
+//
+// Seen to fail: with the page allowed to grow past the window, Undo appending the
+// colour at the end, and the picker laid over the scale.
+import { test, expect } from './base.js'
+import { go, watch, tintCells, tintRamp, tintYours, tintHexField, tintStepButton, tintOption } from './helpers.js'
+
+const open = async (page, width, height) => {
+  watch(page, `someone using Tint at ${width}x${height}`)
+  await page.setViewportSize({ width, height })
+  await go(page, '/create/tint')
+  await expect(tintCells(page)).toHaveCount(11)
+}
+const pageOverflow = (page) => page.evaluate(() => ({
+  down: document.documentElement.scrollHeight - innerHeight,
+  across: document.documentElement.scrollWidth - innerWidth,
+}))
+const whole = async (locator, what) => {
+  await expect(locator, what).toBeVisible()
+  await expect(locator, what).toBeInViewport({ ratio: 1 })
+}
+const contrastOfYours = (page) => tintYours(page).locator(page.viewportSize().width < 768 ? '.tn-r2' : '.tn-use strong')
+
+for (const [width, height] of [[390, 600], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`${width}x${height}: no page scroll, and your colour, its contrast and the controls are in view`, async ({ page }) => {
+    await open(page, width, height)
+    const over = await pageOverflow(page)
+    expect(over.down).toBeLessThanOrEqual(0)
+    expect(over.across).toBeLessThanOrEqual(0)
+    await whole(tintHexField(page), 'your hex')
+    await whole(contrastOfYours(page), 'its contrast')
+    if (width < 768) await whole(page.locator('#tn-adjust'), 'Adjust')
+    else await whole(page.getByRole('slider', { name: 'Lightness' }), 'the controls')
+    await whole(page.getByRole('button', { name: 'Copy or save' }), 'Copy or save')
+  })
+}
+
+test('typing changes your step, and a wrong hex says so and leaves the scale alone', async ({ page }) => {
+  await open(page, 1440, 900)
+  const field = tintHexField(page)
+  await field.fill('36F')
+  await expect.poll(async () => (await tintRamp(page))[5]).toBe('#3366FF')
+  const ramp = await tintRamp(page)
+  await field.fill('zz9')
+  await expect(page.getByRole('alert').filter({ hasText: 'Use a code like #3366FF or 36F.' })).toBeVisible()
+  expect(await tintRamp(page)).toEqual(ramp)
+  await field.blur()
+  await expect(field).toHaveValue('#3366FF')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('Put yours here moves your colour to that step', async ({ page }) => {
+  await open(page, 1440, 900)
+  const mine = await tintHexField(page).inputValue()
+  const put = page.getByRole('button', { name: 'Put your colour at 300' })
+  await put.focus()
+  await page.keyboard.press('Enter')
+  await expect(tintYours(page)).toHaveAttribute('data-step', '300')
+  expect((await tintRamp(page))[3]).toBe(mine)
+})
+
+for (const [hex, side, step] of [['#FAFAFA', 'light', '50'], ['#050505', 'dark', '950']]) {
+  test(`a colour too ${side} for step 500 offers Move it to ${step}`, async ({ page }) => {
+    await open(page, 390, 664)
+    await tintHexField(page).fill(hex)
+    await expect(page.getByText(`Too ${side} for step 500.`)).toBeVisible()
+    const move = page.getByRole('button', { name: `Move it to ${step}`, exact: true })
+    await whole(move, 'the offer')
+    await move.click()
+    await expect(tintYours(page)).toHaveAttribute('data-step', step)
+    await expect(page.getByText(`Too ${side} for step`)).toHaveCount(0)
+  })
+}
+
+test('Undo puts a removed colour back in its place, on its step, and selected', async ({ page }) => {
+  await open(page, 390, 664)
+  const add = page.getByRole('button', { name: 'Add a colour' })
+  await add.click()
+  await add.click()
+  const colours = page.getByRole('radiogroup', { name: 'Your colours' }).getByRole('radio')
+  await expect(colours).toHaveCount(3)
+  const names = () => colours.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+  const order = await names()
+  await colours.nth(1).click()
+  await tintStepButton(page).click()
+  await page.getByRole('option', { name: '300', exact: true }).click()
+  await expect(tintYours(page)).toHaveAttribute('data-step', '300')
+  await page.getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: `Remove ${order[1]}` }).click()
+  await expect(colours).toHaveCount(2)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(colours).toHaveCount(3)
+  expect(await names()).toEqual(order)
+  await expect(colours.nth(1)).toHaveAttribute('aria-checked', 'true')
+  await expect(tintHexField(page)).toHaveValue(order[1])
+  await expect(tintYours(page)).toHaveAttribute('data-step', '300')
+})
+
+test('the step sheet on a phone copies the step', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await open(page, 390, 600)
+  const hex = (await tintRamp(page))[2]
+  await page.getByRole('button', { name: /^Step 200, / }).click()
+  await page.getByRole('button', { name: `Copy ${hex}` }).click()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(hex)
+})
+
+for (const [width, height] of [[768, 1024], [1440, 900]]) {
+  test(`${width}: the picker leaves the scale uncovered and closes back to the pencil`, async ({ page }) => {
+    await open(page, width, height)
+    const pencil = page.getByRole('button', { name: 'Pick your colour' })
+    await pencil.click()
+    const picker = page.getByRole('dialog', { name: 'Pick your colour' })
+    await expect(picker).toBeVisible()
+    // How far the panel and the scale overlap sideways: nothing, once the scale has narrowed.
+    await expect.poll(async () => {
+      const [a, b] = [await picker.boundingBox(), await page.locator('.tn-scale').boundingBox()]
+      return Math.round(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
+    }).toBeLessThanOrEqual(0)
+    await picker.getByRole('button', { name: 'Close' }).click()
+    await expect(picker).toHaveCount(0)
+    await expect(pencil).toBeFocused()
+  })
+}
+
+test('the settings survive a reload', async ({ page }) => {
+  await open(page, 1440, 900)
+  await tintHexField(page).fill('#7A1F3D')
+  await tintOption(page, 'Curve', 'Soft ends').click()
+  await tintOption(page, 'Spacing', 'Linear').click()
+  await page.getByRole('slider', { name: 'Lightness' }).focus()
+  await page.keyboard.press('ArrowRight')
+  const ramp = await tintRamp(page)
+  await page.reload()
+  await expect.poll(() => tintRamp(page)).toEqual(ramp)
+  await expect(tintOption(page, 'Curve', 'Soft ends')).toHaveAttribute('aria-checked', 'true')
+  await expect(tintOption(page, 'Spacing', 'Linear')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('slider', { name: 'Lightness' })).toHaveValue('1')
+})
+
+for (const [width, height] of [[320, 568], [390, 600]]) {
+  test(`${width}x${height} at 200% text: nothing is cut and every button can be reached`, async ({ page }) => {
+    await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
+    await open(page, width, height)
+    expect((await pageOverflow(page)).across).toBeLessThanOrEqual(0)
+    // Text wider than its own box, anywhere on the tool.
+    const cut = await page.locator('.tn').evaluate((root) => [...root.querySelectorAll('button, input, .tn-step, .tn-hexp, .tn-r2 span')]
+      .filter((el) => el.checkVisibility() && !el.closest('.sr-only') && el.textContent.trim() && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1)
+      .map((el) => `${el.className} "${el.textContent.trim()}" ${el.scrollWidth}>${el.clientWidth}`))
+    expect(cut).toEqual([])
+    for (const button of [page.getByRole('button', { name: 'Add a colour' }), page.getByRole('button', { name: 'More', exact: true }), page.locator('#tn-adjust'), page.getByRole('button', { name: 'Copy or save' })]) {
+      await whole(button, 'a toolbar or bottom bar button')
+    }
+    for (const own of [tintHexField(page), page.getByRole('button', { name: 'Pick your colour' })]) {
+      await own.scrollIntoViewIfNeeded()
+      await whole(own, 'your own step')
+    }
+  })
+}

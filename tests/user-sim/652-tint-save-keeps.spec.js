@@ -4,7 +4,7 @@
 // Seen to fail: without tintSavePatch in saveTints (both cases: the project page shows no ramp of the typed colour).
 import fs from 'node:fs'
 import { test, expect } from './base.js'
-import { go, watch, signIn, openTintControls, openProjectFromDashboard } from './helpers.js'
+import { go, watch, signIn, openTintControls, openProjectFromDashboard, tintOption, tintRamp, tintYours, tintHexField, tintExport } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import { tintsFor } from '../../src/utils/projectTints.js'
@@ -24,13 +24,12 @@ async function saveTyped(page, design, message) {
   }, JSON.stringify(design))
   await go(page, '/create/tint')
   await openTintControls(page)
-  await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(TYPED)
+  await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(TYPED)
   // Escape in the hex field answers the field first, so the sheet is closed by its own button.
-  if (page.viewportSize().width < 768) await page.getByRole('button', { name: 'Close controls' }).click()
+  if (page.viewportSize().width < 768) await page.locator('.tn .tf-panel .tf-done').click()
   // Saving before the account has loaded asks a member to sign up.
   await expect(page.getByRole('button', { name: 'Account and settings' })).toBeVisible()
-  await page.locator('.tl-export-btn').click()
-  await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+  await tintExport(page, 'Save to project')
   const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
   await dialog.getByRole('textbox', { name: 'Project name' }).fill('Kept tints')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
@@ -68,7 +67,9 @@ for (const [width, height] of [[390, 664], [1440, 900]]) {
       await page.locator('a.pjv-go').first().click()
       await expect.poll(async () => (await stored(page, 'vs-current-design')).keptTints?.open).toBe(TYPED)
       await go(page, '/create/tint')
-      await expect(page.locator('.tt-cell[data-yours="true"]')).toHaveAttribute('title', `500 · ${TYPED}`)
+      await expect(tintYours(page)).toHaveAttribute('data-step', '500')
+      await expect.poll(async () => (await tintRamp(page))[Math.floor((await tintRamp(page)).length / 2)]).toBeTruthy()
+      await expect(tintHexField(page)).toHaveValue(TYPED)
       await page.waitForTimeout(700)
       expect((await stored(page, 'vs-current-design')).tints.from).toBe(OWN)
     })
@@ -80,11 +81,10 @@ test('at the free limit the save is refused, and neither the projects nor the wo
   await signIn(page, { projects: 3 })
   await go(page, '/create/tint')
   await openTintControls(page)
-  await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(TYPED)
+  await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(TYPED)
   // Saving before the account has loaded asks a member to sign up.
   await expect(page.getByRole('button', { name: 'Account and settings' })).toBeVisible()
-  await page.locator('.tl-export-btn').click()
-  await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+  await tintExport(page, 'Save to project')
   const dialog = page.getByRole('dialog', { name: 'Save tints to a project' })
   await dialog.getByRole('textbox', { name: 'Project name' }).fill('One too many')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
@@ -98,8 +98,7 @@ const accountButton = (page) => page.getByRole('button', { name: 'Account and se
 const saveDialog = (page) => page.getByRole('dialog', { name: 'Save tints to a project' })
 
 async function chooseSave(page) {
-  await page.locator('.tl-export-btn').click()
-  await page.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
+  await tintExport(page, 'Save to project')
 }
 
 async function saveAs(page, name) {
@@ -115,11 +114,13 @@ test('a second save in one visit keeps the own ramp saved just before it', async
   await page.addInitScript((d) => localStorage.setItem('vs-current-design', d), JSON.stringify(blueDesign()))
   await go(page, '/create/tint')
   await expect(accountButton(page)).toBeVisible()
-  await page.locator('.tt-shape').getByText('9 steps', { exact: true }).click()
-  await expect(page.locator('.tt-cell')).toHaveCount(9)
+  await tintOption(page, 'Steps', '9').click()
+  await expect(page.locator('.tn-scale .tn-c')).toHaveCount(9)
   await saveAs(page, 'First')
-  await page.getByRole('textbox', { name: 'Base colour 1 hex' }).fill(TYPED)
-  await expect(page.locator('.tt-cell[data-yours="true"]')).toHaveAttribute('title', `500 · ${TYPED}`)
+  await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(TYPED)
+  await expect(tintYours(page)).toHaveAttribute('data-step', '500')
+      await expect.poll(async () => (await tintRamp(page))[Math.floor((await tintRamp(page)).length / 2)]).toBeTruthy()
+      await expect(tintHexField(page)).toHaveValue(TYPED)
   await saveAs(page, 'Second')
   const second = Object.values(await stored(page, 'vs-projects'))[0].find((p) => p.name === 'Second').design
   expect(second.tints.from).toBe(OWN)
@@ -150,7 +151,7 @@ test('a kept colour made active draws the same ramp on the project page as it co
   await page.locator('a.pjv-go').first().click()
   await expect.poll(async () => (await stored(page, 'vs-current-design'))?.source?.projectId).toBe('swapped')
   await go(page, '/create/tint')
-  await expect(page.locator('.tt-cell')).toHaveCount(13)
+  await expect(page.locator('.tn-scale .tn-c')).toHaveCount(13)
   await page.locator('.tl-export-btn').click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('[data-export-item="download"]').click()])
   const file = fs.readFileSync(await download.path(), 'utf8')

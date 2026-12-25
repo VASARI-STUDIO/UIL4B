@@ -1613,12 +1613,41 @@ export async function chooseIconFacet(page, facet, option) {
  * bottom sheet, opened from a pill under the preview. At desktop widths the pill
  * is not rendered and the panel is already on the page, so this does nothing.
  */
+// Tint: the scale is the page. Each step is a .tn-c carrying its colour as --c, and
+// the person's own step holds the hex field, the step chooser and the pencil.
+export const tintCells = (page) => page.locator('.tn-scale .tn-c')
+export const tintYours = (page) => page.locator('.tn-scale .tn-yours')
+export const tintHexField = (page) => page.getByRole('textbox', { name: /^Your colour, step \d+$/ })
+export const tintStepButton = (page) => page.getByRole('button', { name: /^Your colour is step \d+\. Change step$/ })
+/** A radio in Steps, Curve or Spacing. */
+export const tintOption = (page, group, option) => page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name: option, exact: true })
+
+/** The main scale on screen, light to dark, as upper-case hexes. */
+export async function tintRamp(page) {
+  await tintCells(page).first().waitFor()
+  return tintCells(page).evaluateAll((els) => els.map((el) => el.style.getPropertyValue('--c').trim().toUpperCase()))
+}
+
+// Below 768 px the sliders, Steps, Curve and Spacing sit in the Adjust sheet. No-op
+// at 768 and wider; idempotent (does not press a sheet that is already open).
 export async function openTintControls(page) {
-  await page.locator('.tt').first().waitFor()
-  const pill = page.locator('.tt-sheet-pill')
-  if (!(await pill.isVisible())) return
-  if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
-  await page.locator('.tt-sheet').waitFor()
+  await page.locator('.tn-scale').waitFor()
+  const adjust = page.locator('#tn-adjust')
+  if (await adjust.isVisible()) await adjust.click()
+  await page.getByRole('slider', { name: 'Lightness' }).waitFor()
+}
+
+export async function closeTintControls(page) {
+  const close = page.locator('.tn .tf-panel .tf-done')
+  if (!(await close.isVisible())) return
+  await close.click()
+  await close.waitFor({ state: 'hidden' })
+}
+
+/** A row of today's Copy or save menu. */
+export async function tintExport(page, item) {
+  await page.getByRole('button', { name: 'Copy or save' }).click()
+  await page.getByRole('menuitem', { name: item, exact: true }).click()
 }
 
 // Gradient (GRD-17): below 768 px the controls panel and code well sit in a bottom sheet opened by

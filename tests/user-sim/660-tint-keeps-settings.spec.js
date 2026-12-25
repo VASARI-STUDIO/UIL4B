@@ -1,20 +1,21 @@
 // /create/tint keeps the colour and its settings when the page is reloaded or left and returned to.
 // Seen to fail: without the working record both cases return to the blue the page opens on, 11 steps, Even.
 import { test, expect } from './base.js'
-import { go, watch, signIn, openTintControls } from './helpers.js'
+import { go, watch, signIn, openTintControls, tintRamp, tintHexField, closeTintControls } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 
-const ramp = (page) => page.locator('.tt-cell').evaluateAll((els) => els.map((el) => el.getAttribute('title').split(' · ')[1].toUpperCase()))
+const ramp = (page) => tintRamp(page)
 
 async function change(page) {
-  await openTintControls(page)
-  const field = page.locator('.tt input[type="text"]:visible').first()
+  const field = tintHexField(page)
   await field.fill('#7A1F3D')
   await field.press('Enter')
-  await page.getByRole('button', { name: '9 steps' }).locator('visible=true').first().click()
-  await page.getByRole('button', { name: 'High contrast' }).locator('visible=true').first().click()
-  await page.getByRole('button', { name: 'Linear' }).locator('visible=true').first().click()
+  await openTintControls(page)
+  await page.getByRole('radio', { name: '9', exact: true }).click()
+  await page.getByRole('radio', { name: 'High contrast' }).click()
+  await page.getByRole('radio', { name: 'Linear' }).click()
+  await closeTintControls(page)
   await expect.poll(async () => (await ramp(page)).length).toBe(9)
   const now = await ramp(page)
   expect(now).toContain('#7A1F3D')
@@ -75,7 +76,7 @@ const plain = tintRampForHex(OWN, 11, 0).map((s) => s.hex.toLowerCase())
 test('signing out with a project open leaves none of its colours in the tab', async ({ page }) => {
   watch(page, 'a designer signing out on a shared computer')
   await openProject(page, plain)
-  await page.getByRole('button', { name: '9 steps' }).locator('visible=true').first().click()
+  await page.getByRole('radio', { name: '9', exact: true }).click()
   await expect.poll(() => kept(page)).toContain(OWN)
   await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
   await expect.poll(() => kept(page)).toBeNull()
@@ -90,12 +91,12 @@ test('a ramp saved with Lightness moved stays as saved after a second colour and
   const saved = tintRampForHex(OWN, 11, 0, { lightness: -20 }).map((s) => s.hex.toUpperCase())
   await openProject(page, saved.map((h) => h.toLowerCase()))
   expect(await ramp(page)).toEqual(saved)
-  await page.getByRole('button', { name: 'Add a colour' }).locator('visible=true').first().click()
+  await page.getByRole('button', { name: 'Add a colour' }).click()
   await expect.poll(async () => JSON.parse(await kept(page))?.sources.length).toBe(2)
   await page.waitForTimeout(700)
   await page.reload()
   // The tool opens on the colour last worked on.
-  await expect(page.locator('.tt-cell').first()).toBeVisible()
-  await page.getByRole('radio', { name: 'Show scale 1' }).locator('visible=true').first().click()
+  await expect(page.locator('.tn-scale .tn-c').first()).toBeVisible()
+  await page.locator('.tn-strip, .tn-others button').first().click()
   await expect.poll(() => ramp(page)).toEqual(saved)
 })

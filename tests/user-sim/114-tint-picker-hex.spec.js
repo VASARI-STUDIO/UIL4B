@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch, openTintControls } from './helpers.js'
+import { go, watch, tintYours } from './helpers.js'
 
 // A picker that grows after it opens (Enter adds the Recent row) must never
 // grow over the control that opened it, whichever side it opened on.
@@ -8,13 +8,12 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
     watch(page, 'designer editing a tint source')
     await page.setViewportSize({ width, height })
     await go(page, '/create/tint')
-    await openTintControls(page)
 
-    const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
-    const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
+    const trigger = page.getByRole('button', { name: 'Pick your colour', exact: true })
+    const picker = page.getByRole('dialog', { name: 'Pick your colour', exact: true })
     const hex = picker.locator('.cpk-hex')
     const overlap = () => page.evaluate(() => {
-      const t = document.querySelector('[aria-label="Pick base colour 1"][aria-haspopup]').getBoundingClientRect()
+      const t = document.querySelector('[aria-label="Pick your colour"][aria-haspopup]').getBoundingClientRect()
       const p = document.querySelector('.cpk-pop').getBoundingClientRect()
       return Math.min(t.right, p.right) - Math.max(t.left, p.left) > 0
         && Math.min(t.bottom, p.bottom) - Math.max(t.top, p.top) > 0
@@ -38,10 +37,9 @@ test('Tint picker hands Tab on to the control after its trigger, and Shift+Tab b
   watch(page, 'keyboard user editing a tint source')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/tint')
-  await openTintControls(page)
 
-  const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
-  const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
+  const trigger = page.getByRole('button', { name: 'Pick your colour', exact: true })
+  const picker = page.getByRole('dialog', { name: 'Pick your colour', exact: true })
   // The control that follows the trigger in the document, outside the picker.
   const expectedNext = await trigger.evaluate(el => {
     const sel = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
@@ -77,12 +75,11 @@ for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
       await page.addInitScript(value => localStorage.setItem('vs-t', value), theme)
       await go(page, '/create/tint')
-      await openTintControls(page)
 
-      const trigger = page.getByRole('button', { name: 'Pick base colour 1', exact: true })
-      const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
+      const trigger = page.getByRole('button', { name: 'Pick your colour', exact: true })
+      const picker = page.getByRole('dialog', { name: 'Pick your colour', exact: true })
       const hex = picker.locator('.cpk-hex')
-      const source = page.getByRole('textbox', { name: 'Base colour 1 hex', exact: true })
+      const source = page.getByRole('textbox', { name: /^Your colour, step \d+$/ })
       await trigger.click()
       await expect(hex).toBeVisible()
       await expect.poll(() => hex.evaluate(input => {
@@ -98,7 +95,7 @@ for (const width of [1440, 390]) {
       await hex.fill('#22c55e')
       await hex.press('Enter')
       await expect(source).toHaveValue('#22C55E')
-      await expect(trigger.locator('.cpk-trigger-chip')).toHaveCSS('background-color', 'rgb(34, 197, 94)')
+      await expect(tintYours(page)).toHaveCSS('background-color', 'rgb(34, 197, 94)')
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
       // The phone sheet's own way out is its Close button; Escape is the desktop popover's.
@@ -118,26 +115,17 @@ for (const width of [1440, 390]) {
         await source.click()
         await expect(source).toBeFocused()
       } else {
-        // Wider screens draw no scrim: a tap straight on another field closes the picker.
+        // Wider screens draw no scrim, and the panel stays up while the scale is used:
+        // the field takes the press and the pencil closes the panel again.
         await expect(page.locator('.cpk-scrim')).toHaveCount(0)
         await source.click()
-        await expect(picker).toHaveCount(0)
         await expect(source).toBeFocused()
+        await expect(picker).toBeVisible()
+        await trigger.click()
+        await expect(picker).toHaveCount(0)
+        await expect(trigger).toBeFocused()
       }
     })
   }
 }
 
-// With a hardware keyboard on a phone, Escape in the picker closes the picker alone, not the Controls sheet.
-test('Tint picker on a phone: Escape closes the picker and leaves the Controls sheet open', async ({ page }) => {
-  watch(page, 'someone with a keyboard on a phone')
-  await page.setViewportSize({ width: 390, height: 844 })
-  await go(page, '/create/tint')
-  await openTintControls(page)
-  await page.getByRole('button', { name: 'Pick base colour 1', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Pick base colour 1', exact: true })
-  await expect(picker).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(picker).toHaveCount(0)
-  await expect(page.locator('.tt-sheet')).toBeVisible()
-})
