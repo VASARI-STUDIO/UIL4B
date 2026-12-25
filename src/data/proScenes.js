@@ -11,8 +11,11 @@
 // `title` is the offer's heading; without one it is the scene's name.
 // `art` is two SVG paths for the row's small picture; without it the row shows a plain one.
 // `mockups` is how many products the scene shows; the Plans page adds them up (config/planFacts.js).
-// `line` is the sentence the locked screen shows. scripts/library/scene-still.mjs makes both.
-const PRO_SCENES = { palette: [] }
+// `line` is the sentence the locked screen shows. scripts/library/scene-still.mjs makes both stills.
+//
+// The rows are private data too, so they are not in this file: vite.config.js puts in the ones
+// scripts/fetch-pro-data.mjs brought with their scenes. A build without them lists none.
+const PRO_SCENES = import.meta.env?.PRO_SCENES || {}
 
 // A test build may supply its own rows before the app loads, so the locked and open states can be
 // tested without a real scene. Vite drops this branch from every other build.

@@ -74,3 +74,11 @@ html[data-reduced-motion="true"] .rd-next-circle svg{transition:none;transform:n
 @media(max-width:767px){
   .rd-end .ui-pill{width:auto;height:44px;min-height:44px;padding-inline:var(--s-5);font-size:15px}
 }
+
+/* Large phone text. */
+@media (max-width: 767px) {
+  .rd-end { container-type: inline-size; }
+  @container (max-width: 17em) {
+    .rd-end .ui-pill { height: auto; padding-block: 8px; line-height: 1.25; white-space: normal; text-align: center; }
+  }
+}

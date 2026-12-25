@@ -628,7 +628,7 @@ export default function Pricing() {
                 aria-controls="pl-cmp-body"
                 onClick={() => setCompareOpen((value) => !value)}
               >
-                <span>Compare Free and Pro line by line</span>
+                <span>See what you get with Pro</span>
                 <svg className="pl-pm" aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
                   <path d="M2.5 8h11" />
                   <path className="pl-pmv" d="M8 2.5v11" />

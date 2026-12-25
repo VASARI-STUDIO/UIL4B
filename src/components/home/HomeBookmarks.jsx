@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Glyph, PauseIcon } from './BookmarkGlyphs.jsx'
+import { Glyph } from './BookmarkGlyphs.jsx'
 import BookmarkTool from './BookmarkTool.jsx'
 import { MARKS } from './bookmarkMarks.js'
 import { GROUPS, TOOLS, bookmarksOf } from './bookmarksData.js'
@@ -8,38 +8,37 @@ import { useBookmarkFonts } from './bookmarksFonts.js'
 import { preloadToolPictures } from './bookmarkPhotos.js'
 import { linePath, windowLine } from './bookmarkLines.js'
 import { useAutoplaySlot } from './useAutoplaySlot.js'
+import { useGathered } from './useGathered.js'
 import { useReducedMotion } from './useReducedMotion.js'
+import useMediaQuery from '../../hooks/useMediaQuery.js'
 import '../../styles/pages/home-bookmarks.css'
 
 // THE BOOKMARKS SECTION (`#bookmarks`) FROM 768px UP. Phones have their own (phone/PhoneBookmarks.jsx).
 //
 // Every bookmark's name stands on one side or the other, and its own line runs into the app in the
-// middle. The app always shows a real tool: the one that does the job of the lit name. One button runs
-// all the names in and opens the app to every tool, each a link.
+// middle. The app always shows a real tool: the one that does the job of the lit name. Scrolling on runs
+// all the names in and opens the app to every tool, each a link (useGathered.js).
 //
 // - The names are one set of radio buttons: one Tab stop, arrows to move, a tap or a pointer to light.
-// - The first few tools show by themselves as the section arrives, then it rests. The pause button
-//   holds and replays that, and any other use of the section ends it, so the card's link never
-//   changes under a pointer or a finger.
-// - With reduced motion nothing plays and there is nothing to pause.
+// - The first few tools show by themselves as the section arrives, once and for under five seconds, so
+//   there is nothing to pause. Any use of the section ends that, so the card's link never changes under
+//   a pointer or a finger.
+// - With reduced motion nothing plays.
+// - A window too short to hold all the names at once (a phone held sideways) keeps them, with the list below.
 
 const STEP_MS = 1700
 const GATHER_MS = 560
 // Between a name and its line, and from there to where the lines bend: less where the page is narrow.
 const gaps = (width) => (width < 860 ? [12, 6] : [16, 12])
+// Shorter than the bar, the gap under the heading and the names together (home-bookmarks.css).
+const SHORT = '(max-height: 599px)'
 const NAME_PAD = 6 // each side of a name, inside its focus ring (home-bookmarks.css)
 const firstOf = (key) => MARKS.findIndex((m) => m.key === key)
-const SHOW = ['palette', 'gallery', 'icons', 'convert', 'gradient'].map(firstOf)
+const SHOW = ['palette', 'gallery', 'icons'].map(firstOf)
 // The two sides, as folder numbers: Colours and Icons, then Fonts and Images.
 const SIDES = [[0, 2], [1, 3]]
 const joinAnd = (names) => names.join(' and ')
 const colours = (m) => ({ '--mark': m.dark, '--mark-light': m.light })
-
-// The list is noted in this page's own history entry, so Back from a tool finds it still open.
-const wasOpen = () => typeof window !== 'undefined' && !!window.history.state?.bookmarksOpen
-const noteOpen = (open) => {
-  try { window.history.replaceState({ ...window.history.state, bookmarksOpen: open }, '') } catch { /* Back finds the names */ }
-}
 
 const Logo = () => (
   <span className="bm-logo" aria-hidden="true">
@@ -50,26 +49,27 @@ const Logo = () => (
 export default function HomeBookmarks() {
   const reduced = useReducedMotion()
   const [section, setSection] = useState(null)
+  const [heading, setHeading] = useState(null)
   const [stage, setStage] = useState(null)
   const playing = useAutoplaySlot('tour', stage)
   useBookmarkFonts(section)
 
+  const short = useMediaQuery(SHORT)
+
   const [lit, setLit] = useState(SHOW[0])
-  const [run, setRun] = useState(() => !wasOpen())
-  const [seen, setSeen] = useState(wasOpen)
+  const [run, setRun] = useState(true)
+  const [seen, setSeen] = useState(false)
   // Somebody is choosing: the names that are not lit step back.
   const [choosing, setChoosing] = useState(false)
-  // 'names', 'going' while they run into the app, 'app' once its tools are listed.
-  const [view, setView] = useState(() => (wasOpen() ? 'app' : 'names'))
+  const [view, hold] = useGathered(heading, reduced, GATHER_MS, short)
   const [lines, setLines] = useState(null)
-  const app = useRef(null)
-  const opened = useRef(false)
 
   if (playing && !seen) { setSeen(true); preloadToolPictures() }
 
   const mark = MARKS[lit]
   const tool = TOOLS.findIndex((t) => t.key === mark.key)
   const open = view === 'app'
+  if (view !== 'names' && (run || choosing)) { setRun(false); setChoosing(false) }
 
   // Where each line starts and ends, read from the names as they are laid out.
   const measure = useCallback(() => {
@@ -125,38 +125,25 @@ export default function HomeBookmarks() {
   const take = () => setRun(false)
   const light = (k) => { take(); setChoosing(true); setLit(k) }
   const isMouse = (e) => e.pointerType === 'mouse' || e.pointerType === 'pen'
-  const toggle = () => {
-    if (!run) { setChoosing(false); setLit(SHOW[0]) }
-    setRun(!run)
-  }
-
-  const gather = () => {
-    take()
-    opened.current = true
-    noteOpen(true)
-    setChoosing(false)
-    setView(reduced ? 'app' : 'going')
-  }
-  useEffect(() => {
-    if (view === 'going') {
-      const timer = setTimeout(() => setView('app'), GATHER_MS)
-      return () => clearTimeout(timer)
-    }
-    if (view === 'app' && opened.current && app.current) {
-      const list = app.current
-      list.focus({ preventScroll: true })
-      // In a short window the list can open with its first row under the page's header.
-      const clear = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + parseFloat(getComputedStyle(list).scrollMarginTop)
-      if (list.getBoundingClientRect().top < clear) list.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
-    }
-    return undefined
-  }, [view, reduced])
-
   const isHot = (k) => !open && MARKS[k].key === mark.key
+
+  const tools = (
+    <div className="bm-win" role="group" aria-label="The tools in UI L4B">
+      <p className="bm-win-h"><Logo />{`${MARKS.length} bookmarks. One app.`}</p>
+      {GROUPS.map((name, g) => (
+        <div key={name} className="bm-row" style={colours(MARKS.find((m) => m.group === g))}>
+          <h3>{name}</h3>
+          <ul role="list">
+            {TOOLS.map((t) => (t.group === g ? <li key={t.id}><Link to={t.href}><Glyph name={t.key} />{t.name}</Link></li> : null))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
 
   return (
     <section id="bookmarks" ref={setSection} className="bm" aria-labelledby="bm-h">
-      <h2 id="bm-h" className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
+      <h2 id="bm-h" ref={setHeading} className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
 
       <div
         ref={setStage}
@@ -165,7 +152,8 @@ export default function HomeBookmarks() {
         data-seen={seen || choosing || reduced || undefined}
         data-choosing={choosing || undefined}
         onPointerLeave={(e) => { if (isMouse(e) && !e.currentTarget.contains(document.activeElement)) setChoosing(false) }}
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setChoosing(false) }}
+        onFocus={hold.onFocus}
+        onBlur={(e) => { hold.onBlur(e); if (!e.currentTarget.contains(e.relatedTarget)) setChoosing(false) }}
       >
         {lines && (
           <svg key={open ? 'app' : 'names'} className="bm-lines" width={lines.W} height={lines.H} aria-hidden="true">
@@ -205,8 +193,7 @@ export default function HomeBookmarks() {
         </fieldset>
 
         <div className="bm-app" inert={view !== 'names'} onPointerEnter={take} onFocus={take}>
-          {/* Pressing the app does what the button under it does. */}
-          <div className="bm-app-h" onClick={gather}><Logo />UI L4B toolkit</div>
+          <div className="bm-app-h"><Logo />UI L4B toolkit</div>
           <Link to={TOOLS[tool].href} className="bm-tool">
             <span key={mark.key} className="bm-art" aria-hidden="true"><BookmarkTool name={mark.key} /></span>
             <span className="bm-what">
@@ -217,36 +204,9 @@ export default function HomeBookmarks() {
           </Link>
         </div>
 
-        {open && (
-          <div className="bm-win" ref={app} role="group" aria-label="The tools in UI L4B" tabIndex={-1}>
-            <p className="bm-win-h"><Logo />{`${MARKS.length} bookmarks. One app.`}</p>
-            {GROUPS.map((name, g) => (
-              <div key={name} className="bm-row" style={colours(MARKS.find((m) => m.group === g))}>
-                <h3>{name}</h3>
-                <ul role="list">
-                  {TOOLS.map((t) => (t.group === g ? <li key={t.id}><Link to={t.href}><Glyph name={t.key} />{t.name}</Link></li> : null))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* The first button is one element with two labels, so focus stays on it when the names come back. */}
-        <div className="bm-acts" inert={view === 'going'}>
-          {open ? (
-            <button type="button" className="bm-act ui-pill-out" onClick={() => { noteOpen(false); setView('names') }}>Show the bookmarks again</button>
-          ) : (
-            <>
-              <button type="button" className="bm-act ui-pill-out" onClick={gather}>Put them in one app</button>
-              {!reduced && (
-                <button type="button" className="bm-pause" aria-label={run ? 'Pause the tools' : 'Play the tools'} title={run ? 'Pause' : 'Play'} onClick={toggle}>
-                  <PauseIcon stopped={!run} />
-                </button>
-              )}
-            </>
-          )}
-        </div>
+        {open && tools}
       </div>
+      {short && tools}
     </section>
   )
 }

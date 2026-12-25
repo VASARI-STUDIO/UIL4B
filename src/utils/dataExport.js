@@ -99,6 +99,7 @@ export const KEY_PURPOSES = Object.freeze({
   'vs-draft-seo-content': { purpose: 'SEO Inspector page copy you are checking, for this tab only', pii: 'local' },
   'vs-draft-type-scale': { purpose: 'Type Scale settings a project does not store (mobile sizes, steps, rounding), for this tab only', pii: 'no' },
   'vs-draft-feedback': { purpose: 'The feedback message you are typing, for this tab only, until it is sent', pii: 'local' },
+  'vs-draft-onboarding': { purpose: 'The colour, fonts and project name you are choosing while setting up, for this tab only, until you finish', pii: 'local' },
   'vs-draft-owner': { purpose: 'Which account the drafts in this tab belong to, so they go when you sign out', pii: 'local' },
   'vs-emoji-tone': { purpose: 'Chosen emoji skin tone', pii: 'no' },
   'vs-font-view': { purpose: 'Font Gallery list or grid view', pii: 'no' },

@@ -6,6 +6,7 @@
 // the part of the gradient the box covers (pickInk), and says one number for the scene,
 // the lowest ratio of any of those boxes.
 import { pickInk } from './gradientInk.js'
+import { shownRatio } from './shownRatio.js'
 
 const round3 = (n) => Math.round(n * 1000) / 1000
 
@@ -31,7 +32,7 @@ export function sceneInks(stops, type, angle, spots, names, mesh) {
 }
 
 /** "Text 4.8:1", with " · low" when the ratio misses 4.5:1. */
-export const badgeText = (ink) => `Text ${ink.ratio.toFixed(1)}:1${ink.low ? ' · low' : ''}`
+export const badgeText = (ink) => `Text ${shownRatio(ink.ratio, 1)}:1${ink.low ? ' · low' : ''}`
 
 /** The ink with the lowest ratio, or null when there are none. */
 export function lowestInk(inks) {

@@ -108,20 +108,23 @@ test('a finger on the names scrolls the page up and down, and lights names from 
   await ctx.close()
 })
 
-test('the bookmarks run into the app and back, and the keyboard goes with them', async ({ browser }) => {
+test('the bookmarks run into the app as the page scrolls on, and back', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
   const section = page.locator('#bookmarks')
   await section.scrollIntoViewIfNeeded()
   const high = async () => Math.round((await section.boundingBox()).height)
   const before = await high()
-  await section.getByRole('button', { name: 'Put them in one app' }).tap()
+  const headingAt = (to) => page.evaluate((px) => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - px, behavior: 'instant' }), to)
+  await expect(section.locator('button')).toHaveCount(0)
+  // Mutation: let the heading's own focus hold the names in useGathered.js.
+  await page.locator('#bm-h').evaluate((el) => el.focus({ preventScroll: true }))
+  await headingAt(60)
   await expect(section.getByText('26 bookmarks. One app.')).toBeVisible()
   await expect(section.locator('.phb-tools a')).toHaveCount(13)
-  // Mutation: drop the focus call for the 'app' view.
-  await expect(section.locator('.phb-app')).toBeFocused()
+  for (const h of await section.locator('.phb-tools a').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44)
   expect(await high(), 'the section changed height').toBe(before)
-  await section.getByRole('button', { name: 'Show the names' }).tap()
-  await expect(section.getByRole('button', { name: 'Put them in one app' })).toBeFocused()
+  await headingAt(150)
+  await expect(section.locator('.phb-strip')).toBeVisible()
   await ctx.close()
 })
 
@@ -221,7 +224,7 @@ for (const width of [390, 320]) {
       for (const [el, size, line] of all) { el.style.fontSize = `${size * 2}px`; if (line) el.style.lineHeight = `${line * 2}px` }
     })
     // Mutation: give the hero, its buttons or the ramp rows a fixed height again.
-    const spilt = await page.evaluate(() => [...document.querySelectorAll('.hh-go, .hh-ghost, .pho-btn, .phb-all, .pho-ramp li, .pho-tw :is(th, td), .phd-cols > *')]
+    const spilt = await page.evaluate(() => [...document.querySelectorAll('.hh-go, .hh-ghost, .pho-btn, .pho-ramp li, .pho-tw :is(th, td), .phd-cols > *')]
       .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map((el) => el.textContent))
     expect(spilt, 'words spill out of their box').toEqual([])
     expect((await page.locator('.phd').boundingBox()).height, 'the demo was squeezed out').toBeGreaterThan(200)
@@ -260,13 +263,18 @@ for (const [width, by] of [[390, 2], [360, 2], [320, 2], [390, 1.35], [320, 1.35
         // 12px of name and 6px either side: any wider and it covers its neighbours.
         boxes.forEach((box, i) => { if (box.width > 25) out.push(`${spans[i].textContent} is ${Math.round(box.width)}px wide`) })
         const what = document.querySelector('.phb-what')
-        // Mutation: drop the card's bottom margin.
-        if (document.querySelector('.phb-all').getBoundingClientRect().top - document.querySelector('.phb-card a').getBoundingClientRect().bottom < 7.5) out.push(`${what.textContent}: the button touches the card`)
         if (what.querySelector('b').scrollWidth > what.clientWidth + 1) out.push(`${what.textContent} spills out of its card`)
         return out
       }))
     }
     expect([...new Set(wrong)]).toEqual([])
+    if (by >= 1.4) {
+      // Mutation: drop the data-large-text check in useGathered.js, and a much taller list opens under the page.
+      await expect(page.locator('html[data-large-text]')).toBeAttached()
+      await page.evaluate(() => { document.activeElement.blur(); window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' }) })
+      await page.waitForTimeout(900)
+      await expect(page.locator('.phb-names')).toBeAttached()
+    }
     await ctx.close()
   })
 }
@@ -368,12 +376,16 @@ test('a kit page that fails to load offers another try', async ({ browser }) => 
   let blocked = true
   await page.route('**/export-kits/**', (route) => (blocked && route.request().resourceType() === 'image' ? route.abort() : route.continue()))
   await page.locator('.pho-strip button').nth(1).tap()
-  const again = page.getByRole('dialog').getByRole('button', { name: 'Try again' }).first()
-  await expect(again).toBeVisible()
+  // Follow one page, not how many failed: the others may still be failing.
+  const said = page.locator('.phv-page--msg p')
+  await expect(said.first()).toBeVisible()
+  const words = await said.first().textContent()
+  const failed = page.getByText(words, { exact: true })
   blocked = false
-  const failed = await page.locator('.phv-page--msg').count()
-  await again.tap()
-  await expect(page.locator('.phv-page--msg')).toHaveCount(failed - 1)
+  await failed.locator('..').getByRole('button', { name: 'Try again' }).tap()
+  await expect(failed).toHaveCount(0)
+  const image = page.locator('.phv-pages > *').nth(Number(words.match(/\d+/)[0]) - 1).locator('img')
+  await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
   await ctx.close()
 })
 

@@ -1660,7 +1660,7 @@ export default function Settings({ toast }) {
             </div>
           </div>
         )}
-        {showOverview && !user && !authLoading && <Link className="stg-signin" to="/login" state={{ from: '/settings' }}>Sign in</Link>}
+        {showOverview && !user && !authLoading && <Link className="stg-signin" to="/login" state={{ from: '/settings' }}>Log in</Link>}
         {!(isPhone && phoneView === 'section') && !(showOverview && !user) && (
           <p className="stg-status">
             {!user ? SIGNED_OUT_KEPT : (
@@ -1827,7 +1827,7 @@ export default function Settings({ toast }) {
               // free trial" button — under a small "Sign in to upgrade" note.
               // Plans owns pricing; this owns your account.
               <div className="sub-signin-note">
-                <p><NavLink to="/login" state={{ from: '/settings' }}>Sign in</NavLink> to see your plan and billing.</p>
+                <p><NavLink to="/login" state={{ from: '/settings' }}>Log in</NavLink> to see your plan and billing.</p>
                 <p>Comparing plans first? <NavLink to="/plans">See Free and Pro</NavLink>.</p>
               </div>
             ) : (
