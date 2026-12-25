@@ -29,6 +29,8 @@ const load = (src) => {
 export default function ToolArt({ id }) {
   const root = useRef(null)
   const [strip, setStrip] = useState(false)
+  // The strip's own picture is in and can be drawn, so it may take the still's place.
+  const [drawn, setDrawn] = useState(false)
   const [on, setOn] = useState(false)
   const src = stripOf(id)
   // Until the still arrives its place is held by a plain tile.
@@ -65,7 +67,7 @@ export default function ToolArt({ id }) {
       wanted = false
       clearTimeout(timer)
       setOn(false)
-      gone = setTimeout(() => setStrip(false), BACK_MS)
+      gone = setTimeout(() => { setStrip(false); setDrawn(false) }, BACK_MS)
     }
     const focused = () => host.matches(':focus-visible')
     const events = {
@@ -86,9 +88,9 @@ export default function ToolArt({ id }) {
   }, [src])
 
   return (
-    <span ref={root} className="tool-art" data-art={id} data-wait={waiting || undefined} data-strip={strip || undefined} data-on={on || undefined} aria-hidden="true">
+    <span ref={root} className="tool-art" data-art={id} data-wait={waiting || undefined} data-strip={drawn || undefined} data-on={(on && drawn) || undefined} aria-hidden="true">
       {missed ? <NavIcon id={id} /> : <img {...stillOf(id)} alt="" width="480" height="320" decoding="sync" draggable="false" onLoad={() => setWaiting(false)} onError={() => { setMissed(true); setWaiting(true) }} />}
-      {strip && <i><img src={src} alt="" decoding="sync" draggable="false" /></i>}
+      {strip && <i><img src={src} alt="" decoding="sync" draggable="false" onLoad={() => setDrawn(true)} /></i>}
     </span>
   )
 }

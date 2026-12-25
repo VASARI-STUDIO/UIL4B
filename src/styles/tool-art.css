@@ -5,6 +5,8 @@
 [data-theme="dark"] .tool-art[data-art="tint"]{filter:brightness(1.22)}
 .tool-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .tool-art[data-strip]>img{visibility:hidden}
+/* One of the two is always drawn: the strip shows only once its picture is in. */
+.tool-art:not([data-strip]) i{visibility:hidden}
 .tool-art>svg{position:absolute;inset:0;margin:auto;width:24px;height:24px;color:var(--t1)}
 /* The whole strip slides behind the tile, so a frame change moves a finished picture and repaints nothing. */
 .tool-art i{position:absolute;inset:0 auto 0 0;width:2400%;transition:transform 420ms steps(23)}

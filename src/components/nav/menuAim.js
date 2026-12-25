@@ -5,11 +5,13 @@
 // however quickly it was done.
 
 /** Points kept behind the pointer: enough to read a heading, never a history. */
-const KEEP = 24
+const KEEP = 48
 /** A heading is read over this much travel, so one shaky step does not decide it. */
 const REACH = 10
 /** Leaving is read over less: a pointer low on a name has only a few pixels left to turn in. */
 export const LEAVING = 6
+/** A shallow line shows itself only over more. */
+export const DRIFT = 24
 
 export function makeTrail() {
   let points = []
@@ -34,6 +36,9 @@ export function makeTrail() {
 }
 
 const degrees = ({ dx, dy }) => (Math.atan2(dy, Math.abs(dx)) * 180) / Math.PI
+
+/** True while the pointer is on a shallow line down across the names, rather than along them. */
+export const driftingDown = (line) => Boolean(line) && line.dy >= 2 && degrees(line) < 40
 
 /**
  * True when the pointer came to this name and then turned down into its menu.

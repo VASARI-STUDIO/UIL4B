@@ -3,7 +3,7 @@ import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 're
 import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { warmMenuArt } from './nav/menuModel'
-import { LEAVING, makeTrail, turnedDown } from './nav/menuAim'
+import { DRIFT, LEAVING, driftingDown, makeTrail, turnedDown } from './nav/menuAim'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
@@ -75,6 +75,8 @@ const SWITCH_MS = 150
 const SETTLE_MS = 70
 // A pointer that slips off the panel has this long to come back before the menu goes.
 const LEAVE_MS = 160
+// Where the pointer last moved to. Kept out here because each page draws its own bar.
+let lastPoint = null
 // How long a hover-opened menu waits once the pointer rests elsewhere on the bar.
 const REST_MS = 250
 // A touch on the logo this soon after a route change is ignored.
@@ -316,6 +318,13 @@ function AppHeader() {
   // The pointer's recent path, and the name it is on with a swap still waiting.
   const trail = useRef(null)
   const reaching = useRef(null)
+  // Every menu still waiting to open is called off, whichever clock it was waiting on.
+  const clearIntent = useCallback(() => {
+    clearTimeout(openTimer.current)
+    openTimer.current = null
+    clearTimeout(reaching.current?.settle)
+    reaching.current = null
+  }, [])
   // How the open menu was opened: a click on a hover-opened trigger pins it.
   const openedBy = useRef(null)
   // Mirror of `open` that is current before the next render, so a hover-open and a
@@ -401,13 +410,13 @@ function AppHeader() {
   useEffect(() => {
     const onPointer = (e) => {
       if (navRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return
-      clearTimeout(openTimer.current)
+      clearIntent()
       setOpen(null)
       setMenu(null)
     }
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        clearTimeout(openTimer.current)
+        clearIntent()
         clearTimeout(closeTimer.current)
         const { open: wasOpen, sheet: wasSheet } = stateRef.current
         setOpen(null); setSheet(false); setMenu(null)
@@ -421,6 +430,7 @@ function AppHeader() {
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
         if (document.querySelector('.hcmd-input')) return
         e.preventDefault()
+        clearIntent()
         setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
         return
       }
@@ -430,6 +440,7 @@ function AppHeader() {
         // The dashboard's own search takes the key there (it focuses its field).
         if (!typing && !document.getElementById('dc-q')) {
           e.preventDefault()
+          clearIntent()
           setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
         }
       }
@@ -437,6 +448,7 @@ function AppHeader() {
     trail.current ??= makeTrail()
     const onMove = (e) => {
       hoverLock.current = false
+      lastPoint = { x: e.clientX, y: e.clientY }
       trail.current.add(e.clientX, e.clientY)
       const waiting = reaching.current
       if (!waiting) return
@@ -452,7 +464,7 @@ function AppHeader() {
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('mousemove', onMove)
     }
-  }, [])
+  }, [clearIntent])
 
   // OTHER SURFACES CAN OPEN A MENU: dispatch a cancelable
   //   new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })
@@ -464,6 +476,7 @@ function AppHeader() {
       const id = event.detail?.section
       if (!NAV_SECTIONS.some((s) => s.id === id)) return
       event.preventDefault()
+      clearIntent()
       setMenu(null)
       if (window.matchMedia('(max-width: 767px)').matches) {
         sheetOpener.current = document.activeElement
@@ -484,7 +497,7 @@ function AppHeader() {
     }
     window.addEventListener('uil4b:open-menu', onOpenMenu)
     return () => window.removeEventListener('uil4b:open-menu', onOpenMenu)
-  }, [])
+  }, [clearIntent])
 
   // Opened from the You tab, the sheet starts at the account group.
   useEffect(() => {
@@ -522,12 +535,6 @@ function AppHeader() {
   }, [sheet])
 
   // Entering the panel or its bridge also cancels a pending swap to another trigger.
-  const clearIntent = () => {
-    clearTimeout(openTimer.current)
-    openTimer.current = null
-    clearTimeout(reaching.current?.settle)
-    reaching.current = null
-  }
   const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearIntent() }
   useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current); clearTimeout(reaching.current?.settle) }, [])
   const hoverOpen = (id, event) => {
@@ -544,8 +551,14 @@ function AppHeader() {
     // An open panel swaps to a neighbouring trigger only after a short dwell, so a pointer crossing
     // that trigger on its way to a row in the open panel does not replace the panel under it.
     if (openRef.current === id) return
-    openTimer.current = setTimeout(show, openRef.current ? SWITCH_MS : INTENT_MS)
-    if (!openRef.current) return
+    if (!openRef.current) { openTimer.current = setTimeout(show, INTENT_MS); return }
+    // Still moving and still heading down when the wait is over: a slow line to a far picture. The swap then
+    // waits for the pointer to stop here or turn down.
+    const swap = () => {
+      if (driftingDown(trail.current?.heading(DRIFT))) openTimer.current = setTimeout(swap, SETTLE_MS)
+      else show()
+    }
+    openTimer.current = setTimeout(swap, SWITCH_MS)
     const box = event.currentTarget.getBoundingClientRect()
     const middle = box.top + box.height / 2
     trail.current?.add(event.clientX, event.clientY)
@@ -563,6 +576,8 @@ function AppHeader() {
   const triggerOver = (id, event) => {
     if (over.current === id) return
     over.current = id
+    // The page changed under a pointer that never moved: it was clicked here, and nobody asked for a menu.
+    if (lastPoint?.x === event.clientX && lastPoint.y === event.clientY) return
     hoverOpen(id, event)
   }
   const triggerLeave = (event) => {

@@ -98,6 +98,63 @@ test.describe('a mouse on the bar at 1920', () => {
     expect(covered).toBe(0)
   })
 
+  test('a slow line to a far picture keeps the menu, and stopping on a name still swaps it', async ({ page }) => {
+    watch(page, 'a slow hand')
+    await go(page, '/tools')
+    const h = await hand(page)
+    await h.rest(h.T, 'Tools')
+    await h.to([1280, 150], 2600, 220)
+    expect(await h.shown()).toBe('Tools')
+    await h.to([h.T[0], h.T[1]], 300)
+    await h.to([h.D[0], h.D[1]], 500)
+    await expect.poll(h.shown).toBe('Discover')
+  })
+
+  test('a menu does not cover the page its own name just opened', async ({ page }) => {
+    watch(page, 'someone who clicks a name and holds still')
+    await go(page, '/home')
+    const h = await hand(page)
+    for (const [on, name, url] of [[h.D, 'Discover', '/discover'], [h.T, 'Tools', '/tools']]) {
+      await h.rest(on, name)
+      await page.mouse.down()
+      await page.mouse.up()
+      await expect(page).toHaveURL(new RegExp(`${url}$`))
+      await sleep(1000)
+      expect(await h.shown()).toBe('none')
+      await h.clear()
+    }
+  })
+
+  test('Escape calls off a menu that was about to open', async ({ page }) => {
+    watch(page, 'someone who changes their mind')
+    await go(page, '/tools')
+    const h = await hand(page)
+    await h.rest(h.T, 'Tools')
+    await h.to(h.D, 60)
+    await page.keyboard.press('Escape')
+    await sleep(500)
+    expect(await h.shown()).toBe('none')
+  })
+
+  test('a tile always has its still or its strip drawn', async ({ page }) => {
+    watch(page, 'someone moving along the pictures')
+    await go(page, '/tools')
+    const h = await hand(page)
+    await h.rest(h.T, 'Tools')
+    await page.evaluate(() => {
+      window.__bare = 0
+      const seen = (img) => img?.complete && img.naturalWidth > 0 && getComputedStyle(img).visibility !== 'hidden'
+      const look = () => {
+        for (const art of document.querySelectorAll('#pnav-mega .tool-art')) if (![...art.querySelectorAll('img')].some(seen)) window.__bare += 1
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    const boxes = await page.locator('#pnav-mega .mx-pic').evaluateAll((els) => els.slice(0, 7).map((el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] }))
+    for (const box of boxes) { await h.to(box, 60); await sleep(180) }
+    expect(await page.evaluate(() => window.__bare)).toBe(0)
+  })
+
   test('coming back to a name while a menu is closing always opens one', async ({ page }) => {
     test.setTimeout(60_000)
     watch(page, 'someone who left a menu and changed their mind')

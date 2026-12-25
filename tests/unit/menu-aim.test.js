@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { LEAVING, makeTrail, turnedDown } from '../../src/components/nav/menuAim.js'
+import { DRIFT, LEAVING, driftingDown, makeTrail, turnedDown } from '../../src/components/nav/menuAim.js'
 import { stillOf, stripOf } from '../../src/utils/toolArt.js'
 
 const headingAlong = (...points) => {
@@ -39,6 +39,14 @@ test('a turn made in the last few pixels of a name is still read', () => {
   const into = headingAlong([240, 44], [260, 44])
   assert.equal(turnedDown(into, trail.heading(LEAVING), false), true)
   assert.equal(turnedDown(into, trail.heading(), false), false)
+})
+
+test('a slow shallow line down is told from moving along the names', () => {
+  const line = (slope) => { const trail = makeTrail(); for (let x = 0; x <= 60; x += 2) trail.add(200 + x, 28 + Math.round(x * slope)); return trail.heading(DRIFT) }
+  assert.equal(driftingDown(line(0.11)), true)
+  assert.equal(driftingDown(line(0)), false)
+  assert.equal(driftingDown(line(-0.2)), false)
+  assert.equal(driftingDown(null), false)
 })
 
 test('too little travel is no heading', () => {

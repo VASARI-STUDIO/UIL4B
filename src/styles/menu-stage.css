@@ -68,7 +68,7 @@
 html[data-reduced-motion="true"] .mx-ring{transition:opacity 120ms linear}
 html[data-reduced-motion="true"] .mx-ring i{transform:rotate(140deg);transition:none}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .mx-ring{transition:opacity 120ms linear}html:not([data-reduced-motion="false"]) .mx-ring i{transform:rotate(140deg);transition:none}}
-@media(forced-colors:active){.mx-ring{display:none}}
+@media(forced-colors:active){.mx-ring{display:none}.mx-tool:hover .mx-pic{outline:2px solid Highlight}}
 .mx-side{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;padding:0 36px 16px 32px}
 .mx-side .mx-promo-cta.mx-promo-cta{border-color:color-mix(in srgb,var(--t0) 32%,transparent);height:44px;padding:0 16px;font-size:14px;font-weight:500;white-space:nowrap}
 .mx-side .mx-foot-link{margin-left:auto;margin-right:-8px;padding-inline:8px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;min-height:44px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none;white-space:nowrap}
