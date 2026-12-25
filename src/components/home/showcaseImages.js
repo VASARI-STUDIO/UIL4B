@@ -1,74 +1,69 @@
-// ships with the export themes
-// The export pages the homepage showcase shows: eight page kinds in every theme.
-//
-// Each page is encoded twice, at a thumbnail size (600px tall) and a large size
-// (1000px tall, for the page viewer), each as AVIF with a WebP fallback. The files
-// are in public/home-showcase/<theme id>/<kind id>-<t|l>.<avif|webp>. Every page in
-// a theme has the same shape, so the pixel sizes below are per theme.
+// The pages the homepage showcase shows: six kinds of page, each drawn by today's guideline kits for ten sample brands.
+// scripts/render-home-showcase.mjs draws them with the export engine and scripts/shrink-home-showcase.py makes the files,
+// public/home-showcase/<slot id>/<page id>-<t|l>.webp: a thumbnail and the size the page viewer opens.
 
-/** The page kinds in picker order. `label` is the tab text and the word in alt text. */
+import { EXPORT_PAGES, EXPORT_THEMES, FREE_KIT } from '../../data/exportThemes.js'
+
+/** The kinds of page in picker order. `label` is the pill's text and the word in alt text. */
 export const SHOWCASE_KINDS = Object.freeze([
-  Object.freeze({ id: 'guide-cover', label: 'Cover' }),
-  Object.freeze({ id: 'guide-logo', label: 'Logo' }),
-  Object.freeze({ id: 'guide-palette', label: 'Colour' }),
-  Object.freeze({ id: 'guide-typefaces', label: 'Type' }),
-  Object.freeze({ id: 'guide-signage', label: 'Signage' }),
-  Object.freeze({ id: 'guide-social', label: 'Social' }),
-  Object.freeze({ id: 'kit-buttons', label: 'Buttons' }),
-  Object.freeze({ id: 'kit-screen-light', label: 'Screen' }),
+  Object.freeze({ id: 'cover', label: 'Cover' }),
+  Object.freeze({ id: 'logo', label: 'Logo' }),
+  Object.freeze({ id: 'colour', label: 'Colour' }),
+  Object.freeze({ id: 'type', label: 'Typography' }),
+  Object.freeze({ id: 'graphics', label: 'Graphics' }),
+  Object.freeze({ id: 'in-use', label: 'In use' }),
 ])
 
-/** How many of a theme's pages the viewer steps through. */
-export const VIEWER_PAGE_COUNT = 5
-
-/**
- * The page kinds the viewer opens for one theme: the kind that was clicked, then the
- * kinds after it in picker order, wrapping round. Every one is an existing export render.
- */
-export function viewerKinds(kindId) {
-  const from = SHOWCASE_KINDS.findIndex((k) => k.id === kindId)
-  if (from < 0) throw new Error(`unknown showcase page kind ${kindId}`)
-  return Array.from({ length: VIEWER_PAGE_COUNT }, (_, at) => SHOWCASE_KINDS[(from + at) % SHOWCASE_KINDS.length].id)
-}
-
 /** The kind selected on load. */
-export const DEFAULT_KIND_ID = 'guide-palette'
+export const DEFAULT_KIND_ID = 'colour'
 
-// Pixel sizes of the encoded files: [width, height].
-const SIZES = Object.freeze({
-  '01-presentation': { thumb: [1067, 600], large: [1778, 1000] },
-  '03-broadsheet': { thumb: [1067, 600], large: [1778, 1000] },
-  '04-standards': { thumb: [850, 600], large: [1416, 1000] },
-  '05-specimen': { thumb: [424, 600], large: [706, 1000] },
-  '06-studio': { thumb: [424, 600], large: [706, 1000] },
-  '07-spec': { thumb: [424, 600], large: [706, 1000] },
-  '08-monograph': { thumb: [424, 600], large: [706, 1000] },
-  '09-blueprint': { thumb: [424, 600], large: [706, 1000] },
-  '10-inuse': { thumb: [424, 600], large: [706, 1000] },
-})
+const THUMB_H = 600
+const LARGE_H = 1080
 
-const DIR = '/home-showcase'
-
-const variant = (themeId, kindId, tag, [width, height]) => ({
-  avif: `${DIR}/${themeId}/${kindId}-${tag}.avif`,
-  webp: `${DIR}/${themeId}/${kindId}-${tag}.webp`,
-  width,
-  height,
-})
-
-/** The two encodes of one page: `{ thumb, large }`, each `{ avif, webp, width, height }`. */
-export function showcaseImage(themeId, kindId) {
-  const size = SIZES[themeId]
-  if (!size) throw new Error(`no showcase pages for theme ${themeId}`)
-  if (!SHOWCASE_KINDS.some((k) => k.id === kindId)) throw new Error(`unknown showcase page kind ${kindId}`)
-  return {
-    thumb: variant(themeId, kindId, 't', size.thumb),
-    large: variant(themeId, kindId, 'l', size.large),
-  }
+// One place in the two rows: a kit, the sample brand filled into it, the page size, and the kit's page for each kind, in order.
+function slot(kitId, brandId, brand, business, page, ids) {
+  const kit = EXPORT_THEMES.find((t) => t.id === kitId)
+  if (!kit) throw new Error(`no export kit ${kitId}`)
+  const { w, h } = EXPORT_PAGES[page]
+  return Object.freeze({
+    id: `${kitId.replace(/^\d+-/, '')}-${brandId}`,
+    kitId, kit: kit.name, tier: kitId === FREE_KIT ? 'free' : 'pro',
+    brandId, brand, business, page, ratio: w / h,
+    pages: Object.freeze(Object.fromEntries(SHOWCASE_KINDS.map((k, i) => [k.id, ids[i]]))),
+  })
 }
 
-/** Width over height of a theme's pages. */
-export const showcaseRatio = (themeId) => {
-  const [w, h] = SIZES[themeId].thumb
-  return w / h
+export const SHOWCASE_SLOTS = Object.freeze([
+  slot('45-uil4b', 'kerbside', 'Kerbside', 'bike courier', '16x9', ['cover', 'mark', 'palette', 'type', 'device', 'social']),
+  slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'palette', 'faces', 'imagery', 'digital']),
+  slot('42-fieldwork', 'shallow-end', 'Shallow End', 'swim school', '16x9', ['cover', 'mark', 'proportion', 'faces', 'device', 'social']),
+  slot('43-daybook', 'saltbush', 'Saltbush', 'grocer', '16x9', ['cover', 'mark', 'palette', 'type', 'stamp', 'bags']),
+  slot('45-uil4b', 'two-shores', 'Two Shores', 'river ferry', 'a4-portrait', ['cover', 'mark', 'palette', 'type', 'device', 'slides']),
+  slot('38-foundry', 'encore', 'Encore', 'gig tickets', 'a4-portrait', ['cover', 'contents', 'palette', 'faces', 'imagery', 'social']),
+  slot('42-fieldwork', 'long-room', 'Long Room', 'art space', 'a4-portrait', ['cover', 'mark', 'tints', 'faces', 'device', 'social']),
+  slot('43-daybook', 'plumbline', 'Plumbline', 'builder', 'a4-portrait', ['cover', 'mark', 'tone-scale', 'type', 'who', 'merch']),
+  slot('38-foundry', 'margin', 'Margin', 'publisher', 'a4-portrait', ['cover', 'mark', 'palette', 'weights', 'imagery', 'digital']),
+  slot('42-fieldwork', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'versions', 'proportion', 'scale', 'device', 'social']),
+])
+
+/** One page's picture at a size: `t` for the rows, `l` for the viewer. */
+export function showcaseImage(place, kindId, size = 't') {
+  const page = place.pages[kindId]
+  if (!page) throw new Error(`unknown showcase page kind ${kindId}`)
+  const height = size === 'l' ? LARGE_H : THUMB_H
+  return { webp: `/home-showcase/${place.id}/${page}-${size}.webp`, width: Math.round(height * place.ratio), height }
+}
+
+/** Every page of one place, as the page viewer takes them, opening on the kind that was clicked. */
+export function viewerKit(place, kindId) {
+  return {
+    title: `${place.kit} kit`,
+    tier: place.tier,
+    brand: `${place.brand}, ${place.business}, sample brand`,
+    start: SHOWCASE_KINDS.findIndex((k) => k.id === kindId),
+    items: SHOWCASE_KINDS.map((k) => {
+      const { webp, width, height } = showcaseImage(place, k.id, 'l')
+      return { src: webp, width, height, kind: k.label, alt: `${place.brand} ${k.label.toLowerCase()} page, ${place.kit} kit` }
+    }),
+  }
 }

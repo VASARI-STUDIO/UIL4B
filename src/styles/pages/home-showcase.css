@@ -46,6 +46,8 @@
 
 /* Picker */
 .hsc-bar {
+  position: relative;
+  isolation: isolate;
   display: flex;
   width: max-content;
   max-width: 100%;
@@ -68,7 +70,20 @@
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, transform 120ms var(--hsc-ease);
 }
-.hsc-tab[aria-selected="true"] { background: var(--hsc-ink); color: var(--hsc-on-ink); }
+.hsc-tab[aria-selected="true"] { color: var(--hsc-on-ink); }
+/* The filled pill: under the words, moved to the picked tab (HomeShowcase.jsx sets where and how wide). */
+.hsc-thumb {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  width: var(--tw, 0);
+  height: var(--th, 0);
+  border-radius: 999px;
+  background: var(--hsc-ink);
+  transform: translate(var(--tx, 0), var(--ty, 0));
+  transition: transform 320ms var(--hsc-ease), width 320ms var(--hsc-ease);
+}
 @media (hover: hover) {
   .hsc-tab[aria-selected="false"]:hover { background: rgba(var(--hm-ink-rgb), .06); color: var(--hsc-ink); }
 }
@@ -122,7 +137,7 @@
   transition: opacity 220ms var(--hsc-ease);
 }
 .hsc-open::before { z-index: -1; box-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 16px 32px -12px rgba(0, 0, 0, .8); }
-.hsc-open::after { z-index: 5; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .4); }
+.hsc-open::after { z-index: 5; box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .4); }
 @media (hover: hover) and (pointer: fine) {
   .hsc-open:hover { transform: translateY(-3px) scale(1.02); }
   .hsc-open:hover::before, .hsc-open:hover::after { opacity: 1; }
@@ -143,7 +158,7 @@
   inset: 0;
   z-index: 3;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .1);
+  box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .14);
   pointer-events: none;
 }
 .hsc-page picture { display: contents; }
@@ -226,12 +241,6 @@
   .hsc .hsc-cta:hover { background: transparent; border-color: var(--hsc-line-cta); color: var(--hsc-ink); }
 }
 
-/* Under 880 the eight tabs sit in a 4 x 2 grid. */
-@media (max-width: 880px) {
-  .hsc-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: auto; border-radius: 28px; }
-  .hsc-tab { padding: 0 8px; }
-}
-
 /* Tablet: the six portrait pages are about 97px wide, so the tier drops to its
    own line and every brand name in the row reserves two lines. */
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -240,13 +249,13 @@
   .hsc-row--port .hsc-cap2 { min-height: 2.8em; text-wrap: balance; }
 }
 
-/* Phone: left-aligned header, a 4 x 2 picker of 44px cells, and each row a
+/* Phone: left-aligned header, a 3 x 2 picker of 44px cells, and each row a
    swipe rail at a fixed height so a pick moves nothing. */
 @media (max-width: 767px) {
   .hsc-head { text-align: left; }
   .hsc-h { margin: 0; max-width: none; font-size: clamp(28px, 8vw, 36px); }
   .hsc-h-line { display: block; }
-  .hsc-bar { gap: 8px; margin-top: 28px; padding: 0; border: 0; border-radius: 0; }
+  .hsc-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: auto; gap: 8px; margin-top: 28px; padding: 0; border: 0; border-radius: 0; }
   .hsc-tab { height: 44px; min-width: 44px; padding: 0 4px; border: 1px solid var(--hsc-line-ctl); font-size:calc(14px * var(--ws-t,1)); }
   .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); }
   .hsc-note { margin: 16px 0 0; max-width: none; text-align: left; }
@@ -295,6 +304,7 @@
    crossfade's 120ms is set here with enough weight to win, under the same two inputs
    as the backstop (the Settings choice, else the operating system's). */
 html[data-reduced-motion="true"] .hsc-tab,
+html[data-reduced-motion="true"] .hsc-thumb,
 html[data-reduced-motion="true"] .hsc-open,
 html[data-reduced-motion="true"] .hsc-open::before,
 html[data-reduced-motion="true"] .hsc-open::after,
@@ -310,6 +320,7 @@ html[data-reduced-motion="true"] .hsc .hsc-in {
 html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 1; transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .hsc-tab,
+  html:not([data-reduced-motion="false"]) .hsc-thumb,
   html:not([data-reduced-motion="false"]) .hsc-open,
   html:not([data-reduced-motion="false"]) .hsc-open::before,
   html:not([data-reduced-motion="false"]) .hsc-open::after,
