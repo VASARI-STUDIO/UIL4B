@@ -1,7 +1,6 @@
 // /create/tint: the words on every step of the scale (name, "Your colour", hex, lightness,
 // ratios and grades) stay at 12px or more and inside their step, at 9, 11 and 13 steps in both themes.
 //
-// Seen to fail: with .tn-c .tn-lv at 11px.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'

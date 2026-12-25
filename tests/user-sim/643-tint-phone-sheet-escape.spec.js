@@ -2,8 +2,6 @@
 // a half-typed value and nothing else; the phone's Adjust sheet closes on Escape and
 // hands focus back to its button.
 //
-// Seen to fail: without the stopPropagation on the field's Escape, one press with the
-// Adjust sheet open would do both at once.
 import { test, expect } from './base.js'
 import { go, watch, openTintControls, tintHexField } from './helpers.js'
 
