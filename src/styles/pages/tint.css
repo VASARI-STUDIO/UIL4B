@@ -229,6 +229,7 @@
   :root .tn-pop :is(.cpk-swatch, .cpk-preset-chip) { height: 30px; }
   :root .tn-pop .cpk-section:last-child :is(.cpk-swatch, .cpk-preset-chip) { height: 26px; }
 }
+:root .tn-pop input.cpk-hex { text-transform: uppercase; }
 /* On a phone the sheet sits straight under the folded scale, which stays undimmed. */
 .cpk-scrim:has(+ .tn-pop) { background: transparent; }
 @media (max-width: 47.9375em) {
@@ -238,7 +239,6 @@
   :root .tn-pop .cpk-close--x { width: 44px; height: 44px; background: color-mix(in srgb, var(--v3-ink) 6%, transparent); }
   :root .tn-pop .cpk-hex, :root .tn-pop .cpk-tools :is(.menu-select-trigger, .cpk-dropper, .cpk-copy) { height: 44px; font-size: 16px; }
   :root .tn-pop .cpk-tools .cpk-dropper { width: 44px; }
-  :root .tn-pop input.cpk-hex { text-transform: uppercase; }
 }
 @media (max-width: 47.9375em) and (max-height: 40em) {
   :root .tn-pop .cpk-pad { height: 104px; }
