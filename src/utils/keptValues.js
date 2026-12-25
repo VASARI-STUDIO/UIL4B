@@ -10,6 +10,7 @@ export const DRAFT_KEYS = Object.freeze({
   seoContent: 'vs-draft-seo-content',
   feedback: 'vs-draft-feedback',
   typeScale: 'vs-draft-type-scale',
+  onboarding: 'vs-draft-onboarding',
 })
 const OWNER_KEY = 'vs-draft-owner'
 

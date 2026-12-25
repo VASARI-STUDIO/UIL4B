@@ -64,11 +64,59 @@ test('Back and Forward move between steps and keep the answers', async ({ page }
   // The on-screen Back walks the same history.
   await page.locator('[data-back]').click()
   await expect(title(page)).toHaveText('Pick your fonts')
-  // A reload starts again at step 1, and one Back from there leaves.
+  // A reload keeps the step and every answer, and Back still walks the same steps.
   await page.reload()
-  await expect(title(page)).toHaveText('Start with your brand colour')
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await expect(page.locator('[role="radio"][data-pair]').nth(1)).toHaveAttribute('aria-checked', 'true')
+  await page.goForward()
+  await expect(page.locator('#onb-name')).toHaveValue('Harbour kit')
+  await page.reload()
+  await expect(page.locator('#onb-name')).toHaveValue('Harbour kit')
+  await page.goBack()
+  await page.goBack()
+  await expect(page.locator('#onb-hex')).toHaveValue('#3A6EA5')
   await page.goBack()
   await expect(page).toHaveURL(/\/home$/)
+})
+
+test('a sample brand survives a reload, and the kit saved after it is the one chosen', async ({ page }) => {
+  await open(page, 664)
+  const sample = page.locator('[role="radio"][data-sw]').first()
+  await sample.click()
+  const colours = await page.locator('.ob-col-x').allTextContents()
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.reload()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  expect(await page.locator('.ob-col-x').allTextContents()).toEqual(colours)
+  await page.locator('[data-go]').click()
+  await page.locator('[data-go]').click()
+  await expect(page).toHaveURL(/\/create\/palette/)
+  expect(await page.evaluate(() => sessionStorage.getItem('vs-draft-onboarding'))).toBeNull()
+})
+
+test('answers left by another account on this tab are not shown', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('vs-draft-owner')) return
+    sessionStorage.setItem('vs-draft-owner', '"someone-else"')
+    sessionStorage.setItem('vs-draft-onboarding', JSON.stringify({ text: '#AA2255', col: '#AA2255', start: null, sel: null, name: 'Their kit' }))
+  })
+  await open(page, 664)
+  await expect(page.locator('#onb-hex')).toHaveValue('')
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.locator('[data-go]').click()
+  await expect(page.locator('#onb-name')).not.toHaveValue('Their kit')
+})
+
+test('a very long project name stops at 60 characters', async ({ page }) => {
+  await open(page, 664)
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.locator('[data-go]').click()
+  await page.locator('#onb-name').selectText()
+  await page.keyboard.insertText('n'.repeat(300))
+  await expect(page.locator('#onb-name')).toHaveValue('n'.repeat(60))
 })
 
 test('after saving, one Back does not walk through the old steps', async ({ page }) => {

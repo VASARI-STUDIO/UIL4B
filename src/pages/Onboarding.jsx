@@ -11,6 +11,7 @@ import { BrandLockup } from '../components/BrandLogo'
 import { isLocalPath } from '../utils/localPath'
 import { routeLabel } from '../data/toolTree'
 import { loadFont } from '../utils/googleFonts'
+import { DRAFT_KEYS, onDraftsDropped, readKept, writeKept } from '../utils/keptValues'
 import {
   BRANDS, FIRST_BRAND, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
   brandById, pairsFor, defaultPairId, normHex, fgFor, aaFor, shadeStrip,
@@ -28,6 +29,9 @@ const FIRST_RUN_DESTINATION = '/projects'
 
 const ONBOARDED_KEY = 'vs-onboarded'
 const RESUME_KEY = 'vs-resume-after-onboarding'
+
+// The length the app's other new-project fields take.
+const NAME_MAX = 60
 
 const L6 = 'Not now, take me to my projects'
 const L6_CHECKOUT = 'Not now, take me to checkout'
@@ -53,6 +57,7 @@ export const skipLabel = (target) => {
 // timestamp belongs to the moment the person finished, not to whichever render
 // built the closure, and the React compiler refuses an impure call in render.
 function completeOnboarding(updateProfile, extra = null) {
+  writeKept(DRAFT_KEYS.onboarding, undefined, { session: true })
   try { updateProfile?.({ onboarding: { ...(extra || {}), completedAt: Date.now() } }) } catch { /* ignore */ }
   try { localStorage.setItem(ONBOARDED_KEY, '1') } catch { /* ignore */ }
 }
@@ -63,6 +68,20 @@ function stashedTarget() {
     const t = sessionStorage.getItem(RESUME_KEY)
     return isLocalPath(t) ? t : null
   } catch { return null }
+}
+
+// Answers kept through a reload, for this tab. Null when there are none this page can use.
+function keptAnswers() {
+  const kept = readKept(DRAFT_KEYS.onboarding, { session: true })
+  if (typeof kept?.text !== 'string' || typeof kept.name !== 'string') return null
+  const start = BRANDS.some((b) => b.id === kept.start) ? kept.start : null
+  return {
+    start,
+    text: kept.text.slice(0, 7),
+    col: start ? null : normHex(String(kept.col || '')) || null,
+    sel: typeof kept.sel === 'string' ? kept.sel : null,
+    name: kept.name.slice(0, NAME_MAX),
+  }
 }
 
 const prefersReducedMotion = () => {
@@ -126,18 +145,20 @@ export default function Onboarding() {
   const [leaving, setLeaving] = useState(false)
 
   // The three beats and what has been picked on them.
-  const [beat, setBeat] = useState(1)
+  const stepInHistory = location.state?.beat || 1
+  const [kept, setKept] = useState(keptAnswers)
+  const [beat, setBeat] = useState(kept ? stepInHistory : 1)
   const [play, setPlay] = useState(false)
   const [exiting, setExiting] = useState(false)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(kept?.text || '')
   const [touched, setTouched] = useState(false)
-  const [col, setCol] = useState(null)
+  const [col, setCol] = useState(kept?.col || null)
   const [repaint, setRepaint] = useState(false)
-  const [start, setStart] = useState(null)
-  const [sel, setSel] = useState(null)
+  const [start, setStart] = useState(kept?.start || null)
+  const [sel, setSel] = useState(kept?.sel || null)
   const [shown, setShown] = useState(null)
   const [fontNote, setFontNote] = useState(null)
-  const [name, setName] = useState(DEFAULT_PROJECT_NAME)
+  const [name, setName] = useState(kept ? kept.name : DEFAULT_PROJECT_NAME)
   const [status, setStatus] = useState('')
   const [resumeTarget] = useState(stashedTarget)
   const checkoutStashed = isCheckoutTarget(resumeTarget)
@@ -186,8 +207,7 @@ export default function Onboarding() {
   }
 
   // Each step after the first is its own history entry, so the browser's Back
-  // and Forward move between steps. The answers stay in this component's state.
-  const stepInHistory = location.state?.beat || 1
+  // and Forward move between steps.
   const seenKey = useRef(location.key)
   useEffect(() => {
     if (seenKey.current === location.key) return
@@ -196,14 +216,34 @@ export default function Onboarding() {
     // Only a history move changes the step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key])
-  // Mounted on a later step's entry (a reload, or Back after finishing): the
-  // answers for it are gone, so step back to the first step's entry.
+  // Mounted on a later step's entry with no answers kept (Back after finishing):
+  // step back to the first step's entry.
   const rewound = useRef(false)
   useEffect(() => {
     if (rewound.current) return
     rewound.current = true
-    if (stepInHistory > 1) navigate(1 - stepInHistory)
-  }, [stepInHistory, navigate])
+    if (stepInHistory > 1 && !kept) navigate(1 - stepInHistory)
+  }, [stepInHistory, kept, navigate])
+
+  const finished = !!user && !!userProfile && !fresh && settled !== '/onboarding'
+  useEffect(() => {
+    if (leaving || finished) return
+    const answered = beat > 1 || text || start || name !== DEFAULT_PROJECT_NAME
+    writeKept(DRAFT_KEYS.onboarding, answered ? { text, start, col, sel, name } : undefined, { session: true })
+  }, [leaving, finished, beat, text, start, col, sel, name])
+  // Another account is on this tab now, so it starts with a blank first step.
+  useEffect(() => onDraftsDropped(() => {
+    clearTimeout(debounceRef.current)
+    setKept(null)
+    setText('')
+    setStart(null)
+    setCol(null)
+    setSel(null)
+    setShown(null)
+    setName(DEFAULT_PROJECT_NAME)
+    const step = window.history.state?.usr?.beat || 1
+    if (step > 1) navigate(1 - step)
+  }), [navigate])
 
   // Back pressed after finishing, before the tool had loaded: this page never left, and the router sees
   // no change of address, so it would sit on "Saving". Finish the leave the same way as a later Back.
@@ -212,6 +252,7 @@ export default function Onboarding() {
     const onPop = () => {
       const step = window.history.state?.usr?.beat || 1
       setLeaving(false)
+      setKept(null)
       setStatus('')
       if (step > 1) navigate(1 - step)
     }
@@ -282,9 +323,9 @@ export default function Onboarding() {
   // screen). Until the account has answered, only this browser's own record of
   // finishing can send the visitor away.
   // (`fresh`, `known` and `settled` are computed above, beside the focus effect.)
-  if (user && userProfile && !leaving && !fresh && settled !== '/onboarding') {
+  if (finished && !leaving) {
     // From a later step's entry the rewind above runs first, so one Back is enough.
-    return stepInHistory > 1 ? null : <Navigate to={settled} replace />
+    return stepInHistory > 1 && !kept ? null : <Navigate to={settled} replace />
   }
 
   // A finished account signing in on a new device has no local flag, and its
@@ -702,6 +743,7 @@ export default function Onboarding() {
                     aria-label="Project name"
                     value={name}
                     autoComplete="off"
+                    maxLength={NAME_MAX}
                     aria-describedby="onb-nhelp"
                     onChange={(e) => setName(e.target.value)}
                     onFocus={(e) => e.target.select()}
