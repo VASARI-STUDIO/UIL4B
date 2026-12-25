@@ -1586,14 +1586,14 @@ export default function LoopStandard({ active }) {
             <span
               style={{
                 position: 'absolute', right: 14, top: 14, height: 28, padding: '0 12px', borderRadius: 999,
-                background: v.chipBg, boxShadow: v.chipRing, color: 'var(--hl-ink)', display: 'flex',
+                background: v.chipBg, boxShadow: v.chipRing, color: '#EFEEEA', display: 'flex',
                 alignItems: 'center', gap: 6, fontFamily: "'Geist Mono', monospace", fontSize: 11,
                 transform: `scale(${v.chipScale})`,
                 transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), box-shadow 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
             >
               <svg
-                aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
+                aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="2.4" strokeLinecap="round"
                 style={{
                   flex: 'none', width: `${v.tickW}px`, marginRight: `${v.tickM}px`, opacity: v.fileTick,
