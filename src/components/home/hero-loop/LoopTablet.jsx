@@ -300,8 +300,8 @@ export default function LoopTablet({ active }) {
                         }}
                       />
                     </span>
-                    <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap' }}>{c.name}</span>
-                    <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13, whiteSpace: 'nowrap' }}>{c.hex}</span>
+                    <span key={c.name} style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap', animation: c.swap }}>{c.name}</span>
+                    <span key={c.hex} style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13, whiteSpace: 'nowrap', animation: c.swap }}>{c.hex}</span>
                   </div>
                 </div>
             ))}
@@ -606,7 +606,7 @@ export default function LoopTablet({ active }) {
                         <span style={{ fontSize: 12, lineHeight: 1.2, color: 'var(--hl-ink)', whiteSpace: 'nowrap' }}>
                           {ti.name}
                         </span>
-                        <span style={{ fontSize: 12, lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.55)' }}>{ti.meta}</span>
+                        <span style={{ fontSize: 12, lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{ti.meta}</span>
                       </span>
                       <span
                         aria-hidden="true"
@@ -917,7 +917,7 @@ export default function LoopTablet({ active }) {
             style={{
               position: 'absolute', left: 240, right: 16, top: 72, bottom: 16, boxSizing: 'border-box',
               margin: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 13,
-              color: 'rgba(var(--hl-ink-rgb),.5)', opacity: v.hintOp, transition: 'opacity 200ms ease',
+              color: 'rgba(var(--hl-ink-rgb),.6)', opacity: v.hintOp, transition: 'opacity 200ms ease',
             }}
           >
             Pick an icon to customise it
@@ -1265,7 +1265,7 @@ export default function LoopTablet({ active }) {
           <p
             style={{
               position: 'absolute', left: 24, top: 16, width: 654, margin: 0, fontSize: 12, lineHeight: 1.45,
-              color: 'rgba(var(--hl-ink-rgb),.55)', textWrap: 'pretty',
+              color: 'rgba(var(--hl-ink-rgb),.6)', textWrap: 'pretty',
             }}
           >
             Images you upload here are sent to Google Gemini to generate the text, and Google may use them to improve its products.

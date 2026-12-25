@@ -300,8 +300,8 @@ export default function LoopLarge({ active }) {
                         }}
                       />
                     </span>
-                    <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap' }}>{c.name}</span>
-                    <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 16, whiteSpace: 'nowrap' }}>{c.hex}</span>
+                    <span key={c.name} style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap', animation: c.swap }}>{c.name}</span>
+                    <span key={c.hex} style={{ fontFamily: "'Geist Mono', monospace", fontSize: 16, whiteSpace: 'nowrap', animation: c.swap }}>{c.hex}</span>
                   </div>
                 </div>
             ))}
@@ -606,7 +606,7 @@ export default function LoopLarge({ active }) {
                         <span style={{ fontSize: fs(13), lineHeight: 1.2, color: 'var(--hl-ink)', whiteSpace: 'nowrap' }}>
                           {ti.name}
                         </span>
-                        <span style={{ fontSize: fs(11.5), lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.55)' }}>{ti.meta}</span>
+                        <span style={{ fontSize: fs(11.5), lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{ti.meta}</span>
                       </span>
                       <span
                         aria-hidden="true"
@@ -925,7 +925,7 @@ export default function LoopLarge({ active }) {
           <p
             style={{
               position: 'absolute', left: 776, right: 20, top: 250, margin: 0, textAlign: 'center',
-              fontSize: 14, color: 'rgba(var(--hl-ink-rgb),.5)', opacity: v.hintOp, transition: 'opacity 200ms ease',
+              fontSize: 14, color: 'rgba(var(--hl-ink-rgb),.6)', opacity: v.hintOp, transition: 'opacity 200ms ease',
             }}
           >
             Pick an icon to customise it
@@ -1274,7 +1274,7 @@ export default function LoopLarge({ active }) {
           <p
             style={{
               position: 'absolute', left: 28, top: 40, width: 780, margin: 0, fontSize: fs(12), lineHeight: 1.45,
-              color: 'rgba(var(--hl-ink-rgb),.55)',
+              color: 'rgba(var(--hl-ink-rgb),.6)',
             }}
           >
             Images you upload here are sent to Google Gemini to generate the text, and Google may use them to improve its products.

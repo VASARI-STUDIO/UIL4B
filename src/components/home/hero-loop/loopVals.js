@@ -61,6 +61,8 @@ export function deriveVals(loop, model, geo) {
     const delay = isLock ? 0 : i * 80
     return {
       bg: c, fg, hex: c, name: NAMES[c], delay: `${delay}ms`,
+      // A new name waits for its colour. The locked one never changes, and the opening five are there from the first paint.
+      swap: P0('pR1') && !isLock ? `lp-swap 600ms ease ${delay}ms backwards` : 'none',
       r0: r[0], r1: r[1], r2: r[2], r3: r[3], r4: r[4],
       lockOp: isLock && (locked || lockHover) ? 1 : 0, lockBg: fg === KIT_INK ? 'rgba(15,15,16,.1)' : 'rgba(255,255,255,.16)',
       lockScale: pressed('pLock') && isLock ? 0.97 : 1, openOp: isLock && locked ? 0 : 1, shutOp: isLock && locked ? 1 : 0,
@@ -240,7 +242,8 @@ export function deriveVals(loop, model, geo) {
     guideTr: opened ? `opacity 260ms ${EASE}, transform 420ms ${EASE}` : 'opacity 90ms ease-out, transform 0ms linear 90ms',
     gOp: opened ? 1 : 0, gY: opened ? '0px' : '10px', gD0: opened ? '180ms' : '0ms', gD1: opened ? '260ms' : '0ms', gD2: opened ? '340ms' : '0ms',
     goOp: exported ? 0 : 1, goScale: pressed('pGo') ? 0.97 : 1,
-    prog: exporting ? 1 : 0, progMs: exporting ? 700 : 0, goLabel: exporting ? 'Exporting…' : `Export ${FORMATS[0][0]}`,
+    // Kept once saved, so the button fades out still full.
+    prog: exporting || exported ? 1 : 0, progMs: exporting ? 700 : 0, goLabel: exporting || exported ? 'Exporting…' : `Export ${FORMATS[0][0]}`,
     swOp: sg ? 1 : 0, swY: sg ? 0 : -6,
     doneOp: exported ? 1 : 0, doneY: exported ? '0px' : '6px',
 
@@ -248,7 +251,7 @@ export function deriveVals(loop, model, geo) {
 
     op6: layer(6),
     ctxText: HOME_PAGE_LABEL,
-    genLabel: at('gen') ? 'Generating…' : 'Generate (1)', genScale: pressed('pGen') ? 0.97 : 1,
+    genLabel: at('gen') || /^w\d/.test(beat) ? 'Generating…' : 'Generate (1)', genScale: pressed('pGen') ? 0.97 : 1,
     shimOp: at('gen') ? 1 : 0, resOp: P('w0') ? 1 : 0, resBorder: at('gen') || /^w\d/.test(beat) ? dim('.4') : dim('.14'),
     resWords: ALT_WORDS.filter((w, i) => P(`w${i}`)).map((w, i, all) => {
       const stem = w.replace(/[,.]$/, '')
