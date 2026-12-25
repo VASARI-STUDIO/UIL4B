@@ -135,6 +135,7 @@ test('the build stops on a scene it could not honour, or a row that says too muc
   stops({ row: { still: undefined } }, /no still/)
   stops({ row: { still: '/scene-stills/../secret.webp' } }, /outside/)
   stops({ row: { still: '/scene-stills/palette-sample-piece.html', piece: undefined } }, /outside/)
+  stops({ row: { still: true } }, /outside/)
   stops({ still: Buffer.alloc(4001) }, /too big/)
   stops({ piece: "<script>if (m.source === 'uil4b-scene') draw()</script>" }, /more than one piece/)
   stops({ piece: 'x'.repeat(500_001) }, /more than one piece/)

@@ -269,7 +269,7 @@ export function shownScenes(files, manifest) {
     if (!listed.has(page) || files.get(page).length > SCENE_MAX_BYTES) bad('has no page the server can send')
     if (!row.still) bad('has no still')
     for (const url of [row.still, row.stillPhone, row.piece].filter(Boolean)) {
-      const name = url.startsWith('/scene-stills/') ? url.slice('/scene-stills/'.length) : ''
+      const name = String(url).startsWith('/scene-stills/') ? url.slice('/scene-stills/'.length) : ''
       if (!SHOWN_FILE.test(name) || name.endsWith('.html') !== (url === row.piece)) bad('names a file outside /scene-stills/')
       if (!listed.has(SHOWN_DIR + name)) bad('names a file that is not there')
       let body = files.get(SHOWN_DIR + name)
