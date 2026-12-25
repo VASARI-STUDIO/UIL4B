@@ -129,8 +129,14 @@ const fieldProblems = (page) => page.evaluate(() => {
 const softly = (check, what) => expect.soft.poll(check, { message: what, timeout: 2500 }).toEqual([])
 
 async function openAt(page, tool, [width, height], { large } = {}) {
-  // Leave first: an open picker holds a history entry, which cuts a reload off.
-  await page.goto('about:blank')
+  // Close the picker, and the sheet it opened from, first: each holds a history
+  // entry on a phone, and giving one back cuts a page load off.
+  const layers = () => page.evaluate(() => (history.state?.__overlays || []).length)
+  for (let left = await layers(); left || await panel(page).count(); left = await layers()) {
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toHaveCount(0)
+    if (left) await expect.poll(layers).toBeLessThan(left)
+  }
   await page.setViewportSize({ width, height })
   await go(page, tool.url)
   if (large) await enlarge(page)
