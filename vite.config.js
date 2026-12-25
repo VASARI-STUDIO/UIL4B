@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { applyPricingHtml } from './scripts/site-pricing.mjs'
 // The Learn guides' prose as a virtual module, derived from src/data/learn/*.jsx
 // on every build — see scripts/learn-search-text.mjs for why it is not rendered.
@@ -15,6 +15,10 @@ import { learnSearchTextPlugin } from './scripts/learn-search-text.mjs'
 // purpose: that identifier would need an eslint `no-undef` exemption, and
 // `import.meta.env` is already valid everywhere without one.
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
+// The Pro preview scenes this build can serve, written by scripts/fetch-pro-data.mjs. No file, no scenes.
+const shownScenes = new URL('./api/_lib/pro/scenes-shown.json', import.meta.url)
+const proScenes = existsSync(shownScenes) ? readFileSync(shownScenes, 'utf8') : '{}'
 
 // The root index.html, resolved once. The pricing hook below is scoped to this
 // exact file: `vite build --mode test` adds further HTML inputs
@@ -283,6 +287,7 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: firebaseAccessAlias },
   define: {
     'import.meta.env.VITE_APP_VERSION': JSON.stringify(pkg.version),
+    'import.meta.env.PRO_SCENES': proScenes,
   },
   build: {
     outDir: 'dist',

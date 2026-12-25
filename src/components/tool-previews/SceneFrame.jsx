@@ -87,7 +87,8 @@ export default function SceneFrame({
     element.addEventListener('scroll', check, { passive: true })
     const observer = new ResizeObserver(check)
     observer.observe(element)
-    if (viewportEl.current) observer.observe(viewportEl.current)
+    // The box round it too: that is what scrolls, and after a phone is turned it shrinks last.
+    if (viewportEl.current) { observer.observe(viewportEl.current); observer.observe(viewportEl.current.parentElement) }
     return () => { element.removeEventListener('scroll', check); observer.disconnect() }
   }, [scroll, children, available.height, contentHeight])
   // On a phone the cue gets its own band under the stage instead of floating over the content.
