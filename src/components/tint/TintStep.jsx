@@ -80,7 +80,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
         />
         <span className="tn-mine">Your colour</span>
       </span>
-      {place.more && <span className="tn-yacts">{place.more}</span>}
+      {place.more && !place.inline && <span className="tn-yacts">{place.more}</span>}
       <Level step={step} prev={prev} first={first} />
       <Contrast notes={notes} />
       {phoneLine}
@@ -104,6 +104,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
           <button type="button" className="tn-ib" onClick={() => onCopy(place.hex)} aria-label={`Copy ${step.label}, ${place.hex}`}>
             {copied === place.hex ? <ToolIcon name="check" size={18} /> : <TintIcon name="copy" />}
           </button>
+          {place.inline && place.more}
         </span>
       </span>
       <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>

@@ -352,7 +352,8 @@ export default function TintTool({ onCopy, toast }) {
     onInput: (raw) => setSourceInput(selected.id, raw),
     onBlur: () => blurSource(selected.id),
     picker: <TintPicker value={selected.hex} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} />,
-    more: multi && layout === 'desk' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
+    more: multi && layout !== 'phone' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
+    inline: layout === 'tab',
     messages: (bad || cramped) && (
       <span className="tn-say" role={bad ? 'alert' : undefined} data-err={bad ? '' : undefined}>
         {bad
@@ -409,7 +410,8 @@ export default function TintTool({ onCopy, toast }) {
       {!phone && <FrameStrip label="Tint controls" className="tn-dock">{controls}</FrameStrip>}
       {phone && (adjusting ? (
         <FramePanel title="Adjust" returnTo="tn-adjust" scroll onClose={() => setAdjusting(false)}>
-          <div className="tn-adj">{controls}</div>
+          {/* The shared panel's Done is drawn here as a cross, so it is read out as Close */}
+          <div className="tn-adj" ref={(el) => el?.closest('.tf-panel')?.querySelector('.tf-done')?.setAttribute('aria-label', 'Close')}>{controls}</div>
         </FramePanel>
       ) : (
         <div className="tn-foot">
