@@ -6,6 +6,8 @@
 .tn-ttl { margin: 0 20px 0 4px; font-size: 15px; font-weight: 600; }
 .tn[data-layout="phone"] .tn-ttl { margin: 0 4px 0 -4px; font-size: 16px; }
 .tn .tf-b[aria-disabled="true"] { opacity: 1; color: var(--v3-t56); }
+/* One screen at every size: the frame's own least height would scroll a short window. */
+.tn.tf:not(.tn-large) { min-height: 0; }
 .tn-main { flex-direction: column; }
 .tn-stage, .tn-fit { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 
@@ -207,6 +209,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"] .tn-graph { order: 2; flex: 1; align-self: stretch; display: flex; align-items: center; gap: 10px; margin-left: 12px; }
 .tn[data-layout="tab"] .tn-lv { flex: none; width: 38px; text-align: right; }
 .tn[data-layout="tab"] .tn-lvw { display: block; position: absolute; left: 48px; bottom: calc(50% + 5px); font-size: 13px; line-height: 16px; }
+/* The word sits over the first bar, so that row is never shorter than both. */
+.tn[data-layout="tab"] .tn-half:first-child > .tn-c:first-child { min-height: 44px; }
 .tn[data-layout="tab"] .tn-track { position: relative; flex: 1; align-self: stretch; }
 .tn[data-layout="tab"] .tn-lvl { left: 0; top: calc(50% - 2px); width: var(--l, 0%); height: 4px; }
 .tn[data-layout="tab"] .tn-ris { display: none; }
@@ -228,6 +232,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"][data-picking] .tn-graph { flex: none; width: 40px; margin-left: 4px; }
 .tn[data-layout="tab"][data-picking] .tn-track { display: none; }
 .tn[data-layout="tab"][data-picking] .tn-lvw { left: auto; right: 2px; bottom: calc(50% + 8px); }
+.tn[data-layout="tab"][data-picking] .tn-half:first-child > .tn-c:first-child { min-height: 50px; }
 .tn[data-layout="tab"][data-picking] .tn-crs { display: block; width: auto; margin-left: 12px; }
 .tn[data-layout="tab"][data-picking] :is(.tn-who, .tn-use strong) { width: auto; }
 .tn[data-layout="tab"][data-picking] .tn-lo { display: block; line-height: 16px; }
@@ -282,6 +287,17 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"] .tn-dock { flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 12px 24px 16px; }
 .tn[data-layout="tab"] .tn-dock .tn-sl { flex: 1 1 46%; margin-bottom: 12px; }
 .tn[data-layout="tab"] .tn-tabs button { gap: 5px; padding: 0 11px; }
+/* On a short tablet the controls and your tile close up, so thirteen steps still fit at a size to press. */
+@media (max-height: 42.5em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock { gap: 4px 16px; padding: 6px 24px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-gl { margin-bottom: 4px; }
+  .tn[data-layout="tab"]:not(.tn-large):not([data-picking]) .tn-half:first-child > .tn-c:first-child { min-height: 36px; }
+  .tn[data-layout="tab"]:not(.tn-large):not([data-picking]) .tn-lvw { bottom: calc(50% + 2px); }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-sl { margin-bottom: 6px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-mine--row { line-height: 16px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-entry { height: 36px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-entry input { height: 34px; }
+}
 .tn[data-layout="tab"] .tn-cv { width: 16px; }
 
 /* The picker: the scale gives it room, so nothing is covered. The shared panel

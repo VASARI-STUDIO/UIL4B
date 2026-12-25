@@ -8,7 +8,7 @@ const PHONE_ROW = '2.75rem'
 const YOURS_ROW = '6rem'
 const SAYING_ROW = '9.5rem'
 
-export default function TintScale({ ramp, at, layout, large, label, ...stepProps }) {
+export default function TintScale({ ramp, at, layout, large, label, onPut, ...stepProps }) {
   const scale = useRef(null)
   // With enlarged text the tiles stack past the screen, so the scale opens on your colour, and again
   // whenever your tile changes size.
@@ -25,6 +25,13 @@ export default function TintScale({ ramp, at, layout, large, label, ...stepProps
     watch.observe(box)
     return () => watch.disconnect()
   }, [large, layout, at])
+  // Moving your colour draws its controls in another tile, so the keyboard's place moves with it.
+  const moved = useRef(false)
+  useEffect(() => {
+    if (moved.current) scale.current?.querySelector('#tn-pickstep')?.focus()
+    moved.current = false
+  }, [at])
+  const put = (step) => { moved.current = true; onPut(step) }
   const steps = ramp.map((t) => t.label)
   const grow = GROW[layout]
   const tracks = (list, min) => list.map((t) => `minmax(${t.label === at && min === PHONE_ROW ? (stepProps.place.messages ? SAYING_ROW : YOURS_ROW) : min}, ${t.label === at ? grow : 1}fr)`).join(' ')
@@ -36,6 +43,7 @@ export default function TintScale({ ramp, at, layout, large, label, ...stepProps
       first={i === 0}
       yours={t.label === at}
       {...stepProps}
+      onPut={put}
       place={{ ...stepProps.place, steps, hexes: ramp.map((s) => s.hex) }}
     />
   )
