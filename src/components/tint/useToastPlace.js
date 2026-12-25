@@ -21,10 +21,13 @@ export default function useToastPlace(layout) {
       for (const r of keep) if (r.bottom > h - up - box.height && r.top < h - up) up = h - r.top + gap
       root.style.setProperty('--tn-up', `${Math.round(up)}px`)
     }
-    const watch = new MutationObserver(place)
+    // A message about removing a colour arrives before the scale has settled, so look again shortly after.
+    let again
+    const settle = () => { place(); clearTimeout(again); again = setTimeout(place, 250) }
+    const watch = new MutationObserver(settle)
     watch.observe(toast, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true, characterData: true })
-    window.addEventListener('resize', place)
-    place()
-    return () => { watch.disconnect(); window.removeEventListener('resize', place); root.style.removeProperty('--tn-up') }
+    window.addEventListener('resize', settle)
+    settle()
+    return () => { clearTimeout(again); watch.disconnect(); window.removeEventListener('resize', settle); root.style.removeProperty('--tn-up') }
   }, [layout])
 }
