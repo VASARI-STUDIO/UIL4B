@@ -6,7 +6,7 @@
 
 
 
-.pnav.pnav{--ground:var(--bg-0);background:var(--ground);border-bottom:0}
+.pnav.pnav{--ground:var(--bg-0);background:var(--ground);border-bottom:0;transition:none!important}
 .pnav.pnav.is-card{--ground:var(--card)}
 /* While a tool's code is on its way the page is still the page colour, so the bar waits with it. */
 body:has(.page-loading) .pnav.pnav.is-card{--ground:var(--bg-0)}
@@ -59,8 +59,8 @@ body:has(.page-loading) .pnav.pnav.is-card{--ground:var(--bg-0)}
 .pnav-dest.is-active::after,.pnav-dest.is-open::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:12px;background:var(--bar)}
 /* On black the stone needs one step more to be seen. */
 [data-theme="dark"] :is(.pnav-dest.is-active,.pnav-dest.is-open)::after{background:var(--bh)}
-/* Asked for more contrast, the line colours turn pale: too pale to read a white word on. The shape stays dark and gains an edge. */
-@media(prefers-contrast:more){[data-theme="dark"] :is(.pnav-dest.is-active,.pnav-dest.is-open)::after{background:var(--bg-4);box-shadow:inset 0 0 0 1px var(--border)}}
+/* Asked for more contrast, the shape gains an edge. In dark the line colours turn pale, too pale to read a white word on, so it keeps a dark fill. */
+@media(prefers-contrast:more){.pnav-dest.is-active::after,.pnav-dest.is-open::after{box-shadow:inset 0 0 0 1px var(--border)}[data-theme="dark"] :is(.pnav-dest.is-active,.pnav-dest.is-open)::after{background:var(--bg-4)}}
 /* One mark at a time: while another menu is open the current page keeps only its heavier word. */
 .pnav-dests:has(.pnav-dest.is-open) .pnav-dest.is-active:not(.is-open)::after{background:transparent;box-shadow:none}
 @media(forced-colors:active){.pnav-dest.is-active{outline:2px solid CanvasText;outline-offset:-4px}}

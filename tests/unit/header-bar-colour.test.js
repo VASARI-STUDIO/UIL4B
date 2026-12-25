@@ -12,7 +12,7 @@ const global = stripCss(read('src/styles/global.css'))
 const actions = read('src/components/nav/HeaderActions.jsx')
 
 test('a 56px bar in the page colour, solid, with no line underneath', () => {
-  assert.match(bar, /\.pnav\.pnav\{--ground:var\(--bg-0\);background:var\(--ground\);border-bottom:0\}/)
+  assert.match(bar, /\.pnav\.pnav\{--ground:var\(--bg-0\);background:var\(--ground\);border-bottom:0;transition:none!important\}/)
   assert.match(bar, /\.pnav\.pnav\.is-card\{--ground:var\(--card\)\}/)
   assert.match(global, /:root\{--nav-h:56px\}/)
   assert.doesNotMatch(global, /\.pnav\.pnav\{[^}]*(?:border-bottom:1px|background:var\(--bar\))/)

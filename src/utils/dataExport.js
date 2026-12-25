@@ -85,6 +85,7 @@ export const KEY_PURPOSES = Object.freeze({
   // "Remember accounts on this device".
   'vs-accounts': { purpose: 'Email, name and photo of up to five accounts used here. Cleared at sign-out unless remembered', pii: 'yes' },
   'vs-remember-device': { purpose: 'Whether to keep the accounts used on this device after you sign out', pii: 'no' },
+  'vs-signed-out': { purpose: 'A random value that changes when someone signs out here', pii: 'no' },
   'vs-google-returning': { purpose: 'Whether you have signed in with Google before', pii: 'no' },
   'vs-onboarded': { purpose: 'Whether you completed onboarding', pii: 'no' },
   'vs-previous-design': { purpose: 'Unsaved work put aside so Undo can bring it back; cleared at sign-out', pii: 'local' },

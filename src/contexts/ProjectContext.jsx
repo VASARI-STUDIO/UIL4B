@@ -15,6 +15,7 @@ import { DEFAULT_DESIGN } from '../data/designDefaults'
 import { onAccountApplied } from '../utils/accountEvents'
 import { registerAccountFlush, registerUnsentCheck, registerUnstoredCheck } from '../hooks/useFirestoreSync'
 import { createUnsentTracker } from '../utils/unsentTracker'
+import { signOutMark } from '../utils/signOutClear'
 import { projectSnapshot } from '../utils/designPatch'
 import { planOverwrite } from '../utils/projectOverwrite'
 import { PARKED_KEY, PARKED_SHELF_KEY, designsMatch, dropParked, parkIfAtRisk, putBack, readParked, readShelf, takeParked } from '../utils/parkedDesign'
@@ -99,6 +100,8 @@ const PUSH_DEBOUNCE_MS = 1500
 // failure path. The pull can take several steps, so the limit is per step. Until the pull answers, New
 // project waits on a device with no copy and saves wait on the count.
 const PULL_TIMEOUT_MS = 15000
+// How long to wait before reading again.
+const SIGNED_OUT_WAIT_MS = 3000
 
 // After a save that found no connection, how long until it is tried once more by itself.
 const OFFLINE_RETRY_MS = 30000
@@ -188,6 +191,8 @@ export function ProjectProvider({ children }) {
   // The account whose list `storedRef` was read from. Until a read succeeds a push can't know what
   // it would write over, so it checks each project's own document first (writeRemoteProjects, `unread`).
   const storedUidRef = useRef(null)
+  // The sign-out mark this visit began with. A read answered under another one is not kept.
+  const markRef = useRef(null)
   // The account whose first pull has finished, whether it worked or not. A
   // device with no local copy of an account's projects has an empty list until
   // then, so "no such project" cannot be said before it (see projectsLoading).
@@ -793,15 +798,27 @@ export function ProjectProvider({ children }) {
     suppressPushRef.current = true
     // Another account's map must never decide what this one pushes. A repeat read of the same account
     // keeps it, so if that fails, projects it already holds aren't checked again one by one.
-    if (signal) storedRef.current = new Map()
+    if (signal) { storedRef.current = new Map(); markRef.current = signOutMark() }
     storedUidRef.current = null
     // Signing out or switching account mid-read must leave nothing of this one behind.
     const stale = () => !!signal?.cancelled || uidRef.current !== uid
+    let again = false
     try {
       const fs = await loadFirestore()
       if (stale()) return
       const remote = await pullRemoteProjects(fs, uid, { step: (promise) => withTimeout(promise, PULL_TIMEOUT_MS) })
       if (stale()) return
+      // The visit this read belongs to may be over: keep nothing of it. A tab that is still signed in
+      // reads again.
+      if (signOutMark() !== markRef.current) {
+        again = true
+        setTimeout(() => {
+          if (stale()) return
+          markRef.current = signOutMark()
+          retryRef.current?.()
+        }, SIGNED_OUT_WAIT_MS)
+        return
+      }
       storedRef.current = remote.stored instanceof Map ? remote.stored : new Map()
       storedUidRef.current = uid
 
@@ -819,7 +836,7 @@ export function ProjectProvider({ children }) {
       const reason = classifyError(error)
       reportSyncFailure(SYNC_CHANNEL, failureMessage(reason), retry, { readOnly: nothingToSend(), refused: reason === 'permission-denied' })
     } finally {
-      if (!stale()) {
+      if (!stale() && !again) {
         setPulledUid(uid)
         // Release the suppression shortly after the merge settles so the next
         // genuine local edit can push — and then PUSH ONCE, unprompted.

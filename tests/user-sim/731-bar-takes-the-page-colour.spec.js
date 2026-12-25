@@ -109,7 +109,9 @@ for (const theme of ['light', 'dark']) {
     release()
     await expect(page.locator('.page-loading')).toHaveCount(0)
     await expect.poll(async () => apart(await strip(page, 53, 1440), await strip(page, 57, 1440))).toBeLessThanOrEqual(3)
-    await page.goto('/create/nothing-here')
+    // With reduced motion the site gives every colour a moment's transition; the bar must not take it, or it lags a frame behind the tool.
+    expect(await page.locator('.pnav').evaluate((el) => getComputedStyle(el).transitionProperty), 'no transition on the bar').toBe('none')
+    await go(page, '/create/nothing-here')
     await expect(page.locator('main h1').first()).toBeVisible()
     await expect.poll(async () => apart(await strip(page, 53, 1440), await strip(page, 57, 1440)), 'no such tool').toBeLessThanOrEqual(3)
   })
@@ -127,6 +129,7 @@ test('the current page and an open menu stay easy to read when more contrast is 
       const [a, b] = [lum(getComputedStyle(el.querySelector('.pnav-label')).color), lum(getComputedStyle(el, '::after').backgroundColor)]
       return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
     })
+    expect(await page.locator('.pnav-dest.is-active').evaluate((el) => getComputedStyle(el, '::after').boxShadow), `an edge, ${theme}`).not.toBe('none')
     expect(await ratio('.pnav-dest.is-active'), `current page, ${theme}`).toBeGreaterThanOrEqual(7)
     await page.locator('.pnav-dest--menu', { hasText: 'Tools' }).hover()
     await expect(page.locator('.pnav-dest.is-open')).toBeVisible()
