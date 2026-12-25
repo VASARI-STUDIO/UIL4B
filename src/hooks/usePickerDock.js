@@ -9,7 +9,7 @@ export const KEYBOARD_MIN = 100
 const SIDE_W = 280
 const SIDE_MAX_H = 480
 // The least height to leave under the header for scrolling.
-const BODY_MIN = 140
+const BODY_MIN = 180
 
 const coarse = () => window.matchMedia('(pointer: coarse)').matches
 
@@ -97,6 +97,10 @@ export function usePickerDock({ open, dock, panelRef, triggerRef, restRef }) {
         if (keyboard || panel.offsetHeight > room) force(panel, { 'max-height': `${room}px` })
       }
 
+      // The header runs edge to edge, whatever padding a tool gives its panel.
+      const pad = getComputedStyle(panel)
+      panel.style.setProperty('--cpk-pad-left', pad.paddingLeft)
+      panel.style.setProperty('--cpk-pad-right', pad.paddingRight)
       trimHeader(panel)
 
       // Only when the space changes, so a person's own scrolling is left alone.

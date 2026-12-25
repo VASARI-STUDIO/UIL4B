@@ -193,6 +193,33 @@ for (const [name, tool] of Object.entries(TOOLS)) {
   })
 }
 
+test('Semantic Colour: one close mark, and nothing shows through the header', async ({ page }) => {
+  test.setTimeout(60000)
+  // What a press on the header's two ends and middle lands on, at three heights.
+  const through = () => page.evaluate(() => {
+    const head = document.querySelector('.cpk-pop .cpk-head')
+    const pop = document.querySelector('.cpk-pop').getBoundingClientRect()
+    const box = head.getBoundingClientRect()
+    return [3, pop.width / 2, pop.width - 4].flatMap((x) => [0.4, 0.6, 0.9].map((y) => document.elementFromPoint(pop.left + x, box.top + box.height * y)))
+      .filter((hit) => !head.contains(hit)).map((hit) => hit?.className || 'nothing')
+  })
+  for (const size of [[568, 320], [320, 568]]) {
+    await openAt(page, TOOLS['Semantic Colour'], size)
+    // The button is drawn as an X here, so its word takes no room.
+    await expect.soft(panel(page).locator('.cpk-close'), `${size.join('x')}: Close is not drawn twice`).toHaveCSS('font-size', '0px')
+    await panel(page).getByRole('textbox', { name: 'Colour value' }).focus()
+    await iphoneKeyboard(page, size[1] - lost(...size))
+    await softly(through, `${size.join('x')} with a keyboard`)
+    await iphoneKeyboard(page, null)
+  }
+})
+
+test('on its side, 200% text shows the notation whole', async ({ page }) => {
+  await openAt(page, TOOLS.Palette, [568, 320], { large: true })
+  const cut = () => panel(page).locator('.cpk-format .menu-select-text').evaluate((el) => (el.scrollWidth > el.clientWidth + 1 ? ['cut'] : []))
+  await softly(cut, 'the notation is cut short')
+})
+
 test.describe('dark', () => {
   test.use({ colorScheme: 'dark' })
   test('the sheet and the side panel fit with a keyboard up', async ({ page }) => {
