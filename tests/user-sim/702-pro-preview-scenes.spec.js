@@ -447,3 +447,15 @@ test("the scene is told about the app's own Reduce motion setting, and when it c
   await set('true')
   await expect(body).toHaveAttribute('data-calm', 'true')
 })
+
+for (const [width, height] of [[844, 390], [430, 740]]) {
+  test(`a Pro scene is as wide as a ${width}x${height} phone`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await setup(page, { as: 'pro' })
+    const dialog = await openPreview(page)
+    await pickSample(dialog)
+    const frame = dialog.locator('iframe.psc-frame')
+    await expect(frame).toBeVisible()
+    expect((await frame.boundingBox()).width).toBeGreaterThanOrEqual(width - 1)
+  })
+}

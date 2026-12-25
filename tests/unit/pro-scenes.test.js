@@ -7,20 +7,12 @@ import path from 'node:path'
 import { proSceneById, proScenesFor } from '../../src/data/proScenes.js'
 import { DEFAULT_SCENE, openingScene, sceneById } from '../../src/data/palettePreviewScenes.js'
 import { PRO_ASSET_IDS } from '../../api/_lib/library/proAssets.js'
-import { PREVIEW_MODULES, SCENE_MAX_BYTES, emitShownScenes, onlyScenes, previewModules, shownScenes } from '../../scripts/fetch-pro-data.mjs'
+import { PREVIEW_MODULES, SCENE_MAX_BYTES, fetchProData, emitShownScenes, onlyScenes, previewModules, shownScenes } from '../../scripts/fetch-pro-data.mjs'
 import { STILL_W } from '../../scripts/library/scene-still.mjs'
 import { createProAsset } from '../../src/utils/proAsset.js'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const walk = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)])) : [])
-
-test('a listed scene carries only its name, lines, size and still', () => {
-  const allowed = new Set(['id', 'name', 'line2', 'line', 'still', 'stillPhone', 'width', 'height', 'oneTheme', 'piece', 'title', 'mockups', 'art', 'pro', 'group'])
-  for (const scene of proScenesFor('palette')) {
-    assert.deepEqual(Object.keys(scene).filter((k) => !allowed.has(k)), [], scene.id)
-    for (const still of [scene.still, scene.stillPhone].filter(Boolean)) assert.match(still, /^\/scene-stills\/[a-z0-9-]+\.webp$/)
-  }
-})
 
 test('the Pro list keeps its order on phones and computers, whether or not a scene is listed', async () => {
   const { proRows } = await import('../../src/config/planFacts.js')
@@ -101,15 +93,16 @@ test('the build and the server agree on what a scene id looks like', () => {
 })
 
 // Private data holding one scene, as the build receives it. `row` and `drop` spoil it.
-function sceneData({ row = {}, drop = '', still = Buffer.from('still') } = {}) {
+function sceneData({ row = {}, drop = '', still = Buffer.from('still'), piece = '<p>one piece</p>', list } = {}) {
   const url = (name) => `/scene-stills/palette-sample-${name}`
   const files = new Map([
     ['previews/scenes/palette-sample.html', Buffer.from('<!-- UIL4B-PRO-DATA -->\n<p>the scene itself</p>')],
-    ['previews/scenes/shown/palette-sample-piece.html', Buffer.from('<!doctype html>\n<!-- UIL4B-PRO-DATA -->\n<p>one piece</p>')],
+    ['previews/scenes/shown/palette-sample-piece.html', Buffer.from('<!doctype html>\n<!-- UIL4B-PRO-DATA -->\n' + piece)],
     ['previews/scenes/shown/palette-sample-wide.webp', still],
     ['previews/scenes/shown/list.json', Buffer.from(JSON.stringify({ marker: 'UIL4B-PRO-DATA', scenes: { palette: [{ id: 'palette-sample', name: 'Sample', line: 'A line.', still: url('wide.webp'), piece: url('piece.html'), width: 1280, height: 800, ...row }] } }))],
   ])
   files.delete(drop)
+  if (list) files.set('previews/scenes/shown/list.json', Buffer.from(list))
   return [files, { files: [...files.keys()].map((p) => ({ path: p })) }]
 }
 
@@ -133,7 +126,8 @@ test('the build publishes the still and the one piece, never the scene or the pr
 })
 
 test('the build stops on a scene it could not honour, or a row that says too much', () => {
-  const stops = (spoil, why) => assert.throws(() => shownScenes(...sceneData(spoil)), why)
+  // `stop` is what fails the build on Vercel, where a failed download is only a warning.
+  const stops = (spoil, why) => assert.throws(() => shownScenes(...sceneData(spoil)), (err) => err.stop === true && why.test(err.message))
   stops({ drop: 'previews/scenes/palette-sample.html' }, /no page the server can send/)
   stops({ drop: 'previews/scenes/shown/palette-sample-piece.html' }, /not there/)
   stops({ row: { id: 'Bad Id' } }, /bad id/)
@@ -142,6 +136,10 @@ test('the build stops on a scene it could not honour, or a row that says too muc
   stops({ row: { still: '/scene-stills/../secret.webp' } }, /outside/)
   stops({ row: { still: '/scene-stills/palette-sample-piece.html', piece: undefined } }, /outside/)
   stops({ still: Buffer.alloc(4001) }, /too big/)
+  stops({ piece: "<script>if (m.source === 'uil4b-scene') draw()</script>" }, /more than one piece/)
+  stops({ piece: 'x'.repeat(500_001) }, /more than one piece/)
+  stops({ list: '{ "scenes": ' }, /cannot be read/)
+  stops({ list: '{}' }, /no scenes/)
 })
 
 test('a production build takes the scenes and leaves the app its own libraries', () => {
@@ -152,4 +150,20 @@ test('a production build takes the scenes and leaves the app its own libraries',
   assert.equal(list.files.length, 4)
   assert.equal(shownScenes(kept, list).rows.palette.length, 1)
   assert.deepEqual(JSON.parse(kept.get('manifest.json')).files, list.files)
+})
+
+test('a badly pasted token never reaches the build log', async () => {
+  const said = []
+  const real = console.log
+  console.log = (...a) => said.push(a.join(' '))
+  let error
+  try { await fetchProData({ force: true, env: { VERCEL: '1', PRO_DATA_TOKEN: 'sample_one\nsample_two' } }) } catch (err) { error = err } finally { console.log = real }
+  assert.match(error.message, /not in the shape/)
+  assert.doesNotMatch([error.message, ...said].join(' '), /sample_/)
+})
+
+test('the public files of a scene open on their own without the site\'s rights', () => {
+  const { headers } = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'))
+  const rule = headers.find((h) => h.source === '/scene-stills/(.*)')
+  assert.equal(rule?.headers.find((h) => h.key === 'Content-Security-Policy')?.value, 'sandbox allow-scripts')
 })

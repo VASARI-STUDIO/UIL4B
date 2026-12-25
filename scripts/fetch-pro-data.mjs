@@ -243,6 +243,9 @@ const SHOWN_DIR = 'previews/scenes/shown/'
 const SHOWN_FILE = /^[a-z0-9-]+\.(webp|html)$/
 const SHOWN_KEYS = new Set(['id', 'name', 'line2', 'line', 'still', 'stillPhone', 'width', 'height', 'oneTheme', 'piece', 'title', 'mockups', 'art'])
 const STILL_MAX_BYTES = 4_000
+const PIECE_MAX_BYTES = 500_000
+// What a whole scene listens for. A piece has its own message, so a scene saved as a piece is caught.
+const SCENE_MESSAGE = 'uil4b-scene'
 
 /**
  * The rows a visitor may see and the public files they name, from the verified files.
@@ -252,11 +255,14 @@ export function shownScenes(files, manifest) {
   const listed = new Set(manifest.files.map((f) => f.path))
   const listPath = `${SHOWN_DIR}list.json`
   if (!listed.has(listPath)) return { rows: {}, assets: new Map() }
-  const { scenes } = JSON.parse(files.get(listPath).toString('utf8'))
+  // `stop`: the data itself is wrong and the lock pins it, so no build may carry on without it.
+  const bad = (why) => { throw Object.assign(new Error(`a shown scene ${why}`), { stop: true }) }
+  let scenes
+  try { scenes = JSON.parse(files.get(listPath).toString('utf8')).scenes } catch { bad('list cannot be read') }
+  if (!scenes || typeof scenes !== 'object') bad('list has no scenes')
   const assets = new Map()
   for (const row of Object.values(scenes).flat()) {
-    const bad = (why) => { throw new Error(`a shown scene ${why}`) }
-    if (!PREVIEW_MODULES.scene.id.test(row.id)) bad('has a bad id')
+    if (!PREVIEW_MODULES.scene.id.test(row?.id)) bad('has a bad id')
     const extra = Object.keys(row).filter((k) => !SHOWN_KEYS.has(k))
     if (extra.length) bad(`has fields it must not have: ${extra.join(', ')}`)
     const page = `${PREVIEW_MODULES.scene.dir}${row.id}.html`
@@ -270,6 +276,7 @@ export function shownScenes(files, manifest) {
       if (url !== row.piece && body.length > STILL_MAX_BYTES) bad('has a still too big to be the small one')
       // The marker says "private data"; this file is the part that is meant to be seen.
       if (url === row.piece) body = Buffer.from(body.toString('utf8').replace(`<!-- ${MARKER} -->\n`, ''))
+      if (url === row.piece && (body.length > PIECE_MAX_BYTES || body.includes(SCENE_MESSAGE))) bad('has a piece that is more than one piece')
       if (body.includes(MARKER)) bad('piece still carries the private marker')
       assets.set(name, body)
     }
@@ -301,7 +308,8 @@ function write(files, manifest, sha) {
 export async function fetchProData({ force = false, env = process.env } = {}) {
   const sha = readLock()
   const localDir = env.PRO_DATA_DIR
-  if (!force && !localDir) {
+  // On Vercel a copy left in the folder was not cut down to the scenes, so it is never reused there.
+  if (!force && !localDir && env.VERCEL !== '1') {
     try {
       if (fs.readFileSync(STAMP, 'utf8').trim() === sha) {
         const present = readDir(OUT_DIR)
@@ -321,13 +329,15 @@ export async function fetchProData({ force = false, env = process.env } = {}) {
     log('copying from PRO_DATA_DIR')
     files = readDir(path.resolve(localDir))
   } else {
-    const token = env.PRO_DATA_TOKEN
+    const token = env.PRO_DATA_TOKEN?.trim()
     if (!token) {
       const msg = 'PRO_DATA_TOKEN is not set, so the Pro library data was not fetched'
       if (env.VERCEL === '1' && REQUIRED_ON_VERCEL) throw new Error(msg)
       log(`${msg}. The API will use the in-tree data or, outside production, fixtures.`)
       return 'skipped'
     }
+    // fetch() quotes a header it cannot send, and this output is a build log.
+    if (!/^\w+$/.test(token)) throw new Error('PRO_DATA_TOKEN is not in the shape of a GitHub token')
     log(`fetching ${REPO} at ${sha.slice(0, 12)}`)
     files = untar(await download(sha, token))
   }
@@ -341,10 +351,10 @@ export async function fetchProData({ force = false, env = process.env } = {}) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   fetchProData({ force: process.argv.includes('--force') }).catch((err) => {
-    // A local copy that fails its checks is always an error. On Vercel, once
+    // A local copy that fails its checks is always an error, and so is a scene row that is wrong. On Vercel, once
     // the data is required, so is any failure. Before the switch-over the
     // build still has the in-tree data, so a failed fetch is a warning.
-    if (process.env.PRO_DATA_DIR || (process.env.VERCEL === '1' && REQUIRED_ON_VERCEL)) {
+    if (err.stop || process.env.PRO_DATA_DIR || (process.env.VERCEL === '1' && REQUIRED_ON_VERCEL)) {
       console.error(`\n[pro-data] FAILED: ${err.message}`)
       process.exit(1)
     }
