@@ -67,7 +67,7 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await expect(page.getByRole('link', { name: /^See (all )?plans$/i })).toHaveCount(0)
   })
 
-  test('the banner says the payment failed, counts the days left and offers Update payment method', async ({ page }) => {
+  test('the banner says the payment failed, counts the days left and offers Update your card', async ({ page }) => {
     watch(page, 'a Pro subscriber one day into a failed payment')
     await signIn(page, { plan: 'pro', subscription: failing(1), projects: 1 })
     await go(page, '/projects')
@@ -75,7 +75,7 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await expect(notice.getByRole('status')).toContainText('Your last payment didn’t go through')
     await expect(notice.getByText('Your last payment didn’t go through')).toBeVisible()
     await expect(notice.getByText('Pro stays on for 6 more days while you update your card.')).toBeVisible()
-    await expect(notice.getByRole('button', { name: 'Update payment method' })).toBeEnabled()
+    await expect(notice.getByRole('button', { name: 'Update your card' })).toBeEnabled()
     await expect(notice.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
     await expect(notice.getByRole('button', { name: /^Upgrade|^Get Pro|See what Pro adds|free trial|See plans|Subscribe/i }), 'no upgrade pitch inside the notice').toHaveCount(0)
   })
@@ -89,12 +89,12 @@ test.describe('a Pro account inside the 7-day grace', () => {
     }
   })
 
-  test('Update payment method opens the unpaid invoice Stripe gave us', async ({ page }) => {
+  test('Update your card opens the unpaid invoice Stripe gave us', async ({ page }) => {
     watch(page, 'a Pro subscriber fixing their card')
     await signIn(page, { plan: 'pro', subscription: failing(1), projects: 1 })
     await answerStripe(page)
     await go(page, '/projects')
-    await banner(page).getByRole('button', { name: 'Update payment method' }).click()
+    await banner(page).getByRole('button', { name: 'Update your card' }).click()
     await expect.poll(() => page.url()).toBe(INVOICE)
   })
 
@@ -108,7 +108,7 @@ test.describe('a Pro account inside the 7-day grace', () => {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: PORTAL }) })
     })
     await go(page, '/projects')
-    await banner(page).getByRole('button', { name: 'Update payment method' }).click()
+    await banner(page).getByRole('button', { name: 'Update your card' }).click()
     await expect.poll(() => page.url()).toBe(PORTAL)
     expect(asked, 'the portal was asked for').toBe('POST')
   })
@@ -118,9 +118,9 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await signIn(page, { plan: 'pro', subscription: failing(1, { hostedInvoiceUrl: null }), projects: 1 })
     await page.route('**/api/create-portal', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Portal is down' }) }))
     await go(page, '/projects')
-    await banner(page).getByRole('button', { name: 'Update payment method' }).click()
+    await banner(page).getByRole('button', { name: 'Update your card' }).click()
     await expect(banner(page).getByRole('alert')).toBeVisible()
-    await expect(banner(page).getByRole('button', { name: 'Update payment method' }), 'the buyer can try again').toBeEnabled()
+    await expect(banner(page).getByRole('button', { name: 'Update your card' }), 'the buyer can try again').toBeEnabled()
     expect(pathOf(page)).toBe('/projects')
   })
 
@@ -149,16 +149,16 @@ test.describe('a Pro account past the 7-day grace', () => {
     await expect(page.locator('.db-plan').getByText('You’re on Free.')).toBeVisible()
   })
 
-  test('the banner says Pro is paused and still offers Update payment method', async ({ page }) => {
+  test('the banner says Pro is paused and still offers Update your card', async ({ page }) => {
     watch(page, 'a subscriber ten days into a failed payment')
     await signIn(page, { plan: 'free', subscription: failing(10), projects: 1 })
     await answerStripe(page)
     await go(page, '/projects')
     const notice = banner(page)
     await expect(notice.getByText('Pro is paused — payment failed')).toBeVisible()
-    await expect(notice.getByText('Your projects and saved work are all still here. Updating your card switches Pro back on.')).toBeVisible()
+    await expect(notice.getByText('Your projects and saved work are all still here. Update your card and pay what’s due to turn Pro back on.')).toBeVisible()
     await expect(notice.getByText(/Pro stays on for/), 'no countdown once it has run out').toHaveCount(0)
-    await notice.getByRole('button', { name: 'Update payment method' }).click()
+    await notice.getByRole('button', { name: 'Update your card' }).click()
     await expect.poll(() => page.url()).toBe(INVOICE)
   })
 

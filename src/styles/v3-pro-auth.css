@@ -237,8 +237,7 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
    under the date and the amount. The width is in the list's own text size: nothing changes at normal size. */
 .pl-ledger{container-type:inline-size}
 @container (max-width:12em){.pl-row.pl-row{grid-template-columns:minmax(0,1fr) auto}.pl-what{grid-column:1/-1;grid-row:2}}
-.pl-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;margin-top:8px}
-.pl-stripe{font-size:12px;line-height:1.5;color:var(--v3-sec);white-space:nowrap}
+.pl-stripe{margin:16px 0 0;font-size:12px;line-height:1.5;color:var(--v3-sec);text-align:center}
 .pl-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:24px;padding:0 20px;border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;transition:background-color 200ms var(--v3-ease),transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
 @media(hover:hover){.pl-go:hover:not(:disabled):not([aria-disabled="true"]){background:var(--v3-ink-hover)}}
 .pl-go:active:not(:disabled):not([aria-disabled="true"]){transform:scale(.97)}
@@ -251,9 +250,6 @@ html[data-reduced-motion="true"] :is(.auth-form-root :is(.auth-google-btn,.auth-
 .pl-go:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .pl-err{margin:16px 0 0;font-size:14px;line-height:1.5;color:var(--danger)}
 .pl-err:focus-visible{outline:none}
-.pl-keep{display:flex;align-items:center;width:fit-content;min-height:44px;margin:0;padding:0;background:none;border:0;font-family:var(--font);font-size:14px;font-weight:500;color:var(--v3-sec);cursor:pointer}
-.pl-keep:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
-@media(hover:hover){.pl-keep:hover{color:var(--v3-ink);text-decoration:underline;text-underline-offset:3px}}
 
 /* ---- Popup (tool pages) -------------------------------------------------- */
 /* The scroll cue (two local layers masking two shadows) is painted on the dialog, so the form pane stays clear to show it. */

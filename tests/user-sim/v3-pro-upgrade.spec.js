@@ -9,7 +9,7 @@
 //   6  creating the account lands on the plan step with focus on its heading
 //   7  the plan step: yearly by default, the arrow keys change cadence, the copy follows
 //   8  Start the trial hands off to checkout and replaces the layer's history entry
-//   9  "Not now, keep Free" closes the layer and the page behind comes back
+//   9  Back to plans, Escape and the phone's Back each leave the plan step
 //  10  a signed-in visitor opening ?up=3 lands on the plan step
 //  11  a Pro sign-up does not detour through onboarding
 //  12  an email that already has an account is named, with a way to log in
@@ -218,7 +218,6 @@ for (const size of SIZES) {
       await expect(layer).toHaveAttribute('aria-labelledby', 'pro-layer-title')
       await expect(layer.locator('.auth-sub')).toHaveText(/^Logged in as \S+@\S+\.\S+\.$/)
       await expect(layer.getByRole('button', { name: 'Back to plans' })).toBeVisible()
-      await expect(layer.getByRole('button', { name: 'Not now, keep Free' })).toBeVisible()
       await expect(layer.locator('.pl-stripe')).toHaveText('Secure checkout by Stripe')
     })
 
@@ -274,14 +273,20 @@ for (const size of SIZES) {
       await expect(page).toHaveURL(/\/checkout\?plan=monthly$/)
     })
 
-    test('9 Not now, keep Free closes the layer and the page behind comes back', async ({ page }) => {
-      watch(page, 'someone who decided to stay on Free')
-      const { layer } = await reachPlanStep(page)
-      await layer.getByRole('button', { name: 'Not now, keep Free' }).click()
-      await expect(layer).toHaveCount(0)
-      await expect(page).toHaveURL(/\/plans$/)
-      await expect(page.locator('.pricing')).not.toHaveAttribute('inert', '')
-    })
+    for (const [way, leave] of [
+      ['Back to plans', (page) => page.locator('[data-pro-layer]').getByRole('button', { name: 'Back to plans' }).click()],
+      ['Escape', (page) => page.keyboard.press('Escape')],
+      ['the phone’s Back', (page) => page.goBack()],
+    ]) {
+      test(`9 ${way} leaves the plan step and the page behind comes back`, async ({ page }) => {
+        watch(page, 'someone who decided to stay on Free')
+        const { layer } = await reachPlanStep(page)
+        await leave(page)
+        await expect(layer).toHaveCount(0)
+        await expect(page).toHaveURL(/\/plans$/)
+        await expect(page.locator('.pricing')).not.toHaveAttribute('inert', '')
+      })
+    }
 
     test('10 a signed-in visitor opening ?up=3 lands on the plan step with their email', async ({ page }) => {
       watch(page, 'a signed-in person choosing to upgrade')

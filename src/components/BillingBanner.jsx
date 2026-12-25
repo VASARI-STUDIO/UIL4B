@@ -77,16 +77,16 @@ function contentFor(alert, cancelled) {
       short: daysLeft > 0
         ? `Payment didn’t go through. Pro stays on for ${daysLeft} more ${plural(daysLeft, 'day', 'days')}.`
         : 'Payment didn’t go through. Pro pauses today.',
-      cta: 'Update payment method',
+      cta: 'Update your card',
       shortCta: 'Update card',
     }
   }
   if (kind === 'payment-lapsed') {
     return {
       title: 'Pro is paused — payment failed',
-      body: 'Your projects and saved work are all still here. Updating your card switches Pro back on.',
+      body: 'Your projects and saved work are all still here. Update your card and pay what’s due to turn Pro back on.',
       short: 'Pro is paused: payment failed. Your saved work is still here.',
-      cta: 'Update payment method',
+      cta: 'Update your card',
       shortCta: 'Update card',
     }
   }

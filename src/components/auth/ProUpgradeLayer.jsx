@@ -24,7 +24,7 @@ const BackArrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
 )
 
-function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
+function PlanStep({ cadence, onCadence, account, onDone }) {
   const { t } = useI18n()
   const price = useProPrice()
   const { prices } = usePrices()
@@ -138,10 +138,7 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
           {actionLabel}
         </button>
       )}
-      <div className="pl-foot">
-        <button type="button" className="pl-keep" onClick={onKeep}>{t('auth.proAuth.keepFree')}</button>
-        {live && <span className="pl-stripe">{t('auth.proAuth.stripe')}</span>}
-      </div>
+      {live && <p className="pl-stripe">{t('auth.proAuth.stripe')}</p>}
     </div>
   )
 }
@@ -184,7 +181,7 @@ export default function ProUpgradeLayer({ step, leaving, cadence, onCadence, onS
       <main className="pf-main">
         <div className="pf-col">
           {step === 3 ? (
-            <PlanStep cadence={cadence} onCadence={onCadence} account={account} onDone={handOff} onKeep={onClose} />
+            <PlanStep cadence={cadence} onCadence={onCadence} account={account} onDone={handOff} />
           ) : loading ? (
             <p className="pf-checking" role="status" aria-busy="true" />
           ) : (
