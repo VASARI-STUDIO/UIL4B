@@ -211,7 +211,7 @@ test.describe('premium homepage', () => {
     await homeSectionsLoaded(page)
     const bench = page.locator('#bookmarks')
     await bench.scrollIntoViewIfNeeded()
-    await bench.getByRole('button', { name: 'Put them in one app' }).click()
+    await page.evaluate(() => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' }))
     await expect(bench.getByRole('listitem').getByRole('link'), 'one link per tool').toHaveCount(BOOKMARK_ROWS.length)
     for (const [name, href] of [
       ['Palette', '/create/palette'],
