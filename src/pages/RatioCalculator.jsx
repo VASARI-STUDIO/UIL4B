@@ -513,6 +513,14 @@ export default function RatioCalculator({ onCopy }) {
     el.style.transition = ''
     el.style.transform = ''
   }, [vis])
+  // A resized window changes the size on screen too, and the next ratio grows from that.
+  useEffect(() => {
+    const box = frameRef.current?.parentElement
+    if (!box) return undefined
+    const watch = new ResizeObserver(() => { lastVis.current = { w: box.offsetWidth, h: box.offsetHeight } })
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [validRatio])
 
   // Pixel presets (device/screen/social) seed ratio + known + PPI in one click;
   // ratio presets only lock the shape and leave the user's numbers alone.
