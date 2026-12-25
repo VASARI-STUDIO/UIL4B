@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSubscription } from '../contexts/SubscriptionContext'
-import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBillingNotice'
+import { billingOpenError, useBackFromBilling, useHostedBillingNotice } from '../utils/hostedBillingNotice'
 
 // The front end for billing state the Stripe webhook has always collected and
 // nothing ever read. See src/utils/billingState.js for the rules; this file
@@ -16,20 +16,38 @@ import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBilling
 // (html[data-bill-inpage], global.css).
 //
 // Closing it keeps it closed on this device for a week, and following its link
-// hides it for the visit. Three things bring it back sooner: a new event (the
-// alert's own key), Pro or a trial being about to end (once), and a failed
-// payment turning into a paused plan. Nothing about money is silenced for good.
+// hides it for the visit. Four things bring it back sooner: a new event (the
+// alert's own key), Pro or a trial being about to end (once), a failed payment
+// turning into a paused plan, and a reversed payment's plan ending. Nothing
+// about money is silenced for good.
 
 const DISMISS_PREFIX = 'vs-billing-dismissed:'
 const CLOSED_FOR_MS = 7 * 86_400_000
 
 // What was closed: this event, at this point in it.
-function closeKey(alert) {
+function closeKey(alert, ended) {
   if (!alert) return null
   const nearDays = alert.kind === 'trial-ending' ? 1 : 2
   const near = Number.isFinite(alert.daysLeft) && alert.daysLeft <= nearDays
-  const stage = alert.kind === 'payment-lapsed' ? ':paused' : near ? ':near' : ''
+  const stage = alert.kind === 'payment-lapsed' ? ':paused'
+    : alert.kind === 'payment-reversed' && ended ? ':ended'
+      : near ? ':near' : ''
   return alert.key + stage
+}
+
+const isFresh = (closedAt) => {
+  const age = Date.now() - Number(closedAt)
+  return age >= 0 && age < CLOSED_FOR_MS
+}
+
+// A close that has run out is removed, whoever is signed in, so the record goes
+// too and not only its effect.
+function sweepExpired() {
+  try {
+    for (const name of Object.keys(localStorage)) {
+      if (name.startsWith(DISMISS_PREFIX) && !isFresh(localStorage.getItem(name))) localStorage.removeItem(name)
+    }
+  } catch { /* storage disabled: nothing was kept */ }
 }
 
 function readDismissed(key) {
@@ -37,23 +55,21 @@ function readDismissed(key) {
   try {
     if (sessionStorage.getItem(DISMISS_PREFIX + key) === '1') return true
     const closedAt = localStorage.getItem(DISMISS_PREFIX + key)
-    if (!closedAt) return false
-    const age = Date.now() - Number(closedAt)
-    if (age >= 0 && age < CLOSED_FOR_MS) return true
-    localStorage.removeItem(DISMISS_PREFIX + key)
-    return false
+    return !!closedAt && isFresh(closedAt)
   } catch {
     return false   // private mode / storage disabled — show the banner
   }
 }
 
 function writeDismissed(key, lasting) {
+  const at = Date.now()
   try {
-    if (lasting) localStorage.setItem(DISMISS_PREFIX + key, String(Date.now()))
+    if (lasting) localStorage.setItem(DISMISS_PREFIX + key, String(at))
     else sessionStorage.setItem(DISMISS_PREFIX + key, '1')
   } catch {
     /* the banner still closes for this render; it just returns on reload */
   }
+  return { key, lasting, at }
 }
 
 // A subscription in one of these is over for good.
@@ -217,26 +233,31 @@ export default function BillingBanner() {
   const letterRef = useRef(null)
   const rowRef = useRef(null)
   const [closing, setClosing] = useState(false)
-  const [dismissedKey, setDismissedKey] = useState(null)
+  // Also held here, for a browser that keeps no storage.
+  const [closed, setClosed] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(sweepExpired, [])
+  useBackFromBilling(useCallback(() => setBusy(false), []))
+
+  const ended = ENDED.includes(subscription?.status)
+  const key = closeKey(alert, ended)
+  const closedHere = closed?.key === key && (!closed.lasting || isFresh(closed.at))
   const shown = !!alert && !!strip
     // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
     && !(alert.kind === 'cancel-scheduled' && hostedKey === alert.key)
-    && dismissedKey !== closeKey(alert) && !readDismissed(closeKey(alert))
+    && !closedHere && !readDismissed(key)
   useLargeText(letterRef, shown, pathname === '/create/palette')
   useTellThePage(rowRef, shown)
 
   if (!shown) return null
 
-  const ended = ENDED.includes(subscription?.status)
   const { title, body, short, cta, shortCta = cta, link = 'Settings' } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd), ended)
   const urgent = alert.severity === 'urgent'
 
   const dismiss = (lasting) => {
-    writeDismissed(closeKey(alert), lasting)
-    setDismissedKey(closeKey(alert))
+    setClosed(writeDismissed(key, lasting))
   }
 
   // The row folds shut, so the page moves up once instead of jumping, and focus

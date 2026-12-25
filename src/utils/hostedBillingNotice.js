@@ -1,4 +1,4 @@
-import { useLayoutEffect, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 
 // A page that prints a billing notice in its own layout claims it here by the
 // alert's key, and BillingBanner then leaves that one notice to the page. The
@@ -26,6 +26,16 @@ export function useHostBillingNotice(key) {
     set(key)
     return () => { if (hostedKey === key) set(null) }
   }, [key])
+}
+
+/** Back from the billing page can restore this page exactly as it was left, with its button still reading
+ *  "Opening…". `reset` makes the button usable again; pass a stable function. */
+export function useBackFromBilling(reset) {
+  useEffect(() => {
+    const onShow = (e) => { if (e.persisted) reset() }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [reset])
 }
 
 /** What to say when billing won't open: the server's own sentence where it names a next step, else ours. */

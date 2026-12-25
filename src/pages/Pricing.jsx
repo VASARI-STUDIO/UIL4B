@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PillNav from '../components/PillNav'
@@ -10,7 +10,7 @@ import { FreeFigure, PlanFigure } from '../components/plans/PlanParts'
 import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
 import { AI_LIMITS, FREE_SAVE_LIMITS, useSubscription } from '../contexts/SubscriptionContext'
-import { billingOpenError, useHostBillingNotice } from '../utils/hostedBillingNotice'
+import { billingOpenError, useBackFromBilling, useHostBillingNotice } from '../utils/hostedBillingNotice'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { usePriceRetry, usePrices, useProPrice } from '../hooks/usePrices'
 import { digitRuns } from '../utils/digitRuns'
@@ -164,6 +164,7 @@ function EndingNotice({ alertKey, line, openPortal, children }) {
   useHostBillingNotice(alertKey)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  useBackFromBilling(useCallback(() => setBusy(false), []))
   const errorRef = useRef(null)
   // On a phone the message lands behind the tab bar, so bring it into view.
   useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: 'nearest' }) }, [error])

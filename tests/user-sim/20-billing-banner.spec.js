@@ -371,8 +371,13 @@ test.describe('billing banner layout', () => {
     await page.addInitScript(([key, when]) => { if (when) localStorage.setItem(key, when) },
       [`vs-billing-dismissed:payment:${at}${stage}`, closedDaysAgo == null ? '' : String(Date.now() - closedDaysAgo * DAY)])
     await signIn(page, { plan: 'pro', subscription: { ...failingCard(), paymentFailedAt: at } })
-    await go(page, '/learn/help')
-    await expect(page.locator('#main h1').first()).toBeVisible()
+    await openSettings(page)
+  }
+  // On a phone Settings names the plan, and only once the billing record has arrived, so "no notice" after this is an answer.
+  async function openSettings(page) {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await go(page, '/settings')
+    await expect(page.getByText(/^(UI L4B Pro|Free)$/).filter({ visible: true }).first()).toBeVisible()
   }
 
   test('a closed notice stays closed on this device after the tab is gone', async ({ page }) => {
@@ -381,9 +386,40 @@ test.describe('billing banner layout', () => {
     await page.getByRole('button', { name: 'Dismiss this notice' }).click()
     await expect(page.locator('.bill-banner')).toHaveCount(0)
     await page.evaluate(() => sessionStorage.removeItem(Object.keys(sessionStorage).find((k) => k.startsWith('vs-billing-dismissed')) || ''))
-    await page.reload()
-    await expect(page.locator('#main h1').first()).toBeVisible()
+    await openSettings(page)
     await expect(page.locator('.bill-banner')).toHaveCount(0)
+  })
+
+  test('a close that has run out leaves no record on the device', async ({ page }) => {
+    watch(page, 'someone else on a shared computer, weeks later')
+    const [old, recent] = ['vs-billing-dismissed:payment:1', 'vs-billing-dismissed:payment:2']
+    await page.addInitScript(([a, b, day]) => {
+      localStorage.setItem(a, String(Date.now() - 8 * day)); localStorage.setItem(b, String(Date.now() - 6 * day))
+    }, [old, recent, DAY])
+    await signIn(page, { plan: 'pro' })
+    await go(page, '/learn/help')
+    await expect.poll(() => page.evaluate(([a, b]) => [localStorage.getItem(a) !== null, localStorage.getItem(b) !== null], [old, recent])).toEqual([false, true])
+  })
+
+  for (const [status, count] of [['active', 0], ['canceled', 1]]) {
+    test(`a reversed-payment notice closed while the plan was open, plan now ${status}: ${count ? 'shows' : 'stays closed'}`, async ({ page }) => {
+      watch(page, 'someone whose payment was reversed, days later')
+      const at = Math.round(Date.now() - 2 * DAY)
+      await page.addInitScript(([k, when]) => localStorage.setItem(k, when), [`vs-billing-dismissed:reversed:${at}`, String(Date.now() - DAY)])
+      await signIn(page, { plan: 'free', subscription: { status, accessRevoked: true, accessRevokedAt: at, accessRevokedReason: 'dispute_created' } })
+      await openSettings(page)
+      await expect(page.locator('.bill-banner')).toHaveCount(count)
+    })
+  }
+
+  test('a notice closed in a tab left open comes back after a week', async ({ page }) => {
+    watch(page, 'someone who never closes the tab')
+    await withFailingCard(page)
+    await page.getByRole('button', { name: 'Dismiss this notice' }).click()
+    await expect(page.locator('.bill-banner')).toHaveCount(0)
+    await page.evaluate((ms) => { const now = Date.now; Date.now = () => now() + ms }, 8 * DAY)
+    await page.locator('a[href="/learn"]').filter({ visible: true }).first().click()
+    await expect(page.locator('.bill-banner')).toHaveCount(1)
   })
 
   for (const [name, visit, count] of [

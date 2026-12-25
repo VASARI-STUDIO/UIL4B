@@ -38,10 +38,24 @@ test('Keep Pro opens the billing page, once', async ({ page }) => {
   let asked = 0
   await page.route('**/api/create-portal', (route) => { asked += 1; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: '/learn/help' }) }) })
   await go(page, '/plans')
-  await card(page).getByRole('button', { name: 'Keep Pro' }).click()
+  await card(page).getByRole('button', { name: 'Keep Pro' }).dblclick()
   await expect.poll(() => new URL(page.url()).pathname).toBe('/learn/help')
   expect(asked).toBe(1)
 })
+
+for (const [where, path, kind] of [['the card', '/plans', card], ['the notice', '/learn/help', notice]]) {
+  test(`Back from billing leaves Keep Pro in ${where} usable again`, async ({ page }) => {
+    watch(page, 'someone who looked at billing and pressed Back')
+    await signIn(page, { plan: 'pro', subscription: ending() })
+    // The billing page "opens" without leaving, so the restored page can be stood in for.
+    await page.route('**/api/create-portal', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: `${path}#billing` }) }))
+    await go(page, path)
+    await kind(page).getByRole('button', { name: 'Keep Pro' }).click()
+    await expect(kind(page).getByRole('button', { name: 'Opening…' })).toBeVisible()
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })))
+    await expect(kind(page).getByRole('button', { name: 'Keep Pro' })).toBeEnabled()
+  })
+}
 
 test('when billing will not open, the card says so and the button works again', async ({ page }) => {
   watch(page, 'someone whose billing page fails to open')
