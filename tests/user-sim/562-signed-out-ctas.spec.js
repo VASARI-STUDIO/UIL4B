@@ -39,7 +39,6 @@ const GROUPS = [
       { id: 'tool sections: Build a font pair', sel: 'a.ht-fn-fp', kind: 'free', at: 'desktop' },
       { id: 'tool sections: buttons (Randomise, Side by side, ...)', sel: 'button.ht-btn', kind: 'free', at: 'desktop' },
       { id: 'tool index: See all tools', sel: '#try-index a.hti-all', kind: 'free', at: 'desktop' },
-      { id: 'phone bookmarks: put them in one app', sel: 'button.phb-all', kind: 'free', at: 'touch' },
       { id: 'phone tools: Copy SVG', sel: '.pho-tools button.pho-btn', kind: 'free', at: 'touch' },
       { id: 'phone tools: Open tool', sel: '.pho-tools a.pho-btn', kind: 'free', at: 'touch' },
       { id: 'phone tools: the rest', sel: '.pho-rest a', kind: 'free', at: 'touch' },
