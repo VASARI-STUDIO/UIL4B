@@ -189,7 +189,7 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-usage': { scope: 'cache', why: 'Per-tool AI counts; the server quota is the truth (vs-usage-<tool>-<date>)' },
   'vs-state-shades': { scope: 'cache', why: 'Derived from the working design' },
   'vs-gf-catalog': { scope: 'cache', why: 'Google Fonts catalogue' },
-  'vs-billing-dismissed': { scope: 'session', why: 'Billing notice dismissed for this tab session' },
+  'vs-billing-dismissed': { scope: 'device', why: 'When a billing notice was closed on this browser; it counts for a week. Also a tab-session flag after following its link' },
   'vs-verify-dismissed': { scope: 'session', why: 'Verify-your-email bar dismissed for this tab session (vs-verify-dismissed:<uid>)' },
   'vs-resume-after-onboarding': { scope: 'session', why: 'Where to go after onboarding, this tab only' },
   'vs-chunk-reload': { scope: 'session', why: 'Reload-loop guard after a deploy' },

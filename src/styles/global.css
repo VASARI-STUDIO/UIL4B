@@ -4224,18 +4224,20 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-cta:disabled{cursor:progress}
 .bill-banner-link{display:inline-flex;align-items:center;min-height:36px;color:var(--t2);font-weight:550;text-decoration:none}
 .bill-banner-link:hover{color:var(--t0);text-decoration:underline}
+.bill-banner-inline{white-space:nowrap;color:var(--t0);text-decoration:underline;text-underline-offset:2px}
 .bill-banner-x{flex-shrink:0;display:grid;place-items:center;width:36px;height:36px;padding:0;border:none;background:none;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius)}
 .bill-banner-x svg{width:15px;height:15px}
 .bill-banner-x:hover{background:var(--hvr);color:var(--t0)}
 /* Where both cannot share a line, the sentence sits under its title. */
 @media (max-width:1099px){.bill-banner-title{display:block}}
-/* A phone gets the short line, two 44px targets and no second link: Settings is under You. */
+/* A phone gets the short line, with its Settings link at the end, and 44px targets. */
 @media (max-width:767px){
   .bill-banner-row{grid-template-columns:minmax(0,1fr);padding-right:4px}
   .bill-banner-line{column-gap:4px}
   .bill-banner-body{flex:1;margin-right:4px}
   .bill-banner .bill-banner-full,.bill-banner-link{display:none}
   .bill-banner .bill-banner-short{display:revert}
+  .bill-banner-inline{padding-block:13px}
   .bill-banner-cta{min-height:44px}
   .bill-banner-x{width:44px;height:44px}
 }

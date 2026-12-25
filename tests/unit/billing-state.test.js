@@ -218,11 +218,11 @@ test('the same failure produces a stable key, so dismissing it actually sticks',
   )
 })
 
-test('dismissal is sessionStorage, so nothing about money is silenced forever', () => {
+test('a closed notice runs out, so nothing about money is silenced forever', () => {
+  // How it comes back is measured in tests/user-sim/20-billing-banner.spec.js.
   const banner = stripComments(read('src/components/BillingBanner.jsx'))
-  assert.ok(banner.includes('sessionStorage'), 'dismissal must use sessionStorage')
-  assert.ok(!/localStorage/.test(banner),
-    'localStorage would let one click permanently hide a failing payment')
+  assert.match(banner, /const CLOSED_FOR_MS = 7 \* 86_400_000/, 'a close lasts a week')
+  assert.match(banner, /age < CLOSED_FOR_MS/, 'a stored close must be checked for age')
 })
 
 // ── The wiring the audit found missing ──────────────────────────────────────

@@ -15,25 +15,42 @@ import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBilling
 // the screen, so the strip then joins the page and scrolls away with it
 // (html[data-bill-inpage], global.css).
 //
-// Dismissal is sessionStorage, not localStorage, and keyed on the alert's own
-// key. So: it stops nagging within a visit, it comes back next visit, and a
-// NEW failure re-surfaces even if an older one was dismissed. Nothing about
-// money gets permanently silenced by one click.
+// Closing it keeps it closed on this device for a week, and following its link
+// hides it for the visit. Three things bring it back sooner: a new event (the
+// alert's own key), Pro or a trial being about to end (once), and a failed
+// payment turning into a paused plan. Nothing about money is silenced for good.
 
 const DISMISS_PREFIX = 'vs-billing-dismissed:'
+const CLOSED_FOR_MS = 7 * 86_400_000
+
+// What was closed: this event, at this point in it.
+function closeKey(alert) {
+  if (!alert) return null
+  const nearDays = alert.kind === 'trial-ending' ? 1 : 2
+  const near = Number.isFinite(alert.daysLeft) && alert.daysLeft <= nearDays
+  const stage = alert.kind === 'payment-lapsed' ? ':paused' : near ? ':near' : ''
+  return alert.key + stage
+}
 
 function readDismissed(key) {
   if (!key) return false
   try {
-    return sessionStorage.getItem(DISMISS_PREFIX + key) === '1'
+    if (sessionStorage.getItem(DISMISS_PREFIX + key) === '1') return true
+    const closedAt = localStorage.getItem(DISMISS_PREFIX + key)
+    if (!closedAt) return false
+    const age = Date.now() - Number(closedAt)
+    if (age >= 0 && age < CLOSED_FOR_MS) return true
+    localStorage.removeItem(DISMISS_PREFIX + key)
+    return false
   } catch {
     return false   // private mode / storage disabled — show the banner
   }
 }
 
-function writeDismissed(key) {
+function writeDismissed(key, lasting) {
   try {
-    sessionStorage.setItem(DISMISS_PREFIX + key, '1')
+    if (lasting) localStorage.setItem(DISMISS_PREFIX + key, String(Date.now()))
+    else sessionStorage.setItem(DISMISS_PREFIX + key, '1')
   } catch {
     /* the banner still closes for this render; it just returns on reload */
   }
@@ -69,14 +86,15 @@ function contentFor(alert, cancelled, ended) {
       title: 'Pro is off because that payment was reversed',
       // While that plan is still open, buying again is not the way back: a person sorts it out.
       ...(ended ? {
-        body: 'Your projects and saved work are all still here. That plan has ended, so choose a new one to turn Pro back on.',
-        short: 'Pro is off: that payment was reversed. Choose a new plan to turn it back on.',
+        body: 'Your saved work is still here. That plan has ended, so choose a new one, or contact support if this is wrong.',
+        short: 'Pro is off: that payment was reversed. Your saved work is still here. If this is wrong, contact support.',
         cta: 'See plans',
       } : {
-        body: 'Your projects and saved work are all still here. Contact support and we’ll help you turn Pro back on.',
+        body: 'You still have your projects, your saved work and the Free tools. Contact support and we’ll help you turn Pro back on.',
         short: 'Pro is off: that payment was reversed. Your saved work is still here.',
         cta: 'Contact support',
         shortCta: 'Get help',
+        link: 'Plan and billing',
       }),
     }
   }
@@ -97,7 +115,7 @@ function contentFor(alert, cancelled, ended) {
     return {
       title: 'Pro is paused because your payment failed',
       body: 'Your projects and saved work are all still here. Update your card and pay what’s due to turn Pro back on.',
-      short: 'Pro is paused: payment failed. Your saved work is still here.',
+      short: 'Pro is paused: payment failed. Your saved work is still here. Pay what’s due to turn Pro back on.',
       cta: 'Update your card',
       shortCta: 'Update card',
     }
@@ -124,7 +142,7 @@ function contentFor(alert, cancelled, ended) {
   return {
     title: on ? `Pro ends on ${on}` : 'Pro is scheduled to end',
     body: 'Your saved projects stay. After that, new ones follow Free’s limit.',
-    short: `${on ? `Pro ends on ${on}` : 'Pro is set to end'}. Your saved projects stay.`,
+    short: `${on ? `Pro ends on ${on}` : 'Pro is set to end'}. Your saved projects stay. After that, new ones follow Free’s limit.`,
     cta: 'Keep Pro',
   }
 }
@@ -187,6 +205,8 @@ function useTellThePage(ref, shown) {
 }
 
 const CLOSE_MS = 200
+// The id of the Plan and billing section in Settings.
+const BILLING = { section: 'support' }
 
 export default function BillingBanner() {
   const { billingAlert: alert, openPortal, subscription } = useSubscription()
@@ -204,26 +224,26 @@ export default function BillingBanner() {
   const shown = !!alert && !!strip
     // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
     && !(alert.kind === 'cancel-scheduled' && hostedKey === alert.key)
-    && dismissedKey !== alert.key && !readDismissed(alert.key)
+    && dismissedKey !== closeKey(alert) && !readDismissed(closeKey(alert))
   useLargeText(letterRef, shown, pathname === '/create/palette')
   useTellThePage(rowRef, shown)
 
   if (!shown) return null
 
   const ended = ENDED.includes(subscription?.status)
-  const { title, body, short, cta, shortCta = cta } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd), ended)
+  const { title, body, short, cta, shortCta = cta, link = 'Settings' } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd), ended)
   const urgent = alert.severity === 'urgent'
 
-  const dismiss = () => {
-    writeDismissed(alert.key)
-    setDismissedKey(alert.key)
+  const dismiss = (lasting) => {
+    writeDismissed(closeKey(alert), lasting)
+    setDismissedKey(closeKey(alert))
   }
 
   // The row folds shut, so the page moves up once instead of jumping, and focus
   // goes to the page rather than to the document.
   const close = () => {
     setClosing(true)
-    setTimeout(() => { setClosing(false); dismiss() }, CLOSE_MS)
+    setTimeout(() => { setClosing(false); dismiss(true) }, CLOSE_MS)
     const main = document.getElementById('main')
     if (!main) return
     if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1')
@@ -268,10 +288,10 @@ export default function BillingBanner() {
           <div className="bill-banner-body">
             <div role="status">
               <p className="bill-banner-full"><strong className="bill-banner-title">{title}</strong> <span className="bill-banner-text">{body}</span></p>
-              <p className="bill-banner-short"><span className="bill-banner-lead">{short.slice(0, lead)}</span>{short.slice(lead)}</p>
+              <p className="bill-banner-short"><span className="bill-banner-lead">{short.slice(0, lead)}</span>{short.slice(lead)} <Link to="/settings" state={BILLING} className="bill-banner-inline" onClick={() => dismiss(false)}>{link}</Link></p>
             </div>
           </div>
-          <Link to="/settings" className="bill-banner-link" onClick={dismiss}>Settings</Link>
+          <Link to="/settings" state={BILLING} className="bill-banner-link" onClick={() => dismiss(false)}>{link}</Link>
           <button type="button" className="bill-banner-cta" onClick={openBilling} disabled={busy}>
             {busy ? 'Opening…' : <><span className="bill-banner-full">{cta}</span><span className="bill-banner-short">{shortCta}</span></>}
           </button>

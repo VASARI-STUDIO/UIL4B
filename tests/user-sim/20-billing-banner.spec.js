@@ -364,6 +364,85 @@ test.describe('billing banner layout', () => {
     ).toHaveCount(0)
   })
 
+  // A closed notice, as a later visit finds it: the tab is new and only the device remembers.
+  const DAY = 86_400_000
+  async function laterVisit(page, { failedDaysAgo, closedDaysAgo, stage = '' }) {
+    const at = Math.round(Date.now() - failedDaysAgo * DAY)
+    await page.addInitScript(([key, when]) => { if (when) localStorage.setItem(key, when) },
+      [`vs-billing-dismissed:payment:${at}${stage}`, closedDaysAgo == null ? '' : String(Date.now() - closedDaysAgo * DAY)])
+    await signIn(page, { plan: 'pro', subscription: { ...failingCard(), paymentFailedAt: at } })
+    await go(page, '/learn/help')
+    await expect(page.locator('#main h1').first()).toBeVisible()
+  }
+
+  test('a closed notice stays closed on this device after the tab is gone', async ({ page }) => {
+    watch(page, 'a Pro user coming back the next day')
+    await withFailingCard(page)
+    await page.getByRole('button', { name: 'Dismiss this notice' }).click()
+    await expect(page.locator('.bill-banner')).toHaveCount(0)
+    await page.evaluate(() => sessionStorage.removeItem(Object.keys(sessionStorage).find((k) => k.startsWith('vs-billing-dismissed')) || ''))
+    await page.reload()
+    await expect(page.locator('#main h1').first()).toBeVisible()
+    await expect(page.locator('.bill-banner')).toHaveCount(0)
+  })
+
+  for (const [name, visit, count] of [
+    ['is still closed mid-way', { failedDaysAgo: 3.5, closedDaysAgo: 2 }, 0],
+    ['comes back when Pro is two days from ending', { failedDaysAgo: 5.5, closedDaysAgo: 4 }, 1],
+    ['comes back only once near the end', { failedDaysAgo: 5.5, closedDaysAgo: 0.2, stage: ':near' }, 0],
+    ['comes back when Pro has paused', { failedDaysAgo: 8, closedDaysAgo: 1, stage: ':near' }, 1],
+    ['stays closed for a week once paused', { failedDaysAgo: 12, closedDaysAgo: 3, stage: ':paused' }, 0],
+    ['comes back a week later if still unpaid', { failedDaysAgo: 20, closedDaysAgo: 8, stage: ':paused' }, 1],
+  ]) {
+    test(`a closed failed-payment notice ${name}`, async ({ page }) => {
+      watch(page, 'someone whose card failed, on a later visit')
+      await laterVisit(page, visit)
+      await expect(page.locator('.bill-banner')).toHaveCount(count)
+    })
+  }
+
+  test('on a phone Palette gets the room back at once, and the scrolled-away notice is still reachable by keyboard', async ({ page }) => {
+    watch(page, 'a keyboard and screen reader user in Palette on a phone')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await withFailingCard(page)
+    await go(page, '/create/palette')
+    const banner = page.locator('.bill-banner')
+    const cta = banner.locator('.bill-banner-cta')
+    await expect(cta).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-bill-inpage', '')
+    await page.mouse.move(150, 300)
+    await page.mouse.wheel(0, 260)
+    await expect(cta).not.toBeInViewport()
+    let last = -1
+    await expect.poll(async () => { const was = last; last = await page.evaluate(() => scrollY); return last === was }, 'the swipe settles').toBe(true)
+    await expect(page.getByRole('status').filter({ hasText: 'Payment didn’t go through' })).toHaveCount(1)
+
+    // Tab from the skip link, the first stop on every page.
+    await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('a[href="#main"]').focus({ preventScroll: true }) })
+    await page.keyboard.press('Tab')
+    await expect(cta).toBeFocused()
+    await expect(cta).toBeInViewport({ ratio: 1 })
+    await cta.click({ trial: true })
+
+    const top = () => page.locator('.tl-toolbar').first().evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    await page.evaluate(() => scrollTo(0, 0))
+    const [before, strip] = [await top(), await banner.evaluate((el) => Math.round(el.getBoundingClientRect().height))]
+    await banner.getByRole('button', { name: 'Dismiss this notice' }).click()
+    await expect.poll(top, { timeout: 1000 }).toBeLessThanOrEqual(before - strip + 2)
+  })
+
+  for (const width of [320, 390, 1440]) {
+    test(`a reversed payment on an open plan keeps a way to Plan and billing at ${width}`, async ({ page }) => {
+      watch(page, 'someone whose payment was reversed, looking for their plan')
+      await page.setViewportSize({ width, height: 664 })
+      await signIn(page, { plan: 'free', subscription: { status: 'active', interval: 'monthly', accessRevoked: true, accessRevokedReason: 'dispute_created', accessRevokedAt: Date.now() - DAY } })
+      await go(page, '/projects')
+      await page.locator('.bill-banner').getByRole('link', { name: 'Plan and billing' }).filter({ visible: true }).click()
+      await expect(page).toHaveURL(/\/settings/)
+      await expect(page.locator('#set-support')).toBeVisible()
+    })
+  }
+
   /* The project-quota note (audit B6) must never reach a signed-out visitor.
    *
    * THE SIGNED-IN HALF OF THIS IS NOW COVERED, in
