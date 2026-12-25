@@ -376,12 +376,16 @@ test('a kit page that fails to load offers another try', async ({ browser }) => 
   let blocked = true
   await page.route('**/export-kits/**', (route) => (blocked && route.request().resourceType() === 'image' ? route.abort() : route.continue()))
   await page.locator('.pho-strip button').nth(1).tap()
-  const again = page.getByRole('dialog').getByRole('button', { name: 'Try again' }).first()
-  await expect(again).toBeVisible()
+  // Follow one page, not how many failed: the others may still be failing.
+  const said = page.locator('.phv-page--msg p')
+  await expect(said.first()).toBeVisible()
+  const words = await said.first().textContent()
+  const failed = page.getByText(words, { exact: true })
   blocked = false
-  const failed = await page.locator('.phv-page--msg').count()
-  await again.tap()
-  await expect(page.locator('.phv-page--msg')).toHaveCount(failed - 1)
+  await failed.locator('..').getByRole('button', { name: 'Try again' }).tap()
+  await expect(failed).toHaveCount(0)
+  const image = page.locator('.phv-pages > *').nth(Number(words.match(/\d+/)[0]) - 1).locator('img')
+  await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0)
   await ctx.close()
 })
 

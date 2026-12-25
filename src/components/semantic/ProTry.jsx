@@ -48,7 +48,7 @@ export default function useProTry() {
     <div className="stc-try">
       {open.thumb}
       <div className="stc-try-txt">
-        <p className="stc-try-line">{`You are trying ${open.trying}. It is undone when you close this.`}</p>
+        <p className="stc-try-line">You are trying <span>{open.trying}.</span> Closing undoes it.</p>
         {open.measure && <p className="stc-try-m">{open.measure}</p>}
         <button type="button" className="stc-try-undo" onClick={close}>Undo</button>
       </div>
