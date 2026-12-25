@@ -8,15 +8,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePrices, useProPrice } from '../../hooks/usePrices'
 import { resolveOffers } from '../../config/planFacts'
+import { useReducedMotion } from '../home/useReducedMotion.js'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import { isPreviewEscape } from '../../utils/previewFrame'
+import { contrastRatio } from '../../utils/colors'
 import '../../styles/tool-previews/pro-scene.css'
 
 const HEX = /^#[0-9a-f]{6}$/i
 
 /** The message a scene page receives. The page must ignore any message that did not come from its parent. */
-export const paletteMessage = (colors, theme, source = 'uil4b-scene') => ({
-  source, type: 'palette', colors: colors.filter((c) => HEX.test(c)).slice(0, 5), theme: theme === 'dark' ? 'dark' : 'light',
+export const paletteMessage = (colors, theme, source = 'uil4b-scene', calm = false) => ({
+  source, type: 'palette', calm, colors: colors.filter((c) => HEX.test(c)).slice(0, 5), theme: theme === 'dark' ? 'dark' : 'light',
 })
 
 // One piece of the scene in the visitor's own palette, beside the offer. Its page holds that piece and
@@ -41,7 +43,9 @@ function ProPiece({ src, colors, onStills, onFail }) {
   }, [src, onFail])
   useEffect(() => {
     const onMessage = (e) => {
-      if (ref.current && e.source === ref.current.contentWindow && e.data?.source === 'uil4b-piece' && e.data.type === 'painted') {
+      if (!ref.current || e.source !== ref.current.contentWindow || e.data?.source !== 'uil4b-piece') return
+      if (e.data.type === 'failed') onFail() // a browser with no graphics support: don't wait for a picture
+      if (e.data.type === 'painted') {
         setDrawn(true)
         const { stills } = e.data
         if (Array.isArray(stills) && stills.length === 2 && stills.every((s) => typeof s === 'string' && SMALL_PICTURE.test(s))) onStills(stills)
@@ -49,7 +53,7 @@ function ProPiece({ src, colors, onStills, onFail }) {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [onStills])
+  }, [onStills, onFail])
   useEffect(() => {
     if (drawn) return undefined
     const late = setTimeout(onFail, PIECE_WAIT)
@@ -102,14 +106,21 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
 // A picture on a wall, for a row that brings no drawing of its own.
 const PLAIN_ART = ['M9 6h22v18H9z', 'M9 24v-4l6-6 5 5 4-4 7 7v2z']
 
+// Below this the shape sinks into its ground, as Primary does on Deep in a palette of near blacks.
+const KEY_MIN = 1.6
+
 /** The scene list's small picture, flat like its neighbours: two shapes in the visitor's own colours. */
 export function ProSceneKey({ colors, art = PLAIN_ART }) {
-  const [primary, , , light, dark] = colors
+  const [primary, , , light, deep] = colors
+  const clear = (a, b) => contrastRatio(a, b) >= KEY_MIN
+  const against = (hex) => (contrastRatio(hex, '#FFFFFF') >= contrastRatio(hex, '#111111') ? '#FFFFFF' : '#111111')
+  const ground = [deep, light].find((c) => clear(c, primary)) || against(primary)
+  const mark = [light, deep].find((c) => clear(c, primary)) || against(primary)
   return (
     <svg className="ps-key-art ps-key-pro" viewBox="0 0 40 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path fill={dark} d="M0 0h40v30H0z" />
+      <path fill={ground} d="M0 0h40v30H0z" />
       <path fill={primary} d={art[0]} />
-      <path fill={light} d={art[1]} />
+      <path fill={mark} d={art[1]} />
     </svg>
   )
 }
@@ -148,8 +159,10 @@ export default function ProSceneCover({ scene, state, colors, onRetry, onDismiss
 export function ProSceneFrame({ scene, html, colors, theme, onEscape }) {
   const ref = useRef(null)
   const key = colors.join()
-  const message = useMemo(() => paletteMessage(key.split(','), theme), [key, theme])
-  // An opaque origin can only be addressed as '*'. The message holds five colours and a theme.
+  // The frame cannot see the app's own Reduce motion setting, so the message carries it.
+  const calm = useReducedMotion()
+  const message = useMemo(() => paletteMessage(key.split(','), theme, 'uil4b-scene', calm), [key, theme, calm])
+  // An opaque origin can only be addressed as '*'. The message holds five colours, a theme and whether to keep still.
   const send = () => ref.current?.contentWindow?.postMessage(message, '*')
   useEffect(send, [message])
   useEffect(() => {

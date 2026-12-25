@@ -75,6 +75,7 @@ import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { projectSnapshot } from '../../src/utils/designPatch.js'
 import { createUnsentTracker } from '../../src/utils/unsentTracker.js'
 import * as projectSync from '../../src/utils/projectSync.js'
+import * as syncStatus from '../../src/utils/syncStatus.js'
 import { countUnknownError } from '../../src/utils/projectCount.js'
 import { sharedStore, deleteWithTombstone, changeExisting, notSavedError } from '../../src/utils/sharedStore.js'
 import { stripCss } from '../helpers/strip-comments.js'
@@ -256,14 +257,17 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     loadFirestore: notModelled('loadFirestore'),
     mergeProjects: notModelled('mergeProjects'),
     projectListsEqual: notModelled('projectListsEqual'),
-    mergeTombstones: notModelled('mergeTombstones'),
+    stampParts: notModelled('stampParts'),
+    nextStamp: notModelled('nextStamp'),
+    deleteStamp: notModelled('deleteStamp'),
+    designTime: projectSync.designTime,
     pruneTombstones: (t) => t,
     readRemoteProjects: notModelled('readRemoteProjects'),
     pullRemoteProjects: notModelled('pullRemoteProjects'),
     writeRemoteProjects: notModelled('writeRemoteProjects'),
     syncFailureMessage: notModelled('syncFailureMessage'),
     classifyError: notModelled('classifyError'),
-    reportSyncFailure() {}, reportSyncNotice() {}, reportSyncOk() {},
+    reportSyncFailure() {}, reportSyncNotice() {}, reportSyncOk() {}, clearSyncEntry() {},
     useAuth: () => ({ user: auth.user }),
     useSubscription: () => ({ plan }),
     DEFAULT_DESIGN,
@@ -281,16 +285,21 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
       // The merge and the failure wording are the real ones; only the network read is the test's.
       mergeProjects: projectSync.mergeProjects,
       projectListsEqual: projectSync.projectListsEqual,
-      mergeTombstones: projectSync.mergeTombstones,
+      stampParts: projectSync.stampParts,
+      nextStamp: projectSync.nextStamp,
+      deleteStamp: projectSync.deleteStamp,
+      designTime: projectSync.designTime,
       pruneTombstones: projectSync.pruneTombstones,
       syncFailureMessage: projectSync.syncFailureMessage,
       classifyError: projectSync.classifyError,
       loadFirestore: async () => ({}),
       pullRemoteProjects: (_fs, uid, opts) => opts.step(live.pull(uid)),
-      writeRemoteProjects: async (_fs, _uid, { list }) => { written.push(list); return { ok: true } },
+      writeRemoteProjects: async (_fs, uid, { list }) => { written.push(list); return live.write ? live.write(uid, list) : { ok: true } },
       reportSyncFailure: (channel, message, retry) => reports.failures.push({ channel, message, retry }),
       reportSyncOk: () => { reports.ok += 1 },
       reportSyncNotice: (channel, message) => reports.notices.push({ channel, message }),
+      // `status: true` shows messages by the real rules (utils/syncStatus).
+      ...(live.status ? syncStatus : null),
       onAccountApplied: () => () => {},
       window: {
         addEventListener: (type, fn) => listeners.set(type, (listeners.get(type) || new Set()).add(fn)),
@@ -885,5 +894,95 @@ test('8g · a refused save still reads as the cap for one project and for more t
     try { render().saveProject('One more') } catch (error) { message = error.message }
     assert.ok(message.startsWith(words), message)
     assert.equal(message.match(reads)?.[1], String(held), 'the replace option would not show')
+  }
+})
+
+// ── What the answer to a save does here ──
+const sayNow = () => syncStatus.getSyncState().first
+const PUSHED_MS = 1500
+/** The provider with one project, read and level with the account; `answer` is what the next saves say. */
+async function withSaves(answer, body) {
+  syncStatus.resetSyncStatus()
+  const live = { status: true, pull: async () => account(projects(1)), write: async () => ({ ok: true }) }
+  await withMounted({ live, saved: projects(1) }, async (m) => {
+    const pass = async (ms) => { mock.timers.tick(ms); await m.settle(); await m.settle() }
+    await pass(1300)
+    await pass(PUSHED_MS)
+    live.write = answer
+    await body({ ...m, pass, live })
+  })
+  syncStatus.resetSyncStatus()
+}
+const gone = { list: [], tombstones: { p1: '2099-01-01T00:00:00.000Z' } }
+
+test('13a · a project deleted elsewhere while this device was offline is named once the save gets through', async () => {
+  await withSaves(async () => ({ ok: false, reason: 'offline' }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    assert.equal(sayNow()?.level, 'error')
+    m.live.write = async () => ({ ok: true, settled: gone })
+    await m.fire('online', {})
+    await m.pass(10)
+    assert.deepEqual(names(m.ctx().projects), [])
+    assert.equal(sayNow()?.level, 'notice')
+    assert.match(sayNow().message, /Wharf/)
+  })
+})
+
+test('13b · a save answered after another tab signed out puts nothing back in this browser', async () => {
+  let answer
+  await withSaves((_uid, list) => new Promise((resolve) => { answer = () => resolve({ ok: true, settled: { list, tombstones: {} } }) }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    for (const key of ['vs-projects', 'vs-project-tombstones']) {
+      m.store.delete(key)
+      await m.fire('storage', { key, newValue: null })
+    }
+    answer()
+    await m.pass(10)
+    assert.doesNotMatch(m.store.get('vs-projects') || '', /Wharf|p1/)
+  })
+})
+
+test('13c · deleting a project whose own save is still on its way is not news from another device', async () => {
+  let answer
+  await withSaves((_uid, list) => new Promise((resolve) => { answer = () => resolve({ ok: true, settled: { list, tombstones: {} } }) }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    m.ctx().deleteProject('p1')
+    await m.settle()
+    answer()
+    await m.pass(10)
+    assert.deepEqual(names(m.ctx().projects), [])
+    assert.equal(sayNow(), null)
+  })
+})
+
+test('13d · a message naming a project leaves with the account it is about', async () => {
+  await withSaves(async () => ({ ok: true, settled: gone }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    assert.match(sayNow()?.message || '', /Wharf/)
+    await m.setUser(null)
+    assert.equal(sayNow(), null)
+  })
+})
+
+test('13e · news waits behind a failure and shows when that clears or is dismissed', () => {
+  const { reportSyncNotice, reportSyncFailure, reportSyncOk, dismissSyncEntry, resetSyncStatus } = syncStatus
+  for (const clear of [reportSyncOk, dismissSyncEntry]) {
+    for (const order of [['news', 'failure'], ['failure', 'news']]) {
+      resetSyncStatus()
+      for (const what of order) (what === 'news' ? reportSyncNotice : reportSyncFailure)('projects', what)
+      assert.equal(sayNow().message, 'failure')
+      clear('projects')
+      assert.deepEqual([sayNow().level, sayNow().message], ['notice', 'news'])
+      dismissSyncEntry('projects')
+      assert.equal(sayNow(), null)
+    }
   }
 })
