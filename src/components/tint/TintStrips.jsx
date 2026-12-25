@@ -47,7 +47,7 @@ export default function TintStrips({ sources, scales, selected, at, layout, onSe
         if (s.id === selected) return null
         const ramp = scales[i].steps
         const last = ramp[ramp.length - 1].hex
-        const cols = ramp.map((t) => (layout === 'tab' ? (t.label === s.at ? '86px' : 'minmax(0, 1fr)') : `minmax(0, ${t.label === at ? 2.1 : 1}fr)`)).join(' ')
+        const cols = ramp.map((t) => (layout === 'tab' ? (t.label === s.at ? 'minmax(86px, max-content)' : 'minmax(0, 1fr)') : `minmax(0, ${t.label === at ? 2.1 : 1}fr)`)).join(' ')
         return (
           <div key={s.id} className="tn-striprow" style={{ gridTemplateColumns: cols }}>
             <button type="button" role="radio" aria-checked="false" data-source={s.id} tabIndex={s.id === others[0].id ? 0 : -1} className="tn-strip" style={{ '--k': textColorForBg(ramp[0].hex) }} onClick={(e) => choose(e, s.id)} onKeyDown={move} aria-label={s.hex} />

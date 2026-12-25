@@ -2,7 +2,6 @@
    contrast in place. A step is painted by --c and every mark on it by --k, the app's own
    black or white pick for that colour. Layouts come from data-layout, which follows em
    widths. The .tt rules further down belong to the sample page in Preview. */
-.tn { --tn-mono: 'Geist Mono', ui-monospace, monospace; }
 .tn button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .tn-ttl { margin: 0 20px 0 4px; font-size: 15px; font-weight: 600; }
 .tn[data-layout="phone"] .tn-ttl { margin: 0 4px 0 -4px; font-size: 16px; }
@@ -22,7 +21,7 @@
 .tn-c:not(.tn-yours) > :not(.tn-hit, .tn-here) { pointer-events: none; }
 .tn-step { font-size: 20px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tn-hexp, .tn-r2, .tn-lvw, .tn-mine--row { display: none; }
-.tn-hex { display: inline-flex; align-items: center; gap: 6px; font: 500 14px/20px var(--tn-mono); white-space: nowrap; }
+.tn-hex { display: inline-flex; align-items: center; gap: 6px; font: 500 14px/20px var(--mono); white-space: nowrap; border-radius: 6px; }
 .tn-hex svg { display: none; }
 .tn-mine { font-size: 14px; line-height: 18px; font-weight: 600; }
 .tn .tn-here { position: relative; align-self: flex-start; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; font: 500 14px/18px var(--font); text-align: left; text-decoration: underline; text-underline-offset: 3px; opacity: 0; cursor: pointer; }
@@ -30,9 +29,9 @@
 @media (hover: hover) {
   .tn-c:hover .tn-here { opacity: 1; }
   .tn-hit:hover ~ .tn-hexrow .tn-hex svg { display: block; }
-  .tn-hit:hover ~ .tn-hexrow .tn-hex { margin: 0 -6px; padding: 2px 6px; border-radius: 6px; background: var(--k); color: var(--c); }
+  .tn-hit:hover ~ .tn-hexrow .tn-hex { margin: 0 -6px; padding: 2px 6px; background: var(--k); color: var(--c); }
 }
-.tn-hit:focus-visible ~ .tn-hexrow .tn-hex { margin: 0 -6px; padding: 2px 6px; border-radius: 6px; background: var(--k); color: var(--c); }
+.tn-hit:focus-visible ~ .tn-hexrow .tn-hex { margin: 0 -6px; padding: 2px 6px; background: var(--k); color: var(--c); }
 .tn-hit:focus-visible ~ .tn-hexrow .tn-hex svg { display: block; }
 
 /* Contrast: the text colour to use leads */
@@ -56,9 +55,9 @@
 
 /* Your colour */
 .tn-pickstep .tl-menusel-btn, .tn .menu-select-trigger.tn-pickstep { width: auto; box-shadow: none; min-height: 0; height: auto; gap: 6px; padding: 6px 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 20px/26px var(--font); font-variant-numeric: tabular-nums; }
-.tn-entry { display: flex; align-items: center; border-bottom: 2px solid currentColor; }
-.tn .tn-entry input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 clamp(17px, calc((100cqw - 72px) / 4.3), 32px)/44px var(--tn-mono); letter-spacing: -.02em; }
-.tn .tn-entry:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 5px; border-radius: 2px; }
+.tn-entry { display: flex; align-items: center; border-bottom: 2px solid currentColor; border-radius: 2px; }
+.tn .tn-entry input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 clamp(17px, calc((100cqw - 72px) / 4.3), 32px)/44px var(--mono); letter-spacing: -.02em; }
+.tn .tn-entry:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 5px; }
 .tn .tn-entry input:focus-visible { outline: 0; }
 .tn-pickwrap, .tn-pickwrap .cpk-wrap { display: flex; flex: none; }
 .tn .tn-ib { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: none; box-shadow: none; color: inherit; cursor: pointer; }
@@ -82,7 +81,7 @@
 
 /* Beside the button on computers, moved up only as far as it needs to stay on screen. */
 @media (min-width: 48em) {
-  :root:has(.tn[data-layout="desk"]) #tn-pickstep-list { top: var(--tn-list-y) !important; left: var(--tn-list-x) !important; right: auto !important; bottom: auto !important; width: 220px !important; min-width: 0 !important; max-height: min(480px, 70vh) !important; overflow-y: auto; translate: 0 min(0px, calc(100dvh - var(--tn-list-y) - 100% - 8px)); }
+  :root:has(.tn[data-layout="desk"]) #tn-pickstep-list { top: var(--tn-list-y, 0px) !important; left: var(--tn-list-x, 0px) !important; right: auto !important; bottom: auto !important; width: 220px !important; min-width: 0 !important; max-height: min(480px, 70vh) !important; overflow-y: auto; translate: 0 min(0px, calc(100dvh - var(--tn-list-y, 0px) - 100% - 8px)); }
 }
 
 /* What AA and AAA mean */
@@ -110,7 +109,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 
 /* The step sheet: the folded scale fills what the sheet leaves. */
 .tn-one { display: grid; gap: 12px; padding: 0 20px 20px; }
-.tn-big { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; border-radius: 14px; background: var(--c); color: var(--k); font: 500 28px/40px var(--tn-mono, monospace); }
+.tn-big { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 12px 16px; border-radius: 14px; background: var(--c); color: var(--k); font: 500 28px/40px var(--mono); }
 .tn-big small { font: 500 15px var(--font); }
 .tn-one dl { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 16px; margin: 0; font-size: 16px; line-height: 24px; }
 .tn-one dl div { display: contents; }
@@ -120,18 +119,20 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn-two { display: flex; gap: 8px; }
 .tn .tn-two .tf-b { flex: 1; min-width: 0; height: 44px; justify-content: center; padding: 0 8px; }
 .tn[data-layout="phone"][data-one] .tn-main { flex: 1; height: auto; }
-.tn[data-layout="phone"][data-one] .tf-panel { flex: none; }
+.tn[data-layout="phone"][data-one] .tf-panel { flex: 0 1 auto; }
 .tn[data-layout="phone"][data-one] .tn-c[data-sel] { box-shadow: inset 0 0 0 2px var(--k); }
 
 /* Pressed, and how things arrive */
 .tn .tf-b--fill:active { opacity: .82; }
-.tn :is(.tf-b--out, .tf-b--plain):active { background: var(--row-on); }
-@media (prefers-reduced-motion: no-preference) {
-  .tn[data-layout="phone"] .tf-panel, :root .pop.cpk-pop.tn-pop, .tn-levels { animation: tn-up .24s cubic-bezier(.23, 1, .32, 1); }
-}
-@media (prefers-reduced-motion: no-preference) and (min-width: 48em) {
+.tn :is(.tf-b--out, .tf-b--plain):active { background: var(--tl-row-on); }
+.tn[data-layout="phone"] .tf-panel, :root .pop.cpk-pop.tn-pop, .tn-levels { animation: tn-up .24s cubic-bezier(.23, 1, .32, 1); }
+@media (min-width: 48em) {
   :root .pop.cpk-pop.tn-pop { animation: none; }
   .tn-levels { animation: tn-in .2s cubic-bezier(.23, 1, .32, 1); }
+}
+html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-reduced-motion="true"] .pop.cpk-pop.tn-pop, html[data-reduced-motion="true"] .tn-levels { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .tn[data-layout="phone"] .tf-panel, html:not([data-reduced-motion="false"]) .pop.cpk-pop.tn-pop, html:not([data-reduced-motion="false"]) .tn-levels { animation: none; }
 }
 @keyframes tn-up { from { transform: translateY(40px); opacity: .4; } }
 @keyframes tn-in { from { transform: translateY(6px); opacity: 0; } }
@@ -139,7 +140,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 /* Computer: columns */
 .tn[data-layout="desk"] .tn-fit { container: tn-fit / inline-size; }
 .tn[data-layout="desk"] .tn-lvw { display: block; }
-.tn[data-layout="desk"] .tn-scale { grid-template-columns: var(--cols); grid-template-rows: minmax(0, 1fr); }
+.tn[data-layout="desk"] .tn-scale { grid-template-columns: var(--cols, none); grid-template-rows: minmax(0, 1fr); }
 .tn[data-layout="desk"] .tn-c { container-type: inline-size; padding: 16px 12px; }
 .tn[data-layout="desk"] .tn-yours { padding: 16px; }
 /* Every column keeps one head height and one foot height, so the lines join. The
@@ -149,11 +150,11 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="desk"] .tn-yours .tn-mine { margin-top: 4px; }
 .tn[data-layout="desk"] .tn-graph { position: relative; flex: 1; min-height: 60px; margin: 44px -12px 12px; }
 .tn[data-layout="desk"] .tn-yours .tn-graph { margin-inline: -16px; }
-.tn[data-layout="desk"] .tn-lv { position: absolute; left: 50%; bottom: calc(100% - var(--y)); transform: translateX(-50%); margin-bottom: 6px; text-align: center; }
+.tn[data-layout="desk"] .tn-lv { position: absolute; left: 50%; bottom: calc(100% - var(--y, 0%)); transform: translateX(-50%); margin-bottom: 6px; text-align: center; }
 .tn[data-layout="desk"] .tn-yours .tn-lv { font-weight: 600; }
 .tn[data-layout="desk"] .tn-track { position: absolute; inset: 0; }
-.tn[data-layout="desk"] .tn-lvl { top: var(--y); left: 0; width: 100%; height: 1.5px; }
-.tn[data-layout="desk"] .tn-ris { top: var(--ry); left: 0; width: 1.5px; height: var(--rh); }
+.tn[data-layout="desk"] .tn-lvl { top: var(--y, 0%); left: 0; width: 100%; height: 1.5px; }
+.tn[data-layout="desk"] .tn-ris { top: var(--ry, 0%); left: 0; width: 1.5px; height: var(--rh, 0%); }
 .tn[data-layout="desk"] .tn-crs { flex: none; height: 86px; }
 .tn[data-layout="desk"] .tn-yours .tn-crs { height: 88px; }
 .tn[data-layout="desk"] .tn-yours .tn-graph { margin-bottom: 10px; }
@@ -187,7 +188,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="tab"] .tf-bar .tl-btn--square { width: 44px; }
 
 /* Tablet: the same scale turned on its side */
-.tn[data-layout="tab"] .tn-scale { grid-template-rows: var(--rows); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+.tn[data-layout="tab"] .tn-scale { grid-template-rows: var(--rows, none); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
 .tn[data-layout="tab"] .tn-c { flex-direction: row; align-items: center; padding: 0 24px; }
 .tn[data-layout="tab"] .tn-r1 { flex: none; width: 64px; }
 .tn[data-layout="tab"] .menu-select-trigger.tn-pickstep { font-size: 20px; }
@@ -195,10 +196,11 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="tab"] .tn-hexrow { order: 1; flex: none; width: 162px; }
 .tn[data-layout="tab"] .tn-mine--row { display: block; }
 .tn[data-layout="tab"] .tn-r1 .tn-mine { display: none; }
-.tn[data-layout="tab"] .tn-hex svg { display: block; }
+.tn[data-layout="tab"] .tn-hex svg { display: block; width: 15px; height: 15px; }
+.tn .tn-entry .tn-ib[aria-label^="Copy"] svg { width: 17px; height: 17px; }
 .tn[data-layout="tab"] .tn-entry input { font-size: 22px; height: 40px; }
 .tn[data-layout="tab"] .tn-entry { height: 42px; margin: 0 -1px 0 1px; }
-.tn[data-layout="tab"]:not([data-many]):not([data-picking]) .tn-entry .tn-ib { width: 36px; }
+.tn[data-layout="tab"]:not([data-many]):not([data-picking]) .tn-entry .tn-ib { width: 32px; height: 36px; }
 .tn[data-layout="tab"][data-many] .tn-hexrow { width: 190px; }
 .tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px; }
 .tn[data-layout="tab"][data-many] :is(.tn-entry .tn-ib, .tn-entry .tf-more) { width: 32px; height: 32px; padding: 0; color: inherit; }
@@ -206,7 +208,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="tab"] .tn-lv { flex: none; width: 38px; text-align: right; }
 .tn[data-layout="tab"] .tn-lvw { display: block; position: absolute; left: 48px; bottom: calc(50% + 5px); font-size: 13px; line-height: 16px; }
 .tn[data-layout="tab"] .tn-track { position: relative; flex: 1; align-self: stretch; }
-.tn[data-layout="tab"] .tn-lvl { left: 0; top: calc(50% - 2px); width: var(--l); height: 4px; }
+.tn[data-layout="tab"] .tn-lvl { left: 0; top: calc(50% - 2px); width: var(--l, 0%); height: 4px; }
 .tn[data-layout="tab"] .tn-ris { display: none; }
 .tn[data-layout="tab"] .tn-crs { order: 3; flex: none; display: grid; grid-template-columns: 166px 1fr; gap: 12px; align-items: center; width: 310px; margin-left: 16px; }
 .tn[data-layout="tab"] .tn-use { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
@@ -222,10 +224,10 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="tab"][data-picking] .tn-r1 { width: 58px; }
 .tn[data-layout="tab"][data-picking] .tn-hexrow { width: 146px; }
 .tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 20px; }
-.tn[data-layout="tab"][data-picking] .tn-entry :is(.tn-ib, .tf-more) { width: 30px; height: 30px; }
+.tn[data-layout="tab"][data-picking] .tn-entry :is(.tn-ib, .tf-more) { width: 28px; height: 36px; }
 .tn[data-layout="tab"][data-picking] .tn-graph { flex: none; width: 40px; margin-left: 4px; }
 .tn[data-layout="tab"][data-picking] .tn-track { display: none; }
-.tn[data-layout="tab"][data-picking] .tn-lvw { left: 0; bottom: calc(50% + 8px); }
+.tn[data-layout="tab"][data-picking] .tn-lvw { left: auto; right: 2px; bottom: calc(50% + 8px); }
 .tn[data-layout="tab"][data-picking] .tn-crs { display: block; width: auto; margin-left: 12px; }
 .tn[data-layout="tab"][data-picking] :is(.tn-who, .tn-use strong) { width: auto; }
 .tn[data-layout="tab"][data-picking] .tn-lo { display: block; line-height: 16px; }
@@ -239,7 +241,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn-striprow { position: relative; display: grid; height: 40px; }
 .tn .tn-strip { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .tn .tn-strip:focus-visible { outline: 2px solid var(--k); outline-offset: -5px; }
-.tn-striprow > span:not(.tn-stripmore) { display: flex; align-items: center; min-width: 0; background: var(--c); color: var(--k); font: 500 14px var(--tn-mono); white-space: nowrap; }
+.tn-striprow > span:not(.tn-stripmore) { display: flex; align-items: center; min-width: 0; background: var(--c); color: var(--k); font: 500 14px var(--mono); white-space: nowrap; }
 .tn-striprow > span.is-at { justify-content: center; }
 .tn-strip:hover ~ span { box-shadow: inset 0 -3px 0 var(--k); }
 .tn-stripmore { position: absolute; z-index: 2; top: 2px; right: 10px; color: var(--k); }
@@ -295,7 +297,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 :root .tn-pop .cpk-hue { height: 24px; margin-top: 1px; border: 0; border-radius: 0; }
 :root .tn-pop .cpk-value { display: flex; flex: none; flex-direction: column; gap: 8px; margin: 0; padding: 8px 12px 0; }
 :root .tn-pop .cpk-row { display: flex; margin: 0; }
-:root .tn-pop .cpk-hex { flex: 1; width: 0; height: 32px; min-height: 0; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--v3-ink) 6%, transparent); color: inherit; font: 500 15px 'Geist Mono', ui-monospace, monospace; }
+:root .tn-pop .cpk-hex { flex: 1; width: 0; height: 32px; min-height: 0; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--v3-ink) 6%, transparent); color: inherit; font: 500 15px var(--mono); }
 :root .tn-pop .cpk-tools { gap: 4px; margin: 0; }
 :root .tn-pop .cpk-tools :is(.menu-select-trigger, .cpk-dropper, .cpk-copy) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; height: 32px; min-height: 0; padding: 0 8px; border: 0; border-radius: 10px; box-shadow: none; background: color-mix(in srgb, var(--v3-ink) 6%, transparent); color: inherit; font: 500 14px var(--font); }
 :root .tn-pop .cpk-tools .cpk-dropper { width: 34px; min-width: 0; }
@@ -335,13 +337,13 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 
 /* Phone: two halves sharing the height, every tile a full touch target */
 .tn[data-layout="phone"] .tn-scale { grid-template-columns: 1fr 1fr; overflow-y: auto; }
-.tn[data-layout="phone"] .tn-half { display: grid; grid-template-rows: var(--half); min-width: 0; min-height: 100%; }
+.tn[data-layout="phone"] .tn-half { display: grid; grid-template-rows: var(--half, none); min-width: 0; min-height: 100%; }
 .tn[data-layout="phone"] .tn-c { min-height: 44px; box-sizing: border-box; justify-content: center; padding: 4px 12px; }
 .tn[data-layout="phone"] :is(.tn-here, .tn-graph, .tn-crs, .tn-mine--row) { display: none; }
 .tn[data-layout="phone"] .tn-c:not(.tn-yours) .tn-hexrow { display: none; }
 .tn[data-layout="phone"] .tn-r1 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
 .tn[data-layout="phone"] .tn-step { font-size: 16px; line-height: 20px; }
-.tn[data-layout="phone"] .tn-hexp { display: inline; font: 500 14px/20px var(--tn-mono); }
+.tn[data-layout="phone"] .tn-hexp { display: inline; font: 500 14px/20px var(--mono); }
 .tn[data-layout="phone"] .tn-r2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .tn[data-layout="phone"] .tn-yours { min-height: 96px; justify-content: flex-start; padding: 2px 12px 6px; }
 .tn[data-layout="phone"] .tn-yours .tn-r1 { height: 28px; }
@@ -353,7 +355,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="phone"] .tn-ib { width: 44px; height: 44px; }
 .tn[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: -10px; }
 .tn[data-layout="phone"] .tn-say { padding: 4px 10px; font-size: 14px; line-height: 18px; }
-.tn-others { order: -1; display: flex; flex: none; gap: 4px; padding: 4px; }
+.tn-others { order: -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: none; gap: 4px; padding: 4px; }
 .tn .tn-others button { display: flex; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: none; box-shadow: inset 0 0 0 1px var(--v3-hair); }
 .tn-others span { flex: 1; height: 100%; background: var(--c); }
 .tn .tn-others button[aria-checked="true"] { padding: 4px; box-shadow: inset 0 0 0 2px var(--v3-ink); }
@@ -365,6 +367,9 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn-adj .tn-top { margin-bottom: 0; }
 .tn-adj .tn-rst { min-height: 20px; }
 .tn .tn-adj .tn-trk { margin: 15px 14px; }
+.tn .tn-adj .tn-trk input { left: -14px; width: calc(100% + 28px); }
+.tn .tn-adj .tn-trk input::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -7px; }
+.tn .tn-adj .tn-trk input::-moz-range-thumb { width: 22px; height: 22px; }
 .tn-adj .tn-tabs { display: flex; }
 .tn .tn-adj .tn-tabs button { flex: 1; min-width: 0; height: 44px; padding: 0 8px; font-size: 15px; }
 .tn .tn-adj .tn-tabs button:has(svg) { flex-direction: column; gap: 2px; font-size: 13px; line-height: 16px; }
@@ -377,13 +382,14 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn[data-layout="phone"] .tf-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; max-height: none; padding: 0; overflow-y: auto; border-radius: 20px 20px 0 0; background: var(--v3-ground); box-shadow: 0 0 0 1px var(--v3-hair), 0 24px 64px color-mix(in srgb, var(--v3-ink) 16%, transparent); }
 .tn[data-layout="phone"] .tf-panel-h { flex: none; box-sizing: border-box; height: 64px; min-height: 0; padding: 12px 12px 8px 20px; }
 .tn[data-layout="phone"] .tf-panel-t b { font-size: 20px; line-height: 26px; }
-.tn[data-layout="phone"] .tf-panel .tf-done { width: 44px; height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: linear-gradient(45deg, transparent calc(50% - .75px), var(--v3-ink) 0 calc(50% + .75px), transparent 0) center / 14px 14px no-repeat, linear-gradient(-45deg, transparent calc(50% - .75px), var(--v3-ink) 0 calc(50% + .75px), transparent 0) center / 14px 14px no-repeat, color-mix(in srgb, var(--v3-ink) 6%, transparent); box-shadow: none; font-size: 0; }
+.tn[data-layout="phone"] .tf-panel .tf-done { width: 44px; height: 44px; min-width: 0; padding: 0; border: 0; border-radius: 999px; background: linear-gradient(45deg, transparent calc(50% - .65px), var(--v3-ink) 0 calc(50% + .65px), transparent 0) center / 10px 10px no-repeat, linear-gradient(-45deg, transparent calc(50% - .65px), var(--v3-ink) 0 calc(50% + .65px), transparent 0) center / 10px 10px no-repeat, color-mix(in srgb, var(--v3-ink) 6%, transparent); box-shadow: none; font-size: 0; }
 .tn[data-layout="phone"] .tf-panel .tf-done::before, .tn[data-layout="phone"] .tf-panel .tf-done::after { content: none; }
 
 /* Text enlarged by the phone or browser alone: the page finds out by measuring this line (no media query
    moves), then takes the next smaller layout and lets everything wrap, stack and scroll. */
 .tn-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }
-.tn.tn-large[data-layout="phone"] .tn-half { grid-template-rows: none; grid-auto-rows: min-content; align-content: start; }
+.tn.tn-large[data-layout="phone"] .tn-half { grid-template-rows: none; grid-auto-rows: minmax(min-content, auto); align-content: stretch; min-height: min-content; }
+.tn.tn-large[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale { grid-template-rows: minmax(min-content, 1fr); }
 .tn.tn-large[data-layout="phone"] .tn-c { justify-content: flex-start; gap: 4px; padding: 8px; overflow-wrap: break-word; }
 .tn.tn-large[data-layout="phone"] .tn-r1 { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; height: auto; }
 .tn.tn-large[data-layout="phone"] .tn-r2 { flex-direction: column; margin-top: 0; }
@@ -400,6 +406,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn.tn-large[data-layout="tab"] .tn-entry input { height: 52px; }
 .tn.tn-large[data-layout="tab"] .tn-lv { width: 70px; }
 .tn.tn-large[data-layout="tab"] .tn-lvw { left: 80px; }
+.tn.tn-large[data-layout="tab"][data-picking] .tn-lvw { left: auto; }
 .tn.tn-large[data-layout="tab"] .tn-crs { grid-template-columns: 340px 1fr; width: 600px; }
 .tn.tn-large[data-layout="tab"] .tn-who { width: 160px; }
 .tn.tn-large[data-layout="tab"] .tn-use strong { width: 68px; }
@@ -411,7 +418,7 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 .tn.tn-large[data-layout="phone"] .tn-add[aria-disabled] { font-size: 0 !important; }
 .tn.tn-large .ps--phone .ps-info .ps-flag { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.2; }
 .tn.tn-large .ps--phone .ps-dock, .tn.tn-large .ps--phone .ps-info { flex-wrap: wrap; height: auto; }
-.tn.tn-large .tn-foot .tl-export-btn { height: auto; min-height: 44px; white-space: normal; }
+.tn.tn-large .tn-foot .tl-export-btn { height: auto; min-height: 44px; white-space: nowrap; }
 .tn.tn-large .tn-foot button { height: auto; min-height: 44px; }
 .tn.tn-large .ps.ps--phone .tp-more-band { position: static; height: auto; }
 .tn.tn-large .ps.ps--phone .tp-more-band .tp-more { position: static; transform: none; margin: 4px auto; }
@@ -419,12 +426,19 @@ html:has(.tn) body .toast.toast.show { pointer-events: auto; }
 html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tabbar-h: 72px; }
 @media (max-width: 22.5em) { html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tabbar-h: 82px; } }
 :root:has(.tn.tn-large[data-layout="phone"]) .pop.cpk-pop.tn-pop { top: calc(var(--chrome-h) + 96px) !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto; max-height: none; overflow-y: auto; }
-/* The folded strip keeps only your step's name, and the sheets wrap their rows. */
-.tn.tn-large[data-layout="phone"]:is([data-panel], [data-picking]) .tn-c:not(.tn-yours) .tn-step { visibility: hidden; }
+/* A folded column is too narrow for a name, so it goes, and the sheets wrap their rows. */
+.tn.tn-large[data-layout="phone"]:is([data-panel], [data-picking]) .tn-r1 { visibility: hidden; }
 .tn.tn-large .tn-two { display: flex; flex-direction: column; }
 .tn.tn-large .tn-one dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .tn.tn-large .tn-adj .tn-tabs, .tn.tn-large .tn-adj .tn-gl { flex-wrap: wrap; }
 .tn.tn-large .tn-adj .tn-tabs { border-radius: 22px; }
+.tn.tn-large .tn-adj .tn-tabs:has(svg) { flex-direction: column; }
+.tn.tn-large .tn-adj .tn-tabs button:has(svg) { flex: none; flex-direction: row; gap: 8px; height: auto; min-height: 44px; }
+.tn.tn-large[data-layout="phone"] .tn-two { position: sticky; bottom: 0; margin-bottom: -20px; padding: 8px 0 12px; background: var(--v3-raised); box-shadow: 0 -8px 8px -8px color-mix(in srgb, var(--v3-ink) 24%, transparent); }
+@media (max-width: 30em) {
+  .tn.tn-large .tn-foot { grid-auto-flow: row; gap: 4px; padding-block: 4px; }
+}
+.tn.tn-large .tn-striprow > span.is-at { padding: 0 6px; }
 /* A sheet that can't show everything shades the edge that has more. */
 .tn.tn-large[data-layout="phone"] .tf-panel {
   background:
@@ -450,13 +464,15 @@ html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tab
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) .menu-select-trigger.tn-pickstep::after { content: none; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) :is(.tn-step, .menu-select-trigger.tn-pickstep) { margin: 0; padding: 0; height: auto; font-size: 12px; line-height: 16px; pointer-events: none; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) .menu-select-trigger.tn-pickstep svg { display: none; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-graph { display: block; position: relative; flex: 1; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-graph { display: block; position: absolute; inset: 28px 0 8px; margin: 0; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lv { display: none; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lvl { top: var(--y); left: 0; width: 100%; height: 1.5px; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lvl { top: var(--y, 0%); left: 0; width: 100%; height: 1.5px; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-yours .tn-lvl { height: 2.5px; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-ris { top: var(--ry); left: 0; width: 1.5px; height: var(--rh); }
-@media (prefers-reduced-motion: no-preference) {
-  .tn[data-layout="desk"] .tn-scale { transition: grid-template-columns .24s cubic-bezier(.23, 1, .32, 1); }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-ris { top: var(--ry, 0%); left: 0; width: 1.5px; height: var(--rh, 0%); }
+.tn[data-layout="desk"] .tn-scale { transition: grid-template-columns .24s cubic-bezier(.23, 1, .32, 1); }
+html[data-reduced-motion="true"] .tn[data-layout="desk"] .tn-scale { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .tn[data-layout="desk"] .tn-scale { transition: none; }
 }
 
 /* The frame fits the screen exactly, so the body keeps no room under the tab bar. */
