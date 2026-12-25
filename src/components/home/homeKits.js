@@ -1,7 +1,7 @@
 // The live studio kits the homepage shows: one entry per kit. A new kit is one entry here plus its
 // pictures in public/home-exports/v2/<id>/ (made by scripts/render-home-kit-pages.mjs and scripts/shrink-home-kit-pages.py); nothing else lists kits.
 //
-// `pages` is the kit's guideline pages in order, by name; the book and the sheet show every one. `shot`
+// `pages` is the kit's guideline pages in order, by name; the book shows every one. `shot`
 // names the page the Studio kits row shows.
 // Files: p01-s / p01-m / p01-l are page 1 (strip thumb, sheet tile, large).
 
@@ -58,14 +58,8 @@ export const pageLabel = (kit, n) => capitalise(kit.pages[n - 1].replace(/-/g, '
 /** One page's picture. `tag` is s (strip), m (tile) or l (large). */
 export const kitPageSrc = (kit, n, tag) => `${DIR}/${kit.id}/p${pad(n)}-${tag}.webp`
 
-/** The page number the Studio kits row shows for a kit. */
+/** The page number a kit's book opens on. */
 export const shotPage = (kit) => kit.pages.indexOf(kit.shot) + 1
-
-/** How many grid columns make the contact sheet end on a full row, from `options`; else the most even last row. */
-export function sheetColumns(count, options = [5, 6, 7, 8]) {
-  const rest = (cols) => (count % cols === 0 ? cols : count % cols)
-  return options.reduce((best, cols) => (rest(cols) > rest(best) ? cols : best), options[0])
-}
 
 /** Every page of one kit, as the viewer takes them. */
 export function viewerPagesFor(kit) {

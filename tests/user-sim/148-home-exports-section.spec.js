@@ -370,20 +370,6 @@ test('the book\'s page opens in the viewer on the page in view, and Esc brings f
   }
 })
 
-test('the showcase\'s contact sheet says it holds every page of one kit, with no plan named', async ({ browser }) => {
-  const { ctx, page } = await open(browser)
-  try {
-    const sheet = page.locator('#examples .kb-sheet')
-    // Red if the sheet's heading or sub goes back to naming a plan, or the page count stops following the kit.
-    await expect(sheet.locator('.kb-sheet-h')).toHaveText('Every page of one kit.')
-    await expect(sheet.locator('.kb-sheet-sub')).toHaveText("Foundry kit, made with UI L4B's own brand. All 25 pages.")
-    await expect(sheet.locator('.kb-tile')).toHaveCount(25)
-    await expect(page.locator('#examples').getByRole('group', { name: /^Plan/ }), 'no plan switch in the showcase').toHaveCount(0)
-  } finally {
-    await ctx.close()
-  }
-})
-
 // ── card 3 ─────────────────────────────────────────────────────────────────────
 
 const PILL = { 1440: '3 of 3 projects on Free', 768: '3 of 3 projects on Free' }
