@@ -36,6 +36,8 @@
 // them; the test enforces it, so retarget the old entry rather than adding a
 // hop.
 
+import { HELD_LIBRARY_ROUTES } from './toolTree.js'
+
 // All Create tool URLs are /create/<pagetitle>, not /color/ or similar.
 //
 // `<pagetitle>` is the tool's own id from CREATE_GROUPS where that id already
@@ -208,16 +210,16 @@ export const SURFACE_ROOT_ALIASES = Object.freeze([
 ])
 
 // Pages held back for now. A TEMPORARY redirect at the edge: a held page may come
-// back, so its address is not handed over for good. A held page gets no shell, sitemap
-// entry or llms.txt line (scripts/route-matrix.mjs), and a held Discover library leaves
-// the menus, the search, the site map and every count (data/toolTree.js). To bring one
-// back, delete its line and run `npm run sync:rewrites`, `sync:sitemap` and `sync:llms`.
+// back, so its address is not handed over for good. To bring one back, delete its
+// line and run `npm run sync:rewrites`. A held page gets no shell, sitemap entry or
+// llms.txt line (scripts/route-matrix.mjs). A Discover library is held by its own row
+// in data/toolTree.js instead.
 export const HELD_ROUTES = Object.freeze([
   ['/auto-builder', '/tools'],
   ['/create/auto-builder', '/tools'],
   ['/compare/coolors', '/tools'],
   ['/compare/guideit', '/tools'],
-  ['/discover/buttons', '/discover'],
+  ...HELD_LIBRARY_ROUTES.map((route) => [route, '/discover']),
 ])
 
 /** Whether a page is held back for now. */

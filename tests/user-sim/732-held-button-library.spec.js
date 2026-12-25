@@ -1,4 +1,4 @@
-// The Button Library is held back for now (HELD_ROUTES in src/data/legacyRoutes.js): its old address lands on
+// The Button Library is held back for now (`held` on its row in src/data/toolTree.js): its old address lands on
 // Discover, and nothing a visitor can open still names it.
 // Seen to fail: on the build before it was held, where the page opens and every list names it.
 import { test, expect } from './base.js'

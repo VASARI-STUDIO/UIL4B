@@ -22,7 +22,7 @@ import { contrastRatio } from '../utils/colors'
 import '../styles/pages/surface.css'
 
 const DISCOVER_LIVE = DISCOVER_LIBRARIES.length
-// The Button Library can be held back (HELD_ROUTES in data/legacyRoutes.js); the second row then holds two doors.
+// The Button Library can be held back (`held` on its row in data/toolTree.js); the second row then holds two doors.
 const BUTTONS_OPEN = DISCOVER_LIBRARIES.some((g) => g.id === 'button-library')
 const DISCOVER_SOON = DISCOVER_GROUPS.filter((g) => g.soon).length
 
