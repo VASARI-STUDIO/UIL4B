@@ -41,6 +41,16 @@ import { ownerPrefix } from './kitEdits/keys.js'
 export const PROFILE_CACHE_KEY = 'vs-profile-cache'
 export const ACCOUNTS_KEY = 'vs-accounts'
 export const REMEMBER_DEVICE_KEY = 'vs-remember-device'
+// A new random value at every sign-out, so a read can tell which visit it belongs to.
+export const SIGNED_OUT_KEY = 'vs-signed-out'
+
+export function signOutMark(storage = globalThis.localStorage) {
+  try { return storage?.getItem(SIGNED_OUT_KEY) ?? null } catch { return null }
+}
+
+function leaveMark(storage) {
+  try { storage?.setItem(SIGNED_OUT_KEY, Math.random().toString(36).slice(2)) } catch { /* storage blocked */ }
+}
 
 // Inventory scopes whose keys hold a person's own work or account facts.
 const WORK_SCOPES = new Set(['account', 'account-other', 'account-mirror'])
@@ -162,6 +172,8 @@ function forgetCachedProfile(local, uid, all, removed) {
 export function clearAtSignOut({ local, session = null, uid = null, workIsSafeToLose = false, discard = false } = {}) {
   const removed = []
   const remembered = isRememberDevice(local)
+  const before = signOutMark(local)
+  leaveMark(local)
 
   forgetCachedProfile(local, uid, !remembered, removed)
   if (!remembered) presentAndRemove(local, ACCOUNTS_KEY, removed)
@@ -190,5 +202,7 @@ export function clearAtSignOut({ local, session = null, uid = null, workIsSafeTo
     try { for (let i = 0; i < session.length; i++) { const k = session.key(i); if (k && matchesSessionKey(k)) keys.push(k) } } catch { /* blocked */ }
     for (const key of keys) presentAndRemove(session, key, removed)
   }
+  // Storage that was too full to take the mark has room now.
+  if (signOutMark(local) === before) leaveMark(local)
   return removed
 }

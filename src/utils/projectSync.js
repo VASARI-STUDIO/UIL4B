@@ -75,10 +75,13 @@ export const TOMBSTONE_TTL_MS = 180 * 24 * 60 * 60 * 1000
 
 /* ── Pure: timestamps ─────────────────────────────────────────────────────── */
 
+// The last moment of year 9999. A later date can't be moved on by a moment, so it counts as no time.
+const LAST_TIME = 253402300799999
+
 /** Date.parse that answers NaN as "no opinion" rather than as year zero. */
 function timeOf(value) {
   const t = Date.parse(value)
-  return Number.isNaN(t) ? null : t
+  return Number.isNaN(t) || t > LAST_TIME ? null : t
 }
 
 /**
@@ -109,7 +112,7 @@ const SIDE_PARTS = { icon: 'iconAt' }
 const laterStamp = (a, b) => (newerSide(a, b) === 'remote' ? b : a) || b || null
 const latestOf = (stamps) => stamps.reduce(laterStamp, null)
 
-const justAfter = (at, ms = 1) => new Date(timeOf(at) + ms).toISOString()
+const justAfter = (at, ms = 1) => new Date(Math.min(timeOf(at) + ms, LAST_TIME)).toISOString()
 
 /**
  * The time to give a change made now to something last changed at `seen`. When the clock here is

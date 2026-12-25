@@ -164,6 +164,7 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-accounts': { scope: 'device', why: 'Accounts remembered on THIS device for the switcher; forgotten at sign-out unless vs-remember-device is on' },
   'vs-remember-device': { scope: 'device', why: 'Opt-in: keep the accounts list after sign-out. Off by default, so a shared machine forgets the last person' },
   'vs-google-returning': { scope: 'device', why: 'Has this browser used Google sign-in (One Tap hint)' },
+  'vs-signed-out': { scope: 'device', why: 'A new random value at every sign-out, so a read can tell which visit it belongs to' },
   'vs-session': { scope: 'device', why: 'Synchronous "was signed in" hint for first paint' },
   'vs-settings-section': { scope: 'device', why: 'Which Settings tab this browser last showed' },
   'vs-prompt-tab': { scope: 'device', why: 'Which Prompt Library tab this browser last showed' },
