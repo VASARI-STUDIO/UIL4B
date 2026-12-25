@@ -77,7 +77,7 @@
 /* The demo cursor's hover and press on Next. The hover waits for the cursor to arrive (--hd). */
 .lp-root .lp-next[data-sim="hover"] {
   background-color: rgba(var(--hl-ink-rgb), .08);
-  transition-delay: var(--hd, 0ms);
+  transition-delay: var(--hd, 0ms) !important;
 }
 
 .lp-root .lp-next[data-sim="press"] {
@@ -170,4 +170,9 @@
    panel's lines; the panel's copy breaks at the plain wrap the layout was drawn at. */
 .lp-root :where(p, h1, h2, h3, h4) {
   text-wrap: wrap;
+}
+
+/* A short window scales the panel down and its small text back up; the key's name has no room beside Randomise there. */
+@media (min-width: 1200px) and (max-height: 739px) {
+  .lp-kbd { display: none; }
 }

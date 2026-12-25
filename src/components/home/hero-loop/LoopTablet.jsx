@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
 import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, splitRows } from './loopVals'
-import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
+import { ExportBook, ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
 import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
@@ -90,6 +90,7 @@ const GEO = {
   bars: { base: 180, size: 216 },
 }
 const EXPORT_ROW = { width: 318, height: 26, padX: 14, gap: 10, font: 13, dot: 14, dotIn: 6, tagH: 18, tagPadX: 8, tagFont: 12 }
+const BOOK = { cover: 440, coverTop: 46, page: 418, gap: 12, top: 52 }
 
 export default function LoopTablet({ active }) {
   const loop = useLoop(MODEL, { active })
@@ -357,7 +358,7 @@ export default function LoopTablet({ active }) {
                   style={{
                     height: 25, padding: '0 6px 0 10px', borderRadius: 999, display: 'flex',
                     alignItems: 'center', gap: 10, fontSize: 12, background: t.hl,
-                    transition: `background 150ms ease ${v.hd}`,
+                    transition: `background 150ms ease ${t.hd}`,
                   }}
                 >
                   <span
@@ -1334,8 +1335,8 @@ export default function LoopTablet({ active }) {
                 }}
               >
                 <span style={{ flex: 1, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)' }}>
-                  <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12 }}>{v.charCount}</span>
-                  chars
+                  <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12 }}>{v.charCount}</span>{' '}
+                  characters
                 </span>
                 <span
                   style={{
@@ -1521,7 +1522,7 @@ export default function LoopTablet({ active }) {
               background: '#1B1C20', overflow: 'hidden',
             }}
           >
-            {/* The format previews, both built by the app's own exporters for this kit: a kit sample before a pick, and the chosen kit's cover */}
+            {/* Before a pick, a kit sample. After it, the chosen kit's cover, then the saved book opened from its file chip. */}
             <div style={{ position: 'absolute', inset: 0, opacity: v.kitOp, transition: v.kitTr }}>
               <LoopImage
                 name="kit" width="606" height="280"
@@ -1531,51 +1532,7 @@ export default function LoopTablet({ active }) {
                 }}
               />
             </div>
-            <div style={{ position: 'absolute', inset: 0, opacity: v.sgOp, transition: v.sgTr }}>
-              <LoopImage
-                name="guide-1" width="300" height="424"
-                style={{
-                  position: 'absolute', left: '50%', top: 44, width: 300, height: 424, marginLeft: -150,
-                  display: 'block', background: '#FFFFFF', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
-                  transform: `translateY(${v.sgY})`,
-                  transition: 'transform 420ms cubic-bezier(.23,1,.32,1) 100ms',
-                }}
-              />
-            </div>
-            {/* The saved book, opened from its file chip: its first three pages, rendered by the app's own exporter for this kit */}
-            <div
-              style={{
-                position: 'absolute', inset: 0, background: '#F4F4F6', opacity: v.guideOp,
-                transform: `scale(${v.guideSc})`, transformOrigin: '84% 8%', transition: v.guideTr,
-              }}
-            >
-              <div style={{ position: 'absolute', left: 12, top: 46, display: 'flex', gap: 12 }}>
-                <LoopImage
-                  name="guide-1" width="300" height="424"
-                  style={{
-                    display: 'block', flex: 'none', width: 300, height: 424, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD0}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD0}`,
-                  }}
-                />
-                <LoopImage
-                  name="guide-2" width="300" height="424"
-                  style={{
-                    display: 'block', flex: 'none', width: 300, height: 424, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD1}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD1}`,
-                  }}
-                />
-                <LoopImage
-                  name="guide-3" width="300" height="424"
-                  style={{
-                    display: 'block', flex: 'none', width: 300, height: 424, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD2}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD2}`,
-                  }}
-                />
-              </div>
-            </div>
+            <ExportBook v={v} m={BOOK} />
             <span
               style={{
                 position: 'absolute', right: 14, top: 14, height: 28, padding: '0 12px', borderRadius: 999,

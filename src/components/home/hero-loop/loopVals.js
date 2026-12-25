@@ -68,7 +68,7 @@ export function deriveVals(loop, model, geo) {
       tr: `background 600ms ${EASE} ${delay}ms, color 600ms ease ${delay}ms`,
     }
   })
-  const tints = TONES.map((t, i) => ({ tone: `T${t}`, c: tone(pal[0], t), hl: s === 0 && at('h5') && i === 2 ? dim('.1') : 'transparent' }))
+  const tints = TONES.map((t, i) => ({ tone: `T${t}`, c: tone(pal[0], t), hl: s === 0 && at('h5') && i === 2 ? dim('.1') : 'transparent', hd: at('h5') ? hd : '0ms' }))
 
   // Font pair
   const headName = P('pFr') ? TYPE.family : 'Bricolage Grotesque'
@@ -87,8 +87,9 @@ export function deriveVals(loop, model, geo) {
     return { n, bg: on ? INK : 'transparent', c: on ? ON_INK : dim('.72'), sc: pressed('pDisp') && i === 3 ? 0.97 : 1 }
   })
   const textAt = (prefix, keys) => keys.reduce((t, [txt], i) => (P(prefix + i) ? txt : t), '')
-  const typed = s === 1 ? textAt('k', FIELD_KEYS) : ''
-  const focused = s === 1 && P('pField')
+  // Kept past the chapter, so nothing in the view changes back while it fades out.
+  const typed = textAt('k', FIELD_KEYS)
+  const focused = P('pField')
 
   // Type scale
   const ratio = P('pPick') ? 1.618 : 1.25
@@ -175,7 +176,7 @@ export function deriveVals(loop, model, geo) {
     toolLabels: TOOLS.map(([n, name]) => ({ name, op: layer(n), tr: sceneTr(n), hid: s === n ? 'false' : 'true' })),
     // Past Palette the dot is the kit's primary, L4B Blue. At the seam the bar changes with the scene, not before it.
     toolDot: s === 0 ? pal[0] : BLUE, dotDelay: rewound ? '300ms' : '0ms', actionDelay: rewound ? '300ms' : '0ms',
-    actionName: s === 1 ? 'Shuffle' : 'Randomise', actionOp: s === 0 || s === 1 ? 1 : 0, kbdOp: s === 0 ? 1 : 0,
+    actionName: s === 1 || s === 2 ? 'Shuffle' : 'Randomise', actionOp: s === 0 || s === 1 ? 1 : 0, kbdOp: s === 0 ? 1 : 0,
     actionBg: press === 1 && cy < 60 && cx < 360 ? dim('.14') : 'transparent',
     actionScale: press === 1 && cy < 60 && cx < 360 ? 0.97 : 1,
     exportBg: pressed('pExp') ? dim('.14') : 'transparent', exportScale: pressed('pExp') ? 0.97 : 1,
@@ -192,7 +193,7 @@ export function deriveVals(loop, model, geo) {
     headBorder: at('goHead', 'pHead') ? dim('.5') : dim('.16'), headScale: pressed('pHead') ? 0.97 : 1,
     specimen: typed || 'Typography that carries the whole page',
     fieldText: typed || (focused ? '' : 'Your own words…'), fieldC: typed ? INK : dim('.6'),
-    fieldBorder: focused ? INK : dim('.16'), caretOp: focused ? 1 : 0, caretClass: focused && !/^k\d/.test(beat) ? 'blink' : '',
+    fieldBorder: focused ? INK : dim('.16'), caretOp: focused ? 1 : 0, caretClass: s === 1 && focused && !/^k\d/.test(beat) ? 'blink' : '',
     dlgScrim: dlg ? 0.6 : 0, dlgOp: dlg ? 1 : 0, dlgScale: dlg ? 1 : 0.96, chips, tiles,
 
     op2: layer(2),

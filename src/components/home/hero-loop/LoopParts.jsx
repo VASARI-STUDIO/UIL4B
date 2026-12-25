@@ -1,4 +1,4 @@
-import { IMAGES } from './loopData'
+import { IMAGES, fs } from './loopData'
 
 // THE PARTS EVERY SIZE OF THE PANEL SHARES: the pause control, the chapter
 // buttons, Next, the export rows and the pictures. A size passes `box`, the few
@@ -17,7 +17,7 @@ export function PauseButton({ loop, v, box }) {
       aria-label={v.toggleLabel}
       style={{
         padding: '0 8px 0 4px', border: 0, borderRadius: 999, background: 'transparent', color: INK,
-        display: v.showControl, alignItems: 'center', gap: 6, cursor: 'pointer', font: `500 12px/16px ${FONT}`, ...box,
+        display: v.showControl, alignItems: 'center', gap: 6, cursor: 'pointer', font: `500 ${fs(12)}/16px ${FONT}`, ...box,
       }}
     >
       <span
@@ -59,7 +59,7 @@ export function ChapterButtons({ loop, v, box }) {
       aria-label={ch.aria}
       style={{
         padding: 0, border: 0, background: 'transparent', display: 'flex', flexDirection: 'column', justifyContent: 'center',
-        gap: 7, textAlign: 'left', cursor: 'pointer', font: `500 12px/16px ${FONT}`, ...box,
+        gap: 7, textAlign: 'left', cursor: 'pointer', font: `500 ${fs(12)}/16px ${FONT}`, ...box,
       }}
     >
       <span className="lp-seg-l" style={{ color: ch.c, transition: `color 160ms ${EASE}` }}>{ch.n}</span>
@@ -100,7 +100,7 @@ export function NextButton({ loop, v, box }) {
       aria-label={v.nextAria}
       style={{
         '--hd': v.nextHd, padding: '0 12px 0 16px', border: '1px solid rgba(var(--hl-ink-rgb),.2)', borderRadius: 999, color: INK,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, font: `500 13px ${FONT}`,
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, font: `500 ${fs(13)} ${FONT}`,
         whiteSpace: 'nowrap', cursor: 'pointer', ...box,
       }}
     >
@@ -108,6 +108,7 @@ export function NextButton({ loop, v, box }) {
       <svg
         aria-hidden="true"
         className={`mi-nx ${v.nextDirCls}`}
+        style={{ flex: 'none' }}
         width="14"
         height="14"
         viewBox="0 0 24 24"
@@ -171,6 +172,7 @@ export function ExportRows({ rows, m }) {
  */
 export function LoopImage({ name, width, height, drawn: drawnWidth, style, ...rest }) {
   const img = IMAGES[name]
+  if (img.src) return <img src={img.src} alt="" width={width} height={height} decoding="async" draggable={false} style={style} {...rest} />
   const drawn = drawnWidth ?? (typeof style?.width === 'number' ? style.width : width)
   const set = (ext) => img.widths.map((w) => `${img.path}-${w}.${ext} ${w}w`).join(', ')
   return (
@@ -189,5 +191,55 @@ export function LoopImage({ name, width, height, drawn: drawnWidth, style, ...re
         {...rest}
       />
     </picture>
+  )
+}
+
+/**
+ * The chosen kit in its 16:9 shape: its cover, then the saved book opened from
+ * the file chip, one page large and two beside it. `m` is the size's metrics:
+ * the cover's width and top, the large page's width, the gap and the top.
+ */
+export function ExportBook({ v, m }) {
+  const tall = (w) => (w * 9) / 16
+  const side = ((tall(m.page) - m.gap) / 2) * (16 / 9)
+  const page = (name, width, delay, place) => (
+    <LoopImage
+      name={name} width="1280" height="720"
+      style={{
+        display: 'block', width, height: tall(width), background: '#FFFFFF', boxShadow: '0 1px 7px rgba(16,16,20,.12)',
+        opacity: v.gOp, transform: `translateY(${v.gY})`, transition: `opacity 300ms ${EASE} ${delay}, transform 420ms ${EASE} ${delay}`, ...place,
+      }}
+    />
+  )
+  return (
+    <>
+      <div style={{ position: 'absolute', inset: 0, opacity: v.sgOp, transition: v.sgTr }}>
+        <LoopImage
+          name="page-cover" width="1280" height="720"
+          style={{
+            position: 'absolute', left: '50%', top: m.coverTop, width: m.cover, height: tall(m.cover), marginLeft: -m.cover / 2,
+            display: 'block', background: '#FFFFFF', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
+            transform: `translateY(${v.sgY})`, transition: `transform 420ms ${EASE} 100ms`,
+          }}
+        />
+      </div>
+      <div
+        style={{
+          position: 'absolute', inset: 0, background: '#F4F4F6', opacity: v.guideOp,
+          transform: `scale(${v.guideSc})`, transformOrigin: '84% 8%', transition: v.guideTr,
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute', left: 0, right: 0, top: m.top, display: 'grid', justifyContent: 'center',
+            gridTemplateColumns: `${m.page}px ${side}px`, gap: m.gap,
+          }}
+        >
+          {page('page-cover', m.page, v.gD0, { gridRow: 'span 2' })}
+          {page('page-colours', side, v.gD1)}
+          {page('page-type', side, v.gD2)}
+        </div>
+      </div>
+    </>
   )
 }

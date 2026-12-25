@@ -1,8 +1,8 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, fs, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, stackedRows } from './loopVals'
-import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
+import { ExportBook, ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
 import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
@@ -89,7 +89,8 @@ const GEO = {
   rows: stackedRows({ row: 40, gap: 4, run: 16, shift: 36 }),
   bars: { base: 220, size: 240 },
 }
-const EXPORT_ROW = { width: 320, height: 40, padX: 16, gap: 12, font: 14, dot: 16, dotIn: 7, tagH: 20, tagPadX: 9, tagFont: 11.5 }
+const EXPORT_ROW = { width: 320, height: 40, padX: 16, gap: 12, font: 14, dot: 16, dotIn: 7, tagH: 20, tagPadX: 9, tagFont: fs(11.5) }
+const BOOK = { cover: 680, coverTop: 52, page: 562, gap: 16, top: 90 }
 
 export default function LoopLarge({ active }) {
   const loop = useLoop(MODEL, { active })
@@ -135,7 +136,7 @@ export default function LoopLarge({ active }) {
           style={{
             position: 'absolute', left: 56, top: 10, height: 36, padding: '0 16px', borderRadius: 999,
             border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', alignItems: 'center', gap: 8,
-            fontSize: 13.5, fontWeight: 500, whiteSpace: 'nowrap',
+            fontSize: fs(13.5), fontWeight: 500, whiteSpace: 'nowrap',
           }}
         >
           <span
@@ -153,17 +154,17 @@ export default function LoopLarge({ active }) {
         <span
           aria-hidden="true"
           style={{
-            position: 'absolute', left: 200, top: 10, width: 140, height: 36, boxSizing: 'border-box',
-            padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
+            position: 'absolute', left: 200, top: 10, width: 144, height: 36, boxSizing: 'border-box',
+            padding: '0 11px 0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
             background: v.actionBg, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            fontSize: 13.5, opacity: v.actionOp, transform: `scale(${v.actionScale})`,
+            fontSize: fs(13.5), opacity: v.actionOp, transform: `scale(${v.actionScale})`,
             transition: `background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1) ${v.actionDelay}`,
           }}
         >
           {v.actionName}
           <kbd
             style={{
-              fontFamily: "'Geist Mono', monospace", fontSize: 10.5, letterSpacing: '.06em',
+              fontFamily: "'Geist Mono', monospace", fontSize: fs(10.5),
               color: 'rgba(var(--hl-ink-rgb),.6)', opacity: v.kbdOp,
             }}
           >
@@ -198,7 +199,7 @@ export default function LoopLarge({ active }) {
             style={{
               position: 'relative', width: 100, height: 36, boxSizing: 'border-box', borderRadius: 999,
               border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: v.exportBg, display: 'flex',
-              alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: 13.5, opacity: v.exportOp,
+              alignItems: 'center', justifyContent: 'center', gap: 8, fontSize: fs(13.5), opacity: v.exportOp,
               transform: `scale(${v.exportScale})`,
               transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1), opacity 200ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -325,7 +326,7 @@ export default function LoopLarge({ active }) {
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </span>
-            <span style={{ fontSize: 12, letterSpacing: '.06em', color: 'rgba(var(--hl-ink-rgb),.6)' }}>ADD</span>
+            <span style={{ fontSize: fs(12), letterSpacing: '.06em', color: 'rgba(var(--hl-ink-rgb),.6)' }}>ADD</span>
           </div>
           <div
             style={{
@@ -345,7 +346,7 @@ export default function LoopLarge({ active }) {
               Tints
               <span
                 style={{
-                  fontFamily: "'Geist Mono', monospace", fontSize: 12, fontWeight: 400,
+                  fontFamily: "'Geist Mono', monospace", fontSize: fs(12), fontWeight: 400,
                   color: 'rgba(var(--hl-ink-rgb),.6)',
                 }}
               >
@@ -356,8 +357,8 @@ export default function LoopLarge({ active }) {
                 <span key={idx}
                   style={{
                     height: 30, padding: '0 8px 0 12px', borderRadius: 999, display: 'flex',
-                    alignItems: 'center', gap: 12, fontSize: 12.5, background: t.hl,
-                    transition: `background 150ms ease ${v.hd}`,
+                    alignItems: 'center', gap: 12, fontSize: fs(12.5), background: t.hl,
+                    transition: `background 150ms ease ${t.hd}`,
                   }}
                 >
                   <span
@@ -372,7 +373,7 @@ export default function LoopLarge({ active }) {
             <span
               style={{
                 marginTop: 8, height: 38, borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
-                display: 'grid', placeItems: 'center', fontSize: 13.5,
+                display: 'grid', placeItems: 'center', fontSize: fs(13.5),
               }}
             >
               Open in Tint Generator
@@ -390,7 +391,7 @@ export default function LoopLarge({ active }) {
             <span
               style={{
                 height: 34, padding: '0 16px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
-                display: 'grid', placeItems: 'center', fontSize: 13.5,
+                display: 'grid', placeItems: 'center', fontSize: fs(13.5),
               }}
             >
               Article
@@ -398,7 +399,7 @@ export default function LoopLarge({ active }) {
             <span
               style={{
                 height: 34, padding: '0 16px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
-                display: 'grid', placeItems: 'center', fontSize: 13.5, color: 'rgba(var(--hl-ink-rgb),.72)',
+                display: 'grid', placeItems: 'center', fontSize: fs(13.5), color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Product page
@@ -406,7 +407,7 @@ export default function LoopLarge({ active }) {
             <span
               style={{
                 height: 34, padding: '0 16px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
-                display: 'grid', placeItems: 'center', fontSize: 13.5, color: 'rgba(var(--hl-ink-rgb),.72)',
+                display: 'grid', placeItems: 'center', fontSize: fs(13.5), color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Letterforms
@@ -444,7 +445,7 @@ export default function LoopLarge({ active }) {
           >
             <p
               style={{
-                position: 'absolute', left: 28, top: 28, margin: 0, fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
+                position: 'absolute', left: 28, top: 28, margin: 0, fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Heading family
@@ -464,13 +465,13 @@ export default function LoopLarge({ active }) {
                 >
                   {v.headName}
                 </span>
-                <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{v.headMeta}</span>
+                <span style={{ fontSize: fs(12), color: 'rgba(var(--hl-ink-rgb),.6)' }}>{v.headMeta}</span>
               </span>
-              <span style={{ fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.68)' }}>Browse</span>
+              <span style={{ fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.68)' }}>Browse</span>
             </span>
             <p
               style={{
-                position: 'absolute', left: 28, top: 146, margin: 0, fontSize: 13,
+                position: 'absolute', left: 28, top: 146, margin: 0, fontSize: fs(13),
                 color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
@@ -491,13 +492,13 @@ export default function LoopLarge({ active }) {
                 >
                   IBM Plex Sans
                 </span>
-                <span style={{ fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)' }}>Sans · 7 weights</span>
+                <span style={{ fontSize: fs(12), color: 'rgba(var(--hl-ink-rgb),.6)' }}>Sans · 7 weights</span>
               </span>
-              <span style={{ fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.68)' }}>Browse</span>
+              <span style={{ fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.68)' }}>Browse</span>
             </span>
             <p
               style={{
-                position: 'absolute', left: 28, top: 264, margin: 0, fontSize: 13,
+                position: 'absolute', left: 28, top: 264, margin: 0, fontSize: fs(13),
                 color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
@@ -557,7 +558,7 @@ export default function LoopLarge({ active }) {
                     style={{
                       height: 34, padding: '0 16px', borderRadius: 999, boxSizing: 'border-box',
                       border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: ch.bg, color: ch.c,
-                      display: 'grid', placeItems: 'center', fontSize: 13.5, transform: `scale(${ch.sc})`,
+                      display: 'grid', placeItems: 'center', fontSize: fs(13.5), transform: `scale(${ch.sc})`,
                       transition: 'background 150ms ease, color 150ms ease, transform 120ms cubic-bezier(.23,1,.32,1)',
                     }}
                   >
@@ -602,10 +603,10 @@ export default function LoopLarge({ active }) {
                       }}
                     >
                       <span style={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-                        <span style={{ fontSize: 13, lineHeight: 1.2, color: 'var(--hl-ink)', whiteSpace: 'nowrap' }}>
+                        <span style={{ fontSize: fs(13), lineHeight: 1.2, color: 'var(--hl-ink)', whiteSpace: 'nowrap' }}>
                           {ti.name}
                         </span>
-                        <span style={{ fontSize: 11.5, lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.55)' }}>{ti.meta}</span>
+                        <span style={{ fontSize: fs(11.5), lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.55)' }}>{ti.meta}</span>
                       </span>
                       <span
                         aria-hidden="true"
@@ -652,7 +653,7 @@ export default function LoopLarge({ active }) {
             </svg>
           </span>
           <span
-            style={{ position: 'absolute', left: 316, top: 32, fontSize: 13.5, color: 'rgba(var(--hl-ink-rgb),.6)' }}
+            style={{ position: 'absolute', left: 316, top: 32, fontSize: fs(13.5), color: 'rgba(var(--hl-ink-rgb),.6)' }}
           >
             Base size
           </span>
@@ -680,7 +681,7 @@ export default function LoopLarge({ active }) {
           </span>
           <span
             style={{
-              position: 'absolute', left: 644, top: 31, fontFamily: "'Geist Mono', monospace", fontSize: 13.5,
+              position: 'absolute', left: 644, top: 31, fontFamily: "'Geist Mono', monospace", fontSize: fs(13.5),
             }}
           >
             {v.baseLabel}
@@ -689,7 +690,7 @@ export default function LoopLarge({ active }) {
             style={{
               position: 'absolute', right: 28, top: 20, height: 44, padding: 4, boxSizing: 'border-box',
               borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', gap: 2,
-              fontSize: 13.5,
+              fontSize: fs(13.5),
             }}
           >
             <span
@@ -727,13 +728,13 @@ export default function LoopLarge({ active }) {
                 >
                   <span
                     style={{
-                      width: 108, fontFamily: "'Geist Mono', monospace", fontSize: 13,
+                      width: 108, fontFamily: "'Geist Mono', monospace", fontSize: fs(13),
                       color: 'rgba(var(--hl-ink-rgb),.6)',
                     }}
                   >
                     {l.tag}
                   </span>
-                  <span style={{ width: 56, fontFamily: "'Geist Mono', monospace", fontSize: 13.5 }}>{l.px}</span>
+                  <span style={{ width: 56, fontFamily: "'Geist Mono', monospace", fontSize: fs(13.5) }}>{l.px}</span>
                   <span
                     style={{
                       width: 280, height: 12, borderRadius: 999, background: BLUE,
@@ -753,7 +754,7 @@ export default function LoopLarge({ active }) {
             <p
               style={{
                 position: 'absolute', left: 40, top: 32, margin: 0, fontFamily: "'Geist Mono', monospace",
-                fontSize: 12, letterSpacing: '.08em', color: '#6B6A66',
+                fontSize: fs(12), letterSpacing: '.08em', color: '#6B6A66',
               }}
             >
               --text-xl · {v.h1Label}
@@ -821,7 +822,7 @@ export default function LoopLarge({ active }) {
                   {r.n}
                   <span
                     style={{
-                      fontFamily: "'Geist Mono', monospace", fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
+                      fontFamily: "'Geist Mono', monospace", fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)',
                     }}
                   >
                     {r.v}
@@ -862,7 +863,7 @@ export default function LoopLarge({ active }) {
             style={{
               position: 'absolute', left: 348, top: 20, height: 44, padding: 4, boxSizing: 'border-box',
               borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', gap: 2,
-              fontSize: 13.5,
+              fontSize: fs(13.5),
             }}
           >
             <span
@@ -958,14 +959,14 @@ export default function LoopLarge({ active }) {
             <p
               style={{
                 position: 'absolute', left: 24, top: 222, margin: 0, fontFamily: "'Geist Mono', monospace",
-                fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
+                fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               {SEARCH}
             </p>
             <p
               style={{
-                position: 'absolute', left: 24, width: 180, top: 262, margin: 0, fontSize: 13,
+                position: 'absolute', left: 24, width: 180, top: 262, margin: 0, fontSize: fs(13),
                 color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
@@ -979,7 +980,7 @@ export default function LoopLarge({ active }) {
                 style={{
                   width: 89, height: 40, boxSizing: 'border-box', borderRadius: 999,
                   border: `1px solid ${v.flipHBorder}`, background: v.flipHBg, color: v.flipHC, display: 'grid',
-                  placeItems: 'center', fontSize: 13, transform: `scale(${v.flipHScale})`,
+                  placeItems: 'center', fontSize: fs(13), transform: `scale(${v.flipHScale})`,
                   transition: `background 150ms ease, color 150ms ease, border-color 150ms ease ${v.hd}, transform 120ms cubic-bezier(.23,1,.32,1)`,
                 }}
               >
@@ -989,7 +990,7 @@ export default function LoopLarge({ active }) {
                 style={{
                   width: 89, height: 40, boxSizing: 'border-box', borderRadius: 999,
                   border: `1px solid ${v.flipVBorder}`, background: v.flipVBg, color: v.flipVC, display: 'grid',
-                  placeItems: 'center', fontSize: 13, transform: `scale(${v.flipVScale})`,
+                  placeItems: 'center', fontSize: fs(13), transform: `scale(${v.flipVScale})`,
                   transition: `background 150ms ease, color 150ms ease, border-color 150ms ease ${v.hd}, transform 120ms cubic-bezier(.23,1,.32,1)`,
                 }}
               >
@@ -999,7 +1000,7 @@ export default function LoopLarge({ active }) {
             <p
               style={{
                 position: 'absolute', left: 228, top: 28, right: 30, margin: 0, display: 'flex',
-                justifyContent: 'space-between', fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
+                justifyContent: 'space-between', fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Size
@@ -1029,7 +1030,7 @@ export default function LoopLarge({ active }) {
             </span>
             <p
               style={{
-                position: 'absolute', left: 228, top: 100, margin: 0, fontSize: 13,
+                position: 'absolute', left: 228, top: 100, margin: 0, fontSize: fs(13),
                 color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
@@ -1059,7 +1060,7 @@ export default function LoopLarge({ active }) {
             <p
               style={{
                 position: 'absolute', left: 228, top: 184, right: 30, margin: 0, display: 'flex',
-                justifyContent: 'space-between', fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
+                justifyContent: 'space-between', fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Stroke
@@ -1090,7 +1091,7 @@ export default function LoopLarge({ active }) {
             <p
               style={{
                 position: 'absolute', left: 228, top: 256, right: 30, margin: 0, display: 'flex',
-                justifyContent: 'space-between', alignItems: 'center', fontSize: 13,
+                justifyContent: 'space-between', alignItems: 'center', fontSize: fs(13),
                 color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
@@ -1098,7 +1099,7 @@ export default function LoopLarge({ active }) {
               <span
                 style={{
                   height: 20, padding: '0 9px', borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.1)',
-                  color: 'var(--hl-ink)', fontSize: 11.5, display: 'grid', placeItems: 'center',
+                  color: 'var(--hl-ink)', fontSize: fs(11.5), display: 'grid', placeItems: 'center',
                 }}
               >
                 Pro
@@ -1106,7 +1107,7 @@ export default function LoopLarge({ active }) {
             </p>
             <span
               style={{
-                position: 'absolute', left: 228, top: 304, fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.72)',
+                position: 'absolute', left: 228, top: 304, fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Ends
@@ -1117,7 +1118,7 @@ export default function LoopLarge({ active }) {
                     style={{
                       width: 58, height: 32, borderRadius: 999, boxSizing: 'border-box',
                       border: `1px solid ${e.border}`, background: e.bg, color: e.c, display: 'grid',
-                      placeItems: 'center', fontSize: 12, transform: `scale(${e.sc})`,
+                      placeItems: 'center', fontSize: fs(12), transform: `scale(${e.sc})`,
                       transition: `background 150ms ease, color 150ms ease, border-color 150ms ease ${v.hd}, transform 120ms cubic-bezier(.23,1,.32,1)`,
                     }}
                   >
@@ -1132,7 +1133,7 @@ export default function LoopLarge({ active }) {
             </div>
             <span
               style={{
-                position: 'absolute', left: 228, top: 348, fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.72)',
+                position: 'absolute', left: 228, top: 348, fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.72)',
               }}
             >
               Corners
@@ -1143,7 +1144,7 @@ export default function LoopLarge({ active }) {
                     style={{
                       width: 58, height: 32, borderRadius: 999, boxSizing: 'border-box',
                       border: `1px solid ${o.border}`, background: o.bg, color: o.c, display: 'grid',
-                      placeItems: 'center', fontSize: 12, transform: `scale(${o.sc})`,
+                      placeItems: 'center', fontSize: fs(12), transform: `scale(${o.sc})`,
                       transition: `background 150ms ease, color 150ms ease, border-color 150ms ease ${v.hd}, transform 120ms cubic-bezier(.23,1,.32,1)`,
                     }}
                   >
@@ -1187,7 +1188,7 @@ export default function LoopLarge({ active }) {
               <p
                 style={{
                   position: 'absolute', left: 12, right: 12, top: 10, margin: 0, display: 'flex',
-                  justifyContent: 'space-between', alignItems: 'center', fontSize: 13,
+                  justifyContent: 'space-between', alignItems: 'center', fontSize: fs(13),
                   color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
@@ -1246,7 +1247,7 @@ export default function LoopLarge({ active }) {
                 style={{
                   position: 'absolute', left: 12, top: 196, width: 188, height: 32, boxSizing: 'border-box',
                   padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.16)',
-                  display: 'flex', alignItems: 'center', fontFamily: "'Geist Mono', monospace", fontSize: 13,
+                  display: 'flex', alignItems: 'center', fontFamily: "'Geist Mono', monospace", fontSize: fs(13),
                 }}
               >
                 {v.pkHexText}
@@ -1255,7 +1256,7 @@ export default function LoopLarge({ active }) {
                 style={{
                   position: 'absolute', left: 210, top: 196, width: 54, height: 32, boxSizing: 'border-box',
                   borderRadius: 999, background: 'rgba(var(--hl-ink-rgb),.08)', display: 'grid', placeItems: 'center',
-                  fontFamily: "'Geist Mono', monospace", fontSize: 11.5, color: 'rgba(var(--hl-ink-rgb),.72)',
+                  fontFamily: "'Geist Mono', monospace", fontSize: fs(11.5), color: 'rgba(var(--hl-ink-rgb),.72)',
                 }}
               >
                 HEX
@@ -1272,7 +1273,7 @@ export default function LoopLarge({ active }) {
         >
           <p
             style={{
-              position: 'absolute', left: 28, top: 40, width: 780, margin: 0, fontSize: 12, lineHeight: 1.45,
+              position: 'absolute', left: 28, top: 40, width: 780, margin: 0, fontSize: fs(12), lineHeight: 1.45,
               color: 'rgba(var(--hl-ink-rgb),.55)',
             }}
           >
@@ -1302,7 +1303,7 @@ export default function LoopLarge({ active }) {
               style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 6 }}
             >
               <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 14 }}>{LOOP_PHOTO.file}</span>
-              <span style={{ fontSize: 13.5, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{PHOTO_META}</span>
+              <span style={{ fontSize: fs(13.5), color: 'rgba(var(--hl-ink-rgb),.6)' }}>{PHOTO_META}</span>
               <span
                 style={{
                   position: 'relative', marginTop: 12, minHeight: 180, boxSizing: 'border-box',
@@ -1342,14 +1343,14 @@ export default function LoopLarge({ active }) {
                   transition: 'opacity 250ms ease',
                 }}
               >
-                <span style={{ flex: 1, fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)' }}>
-                  <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12 }}>{v.charCount}</span>
-                  chars
+                <span style={{ flex: 1, fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)' }}>
+                  <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: fs(12) }}>{v.charCount}</span>{' '}
+                  characters
                 </span>
                 <span
                   style={{
                     height: 36, padding: '0 18px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
-                    display: 'grid', placeItems: 'center', fontSize: 13.5, fontWeight: 500,
+                    display: 'grid', placeItems: 'center', fontSize: fs(13.5), fontWeight: 500,
                     transform: `scale(${v.copy6Scale})`,
                     transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
                   }}
@@ -1360,7 +1361,7 @@ export default function LoopLarge({ active }) {
                   style={{
                     height: 36, padding: '0 18px', boxSizing: 'border-box', borderRadius: 999,
                     border: '1px solid rgba(var(--hl-ink-rgb),.16)', display: 'grid', placeItems: 'center',
-                    fontSize: 13.5,
+                    fontSize: fs(13.5),
                   }}
                 >
                   Retry
@@ -1376,7 +1377,7 @@ export default function LoopLarge({ active }) {
           >
             <p
               style={{
-                position: 'absolute', left: 28, top: 62, margin: 0, fontSize: 13, color: 'rgba(var(--hl-ink-rgb),.6)',
+                position: 'absolute', left: 28, top: 62, margin: 0, fontSize: fs(13), color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Page context
@@ -1392,13 +1393,13 @@ export default function LoopLarge({ active }) {
             </span>
             <p
               style={{
-                position: 'absolute', left: 28, top: 156, margin: 0, fontSize: 13,
+                position: 'absolute', left: 28, top: 156, margin: 0, fontSize: fs(13),
                 color: 'rgba(var(--hl-ink-rgb),.6)',
               }}
             >
               Length
             </p>
-            <div style={{ position: 'absolute', left: 28, top: 180, display: 'flex', gap: 6, fontSize: 13.5 }}>
+            <div style={{ position: 'absolute', left: 28, top: 180, display: 'flex', gap: 6, fontSize: fs(13.5) }}>
               <span
                 style={{
                   height: 38, padding: '0 18px', borderRadius: 999, background: 'var(--hl-pill)', color: 'var(--hl-pill-ink)',
@@ -1447,7 +1448,7 @@ export default function LoopLarge({ active }) {
         >
           <p
             style={{
-              position: 'absolute', left: 28, top: 44, margin: 0, fontSize: 12, letterSpacing: '.06em',
+              position: 'absolute', left: 28, top: 44, margin: 0, fontSize: fs(12), letterSpacing: '.06em',
               color: 'rgba(var(--hl-ink-rgb),.6)',
             }}
           >
@@ -1463,7 +1464,7 @@ export default function LoopLarge({ active }) {
               style={{
                 position: 'absolute', left: 44, top: 44, height: 32, boxSizing: 'border-box', padding: 2,
                 borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.12)', display: 'flex',
-                alignItems: 'stretch', fontSize: 13, opacity: v.swOp, transform: `translateY(${v.swY}px)`,
+                alignItems: 'stretch', fontSize: fs(13), opacity: v.swOp, transform: `translateY(${v.swY}px)`,
                 transition: 'opacity 200ms ease-out 60ms, transform 220ms cubic-bezier(.23,1,.32,1)',
               }}
             >
@@ -1502,7 +1503,7 @@ export default function LoopLarge({ active }) {
             style={{
               position: 'absolute', left: 28, top: 452, width: 320, height: 44, borderRadius: 999,
               background: 'rgba(var(--hl-ink-rgb),.1)', display: 'flex', alignItems: 'center',
-              justifyContent: 'center', gap: 8, fontSize: 15, opacity: v.doneOp,
+              justifyContent: 'center', gap: 8, fontSize: 14, opacity: v.doneOp,
               transform: `translateY(${v.doneY})`,
               transition: 'opacity 300ms ease-out, transform 400ms cubic-bezier(.23,1,.32,1)',
             }}
@@ -1530,7 +1531,7 @@ export default function LoopLarge({ active }) {
               background: '#1B1C20', overflow: 'hidden',
             }}
           >
-            {/* The format previews, both built by the app's own exporters for this kit: a kit sample before a pick, and the chosen kit's cover */}
+            {/* Before a pick, a kit sample. After it, the chosen kit's cover, then the saved book opened from its file chip. */}
             <div style={{ position: 'absolute', inset: 0, opacity: v.kitOp, transition: v.kitTr }}>
               <LoopImage
                 name="kit" width="870" height="402"
@@ -1540,56 +1541,12 @@ export default function LoopLarge({ active }) {
                 }}
               />
             </div>
-            <div style={{ position: 'absolute', inset: 0, opacity: v.sgOp, transition: v.sgTr }}>
-              <LoopImage
-                name="guide-1" width="400" height="566"
-                style={{
-                  position: 'absolute', left: '50%', top: 50, width: 400, height: 566, marginLeft: -200,
-                  display: 'block', background: '#FFFFFF', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
-                  transform: `translateY(${v.sgY})`,
-                  transition: 'transform 420ms cubic-bezier(.23,1,.32,1) 100ms',
-                }}
-              />
-            </div>
-            {/* The saved book, opened from its file chip: its first three pages, rendered by the app's own exporter for this kit */}
-            <div
-              style={{
-                position: 'absolute', inset: 0, background: '#F4F4F6', opacity: v.guideOp,
-                transform: `scale(${v.guideSc})`, transformOrigin: '84% 8%', transition: v.guideTr,
-              }}
-            >
-              <div style={{ position: 'absolute', left: 24, top: 50, display: 'flex', gap: 16 }}>
-                <LoopImage
-                  name="guide-1" width="400" height="566"
-                  style={{
-                    display: 'block', flex: 'none', width: 400, height: 566, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD0}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD0}`,
-                  }}
-                />
-                <LoopImage
-                  name="guide-2" width="400" height="566"
-                  style={{
-                    display: 'block', flex: 'none', width: 400, height: 566, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD1}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD1}`,
-                  }}
-                />
-                <LoopImage
-                  name="guide-3" width="400" height="566"
-                  style={{
-                    display: 'block', flex: 'none', width: 400, height: 566, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD2}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD2}`,
-                  }}
-                />
-              </div>
-            </div>
+            <ExportBook v={v} m={BOOK} />
             <span
               style={{
                 position: 'absolute', right: 14, top: 14, height: 30, padding: '0 12px', borderRadius: 999,
                 background: v.chipBg, boxShadow: v.chipRing, color: '#EFEEEA', display: 'flex',
-                alignItems: 'center', gap: 6, fontFamily: "'Geist Mono', monospace", fontSize: 12,
+                alignItems: 'center', gap: 6, fontFamily: "'Geist Mono', monospace", fontSize: fs(12),
                 transform: `scale(${v.chipScale})`,
                 transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), box-shadow 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1)',
               }}

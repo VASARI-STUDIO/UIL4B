@@ -4,10 +4,14 @@
 import {
   BLUE, BRAND, ICON_SEARCH, INK, LOOP_NAMES, LOOP_PALETTES, TYPE, WHITE, hexToHsv,
 } from '../uil4bKit.js';
-import { KIT_MENU, KIT_SHAPES } from '../../../config/exportKitMenu.js';
+import { KIT_MENU, KIT_SHAPES, samplePageUrl } from '../../../config/exportKitMenu.js';
 import { FREE_KIT } from '../../../data/exportThemes.js';
 import { formatFileName } from '../../../utils/exportFileName.js';
 
+// A panel text size that never draws under 12px: a short window scales the whole panel down (--hm-zoom, home-hero.css).
+export const fs = (px) => `max(${px}px, calc(12px / var(--hm-zoom, 1)))`;
+
+const FREE = KIT_MENU.find((k) => k.id === FREE_KIT);
 // The Export step's rows are the live Export dialog's kits, in its order: the free kit untagged, the rest Pro.
 export const EXPORT_KIT_ROWS = KIT_MENU.map((k) => [k.name, k.id === FREE_KIT ? '' : 'Pro']);
 // The page shapes the dialog offers under the chosen kit, with its own labels (Web is a tile of its own there).
@@ -142,13 +146,14 @@ export const tone = (hex, l) => {
 
 // The panel accessible name: what the loop shows, in words.
 export const PANEL_LABEL =
-  "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: five named colours, blue is locked, the other four are randomised twice and blue's tints are opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened, showing its first three pages: the cover, the palette with its contrast checks, and the type scale."
+  "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: five named colours, blue is locked, the other four are randomised twice and blue's tints are opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened, showing three of its pages: the cover, the colours by how much they are used, and the typeface."
 // The panel pictures, in the widths the asset set holds (public/hero-loop).
 export const IMAGES = {
   kit: { path: '/hero-loop/ui-kit', widths: [870, 1740] },
-  'guide-1': { path: '/hero-loop/guide-1', widths: [400, 800] },
-  'guide-2': { path: '/hero-loop/guide-2', widths: [400, 800] },
-  'guide-3': { path: '/hero-loop/guide-3', widths: [400, 800] },
+  // The free kit's own 16:9 sample pages.
+  'page-cover': { src: samplePageUrl(FREE, '16x9', 1) },
+  'page-colours': { src: samplePageUrl(FREE, '16x9', 9) },
+  'page-type': { src: samplePageUrl(FREE, '16x9', 11) },
   hallway: { path: '/hero-loop/hallway', widths: [400, 800] },
 }
 
