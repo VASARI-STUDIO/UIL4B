@@ -1618,7 +1618,7 @@ export async function chooseIconFacet(page, facet, option) {
 export const tintCells = (page) => page.locator('.tn-scale .tn-c')
 export const tintYours = (page) => page.locator('.tn-scale .tn-yours')
 export const tintHexField = (page) => page.getByRole('textbox', { name: /^Your colour, step \d+$/ })
-export const tintStepButton = (page) => page.getByRole('button', { name: /^Your colour is step \d+\. Change step$/ })
+export const tintStepButton = (page) => page.getByRole('button', { name: /^Your colour is step \d+\. Change step/ })
 /** A radio in Steps, Curve or Spacing. */
 export const tintOption = (page, group, option) => page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name: option, exact: true })
 

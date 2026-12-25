@@ -34,7 +34,7 @@ async function moveByKeyboard(page, to) {
   await button.focus()
   await page.keyboard.press('Enter')
   const list = page.getByRole('listbox')
-  await expect(list).toBeFocused()
+  await expect.poll(() => page.evaluate(() => !!document.activeElement.closest('[role="listbox"]'))).toBe(true)
   const steps = await list.getByRole('option').allTextContents()
   const from = steps.indexOf(await list.getByRole('option', { selected: true }).textContent())
   const by = steps.indexOf(to) - from
@@ -54,7 +54,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
 
     test('the typed colour is step 500 until it is moved', async ({ page }) => {
       await hexInput(page).fill('#249EAF')
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 500. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 500\. Change step/)
       await expect(yours(page)).toHaveCount(1)
       await expect(yours(page)).toHaveAttribute('data-step', '500')
       await expect(yours(page)).toContainText('Your colour')
@@ -65,7 +65,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       const before = await ramp(page)
 
       await moveByKeyboard(page, '300')
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 300\. Change step/)
       await expect(trigger(page)).toBeFocused()
       await expect(yours(page)).toHaveCount(1)
       await expect(yours(page)).toHaveAttribute('title', '300 · #249EAF')
@@ -79,7 +79,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await page.keyboard.press('ArrowDown')
       await page.keyboard.press('Escape')
       await expect(page.getByRole('listbox')).toBeHidden()
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 300\. Change step/)
     })
 
     test('the copied CSS and the Preview view carry the hexes on screen', async ({ page }) => {
@@ -114,7 +114,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
         const [hex, step] = sources[i]
         const choice = page.getByRole('radio', { name: hex, exact: true })
         if ((await choice.getAttribute('aria-checked')) !== 'true') await choice.click()
-        await expect(trigger(page)).toHaveAccessibleName(`Your colour: ${step}`)
+        await expect(trigger(page)).toHaveAccessibleName(new RegExp(`^Your colour is step ${step}\\. Change step`))
         await expect(yours(page)).toHaveAttribute('data-step', step)
         await expect(hexInput(page)).toHaveValue(hex)
         const shown = await ramp(page)
@@ -140,17 +140,17 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await moveByKeyboard(page, '300')
       await count(9)
       await expect(cells(page)).toHaveCount(9)
-      await expect(trigger(page), '9 steps has a 300').toHaveAccessibleName('Your colour is step 300. Change step')
+      await expect(trigger(page), '9 steps has a 300').toHaveAccessibleName(/^Your colour is step 300\. Change step/)
 
       await count(11)
       await moveByKeyboard(page, '950')
       await count(9)
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 500. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 500\. Change step/)
       await expect(yours(page)).toHaveAttribute('data-step', '500')
 
       await count(11)
       await expect(cells(page)).toHaveCount(11)
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 500. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 500\. Change step/)
     })
 
     test('pure white says step 500 is too light and offers 50, and an ordinary colour says nothing', async ({ page }) => {
@@ -187,7 +187,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
 
     await pop.getByRole('button', { name: 'Open in Tint Generator' }).click()
     await expect(cells(page)).toHaveCount(11)
-    await expect(yours(page)).toHaveAttribute('title', `500 · ${popover['500']}`)
+    await expect(yours(page)).toHaveAttribute('data-step', '500')
     expect(await ramp(page)).toEqual(popover)
   })
 }

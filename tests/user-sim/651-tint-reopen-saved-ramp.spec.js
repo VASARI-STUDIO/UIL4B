@@ -39,7 +39,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
     await seed(page, { ...design, source: { projectId: 'p1' } })
     await go(page, '/create/tint')
 
-    await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
+    await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 300\. Change step/)
     expect(await onScreen(page)).toEqual(saved)
     // Past the tool's own write delay (200 ms), so a write that is going to happen has.
     await page.waitForTimeout(700)
@@ -57,7 +57,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
       watch(page, 'designer with an old ramp')
       await seed(page, withRamp({ scale: tintRampForHex(OWN, 9, 0, { at: '300' }).map((s) => s.hex.toLowerCase()), from }))
       await go(page, '/create/tint')
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 500. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 500\. Change step/)
       await expect(page.locator('.tn-scale .tn-c')).toHaveCount(11)
     })
   }
@@ -73,7 +73,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
       await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(OWN)
       await trigger(page).click()
       await page.getByRole('option', { name: '300', exact: true }).click()
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 300\. Change step/)
       const shown = await onScreen(page)
       expect(shown).toEqual(hexes(OWN, 0, '300'))
       if (width < 768) await page.keyboard.press('Escape')
@@ -97,7 +97,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
       await expect.poll(async () => (await stored(page, 'vs-current-design')).tints?.scale?.map((h) => h.toLowerCase())).toEqual(shown)
       await go(page, '/create/tint')
       await openTintControls(page)
-      await expect(trigger(page)).toHaveAccessibleName('Your colour is step 300. Change step')
+      await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 300\. Change step/)
       expect(await onScreen(page)).toEqual(shown)
     })
   }

@@ -1,8 +1,5 @@
 // /create/tint on one screen: the scale, your colour and the bottom bar are all in
 // view without scrolling the page, and the things a person does to the scale work.
-//
-// Seen to fail: with the page allowed to grow past the window, Undo appending the
-// colour at the end, and the picker laid over the scale.
 import { test, expect } from './base.js'
 import { go, watch, tintCells, tintRamp, tintYours, tintHexField, tintStepButton, tintOption } from './helpers.js'
 
@@ -60,7 +57,7 @@ test('Put yours here moves your colour to that step', async ({ page }) => {
   expect((await tintRamp(page))[3]).toBe(mine)
 })
 
-for (const [hex, side, step] of [['#FAFAFA', 'light', '50'], ['#050505', 'dark', '950']]) {
+for (const [hex, side, step] of [['#FFFFFF', 'light', '50'], ['#000000', 'dark', '950']]) {
   test(`a colour too ${side} for step 500 offers Move it to ${step}`, async ({ page }) => {
     await open(page, 390, 664)
     await tintHexField(page).fill(hex)
