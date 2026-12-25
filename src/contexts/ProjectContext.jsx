@@ -5,7 +5,7 @@ import { trackActivation } from '../utils/analytics'
 // See src/utils/firebaseAccess.js for patient vs urgent.
 import { loadFirestore } from '../utils/firebaseAccess'
 import {
-  mergeProjects, projectListsEqual, mergeTombstones, pruneTombstones,
+  mergeProjects, projectListsEqual, pruneTombstones, stampParts, nextStamp, deleteStamp, designTime,
   pullRemoteProjects, writeRemoteProjects, syncFailureMessage, classifyError, sayKept,
 } from '../utils/projectSync'
 import { reportSyncFailure, reportSyncNotice, reportSyncOk } from '../utils/syncStatus'
@@ -34,7 +34,7 @@ const UNDO_LATE = 'That project has changed since, so it was left as it is now.'
 // A design opened from this project, which has not been saved since.
 const savesWhole = (design, project, opts) => {
   const { projectId, at } = design.source || {}
-  return !opts.keepMissing && projectId === project.id && !!at && at === project.updatedAt
+  return !opts.keepMissing && projectId === project.id && !!at && at === designTime(project)
 }
 const NOTHING_TO_SAVE = 'You haven’t made any changes yet, so nothing was saved.'
 const UPDATE_GONE = 'That project was deleted, so it wasn’t updated. Your work is kept here. Save it as a new project.'
@@ -99,6 +99,9 @@ const PUSH_DEBOUNCE_MS = 1500
 // failure path. The pull can take several steps, so the limit is per step. Until the pull answers, New
 // project waits on a device with no copy and saves wait on the count.
 const PULL_TIMEOUT_MS = 15000
+
+// After a save that found no connection, how long until it is tried once more by itself.
+const OFFLINE_RETRY_MS = 30000
 
 function withTimeout(promise, ms) {
   let timer
@@ -458,6 +461,7 @@ export function ProjectProvider({ children }) {
     if (!writeProjects((list) => [...list, copy], holdRefused())) throw notSavedError()
     return copy.id
   }, [userKey, latestProjects, writeProjects, projectLimit])
+  // Only what the patch names gets a new time, so saving a name never outranks a newer design.
   // `opts.touch === false` writes the patch and leaves `updatedAt` alone. "Last edited" and the
   // workspace's lead project are read from `updatedAt`, so a change that is not an edit of the
   // design (the icon) must not move a project to the front. The caller stamps its own field
@@ -466,7 +470,12 @@ export function ProjectProvider({ children }) {
     if (!userKey) return
     const touch = opts?.touch !== false
     writeProjects((list) => list.map(p => p.id === id
-      ? { ...p, ...patch, ...(touch ? { updatedAt: new Date().toISOString() } : null) }
+      ? {
+        ...p,
+        ...patch,
+        ...(patch.iconAt ? { iconAt: nextStamp(p.iconAt, patch.iconAt) } : null),
+        ...(touch ? stampParts(p, ['name', 'archived', 'design'].filter((part) => part in patch)) : null),
+      }
       : p))
   }, [userKey, writeProjects])
 
@@ -485,7 +494,7 @@ export function ProjectProvider({ children }) {
       // `colorsAt`, not `updatedAt`: a saved colour is not an edit to the design, so it must not
       // outrank another device's design edit in the newest-wins merge (projectSync unions the
       // colours by hex instead).
-      ? { ...p, savedColors: addSavedColour(p.savedColors, hex, { name, at }).list, colorsAt: at }
+      ? { ...p, savedColors: addSavedColour(p.savedColors, hex, { name, at }).list, colorsAt: nextStamp(p.colorsAt, at) }
       : p), holdRefused())
     if (!kept) throw notSavedError()
     return { added: true, hex: result.hex }
@@ -521,7 +530,7 @@ export function ProjectProvider({ children }) {
       throw new Error(UPDATE_GONE)
     }
     const board = projectSnapshot(design, opts)
-    const at = new Date().toISOString()
+    let at = null
     let plan = null
     let before = null
     let after = null
@@ -530,8 +539,8 @@ export function ProjectProvider({ children }) {
       const { projectId, at: openedAt } = design.source || {}
       // The board was opened from this project, which has been saved somewhere else since. A caller that
       // asks to be told gets to write only what was changed here.
-      if (opts.ifCurrent && projectId === id && openedAt && openedAt !== p.updatedAt) throw changedElsewhereError()
-      wasCurrent = projectId === id && !!openedAt && openedAt === p.updatedAt
+      if (opts.ifCurrent && projectId === id && openedAt && openedAt !== designTime(p)) throw changedElsewhereError()
+      wasCurrent = projectId === id && !!openedAt && openedAt === designTime(p)
       const whole = savesWhole(design, p, opts)
       plan = planOverwrite(p.design, board)
       // An empty design is never a save, not even over the project it came from.
@@ -539,7 +548,9 @@ export function ProjectProvider({ children }) {
       if (whole) plan = null
       before = p.design
       after = JSON.parse(JSON.stringify(plan ? plan.design : board))
-      return { ...p, design: after, updatedAt: at }
+      const stamps = stampParts(p, ['design'])
+      at = stamps.designAt
+      return { ...p, design: after, ...stamps }
     }, holdRefused())
     if (!next) throw notSavedError()
     setAllProjects(next)
@@ -558,10 +569,12 @@ export function ProjectProvider({ children }) {
       if (uidRef.current !== uid) throw new Error(UNDO_LATE)
       const held = latestProjects().find((p) => p.id === id)
       if (!held || !designsMatch(held.design, after)) { reloadProjects(); throw new Error(UNDO_LATE) }
-      const undoneAt = new Date().toISOString()
-      const undone = changeExisting(projectStore, userKey, id, (p) => (
-        { ...p, design: before, updatedAt: undoneAt }
-      ), holdRefused())
+      let undoneAt = null
+      const undone = changeExisting(projectStore, userKey, id, (p) => {
+        const stamps = stampParts(p, ['design'])
+        undoneAt = stamps.designAt
+        return { ...p, design: before, ...stamps }
+      }, holdRefused())
       if (!undone) throw notSavedError()
       setAllProjects(undone)
       // The board goes back too, unless it has been worked on since.
@@ -585,7 +598,7 @@ export function ProjectProvider({ children }) {
       throw new Error(UPDATE_GONE)
     }
     const next = changeExisting(projectStore, userKey, id, (p) => (
-      { ...p, design: change(p.design), updatedAt: new Date().toISOString() }
+      { ...p, design: change(p.design), ...stampParts(p, ['design']) }
     ), holdRefused())
     if (!next) throw notSavedError()
     setAllProjects(next)
@@ -602,7 +615,7 @@ export function ProjectProvider({ children }) {
     const project = list.find(p => p.id === id)
     if (!project) return null
     const parked = parkWorkingDesign({ message: `Opened ${project.name}. ${PUT_ASIDE_OPENED}` }, list)
-    const next = { ...DEFAULT_DESIGN, ...project.design, source: { projectId: id, at: project.updatedAt } }
+    const next = { ...DEFAULT_DESIGN, ...project.design, source: { projectId: id, at: designTime(project) } }
     designRef.current = next
     setDesign(next)
     // Opening a project answers the brand kit question, and counts as an edit
@@ -623,17 +636,18 @@ export function ProjectProvider({ children }) {
    *
    * The tombstone is what turns "absent here" into "deleted, at this time" —
    * the only form of the fact that survives a merge with a device that still
-   * has the project. It carries a timestamp rather than a flag so that an edit
+   * has the project. It carries a timestamp rather than a flag so that a design edit
    * made elsewhere AFTER the delete still wins (mergeProjects decides that),
    * because resurrecting work beats destroying it.
    */
   const deleteProject = useCallback((id) => {
     if (!userKey) return
+    const at = deleteStamp(latestProjects().find((p) => p.id === id))
     const [list, notes] = deleteWithTombstone(projectStore, tombstoneStore, userKey, id,
-      (mine) => pruneTombstones({ ...mine, [id]: new Date().toISOString() }))
+      (mine) => pruneTombstones({ ...mine, [id]: at }))
     setAllProjects(list)
     setAllTombstones(notes)
-  }, [userKey, projectStore, tombstoneStore])
+  }, [userKey, latestProjects, projectStore, tombstoneStore])
 
   const resetDesign = useCallback((toast) => {
     parkWorkingDesign(toast)
@@ -676,7 +690,7 @@ export function ProjectProvider({ children }) {
   const archiveProject = useCallback((id) => {
     if (!userKey) return
     writeProjects((list) => list.map(p =>
-      p.id === id ? { ...p, archived: !p.archived, updatedAt: new Date().toISOString() } : p
+      p.id === id ? { ...p, archived: !p.archived, ...stampParts(p, ['archived']) } : p
     ))
   }, [userKey, writeProjects])
 
@@ -746,6 +760,24 @@ export function ProjectProvider({ children }) {
     && !Object.keys(tombstoneStore.read()[userKey] || {}).length
     && !projectStore.holding() && !tombstoneStore.holding(), [latestProjects, projectStore, tombstoneStore, userKey])
 
+  // Merge what the account holds into this device's copy, and say what changed on screen.
+  // Read from the store rather than from state: every mutator on this provider, in any tab,
+  // writes through to storage before it returns.
+  const adopt = useCallback((account) => {
+    const localList = latestProjects()
+    const localTombstones = tombstoneStore.read()[userKey] || {}
+    const merged = mergeProjects(localList, account.list, { localTombstones, remoteTombstones: account.tombstones })
+    if (!projectListsEqual(localList, merged.list)) writeProjects(() => merged.list)
+    if (JSON.stringify(merged.tombstones) !== JSON.stringify(localTombstones)) {
+      setAllTombstones(tombstoneStore.update(userKey, () => merged.tombstones))
+    }
+    // A conflict is news, not an error: the newer side of every project was
+    // kept, and the user is told which ones moved under them.
+    if (merged.replaced.length || merged.removed.length) {
+      reportSyncNotice(SYNC_CHANNEL, conflictMessage(merged.replaced, merged.removed))
+    }
+  }, [latestProjects, writeProjects, tombstoneStore, userKey])
+
   const pullNow = useCallback(async (signal) => {
     if (!uid || !userKey) return
     suppressPushRef.current = true
@@ -763,29 +795,8 @@ export function ProjectProvider({ children }) {
       storedRef.current = remote.stored instanceof Map ? remote.stored : new Map()
       storedUidRef.current = uid
 
-      // Read from the store rather than from state: every mutator on this
-      // provider, in any tab, writes through to storage before it returns.
-      const localList = latestProjects()
-      const localTombstones = tombstoneStore.read()[userKey] || {}
-      const merged = mergeProjects(localList, remote.list, {
-        localTombstones,
-        remoteTombstones: remote.tombstones,
-      })
-
-      if (!projectListsEqual(localList, merged.list)) {
-        writeProjects(() => merged.list)
-      }
+      adopt(remote)
       setCountedUid(uid)
-      const nextTombstones = mergeTombstones(localTombstones, merged.tombstones)
-      if (JSON.stringify(nextTombstones) !== JSON.stringify(localTombstones)) {
-        setAllTombstones(tombstoneStore.update(userKey, () => nextTombstones))
-      }
-
-      // A conflict is news, not an error: the newer side of every project was
-      // kept, and the user is told which ones moved under them.
-      if (merged.replaced.length || merged.removed.length) {
-        reportSyncNotice(SYNC_CHANNEL, conflictMessage(merged.replaced, merged.removed))
-      }
       // The account's projects were read and merged, but moving them to one
       // document each was refused, so the account is not fully synced yet.
       if (remote.migration && !remote.migration.ok) {
@@ -824,7 +835,22 @@ export function ProjectProvider({ children }) {
         }, 1200)
       }
     }
-  }, [uid, userKey, retry, failureMessage, latestProjects, writeProjects, nothingToSend, tombstoneStore])
+  }, [uid, userKey, retry, failureMessage, adopt, nothingToSend])
+
+  // A merge needs an answer from the account, so a save made with no connection fails instead of waiting.
+  // It stays marked unsent, and goes again when the browser says it is back online, or once by itself
+  // for a drop the browser never noticed.
+  const offlineRetryRef = useRef({ timer: null, tried: false })
+  const retryOffline = useCallback(() => {
+    const wait = offlineRetryRef.current
+    if (wait.tried) return
+    wait.tried = true
+    wait.timer = setTimeout(() => pushRef.current?.(), OFFLINE_RETRY_MS)
+  }, [])
+  useEffect(() => {
+    const wait = offlineRetryRef.current
+    return () => { clearTimeout(wait.timer); wait.tried = false }
+  }, [uid])
 
   const pushNow = useCallback(async () => {
     if (!uid) return
@@ -846,12 +872,16 @@ export function ProjectProvider({ children }) {
         // A read that landed meanwhile knows the whole account; what this push saw is only part of it.
         const readSince = unread && storedUidRef.current === uid
         if (result.stored instanceof Map && !readSince) storedRef.current = result.stored
+        // What was sent was merged with the account's copy, so this device shows the result.
+        offlineRetryRef.current.tried = false
+        if (result.settled) adopt(result.settled)
         // Sent, but the list on screen may still be short of what the account holds, so the failed
         // read stays on show with its Try again. With nothing here, the page itself says so.
         if (unread && !readSince && projects.length) return
         reportSyncOk(SYNC_CHANNEL)
         return
       }
+      if (result.reason === 'offline') retryOffline()
       const detail = result.reason === 'too-large'
         ? `${Math.round(result.bytes / 1024)} KB of a 1 MB limit`
         : null
@@ -862,9 +892,10 @@ export function ProjectProvider({ children }) {
       // loadFirestore() itself can reject on a deferred build whose chunk never
       // arrived. That is still a sync failure and still gets said out loud.
       if (uidRef.current !== uid) return
+      if (classifyError(error) === 'offline') retryOffline()
       reportSyncFailure(SYNC_CHANNEL, failureMessage(classifyError(error)), retry)
     }
-  }, [uid, projects, tombstones, retry, failureMessage, nothingToSend])
+  }, [uid, projects, tombstones, retry, failureMessage, nothingToSend, adopt, retryOffline])
 
   // Declared BEFORE the pull effect on purpose: effects fire in declaration
   // order, so the retry is wired up before the first pull can fail and hand
@@ -904,10 +935,13 @@ export function ProjectProvider({ children }) {
   }, [uid, userKey, pullNow])
 
   // An account that could not be read (signed in offline) is tried again once the browser is
-  // back; the pull then pushes what was edited meanwhile.
+  // back; the pull then pushes what was edited meanwhile. One that was read is sent what is waiting.
   useEffect(() => {
     if (!uid) return
-    const onOnline = () => { if (storedUidRef.current !== uid) pullNow() }
+    const onOnline = () => {
+      if (storedUidRef.current !== uid) pullNow()
+      else if (unsentRef.current.isUnsent()) pushRef.current?.()
+    }
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
   }, [uid, pullNow])
