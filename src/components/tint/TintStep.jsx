@@ -25,6 +25,16 @@ function Contrast({ notes }) {
   )
 }
 
+// On computers the step list opens beside its button. The shared menu places itself under it, so the
+// button's corner is left for the stylesheet to use.
+function markList(e) {
+  const r = e.target.closest('.tn-pickstep')?.getBoundingClientRect()
+  if (!r) return
+  const root = document.documentElement.style
+  root.setProperty('--tn-list-x', `${Math.round(r.right + 8)}px`)
+  root.setProperty('--tn-list-y', `${Math.round(r.top - 8)}px`)
+}
+
 // The lightness level: a flat mark with its figure in columns, a bar that starts
 // at its figure in rows. The figure is also in the step's name.
 function Level({ step, prev, first }) {
@@ -69,7 +79,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
   }
   return (
     <div className="tn-c tn-yours" style={inks(step.hex)} data-step={step.label}>
-      <span className="tn-r1">
+      <span className="tn-r1" onPointerDownCapture={markList} onKeyDownCapture={markList}>
         <MenuSelect
           className="tn-pickstep"
           ariaLabel={`Your colour is step ${step.label}. Change step`}

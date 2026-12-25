@@ -80,6 +80,11 @@
   :root:has(.tn-scale[data-steps="13"]) #tn-pickstep-list { grid-template-rows: repeat(7, auto); }
 }
 
+/* Beside the button on computers, moved up only as far as it needs to stay on screen. */
+@media (min-width: 48em) {
+  :root:has(.tn[data-layout="desk"]) #tn-pickstep-list { top: var(--tn-list-y) !important; left: var(--tn-list-x) !important; right: auto !important; bottom: auto !important; width: 220px !important; min-width: 0 !important; max-height: min(480px, 70vh) !important; overflow-y: auto; translate: 0 min(0px, calc(100dvh - var(--tn-list-y) - 100% - 8px)); }
+}
+
 /* What AA and AAA mean */
 .tn-over { position: fixed; inset: 0; z-index: 1100; display: flex; justify-content: flex-end; align-items: flex-start; padding: calc(var(--chrome-h) + 52px) 8px 8px; }
 .tn-levels { box-sizing: border-box; width: 360px; max-width: 100%; max-height: 100%; overflow: auto; padding: 16px 20px; border-radius: 16px; background: var(--v3-raised); color: var(--v3-ink); box-shadow: 0 0 0 1px var(--v3-hair), 0 12px 32px -12px color-mix(in srgb, var(--v3-ink) 22%, transparent); font: 400 14px/20px var(--font); }
