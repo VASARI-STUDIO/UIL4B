@@ -1,451 +1,227 @@
-/* tint.css — /create/tint, rebuilt to the design.
- *
- * Source: "UIL4B App.dc.html", `isTint` (D:793-869). The toolbar, the grid,
- * the side card, section labels, pills and sliders come from the shared tool
- * layout (pages/tool-layout.css); this sheet is the step columns, the
- * lightness chart, the source rows (ours: the multi-scale fold) and the
- * contrast notes. Scoped `.tt …` throughout.
- *
- * AND NOT THE INK ON A STEP. `.tt-cell-step` paints `var(--tt-ink)`, which
- * TintTool.jsx computes per swatch with textColorForBg(); its worst case over
- * the sRGB cube is 4.58:1, so it is never dimmed with opacity
- * (tests/unit/tint-label-ink-not-dimmed.test.js). */
+/* Tint (/create/tint). The scale is the page: every step shows its hex, lightness and
+   contrast in place. A step is painted by --c and every mark on it by --k, the app's own
+   black or white pick for that colour. Layouts come from data-layout, which follows em
+   widths. The .tt rules further down belong to the sample page in Preview. */
+.tn { --tn-mono: 'Geist Mono', ui-monospace, monospace; }
+.tn button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.tn-ttl { margin: 0 8px 0 4px; font-size: 15px; font-weight: 600; }
+.tn .tf-b[aria-disabled="true"] { opacity: 1; color: var(--v3-t56); }
+.tn-main { flex-direction: column; }
+.tn-stage, .tn-fit { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 
-/* ── Step columns (D:806-812) ───────────────────────────────────────────── */
-.tt .tt-cols {
-  display: flex;
-  min-height: clamp(240px, 42vh, 420px);
-  border-radius: 18px;
-  overflow: hidden;
-  border: 1px solid var(--tl-line);
+/* The scale */
+.tn-scale { flex: 1; min-height: 0; display: grid; }
+.tn-half { display: contents; }
+.tn-c { min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; background: var(--c); color: var(--k); }
+.tn .tn-c :focus-visible { outline: 2px solid var(--k); outline-offset: 2px; }
+.tn .tn-c > .tn-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: copy; }
+.tn .tn-c > .tn-hit:focus-visible { outline-offset: -5px; }
+.tn-c > .tn-hit:active { background: color-mix(in srgb, var(--k) 16%, transparent); }
+.tn-c > :not(.tn-hit, .tn-here) { position: relative; }
+.tn-c:not(.tn-yours) > :not(.tn-hit, .tn-here) { pointer-events: none; }
+.tn-step { font-size: 20px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tn-hexp, .tn-r2, .tn-lvw, .tn-mine--row { display: none; }
+.tn-hex { display: inline-flex; align-items: center; gap: 6px; font: 500 14px/20px var(--tn-mono); white-space: nowrap; }
+.tn-hex svg { display: none; }
+.tn-mine { font-size: 14px; line-height: 18px; font-weight: 600; }
+.tn .tn-here { position: relative; align-self: flex-start; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; font: 500 14px/18px var(--font); text-align: left; text-decoration: underline; text-underline-offset: 3px; opacity: 0; cursor: pointer; }
+.tn-c:focus-within .tn-here { opacity: 1; }
+@media (hover: hover) {
+  .tn-c:hover .tn-here { opacity: 1; }
+  .tn-hit:hover ~ .tn-hexrow .tn-hex svg { display: block; }
+  .tn-hit:hover ~ .tn-hexrow .tn-hex { margin: 0 -6px; padding: 2px 6px; border-radius: 6px; background: var(--k); color: var(--c); }
 }
-.tt .tt-cell {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 5px;
-  padding: 16px 8px;
-  border: 0;
-  border-radius: 0;
-  background: var(--tt-c, transparent);
-  color: var(--tt-ink, currentColor);
-  cursor: pointer;
-  text-align: left;
-  font-family: var(--font);
-}
-.tt .tt-cell:focus-visible { outline-offset: -3px; }
-/* The person's colour: a word over the step number and a rule along the foot,
-   both in the step's own ink, inside the cell. */
-.tt .tt-cell[data-yours] { box-shadow: inset 0 -4px 0 var(--tt-ink, currentColor); }
-.tt .tt-cell-yours {
-  font-size: 0.75rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--tt-ink, currentColor);
-}
-/* 13 steps in one row leave 40px cells here: less padding keeps the word inside. */
-@media (min-width: 901px) and (max-width: 1023px) {
-  .tt .tt-cell { padding-inline: 1px; }
-}
-.tt .tt-cell-step {
-  font-family: var(--font);
-  font-size: var(--fs-caption);
-  letter-spacing: normal;
-  color: var(--tt-ink, currentColor);
-}
-/* The lightness under the step number, only where the chart is hidden (a very
-   short window). Ink as the step's own, never dimmed. */
-.tt .tt-cell-l {
-  display: none;
-  font-family: var(--font);
-  font-size: var(--fs-caption);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  letter-spacing: normal;
-  color: var(--tt-ink, currentColor);
-}
+.tn-hit:focus-visible ~ .tn-hexrow .tn-hex { margin: 0 -6px; padding: 2px 6px; border-radius: 6px; background: var(--k); color: var(--c); }
+.tn-hit:focus-visible ~ .tn-hexrow .tn-hex svg { display: block; }
 
-/* ── Lightness per step (D:813-822) ─────────────────────────────────────── */
-.tt .tt-chart {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--tl-line);
-  background: var(--tl-card);
-}
-.tt .tt-bars { position: relative; display: flex; align-items: flex-end; gap: 4px; height: 74px; }
-.tt .tt-bar-slot { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
-.tt .tt-bar { display: block; height: var(--tt-h, 0); border-radius: 6px 6px 0 0; background: var(--tt-c, transparent); }
-/* The bar of the person's colour. */
-.tt .tt-bar--yours { outline: 2px solid var(--t0); outline-offset: -2px; }
+/* Contrast: the text colour to use leads */
+.tn-use { display: grid; grid-template-columns: auto 1fr; column-gap: 6px; align-items: baseline; font-size: 15px; line-height: 20px; font-weight: 600; }
+.tn-who { grid-column: 1 / -1; white-space: nowrap; }
+.tn-use strong { font-size: 20px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tn-use em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; white-space: nowrap; }
+.tn-use svg { align-self: center; }
+.tn-lo { display: block; margin-top: 6px; font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.tn-lo span { white-space: nowrap; }
 
-/* ── Sources: the multi-scale fold (ours) ───────────────────────────────── */
-.tt .tt-srcs { display: grid; gap: 4px; }
-/* Which step the typed colour sits on, in the Source heading row. The negative
-   margin keeps the control from making the row, and so the panel, any taller. */
-.tt .tl-sec-head .tt-yours-select { width: auto; height: 24px; min-height: 24px; margin-block: -5px; }
-/* Touch: a 44px target drawn as plain text and a caret, level with the label. */
-@media (pointer: coarse) {
-  .tt .tl-sec-head .tt-yours-select { height: 44px; min-height: 44px; margin-block: -10px; margin-right: -10px; border-color: transparent; background: transparent; }
+/* Lightness level: a chart, not a control */
+.tn-graph { pointer-events: none; }
+.tn-lv { font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tn-lvl, .tn-ris { position: absolute; background: currentColor; }
+
+/* Your colour */
+.tn-pickstep .tl-menusel-btn, .tn .tn-pickstep button { min-height: 0; height: auto; gap: 6px; padding: 6px 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 20px/24px var(--font); font-variant-numeric: tabular-nums; }
+.tn-entry { display: flex; align-items: center; border-bottom: 2px solid currentColor; }
+.tn .tn-entry input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 clamp(17px, calc((100cqw - 72px) / 4.3), 32px)/44px var(--tn-mono); letter-spacing: -.02em; }
+.tn .tn-entry:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 5px; border-radius: 2px; }
+.tn .tn-entry input:focus-visible { outline: 0; }
+.tn-pickwrap, .tn-pickwrap .cpk-wrap { display: flex; flex: none; }
+.tn .tn-ib { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: none; box-shadow: none; color: inherit; cursor: pointer; }
+.tn-yacts { position: absolute !important; top: 8px; right: 8px; }
+.tn .tn-yacts .tf-b, .tn .tn-stripmore .tf-b { width: 36px; height: 36px; color: inherit; }
+@media (hover: hover) {
+  .tn .tn-ib:hover, .tn .tn-pickstep button:hover, .tn .tn-yacts .tf-b:hover, .tn .tn-stripmore .tf-b:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 }
-.tt .tt-src {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px;
-  border-radius: 12px;
-}
-.tt .tt-src.is-on { background: var(--tl-row-on); }
-.tt .tt-src .cpk-wrap { flex: 0 0 auto; }
-.tt .tt-picker { width: 28px; height: 28px; min-height: 28px; border-radius: 8px; }
-.tt .tt-hex-input {
-  flex: 1;
-  min-width: 0;
-  width: 100%;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--field-line);
-  border-radius: 10px;
-  background: var(--field-fill);
-  color: var(--tl-ink);
-  font-family: var(--mono);
-  font-size: 12px;
-  text-transform: uppercase;
-}
-.tt .tt-hex-input--bad { border-color: var(--err); }
-.tt .tt-hex-msg { margin: 0; font-size: 12px; line-height: 1.4; color: var(--err-strong, var(--err)); }
-.tt .tt-iconbtn {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--btn-radius);
-  background: transparent;
-  color: var(--tl-dim);
-  cursor: pointer;
-}
-.tt .tt-dot { width: 10px; height: 10px; border-radius: 999px; border: 1.5px solid currentColor; }
-.tt .tt-src-pick[aria-checked="true"] .tt-dot { background: var(--tl-ink); border-color: var(--tl-ink); }
-.tt .tt-add, .tt .tt-import { width: 100%; font-size: 13px; }
-.tt .tt-spacing-note { font-size: 12px; line-height: 1.5; color: var(--tl-dim); }
-@media (hover: hover) and (pointer: fine) {
-  .tt .tt-iconbtn:hover { background: var(--tl-wash-2); color: var(--tl-ink); }
+.tn-say { display: block; padding: 10px 12px; border-radius: 12px; background: var(--v3-raised); color: var(--v3-ink); box-shadow: 0 0 0 1px var(--v3-hair); font-size: 14px; line-height: 20px; font-weight: 500; text-wrap: balance; }
+.tn-say[data-err] { color: var(--err-strong); }
+
+/* Computer: columns */
+.tn[data-layout="desk"] .tn-fit { container-type: inline-size; }
+.tn[data-layout="desk"] .tn-scale { grid-template-columns: var(--cols); grid-template-rows: minmax(0, 1fr); }
+.tn[data-layout="desk"] .tn-c { container-type: inline-size; padding: 16px 12px; }
+.tn[data-layout="desk"] .tn-yours { padding: 16px; }
+.tn[data-layout="desk"] .tn-r1 { display: flex; flex-direction: column; align-items: flex-start; }
+.tn[data-layout="desk"] .tn-yours .tn-mine { margin-top: 4px; }
+.tn[data-layout="desk"] .tn-graph { position: relative; flex: 1; min-height: 60px; margin: 44px -12px 12px; }
+.tn[data-layout="desk"] .tn-yours .tn-graph { margin-inline: -16px; }
+.tn[data-layout="desk"] .tn-lv { position: absolute; left: 50%; bottom: calc(100% - var(--y)); transform: translateX(-50%); margin-bottom: 6px; }
+.tn[data-layout="desk"] .tn-yours .tn-lv { font-weight: 600; }
+.tn[data-layout="desk"] .tn-track { position: absolute; inset: 0; }
+.tn[data-layout="desk"] .tn-lvl { top: var(--y); left: 0; width: 100%; height: 1.5px; }
+.tn[data-layout="desk"] .tn-ris { top: var(--ry); left: 0; width: 1.5px; height: var(--rh); }
+.tn[data-layout="desk"] .tn-lo { height: 36px; }
+.tn[data-layout="desk"] .tn-lo span { display: block; }
+.tn[data-layout="desk"] .tn-yours .tn-use strong { font-size: 24px; }
+.tn[data-layout="desk"] .tn-hexrow { display: flex; flex: none; flex-direction: column; justify-content: flex-end; align-items: flex-start; height: 58px; }
+.tn[data-layout="desk"] .tn-yours .tn-hexrow { align-items: stretch; }
+.tn[data-layout="desk"] .tn-say { margin: 8px 0 0; }
+.tn[data-layout="desk"] .tn-scale:has(.tn-say) .tn-c:not(.tn-yours) .tn-crs { margin-bottom: 68px; }
+/* Narrow columns lose the ticks together, then the figures shrink. The widths are
+   a normal column's inside of 84 and 64, worked back to the whole scale. */
+@container (max-width: 1090px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
+@container (max-width: 1306px) { .tn-scale[data-steps="11"] .tn-use svg { display: none; } .tn-scale[data-steps="11"] .tn-use strong { font-size: 18px; } }
+@container (max-width: 1522px) { .tn-scale[data-steps="13"] .tn-use svg { display: none; } .tn-scale[data-steps="13"] .tn-use strong { font-size: 18px; } }
+@container (max-width: 64px) {
+  .tn-c .tn-crs { margin: 0 -6px; }
+  .tn-c .tn-use { font-size: 14px; column-gap: 4px; }
+  .tn-c .tn-use strong { font-size: 17px; }
+  .tn-c .tn-hexrow { margin: 0 -6px; }
 }
 
-/* ── LIGHTNESS AND SATURATION, STEPS, CURVE, SPACING (D:827-852) ─────────── */
-.tt .tt-ls { gap: 14px; }
-/* "Saturation" is a few pixels wider than the 56px label column the sliders share. */
-.tt .tt-ls .tl-slider--wide .tl-slider-k { width: 66px; }
+/* Tablet: the same scale turned on its side */
+.tn[data-layout="tab"] .tn-scale { grid-template-rows: var(--rows); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+.tn[data-layout="tab"] .tn-c { flex-direction: row; align-items: center; padding: 0 24px; }
+.tn[data-layout="tab"] .tn-r1 { flex: none; width: 64px; }
+.tn[data-layout="tab"] .tn-pickstep button { font-size: 20px; }
+.tn[data-layout="tab"] .tn-here { display: none; }
+.tn[data-layout="tab"] .tn-hexrow { order: 1; flex: none; width: 162px; }
+.tn[data-layout="tab"] .tn-mine--row { display: block; }
+.tn[data-layout="tab"] .tn-r1 .tn-mine { display: none; }
+.tn[data-layout="tab"] .tn-hex svg { display: block; }
+.tn[data-layout="tab"] .tn-entry input { font-size: 22px; height: 40px; }
+.tn[data-layout="tab"] .tn-graph { order: 2; flex: 1; align-self: stretch; display: flex; align-items: center; gap: 10px; margin-left: 12px; }
+.tn[data-layout="tab"] .tn-lv { flex: none; width: 38px; text-align: right; }
+.tn[data-layout="tab"] .tn-lvw { display: block; position: absolute; left: 48px; bottom: calc(50% + 5px); font-size: 13px; line-height: 16px; }
+.tn[data-layout="tab"] .tn-track { position: relative; flex: 1; align-self: stretch; }
+.tn[data-layout="tab"] .tn-lvl { left: 0; top: calc(50% - 2px); width: var(--l); height: 4px; }
+.tn[data-layout="tab"] .tn-ris { display: none; }
+.tn[data-layout="tab"] .tn-crs { order: 3; flex: none; display: grid; grid-template-columns: 166px 1fr; gap: 12px; align-items: center; width: 310px; margin-left: 16px; }
+.tn[data-layout="tab"] .tn-use { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+.tn[data-layout="tab"] .tn-who { width: 78px; }
+.tn[data-layout="tab"] .tn-use strong { width: 32px; font-size: 16px; line-height: 20px; text-align: right; }
+.tn[data-layout="tab"] .tn-lo { display: flex; gap: 4px; margin: 0; line-height: 20px; white-space: nowrap; }
+.tn[data-layout="tab"] .tn-say { position: absolute; left: 88px; bottom: 6px; padding: 6px 12px; z-index: 2; }
+.tn[data-layout="tab"] .tn-yours:has(.tn-say) { min-height: 124px; padding-bottom: 40px; }
 
-/* ── Contrast notes (D:853-863): a card under the chart, laid out as a grid, so
-   the wide column carries them and the page is as tall as the taller column
-   rather than the side card's controls plus eleven list rows. ──────────────── */
-.tt .tt-notes {
-  display: grid;
-  gap: 8px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--tl-line);
-  background: var(--tl-card);
-  isolation: isolate;
-}
-.tt .tt-notes-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-.tt .tt-notes-hint { font-size: 12px; color: var(--tl-dim); }
-/* The hint says "Hover" for a mouse and "Tap" for a touch screen; the other
-   copy is not in the page (display:none), so a screen reader hears one. */
-.tt .tt-hint-coarse { display: none; }
-@media (pointer: coarse) {
-  .tt .tt-hint-fine { display: none; }
-  .tt .tt-hint-coarse { display: inline; }
-}
-.tt .tt-notes-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 4px 8px;
-}
-.tt .tt-note-wrap { position: relative; min-width: 0; scroll-margin-bottom: 16px; }
-.tt .tt-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  font-family: var(--font);
-}
-.tt .tt-note-sw { width: 20px; height: 20px; border-radius: 6px; flex: 0 0 auto; background: var(--tt-c, transparent); }
-.tt .tt-note-step { width: 34px; flex: 0 0 auto; font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--tl-faint); }
-.tt .tt-note-hex { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; color: var(--tl-ink); }
-/* The text colour that reads best on a tint and its grade ("White AAA"). The
-   better of white and black always passes AA, so the word is plain dim ink: the
-   mark rows in the card carry the pass colours. */
-.tt .tt-note-best { flex: 0 0 auto; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--tl-dim); }
-@media (hover: hover) and (pointer: fine) {
-  .tt .tt-note:hover { background: var(--tl-wash-2); }
-}
-.tt .tt-note:focus-visible { outline-offset: -2px; }
+/* The other colours, lined up under the main scale */
+.tn-strips { flex: none; display: grid; gap: 4px; padding-top: 4px; }
+.tn-striprow { position: relative; display: grid; height: 40px; }
+.tn .tn-strip { position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.tn .tn-strip:focus-visible { outline: 2px solid var(--k); outline-offset: -5px; }
+.tn-striprow > span:not(.tn-stripmore) { display: flex; align-items: center; min-width: 0; background: var(--c); color: var(--k); font: 500 14px var(--tn-mono); white-space: nowrap; }
+.tn-striprow > span.is-at { justify-content: center; }
+.tn-strip:hover ~ span { box-shadow: inset 0 -3px 0 var(--k); }
+.tn-stripmore { position: absolute; z-index: 2; top: 2px; right: 10px; color: var(--k); }
+.tn[data-layout="tab"] .tn-striprow { height: 44px; }
+.tn[data-layout="tab"] .tn-stripmore { top: 4px; }
+.tn-strips[data-two] { grid-template-columns: 1fr 1fr; }
 
-/* ── The contrast tooltip on a tint value. Closed it is display:none, which
-   still leaves it as the button's description for a screen reader and keeps it
-   out of the page's scrollable size; open it sits below the note (the page has
-   room under the notes card, and a card above would reach the notes header),
-   left-aligned with the note or, near the right edge, right-aligned with it.
-   The 6px padding is the bridge that lets the pointer cross from the note to
-   the tooltip without closing it. ───────────────────────────────────────── */
-.tt .tt-tip {
-  display: none;
-  /* Fixed to the window and placed by TintTool (inline top, left, right, bottom,
-     width from the note's rect), so the notes list, which scrolls, cannot clip it. */
-  position: fixed;
-  /* Above the sticky toolbar (30), below the dock and its sheets (50). */
-  z-index: 45;
-  width: 280px;
-  max-width: calc(100vw - 24px);
-  padding-top: 6px;
-  text-align: left;
+/* Controls */
+.tn .tn-dock { align-items: flex-start; gap: 32px; box-sizing: border-box; min-height: 100px; padding: 16px 24px; }
+.tn-g { min-width: 0; }
+.tn-dock .tn-sl { flex: 1 1 180px; }
+.tn-top, .tn-gl { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.tn-top span:last-child { font-variant-numeric: tabular-nums; }
+.tn-gl { justify-content: flex-start; }
+.tn-gl small { font-size: 14px; font-weight: 400; color: var(--t1); }
+.tn .tn-rst { margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: 500 14px/20px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tn .tn-trk { display: block; margin-top: 6px; }
+.tn-tabs { display: inline-flex; padding: 2px; border: 1px solid var(--bh); border-radius: 999px; }
+.tn .tn-tabs button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; min-width: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--v3-ink); font: 500 14px/1.3 var(--font); white-space: nowrap; cursor: pointer; }
+.tn .tn-tabs button[aria-checked="true"] { background: var(--v3-l2); font-weight: 600; }
+.tn-cv { width: 20px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 79.9375em) {
+  .tn[data-layout="desk"] .tn-dock { gap: 24px; }
+  .tn[data-layout="desk"] .tn-cv { display: none; }
 }
-/* The card's host holds no box of its own. */
-.tt .tt-tips { display: contents; }
-/* Less room below the note than above it (above clearing the sticky bars and the
-   notes header): open above it, with the bridge underneath. */
-.tt .tt-tip--above { padding-top: 0; padding-bottom: 6px; }
-/* Not enough room above or below for the whole card: the help paragraph goes
-   (it stays in the page, outside the described body); the head and both rows
-   remain. */
-.tt .tt-tip--compact .tt-tip-help { display: none; }
-/* Not enough room above or below even for that: the card sits beside the notes.
-   The script sets its offsets (and, past the notes card, its left, width and
-   bridge) so it stays inside the window and under the sticky bars. Past the
-   notes card's right edge it lies over no note; where there is no room there it
-   sits right beside its note (the defaults here) over the next ones, and is
-   click-through (--ghost) so the pointer walking on still reaches them. */
-.tt .tt-tip--right { padding: 0 0 0 6px; }
-.tt .tt-tip--left { padding: 0 6px 0 0; }
-.tt .tt-tip--ghost { pointer-events: none; }
-/* The last resort (no room beside either): the script gives the card a
-   max-height that fits the room it has, and it scrolls inside. */
-.tt .tt-tip-card { overflow-y: auto; overscroll-behavior: contain; }
-/* A tap pins the detail inline under the note, in the flow, so it covers
-   nothing and the page can scroll past it. */
-.tt .tt-tip--inline { position: static; width: auto; max-width: none; padding: 4px 0 0; }
-.tt .tt-tip-actions { display: flex; gap: 8px; margin-top: 6px; }
-.tt .tt-tip-copy,
-.tt .tt-tip-close {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--tl-hair);
-  border-radius: var(--btn-radius);
-  background: transparent;
-  color: var(--tl-ink);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.tt .tt-tip-copy { flex: 1; min-width: 0; }
-.tt .tt-tip-close { flex: 0 0 auto; color: var(--tl-dim); }
-.tt .tt-tip-copy:focus-visible,
-.tt .tt-tip-close:focus-visible { outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) {
-  .tt .tt-tip-copy:hover,
-  .tt .tt-tip-close:hover { background: var(--tl-wash-2); }
-}
-.tt .tt-tip[data-open="true"] { display: block; animation: tt-tip-in var(--dur-1) var(--ease-entrance); }
-@keyframes tt-tip-in { from { opacity: 0; } to { opacity: 1; } }
-.tt .tt-tip-card {
-  display: grid;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--tl-ink);
-  box-shadow: var(--shadow-s);
-}
-.tt .tt-tip-body { display: grid; gap: 6px; }
-.tt .tt-tip-top { display: flex; align-items: center; gap: 8px; }
-/* The tint's own chip: the note's swatch, same size and radius. */
-.tt .tt-tip-sw { width: 20px; height: 20px; border-radius: 6px; flex: 0 0 auto; background: var(--tt-c, transparent); }
-.tt .tt-tip-head { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tl-ink); }
-.tt .tt-tip-hex { font-family: var(--mono); }
-.tt .tt-tip-row {
-  display: grid;
-  grid-template-columns: 14px auto 1fr;
-  grid-template-areas: "mark who ratio" ". grade grade";
-  align-items: baseline;
-  gap: 0 8px;
-  font-size: 12px;
-}
-.tt .tt-tip-mark { grid-area: mark; align-self: center; display: grid; place-items: center; color: var(--tl-dim); }
-.tt .tt-tip-who { grid-area: who; color: var(--tl-ink); }
-.tt .tt-tip-ratio { grid-area: ratio; font-family: var(--font); font-size: 12px; color: var(--tl-ink); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.tt .tt-tip-grade { grid-area: grade; font-size: 12px; color: var(--tl-dim); }
-.tt .tt-tip-row[data-pass="true"] .tt-tip-mark { color: var(--ok-strong); }
-.tt .tt-tip-row[data-grade="large"] .tt-tip-mark { color: var(--warn-strong); }
-/* A dash is one thin line; at 14px, a 2px stroke so it reads on the light card. */
-.tt .tt-tip-row[data-grade="large"] .tt-tip-mark svg { stroke-width: 3.5; }
-.tt .tt-tip-row[data-grade="fail"] .tt-tip-mark { color: var(--err-strong); }
-.tt .tt-tip-help { padding-top: 6px; border-top: 1px solid var(--tl-line); font-size: 12px; line-height: 1.5; color: var(--tl-dim); }
-html[data-reduced-motion="true"] .tt .tt-tip[data-open="true"] { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .tt .tt-tip[data-open="true"] { animation: none; }
+.tn[data-layout="tab"] .tn-dock { flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 12px 24px 16px; }
+.tn[data-layout="tab"] .tn-dock .tn-sl { flex: 1 1 46%; margin-bottom: 12px; }
+.tn[data-layout="tab"] .tn-tabs button { gap: 5px; padding: 0 11px; }
+.tn[data-layout="tab"] .tn-cv { width: 16px; }
+
+/* The picker: the scale gives it room, so nothing is covered */
+.tn[data-picking]:not([data-layout="phone"]) .tn-main { padding-right: 304px; }
+@media (min-width: 48em) {
+  .cpk-pop.tn-pop { position: fixed !important; top: calc(var(--chrome-h) + 52px) !important; right: 8px !important; bottom: auto !important; left: auto !important; width: 296px !important; max-height: calc(100dvh - var(--chrome-h) - 160px) !important; overflow-y: auto; box-shadow: none; border: 1px solid var(--v3-hair); }
 }
 
-/* ── The stage: Ramp and Preview swap inside one box. ───────────────────────── */
-.tt .tt-stage { min-width: 0; }
-.tt .tt-stage[data-swapped="true"] > * { animation: tt-stage-in var(--dur-1) var(--ease-entrance); }
-@keyframes tt-stage-in { from { opacity: 0; } to { opacity: 1; } }
-html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .tt .tt-stage[data-swapped="true"] > * { animation: none; }
+/* Phone: two halves sharing the height, every tile a full touch target */
+.tn[data-layout="phone"] .tn-scale { grid-template-columns: 1fr 1fr; overflow-y: auto; }
+.tn[data-layout="phone"] .tn-half { display: grid; grid-template-rows: var(--half); min-width: 0; min-height: 100%; }
+.tn[data-layout="phone"] .tn-c { min-height: 44px; box-sizing: border-box; justify-content: center; padding: 4px 12px; }
+.tn[data-layout="phone"] :is(.tn-here, .tn-graph, .tn-crs, .tn-mine--row) { display: none; }
+.tn[data-layout="phone"] .tn-c:not(.tn-yours) .tn-hexrow { display: none; }
+.tn[data-layout="phone"] .tn-r1 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; }
+.tn[data-layout="phone"] .tn-step { font-size: 16px; line-height: 20px; }
+.tn[data-layout="phone"] .tn-hexp { display: inline; font: 500 14px/20px var(--tn-mono); }
+.tn[data-layout="phone"] .tn-r2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 13px; line-height: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tn[data-layout="phone"] .tn-yours { min-height: 96px; justify-content: flex-start; padding: 2px 12px 6px; }
+.tn[data-layout="phone"] .tn-yours .tn-r1 { height: 28px; }
+.tn[data-layout="phone"] .tn-pickstep button { height: 44px; margin: -8px -8px; padding: 0 8px; font-size: 16px; }
+.tn[data-layout="phone"] .tn-mine { font-size: 13px; }
+.tn[data-layout="phone"] .tn-yours .tn-r2 { margin-top: auto; }
+.tn[data-layout="phone"] .tn-entry input { height: 44px; font-size: 22px; }
+.tn[data-layout="phone"] .tn-ib { width: 44px; height: 44px; }
+.tn[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: -10px; }
+.tn[data-layout="phone"] .tn-say { padding: 4px 10px; font-size: 14px; line-height: 18px; }
+.tn-others { order: -1; display: flex; flex: none; gap: 4px; padding: 4px; }
+.tn .tn-others button { display: flex; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: none; box-shadow: inset 0 0 0 1px var(--v3-hair); }
+.tn-others span { flex: 1; height: 100%; background: var(--c); }
+.tn .tn-others button[aria-checked="true"] { padding: 4px; box-shadow: inset 0 0 0 2px var(--v3-ink); }
+.tn-foot { display: flex; flex: none; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 16px; }
+.tn .tn-foot .tl-export-btn { height: 44px; }
+.tn-adj { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.tn-adj .tn-tabs { display: flex; }
+.tn-adj .tn-tabs button { flex: 1; height: 40px; min-width: 0; padding: 0 6px; }
+.tn-adj .tn-gl, .tn-adj .tn-top { margin-bottom: 4px; font-size: 15px; }
+
+/* Phone with a sheet open: the scale folds to a strip and stays in view */
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) { min-height: 0; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) :is(.tf-bar, .tn-others, .tn-foot) { display: none; }
+.tn[data-layout="phone"][data-picking] .tn-main { flex: none; height: 96px; }
+.tn[data-layout="phone"][data-panel] .tn-main { min-height: 96px; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-scale { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); overflow: hidden; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-half { display: contents; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-c { min-height: 0; justify-content: flex-start; padding: 8px 0; text-align: center; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) :is(.tn-hit, .tn-hexp, .tn-r2, .tn-mine, .tn-say) { display: none; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-hexrow { position: absolute; visibility: hidden; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-r1 { display: block; height: auto; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) :is(.tn-step, .tn-pickstep button) { margin: 0; padding: 0; height: auto; font-size: 12px; line-height: 16px; pointer-events: none; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-pickstep svg { display: none; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-graph { display: block; position: relative; flex: 1; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lv { display: none; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lvl { top: var(--y); left: 0; width: 100%; height: 1.5px; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-yours .tn-lvl { height: 2.5px; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-ris { top: var(--ry); left: 0; width: 1.5px; height: var(--rh); }
+@media (max-width: 47.9375em) {
+  .cpk-pop.tn-pop { max-height: calc(100dvh - var(--chrome-h) - 96px) !important; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tn[data-layout="desk"] .tn-scale { transition: grid-template-columns .24s cubic-bezier(.23, 1, .32, 1); }
 }
 
-/* ── The View pills sit in the toolbar and shrink with it. ───────────────────── */
-.tt .tt-view { flex-wrap: nowrap; }
-.tt .tt-view .tl-pill { white-space: nowrap; }
-
-/* ── Curve pills: a glyph plotted from the curve beside each name, one row. ──── */
-.tt .tt-shape { container: tt-shape / inline-size; }
-.tt .tt-curve { flex-wrap: nowrap; }
-.tt .tt-curve .tl-pill { display: inline-flex; align-items: center; justify-content: center; padding-inline: 9px; gap: 5px; white-space: nowrap; }
-.tt .tt-curve-ic { flex: 0 0 auto; display: block; }
-@container tt-shape (max-width: 289px) {
-  .tt .tt-curve-ic { display: none; }
-  .tt .tt-curve .tl-pill { padding-inline: 11px; }
-}
-
-/* ── Fill the screen (768px and up). One frame the height of the window under the
-   nav and toolbar; the ramp takes what the chart and the notes leave, so the
-   page never scrolls. Same frame as the Gradient tool's. The controls card
-   keeps its own height and scrolls inside itself when it is the taller. ─────── */
-.tt { --tt-body-pad: clamp(12px, 2vw, 20px); --tt-note-rows: 3; }
-.tt .tl-body { padding: var(--tt-body-pad); }
-.tt .tt-notes-list { --row: 30px; }
-/* A touch row is 44px tall (below), so the window counts 44px rows there. */
-@media (pointer: coarse) {
-  .tt .tt-notes-list { --row: 44px; }
-  .tt .tt-notes-hint,
-  .tt .tt-note-step,
-  .tt .tt-note-hex,
-  .tt .tt-note-best,
-  .tt .tt-tip-head,
-  .tt .tt-tip-row,
-  .tt .tt-tip-ratio,
-  .tt .tt-tip-grade,
-  .tt .tt-tip-help { font-size: var(--fs-caption); }
-}
-@media (min-width: 768px) {
-  .tt {
-    --tt-frame: calc(100dvh - var(--chrome-h) - var(--tl-bar-h) - 2 * var(--tt-body-pad) - var(--tl-dock-h));
-  }
-  .tl.tt .tl-grid {
-    height: var(--tt-frame);
-    min-height: 420px;
-    grid-template-rows: minmax(0, 1fr) auto;
-    align-items: stretch;
-  }
-  .tt .tl-main { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-  .tt .tl-main > * { flex: 0 0 auto; }
-  .tt .tl-main > .tt-stage { flex: 1 1 0; min-height: 0; display: grid; }
-  .tt .tt-stage > * { min-height: 0; height: 100%; }
-  .tt .tt-cols { min-height: 0; }
-  .tt .tt-notes { grid-column: 1; grid-row: 2; }
-  .tt .tt-panel {
-    grid-column: 2;
-    grid-row: 1 / -1;
-    align-self: start;
-    max-height: 100%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
-  .tt .tt-notes-list {
-    /* Half of the next row shows, so the list reads as one that goes on. */
-    max-height: calc(var(--tt-note-rows) * var(--row) + var(--tt-note-rows) * 4px + var(--row) / 2);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    scroll-padding-block: 24px;
-  }
-}
-/* A tall window has room for more notes before the list scrolls. */
-@media (min-width: 768px) and (min-height: 1000px) { .tt { --tt-note-rows: 5; } }
-/* A touch window up to 860px tall (a landscape tablet) counts 44px note rows, so two rows keep
-   the stage at 280px or more. */
-@media (min-width: 768px) and (max-height: 860px) and (pointer: coarse) { .tt { --tt-note-rows: 2; } }
-/* Short windows (1280x720, 1366x768): the chart and the notes tighten, and the
-   notes show two rows. */
-@media (min-width: 768px) and (max-height: 800px) {
-  .tt { --tt-body-pad: 12px; --tt-note-rows: 2; }
-  .tt .tt-chart { padding: 10px 14px; }
-  .tt .tt-bars { height: 44px; }
-  .tt .tt-notes { padding: 10px 14px; gap: 6px; }
-  .tt .tt-panel .tl-sec { padding: 12px 16px; gap: 8px; }
-}
-/* Very short: the chart is for screen readers only; the lightness moves into the cells. */
-@media (min-width: 768px) and (max-height: 640px) {
-  .tt .tt-chart { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .tt .tt-cell-l { display: block; }
-}
-
-/* ── Phone. The design's phone rule turns [data-col] into 104px rows, which
-   for eleven steps is 1,144px of scroll before the controls; the working surface
-   belongs above the fold. Mobile-first keeps
-   the strip a strip: eleven columns, 180px tall, the label at the foot. ── */
-@media (max-width: 767px) {
-  .tt .tt-cell { padding: 10px 2px; align-items: center; }
-  .tt .tt-cell-step { font-size: var(--fs-caption); }
-  .tt .tt-bars { height: 56px; }
-}
-/* ── Narrow strip (900px and under): two rows ──────────────────────────────
-   Eleven columns across a phone, or across the left column of the tablet
-   layout, are under 44px each. Two rows of ceil(n / 2) columns keep every
-   swatch a full touch target; an odd count leaves one cell on the second row
-   over, and that cell takes two columns so the strip stays a filled block. */
-@media (max-width: 900px) {
-  .tt .tt-cols {
-    display: grid;
-    grid-template-columns: repeat(var(--tt-per-row, 6), minmax(0, 1fr));
-    grid-auto-rows: minmax(88px, 1fr);
-    min-height: 0;
-  }
-  .tt .tt-cols[data-steps="9"] { --tt-per-row: 5; }
-  .tt .tt-cols[data-steps="11"] { --tt-per-row: 6; }
-  .tt .tt-cols[data-steps="13"] { --tt-per-row: 7; }
-  .tt .tt-cell:last-child:nth-child(odd) { grid-column: span 2; }
-}
-
-/* ── Tablet (768-900px): the phone's stack stretched is a 420px swatch over
-   full-width panels, so this is the wide layout's two columns instead (the fill
-   above): the strip, chart and notes on the left, the controls on the right. ── */
-@media (min-width: 768px) and (max-width: 900px) {
-  .tl.tt .tl-grid { grid-template-columns: minmax(0, 1fr) 300px; }
-  /* The rows share the stage's height rather than each asking for 112px. */
-  .tt .tt-cols { grid-auto-rows: 1fr; }
-}
-@media (max-width: 640px) {
-  .tt .tt-hex-input { font-size: 16px; }
-}
-/* On a touch screen wide enough for several columns, a pinned card takes the
-   whole row, so the help text is not squeezed into one narrow, tall column. */
-@media (pointer: coarse) and (min-width: 768px) {
-  .tt .tt-note-wrap--pinned { grid-column: 1 / -1; }
-}
-@media (pointer: coarse) {
-  .tt .tt-iconbtn,
-  .tt .tt-picker { width: 44px; height: 44px; }
-  .tt .tt-hex-input { height: 44px; font-size: 16px; }
-  .tt .tt-note { min-height: 44px; }
-}
+/* ── Preview: the shared stage and the sample page. ── */
+.tn-pv { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; padding: 0 16px 8px; }
+.tn-pv .tt-stage { flex: 1; min-height: 0; }
 
 /* ── Preview: one small page drawn in the scale, a tag on each part naming its
    step. TintPreview sets --tpv-* inline from the ramp; this sheet only reads them.
@@ -627,104 +403,10 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
   .tt .tt-pv-tag { border-color: CanvasText; }
 }
 
-/* ── Phone: the stage takes the room under the toolbar and above the dock, so the page does not
-   scroll. The controls, the lightness chart and the contrast notes sit in one bottom sheet,
-   opened from the Controls pill in the dock (the same pattern as the Contrast Checker's Details). ── */
-.tt .tt-sheet-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 44px;
-  padding: 0 var(--s-4);
-  border-radius: 999px;
-  border: 1px solid var(--tl-line);
-  background: transparent;
-  color: var(--tl-ink, inherit);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.tt .tt-sheet-pill { margin-inline-end: var(--s-2); }
-/* Large phone text: the icon stands alone, so Copy or save keeps its words. A screen reader still hears Controls. */
-.tt .tl-dock { container-type: inline-size; }
-@container (max-width: 17em) {
-  .tt .tt-sheet-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
-/* The sheet's rows under the same rule: choices wrap, and a slider sits under its name. */
-.tt .tt-sheet { container-type: inline-size; }
-.tt .tt-sheet .tl-sec { grid-template-columns: minmax(0, 1fr); }
-@container (max-width: 17em) {
-  .tt .tt-sheet .tt-curve { flex-wrap: wrap; }
-  .tt .tt-sheet .tt-src { gap: 4px; }
-  .tt .tt-sheet .tt-hex-input { padding-inline: 2px; }
-  .tt .tt-sheet .tl-slider--wide { flex-wrap: wrap; justify-content: space-between; }
-  .tt .tt-sheet .tl-slider--wide :is(.tl-slider-k, .tl-slider-v) { width: auto; }
-  .tt .tt-sheet .tl-slider--wide .tl-slider-v { order: 1; }
-  .tt .tt-sheet .tl-slider--wide input[type="range"] { order: 2; flex: 1 1 100%; }
-  .tt .tt-sheet .tt-note { flex-wrap: wrap; height: auto; }
-  .tt .tt-sheet .tt-note-step { width: auto; }
-  .tt .tt-sheet .tt-note-hex { flex: 0 0 auto; margin-left: auto; }
-  .tt .tt-sheet .tt-note-best { width: 100%; text-align: right; }
-}
-.tt .tt-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
-.tt .tt-sheet {
-  position: fixed;
-  inset-inline: 0;
-  bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom));
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  /* Never over the site's top bar. */
-  max-height: min(100dvh - var(--chrome-h) - var(--tl-dock-h) - var(--tool-dock-bottom) - 8px, 640px);
-  border: 1px solid var(--tl-line);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  background: var(--tl-card);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
-}
-.tt .tt-sheet-ramp { flex: none; display: flex; height: 44px; margin: var(--s-2) 60px var(--s-3) var(--s-4); border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--tl-line); }
-.tt .tt-sheet-ramp > span { flex: 1; display: grid; place-items: center; background: var(--tt-c, transparent); }
-.tt .tt-sheet-ramp > [data-yours]::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tt-ink, currentColor); }
-.tt .tt-sheet-x {
-  position: absolute; top: var(--s-2); right: var(--s-2);
-  width: 44px; height: 44px; display: grid; place-items: center;
-  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
-}
-.tt .tt-sheet-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--s-4);
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 var(--s-4) var(--s-5);
-}
-.tt .tt-sheet .tt-panel { border: 0; background: none; padding: 0; box-shadow: none; min-width: 0; }
-/* Large phone text: labels take a second line instead of leaving the sheet. */
-.tt .tt-sheet :is(.tt-add, .tt-import) { height: auto; min-width: 0; padding-block: 8px; line-height: 1.2; white-space: normal; }
-.tt .tt-sheet .tl-sec-head { flex-wrap: wrap; }
-@media (max-width: 767px) {
-  /* The dock rides above the tab bar itself, so the page does not add the bar's height again: that was the scroll. */
-  html.has-tabbar:has(.tt) body { padding-bottom: 0; }
-  .tt .tt-stage { height: var(--tt-phone-frame, 480px); }
-  .tt .tt-stage > * { height: 100%; }
-  .tt .tt-stage .tt-cols { min-height: 0; grid-auto-rows: 1fr; }
-}
-
 /* The shared frame sizes its scene from the room it is given, so the stage hands it a definite box
    (it must not size itself from the scene, which would grow without end). */
 .tt .tt-stage { position: relative; }
 .tt .tt-stage > .ps { position: absolute; inset: 0; height: auto; min-height: 0; }
-
-/* Save is waiting for the account to load. */
-.tt .tl-btn.tl-export-btn[aria-busy="true"] { cursor: progress; }
-
-/* 13 steps leave 40px cells here: "L 100%" stays on one line at 12px. */
-@media (min-width: 901px) and (max-width: 959px) and (max-height: 640px) {
-  .tt .tt-cols[data-steps="13"] .tt-cell-l { font-size: 0.75rem; }
-}
 
 /* The shared stage's viewport has a min-height and no height, so `.tt-pv`'s `height: 100%` needs a grid row, at every width:
    without it the preview was 0px tall from 768, and on phones ended short of its frame, leaving blank white. Tint only. */
@@ -732,7 +414,6 @@ html[data-reduced-motion="true"] .tt .tt-stage[data-swapped="true"] > * { animat
 
 /* ── Phone preview: more page, fewer rows under it. ── */
 @media (max-width: 767px) {
-  .tt .tt-stage[data-view="preview"] { height: calc(var(--tt-phone-frame, 480px) + 10px); margin-bottom: -10px; }
   /* "More below" shares the Theme row. It takes no height of its own, so the scroller does not resize
      (no flicker) when it goes at the end, and there is no blank strip under the page's footer. */
   .tt .ps--phone .ps-panes { position: static; }

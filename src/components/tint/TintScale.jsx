@@ -1,0 +1,38 @@
+import TintStep from './TintStep'
+
+// Your step is bigger than the rest, by a different amount in each layout.
+const GROW = { desk: 2.1, tab: 1.7, phone: 1.9 }
+
+export default function TintScale({ ramp, at, layout, label, ...stepProps }) {
+  const steps = ramp.map((t) => t.label)
+  const grow = GROW[layout]
+  const tracks = (list, min) => list.map((t) => `minmax(${min}, ${t.label === at ? grow : 1}fr)`).join(' ')
+  const cell = (t, i) => (
+    <TintStep
+      key={t.label}
+      step={t}
+      prev={ramp[i - 1]}
+      first={i === 0}
+      yours={t.label === at}
+      {...stepProps}
+      place={{ ...stepProps.place, steps }}
+    />
+  )
+  // On a phone: lights on the left, darks on the right. Each half shares its own height.
+  const half = Math.ceil(ramp.length / 2)
+  return (
+    <div
+      className="tn-scale"
+      data-steps={ramp.length}
+      role="group"
+      aria-label={label}
+      style={{ '--cols': tracks(ramp, '0px'), '--rows': tracks(ramp, 'min-content') }}
+    >
+      {[[0, half], [half, ramp.length]].map(([a, b]) => (
+        <div key={a} className="tn-half" style={{ '--half': tracks(ramp.slice(a, b), '2.75rem') }}>
+          {ramp.slice(a, b).map((t, i) => cell(t, a + i))}
+        </div>
+      ))}
+    </div>
+  )
+}
