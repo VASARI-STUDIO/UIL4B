@@ -165,9 +165,9 @@
   width: 100%;
   max-width: calc(1240px * var(--ws, 1));
   margin: 40px auto 0;
-  /* The clip sits 48px below the panel, so its shadow is never cut in a line. */
-  padding: 0 clamp(20px, 4vw, 52px) 48px;
-  margin-bottom: -48px;
+  /* The clip sits 72px below the panel, so its shadow is never cut in a line. */
+  padding: 0 clamp(20px, 4vw, 52px) 72px;
+  margin-bottom: -72px;
   overflow: hidden;
   display: flex;
   justify-content: center;

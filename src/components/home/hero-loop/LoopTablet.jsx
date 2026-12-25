@@ -777,7 +777,7 @@ export default function LoopTablet({ active }) {
               <p
                 style={{
                   margin: 0, fontFamily: TYPE.stack, fontSize: `${v.bodyPx}px`,
-                  lineHeight: 1.55, color: '#6B6A66', transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
+                  lineHeight: 1.55, color: '#6B6A66', textWrap: 'balance', transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
                 {SAMPLE_PAGE.lead}
@@ -785,7 +785,7 @@ export default function LoopTablet({ active }) {
               <p
                 style={{
                   margin: '6px 0 0', fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight,
-                  fontSize: `${v.h4Px}px`, color: KIT_INK,
+                  fontSize: `${v.h4Px}px`, color: KIT_INK, textWrap: 'balance',
                   transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
@@ -1525,10 +1525,9 @@ export default function LoopTablet({ active }) {
             {/* Before a pick, a kit sample. After it, the chosen kit's cover, then the saved book opened from its file chip. */}
             <div style={{ position: 'absolute', inset: 0, opacity: v.kitOp, transition: v.kitTr }}>
               <LoopImage
-                name="kit" width="606" height="280"
+                name="kit" width="520" height="240"
                 style={{
-                  position: 'absolute', left: 24, top: 46, width: 606, height: 258, objectFit: 'cover',
-                  objectPosition: 'top', display: 'block', borderRadius: '10px 10px 0 0',
+                  position: 'absolute', left: 67, top: 50, width: 520, height: 240, display: 'block', borderRadius: 10,
                 }}
               />
             </div>

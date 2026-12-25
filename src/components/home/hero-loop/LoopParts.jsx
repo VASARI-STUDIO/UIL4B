@@ -172,7 +172,6 @@ export function ExportRows({ rows, m }) {
  */
 export function LoopImage({ name, width, height, drawn: drawnWidth, style, ...rest }) {
   const img = IMAGES[name]
-  if (img.src) return <img src={img.src} alt="" width={width} height={height} decoding="async" draggable={false} style={style} {...rest} />
   const drawn = drawnWidth ?? (typeof style?.width === 'number' ? style.width : width)
   const set = (ext) => img.widths.map((w) => `${img.path}-${w}.${ext} ${w}w`).join(', ')
   return (
@@ -203,19 +202,21 @@ export function ExportBook({ v, m }) {
   const tall = (w) => (w * 9) / 16
   const side = ((tall(m.page) - m.gap) / 2) * (16 / 9)
   const page = (name, width, delay, place) => (
-    <LoopImage
-      name={name} width="1280" height="720"
-      style={{
-        display: 'block', width, height: tall(width), background: '#FFFFFF', boxShadow: '0 1px 7px rgba(16,16,20,.12)',
-        opacity: v.gOp, transform: `translateY(${v.gY})`, transition: `opacity 300ms ${EASE} ${delay}, transform 420ms ${EASE} ${delay}`, ...place,
-      }}
-    />
+    <div style={place}>
+      <LoopImage
+        name={name} width="1120" height="630"
+        style={{
+          display: 'block', width, height: tall(width), background: '#FFFFFF', boxShadow: '0 1px 7px rgba(16,16,20,.12)',
+          opacity: v.gOp, transform: `translateY(${v.gY})`, transition: `opacity 300ms ${EASE} ${delay}, transform 420ms ${EASE} ${delay}`,
+        }}
+      />
+    </div>
   )
   return (
     <>
       <div style={{ position: 'absolute', inset: 0, opacity: v.sgOp, transition: v.sgTr }}>
         <LoopImage
-          name="page-cover" width="1280" height="720"
+          name="book-cover" width="1120" height="630"
           style={{
             position: 'absolute', left: '50%', top: m.coverTop, width: m.cover, height: tall(m.cover), marginLeft: -m.cover / 2,
             display: 'block', background: '#FFFFFF', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
@@ -235,9 +236,9 @@ export function ExportBook({ v, m }) {
             gridTemplateColumns: `${m.page}px ${side}px`, gap: m.gap,
           }}
         >
-          {page('page-cover', m.page, v.gD0, { gridRow: 'span 2' })}
-          {page('page-colours', side, v.gD1)}
-          {page('page-type', side, v.gD2)}
+          {page('book-colours', m.page, v.gD0, { gridRow: 'span 2' })}
+          {page('book-cover', side, v.gD1)}
+          {page('book-type', side, v.gD2)}
         </div>
       </div>
     </>

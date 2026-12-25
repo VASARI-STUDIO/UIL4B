@@ -112,7 +112,7 @@ export function deriveVals(loop, model, geo) {
   }
   const pk = !P('dh0') ? PK_FROM : !P('dp0') ? stepOf('dh', 2, PK_FROM, PK_HUE) : stepOf('dp', 3, PK_HUE, PK_TO)
   // The picked colour is data, so it stays a real hex in both themes (it is also read out as text).
-  const pkHex = P('dh0') ? hsvHex(pk) : '#EFEEEA'
+  const pkHex = hsvHex(pk)
   const pkHexText = pkHex
   const dragStep = /^d[ph](\d)$/.exec(beat)
   const dragN = dragStep ? (beat[1] === 'p' ? 3 : 2) : 0
@@ -213,7 +213,7 @@ export function deriveVals(loop, model, geo) {
     searchText: searchTyped || (searching ? '' : 'Search icons…'), searchC: searchTyped ? INK : dim('.6'),
     searchBorder: searching ? INK : dim('.16'), searchCaret: searching ? 1 : 0, searchCaretClass: searching && !/^sd/.test(beat) ? 'blink' : '',
     icons, hintOp: picked ? 0 : 1, custOp: picked ? 1 : 0, custX: picked ? 0 : 24,
-    cupPath: PICKED_ICON, custColour: P('pColour') && P('dh0') ? pkHex : SVG_INK,
+    cupPath: PICKED_ICON, custColour: P('pColour') ? pkHex : SVG_INK,
     pkOp: s === 3 && P('pColour') && !P('pShut') ? 1 : 0, pkScale: s === 3 && P('pColour') && !P('pShut') ? 1 : 0.96,
     pkHex, pkHexText, pkHue: `hsl(${pk[0].toFixed(1)} 100% 50%)`, pkMs: dragStep ? TL[k][2] : 300, dEase,
     pdX: (padPos[0] - picker.box[0]).toFixed(1), pdY: (padPos[1] - picker.box[1]).toFixed(1), hX: (huePos[0] - picker.box[0]).toFixed(1),

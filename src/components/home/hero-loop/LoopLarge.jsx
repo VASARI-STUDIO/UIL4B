@@ -1039,13 +1039,13 @@ export default function LoopLarge({ active }) {
             <div style={{ position: 'absolute', left: 236, top: 124, display: 'flex', gap: 8 }}>
               <span
                 style={{
-                  width: 32, height: 32, borderRadius: 999, background: '#EFEEEA', boxShadow: v.whiteRing,
+                  width: 32, height: 32, borderRadius: 999, background: 'var(--hl-ink)', boxShadow: v.whiteRing,
                   transition: 'box-shadow 200ms ease',
                 }}
               />
               <span
                 style={{
-                  width: 32, height: 32, borderRadius: 999, background: '#0B0C0E',
+                  width: 32, height: 32, borderRadius: 999, background: 'var(--hl-frame)',
                   border: '1px solid rgba(var(--hl-ink-rgb),.2)', boxSizing: 'border-box',
                 }}
               />
@@ -1534,10 +1534,9 @@ export default function LoopLarge({ active }) {
             {/* Before a pick, a kit sample. After it, the chosen kit's cover, then the saved book opened from its file chip. */}
             <div style={{ position: 'absolute', inset: 0, opacity: v.kitOp, transition: v.kitTr }}>
               <LoopImage
-                name="kit" width="870" height="402"
+                name="kit" width="778" height="360"
                 style={{
-                  position: 'absolute', left: 12, top: 50, width: 870, height: 370, objectFit: 'cover',
-                  objectPosition: 'top', display: 'block', borderRadius: 10,
+                  position: 'absolute', left: 58, top: 56, width: 778, height: 360, display: 'block', borderRadius: 10,
                 }}
               />
             </div>

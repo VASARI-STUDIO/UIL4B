@@ -1108,11 +1108,11 @@ export default function LoopStandard({ active }) {
             >
               Ends
             </span>
-            <div style={{ position: 'absolute', left: 260, top: 214, display: 'flex', gap: 2 }}>
+            <div style={{ position: 'absolute', left: 270, top: 214, display: 'flex', gap: 2 }}>
               {v.ends.map((e, idx) => (
                   <span key={idx}
                     style={{
-                      width: 66, height: 28, borderRadius: 999, boxSizing: 'border-box',
+                      width: 63, height: 28, borderRadius: 999, boxSizing: 'border-box',
                       border: `1px solid ${e.border}`, background: e.bg, color: e.c, display: 'grid',
                       placeItems: 'center', fontSize: fs(11.5), transform: `scale(${e.sc})`,
                       transition: `background 150ms ease, color 150ms ease, border-color 150ms ease ${v.hd}, transform 120ms cubic-bezier(.23,1,.32,1)`,
@@ -1134,11 +1134,11 @@ export default function LoopStandard({ active }) {
             >
               Corners
             </span>
-            <div style={{ position: 'absolute', left: 260, top: 250, display: 'flex', gap: 2 }}>
+            <div style={{ position: 'absolute', left: 270, top: 250, display: 'flex', gap: 2 }}>
               {v.corners.map((o, idx) => (
                   <span key={idx}
                     style={{
-                      width: 66, height: 28, borderRadius: 999, boxSizing: 'border-box',
+                      width: 63, height: 28, borderRadius: 999, boxSizing: 'border-box',
                       border: `1px solid ${o.border}`, background: o.bg, color: o.c, display: 'grid',
                       placeItems: 'center', fontSize: fs(11.5), transform: `scale(${o.sc})`,
                       transition: `background 150ms ease, color 150ms ease, border-color 150ms ease ${v.hd}, transform 120ms cubic-bezier(.23,1,.32,1)`,
