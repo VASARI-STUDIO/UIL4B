@@ -126,12 +126,15 @@ export function nextStamp(seen, at = new Date().toISOString()) {
 // A project with no part times, or one an app version that only knows `updatedAt` has saved since,
 // goes by `updatedAt` for every part. This version always writes the latest part time as `updatedAt`,
 // so an earlier one is that older version saving with its clock behind: it had seen those part times,
-// so its save counts as just after them.
+// so its save counts as just after them. Its saves keep their own order: the further behind its clock
+// says, the sooner after (a millisecond for each second, up to two hours behind).
+const BEHIND_S = 2 * 3600
 function partTimes(project) {
   const own = Object.values(PARTS).map((key) => project?.[key])
   const latest = latestOf(own)
   const behind = own.every((at) => timeOf(at) !== null) && newerSide(latest, project.updatedAt) === 'local' && timeOf(project.updatedAt) !== null
-  const whole = behind ? justAfter(latest) : project?.updatedAt || null
+  const by = behind ? Math.floor((timeOf(latest) - timeOf(project.updatedAt)) / 1000) : 0
+  const whole = behind ? justAfter(latest, Math.max(1, BEHIND_S - by)) : project?.updatedAt || null
   const wholeIsLater = newerSide(latest, whole) === 'remote'
   return Object.fromEntries(Object.entries(PARTS).map(([part, key]) => [
     part, wholeIsLater || timeOf(project?.[key]) === null ? whole : project[key],
@@ -282,7 +285,7 @@ function mergeCopies(mine, theirs) {
   if (mine.savedColors?.length || theirs.savedColors?.length) {
     const savedColors = unionSavedColours(mine, theirs)
     const colorsAt = laterStamp(mine.colorsAt, theirs.colorsAt)
-    if (savedColors.length !== (merged.savedColors?.length || 0) || (merged.colorsAt || null) !== colorsAt) {
+    if (coloursOf({ savedColors }) !== coloursOf(merged) || (merged.colorsAt || null) !== colorsAt) {
       merged = { ...merged, savedColors, colorsAt }
     }
   }

@@ -971,3 +971,18 @@ test('13d · a message naming a project leaves with the account it is about', as
     assert.equal(sayNow(), null)
   })
 })
+
+test('13e · news waits behind a failure and shows when that clears or is dismissed', () => {
+  const { reportSyncNotice, reportSyncFailure, reportSyncOk, dismissSyncEntry, resetSyncStatus } = syncStatus
+  for (const clear of [reportSyncOk, dismissSyncEntry]) {
+    for (const order of [['news', 'failure'], ['failure', 'news']]) {
+      resetSyncStatus()
+      for (const what of order) (what === 'news' ? reportSyncNotice : reportSyncFailure)('projects', what)
+      assert.equal(sayNow().message, 'failure')
+      clear('projects')
+      assert.deepEqual([sayNow().level, sayNow().message], ['notice', 'news'])
+      dismissSyncEntry('projects')
+      assert.equal(sayNow(), null)
+    }
+  }
+})

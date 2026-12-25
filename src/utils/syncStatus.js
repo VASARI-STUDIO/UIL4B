@@ -98,7 +98,8 @@ export function claimSyncChannel(channel, how) {
  *   to be sent. `refused`: the account refused it.
  */
 export function reportSyncFailure(channel, message, retry, { readOnly = false, refused = false } = {}) {
-  const then = entries.get(channel)?.then
+  const standing = entries.get(channel)
+  const then = standing?.level === 'notice' ? standing.message : standing?.then
   entries.set(channel, { level: 'error', message, retry: retry || null, readOnly, refused, at: Date.now(), ...(then ? { then } : null) })
   emit()
 }
@@ -122,7 +123,13 @@ export function reportSyncOk(channel) {
   emit()
 }
 
-/** The user dismissed it, or a retry succeeded. */
+/** The user dismissed it. News that was waiting on a failure is shown in its place. */
+export function dismissSyncEntry(channel) {
+  if (entries.get(channel)?.then) reportSyncOk(channel)
+  else clearSyncEntry(channel)
+}
+
+/** Nothing on this channel applies any more. */
 export function clearSyncEntry(channel) {
   if (!entries.has(channel)) return
   entries.delete(channel)

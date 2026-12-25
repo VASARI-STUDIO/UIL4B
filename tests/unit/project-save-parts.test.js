@@ -301,12 +301,16 @@ test('an edit saved by an older app version with its clock behind is shown, and 
   a.edit('A', T(5))
   await a.push()
   // The older version keeps the part times it doesn't know and writes only its own clock.
-  const row = docs.get('users/u/projects/p')
-  docs.set('users/u/projects/p', { ...row, updatedAt: T(4.5), project: { ...row.project, design: { v: 'OLDER TAB' }, updatedAt: T(4.5) } })
-  await a.pull()
-  await b.pull()
-  assert.equal(a.list[0].design.v, 'OLDER TAB')
-  assert.equal(b.list[0].design.v, 'OLDER TAB')
+  const olderTab = async (v, at) => {
+    const row = docs.get('users/u/projects/p')
+    docs.set('users/u/projects/p', { ...row, updatedAt: at, project: { ...row.project, design: { v }, updatedAt: at } })
+    await a.pull()
+    await b.pull()
+    assert.deepEqual([a.list[0].design.v, b.list[0].design.v], [v, v])
+  }
+  await olderTab('OLDER TAB 1', T(4.5))
+  await olderTab('OLDER TAB 2', T(4.7))
+  await olderTab('OLDER TAB', T(4.701))
   b.change({ name: 'B' }, ['name'], T(6))
   await b.push()
   const [held] = (await account()).list
@@ -368,4 +372,13 @@ test('three devices changing, reading and saving in any order all end the same',
     const held = say(docs.get('users/u/projects/p').project)
     for (const d of devices) assert.equal(say(d.list[0]), held, `run ${seed}`)
   }
+})
+
+test('a colour listed twice does not hide another device’s colour', async () => {
+  const { a, b, account } = await setup()
+  a.change({ savedColors: [{ hex: '#AAAAAA' }, { hex: '#aaaaaa' }], colorsAt: T(4) })
+  b.change({ savedColors: [{ hex: '#BBBBBB' }], colorsAt: T(3) })
+  await b.push()
+  await a.push()
+  assert.deepEqual((await account()).list[0].savedColors.map((c) => c.hex).sort(), ['#AAAAAA', '#BBBBBB'])
 })
