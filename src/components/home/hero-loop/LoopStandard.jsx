@@ -1019,7 +1019,7 @@ export default function LoopStandard({ active }) {
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
                   background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
-                  transform: `translateX(${v.sizeX}px) scale(${v.sizeThumb})`,
+                  transform: `translateX(${v.sizeX}px)`,
                   transition: `transform ${v.sizeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
               />
@@ -1079,7 +1079,7 @@ export default function LoopStandard({ active }) {
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
                   background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
-                  transform: `translateX(${v.strokeX}px) scale(${v.strokeThumb})`,
+                  transform: `translateX(${v.strokeX}px)`,
                   transition: `transform ${v.strokeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
               />

@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, splitRows } from './loopVals'
 import { ExportBook, ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
@@ -85,7 +85,7 @@ const GEO = {
   picker: { box: PK_BOX, padAt, hueAt },
   next: NEXT_XY,
   tileW: 166,
-  icons: { count: 32, shown: 15, browse: 18, perRow: 3 },
+  icons: { count: 32, shown: RESULTS.length, browse: 18, perRow: 3 },
   rows: splitRows({ row: 26, x: 336 }),
   bars: { base: 180, size: 216 },
 }
@@ -1014,7 +1014,7 @@ export default function LoopTablet({ active }) {
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
                   background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
-                  transform: `translateX(${v.sizeX}px) scale(${v.sizeThumb})`,
+                  transform: `translateX(${v.sizeX}px)`,
                   transition: `transform ${v.sizeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
               />
@@ -1074,7 +1074,7 @@ export default function LoopTablet({ active }) {
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
                   background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
-                  transform: `translateX(${v.strokeX}px) scale(${v.strokeThumb})`,
+                  transform: `translateX(${v.strokeX}px)`,
                   transition: `transform ${v.strokeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
               />
