@@ -87,6 +87,18 @@ export default function TintTool({ onCopy, toast }) {
   const navigate = useNavigate()
   const [adjusting, setAdjusting] = useState(false)
   const [picking, setPicking] = useState(false)
+  // Beside the open picker the scale and controls stay usable: the shared popover
+  // leaves itself open for a press inside anything that carries its own id.
+  useEffect(() => {
+    if (!picking || phone) return undefined
+    const parts = [...document.querySelectorAll('.tn-main, .tn-dock')]
+    // The panel is portalled a frame after the press that opened it.
+    const frame = requestAnimationFrame(() => {
+      const id = document.querySelector('.cpk-pop.tn-pop')?.id
+      if (id) parts.forEach((el) => el.setAttribute('data-pop-scrim', id))
+    })
+    return () => { cancelAnimationFrame(frame); parts.forEach((el) => el.removeAttribute('data-pop-scrim')) }
+  }, [picking, phone])
   const [copiedHex, setCopiedHex] = useState('')
   const [saveOpen, setSaveOpen] = useState(false)
   const [saveWaiting, setSaveWaiting] = useState(false)
@@ -339,7 +351,7 @@ export default function TintTool({ onCopy, toast }) {
     bad,
     onInput: (raw) => setSourceInput(selected.id, raw),
     onBlur: () => blurSource(selected.id),
-    picker: <TintPicker value={selected.hex} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} />,
+    picker: <TintPicker value={selected.hex} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} />,
     more: multi && layout === 'desk' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
     messages: (bad || cramped) && (
       <span className="tn-say" role={bad ? 'alert' : undefined} data-err={bad ? '' : undefined}>
