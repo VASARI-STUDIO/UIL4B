@@ -5,12 +5,13 @@ import BookmarkSample from '../BookmarkSample'
 import { MARKS } from '../bookmarkMarks'
 import { TOOLS } from '../bookmarksData'
 import { useAutoplaySlot } from '../useAutoplaySlot'
+import { useGathered } from '../useGathered'
 import { useReducedMotion } from '../useReducedMotion'
 import '../../../styles/pages/home-phone-bookmarks.css'
 
 // THE BOOKMARKS ON A PHONE. Every name hangs side by side and runs down a line into the app. A finger
 // drawn across them lights one at a time, and the card under them names it and opens the tool that
-// does its job. One button runs all of them into the app and lists the tools.
+// does its job. Scrolling on runs all of them into the app and lists the tools (useGathered.js).
 //
 // - The strip takes sideways movement only (`touch-action: pan-y`), so the page always scrolls.
 // - Under the picture there is a slider for the keyboard and a real list of links for a screen reader.
@@ -22,6 +23,7 @@ const PAD = 8
 const TILE = 52 // the app tile's centre once it has moved to the card's left edge
 const NAME = 12 // a name's size in px, whatever the visitor's text size
 const MOVE_MS = 420
+const GATHER_MS = 620
 const SHOW = [0, 2, 4, 6] // the names that light by themselves
 const SHOW_MS = 850
 
@@ -60,21 +62,18 @@ const List = memo(function List() {
 
 export default function PhoneBookmarks() {
   const reduced = useReducedMotion()
+  const [heading, setHeading] = useState(null)
   const [stage, setStage] = useState(null)
   const playing = useAutoplaySlot('tour', stage)
   // Which name is lit; -1 before the first one.
   const [lit, setLit] = useState(-1)
   const [seen, setSeen] = useState(false)
-  // 'names', 'going' while they run into the app, 'app' once its tools are listed.
-  const [view, setView] = useState('names')
+  const [view, hold] = useGathered(heading, reduced, GATHER_MS)
   const width = useRef(0)
   const at = useRef(0) // 0 with the app in the middle, 1 with it at the card's edge
   const tile = useRef(null)
-  const tools = useRef(null)
-  const again = useRef(null)
   const took = useRef(false) // somebody has taken over from the opening show
   const start = useRef(null)
-  const back = useRef(false)
 
   const now = reduced && lit < 0 ? 0 : lit
   const mark = now < 0 ? null : MARKS[now]
@@ -173,27 +172,13 @@ export default function PhoneBookmarks() {
     onPointerCancel: () => { start.current = null },
   }
 
-  const gather = () => {
-    took.current = true
-    if (reduced) { setView('app'); return }
-    setView('going')
-  }
-  useEffect(() => {
-    if (view === 'going') {
-      const timer = setTimeout(() => setView('app'), 620)
-      return () => clearTimeout(timer)
-    }
-    if (view === 'app') { back.current = true; tools.current?.focus({ preventScroll: true }) }
-    if (view === 'names' && back.current) { back.current = false; again.current?.focus({ preventScroll: true }) }
-    return undefined
-  }, [view])
-
   return (
-    <section id="bookmarks" className="phb" aria-labelledby="bm-h">
-      <h2 id="bm-h" className="phb-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
+    <section id="bookmarks" className="phb" aria-labelledby="bm-h" {...hold}>
+      <h2 id="bm-h" ref={setHeading} className="phb-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
 
+      {/* Two boxes, not one that changes size: the browser would count that as the page jumping. */}
       {view === 'app' ? (
-        <div className="phb-stage phb-app" ref={tools} role="group" aria-label="The tools in UI L4B" tabIndex={-1}>
+        <div key="app" className="phb-stage phb-app" role="group" aria-label="The tools in UI L4B">
           <p><i><Logo /></i>{`${MARKS.length} bookmarks. One app.`}</p>
           <div className="phb-tools">
             {TOOLS.map((t) => (
@@ -201,14 +186,10 @@ export default function PhoneBookmarks() {
                 <Glyph name={t.key} size={20} />{t.name}
               </Link>
             ))}
-            <button type="button" onClick={() => setView('names')}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-3" /></svg>
-              Show the names
-            </button>
           </div>
         </div>
       ) : (
-        <div className="phb-stage" ref={setStage} data-seen={seen || reduced || undefined} data-lit={on || undefined} data-going={view === 'going' || undefined} inert={view === 'going'}>
+        <div key="names" className="phb-stage" ref={setStage} data-seen={seen || reduced || undefined} data-lit={on || undefined} data-going={view === 'going' || undefined} inert={view === 'going'}>
           <div className="phb-strip" {...strip}>
             <Names />
             <Lines />
@@ -232,9 +213,8 @@ export default function PhoneBookmarks() {
                 <span className="phb-art" aria-hidden="true"><BookmarkSample name={mark.key} /></span>
               </Link>
             )}
-            <span className="phb-tile" ref={tile} aria-hidden="true" onClick={gather}><i><Logo /></i></span>
+            <span className="phb-tile" ref={tile} aria-hidden="true"><i><Logo /></i></span>
           </div>
-          <button ref={again} type="button" className="phb-all ui-pill-out" onClick={gather}>Put them in one app</button>
         </div>
       )}
       {view !== 'app' && <List />}
