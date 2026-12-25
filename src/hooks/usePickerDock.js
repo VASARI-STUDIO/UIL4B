@@ -30,6 +30,7 @@ function visibleBand() {
   return { top: view.offsetTop, height: view.height }
 }
 
+const PLACED = ['top', 'bottom', 'left', 'right', 'translate', 'width', 'min-width', 'max-width', 'height', 'max-height']
 const force = (panel, styles) => Object.entries(styles).forEach(([name, value]) => panel.style.setProperty(name, value, 'important'))
 
 // A header with a note and a sample under its name can fill a short panel by
@@ -121,6 +122,9 @@ export function usePickerDock({ open, dock, panelRef, triggerRef, restRef }) {
       view?.removeEventListener('resize', schedule)
       view?.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
+      // Turning the phone changes the dock, and the next one starts clean.
+      PLACED.forEach((name) => panel.style.removeProperty(name))
+      panel.removeAttribute('data-pop-tight')
       fitRef.current = null
     }
   }, [open, dock, panelRef, triggerRef, restRef])

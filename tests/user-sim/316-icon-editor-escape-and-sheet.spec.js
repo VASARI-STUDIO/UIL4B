@@ -518,3 +518,22 @@ for (const [label, ctx] of [['390x844', PHONE_390], ['320x568', PHONE_320]]) {
     })
   })
 }
+
+test.describe('the custom colour picker on a phone on its side', () => {
+  test.use({ ...PHONE_390, viewport: { width: 844, height: 390 } })
+
+  test('has a header tall enough for Close', async ({ page }) => {
+    watch(page, PERSONA)
+    await openEditor(page)
+    await page.getByRole('radiogroup', { name: 'Colour', exact: true }).getByRole('radio', { name: 'Custom' }).click()
+    const pop = page.getByRole('dialog', { name: 'Custom colour' })
+    await expect(pop).toHaveAttribute('data-pop-dock', 'side')
+    await settle(page)
+    const outside = await pop.evaluate((el) => {
+      const head = el.querySelector('.cpk-head').getBoundingClientRect()
+      const shut = el.querySelector('.cpk-close').getBoundingClientRect()
+      return Math.round(Math.max(head.top - shut.top, shut.bottom - head.bottom))
+    })
+    expect(outside, `Close sticks out of the header by ${outside}px`).toBeLessThanOrEqual(0)
+  })
+})

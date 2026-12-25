@@ -226,6 +226,31 @@ test('on its side, 200% text shows the notation whole', async ({ page }) => {
   await softly(cut, 'the notation is cut short')
 })
 
+// Reduced motion gives everything a 0.01ms transition, which once made the panel measure its old size.
+test.describe('reduced motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } })
+  for (const [name, tool] of Object.entries(TOOLS)) {
+    test(`${name}: the field and every control stay in view with a keyboard`, async ({ page }) => {
+      test.setTimeout(120000)
+      for (const [size, kind] of [[[844, 390], 'iPhone'], [[568, 320], 'Android'], [[320, 568], 'iPhone'], [[390, 600], 'Android']]) await withKeyboard(page, tool, size, kind)
+    })
+  }
+})
+
+test('turned upright again, the picker is the full-width sheet it was', async ({ page }) => {
+  test.setTimeout(60000)
+  const box = () => panel(page).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round) })
+  await openAt(page, TOOLS.Palette, [390, 664])
+  const upright = await box()
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(panel(page)).toHaveAttribute('data-pop-dock', 'side')
+  await softly(() => problems(page), 'turned on its side')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await expect(panel(page)).not.toHaveAttribute('data-pop-dock', 'side')
+  await expect.poll(box).toEqual(upright)
+  await softly(() => problems(page), 'turned upright again')
+})
+
 test.describe('dark', () => {
   test.use({ colorScheme: 'dark' })
   test('the sheet and the side panel fit with a keyboard up', async ({ page }) => {
