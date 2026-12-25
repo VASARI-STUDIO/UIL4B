@@ -4222,7 +4222,7 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-cta{flex-shrink:0;min-height:36px;padding:0 16px;border-radius:var(--btn-radius);border:1px solid var(--v3-ink);background:transparent;color:var(--t0);font:500 var(--fs-13)/1.2 var(--font);cursor:pointer}
 .bill-banner-cta:hover:not(:disabled){background:var(--hvr)}
 .bill-banner-cta:disabled{cursor:progress}
-.bill-banner-link{display:inline-flex;align-items:center;min-height:36px;color:var(--t2);font-weight:550;text-decoration:none}
+.bill-banner-link{flex-shrink:0;display:inline-flex;align-items:center;white-space:nowrap;min-height:36px;color:var(--t2);font-weight:550;text-decoration:none}
 .bill-banner-link:hover{color:var(--t0);text-decoration:underline}
 .bill-banner-inline{white-space:nowrap;color:var(--t0);text-decoration:underline;text-underline-offset:2px}
 .bill-banner-x{flex-shrink:0;display:grid;place-items:center;width:36px;height:36px;padding:0;border:none;background:none;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius)}
