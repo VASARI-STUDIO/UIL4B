@@ -240,7 +240,7 @@ function shellNav() {
 
 /** The hero's two buttons: real links, so they work before React arrives. */
 const SHELL_CTA = `<div class="hh-cta">
-              <a class="hh-go" href="/projects">Open the toolkit<span class="hh-go-disc" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M8 7h9v9"></path></svg></span></a>
+              <a class="hh-go" href="/projects">Open the toolkit</a>
               <a class="hh-ghost ui-pill-out" href="/plans">View plans</a>
             </div>`
 

@@ -437,3 +437,11 @@ test('the live search starts from that same first label and the phrases are read
   assert.doesNotMatch(live, /contrast ratio/)
   assert.doesNotMatch(stripJs(read('scripts/home-shell.mjs')), /contrast ratio/)
 })
+
+test('the served buttons are the hero\'s own two: same words, same links, nothing extra to flash', () => {
+  const buttons = (src) => [...src.matchAll(/<(?:a|Link) class(?:Name)?="(hh-go|hh-ghost ui-pill-out)" (?:href|to)="([^"]+)">(.*?)<\/(?:a|Link)>/g)].map((m) => m.slice(1))
+  const served = buttons(homeShellRoot())
+  // Mutation: put an arrow back inside the served button.
+  assert.equal(served.length, 2)
+  assert.deepEqual(served, buttons(read('src/components/home/HomeHero.jsx')))
+})
