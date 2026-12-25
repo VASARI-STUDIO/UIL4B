@@ -54,37 +54,12 @@
 /* ── intro ── */
 .mkt .mk-intro { padding-top: var(--section-y-join); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: 24px; align-items: start; }
 .mkt .mk-intro--solo { display: block; padding-bottom: 0; }
-.mkt .mk-pal { justify-self: end; width: 360px; height: 220px; display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 20px; background: var(--mk-raised); box-shadow: inset 0 0 0 1px var(--mk-hair); }
-.mkt .mk-pal .mk-ramp { flex: 1 1 auto; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.mkt .mk-pal .mk-ramp li { min-height: 0; }
 
 /* ── sections ── */
 .mkt .mk-sec { padding-top: var(--section-y-compact); }
 .mkt .mk-sec--last { padding-bottom: var(--mk-sec-last); }
 /* /mobile: the phones follow the intro at the strip's own margin-top. */
 .mkt .mk-sec--phones { padding-top: 0; }
-
-/* ── cards ── */
-.mkt .mk-cards { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
-.mkt .mk-card { display: flex; flex-direction: column; min-width: 0; padding: 24px; border-radius: 20px; background: var(--mk-raised); box-shadow: inset 0 0 0 1px var(--mk-hair); }
-.mkt .mk-card h3 { margin-top: 20px; }
-.mkt .mk-card > :first-child { margin-top: 0; }
-.mkt .mk-card .mk-body { margin-top: 8px; }
-.mkt .mk-lead-card { grid-column: 1 / span 7; grid-row: 1 / span 2; }
-.mkt .mk-card-a { grid-column: 8 / span 5; grid-row: 1; }
-.mkt .mk-card-b { grid-column: 8 / span 5; grid-row: 2; }
-.mkt .mk-wide { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto auto 1fr; column-gap: 48px; align-content: start; }
-.mkt .mk-wide > * { grid-column: 1; }
-.mkt .mk-card.mk-wide > .mk-demo:last-child { grid-column: 2; grid-row: 1 / span 4; margin-top: 0; align-self: start; }
-.mkt .mk-card-ic { grid-column: 1 / span 7; grid-row: 4; }
-.mkt .mk-card-fc { grid-column: 8 / span 5; grid-row: 4; }
-.mkt .mk-card.mk-lead-card > .mk-demo:last-child { flex: 1; grid-template-rows: auto 1fr; margin-top: 32px; }
-.mkt .mk-lead-card .mk-ramp { min-height: 280px; }
-.mkt .mk-card > .mk-demo:last-child { margin-top: 24px; }
-.mkt .mk-card > .mk-demo:first-child { margin-top: 0; }
-
-/* Drawn plates sit in a stage that takes the card's spare height. */
-.mkt .mk-art { flex: 1 1 auto; display: grid; min-height: 0; }
 .mkt.spt .spt-art--card { aspect-ratio: auto; height: 100%; min-height: 240px; max-height: 360px; background: var(--mk-l2); --plate: var(--mk-l2); }
 .mkt.spt .spt-art--thumb { --plate: var(--mk-l2); border-radius: 10px; outline-color: var(--mk-edge); }
 /* Semantic Colour thumb: the fourth role takes the group's hue like the circle
@@ -95,55 +70,14 @@
 @media (hover: hover) {
   .mkt.spt .vote[type="button"][data-voted="true"]:not([aria-disabled="true"]):hover { background: var(--v3-rowp); border-color: transparent; }
 }
-
-/* ── demos ── */
-.mkt .mk-demo { display: grid; gap: 16px; min-width: 0; align-content: start; }
-.mkt .mk-seeds { display: flex; flex-wrap: wrap; gap: 12px; }
-.mkt .mk-seed { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--mk-hair); transition: transform 120ms var(--mk-ease), box-shadow 150ms ease; }
-.mkt .mk-seed:active { transform: scale(.97); }
-.mkt .mk-seed[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--mk-raised), 0 0 0 4px var(--sp-ink); }
-.mkt .mk-ramp { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-radius: 8px; overflow: hidden; }
-.mkt .mk-ramp li { display: grid; place-items: end start; min-height: 84px; padding: 8px 6px; transition: background-color 200ms ease, color 200ms ease; transition-delay: calc(var(--i, 0) * 16ms); }
-.mkt .mk-ramp li span { white-space: nowrap; }
-.mkt .mk-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.mkt .mk-swatch { height: 72px; padding: 0; border: 0; border-radius: 12px; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(var(--sp-ink-rgb), .1); transition: transform 120ms var(--mk-ease), background-color 200ms ease; }
-.mkt .mk-swatch:active { transform: scale(.97); }
-.mkt .mk-result { display: flex; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; }
-.mkt .mk-result b { font-size:calc(22px * var(--ws-t,1)); font-weight: 600; line-height: 1.2; color: var(--sp-ink); }
-.mkt .mk-result span { font-size:calc(15px * var(--ws-t,1)); font-weight: 500; color: var(--sp-ink); }
-.mkt .mk-result[data-pass="no"] b { color: var(--mk-sec); }
-.mkt .mk-field { display: block; }
-.mkt .mk-field input { width: 100%; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: var(--mk-wash-2); color: var(--sp-ink); font: inherit; font-size:calc(15px * var(--ws-t,1)); }
-.mkt .mk-fonts, .mkt .mk-scale, .mkt .mk-rows { margin: 0; padding: 0; list-style: none; }
-.mkt .mk-fonts li { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--mk-hair); }
-.mkt .mk-fonts li:first-child { padding-top: 0; border-top: 0; }
-.mkt .mk-fonts li:last-child { padding-bottom: 0; }
-.mkt .mk-fonts li > span:last-child { font-size:calc(22px * var(--ws-t,1)); line-height: 1.2; overflow-wrap: anywhere; }
-.mkt .mk-seg { display: flex; gap: 8px; }
-.mkt .mk-seg button { min-width: 64px; height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--mk-wash-2); color: var(--sp-ink); font: inherit; font-size:calc(14px * var(--ws-t,1)); cursor: pointer; transition: transform 120ms var(--mk-ease), background-color 150ms ease, color 150ms ease; }
-.mkt .mk-seg button:active { transform: scale(.97); }
-.mkt .mk-seg button[aria-pressed="true"] { background: var(--sp-ink); color: var(--sp-page); }
-/* Touch: the demo controls draw at 36px and are hit at 44px. The seeds and buttons
-   reach 4px past their edge (the gaps between them are 8px or more, so the reaches only
-   meet); the field's label takes 4px of padding above and below, cancelled by a negative
-   margin, so a tap beside the 36px input still focuses it and nothing moves. */
-@media (max-width: 767px), (pointer: coarse) {
-  .mkt .mk-seed, .mkt .mk-seg button { position: relative; }
-  .mkt .mk-seed::after, .mkt .mk-seg button::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; }
-  .mkt .mk-field { padding: 4px 0; margin: -4px 0; }
-}
-.mkt .mk-scale li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--mk-hair); line-height: 1.1; }
-.mkt .mk-scale li:first-child { padding-top: 0; border-top: 0; }
-.mkt .mk-scale .mk-mono { flex: none; color: var(--mk-sec); }
+.mkt .mk-rows { margin: 0; padding: 0; list-style: none; }
 
 /* The drawn plates' hover moments: fine pointers only, on the card's hover or
    keyboard focus, and only transform and opacity move. */
 @media (hover: hover) and (pointer: fine) {
-  .mkt .mk-card .spt-i1, .mkt .mk-card .spt-i2, .mkt .mk-card .spt-l1, .mkt .mk-card .spt-l2 { transition: opacity 280ms var(--sp-ease); }
   .mkt .mk-card:is(:hover, :has(:focus-visible)) :is(.spt-i2, .spt-l2) { opacity: 1; }
   .mkt .mk-card:is(:hover, :has(:focus-visible)) :is(.spt-i1, .spt-l1) { opacity: 0; }
   .mkt .mk-card:is(:hover, :has(:focus-visible)) .spt-cut { animation: mk-keep 280ms var(--sp-ease) both; }
-  .mkt .mk-card .spt-ghost { transition: opacity 180ms var(--sp-ease); }
   .mkt .mk-card:is(:hover, :has(:focus-visible)) .spt-ghost { opacity: 1; transition-delay: 200ms; }
 }
 @keyframes mk-keep { from { opacity: 1; transform: none; } to { opacity: 1; transform: scaleX(0); } }
@@ -166,15 +100,6 @@
 .mkt .mk-row-go { display: grid; place-items: center; width: 24px; height: 24px; }
 @media (hover: hover) and (pointer: fine) { .mkt .mk-row:hover .mk-arrow { transform: rotate(45deg); transition-duration: 320ms; } }
 .mkt .mk-row:focus-visible .mk-arrow { transform: rotate(45deg); transition-duration: 320ms; }
-.mkt .mk-more { max-width: 68ch; margin-top: 40px; font-size:calc(15px * var(--ws-t,1)); line-height: 1.5; color: var(--mk-sec); }
-.mkt .mk-more + .mk-more { margin-top: 8px; }
-.mkt .mk-more a { padding-block: 4px; color: var(--sp-ink); text-decoration: underline; text-underline-offset: 3px; }
-/* To a finger each link in the sentence is 44px tall: an invisible strip centred
-   on the link. Only the names are links, so the strips never meet. */
-@media (pointer: coarse), (max-width: 767px) {
-  .mkt .mk-more a { position: relative; }
-  .mkt .mk-more a::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: 44px; transform: translateY(-50%); }
-}
 .mkt .spt-group--vote { margin-top: 48px; }
 .mkt .spt-group--vote > header h3 { font-size:calc(22px * var(--ws-t,1)); line-height: 1.2; letter-spacing: -.01em; }
 
@@ -199,25 +124,13 @@
 }
 @media (max-width: 1199px) {
   .mkt .mk-intro { grid-template-columns: minmax(0, 1fr); }
-  .mkt .mk-pal { justify-self: start; margin-top: 40px; }
-  .mkt .mk-card, .mkt .mk-lead-card, .mkt .mk-card-a, .mkt .mk-card-b, .mkt .mk-card-ic, .mkt .mk-card-fc { grid-column: span 6; grid-row: auto; }
-  .mkt .mk-wide { grid-column: 1 / -1; grid-row: auto; display: flex; }
-  .mkt .mk-card.mk-wide > .mk-demo:last-child { margin-top: 24px; }
   .mkt .mk-group { grid-template-columns: minmax(0, 1fr); }
   .mkt .mk-group h3 { padding: 0 0 8px; }
-  .mkt .mk-lead-card .mk-ramp { min-height: 200px; }
-  /* Nine steps in a half-width card are too narrow for a hex each: three by three. */
-  .mkt .mk-lead-card .mk-ramp { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
   .mkt .mk-h1 { font-size:clamp(40px,4.45vw + 22px,calc(52px * var(--ws-t,1))); }
-  .mkt .mk-card, .mkt .mk-lead-card, .mkt .mk-card-a, .mkt .mk-card-b, .mkt .mk-card-ic, .mkt .mk-card-fc, .mkt .mk-wide { grid-column: 1 / -1; }
-  /* The phone has no hero palette: the Palette card is the first one. */
-  .mkt .mk-pal { display: none; }
   /* The hero pill spans the column. */
   .mkt .mk-intro-copy .mk-pill { display: flex; }
-  /* A card's padding is 16px on a phone. */
-  .mkt .mk-card { padding: 16px; }
   /* The closing band is left-aligned on a phone. The two-class rules at the top of
      this sheet (centred, for the wide layout) outrank the band's own phone rule, so
      the phone values are restated here. */
@@ -227,8 +140,6 @@
      draws first. */
   .mkt .hm-close-btns { flex-direction: column-reverse; }
   .mkt .mk-row { grid-template-columns: 112px minmax(0, 1fr) auto; gap: 14px; }
-  .mkt .mk-lead-card .mk-ramp { min-height: 168px; }
-  .mkt .mk-seeds { gap: 8px; }
 
   .mkt .mk-phones { display: flex; gap: 16px; margin-top: var(--section-y-compact); overflow-x: auto; padding: 0 var(--gutter-x); margin-inline: calc(-1 * var(--gutter-x)); scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter-x); overscroll-behavior-x: contain; scrollbar-width: none; }
   .mkt .mk-phones::-webkit-scrollbar { display: none; }
@@ -253,7 +164,6 @@
 @media (max-width: 374px) {
   /* A narrower thumb keeps the row's text readable on a small phone. */
   .mkt .mk-row { grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; }
-  .mkt .mk-card { padding: 12px; }
 }
 
 /* ── reduced motion: opacity only, nothing turns or presses ── */
@@ -262,8 +172,6 @@ html[data-reduced-motion="true"] .mkt :is(.mk-pill, .mk-seed, .mk-swatch, .mk-se
 html[data-reduced-motion="true"] .mkt .mk-arrow, html[data-reduced-motion="true"] .mkt .mk-row:hover .mk-arrow, html[data-reduced-motion="true"] .mkt .mk-row:focus-visible .mk-arrow { transform: none; transition: none; }
 html[data-reduced-motion="true"] .mkt .mk-card :is(.spt-i2, .spt-l2) { display: none; }
 html[data-reduced-motion="true"] .mkt .mk-card :is(.spt-i1, .spt-l1) { opacity: 1; transition: none; }
-html[data-reduced-motion="true"] .mkt .mk-card .spt-cut { animation: none; }
-html[data-reduced-motion="true"] .mkt .mk-card .spt-ghost { transition: none; }
 html[data-reduced-motion="true"] .mkt .mk-phones { scroll-behavior: auto; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .mkt :is(.mk-ramp li, .mk-pill, .mk-seed, .mk-swatch, .mk-seg button, .mk-row, .mk-arrows button) { transition: none; }
@@ -271,8 +179,6 @@ html[data-reduced-motion="true"] .mkt .mk-phones { scroll-behavior: auto; }
   html:not([data-reduced-motion="false"]) .mkt .mk-arrow, html:not([data-reduced-motion="false"]) .mkt .mk-row:hover .mk-arrow, html:not([data-reduced-motion="false"]) .mkt .mk-row:focus-visible .mk-arrow { transform: none; transition: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-card :is(.spt-i2, .spt-l2) { display: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-card :is(.spt-i1, .spt-l1) { opacity: 1; transition: none; }
-  html:not([data-reduced-motion="false"]) .mkt .mk-card .spt-cut { animation: none; }
-  html:not([data-reduced-motion="false"]) .mkt .mk-card .spt-ghost { transition: none; }
   html:not([data-reduced-motion="false"]) .mkt .mk-phones { scroll-behavior: auto; }
 }
 
