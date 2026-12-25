@@ -88,17 +88,15 @@ async function withFailingCard(page) {
 
   // And it must be saying the right thing. `daysLeft` is computed from the
   // failure instant, so this is the component's arithmetic, not a literal.
-  await expect(banner.locator('.bill-banner-title'))
-    .toHaveText(/Your last payment didn’t go through/)
-  await expect(banner.locator('.bill-banner-text'))
-    .toHaveText(new RegExp(`Pro stays on for ${GRACE_DAYS - FAILED_DAYS_AGO} more days`))
+  // A phone reads the short line, which carries the same two facts.
+  const line = banner.locator('p').filter({ visible: true })
+  await expect(line).toHaveText(/payment didn’t go through/i)
+  await expect(line).toHaveText(new RegExp(`Pro stays on for ${GRACE_DAYS - FAILED_DAYS_AGO} more days`))
 
   // The stylesheet is still doing the positioning. Kept from the injected
   // version: without it every geometry assertion below could pass against an
   // unstyled static div.
-  // On a phone it is a card in the page; on a wider screen it floats.
-  const [positioned, width] = await banner.evaluate((el) => [getComputedStyle(el).position, innerWidth])
-  expect(positioned, 'the .bill-banner rules must still exist in global.css').toBe(width < 768 ? 'static' : 'fixed')
+  expect(await banner.evaluate((el) => getComputedStyle(el).display), 'the .bill-banner rules must still exist in global.css').toBe('grid')
 }
 
 test.describe('billing banner layout', () => {
@@ -125,28 +123,82 @@ test.describe('billing banner layout', () => {
     expect(result.horizontalOverflow, 'the banner must not force the page sideways').toBe(false)
   })
 
-  // The page starts under the card, and the card leaves with it. A tool's own bar is the first thing
-  // under the top bar, so it is the one a card would cover.
-  for (const [path, first] of [['/learn/help', 'h1'], ['/plans', 'h1'], ['/home', 'h1'], ['/create/palette', '.tl-toolbar'], ['/create/type-scale', '.tl-toolbar']]) {
-    test(`on a phone the banner sits under the top bar and covers nothing on ${path}`, async ({ page }) => {
-      watch(page, 'a Pro user working on a phone while a card notice is up')
-      await page.setViewportSize({ width: 390, height: 664 })
+  // The page starts under the strip at every width. A tool's own bar is the first thing under the
+  // top bar, so it is the one a strip would cover.
+  for (const [width, height] of [[390, 664], [768, 1024], [1440, 900]]) {
+    for (const [path, first] of [['/learn/help', 'h1'], ['/plans', 'h1'], ['/create/palette', '.tl-toolbar'], ['/create/tint', '.tl-toolbar']]) {
+      test(`the banner sits under the top bar and covers nothing on ${path} at ${width}`, async ({ page }) => {
+        watch(page, 'a Pro user working while a payment notice is up')
+        await page.setViewportSize({ width, height })
+        await withFailingCard(page)
+        await go(page, path)
+        const banner = page.locator('.bill-banner')
+        await expect(banner).toBeVisible()
+        await expect(page.locator(first).first()).toBeVisible()
+        await expect.poll(() => page.evaluate((sel) => {
+          const box = (s) => document.querySelector(s).getBoundingClientRect()
+          const strip = box('.bill-banner')
+          return strip.top >= box('.pnav').bottom - 1 && box(sel).top >= strip.bottom - 1
+        }, first), 'the strip is between the bar and the page').toBe(true)
+        for (const name of ['.bill-banner-cta', '.bill-banner-x']) await banner.locator(name).click({ trial: true })
+      })
+    }
+  }
+
+  for (const [width, height] of [[390, 600], [390, 664], [1280, 720], [1440, 900]]) {
+    test(`Palette makes room for the banner at ${width}x${height}`, async ({ page }) => {
+      watch(page, 'a Pro user picking colours while a payment notice is up')
+      await page.setViewportSize({ width, height })
       await withFailingCard(page)
-      await go(page, path)
-      const banner = page.locator('.bill-banner')
-      await expect(banner).toBeVisible()
-      await expect(page.locator(first).first()).toBeVisible()
-      const read = () => page.evaluate((sel) => {
-        const box = (s) => document.querySelector(s).getBoundingClientRect()
-        const card = box('.bill-banner')
-        return { bar: box('.pnav').bottom, top: card.top, bottom: card.bottom, next: box(sel).top }
-      }, first)
-      await expect.poll(async () => { const r = await read(); return r.top >= r.bar && r.next >= r.bottom }, 'the card is between the bar and the page').toBe(true)
-      for (const name of ['.bill-banner-cta', '.bill-banner-link', '.bill-banner-x']) await banner.locator(name).click({ trial: true })
-      await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
-      await expect.poll(async () => { const r = await read(); return r.bottom <= r.bar }, 'the card scrolls away with the page').toBe(true)
+      await go(page, '/create/palette')
+      await expect(page.locator('.bill-banner')).toBeVisible()
+      const spare = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
+      if (width >= 768) await expect.poll(spare, 'no page scroll').toBe(0)
+      await page.getByRole('button', { name: 'Save or share' }).filter({ visible: true }).first().click({ trial: true })
     })
   }
+
+  // Gradient measures its own room, so it has to hear that the strip arrived.
+  test('on a phone Gradient keeps its stops above its toolbar while the banner is up', async ({ page }) => {
+    watch(page, 'a Pro user making a gradient on a phone while a payment notice is up')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await withFailingCard(page)
+    await go(page, '/create/gradient')
+    await expect(page.locator('.bill-banner')).toBeVisible()
+    await expect(page.locator('.grd-rail')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect()
+      return box('.tl-dock').top - box('.grd-rail').bottom
+    })).toBeGreaterThanOrEqual(0)
+  })
+
+  test('closing the banner hands focus to the page and gives the room back', async ({ page }) => {
+    watch(page, 'a keyboard user closing a payment notice')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await withFailingCard(page)
+    const top = () => page.locator('h1').first().evaluate((el) => Math.round(el.getBoundingClientRect().top))
+    const before = await top()
+    const strip = await page.locator('.bill-banner').evaluate((el) => Math.round(el.getBoundingClientRect().height))
+    await page.getByRole('button', { name: 'Dismiss this notice' }).press('Enter')
+    await expect(page.locator('#main')).toBeFocused()
+    await expect(page.locator('.bill-banner')).toHaveCount(0)
+    await expect.poll(async () => Math.abs(before - strip - await top()), 'the page moves up by the strip’s height').toBeLessThanOrEqual(2)
+  })
+
+  test('with very large text the banner joins the page and scrolls away', async ({ page }) => {
+    watch(page, 'someone with double-size text and a failing card')
+    await page.setViewportSize({ width: 320, height: 568 })
+    await withFailingCard(page)
+    await page.addStyleTag({ content: '.bill-banner-row,.bill-banner-row button{font-size:26px!important}' })
+    await expect(page.locator('html')).toHaveAttribute('data-bill-large', '')
+    const read = () => page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect()
+      return { bar: box('.pnav').bottom, top: box('.bill-banner').top, bottom: box('.bill-banner').bottom, next: box('h1').top }
+    })
+    await expect.poll(async () => { const r = await read(); return r.top >= r.bar - 1 && r.next >= r.bottom }).toBe(true)
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: 'instant' }))
+    await expect.poll(async () => { const r = await read(); return r.bottom <= r.bar }).toBe(true)
+  })
 
   test('on a page with no top bar the banner sits above the page’s own header', async ({ page }) => {
     watch(page, 'someone back in onboarding on a phone with a failing card')
@@ -207,7 +259,7 @@ test.describe('billing banner layout', () => {
         return +((hi + 0.05) / (lo + 0.05)).toFixed(2)
       }
       const banner = document.querySelector('.bill-banner')
-      const bg = getComputedStyle(banner).backgroundColor
+      const bg = getComputedStyle(banner.closest('.notice-stack')).backgroundColor
       const cta = banner.querySelector('.bill-banner-cta')
       // Focus it for real: getComputedStyle(el, ':focus-visible') reads nothing,
       // because only pseudo-ELEMENTS are addressable that way.
@@ -216,7 +268,7 @@ test.describe('billing banner layout', () => {
       return {
         title: ratio(getComputedStyle(banner.querySelector('.bill-banner-title')).color, bg),
         body: ratio(getComputedStyle(banner.querySelector('.bill-banner-text')).color, bg),
-        ctaLabel: ratio(getComputedStyle(cta).color, getComputedStyle(cta).backgroundColor),
+        ctaLabel: ratio(getComputedStyle(cta).color, bg),
         ringWidth: parseFloat(ring.outlineWidth),
         ringVsCard: ratio(ring.outlineColor, bg),
       }
@@ -224,7 +276,7 @@ test.describe('billing banner layout', () => {
 
     expect(m.title, 'the urgent title must reach AA against the card').toBeGreaterThanOrEqual(4.5)
     expect(m.body, 'the body copy must reach AA').toBeGreaterThanOrEqual(4.5)
-    expect(m.ctaLabel, 'the CTA label must reach AA against its own fill').toBeGreaterThanOrEqual(4.5)
+    expect(m.ctaLabel, 'the CTA label must reach AA against the strip').toBeGreaterThanOrEqual(4.5)
     // 1.4.11 non-text contrast, 2.4.11 focus appearance.
     expect(m.ringWidth, 'the focus ring must be at least 2px').toBeGreaterThanOrEqual(2)
     expect(m.ringVsCard, 'the focus ring must reach 3:1 against the card').toBeGreaterThanOrEqual(3)

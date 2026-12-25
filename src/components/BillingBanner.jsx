@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -8,15 +8,11 @@ import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBilling
 // nothing ever read. See src/utils/billingState.js for the rules; this file
 // only decides how to SAY them.
 //
-// On a phone, or with very large text, it is a card in the page itself, under
-// the top bar: it pushes the page down, scrolls away with it and covers nothing.
-// For that it needs a place near the top of the document, so it is drawn into a
-// slot straight after the notice strip, where Tab also reaches it first.
-//
-// On a wider screen it floats, bottom-LEFT deliberately: bottom-right already holds the toast
-// (global.css .toast) and the feedback FAB (.global-feedback-btn), and a
-// payment warning that lands underneath a "Copied!" toast is a payment warning
-// nobody reads.
+// It is one slim row in the notice strip under the top bar (NoticeStack), at
+// every width. The strip measures its own height and every page makes room for
+// it, so the notice covers nothing and a one-screen tool shrinks to fit. With
+// very large text a fixed row would take most of a phone, so the strip then
+// joins the page and scrolls away with it (html[data-bill-large], global.css).
 //
 // Dismissal is sessionStorage, not localStorage, and keyed on the alert's own
 // key. So: it stops nagging within a visit, it comes back next visit, and a
@@ -68,6 +64,7 @@ function contentFor(alert, cancelled) {
     return {
       title: 'Pro is off — that payment was reversed',
       body: 'Your projects and saved work are all still here. Subscribing again switches Pro back on; if you think this is wrong, get in touch and we’ll sort it.',
+      short: 'Pro is off: that payment was reversed. Your saved work is still here.',
       cta: 'See plans',
     }
   }
@@ -77,14 +74,20 @@ function contentFor(alert, cancelled) {
       body: daysLeft > 0
         ? `Pro stays on for ${daysLeft} more ${plural(daysLeft, 'day', 'days')} while you update your card.`
         : 'Pro pauses today unless your card is updated.',
+      short: daysLeft > 0
+        ? `Payment didn’t go through. Pro stays on for ${daysLeft} more ${plural(daysLeft, 'day', 'days')}.`
+        : 'Payment didn’t go through. Pro pauses today.',
       cta: 'Update payment method',
+      shortCta: 'Update card',
     }
   }
   if (kind === 'payment-lapsed') {
     return {
       title: 'Pro is paused — payment failed',
       body: 'Your projects and saved work are all still here. Updating your card switches Pro back on.',
+      short: 'Pro is paused: payment failed. Your saved work is still here.',
       cta: 'Update payment method',
+      shortCta: 'Update card',
     }
   }
   if (kind === 'trial-ending') {
@@ -97,7 +100,11 @@ function contentFor(alert, cancelled) {
       body: cancelled ? 'You cancelled it, so you won’t be charged. Your saved projects stay.' : on
         ? `Pro billing starts on ${on}. Cancel any time before then and you won’t be charged.`
         : 'Cancel any time before it ends and you won’t be charged.',
+      short: cancelled ? `Your trial ends${on ? ` on ${on}` : ' soon'}. You won’t be charged.` : on
+        ? `Pro billing starts on ${on}. Cancel before then and you won’t be charged.`
+        : 'Your trial ends soon. Cancel before then and you won’t be charged.',
       cta: 'Manage billing',
+      shortCta: 'Billing',
     }
   }
   // cancel-scheduled
@@ -105,44 +112,92 @@ function contentFor(alert, cancelled) {
   return {
     title: on ? `Pro ends on ${on}` : 'Pro is scheduled to end',
     body: 'Your saved projects stay. After that, new ones follow Free’s limit.',
+    short: `${on ? `Pro ends on ${on}` : 'Pro is set to end'}. Your saved projects stay.`,
     cta: 'Keep Pro',
   }
 }
 
-function useSlot() {
-  const [slot, setSlot] = useState(null)
-  useLayoutEffect(() => {
-    const el = document.createElement('div')
-    el.className = 'bill-slot'
-    const strip = document.querySelector('.notice-stack')
-    if (strip) strip.after(el)
-    else document.body.prepend(el)
-    setSlot(el)
-    return () => el.remove()
-  }, [])
-  return slot
+// The strip this row is drawn into. It is mounted for the life of the app.
+function useStrip() {
+  const [strip, setStrip] = useState(null)
+  useLayoutEffect(() => { setStrip(document.querySelector('.notice-stack')) }, [])
+  return strip
 }
+
+// The row's own letter, measured: text enlarged by the browser or the phone
+// shows up in no media query. 18px tall at the usual size.
+const LARGE_LETTER_PX = 26
+
+function useLargeText(ref, shown) {
+  useEffect(() => {
+    const el = ref.current
+    const root = document.documentElement
+    if (!shown || !el || typeof ResizeObserver === 'undefined') return undefined
+    const read = () => root.toggleAttribute('data-bill-large', el.offsetHeight >= LARGE_LETTER_PX)
+    const watch = new ResizeObserver(read)
+    watch.observe(el)
+    return () => { watch.disconnect(); root.removeAttribute('data-bill-large') }
+  }, [ref, shown])
+}
+
+// Tools that fill the screen measure their own room when the window resizes.
+// The row arriving, growing or going changes that room too, so it says so, once
+// the strip's new height has been laid out.
+function useTellThePage(ref, shown) {
+  useEffect(() => {
+    const el = ref.current
+    if (!shown || !el || typeof ResizeObserver === 'undefined') return undefined
+    let frame = 0
+    const tell = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => window.dispatchEvent(new Event('resize'))) })
+    }
+    const watch = new ResizeObserver(tell)
+    watch.observe(el)
+    return () => { watch.disconnect(); tell() }
+  }, [ref, shown])
+}
+
+const CLOSE_MS = 200
 
 export default function BillingBanner() {
   const { billingAlert: alert, openPortal, subscription } = useSubscription()
   const navigate = useNavigate()
   const hostedKey = useHostedBillingNotice()
-  const slot = useSlot()
+  const strip = useStrip()
+  const letterRef = useRef(null)
+  const rowRef = useRef(null)
+  const [closing, setClosing] = useState(false)
   const [dismissedKey, setDismissedKey] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (!alert || !slot) return null
-  // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
-  if (alert.kind === 'cancel-scheduled' && hostedKey === alert.key) return null
-  if (dismissedKey === alert.key || readDismissed(alert.key)) return null
+  const shown = !!alert && !!strip
+    // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
+    && !(alert.kind === 'cancel-scheduled' && hostedKey === alert.key)
+    && dismissedKey !== alert.key && !readDismissed(alert.key)
+  useLargeText(letterRef, shown)
+  useTellThePage(rowRef, shown)
 
-  const { title, body, cta } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd))
+  if (!shown) return null
+
+  const { title, body, short, cta, shortCta = cta } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd))
   const urgent = alert.severity === 'urgent'
 
   const dismiss = () => {
     writeDismissed(alert.key)
     setDismissedKey(alert.key)
+  }
+
+  // The row folds shut, so the page moves up once instead of jumping, and focus
+  // goes to the page rather than to the document.
+  const close = () => {
+    setClosing(true)
+    setTimeout(() => { setClosing(false); dismiss() }, CLOSE_MS)
+    const main = document.getElementById('main')
+    if (!main) return
+    if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1')
+    main.focus({ preventScroll: true })
   }
 
   // The retry link Stripe gave us is always the shortest path — it opens the
@@ -173,28 +228,27 @@ export default function BillingBanner() {
   }
 
   return createPortal(
-    <div
-      className={`bill-banner${urgent ? ' bill-banner--urgent' : ''}`}
-      role="status"
-      aria-live="polite"
-    >
-      <div className="bill-banner-body">
-        <p className="bill-banner-title">{title}</p>
-        <p className="bill-banner-text">{body}</p>
-        {error && <p className="bill-banner-err" role="alert">{error}</p>}
-        <div className="bill-banner-actions">
-          <button type="button" className="bill-banner-cta" onClick={openBilling} disabled={busy}>
-            {busy ? 'Opening…' : cta}
-          </button>
-          <Link to="/settings" className="bill-banner-link" onClick={dismiss}>Settings</Link>
+    <div className={`bill-banner${urgent ? ' bill-banner--urgent' : ''}${closing ? ' is-closing' : ''}`} inert={closing || undefined}>
+      <div className="bill-banner-row" ref={rowRef}>
+        <span className="bill-banner-letter" ref={letterRef} aria-hidden="true">A</span>
+        <div className="bill-banner-body">
+          <div role="status">
+            <p className="bill-banner-full"><strong className="bill-banner-title">{title}</strong> <span className="bill-banner-text">{body}</span></p>
+            <p className="bill-banner-short">{short}</p>
+          </div>
+          {error && <p className="bill-banner-err" role="alert">{error}</p>}
         </div>
+        <Link to="/settings" className="bill-banner-link" onClick={dismiss}>Settings</Link>
+        <button type="button" className="bill-banner-cta" onClick={openBilling} disabled={busy}>
+          {busy ? 'Opening…' : <><span className="bill-banner-full">{cta}</span><span className="bill-banner-short">{shortCta}</span></>}
+        </button>
+        <button type="button" className="bill-banner-x" onClick={close} aria-label="Dismiss this notice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
-      <button type="button" className="bill-banner-x" onClick={dismiss} aria-label="Dismiss this notice">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12" />
-        </svg>
-      </button>
     </div>,
-    slot,
+    strip,
   )
 }

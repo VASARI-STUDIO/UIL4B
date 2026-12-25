@@ -72,7 +72,7 @@ test.describe('a Pro account inside the 7-day grace', () => {
     await signIn(page, { plan: 'pro', subscription: failing(1), projects: 1 })
     await go(page, '/projects')
     const notice = banner(page)
-    await expect(notice).toHaveAttribute('role', 'status')
+    await expect(notice.getByRole('status')).toContainText('Your last payment didn’t go through')
     await expect(notice.getByText('Your last payment didn’t go through')).toBeVisible()
     await expect(notice.getByText('Pro stays on for 6 more days while you update your card.')).toBeVisible()
     await expect(notice.getByRole('button', { name: 'Update payment method' })).toBeEnabled()

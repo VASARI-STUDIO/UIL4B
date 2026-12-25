@@ -590,6 +590,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 
 /* ── States shared by every control ──────────────────────────────────────── */
 .pricing :is(a, button)[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+/* Its word changes to "Opening…", which has to stay readable. */
+.pricing .pa-ending-go .pa-go[aria-disabled="true"] { opacity: 1; }
 .pricing :is(a, button):focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 3px; }
 .pricing .pl-seg:focus-visible { outline-offset: 2px; }
 

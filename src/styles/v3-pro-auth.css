@@ -20,7 +20,7 @@
 @media(max-width:359px){:root .auth-form-root .auth-title{font-size:26px}}
 
 /* The only mono: an email or file name inside a sentence. */
-.auth-mono{font-family:var(--font);font-size:13px;letter-spacing:0;color:var(--v3-ink);overflow-wrap:anywhere}
+.auth-mono{font-family:var(--font);font-size:inherit;letter-spacing:0;color:var(--v3-ink);overflow-wrap:anywhere}
 
 :root .auth-form-root .auth-why-h{color:var(--v3-ink)}
 :root .auth-form-root .auth-list{color:var(--v3-sec)}
@@ -38,7 +38,7 @@
 :root .auth-form-root .auth-msg--err .auth-inline{color:var(--danger)}
 
 /* Continue with Google: the ink pill on step 1. */
-:root .auth-form-root .auth-google-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:var(--ctl-pill);padding:0 20px;border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-family:var(--font);font-size:15px;font-weight:500;transition:background-color 200ms var(--v3-ease),transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
+:root .auth-form-root .auth-google-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:var(--ctl-pill);padding:0 20px;border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-family:var(--font);font-size:15px;font-weight:500;text-align:start;transition:background-color 200ms var(--v3-ease),transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
 :root .auth-form-root .auth-google-btn--primary{background:var(--v3-ink);color:var(--v3-on-ink);border:0}
 :root .auth-form-root .auth-google-btn:disabled,:root .auth-form-root .auth-google-btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 :root .auth-form-root .auth-google-mark{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;background:#fff}
@@ -228,6 +228,9 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 .pl-when,.pl-amt{font-weight:500;color:var(--v3-ink)}
 .pl-what{color:var(--v3-sec)}
 .pl-amt{text-align:right}
+/* A date with no amount: its words use the empty column too. */
+.pl-amt:empty{display:none}
+.pl-what:where(:has(+ .pl-amt:empty)){grid-column:2/-1}
 .pl-cancel{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--v3-sec)}
 @media(max-width:767px){.pl-row{grid-template-columns:max(52px,2.8em) 1fr auto}}
 /* At very large text three columns push the amount off a phone, so what the date is for takes its own line
