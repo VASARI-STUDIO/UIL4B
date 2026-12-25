@@ -228,22 +228,16 @@ test('an icon with a stamp beats a copy that never had one, at the same updatedA
   assert.equal(merged.list[0].icon, 'leaf')
 })
 
-test('a differing updatedAt still decides the merge, whatever the iconAt says', () => {
-  // Remote edited the design later; local chose its icon later. The edit time is the rule, so remote wins whole.
-  const local = [project('a', T.early, { name: 'Old', icon: 'bolt', iconAt: T.late })]
-  const remote = [project('a', T.mid, { name: 'New', icon: 'moon', iconAt: T.early })]
-  const merged = mergeProjects(local, remote)
-  assert.equal(merged.list[0].name, 'New')
-  assert.equal(merged.list[0].icon, 'moon')
-  assert.deepEqual(merged.replaced.map((r) => r.id), ['a'])
-  // And the other way round: local is the later edit, so a later remote iconAt does not displace it.
-  const back = mergeProjects(
-    [project('a', T.mid, { name: 'New', icon: 'moon', iconAt: T.early })],
-    [project('a', T.early, { name: 'Old', icon: 'bolt', iconAt: T.late })],
-  )
-  assert.equal(back.list[0].name, 'New')
-  assert.equal(back.list[0].icon, 'moon')
-  assert.deepEqual(back.replaced, [])
+test('the later icon is kept, whichever copy has the later edit', () => {
+  const named = project('a', T.mid, { name: 'New', icon: 'moon', iconAt: T.early })
+  const iconed = project('a', T.early, { name: 'Old', icon: 'bolt', iconAt: T.late })
+  for (const [mine, theirs, replaced] of [[iconed, named, ['a']], [named, iconed, []]]) {
+    const merged = mergeProjects([mine], [theirs])
+    assert.equal(merged.list[0].name, 'New')
+    assert.equal(merged.list[0].icon, 'bolt')
+    assert.equal(merged.list[0].iconAt, T.late)
+    assert.deepEqual(merged.replaced.map((r) => r.id), replaced)
+  }
 })
 
 test('records that predate iconAt merge exactly as they did', () => {
@@ -814,12 +808,13 @@ test('a push writes only the projects this device changed', async () => {
     'the edit another device made to b must survive this push')
   assert.equal(result.stored.get('a').updatedAt, T.mid, 'and the map moves forward with the write')
 
-  // POSITIVE CONTROL: with no map, the same push sends both, and b is lost.
+  // With no map both are looked at again, and the newer b still survives and is handed back.
   const blind = await writeRemoteProjects(fs, UID, {
     list: [project('a', T.mid), project('b', T.early)], now: 2,
   })
-  assert.equal(blind.written, 2)
-  assert.equal(docs.get(`${PER}/b`).project.updatedAt, T.early)
+  assert.equal(blind.written, 0)
+  assert.equal(docs.get(`${PER}/b`).project.updatedAt, T.late)
+  assert.equal(blind.settled.list.find((p) => p.id === 'b').updatedAt, T.late)
 })
 
 test('with the account unread, a push sends what is newer here and keeps what is newer there', async () => {

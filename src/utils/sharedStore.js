@@ -7,7 +7,7 @@
 // blocked) is held in this tab, laid over every fresh read, and written again
 // with the next save. DOM-free so a unit test can pin it.
 
-import { mergeProjects, newerSide } from './projectSync.js'
+import { layFields, mergeProjects, newerSide } from './projectSync.js'
 
 const NOT_SAVED_MESSAGE = 'That project could not be saved. Your work is kept here. Try again.'
 /** The error a save throws when nothing was stored; the code tells it from the project cap. */
@@ -65,7 +65,7 @@ function lay(entry, { list, changes }, tombstones) {
     else if (!list) out.set(id, value)
     // An edit to a record another tab has since deleted leaves it deleted.
     else if (!fields || fresh) {
-      const mine = fields ? { ...fresh, ...Object.fromEntries(fields.map((key) => [key, value[key]])) } : value
+      const mine = fields ? layFields(fresh, value, fields) : value
       const record = settle(mine, fresh, tombstones)
       if (record) out.set(id, record)
       else out.delete(id)

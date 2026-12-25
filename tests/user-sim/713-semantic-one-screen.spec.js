@@ -2,6 +2,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { routeKitPage, pngSize } from './kit-page-route.js'
+import { withAvailability } from './price-payload.js'
 import { STATE_PRESETS, INFO_PURPLE } from '../../src/data/semanticPresets.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
@@ -232,6 +233,37 @@ test.describe('d · Pro views', () => {
       await page.keyboard.press('Escape')
       await expect(popup(page)).toHaveCount(0)
       await view.rest(page)
+    })
+  }
+  for (const [width, height] of [[320, 568], [390, 600], [390, 664], [390, 700]]) {
+    test(`at ${width}x${height} both Pro windows open with the price whole above the button`, async ({ browser }) => {
+      const context = await browser.newContext({ locale: 'en-US' })
+      const page = await context.newPage()
+      await page.route('**/api/get-prices*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(withAvailability({ monthly: { usd: 7 }, yearly: { usd: 48 } })) }))
+      await open(page, { width, height })
+      for (const name of Object.keys(views)) {
+        await menu(page, 'More', name)
+        const price = popup(page).locator('.pg-ly:not(.is-off) .pg-price')
+        await expect(price, name).toContainText('US$')
+        // The last 12px above the button is a fade, so the price has to end before it.
+        const room = async () => {
+          const [p, foot] = [await price.boundingBox(), await popup(page).locator('.pg-ft').boundingBox()]
+          return foot.y - 12 - (p.y + p.height)
+        }
+        await expect.poll(room, { message: `${name}: room under the price` }).toBeGreaterThanOrEqual(0)
+        // Text is a little wider on some phones and in some currencies: the lines it adds must not hide the price.
+        const wider = await page.addStyleTag({ content: '.pg-dialog :is(.pg-sub, .pg-ft *) { letter-spacing: .02em !important; }' })
+        await expect.poll(room, { message: `${name}: room under the price with wider text` }).toBeGreaterThanOrEqual(0)
+        await wider.evaluate((el) => el.remove())
+        await expect(popup(page).getByRole('button', { name: 'Undo' }), name).toBeInViewport({ ratio: 1 })
+        await expect.poll(() => blocked(page, '.pg-dialog :is(.stc-try-undo, .pg-x, .pg-go, .pg-later)'), { message: name }).toEqual([])
+        await expect(popup(page).getByText(/^You are trying .* Closing undoes it\.$/), name).toBeInViewport({ ratio: 1 })
+        const [undo, close] = [await popup(page).getByRole('button', { name: 'Undo' }).boundingBox(), await popup(page).locator('.pg-x').boundingBox()]
+        expect(close.x - (undo.x + undo.width), `${name}: space between Undo and Close`).toBeGreaterThanOrEqual(8)
+        await popup(page).getByRole('button', { name: 'Undo' }).click()
+        await expect(popup(page)).toHaveCount(0)
+      }
+      await context.close()
     })
   }
   test('Pro gets Both themes and See as with no window', async ({ page }) => {
