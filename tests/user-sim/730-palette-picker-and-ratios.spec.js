@@ -70,6 +70,20 @@ test('Close stays on top of the hue handle when the sheet scrolls', async ({ bro
   await page.context().close()
 })
 
+test('the picker keeps the field being typed in when a keyboard takes half the screen', async ({ browser }) => {
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })).newPage()
+  watch(page, 'someone typing a colour on an Android phone')
+  await go(page, '/create/palette')
+  await page.locator('.plb-seedchip').first().tap()
+  const hex = page.locator('.cpk-pop .cpk-hex')
+  await hex.tap()
+  await hex.fill('#1a2b')
+  await page.setViewportSize({ width: 390, height: 374 })
+  await expect(hex).toBeFocused()
+  await expect(hex).toHaveValue('#1a2b')
+  await page.context().close()
+})
+
 const light = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
   return 0.2126 * r + 0.7152 * g + 0.0722 * b

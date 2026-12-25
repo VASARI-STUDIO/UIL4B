@@ -1227,7 +1227,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [swapIdx, setSwapIdx] = useState(null)     // column with the swap-direction popover open
   const [toolsIdx, setToolsIdx] = useState(null)   // column whose quick tools a tap has opened (touch)
   const phone = usePhone()
-  const seedSheet = useMediaQuery('(max-width: 767px) and (min-height: 480px)') // sideways, a sheet would cover the colours
   const [cssSheetOpen, setCssSheetOpen] = useState(false) // Palette CSS bottom sheet (phone)
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName } as the board was when it opened
   // The sheet belongs to the phone layout. Leaving it (rotating wider) closes
@@ -3390,7 +3389,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const seedChip = (inMenu) => (
     <span className="plb-seedpick">
       <ColorPickerPop
-        portal={inMenu || seedSheet}
+        portal={inMenu || phone}
         value={shownSeed}
         onChange={(hex) => setFromSeedInput(hex.toUpperCase())}
         popClassName="plb-seed-pop"
