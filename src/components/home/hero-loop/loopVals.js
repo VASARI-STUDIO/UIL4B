@@ -1,6 +1,6 @@
 import {
-  ADDED, ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, EXPORT_FILE, EXPORT_KIT_ROWS, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
-  PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, ROLES, SEARCH_KEYS, TONES,
+  ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, EXPORT_FILE, EXPORT_KIT_ROWS, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
+  PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, SEARCH_KEYS, TONES,
   fgFor, hsvHex, lerp3, tone,
 } from './loopData.js'
 import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, TYPE } from '../uil4bKit.js'
@@ -51,26 +51,21 @@ export function deriveVals(loop, model, geo) {
 
   // Palette
   const pal = P0('pR2') ? PALS[2] : P0('pR1') ? PALS[1] : PALS[0]
-  const added = P0('pAdd')
   const locked = P0('pLock')
   const tintsOpen = s === 0 && P0('pStrip')
   const lockHover = P0('goLock') && !P0('pLock')
-  const columns = [...pal, ADDED].map((c, i) => {
-    const on = i < 3 || added
+  const columns = pal.map((c, i) => {
     const fg = fgFor(c)
     const r = [30, 45, 60, 75, 90].map((l) => tone(c, l))
     const isLock = i === 0
-    const delay = isLock && locked ? 0 : i * 80
-    const opDelay = on && i === 3 ? '250ms' : '0ms'
+    const delay = isLock ? 0 : i * 80
     return {
-      bg: c, fg, hex: c, role: (pal === PALS[2] && NAMES[c]) || ROLES[i], grow: on ? 1 : 0, op: on ? 1 : 0,
-      ty: '0%', delay: `${delay}ms`,
+      bg: c, fg, hex: c, name: NAMES[c], delay: `${delay}ms`,
       r0: r[0], r1: r[1], r2: r[2], r3: r[3], r4: r[4],
       lockOp: isLock && (locked || lockHover) ? 1 : 0, lockBg: fg === KIT_INK ? 'rgba(15,15,16,.1)' : 'rgba(255,255,255,.16)',
       lockScale: pressed('pLock') && isLock ? 0.97 : 1, openOp: isLock && locked ? 0 : 1, shutOp: isLock && locked ? 1 : 0,
       stripRing: i === 0 && P0('goStrip') && s === 0 ? `0 0 0 2px ${fg}` : 'none', stripScale: i === 0 && pressed('pStrip') ? 0.97 : 1,
-      tr: `background 600ms ${EASE} ${delay}ms, color 600ms ease ${delay}ms, opacity 400ms ease ${opDelay}`,
-      growTr: `flex-grow 500ms ${EASE}`,
+      tr: `background 600ms ${EASE} ${delay}ms, color 600ms ease ${delay}ms`,
     }
   })
   const tints = TONES.map((t, i) => ({ tone: `T${t}`, c: tone(pal[0], t), hl: s === 0 && at('h5') && i === 2 ? dim('.1') : 'transparent' }))
@@ -189,7 +184,7 @@ export function deriveVals(loop, model, geo) {
 
     tr0: sceneTr(0), tr1: sceneTr(1), tr2: sceneTr(2), tr3: sceneTr(3), tr4: sceneTr(4), tr6: sceneTr(6),
     kitTr: sg ? 'opacity 90ms ease-out' : `opacity 220ms ${EASE} 100ms`, sgTr: sg ? `opacity 220ms ${EASE} 100ms` : 'opacity 90ms ease-out',
-    op0: layer(0), op4: layer(4), columns, addBg: pressed('pAdd') ? dim('.08') : 'transparent', addScale: pressed('pAdd') ? 0.97 : 1,
+    op0: layer(0), op4: layer(4), columns,
     tintOp: tintsOpen ? 1 : 0, tintScale: tintsOpen ? 1 : 0.96, tintBase: pal[0], tints,
 
     op1: layer(1),

@@ -15,16 +15,16 @@ const PAD0 = padAt(PK_HUE).map(Math.round)
 const PAD1 = padAt(PK_TO).map(Math.round)
 const DISPLAY_X = 477 // the centre of the Display chip while the font dialog is open (measured)
 const NEXT_XY = [1003, 26] // the Next button in the top bar
+const STRIP_Y = 340 // the first column's tone strip
 
 // [scene, beat, ms, cursorX, cursorY, press]. Scenes: 0 palette, 1 font pair, 2 type scale, 3 icons, 4 export, 6 alt text.
 const TL = [
-  // Palette: randomise, lock the accent, randomise again (the lock holds), add a colour, open its tints.
-  [0, 'p0', 800, 780, 380, 0],
-  [0, 'goR1', 0, 270, 28, 0], [0, 'pR1', 200, 270, 28, 1], [0, 'h1', 650, 274, 31, 0],
-  [0, 'goLock', 0, 381, 89, 0], [0, 'pLock', 200, 381, 89, 1], [0, 'h2', 450, 386, 94, 0],
-  [0, 'goR2', 0, 270, 28, 0], [0, 'pR2', 200, 270, 28, 1], [0, 'h3', 600, 400, 160, 0],
-  [0, 'goAdd', 0, 1266, 328, 0], [0, 'pAdd', 200, 1266, 328, 1], [0, 'h4', 450, 1210, 370, 0],
-  [0, 'goStrip', 0, 155, 478, 0], [0, 'pStrip', 200, 155, 478, 1], [0, 'h5', 900, 372, 206, 0],
+  // Palette: hold the opening five, lock blue, randomise twice (the lock holds), open its tints.
+  [0, 'p0', 1500, 780, 380, 0],
+  [0, 'goLock', 0, 216, 89, 0], [0, 'pLock', 200, 216, 89, 1], [0, 'h2', 350, 221, 94, 0],
+  [0, 'goR1', 0, 270, 28, 0], [0, 'pR1', 200, 270, 28, 1], [0, 'h1', 1200, 274, 31, 0],
+  [0, 'goR2', 0, 270, 28, 0], [0, 'pR2', 200, 270, 28, 1], [0, 'h3', 1000, 400, 160, 0],
+  [0, 'goStrip', 0, 124, STRIP_Y, 0], [0, 'pStrip', 200, 124, STRIP_Y, 1], [0, 'h5', 900, 341, 206, 0],
   [0, 'goN0', 0, ...NEXT_XY, 0], [0, 'pN0', 200, ...NEXT_XY, 1],
 
   // Icons: type the search, pick, recolour with the picker, flip, copy. The results filter a beat after the last key (q).
@@ -223,16 +223,15 @@ export default function LoopLarge({ active }) {
             {v.columns.map((c, idx) => (
                 <div key={idx}
                   style={{
-                    flex: `${c.grow} 1 0`, minWidth: 0, position: 'relative', overflow: 'hidden',
-                    transition: c.growTr,
+                    flex: '1 1 0', minWidth: 0, position: 'relative', overflow: 'hidden',
                   }}
                 >
                   <div
                     style={{
                       position: 'absolute', inset: 0, background: c.bg, color: c.fg,
-                      transform: `translateY(${c.ty})`, opacity: c.op, transition: c.tr, display: 'flex',
+                      transition: c.tr, display: 'flex',
                       flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4,
-                      paddingBottom: 36,
+                      paddingBottom: 164,
                     }}
                   >
                     <span
@@ -298,8 +297,8 @@ export default function LoopLarge({ active }) {
                         }}
                       />
                     </span>
-                    <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 17, whiteSpace: 'nowrap' }}>{c.hex}</span>
-                    <span style={{ fontSize: 13.5, opacity: 0.92, whiteSpace: 'nowrap' }}>{c.role}</span>
+                    <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap' }}>{c.name}</span>
+                    <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 16, whiteSpace: 'nowrap' }}>{c.hex}</span>
                   </div>
                 </div>
             ))}
@@ -308,15 +307,13 @@ export default function LoopLarge({ active }) {
             style={{
               position: 'absolute', right: 0, top: 0, bottom: 0, width: 56,
               borderLeft: '1px solid rgba(var(--hl-ink-rgb),.08)', display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center', gap: 10, background: v.addBg,
-              transition: 'background 150ms ease-out',
+              alignItems: 'center', justifyContent: 'center', gap: 10,
             }}
           >
             <span
               style={{
                 width: 36, height: 36, borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.2)',
-                display: 'grid', placeItems: 'center', transform: `scale(${v.addScale})`,
-                transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
+                display: 'grid', placeItems: 'center',
               }}
             >
               <svg
@@ -330,7 +327,7 @@ export default function LoopLarge({ active }) {
           </div>
           <div
             style={{
-              position: 'absolute', left: 232, top: 20, width: 288, boxSizing: 'border-box', padding: 10,
+              position: 'absolute', left: 201, top: 20, width: 288, boxSizing: 'border-box', padding: 10,
               borderRadius: 22, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: 'var(--hl-raise)',
               boxShadow: '0 18px 48px rgba(0,0,0,.45)', opacity: v.tintOp, transform: `scale(${v.tintScale})`,
               transformOrigin: '0 100%',
