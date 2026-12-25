@@ -10,6 +10,25 @@ test.skip(!isHeldRoute('/discover/buttons'), 'The Button Library is open again.'
 
 const SIZES = [[390, 664], [1440, 900]]
 
+// Seen to fail: with `srf-row2--pair` taken off the row in SurfaceIndex.jsx.
+for (const width of [390, 768, 1024, 1440]) {
+  test(`the four libraries line up at ${width}, with no empty place where the fifth was`, async ({ page }) => {
+    watch(page, `someone choosing a library at ${width}`)
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, '/discover')
+    const edges = await page.locator('.srf-door:not(.srf-door--today) .srf-plate').evaluateAll((els) => els.map((el) => {
+      const r = el.getBoundingClientRect()
+      return [Math.round(r.left), Math.round(r.right)]
+    }))
+    expect(edges).toHaveLength(4)
+    const [palettes, gradients, fonts, icons] = edges
+    expect(fonts).toEqual(palettes)
+    expect(icons).toEqual(gradients)
+    if (width < 768) expect(gradients).toEqual(palettes)
+    else expect(gradients[0]).toBeGreaterThan(palettes[1])
+  })
+}
+
 for (const [width, height] of SIZES) {
   test.describe(`at ${width}`, () => {
     test.use({ viewport: { width, height }, ...(width < 768 ? { isMobile: true, hasTouch: true } : {}) })

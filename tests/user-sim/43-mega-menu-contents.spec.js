@@ -546,7 +546,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 // ── Pictures and glyphs: each entry is told apart by sight ─────
 test.describe('layout: every tool and library has its own picture', () => {
 
-  for (const [name, least] of [['Create', 9], ['Discover', 6]]) test(`every ${name} entry has its own picture, and the picture loads`, async ({ page }) => {
+  for (const [name, least] of [['Create', 9], ['Discover', isHeldRoute('/discover/buttons') ? 5 : 6]]) test(`every ${name} entry has its own picture, and the picture loads`, async ({ page }) => {
     watch(page, 'a scanner telling the tools apart by picture')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, name)

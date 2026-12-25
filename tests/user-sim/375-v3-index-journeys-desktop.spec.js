@@ -7,7 +7,7 @@
 // Phone twin: 376-v3-index-journeys-phone.spec.js.
 //
 // Expected values are written by hand where they are the design (what the
-// five doors are called and where they go, the route each tool link takes).
+// library doors are called and where they go, the route each tool link takes).
 // Where the page draws from data that changes (which four picks today, the
 // guide registry), the test reads the same facts off the page and checks the
 // page agrees with itself: the link carries the colours the plate shows.
@@ -362,7 +362,7 @@ test.describe('Discover: what is ready today', () => {
   })
 
   for (const w of [1200, 768]) {
-    test(`9. at ${w} the four picks and five doors still open (${w === 1200 ? '4 across' : '2 by 2'})`, async ({ page }) => {
+    test(`9. at ${w} the four picks and library doors still open (${w === 1200 ? '4 across' : '2 by 2'})`, async ({ page }) => {
       watch(page, `a designer on a ${w}px screen`)
       await page.setViewportSize({ width: w, height: 900 })
       await go(page, '/discover')
@@ -386,7 +386,7 @@ test.describe('Discover: what is ready today', () => {
       // Back remounts Discover; the doors are only clickable once it has drawn again, as in test 2.
       await expect(page).toHaveURL((u) => u.pathname === '/discover')
       await expect(todayItems(page)).toHaveCount(4)
-      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(5)
+      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(DOORS.length)
       const door = doorFor(page, 'Icon Library')
       await clickMiddle(page, door.locator('.srf-plate'))
       await expect(page).toHaveURL((u) => u.pathname === '/create/icons')
