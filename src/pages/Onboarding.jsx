@@ -1,4 +1,4 @@
-import { useRef, useEffect, useMemo, useState } from 'react'
+import { useRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, Navigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -165,6 +165,18 @@ export default function Onboarding() {
   const resumeTool = resumeToolName(resumeTarget)
 
   const debounceRef = useRef(0)
+  const clearAnswers = useCallback(() => {
+    clearTimeout(debounceRef.current)
+    setKept(null)
+    setText('')
+    setTouched(false)
+    setStart(null)
+    setCol(null)
+    setSel(null)
+    setShown(null)
+    setFontNote(null)
+    setName(DEFAULT_PROJECT_NAME)
+  }, [])
   const moveRef = useRef(0)
   const focusRef = useRef('[data-h1]')
   const pairToken = useRef(0)
@@ -183,7 +195,7 @@ export default function Onboarding() {
     : (localOnboardingFlag() ? SIGNED_IN_HOME : '/onboarding')
   const gated = !!user && !profileLoaded && !fresh && !leaving && settled === '/onboarding'
   useEffect(() => {
-    if (!gated) headingRef.current?.focus()
+    if (!gated) (headingRef.current || document.querySelector('[data-h1]'))?.focus()
   }, [gated])
   useEffect(() => () => { clearTimeout(debounceRef.current); clearTimeout(moveRef.current) }, [])
 
@@ -233,17 +245,10 @@ export default function Onboarding() {
   }, [leaving, finished, beat, text, start, col, sel, name])
   // Another account is on this tab now, so it starts with a blank first step.
   useEffect(() => onDraftsDropped(() => {
-    clearTimeout(debounceRef.current)
-    setKept(null)
-    setText('')
-    setStart(null)
-    setCol(null)
-    setSel(null)
-    setShown(null)
-    setName(DEFAULT_PROJECT_NAME)
+    clearAnswers()
     const step = window.history.state?.usr?.beat || 1
     if (step > 1) navigate(1 - step)
-  }), [navigate])
+  }), [navigate, clearAnswers])
 
   // Back pressed after finishing, before the tool had loaded: this page never left, and the router sees
   // no change of address, so it would sit on "Saving". Finish the leave the same way as a later Back.
@@ -252,13 +257,13 @@ export default function Onboarding() {
     const onPop = () => {
       const step = window.history.state?.usr?.beat || 1
       setLeaving(false)
-      setKept(null)
+      clearAnswers()
       setStatus('')
       if (step > 1) navigate(1 - step)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [leaving, navigate])
+  }, [leaving, navigate, clearAnswers])
 
   // Escape with nothing focused: between two steps, or after a click on empty space, the key goes to the
   // page itself and never reaches the handler on the steps below.
@@ -282,6 +287,21 @@ export default function Onboarding() {
     el?.focus({ preventScroll: true })
     if (target === '#onb-name' && el) el.select?.()
   }, [beat])
+
+  // With a phone keyboard open there is room for little more than the field and the main button.
+  // The browser does not count that button as covering the field, so it is brought clear here.
+  useEffect(() => {
+    const clear = () => {
+      const el = document.activeElement
+      if (el?.matches?.('.ob-hex') && window.matchMedia('(max-width: 767px) and (max-height: 480px)').matches) el.scrollIntoView({ block: 'nearest' })
+    }
+    document.addEventListener('focusin', clear)
+    window.addEventListener('resize', clear)
+    return () => {
+      document.removeEventListener('focusin', clear)
+      window.removeEventListener('resize', clear)
+    }
+  }, [])
 
   // The "check your inbox" line is announced by a status region that is already
   // on the page when the text arrives: a region that mounts holding its text is
@@ -543,6 +563,9 @@ export default function Onboarding() {
     save()
   }
 
+  // Pressing the button must not take focus from the field first: the layout would move under the press.
+  const keepField = (event) => { if (document.activeElement?.matches?.('.ob-hex')) event.preventDefault() }
+
   const back = () => { if (!saving && beat > 1) navigate(-1) }
 
   const onRootKey = (event) => {
@@ -662,7 +685,7 @@ export default function Onboarding() {
                 </div>
               </div>
               <div className="ob-foot">
-                <button type="button" className="ob-pill" data-go="1" onClick={press}>
+                <button type="button" className="ob-pill" data-go="1" onMouseDown={keepField} onClick={press}>
                   {pill}
                 </button>
               </div>
@@ -753,7 +776,7 @@ export default function Onboarding() {
                 <p className="ob-help" id="onb-nhelp">You can rename it later.</p>
               </div>
               <div className="ob-foot">
-                <button type="button" className="ob-pill" data-go="1" aria-busy={saving} onClick={press}>
+                <button type="button" className="ob-pill" data-go="1" aria-busy={saving} onMouseDown={keepField} onClick={press}>
                   {saving && (
                     <svg className="ob-spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
                       <circle className="ob-spin-track" cx="8" cy="8" r="7" />
@@ -778,7 +801,7 @@ export default function Onboarding() {
         </div>
 
         <div className={`ob-right ob-right--b${beat}`}>
-          <p className="ob-cap" aria-live="polite">{caption}</p>
+          <p className="ob-cap" aria-live="polite"><span>{caption}</span></p>
           <div className="ob-sheet">
             <div className={`ob-pal${repaint ? ' is-repaint' : ''}`} role="list" aria-label="Your brand colours">
               {cols.map((c, i) => (

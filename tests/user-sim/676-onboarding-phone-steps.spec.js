@@ -150,6 +150,7 @@ test('Back pressed before the tool has loaded does not leave the page on Saving'
   })
   await expect(page).toHaveURL(/\/projects$/)
   await expect(page.getByText('Saving your kit')).toHaveCount(0)
+  expect(await page.evaluate(() => sessionStorage.getItem('vs-draft-onboarding'))).toBeNull()
 })
 
 for (const plan of ['free', 'pro']) {
@@ -176,3 +177,69 @@ test('the sample says what it is, and the name field is on the top half of the l
   await expect(title(page)).toHaveText('Name your kit')
   await expect.poll(async () => { const b = await page.locator('#onb-name').boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(400)
 })
+
+const toLastStep = async (page) => {
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Name your kit')
+}
+
+test('with a phone keyboard open, the colour being typed is in view and one press moves on', async ({ page }) => {
+  await open(page, 664)
+  await page.locator('#onb-hex').click()
+  await page.setViewportSize({ width: 390, height: 350 })
+  await page.keyboard.type('#AA2255')
+  const clear = (selector) => page.locator(selector).evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + 2)) && el.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 2))
+  })
+  await expect.poll(() => clear('#onb-hex'), { message: 'the field is on screen, with nothing over it' }).toBe(true)
+  expect(await clear('[data-go]'), 'and so is the button').toBe(true)
+  const at = await page.locator('[data-go]').boundingBox()
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2)
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.locator('[data-go]').click()
+  await expect(page.locator('#onb-name')).toBeFocused()
+  await page.keyboard.type('Harbour')
+  await expect.poll(() => clear('#onb-name'), { message: 'the name field is on screen too' }).toBe(true)
+})
+
+test('a refresh puts focus on the step it kept', async ({ page }) => {
+  await open(page, 664)
+  await page.locator('[data-go]').click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await page.reload()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await expect(title(page)).toBeFocused()
+})
+
+// Where the words are drawn, in the header row and the caption beside it.
+const overlaps = (page) => page.evaluate(() => {
+  const boxes = ['.ob-lock svg', '.ob-cnt-t', '.ob-skip', '.ob-cap'].map((selector) => {
+    const range = document.createRange()
+    range.selectNodeContents(document.querySelector(selector))
+    return [selector, selector.endsWith('svg') ? document.querySelector(selector).getBoundingClientRect() : range.getBoundingClientRect()]
+  })
+  const out = []
+  boxes.forEach(([a, r], i) => boxes.slice(i + 1).forEach(([b, s]) => {
+    if (Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 1) out.push(`${a} and ${b}`)
+  }))
+  return out
+})
+const doubleText = (page) => page.evaluate(() => {
+  const all = [...document.querySelectorAll('body *')].filter((el) => el.style).map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
+  for (const [el, size] of all) el.style.setProperty('font-size', `${size * 2}px`, 'important')
+})
+
+for (const width of [1200, 1280, 1440, 1920]) {
+  test(`at ${width} a long name, and text at double size, leave the header readable`, async ({ page }) => {
+    await open(page, 900)
+    await page.setViewportSize({ width, height: 900 })
+    await toLastStep(page)
+    await page.locator('#onb-name').fill('Harbour and Wharf Brand Refresh Kit for Summer Season 2026 x')
+    expect(await overlaps(page), 'a 60-character name').toEqual([])
+    await doubleText(page)
+    expect(await overlaps(page), 'text at double size').toEqual([])
+  })
+}
