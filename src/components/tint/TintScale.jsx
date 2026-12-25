@@ -2,11 +2,14 @@ import TintStep from './TintStep'
 
 // Your step is bigger than the rest, by a different amount in each layout.
 const GROW = { desk: 2.1, tab: 1.7, phone: 1.9 }
+// A phone row is at least a touch target; yours holds three lines and a field.
+const PHONE_ROW = '2.75rem'
+const YOURS_ROW = '6rem'
 
 export default function TintScale({ ramp, at, layout, label, ...stepProps }) {
   const steps = ramp.map((t) => t.label)
   const grow = GROW[layout]
-  const tracks = (list, min) => list.map((t) => `minmax(${min}, ${t.label === at ? grow : 1}fr)`).join(' ')
+  const tracks = (list, min) => list.map((t) => `minmax(${t.label === at && min === PHONE_ROW ? YOURS_ROW : min}, ${t.label === at ? grow : 1}fr)`).join(' ')
   const cell = (t, i) => (
     <TintStep
       key={t.label}
@@ -29,7 +32,7 @@ export default function TintScale({ ramp, at, layout, label, ...stepProps }) {
       style={{ '--cols': tracks(ramp, '0px'), '--rows': tracks(ramp, 'min-content') }}
     >
       {[[0, half], [half, ramp.length]].map(([a, b]) => (
-        <div key={a} className="tn-half" style={{ '--half': tracks(ramp.slice(a, b), '2.75rem') }}>
+        <div key={a} className="tn-half" style={{ '--half': tracks(ramp.slice(a, b), PHONE_ROW) }}>
           {ramp.slice(a, b).map((t, i) => cell(t, a + i))}
         </div>
       ))}
