@@ -199,6 +199,7 @@ import '../styles/deferred/tool-shell.css'
 // wins at equal specificity — which is also what lets it re-point the
 // `--accent-strong` and `--brand` aliases for the whole page in one place.
 import '../styles/pages/palette-builder.css'
+import { shownRatio } from '../utils/shownRatio'
 
 // Palette Builder — the standalone /create/palette workbench. A full-bleed
 // board so the columns are the page, not a panel floating in chrome: a
@@ -3391,6 +3392,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         portal={inMenu || phone}
         value={shownSeed}
         onChange={(hex) => setFromSeedInput(hex.toUpperCase())}
+        popClassName="plb-seed-pop"
         ariaLabel="Pick seed colour"
         triggerClassName={`tl-btn plb-seedchip${coachOn && coachBeat === 0 ? ' is-coached' : ''}`}
         triggerChildren={(
@@ -3800,12 +3802,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 {/* THE AA CHIP (D:1032-1034): contrast is a core check, free for everyone. */}
                 <span
                   className="plb-aa"
-                  title={`${ratio.toFixed(2)}:1 with ${inkWord}`}
-                  aria-label={`${ratio.toFixed(1)}:1 contrast with ${inkWord}`}
+                  title={`${shownRatio(ratio)}:1 with ${inkWord}`}
+                  aria-label={`${shownRatio(ratio, 1)}:1 contrast with ${inkWord}`}
                   role="img"
                 >
                   <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {ratio.toFixed(1)}:1<span className="plb-aa-words"> with {inkWord}</span>
+                  {shownRatio(ratio, 1)}:1<span className="plb-aa-words"> with {inkWord}</span>
                 </span>
 
                 {tintsIdx === i && (
