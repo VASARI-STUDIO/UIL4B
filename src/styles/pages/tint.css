@@ -4,7 +4,7 @@
    widths. The .tt rules further down belong to the sample page in Preview. */
 .tn { --tn-mono: 'Geist Mono', ui-monospace, monospace; }
 .tn button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.tn-ttl { margin: 0 8px 0 4px; font-size: 15px; font-weight: 600; }
+.tn-ttl { margin: 0 20px 0 4px; font-size: 15px; font-weight: 600; }
 .tn .tf-b[aria-disabled="true"] { opacity: 1; color: var(--v3-t56); }
 .tn-main { flex-direction: column; }
 .tn-stage, .tn-fit { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -39,8 +39,11 @@
 .tn-who { grid-column: 1 / -1; white-space: nowrap; }
 .tn-use strong { font-size: 20px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tn-use em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; white-space: nowrap; }
-.tn-use svg { align-self: center; stroke-width: 2.2; }
+.tn-use svg { align-self: center; }
 .tn .tn-pickstep span { overflow: visible; text-overflow: clip; }
+/* One down chevron in place of the shared menu's two-way caret. */
+.tn .menu-select-trigger.tn-pickstep .menu-select-caret { display: none; }
+.tn .menu-select-trigger.tn-pickstep::after { content: ''; box-sizing: border-box; flex: none; width: 7.5px; height: 7.5px; margin: -4px 5px 0; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .tn .menu-select-trigger.tn-pickstep { flex: none; min-width: max-content; }
 .tn-lo { display: block; margin-top: 6px; font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .tn-lo span { white-space: nowrap; }
@@ -51,7 +54,7 @@
 .tn-lvl, .tn-ris { position: absolute; background: currentColor; }
 
 /* Your colour */
-.tn-pickstep .tl-menusel-btn, .tn .menu-select-trigger.tn-pickstep { width: auto; box-shadow: none; min-height: 0; height: auto; gap: 6px; padding: 6px 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 20px/24px var(--font); font-variant-numeric: tabular-nums; }
+.tn-pickstep .tl-menusel-btn, .tn .menu-select-trigger.tn-pickstep { width: auto; box-shadow: none; min-height: 0; height: auto; gap: 6px; padding: 6px 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 20px/26px var(--font); font-variant-numeric: tabular-nums; }
 .tn-entry { display: flex; align-items: center; border-bottom: 2px solid currentColor; }
 .tn .tn-entry input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 clamp(17px, calc((100cqw - 72px) / 4.3), 32px)/44px var(--tn-mono); letter-spacing: -.02em; }
 .tn .tn-entry:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 5px; border-radius: 2px; }
@@ -99,6 +102,9 @@
   .tn-c .tn-use strong { font-size: 17px; }
   .tn-c .tn-hexrow { margin: 0 -6px; }
 }
+
+.tn[data-layout="desk"] .tn-ib { height: 36px; }
+.tn:not([data-layout="phone"]) .tf-bar > :last-child { margin-left: 12px; }
 
 /* Tablet: the same scale turned on its side */
 .tn[data-layout="tab"] .tn-scale { grid-template-rows: var(--rows); grid-template-columns: minmax(0, 1fr); overflow-y: auto; }

@@ -1,5 +1,5 @@
 import ColorPickerPop from '../ColorPickerPop'
-import ToolIcon from '../tool/ToolIcon'
+import TintIcon from './TintIcon'
 
 // The pencil and its picker. The shared picker has no "opened" event, so the
 // press that opens it is read on the way down; the page then makes room for it.
@@ -16,7 +16,7 @@ export default function TintPicker({ value, step, onChange, onOpen, onClose }) {
         title="Your colour"
         headNote={<em className="tn-pickat">Step {step}</em>}
         triggerClassName="tn-ib"
-        triggerChildren={<ToolIcon name="pencil-simple" size={18} />}
+        triggerChildren={<TintIcon name="pencil" />}
         popClassName="tn-pop"
       />
     </span>

@@ -1,6 +1,7 @@
 import { textColorForBg } from '../../utils/colors'
 import { contrastNotes, GRADE_WORDS, GRADE_MARKS } from '../../utils/tintContrast'
 import ToolIcon from '../tool/ToolIcon'
+import TintIcon from './TintIcon'
 import MenuSelect from '../tool/MenuSelect'
 
 const SHORT = { AAA: 'AAA', AA: 'AA', large: 'Large only', fail: 'Fails' }
@@ -15,7 +16,7 @@ function Contrast({ notes }) {
       <span className="tn-use">
         <span className="tn-who">{best.label}</span>
         <strong>{best.text.slice(0, -2)}</strong>
-        <em><ToolIcon name={GRADE_MARKS[best.grade]} size={14} />{SHORT[best.grade]}</em>
+        <em><ToolIcon name={GRADE_MARKS[best.grade]} size={18} />{SHORT[best.grade]}</em>
       </span>
       <span className="tn-lo">
         <span>{other.label.replace(' text', '')} {other.text.slice(0, -2)}</span> <span>{SHORT[other.grade]}</span>
@@ -101,7 +102,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
           />
           {place.picker}
           <button type="button" className="tn-ib" onClick={() => onCopy(place.hex)} aria-label={`Copy ${step.label}, ${place.hex}`}>
-            <ToolIcon name={copied === place.hex ? 'check' : 'copy'} size={17} />
+            {copied === place.hex ? <ToolIcon name="check" size={18} /> : <TintIcon name="copy" />}
           </button>
         </span>
       </span>
