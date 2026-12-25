@@ -1642,6 +1642,8 @@ export async function closeTintControls(page) {
   if (!(await close.isVisible())) return
   await close.click()
   await close.waitFor({ state: 'hidden' })
+  // The sheet hands focus back to Adjust a moment after it shuts; wait, or it lands on whatever is used next.
+  await expect(page.locator('#tn-adjust')).toBeFocused()
 }
 
 /** A row of today's Copy or save menu. */

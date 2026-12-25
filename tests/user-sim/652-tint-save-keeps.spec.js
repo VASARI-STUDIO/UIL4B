@@ -4,7 +4,7 @@
 // Seen to fail: without tintSavePatch in saveTints (both cases: the project page shows no ramp of the typed colour).
 import fs from 'node:fs'
 import { test, expect } from './base.js'
-import { go, watch, signIn, openTintControls, openProjectFromDashboard, tintOption, tintRamp, tintYours, tintHexField, tintExport } from './helpers.js'
+import { go, watch, signIn, openTintControls, closeTintControls, openProjectFromDashboard, tintOption, tintRamp, tintYours, tintHexField, tintExport } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import { tintsFor } from '../../src/utils/projectTints.js'
@@ -24,9 +24,8 @@ async function saveTyped(page, design, message) {
   }, JSON.stringify(design))
   await go(page, '/create/tint')
   await openTintControls(page)
+  await closeTintControls(page)
   await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(TYPED)
-  // Escape in the hex field answers the field first, so the sheet is closed by its own button.
-  if (page.viewportSize().width < 768) await page.locator('.tn .tf-panel .tf-done').click()
   // Saving before the account has loaded asks a member to sign up.
   await expect(page.getByRole('button', { name: 'Account and settings' })).toBeVisible()
   await tintExport(page, 'Save to project')
@@ -81,6 +80,7 @@ test('at the free limit the save is refused, and neither the projects nor the wo
   await signIn(page, { projects: 3 })
   await go(page, '/create/tint')
   await openTintControls(page)
+  await closeTintControls(page)
   await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(TYPED)
   // Saving before the account has loaded asks a member to sign up.
   await expect(page.getByRole('button', { name: 'Account and settings' })).toBeVisible()

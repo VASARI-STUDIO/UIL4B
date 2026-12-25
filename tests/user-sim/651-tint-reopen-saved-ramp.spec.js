@@ -5,7 +5,7 @@
 // The seenKeyRef guard only matters under StrictMode, which the built site does not double: to see that one fail,
 // run the "writes nothing" case against `vite --mode test` (dev).
 import { test, expect } from './base.js'
-import { go, watch, signIn, openTintControls, openProjectFromDashboard, tintStepButton, tintRamp, tintExport, tintYours } from './helpers.js'
+import { go, watch, signIn, openTintControls, closeTintControls, openProjectFromDashboard, tintStepButton, tintRamp, tintExport, tintYours } from './helpers.js'
 import { routeKitPage } from './kit-page-route.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
@@ -70,6 +70,7 @@ test.describe('Tint: a saved ramp on reopening', () => {
       await seed(page, withRamp({}))
       await go(page, '/create/tint')
       await openTintControls(page)
+      await closeTintControls(page)
       await page.getByRole('textbox', { name: /^Your colour, step \d+$/ }).fill(OWN)
       await trigger(page).click()
       await page.getByRole('option', { name: '300', exact: true }).click()

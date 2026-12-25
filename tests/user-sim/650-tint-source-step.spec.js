@@ -68,7 +68,8 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 300\. Change step/)
       await expect(trigger(page)).toBeFocused()
       await expect(yours(page)).toHaveCount(1)
-      await expect(yours(page)).toHaveAttribute('title', '300 · #249EAF')
+      await expect(yours(page)).toHaveAttribute('data-step', '300')
+      await expect(hexInput(page)).toHaveValue('#249EAF')
       const after = await ramp(page)
       expect(after['300']).toBe('#249EAF')
       expect(after['500'], '500 is no longer the typed colour').not.toBe('#249EAF')
@@ -143,6 +144,7 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
       await expect(trigger(page), '9 steps has a 300').toHaveAccessibleName(/^Your colour is step 300\. Change step/)
 
       await count(11)
+      await expect(cells(page)).toHaveCount(11)
       await moveByKeyboard(page, '950')
       await count(9)
       await expect(trigger(page)).toHaveAccessibleName(/^Your colour is step 500\. Change step/)

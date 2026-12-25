@@ -22,7 +22,10 @@ const measure = (page) => page.locator('.tn-scale .tn-c').evaluateAll((cells) =>
     range.selectNodeContents(node)
     const text = range.getBoundingClientRect()
     if (!text.width) continue
-    const spill = Math.max(box.left - text.left, text.right - box.right, box.top - text.top, text.bottom - box.bottom)
+    // Up and down it is the line that has to fit: a font's own box can stand a pixel outside a tight line.
+    const line = parseFloat(getComputedStyle(el).lineHeight)
+    const slack = line ? Math.max(0, (range.getClientRects()[0].height - line) / 2) : 0
+    const spill = Math.max(box.left - text.left, text.right - box.right, box.top - text.top - slack, text.bottom - slack - box.bottom)
     found.push({ step: cell.dataset.step, text: node.textContent.trim(), px: parseFloat(getComputedStyle(el).fontSize), spill: Math.round(spill * 10) / 10 })
   }
   return found
