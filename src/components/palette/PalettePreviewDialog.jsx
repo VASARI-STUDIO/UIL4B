@@ -4,7 +4,7 @@
 // a key rail under 1024px), and a
 // full-screen phone sheet below that (or under 500px tall). The dialog owns the modal contract
 // (useModalDialog); the phone sheet is closed by the system Back button.
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
 import ProSceneCover, { ProSceneFrame, ProSceneKey } from '../tool-previews/ProScene.jsx'
@@ -19,6 +19,8 @@ import { DEFAULT_SCENE, PRO_PREVIEW_SCENES, sceneById } from '../../data/palette
 import { derivePaletteRoles } from '../../utils/palettePreviewRoles'
 import { simCvd } from '../../utils/colors'
 import '../../styles/pages/palette-preview-dialog.css'
+
+const onResize = (fn) => { window.addEventListener('resize', fn); return () => window.removeEventListener('resize', fn) }
 
 const DEVICES = [{ id: 'desktop', label: 'Desktop' }, { id: 'phone', label: 'Phone' }]
 const NOTE = 'Sample content is UI L4B’s own. Every ratio is worked out from your colours.'
@@ -52,6 +54,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const scene = pro || PALETTE_SCENES.find((s) => s.id === opened.id) || PALETTE_SCENES.find((s) => s.id === DEFAULT_SCENE)
   const dark = mode === 'dark'
   const phone = layout === 'phone'
+  const screenWidth = useSyncExternalStore(onResize, () => window.innerWidth)
 
   const paint = (list) => tokens(slotColours(vision === 'normal' ? list : list.map((c) => simCvd(c, vision))), dark)
   const t = useMemo(() => paint(colors), [colors, vision, dark]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -101,8 +104,10 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const pref = preview.device || 'auto'
   const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
   const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
-  // A Pro scene has no height of its own: it fills the stage.
-  const viewport = pro ? { width: devicePhone ? 390 : pro.width, height: 1 } : fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  // A Pro scene has no height of its own: it fills the stage. On a phone it is as wide as the screen, so nothing
+  // is left empty beside it when the phone is held sideways; choosing Phone there keeps the 390 layout.
+  const proPhone = phone && (pref === 'auto' || screenWidth < 600) ? Math.max(390, screenWidth) : 390
+  const viewport = pro ? { width: devicePhone ? proPhone : pro.width, height: 1 } : fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
   // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
   const cardPhone = phone || (!compare && webPhone)

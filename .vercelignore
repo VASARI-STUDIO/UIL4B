@@ -25,6 +25,10 @@
 /screenshots/
 /brand/
 
+# Private data a local build copied in. A build on Vercel fetches its own.
+/api/_lib/pro/
+/public/scene-stills/
+
 # Agent and editor state.
 /.claude/
 /.vscode/

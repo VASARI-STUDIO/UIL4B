@@ -42,19 +42,16 @@
   gap: 24px;
   width: 100%;
   max-width: 1440px;
-  height: 72px;
+  min-height: 72px;
   margin: 0 auto;
   padding: 0 var(--ob-gut);
 }
-.ob-lock { display: inline-flex; align-items: center; color: var(--v3-ink); flex: none; }
+.ob-lock { display: inline-flex; align-items: center; min-width: 144px; color: var(--v3-ink); flex: none; }
 .ob-cnt {
-  position: absolute;
-  left: calc(var(--ob-gut) + 168px);
-  top: 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 72px;
+  margin-right: auto;
   font-size: 13px;
   font-weight: 500;
   color: var(--v3-sec);
@@ -71,6 +68,7 @@
   padding: 0 4px;
   font-size: 15px;
   font-weight: 500;
+  text-align: right;
   color: var(--v3-sec);
   transition: color 150ms linear, transform 120ms var(--v3-ease);
 }
@@ -91,7 +89,7 @@
   padding: 0 var(--ob-gut);
 }
 .ob-left { grid-column: 1 / 6; min-width: 0; padding-top: 48px; padding-bottom: 48px; }
-.ob-right { grid-column: 6 / 13; position: relative; display: flex; flex-direction: column; margin-bottom: 52px; min-width: 0; }
+.ob-right { grid-column: 6 / 13; position: relative; container-type: inline-size; display: flex; flex-direction: column; margin-bottom: 52px; min-width: 0; }
 .ob-cap {
   position: absolute;
   left: 0;
@@ -101,12 +99,18 @@
   align-items: center;
   justify-content: center;
   height: 72px;
-  padding: 0 140px;
+  /* Clear of the "Not now" link on the right, and the same on the left to stay centred. */
+  padding: 0 18em;
   font-size: 13px;
   font-weight: 500;
   text-align: center;
   color: var(--v3-t56);
   pointer-events: none;
+}
+.ob-cap > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* Large text: no room beside the link, so the caption takes its own line. */
+@container (max-width: 32em) {
+  .ob-cap { position: static; height: auto; min-height: 36px; padding: 0 0 8px; }
 }
 
 /* ── Left column ───────────────────────────────────────────────────────────── */
@@ -214,8 +218,8 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  height: 64px;
-  padding: 0 16px;
+  min-height: 64px;
+  padding: 4px 16px;
   border-radius: 12px;
   background: var(--v3-l2);
   transition: transform 120ms var(--v3-ease);
@@ -279,10 +283,10 @@
 .ob-col { position: relative; flex: 1; min-width: 0; }
 .ob-pal.is-repaint .ob-col { transition: background-color 240ms var(--v3-ease), color 240ms var(--v3-ease); }
 .ob-col-t { position: absolute; top: 24px; left: 24px; right: 12px; }
-.ob-col-h { height: 40px; font-size: 15px; font-weight: 600; line-height: calc(20em / 15); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ob-col-x { margin-top: 4px; height: 18px; font-family: var(--mono); font-size: 13px; line-height: calc(18em / 13); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ob-chip { display: inline-block; margin-top: 8px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 24px; white-space: nowrap; background: color-mix(in srgb, currentColor 14%, transparent); }
-.ob-shade { position: absolute; top: 142px; left: 0; right: 0; display: flex; flex-direction: column; }
+.ob-col-h { height: calc(40em / 15); font-size: 15px; font-weight: 600; line-height: calc(20em / 15); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ob-col-x { margin-top: 4px; height: calc(18em / 13); font-family: var(--mono); font-size: 13px; line-height: calc(18em / 13); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ob-chip { display: inline-block; margin-top: 8px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 2; white-space: nowrap; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ob-shade { position: absolute; top: calc(142em / 16); left: 0; right: 0; display: flex; flex-direction: column; }
 .ob-shade i { display: block; height: 12px; }
 
 .ob-spec { position: absolute; left: 0; right: 0; bottom: 0; height: 464px; display: flex; flex-direction: column; padding: 40px; border-radius: 16px; overflow: hidden; }
@@ -300,7 +304,7 @@
 .ob-rail-g { font-weight: inherit; line-height: 1; white-space: nowrap; }
 .ob-rail-l { display: block; margin-top: 8px; font-family: var(--mono); font-size: 12px; line-height: calc(16em / 12); opacity: .72; font-variant-numeric: tabular-nums; }
 .ob-rail-c { margin-top: 8px; font-size: 13px; line-height: calc(20em / 13); opacity: .72; }
-.ob-exp-c { margin-top: 24px; height: 20px; font-size: 13px; font-weight: 500; color: var(--v3-sec); }
+.ob-exp-c { margin-top: 24px; min-height: 20px; font-size: 13px; font-weight: 500; color: var(--v3-sec); }
 .ob-exp { margin-top: 12px; display: flex; gap: 12px; height: 136px; }
 .ob-exp img { display: block; height: 136px; width: auto; max-width: 100%; border-radius: 4px; outline: 1px solid var(--v3-outl); outline-offset: -1px; }
 
@@ -326,19 +330,20 @@
 }
 @media (max-width: 1199px) {
   .ob { --ob-gut: 40px; }
-  .ob-cnt { left: calc(var(--ob-gut) + 140px); }
+  .ob-lock { min-width: 116px; }
   .ob-main { display: flex; flex-direction: column; align-items: center; min-height: 0; }
   .ob-right { order: -1; width: 100%; max-width: 640px; margin: 0 auto 48px; }
-  .ob-cap { position: static; height: 36px; padding: 0; }
+  .ob-cap { position: static; height: auto; min-height: 36px; padding: 0; }
   .ob-sheet,
   .ob-right--b3 .ob-sheet { display: flex; flex-direction: column; flex: none; height: auto; }
   .ob-pal,
   .ob-right--b2 .ob-pal,
   .ob-right--b3 .ob-pal { position: relative; inset: auto; height: 232px; }
   .ob-right--b2 .ob-pal,
-  .ob-right--b3 .ob-pal { height: 120px; margin-bottom: 8px; }
+  .ob-right--b3 .ob-pal { height: auto; min-height: 120px; margin-bottom: 8px; }
   .ob-shade { display: none; }
   .ob-right--b1 .ob-shade { display: flex; }
+  .ob-col-x { height: auto; white-space: normal; overflow-wrap: anywhere; }
   .ob-spec,
   .ob-right--b3 .ob-spec { position: relative; height: auto; padding: 24px; }
   .ob-spec-h { font-size: 39px; }
@@ -346,11 +351,17 @@
   .ob-left { width: 100%; max-width: 640px; padding-top: 0; }
 }
 
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ob-right--b2 .ob-col-t,
+  .ob-right--b3 .ob-col-t { position: static; padding: 24px 12px 2px 24px; }
+}
+
 /* ── Phone ─────────────────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
   .ob { --ob-gut: 16px; }
   .ob-bar { height: auto; min-height: 56px; gap: 8px; }
-  .ob-cnt { position: static; height: auto; flex: none; margin-left: auto; }
+  .ob-lock { min-width: 0; }
+  .ob-cnt { flex: none; margin: 0 0 0 auto; }
   .ob-cnt-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .ob-seg { width: 12px; }
   .ob-skip { order: 3; flex: 0 1 auto; min-width: 44px; font-size: 12px; line-height: 1.3; text-align: right; }
@@ -378,7 +389,7 @@
   .ob-col-t { position: static; width: 100%; }
   .ob-col-h { height: 32px; margin-bottom: 4px; font-size: 12px; line-height: calc(16em / 12); }
   .ob-col-x { height: auto; margin-top: 0; font-size: 11px; line-height: calc(14em / 11); }
-  .ob-chip { margin-top: 6px; height: 20px; padding: 0 6px; font-size: 11px; line-height: 20px; background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+  .ob-chip { margin-top: 6px; padding: 0 6px; font-size: 11px; line-height: calc(20em / 11); background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
   /* Large phone text: five names and codes do not fit five columns, so they stay for a screen reader alone. */
   .ob-pal { container-type: inline-size; }
   @container (max-width: 17em) {
@@ -461,6 +472,14 @@
   .ob:has(.ob-hex:focus) .ob-right--b1 .ob-col-x,
   .ob:has(.ob-hex:focus) .ob-right--b1 .ob-chip,
   .ob:has(.ob-hex:focus) .ob-right--b1 .ob-shade { display: none; }
+}
+/* A phone keyboard is open: Next stays at the foot and the field is brought clear of it. */
+@media (max-width: 767px) and (max-height: 480px) {
+  .ob-foot,
+  .ob-left--b1 .ob-foot,
+  .ob-left--b3 .ob-foot { position: sticky; bottom: 0; }
+  .ob:has(.ob-hex:focus) .ob-right--b1 .ob-sheet { position: static; box-shadow: none; }
+  .ob-hex { scroll-margin-top: 32px; }
 }
 @media (max-width: 359px) {
   .ob { --ob-gut: 12px; --ob-band: 120px; --ob-xh: 72px; }

@@ -44,6 +44,7 @@ public/fonts/switzer/
 # The Pro library data is fetched at build time (scripts/fetch-pro-data.mjs)
 # from a private repository and must never be committed.
 api/_lib/pro/
+public/scene-stills/
 
 # Env
 .env

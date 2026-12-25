@@ -40,7 +40,9 @@ test('each sample website exists and its meta policy names the hash of its own s
 })
 
 test('the app\'s Content-Security-Policy lets the four pages\' inline scripts run (outright, or each by its hash)', () => {
-  const headers = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')).headers.flatMap((h) => h.headers)
+  const headers = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8')).headers
+    .filter((h) => h.source !== '/scene-stills/(.*)') // files of their own, never the app's pages
+    .flatMap((h) => h.headers)
   const policies = headers.filter((h) => /^Content-Security-Policy(-Report-Only)?$/.test(h.key)).map((h) => h.value)
   assert.ok(policies.length > 0)
   for (const p of policies) {
