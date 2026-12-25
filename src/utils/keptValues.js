@@ -58,6 +58,15 @@ export function claimDrafts(uid) {
   if (uid) writeKept(OWNER_KEY, uid, { session: true })
 }
 
+/**
+ * True while the drafts on this tab could still be someone else's: the account is not known yet, or it
+ * is not the one they belong to and they are about to be dropped. Nothing kept may be shown until then.
+ */
+export function draftsUnclaimed(uid, accountLoading) {
+  const owner = readKept(OWNER_KEY, { session: true })
+  return !!owner && (accountLoading || owner !== uid)
+}
+
 const sameAs = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 /**

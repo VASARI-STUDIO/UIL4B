@@ -11,7 +11,7 @@ import { BrandLockup } from '../components/BrandLogo'
 import { isLocalPath } from '../utils/localPath'
 import { routeLabel } from '../data/toolTree'
 import { loadFont } from '../utils/googleFonts'
-import { DRAFT_KEYS, onDraftsDropped, readKept, writeKept } from '../utils/keptValues'
+import { DRAFT_KEYS, draftsUnclaimed, onDraftsDropped, readKept, writeKept } from '../utils/keptValues'
 import {
   BRANDS, FIRST_BRAND, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
   brandById, pairsFor, defaultPairId, normHex, fgFor, aaFor, shadeStrip,
@@ -193,7 +193,9 @@ export default function Onboarding() {
   const settled = known
     ? onboardingDestination(known)
     : (localOnboardingFlag() ? SIGNED_IN_HOME : '/onboarding')
-  const gated = !!user && !profileLoaded && !fresh && !leaving && settled === '/onboarding'
+  // Kept answers wait there too, until they are known to be this person's.
+  const gated = (!!user && !profileLoaded && !fresh && !leaving && settled === '/onboarding')
+    || (!!kept && !leaving && draftsUnclaimed(user?.uid, loading))
   useEffect(() => {
     if (!gated) (headingRef.current || document.querySelector('[data-h1]'))?.focus()
   }, [gated])

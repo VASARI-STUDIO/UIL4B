@@ -281,3 +281,76 @@ for (const width of [1200, 1280, 1440, 1920]) {
     expect(await overlaps(page), 'text at double size').toEqual([])
   })
 }
+
+// ── One person's answers are never seen by the next person on the same device ──
+const NEXT = { uid: 'test-uid-next', email: 'next.person@uil4b.test', displayName: 'Noor Next' }
+const THEIRS = ['Harbour', '#AA2255']
+
+/** Fills in all three steps, then watches every paint from here on for those answers. */
+async function answered(page) {
+  const seen = []
+  await page.exposeFunction('sawAnswer', (what) => { seen.push(what) })
+  await page.addInitScript((words) => {
+    const look = () => {
+      if (window.name === 'next person') {
+        const shown = [document.body?.innerText || '', ...[...document.querySelectorAll('input')].map((el) => el.value)].join('\n').toUpperCase()
+        for (const word of words) if (shown.includes(word.toUpperCase())) window.sawAnswer(`${word} at ${window.location.pathname}`)
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  }, THEIRS)
+  await open(page, 664)
+  await page.locator('#onb-hex').fill('#AA2255')
+  await toLastStep(page)
+  await page.locator('#onb-name').fill('Harbour')
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('vs-draft-onboarding'))).toContain('Harbour')
+  return seen
+}
+const left = (page) => page.evaluate((words) => [...Object.entries(sessionStorage), ...Object.entries(localStorage)]
+  .filter(([, value]) => words.some((word) => value.includes(word))).map(([key]) => key), THEIRS)
+async function blankForNext(page, seen) {
+  await go(page, '/onboarding')
+  await expect(page.locator('#onb-hex')).toHaveValue('')
+  await toLastStep(page)
+  await expect(page.locator('#onb-name')).not.toHaveValue('Harbour')
+  expect(await left(page), 'nothing of theirs is stored').toEqual([])
+  expect(seen, 'and it was never on screen').toEqual([])
+}
+
+test('the watcher sees the answers of the person who typed them', async ({ page }) => {
+  const seen = await answered(page)
+  await page.evaluate(() => { window.name = 'next person' })
+  await expect.poll(() => seen.length).toBeGreaterThan(0)
+})
+
+test('signing out, then another person signing in, shows none of the last answers', async ({ page }) => {
+  const seen = await answered(page)
+  await page.evaluate(() => { window.__UIL4B_TEST_AUTH__.signOutNow() })
+  await expect.poll(() => left(page)).toEqual([])
+  await page.evaluate((next) => { window.name = 'next person'; window.__UIL4B_TEST_AUTH__.switchTo(next) }, NEXT)
+  await signIn(page, { ...NEXT, onboarded: false, plan: 'free' })
+  await blankForNext(page, seen)
+})
+
+test('switching straight to another account with the page open shows none of the last answers', async ({ page }) => {
+  const seen = await answered(page)
+  await page.evaluate((next) => { window.__UIL4B_TEST_AUTH__.switchTo(next) }, NEXT)
+  await expect.poll(() => left(page)).toEqual([])
+  await page.evaluate(() => { window.name = 'next person' })
+  await signIn(page, { ...NEXT, onboarded: false, plan: 'free' })
+  await blankForNext(page, seen)
+})
+
+for (const slow of [false, true]) {
+  test(`the page loading for another account shows none of the last answers${slow ? ', while its sign-in is slow' : ''}`, async ({ page }) => {
+    const seen = await answered(page)
+    // The account changed while this tab was away, so it hears of it only as it loads.
+    await signIn(page, { ...NEXT, onboarded: false, plan: 'free', ...(slow ? { authDelay: 1500, slowReads: [{ path: 'users/', ms: 1500 }] } : null) })
+    await page.addInitScript(() => { window.name = 'next person' })
+    await page.reload()
+    await expect(title(page)).toBeVisible()
+    await expect(page.locator('#onb-hex')).toHaveValue('')
+    await blankForNext(page, seen)
+  })
+}
