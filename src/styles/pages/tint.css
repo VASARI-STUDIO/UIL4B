@@ -185,6 +185,9 @@
 .tn-cv { width: 20px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (max-width: 79.9375em) {
   .tn[data-layout="desk"] .tn-dock { gap: 24px; }
+  .tn[data-layout="desk"] .tn-cv { display: none; }
+  .tn[data-layout="desk"] .tn-dock { flex-wrap: nowrap; }
+  .tn[data-layout="desk"] .tn-dock .tn-sl { flex: 1 1 0; min-width: 0; }
 }
 .tn[data-layout="tab"] .tn-dock { flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 12px 24px 16px; }
 .tn[data-layout="tab"] .tn-dock .tn-sl { flex: 1 1 46%; margin-bottom: 12px; }
