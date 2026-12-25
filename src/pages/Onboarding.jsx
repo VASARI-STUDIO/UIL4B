@@ -288,17 +288,21 @@ export default function Onboarding() {
     if (target === '#onb-name' && el) el.select?.()
   }, [beat])
 
-  // With a phone keyboard open there is room for little more than the field and the main button.
-  // The browser does not count that button as covering the field, so it is brought clear here.
+  // On a phone the main button stays at the foot of the screen while a field has focus. The browser
+  // does not count it as covering the field, so the field is brought clear of it here.
   useEffect(() => {
     const clear = () => {
       const el = document.activeElement
-      if (el?.matches?.('.ob-hex') && window.matchMedia('(max-width: 767px) and (max-height: 480px)').matches) el.scrollIntoView({ block: 'nearest' })
+      if (!el?.matches?.('.ob-hex') || !window.matchMedia('(max-width: 767px)').matches) return
+      el.style.scrollMarginBottom = `${(document.querySelector('.ob-foot')?.offsetHeight || 0) + 40}px`
+      el.scrollIntoView({ block: 'nearest' })
     }
     document.addEventListener('focusin', clear)
+    document.addEventListener('input', clear)
     window.addEventListener('resize', clear)
     return () => {
       document.removeEventListener('focusin', clear)
+      document.removeEventListener('input', clear)
       window.removeEventListener('resize', clear)
     }
   }, [])

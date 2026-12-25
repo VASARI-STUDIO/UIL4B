@@ -304,7 +304,7 @@
 .ob-rail-g { font-weight: inherit; line-height: 1; white-space: nowrap; }
 .ob-rail-l { display: block; margin-top: 8px; font-family: var(--mono); font-size: 12px; line-height: calc(16em / 12); opacity: .72; font-variant-numeric: tabular-nums; }
 .ob-rail-c { margin-top: 8px; font-size: 13px; line-height: calc(20em / 13); opacity: .72; }
-.ob-exp-c { margin-top: 24px; height: 20px; font-size: 13px; font-weight: 500; color: var(--v3-sec); }
+.ob-exp-c { margin-top: 24px; min-height: 20px; font-size: 13px; font-weight: 500; color: var(--v3-sec); }
 .ob-exp { margin-top: 12px; display: flex; gap: 12px; height: 136px; }
 .ob-exp img { display: block; height: 136px; width: auto; max-width: 100%; border-radius: 4px; outline: 1px solid var(--v3-outl); outline-offset: -1px; }
 
@@ -340,14 +340,20 @@
   .ob-right--b2 .ob-pal,
   .ob-right--b3 .ob-pal { position: relative; inset: auto; height: 232px; }
   .ob-right--b2 .ob-pal,
-  .ob-right--b3 .ob-pal { height: 120px; margin-bottom: 8px; }
+  .ob-right--b3 .ob-pal { height: auto; min-height: 120px; margin-bottom: 8px; }
   .ob-shade { display: none; }
   .ob-right--b1 .ob-shade { display: flex; }
+  .ob-col-x { height: auto; white-space: normal; overflow-wrap: anywhere; }
   .ob-spec,
   .ob-right--b3 .ob-spec { position: relative; height: auto; padding: 24px; }
   .ob-spec-h { font-size: 39px; }
   .ob-rail-w { margin-top: 24px; }
   .ob-left { width: 100%; max-width: 640px; padding-top: 0; }
+}
+
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ob-right--b2 .ob-col-t,
+  .ob-right--b3 .ob-col-t { position: static; padding: 24px 12px 2px 24px; }
 }
 
 /* ── Phone ─────────────────────────────────────────────────────────────────── */
@@ -473,7 +479,7 @@
   .ob-left--b1 .ob-foot,
   .ob-left--b3 .ob-foot { position: sticky; bottom: 0; }
   .ob:has(.ob-hex:focus) .ob-right--b1 .ob-sheet { position: static; box-shadow: none; }
-  .ob-hex { scroll-margin: 32px 0 132px; }
+  .ob-hex { scroll-margin-top: 32px; }
 }
 @media (max-width: 359px) {
   .ob { --ob-gut: 12px; --ob-band: 120px; --ob-xh: 72px; }

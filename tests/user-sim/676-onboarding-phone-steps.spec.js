@@ -232,6 +232,44 @@ const doubleText = (page) => page.evaluate(() => {
   for (const [el, size] of all) el.style.setProperty('font-size', `${size * 2}px`, 'important')
 })
 
+// Its box is on screen and nothing is over its top or its foot.
+const uncovered = (page, selector) => page.locator(selector).evaluateAll((all) => all.every((el) => {
+  const r = el.getBoundingClientRect()
+  return [r.top + 2, r.bottom - 2].every((y) => { const at = document.elementFromPoint(r.left + r.width / 2, y); return !!at && (el.contains(at) || at.contains(el)) })
+}))
+
+for (const width of [320, 390]) {
+  test(`at ${width} with text at double size the name being typed is clear of the button`, async ({ page }) => {
+    await open(page, 664)
+    await page.setViewportSize({ width, height: 664 })
+    await toLastStep(page)
+    await doubleText(page)
+    await page.locator('#onb-name').click()
+    await page.keyboard.type('Harbour')
+    await expect.poll(() => uncovered(page, '.ob-field.is-name')).toBe(true)
+  })
+}
+
+test('at 768 with text at double size every colour code and its chip is whole', async ({ page }) => {
+  await open(page, 1024)
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await toLastStep(page)
+  await doubleText(page)
+  const cut = await page.evaluate(() => {
+    const band = document.querySelector('.ob-pal').getBoundingClientRect()
+    return [...document.querySelectorAll('.ob-col-x, .ob-chip')].flatMap((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const r = range.getBoundingClientRect()
+      const col = el.closest('.ob-col').getBoundingClientRect()
+      return r.bottom > band.bottom + 1 || r.right > col.right + 1 ? [el.textContent] : []
+    })
+  })
+  expect(cut).toEqual([])
+  const line = await page.locator('.ob-exp-c').evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().bottom })
+  expect((await page.locator('.ob-exp').boundingBox()).y, 'the pictures start below their sentence').toBeGreaterThanOrEqual(line)
+})
+
 for (const width of [1200, 1280, 1440, 1920]) {
   test(`at ${width} a long name, and text at double size, leave the header readable`, async ({ page }) => {
     await open(page, 900)
