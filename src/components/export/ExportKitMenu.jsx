@@ -110,7 +110,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const live = useLivePage({ enabled: wantLive && !web, theme: kit.id, page: 'guideBook', brand, size: seenShape, kitEdits: liveEdits, offline: !online })
   const site = useLivePage({ enabled: wantLive && web, theme: kit.id, page: 'guideSite', brand, kitEdits: liveEdits, offline: !online })
   const liveOk = wantLive && !web && live.status === 'ok' && Boolean(live.count)
-  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, settled: liveEdits === kitEdits, wantLive: wantLive && !web, own: canLive && Boolean(user) && !web, ownName: typed.name, kitEdits, size: seenShape, design })
+  const ed = useEditor({ kit, store, version, active: editorOn, live, liveOk, settled: liveEdits === kitEdits, wantLive: wantLive && !web, own: canLive && Boolean(user) && !web, ownName: typed.name, kitEdits, size: seenShape, design, owner: user?.uid || '' })
   const colours = useColourEdit({ design, name, project, ed, store, runner, refused: runner.isRefused('guidelines-png', kit.id) })
   // Phone: while the keyboard is open the foot steps aside and the window shrinks to what is left, so the field stays in view.
   const kb = useKeyboardOpen(editorOn && phone)
@@ -274,7 +274,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
 
   // The stage comes last for a keyboard on a computer (after the choices and the button) and first below 1024px.
   const stageEl = editorOn ? (
-    <EditStage stale={liveEdits !== kitEdits} kit={kit} ed={ed} live={live} liveOk={liveOk} shape={seenShape} locked={locked} signedIn={Boolean(user)} offline={!online} phone={phone} onClose={onClose} design={design} />
+    <EditStage key={user?.uid || ''} stale={liveEdits !== kitEdits} kit={kit} ed={ed} live={live} liveOk={liveOk} shape={seenShape} locked={locked} signedIn={Boolean(user)} offline={!online} phone={phone} onClose={onClose} design={design} />
   ) : (
       <KitStage
         kit={kit}

@@ -8,7 +8,7 @@ import { BRAND_NAME_HELP, colourWait, drawnColours, editFor, fieldValue, fieldsF
 
 // The Edit mode's shared state: what the rail, the stage and the foot all read. One place for the tab, the page on the stage, the field
 // in focus, the typed drafts, undo and redo, and the one polite message the screen reader hears.
-export default function useEditor({ kit, store, version, active, live, liveOk, settled, wantLive, own, ownName, kitEdits, size, design }) {
+export default function useEditor({ kit, store, version, active, live, liveOk, settled, wantLive, own, ownName, kitEdits, size, design, owner }) {
   const reg = peekKitSlots(kit.id)
   const ready = store.isReady(kit.id) && Boolean(reg)
   const [tab, setTab] = useState('words')
@@ -29,6 +29,12 @@ export default function useEditor({ kit, store, version, active, live, liveOk, s
   const [held, setHeld] = useState(null)
   useEffect(() => { setHeld((prev) => nextBook(prev, bookKey, liveOk ? live : null)) }, [bookKey, liveOk, live.html, live.count, live.ids]) // eslint-disable-line react-hooks/exhaustive-deps
   const book = held?.key === bookKey ? held : null
+  // What one account typed and drew goes when it does. Words typed before a log-in stay.
+  const [whose, setWhose] = useState(owner)
+  if (whose !== owner) {
+    setWhose(owner)
+    if (whose) { setDrafts({}); setWiped(null); setSwatches({}); setDefs({ key: '', map: {} }); setHeld(null); setFocusState(null); setSay('') }
+  }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const edits = useMemo(() => store.editsFor(kit.id), [store, kit.id, version])

@@ -1962,3 +1962,23 @@ test.describe('marks and small buttons on a phone', () => {
     })
   }
 })
+
+for (const [what, leave] of [
+  ['signs out', () => window.__UIL4B_TEST_AUTH__.signOutNow()],
+  ['changes to another account', () => window.__UIL4B_TEST_AUTH__.switchTo({ uid: 'test-uid-other', email: 'other.user@uil4b.test' })],
+]) {
+  test(`with the editor open, a person who ${what} elsewhere leaves none of their words on the screen`, async ({ page }) => {
+    const { panel } = await setup(page, { label: 'an account that leaves' })
+    await panel.getByLabel(PAGE_COLOUR).fill('Zebrawood')
+    await expect(shown(page)).toHaveText('Zebrawood', { timeout: 20_000 })
+    const seen = async () => {
+      const texts = await Promise.all(page.frames().map((f) => f.evaluate(() => [document.body?.innerText || '', ...[...document.querySelectorAll('input,textarea')].map((el) => el.value)].join(' ')).catch(() => '')))
+      return texts.join(' ').includes('Zebrawood')
+    }
+    expect(await seen()).toBe(true)
+    await page.evaluate(leave)
+    await expect.poll(seen, { timeout: 5_000 }).toBe(false)
+    await page.waitForTimeout(1500)
+    expect(await seen()).toBe(false)
+  })
+}
