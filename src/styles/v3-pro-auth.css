@@ -141,7 +141,11 @@
 html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pw .pw-col{animation:none}}
 .pw--strip{position:relative;inset:auto;height:88px;background:var(--v3-raised)}
-.pw--strip .pw-tilt{transform:translate(-50%,-50%) rotate(-20deg)}
+/* 88px is too shallow for a type or icon card, so the strip keeps to colour, which no edge cuts badly. */
+.pw--strip .pw-tilt{align-items:center;transform:translate(-50%,-50%)}
+.pw--strip .pw-col{margin-top:0}
+.pw--strip .pw-set{padding-bottom:0}
+.pw--strip .pw-tile:not(.pw-tile--palette),.pw--strip .pw-tile--palette~.pw-tile--palette,.pw--strip .pw-col:not(:has(.pw-tile--palette)){display:none}
 
 /* ---- Full-screen frame: /login and the Pro layer ------------------------- */
 .pf{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100dvh;background:var(--v3-ground);color:var(--v3-ink);font-family:var(--font)}

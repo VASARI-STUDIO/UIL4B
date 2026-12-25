@@ -4207,7 +4207,7 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--dur-2) var(--ease-standard)}
 .bill-banner.is-closing{grid-template-rows:0fr}
 .notice-stack>.bill-banner:not(:first-child){border-top:1px solid var(--bh)}
-.bill-banner-row{position:relative;min-height:0;overflow:hidden;padding:0 16px;font-size:var(--fs-13);line-height:1.4;color:var(--t1)}
+.bill-banner-row{position:relative;display:grid;grid-template-columns:minmax(0,max-content);justify-content:center;min-height:0;overflow:hidden;padding:0 16px;font-size:var(--fs-13);line-height:1.4;color:var(--t1)}
 .bill-banner-line{display:flex;align-items:center;justify-content:center;gap:4px 12px}
 .bill-banner-line>*{margin-block:8px}
 .bill-banner-letter{position:absolute;visibility:hidden}
@@ -4215,7 +4215,8 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-body p{margin:0;text-wrap:balance}
 .bill-banner-title{margin-inline-end:8px;font-weight:650;color:var(--t0)}
 .bill-banner--urgent :is(.bill-banner-title,.bill-banner-lead){color:var(--err-strong)}
-.bill-banner-err{margin:4px 0 12px;text-align:center;text-wrap:balance;color:var(--err-strong)}
+/* Its own line under the message, sharing the message's left edge without widening the row. */
+.bill-banner-err{width:0;min-width:100%;margin:4px 0 12px;text-wrap:balance;color:var(--err-strong)}
 .bill-banner .bill-banner-short{display:none}
 /* Outlined, so the page's own filled button stays the only one. */
 .bill-banner-cta{flex-shrink:0;min-height:36px;padding:0 16px;border-radius:var(--btn-radius);border:1px solid var(--v3-ink);background:transparent;color:var(--t0);font:500 var(--fs-13)/1.2 var(--font);cursor:pointer}
@@ -4230,9 +4231,8 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 @media (max-width:1099px){.bill-banner-title{display:block}}
 /* A phone gets the short line, two 44px targets and no second link: Settings is under You. */
 @media (max-width:767px){
-  .bill-banner-row{padding-right:4px}
+  .bill-banner-row{grid-template-columns:minmax(0,1fr);padding-right:4px}
   .bill-banner-line{column-gap:4px}
-  .bill-banner-err{margin-right:12px;text-align:start}
   .bill-banner-body{flex:1;margin-right:4px}
   .bill-banner .bill-banner-full,.bill-banner-link{display:none}
   .bill-banner .bill-banner-short{display:revert}
@@ -4248,7 +4248,7 @@ body:not(:has(.pnav)) .notice-stack:has(>.bill-banner){position:relative;top:0;m
 /* The doubled class outranks the tools that drop this padding because their own frame leaves the room. */
 @media (min-height:480px){html[data-bill-inpage].has-tabbar.has-tabbar:not(.bkit-on) body{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px))}}
 html[data-bill-large] .bill-banner-line{flex-wrap:wrap;justify-content:flex-start}
-html[data-bill-large] .bill-banner-body{flex:1 1 100%}
+@media (max-width:1099px){html[data-bill-large] .bill-banner-body{flex:1 1 100%}}
 
 /* ── Narrow-viewport reflow (WCAG 1.4.10) ───────────────────────────────────
    Measured at 320px: .plb-col became a single nowrap row at ≤768px, and its

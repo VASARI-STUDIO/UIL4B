@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBillingNotice'
 
@@ -39,6 +39,9 @@ function writeDismissed(key) {
   }
 }
 
+// A subscription in one of these is over for good.
+const ENDED = ['canceled', 'incomplete_expired']
+
 function formatDate(ms) {
   if (!Number.isFinite(ms)) return null
   try {
@@ -55,7 +58,7 @@ function plural(n, one, many) {
 // Copy per alert kind. Every string states what happened, what it costs, and
 // what fixes it — in that order — because a billing notice that only says
 // "there was a problem" sends the user to support instead of to their card.
-function contentFor(alert, cancelled) {
+function contentFor(alert, cancelled, ended) {
   const { kind, daysLeft } = alert
   // A refund or chargeback. Deliberately does NOT say "update your card": the
   // money came back, which is a different situation from a card that declined,
@@ -64,9 +67,17 @@ function contentFor(alert, cancelled) {
   if (kind === 'payment-reversed') {
     return {
       title: 'Pro is off because that payment was reversed',
-      body: 'Your projects and saved work are all still here. Subscribing again switches Pro back on; if you think this is wrong, get in touch and we’ll sort it.',
-      short: 'Pro is off: that payment was reversed. Your saved work is still here.',
-      cta: 'See plans',
+      // While that plan is still open, buying again is not the way back: a person sorts it out.
+      ...(ended ? {
+        body: 'Your projects and saved work are all still here. That plan has ended, so choose a new one to turn Pro back on.',
+        short: 'Pro is off: that payment was reversed. Choose a new plan to turn it back on.',
+        cta: 'See plans',
+      } : {
+        body: 'Your projects and saved work are all still here. Contact support and we’ll help you turn Pro back on.',
+        short: 'Pro is off: that payment was reversed. Your saved work is still here.',
+        cta: 'Contact support',
+        shortCta: 'Get help',
+      }),
     }
   }
   if (kind === 'payment-failed') {
@@ -131,12 +142,15 @@ const LARGE_LETTER_PX = 26
 // Too short to give a one-screen tool's room to the row.
 const SHORT_PHONE = '(max-width: 767px) and (max-height: 599px)'
 
-function useLargeText(ref, shown) {
+// Palette scrolls on every phone, so there the row can leave with the page on taller ones too.
+const PHONE_ON_PALETTE = '(max-width: 767px) and (max-height: 699px)'
+
+function useLargeText(ref, shown, palette) {
   useEffect(() => {
     const el = ref.current
     const root = document.documentElement
     if (!shown || !el || typeof ResizeObserver === 'undefined') return undefined
-    const short = window.matchMedia(SHORT_PHONE)
+    const short = window.matchMedia(palette ? PHONE_ON_PALETTE : SHORT_PHONE)
     const read = () => {
       const large = el.offsetHeight >= LARGE_LETTER_PX
       root.toggleAttribute('data-bill-large', large)
@@ -151,7 +165,7 @@ function useLargeText(ref, shown) {
       root.removeAttribute('data-bill-large')
       root.removeAttribute('data-bill-inpage')
     }
-  }, [ref, shown])
+  }, [ref, shown, palette])
 }
 
 // Tools that fill the screen measure their own room when the window resizes.
@@ -177,6 +191,7 @@ const CLOSE_MS = 200
 export default function BillingBanner() {
   const { billingAlert: alert, openPortal, subscription } = useSubscription()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const hostedKey = useHostedBillingNotice()
   const strip = useStrip()
   const letterRef = useRef(null)
@@ -190,12 +205,13 @@ export default function BillingBanner() {
     // Only a scheduled end is ever handed to a page: payment and trial notices always show here.
     && !(alert.kind === 'cancel-scheduled' && hostedKey === alert.key)
     && dismissedKey !== alert.key && !readDismissed(alert.key)
-  useLargeText(letterRef, shown)
+  useLargeText(letterRef, shown, pathname === '/create/palette')
   useTellThePage(rowRef, shown)
 
   if (!shown) return null
 
-  const { title, body, short, cta, shortCta = cta } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd))
+  const ended = ENDED.includes(subscription?.status)
+  const { title, body, short, cta, shortCta = cta } = contentFor(alert, Boolean(subscription?.cancelAtPeriodEnd), ended)
   const urgent = alert.severity === 'urgent'
 
   const dismiss = () => {
@@ -219,12 +235,12 @@ export default function BillingBanner() {
   // every other kind of alert, and for a failure whose invoice URL never
   // arrived.
   const openBilling = async () => {
-    // A reversed payment has nothing to fix in the portal — the money is back
-    // and the subscription may already be gone. The only real next step is to
-    // subscribe again, so the CTA goes to the plans page rather than opening a
-    // billing portal that would show the user nothing actionable.
+    // A reversed payment has nothing to fix in the portal: the money is back.
+    // If that plan has ended, a new one is the way back; while it is still open
+    // a person has to sort it out, so the button goes to support.
     if (alert.kind === 'payment-reversed') {
-      navigate('/plans')
+      if (ended) navigate('/plans')
+      else navigate('/settings', { state: { section: 'support' } })
       return
     }
     if (alert.hostedInvoiceUrl) {

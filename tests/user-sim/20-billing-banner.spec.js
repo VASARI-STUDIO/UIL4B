@@ -233,6 +233,17 @@ test.describe('billing banner layout', () => {
     })).toBe(true)
   })
 
+  for (const [status, name, url] of [['active', 'Contact support', /\/settings/], ['canceled', 'See plans', /\/plans/]]) {
+    test(`a reversed payment on a plan that is ${status} leads to ${name}`, async ({ page }) => {
+      watch(page, 'someone whose last payment was reversed')
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await signIn(page, { plan: 'free', subscription: { status, interval: 'monthly', accessRevoked: true, accessRevokedReason: 'dispute_created', accessRevokedAt: Date.now() - 86400000 } })
+      await go(page, '/projects')
+      await page.locator('.bill-banner').getByRole('button', { name }).click()
+      await expect(page).toHaveURL(url)
+    })
+  }
+
   test('on a page with no top bar the banner sits above the page’s own header', async ({ page }) => {
     watch(page, 'someone back in onboarding on a phone with a failing card')
     await page.setViewportSize({ width: 390, height: 664 })
