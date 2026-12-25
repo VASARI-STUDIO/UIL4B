@@ -87,7 +87,7 @@ test('at 320 and 200% text the longest notice keeps Close and its buttons in rea
   const bar = await page.locator('header.pnav, .pnav').first().boundingBox()
   await expect.poll(async () => (await notice(page).boundingBox()).y).toBeGreaterThanOrEqual(bar.y + bar.height)
   expect(await notice(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
-  await notice(page).getByRole('link', { name: 'Settings' }).click({ trial: true })
+  await notice(page).locator('.bill-banner-cta').click({ trial: true })
   await notice(page).locator('.bill-banner-x').click()
   await expect(notice(page)).toHaveCount(0)
 })

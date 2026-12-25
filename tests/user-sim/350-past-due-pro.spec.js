@@ -155,7 +155,7 @@ test.describe('a Pro account past the 7-day grace', () => {
     await answerStripe(page)
     await go(page, '/projects')
     const notice = banner(page)
-    await expect(notice.getByText('Pro is paused — payment failed')).toBeVisible()
+    await expect(notice.getByText('Pro is paused because your payment failed')).toBeVisible()
     await expect(notice.getByText('Your projects and saved work are all still here. Update your card and pay what’s due to turn Pro back on.')).toBeVisible()
     await expect(notice.getByText(/Pro stays on for/), 'no countdown once it has run out').toHaveCount(0)
     await notice.getByRole('button', { name: 'Update your card' }).click()

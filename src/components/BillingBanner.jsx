@@ -62,7 +62,7 @@ function contentFor(alert, cancelled) {
   // It also does not accuse — a refund issued by us lands here too.
   if (kind === 'payment-reversed') {
     return {
-      title: 'Pro is off — that payment was reversed',
+      title: 'Pro is off because that payment was reversed',
       body: 'Your projects and saved work are all still here. Subscribing again switches Pro back on; if you think this is wrong, get in touch and we’ll sort it.',
       short: 'Pro is off: that payment was reversed. Your saved work is still here.',
       cta: 'See plans',
@@ -83,7 +83,7 @@ function contentFor(alert, cancelled) {
   }
   if (kind === 'payment-lapsed') {
     return {
-      title: 'Pro is paused — payment failed',
+      title: 'Pro is paused because your payment failed',
       body: 'Your projects and saved work are all still here. Update your card and pay what’s due to turn Pro back on.',
       short: 'Pro is paused: payment failed. Your saved work is still here.',
       cta: 'Update your card',
