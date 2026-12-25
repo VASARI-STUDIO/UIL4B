@@ -10,6 +10,7 @@ import { usePrices, useProPrice } from '../../hooks/usePrices'
 import { resolveOffers } from '../../config/planFacts'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import { isPreviewEscape } from '../../utils/previewFrame'
+import { contrastRatio } from '../../utils/colors'
 import '../../styles/tool-previews/pro-scene.css'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -102,14 +103,21 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
 // A picture on a wall, for a row that brings no drawing of its own.
 const PLAIN_ART = ['M9 6h22v18H9z', 'M9 24v-4l6-6 5 5 4-4 7 7v2z']
 
+// Below this the shape sinks into its ground, as Primary does on Deep in a palette of near blacks.
+const KEY_MIN = 1.6
+
 /** The scene list's small picture, flat like its neighbours: two shapes in the visitor's own colours. */
 export function ProSceneKey({ colors, art = PLAIN_ART }) {
-  const [primary, , , light, dark] = colors
+  const [primary, , , light, deep] = colors
+  const clear = (a, b) => contrastRatio(a, b) >= KEY_MIN
+  const against = (hex) => (contrastRatio(hex, '#FFFFFF') >= contrastRatio(hex, '#111111') ? '#FFFFFF' : '#111111')
+  const ground = [deep, light].find((c) => clear(c, primary)) || against(primary)
+  const mark = [light, deep].find((c) => clear(c, primary)) || against(primary)
   return (
     <svg className="ps-key-art ps-key-pro" viewBox="0 0 40 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <path fill={dark} d="M0 0h40v30H0z" />
+      <path fill={ground} d="M0 0h40v30H0z" />
       <path fill={primary} d={art[0]} />
-      <path fill={light} d={art[1]} />
+      <path fill={mark} d={art[1]} />
     </svg>
   )
 }

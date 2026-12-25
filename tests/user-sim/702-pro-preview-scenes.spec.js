@@ -7,6 +7,7 @@
 //   3  in useProScene.js return 'locked' for a failed load: "a failed load" fails
 //   4  in ProScene.jsx drop `useEffect(send, [message])`: "Pro opens the scene" fails at the theme change
 //   6  in ProScene.jsx drop `!noPiece` from `piece`: "without the piece" fails
+//   7  in ProScene.jsx paint the row's ground with `deep` always: "the row's small picture" fails
 //   5  in pro-scene.css drop `max-width:none` from .psc-still: "a free account" fails (the still stops short)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
+import { contrastRatio } from '../../src/utils/colors.js'
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/pro-scene')
 const PAGE = fs.readFileSync(path.join(FIX, 'sample.html'), 'utf8')
@@ -419,4 +421,16 @@ for (const [size, width, height] of [SIZES[0], SIZES[2]]) {
       }
     })
   }
+}
+
+for (const [name, palette] of [['near blacks', ['#1B1426', '#2D2140', '#40304F', '#0E0A14', '#050308']], ['pastels', ['#F7C6D0', '#CFE8E0', '#FBE7B2', '#FFFFFF', '#D9D3EE']]]) {
+  test(`the row's small picture keeps its shape in ${name}`, async ({ page }) => {
+    await page.addInitScript((c) => localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: c[0], harmony: 'auto', extraColors: [], activeIdx: 0, colors: c, baseColors: c, globalAdjust: { h: 0, s: 0, b: 0, temp: 0 }, locked: [] } })), palette)
+    await setup(page, {})
+    const dialog = await openPreview(page)
+    const [ground, shape, mark] = await dialog.locator('.ps-key-pro path').evaluateAll((els) => els.slice(0, 3).map((el) => el.getAttribute('fill')))
+    expect(shape).toBe(palette[0])
+    expect(contrastRatio(ground, shape)).toBeGreaterThanOrEqual(1.6)
+    expect(contrastRatio(mark, shape)).toBeGreaterThanOrEqual(1.6)
+  })
 }
