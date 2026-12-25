@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { cardFor, DEFAULT_CARD, HOME_CARD } from '../../scripts/share-cards.mjs'
@@ -85,7 +86,7 @@ test('the word pages send their own text before the app loads', async () => {
   for (const [route, least] of [['/plans', 500], ['/terms', 1000], ['/privacy', 1000], ['/learn/help', 300],
     ['/learn/principles', 200], ['/credits', 500], ['/info', 300], ['/mobile', 100], ['/feedback', 30],
     ['/community', 80], ['/discover', 80], ['/discover/palettes', 80], ['/discover/gradients', 80],
-    ['/discover/buttons', 80], ['/u/uil4b', 40], ...SHOWCASE_PIECES.map((p) => [`/community/${p.id}`, 40])]) {
+    ...(isHeldRoute('/discover/buttons') ? [] : [['/discover/buttons', 80]]), ['/u/uil4b', 40], ...SHOWCASE_PIECES.map((p) => [`/community/${p.id}`, 40])]) {
     assert.ok(words(route) >= least, `${route}: ${words(route)} words`)
     assert.doesNotMatch(bodies[route], /<h1|<img|<svg|<button|\sclass=|Checking the live price/, route)
   }

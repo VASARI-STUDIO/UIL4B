@@ -11,6 +11,7 @@
 // Each journey has a MUTATION line, the product change it was run against.
 import { test, expect } from './base.js'
 import { go, watch, restingScrollY } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { LEARN_ARTICLES, TOPICS } from '../../src/data/learnIndex.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -22,7 +23,7 @@ const DOORS = [
   { title: 'Button Library', path: '/discover/buttons' },
   { title: 'Font Gallery', path: '/create/font-gallery' },
   { title: 'Icon Library', path: '/create/icons' },
-]
+].filter((d) => !isHeldRoute(d.path))
 
 const todayItems = (page) => page.getByRole('region', { name: 'Picked for today' }).getByRole('listitem')
 const doorFor = (page, title) => page.locator('.srf-door').filter({ has: page.getByRole('link', { name: title, exact: true }) })
@@ -331,7 +332,7 @@ test.describe('Both pages on a phone', () => {
   test('9. a held press shrinks the door to .97; dragging off and letting go opens nothing; reduced motion keeps it still', async ({ page }) => {
     watch(page, 'a phone visitor pressing and dragging away')
     await go(page, '/discover')
-    const door = doorFor(page, 'Button Library')
+    const door = doorFor(page, 'Font Gallery')
     await door.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const b = await door.boundingBox()
     const x = b.x + b.width / 2
