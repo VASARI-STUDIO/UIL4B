@@ -87,7 +87,7 @@ function contentFor(alert, cancelled, ended) {
       // While that plan is still open, buying again is not the way back: a person sorts it out.
       ...(ended ? {
         body: 'Your saved work is still here. That plan has ended, so choose a new one, or contact support if this is wrong.',
-        short: 'Pro is off: that payment was reversed. Your saved work is still here. If this is wrong, contact support.',
+        short: 'Pro is off: that payment was reversed. Your saved work stays. If this is wrong, contact support.',
         cta: 'See plans',
       } : {
         body: 'You still have your projects, your saved work and the Free tools. Contact support and we’ll help you turn Pro back on.',
@@ -115,7 +115,7 @@ function contentFor(alert, cancelled, ended) {
     return {
       title: 'Pro is paused because your payment failed',
       body: 'Your projects and saved work are all still here. Update your card and pay what’s due to turn Pro back on.',
-      short: 'Pro is paused: payment failed. Your saved work is still here. Pay what’s due to turn Pro back on.',
+      short: 'Pro is paused: payment failed. Your saved work stays. Pay what’s due to turn Pro back on.',
       cta: 'Update your card',
       shortCta: 'Update card',
     }

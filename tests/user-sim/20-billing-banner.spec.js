@@ -264,7 +264,7 @@ test.describe('billing banner layout', () => {
     await page.keyboard.press('Tab')
     await expect(page.locator('.skip-link')).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(page.locator('.bill-banner-cta')).toBeFocused()
+    await expect(page.locator('.bill-banner-inline')).toBeFocused()
   })
 
   test('every control meets the 24px minimum target size', async ({ page }) => {
@@ -419,6 +419,8 @@ test.describe('billing banner layout', () => {
 
     // Tab from the skip link, the first stop on every page.
     await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('a[href="#main"]').focus({ preventScroll: true }) })
+    await page.keyboard.press('Tab')
+    await expect(banner.getByRole('link', { name: 'Settings' }).filter({ visible: true })).toBeFocused()
     await page.keyboard.press('Tab')
     await expect(cta).toBeFocused()
     await expect(cta).toBeInViewport({ ratio: 1 })
