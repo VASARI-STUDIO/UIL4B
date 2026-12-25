@@ -43,7 +43,9 @@ function ProPiece({ src, colors, onStills, onFail }) {
   }, [src, onFail])
   useEffect(() => {
     const onMessage = (e) => {
-      if (ref.current && e.source === ref.current.contentWindow && e.data?.source === 'uil4b-piece' && e.data.type === 'painted') {
+      if (!ref.current || e.source !== ref.current.contentWindow || e.data?.source !== 'uil4b-piece') return
+      if (e.data.type === 'failed') onFail() // a browser with no graphics support: don't wait for a picture
+      if (e.data.type === 'painted') {
         setDrawn(true)
         const { stills } = e.data
         if (Array.isArray(stills) && stills.length === 2 && stills.every((s) => typeof s === 'string' && SMALL_PICTURE.test(s))) onStills(stills)
@@ -51,7 +53,7 @@ function ProPiece({ src, colors, onStills, onFail }) {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [onStills])
+  }, [onStills, onFail])
   useEffect(() => {
     if (drawn) return undefined
     const late = setTimeout(onFail, PIECE_WAIT)

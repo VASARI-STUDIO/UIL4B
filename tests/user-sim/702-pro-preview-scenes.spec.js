@@ -196,9 +196,10 @@ test('Escape inside the scene closes the preview, and the same message from else
 // The offer with its piece: the page that draws it is public, and the price comes from the price service.
 const PIECE = { piece: '/scene-stills/sample-piece.html', title: 'Want better sample pages?', line: 'Get them all with Pro, in your colours.' }
 const PRICES = { monthly: { usd: 9 }, yearly: { usd: 48 }, currencyAvailability: { monthly: { usd: true }, yearly: { usd: true } }, source: { monthly: 'live', yearly: 'live' } }
-async function setupPiece(page, { piece = 200, prices = true, as = 'free', mockups } = {}) {
+async function setupPiece(page, { piece = 200, prices = true, as = 'free', mockups, broken = false } = {}) {
   await setup(page, { as, row: mockups ? { ...PIECE, mockups } : PIECE })
-  await page.route('**/scene-stills/sample-piece.html', (r) => r.fulfill(piece === 200 ? { contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(FIX, 'sample-piece.html'), 'utf8') } : { status: piece, body: 'no' }))
+  const cannotDraw = "<!doctype html><script>addEventListener('message', () => parent.postMessage({ source: 'uil4b-piece', type: 'failed' }, '*'))</script>"
+  await page.route('**/scene-stills/sample-piece.html', (r) => r.fulfill(broken ? { contentType: 'text/html', body: cannotDraw } : piece === 200 ? { contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(FIX, 'sample-piece.html'), 'utf8') } : { status: piece, body: 'no' }))
   await page.route('**/api/get-prices*', (r) => (prices ? r.fulfill({ json: PRICES }) : r.fulfill({ status: 503, json: {} })))
   await page.reload()
   const dialog = await openPreview(page)
@@ -475,3 +476,24 @@ for (const [width, height] of [[390, 600], [320, 568]]) {
     }
   })
 }
+
+for (const [width, height] of [[360, 640], [360, 800]]) {
+  test(`turning a ${width}x${height} phone with a Pro scene open leaves nothing over or under it`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await setup(page, { as: 'pro' })
+    const dialog = await openPreview(page)
+    await pickSample(dialog)
+    await expect(dialog.locator('iframe.psc-frame')).toBeVisible()
+    await page.setViewportSize({ width: height, height: width })
+    await expect(dialog.locator('.tp-more')).toHaveCount(0)
+    await expect.poll(() => dialog.locator('.tp-stage').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    const [frame, stage] = await Promise.all(['iframe.psc-frame', '.tp-stage'].map((s) => dialog.locator(s).boundingBox()))
+    expect(Math.abs(frame.height - stage.height)).toBeLessThanOrEqual(1)
+  })
+}
+
+test('a browser that cannot draw the piece shows the palette in its place at once', async ({ page }) => {
+  const dialog = await setupPiece(page, { broken: true })
+  await expect(dialog.locator('.psc-piece-palette i')).toHaveCount(5)
+  await expect(dialog.locator('.psc-offer .psc-no')).toBeVisible()
+})

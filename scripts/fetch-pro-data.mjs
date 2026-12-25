@@ -244,7 +244,6 @@ const SHOWN_FILE = /^[a-z0-9-]+\.(webp|html)$/
 const SHOWN_KEYS = new Set(['id', 'name', 'line2', 'line', 'still', 'stillPhone', 'width', 'height', 'oneTheme', 'piece', 'title', 'mockups', 'art'])
 const STILL_MAX_BYTES = 4_000
 const PIECE_MAX_BYTES = 500_000
-// What a whole scene listens for. A piece has its own message, so a scene saved as a piece is caught.
 const SCENE_MESSAGE = 'uil4b-scene'
 
 /**
@@ -274,7 +273,6 @@ export function shownScenes(files, manifest) {
       if (!listed.has(SHOWN_DIR + name)) bad('names a file that is not there')
       let body = files.get(SHOWN_DIR + name)
       if (url !== row.piece && body.length > STILL_MAX_BYTES) bad('has a still too big to be the small one')
-      // The marker says "private data"; this file is the part that is meant to be seen.
       if (url === row.piece) body = Buffer.from(body.toString('utf8').replace(`<!-- ${MARKER} -->\n`, ''))
       if (url === row.piece && (body.length > PIECE_MAX_BYTES || body.includes(SCENE_MESSAGE))) bad('has a piece that is more than one piece')
       if (body.includes(MARKER)) bad('piece still carries the private marker')
@@ -308,7 +306,6 @@ function write(files, manifest, sha) {
 export async function fetchProData({ force = false, env = process.env } = {}) {
   const sha = readLock()
   const localDir = env.PRO_DATA_DIR
-  // On Vercel a copy left in the folder was not cut down to the scenes, so it is never reused there.
   if (!force && !localDir && env.VERCEL !== '1') {
     try {
       if (fs.readFileSync(STAMP, 'utf8').trim() === sha) {
