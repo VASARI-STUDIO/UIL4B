@@ -43,8 +43,8 @@ export async function twoDevices(fs, sync, seed = [base()], uid = 'u') {
       return result
     },
   })
-  const [a, b] = [device(), device()]
+  const [a, b, third] = [device(), device(), device()]
   a.list = seed
   await a.push(); await a.pull(); await b.pull()
-  return { a, b, account: () => sync.pullRemoteProjects(fs, uid, { now }) }
+  return { a, b, third, account: () => sync.pullRemoteProjects(fs, uid, { now }) }
 }

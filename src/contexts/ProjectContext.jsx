@@ -8,7 +8,7 @@ import {
   mergeProjects, projectListsEqual, pruneTombstones, stampParts, nextStamp, deleteStamp, designTime,
   pullRemoteProjects, writeRemoteProjects, syncFailureMessage, classifyError, sayKept,
 } from '../utils/projectSync'
-import { reportSyncFailure, reportSyncNotice, reportSyncOk } from '../utils/syncStatus'
+import { clearSyncEntry, reportSyncFailure, reportSyncNotice, reportSyncOk } from '../utils/syncStatus'
 import { useAuth } from './AuthContext'
 import { useSubscription } from './SubscriptionContext'
 import { DEFAULT_DESIGN } from '../data/designDefaults'
@@ -763,18 +763,28 @@ export function ProjectProvider({ children }) {
   // Merge what the account holds into this device's copy, and say what changed on screen.
   // Read from the store rather than from state: every mutator on this provider, in any tab,
   // writes through to storage before it returns.
-  const adopt = useCallback((account) => {
+  //
+  // `answered` is for the answer to a save. It only speaks of projects this device still knows: a
+  // sign-out in another tab may have cleared them while the save was on its way.
+  const adopt = useCallback((account, { answered = false } = {}) => {
     const localList = latestProjects()
     const localTombstones = tombstoneStore.read()[userKey] || {}
-    const merged = mergeProjects(localList, account.list, { localTombstones, remoteTombstones: account.tombstones })
+    const here = new Set(localList.map((p) => p.id))
+    const known = (id) => !answered || here.has(id) || !!localTombstones[id]
+    const merged = mergeProjects(localList, account.list.filter((p) => known(p.id)), {
+      localTombstones,
+      remoteTombstones: Object.fromEntries(Object.entries(account.tombstones).filter(([id]) => known(id))),
+    })
+    // Deleted here: no news to this person.
+    const removed = merged.removed.filter(({ id }) => here.has(id))
     if (!projectListsEqual(localList, merged.list)) writeProjects(() => merged.list)
     if (JSON.stringify(merged.tombstones) !== JSON.stringify(localTombstones)) {
       setAllTombstones(tombstoneStore.update(userKey, () => merged.tombstones))
     }
     // A conflict is news, not an error: the newer side of every project was
     // kept, and the user is told which ones moved under them.
-    if (merged.replaced.length || merged.removed.length) {
-      reportSyncNotice(SYNC_CHANNEL, conflictMessage(merged.replaced, merged.removed))
+    if (merged.replaced.length || removed.length) {
+      reportSyncNotice(SYNC_CHANNEL, conflictMessage(merged.replaced, removed))
     }
   }, [latestProjects, writeProjects, tombstoneStore, userKey])
 
@@ -849,7 +859,8 @@ export function ProjectProvider({ children }) {
   }, [])
   useEffect(() => {
     const wait = offlineRetryRef.current
-    return () => { clearTimeout(wait.timer); wait.tried = false }
+    // The message on show can name this account's projects, so it leaves with the account.
+    return () => { clearTimeout(wait.timer); wait.tried = false; clearSyncEntry(SYNC_CHANNEL) }
   }, [uid])
 
   const pushNow = useCallback(async () => {
@@ -873,8 +884,9 @@ export function ProjectProvider({ children }) {
         const readSince = unread && storedUidRef.current === uid
         if (result.stored instanceof Map && !readSince) storedRef.current = result.stored
         // What was sent was merged with the account's copy, so this device shows the result.
+        clearTimeout(offlineRetryRef.current.timer)
         offlineRetryRef.current.tried = false
-        if (result.settled) adopt(result.settled)
+        if (result.settled) adopt(result.settled, { answered: true })
         // Sent, but the list on screen may still be short of what the account holds, so the failed
         // read stays on show with its Try again. With nothing here, the page itself says so.
         if (unread && !readSince && projects.length) return

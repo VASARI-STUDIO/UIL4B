@@ -5,7 +5,7 @@
 // real emulator in tests/rules/project-save-parts.test.js.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { stampParts, deleteStamp, nextStamp, designTime, mergeProjects, projectListsEqual, writeRemoteProjects, pullRemoteProjects } from '../../src/utils/projectSync.js'
+import { layFields, migrateToPerProject, stampParts, deleteStamp, nextStamp, designTime, mergeProjects, projectListsEqual, writeRemoteProjects, pullRemoteProjects } from '../../src/utils/projectSync.js'
 import { twoDevices, OFFLINE, T, base, CHANGES } from '../fixtures/project-devices.js'
 
 const sync = { stampParts, deleteStamp, writeRemoteProjects, pullRemoteProjects, mergeProjects }
@@ -241,9 +241,14 @@ for (const [clock, off] of [['fast', 1], ['slow', -1]]) {
 
 test('a change is stamped just after what it was made to when the clock says earlier', () => {
   assert.equal(nextStamp(T(2), T(3)), T(3))
-  assert.equal(Date.parse(nextStamp(T(3), T(2))), Date.parse(T(3)) + 1)
+  assert.equal(nextStamp(T(3), T(3)), new Date(Date.parse(T(3)) + 1).toISOString(), 'edits in the same moment stay next to the clock')
+  const after = (stamp, seen) => {
+    const gap = Date.parse(stamp) - Date.parse(seen)
+    assert.ok(gap >= 1 && gap <= 1000, `${gap} ms after`)
+  }
+  after(nextStamp(T(3), T(2)), T(3))
   assert.equal(nextStamp(null, T(2)), T(2))
-  assert.equal(Date.parse(deleteStamp(base(), T(0))), Date.parse(T(1)) + 1)
+  after(deleteStamp(base(), T(0)), T(1))
   assert.equal(deleteStamp(undefined, T(2)), T(2))
 })
 
@@ -277,4 +282,90 @@ test('saves only ever touch the account they are for', async () => {
   CHANGES.rename.make(b, T(3)); b.edit('NEW', T(4)); await b.push()
   assert.equal(JSON.stringify([...docs].filter(([path]) => path.startsWith('users/v/'))), before)
   assert.deepEqual((await other.account()).list.map((p) => p.id), ['theirs'])
+})
+
+test('a colour saved offline still reaches the account after a later colour from another device', async () => {
+  const { a, b, account } = await setup()
+  a.change({ savedColors: [{ hex: '#AAAAAA' }], colorsAt: T(3) })
+  b.change({ savedColors: [{ hex: '#BBBBBB' }], colorsAt: T(4) })
+  await b.push()
+  await a.pull()
+  await a.push()
+  const [held] = (await account()).list
+  assert.deepEqual(held.savedColors.map((c) => c.hex).sort(), ['#AAAAAA', '#BBBBBB'])
+  assert.equal((await a.push()).written, 0, 'and it is sent once')
+})
+
+test('an edit saved by an older app version with its clock behind is shown, and outlives a rename', async () => {
+  const { a, b, docs, account } = await setup()
+  a.edit('A', T(5))
+  await a.push()
+  // The older version keeps the part times it doesn't know and writes only its own clock.
+  const row = docs.get('users/u/projects/p')
+  docs.set('users/u/projects/p', { ...row, updatedAt: T(4.5), project: { ...row.project, design: { v: 'OLDER TAB' }, updatedAt: T(4.5) } })
+  await a.pull()
+  await b.pull()
+  assert.equal(a.list[0].design.v, 'OLDER TAB')
+  assert.equal(b.list[0].design.v, 'OLDER TAB')
+  b.change({ name: 'B' }, ['name'], T(6))
+  await b.push()
+  const [held] = (await account()).list
+  assert.deepEqual([held.name, held.design.v], ['B', 'OLDER TAB'])
+})
+
+test('a change this browser could not store takes only its own part and time onto a newer copy', () => {
+  const was = { ...base(), ...stampParts(base(), ['name'], T(1)) }
+  const fresh = { ...was, design: { v: 'NEW' }, ...stampParts(was, ['design'], T(5)) }
+  const held = { ...was, name: 'B', ...stampParts(was, ['name'], T(4)) }
+  const laid = layFields(fresh, held, ['name', 'nameAt', 'updatedAt'])
+  assert.deepEqual([laid.name, laid.design.v], ['B', 'NEW'])
+  assert.deepEqual([laid.nameAt, laid.designAt, laid.updatedAt], [T(4), T(5), T(5)])
+  assert.equal(designTime(laid), T(5), 'and it does not read as an older version’s save')
+})
+
+test('moving an older account across leaves delete notes added meanwhile alone', async () => {
+  const { fs, docs } = memoryAccount()
+  docs.set('users/u/sync/projects', { list: [base()], v: 1 })
+  const run = fs.runTransaction
+  fs.runTransaction = async (...args) => {
+    const out = await run(...args)
+    await fs.setDoc('users/u/sync/projects', { deleted: { z: T(3) } }, { merge: true })
+    return out
+  }
+  await migrateToPerProject(fs, 'u')
+  assert.deepEqual(docs.get('users/u/sync/projects').deleted, { z: T(3) })
+})
+
+test('two devices that change what a fast clock saved never give their changes the same time', async () => {
+  let same = 0
+  for (let i = 0; i < 200; i += 1) if (nextStamp(T(9), T(2)) === nextStamp(T(9), T(2))) same += 1
+  assert.ok(same < 10, `${same} of 200 pairs matched`)
+})
+
+test('three devices changing, reading and saving in any order all end the same', async () => {
+  for (let seed = 1; seed <= 400; seed += 1) {
+    let x = seed
+    const pick = (n) => { x = (x * 1103515245 + 12345) & 0x7fffffff; return (x >> 8) % n }
+    const { a, b, third, docs } = await setup()
+    const devices = [a, b, third]
+    await third.pull()
+    for (let i = 0; i < 14; i += 1) {
+      const d = devices[pick(3)]
+      // Clocks up to an hour out, never two changes at the very same moment.
+      const at = T(2 + i / 10 + (pick(3) - 1) + i / 1e5)
+      const act = pick(8)
+      if (act < 5 && d.list.length) {
+        [() => d.edit(`d${i}`, at), () => d.change({ name: `n${i}` }, ['name'], at),
+          () => d.change({ archived: !d.list[0].archived }, ['archived'], at), () => d.change({ icon: `i${i}`, iconAt: at }),
+          () => d.change({ savedColors: [...(d.list[0].savedColors || []), { hex: `#0000${10 + i}` }], colorsAt: at })][act]()
+      }
+      if (act === 5) await d.pull()
+      if (act === 6) await d.push()
+      if (act === 7 && d.list.length && pick(4) === 0) d.remove(at)
+    }
+    for (let round = 0; round < 3; round += 1) for (const d of devices) { await d.pull(); await d.push() }
+    const say = (p) => (p ? JSON.stringify([p.name, p.design.v, !!p.archived, p.icon, (p.savedColors || []).map((c) => c.hex).sort()]) : 'none')
+    const held = say(docs.get('users/u/projects/p').project)
+    for (const d of devices) assert.equal(say(d.list[0]), held, `run ${seed}`)
+  }
 })

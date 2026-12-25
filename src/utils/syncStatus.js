@@ -98,23 +98,27 @@ export function claimSyncChannel(channel, how) {
  *   to be sent. `refused`: the account refused it.
  */
 export function reportSyncFailure(channel, message, retry, { readOnly = false, refused = false } = {}) {
-  entries.set(channel, { level: 'error', message, retry: retry || null, readOnly, refused, at: Date.now() })
+  const then = entries.get(channel)?.then
+  entries.set(channel, { level: 'error', message, retry: retry || null, readOnly, refused, at: Date.now(), ...(then ? { then } : null) })
   emit()
 }
 
 /** Sync changed something under the user; say what. */
 export function reportSyncNotice(channel, message) {
   // An error is the more urgent news and must not be replaced by a conflict
-  // notice arriving from the same channel a moment later.
-  if (entries.get(channel)?.level === 'error') return
+  // notice arriving from the same channel a moment later. The notice waits, and shows when it clears.
+  const standing = entries.get(channel)
+  if (standing?.level === 'error') { standing.then = message; return }
   entries.set(channel, { level: 'notice', message, retry: null, at: Date.now() })
   emit()
 }
 
 /** This channel is healthy again — but leave a notice the user has not read. */
 export function reportSyncOk(channel) {
-  if (entries.get(channel)?.level !== 'error') return
+  const standing = entries.get(channel)
+  if (standing?.level !== 'error') return
   entries.delete(channel)
+  if (standing.then) entries.set(channel, { level: 'notice', message: standing.then, retry: null, at: Date.now() })
   emit()
 }
 
