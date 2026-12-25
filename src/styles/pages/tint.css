@@ -75,7 +75,10 @@
 .tn[data-layout="desk"] .tn-scale { grid-template-columns: var(--cols); grid-template-rows: minmax(0, 1fr); }
 .tn[data-layout="desk"] .tn-c { container-type: inline-size; padding: 16px 12px; }
 .tn[data-layout="desk"] .tn-yours { padding: 16px; }
-.tn[data-layout="desk"] .tn-r1 { display: flex; flex-direction: column; align-items: flex-start; }
+/* Every column keeps one head height and one foot height, so the lines join. The
+   hover words sit outside the flow and move nothing. */
+.tn[data-layout="desk"] .tn-r1 { display: flex; flex: none; flex-direction: column; align-items: flex-start; height: 48px; }
+.tn[data-layout="desk"] .tn-here { position: absolute; top: 44px; left: 12px; right: 12px; margin: 0; }
 .tn[data-layout="desk"] .tn-yours .tn-mine { margin-top: 4px; }
 .tn[data-layout="desk"] .tn-graph { position: relative; flex: 1; min-height: 60px; margin: 44px -12px 12px; }
 .tn[data-layout="desk"] .tn-yours .tn-graph { margin-inline: -16px; }
@@ -84,6 +87,7 @@
 .tn[data-layout="desk"] .tn-track { position: absolute; inset: 0; }
 .tn[data-layout="desk"] .tn-lvl { top: var(--y); left: 0; width: 100%; height: 1.5px; }
 .tn[data-layout="desk"] .tn-ris { top: var(--ry); left: 0; width: 1.5px; height: var(--rh); }
+.tn[data-layout="desk"] .tn-crs { flex: none; height: 86px; }
 .tn[data-layout="desk"] .tn-lo { height: 36px; }
 .tn[data-layout="desk"] .tn-lo span { display: block; }
 .tn[data-layout="desk"] .tn-yours .tn-use strong { font-size: 24px; }
