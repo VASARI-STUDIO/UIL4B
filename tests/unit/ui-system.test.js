@@ -67,8 +67,8 @@ test('8 · an endpoint seed is preserved and reports its limited tone range', ()
 test('9 · every swatch reports measured black and white contrast', () => {
   for (const group of system.groups) {
     for (const shade of group.shades) {
-      assert.equal(shade.contrast.black, Math.round(contrastRatio(shade.hex, '#000000') * 100) / 100)
-      assert.equal(shade.contrast.white, Math.round(contrastRatio(shade.hex, '#FFFFFF') * 100) / 100)
+      assert.equal(shade.contrast.black, Math.floor(contrastRatio(shade.hex, '#000000') * 100 + 1e-9) / 100)
+      assert.equal(shade.contrast.white, Math.floor(contrastRatio(shade.hex, '#FFFFFF') * 100 + 1e-9) / 100)
     }
   }
 })

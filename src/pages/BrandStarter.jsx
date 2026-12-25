@@ -35,6 +35,7 @@ import {
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/studio.css'
 import '../styles/pages/brand-starter.css'
+import { shownRatio } from '../utils/shownRatio'
 
 // THE BRAND STARTER (beta) — one description in, three artefacts out.
 //
@@ -587,7 +588,7 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
               // grade it.
               <p className="bs-measure" data-testid="brand-starter-contrast">
                 <strong>{pair.fg.role}</strong> on <strong>{pair.bg.role}</strong> measures{' '}
-                <strong>{ratio.toFixed(2)}:1</strong> —{' '}
+                <strong>{shownRatio(ratio)}:1</strong> —{' '}
                 {ratio >= 4.5
                   ? 'clears WCAG AA for body text.'
                   : ratio >= 3
