@@ -279,8 +279,28 @@ test('a very short window has its lines on arrival', async ({ page }) => {
   await expect(page.locator('#bookmarks .bm-lines path').first()).toHaveCSS('stroke-dashoffset', '0px', { timeout: 15000 })
 })
 
-test('in a short window the list opens clear of the header', async ({ page }) => {
-  await page.setViewportSize({ width: 768, height: 432 })
+for (const [width, height] of [[844, 390], [900, 500]]) {
+  test(`at ${width}x${height} every name can be read and pressed, and the tool list stands below them`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await go(page, '/#bookmarks')
+    const names = page.locator('#bookmarks .bm-name')
+    await expect(names).toHaveCount(MARKS.length, { timeout: 15000 })
+    // Mutation: lower SHORT in HomeBookmarks.jsx, and the last names run into the app before they are on screen.
+    for (const k of [0, 13, MARKS.length - 1]) {
+      await names.nth(k).click()
+      await expect(names.nth(k)).toHaveAttribute('data-hot', 'true')
+    }
+    await headingAt(page, -40)
+    await page.waitForTimeout(900)
+    await expect(page.locator('#bookmarks .bm-stage')).toHaveAttribute('data-view', 'names')
+    await expect(list(page).getByRole('link')).toHaveCount(TOOLS.length)
+    const foot = (await page.locator('#bookmarks .bm-stage').boundingBox())
+    expect((await list(page).boundingBox()).y).toBeGreaterThanOrEqual(foot.y + foot.height)
+  })
+}
+
+test('in the shortest window that swaps, the list opens clear of the header', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 600 })
   await go(page, '/#bookmarks')
   await expect(page.locator('#bookmarks .bm-stage')).toBeAttached({ timeout: 15000 })
   await scrollOn(page)

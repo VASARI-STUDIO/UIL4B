@@ -10,8 +10,8 @@ const UNDER_BAR = 72 // the top bar's height and a little more
 // Everything from that line down, however far below the window, so a jump past the section still counts.
 const fromTheBar = { rootMargin: `-${UNDER_BAR}px 0px 1000000px 0px` }
 
-/** 'names', 'going' while they run in, or 'app'; and the handlers that hold it, for the section's box. */
-export function useGathered(heading, reduced, ms) {
+/** 'names', 'going' while they run in, or 'app' (always 'names' when `off`); and the handlers that hold it, for the section's box. */
+export function useGathered(heading, reduced, ms, off = false) {
   const [past, setPast] = useState(false)
   const [held, setHeld] = useState(false)
   const [view, setView] = useState('names')
@@ -29,7 +29,7 @@ export function useGathered(heading, reduced, ms) {
     return () => watch.disconnect()
   }, [heading])
 
-  const want = held ? (view === 'names' ? 'names' : 'app') : past ? 'app' : 'names'
+  const want = off ? 'names' : held ? (view === 'names' ? 'names' : 'app') : past ? 'app' : 'names'
   if (want === 'names' && view !== 'names') setView('names')
   if (want === 'app' && view === 'names') setView(reduced ? 'app' : 'going')
 

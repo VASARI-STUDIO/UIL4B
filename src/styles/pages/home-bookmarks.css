@@ -109,6 +109,8 @@
   .bm .bm-row ul { display: grid; grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 1199px) and (min-height: 800px) { .bm .bm-win .bm-row :is(a, h3) { height: 48px; line-height: 48px; } }
+/* A window too short for all the names at once: the list stands below them. */
+.bm > .bm-win { position: static; margin: 32px auto 0; transform: none; animation: none; }
 @keyframes bm-open { from { opacity: 0; transform: translate(-50%, -50%) scale(.95); } 30% { opacity: 1; } }
 .bm-win-h { height: 64px; font-size: 18px; }
 .bm-row { display: grid; grid-template-columns: 76px 1fr; padding: 8px 0; border-top: 1px solid rgba(var(--hm-ink-rgb), .1); }

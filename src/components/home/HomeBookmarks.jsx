@@ -10,6 +10,7 @@ import { linePath, windowLine } from './bookmarkLines.js'
 import { useAutoplaySlot } from './useAutoplaySlot.js'
 import { useGathered } from './useGathered.js'
 import { useReducedMotion } from './useReducedMotion.js'
+import useMediaQuery from '../../hooks/useMediaQuery.js'
 import '../../styles/pages/home-bookmarks.css'
 
 // THE BOOKMARKS SECTION (`#bookmarks`) FROM 768px UP. Phones have their own (phone/PhoneBookmarks.jsx).
@@ -23,11 +24,14 @@ import '../../styles/pages/home-bookmarks.css'
 //   there is nothing to pause. Any use of the section ends that, so the card's link never changes under
 //   a pointer or a finger.
 // - With reduced motion nothing plays.
+// - A window too short to hold all the names at once (a phone held sideways) keeps them, with the list below.
 
 const STEP_MS = 1700
 const GATHER_MS = 560
 // Between a name and its line, and from there to where the lines bend: less where the page is narrow.
 const gaps = (width) => (width < 860 ? [12, 6] : [16, 12])
+// Shorter than the bar, the gap under the heading and the names together (home-bookmarks.css).
+const SHORT = '(max-height: 599px)'
 const NAME_PAD = 6 // each side of a name, inside its focus ring (home-bookmarks.css)
 const firstOf = (key) => MARKS.findIndex((m) => m.key === key)
 const SHOW = ['palette', 'gallery', 'icons'].map(firstOf)
@@ -50,12 +54,14 @@ export default function HomeBookmarks() {
   const playing = useAutoplaySlot('tour', stage)
   useBookmarkFonts(section)
 
+  const short = useMediaQuery(SHORT)
+
   const [lit, setLit] = useState(SHOW[0])
   const [run, setRun] = useState(true)
   const [seen, setSeen] = useState(false)
   // Somebody is choosing: the names that are not lit step back.
   const [choosing, setChoosing] = useState(false)
-  const [view, hold] = useGathered(heading, reduced, GATHER_MS)
+  const [view, hold] = useGathered(heading, reduced, GATHER_MS, short)
   const [lines, setLines] = useState(null)
 
   if (playing && !seen) { setSeen(true); preloadToolPictures() }
@@ -121,6 +127,20 @@ export default function HomeBookmarks() {
   const isMouse = (e) => e.pointerType === 'mouse' || e.pointerType === 'pen'
   const isHot = (k) => !open && MARKS[k].key === mark.key
 
+  const tools = (
+    <div className="bm-win" role="group" aria-label="The tools in UI L4B">
+      <p className="bm-win-h"><Logo />{`${MARKS.length} bookmarks. One app.`}</p>
+      {GROUPS.map((name, g) => (
+        <div key={name} className="bm-row" style={colours(MARKS.find((m) => m.group === g))}>
+          <h3>{name}</h3>
+          <ul role="list">
+            {TOOLS.map((t) => (t.group === g ? <li key={t.id}><Link to={t.href}><Glyph name={t.key} />{t.name}</Link></li> : null))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+
   return (
     <section id="bookmarks" ref={setSection} className="bm" aria-labelledby="bm-h">
       <h2 id="bm-h" ref={setHeading} className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
@@ -184,20 +204,9 @@ export default function HomeBookmarks() {
           </Link>
         </div>
 
-        {open && (
-          <div className="bm-win" role="group" aria-label="The tools in UI L4B">
-            <p className="bm-win-h"><Logo />{`${MARKS.length} bookmarks. One app.`}</p>
-            {GROUPS.map((name, g) => (
-              <div key={name} className="bm-row" style={colours(MARKS.find((m) => m.group === g))}>
-                <h3>{name}</h3>
-                <ul role="list">
-                  {TOOLS.map((t) => (t.group === g ? <li key={t.id}><Link to={t.href}><Glyph name={t.key} />{t.name}</Link></li> : null))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
+        {open && tools}
       </div>
+      {short && tools}
     </section>
   )
 }
