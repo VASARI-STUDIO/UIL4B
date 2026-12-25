@@ -732,12 +732,12 @@ export default function RatioCalculator({ onCopy }) {
                   </button>
                 )}
                 <button type="button" className="arc-stat" onClick={() => copy(`${diag.px}px`)} title="Copy diagonal in pixels">
-                  <span className="arc-stat-k">Diagonal</span>
+                  <span className="arc-stat-k">Diagonal in pixels</span>
                   <span className="arc-stat-v">{diag.px.toLocaleString()} px</span>
                 </button>
                 {diag.inches !== null && (
                   <button type="button" className="arc-stat" onClick={() => copy(`${diag.inches}"`)} title="Copy diagonal in inches">
-                    <span className="arc-stat-k">Diagonal ″</span>
+                    <span className="arc-stat-k">Diagonal in inches</span>
                     <span className="arc-stat-v">{diag.inches}″</span>
                   </button>
                 )}
