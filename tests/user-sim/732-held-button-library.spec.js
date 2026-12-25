@@ -29,6 +29,44 @@ for (const width of [390, 768, 1024, 1440]) {
   })
 }
 
+// Seen to fail: with the panel fixed at six columns, and with the last picture kept to one column on a phone.
+for (const width of [768, 1440]) {
+  test(`the Discover menu fills its panel at ${width}`, async ({ page }) => {
+    watch(page, `someone opening Discover at ${width}`)
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, '/learn')
+    await page.locator('nav.pnav button:visible, nav.pnav a:visible').filter({ hasText: /^Discover$/ }).first().hover()
+    const pictures = page.locator('#pnav-mega .mx-pic')
+    await expect(pictures).toHaveCount(DISCOVER_LIBRARIES.length + 1)
+    // The same space each side, give or take the panel's own 4px.
+    await expect.poll(() => page.locator('#pnav-mega').evaluate((panel) => {
+      const box = panel.getBoundingClientRect()
+      const all = [...panel.querySelectorAll('.mx-pic')].map((el) => el.getBoundingClientRect())
+      return Math.abs((all[0].left - box.left) - (box.right - all[all.length - 1].right))
+    })).toBeLessThanOrEqual(8)
+  })
+}
+
+for (const width of [320, 390]) {
+  test.describe(`the phone menu at ${width}`, () => {
+    test.use({ viewport: { width, height: 664 }, isMobile: true, hasTouch: true })
+    test('every row of Discover pictures is full and one height', async ({ page }) => {
+      watch(page, `someone opening Discover on a ${width}px phone`)
+      await go(page, '/learn')
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })))
+      await page.locator('.pnav-sheet .pnav-acc-trigger').filter({ hasText: 'Discover' }).tap()
+      const pictures = page.locator('.pnav-sheet .mx-shelf[data-shelf="discover"] .mx-pic')
+      await expect(pictures).toHaveCount(DISCOVER_LIBRARIES.length + 1)
+      await expect.poll(() => pictures.evaluateAll((els) => {
+        const all = els.map((el) => el.getBoundingClientRect())
+        const rows = Object.values(Object.groupBy(all, (r) => Math.round(r.top)))
+        const right = Math.max(...all.map((r) => r.right))
+        return { short: rows.filter((row) => Math.abs(Math.max(...row.map((r) => r.right)) - right) > 1).length, heights: new Set(all.map((r) => Math.round(r.height))).size }
+      })).toEqual({ short: 0, heights: 1 })
+    })
+  })
+}
+
 for (const [width, height] of SIZES) {
   test.describe(`at ${width}`, () => {
     test.use({ viewport: { width, height }, ...(width < 768 ? { isMobile: true, hasTouch: true } : {}) })

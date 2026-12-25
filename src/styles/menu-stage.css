@@ -25,11 +25,12 @@
 @media(max-width:1279px){.mx-names{grid-template-columns:auto auto}.mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:auto auto}}
 @media(max-width:1099px){.mx-fam h3{padding-left:8px}.mx-row{padding:0 8px;font-size:14px}}
 
-/* TOOLS AND DISCOVER: pictures. Tools is seven to a row, and a group is as many sevenths wide as it has tools. Discover is one row of six. */
+/* TOOLS AND DISCOVER: pictures. Tools is seven to a row, and a group is as many sevenths wide as it has tools. Discover is one row, shared evenly by however many it has. */
 .mx-panel .mx-shelf{min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:16px;padding:20px 24px 8px 20px}
-.mx-panel .mx-shelf[data-shelf="discover"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mx-panel .mx-shelf[data-shelf="discover"]{grid-template-columns:minmax(0,1fr)}
 .mx-panel .mx-shelf[data-shelf="discover"] .mx-pic{max-width:none}
 .mx-panel .mx-shelf .mx-fam{grid-column:span var(--mx-n);min-width:0;margin:0;position:relative}
+.mx-panel .mx-shelf[data-shelf="discover"] .mx-fam{grid-column:auto}
 .mx-shelf .mx-fam{--mx-n:1}
 .mx-shelf ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--mx-n),minmax(0,1fr))}
 .mx-tool{display:block;height:100%;padding:4px 12px 8px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none}
@@ -74,10 +75,12 @@
 /* The same shelf in the phone sheet, five across. */
 .mx-sheet .mx-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 0;margin:12px -8px 0}
 .mx-sheet .mx-shelf .mx-fam{grid-column:span var(--mx-n);margin:0;min-width:0}
-/* Discover in the sheet: two across, three rows, filling the width. */
+/* Discover in the sheet: two across, filling the width. An odd last picture takes the whole row, at the same height. */
 .mx-sheet .mx-shelf[data-shelf="discover"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mx-sheet .mx-shelf[data-shelf="discover"] .mx-fam{--mx-n:2!important;grid-column:1/-1}
 .mx-sheet .mx-shelf[data-shelf="discover"] ul{row-gap:12px}
+.mx-sheet .mx-shelf[data-shelf="discover"] li:last-child:nth-child(odd){grid-column:1/-1}
+.mx-sheet .mx-shelf[data-shelf="discover"] li:last-child:nth-child(odd) .tool-art{width:calc(50% - 8px);margin-inline:auto}
 .mx-sheet .mx-fam h3{min-height:28px;display:flex;align-items:center;padding-left:8px}
 .mx-sheet .mx-names{display:block;padding:0;margin:12px -8px 0}
 .mx-sheet .mx-names .mx-fam+.mx-fam{margin-top:12px}
