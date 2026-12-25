@@ -574,7 +574,7 @@ test.describe('layout: every tool and library has its own picture', () => {
       const property = await art.locator('i').evaluate((el) => getComputedStyle(el).transitionProperty)
       if (reducedMotion === 'reduce') expect(property, 'the strip still animates with motion off').toBe('none')
       else {
-        expect(property).toBe('background-position')
+        expect(property).toBe('transform')
         expect(parseFloat(duration)).toBeGreaterThan(0)
       }
       await page.mouse.move(1, 899)
