@@ -42,7 +42,7 @@ export const SHOWCASE_SLOTS = Object.freeze([
   slot('38-foundry', 'encore', 'Encore', 'gig tickets', 'a4-portrait', ['cover', 'open-logo', 'palette', 'weights', 'device', 'digital']),
   slot('42-fieldwork', 'long-room', 'Long Room', 'art space', 'a4-portrait', ['cover', 'space', 'tints', 'open-type', 'device', 'assets']),
   slot('43-daybook', 'plumbline', 'Plumbline', 'builder', 'a4-portrait', ['cover', 'space', 'tone-scale', 'type', 'who', 'merch']),
-  slot('38-foundry', 'margin', 'Margin', 'publisher', 'a4-portrait', ['cover', 'versions', 'tints', 'scale', 'grid', 'assets']),
+  slot('38-foundry', 'margin', 'Margin', 'publisher', 'a4-portrait', ['cover', 'versions', 'pairs', 'scale', 'grid', 'assets']),
   slot('42-fieldwork', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'versions', 'proportion', 'scale', 'open-graphic', 'lines']),
 ])
 

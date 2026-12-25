@@ -275,6 +275,19 @@
   .hsc-row--port { --hsc-ph: var(--hsc-rail-2); }
   .hsc-row > li { flex: none; width: calc(var(--hsc-ph) * var(--ar)); scroll-snap-align: start; }
   .hsc-page { aspect-ratio: auto; height: var(--hsc-ph); }
+  /* Beside the caption, so it covers nothing on the page. Still part of the button, so a tap on it opens the page. */
+  .hsc-zoom {
+    top: calc(100% + 8px);
+    right: 0;
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+    box-sizing: border-box;
+    border: 1px solid var(--hsc-line-cta);
+    background: transparent;
+    color: var(--hsc-ink);
+    pointer-events: auto;
+  }
   .hsc-cap1 { font-size:calc(13px * var(--ws-t,1)); white-space: nowrap; }
   .hsc-cap2 { font-size:calc(12px * var(--ws-t,1)); white-space: nowrap; }
   .hsc-foot { display: block; margin-top: 40px; }
