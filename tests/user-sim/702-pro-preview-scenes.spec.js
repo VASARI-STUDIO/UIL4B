@@ -459,3 +459,19 @@ for (const [width, height] of [[844, 390], [430, 740]]) {
     expect((await frame.boundingBox()).width).toBeGreaterThanOrEqual(width - 1)
   })
 }
+
+for (const [width, height] of [[390, 600], [320, 568]]) {
+  test(`with text at 200% the price and Not now are in view at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const dialog = await setupPiece(page)
+    await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+    await dialog.locator('.psc-words').evaluate((el) => {
+      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+    })
+    const card = await dialog.locator('.psc-offer').boundingBox()
+    for (const sel of ['.psc-terms', '.psc-no']) {
+      const box = await dialog.locator(sel).boundingBox()
+      expect(box.y + box.height, sel).toBeLessThanOrEqual(card.y + card.height)
+    }
+  })
+}
