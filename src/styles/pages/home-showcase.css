@@ -13,7 +13,8 @@
   --hsc-line-cta: rgba(var(--hm-ink-rgb), .24);
   --hsc-on-ink: var(--hm-deep);
   --hsc-ease: cubic-bezier(.23, 1, .32, 1);
-  --hsc-rail-1: 196px;
+  /* On a phone the next slide shows by about 32px, so the row reads as one to swipe. */
+  --hsc-rail-1: min(196px, calc((100vw - 60px) / 1.778));
   --hsc-rail-2: 270px;
   position: relative;
   box-sizing: border-box;
@@ -25,7 +26,7 @@
 }
 /* Follows the exports stack; the top edge matches that section's bottom edge. */
 @media (min-width: 768px) {
-  .hsc { padding-top: var(--section-y-compact); }
+  .hsc { padding-block: var(--section-y-compact); }
 }
 .hsc-inner { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 .hsc button, .hsc a { font-family: inherit; }
@@ -70,7 +71,7 @@
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, transform 120ms var(--hsc-ease);
 }
-.hsc-tab[aria-selected="true"] { color: var(--hsc-on-ink); }
+.hsc-tab[aria-selected="true"] { color: var(--hsc-on-ink); transition: background-color 150ms ease, color 60ms linear 80ms, transform 120ms var(--hsc-ease); }
 /* The filled pill: under the words, moved to the picked tab (HomeShowcase.jsx sets where and how wide). */
 .hsc-thumb {
   position: absolute;
@@ -82,7 +83,7 @@
   border-radius: 999px;
   background: var(--hsc-ink);
   transform: translate(var(--tx, 0), var(--ty, 0));
-  transition: transform 320ms var(--hsc-ease), width 320ms var(--hsc-ease);
+  transition: transform 220ms var(--hsc-ease), width 220ms var(--hsc-ease);
 }
 @media (hover: hover) {
   .hsc-tab[aria-selected="false"]:hover { background: rgba(var(--hm-ink-rgb), .06); color: var(--hsc-ink); }
@@ -184,7 +185,8 @@
   height: 28px;
   border-radius: 999px;
   background: rgba(6, 6, 7, .72);
-  color: var(--hsc-ink);
+  /* Light in both themes: the disc under it is always dark. */
+  color: rgb(239, 238, 234);
   pointer-events: none;
 }
 @media (hover: hover) {
@@ -218,11 +220,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-  margin-top: 56px;
-  padding-top: 28px;
-  border-top: 1px solid var(--hsc-line);
+  justify-content: center;
+  margin-top: 48px;
 }
 .hsc .hsc-cta {
   display: inline-flex;
@@ -241,12 +240,9 @@
   .hsc .hsc-cta:hover { background: transparent; border-color: var(--hsc-line-cta); color: var(--hsc-ink); }
 }
 
-/* Tablet: the six portrait pages are about 97px wide, so the tier drops to its
-   own line and every brand name in the row reserves two lines. */
+/* Tablet: six portrait pages in one row would be about 100px wide, so they stand three by two. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .hsc-row--port .hsc-tier { display: block; }
-  .hsc-row--port .hsc-tier::before { content: none; }
-  .hsc-row--port .hsc-cap2 { min-height: 2.8em; text-wrap: balance; }
+  .hsc-row--port { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
 }
 
 /* Phone: left-aligned header, a 3 x 2 picker of 44px cells, and each row a
@@ -257,21 +253,14 @@
   .hsc-h-line { display: block; }
   .hsc-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: auto; gap: 8px; margin-top: 28px; padding: 0; border: 0; border-radius: 0; }
   .hsc-tab { height: 44px; min-width: 44px; padding: 0 4px; border: 1px solid var(--hsc-line-ctl); font-size:calc(14px * var(--ws-t,1)); }
-  .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); }
+  /* The cells sit in a grid, so the fill changes in place: a sliding pill would cross the other words. */
+  .hsc-thumb { display: none; }
+  .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); background: var(--hsc-ink); }
   .hsc-note { margin: 16px 0 0; max-width: none; text-align: left; }
   .hsc-hint { display: block; }
-  .hsc-panel { margin-top: 16px; }
+  .hsc-panel { margin-top: 24px; }
   .hsc-group + .hsc-group { margin-top: 32px; }
-  .hsc-rowlabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+  .hsc-rowlabel { margin-bottom: 8px; }
   .hsc-row {
     gap: 12px;
     margin: 0 calc(var(--gutter-x) * -1);
@@ -288,8 +277,8 @@
   .hsc-page { aspect-ratio: auto; height: var(--hsc-ph); }
   .hsc-cap1 { font-size:calc(13px * var(--ws-t,1)); white-space: nowrap; }
   .hsc-cap2 { font-size:calc(12px * var(--ws-t,1)); white-space: nowrap; }
-  .hsc-foot { display: block; margin-top: 40px; padding-top: 20px; }
-  .hsc .hsc-cta { display: flex; justify-content: center; height: 54px; margin-top: 20px; }
+  .hsc-foot { display: block; margin-top: 40px; }
+  .hsc .hsc-cta { display: flex; justify-content: center; height: 54px; }
 }
 @media (max-width: 374px) {
   .hsc { --hsc-rail-1: 152px; --hsc-rail-2: 236px; }
@@ -366,7 +355,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 }
 .hsv-ov.is-out { animation: hsv-fade-out 150ms ease-in forwards; }
 .hsv-ov button { font-family: inherit; }
-.hsv-ov button:focus-visible, .hsv-dlg:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
+.hsv-ov button:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
 
 /* The dialog is always 16:9 wide, so the controls stay put as the pages' shapes change. */
 .hsv-dlg {
@@ -398,6 +387,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-brand { margin: 2px 0 0; font-size:calc(14px * var(--ws-t,1)); line-height: 1.4; color: var(--hsv-ink-2); }
 .hsv-kind { color: var(--hsv-ink-3); }
 .hsv-kind::before { content: "\00a0\00b7\00a0"; }
+.hsv-count .hsv-kind { display: none; }
 .hsv-count {
   grid-area: count;
   margin: 0 12px 0 0;
@@ -493,12 +483,14 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
     align-items: center;
     column-gap: 8px;
   }
-  .hsv-dlg:focus-visible { outline-offset: -3px; }
   /* The title and brand line each stay on one line and end in an ellipsis if they do not
      fit; the full text is in the DOM, so assistive tech reads all of it. */
   .hsv-meta { padding: 8px 0 0; }
   .hsv-title, .hsv-brand { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .hsv-count { margin: 0; }
+  /* The page's name goes beside the count, where it is never cut short. */
+  .hsv-brand .hsv-kind { display: none; }
+  .hsv-count .hsv-kind { display: inline; color: inherit; }
   .hsv-stage { align-self: stretch; height: auto; margin: 12px 0 0; }
 }
 

@@ -34,6 +34,14 @@ test('no file is shipped that the picker cannot show', () => {
   assert.equal(files.length, used.size)
 })
 
+test('two brands in the same kit never show the same page side by side, bar the cover', () => {
+  for (const { id } of SHOWCASE_KINDS.filter((k) => k.id !== 'cover')) {
+    const shown = SHOWCASE_SLOTS.map((p) => `${p.page}/${p.kit}/${p.pages[id]}`)
+    // Mutation: give two Fieldwork A4 brands the same page.
+    assert.equal(new Set(shown).size, shown.length, `${id}: ${shown.join(' ')}`)
+  }
+})
+
 test('all four kits on sale are shown, in both shapes, and only the free one says Free', () => {
   const byName = new Map(KIT_MENU.map((k) => [k.name, k.id]))
   for (const place of SHOWCASE_SLOTS) {

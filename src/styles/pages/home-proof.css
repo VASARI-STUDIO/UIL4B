@@ -37,8 +37,8 @@
   font-size: calc(40px * var(--ws-t, 1));
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -.045em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  font-variant-numeric: proportional-nums;
   margin-bottom: 10px;
 }
 

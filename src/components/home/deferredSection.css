@@ -9,7 +9,7 @@
 /* Try: 4212 + (4 x 64 - 44); tablet midpoint: (4751 + 4347 + (4 x 56 - 44)) / 2. */
 .dsh-try        { min-height: 4150px; }
 .dsh-exports    { min-height: 2725px; }
-.dsh-examples   { min-height: 1328px; }
+.dsh-examples   { min-height: 1253px; }
 .dsh-plans      { min-height: 1499px; }
 @media (max-width: 1199px) { .dsh-bookmarks { min-height: 901px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } }
 @media (max-width: 1023px) { .dsh-bookmarks { min-height: 877px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } }
@@ -30,19 +30,11 @@
 @media (max-width: 804px) { .dsh-plans { min-height: 2088px; } }
 @media (max-width: 786px) { .dsh-plans { min-height: 2109px; } }
 @media (max-width: 778px) { .dsh-plans { min-height: 2130px; } }
+/* The kits section's pages grow with the window, so its height is a straight line in each layout. */
+@media (max-width: 1439px) { .dsh-examples { min-height: calc(713px + 37.5vw); } }
+@media (max-width: 1199px) { .dsh-examples { min-height: calc(690px + 37.5vw); } }
+@media (max-width: 1023px) { .dsh-examples { min-height: calc(697px + 108vw); } }
 /* Phones have their own page, so every section has its own steps below 768. */
-@media (max-width: 1386px) { .dsh-examples { min-height: 1307px; } }
-@media (max-width: 1332px) { .dsh-examples { min-height: 1287px; } }
-@media (max-width: 1278px) { .dsh-examples { min-height: 1267px; } }
-@media (max-width: 1224px) { .dsh-examples { min-height: 1258px; } }
-@media (max-width: 1199px) { .dsh-examples { min-height: 1198px; } }
-@media (max-width: 1145px) { .dsh-examples { min-height: 1178px; } }
-@media (max-width: 1091px) { .dsh-examples { min-height: 1158px; } }
-@media (max-width: 1037px) { .dsh-examples { min-height: 1153px; } }
-@media (max-width: 1023px) { .dsh-examples { min-height: 1166px; } }
-@media (max-width: 969px) { .dsh-examples { min-height: 1146px; } }
-@media (max-width: 915px) { .dsh-examples { min-height: 1125px; } }
-@media (max-width: 805px) { .dsh-examples { min-height: 1109px; } }
 @media (max-width: 767px) { .dsh-bookmarks { min-height: 498px; } .dsh-try { min-height: 1194px; } .dsh-exports { min-height: 650px; } .dsh-examples { min-height: 863px; } .dsh-plans { min-height: 754px; } }
 @media (max-width: 732px) { .dsh-try { min-height: 1173px; } }
 @media (max-width: 697px) { .dsh-try { min-height: 1152px; } }

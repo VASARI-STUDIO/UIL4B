@@ -66,6 +66,6 @@ export function viewerPagesFor(kit) {
   return kit.pages.map((_, i) => ({
     src: kitPageSrc(kit, i + 1, 'l'),
     alt: `${kit.name} visual guidelines, page ${i + 1}, ${pageLabel(kit, i + 1).toLowerCase()}`,
-    kind: `Page ${i + 1} of ${kit.pages.length}, ${pageLabel(kit, i + 1).toLowerCase()}`,
+    kind: pageLabel(kit, i + 1),
   }))
 }

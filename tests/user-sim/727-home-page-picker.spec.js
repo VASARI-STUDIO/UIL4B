@@ -64,6 +64,8 @@ test('a page opens large, steps through its kit, and gives focus back', async ({
   await expect(dialog).toContainText(`${place.brand}, ${place.business}, sample brand`)
   const at = LABELS.indexOf('Colour') + 1
   await expect(dialog).toContainText(`${at} of ${LABELS.length}`)
+  // Mutation: drop initialFocus from ShowcaseViewer.jsx, and the ring goes round the whole viewer.
+  await expect(dialog.getByRole('button', { name: 'Next page' })).toBeFocused()
   // Mutation: drop the arrow keys from ShowcaseViewer.jsx.
   await page.keyboard.press('ArrowRight')
   await expect(dialog).toContainText(`${at + 1} of ${LABELS.length}`)

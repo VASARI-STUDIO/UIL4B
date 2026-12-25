@@ -110,7 +110,7 @@ export default function ShowcaseViewer({ kit, onClose }) {
     closeTimer.current = window.setTimeout(onClose, prefersReducedMotion() ? EXIT_REDUCED_MS : EXIT_MS)
   }, [onClose])
 
-  const dialogRef = useModalDialog(requestClose)
+  const dialogRef = useModalDialog(requestClose, { initialFocus: '.hsv-next' })
   useCloseOnBack(true, requestClose)
   useInertBehind(true)
 
@@ -198,7 +198,7 @@ export default function ShowcaseViewer({ kit, onClose }) {
           </p>
           <p className="hsv-brand">{kit.brand}<span className="hsv-kind">{pageLabel}</span></p>
         </div>
-        <p className="hsv-count">{index + 1} of {total}</p>
+        <p className="hsv-count">{index + 1} of {total}<span className="hsv-kind">{pageLabel}</span></p>
         <button type="button" className="hsv-btn hsv-prev" aria-label="Previous page" onClick={() => step(-1)}>
           <Chevron back />
         </button>
