@@ -73,6 +73,7 @@ import { transformWithOxc } from 'vite'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { projectSnapshot } from '../../src/utils/designPatch.js'
+import { clearAtSignOut, signOutMark } from '../../src/utils/signOutClear.js'
 import { createUnsentTracker } from '../../src/utils/unsentTracker.js'
 import * as projectSync from '../../src/utils/projectSync.js'
 import * as syncStatus from '../../src/utils/syncStatus.js'
@@ -279,6 +280,7 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     // The real store (DOM-free), reading this harness's storage.
     sharedStore: (key, _storage, options) => sharedStore(key, () => sandbox.localStorage, options),
     deleteWithTombstone, changeExisting, notSavedError,
+    signOutMark: () => signOutMark(sandbox.localStorage),
   }
   if (live) {
     Object.assign(sandbox, {
@@ -927,6 +929,77 @@ test('13a · a project deleted elsewhere while this device was offline is named 
     assert.deepEqual(names(m.ctx().projects), [])
     assert.equal(sayNow()?.level, 'notice')
     assert.match(sayNow().message, /Wharf/)
+  })
+})
+
+for (const [device, saved] of [['with', projects(1)], ['without', null]]) {
+  test(`12f · a read keeps its answer only for the visit that asked, on a device ${device} saved projects`, async () => {
+    const answers = []
+    const pull = () => new Promise((resolve) => { answers.push(() => resolve(account(projects(2)))) })
+    await withMounted({ live: { pull }, saved: saved || [] }, async (m) => {
+      const local = { getItem: (k) => m.store.get(k) ?? null, setItem: (k, v) => m.store.set(k, v), removeItem: (k) => m.store.delete(k) }
+      if (!saved) m.store.delete('vs-projects')
+      clearAtSignOut({ local, uid: ALICE.uid, workIsSafeToLose: true })
+      answers[0]()
+      await m.settle()
+      assert.doesNotMatch(m.store.get('vs-projects') || '', /p1|p2/)
+      await m.setUser(null)
+      mock.timers.tick(5000)
+      await m.settle()
+      assert.equal(answers.length, 1, 'a signed-out tab read the account again')
+      assert.doesNotMatch(m.store.get('vs-projects') || '', /p1|p2/)
+    })
+  })
+}
+
+test('12g · a tab that is still signed in reads its projects again', async () => {
+  const answers = []
+  const pull = () => new Promise((resolve) => { answers.push(() => resolve(account(projects(2)))) })
+  await withMounted({ live: { pull }, saved: [] }, async (m) => {
+    m.store.set('vs-signed-out', 'x')
+    answers[0]()
+    await m.settle()
+    assert.equal(m.ctx().projectsLoading, true)
+    mock.timers.tick(3000)
+    await m.settle()
+    assert.equal(answers.length, 2)
+    answers[1]()
+    await m.settle()
+    assert.deepEqual(names(m.ctx().projects), ['Project 1', 'Project 2'])
+    assert.equal(m.ctx().projectsLoading, false)
+  })
+})
+
+test('12h · a read begun after the visit ended keeps nothing', async () => {
+  let reads = 0
+  const pull = () => { reads += 1; return reads === 1 ? offline() : Promise.resolve(account(projects(2))) }
+  await withMounted({ live: { pull }, saved: [] }, async (m) => {
+    m.store.set('vs-signed-out', 'x')
+    m.store.delete('vs-projects')
+    await m.fire('online', {})
+    await m.settle()
+    assert.equal(reads, 2)
+    assert.doesNotMatch(m.store.get('vs-projects') || '', /p1|p2/)
+  })
+})
+
+test('12i · an edit made while a tab waits to read again is kept and sent', async () => {
+  const answers = []
+  const pull = () => new Promise((resolve) => { answers.push(() => resolve(account(projects(1)))) })
+  await withMounted({ live: { pull }, saved: projects(1) }, async (m) => {
+    m.store.set('vs-signed-out', 'x')
+    answers[0]()
+    await m.settle()
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    mock.timers.tick(3000)
+    await m.settle()
+    for (const answer of answers.slice(1)) answer()
+    await m.settle()
+    mock.timers.tick(5000)
+    await m.settle()
+    assert.equal(m.ctx().projects[0].name, 'Wharf')
+    assert.equal(m.written.at(-1)?.[0].name, 'Wharf')
   })
 })
 
