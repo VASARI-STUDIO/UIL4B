@@ -269,6 +269,7 @@ html[data-theme="dark"] .ps--index .ps-list .ps-tab.is-on{background:color-mix(i
 .ps--keyed .ps-key{position:relative;flex:none;display:block;overflow:hidden}
 .ps--keyed .ps-key-art{position:absolute;inset:0;display:block}
 .ps--keyed .ps-key::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
+html[data-theme="dark"] .ps--keyed .ps-key::after{box-shadow:inset 0 0 0 1px oklch(1 0 0 / .16)}
 .ps--keyed .ps-key--dock{width:40px;height:30px;border-radius:6px}
 .ps--keyed .ps-pick{justify-content:flex-start;gap:var(--s-2);padding:0 var(--s-3)}
 .ps--keyed .ps-pick .ps-pick-n{flex:1;min-width:0;text-align:left;overflow:hidden;line-height:18px;white-space:normal}

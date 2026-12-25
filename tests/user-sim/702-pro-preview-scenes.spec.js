@@ -8,6 +8,7 @@
 //   4  in ProScene.jsx drop `useEffect(send, [message])`: "Pro opens the scene" fails at the theme change
 //   6  in ProScene.jsx drop `!noPiece` from `piece`: "without the piece" fails
 //   7  in ProScene.jsx paint the row's ground with `deep` always: "the row's small picture" fails
+//   8  in ProScene.jsx leave `calm` out of the frame's message: "the scene is told" fails
 //   5  in pro-scene.css drop `max-width:none` from .psc-still: "a free account" fails (the still stops short)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -434,3 +435,15 @@ for (const [name, palette] of [['near blacks', ['#1B1426', '#2D2140', '#40304F',
     expect(contrastRatio(mark, shape)).toBeGreaterThanOrEqual(1.6)
   })
 }
+
+test("the scene is told about the app's own Reduce motion setting, and when it changes", async ({ page }) => {
+  await setup(page, { as: 'pro' })
+  const dialog = await openPreview(page)
+  await pickSample(dialog)
+  const body = page.frameLocator('iframe.psc-frame').locator('body')
+  const set = (v) => page.evaluate((x) => document.documentElement.setAttribute('data-reduced-motion', x), v)
+  await set('false')
+  await expect(body).toHaveAttribute('data-calm', 'false')
+  await set('true')
+  await expect(body).toHaveAttribute('data-calm', 'true')
+})

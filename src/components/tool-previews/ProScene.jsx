@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePrices, useProPrice } from '../../hooks/usePrices'
 import { resolveOffers } from '../../config/planFacts'
+import { useReducedMotion } from '../home/useReducedMotion.js'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import { isPreviewEscape } from '../../utils/previewFrame'
 import { contrastRatio } from '../../utils/colors'
@@ -16,8 +17,8 @@ import '../../styles/tool-previews/pro-scene.css'
 const HEX = /^#[0-9a-f]{6}$/i
 
 /** The message a scene page receives. The page must ignore any message that did not come from its parent. */
-export const paletteMessage = (colors, theme, source = 'uil4b-scene') => ({
-  source, type: 'palette', colors: colors.filter((c) => HEX.test(c)).slice(0, 5), theme: theme === 'dark' ? 'dark' : 'light',
+export const paletteMessage = (colors, theme, source = 'uil4b-scene', calm = false) => ({
+  source, type: 'palette', calm, colors: colors.filter((c) => HEX.test(c)).slice(0, 5), theme: theme === 'dark' ? 'dark' : 'light',
 })
 
 // One piece of the scene in the visitor's own palette, beside the offer. Its page holds that piece and
@@ -156,8 +157,10 @@ export default function ProSceneCover({ scene, state, colors, onRetry, onDismiss
 export function ProSceneFrame({ scene, html, colors, theme, onEscape }) {
   const ref = useRef(null)
   const key = colors.join()
-  const message = useMemo(() => paletteMessage(key.split(','), theme), [key, theme])
-  // An opaque origin can only be addressed as '*'. The message holds five colours and a theme.
+  // The frame cannot see the app's own Reduce motion setting, so the message carries it.
+  const calm = useReducedMotion()
+  const message = useMemo(() => paletteMessage(key.split(','), theme, 'uil4b-scene', calm), [key, theme, calm])
+  // An opaque origin can only be addressed as '*'. The message holds five colours, a theme and whether to keep still.
   const send = () => ref.current?.contentWindow?.postMessage(message, '*')
   useEffect(send, [message])
   useEffect(() => {
