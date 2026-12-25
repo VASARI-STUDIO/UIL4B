@@ -333,13 +333,26 @@ function FlairPicker({ value, displayName, email, onSave }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const errId = useId()
+  // Opening and closing each remove the button that was pressed, so focus is handed on: into the
+  // choices, and back to Add or Change.
+  const openRef = useRef(null)
+  const panelRef = useRef(null)
+  const doneRef = useRef(null)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (open) (panelRef.current?.querySelector('[aria-pressed="true"]') || panelRef.current?.querySelector('[aria-pressed]'))?.focus({ preventScroll: true })
+    else if (wasOpen.current) openRef.current?.focus()
+    wasOpen.current = open
+  }, [open])
+  const close = () => { if (!busy) { setOpen(false); setError('') } }
   const current = getFlair(value)
   const roles = FLAIRS.filter((f) => f.group === 'role')
   const community = FLAIRS.filter((f) => f.group === 'community')
   const earned = FLAIRS.filter((f) => f.group === 'earned')
 
   // onSave is awaited: a refused write keeps the picker open and says why,
-  // instead of the chip looking chosen. One write at a time.
+  // instead of the chip looking chosen. One write at a time: the buttons say so with aria-disabled,
+  // since a disabled button would drop the keyboard's place.
   const save = async (id) => {
     if (busy) return
     setBusy(true)
@@ -365,7 +378,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
               : <span className="settings-row-empty">No flair set</span>}
           </div>
         </div>
-        <button className="btn btn-s" onClick={() => setOpen(true)}>
+        <button ref={openRef} type="button" className="btn btn-s" onClick={() => setOpen(true)}>
           {current ? 'Change' : 'Add'}<span className="sr-only"> flair</span>
         </button>
       </div>
@@ -373,7 +386,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
   }
 
   return (
-    <div className="settings-row settings-row--open">
+    <div ref={panelRef} className="settings-row settings-row--open" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close() } }}>
       <div className="settings-row-label">Flair</div>
       <p className="flairpick-hint">A small tag shown next to your name across the community.</p>
 
@@ -390,7 +403,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
             type="button"
             className={`flair flair--${f.tone} flairpick-chip${f.id === value ? ' is-on' : ''}`}
             aria-pressed={f.id === value}
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() => choose(f.id)}
           >
             {f.label}
@@ -406,7 +419,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
             type="button"
             className={`flair flair--${f.tone} flairpick-chip${f.id === value ? ' is-on' : ''}`}
             aria-pressed={f.id === value}
-            disabled={busy}
+            aria-disabled={busy || undefined}
             onClick={() => choose(f.id)}
           >
             {f.label}
@@ -425,9 +438,9 @@ function FlairPicker({ value, displayName, email, onSave }) {
       </div>
 
       <div className="settings-edit-actions">
-        <button className="btn btn-accent btn-s" onClick={() => { setOpen(false); setError('') }} disabled={busy}>Done</button>
+        <button ref={doneRef} type="button" className="btn btn-accent btn-s" onClick={close} aria-disabled={busy || undefined}>Done</button>
         {value && (
-          <button className="btn btn-s" onClick={() => save('')} disabled={busy}>Clear flair</button>
+          <button type="button" className="btn btn-s" onClick={() => { doneRef.current?.focus(); save('') }} aria-disabled={busy || undefined}>Clear flair</button>
         )}
       </div>
       {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
