@@ -228,7 +228,7 @@ for (const size of SIZES) {
       await expect(group.getByRole('radio')).toHaveCount(2)
       const yearly = group.getByRole('radio', { name: /^Yearly/ })
       const monthly = group.getByRole('radio', { name: 'Monthly' })
-      await expect(yearly).toHaveText(/^Yearly · /)
+      await expect(yearly).toHaveText(/^Yearly\s+Save /)
       await expect(yearly).toHaveAttribute('aria-checked', 'true')
       await expect(monthly).toHaveAttribute('aria-checked', 'false')
       await expect(layer.locator('.pl-fig-n')).toContainText('48')

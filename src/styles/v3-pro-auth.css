@@ -128,6 +128,7 @@
 .pw-tile .aw-ico svg{width:26px;height:26px}
 .pw-cap{display:block;padding:10px 14px 12px;font-size:12px;line-height:1.4;color:var(--v3-sec)}
 .pw-tile .aw-ramp{display:flex;flex-direction:column}
+.pw-tile .aw-step{height:auto}
 .pw-label{position:absolute;z-index:1;right:24px;bottom:24px;padding:6px 12px;border-radius:999px;background:var(--v3-ground);color:var(--v3-sec);font-size:12px;line-height:1.5;box-shadow:0 0 0 1px var(--v3-hair)}
 /* The wall drifts: each column holds its tiles twice and slides one copy up, so the loop has no seam.
    The tilt is centred on the first copy so the second fills what the first leaves. */
@@ -201,8 +202,8 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 }
 
 /* ---- Plan step ----------------------------------------------------------- */
-.pl-root .pl-seg{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:4px;margin:24px 0 0;border-radius:999px;background:var(--v3-l2)}
-.pl-seg-btn{display:flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--v3-sec);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms var(--v3-ease),color 150ms var(--v3-ease)}
+.pl-root .pl-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.6em),1fr));gap:0;padding:4px;margin:24px 0 0;border-radius:30px;font-size:14px;background:var(--v3-l2)}
+.pl-seg-btn{display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:6px;min-height:36px;padding:0 12px;border:0;border-radius:26px;background:transparent;color:var(--v3-sec);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms var(--v3-ease),color 150ms var(--v3-ease)}
 .pl-seg-btn[aria-checked="true"]{background:var(--v3-seg-on);color:var(--v3-ink);box-shadow:0 0 0 1px var(--v3-hair)}
 .pl-seg-btn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 @media(max-width:767px){.pl-seg-btn{min-height:44px}}

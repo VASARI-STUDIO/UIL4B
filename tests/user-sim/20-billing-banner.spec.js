@@ -200,6 +200,39 @@ test.describe('billing banner layout', () => {
     await expect.poll(async () => { const r = await read(); return r.bottom <= r.bar }).toBe(true)
   })
 
+  test('with very large text Contrast keeps its last controls clear of the tab bar', async ({ page }) => {
+    watch(page, 'someone with double-size text checking contrast while a card fails')
+    await page.setViewportSize({ width: 390, height: 664 })
+    await signIn(page, { plan: 'pro', subscription: failingCard() })
+    await go(page, '/create/contrast')
+    await expect(page.locator('.bill-banner')).toBeVisible()
+    await page.evaluate(() => {
+      const all = [...document.querySelectorAll('body *')].filter((el) => !el.closest('svg'))
+      const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
+      all.forEach((el, i) => el.style.setProperty('font-size', `${sizes[i] * 2}px`, 'important'))
+    })
+    await expect(page.locator('html')).toHaveAttribute('data-bill-inpage', '')
+    await expect.poll(() => page.evaluate(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+      const tabs = document.querySelector('.pnav-tabs').getBoundingClientRect().top
+      return Math.round(tabs - document.querySelector('.cc-phone-actions').getBoundingClientRect().bottom)
+    }), 'room between the colour pickers and the tab bar').toBeGreaterThanOrEqual(-1)
+  })
+
+  test('on a very short phone the banner scrolls away and leaves the tool its room', async ({ page }) => {
+    watch(page, 'someone editing a gradient on a small phone with a failing card')
+    await page.setViewportSize({ width: 320, height: 568 })
+    await signIn(page, { plan: 'pro', subscription: failingCard() })
+    await go(page, '/create/gradient')
+    await expect(page.locator('.bill-banner')).toBeVisible()
+    await expect(page.locator('.grd-rail')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect()
+      return box('.bill-banner').bottom <= box('.pnav').bottom + 1 && box('.tl-dock').top >= box('.grd-rail').bottom
+    })).toBe(true)
+  })
+
   test('on a page with no top bar the banner sits above the page’s own header', async ({ page }) => {
     watch(page, 'someone back in onboarding on a phone with a failing card')
     await page.setViewportSize({ width: 390, height: 664 })

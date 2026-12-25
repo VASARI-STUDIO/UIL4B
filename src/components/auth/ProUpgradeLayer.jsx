@@ -73,10 +73,14 @@ function PlanStep({ cadence, onCadence, account, onDone }) {
   const buyLabel = offer.trialDays ? t('auth.proAuth.startTrial', { days: offer.trialDays }) : t('auth.proAuth.upgrade')
   const actionLabel = live ? buyLabel : (waiting ? (copy.button || buyLabel) : copy.button)
 
+  // A long address breaks before its @, not one letter from the end.
+  const signedIn = account?.email ? t('auth.proAuth.loggedInAs', { email: account.email }) : ''
+  const [before, after] = [signedIn.slice(0, signedIn.lastIndexOf('@')), signedIn.slice(signedIn.lastIndexOf('@'))]
+
   return (
     <div className="auth-form-root pl-root" data-step="3">
       <h2 className="auth-title" id="pro-layer-title" ref={titleRef} tabIndex={-1}>{t('auth.proAuth.planTitle')}</h2>
-      {account?.email && <p className="auth-sub">{t('auth.proAuth.loggedInAs', { email: account.email })}</p>}
+      {account?.email && <p className="auth-sub">{before}<wbr />{after}</p>}
       <div className="pl-seg" role="radiogroup" aria-label={t('auth.proAuth.cadence')}>
         {offers.map((o, i) => (
           <button
@@ -90,7 +94,8 @@ function PlanStep({ cadence, onCadence, account, onDone }) {
             onClick={() => onCadence(o.id)}
             onKeyDown={(e) => onKey(e, i)}
           >
-            {o.savingLabel ? t('auth.proAuth.yearlySave', { saving: o.savingLabel }) : o.label}
+            <span>{o.label}</span>
+            {o.savingLabel && <> <span>{o.savingLabel}</span></>}
           </button>
         ))}
       </div>

@@ -11,8 +11,9 @@ import { billingOpenError, useHostedBillingNotice } from '../utils/hostedBilling
 // It is one slim row in the notice strip under the top bar (NoticeStack), at
 // every width. The strip measures its own height and every page makes room for
 // it, so the notice covers nothing and a one-screen tool shrinks to fit. With
-// very large text a fixed row would take most of a phone, so the strip then
-// joins the page and scrolls away with it (html[data-bill-large], global.css).
+// very large text, or on a very short phone, a fixed row would take too much of
+// the screen, so the strip then joins the page and scrolls away with it
+// (html[data-bill-inpage], global.css).
 //
 // Dismissal is sessionStorage, not localStorage, and keyed on the alert's own
 // key. So: it stops nagging within a visit, it comes back next visit, and a
@@ -127,16 +128,29 @@ function useStrip() {
 // The row's own letter, measured: text enlarged by the browser or the phone
 // shows up in no media query. 18px tall at the usual size.
 const LARGE_LETTER_PX = 26
+// Too short to give a one-screen tool's room to the row.
+const SHORT_PHONE = '(max-width: 767px) and (max-height: 599px)'
 
 function useLargeText(ref, shown) {
   useEffect(() => {
     const el = ref.current
     const root = document.documentElement
     if (!shown || !el || typeof ResizeObserver === 'undefined') return undefined
-    const read = () => root.toggleAttribute('data-bill-large', el.offsetHeight >= LARGE_LETTER_PX)
+    const short = window.matchMedia(SHORT_PHONE)
+    const read = () => {
+      const large = el.offsetHeight >= LARGE_LETTER_PX
+      root.toggleAttribute('data-bill-large', large)
+      root.toggleAttribute('data-bill-inpage', large || short.matches)
+    }
     const watch = new ResizeObserver(read)
     watch.observe(el)
-    return () => { watch.disconnect(); root.removeAttribute('data-bill-large') }
+    short.addEventListener('change', read)
+    return () => {
+      watch.disconnect()
+      short.removeEventListener('change', read)
+      root.removeAttribute('data-bill-large')
+      root.removeAttribute('data-bill-inpage')
+    }
   }, [ref, shown])
 }
 
@@ -227,26 +241,31 @@ export default function BillingBanner() {
     }
   }
 
+  // The short line's first statement carries the colour; the rest reads as plain text.
+  const lead = short.search(/[.:] /) + 1
+
   return createPortal(
     <div className={`bill-banner${urgent ? ' bill-banner--urgent' : ''}${closing ? ' is-closing' : ''}`} inert={closing || undefined}>
       <div className="bill-banner-row" ref={rowRef}>
         <span className="bill-banner-letter" ref={letterRef} aria-hidden="true">A</span>
-        <div className="bill-banner-body">
-          <div role="status">
-            <p className="bill-banner-full"><strong className="bill-banner-title">{title}</strong> <span className="bill-banner-text">{body}</span></p>
-            <p className="bill-banner-short">{short}</p>
+        <div className="bill-banner-line">
+          <div className="bill-banner-body">
+            <div role="status">
+              <p className="bill-banner-full"><strong className="bill-banner-title">{title}</strong> <span className="bill-banner-text">{body}</span></p>
+              <p className="bill-banner-short"><span className="bill-banner-lead">{short.slice(0, lead)}</span>{short.slice(lead)}</p>
+            </div>
           </div>
-          {error && <p className="bill-banner-err" role="alert">{error}</p>}
+          <Link to="/settings" className="bill-banner-link" onClick={dismiss}>Settings</Link>
+          <button type="button" className="bill-banner-cta" onClick={openBilling} disabled={busy}>
+            {busy ? 'Opening…' : <><span className="bill-banner-full">{cta}</span><span className="bill-banner-short">{shortCta}</span></>}
+          </button>
+          <button type="button" className="bill-banner-x" onClick={close} aria-label="Dismiss this notice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
         </div>
-        <Link to="/settings" className="bill-banner-link" onClick={dismiss}>Settings</Link>
-        <button type="button" className="bill-banner-cta" onClick={openBilling} disabled={busy}>
-          {busy ? 'Opening…' : <><span className="bill-banner-full">{cta}</span><span className="bill-banner-short">{shortCta}</span></>}
-        </button>
-        <button type="button" className="bill-banner-x" onClick={close} aria-label="Dismiss this notice">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        {error && <p className="bill-banner-err" role="alert">{error}</p>}
       </div>
     </div>,
     strip,
