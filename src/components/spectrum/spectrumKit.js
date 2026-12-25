@@ -8,6 +8,7 @@
 
 import { INPUT_FORMATS, OUTPUT_FORMATS } from '../../utils/meshFormats.js'
 import { PH_REGULAR } from './phosphorRegular.js'
+import { cutRatio, shownRatio } from '../../utils/shownRatio.js'
 
 /* ── colour maths (the design's own functions) ─────────────────────────────── */
 
@@ -83,7 +84,7 @@ export function rampOf(base) {
     const hex = oklchToHex(L, c, base.h)
     const ink = inkOn(hex)
     // Graded on the one-decimal figure the row prints, so a label never contradicts its number.
-    const cr = Math.round(ratio(hex, ink) * 10) / 10
+    const cr = cutRatio(ratio(hex, ink), 1)
     return { step: STEP_LABELS[i], L, c, hex, ink, cr, aa: cr >= 7 ? 'AAA' : cr >= 4.5 ? 'AA' : 'Fails' }
   })
 }
@@ -128,7 +129,7 @@ export function rolesOf(base, harmony, fmt) {
       ? `oklch(${spec.L.toFixed(2)} ${spec.c.toFixed(3)} ${Math.round(spec.h)})`
       : fmt === 2 ? `--${slug}-${name.toLowerCase()}` : hex
     const cr = name === 'Surface' ? ratio(hex, inkHex) : name === 'Ink' ? ratio(hex, surfHex) : ratio(hex, inkOn(hex))
-    return { name, use, hex, value, ink: inkOn(hex), span: span || 'auto', aa: `${cr >= 4.5 ? 'AA' : 'Fails'} ${cr.toFixed(1)}` }
+    return { name, use, hex, value, ink: inkOn(hex), span: span || 'auto', aa: `${cr >= 4.5 ? 'AA' : 'Fails'} ${shownRatio(cr, 1)}` }
   })
 }
 

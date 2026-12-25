@@ -108,6 +108,11 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 /* Also in the phone Tools sheet, which renders outside .plb. */
 :is(.plb, .tl-sheet-layer) .plb-seedpick { display: flex; }
 .plb .plb-seedpick .cpk-pop { left: 0; right: auto; }
+/* On a phone the picker is a sheet, short enough to leave the toolbar and the first colour in view above it. */
+@media (max-width: 767px) { .pop.cpk-pop.plb-seed-pop[data-pop-fixed="true"] { max-height: max(280px, calc(100dvh - var(--chrome-h) - var(--tabbar-h) - 160px - env(safe-area-inset-bottom))); } }
+@media (max-width: 767px) and (min-height: 480px) { .pop.cpk-pop.plb-seed-pop[data-pop-fixed="true"] { padding-top: 0; } .cpk-pop.plb-seed-pop[data-pop-fixed="true"] .cpk-head { top: 0; } }
+/* On a common phone height that would end the sheet neatly under Copy, so a shorter colour area lets the swatches show at its foot. */
+@media (max-width: 767px) and (min-height: 616px) and (max-height: 700px) { .plb-seed-pop .cpk-pad { height: 100px; } }
 :is(.plb, .tl-sheet-layer) .plb-seedchip { width: auto; gap: 9px; padding: 0 13px 0 6px; }
 :is(.plb, .tl-sheet-layer) .plb-seedchip-sw { width: 24px; height: 24px; border-radius: 50%; background: var(--plb-rc, transparent); border: 1px solid color-mix(in srgb, var(--tl-ink) 14%, transparent); }
 :is(.plb, .tl-sheet-layer) .plb-seedchip-hex { font-family: var(--mono); font-size: 13px; color: var(--tl-ink); }
