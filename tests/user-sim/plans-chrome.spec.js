@@ -177,7 +177,7 @@ for (const width of [320, 390]) {
   })
 }
 
-const compareButton = (page) => page.getByRole('button', { name: 'Compare Free and Pro line by line' })
+const compareButton = (page) => page.getByRole('button', { name: 'See what you get with Pro' })
 const nearTop = (page) => page.locator('#compare').evaluate((el) => {
   const gap = el.getBoundingClientRect().top - document.querySelector('nav.pnav').getBoundingClientRect().bottom
   return gap >= 0 && gap <= 40
