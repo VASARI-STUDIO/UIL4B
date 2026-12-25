@@ -4212,7 +4212,7 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .bill-banner-letter{position:absolute;visibility:hidden}
 .bill-banner-body{min-width:0}
 .bill-banner-body p{margin:0;text-wrap:balance}
-.bill-banner-title{font-weight:650;color:var(--t0)}
+.bill-banner-title{margin-inline-end:8px;font-weight:650;color:var(--t0)}
 .bill-banner--urgent .bill-banner-title{color:var(--err-strong)}
 .bill-banner .bill-banner-err{margin-top:2px;color:var(--err-strong)}
 .bill-banner .bill-banner-short{display:none}
