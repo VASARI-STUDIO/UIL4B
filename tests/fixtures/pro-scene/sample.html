@@ -20,6 +20,7 @@ addEventListener('message', (e) => {
   if (e.source !== parent || e.data?.source !== 'uil4b-scene' || e.data.type !== 'palette') return
   e.data.colors.forEach((c, i) => { if (/^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty('--c' + (i + 1), c) })
   document.body.dataset.theme = e.data.theme
+  document.body.dataset.calm = e.data.calm
   document.body.dataset.painted = e.data.colors.join()
 })
 </script>

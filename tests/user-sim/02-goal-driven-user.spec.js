@@ -67,7 +67,7 @@ test.describe('goal-driven flows on the Aspect & Resolution calculator', () => {
     await expect(page.getByRole('button', { name: '1179 W' })).toBeVisible()
     await expect(page.getByRole('button', { name: '2556 H' })).toBeVisible()
     await expect(page.getByRole('spinbutton', { name: 'Pixels per inch' })).toHaveValue('460')
-    await expect(page.getByRole('button', { name: /Diagonal ″ 6.1″/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Diagonal in inches 6.1″/ })).toBeVisible()
   })
 
   test('“Show me standard 4:5 sizes” (ratio-first exploration)', async ({ page }) => {
