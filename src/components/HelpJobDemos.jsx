@@ -16,6 +16,7 @@ import { TOOL_COUNT } from '../config/planFacts'
 import { SCALE_RATIOS } from './spectrum/spectrumKit'
 import { PH_REGULAR } from './spectrum/phosphorRegular'
 import PhIcon from './spectrum/PhIcon'
+import { shownRatio } from '../utils/shownRatio'
 
 /** The page ink, as a reference for the "text on this stop" reading. */
 const INK = '#0F0F10'
@@ -110,7 +111,7 @@ export function ColourDemo() {
       </fieldset>
       <p className="hlr-read" aria-live="polite">
         <b>{T_LABELS[pick]} {stop.toUpperCase()}</b>
-        <span>{best.name} text on it: {best.ratio.toFixed(2)}:1, {verdict(best.ratio)}</span>
+        <span>{best.name} text on it: {shownRatio(best.ratio)}:1, {verdict(best.ratio)}</span>
       </p>
       {files.length > 0 && (
         <div className="hlr-leaves">

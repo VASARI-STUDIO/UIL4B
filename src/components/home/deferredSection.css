@@ -5,14 +5,14 @@
    columns stack), so a run of widths ends where the real height has risen more
    than 20px above the run's least, and the next run starts from its own least.
    Measured with every section mounted, at each width from 320 to 1920. */
-.dsh-bookmarks  { min-height: 965px; }
+.dsh-bookmarks  { min-height: 929px; }
 /* Try: 4212 + (4 x 64 - 44); tablet midpoint: (4751 + 4347 + (4 x 56 - 44)) / 2. */
 .dsh-try        { min-height: 4150px; }
 .dsh-exports    { min-height: 2725px; }
 .dsh-examples   { min-height: 1253px; }
 .dsh-plans      { min-height: 1499px; }
-@media (max-width: 1199px) { .dsh-bookmarks { min-height: 901px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } }
-@media (max-width: 1023px) { .dsh-bookmarks { min-height: 877px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } }
+@media (max-width: 1199px) { .dsh-bookmarks { min-height: 865px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } }
+@media (max-width: 1023px) { .dsh-bookmarks { min-height: 841px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } }
 @media (max-width: 871px) { .dsh-try { min-height: 4603px; } }
 @media (max-width: 807px) { .dsh-try { min-height: 4643px; } }
 /* The plans section: its lines wrap at their own widths, so it has its own steps. */
@@ -35,14 +35,14 @@
 @media (max-width: 1199px) { .dsh-examples { min-height: calc(690px + 37.5vw); } }
 @media (max-width: 1023px) { .dsh-examples { min-height: calc(697px + 108vw); } }
 /* Phones have their own page, so every section has its own steps below 768. */
-@media (max-width: 767px) { .dsh-bookmarks { min-height: 498px; } .dsh-try { min-height: 1194px; } .dsh-exports { min-height: 650px; } .dsh-examples { min-height: 863px; } .dsh-plans { min-height: 754px; } }
+@media (max-width: 767px) { .dsh-bookmarks { min-height: 458px; } .dsh-try { min-height: 1194px; } .dsh-exports { min-height: 650px; } .dsh-examples { min-height: 863px; } .dsh-plans { min-height: 754px; } }
 @media (max-width: 732px) { .dsh-try { min-height: 1173px; } }
 @media (max-width: 697px) { .dsh-try { min-height: 1152px; } }
 @media (max-width: 662px) { .dsh-try { min-height: 1131px; } }
 @media (max-width: 639px) { .dsh-plans { min-height: 775px; } }
 @media (max-width: 627px) { .dsh-try { min-height: 1110px; } }
 @media (max-width: 592px) { .dsh-try { min-height: 1089px; } }
-@media (max-width: 585px) { .dsh-bookmarks { min-height: 529px; } }
+@media (max-width: 585px) { .dsh-bookmarks { min-height: 489px; } }
 @media (max-width: 577px) { .dsh-plans { min-height: 814px; } }
 @media (max-width: 557px) { .dsh-try { min-height: 1068px; } }
 @media (max-width: 525px) { .dsh-exports { min-height: 689px; } }
@@ -57,9 +57,13 @@
 @media (max-width: 340px) { .dsh-try { min-height: 925px; } }
 @media (max-width: 336px) { .dsh-plans { min-height: 837px; } }
 /* On a short screen the bookmark names stand closer (home-bookmarks.css), and nearer the heading. */
-@media (min-width: 1200px) and (max-height: 799px) { .dsh-bookmarks { min-height: 885px; } }
-@media (min-width: 1024px) and (max-width: 1199px) and (max-height: 799px) { .dsh-bookmarks { min-height: 821px; } }
-@media (min-width: 768px) and (max-width: 1023px) and (max-height: 799px) { .dsh-bookmarks { min-height: 805px; } }
+@media (min-width: 1200px) and (max-height: 799px) { .dsh-bookmarks { min-height: 849px; } }
+@media (min-width: 1024px) and (max-width: 1199px) and (max-height: 799px) { .dsh-bookmarks { min-height: 785px; } }
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 799px) { .dsh-bookmarks { min-height: 769px; } }
+/* Shorter still, the tool list stands below the names. */
+@media (min-width: 1200px) and (max-height: 599px) { .dsh-bookmarks { min-height: 1185px; } }
+@media (min-width: 1024px) and (max-width: 1199px) and (max-height: 599px) { .dsh-bookmarks { min-height: 1161px; } }
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 599px) { .dsh-bookmarks { min-height: 1145px; } }
 
 /* A section whose file never arrived: a short message at its own height, so
    nothing is held open for it. */

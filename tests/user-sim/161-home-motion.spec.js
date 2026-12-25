@@ -141,6 +141,9 @@ async function scrollThrough(page, step = 600, pause = 70) {
 /** Light four names (a real change each time), which stops the bookmarks' opening show.
  *  A phone lights them with its slider, a computer with the names themselves. */
 async function switchTools(page) {
+  // The names are out once the heading is clear of the top bar.
+  await page.evaluate(() => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 160, behavior: 'instant' }))
+  await expect(page.locator('#bookmarks :is(.phb-strip, .bm-stage[data-view="names"])')).toBeAttached()
   const slider = page.locator('#bookmarks input[type="range"]')
   if (await slider.count()) {
     await slider.focus()
@@ -159,7 +162,10 @@ async function switchTools(page) {
 }
 /** A bookmark's name, by its words. */
 const litName = (page, name) => page.getByRole('radio', { name: new RegExp(`^${name} replaced by`) })
-const pauseButton = (page) => page.locator('#bookmarks .bm-pause')
+/** Scrolls the section's heading under the top bar, which runs the names into the app. */
+const scrollOn = async (page) => {
+  await page.evaluate(() => { document.activeElement.blur(); window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' }) })
+}
 const bookmarkStage = (page) => page.locator('#bookmarks .bm-stage')
 /** The title of the tool the app is showing. */
 const toolShown = (page) => page.locator('#bookmarks .bm-what b').innerText()
@@ -382,9 +388,9 @@ for (const view of [1440, 768]) {
   })
 }
 
-// The bookmarks' opening show: it runs while its stage is on screen, Pause holds it, and it rests by itself.
+// The bookmarks' opening show: it runs while its stage is on screen, once, and comes to rest within five seconds.
 for (const view of [1440, 768]) {
-  test(`T3 the bookmarks show runs in view, Pause holds it, Play starts it again and it comes to rest (${view}px)`, async ({ browser }) => {
+  test(`T3 the bookmarks show runs in view and comes to rest (${view}px)`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
@@ -392,18 +398,8 @@ for (const view of [1440, 768]) {
     expect(await toolShown(page), 'the show started before its stage was in view').toBe(FIRST_TOOL)
     await bookmarkStage(page).scrollIntoViewIfNeeded()
     await showMovesOn(page)
-    const pause = pauseButton(page)
-    await expect(pause).toHaveAttribute('aria-label', 'Pause the tools')
-    await pause.click()
-    await expect(pause, 'the control did not turn into Play').toHaveAttribute('aria-label', 'Play the tools')
-    const held = await toolShown(page)
-    await page.waitForTimeout(2200)
-    expect(await toolShown(page), 'the tool changed while the show was paused').toBe(held)
-    await pause.click()
-    expect(await toolShown(page), 'Play did not go back to the first tool').toBe(FIRST_TOOL)
-    await showMovesOn(page)
-    // Mutation: loop the show instead of stopping it at the last tool.
-    await expect(pause, 'the show never came to rest').toHaveAttribute('aria-label', 'Play the tools', { timeout: 12000 })
+    // Mutation: loop the show instead of stopping it at the last tool, or make it longer.
+    await page.waitForTimeout(3600)
     const last = await toolShown(page)
     await page.waitForTimeout(2200)
     expect(await toolShown(page)).toBe(last)
@@ -419,7 +415,6 @@ for (const view of [1440, 768]) {
     await litName(page, 'Emoji search').check({ force: true })
     await page.waitForTimeout(2200)
     await expect(litName(page, 'Emoji search'), 'the show moved off the chosen name').toBeChecked()
-    await expect(pauseButton(page)).toHaveAttribute('aria-label', 'Play the tools')
     await ctx.close()
   })
 }
@@ -503,13 +498,13 @@ for (const view of [1440, 768, 390]) {
     if (view < 768) {
       await switchTools(page)
       expect(await top(), 'the Exports heading moved as the names lit').toBe(start)
-      await page.locator('#bookmarks .phb-all').click()
+      await scrollOn(page)
       await expect(page.locator('#bookmarks .phb-tools a')).toHaveCount(13)
       expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
     } else {
       await switchTools(page)
       expect(await top(), 'the Exports heading moved as the names lit').toBe(start)
-      await page.getByRole('button', { name: 'Put them in one app' }).click()
+      await scrollOn(page)
       await expect(page.locator('#bookmarks .bm-win a')).toHaveCount(13)
       expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
     }
