@@ -92,3 +92,44 @@ test('the current page keeps one stone shape, at the top and scrolled, and hands
   await expect(page.locator('.pnav-dest.is-open')).toHaveCount(1)
   expect(await mark()).toEqual([{ ...top[0], name: 'Tools' }])
 })
+
+// MUTATION: in nav-bar.css drop the .page-loading rule: the bar turns to the tool's colour while the page is still the old one.
+for (const theme of ['light', 'dark']) {
+  test(`the bar waits for a tool that is still loading, and an address with no tool keeps the page colour, ${theme}`, async ({ page }) => {
+    watch(page, 'someone opening a tool on a slow line')
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/tools')
+    let release
+    const held = new Promise((resolve) => { release = resolve })
+    await page.route(/\/assets\/.*\.js$/, async (route) => { await held; await route.continue() })
+    await page.locator('main a[href="/create/type-scale"]').first().click()
+    await expect(page.locator('.page-loading')).toBeVisible()
+    expect(apart(await strip(page, 53, 1440), await strip(page, 57, 1440)), 'while it loads').toBeLessThanOrEqual(3)
+    release()
+    await expect(page.locator('.page-loading')).toHaveCount(0)
+    await expect.poll(async () => apart(await strip(page, 53, 1440), await strip(page, 57, 1440))).toBeLessThanOrEqual(3)
+    await page.goto('/create/nothing-here')
+    await expect(page.locator('main h1').first()).toBeVisible()
+    await expect.poll(async () => apart(await strip(page, 53, 1440), await strip(page, 57, 1440)), 'no such tool').toBeLessThanOrEqual(3)
+  })
+}
+
+// MUTATION: in nav-bar.css drop the prefers-contrast rule: the dark line goes to 3.08.
+test('the current page and an open menu stay easy to read when more contrast is asked for', async ({ page }) => {
+  watch(page, 'someone who asks for more contrast')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme, contrast: 'more' })
+    await go(page, '/learn')
+    const ratio = (sel) => page.locator(sel).evaluate((el) => {
+      const lum = (c) => c.match(/[\d.]+/g).slice(0, 3).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0)
+      const [a, b] = [lum(getComputedStyle(el.querySelector('.pnav-label')).color), lum(getComputedStyle(el, '::after').backgroundColor)]
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    })
+    expect(await ratio('.pnav-dest.is-active'), `current page, ${theme}`).toBeGreaterThanOrEqual(7)
+    await page.locator('.pnav-dest--menu', { hasText: 'Tools' }).hover()
+    await expect(page.locator('.pnav-dest.is-open')).toBeVisible()
+    expect(await ratio('.pnav-dest.is-open'), `open menu, ${theme}`).toBeGreaterThanOrEqual(7)
+  }
+})
