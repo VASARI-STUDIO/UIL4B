@@ -182,12 +182,14 @@ export default function LoopTablet({ active }) {
           style={{ position: 'absolute', left: 12, top: 60, height: 44, display: 'flex', alignItems: 'center' }}
         >
           <PauseButton loop={loop} v={v} box={{ width: 84, height: 44 }} />
-          <span
-            aria-hidden="true"
-            style={{
-              flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
-            }}
-          />
+          {!loop.reduced && (
+            <span
+              aria-hidden="true"
+              style={{
+                flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
+              }}
+            />
+          )}
           <ChapterButtons loop={loop} v={v} box={{ width: 112, height: 44, marginLeft: 4 }} />
         </div>
         <div style={{ position: 'absolute', right: 12, top: 10, display: 'flex', gap: 8 }}>
@@ -787,15 +789,6 @@ export default function LoopTablet({ active }) {
                 }}
               >
                 {SAMPLE_PAGE.tagline}
-              </p>
-              <p
-                style={{
-                  margin: 0, maxWidth: 330, fontFamily: TYPE.stack,
-                  fontSize: `${v.bodyPx}px`, lineHeight: 1.55, color: '#6B6A66',
-                  transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
-                }}
-              >
-                Set the heading face, then read it at the size people will see it.
               </p>
             </div>
           </div>

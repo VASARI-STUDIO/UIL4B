@@ -153,8 +153,8 @@ export const IMAGES = {
 }
 
 // The loop's chapters and Next stops, the same on every size: each names the
-// timeline beats it starts and ends on. SETTLE is the chapter shown finished
-// under reduced motion.
+// timeline beats it starts and ends on. SETTLE is the beat shown at rest under
+// reduced motion: the opening palette, its five colours named.
 export const CHAPTERS = [
   { name: 'Palette', first: 'p0', end: 'h5' },
   { name: 'Icons', first: 'enter3', end: 'h16' },
@@ -163,4 +163,4 @@ export const CHAPTERS = [
   { name: 'Export', first: 'pExp', end: 'guide' },
 ];
 export const EXTRA_STEPS = [{ name: 'Type scale', beat: 'enter2' }];
-export const SETTLE = 4;
+export const SETTLE = 'p0';

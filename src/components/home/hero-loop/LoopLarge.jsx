@@ -175,12 +175,14 @@ export default function LoopLarge({ active }) {
           style={{ position: 'absolute', left: 432, top: 6, height: 44, display: 'flex', alignItems: 'center' }}
         >
           <PauseButton loop={loop} v={v} box={{ width: 84, height: 44 }} />
-          <span
-            aria-hidden="true"
-            style={{
-              flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
-            }}
-          />
+          {!loop.reduced && (
+            <span
+              aria-hidden="true"
+              style={{
+                flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
+              }}
+            />
+          )}
           <ChapterButtons loop={loop} v={v} box={{ width: 72, height: 44, marginLeft: 4 }} />
           <span
             aria-hidden="true"
