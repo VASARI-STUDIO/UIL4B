@@ -233,7 +233,7 @@ test.describe('billing banner layout', () => {
     })).toBe(true)
   })
 
-  for (const [status, name, url] of [['active', 'Contact support', /\/settings/], ['canceled', 'See plans', /\/plans/]]) {
+  for (const [status, name, url] of [['active', 'Contact support', /\/feedback\?type=help/], ['canceled', 'See plans', /\/plans/]]) {
     test(`a reversed payment on a plan that is ${status} leads to ${name}`, async ({ page }) => {
       watch(page, 'someone whose last payment was reversed')
       await page.setViewportSize({ width: 1440, height: 900 })

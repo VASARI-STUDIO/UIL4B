@@ -240,7 +240,7 @@ export default function BillingBanner() {
     // a person has to sort it out, so the button goes to support.
     if (alert.kind === 'payment-reversed') {
       if (ended) navigate('/plans')
-      else navigate('/settings', { state: { section: 'support' } })
+      else navigate('/feedback?type=help')
       return
     }
     if (alert.hostedInvoiceUrl) {
