@@ -117,6 +117,12 @@
 [data-theme="dark"] .srf .srf-btns .btn-outline { --button-line: #EFEEEA; --button-fg: #EFEEEA; }
 .srf .srf-fonts { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 24px; }
 .srf .srf-fonts span { display: block; overflow: hidden; font-size:calc(32px * var(--ws-t,1)); font-weight: 500; line-height: 1.25; color: var(--srf-ink); white-space: nowrap; text-overflow: ellipsis; }
+/* The wide plate shows the three faces side by side, under the three palettes above. */
+@media (min-width: 768px) {
+  .srf .srf-row2--pair .srf-fonts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 8px; padding: 0; }
+  .srf .srf-row2--pair .srf-fonts span { padding-left: 24px; font-size: calc(16px * var(--ws-t, 1)); line-height: 24px; }
+  .srf .srf-row2--pair .srf-fonts span::before { content: 'Aa'; content: 'Aa' / ''; display: block; margin-bottom: 4px; font-size: 72px; line-height: 80px; letter-spacing: -.02em; }
+}
 .srf .srf-icons { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 28px); gap: 20px; align-content: center; justify-content: center; color: var(--srf-ink); }
 .srf .srf-icons svg { display: block; width: 28px; height: 28px; }
 

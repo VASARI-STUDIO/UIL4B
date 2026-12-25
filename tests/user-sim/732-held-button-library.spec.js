@@ -29,6 +29,19 @@ for (const width of [390, 768, 1024, 1440]) {
   })
 }
 
+// Seen to fail: with the three names stacked at the left of the wide card.
+for (const width of [768, 1440]) {
+  test(`the font card is filled across at ${width}, under the palettes above it`, async ({ page }) => {
+    watch(page, `someone comparing the libraries at ${width}`)
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, '/discover')
+    const starts = (css) => page.locator(css).evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)))
+    await expect(page.locator('.srf-fonts span')).toHaveCount(3)
+    await expect.poll(() => starts('.srf-fonts span')).toEqual((await starts('.srf-row1 .srf-door:first-child .srf-names > *')))
+    expect(await page.locator('.srf-fonts span').evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).length), 'a name is cut short').toBe(0)
+  })
+}
+
 // Seen to fail: with the panel fixed at six columns, and with the last picture kept to one column on a phone.
 for (const width of [768, 1440]) {
   test(`the Discover menu fills its panel at ${width}`, async ({ page }) => {
