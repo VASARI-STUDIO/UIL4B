@@ -19,14 +19,25 @@
   text-wrap: balance;
 }
 .hp-h:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
+/* Each figure keeps at least the width of its own number, so when text is enlarged a figure moves to the next line and
+   never runs into its neighbour. Every one has its rule on the left; the list starts that much further left and the first
+   rule on each line is clipped off. */
 .hp-l {
-  margin: 0;
+  --hp-pad: 16px;
+  margin: 0 0 0 calc(-1px - var(--hp-pad));
   padding: 0;
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  /* 3px, not 1px, at the top: on a screen where the list starts part-way through a pixel, 1px leaves a trace of the rule. */
+  clip-path: inset(3px 0 24px calc(1px + var(--hp-pad)));
 }
 .hp-l li {
+  box-sizing: border-box;
+  flex: 1 1 50%;
+  padding: 24px 8px 24px var(--hp-pad);
+  border: 0 solid rgba(var(--hm-ink-rgb), .1);
+  border-width: 1px 0 0 1px;
   color: rgba(var(--hm-ink-rgb), .68);
   font-size: calc(14px * var(--ws-t, 1));
   line-height: 1.45;
@@ -42,23 +53,12 @@
   margin-bottom: 10px;
 }
 
-/* Phone: a rule under the first row and beside the right-hand column. The last
-   row carries no padding or rule below it, so the section padding is the only
-   space under the figures. */
+/* Phone: two by two, with a rule between the rows. The last row's space below is the section's own padding. */
 @media (max-width: 767px) {
-  .hp-l { margin-top: 32px; }
-  .hp-l li {
-    padding: 24px 0;
-    border-bottom: 1px solid rgba(var(--hm-ink-rgb), .1);
-  }
-  .hp-l li:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid rgba(var(--hm-ink-rgb), .1);
-  }
-  .hp-l li:nth-child(n + 3) {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
+  .hp-l { margin-top: 32px; margin-bottom: -24px; }
+}
+@media (max-width: 359px) {
+  .hp-l strong { font-size: calc(34px * var(--ws-t, 1)); }
 }
 
 /* Tablet: the heading sits above and the four figures run the full width. */
@@ -72,10 +72,9 @@
   }
   .hp-h { max-width: 24ch; font-size: calc(22px * var(--ws-t, 1)); }
   /* The first figure is the longest, so its column is wider. */
-  .hp-l { grid-template-columns: minmax(0, 1.35fr) repeat(3, minmax(0, 1fr)); }
-  .hp-l li { padding: 0 20px; font-size: calc(15px * var(--ws-t, 1)); line-height: 1.5; }
-  .hp-l li:first-child { padding-left: 0; }
-  .hp-l li + li { border-left: 1px solid rgba(var(--hm-ink-rgb), .1); }
+  .hp-l { --hp-pad: 20px; row-gap: 32px; clip-path: inset(0 0 0 calc(1px + var(--hp-pad))); }
+  .hp-l li { flex: 1 1 0; padding: 0 16px 0 var(--hp-pad); border-top-width: 0; font-size: calc(15px * var(--ws-t, 1)); line-height: 1.5; }
+  .hp-l li:first-child { flex-grow: 1.35; }
   .hp-l strong { font-size: calc(48px * var(--ws-t, 1)); margin-bottom: 14px; }
 }
 
@@ -87,6 +86,6 @@
     align-items: start;
   }
   .hp-h { max-width: 16ch; margin-top: 6px; }
-  .hp-l li { padding: 0 28px; }
+  .hp-l { --hp-pad: 28px; }
   .hp-l strong { font-size: calc(56px * var(--ws-t, 1)); }
 }

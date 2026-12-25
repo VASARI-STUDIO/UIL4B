@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../spectrum/reducedMotion'
 import { DEFAULT_KIND_ID, SHOWCASE_KINDS, SHOWCASE_SLOTS, showcaseImage, viewerKit } from './showcaseImages'
 import { preloadPage } from './showcasePreload'
 import ShowcaseViewer from './ShowcaseViewer'
+import { whenSettled } from '../../hooks/useCloseOnBack'
 import '../../styles/pages/home-showcase.css'
 
 // "Pick a page, compare the kits": a sliding pill of page kinds over two rows of pages. Each place in the rows is one of
@@ -163,22 +164,24 @@ export default function HomeShowcase() {
   const [announce, setAnnounce] = useState('')
   // What the viewer shows while it is open: every page of the place that was pressed.
   const [viewer, setViewer] = useState(null)
+  const opened = useRef(null)
   // The scroll-in reveal: off (no motion, or already on screen when mounted), armed (tiles
   // held back until the panel scrolls near), in (tiles moving), done (all at rest).
   const [reveal, setReveal] = useState('off')
   const revealed = useRef(false)
 
-  // The filled pill sits under the picked tab and slides to the next one. It is measured, because the words differ in
+  // The filled pill is a second copy of the words, light on dark, seen only through a pill-shaped window over the picked
+  // tab. The window slides, so every word is readable inside the pill and outside it. It is measured, because the words differ in
   // width, and measured again when the bar changes size (a wider window, a late font, enlarged text).
   useLayoutEffect(() => {
     const bar = barRef.current
     const place = () => {
       const tab = tabRefs.current[kindIndex(kindId)]
       if (!bar || !tab) return
-      bar.style.setProperty('--tx', `${tab.offsetLeft}px`)
-      bar.style.setProperty('--ty', `${tab.offsetTop}px`)
-      bar.style.setProperty('--tw', `${tab.offsetWidth}px`)
-      bar.style.setProperty('--th', `${tab.offsetHeight}px`)
+      bar.style.setProperty('--pill-top', `${tab.offsetTop}px`)
+      bar.style.setProperty('--pill-right', `${bar.clientWidth - tab.offsetLeft - tab.offsetWidth}px`)
+      bar.style.setProperty('--pill-bottom', `${bar.clientHeight - tab.offsetTop - tab.offsetHeight}px`)
+      bar.style.setProperty('--pill-left', `${tab.offsetLeft}px`)
     }
     place()
     if (typeof ResizeObserver === 'undefined') return undefined
@@ -222,8 +225,31 @@ export default function HomeShowcase() {
     setFailed((prev) => (prev[index] ? prev : prev.map((f, i) => (i === index ? true : f))))
   }, [])
 
-  const openViewer = useCallback((index, openKindId) => setViewer(viewerKit(SHOWCASE_SLOTS[index], openKindId)), [])
+  const openViewer = useCallback((index, openKindId) => {
+    opened.current = index
+    setViewer(viewerKit(SHOWCASE_SLOTS[index], openKindId))
+  }, [])
   const closeViewer = useCallback(() => setViewer(null), [])
+
+  // Closing the viewer steps back in the history, and at /home#examples the browser answers that step by moving to the
+  // heading, after focus has already gone back to the tile. Once the step has landed, a lost focus is put back.
+  useEffect(() => {
+    if (viewer || opened.current === null) return undefined
+    const tile = document.getElementById(`hsc-tile-${opened.current}`)
+    opened.current = null
+    let frame = 0
+    let live = true
+    whenSettled(() => {
+      if (!live) return
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          const at = document.activeElement
+          if (!at || at === document.body || at.id === 'examples-h') tile?.focus({ preventScroll: true })
+        })
+      })
+    })
+    return () => { live = false; cancelAnimationFrame(frame) }
+  }, [viewer])
 
   const swapTo = useCallback((id) => {
     const token = ++swapToken.current
@@ -320,7 +346,6 @@ export default function HomeShowcase() {
         </div>
 
         <div className="hsc-bar" role="tablist" aria-label="Choose a page to compare" ref={barRef}>
-          <span className="hsc-thumb" aria-hidden="true" />
           {SHOWCASE_KINDS.map((kind, at) => (
             <button
               key={kind.id}
@@ -342,6 +367,9 @@ export default function HomeShowcase() {
               {kind.label}
             </button>
           ))}
+          <span className="hsc-over" aria-hidden="true">
+            {SHOWCASE_KINDS.map((kind) => <span key={kind.id} className="hsc-tab">{kind.label}</span>)}
+          </span>
         </div>
         <p className="hsc-note">Ten sample brands, each in one of our four kits. Toolbook guidelines are free.</p>
         <p className="sr-only" role="status" aria-live="polite">{announce}</p>

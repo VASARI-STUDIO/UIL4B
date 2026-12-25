@@ -6,7 +6,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ICON_PACK_COUNTS } from '../../src/data/iconPackCounts.generated.js'
-import { ICON_PACK_TOTAL } from '../../src/data/iconPackCounts.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { PROOF_ROWS } from '../../src/components/home/proofStats.js'
 import { TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
@@ -26,7 +25,9 @@ test('each figure is a fresh count of what ships', () => {
   const fonts = JSON.parse(read('public/data/font-catalogue.json')).fonts.length
   // Mutation: change any number in iconPackCounts.js or fontCount.js, or swap two rows.
   assert.deepEqual(PROOF_ROWS.map((r) => r.n), [icons, fonts, LIBRARY_TOTALS.palettes + LIBRARY_TOTALS.gradients, TOOL_COUNT])
-  assert.match(PROOF_ROWS[0].label, new RegExp(`\\b${ICON_PACK_TOTAL} sets$`))
+  // Some sets have no count, so the total is never printed beside a number of sets.
+  // Mutation: add "in 51 sets" to the first label.
+  for (const { label } of PROOF_ROWS) assert.doesNotMatch(label, /\d/, label)
 })
 
 test('no figure is about customers, and none is typed into the band', () => {

@@ -34,10 +34,10 @@ test('no file is shipped that the picker cannot show', () => {
   assert.equal(files.length, used.size)
 })
 
-test('two brands in the same kit never show the same page side by side, bar the cover', () => {
+test('no page of a kit appears twice under one pill, bar the cover', () => {
   for (const { id } of SHOWCASE_KINDS.filter((k) => k.id !== 'cover')) {
-    const shown = SHOWCASE_SLOTS.map((p) => `${p.page}/${p.kit}/${p.pages[id]}`)
-    // Mutation: give two Fieldwork A4 brands the same page.
+    const shown = SHOWCASE_SLOTS.map((p) => `${p.kit}/${p.pages[id]}`)
+    // Mutation: give both Toolbook brands the palette page.
     assert.equal(new Set(shown).size, shown.length, `${id}: ${shown.join(' ')}`)
   }
 })

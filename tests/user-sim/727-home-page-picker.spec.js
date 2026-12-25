@@ -17,11 +17,13 @@ async function open(browser, { width = 1440, height = 900, reduced = false } = {
 }
 const tab = (page, name) => page.getByRole('tab', { name, exact: true })
 const srcs = (page) => page.locator('.hsc-page img').evaluateAll((all) => all.map((i) => i.getAttribute('src')))
-/** How far the filled pill is from the picked tab. */
+/** How far the filled pill (the window .hsc-over is clipped to) is from the picked tab. */
 const pillGap = (page) => page.evaluate(() => {
-  const a = document.querySelector('.hsc-thumb').getBoundingClientRect()
+  const over = document.querySelector('.hsc-over')
+  const box = over.getBoundingClientRect()
+  const [top, right = top, bottom = top, left = right] = getComputedStyle(over).clipPath.match(/inset\(([^)]*?)(?: round|\))/)[1].split(' ').map(parseFloat)
   const b = document.querySelector('.hsc-tab[aria-selected="true"]').getBoundingClientRect()
-  return Math.max(Math.abs(a.left - b.left), Math.abs(a.width - b.width), Math.abs(a.top - b.top), Math.abs(a.height - b.height))
+  return Math.max(Math.abs(box.left + left - b.left), Math.abs(box.right - right - b.right), Math.abs(box.top + top - b.top), Math.abs(box.bottom - bottom - b.bottom))
 })
 
 for (const width of [1440, 768]) {
@@ -75,6 +77,50 @@ test('a page opens large, steps through its kit, and gives focus back', async ({
   await ctx.close()
 })
 
+test('arriving at #examples, closing the first page opened keeps focus on its tile', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor sent to the kits')
+  await go(page, '/home#examples')
+  await homeSectionsLoaded(page)
+  const tile = page.locator('#hsc-tile-1')
+  await tile.click()
+  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.waitForTimeout(400)
+  // Mutation: drop the effect after closeViewer in HomeShowcase.jsx. The browser then sometimes takes focus to the heading.
+  await expect(tile).toBeFocused()
+  await ctx.close()
+})
+
+test('with text at 200% no pill, caption or figure runs into the next', async ({ browser }) => {
+  for (const width of [768, 1024, 1440]) {
+    const { ctx, page } = await open(browser, { width })
+    const clashes = await page.evaluate(async () => {
+      const all = [...document.querySelectorAll('.hsc *, .hp *')]
+      const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
+      all.forEach((el, i) => { el.style.fontSize = `${sizes[i] * 2}px` })
+      await new Promise((done) => { setTimeout(done, 400) })
+      const words = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
+      const out = []
+      for (const sel of ['.hsc-bar > .hsc-tab', '.hsc-cap', '.hp-l li']) {
+        const boxes = [...document.querySelectorAll(sel)].map(words)
+        boxes.forEach((a, i) => {
+          if (a.right > document.documentElement.clientWidth) out.push(`${sel} ${i} off the page`)
+          boxes.slice(i + 1).forEach((b, j) => {
+            if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${sel} ${i} over ${i + 1 + j}`)
+          })
+        })
+      }
+      return out
+    })
+    // Mutation: drop flex-wrap from .hsc-bar or .hp-l.
+    expect(clashes, `at ${width}`).toEqual([])
+    await ctx.close()
+  }
+})
+
 test('pages that have appeared stay when the window changes size', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   const seen = () => page.locator('.hsc-row > li').evaluateAll((all) => Math.min(...all.map((el) => Number(getComputedStyle(el).opacity))))
@@ -90,8 +136,8 @@ test('pages that have appeared stay when the window changes size', async ({ brow
 
 test('with reduced motion the pill does not slide and the pages do not rise', async ({ browser }) => {
   const { ctx, page } = await open(browser, { reduced: true })
-  // Mutation: drop .hsc-thumb from the reduced-motion rules in home-showcase.css.
-  const time = await page.locator('.hsc-thumb').evaluate((el) => Math.max(...getComputedStyle(el).transitionDuration.split(',').map(parseFloat)))
+  // Mutation: drop .hsc-over from the reduced-motion rules in home-showcase.css.
+  const time = await page.locator('.hsc-over').evaluate((el) => Math.max(...getComputedStyle(el).transitionDuration.split(',').map(parseFloat)))
   expect(time).toBeLessThan(0.01)
   await expect(page.locator('.hsc-row > li').first()).toHaveCSS('opacity', '1')
   await ctx.close()

@@ -34,16 +34,16 @@ function slot(kitId, brandId, brand, business, page, ids) {
 }
 
 export const SHOWCASE_SLOTS = Object.freeze([
-  slot('45-uil4b', 'kerbside', 'Kerbside', 'bike courier', '16x9', ['cover', 'mark', 'palette', 'type', 'device', 'social']),
-  slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'palette', 'faces', 'imagery', 'social']),
+  slot('45-uil4b', 'kerbside', 'Kerbside', 'bike courier', '16x9', ['cover', 'mark', 'palette', 'open-colour', 'open-expression', 'social']),
+  slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'tints', 'faces', 'imagery', 'social']),
   slot('42-fieldwork', 'shallow-end', 'Shallow End', 'swim school', '16x9', ['cover', 'mark', 'proportion', 'faces', 'imagery', 'social']),
   slot('43-daybook', 'saltbush', 'Saltbush', 'grocer', '16x9', ['cover', 'mark', 'palette', 'type', 'stamp', 'bags']),
-  slot('45-uil4b', 'two-shores', 'Two Shores', 'river ferry', 'a4-portrait', ['cover', 'mark-grounds', 'palette', 'type', 'device', 'slides']),
+  slot('45-uil4b', 'two-shores', 'Two Shores', 'river ferry', 'a4-portrait', ['cover', 'mark-grounds', 'colour-roles', 'type', 'device', 'slides']),
   slot('38-foundry', 'encore', 'Encore', 'gig tickets', 'a4-portrait', ['cover', 'open-logo', 'palette', 'weights', 'device', 'digital']),
   slot('42-fieldwork', 'long-room', 'Long Room', 'art space', 'a4-portrait', ['cover', 'space', 'tints', 'open-type', 'device', 'assets']),
-  slot('43-daybook', 'plumbline', 'Plumbline', 'builder', 'a4-portrait', ['cover', 'space', 'tone-scale', 'type', 'who', 'merch']),
+  slot('43-daybook', 'plumbline', 'Plumbline', 'builder', 'a4-portrait', ['cover', 'space', 'tone-scale', 'type-roles', 'who', 'merch']),
   slot('38-foundry', 'margin', 'Margin', 'publisher', 'a4-portrait', ['cover', 'versions', 'pairs', 'scale', 'grid', 'assets']),
-  slot('42-fieldwork', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'versions', 'proportion', 'scale', 'open-graphic', 'lines']),
+  slot('43-daybook', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'misuse', 'pairs', 'price-board', 'boxes', 'job-sheet']),
 ])
 
 /** One page's picture at a size: `t` for the rows, `l` for the viewer. */

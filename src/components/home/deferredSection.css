@@ -33,7 +33,7 @@
 /* The kits section's pages grow with the window, so its height is a straight line in each layout. */
 @media (max-width: 1439px) { .dsh-examples { min-height: calc(713px + 37.5vw); } }
 @media (max-width: 1199px) { .dsh-examples { min-height: calc(690px + 37.5vw); } }
-@media (max-width: 1023px) { .dsh-examples { min-height: calc(697px + 108vw); } }
+@media (max-width: 1023px) { .dsh-examples { min-height: calc(738px + 150vw); } }
 /* Phones have their own page, so every section has its own steps below 768. */
 @media (max-width: 767px) { .dsh-bookmarks { min-height: 458px; } .dsh-try { min-height: 1194px; } .dsh-exports { min-height: 650px; } .dsh-examples { min-height: 863px; } .dsh-plans { min-height: 754px; } }
 @media (max-width: 732px) { .dsh-try { min-height: 1173px; } }
