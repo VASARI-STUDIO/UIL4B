@@ -9,7 +9,7 @@
    so its inks are its own. */
 
 .hh-hero {
-  --hh-nav-h: 92px;
+  --hh-nav-h: 56px;
   --hh-ink: var(--hm-ink);
   --hh-ink-rgb: var(--hm-ink-rgb);
   position: relative;
@@ -18,8 +18,7 @@
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  min-height: 900px;
-  padding: var(--hh-nav-h) 0 56px;
+  padding: var(--hh-nav-h) 0 72px;
   overflow: hidden;
   background: var(--hm-ground);
   color: var(--hh-ink);
@@ -32,10 +31,10 @@
   z-index: -1;
   left: -6%;
   right: -6%;
-  top: 330px;
-  height: 700px;
-  opacity: .5;
-  filter: blur(140px);
+  top: 200px;
+  height: min(780px, 100% - 200px);
+  opacity: .72;
+  filter: blur(120px);
   -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 20%, transparent 100%);
   pointer-events: none;
@@ -47,6 +46,8 @@
   background: conic-gradient(from 0deg, hsl(8 58% 56%), hsl(48 58% 56%), hsl(134 28% 44%), hsl(200 38% 50%), hsl(262 28% 54%), hsl(350 48% 56%), hsl(8 58% 56%));
 }
 
+@media (min-width: 768px) { [data-theme="dark"] .hh-glow { opacity: .6; } }
+
 /* ── copy ─────────────────────────────────────────────────────────────────── */
 
 .hh-copy {
@@ -54,7 +55,7 @@
   width: 100%;
   max-width: calc(1400px * var(--ws, 1));
   margin: 0 auto;
-  padding: clamp(48px, 6vw, 84px) clamp(20px, 4vw, 52px) 0;
+  padding: 44px clamp(20px, 4vw, 52px) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -89,17 +90,17 @@
 }
 
 .hh-sub {
-  margin: 28px 0 0;
+  margin: 20px 0 0;
   max-width: 44ch;
   font-size:clamp(17px,1.5vw,calc(20px * var(--ws-t,1)));
   line-height: 1.55;
   letter-spacing: -.011em;
   text-wrap: pretty;
-  color: rgba(var(--hh-ink-rgb), .62);
+  color: rgba(var(--hh-ink-rgb), .76);
 }
 
 .hh-cta {
-  margin-top: 32px;
+  margin-top: 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -113,7 +114,7 @@
   font-size: 13px;
   line-height: 1.4;
   text-align: center;
-  color: var(--t2);
+  color: rgba(var(--hh-ink-rgb), .86);
 }
 
 .hh-go,
@@ -152,51 +153,9 @@
 .hh-ghost:focus-visible { outline: 2px solid var(--hh-ink); outline-offset: 3px; }
 
 @media (hover: hover) and (pointer: fine) {
+  .hh-go:hover, .hh-ghost:hover { text-decoration: none; }
   .hh-go:hover { background: var(--hm-fill-hover); }
   .hh-ghost.ui-pill-out:hover { background: transparent; border-color: rgba(var(--hh-ink-rgb), .3); }
-}
-
-/* ── the search ───────────────────────────────────────────────────────────────
-   SpectrumSearch (its look is spectrum.css, `.sp-search`) under the links. The
-   hero is dark in either page theme, so the tokens that bar and its results read
-   are restated here with the dark theme's values, scoped to this wrapper. The
-   results open as a layer under the bar, over the loop, so a search never moves
-   the loop. */
-.hh-search {
-  --sp-card: var(--hm-frame);
-  --sp-ink: var(--hh-ink);
-  --sp-ink-rgb: var(--hh-ink-rgb);
-  --sp-link: var(--hh-ink);
-  --bg-1: var(--hm-deep);
-  --bg-2: var(--hm-well);
-  --accent-mid: color-mix(in srgb, var(--accent) 78%, var(--accent-paper));
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 660px;
-  margin-top: 24px;
-  text-align: left;
-}
-.hh-search .hcmd-results {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-}
-/* The field has no outline of its own (it is a bare input inside the bar), so
-   the bar draws the ring when the field has keyboard focus, in place of the
-   blue border and shadow ring. The outline follows the bar's pill corners. */
-/* The bar's vertical padding sits on the field instead, so the field is as tall
-   as the bar (a tap anywhere along it lands in the field, not on the bar's
-   edge) and the bar keeps the height it has always had. */
-.hh-search .sp-search .hcmd-bar { padding-block: 0; }
-.hh-search .sp-search input.hcmd-input { padding-block: 18px; }
-.hh-search input.hcmd-input:focus-visible { outline: none; }
-.hh-search .hcmd-bar:has(.hcmd-input:focus-visible) {
-  border-color: rgba(var(--hh-ink-rgb), .14);
-  box-shadow: 0 30px 70px -44px rgba(var(--sp-shade-rgb), var(--sp-shade-a));
-  outline: 2px solid var(--hm-ink);
-  outline-offset: 3px;
 }
 
 /* ── the loop panel ───────────────────────────────────────────────────────── */
@@ -205,7 +164,7 @@
   box-sizing: border-box;
   width: 100%;
   max-width: calc(1240px * var(--ws, 1));
-  margin: 56px auto 0;
+  margin: 40px auto 0;
   padding: 0 clamp(20px, 4vw, 52px);
   overflow: hidden;
   display: flex;
@@ -287,6 +246,15 @@
 @media (min-width: 900px) and (max-width: 1199px) and (max-height: 900px) { .hh-slot[data-size="tablet"] { --hm-zoom: 1.1; } }
 @media (min-width: 768px) and (max-width: 1199px) and (max-height: 760px) { .hh-slot[data-size="tablet"] { --hm-zoom: 1; } }
 
+/* A shorter window gives the words less room, so the demo keeps its share of the first screen. */
+@media (min-width: 768px) and (max-height: 799px) {
+  .hh-copy { padding-top: 24px; }
+  .hh-sub { margin-top: 14px; }
+  .hh-cta { margin-top: 16px; }
+  .hh-fig { margin-top: 32px; }
+}
+@media (min-width: 1200px) and (max-height: 799px) { .hh-h1 { font-size: 60px; } }
+
 /* ── phone ──────────────────────────────────────────────────────────────────
    One screen between the page's two bars: the claim, a row of two buttons, and the demo in all the
    room that is left. The search stays in the top bar. */
@@ -316,7 +284,7 @@
   .hh-go { flex: 1.35 1 0; }
   .hh-ghost { flex: 1 1 0; }
   .hh-go, .hh-ghost { min-width: max-content; height: auto; min-height: 48px; justify-content: center; padding: 0 12px; font-size: calc(16px * var(--ws-t, 1)); }
-  .hh-note, .hh-search { display: none; }
+  .hh-note { display: none; }
   .hh-fig { position: relative; flex: 1 0 13em; width: auto; max-width: none; margin: 12px 16px 0; padding: 0; overflow: visible; }
   .hh-fig .hh-slot { position: absolute; inset: 0; width: auto; height: auto; }
   .hh-loop { width: 100%; height: 100%; overflow: hidden; border: 0; border-radius: 16px; background: var(--hl-frame); box-shadow: 0 0 0 1px rgba(var(--hl-ink-rgb), .12); }
