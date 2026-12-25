@@ -1821,8 +1821,6 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    Slice 2 (replaced by .cs-ctx / .cs-sw), but .cs-undo-toast below still
    animates with this keyframe, so it stays. */
 @keyframes ci-fade{from{opacity:0}to{opacity:1}}
-
-
 /* <main> takes focus from script (Dismiss, the skip link) so focus stays on the
    page; it is a landing point, not a control, and a ring round the whole page is
    noise. The first real control inside keeps its ring. */
