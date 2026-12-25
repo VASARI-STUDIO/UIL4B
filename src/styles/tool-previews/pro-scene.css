@@ -88,7 +88,7 @@
 }
 .psc-offer :is(.psc-words,.psc-say):focus-visible{-webkit-mask-image:none;mask-image:none;outline:2px solid var(--v3-ink);outline-offset:-2px}
 /* Where the stage is tall: with very large text only the heading and its line scroll, so the button, the price and Not now stay in view. */
-@container psc (min-height:560px){
+@container psc (min-height:480px){
   .psc-offer[data-piece="true"] .psc-words{overflow:hidden}
   .psc-offer[data-piece="true"] .psc-say{flex:0 1 auto;min-height:0;overflow-y:auto}
 }
