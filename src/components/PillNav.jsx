@@ -3,7 +3,7 @@ import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 're
 import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { warmMenuArt } from './nav/menuModel'
-import { makeTrail, turnedDown } from './nav/menuAim'
+import { LEAVING, makeTrail, turnedDown } from './nav/menuAim'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
@@ -351,13 +351,14 @@ function AppHeader() {
       panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }
-    // The bridge covers the strip between the bar and the panel (y 54 to 72 at 64px bar), across the
-    // panel's width, so the pointer can cross the gap. The panel's box comes from its offsets, not
+    // The bridge covers the strip between the names and the panel, across the panel's width, so the pointer
+    // can cross the gap. It starts where the names end, so it never covers one. The panel's box comes from its offsets, not
     // getBoundingClientRect, so the entrance animation does not skew it.
     const placeBridge = (panel) => {
       const bridge = bridgeRef.current
       if (!bridge) return
-      const strip = 18
+      const names = document.querySelector('.pnav-dest--menu')?.getBoundingClientRect().bottom ?? 0
+      const strip = Math.max(0, Math.min(18, panel.offsetTop - names))
       bridge.style.left = `${panel.offsetLeft}px`
       bridge.style.width = `${panel.offsetWidth}px`
       bridge.style.top = `${panel.offsetTop - strip}px`
@@ -570,7 +571,7 @@ function AppHeader() {
     if (waiting) {
       trail.current?.add(event.clientX, event.clientY)
       // Turned down into this name's menu before the wait was over: that is the menu wanted.
-      if (event.clientY >= waiting.bottom - 1 && turnedDown(waiting.into, trail.current?.heading(), waiting.reached)) waiting.show()
+      if (event.clientY >= waiting.bottom - 1 && turnedDown(waiting.into, trail.current?.heading(LEAVING), waiting.reached)) waiting.show()
     }
     hoverLeave(event, REST_MS)
   }

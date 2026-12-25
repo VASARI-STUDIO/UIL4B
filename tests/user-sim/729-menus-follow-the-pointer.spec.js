@@ -19,8 +19,8 @@ async function hand(page) {
   const [T, D, L] = [await middle(0), await middle(1), await middle(2)]
   let at = [960, 560]
   await page.mouse.move(...at)
-  const to = async (end, ms) => {
-    const steps = Math.max(4, Math.round(ms / 16))
+  const to = async (end, ms, least = 0) => {
+    const steps = least || Math.max(4, Math.round(ms / 16))
     const start = at
     const from = Date.now()
     for (let i = 1; i <= steps; i += 1) {
@@ -70,6 +70,32 @@ test.describe('a mouse on the bar at 1920', () => {
       if (got !== want) wrong.push(`${name}: wanted ${want}, got ${got}`)
     }
     expect(wrong).toEqual([])
+  })
+
+  test('turning down into a menu works from any height on its name', async ({ page }) => {
+    test.setTimeout(60_000)
+    watch(page, 'someone who crosses the names low or high')
+    await go(page, '/tools')
+    const h = await hand(page)
+    const wrong = []
+    for (const off of [-16, -8, 0, 8, 16]) {
+      await h.clear()
+      await h.rest(h.T, 'Tools')
+      await h.to([h.T[0], h.T[1] + off], 60)
+      await h.to([h.D[0], h.D[1] + off], 110)
+      // A step every few pixels, as a mouse reports, so nothing lying over the name's edge is jumped.
+      await h.to([h.D[0] + 1, 64], 50, 9)
+      await h.to([h.D[0] + 6, 200], 90)
+      await sleep(450)
+      if (await h.shown() !== 'Discover') wrong.push(off)
+    }
+    expect(wrong).toEqual([])
+    // Nothing lies over the names while a menu is open.
+    const covered = await page.evaluate(() => [...document.querySelectorAll('.pnav-dest--menu')].filter((el) => {
+      const b = el.getBoundingClientRect()
+      return !el.contains(document.elementFromPoint(b.left + b.width / 2, b.bottom - 2))
+    }).length)
+    expect(covered).toBe(0)
   })
 
   test('coming back to a name while a menu is closing always opens one', async ({ page }) => {
