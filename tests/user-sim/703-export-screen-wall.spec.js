@@ -396,6 +396,39 @@ test('signed in, the drawn book stays when the connection drops, and nothing sho
   await expect(book).toHaveCount(1, { timeout: 20000 })
 })
 
+const SAMPLES = /\/export-kits\/.+\.webp/
+const stageNote = (panel) => panel.locator('.xk-st .xk-snote')
+for (const [width, height] of [[320, 568], [390, 664], [1440, 900]]) {
+  test(`at ${width}x${height} sample pages that did not load say so, and Try again brings them`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await routeKitPage(page)
+    let fail = true
+    await page.route(SAMPLES, (route) => (fail ? route.fulfill({ status: 503, body: '' }) : route.fallback()))
+    const { panel } = await openExport(page)
+    await expect(stageNote(panel)).toContainText('The sample pages didn’t load.')
+    // No picture on the wall or on a kit card shows as broken, and each card keeps its size.
+    await expect.poll(() => panel.locator('.xk-pg img, .xk-im img').evaluateAll((all) => all.filter((i) => i.complete && !i.naturalWidth).length)).toBe(0)
+    expect((await panel.locator('.xk-im').first().boundingBox()).height).toBeGreaterThan(20)
+    fail = false
+    await stageNote(panel).getByRole('button', { name: 'Try again' }).click()
+    await expect(panel.locator('.xk-pg:focus')).toHaveCount(1)
+    await expect(stageNote(panel)).toHaveCount(0)
+    await expect.poll(() => panel.locator('.xk-pg img').evaluateAll((all) => all.filter((i) => i.naturalWidth).length)).toBeGreaterThan(0)
+    await expect.poll(() => panel.locator('.xk-im img').evaluateAll((all) => all.filter((i) => i.naturalWidth).length)).toBeGreaterThan(3)
+  })
+}
+
+test('sample pages that are slow to arrive say they are loading, and stop once one is in', async ({ page }) => {
+  await routeKitPage(page)
+  let release
+  const gate = new Promise((done) => { release = done })
+  await page.route(SAMPLES, async (route) => { await gate; await route.fallback() })
+  const { panel } = await openExport(page)
+  await expect(stageNote(panel)).toHaveText('Loading the sample pages…')
+  release()
+  await expect(stageNote(panel)).toHaveCount(0)
+})
+
 test('signed out and offline, a page that never arrived is a plain box', async ({ page, context }) => {
   await routeKitPage(page)
   const { panel } = await openExport(page)
