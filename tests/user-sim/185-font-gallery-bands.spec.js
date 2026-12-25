@@ -18,6 +18,7 @@
 // S4 own those.
 import { test, expect } from './base.js'
 import { fillGalleryPreviewText, go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 const CATALOGUE = {
   fonts: [
@@ -352,7 +353,7 @@ const RESETS = [
   { page: 'the Font Gallery', route: '/create/font-gallery', field: '.fg-search input', reset: '.fg-empty button', landing: '#fg-count' },
   { page: 'the Palette Library', route: '/discover/palettes', field: '.pgl-page .lbry-search input', reset: '.pgl-empty button', landing: '#pgl-grid-heading' },
   { page: 'the Button Library', route: '/discover/buttons', field: '.blib-page .lbry-search input', reset: '.blib-empty button', landing: '#blib-grid-heading' },
-]
+].filter((r) => !isHeldRoute(r.route))
 
 async function emptied(page, { route, field, reset }) {
   await page.route('**/api/fonts', (r) => r.fulfill({ json: CATALOGUE }))

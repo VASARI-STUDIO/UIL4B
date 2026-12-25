@@ -332,6 +332,11 @@
       "source": "/compare/guideit",
       "destination": "/tools",
       "permanent": false
+    },
+    {
+      "source": "/discover/buttons",
+      "destination": "/discover",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -458,10 +463,6 @@
     {
       "source": "/discover",
       "destination": "/discover/index.html"
-    },
-    {
-      "source": "/discover/buttons",
-      "destination": "/discover/buttons/index.html"
     },
     {
       "source": "/discover/gradients",

@@ -208,15 +208,20 @@ export const SURFACE_ROOT_ALIASES = Object.freeze([
 ])
 
 // Pages held back for now. A TEMPORARY redirect at the edge: a held page may come
-// back, so its address is not handed over for good. To bring one back, delete its
-// line and run `npm run sync:rewrites`. A held page gets no shell, sitemap entry or
-// llms.txt line (scripts/route-matrix.mjs).
+// back, so its address is not handed over for good. A held page gets no shell, sitemap
+// entry or llms.txt line (scripts/route-matrix.mjs), and a held Discover library leaves
+// the menus, the search, the site map and every count (data/toolTree.js). To bring one
+// back, delete its line and run `npm run sync:rewrites`, `sync:sitemap` and `sync:llms`.
 export const HELD_ROUTES = Object.freeze([
   ['/auto-builder', '/tools'],
   ['/create/auto-builder', '/tools'],
   ['/compare/coolors', '/tools'],
   ['/compare/guideit', '/tools'],
+  ['/discover/buttons', '/discover'],
 ])
+
+/** Whether a page is held back for now. */
+export const isHeldRoute = (route) => HELD_ROUTES.some(([from]) => from === route)
 
 // The permanent set, in the order it is written to vercel.json.
 export const LEGACY_REDIRECTS = Object.freeze([

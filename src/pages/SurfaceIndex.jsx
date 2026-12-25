@@ -22,6 +22,8 @@ import { contrastRatio } from '../utils/colors'
 import '../styles/pages/surface.css'
 
 const DISCOVER_LIVE = DISCOVER_LIBRARIES.length
+// The Button Library can be held back (HELD_ROUTES in data/legacyRoutes.js); the second row then holds two doors.
+const BUTTONS_OPEN = DISCOVER_LIBRARIES.some((g) => g.id === 'button-library')
 const DISCOVER_SOON = DISCOVER_GROUPS.filter((g) => g.soon).length
 
 const SURFACES = {
@@ -218,7 +220,7 @@ export default function SurfaceIndex({ surface }) {
   const s = SURFACES[surface] || SURFACES.discover
   const { isAdmin } = useIsAdmin()
   // Discover names what is in it, so a visitor can tell the libraries before the daily picks.
-  const hint = isAdmin ? s.hint : (surface === 'discover' ? 'Palettes, gradients, buttons, fonts and icons, ready to copy.' : (s.liveHint || s.hint))
+  const hint = isAdmin ? s.hint : (surface === 'discover' ? `Palettes, gradients, ${BUTTONS_OPEN ? 'buttons, ' : ''}fonts and icons, ready to copy.` : (s.liveHint || s.hint))
   useEffect(() => {
     if (surface === 'discover') readCommunitySubmissions()
   }, [surface])
@@ -269,7 +271,7 @@ export default function SurfaceIndex({ surface }) {
                     names={<Names rows={PLATE_GRADIENTS} />}
                   />
                 </div>
-                <div className="srf-row2">
+                <div className={BUTTONS_OPEN ? 'srf-row2' : 'srf-row2 srf-row2--pair'}>
                   <Door
                     id="srf-d3"
                     className="srf-door--btn"
