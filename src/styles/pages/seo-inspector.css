@@ -127,7 +127,7 @@
 
 .seo-page .seo-btn--primary { color: var(--v3-on-ink); background: var(--v3-ink); border-color: transparent; }
 
-.seo-page .seo-btn--primary:hover { background: var(--v3-ink-hover); }
+.seo-page .seo-btn--primary:not(:disabled):hover { background: var(--v3-ink-hover); }
 
 .seo-page .seo-btn--primary:disabled { color: var(--tl-dim); background: var(--tl-wash-2); cursor: not-allowed; }
 
@@ -231,7 +231,10 @@
 
 .seo-page .seo-seg button:hover { color: var(--tl-ink); }
 
-.seo-page .seo-seg button.is-active { color: var(--sel-on-solid); background: var(--sel-solid); border-color: var(--sel-solid); }
+/* The same raised pill as the three tabs above it. */
+.seo-page .seo-seg button.is-active { color: var(--tl-ink); background: var(--tl-card); border-color: var(--tl-line); }
+[data-theme="dark"] .seo-page .seo-seg button.is-active { background: var(--tl-wash-on); border-color: var(--tl-line-on); }
+@media (forced-colors: active) { .seo-page .seo-seg button.is-active { border: 2px solid Highlight; } }
 
 .seo-page .seo-seg button:focus-visible { outline: 2px solid var(--tl-focus); outline-offset: 1px; }
 
@@ -449,4 +452,19 @@
   .seo-page .seo-field input,
   .seo-page .seo-field .menu-select-trigger { min-height: 44px; }
   .seo-page .seo-faq-del { min-width: 44px; min-height: 44px; }
+}
+
+/* Large phone text. */
+@media (max-width: 767px) {
+  .seo-page .seo-tabs-box { container-type: inline-size; }
+  /* Three words no longer fit side by side, so the switch stands up. */
+  @container (max-width: 12em) {
+    .seo-page .seo-tabs { grid-template-columns: minmax(0, 1fr); border-radius: 26px; }
+  }
+  .seo-page .seo-grid { container-type: inline-size; }
+  @container (max-width: 17em) {
+    .seo-page .seo-preview-head { flex-wrap: wrap; }
+    /* The tool's name needs the bar's whole width. */
+    .seo-page .seo-score-copy { display: none; }
+  }
 }
