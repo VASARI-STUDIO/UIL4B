@@ -165,6 +165,8 @@ export default function HomeShowcase() {
   // What the viewer shows while it is open: every page of the place that was pressed.
   const [viewer, setViewer] = useState(null)
   const opened = useRef(null)
+  // The page's own scroll setting, kept while the viewer has it switched off.
+  const restoration = useRef(null)
   // The scroll-in reveal: off (no motion, or already on screen when mounted), armed (tiles
   // held back until the panel scrolls near), in (tiles moving), done (all at rest).
   const [reveal, setReveal] = useState('off')
@@ -216,6 +218,7 @@ export default function HomeShowcase() {
   }, [])
 
   useEffect(() => () => {
+    if (restoration.current) window.history.scrollRestoration = restoration.current
     window.clearTimeout(intentTimer.current)
     window.clearTimeout(swapTimer.current)
     swapToken.current += 1
@@ -227,12 +230,15 @@ export default function HomeShowcase() {
 
   const openViewer = useCallback((index, openKindId) => {
     opened.current = index
+    // Set before the viewer adds its history entry, so stepping back off it leaves the page where it is.
+    restoration.current ??= window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
     setViewer(viewerKit(SHOWCASE_SLOTS[index], openKindId))
   }, [])
   const closeViewer = useCallback(() => setViewer(null), [])
 
-  // Closing the viewer steps back in the history, and at /home#examples the browser answers that step by moving to the
-  // heading, after focus has already gone back to the tile. Once the step has landed, a lost focus is put back.
+  // Closing the viewer steps back in the history, and at /home#examples the browser answers that step by moving focus to the
+  // heading, after it has already gone back to the tile. Once the step has landed, a lost focus is put back.
   useEffect(() => {
     if (viewer || opened.current === null) return undefined
     const tile = document.getElementById(`hsc-tile-${opened.current}`)
@@ -245,6 +251,8 @@ export default function HomeShowcase() {
         frame = requestAnimationFrame(() => {
           const at = document.activeElement
           if (!at || at === document.body || at.id === 'examples-h') tile?.focus({ preventScroll: true })
+          window.history.scrollRestoration = restoration.current
+          restoration.current = null
         })
       })
     })

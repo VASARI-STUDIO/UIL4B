@@ -152,3 +152,45 @@ for (const width of [768, 1440]) {
     await expect(page.locator('#proof-h')).toHaveCSS('outline-style', 'none')
   })
 }
+
+test('arriving at #examples, closing the viewer leaves the page where it was', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 768, height: 900 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor sent to the kits, further down the rows')
+  await go(page, '/home#examples')
+  await homeSectionsLoaded(page)
+  const y = () => page.evaluate(() => scrollY)
+  const setting = () => page.evaluate(() => history.scrollRestoration)
+  const before = await setting()
+  const tile = page.locator(`#hsc-tile-${SHOWCASE_SLOTS.length - 1}`)
+  await tile.scrollIntoViewIfNeeded()
+  for (const close of [() => page.keyboard.press('Escape'), () => page.getByRole('button', { name: 'Close' }).click(), () => page.goBack()]) {
+    const at = await y()
+    await tile.click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    // Every place the page passes through while it closes, so a jump that is put right again fails too.
+    await page.evaluate(() => { window.__ys = []; const read = () => { window.__ys.push(scrollY); window.__raf = requestAnimationFrame(read) }; read() })
+    await close()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.waitForTimeout(500)
+    // Mutation: drop the scrollRestoration line from openViewer in HomeShowcase.jsx.
+    expect(await page.evaluate(() => { cancelAnimationFrame(window.__raf); return [...new Set(window.__ys)] })).toEqual([at])
+    await expect(tile).toBeFocused()
+    expect(await setting(), 'the page keeps its own scroll setting').toBe(before)
+  }
+  await ctx.close()
+})
+
+test('on an upright tablet an A4 page opens at least twice the size of its tile', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 768, height: 1024, reduced: true })
+  const tile = page.locator(`#hsc-tile-${SHOWCASE_SLOTS.findIndex((p) => p.ratio < 1)}`)
+  await tile.click()
+  const sheet = page.locator('.hsv-top')
+  await expect(sheet).toBeVisible()
+  const [small, large] = [await tile.locator('.hsc-page').boundingBox(), await sheet.boundingBox()]
+  // Mutation: divide by 1.778 instead of --hsv-ar in home-showcase.css.
+  expect(large.width / small.width).toBeGreaterThan(2)
+  expect(large.y).toBeGreaterThanOrEqual(0)
+  expect(large.y + large.height, 'the page runs off the screen').toBeLessThanOrEqual(1024)
+  await ctx.close()
+})

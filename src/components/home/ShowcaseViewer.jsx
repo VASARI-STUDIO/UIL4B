@@ -184,6 +184,7 @@ export default function ShowcaseViewer({ kit, onClose }) {
     <div className={closing ? 'hsv-ov is-out' : 'hsv-ov'} data-hsv-close="" onClick={onScrimClick} onKeyDown={onKeyDown}>
       <div
         className="hsv-dlg"
+        style={{ '--hsv-ar': (items[index].width ?? 1280) / (items[index].height ?? 720) }}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"

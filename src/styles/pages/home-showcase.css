@@ -171,7 +171,6 @@
   box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .14);
   pointer-events: none;
 }
-.hsc-page picture { display: contents; }
 .hsc-page img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 /* A pick: the new page fades in over the old one, a beat after the tile before it
    (--fade-delay is set per tile); the old page is removed once the fade is done. */
@@ -383,10 +382,10 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-ov button { font-family: inherit; }
 .hsv-ov button:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
 
-/* The dialog is always 16:9 wide, so the controls stay put as the pages' shapes change. */
+/* The dialog is always 16:9 wide, so its controls sit in one place for every kit. The page's own shape (--hsv-ar) sets the height. */
 .hsv-dlg {
   --hsv-w: min(calc(80vh * 1.778), calc(100vw - 48px));
-  --hsv-h: min(80vh, calc(var(--hsv-w) / 1.778));
+  --hsv-h: min(80vh, calc(var(--hsv-w) / var(--hsv-ar, 1.778)));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   grid-template-areas:

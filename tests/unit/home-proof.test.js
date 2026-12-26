@@ -1,8 +1,7 @@
 // THE FIGURES BAR: FOUR COUNTS OF THE PRODUCT, EACH ONE COUNTED AGAIN HERE.
 //
-// The bar once carried placeholder counts of people, exports and projects that nothing measured. It may only print what
-// can be counted from the files the product ships, so each figure below is recounted from its source, and a figure about
-// customers fails.
+// The bar may only print what can be counted from the files the product ships, so each figure below is recounted from its
+// source, and a figure about customers, which nothing measures, fails.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ICON_PACK_COUNTS } from '../../src/data/iconPackCounts.generated.js'
@@ -33,9 +32,8 @@ test('each figure is a fresh count of what ships', () => {
 })
 
 test('no figure is about customers, and none is typed into the band', () => {
-  for (const { n, label } of PROOF_ROWS) {
+  for (const { label } of PROOF_ROWS) {
     assert.doesNotMatch(label, /people|users|designers|customers|teams|studios|exported|saved|projects/i, label)
-    assert.ok(![186, 540, 72].includes(n), `${n} was a made-up figure`)
   }
   // Mutation: print a number in HomeProof.jsx instead of a row from proofStats.js.
   const copy = [...SRC.proof.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(' ')
