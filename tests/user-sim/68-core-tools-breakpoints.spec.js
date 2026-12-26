@@ -17,7 +17,8 @@
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
 import { toProjectStep } from './save-panel.js'
-import { go, watch, signIn, openTintControls, openGradientControls } from './helpers.js'
+import { go, watch, signIn, openTintControls, openGradientControls, closeGradientControls } from './helpers.js'
+import { openGeometry } from './gradient-controls.js'
 import { openPresets } from './tool-views.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
 
@@ -170,7 +171,6 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
   // picker off, so there it is the same portalled bottom sheet, with no alignment either.
   for (const [route, trigger, what, align] of [
     ['/create/palette', '.plb-seedpick .cpk-trigger', 'the seed colour', null],
-    ['/create/gradient', '.grd-stop-swatch', 'a gradient stop', null],
   ]) {
     test(`${route} · the picker for ${what} at 320`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 320)
@@ -179,8 +179,6 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
       // A 320px toolbar keeps undo, Randomise, Extra tools and Save on its row; the
       // seed chip is then the first row of the Extra tools sheet, and its picker
       // opens from there.
-      // The gradient's stop rows are in the Controls sheet on a phone (a no-op where there is none).
-      if (route === '/create/gradient') await openGradientControls(page)
       if (route === '/create/palette' && !(await page.locator(trigger).first().isVisible())) {
         await openPaletteTools(page)
       }
@@ -198,6 +196,29 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
       expect(m.right, 'and does not leave by the other side').toBeLessThanOrEqual(320)
     })
   }
+
+  // Gradient has its own picker, inside the Stops sheet.
+  test('/create/gradient · the picker for a gradient stop at 320', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 320)
+    watch(page, 'someone picking a gradient stop on a small phone')
+    await go(page, '/create/gradient')
+    await openGradientControls(page)
+    await page.locator('.grd-st .grd-sw').first().click()
+    const pick = page.locator('.grd-sheet .grd-drill')
+    await expect(pick).toBeVisible()
+    await settled(page, '.grd-sheet')
+    const m = await page.locator('.grd-sheet').evaluate((el) => ({
+      outside: [el, ...el.querySelectorAll('.grd-drill, .grd-drill button, .grd-drill input, .grd-drill [role=slider]')]
+        // The swatch rows scroll sideways by design.
+        .filter((n) => getComputedStyle(n.parentElement).overflowX !== 'auto')
+        .map((n) => n.getBoundingClientRect())
+        .filter((r) => r.width && (r.left < -0.5 || r.right > 320.5)).length,
+      scroll: document.documentElement.scrollWidth,
+    }))
+    await ctx.close()
+    expect(m.outside, 'picker parts off the side of the screen').toBe(0)
+    expect(m.scroll, 'the page scrolls sideways').toBeLessThanOrEqual(320)
+  })
 })
 
 test('/create/palette · the first column’s tints panel stays inside the board at 1024 and 1097', async ({ browser }) => {
@@ -371,13 +392,18 @@ test('/create/gradient · the CSS output wraps inside its well, with no sideways
     watch(page, `a developer reading the gradient's CSS at ${width}px`)
     await go(page, '/create/gradient')
     await openGradientControls(page)
-    const panel = page.getByRole('complementary', { name: 'Gradient controls' })
-    const add = panel.getByRole('button', { name: /^Add a stop$/ })
+    const add = page.getByRole('button', { name: 'Add a stop', exact: true })
     // Grow the ramp to twelve stops so the declaration is as long as it gets.
-    while ((await page.locator('.grd-stop').count()) < 12) {
-      const before = await page.locator('.grd-stop').count()
+    while ((await page.locator('.grd-st').count()) < 12) {
+      const before = await page.locator('.grd-st').count()
       await add.click()
-      await expect(page.locator('.grd-stop')).toHaveCount(before + 1)
+      await expect(page.locator('.grd-st')).toHaveCount(before + 1)
+    }
+    // On a phone the code has its own sheet, under More.
+    if (width < 768) {
+      await closeGradientControls(page)
+      await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'More', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'See the code' }).click()
     }
     const code = page.locator('.grd-code-text code')
     await expect(code).toContainText('gradient(')
@@ -426,10 +452,10 @@ test('/create/gradient · the CSS output wraps inside its well, with no sideways
 test('/create/gradient · a saved project’s preset meta line is not truncated at 1280 and 1440', async ({ browser }) => {
   // Saved palettes used to be separate import cards whose "Saved project ·
   // 3 colours" line was cut to "…" at every desktop width. On the drawn screen
-  // they lead the preset strip (named after the project, D:703-713); a long
-  // NAME may ellipsis, the "N stops" meta beside it may not.
+  // they lead the preset list (named after the project); a long NAME may
+  // ellipsis, the "From your palette" line under it may not.
   //
-  // MUTATION: give .grd-preset-meta `overflow:hidden;text-overflow:ellipsis;
+  // MUTATION: give .grd-ps-tile small `overflow:hidden;text-overflow:ellipsis;
   // max-width:20px` — both widths report the meta wider than its box.
   test.setTimeout(60_000)
   const failures = []
@@ -439,16 +465,16 @@ test('/create/gradient · a saved project’s preset meta line is not truncated 
     await signIn(page, { plan: 'free', projects: [projectRecord('p-long', LONG_NAME), projectRecord('p2', 'Short')] })
     await go(page, '/create/gradient')
     await openPresets(page)
-    const mine = page.locator('.grd-preset--mine')
+    const mine = page.locator('.grd-ps-tile.is-mine')
     await expect(mine.first()).toBeVisible()
     await mine.first().scrollIntoViewIfNeeded()
     await settle(page)
-    const m = await page.evaluate(() => [...document.querySelectorAll('.grd-preset--mine .grd-preset-meta')]
+    const m = await page.evaluate(() => [...document.querySelectorAll('.grd-ps-tile.is-mine small')]
       .map((el) => ({ text: el.textContent, over: el.scrollWidth - el.clientWidth })))
     await ctx.close()
     expect(m.length, 'both seeded projects are offered').toBe(2)
     for (const x of m) {
-      if (!/stops/.test(x.text)) failures.push(`${width}px: meta reads "${x.text}"`)
+      if (x.text !== 'From your palette') failures.push(`${width}px: meta reads "${x.text}"`)
       if (x.over > 0) failures.push(`${width}px: "${x.text}" is ${x.over}px wider than its box`)
     }
   }
@@ -569,62 +595,67 @@ for (const theme of ['light', 'dark']) {
   })
 }
 
-test('/create/gradient · the code well’s Copy button does not fade on hover', async ({ browser }) => {
-  // `.ggn-copy:hover{opacity:.75}` took the 11.5px link from 5.8:1 to 3.64:1
-  // (light) and 3.71:1 (dark) exactly when it is being read. Hover is an
-  // underline now.
+test('/create/gradient · the toolbar’s Copy CSS button does not fade on hover', async ({ browser }) => {
+  // A hover that dims the button takes its label under 4.5:1 exactly when it is being read.
   //
-  // MUTATION: restore `opacity:.75` on the hover — fails at 3.64.
+  // MUTATION: add `opacity:.6` to .grd-bar-copy:hover.
   const { ctx, page } = await at(browser, 1440)
   watch(page, 'a developer copying the gradient CSS')
   await go(page, '/create/gradient')
-  const copy = page.locator('.grd-copy').first()
-  await copy.scrollIntoViewIfNeeded()
-  await hoverSettled(page, copy, '.grd-copy')
-  const m = await page.evaluate(contrastOf, '.grd-copy')
+  const copy = page.locator('.grd-bar-copy')
+  await hoverSettled(page, copy, '.grd-bar-copy')
+  const m = await page.evaluate(contrastOf, '.grd-bar-copy')
   await ctx.close()
   expect(m.text).toMatch(/copy/i)
-  expect(m.ratio, `hovered Copy: rgb(${m.ink}) on rgb(${m.bg})`).toBeGreaterThanOrEqual(4.5)
+  expect(m.ratio, `hovered Copy CSS: rgb(${m.ink}) on rgb(${m.bg})`).toBeGreaterThanOrEqual(4.5)
 })
 
-test('/create/gradient · the preset grid, Explore panel and angle wheel stay inside the page at every width', async ({ browser }) => {
-  // The preset section is a wrapping grid and the Explore panel two columns that
-  // stack under 768px; the wheel row (dial, number field, lock) must share a
-  // 320px column. None may push the page sideways or sit past its own box.
+test('/create/gradient · the presets, mood links and angle controls stay inside the page at every width', async ({ browser }) => {
+  // None may push the page sideways or sit past its own box. On a phone the
+  // presets and mood links are strips that scroll sideways by design, so only
+  // the page and the sheet are held still there.
   //
-  // MUTATION: give .grd-explore-taste `grid-template-columns: repeat(3, 200px)`
-  // or .grd-preset-grid `grid-template-columns: repeat(6, 200px)` — the narrow
-  // widths report the section wider than the page.
+  // MUTATION: give .grd-ps-starters `grid-template-columns: repeat(6, 200px)`.
   test.setTimeout(90_000)
   const failures = []
   for (const width of [320, 390, 768, 1024, 1440]) {
     const { ctx, page } = await at(browser, width)
     watch(page, `a designer on /create/gradient at ${width}px`)
     await go(page, '/create/gradient')
-    await openPresets(page)
-    await expect(page.locator('.grd-preset-grid')).toBeVisible()
+    const list = await openPresets(page)
+    await expect(list.locator('.grd-ps-tile').first()).toBeVisible()
     await settle(page)
-    const m = await page.evaluate(() => {
+    const phone = width < 768
+    const measure = (sels) => page.evaluate((s) => {
       const vw = document.documentElement.clientWidth
-      const past = (sel) => [...document.querySelectorAll(sel)]
-        .map((el) => ({ sel, right: Math.round(el.getBoundingClientRect().right), left: Math.round(el.getBoundingClientRect().left) }))
-        .filter((b) => b.right > vw + 1 || b.left < -1)
+      const sheet = document.querySelector('.grd-sheet')
       return {
         vw,
         scroll: document.documentElement.scrollWidth,
-        tiles: document.querySelectorAll('.grd-preset').length,
-        explore: document.querySelectorAll('.grd-explore').length,
-        wheel: document.querySelectorAll('.grd-wheel').length,
-        gridScrolls: (() => { const g = document.querySelector('.grd-preset-grid'); return g.scrollWidth - g.clientWidth })(),
-        outside: [...past('.grd-preset'), ...past('.grd-explore'), ...past('.grd-explore-chip'), ...past('.grd-wheel'), ...past('.grd-angle-input')],
+        sheetScroll: sheet ? sheet.scrollWidth - sheet.clientWidth : 0,
+        found: s.map((sel) => document.querySelectorAll(sel).length),
+        outside: s.flatMap((sel) => [...document.querySelectorAll(sel)].map((el) => ({ sel, r: el.getBoundingClientRect() })))
+          .filter(({ r }) => r.width && (r.right > vw + 1 || r.left < -1))
+          .map(({ sel, r }) => `${sel} spans ${Math.round(r.left)}-${Math.round(r.right)} of ${vw}`),
       }
-    })
+    }, sels)
+    const presets = await measure(['.grd-ps-tile', '.grd-chipb'])
+    if (phone) await closeGradientControls(page)
+    else await list.getByRole('button', { name: 'Done', exact: true }).click()
+    await openGeometry(page)
+    const field = page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
+    await expect(field).toBeVisible()
+    await settle(page)
+    const angle = await measure([phone ? '.grd-sheet .grd-scale' : '.grd-wheel', '.grd-angle-input'])
     await ctx.close()
     // POSITIVE CONTROL: the pieces were really measured.
-    if (m.tiles < 8 || m.explore !== 1 || m.wheel !== 1) failures.push(`${width}px: measured ${m.tiles} presets, ${m.explore} explore panel(s), ${m.wheel} wheel(s)`)
-    if (m.scroll > m.vw) failures.push(`${width}px: the page scrolls sideways (${m.scroll} > ${m.vw})`)
-    if (m.gridScrolls > 0) failures.push(`${width}px: the preset grid scrolls by ${m.gridScrolls}px`)
-    for (const o of m.outside) failures.push(`${width}px: ${o.sel} spans ${o.left}-${o.right} of ${m.vw}`)
+    if (presets.found[0] !== 12 || presets.found[1] < 2 || angle.found.some((n) => n !== 1)) failures.push(`${width}px: measured ${presets.found[0]} presets, ${presets.found[1]} mood links, angle parts ${angle.found}`)
+    for (const m of [presets, angle]) {
+      if (m.scroll > m.vw) failures.push(`${width}px: the page scrolls sideways (${m.scroll} > ${m.vw})`)
+      if (m.sheetScroll > 0) failures.push(`${width}px: the sheet scrolls sideways by ${m.sheetScroll}px`)
+    }
+    if (!phone) failures.push(...presets.outside.map((o) => `${width}px: ${o}`))
+    failures.push(...angle.outside.map((o) => `${width}px: ${o}`))
   }
   expect(failures, `gradient page overflow:\n  ${failures.join('\n  ')}`).toEqual([])
 })

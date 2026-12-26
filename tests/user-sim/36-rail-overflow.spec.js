@@ -131,15 +131,15 @@ test.describe('the primary action is reachable on a tablet (A4)', () => {
 test.describe('the whole preset library is on screen on a desktop (A6)', () => {
   test.use({ viewport: DESKTOP })
 
-  test('every gradient preset is visible at 1440px, with no gesture', async ({ page }) => {
+  test('every gradient preset is on a grid at 1440px, with no sideways gesture', async ({ page }) => {
     watch(page, 'a designer picking a gradient on a laptop')
     await go(page, '/create/gradient')
     await expectRendered(page)
     await openPresets(page)
-    await expect(page.locator('.grd-preset-grid')).toBeVisible()
+    await expect(page.locator('.grd-ps-starters')).toBeVisible()
 
     const report = await page.evaluate(() => {
-      const rail = document.querySelector('.grd-preset-grid')
+      const rail = document.querySelector('.grd-ps-starters')
       const box = rail.getBoundingClientRect()
       const cs = getComputedStyle(rail)
       const tiles = [...rail.children]
@@ -156,10 +156,14 @@ test.describe('the whole preset library is on screen on a desktop (A6)', () => {
     })
 
     expect(report.total, 'the starter grid holds exactly the twelve presets').toBe(12)
+    // The list scrolls up and down in the design, so the last preset has to come into view that way.
+    const last = page.locator('.grd-ps-starters .grd-ps-tile').last()
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 1 })
     expect(report.needsScroll, 'the preset library should not need a horizontal gesture at 1440px').toBe(false)
     expect(report.masked, 'a set that fits must not claim there is more behind a fade').toBe(false)
     expect(report.offscreen, 'presets sitting past the right edge').toEqual([])
-    expect(report.rows, 'twelve presets at 1440px are 6x2: two rows, no short one').toBe(2)
+    expect(report.rows, 'twelve presets in the side panel are two columns: six rows, no short one').toBe(6)
   })
 })
 
