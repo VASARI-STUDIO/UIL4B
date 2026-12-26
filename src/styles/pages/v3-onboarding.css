@@ -124,11 +124,11 @@
 
 /* ── The preview ───────────────────────────────────────────────────────────── */
 .ob-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 32px; flex: none; font-size: .875rem; color: var(--ob-quiet); align-content: flex-start; }
-.ob-sheet { flex: 1 1 0; min-height: 360px; display: flex; flex-direction: column; }
-.ob-pal--full { flex: 1; display: flex; flex-wrap: wrap; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); font-size: .78125rem; }
+.ob-sheet { flex: 1 0 auto; display: flex; flex-direction: column; }
+.ob-pal--full { flex: 1 0 auto; min-height: 360px; display: flex; flex-wrap: wrap; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); font-size: .78125rem; }
 .ob-col { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 /* Five across at normal text size, three and two once the text is doubled, so the names stay whole. */
-.ob-pal--full .ob-col { flex: 1 1 max(19%, calc(9rem - 60px)); }
+.ob-pal--full .ob-col { flex: 1 1 max(19%, calc(8.5rem - 52px)); }
 .ob-pal.is-repaint .ob-col { transition: background-color 240ms var(--v3-ease), color 240ms var(--v3-ease); }
 .ob-col-t { padding: 22px 18px; }
 .ob-col-h { min-height: 2.6em; font-size: 1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
@@ -137,11 +137,12 @@
 .ob-shade { display: flex; flex-direction: column; }
 .ob-pal--full .ob-shade i { height: 36px; }
 
-.ob-spec { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) max(220px, 11.5rem); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); }
+.ob-spec { flex: 1 0 auto; min-height: 360px; display: grid; grid-template-columns: minmax(0, 1fr) max(220px, min(11.5rem, 45%)); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); }
 .ob-spec-in { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; margin: 48px 44px 30px; }
 .ob-spec-h { flex: none; font-size: min(5.5rem, 16.5cqi); line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .12em; }
-.ob-spec-b { margin-top: 18px; font-size: 1.125rem; line-height: 1.5; max-width: 46ch; }
-.ob-spec-p { margin-top: 18px; font-size: .875rem; text-wrap: balance; }
+/* Both sample lines stop growing with the card, so the heading always reads as the larger one. */
+.ob-spec-b { margin-top: 18px; font-size: min(1.125rem, max(16px, 7.5cqi)); line-height: 1.5; max-width: 46ch; }
+.ob-spec-p { margin-top: 18px; font-size: min(.875rem, max(14px, 6cqi)); text-wrap: balance; }
 /* Sizes that do not fit wrap to a second line, which the fixed height hides, so they drop from the right. */
 .ob-rail { display: flex; flex-wrap: wrap; flex: none; gap: 40px 22px; height: calc(74px + 1.375rem); overflow: hidden; margin-top: auto; }
 .ob-rail-i { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; height: 100%; }
@@ -164,7 +165,7 @@
 
 /* Between a tablet held sideways and a full computer width: the same two columns, tighter. */
 @media (min-width: 1000px) and (max-width: 1199px) {
-  .ob-spec { grid-template-columns: minmax(0, 1fr) max(184px, 11.5rem); }
+  .ob-spec { grid-template-columns: minmax(0, 1fr) max(184px, min(11.5rem, 45%)); }
   .ob-spec-in, .ob-right--b3 .ob-spec-in { margin: 28px 24px 20px 28px; }
   .ob-pal--full .ob-col-t { padding: 22px 12px; }
 }
@@ -187,7 +188,7 @@
   .ob-main { display: flex; flex-direction: column; align-items: stretch; max-width: 704px; margin: 0 auto; padding: 8px 32px 40px; }
   .ob-left { align-self: stretch; padding-top: 16px; }
   .ob-lead { max-width: 34em; }
-  .ob-sheet { flex: none; min-height: 0; }
+  .ob-sheet { flex: none; }
   .ob-pal--full { flex: none; min-height: 200px; }
   .ob-pal--full .ob-col-t { padding: 14px 12px; }
   .ob-pal--full .ob-shade i { height: 8px; }
@@ -253,7 +254,7 @@
   .ob-spec-in, .ob-right--b3 .ob-spec-in { margin: 14px 14px 10px; }
   .ob-spec-h { font-size: min(1.4375rem, 9vw); -webkit-line-clamp: 2; }
   .ob-right--b3 .ob-spec-h { font-size: min(1.75rem, 10vw); }
-  .ob-spec-b { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: .875rem; line-height: 1.4; }
+  .ob-spec-b { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: min(.875rem, 7vw); line-height: 1.4; }
   .ob-spec-p { margin-top: 6px; font-size: .8125rem; }
   .ob-rail { gap: 30px 14px; height: calc(38px + 1.125rem); }
   .ob-rail-i { gap: 4px; }

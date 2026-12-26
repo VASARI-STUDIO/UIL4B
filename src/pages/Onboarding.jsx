@@ -698,7 +698,13 @@ export default function Onboarding() {
                 spellCheck={false}
                 aria-invalid={bad}
                 aria-describedby="onb-help"
-                onChange={(e) => setHex(e.target.value.trim().slice(0, 7))}
+                maxLength={7}
+                onChange={(e) => setHex(e.target.value)}
+                onPaste={(e) => {
+                  // A code copied with spaces around it: the length limit would cut its end off.
+                  const code = normHex(e.clipboardData.getData('text'))
+                  if (code) { e.preventDefault(); setHex(code) }
+                }}
                 onBlur={() => { if (text.trim()) setTouched(true) }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
               />
@@ -847,9 +853,9 @@ export default function Onboarding() {
                 autoComplete="off"
                 maxLength={NAME_MAX}
                 aria-describedby={isPro ? undefined : 'onb-limit'}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => { setSettling(false); setName(e.target.value) }}
                 onFocus={(e) => e.target.select()}
-                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (!settling) press() } }}
               />
             </div>
           </div>
@@ -857,7 +863,7 @@ export default function Onboarding() {
             {errored && <p className="ob-status is-err" role="alert">Your project didn’t save. Check your connection and try again. Your choices are still here.</p>}
             {status === 'full' && (
               <p className="ob-status is-err" role="alert">
-                Your free account is full. <Link to="/plans">See Pro</Link> for as many projects as you like, or skip and delete one.
+                Your free account is full. <Link to="/plans">See Pro</Link> for as many projects as you like, or skip without saving this one.
               </p>
             )}
             <p className="ob-sr" role="status">{saving ? 'Saving…' : ''}</p>

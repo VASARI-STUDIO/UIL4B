@@ -128,9 +128,17 @@ test('a full free account is told so, with a way to Pro and a way out, not to ch
 test('a pasted code with spaces around it is taken', async ({ page }) => {
   watch(page, 'pasting a colour code copied with a space')
   await open(page)
-  await field(page).fill(' #0a7f5e ')
-  await expect(field(page)).toHaveValue('#0a7f5e')
+  await field(page).evaluate((el) => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text', ' #0a7f5e ')
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }))
+  })
+  await expect(field(page)).toHaveValue('#0A7F5E')
   await expect(codes(page).first()).toHaveText('#0A7F5E')
+  // Typing inside a full code changes nothing, as a full field does anywhere.
+  await field(page).evaluate((el) => { el.focus(); el.setSelectionRange(1, 1) })
+  await page.keyboard.type('1')
+  await expect(field(page)).toHaveValue('#0A7F5E')
 })
 
 for (const [width, height] of [[320, 568], [390, 600], [390, 664]]) {
@@ -174,6 +182,21 @@ test('a double tap on the main button moves one step, not two', async ({ page })
   await expect(main(page)).toBeEnabled()
   await expect(page).toHaveURL(/\/onboarding$/)
   await expect(title(page)).toHaveText('Name your project')
+})
+
+test('Enter pressed twice on the fonts step stops at the name', async ({ page }) => {
+  watch(page, 'moving on with the keyboard, pressing twice')
+  await open(page)
+  await main(page).click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  await main(page).focus()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(title(page)).toHaveText('Name your project')
+  await expect(main(page)).toBeEnabled()
+  await expect(title(page)).toHaveText('Name your project')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/create\/palette$/)
 })
 
 test('at 320 with very large text a failed save puts the button bar into the page, message in view', async ({ page }) => {
