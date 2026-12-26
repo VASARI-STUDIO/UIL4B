@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { IMAGES, fs } from './loopData'
 
 // THE PARTS EVERY SIZE OF THE PANEL SHARES: the pause control, the chapter
@@ -7,6 +8,26 @@ import { IMAGES, fs } from './loopData'
 const FONT = "'Geist', system-ui, sans-serif"
 const INK = 'var(--hl-ink)'
 const EASE = 'cubic-bezier(.23,1,.32,1)'
+
+/**
+ * Marks the panel `data-big` while its text is drawn larger than its boxes allow for (a browser's or a tablet's own
+ * text size, which no media query sees). A letter is measured against a box of its normal height; hero-loop.css then
+ * makes room in the toolbar.
+ */
+export function TextRuler() {
+  const letter = useRef(null)
+  useEffect(() => {
+    const el = letter.current
+    const root = el?.closest('.lp-root')
+    if (!root || typeof ResizeObserver === 'undefined') return undefined
+    const watcher = new ResizeObserver(() => {
+      root.toggleAttribute('data-big', el.offsetHeight > el.parentElement.offsetHeight * 1.1)
+    })
+    watcher.observe(el)
+    return () => watcher.disconnect()
+  }, [])
+  return <span className="lp-ruler" aria-hidden="true"><i ref={letter}>M</i></span>
+}
 
 export function PauseButton({ loop, v, box }) {
   return (
@@ -43,7 +64,7 @@ export function PauseButton({ loop, v, box }) {
           </svg>
         )}
       </span>
-      <span style={{ color: 'rgba(var(--hl-ink-rgb),.86)' }}>{v.toggleText}</span>
+      <span className="lp-pause-l" style={{ color: 'rgba(var(--hl-ink-rgb),.86)' }}>{v.toggleText}</span>
     </button>
   )
 }
@@ -104,7 +125,7 @@ export function NextButton({ loop, v, box }) {
         whiteSpace: 'nowrap', cursor: 'pointer', ...box,
       }}
     >
-      {v.nextLabel}
+      <span className="lp-next-l">{v.nextLabel}</span>
       <svg
         aria-hidden="true"
         className={`mi-nx ${v.nextDirCls}`}

@@ -301,3 +301,38 @@ test.describe('premium homepage', () => {
     }
   })
 })
+
+for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900 }, { width: 1440, height: 1100 }]) {
+  test(`with text at 200% the demo's toolbar keeps its words apart at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await go(page, '/home')
+    const pause = page.getByRole('button', { name: /^pause/i }).first()
+    await expect(pause).toBeVisible()
+    await page.locator('.lp-root').evaluate((root) => {
+      const all = [...root.querySelectorAll('*')]
+      const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
+      all.forEach((el, at) => el.style.setProperty('font-size', `${sizes[at] * 2}px`, 'important'))
+    })
+    // Every word shown in the bar, on each step, against every other.
+    const clashes = () => page.locator('.lp-root').evaluate((root) => {
+      const words = [...root.querySelectorAll('.lp-tool, .lp-act, .lp-kbd, .lp-pause-l, .lp-seg-l, .lp-next-l, .lp-next svg')]
+        .filter((el) => el.getClientRects().length && getComputedStyle(el).opacity > 0.05 && getComputedStyle(el.parentElement).opacity > 0.05)
+        .map((el) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return [el.textContent || 'arrow', el.matches('.lp-kbd, svg, .lp-act, .lp-tool') ? el.getBoundingClientRect() : range.getBoundingClientRect(), el]
+        })
+      return words.flatMap(([a, p, one], at) => words.slice(at + 1)
+        .filter(([, q, two]) => !one.contains(two) && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom)
+        .map(([b]) => `${a} / ${b}`))
+    })
+    for (const step of await page.locator('.lp-seg').all()) {
+      await step.click()
+      await page.waitForTimeout(500)
+      expect(await clashes()).toEqual([])
+    }
+    // Their words are hidden, never their names.
+    await expect(page.getByRole('button', { name: /^pause/i }).first()).toBeVisible()
+    await expect(page.locator('.lp-next')).toHaveAccessibleName(/next/i)
+  })
+}

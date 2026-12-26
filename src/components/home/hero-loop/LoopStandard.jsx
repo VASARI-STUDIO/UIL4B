@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
 import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, fs, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, stackedRows } from './loopVals'
-import { ExportBook, ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
+import { ExportBook, ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton, TextRuler } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
 import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
@@ -111,6 +111,7 @@ export default function LoopStandard({ active }) {
       >
         {v.say}
       </span>
+      <TextRuler />
       <div
         style={{
           position: 'absolute', left: 0, right: 0, top: 0, height: 56,
@@ -119,6 +120,7 @@ export default function LoopStandard({ active }) {
       >
         <span
           aria-hidden="true"
+          className="lp-back"
           style={{
             position: 'absolute', left: 12, top: 10, width: 36, height: 36, borderRadius: 999,
             border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'grid', placeItems: 'center',
@@ -132,6 +134,7 @@ export default function LoopStandard({ active }) {
           </svg>
         </span>
         <span
+          className="lp-tool"
           style={{
             position: 'absolute', left: 56, top: 10, height: 36, padding: '0 16px', borderRadius: 999,
             border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', alignItems: 'center', gap: 8,
@@ -152,6 +155,7 @@ export default function LoopStandard({ active }) {
         </span>
         <span
           aria-hidden="true"
+          className="lp-act"
           style={{
             position: 'absolute', left: 200, top: 10, width: 144, height: 36, boxSizing: 'border-box',
             padding: '0 11px 0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
@@ -172,7 +176,7 @@ export default function LoopStandard({ active }) {
           </kbd>
         </span>
         <div
-          role="group" aria-label="Animation controls"
+          role="group" aria-label="Animation controls" className="lp-ctl"
           style={{ position: 'absolute', left: 350, top: 6, height: 44, display: 'flex', alignItems: 'center' }}
         >
           <PauseButton loop={loop} v={v} box={{ width: 90, height: 44 }} />
@@ -196,6 +200,7 @@ export default function LoopStandard({ active }) {
         <div style={{ position: 'absolute', right: 12, top: 10, display: 'flex', gap: 8 }}>
           <span
             aria-hidden="true"
+            className="lp-exp"
             style={{
               position: 'relative', width: 100, height: 36, boxSizing: 'border-box', borderRadius: 999,
               border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: v.exportBg, display: 'flex',

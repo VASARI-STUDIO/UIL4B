@@ -182,3 +182,29 @@
   0%, 45% { opacity: 0; }
   100% { opacity: 1; }
 }
+
+/* Enlarged text (TextRuler). The toolbar's boxes are placed in pixels, so with larger words the step names keep their
+   whole width and the rest gives way: Pause and Next become their icons (their names stay in aria-label), and the
+   picture's back arrow and key hint go. Next stays centred where the demo's cursor presses it. */
+.lp-ruler {
+  position: absolute;
+  height: 100px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lp-ruler > i {
+  display: block;
+  font: 100px/1 monospace;
+}
+.lp-root[data-big] :is(.lp-back, .lp-kbd, .lp-pause-l, .lp-next-l, .lp-ctl > span) { display: none !important; }
+.lp-root[data-big] .lp-tool { left: 12px !important; }
+.lp-root[data-big] .lp-act { left: 224px !important; width: auto !important; padding: 0 14px !important; }
+.lp-root[data-big] .lp-exp { width: auto !important; padding: 0 14px; }
+.lp-root[data-big] .lp-pause { width: 44px !important; padding: 0 4px !important; }
+.lp-root[data-big] .lp-seg { white-space: nowrap; }
+.lp-root[data-big] .lp-next { width: 64px !important; padding: 0 !important; justify-content: center !important; }
+.hh-slot:not([data-size="tablet"]) .lp-root[data-big] .lp-ctl { left: 406px !important; }
+.hh-slot:not([data-size="tablet"]) .lp-root[data-big] .lp-seg { width: auto !important; margin-left: 12px !important; }
+.hh-slot:not([data-size="tablet"]) .lp-root[data-big] .lp-next { position: absolute; left: 485px; }
+.hh-slot[data-size="large"] .lp-root[data-big] .lp-next { left: 565px; }
+.hh-slot[data-size="tablet"] .lp-root[data-big] .lp-next { left: 470px !important; }
