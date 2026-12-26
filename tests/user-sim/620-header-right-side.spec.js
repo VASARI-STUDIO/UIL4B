@@ -14,8 +14,10 @@ const bar = (page) => page.locator('.pnav-inner').evaluate((el) => {
 })
 
 const WIDTHS = [320, 360, 390, 768, 999, 1000, 1024, 1440, 1920]
+// Signed in, the search finds saved projects too, and says so.
+const searchName = (you) => (you === 'Log in' ? 'Search tools and guides' : 'Search tools and projects')
 const expected = (width, you) => {
-  const right = ['Search tools and guides', 'Export', you]
+  const right = [searchName(you), 'Export', you]
   if (width < 768) return ['logo', ...right]
   const left = ['Tools', 'Tools menu', 'Discover', 'Discover menu', 'Learn', 'Learn menu', 'Plans', 'Dashboard']
   return ['logo', ...left, ...right]
@@ -40,8 +42,8 @@ async function checkWidths(page, you) {
       const margin = width >= 1100 ? Math.max(32, (width - 1680) / 2) : width >= 768 ? 24 : 16
       const edge = items.at(-1).right - (you === 'Log in' ? 0 : 6)
       expect(Math.abs(width - edge - margin), `${at}: margin ${width - edge}`).toBeLessThanOrEqual(1)
-      const search = items.find((n) => n.name === 'Search tools and guides')
-      expect(search.text, `${at}: search word`).toContain(width >= 1100 ? 'Search tools and guides' : '')
+      const search = items.find((n) => n.name === searchName(you))
+      expect(search.text, `${at}: search word`).toContain(width >= 1100 ? searchName(you) : '')
       expect(items.find((n) => n.name === 'Export').text, `${at}: Export word`).toBe('Export')
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${at}: side scroll`).toBeLessThanOrEqual(0)
     }

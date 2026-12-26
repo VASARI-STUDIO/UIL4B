@@ -67,7 +67,7 @@ const CASES = [
     },
     sels: ['.ui-login-x'],
   },
-  { route: '/projects', signin: true, sels: ['.dc-b .bn'] },
+  { route: '/projects', signin: true, sels: ['.ws-go', '.ws-more'] },
   // The homepage on a phone: a tool's row, the palette's colours, locks and Randomise, the plans' buttons and the footer's rows.
   // Then the footer's rows, and the links inside one, on a sales page.
   {

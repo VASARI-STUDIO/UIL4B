@@ -170,7 +170,8 @@ test('the theme switch lives in the Account menu, not as a one-press cycle in th
 test('the search control names its shortcut by platform', () => {
   const src = stripJs(read(PILL_NAV))
   const actions = stripJs(read('src/components/nav/HeaderActions.jsx'))
-  assert.match(actions, /Search tools and guides/, 'the pill\'s label is gone')
+  assert.match(actions, /aria-label=\{search\.ask\}/, 'the pill\'s label is gone')
+  assert.match(read('src/utils/searchLine.js'), /Search tools and guides/)
   const hint = stripJs(read('src/hooks/useShortcutHint.js'))
   assert.match(src, /const shortcut = useShortcutHint\(\)/)
   assert.match(hint, /apple \? '(?:⌘|\\u2318)K' : 'Ctrl K'/)

@@ -8,6 +8,7 @@ import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
 import useAfter from '../../hooks/useAfter'
 import useToolSheet from '../../hooks/useToolSheet'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
+import DrawnFrame from './DrawnFrame'
 import { loadAuthSdk } from '../../utils/firebaseAccess'
 import { requestKitPage } from '../../utils/exportThemeRequest'
 import { documentDesign } from '../../utils/exportDocument'
@@ -67,13 +68,7 @@ export function ScaledPage({ html, sample, title, loading = false, label = false
       {loading && label && <span className="kps-drawing">Drawing the page…</span>}
       {sample && <img src={sample} alt="" decoding="async" />}
       {!sample && srcDoc && scale > 0 && (
-        <iframe
-          title={title}
-          sandbox={BOOK_FRAME_SANDBOX}
-          srcDoc={srcDoc}
-          tabIndex={-1}
-          style={{ width: w, height: h, transform: `scale(${scale})` }}
-        />
+        <DrawnFrame title={title} sandbox={BOOK_FRAME_SANDBOX} doc={srcDoc} style={{ width: w, height: h, transform: `scale(${scale})` }} />
       )}
     </div>
   )

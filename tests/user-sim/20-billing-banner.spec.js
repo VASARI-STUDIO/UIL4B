@@ -269,17 +269,17 @@ test.describe('billing banner layout', () => {
       // Auto-retrying, so this reads the SETTLED signed-out state rather than
       // whatever is on screen while auth is still resolving.
       await expect(
-        page.getByRole('region', { name: 'Example brand kit' }),
+        page.getByRole('heading', { name: 'Start with a colour' }),
         `${width}px: the signed-out state must actually render`,
       ).toBeVisible()
       await expect(page, `${width}px: /projects must not bounce a stranger anywhere`)
         .toHaveURL(/\/projects$/)
 
       await expect(
-        page.getByTestId('project-quota-note'),
+        page.locator('.ws'),
         `at ${width}px a signed-out visitor has no allowance to be told about`,
-      ).toHaveCount(0)
-      await expect(page.locator('body')).not.toContainText('on the free plan')
+      ).not.toContainText(/free projects|on the free plan/i)
+      await expect(page.locator('.ws').getByRole('link', { name: 'See what Pro adds' })).toHaveCount(0)
     }
   })
 })

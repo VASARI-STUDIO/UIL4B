@@ -131,14 +131,10 @@ const ADDED_SELECTORS = {
   // Below 768px a Create tool's primary is in the dock fixed to the foot of the screen, not
   // the toolbar (`.tl-primary` is not rendered at 390 any more). The dock takes its place
   // in the measure at 390; it is not mounted at 1440.
-  // The dashboard's own classes replace the old page's `.uh-*` hooks. Those the signed-out example
-  // kit does not mount are skipped by the measure.
-  '/projects': ['.db', '.db-wrap', '.db-main', '.db-head', '.db-title', '.db-today', '.db-greetw', '.db-col', '.db-sheet',
-    '.db-kit', '.db-plate', '.db-part', '.db-lbl', '.db-meta', '.db-stop', '.db-dstops', '.db-hexes', '.db-hex',
-    '.db-ts', '.db-ratio', '.db-files', '.db-code', '.db-fm', '.db-fname', '.db-fsample', '.db-icons', '.db-go', '.db-ghost',
-    '.db-link', '.db-open', '.db-opent', '.db-textbtn', '.db-tl', '.db-ring', '.db-bt', '.db-shelf', '.db-plan', '.db-perks',
-    '.db-bar', '.db-end', '.db-status', '.db-sr', '.db-sch', '.db-circle', '.db-img', '.db-mono', '.db-group', '.db-minis',
-    '.db-mini', '.db-gt', '.db-more', '.db-find', '.db-input', '.db-tick', '.db-also', '.db-anchor'],
+  // The dashboard's own classes are measured as they stand on arrival, signed out. Any that
+  // width does not mount are skipped by the measure.
+  '/projects': ['.ws', '.ws-shelf', '.ws-tools', '.ws-tile', '.ws-frame', '.ws-pic', '.ws-nm', '.ws-go', '.ws-ph', '.ws-heads',
+    '.ws-picks', '.ws-btn', '.ws-solid', '.ws-work', '.ws-covers', '.ws-three', '.ws-cover', '.cover-art', '.ws-cap', '.ws-fine'],
   // The V3 community page replaced the old `.cmh-*` hub: head, toolbar, filters and the grid of
   // tiles. Classes for dialogs and empty states are not mounted on arrival and are skipped.
   '/community': ['.cm-page', '.cm-head', '.cm-head-copy', '.cm-h1', '.cm-lead', '.cm-head-actions', '.cm-btn',
