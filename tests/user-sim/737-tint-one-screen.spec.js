@@ -19,7 +19,7 @@ const whole = async (locator, what) => {
 }
 const contrastOfYours = (page) => tintYours(page).locator(page.viewportSize().width < 768 ? '.tn-r2' : '.tn-use strong')
 
-for (const [width, height] of [[390, 600], [390, 664], [768, 1024], [1440, 900]]) {
+for (const [width, height] of [[390, 600], [390, 664], [768, 600], [768, 1024], [1440, 600], [1440, 900]]) {
   test(`${width}x${height}: no page scroll, and your colour, its contrast and the controls are in view`, async ({ page }) => {
     await open(page, width, height)
     const over = await pageOverflow(page)
@@ -30,6 +30,17 @@ for (const [width, height] of [[390, 600], [390, 664], [768, 1024], [1440, 900]]
     if (width < 768) await whole(page.locator('#tn-adjust'), 'Adjust')
     else await whole(page.getByRole('slider', { name: 'Lightness' }), 'the controls')
     await whole(page.getByRole('button', { name: 'Copy or save' }), 'Copy or save')
+  })
+}
+
+for (const [width, height] of [[390, 664], [1440, 900]]) {
+  test(`${width}x${height}: choosing another step leaves focus on the step chooser`, async ({ page }) => {
+    await open(page, width, height)
+    await tintStepButton(page).click()
+    await page.getByRole('listbox').getByRole('option', { name: '300', exact: true }).click()
+    await expect(page.getByRole('listbox')).toBeHidden()
+    await expect(tintYours(page)).toHaveAttribute('data-step', '300')
+    await expect(page.locator('#tn-pickstep')).toBeFocused()
   })
 }
 
