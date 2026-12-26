@@ -1,4 +1,4 @@
-import { openRandomSettings, openGeometry } from './gradient-controls.js'
+import { openRandomSettings, closeRandomSettings, openGeometry } from './gradient-controls.js'
 // /create/gradient: what Random is told to make (Type and Stops under More options, the
 // Colours row and its Pick… checklist), selecting several stops, and chip presses on a
 // selection.
@@ -83,23 +83,19 @@ const seed = (page, { palette = THIRTEEN, gradient = SEED } = {}) => page.addIni
 const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #`) })
-const stopRows = (page) => page.locator('.grd-stop')
-const handle = (page, n) => page.getByRole('button', { name: new RegExp(`^Gradient stop ${n} at `) })
-const chips = (page) => page.locator('.grd-paint .grd-chips:not(.grd-chips--shades) .grd-chip')
-const selCount = (page) => page.locator('.grd-sel-count')
-const randomBtn = (page) => page.locator('[data-tool-toolbar]').getByRole('button', { name: /^Random$/ })
+const stopRows = (page) => page.locator('.grd-st')
+const handle = (page, n) => page.locator('.grd-rail').getByRole('slider', { name: new RegExp(`, stop ${n}, #`) })
+const chips = (page) => page.getByRole('group', { name: 'Palette colours' }).getByRole('button')
+const selCount = (page) => page.getByText(/^\d+ selected$/)
+const clearBtn = (page) => panelOf(page).or(page.getByRole('dialog', { name: 'Gradient controls' })).getByRole('button', { name: /^(Clear|Done)$/ })
+const randomBtn = (page) => page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Random', exact: true })
 
-// On a phone the Controls sheet and the Random settings tray cannot both be pressed: the open sheet makes the tray
-// inert. `sheet: false` leaves the sheet shut, for a test that works in the tray; it opens the sheet itself for the
-// stop rows and colour chips, which live in it.
-async function open(page, { sheet = true } = {}) {
+// Random settings takes the panel's place (a sheet on a phone), so the stop rows are not there while it is open:
+// `openSettings` opens it, and `pressRandom` closes it first.
+async function open(page) {
   await go(page, ROUTE)
-  await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await openRandomSettings(page)
-  if (sheet) {
-    await openGradientControls(page)
-    await expect(panelOf(page)).toBeVisible()
-  }
+  await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeAttached()
+  await openGradientControls(page)
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
@@ -117,19 +113,15 @@ const said = (page) => page.evaluate(() => [...document.querySelectorAll('[role=
 
 const genOf = (page) => page.locator('.grd-gen')
 
-const moreButton = (page) => page.locator('[data-tl-more] button').first()
-const menuOpen = (page) => page.locator('.tl-menu-row').first().isVisible().catch(() => false)
-
-/** Presses Random: the toolbar button when it is drawn, otherwise its row in the More menu (360px). */
+/** Closes Random settings, then presses the toolbar's Random. */
 async function pressRandom(page) {
-  const direct = randomBtn(page).first()
-  if ((await direct.count()) && (await direct.isVisible())) { await direct.click(); return }
-  if (!(await menuOpen(page))) await moreButton(page).click()
-  await page.locator('.tl-menu-row').filter({ hasText: /^Random$/ }).first().click()
+  await closeRandomSettings(page)
+  await randomBtn(page).click()
 }
 
 /** Sets the Colours row to Palette, so Random draws from the palette. */
 async function randomFromPalette(page) {
+  await openRandomSettings(page)
   const palette = radio(page, 'Colours', 'Palette')
   if ((await palette.getAttribute('aria-checked')) !== 'true') await palette.click()
   await expect(palette).toHaveAttribute('aria-checked', 'true')
@@ -144,6 +136,7 @@ const radio = (page, groupName, name) => radios(page, groupName).getByRole('radi
  * #grd-gen-more under the Random section. Opening it twice leaves it open.
  */
 async function openSettings(page) {
+  await openRandomSettings(page)
   const toggle = genOf(page).getByRole('button', { name: /^(More|Fewer) options$/ })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
   const extra = genOf(page).locator('#grd-gen-more')
@@ -170,6 +163,17 @@ async function longPress(page, locator, ms = 520) {
 
 // The canvas names the type it draws ("Radial gradient preview").
 const typeNow = (page) => page.evaluate(() => document.querySelector('.grd-canvas').getAttribute('aria-label').replace(' gradient preview', ''))
+
+/** Ticks (or unticks) Angle in the Keep on Random menu, and reads it back. */
+async function keepAngle(page, keep = true) {
+  const trigger = page.getByRole('button', { name: /^Keep on Random/ })
+  const item = page.getByRole('menuitemcheckbox', { name: 'Angle' })
+  await trigger.click()
+  await expect(item).toHaveAttribute('aria-checked', String(!keep))
+  await item.click()
+  await page.keyboard.press('Escape')
+  await expect(trigger).toHaveAccessibleName(keep ? /angle/ : /^(?!.*angle)/)
+}
 
 test.describe('Random filters at 1440px', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
@@ -242,12 +246,9 @@ test.describe('Random filters at 1440px', () => {
     // Linear only, so the angle field is always drawn and always read.
     const scope = await openSettings(page)
     await option(scope, 'Type', 'Linear').click()
-    // The label carries the value: "Keep the angle (77°) when you press Random".
-    const keep = page.getByRole('button', { name: 'Keep the angle (77°) when you press Random' })
-    await off(keep)
-    await keep.click()
-    const kept = page.getByRole('button', { name: /^The angle \(77°\) is kept/ })
-    await on(kept)
+    await closeRandomSettings(page)
+    await keepAngle(page)
+    await expect(field).toHaveValue('77')
     for (const fromPalette of [false, true]) {
       if (fromPalette) await randomFromPalette(page)
       for (let i = 0; i < 8; i++) {
@@ -255,8 +256,8 @@ test.describe('Random filters at 1440px', () => {
         await expect(field, `Random ${i + 1}${fromPalette ? ' from the palette' : ''}`).toHaveValue('77')
       }
     }
-    await kept.click()
-    await off(page.getByRole('button', { name: 'Keep the angle (77°) when you press Random' }))
+    await closeRandomSettings(page)
+    await keepAngle(page, false)
     let moved = false
     for (let i = 0; i < 20 && !moved; i++) {
       await pressRandom(page)
@@ -305,8 +306,11 @@ test.describe('a locked stop and a conic roll at 1440px', () => {
   // order 1, 4, 2, 5, 3, so stop 1 is rank 0 (the first colour), stop 3 rank 4 (the last).
   async function rollsKeepSeam(page, lockIdx, rank) {
     const locked = SEED.stops[lockIdx].color
-    await page.locator('.grd-stop-lock').nth(lockIdx).click()
-    await expect(page.locator('.grd-stop-lock').nth(lockIdx)).toHaveAttribute('aria-pressed', 'true')
+    await closeRandomSettings(page)
+    await stopSelect(page, lockIdx + 1).click()
+    const keep = page.getByRole('button', { name: 'Colour, keep on Random' })
+    await keep.click()
+    await expect(keep).toHaveAttribute('aria-pressed', 'true')
     for (const [label, fromPalette] of [['Random', false], ['Random from the palette', true]]) {
       if (fromPalette) await randomFromPalette(page)
       for (let i = 0; i < 10; i++) {
@@ -569,7 +573,7 @@ test.describe('selecting several stops at 1440px', () => {
     await stopSelect(page, 2).click({ modifiers: ['Shift'] })
     expect(await pressed(page), 'rail 0%, 30%, 60% are stops 1, 4, 2').toEqual([1, 2, 4])
     await expect(selCount(page)).toHaveText('3 selected')
-    await expect(page.locator('.grd-sel-clear')).toHaveText('Clear')
+    await expect(clearBtn(page)).toHaveText('Clear')
     await expect.poll(() => said(page)).toContain('3 stops selected')
     // The same three are lit on the rail, and the other two are not.
     for (const n of [1, 2, 4]) await expect(handle(page, n)).toHaveAttribute('aria-pressed', 'true')
@@ -616,7 +620,7 @@ test.describe('selecting several stops at 1440px', () => {
     await stopSelect(page, 1).click()
     await stopSelect(page, 2).click({ modifiers: ['Shift'] })
     await expect(selCount(page)).toHaveText('3 selected')
-    await page.locator('.grd-sel-clear').click()
+    await clearBtn(page).click()
     await expect(selCount(page)).toHaveCount(0)
     expect((await pressed(page)).length).toBe(1)
   })
@@ -659,7 +663,7 @@ test.describe('selecting several stops at 1440px', () => {
     await stopSelect(page, 1).click()
     await stopSelect(page, 3).click({ modifiers: ['Control'] })
     await stopSelect(page, 5).click({ modifiers: ['Control'] })
-    await page.getByRole('button', { name: 'Remove the 3 selected stops' }).first().click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(stopRows(page)).toHaveCount(2)
     // Stops 2 and 4 survive, in list order.
     expect(await hexes(page)).toEqual(['#27348B', '#C6F36B'])
@@ -672,7 +676,7 @@ test.describe('selecting several stops at 1440px', () => {
     await stopSelect(page, 2).click()
     await page.keyboard.press('Control+A')
     await expect(selCount(page)).toHaveText('5 selected')
-    await page.getByRole('button', { name: 'Remove the 5 selected stops' }).first().click()
+    await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await expect(stopRows(page), 'the floor is two stops').toHaveCount(2)
     // The first three in list order go; stops 4 and 5 stay.
     expect(await hexes(page)).toEqual(['#C6F36B', '#E0788C'])
@@ -724,7 +728,7 @@ test.describe('selecting several stops at 1440px', () => {
   test('Escape in the hex input clears the selection, and the hex is left as it was', async ({ page }) => {
     await selectThree(page)
     const before = await hexes(page)
-    const hex = page.getByRole('textbox', { name: 'Hex for the 3 selected stops' })
+    const hex = page.getByRole('textbox', { name: 'Colour for every selected stop' })
     await hex.focus()
     await hex.fill('#12')
     await page.keyboard.press('Escape')
@@ -822,7 +826,7 @@ test.describe('selecting several stops by touch at 390px', () => {
   test('a 450ms press and hold starts selecting; every tap after it adds or removes; Done ends it', async ({ page }) => {
     await longPress(page, stopSelect(page, 2))
     await expect(selCount(page)).toHaveText('1 selected')
-    await expect(page.locator('.grd-sel-clear')).toHaveText('Done')
+    await expect(clearBtn(page)).toHaveText('Done')
     await expect.poll(() => said(page)).toContain('Selecting stops. Tap a stop to add or remove it.')
     await stopSelect(page, 4).tap()
     await expect(selCount(page)).toHaveText('2 selected')
@@ -830,7 +834,7 @@ test.describe('selecting several stops by touch at 390px', () => {
     expect(await pressed(page)).toEqual([2, 4, 5])
     await stopSelect(page, 4).tap()
     expect(await pressed(page)).toEqual([2, 5])
-    await page.locator('.grd-sel-clear').tap()
+    await clearBtn(page).tap()
     await expect(selCount(page)).toHaveCount(0)
     // Out of selection mode a tap is a plain select again.
     await stopSelect(page, 3).tap()
@@ -855,14 +859,14 @@ test.describe('selecting several stops by touch at 390px', () => {
     }
     expect(await coarse(), 'the pointer reads fine').toBe(false)
     await expect(selCount(page), 'and the mode is still on').toHaveText('1 selected')
-    await expect(page.locator('.grd-sel-clear')).toHaveText('Done')
+    await expect(clearBtn(page)).toHaveText('Done')
     await stopSelect(page, 4).tap()
     await expect(selCount(page)).toHaveText('2 selected')
     await stopSelect(page, 5).tap()
     expect(await pressed(page)).toEqual([2, 4, 5])
     await stopSelect(page, 4).tap()
     expect(await pressed(page)).toEqual([2, 5])
-    await page.locator('.grd-sel-clear').tap()
+    await clearBtn(page).tap()
     await expect(selCount(page)).toHaveCount(0)
     await stopSelect(page, 3).tap()
     expect(await pressed(page), 'out of the mode a tap selects one again').toEqual([3])
@@ -1291,7 +1295,7 @@ test.describe('the page does not move at 1440px', () => {
     await tick(page, 'Colour 8 500').check(); await l.mark('two ticks (the row reads 2 picked)')
     await pressRandom(page); await l.mark('Random from 2 picks')
     await stopSelect(page, 1).click(); await page.keyboard.press('Control+A')
-    await page.getByRole('button', { name: /^Remove the \d selected stops$/ }).first().click(); await l.mark('bulk delete down to the floor')
+    await page.getByRole('button', { name: 'Delete', exact: true }).click(); await l.mark('bulk delete down to the floor')
     expect(l.count).toBe(16)
     expect(l.drift(), l.drift().join('\n')).toEqual([])
   })
@@ -1320,7 +1324,7 @@ test.describe('the page does not move at 390px (touch)', () => {
     await longPress(page, stopSelect(page, 2)); await l.mark('selection mode (Done in the head row)')
     await stopSelect(page, 4).tap(); await l.mark('two selected')
     await chips(page).nth(1).tap(); await l.mark('bulk colour')
-    await page.locator('.grd-sel-clear').tap(); await l.mark('Done')
+    await clearBtn(page).tap(); await l.mark('Done')
     await closeGradientControls(page)
     // Opening the sheet collapsed the Random tray (it stays collapsed on close); open it for the ticks.
     await openRandomSettings(page)
