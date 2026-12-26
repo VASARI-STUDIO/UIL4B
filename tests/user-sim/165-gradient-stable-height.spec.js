@@ -1225,9 +1225,13 @@ for (const [w, h] of [[390, 844], [390, 664], [320, 568]]) {
       await expect(stopRows(page)).toHaveCount(5)
       await page.waitForTimeout(150)
       expect(await sheet(), 'after a removal').toBe(before)
-      await panelOf(page).getByRole('button', { name: 'Colour, keep on Random', exact: true }).tap()
+      // The keep buttons sit under the list: bring one into view first, then the press itself moves nothing.
+      const lock = panelOf(page).getByRole('button', { name: 'Colour, keep on Random', exact: true })
+      await lock.scrollIntoViewIfNeeded()
+      const at = await sheet()
+      await lock.tap()
       await page.waitForTimeout(150)
-      expect(await sheet(), 'after a lock').toBe(before)
+      expect(await sheet(), 'after a lock').toBe(at)
     })
 
     test('picking a stop still brings its colour field and position into view', async ({ page }) => {
