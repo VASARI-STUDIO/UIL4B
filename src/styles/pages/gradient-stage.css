@@ -11,6 +11,13 @@
 }
 
 .grd .grd-stage { touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 18px; overflow: hidden; }
+@media (min-width: 768px) {
+  .grd.tl .tl-main .grd-canvas { border-radius: 0; }
+  .grd.tl .tl-main > .grd-rail-wrap { padding-inline: 48px; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .grd.tl .tl-main > .grd-rail-wrap { padding-inline: 40px; }
+}
 .grd .grd-stage.is-turn { cursor: grab; }
 .grd .grd-stage.is-add { cursor: copy; }
 .grd .grd-stage.is-held { cursor: grabbing; }

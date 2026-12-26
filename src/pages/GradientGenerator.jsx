@@ -36,6 +36,8 @@ import { useEscapeLayer } from '../components/palette/escapeLayer'
 import { hexToOklch } from '../utils/colors'
 import { normaliseHex, newStopColour, presetMatches } from '../utils/gradientEdit'
 import { labelFor, paletteChips, activeShades } from '../utils/paletteRoles'
+import { DEFAULT_DESIGN } from '../data/designDefaults'
+import CssLines from '../components/tool/GradientCssLines'
 import { allColoursLocked, nextPaintTarget } from '../utils/gradientPaint'
 import { NO_GEOMETRY_LOCKS, normaliseStop, normaliseStops, clearStopLocks, hasStopLock, setStopLock, parseGeometryLocks, lockedRollOptions } from '../utils/gradientLocks'
 import MenuSelect from '../components/tool/MenuSelect'
@@ -740,6 +742,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     const hasOwn = !!carriedPalette || saved?.stops?.some?.((s) => s?.color)
     return hasOwn ? (saved?.angle ?? DEFAULT_ANGLE) : DEFAULT_ANGLE
   })
+  // True only when the stops below are the stock opening gradient: nothing saved, carried or drafted.
+  const openedOnDefault = useRef(false)
   const [stops, setStops] = useState(() => {
     if (carriedPalette) return normaliseStops(stopsFromColors(carriedPalette.colors))
     const saved = design?.gradient?.stops
@@ -751,10 +755,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     // navy-to-indigo (up to four colours, so the ramp stays readable).
     const own = (design?.palette?.colors || []).filter(isValidHex).slice(0, 4)
     if (own.length >= 2) return normaliseStops(stopsFromColors(own))
+    openedOnDefault.current = true
     return normaliseStops(DEFAULT_STOPS())
   })
   // The opening gradient starts on its middle stop; a carried or saved one on its first.
-  const [activeStop, setActiveStop] = useState(() => (stops.length === OPENING_GRADIENT.stops.length && stops.every((s, i) => s.color === OPENING_GRADIENT.stops[i].color) ? 1 : 0))
+  const [activeStop, setActiveStop] = useState(() => (openedOnDefault.current ? 1 : 0))
   // Stops selected together (indices). Fewer than two is not a multi-selection:
   // the active stop alone is. `selMode` is the touch way in, where a long press
   // starts selecting and every tap after it adds or removes a stop.
@@ -2135,7 +2140,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const fromProject = projectSources.find((s) => s.key === srcKey) || null
   // With one palette colour the row is that colour, then the starters that fill the rest of a row.
   const starters = STARTER_COLOURS.map((c) => ({ hex: c.hex, label: c.name }))
-  const starterRow = chips.length === 1
+  // The palette every new project starts with is not the visitor's own colour: show the ten starters.
+  const stockPalette = !phoneBar && chips[0]?.hex.toUpperCase() === DEFAULT_DESIGN.palette.colors[0]
+  const starterRow = chips.length === 1 && !stockPalette
     ? [...chips, ...starters.filter((c) => c.hex.toUpperCase() !== chips[0].hex.toUpperCase()).slice(0, MAX_CHIPS - 1)]
     : starters
   const rowColours = fromProject
@@ -2300,7 +2307,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
                 </span>
               </button>
             </div>
-            <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{exportCode}</code></pre>
+            <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{effFmt === 'css' && !phoneBar ? <CssLines code={exportCode} /> : exportCode}</code></pre>
           </div>
   )
 
@@ -2552,7 +2559,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const ownName = (i) => !!stops[i] && !labelFor(stops[i].color, roleDesign).custom
   const meshPoints = meshLayoutPoints(stops, fxOklch, layouts.mesh)
   const meshIndex = Math.min(activeStop, meshPoints.length - 1)
-  const chipRow = rowColours.length > MAX_CHIPS ? rowColours.slice(0, MAX_CHIPS - 1) : rowColours
+  const frameCap = STARTER_COLOURS.length
+  const chipRow = rowColours.length > frameCap ? rowColours.slice(0, frameCap - 1) : rowColours
   const chip = (c) => <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
   const widePanel = !phoneBar && (
     <GradientPanel

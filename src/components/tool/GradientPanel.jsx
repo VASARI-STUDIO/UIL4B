@@ -78,7 +78,7 @@ function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlen
     )
   }
   const angleField = (
-    <div className="grd-angle">
+    <div className="grd-ang">
       <span className="grd-lab" aria-hidden="true">Angle</span>
       <AngleWheel label="Angle" ariaLabel="Gradient angle" numberLabel="Gradient angle in degrees" value={angle}
         onChange={onAngle} locked={locked} onLockedPress={onLockedPress} />
@@ -192,7 +192,7 @@ function Stops({
         </>
       ) : (
         <div className="grd-keeprow">
-          <span className="grd-keep-words">Keep {ownName(active) || mesh ? 'this' : roleOf(active)} on Random</span>
+          <span className="grd-keep-words">Keep {ownName(active) || mesh ? 'this' : roleOf(active)}<br /> on Random</span>
           <span className="grd-grow" />
           {[['colour', 'Colour', chosen.lockColour], ['position', 'Position', chosen.lockPosition]].map(([kind, label, kept]) => (
             <button key={kind} type="button" className={`grd-tg${kept ? ' is-on' : ''}`} aria-pressed={!!kept} aria-label={`${label}, keep on Random`}
