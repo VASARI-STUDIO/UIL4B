@@ -104,7 +104,7 @@ export function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend,
 export function Stops({
   stops, mesh, roleOf, ownName, targets, active, picked, multi, selecting, full, locked, onLockedPress, listRef, reveal, onListKey,
   HexInput, onHex, onPos, onSelectRow, onHold, onHoldEnd, onRowMenu, onPick, onRemove, onAdd, onStartSelect, onEndSelect,
-  onLock, note, points, message, tall, renderSwatch,
+  onLock, note, points, message, painting, tall, renderSwatch,
 }) {
   const n = stops.length
   const chosen = stops[active] || stops[0]
@@ -128,6 +128,8 @@ export function Stops({
       // On a phone the sheet scrolls, not the list, under its 52 px header.
       const box = list.closest('.grd-sheet-body')
       if (box) {
+        // A colour press moves on to the next stop; the colours stay under the finger.
+        if (painting) return
         const a = row.getBoundingClientRect()
         const b = box.getBoundingClientRect()
         if (a.top < b.top + 52) box.scrollTop -= b.top + 52 - a.top
@@ -142,7 +144,7 @@ export function Stops({
     // Again after the frame: scroll snapping can put the old row back when the list resizes.
     const frame = requestAnimationFrame(show)
     return () => cancelAnimationFrame(frame)
-  }, [active, n, message, selecting, multi, picked, listRef, reveal])
+  }, [active, n, message, painting, selecting, multi, picked, listRef, reveal])
   const word = mesh && n < 6 ? 'Points' : 'Stops'
   const hidden = view.fit < n
   return (
@@ -272,7 +274,7 @@ export function Paint({ paint }) {
         {!onTints && <MenuSelect className="grd-paint-src" ariaLabel="Colour source" value={source} options={sourceOptions} onChange={onSource} />}
       </div>
       <div className="grd-sub">
-        <span id="grd-paint-status" role="status">{line}</span>
+        <span id="grd-paint-status" role="status" title={line}>{line}</span>
         <span className="grd-grow" />
         {onTints ? !isPro && <TintsMore /> : makePalette && <Link to="/create/palette">Make a palette</Link>}
       </div>

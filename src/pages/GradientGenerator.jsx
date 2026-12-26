@@ -1495,15 +1495,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     if (!same) { beginEdit(false); setStops(painted) }
     const next = multi ? activeStop : nextPaintTarget(painted, activeStop)
     if (next !== activeStop) { setActiveStop(next); anchorRef.current = next }
-    // The panel names stops as its list does; phones keep the numbers.
-    const who = (i) => (phoneBar ? `Stop ${i + 1}` : panelName(labelFor(painted[i].color, roleDesign), painted, i, type === 'Mesh'))
-    const then = (i) => (phoneBar ? `stop ${i + 1}` : who(i))
+    // Stops are named as the list names them. The short colour name keeps the line to one row.
+    const who = (i) => panelName(labelFor(painted[i].color, roleDesign), painted, i, type === 'Mesh')
+    const colour = name.replace(/^Starter /, '')
     let text
-    if (multi) text = `${targets.length} selected stops ${same ? 'are already' : 'set to'} ${name}.`
-    else if (same) text = `${who(activeStop)} is already ${name}.`
-    else text = `${who(activeStop)} set to ${name}.${next !== activeStop ? ` Next: ${then(next)}.` : ''}`
+    if (multi) text = `${targets.length} selected stops ${same ? 'are already' : 'set to'} ${colour}.`
+    else if (same) text = `${who(activeStop)} is already ${colour}.`
+    else text = `${who(activeStop)} set to ${colour}.${next !== activeStop ? ` Next: ${who(next)}.` : ''}`
     setPaintNote({ text, key: paintKey(multi ? targets : [next], painted), n: ++paintCount.current })
-  }, [guardEdit, targets, stops, multi, activeStop, beginEdit, phoneBar, roleDesign, type])
+  }, [guardEdit, targets, stops, multi, activeStop, beginEdit, roleDesign, type])
 
 
   // Reset clears every lock: the stops are replaced and the geometry locks go too.
@@ -2230,7 +2230,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         moot: shapeMoot,
   }
   const stopsProps = {
-        stops, points: isMesh && stops.length < 6 ? meshPoints : null, message: !!messages.message, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
+        stops, points: isMesh && stops.length < 6 ? meshPoints : null, message: !!messages.message, painting: !!noteNow, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
         locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, reveal: revealRef, onListKey: onStopListKey, note: pickNote,
         HexInput: StopHexInput,
         onHex: (i, v) => updateStops(targetsFor(i), { color: v }, false),

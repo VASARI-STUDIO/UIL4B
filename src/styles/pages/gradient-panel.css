@@ -200,6 +200,8 @@
   .grd .grd-pro { color: var(--t62); font-size: 13px; }
   .grd .grd-sub { display: flex; align-items: center; gap: 8px; min-height: 24px; color: var(--t72); font-size: 14px; }
   .grd .grd-sub a { color: inherit; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+  /* One line, so the colours never move under a press. With no colours below it, it may wrap. */
+  .grd .grd-sub:has(~ .grd-chips > *, ~ .grd-tn) > [role="status"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grd :is(.grd-side, .grd-sheet-in) .grd-chips { display: grid; grid-template-columns: repeat(10, 24px); justify-content: space-between; gap: 4px; margin: 0; padding: 4px 0; }
   .grd :is(.grd-side, .grd-sheet-in) .grd-chips .grd-chip { width: 24px; height: 24px; min-width: 0; border-radius: 50%; }
   .grd :is(.grd-side, .grd-sheet-in) .grd-chips-more { display: grid; place-items: center; height: 30px; color: var(--t72); font-size: 13px; }
