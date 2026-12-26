@@ -276,7 +276,7 @@ test.describe('the /login page hands the visitor on', () => {
     await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/projects')
     // Retries: the URL leaves /login before the page does (see the test below).
     await expect(page.getByRole('heading', { level: 1, name: 'Log in or create an account' }), 'the log-in form is still showing').toHaveCount(0)
-    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
   })
 
   // MUTATION: as above. Signing in on a bare /login then lands on /home.
@@ -288,7 +288,7 @@ test.describe('the /login page hands the visitor on', () => {
 
     await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
     await expect.poll(() => new URL(page.url()).pathname, { timeout: 15000 }).toBe('/projects')
-    await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
     expect(await page.evaluate((k) => sessionStorage.getItem(k), RESUME_KEY), 'the workspace was stashed as a resume target').toBeNull()
   })
 
@@ -455,7 +455,7 @@ test.describe('the sign-in popup carries a picture pane from 768 up', () => {
     watch(page, 'visitor interrupted at Save')
     await go(page, '/palette')
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true }).click()
+    await page.locator('.sav').getByRole('button', { name: 'Log in to save' }).click()
     const dialog = page.getByRole('dialog', { name: /create your free account/i })
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveAttribute('data-gate', 'save')

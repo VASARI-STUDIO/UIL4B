@@ -304,14 +304,13 @@ test('the reminder bar is a third row in the strip and re-checks on focus', () =
 
 test('onboarding says to check the inbox, or that the send failed', () => {
   const src = stripComments(read('src/pages/Onboarding.jsx'))
-  assert.match(src, /Check your inbox: we sent a verification link to/)
-  assert.match(src, /Your verification link didn't send\./)
+  assert.match(src, /Check your inbox to confirm your email\./)
+  assert.match(src, /Your confirmation email didn’t send\. You can resend it from Settings\./)
   // The status region is on the page before the line arrives, so it is announced.
-  assert.match(src, /<div role="status" className="ob-verify-wrap">\s*\{lineReady && verifyLine && \(\s*<p className=\{`ob-verify\$\{signupVerification === 'failed' \? ' is-failed' : ''\}`\}/)
-  // A failed send is read in the ink colour, and a long address wraps.
-  const css = read('src/styles/pages/v3-onboarding.css')
-  assert.match(css, /\.ob-verify \{[^}]*overflow-wrap: anywhere;/)
-  assert.match(css, /\.ob-verify\.is-failed \{ color: var\(--v3-ink\); \}/)
+  assert.match(src, /<div role="status" className="ob-hey">/)
+  assert.match(src, /lineReady && <p className="ob-hello is-failed"/)
+  // A failed send is read in the danger colour.
+  assert.match(read('src/styles/pages/v3-onboarding.css'), /\.ob-hello\.is-failed[^{]*\{ color: var\(--danger\); \}/)
 })
 
 test('an email change is proved by a link to the new address before it applies', () => {

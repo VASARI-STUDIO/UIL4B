@@ -3,6 +3,7 @@
 // Seen to fail: take `ui-ring` off any button below, or out of the ring rule in global.css.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -18,7 +19,7 @@ const BUTTONS = [
   ['/discover/buttons', 'Open', (p) => p.locator('.blib-act--open')],
   ['/learn/help', 'Contact support', (p) => p.locator('.hlp-contact-link:visible')],
   ['/learn/help', 'Feedback', (p) => p.locator('.global-feedback-btn')],
-]
+].filter(([route]) => !isHeldRoute(route))
 
 for (const [route, name, find] of BUTTONS) {
   test(`${route}: ${name} wears the ring on hover`, async ({ page }) => {

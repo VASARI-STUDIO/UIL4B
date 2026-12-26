@@ -382,3 +382,12 @@ test('a colour listed twice does not hide another device’s colour', async () =
   await a.push()
   assert.deepEqual((await account()).list[0].savedColors.map((c) => c.hex).sort(), ['#AAAAAA', '#BBBBBB'])
 })
+
+test('a date too far ahead to move on counts as no date, and the change still goes through', () => {
+  const far = '+275760-09-13T00:00:00.000Z'
+  const strange = { ...base(), updatedAt: T(1), nameAt: far, archivedAt: far, designAt: far }
+  assert.equal(nextStamp(far, T(2)), T(2))
+  assert.equal(nextStamp('9999-12-31T23:59:59.999Z', T(2)), '9999-12-31T23:59:59.999Z')
+  const renamed = { ...strange, name: 'Wharf', ...stampParts(strange, ['name'], T(2)) }
+  assert.equal(mergeProjects([renamed], [strange]).list[0].name, 'Wharf')
+})

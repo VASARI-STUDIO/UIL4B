@@ -68,6 +68,8 @@
 /* ── Doors: plate on top, title link, one line under ──────────────────────── */
 .srf .srf-row1 { display: grid; grid-template-columns: 2fr 1fr; column-gap: 32px; align-items: start; }
 .srf .srf-row2 { display: grid; grid-template-columns: 1.25fr 1.5fr 1fr; column-gap: 32px; margin-top: 56px; align-items: start; }
+/* Two doors take the first row's columns, so the four plates line up; on a phone each takes a full row. */
+.srf .srf-row2--pair { grid-template-columns: 2fr 1fr; }
 .srf .srf-door { position: relative; min-width: 0; border-radius: 12px; transition: transform 120ms var(--srf-ease); }
 .srf .srf-door:has(.srf-door-t:active) { transform: scale(.97); }
 .srf .srf-door:has(.srf-door-t:focus-visible) { outline: 2px solid var(--srf-ink); outline-offset: 8px; }
@@ -115,6 +117,12 @@
 [data-theme="dark"] .srf .srf-btns .btn-outline { --button-line: #EFEEEA; --button-fg: #EFEEEA; }
 .srf .srf-fonts { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 24px; }
 .srf .srf-fonts span { display: block; overflow: hidden; font-size:calc(32px * var(--ws-t,1)); font-weight: 500; line-height: 1.25; color: var(--srf-ink); white-space: nowrap; text-overflow: ellipsis; }
+/* The wide plate shows the three faces side by side, under the three palettes above. */
+@media (min-width: 768px) {
+  .srf .srf-row2--pair .srf-fonts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 8px; padding: 0; }
+  .srf .srf-row2--pair .srf-fonts span { padding-left: 24px; font-size: calc(16px * var(--ws-t, 1)); line-height: 24px; }
+  .srf .srf-row2--pair .srf-fonts span::before { content: 'Aa'; content: 'Aa' / ''; display: block; margin-bottom: 4px; font-size: 72px; line-height: 80px; letter-spacing: -.02em; }
+}
 .srf .srf-icons { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 28px); gap: 20px; align-content: center; justify-content: center; color: var(--srf-ink); }
 .srf .srf-icons svg { display: block; width: 28px; height: 28px; }
 
@@ -245,6 +253,10 @@ html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
   .srf .srf-door--ico { grid-column: 1 / -1; }
   .srf .srf-door--ico .srf-plate { height: 120px; }
   .srf .srf-door--ico .srf-icons { grid-template-columns: repeat(6, 28px); grid-template-rows: 28px; }
+  .srf .srf-row2--pair { grid-template-columns: 2fr 1fr; }
+  .srf .srf-row2--pair .srf-door--ico { grid-column: auto; }
+  .srf .srf-row2--pair .srf-door--ico .srf-plate { height: 160px; }
+  .srf .srf-row2--pair .srf-door--ico .srf-icons { grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 28px); }
 }
 @media (max-width: 767px) {
   .srf { --srf-gap-sec: 56px; }
@@ -258,6 +270,10 @@ html[data-reduced-motion="true"] .srf .srf-td-copy { transition: none; }
   .srf .srf-row2 .srf-plate, .srf .srf-door--ico .srf-plate { height: 140px; }
   .srf .srf-btns { flex-direction: column; gap: 12px; }
   .srf .srf-door--ico .srf-icons { grid-template-columns: repeat(3, 28px); grid-template-rows: repeat(2, 28px); }
+  .srf .srf-row2--pair { grid-template-columns: 1fr; }
+  .srf .srf-row2--pair .srf-door--ico { order: 4; }
+  .srf .srf-row2--pair .srf-door--ico .srf-plate { height: 140px; }
+  .srf .srf-row2--pair .srf-door--ico .srf-icons { grid-template-columns: repeat(6, 28px); grid-template-rows: 28px; }
   .srf .srf-door-t { min-height: 24px; }
   .srf .srf-also a { min-height: 0; }
   .srf .srf-also a { position: relative; padding-block: 13px; margin-block: -13px; }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Glyph } from './BookmarkGlyphs.jsx'
 import BookmarkTool from './BookmarkTool.jsx'
@@ -16,8 +16,8 @@ import '../../styles/pages/home-bookmarks.css'
 // THE BOOKMARKS SECTION (`#bookmarks`) FROM 768px UP. Phones have their own (phone/PhoneBookmarks.jsx).
 //
 // Every bookmark's name stands on one side or the other, and its own line runs into the app in the
-// middle. The app always shows a real tool: the one that does the job of the lit name. Scrolling on runs
-// all the names in and opens the app to every tool, each a link (useGathered.js).
+// middle. The app always shows a real tool: the one that does the job of the lit name. Scrolling on holds
+// the section still while all the names run in and the app opens to every tool, each a link (useGathered.js).
 //
 // - The names are one set of radio buttons: one Tab stop, arrows to move, a tap or a pointer to light.
 // - The first few tools show by themselves as the section arrives, once and for under five seconds, so
@@ -27,7 +27,9 @@ import '../../styles/pages/home-bookmarks.css'
 // - A window too short to hold all the names at once (a phone held sideways) keeps them, with the list below.
 
 const STEP_MS = 1700
-const GATHER_MS = 560
+// The names' run and the list's opening, as home-bookmarks.css times them.
+const RUN_MS = 610
+const OPEN_MS = 340
 // Between a name and its line, and from there to where the lines bend: less where the page is narrow.
 const gaps = (width) => (width < 860 ? [12, 6] : [16, 12])
 // Shorter than the bar, the gap under the heading and the names together (home-bookmarks.css).
@@ -50,6 +52,7 @@ export default function HomeBookmarks() {
   const reduced = useReducedMotion()
   const [section, setSection] = useState(null)
   const [heading, setHeading] = useState(null)
+  const [track, setTrack] = useState(null)
   const [stage, setStage] = useState(null)
   const playing = useAutoplaySlot('tour', stage)
   useBookmarkFonts(section)
@@ -61,14 +64,16 @@ export default function HomeBookmarks() {
   const [seen, setSeen] = useState(false)
   // Somebody is choosing: the names that are not lit step back.
   const [choosing, setChoosing] = useState(false)
-  const [view, hold] = useGathered(heading, reduced, GATHER_MS, short)
   const [lines, setLines] = useState(null)
+  const { view, hold, pinned } = useGathered({ heading, track, reduced, run: RUN_MS, open: OPEN_MS, off: short, drawn: !!lines })
+  const measured = useRef('') // the stage's size when the names were last read
 
   if (playing && !seen) { setSeen(true); preloadToolPictures() }
 
   const mark = MARKS[lit]
   const tool = TOOLS.findIndex((t) => t.key === mark.key)
   const open = view === 'app'
+  const moving = view === 'going'
   if (view !== 'names' && (run || choosing)) { setRun(false); setChoosing(false) }
 
   // Where each line starts and ends, read from the names as they are laid out.
@@ -78,29 +83,37 @@ export default function HomeBookmarks() {
     const scale = box.width / stage.offsetWidth
     const W = stage.offsetWidth
     const H = stage.offsetHeight
+    const size = `${W} ${H}`
+    if (moving && measured.current === size) return
+    measured.current = size
     const [gap, lead] = gaps(W)
     // Centred by a transform, so offsetTop is the middle of it.
-    const middle = stage.querySelector(open ? '.bm-win' : '.bm-app')
-    const half = middle.offsetWidth / 2
-    const mid = middle.offsetTop
+    const app = stage.querySelector('.bm-app')
+    const win = stage.querySelector(':scope > .bm-win')
+    const mid = app.offsetTop
     const names = [...stage.querySelectorAll('.bm-name')].map((el) => {
+      // On the move a name is not where it stands, and only its offsets still say where that is.
+      if (moving) return { el, k: Number(el.dataset.k), w: el.offsetWidth - NAME_PAD * 2, x: el.offsetLeft + NAME_PAD, y: el.offsetTop + el.offsetHeight / 2 }
       const r = el.getBoundingClientRect()
       return { el, k: Number(el.dataset.k), w: r.width / scale - NAME_PAD * 2, x: (r.left - box.left) / scale + NAME_PAD, y: (r.top - box.top + r.height / 2) / scale }
     })
-    const next = []
+    // The names' lines and the list's, kept apart: whichever shows has its own from the first frame.
+    const toNames = []
+    const toList = []
     SIDES.forEach((folders, side) => {
       const mine = names.filter((n) => folders.includes(MARKS[n.k].group))
       const bend = Math.max(...mine.map((n) => n.w)) + gap + lead
       mine.forEach((n, i) => {
         const row = i - (mine.length - 1) / 2
-        const at = { W, mid, half, tall: middle.offsetHeight, side, y: n.y, row }
+        const at = (box) => ({ W, mid, half: box.offsetWidth / 2, tall: box.offsetHeight, side, y: n.y, row })
         n.el.style.setProperty('--dx', `${W / 2 - (n.x + n.w / 2)}px`)
         n.el.style.setProperty('--dy', `${mid - n.y}px`)
-        next.push(open ? { k: n.k, ...windowLine(at) } : { k: n.k, ...linePath({ ...at, start: n.w + gap, bend }) })
+        toNames.push({ k: n.k, ...linePath({ ...at(app), start: n.w + gap, bend }) })
+        if (win) toList.push({ k: n.k, ...windowLine(at(win)) })
       })
     })
-    setLines({ W, H, half, items: next })
-  }, [stage, open])
+    setLines({ W, H, toNames, toList })
+  }, [stage, moving])
 
   useLayoutEffect(() => {
     if (!stage) return undefined
@@ -109,7 +122,8 @@ export default function HomeBookmarks() {
     // The names are wider or narrower once their own face has loaded.
     stage.querySelectorAll('.bm-side').forEach((el) => watch.observe(el))
     return () => watch.disconnect()
-  }, [stage, measure])
+    // The list is measured as it opens.
+  }, [stage, measure, open])
 
   // The opening show: each tool in SHOW once, then it rests on the last.
   const at = SHOW.indexOf(lit)
@@ -143,12 +157,14 @@ export default function HomeBookmarks() {
 
   return (
     <section id="bookmarks" ref={setSection} className="bm" aria-labelledby="bm-h">
+      <div ref={setTrack} className="bm-track"><div className="bm-pin">
       <h2 id="bm-h" ref={setHeading} className="bm-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
 
       <div
         ref={setStage}
         className="bm-stage"
         data-view={view}
+        data-pinned={pinned || undefined}
         data-seen={seen || choosing || reduced || undefined}
         data-choosing={choosing || undefined}
         onPointerLeave={(e) => { if (isMouse(e) && !e.currentTarget.contains(document.activeElement)) setChoosing(false) }}
@@ -157,7 +173,7 @@ export default function HomeBookmarks() {
       >
         {lines && (
           <svg key={open ? 'app' : 'names'} className="bm-lines" width={lines.W} height={lines.H} aria-hidden="true">
-            {lines.items.map((l) => (l.d ? (
+            {(open ? lines.toList : lines.toNames).map((l) => (l.d ? (
               <g key={l.k} data-hot={isHot(l.k) || undefined} style={{ ...colours(MARKS[l.k]), '--k': l.k }}>
                 <path d={l.d} pathLength="1" />
                 {!open && <circle cx={l.x} cy={l.y} r="2.5" />}
@@ -192,7 +208,7 @@ export default function HomeBookmarks() {
           ))}
         </fieldset>
 
-        <div className="bm-app" inert={view !== 'names'} onPointerEnter={take} onFocus={take}>
+        <div className="bm-app" inert={open || (moving && !pinned)} onPointerEnter={take} onFocus={take}>
           <div className="bm-app-h"><Logo />UI L4B toolkit</div>
           <Link to={TOOLS[tool].href} className="bm-tool">
             <span key={mark.key} className="bm-art" aria-hidden="true"><BookmarkTool name={mark.key} /></span>
@@ -206,6 +222,7 @@ export default function HomeBookmarks() {
 
         {open && tools}
       </div>
+      </div></div>
       {short && tools}
     </section>
   )

@@ -10,7 +10,7 @@
 //   /onboarding                       AppInner sends every new account here, and the
 //                                     account's document holds an OPEN onboarding
 //                                     record (openedAt, no completedAt)
-//   "Not now" (a link in the header)  the buyer is not dropped on /projects: the stash
+//   "Skip" (a link in the header)  the buyer is not dropped on /projects: the stash
 //                                     takes them back to /checkout/return?session_id=...
 //                                     and the record is now complete
 //
@@ -82,7 +82,7 @@ test('a signed-out buyer on the checkout return signs up, onboards, and is sent 
   expect(doc.email, 'the document is the new buyer\'s').toBe(EMAIL)
   expect(doc.subscription, 'a new account has no plan').toBeUndefined()
 
-  await page.getByRole('link', { name: /^Not now, take me to (checkout|my projects)$/ }).click()
+  await page.getByRole('link', { name: 'Skip for now' }).click()
   await expect.poll(() => here(page), { message: 'the buyer resumes where they were headed, not on /projects' }).toBe(RETURN)
   // The return page shows only the last 8 characters of the session id, as
   // "…p_resume" under Confirmation reference; the full id is not in the page. The URL (the `here` check
@@ -105,7 +105,7 @@ test('the same sign-up with nothing to resume ends on /projects', async ({ page 
 
   await expect.poll(() => new URL(page.url()).pathname).toBe('/onboarding')
   await expect.poll(async () => (await record(page))?.openedAt).toEqual(expect.any(Number))
-  await page.getByRole('link', { name: 'Not now, take me to my projects' }).click()
+  await page.getByRole('link', { name: 'Skip to Dashboard' }).click()
   await expect.poll(() => new URL(page.url()).pathname).toBe('/projects')
   await expect.poll(async () => (await record(page))?.completedAt).toEqual(expect.any(Number))
 })
@@ -157,7 +157,7 @@ test('a brand-new account sends sign_up exactly once, on onboarding, before it i
   expect(sent.completedAt, 'counted before onboarding is finished').toBeNull()
 
   // Leave onboarding for /projects: the flag is down now, and nothing counts again.
-  await page.getByRole('link', { name: 'Not now, take me to my projects' }).click()
+  await page.getByRole('link', { name: 'Skip to Dashboard' }).click()
   await expect.poll(() => new URL(page.url()).pathname).toBe('/projects')
   await expect.poll(async () => (await record(page))?.completedAt).toEqual(expect.any(Number))
   await page.waitForTimeout(500)

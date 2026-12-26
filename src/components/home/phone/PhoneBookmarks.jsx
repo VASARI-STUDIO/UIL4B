@@ -11,7 +11,8 @@ import '../../../styles/pages/home-phone-bookmarks.css'
 
 // THE BOOKMARKS ON A PHONE. Every name hangs side by side and runs down a line into the app. A finger
 // drawn across them lights one at a time, and the card under them names it and opens the tool that
-// does its job. Scrolling on runs all of them into the app and lists the tools (useGathered.js).
+// does its job. Scrolling on holds the section still while all of them run into the app and it lists the
+// tools (useGathered.js).
 //
 // - The strip takes sideways movement only (`touch-action: pan-y`), so the page always scrolls.
 // - Under the picture there is a slider for the keyboard and a real list of links for a screen reader.
@@ -23,7 +24,9 @@ const PAD = 8
 const TILE = 52 // the app tile's centre once it has moved to the card's left edge
 const NAME = 12 // a name's size in px, whatever the visitor's text size
 const MOVE_MS = 420
-const GATHER_MS = 620
+// The names' run and the list's opening, as home-phone-bookmarks.css times them.
+const RUN_MS = 620
+const OPEN_MS = 320
 const SHOW = [0, 2, 4, 6] // the names that light by themselves
 const SHOW_MS = 850
 
@@ -63,12 +66,15 @@ const List = memo(function List() {
 export default function PhoneBookmarks() {
   const reduced = useReducedMotion()
   const [heading, setHeading] = useState(null)
+  const [track, setTrack] = useState(null)
   const [stage, setStage] = useState(null)
   const playing = useAutoplaySlot('tour', stage)
   // Which name is lit; -1 before the first one.
   const [lit, setLit] = useState(-1)
   const [seen, setSeen] = useState(false)
-  const [view, hold] = useGathered(heading, reduced, GATHER_MS)
+  const { view, hold, pinned } = useGathered({ heading, track, reduced, run: RUN_MS, open: OPEN_MS })
+  // Held still, the list opens over the names' box, so there is never a gap between the two.
+  const over = pinned && view === 'app'
   const width = useRef(0)
   const at = useRef(0) // 0 with the app in the middle, 1 with it at the card's edge
   const tile = useRef(null)
@@ -110,7 +116,7 @@ export default function PhoneBookmarks() {
     const text = new ResizeObserver(fit)
     text.observe(probe)
     return () => { watch.disconnect(); text.disconnect() }
-  }, [stage, view, draw])
+  }, [stage, draw])
 
   useLayoutEffect(() => {
     if (!stage || now < 0) return undefined
@@ -174,11 +180,13 @@ export default function PhoneBookmarks() {
 
   return (
     <section id="bookmarks" className="phb" aria-labelledby="bm-h" {...hold}>
+      <div ref={setTrack} className="phb-track"><div className="phb-pin">
       <h2 id="bm-h" ref={setHeading} className="phb-h" tabIndex={-1}>Say goodbye to bookmark folders.</h2>
 
       {/* Two boxes, not one that changes size: the browser would count that as the page jumping. */}
-      {view === 'app' ? (
-        <div key="app" className="phb-stage phb-app" role="group" aria-label="The tools in UI L4B">
+      <div className="phb-boxes">
+      {view === 'app' && (
+        <div key="app" className="phb-stage phb-app" data-over={over || undefined} role="group" aria-label="The tools in UI L4B">
           <p><i><Logo /></i>{`${MARKS.length} bookmarks. One app.`}</p>
           <div className="phb-tools">
             {TOOLS.map((t) => (
@@ -188,9 +196,10 @@ export default function PhoneBookmarks() {
             ))}
           </div>
         </div>
-      ) : (
-        <div key="names" className="phb-stage" ref={setStage} data-seen={seen || reduced || undefined} data-lit={on || undefined} data-going={view === 'going' || undefined} inert={view === 'going'}>
-          <div className="phb-strip" {...strip}>
+      )}
+      {(view !== 'app' || over) && (
+        <div key="names" className="phb-stage" ref={setStage} data-seen={seen || reduced || undefined} data-lit={on || undefined} data-going={view === 'going' || undefined} data-pinned={pinned || undefined} data-under={over || undefined} inert={over || (view === 'going' && !pinned)}>
+          <div className="phb-strip" inert={view !== 'names'} {...strip}>
             <Names />
             <Lines />
             <input
@@ -217,6 +226,8 @@ export default function PhoneBookmarks() {
           </div>
         </div>
       )}
+      </div>
+      </div></div>
       {view !== 'app' && <List />}
     </section>
   )

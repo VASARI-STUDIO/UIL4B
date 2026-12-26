@@ -8,7 +8,7 @@ import { go, signIn, watch } from './helpers.js'
 
 // Every size is read before any is set, so nested text is doubled once.
 const double = (page, roots) => page.evaluate((selector) => {
-  const all = [...new Set([...document.querySelectorAll(selector)].flatMap((root) => [root, ...root.querySelectorAll('*')]))].filter((el) => !el.dataset.doubled)
+  const all = [...new Set([...document.querySelectorAll(selector)].flatMap((root) => [root, ...root.querySelectorAll('*')]))].filter((el) => !el.dataset.doubled && !el.matches('.pnav-tab > span')) // a tab's name follows its tab, and the bar may fit it
   const sizes = all.map((el) => { const style = getComputedStyle(el); return [el, parseFloat(style.fontSize), parseFloat(style.lineHeight) / parseFloat(style.fontSize)] })
   for (const [el, size, ratio] of sizes) { el.dataset.doubled = ''; el.style.setProperty('font-size', `${size * 2}px`, 'important'); if (ratio) el.style.lineHeight = ratio }
 }, roots)
@@ -39,9 +39,9 @@ test.describe('on a phone', () => {
       await double(page, '.pnav, .pnav-tabs')
       await expect.poll(() => outside(page.locator('.pnav-act'))).toEqual([])
       expect(await overlaps(page, CONTROLS)).toEqual([])
+      // MUTATION: drop fitNames in PhoneTabBar.jsx: the names are cut or run together at 320.
+      await expect.poll(() => outside(page.locator('.pnav-tab, .pnav-tab > span')), 'every tab has its whole name').toEqual([])
       expect(await overlaps(page, '.pnav-tab > span')).toEqual([])
-      // MUTATION: put `min-width: 0` back on .pnav-tab in nav-bar.css: the names are cut or run together.
-      expect(await outside(page.locator('.pnav-tab, .pnav-tab > span')), 'every tab has its whole name').toEqual([])
       const gaps = await page.locator('.pnav-tab > span').evaluateAll((els) => els.map((el) => { const words = document.createRange(); words.selectNodeContents(el); return words.getBoundingClientRect() }).map((r, i, all) => (i ? r.left - all[i - 1].right : 99)))
       // MUTATION: drop the names' padding in nav-bar.css: at 390 two names read as one word.
       expect(Math.min(...gaps), 'and a gap before the next one').toBeGreaterThanOrEqual(3.5)
@@ -225,7 +225,7 @@ for (const width of [320, 390, 768, 1440]) {
   })
 }
 
-test('search lines up and its keys have room, at normal size and doubled', async ({ page }) => {
+test('the keys under search have room, at normal size and doubled', async ({ page }) => {
   watch(page, 'someone searching on a computer with large text')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/learn')
@@ -233,18 +233,14 @@ test('search lines up and its keys have room, at normal size and doubled', async
   await expect(page.locator('.cp-item').nth(3)).toBeVisible()
   const read = () => page.evaluate(() => {
     const text = (el) => { const words = document.createRange(); words.selectNodeContents(el); return words.getBoundingClientRect() }
-    const one = (sel) => document.querySelector(sel)
-    const middle = (r) => (r.top + r.bottom) / 2
     return {
-      edge: Math.round(text(one('.cp-try-label')).left - text(one('.cp-section-label')).left),
-      level: Math.abs(middle(text(one('.cp-try-label'))) - middle(text(one('.cp-try-btn')))) <= 1.5,
       room: [...document.querySelectorAll('.cp-footer .cp-kbd')].every((el) => text(el).left - el.getBoundingClientRect().left >= 5),
     }
   })
-  // MUTATION: put `height: 32px` back on .cp-try-btn, or `padding: 0` on the footer's .cp-kbd, in v3-palette.css.
-  expect(await read()).toEqual({ edge: 0, level: true, room: true })
+  // MUTATION: put `padding: 0` on the footer's .cp-kbd, in v3-palette.css.
+  expect(await read()).toEqual({ room: true })
   await double(page, '.cp-panel')
-  expect(await read()).toEqual({ edge: 0, level: true, room: true })
+  expect(await read()).toEqual({ room: true })
 })
 
 for (const name of ['.pnav-find', '.pnav-loginpill']) {

@@ -40,6 +40,7 @@
 // seeing one at the same URL; "no Firebase request" is paired with a reading
 // that could ONLY have come from the entitlement document.
 import { test, expect } from './base.js'
+import { toProjectStep } from './save-panel.js'
 import { go, watch, signIn, firebaseRequests } from './helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { mockThemeApi, printedDoc } from './export-theme-mock.js'
@@ -56,17 +57,24 @@ const CAP = FREE_SAVE_LIMITS.projects
  *  sends New project straight into the Palette
  *  Builder, where a project is named as it is saved — so that is where this
  *  saves: the builder's Save or share menu, which calls the same saveProject()
- *  and holds the same refusal in place (`palette-save-refusal`). */
+ *  and holds the same refusal in place, on the panel's second step. */
 async function saveAProject(page, name) {
   await go(page, '/create/palette')
   await page.getByRole('button', { name: /^Save or share/ }).click()
-  await page.locator('.plb-savemenu').getByLabel('Project name').fill(name)
-  await page.keyboard.press('Enter')
+  const panel = await toProjectStep(page)
+  // At the cap there is no name field: the second step itself is the refusal.
+  const full = panel.getByText(/projects are saved\./)
+  const field = panel.getByLabel('New project')
+  await expect(full.or(field)).toBeVisible()
+  if (await field.count()) {
+    await field.fill(name)
+    await page.keyboard.press('Enter')
+  }
   // The page answers in words either way — "Project saved", or the refusal
   // ProjectContext threw, held under the field it refused. Reading the
   // sentence rather than the project count is deliberate: it is what the user
   // is actually given.
-  const answer = page.locator('[data-testid="palette-save-refusal"], .toast.show').first()
+  const answer = full.or(page.locator('.toast.show')).first()
   await expect(answer).toBeVisible()
   return (await answer.innerText()).trim()
 }
@@ -77,10 +85,10 @@ test.describe('a signed-in free account', () => {
     const account = await signIn(page, { plan: 'free', projects: CAP })
     await go(page, '/projects')
 
-    // The Brands meter says the count (the Today line no longer does); its presence proves the session was accepted.
-    const note = page.locator(".dc-meter")
+    // The count beside the Projects heading; its presence proves the session was accepted.
+    const note = page.locator('.ws-ph').first()
     await expect(note, "a signed-in free account must be told its allowance").toBeVisible()
-    await expect(note).toHaveText(`${CAP} of ${CAP} brands on Free`)
+    await expect(note).toContainText(`Your ${CAP} projects are saved`)
 
     const said = await saveAProject(page, 'One Too Many')
     expect(said, 'the cap must refuse the save in the product’s own words')
@@ -373,7 +381,7 @@ test('a signed-in session makes no request to any Firebase host', async ({ page 
   // /create/alt-text's actual tool — named in `audit-coverage-not-run` as
   // unreachable, and unreachable is what it was.
   await go(page, '/create/alt-text')
-  await expect(page.getByRole('heading', { name: /^Alt Text$/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Alt Text', exact: true })).toBeVisible()
 
   expect(seen, `requests reached Firebase hosts: ${seen.join(', ')}`).toHaveLength(0)
 })

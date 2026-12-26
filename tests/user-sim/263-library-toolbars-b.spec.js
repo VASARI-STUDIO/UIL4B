@@ -23,6 +23,7 @@
 //   - make the heading `tabindex="0"`: "a heading is not focusable" and the Tab test fail.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { chooseFlags } from './icon-category.js'
 import { ICON_PACK_CREDITS } from '../../src/data/iconPackCredits.js'
 
@@ -334,7 +335,7 @@ test.describe('Icon library pack headings: keyboard and layout', () => {
 // Chip rows at 320: the Buttons and Gradients filter chips scroll sideways in ONE row (they do not wrap onto a second line).
 test.describe('Discover chip rows at 320', () => {
   test.use({ viewport: { width: 320, height: 844 }, hasTouch: true, isMobile: true })
-  for (const [name, route] of [['Buttons', '/discover/buttons'], ['Gradients', '/discover/gradients']]) {
+  for (const [name, route] of [['Buttons', '/discover/buttons'], ['Gradients', '/discover/gradients']].filter(([, r]) => !isHeldRoute(r))) {
     test(`${name}: the chip row scrolls and stays on one row`, async ({ page }) => {
       watch(page, `someone browsing the ${name} library on a small phone`)
       await go(page, route)

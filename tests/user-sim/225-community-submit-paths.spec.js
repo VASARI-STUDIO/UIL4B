@@ -68,14 +68,14 @@ function expectOnlyRulesKeys(record) {
 
 /* ── Palette Builder ─────────────────────────────────────────────────────── */
 
-const paletteMenu = (page) => page.getByRole('dialog', { name: 'Save, share and export this palette' })
+const paletteMenu = (page) => page.locator('.sav')
 const paletteDialog = (page) => page.getByRole('dialog', { name: 'Submit palette to the community' })
 
 async function openPaletteForm(page) {
   await page.getByRole('button', { name: 'Save or share' }).click()
   const menu = paletteMenu(page)
   await expect(menu).toBeVisible()
-  await menu.getByRole('button', { name: 'Submit to the community…' }).click()
+  await menu.getByRole('button', { name: /Submit to the community/ }).click()
   await expect(paletteDialog(page)).toBeVisible()
 }
 
@@ -142,7 +142,7 @@ test.describe('Palette Builder: Submit to the community…', () => {
     watch(page, 'visitor trying to submit a palette')
     await go(page, PALETTE)
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await paletteMenu(page).getByRole('button', { name: 'Submit to the community…' }).click()
+    await paletteMenu(page).getByRole('button', { name: /Submit to the community/ }).click()
     await expect(page.locator('#ui-login-title')).toBeVisible()
     await expect(paletteDialog(page)).toHaveCount(0)
   })

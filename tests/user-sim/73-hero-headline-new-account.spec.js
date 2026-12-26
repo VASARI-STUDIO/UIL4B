@@ -75,8 +75,9 @@
 //
 // Every mutated file was restored from git and re-hashed (SHA-256); the tally
 // and the restores are in the PR body.
+import { savePanel, toProjectStep, newProjectField } from './save-panel.js'
 import { test, expect } from './base.js'
-import { go, watch, signIn, expectRendered, openProjectFromDashboard } from './helpers.js'
+import { go, watch, signIn, expectRendered, openProjectFromDashboard, projectLink } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
@@ -87,21 +88,15 @@ const DESK = [1280, 800]
 const WIDTHS = [PHONE, DESK]
 const THEMES = ['light', 'dark']
 
-/** The kit sheet of the account's latest project, found by its name. */
-/** The newest project's sheet is folded under "Latest brand: parts and links"; open it, then hand back the sheet. */
-const sheetOf = async (page, name) => {
-  const folded = page.locator('.dc-kitd')
-  await folded.waitFor()
-  if (!(await folded.evaluate((el) => el.open))) await folded.locator('summary').click()
-  return page.getByRole('region', { name: `${name}, latest project` })
-}
+/** The saved project's cover on /projects. */
+const coverOf = (page, name) => projectLink(page, name)
 
 /** Name and keep the working design from the Palette Builder's Save or share
  *  menu — where a project is saved since New project goes straight into the
  *  builder. */
 async function saveFromBuilder(page, name) {
-  await page.getByRole('button', { name: /^Save or share/ }).click()
-  await page.locator('.plb-savemenu').getByLabel('Project name').fill(name)
+  if (!(await savePanel(page).count())) await page.getByRole('button', { name: /^Save or share/ }).click()
+  await (await newProjectField(page)).fill(name)
   await page.keyboard.press('Enter')
 }
 
@@ -210,36 +205,26 @@ test.describe('a new account starts empty', () => {
         // Nothing was seeded: no project of any kind, and specifically not the one that
         // used to be there. A project is a brand row with its name as a link; an empty account's
         // Brands list holds only the one "Start your first brand" row, which names no brand.
-        await expect(page.getByRole('link', { name: /^Open project/ })).toHaveCount(0)
-        await expect(page.getByTestId('brand-rows').locator('a.bn')).toHaveCount(0)
-        await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(1)
-        await expect(page.getByTestId('brand-rows')).toContainText('Start your first brand')
+        await expect(page.locator('.ws li[data-project]'), 'nothing is listed as a saved project').toHaveCount(0)
         await expect(page.getByText('Default Project')).toHaveCount(0)
 
-        // The example kit sits in the lead slot where the newest project would be, under its own
-        // heading. The page does not tell an account with no projects that it has none; it shows
-        // what a kit is and names the one action.
-        const empty = page.getByRole('region', { name: 'Start your first brand kit' })
-        await expect(empty).toBeVisible()
-        await expect(empty.getByRole('heading', { name: 'Start your first brand kit' })).toBeVisible()
+        // The example covers say they are samples, and are not links.
+        const samples = page.locator('.ws-covers li').filter({ hasText: 'Sample' })
+        await expect(samples).toHaveCount(2)
+        await expect(samples.getByRole('link')).toHaveCount(0)
+        await expect(page.locator('.ws-tools li[data-tool="palette"] a')).toHaveAttribute('href', '/create/palette')
 
-        // IT SAYS WHAT TO DO NEXT: the example is labelled as one, and its first part opens
-        // the Palette Builder.
-        await expect(empty).toContainText('This one is an example: the UI L4B kit.')
-        await expect(empty.getByRole('link', { name: 'Open in Palette Builder' })).toHaveAttribute('href', '/create/palette')
-
-        // THE FIRST SCREEN CARRIES A WAY TO MAKE ONE. An empty Brands block sits above the tool lists on a phone, so
-        // New brand is measured before any scroll: inside the viewport, and hit-testing to itself, not the tab bar.
-        const newBtn = page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })
-        await expect(newBtn, 'exactly one New brand is on the page').toHaveCount(1)
+        const newBtn = page.locator('.ws [data-new]')
+        await expect(newBtn, 'exactly one New project is on the page').toHaveCount(1)
+        await expect(newBtn).toContainText('New project')
         const first = await newBtn.evaluate((el) => {
           const r = el.getBoundingClientRect()
           const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
           return { top: Math.round(r.top), bottom: Math.round(r.bottom), vh: window.innerHeight, scrolled: window.scrollY, hit: at === el || el.contains(at) }
         })
         expect(first.scrolled).toBe(0)
-        expect(first.bottom, `New brand runs y=${first.top}..${first.bottom} in a ${first.vh}px viewport`).toBeLessThanOrEqual(first.vh)
-        expect(first.hit, 'something (the tab bar?) paints over New brand on the first screen').toBe(true)
+        expect(first.bottom, `New project runs y=${first.top}..${first.bottom} in a ${first.vh}px viewport`).toBeLessThanOrEqual(first.vh)
+        expect(first.hit, 'something (the tab bar?) paints over New project on the first screen').toBe(true)
 
         const cta = newBtn
         await expect(cta).toBeVisible()
@@ -275,7 +260,7 @@ test.describe('a new account starts empty', () => {
     await expectRendered(page, '/projects')
     // The sheet replaces the page's loading state once the account's (empty) project list
     // arrives, so the outline is read only once its heading is there.
-    await expect(page.locator('.db-sheet h2'), 'the empty-state sheet never replaced the loading state').toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.ws [data-new]'), 'the empty state never replaced the loading state').toBeVisible({ timeout: 15000 })
 
     const outline = await page.evaluate(() =>
       [...document.querySelectorAll('main h1, main h2, main h3, main h4, main h5, main h6')]
@@ -283,16 +268,12 @@ test.describe('a new account starts empty', () => {
 
     expect(outline.length, 'the page rendered no headings at all').toBeGreaterThan(1)
     expect(outline[0].level, 'the page must open on its h1').toBe(1)
-    const at = outline.findIndex((h) => h.text === 'Start your first brand kit')
-    const heading = outline[at]
-    expect(heading, 'the example kit’s heading is not in the outline').toBeTruthy()
-    // The sheet is the page's lead section, so its heading is an h2 directly under the h1.
-    expect(heading.level, 'the sheet’s heading must be an h2, one level under the page title').toBe(2)
-    // The page title is the tools launcher's; the Brands block and the sheet follow it as sections.
-    expect(outline[0], 'the page title opens the outline').toEqual({ level: 1, text: 'Your tools' })
+    const heading = outline.find((h) => h.text === 'Projects')
+    expect(heading, 'the projects heading is not in the outline').toBeTruthy()
+    expect(heading.level, 'an h2, one level under the page title').toBe(2)
+    expect(outline[0], 'the page title opens the outline').toEqual({ level: 1, text: 'Your workspace' })
     expect(outline.filter((h) => h.level === 1), 'the page has one h1').toHaveLength(1)
 
-    // No level may jump by more than one from the one before it.
     for (let i = 1; i < outline.length; i += 1) {
       expect(outline[i].level - outline[i - 1].level,
         `the outline jumps from h${outline[i - 1].level} "${outline[i - 1].text}" to `
@@ -305,21 +286,13 @@ test.describe('a new account starts empty', () => {
     // The property is that every graphic in the sheet is hidden from assistive technology except
     // the one that says something, however many there are. The sheet itself must be found, so a
     // selector that stops matching cannot report it clean by reading nothing.
+    // The sample pictures are decoration: a screen reader hears their captions, not the drawings.
     const marks = await page.evaluate(() => {
-      const panel = document.querySelector('.db-sheet')
-      if (!panel) return null
-      // The colour plates are the graphics that say something (the palette and the semantic colours,
-      // each a single labelled image, their swatches plain spans); every other graphic stays hidden.
-      const graphics = [...panel.querySelectorAll('svg, img, [role="img"]')]
-      const announced = graphics.filter((g) => !g.closest('[aria-hidden="true"]'))
-      const plates = announced.filter((g) => g.matches('.db-plate.pal[role="img"]') && g.getAttribute('aria-label'))
-      return { found: graphics.length, announced: announced.length, labelled: plates.length, palette: plates.filter((g) => g.getAttribute('aria-label').startsWith('Palette: ')).length }
+      const graphics = [...document.querySelectorAll('.ws-covers svg, .ws-covers img, .ws-covers [role="img"], .ws-covers .cover-art')]
+      return { found: graphics.length, announced: graphics.filter((g) => !g.closest('[aria-hidden="true"]')).length }
     })
-    expect(marks, 'the example kit sheet itself is not on the page').not.toBeNull()
-    expect(marks.found, 'the probe found no graphics to judge').toBeGreaterThan(3)
-    expect(marks.announced - marks.labelled, `${marks.announced - marks.labelled} of the sheet’s ${marks.found} graphic(s) are announced without being a colour plate`).toBe(0)
-    expect(marks.palette, 'the palette is one labelled image').toBe(1)
-    expect(marks.labelled, 'only the palette and the semantic colours are labelled images').toBeLessThanOrEqual(2)
+    expect(marks.found, 'the probe found no graphics to judge').toBeGreaterThan(2)
+    expect(marks.announced, `${marks.announced} of the ${marks.found} sample graphic(s) are announced`).toBe(0)
 
     await context.close()
   })
@@ -331,7 +304,7 @@ test.describe('a new account starts empty', () => {
     await go(page, '/projects')
     await expectRendered(page, '/projects')
 
-    const cta = page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })
+    const cta = page.locator('.ws [data-new]')
     await expect(cta).toBeVisible()
 
     // TAB FROM THE TOP OF THE DOCUMENT rather than calling .focus(): the
@@ -343,15 +316,16 @@ test.describe('a new account starts empty', () => {
       await page.keyboard.press('Tab')
       reached = await page.evaluate(() => {
         const el = document.activeElement
-        return !!el && el.tagName === 'BUTTON' && el.innerText.trim() === 'New brand'
+        return !!el && el.matches('.ws button[data-new]')
       })
     }
-    expect(reached, 'the empty state’s New brand cannot be reached by Tab').toBe(true)
+    expect(reached, 'the empty state’s New project cannot be reached by Tab').toBe(true)
 
     // It has a visible focus ring rather than only a focus state the browser
     // knows about.
     const ring = await cta.evaluate((el) => {
-      const cs = getComputedStyle(el)
+      // The empty tile draws its ring on the picture inside the button.
+      const cs = getComputedStyle(el.querySelector('.ws-art') || el)
       return { outlineWidth: cs.outlineWidth, outlineStyle: cs.outlineStyle, boxShadow: cs.boxShadow }
     })
     expect(
@@ -370,9 +344,9 @@ test.describe('a new account starts empty', () => {
     await saveFromBuilder(page, 'Brand v1')
     await expect(page.locator('.toast.show')).toContainText('Project saved')
     await go(page, '/projects')
-    await expect(await sheetOf(page, 'Brand v1')).toHaveCount(1)
+    await expect(coverOf(page, 'Brand v1')).toHaveCount(1)
     // The example is gone now that it is not true any more.
-    await expect(page.getByRole('region', { name: 'Start your first brand kit' })).toHaveCount(0)
+    await expect(page.locator('.ws-covers li').filter({ hasText: 'Sample' }), 'the samples go once there is real work').toHaveCount(0)
 
     await context.close()
   })
@@ -393,23 +367,23 @@ test.describe('a new account starts empty', () => {
 
     // The Brands meter says the count from two projects on Free, so a new account is read off it by absence:
     // quiet at 0, still quiet at 1 (a seeded slot would make it 2 of 3 here), then exactly "2 of 3" after a second save.
-    const slots = page.locator('.dc-meter')
-    await expect(slots, 'a new account has nothing to count').toHaveCount(0)
+    const slots = page.locator('.ws-ph').first()
+    await expect(slots, 'a new account has used none').toContainText(new RegExp(`0 of ${CAP} free( projects)? used`))
 
     // New project opens the builder without the coach, so the save toast is the plain one.
-    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+    await page.locator('.ws [data-new]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await saveFromBuilder(page, 'Brand v1')
     await expect(page.locator('.toast.show')).toContainText('Project saved')
     await go(page, '/projects')
-    await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(1)
-    await expect(slots, 'one project is one slot used, and the meter waits for two').toHaveCount(0)
+    await expect(page.locator('.ws li[data-project]')).toHaveCount(1)
+    await expect(slots, 'one project is one slot used').toContainText(new RegExp(`1 of ${CAP} free( projects)? used`))
 
-    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+    await page.locator('.ws [data-new]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await saveFromBuilder(page, 'Brand v2')
     await go(page, '/projects')
-    await expect(slots).toHaveText(`2 of ${CAP} brands on Free`)
+    await expect(slots).toContainText(new RegExp(`2 of ${CAP} free( projects)? used`))
 
     await context.close()
   })
@@ -450,18 +424,9 @@ test.describe('an account that already has a Default Project keeps it', () => {
       await go(page, '/projects')
       await expectRendered(page, '/projects')
 
-      const card = await sheetOf(page, 'Default Project')
-      await expect(card, 'an existing account lost its Default Project').toHaveCount(1)
+      await expect(coverOf(page, 'Default Project'), 'an existing account lost its Default Project').toHaveCount(1)
+      await expect(page.locator('.ws-covers li').filter({ hasText: 'Sample' }), 'real work is not shown beside samples').toHaveCount(0)
 
-      // The sheet reads it as complete: all four parts set, each part ticked…
-      await expect(card.locator('.db-meta')).toContainText('4 of 4 parts set')
-      await expect(card.locator('.db-tick')).toHaveCount(4)
-      // The example kit must NOT be on this page: it is not true here.
-      await expect(page.getByRole('region', { name: 'Start your first brand kit' })).toHaveCount(0)
-
-      // NOT JUST PRESENT — INTACT. The project's own page reads every part off
-      // the saved design (the slots on /projects/:id carry these values), so this is the
-      // whole record checked through the product's own reading of it.
       await openProjectFromDashboard(page, 'Default Project')
       const meta = (id) => page.locator(`#pjv-${id} .pjv-bm`)
       await expect(meta('palette')).toHaveText('5 colours')
@@ -484,11 +449,11 @@ test.describe('an account that already has a Default Project keeps it', () => {
     const account = await signIn(page, { plan: 'free', projects: [worked()] })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await expect(await sheetOf(page, 'Default Project')).toHaveCount(1)
+    await expect(coverOf(page, 'Default Project')).toHaveCount(1)
 
     await page.reload({ waitUntil: 'domcontentloaded' })
     await expectRendered(page, '/projects')
-    await expect(await sheetOf(page, 'Default Project')).toHaveCount(1)
+    await expect(coverOf(page, 'Default Project')).toHaveCount(1)
 
     // And in the store, under this account's own key, still exactly one record
     // and still the one that was there. (The fixture seeds localStorage once
@@ -517,40 +482,41 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       await signIn(page, { plan: 'free', projects: 0 })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
-      await expect(page.locator('.db-newwrap').getByRole('button', { name: 'New brand' })).toBeVisible()
+      await expect(page.locator('.ws [data-new]')).toBeVisible()
 
       // ALL THREE, not two. This is the arithmetic the seed was costing: with
       // it, the third of these was the fourth save and was refused. Saved the
       // way a project is saved now — named from the Palette Builder that New
       // project opens.
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+      await page.locator('.ws [data-new]').click()
       await expect(page).toHaveURL(/\/create\/palette$/)
       const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('vs-projects') || '{}')['free.user@uil4b.test']?.length ?? 0)
       for (let i = 1; i <= CAP; i += 1) {
         await saveFromBuilder(page, `Project ${i}`)
         await expect.poll(kept, { message: `save ${i} of ${CAP} was refused — the account did not start with ${CAP} slots` }).toBe(i)
-        await expect(page.locator('[data-testid="palette-save-refusal"]')).toHaveCount(0)
+        await expect(savePanel(page).locator('.sav-go button'), 'the panel is back on its first step').toHaveText(`Saved to Project ${i}`)
+        await expect(savePanel(page).getByRole('alert')).toHaveCount(0)
       }
 
-      // And the next one is refused where it was asked for, in ProjectContext's
-      // words, with a way forward — SaveRefusal.
-      await saveFromBuilder(page, `Project ${CAP + 1}`)
-      const builderRefusal = page.locator('[data-testid="palette-save-refusal"]')
-      await expect(builderRefusal).toBeVisible()
-      await expect(builderRefusal).toContainText(`Your ${CAP} projects are saved.`)
+      // And the next one is refused where it was asked for, with a way forward:
+      // at the cap the panel offers no name field, and says why.
+      await toProjectStep(page)
+      await expect(savePanel(page).getByLabel('New project')).toHaveCount(0)
+      await expect(savePanel(page)).toContainText(`Your ${CAP} projects are saved.`)
+      await expect(savePanel(page).getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
       expect(await kept(), `the ${CAP + 1}th save must be refused, not made`).toBe(CAP)
 
       // The workspace says so, off the same array: the slot meter is full, the
       // three are there, and New project now explains the cap instead of
       // opening a project that could never be saved.
       await go(page, '/projects')
-      await expect(page.locator('.dc-meter')).toHaveText(`${CAP} of ${CAP} brands on Free`)
-      await expect(page.getByTestId('brand-rows').getByRole('listitem')).toHaveCount(CAP)
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+      await expect(page.locator('.ws-ph').first()).toContainText(`Your ${CAP} projects are saved`)
+      await expect(page.locator('.ws li[data-project]')).toHaveCount(CAP)
+      await page.locator('.ws [data-new]').click()
       const refusal = page.locator('[data-testid="project-create-refusal"]')
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`The Free plan saves up to ${CAP} projects. Pro saves as many as you like.`)
-      await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
+      await expect(refusal).toContainText(`Your ${CAP} projects are saved`)
+      await expect(refusal.getByRole('link', { name: 'Get Pro' })).toHaveAttribute('href', '/plans')
 
       await context.close()
     })

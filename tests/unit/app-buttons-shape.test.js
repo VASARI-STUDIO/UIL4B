@@ -40,6 +40,8 @@ function blocksFor(sel, source = css) {
 
 // Classes on button elements that are not drawn as buttons, by what they are.
 const KEEP = {
+  // All tools on the dashboard is a picture tile in the tool row, the same shape as the tools beside it.
+  dashboardTile: ['ws-go'],
   // the header's destination links draw the current page as a square-cornered 2px bar under the label (a mark, not a button shape)
   activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
@@ -125,9 +127,9 @@ const KEEP = {
     'uh-iconpick-btn',
     // a palette or gradient gallery tile's open button: a transparent hit area over the whole tile, at the tile's 16px corner
     'vpt-open',
-    // the homepage kit viewer's export pages: a page, its filmstrip thumbnail and its grid tile are buttons that
-    // open the page; each is a small picture of an exported page, cornered like the page (6px, 3px, 4px)
-    'kb-page', 'kb-th', 'kb-tile'],
+    // the homepage kit viewer's export pages: a page and its filmstrip thumbnail are buttons that
+    // open the page; each is a small picture of an exported page, cornered like the page (6px, 3px)
+    'kb-page', 'kb-th'],
   // fields drawn as inputs or selects
   field: ['typ-picker-trigger', 'snapv-value', 'rc-dim', 'menu-select-trigger', 'tl-select',
     // the From image dialog's mood sheet button at narrow widths: a select-style trigger showing the current mood

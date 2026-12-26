@@ -3,16 +3,19 @@ import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 're
 import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
 import { warmMenuArt } from './nav/menuModel'
+import { DRIFT, LEAVING, driftingDown, makeTrail, turnedDown } from './nav/menuAim'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../data/navigation'
 import usePopover from '../hooks/usePopover'
 import useExportDesign from '../hooks/useExportDesign'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
+import { holdKeys } from '../utils/searchHold'
+import { searchLine } from '../utils/searchLine'
 import { useBrandKitLaunch } from '../hooks/useBrandKitLaunch'
 import { useProject } from '../contexts/ProjectContext'
+import { SEARCH_EVENT } from '../utils/openSearch'
 import { useAuth } from '../contexts/AuthContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
-import { holdKeys } from '../utils/searchHold'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { isAdminEmail } from '../utils/constants'
 import NavIcon from './NavIcon'
@@ -22,10 +25,11 @@ import ThemeChoice from './ThemeChoice'
 import PhoneTabBar from './nav/PhoneTabBar'
 import HeaderActions from './nav/HeaderActions'
 import SearchWindow from './nav/SearchWindow'
-import { useWarmSearch } from './nav/searchLoader'
+import { useWarmSearch, warmSearch } from './nav/searchLoader'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
+import { opensOnCard } from './nav/barGround'
 import useBarFit from '../hooks/useBarFit'
 import '../styles/menu-stage.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
@@ -70,6 +74,12 @@ const SALES_PATHS = new Set(['/', '/home'])
 
 // How long a pointer rests on a disabled Export before its hint appears.
 const SWITCH_MS = 150
+// Coming to rest on another name while a menu is open is a choice, so its menu need not wait that long.
+const SETTLE_MS = 70
+// A pointer that slips off the panel has this long to come back before the menu goes.
+const LEAVE_MS = 160
+// Where the pointer last moved to. Kept out here because each page draws its own bar.
+let lastPoint = null
 // How long a hover-opened menu waits once the pointer rests elsewhere on the bar.
 const REST_MS = 250
 // A touch on the logo this soon after a route change is ignored.
@@ -215,7 +225,6 @@ function ThemeSeg() {
 }
 
 // The current page's tab flares into the page on two small feet.
-const FEET = <><span className="pnav-foot pnav-foot--l" aria-hidden="true" /><span className="pnav-foot pnav-foot--r" aria-hidden="true" /></>
 
 function initials(profile, user) {
   return initialsOf(profile?.displayName, user?.email)
@@ -274,6 +283,13 @@ function AppHeader() {
   const [panelEntrance, setPanelEntrance] = useState(true)
   const [sheetSection, setSheetSection] = useState('create')
   const [searchOpen, setSearchOpen] = useState(false)
+  // What the search starts with when a page opens it.
+  const [searchSeed, setSearchSeed] = useState('')
+  useEffect(() => {
+    const onAsk = (e) => { setSearchSeed(e.detail?.query || ''); setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true) }
+    window.addEventListener(SEARCH_EVENT, onAsk)
+    return () => window.removeEventListener(SEARCH_EVENT, onAsk)
+  }, [])
   const closeSearch = useCallback(() => setSearchOpen(false), [])
   useWarmSearch()
   // Before paint, so the next key after the one that opened it is already held.
@@ -282,18 +298,6 @@ function AppHeader() {
   // The pick the dialog opens on, fixed when it opens so a re-render of the
   // header cannot move it.
   const [exportPreset, setExportPreset] = useState(null)
-  // Content under the bar closes the current page's tab.
-  const [under, setUnder] = useState(false)
-  useEffect(() => {
-    // The page's first 4px, watched rather than measured on every scroll.
-    const top = document.createElement('div')
-    top.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:4px;pointer-events:none'
-    top.setAttribute('aria-hidden', 'true')
-    document.body.append(top)
-    const seen = new IntersectionObserver(([entry]) => setUnder(!entry.isIntersecting))
-    seen.observe(top)
-    return () => { seen.disconnect(); top.remove() }
-  }, [])
   const navRef = useRef(null)
   useBarFit(navRef)
   const menuRef = useRef(null)
@@ -308,6 +312,16 @@ function AppHeader() {
   // re-fires mouseenter on whatever trigger lands there. Hover-opens wait for a
   // real mousemove after any open/close.
   const hoverLock = useRef(false)
+  // The pointer's recent path, and the name it is on with a swap still waiting.
+  const trail = useRef(null)
+  const reaching = useRef(null)
+  // Every menu still waiting to open is called off, whichever clock it was waiting on.
+  const clearIntent = useCallback(() => {
+    clearTimeout(openTimer.current)
+    openTimer.current = null
+    clearTimeout(reaching.current?.settle)
+    reaching.current = null
+  }, [])
   // How the open menu was opened: a click on a hover-opened trigger pins it.
   const openedBy = useRef(null)
   // Mirror of `open` that is current before the next render, so a hover-open and a
@@ -343,13 +357,14 @@ function AppHeader() {
       panel.style.transformOrigin = '50% 0'
       placeBridge(panel)
     }
-    // The bridge covers the strip between the bar and the panel (y 54 to 72 at 64px bar), across the
-    // panel's width, so the pointer can cross the gap. The panel's box comes from its offsets, not
+    // The bridge covers the strip between the names and the panel, across the panel's width, so the pointer
+    // can cross the gap. It starts where the names end, so it never covers one. The panel's box comes from its offsets, not
     // getBoundingClientRect, so the entrance animation does not skew it.
     const placeBridge = (panel) => {
       const bridge = bridgeRef.current
       if (!bridge) return
-      const strip = 18
+      const names = document.querySelector('.pnav-dest--menu')?.getBoundingClientRect().bottom ?? 0
+      const strip = Math.max(0, Math.min(18, panel.offsetTop - names))
       bridge.style.left = `${panel.offsetLeft}px`
       bridge.style.width = `${panel.offsetWidth}px`
       bridge.style.top = `${panel.offsetTop - strip}px`
@@ -392,13 +407,13 @@ function AppHeader() {
   useEffect(() => {
     const onPointer = (e) => {
       if (navRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return
-      clearTimeout(openTimer.current)
+      clearIntent()
       setOpen(null)
       setMenu(null)
     }
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        clearTimeout(openTimer.current)
+        clearIntent()
         clearTimeout(closeTimer.current)
         const { open: wasOpen, sheet: wasSheet } = stateRef.current
         setOpen(null); setSheet(false); setMenu(null)
@@ -412,20 +427,31 @@ function AppHeader() {
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey) {
         if (document.querySelector('.hcmd-input')) return
         e.preventDefault()
-        setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
+        clearIntent()
+        setOpen(null); setMenu(null); setSheet(false); setSearchSeed(''); setSearchOpen(true)
         return
       }
       if (e.key === SEARCH_KEY && !e.metaKey && !e.ctrlKey && !e.altKey) {
         const el = e.target
         const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
-        // The dashboard's own search takes the key there (it focuses its field).
-        if (!typing && !document.getElementById('dc-q')) {
+        if (!typing && !document.querySelector('dialog[open]')) {
           e.preventDefault()
-          setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
+          clearIntent()
+          setSearchSeed(''); setOpen(null); setMenu(null); setSheet(false); setSearchOpen(true)
         }
       }
     }
-    const onMove = () => { hoverLock.current = false }
+    trail.current ??= makeTrail()
+    const onMove = (e) => {
+      hoverLock.current = false
+      lastPoint = { x: e.clientX, y: e.clientY }
+      trail.current.add(e.clientX, e.clientY)
+      const waiting = reaching.current
+      if (!waiting) return
+      if (e.clientY <= waiting.middle) waiting.reached = true
+      clearTimeout(waiting.settle)
+      waiting.settle = setTimeout(waiting.show, SETTLE_MS)
+    }
     document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
     document.addEventListener('mousemove', onMove, { passive: true })
@@ -434,7 +460,7 @@ function AppHeader() {
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('mousemove', onMove)
     }
-  }, [])
+  }, [clearIntent])
 
   // OTHER SURFACES CAN OPEN A MENU: dispatch a cancelable
   //   new CustomEvent('uil4b:open-menu', { detail: { section: 'create' }, cancelable: true })
@@ -446,6 +472,7 @@ function AppHeader() {
       const id = event.detail?.section
       if (!NAV_SECTIONS.some((s) => s.id === id)) return
       event.preventDefault()
+      clearIntent()
       setMenu(null)
       if (window.matchMedia('(max-width: 767px)').matches) {
         sheetOpener.current = document.activeElement
@@ -466,7 +493,7 @@ function AppHeader() {
     }
     window.addEventListener('uil4b:open-menu', onOpenMenu)
     return () => window.removeEventListener('uil4b:open-menu', onOpenMenu)
-  }, [])
+  }, [clearIntent])
 
   // Opened from the You tab, the sheet starts at the account group.
   useEffect(() => {
@@ -504,14 +531,14 @@ function AppHeader() {
   }, [sheet])
 
   // Entering the panel or its bridge also cancels a pending swap to another trigger.
-  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearTimeout(openTimer.current); openTimer.current = null }
-  const clearIntent = () => { clearTimeout(openTimer.current); openTimer.current = null }
-  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current) }, [])
-  const hoverOpen = (id) => {
+  const clearClose = () => { clearTimeout(closeTimer.current); closeTimer.current = null; clearIntent() }
+  useEffect(() => () => { clearTimeout(openTimer.current); clearTimeout(closeTimer.current); clearTimeout(reaching.current?.settle) }, [])
+  const hoverOpen = (id, event) => {
     clearClose()
     clearIntent()
     if (!finePointer() || hoverLock.current || (open === id && openedBy.current === 'click')) return
     const show = () => {
+      clearIntent()
       openedBy.current = 'hover'
       setPinnedMenu(false)
       setMenu(null)
@@ -520,15 +547,45 @@ function AppHeader() {
     // An open panel swaps to a neighbouring trigger only after a short dwell, so a pointer crossing
     // that trigger on its way to a row in the open panel does not replace the panel under it.
     if (openRef.current === id) return
-    openTimer.current = setTimeout(show, openRef.current ? SWITCH_MS : INTENT_MS)
+    if (!openRef.current) { openTimer.current = setTimeout(show, INTENT_MS); return }
+    // Still moving and still heading down when the wait is over: a slow line to a far picture. The swap then
+    // waits for the pointer to stop here or turn down.
+    const swap = () => {
+      if (driftingDown(trail.current?.heading(DRIFT))) openTimer.current = setTimeout(swap, SETTLE_MS)
+      else show()
+    }
+    openTimer.current = setTimeout(swap, SWITCH_MS)
+    const box = event.currentTarget.getBoundingClientRect()
+    const middle = box.top + box.height / 2
+    trail.current?.add(event.clientX, event.clientY)
+    reaching.current = { show, middle, bottom: box.bottom, into: trail.current?.heading(), reached: event.clientY <= middle }
   }
-  const hoverLeave = (_event, wait = 80) => {
+  const hoverLeave = (_event, wait = LEAVE_MS) => {
     clearIntent()
     clearClose()
     if (openedBy.current !== 'click') closeTimer.current = setTimeout(() => requestOpen(null), wait)
   }
   // Off a trigger but still on the bar: long enough to reach another trigger or the panel, then the menu goes.
-  const triggerLeave = (event) => hoverLeave(event, REST_MS)
+  // Arriving is read from mouseover, not mouseenter: when a menu goes while the pointer is on it, React never
+  // reports that the pointer left it, and so reports no enter for whatever is under the pointer next.
+  const over = useRef(null)
+  const triggerOver = (id, event) => {
+    if (over.current === id) return
+    over.current = id
+    // The page changed under a pointer that never moved: it was clicked here, and nobody asked for a menu.
+    if (lastPoint?.x === event.clientX && lastPoint.y === event.clientY) return
+    hoverOpen(id, event)
+  }
+  const triggerLeave = (event) => {
+    over.current = null
+    const waiting = reaching.current
+    if (waiting) {
+      trail.current?.add(event.clientX, event.clientY)
+      // Turned down into this name's menu before the wait was over: that is the menu wanted.
+      if (event.clientY >= waiting.bottom - 1 && turnedDown(waiting.into, trail.current?.heading(LEAVING), waiting.reached)) waiting.show()
+    }
+    hoverLeave(event, REST_MS)
+  }
   const toggle = (id) => {
     clearIntent()
     clearClose()
@@ -556,7 +613,7 @@ function AppHeader() {
   // Spectrum's "Create a free account" opens: the login popup in its signup
   // mode.
   const startSignup = () => { closeAll(); openLogin({ signup: true }) }
-  const openSearch = () => { closeAll(); setSearchOpen(true) }
+  const openSearch = () => { closeAll(); setSearchSeed(''); setSearchOpen(true) }
   // On a project page the dialog holds that project, as the page's own export
   // action does.
   const openExport = () => {
@@ -767,7 +824,7 @@ function AppHeader() {
     <>
       <nav
         ref={navRef}
-        className={'pnav' + (open || menu ? ' is-expanded' : '') + (under ? ' is-under' : '') + (path.startsWith('/create/') ? ' is-tool' : '')}
+        className={'pnav' + (open || menu ? ' is-expanded' : '') + (opensOnCard(path) ? ' is-card' : '')}
         aria-label="Primary"
         onMouseLeave={hoverLeave}
         onPointerEnter={warmMenuArt}
@@ -809,7 +866,7 @@ function AppHeader() {
                 <div
                   key={section.id}
                   className={'pnav-dest pnav-dest--menu' + (here ? ' is-active' : '') + (open === section.id ? ' is-open' : '')}
-                  onMouseEnter={() => hoverOpen(section.id)}
+                  onMouseOver={(event) => triggerOver(section.id, event)}
                   onMouseLeave={triggerLeave}
                 >
                   <Link
@@ -836,7 +893,6 @@ function AppHeader() {
                   >
                     <Chevron />
                   </button>
-                  {FEET}
                 </div>
               )
             })}
@@ -845,14 +901,12 @@ function AppHeader() {
               <Link className="pnav-dest-link" to="/plans" data-label="Plans" aria-current={owner?.id === 'plans' ? owner.current : undefined} onClick={closeAll}>
                 <span className="pnav-label" data-copy="Plans"><span>Plans</span></span>
               </Link>
-              {FEET}
             </div>
 
             <div className={owner?.id === 'dashboard' ? 'pnav-dest is-active' : 'pnav-dest'}>
               <Link className="pnav-dest-link" to={DASHBOARD_DESTINATION.to} data-label={DASHBOARD_DESTINATION.label} aria-current={owner?.id === 'dashboard' ? owner.current : undefined} onClick={closeAll}>
                 <span className="pnav-label" data-copy={DASHBOARD_DESTINATION.label}><span>{DASHBOARD_DESTINATION.label}</span></span>
               </Link>
-              {FEET}
             </div>
 
           </div>
@@ -862,7 +916,7 @@ function AppHeader() {
             menu={menu}
             onToggleMenu={toggleMenu}
             onCloseMenu={closeAccountMenu}
-            search={{ open: searchOpen, shortcut, onOpen: openSearch }}
+            search={{ open: searchOpen, shortcut, onOpen: openSearch, onReach: warmSearch, ask: searchLine(user) }}
             exporter={{ show: !isSalesPage, canExport, hint: exportHint, latest, dialogOpen: exportOpen, onExport: openExport }}
             youRef={accountBtnRef}
             youPopRef={accountPopRef}
@@ -930,7 +984,7 @@ function AppHeader() {
 
       {activeSection && <div className="mx-shade" data-closing={!open || undefined} aria-hidden="true" />}
       {activeSection && (
-        <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseEnter={clearClose} onMouseLeave={hoverLeave} />
+        <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseOver={clearClose} onMouseLeave={hoverLeave} />
       )}
       {activeSection && (
         <MegaMenu
@@ -1039,7 +1093,7 @@ function AppHeader() {
       />
 
       {searchOpen && (
-        <SearchWindow onClose={closeSearch} />
+        <SearchWindow initialQuery={searchSeed} onClose={closeSearch} />
       )}
       {exportOpen && (
         <Suspense fallback={null}>

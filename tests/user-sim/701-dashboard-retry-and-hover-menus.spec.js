@@ -5,10 +5,10 @@ import { half } from './fixtures/dashboard-projects.js'
 
 const UID = 'test-uid-free'
 const rows = (list) => Object.fromEntries(list.map((p) => [`users/${UID}/projects/${p.id}`, { project: p, updatedAt: p.updatedAt, deletedAt: null }]))
-const FAILED = "Your brands didn't load."
-const empty = (page) => page.locator('.dc-brands .dc-b.first')
+const FAILED = 'Your projects didn’t load'
+const empty = (page) => page.locator('.ws-slot')
 const allow = (page) => page.evaluate(() => window.__UIL4B_TEST_HOLD__.allow())
-const retryButton = (page) => page.locator('.dc-brands .dc-note button')
+const retryButton = (page) => page.locator('.ws-fail button')
 
 test.describe('1: Try again reads the account again', () => {
   test('one press brings an empty account back, without a reload', async ({ page }) => {
