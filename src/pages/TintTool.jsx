@@ -338,8 +338,8 @@ export default function TintTool({ onCopy, toast }) {
   const moreItems = phone
     ? [
         { id: 'import', label: 'Use your palette', onSelect: importPalette },
-        { id: 'copy-scale', label: 'Copy this scale as CSS', onSelect: () => onCopy?.(cssFor(selIndex)) },
-        ...(multi ? [{ id: 'remove', label: `Remove ${selected.hex}`, danger: true, onSelect: () => removeSource(selected.id) }] : []),
+        // One colour's scale is what Copy CSS copies already.
+        ...(multi ? [{ id: 'copy-scale', label: 'Copy this scale as CSS', onSelect: () => onCopy?.(cssFor(selIndex)) }, { id: 'remove', label: `Remove ${selected.hex}`, danger: true, onSelect: () => removeSource(selected.id) }] : []),
         meaning,
         'sep',
         feedback,
@@ -399,7 +399,6 @@ export default function TintTool({ onCopy, toast }) {
       className={big ? 'tn tn-large' : 'tn'}
       bar={bar}
       panelOpen={phone && (adjusting || !!open)}
-      data-one={open ? '' : undefined}
       data-layout={layout}
       data-picking={picking ? '' : undefined}
       data-many={multi ? '' : undefined}

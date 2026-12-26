@@ -7,7 +7,7 @@ const GROW = { desk: 2.1, tab: 1.7, phone: 1.9 }
 const PHONE_ROW = '2.75rem'
 // The narrowest phones set --yours: their hex has a line of its own.
 const YOURS_ROW = 'var(--yours, 6rem)'
-const SAYING_ROW = 'calc(var(--yours, 6rem) + 3.5rem)'
+const SAYING_ROW = 'calc(var(--yours, 6rem) + var(--say, 3.25rem))'
 
 export default function TintScale({ ramp, at, layout, large, label, onPut, ...stepProps }) {
   const scale = useRef(null)
