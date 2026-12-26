@@ -376,8 +376,8 @@ test.describe('settings hierarchy: Bio', () => {
     // The hint names the key for this platform.
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform || '') ? 'Cmd' : 'Ctrl'))
     await expect(count).toContainText(`${mod}+Enter to save`)
-    // Small and quiet: 12px.
-    expect(await count.evaluate((el) => getComputedStyle(el).fontSize)).toBe('12px')
+    // Small and quiet: 14px.
+    expect(await count.evaluate((el) => getComputedStyle(el).fontSize)).toBe('14px')
 
     // Escape backs out without saving.
     await bio.press('Escape')
