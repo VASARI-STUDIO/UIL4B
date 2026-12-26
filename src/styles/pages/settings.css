@@ -99,6 +99,7 @@
 /* fields, edit blocks and messages */
 .stg.stg .settings-row.settings-row--open > .settings-row-main { flex: none; }
 .stg.stg .settings-row--open { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 18px 0 20px; }
+.stg.stg :is(input, textarea)::placeholder { color: var(--sec); opacity: 1; }
 .stg.stg :is(input:not([type="checkbox"]), textarea) { width: 100%; max-width: 440px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--field-line); border-radius: 12px; background: var(--field-fill); color: var(--ink); font: 400 1rem/1.45 var(--font); }
 .stg.stg textarea { min-height: 112px; resize: vertical; }
 .stg.stg .settings-edit-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
@@ -118,13 +119,22 @@
   .stg.stg .settings-nav-item:not(.active):hover { background: var(--wash); }
   .stg.stg .btn:not(:disabled):not([aria-disabled="true"]):hover { background: var(--wash-h); }
   .stg.stg .btn-accent:not(:disabled):not([aria-disabled="true"]):hover { background: color-mix(in srgb, var(--ink) 86%, transparent); }
-  .stg.stg :is(.settings-danger-go, .danger-confirm-go):not(:disabled):hover { background: var(--danger); filter: brightness(.92); }
+  .stg.stg .btn:is(.settings-danger-go, .danger-confirm-go):not(:disabled):not([aria-disabled="true"]):hover { background: var(--danger); filter: brightness(.92); }
   .stg.stg :is(.settings-linkbtn, .sub-active-cancel.btn, .danger-confirm-link, .settings-avatar-remove, .stg-status a, .stg-fcap a):not(:disabled):hover { background: none; text-decoration-thickness: 2px; }
   .stg.stg .stg-back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .stg.stg :is(.theme-seg-btn[aria-pressed="false"], .lang-tile:not(.active), .sub-billing-toggle button[aria-selected="false"]):hover { background: var(--wash); }
 }
 @media (pointer: coarse) {
   .stg.stg :is(.theme-seg-btn, .lang-tile, .sub-billing-toggle button) { min-height: 44px; }
+}
+/* The longest hint stays whole in the narrowest field. */
+@media (max-width: 399.98px) {
+  .stg.stg .settings-row--open input { padding-inline: 12px; }
+  .stg.stg .settings-row--open input::placeholder { font-size: min(1em, 4.1vw); }
+}
+/* A choice too wide to sit beside its label starts under it. */
+@media (min-width: 768px) and (max-width: 899.98px) {
+  .stg.stg.stg.stg .toggle-row > :is(.theme-seg, .lang-grid) { margin-left: 0; }
 }
 @media (min-width: 768px) and (max-width: 1199.98px) {
   .stg.stg .settings-grid { grid-template-columns: 220px minmax(0, 1fr); gap: 32px; }
@@ -138,11 +148,9 @@
   /* Capped by the screen's width so a single long word never leaves it at large text sizes. */
   .stg.stg .stg-title { font-size: min(2.25rem, 13vw); }
   .stg.stg[data-phone-view="section"] .stg-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .stg.stg :is(.stg-status, .stg-fcap) a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -6px; }
+  .stg.stg :is(.stg-status, .stg-fcap, .sub-signin-note) a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -6px; }
   /* The list pushes the buttons down instead of covering Save. */
   .stg.stg .settings-suggest { position: static; margin-top: 4px; }
-  /* A long hint stays whole in a narrow field at large text sizes. */
-  .stg.stg .settings-row--open input::placeholder { font-size: min(1em, 5vw); }
   /* Clear of the site bar and the 44px back bar under it, with room for the focus ring. */
   .stg.stg[data-phone-view="section"] .settings-content :is(a, button, input, textarea, h2) { scroll-margin-top: calc(var(--chrome-h) + 64px); }
   .stg.stg .settings-grid { display: block; margin-top: 24px; }

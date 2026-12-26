@@ -148,3 +148,69 @@ test('signed out, Plan shows both plans and two ways on, with nothing to buy', a
   await expect(plan.getByRole('link', { name: /trial|get pro|buy|upgrade|subscribe/i })).toHaveCount(0)
   await expect(plan.locator('a[href*="/checkout"]')).toHaveCount(0)
 })
+
+// Contrast of an element's words on what is painted behind them.
+const contrast = (el) => {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  const paint = (colours) => {
+    ctx.clearRect(0, 0, 1, 1)
+    for (const c of colours) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1) }
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+  }
+  const light = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const grounds = []
+  for (let n = el; n; n = n.parentElement) grounds.unshift(getComputedStyle(n).backgroundColor)
+  const [hi, lo] = [light(paint(grounds)), light(paint([...grounds, getComputedStyle(el).color]))].sort((a, b) => b - a)
+  return (hi + 0.05) / (lo + 0.05)
+}
+
+for (const theme of ['light', 'dark']) {
+  test(`${theme}: the red buttons stay readable and red under the mouse`, async ({ page }) => {
+    watch(page, `someone about to delete something in the ${theme} theme`)
+    await page.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* private mode */ } }, theme)
+    await signIn(page, { plan: 'free' })
+    await go(page, '/settings?section=data')
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important }' })
+    const check = async (button) => {
+      await page.mouse.move(0, 0)
+      const rest = await button.evaluate((el) => getComputedStyle(el).backgroundColor)
+      await button.hover()
+      expect(await button.evaluate((el) => getComputedStyle(el).backgroundColor), 'the red fill went away on hover').toBe(rest)
+      expect(await button.evaluate(contrast), 'the words fade on hover').toBeGreaterThanOrEqual(4.5)
+    }
+    await page.getByRole('button', { name: 'Clear this browser', exact: true }).click()
+    await check(page.locator('#set-data .settings-danger-go'))
+    await go(page, '/settings?section=account')
+    await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important }' })
+    await page.locator('#set-account').getByRole('button', { name: 'Delete account' }).click()
+    await check(page.getByRole('button', { name: 'Permanently delete' }))
+  })
+}
+
+test.describe('on a 320px touch phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
+
+  test('each password hint is shown whole', async ({ page }) => {
+    watch(page, 'someone changing their password on a small phone')
+    await signIn(page, { plan: 'free' })
+    await go(page, '/settings?section=account')
+    await page.getByRole('button', { name: 'Change password' }).click()
+    const fields = page.locator('#set-account input[type="password"]')
+    await expect(fields).toHaveCount(3)
+    await page.evaluate(() => document.fonts.ready)
+    const cut = await fields.evaluateAll((els) => els.map((el) => {
+      const box = getComputedStyle(el)
+      const hint = getComputedStyle(el, '::placeholder')
+      const ctx = document.createElement('canvas').getContext('2d')
+      ctx.font = `${hint.fontWeight} ${hint.fontSize} ${hint.fontFamily}`
+      const room = el.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight)
+      return { hint: el.placeholder, needs: ctx.measureText(el.placeholder).width, room }
+    }).filter((f) => f.needs > f.room))
+    expect(cut).toEqual([])
+  })
+})
