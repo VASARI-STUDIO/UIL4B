@@ -42,7 +42,7 @@ function NumField({ value, min, max, suffix = '%', label, caption, onCommit, loc
   return caption ? <label className="grd-nf"><span className="grd-lab" aria-hidden="true">{caption}</span>{input}</label> : input
 }
 
-function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlend, keeps, locked, onLockedPress, moot }) {
+export function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlend, keeps, locked, onLockedPress, moot }) {
   const kept = keeps.filter((k) => k.checked)
   const keep = (
     <div className="grd-kp">
@@ -100,10 +100,10 @@ function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlen
   )
 }
 
-function Stops({
+export function Stops({
   stops, mesh, roleOf, ownName, targets, active, picked, multi, selecting, full, locked, onLockedPress, listRef, onListKey,
   HexInput, onHex, onPos, onSelectRow, onHold, onHoldEnd, onRowMenu, onPick, onRemove, onAdd, onStartSelect, onEndSelect,
-  onLock, note, points, message, tall,
+  onLock, note, points, message, tall, renderSwatch,
 }) {
   const n = stops.length
   const chosen = stops[active] || stops[0]
@@ -164,9 +164,11 @@ function Stops({
                 <input type="checkbox" className="grd-ck" checked={on} aria-label={`Select ${name}`} onChange={() => {}} onClick={(e) => onSelectRow(i, e)} />
               )}
               <span className="grd-st-pick" onClick={(e) => { if (!(multi && picked.includes(i))) onSelectRow(i, e) }}>
+                {renderSwatch ? renderSwatch(i, <span style={{ background: s.color }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>) : (
                 <button type="button" className="grd-sw" data-opens={`pick-${i}`} aria-label={`Pick stop ${i + 1} colour`} onClick={() => onPick(i)}>
                   <span style={{ background: s.color }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>
                 </button>
+                )}
               </span>
               <span className="grd-st-hex"><HexInput color={s.color} label={`Stop ${i + 1} hex`} onCommit={(v) => onHex(i, v)} /></span>
               <button type="button" className="grd-stop-select" data-stop={i} aria-pressed={on} aria-label={`Select stop ${i + 1}, ${hex}`}
@@ -223,7 +225,7 @@ function Stops({
   )
 }
 
-function Paint({ paint }) {
+export function Paint({ paint }) {
   const { line, isPro, tab, onTab, tints, source, sourceOptions, onSource, makePalette, chips, hidden, shades, rootRef, roving } = paint
   const onTints = tab === 'tints'
   return (

@@ -1,0 +1,83 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import ToolIcon from './ToolIcon'
+
+// Least picture left above a sheet, by sheet.
+const LEAST = { stops: 148, code: 148, shape: 190, random: 140, pick: 160 }
+// Where a tall sheet may end: under one of these, never through it.
+const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-shape, .grd-tabs, .grd-keeprow, .grd-scale, .grd-gen-row'
+
+function capFor(kind) {
+  const h = window.innerHeight
+  const least = h < 500 ? 84 : h < 640 ? (kind === 'pick' ? 136 : 116) : LEAST[kind] || 148
+  return Math.max(160, h - 160 - least)
+}
+
+/** The phone's one sheet. It sits under the picture and bar, which shrink and stay in view. */
+export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef, children, ...rest }) {
+  const inner = useRef(null)
+  const [height, setHeight] = useState(null)
+  useLayoutEffect(() => {
+    const box = inner.current
+    const sheet = sheetRef.current
+    if (!box || !sheet) return undefined
+    const run = () => {
+      const head = title ? 52 : 0
+      const cap = capFor(kind)
+      let next = head + box.offsetHeight
+      if (next > cap) {
+        const top = box.getBoundingClientRect().top
+        let fit = 0
+        for (const row of box.querySelectorAll(ROWS)) {
+          const bottom = row.getBoundingClientRect().bottom - top
+          if (head + bottom + 8 <= cap) fit = Math.max(fit, bottom)
+        }
+        next = fit ? head + Math.round(fit) + 8 : cap
+      }
+      setHeight(next)
+    }
+    run()
+    window.addEventListener('resize', run)
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
+    ro?.observe(box)
+    return () => { window.removeEventListener('resize', run); ro?.disconnect() }
+  }, [kind, title, sheetRef])
+
+  return (
+    <div ref={sheetRef} className={`grd-sheet grd-sheet--${kind}`} style={height ? { height } : undefined} role="dialog"
+      aria-label="Gradient controls" tabIndex={-1} {...rest}>
+      {title && <p className="grd-sheet-t">{title}</p>}
+      <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={onClose}><ToolIcon name="x" size={20} /></button>
+      <div className="grd-sheet-body" ref={bodyRef}><div ref={inner} className="grd-sheet-in">{children}</div></div>
+    </div>
+  )
+}
+
+const PER_DEGREE = 6
+
+/** The wide angle scale under the thumb: 1 degree steps, a label every 15. Keys and typing live in the field below. */
+export function AngleScale({ value, onChange, locked, onLockedPress }) {
+  const drag = useRef(null)
+  const ticks = []
+  for (let d = Math.ceil((value - 40) / 5) * 5; d <= value + 40; d += 5) ticks.push(d)
+  const wrap = (d) => ((d % 360) + 360) % 360
+  const end = () => { drag.current = null }
+  return (
+    <div className="grd-scale" aria-hidden="true"
+      onPointerDown={(e) => {
+        if (locked) { onLockedPress?.(); return }
+        drag.current = { x: e.clientX, from: value }
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        if (drag.current) onChange(wrap(drag.current.from - Math.round((e.clientX - drag.current.x) / PER_DEGREE)))
+      }}
+      onPointerUp={end} onPointerCancel={end}>
+      {ticks.map((d) => (
+        <span key={d} className={`grd-tick${d % 15 === 0 ? ' is-major' : ''}`} style={{ left: `calc(50% + ${(d - value) * PER_DEGREE}px)` }}>
+          {d % 15 === 0 && <b>{wrap(d)}°</b>}
+        </span>
+      ))}
+      <i className="grd-scale-mark" />
+    </div>
+  )
+}
