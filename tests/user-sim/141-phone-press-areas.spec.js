@@ -29,6 +29,7 @@
 // the header logo already has its press area in global.css.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 const CASES = [
   { route: '/create/tint', sels: ['.tl-btn--square', '.tl-btn--quiet', '.tl-pill'] },
@@ -37,7 +38,7 @@ const CASES = [
   { route: '/discover', sels: ['.srf-door--today .srf-td-l'] },
   { route: '/plans', sels: ['.pl-seg'] },
   { route: '/info', sels: ['.ic-intro-close'] },
-]
+].filter((c) => !isHeldRoute(c.route))
 
 const CONTEXTS = [
   { name: 'fine pointer', opts: {} },

@@ -49,8 +49,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  width: calc(var(--arc-w, 0) * var(--arc-k, 1));
-  height: calc(var(--arc-h, 0) * var(--arc-k, 1));
+  width: var(--arc-w, 0);
+  height: var(--arc-h, 0);
   max-width: 100%;
 }
 /* The shape, drawn at the box's real size so the stroke and corners are exact
@@ -310,10 +310,13 @@
   .arc-page .arc-main { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + var(--tl-gap)); }
 }
 @media (min-width: 901px) {
-  .arc-page .rc-vis-stage { min-height: 264px; }
+  /* The shape fills the frame it has, by whichever side it meets first. */
+  .arc-page .rc-vis-stage { container-type: size; min-height: 264px; }
+  .arc-page .rc-vis-box { width: max(2px, min(92cqw, 92cqh * var(--arc-a, 1))); height: max(2px, min(92cqh, 92cqw / var(--arc-a, 1))); }
 }
 @media (min-width: 1100px) and (min-height: 800px) {
-  .arc-page .rc-vis-stage { --arc-k: 1.5; min-height: 384px; }
+  /* A tall screen gives the frame more height, and the numbers under it stay on the first screen. */
+  .arc-page .rc-vis-stage { min-height: clamp(384px, calc(100dvh - var(--chrome-h) - 368px), 640px); }
 }
 
 /* ── Focus ──────────────────────────────────────────────────────────────── */

@@ -1178,7 +1178,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-copy { transition: opacity 12
     height: 52px;
     margin-inline: calc(-1 * var(--fg-pad));
     padding-inline: var(--fg-padl) var(--fg-padr);
-    background: var(--tl-page);
+    background: var(--card);
+    /* The toolbar's surface carries on through the 12px between them, so no strip shows. */
+    box-shadow: 0 -12px 0 var(--card);
   }
 }
 .fg-page .fg-chips { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none; }
@@ -1338,9 +1340,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-preview--pending .fg-card-nam
 .fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 72px); }
 /* On a phone the search stays under the toolbar while the list scrolls. */
 @media (max-width: 767px) {
-  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; padding-block: 0 8px; background: var(--tl-page); }
+  .fg-page .fg-bar2--phone { position: sticky; top: calc(var(--chrome-h) + 52px); z-index: 25; padding-block: 0 8px; background: var(--card); }
   /* Its ground runs edge to edge, with room above the field for the focus ring. */
-  .fg-page .fg-bar2--phone::before { content: ""; position: absolute; inset: -4px calc(-1 * var(--fg-pad)) 0; z-index: -1; background: var(--tl-page); }
+  .fg-page .fg-bar2--phone::before { content: ""; position: absolute; inset: -4px calc(-1 * var(--fg-pad)) 0; z-index: -1; background: var(--card); }
   .fg-page .fg-bar2--phone:focus-within { z-index: 30; }
   .fg-page .fg-results { scroll-margin-top: calc(var(--chrome-h) + 112px); }
 }

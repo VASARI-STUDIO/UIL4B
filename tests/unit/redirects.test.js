@@ -110,14 +110,14 @@ test('every redirect is permanent, except a page held back for now', () => {
   }
 })
 
-test('a held page is sent to the tools by a temporary redirect and is advertised nowhere', async () => {
+test('a held page is sent on by a temporary redirect and is advertised nowhere', async () => {
   const { prerenderRoutes, clientOnlyRoutes } = await import('../../scripts/route-matrix.mjs')
   const config = vercel()
   const sitemap = read('public/sitemap.xml'), llms = read('public/llms.txt')
   const tables = new Set([...LEGACY_REDIRECTS.map(([from]) => from), ...HELD_ROUTES.map(([from]) => from)])
-  for (const from of ['/auto-builder', '/create/auto-builder', '/compare/coolors', '/compare/guideit']) {
+  for (const [from, lands] of [['/auto-builder', '/tools'], ['/create/auto-builder', '/tools'], ['/compare/coolors', '/tools'], ['/compare/guideit', '/tools'], ['/discover/buttons', '/discover']]) {
     const to = HELD_ROUTES.find(([source]) => source === from)?.[1]
-    assert.equal(to, '/tools', `${from} is held`)
+    assert.equal(to, lands, `${from} is held`)
     assert.ok(!tables.has(to), `${from} would chain`)
     assert.deepEqual(config.redirects.filter((r) => r.source === from), [{ source: from, destination: to, permanent: false }])
     assert.ok(!config.rewrites.some((r) => r.source === from), `${from} is still served`)

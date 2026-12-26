@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {
   clearAtSignOut, SIGN_OUT_LOCAL_KEYS, SIGN_OUT_SESSION_KEYS, PROFILE_CACHE_KEY, ACCOUNTS_KEY,
   isRememberDevice, setRememberDevice, requestDiscardOnSignOut, takeDiscardRequest,
-  cancelDiscardRequest, DISCARD_REQUEST_TTL_MS,
+  cancelDiscardRequest, DISCARD_REQUEST_TTL_MS, SIGNED_OUT_KEY, signOutMark,
 } from '../../src/utils/signOutClear.js'
 import { STORAGE_INVENTORY, releaseCache, emptyMeta } from '../../src/utils/accountSync.js'
 import { CLEAR_EXCEPTIONS, keysToClear } from '../../src/utils/dataExport.js'
@@ -33,7 +33,7 @@ test('every account-bound key in the registry is cleared once work is safe to lo
   assert.ok(bound.length > 20, 'the registry lists the account-bound keys')
   const local = store(Object.fromEntries(bound.map((k) => [k, 'x'])))
   clearAtSignOut({ local, uid: 'A', workIsSafeToLose: true })
-  assert.deepEqual(local.keys(), [], 'nothing account-bound survives')
+  assert.deepEqual(local.keys(), [SIGNED_OUT_KEY], 'nothing account-bound survives')
   for (const key of ['vs-projects', 'vs-project-tombstones', 'vs-prompts', 'vs-current-design', 'vs-onboarded']) {
     assert.ok(SIGN_OUT_LOCAL_KEYS.includes(key), key)
   }
@@ -46,6 +46,27 @@ test('device preferences and public caches stay', () => {
   clearAtSignOut({ local, uid: 'A', workIsSafeToLose: true })
   for (const key of kept) assert.equal(local.has(key), true, `${key} is a device key and stays`)
   for (const key of kept) assert.equal(SIGN_OUT_LOCAL_KEYS.includes(key), false, key)
+})
+
+test('every sign-out leaves a new mark that names nobody', () => {
+  const local = store({ [PROFILE_CACHE_KEY]: PROFILES })
+  assert.equal(signOutMark(local), null)
+  const seen = new Set()
+  for (const workIsSafeToLose of [true, false, true]) {
+    clearAtSignOut({ local, uid: 'A', workIsSafeToLose })
+    assert.match(signOutMark(local), /^[a-z0-9]{4,16}$/)
+    seen.add(signOutMark(local))
+  }
+  assert.equal(seen.size, 3)
+  assert.equal(signOutMark({ getItem() { throw new Error('blocked') } }), null)
+})
+
+test('storage too full for the mark takes it once the clearing has made room', () => {
+  const local = store({ 'vs-projects': 'x' })
+  const set = local.setItem
+  local.setItem = (k, v) => { if (local.has('vs-projects')) throw new Error('QuotaExceededError'); set(k, v) }
+  clearAtSignOut({ local, uid: 'A', workIsSafeToLose: true })
+  assert.notEqual(signOutMark(local), null)
 })
 
 test('saved work stays while it has not reached the account', () => {

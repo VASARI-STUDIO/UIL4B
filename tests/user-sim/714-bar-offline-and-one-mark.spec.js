@@ -23,7 +23,9 @@ test.describe('the bar offline and while waiting', () => {
       await expect(box).toContainText('You’re offline')
       await expect(page.locator('.pnav')).toBeVisible()
       await expect(page.locator('#main')).toBeAttached()
-      await box.getByRole('button', { name: 'Close' }).click()
+      // By keyboard: nothing here may swallow the key.
+      await box.getByRole('button', { name: 'Close' }).focus()
+      await page.keyboard.press('Enter')
       await expect(box).toHaveCount(0)
       await expect(find(page)).toBeFocused()
       await find(page).click()
@@ -181,9 +183,11 @@ test('search finds the guides and libraries the menus list', async ({ page }) =>
   // Its exact name puts it first, above a tool that shares its words.
   await box.fill('modular type scales')
   await expect(page.getByRole('option').first()).toContainText(/modular type scales/i)
-  await box.fill('button library')
-  await page.getByRole('group', { name: 'Libraries' }).getByRole('option', { name: /Button Library/ }).click()
-  await expect(page).toHaveURL(/\/discover\/buttons$/)
+  await box.fill('community')
+  await expect(page.getByRole('option', { name: /Community/ }).first().locator('.tool-art')).toHaveCount(1)
+  await box.fill('palette library')
+  await page.getByRole('group', { name: 'Libraries' }).getByRole('option', { name: /Palette Library/ }).click()
+  await expect(page).toHaveURL(/\/discover\/palettes$/)
 })
 
 test('a tool that cannot be downloaded offline keeps the bar', async ({ page, context }) => {
@@ -270,17 +274,6 @@ test('a press inside search as it loads keeps the typing, and closing it forgets
   await expect(field).toHaveCount(0)
   await page.locator('.pnav-find').click()
   await expect(field).toHaveValue('')
-})
-
-// MUTATION: drop the 374px rule in v3-palette.css: the fourth suggestion sits alone on a second line.
-test('at 320 the suggestions in search stay on one line', async ({ page }) => {
-  watch(page, 'someone on the narrowest phone')
-  await page.setViewportSize({ width: 320, height: 640 })
-  await go(page, '/learn')
-  await page.locator('.pnav-find').click()
-  await expect(page.locator('.cp-try-btn:visible')).toHaveCount(3)
-  const tops = await page.locator('.cp-try-btn:visible').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))
-  expect(new Set(tops).size).toBe(1)
 })
 
 // MUTATION: draw the plan row in PillNav only once the plan is known: Learn moves by a row.

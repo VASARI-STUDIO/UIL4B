@@ -14,6 +14,9 @@
 //   - drop `useModalDialog` from the dialog: test 5 goes red.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
+
+test.skip(isHeldRoute('/discover/buttons'), 'The Button Library is held back; these run again when it returns.')
 
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 const openSolid = async (page) => {
