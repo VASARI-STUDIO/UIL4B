@@ -68,10 +68,12 @@
 .grd .grd-disc:focus-visible, .grd .grd-knob:focus-visible, .grd .grd-handle:focus-visible { outline: 2px solid transparent; z-index: 2; }
 .grd .grd-disc:focus-visible::after, .grd .grd-knob:focus-visible::after, .grd .grd-handle:focus-visible::after {
   content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--grd-disc) + 24px); height: calc(var(--grd-disc) + 24px);
-  transform: translate(-50%, -50%); box-sizing: border-box; border: 2.5px solid var(--grd-on-white); border-radius: 50%;
+  transform: translate(-50%, -50%); box-sizing: border-box; border: 2.5px solid var(--grd-on-white);
   background: none; box-shadow: 0 0 0 1.5px var(--grd-on-ink), inset 0 0 0 1.5px var(--grd-on-ink); pointer-events: none;
 }
 .grd .grd-knob:focus-visible::after { width: 42px; height: 42px; }
+/* The ring's shape is set at rest: a focus rule never sets a radius. */
+.grd :is(.grd-disc, .grd-knob, .grd-handle)::after { border-radius: 50%; }
 
 @media (hover: hover) {
   .grd .grd-disc:not(.is-on):hover::before { width: calc(var(--grd-disc) + 6px); height: calc(var(--grd-disc) + 6px); box-shadow: 0 0 0 1.5px var(--grd-on-ink), 0 3px 10px rgba(18, 20, 24, .45); }
@@ -100,7 +102,7 @@
 
 .grd .grd-tag { position: absolute; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; white-space: nowrap; }
 .grd .grd-tag .grd-stag {
-  position: relative; height: 30px; min-height: 0; width: auto; padding: 0 11px; border: 0; border-radius: 99px;
+  position: relative; height: 30px; min-height: 0; width: auto; padding: 0 11px; border: 0; border-radius: var(--btn-radius);
   display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--grd-on-white); color: #4A4A45;
   box-shadow: 0 0 0 1px rgba(18, 20, 24, .2), 0 2px 10px rgba(18, 20, 24, .22);
   font: inherit; font-size: 13px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer;
@@ -116,7 +118,7 @@
 .grd .grd-tag.is-step { height: 44px; width: 168px; border-radius: 99px; background: var(--grd-on-white); box-shadow: 0 0 0 1px rgba(18, 20, 24, .2), 0 2px 10px rgba(18, 20, 24, .22); justify-content: center; }
 .grd .grd-tag.is-step.is-end { width: 120px; }
 .grd .grd-tag.is-step .grd-stag { flex: 1; min-width: 0; padding: 0; height: 44px; box-shadow: none; background: none; flex-direction: column; gap: 3px; }
-.grd .grd-tag-step { width: 40px; height: 44px; flex: none; border: 0; padding: 0; border-radius: 99px; background: none; color: var(--grd-on-ink); display: grid; place-items: center; cursor: pointer; }
+.grd .grd-tag-step { width: 40px; height: 44px; flex: none; border: 0; padding: 0; border-radius: var(--btn-radius); background: none; color: var(--grd-on-ink); display: grid; place-items: center; cursor: pointer; }
 
 /* ── The colour bar ─────────────────────────────────────────────────────── */
 .grd .grd-rail-wrap { position: relative; padding: 16px 36px; margin: 0; }
@@ -152,10 +154,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .grd .grd-disc::before, .grd .grd-knob::before, .grd .grd-handle-dot, .grd .grd-tag .grd-stag { transition: none; }
+  html:not([data-reduced-motion="false"]) .grd :is(.grd-disc, .grd-knob)::before,
+  html:not([data-reduced-motion="false"]) .grd :is(.grd-handle-dot, .grd-tag .grd-stag) { transition: none; }
 }
 :where(html[data-reduced-motion="true"]) .grd :is(.grd-disc, .grd-knob)::before,
-:where(html[data-reduced-motion="true"]) .grd :is(.grd-handle-dot, .grd-stag) { transition: none; }
+:where(html[data-reduced-motion="true"]) .grd :is(.grd-handle-dot, .grd-tag .grd-stag) { transition: none; }
 
 @media (forced-colors: active) {
   .grd .grd-disc::before, .grd .grd-handle-dot, .grd .grd-rail-track, .grd .grd-points button::before { forced-color-adjust: none; }
