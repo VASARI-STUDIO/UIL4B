@@ -418,40 +418,34 @@ test('/settings · Privacy & legal keeps both pills inside the card at 320', asy
 })
 
 test('/settings · at 320 the profile row and the Theme row both stay inside their cards', async ({ browser }) => {
-  // Two dead-rule faults, both the shape settings.css already documents for
-  // its section nav: a ≤640 block at the top of the file whose declarations a
-  // later base rule at equal specificity silently overrides.
-  //   · Account: `.settings-profile-info{flex:1 1 calc(100% - 78px)}` lost to
-  //     `.settings-profile-info{flex:1}`, so the row never wrapped — the
-  //     name/email column measured 81px of a 250px row beside Sign out, the
-  //     name broke in two and the email ran out of its box.
-  //   · Accessibility: `.toggle-row .theme-seg` is a fixed 250px; beside its
-  //     label at 320 it ran 23px past the card and cut "System" to "Syste".
+  // At 320 the photo row (label, avatar, buttons) and the Theme row (label and a
+  // three-way control) have the least room they ever get. Each must wrap inside
+  // its card rather than run past it.
   //
-  // MUTATION: delete the two @media blocks added after the base rules in
-  // settings.css — the email overflow and the seg spill both come back.
+  // MUTATION: give `.stg-photo-actions` or `.theme-seg` a fixed width of 400px.
   const { ctx, page } = await phone(browser, 320)
   watch(page, 'someone checking their account on a small phone')
   await signIn(page, { plan: 'free' })
   await go(page, '/settings')
 
   await page.locator('#settab-account').click()
-  await expect(page.locator('.settings-profile-email')).toBeVisible()
+  await expect(page.locator('.settings-profile')).toBeVisible()
   await settle(page)
   const profile = await page.evaluate(() => {
-    const email = document.querySelector('.settings-profile-email')
-    const info = document.querySelector('.settings-profile-info').getBoundingClientRect()
-    const avatar = document.querySelector('.settings-profile-avatar').getBoundingClientRect()
-    const signOut = [...document.querySelectorAll('#set-account .btn')].find((b) => /^sign out$/i.test(b.textContent.trim())).getBoundingClientRect()
+    const row = document.querySelector('.settings-profile')
+    const card = row.closest('.settings-card').getBoundingClientRect()
+    const parts = [...row.querySelectorAll('.stg-photo-label, .settings-profile-avatar, button')].filter((e) => e.getClientRects().length) // the label is put away on a phone
     return {
-      emailOverflow: email.scrollWidth - email.clientWidth,
-      infoWidth: Math.round(info.width),
-      signOutInsideScreen: signOut.right <= window.innerWidth && signOut.left >= 0 && avatar.bottom > 0,
+      parts: parts.length,
+      over: Math.round(Math.max(...parts.map((e) => e.getBoundingClientRect().right - card.right))),
+      under: Math.round(Math.max(...parts.map((e) => card.left - e.getBoundingClientRect().left))),
+      cardOver: Math.round(card.right - window.innerWidth),
     }
   })
-  expect(profile.emailOverflow, 'the email must fit its column').toBeLessThanOrEqual(0)
-  expect(profile.infoWidth, 'the name/email column must get the row less the avatar').toBeGreaterThan(150)
-  expect(profile.signOutInsideScreen, 'Sign out (now in Sign-in and security) stays on screen').toBe(true)
+  expect(profile.parts, 'the avatar and the Change button').toBeGreaterThanOrEqual(2)
+  expect(profile.over, `the photo row runs ${profile.over}px past its card`).toBeLessThanOrEqual(0)
+  expect(profile.under).toBeLessThanOrEqual(0)
+  expect(profile.cardOver).toBeLessThanOrEqual(0)
 
   // Back to the section list first: on a phone one section shows at a time.
   await page.getByRole('button', { name: 'All settings' }).click()

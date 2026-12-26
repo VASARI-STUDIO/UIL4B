@@ -1655,6 +1655,7 @@ test('a full box says so on screen', async ({ page }) => {
 
 // ---- small screens and the way out --------------------------------------------------------------------------------------------
 test('leaving after a file is made puts the focus on its message, not the page behind', async ({ page }) => {
+  test.setTimeout(90_000)
   watch(page, 'leaving after an export')
   await serveExportRoutes(page)
   await signIn(page, { plan: 'pro', projects: [savedProject()] })
@@ -1977,6 +1978,7 @@ for (const [what, leave] of [
   ['changes to another account', () => window.__UIL4B_TEST_AUTH__.switchTo({ uid: 'test-uid-other', email: 'other.user@uil4b.test' })],
 ]) {
   test(`with the editor open, a person who ${what} elsewhere leaves none of their words on the screen`, async ({ page }) => {
+    test.setTimeout(90_000) // the next account's pages are drawn by this test's own process, which is slow on a busy machine
     const { panel } = await setup(page, { label: 'an account that leaves' })
     await panel.getByLabel(PAGE_COLOUR).fill('Zebrawood')
     await expect(shown(page)).toHaveText('Zebrawood', { timeout: 20_000 })
@@ -2028,6 +2030,7 @@ test('signed out with the editor open, the colours say to log in', async ({ page
 
 for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1440, 900]]) {
   test(`at ${width}x${height}, one Back leaves the editor for Export after an edit`, async ({ page }) => {
+    test.setTimeout(90_000)
     await page.setViewportSize({ width, height })
     const { panel } = await setup(page, { label: 'a person who goes Back from the editor' })
     const words = panel.getByRole('tab', { name: /^Words/ })

@@ -40,6 +40,7 @@
 // seeing one at the same URL; "no Firebase request" is paired with a reading
 // that could ONLY have come from the entitlement document.
 import { test, expect } from './base.js'
+import { toProjectStep } from './save-panel.js'
 import { go, watch, signIn, firebaseRequests } from './helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { mockThemeApi, printedDoc } from './export-theme-mock.js'
@@ -56,17 +57,24 @@ const CAP = FREE_SAVE_LIMITS.projects
  *  sends New project straight into the Palette
  *  Builder, where a project is named as it is saved — so that is where this
  *  saves: the builder's Save or share menu, which calls the same saveProject()
- *  and holds the same refusal in place (`palette-save-refusal`). */
+ *  and holds the same refusal in place, on the panel's second step. */
 async function saveAProject(page, name) {
   await go(page, '/create/palette')
   await page.getByRole('button', { name: /^Save or share/ }).click()
-  await page.locator('.plb-savemenu').getByLabel('Project name').fill(name)
-  await page.keyboard.press('Enter')
+  const panel = await toProjectStep(page)
+  // At the cap there is no name field: the second step itself is the refusal.
+  const full = panel.getByText(/projects are saved\./)
+  const field = panel.getByLabel('New project')
+  await expect(full.or(field)).toBeVisible()
+  if (await field.count()) {
+    await field.fill(name)
+    await page.keyboard.press('Enter')
+  }
   // The page answers in words either way — "Project saved", or the refusal
   // ProjectContext threw, held under the field it refused. Reading the
   // sentence rather than the project count is deliberate: it is what the user
   // is actually given.
-  const answer = page.locator('[data-testid="palette-save-refusal"], .toast.show').first()
+  const answer = full.or(page.locator('.toast.show')).first()
   await expect(answer).toBeVisible()
   return (await answer.innerText()).trim()
 }
@@ -150,7 +158,7 @@ test.describe('a signed-in Pro account', () => {
     // This sentence is rendered from `subscription.status` on users/{uid},
     // read over a Firestore snapshot — so it is also the positive control for
     // the no-network test below: nothing else in the app could produce it.
-    await expect(page.getByText(/You.re on UI L4B Pro/i)).toBeVisible()
+    await expect(page.getByText(/You.re on Pro\b/i)).toBeVisible()
     await expect(page.locator('#set-support .settings-row--fact', { hasText: 'Billing cycle' })).toContainText('Monthly')
   })
 
@@ -159,7 +167,7 @@ test.describe('a signed-in Pro account', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
     await page.getByRole('tab', { name: 'Plan and billing' }).click()
-    await expect(page.getByText(/You.re on UI L4B Pro/i)).toHaveCount(0)
+    await expect(page.getByText(/You.re on Pro\b/i)).toHaveCount(0)
     // Something must be there, or the assertion above is about a blank page.
     await expect(page.getByRole('heading', { name: /Plan and billing/i }).first()).toBeVisible()
   })
@@ -365,7 +373,7 @@ test('a signed-in session makes no request to any Firebase host', async ({ page 
 
   await go(page, '/settings')
   await page.getByRole('tab', { name: 'Plan and billing' }).click()
-  await expect(page.getByText(/You.re on UI L4B Pro/i)).toBeVisible()
+  await expect(page.getByText(/You.re on Pro\b/i)).toBeVisible()
 
   await go(page, '/projects')
   await expect(page.getByText('Seeded Project 1').first()).toBeVisible()
@@ -391,10 +399,10 @@ test('signing out from a signed-in session really signs out', async ({ page }) =
   await signIn(page, { plan: 'pro' })
   await go(page, '/settings')
   await page.getByRole('tab', { name: 'Plan and billing' }).click()
-  await expect(page.getByText(/You.re on UI L4B Pro/i)).toBeVisible()
+  await expect(page.getByText(/You.re on Pro\b/i)).toBeVisible()
 
   await page.getByRole('tab', { name: 'Account' }).click()
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('button', { name: 'Log out', exact: true }).click()
 
   // The page swaps to its signed-out state in place, and the app's own
   // useSessionHint() clears the first-paint hint — so the next cold load would
@@ -404,7 +412,7 @@ test('signing out from a signed-in session really signs out', async ({ page }) =
     'the Account section only exists for a signed-in visitor, so it must go',
   ).toHaveCount(0)
   await expect(
-    page.getByText(/You.re on UI L4B Pro/i),
+    page.getByText(/You.re on Pro\b/i),
     'and the Pro entitlement must go with the session that carried it',
   ).toHaveCount(0)
   await expect

@@ -19,6 +19,7 @@ import { createUnsentTracker } from '../utils/unsentTracker'
 import { signOutMark } from '../utils/signOutClear'
 import { projectSnapshot } from '../utils/designPatch'
 import { planOverwrite } from '../utils/projectOverwrite'
+import { droppedRamp } from '../utils/projectTints'
 import { PARKED_KEY, PARKED_SHELF_KEY, designsMatch, dropParked, parkIfAtRisk, putBack, readParked, readShelf, takeParked } from '../utils/parkedDesign'
 import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stampEdited } from '../utils/kitSession'
 import { editKey } from '../utils/brandKitChooser'
@@ -512,6 +513,7 @@ export function ProjectProvider({ children }) {
 
   // What saving the working design over this project would replace and keep (utils/projectOverwrite).
   // `own` is a design opened from this project that nobody has saved since; it is stored whole.
+  // `dropped` is the oldest kept tint set, when an own save would push it out for a new one.
   // Null when there is no such project any more.
   const overwritePlan = useCallback((id, opts = {}) => {
     const project = latestProjects().find((p) => p.id === id)
@@ -519,7 +521,7 @@ export function ProjectProvider({ children }) {
     const board = projectSnapshot(design, opts)
     const plan = planOverwrite(project.design, board)
     if (plan.empty || !savesWhole(design, project, opts)) return { ...plan, own: false }
-    return { ...plan, own: true, unchanged: designsMatch(board, project.design) }
+    return { ...plan, own: true, unchanged: designsMatch(board, project.design), dropped: droppedRamp(project.design, board) }
   }, [design, latestProjects])
 
   // `opts` folds a caller's same-event changes into the saved copy, as saveProject does.

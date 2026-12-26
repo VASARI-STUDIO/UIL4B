@@ -36,6 +36,7 @@
 //   the same guard with `!isPro` dropped (blocks Pro too)                  -> "R4 Pro"
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
+import { newProjectField } from './save-panel.js'
 import { go, signIn, watch, chooseMenuOption } from './helpers.js'
 import { clickPaletteAction, paletteToolbar } from './palette-helpers.js'
 import { generateHarmony } from '../../src/utils/colors.js'
@@ -176,9 +177,8 @@ test.describe('Saving straight after an edit', () => {
     expect(lower(await workingColours()), 'the working design is still waiting to take the edit').toEqual(asHex(FIVE))
 
     await page.getByRole('button', { name: 'Save or share' }).click()
-    const menu = page.locator('.plb-savemenu')
-    await expect(menu).toBeVisible()
-    await menu.getByLabel('Project name').fill('Hue shifted board')
+    const menu = page.locator('.sav')
+    await (await newProjectField(page)).fill('Hue shifted board')
     await menu.getByRole('button', { name: 'Save', exact: true }).click()
     await expect(page.locator('.toast.show')).toContainText('Project saved')
 

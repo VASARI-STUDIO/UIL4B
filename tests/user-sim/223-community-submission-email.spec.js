@@ -65,7 +65,7 @@ async function submitPalette(page) {
   await page.addInitScript(() => { try { localStorage.setItem('vs-community-handle', 'tester_one') } catch { /* private mode */ } })
   await go(page, '/create/palette')
   await page.getByRole('button', { name: 'Save or share' }).click()
-  await page.locator('.plb-savemenu').getByRole('button', { name: /Submit to the community/ }).click()
+  await page.locator('.sav').getByRole('button', { name: /Submit to the community/ }).click()
   const dialog = page.getByRole('dialog', { name: 'Submit palette to the community' })
   await dialog.getByLabel('Palette name for the community').fill('Notify test palette')
   await dialog.getByRole('button', { name: 'Submit palette' }).click()

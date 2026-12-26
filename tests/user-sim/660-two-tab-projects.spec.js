@@ -5,6 +5,7 @@
 // account store per page, so what the two tabs share here is this browser's storage.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
+import { savePanel, toProjectStep, newProjectField } from './save-panel.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
 const LOST_CHANGES_NOTE = 'Some changes couldn’t be saved in this browser and haven’t reached your account. If you continue, they will be lost.'
@@ -49,13 +50,13 @@ const shows = (page, name) => page.getByRole('link', { name }).first()
 
 async function openSaveMenu(page) {
   await visit(page, '/create/palette')
-  const menu = page.getByRole('dialog', { name: 'Save, share and export this palette' })
+  const menu = savePanel(page)
   if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Save or share' }).click()
   await expect(menu).toBeVisible()
   return menu
 }
 async function typeAndSave(menu, name) {
-  await menu.getByRole('textbox', { name: 'Project name' }).fill(name)
+  await (await newProjectField(menu.page())).fill(name)
   await menu.getByRole('button', { name: 'Save', exact: true }).click()
 }
 async function saveNew(page, name) {
@@ -137,8 +138,12 @@ test.describe('two tabs, one set of saved projects', () => {
       const { ctx, a, b } = await twoTabs(browser, { projects: two }, { deafB })
       await saveNew(a, 'Three')
       const menu = await openSaveMenu(b)
-      await typeAndSave(menu, 'Four')
-      await expect(b.getByTestId('palette-save-refusal')).toContainText('Your 3 projects are saved')
+      // A tab that has heard of the save offers no field at the cap. A deaf one still offers
+      // it, and the press is what gets refused.
+      if (deafB) await typeAndSave(menu, 'Four')
+      else await toProjectStep(b)
+      await expect(menu).toContainText('Your 3 projects are saved')
+      if (!deafB) await expect(menu.getByLabel('New project')).toHaveCount(0)
       expect(await names(b)).toEqual(['One', 'Three', 'Two'])
 
       await remove(a, 'seed-1', 'One')
@@ -152,6 +157,7 @@ test.describe('two tabs, one set of saved projects', () => {
     const x = project(1, 'Doomed')
     const { ctx, a, b } = await twoTabs(browser, { projects: [x] })
     const menu = await openSaveMenu(b)
+    await toProjectStep(b)
     await expect(menu.getByRole('button', { name: 'Doomed' })).toBeVisible()
     await remove(a, x.id, x.name)
 
@@ -165,8 +171,8 @@ test.describe('two tabs, one set of saved projects', () => {
     const x = project(1, 'Doomed')
     const { ctx, a, b } = await twoTabs(browser, { projects: [x] }, { deafB: true })
     const menu = await openSaveMenu(b)
+    await toProjectStep(b)
     await remove(a, x.id, x.name)
-
     await menu.getByRole('button', { name: 'Doomed' }).click()
     await expect(b.getByText('That project was deleted, so it wasn’t updated.', { exact: false }).first()).toBeVisible()
     await expect(b.getByText('Updated: Doomed')).toHaveCount(0)
@@ -296,11 +302,11 @@ test.describe('"Stay signed in" when leaving would lose changes', () => {
       } else {
         await visit(page, '/settings')
         await page.locator('#settab-account').click()
-        await page.locator('#set-account').getByRole('button', { name: 'Sign out', exact: true }).click()
+        await page.locator('#set-account').getByRole('button', { name: 'Log out', exact: true }).click()
         alert = page.locator('.settings-sync-alert')
       }
       await expect(alert).toContainText(LOST_CHANGES_NOTE)
-      await alert.getByRole('button', { name: 'Stay signed in' }).click()
+      await alert.getByRole('button', { name: from === 'Settings' ? 'Stay logged in' : 'Stay signed in' }).click()
 
       await expect(alert).toHaveCount(0)
       expect(await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signedIn)).toBe(true)

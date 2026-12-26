@@ -143,7 +143,24 @@ test.describe('/info', () => {
 })
 
 test.describe('/settings (signed out)', () => {
-  for (const width of WIDTHS) {
+  for (const width of [320, 390]) {
+    test(`the page title and a section title are both 36px and never on screen together at ${width}`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, width, '/settings')
+      const h1 = page.locator('.stg h1')
+      const h2 = page.locator('#set-accessibility .settings-section-h h2')
+      await expect(h1).toHaveCSS('font-size', '36px')
+      expect((await h1.boundingBox()).width, 'the page title is drawn on the list').toBeGreaterThan(1)
+      await expect(h2).toBeHidden()
+      await page.locator('#settab-accessibility').click()
+      await expect(h2).toBeVisible()
+      await expect(h2).toHaveCSS('font-size', '36px')
+      // Kept for screen readers as a 1px clipped box, so it is measured rather than asked "visible".
+      expect((await h1.boundingBox()).width, 'the page title is put away in a section').toBeLessThanOrEqual(1)
+      await ctx.close()
+    })
+  }
+
+  for (const width of [768, 1440]) {
     test(`the page title is the largest heading at ${width}`, async ({ browser }) => {
       const { ctx, page } = await open(browser, width, '/settings')
       const sizes = await page.evaluate(() => {

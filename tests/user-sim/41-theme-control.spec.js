@@ -240,7 +240,7 @@ await ready(page)
     await expect(panel.locator(SEG)).toBeVisible()
     // A switch named by the words beside it (it was a pressed button whose
     // aria-label said "Toggle reduced motion").
-    await expect(panel.getByRole('switch', { name: 'Reduced motion' })).toBeVisible()
+    await expect(panel.getByRole('switch', { name: 'Reduce motion' })).toBeVisible()
 
     await panel.locator(btn('dark')).click()
     await expect.poll(() => themeOf(page), { message: '/settings could not switch the theme' }).toBe('dark')

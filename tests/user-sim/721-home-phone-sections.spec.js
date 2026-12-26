@@ -3,7 +3,7 @@
 //
 // Each test names the mutation that makes it fail.
 import { test, expect } from './base.js'
-import { go, homeSectionsLoaded, watch } from './helpers.js'
+import { bookmarksAt, go, homeSectionsLoaded, watch } from './helpers.js'
 import { ICONIFY_STUB_HEADER, REFUSED_VALUE } from './iconify-stub.js'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
 
@@ -91,7 +91,7 @@ test('with reduced motion the demo starts paused and one name is already lit', a
 
 test('a finger on the names scrolls the page up and down, and lights names from side to side', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
-  await page.evaluate(() => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().top - 72, behavior: 'instant' }))
+  await bookmarksAt(page, 0)
   const slider = page.locator('#bookmarks input[type="range"]')
   // It lights the first names by itself.
   await expect(slider).toHaveAttribute('aria-valuetext', /replaced by/, { timeout: 8000 })
@@ -114,19 +114,58 @@ test('the bookmarks run into the app as the page scrolls on, and back', async ({
   await section.scrollIntoViewIfNeeded()
   const high = async () => Math.round((await section.boundingBox()).height)
   const before = await high()
-  const headingAt = (to) => page.evaluate((px) => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - px, behavior: 'instant' }), to)
   await expect(section.locator('button')).toHaveCount(0)
   // Mutation: let the heading's own focus hold the names in useGathered.js.
   await page.locator('#bm-h').evaluate((el) => el.focus({ preventScroll: true }))
-  await headingAt(60)
+  await bookmarksAt(page, 0.9)
   await expect(section.getByText('26 bookmarks. One app.')).toBeVisible()
   await expect(section.locator('.phb-tools a')).toHaveCount(13)
   for (const h of await section.locator('.phb-tools a').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44)
   expect(await high(), 'the section changed height').toBe(before)
-  await headingAt(150)
+  await bookmarksAt(page, 0)
   await expect(section.locator('.phb-strip')).toBeVisible()
   await ctx.close()
 })
+
+for (const [width, height] of [[390, 600], [390, 664], [320, 664]]) {
+  test(`a link to the bookmarks lands them whole between the two bars, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await phone(browser, { width, height, loaded: false })
+    await go(page, '/home#bookmarks')
+    await expect(page.locator('#bm-h')).toBeFocused({ timeout: 15000 })
+    // Mutation: drop the scroll-margin-top in home-phone-bookmarks.css, and the card is behind the bottom bar.
+    await expect.poll(() => page.evaluate(() => {
+      const box = document.querySelector('.phb-pin').getBoundingClientRect()
+      return box.top >= document.querySelector('.pnav').getBoundingClientRect().bottom && box.bottom <= document.querySelector('.pnav-tabs').getBoundingClientRect().top
+    }), { timeout: 15000 }).toBe(true)
+    await ctx.close()
+  })
+}
+
+for (const [width, height] of [[390, 600], [390, 664], [320, 664]]) {
+  test(`the bookmarks are held whole between the two bars while the names run in, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await phone(browser, { width, height })
+    const at = async (p) => {
+      await bookmarksAt(page, p)
+      await page.waitForTimeout(80)
+      return page.evaluate(() => {
+        const box = document.querySelector('.phb-pin').getBoundingClientRect()
+        const names = document.querySelector('.phb-stage[data-pinned]')
+        return { top: box.top, bottom: box.bottom, view: document.querySelector('.phb-app') ? 'app' : names.hasAttribute('data-going') ? 'going' : 'names' }
+      })
+    }
+    const [bar, foot] = await page.evaluate(() => [document.querySelector('.pnav').getBoundingClientRect().bottom, document.querySelector('.pnav-tabs').getBoundingClientRect().top])
+    const start = await at(0)
+    // Mutation: raise --bm-travel's least height for a phone, or its --whole.
+    expect(start.top).toBeGreaterThanOrEqual(bar)
+    expect(start.bottom).toBeLessThanOrEqual(foot)
+    const seen = [start]
+    for (const p of [0.3, 0.55, 0.7, 1, 0.55, 0]) seen.push(await at(p))
+    expect(seen.map((s) => s.view)).toEqual(['names', 'going', 'going', 'app', 'app', 'going', 'names'])
+    // Mutation: drop `position: sticky` from .phb-pin.
+    for (const s of seen) expect(Math.abs(s.top - start.top)).toBeLessThan(1)
+    await ctx.close()
+  })
+}
 
 test('one tool is open at a time, and the pressed row stays under the thumb', async ({ browser }) => {
   const { ctx, page } = await phone(browser)
@@ -271,7 +310,8 @@ for (const [width, by] of [[390, 2], [360, 2], [320, 2], [390, 1.35], [320, 1.35
     if (by >= 1.4) {
       // Mutation: drop the data-large-text check in useGathered.js, and a much taller list opens under the page.
       await expect(page.locator('html[data-large-text]')).toBeAttached()
-      await page.evaluate(() => { document.activeElement.blur(); window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' }) })
+      await page.evaluate(() => document.activeElement.blur())
+      await bookmarksAt(page, 0.9)
       await page.waitForTimeout(900)
       await expect(page.locator('.phb-names')).toBeAttached()
     }
@@ -475,5 +515,28 @@ test('the plans say what is free and what is Pro', async ({ browser }) => {
   await expect(section.getByRole('link', { name: 'Use it free' })).toHaveAttribute('href', '/projects')
   await expect(section.getByRole('link', { name: 'Compare every limit' })).toHaveAttribute('href', '/plans#compare')
   for (const n of [0, 1]) expect((await section.locator('.pho-act a').nth(n).boundingBox()).height).toBeGreaterThanOrEqual(44)
+  await ctx.close()
+})
+
+test('held, the app\'s card is never seen through the list, and its link works while the names run in', async ({ browser }) => {
+  const { ctx, page } = await phone(browser)
+  await bookmarksAt(page, 0)
+  await expect(page.locator('.phb-card a')).toBeVisible({ timeout: 15000 })
+  for (let p = 0.59; p < 0.64; p += 0.004) {
+    await bookmarksAt(page, p)
+    await page.waitForTimeout(50)
+    const [card, tools] = await page.evaluate(() => ['.phb-card', '.phb-app'].map((s) => {
+      const box = document.querySelector(s)
+      return box && getComputedStyle(box).visibility === 'visible' ? Number(getComputedStyle(box).opacity) : 0
+    }))
+    // Mutation: fade the card out, or the list in, while the page is held.
+    expect([card, tools].sort(), `at ${p.toFixed(3)}`).toEqual([0, 1])
+  }
+  await bookmarksAt(page, 0.3)
+  await expect(page.locator('.phb-stage[data-going]')).toBeAttached()
+  const href = await page.locator('.phb-card a').getAttribute('href')
+  // Mutation: make the whole names' box inert while the names run in.
+  await page.locator('.phb-card a').tap()
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
   await ctx.close()
 })

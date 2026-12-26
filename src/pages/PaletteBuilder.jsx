@@ -1,5 +1,4 @@
 import { Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { backDestination } from '../utils/navOrigin'
 import { useExport } from '../contexts/ExportContext'
@@ -48,7 +47,6 @@ import { loadPreviewDialog } from '../components/palette/previewLoader'
 import HarmonyWheel from '../components/palette/HarmonyWheel'
 import { splitLockedLibrary, GALLERY_TIER_LIMITS } from '../utils/lockedPreview'
 import { useProject } from '../contexts/ProjectContext'
-import { useSaveOver } from '../contexts/SaveOverContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
 import { useLoginPrompt } from '../contexts/LoginPromptContext'
@@ -61,7 +59,6 @@ import UIKitGuide from '../components/UIKitGuide'
 import { isGuideActive } from '../utils/brandKitGuide'
 import { FIRST_PALETTE_NAME, coachDismissed, coachRequested, dismissCoach, COACH_KEY } from '../utils/paletteCoach'
 import { onAccountApplied } from '../utils/accountEvents'
-import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 import { appendCommunitySubmission } from '../utils/communitySubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
 import { loadCommunityQueue } from '../utils/loadCommunityQueue'
@@ -72,17 +69,15 @@ import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, r
 // colours and the slider values are persisted separately.
 import useModalDialog from '../hooks/useModalDialog'
 import scrollCue from '../utils/scrollCue'
-import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
 import ChunkBoundary from '../components/home/ChunkBoundary'
-import SaveShareMenu from '../components/tool/SaveShareMenu'
+import SaveShare from '../components/save-share/SaveShare'
 import SaveColourDialog from '../components/palette/SaveColourDialog'
 import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
-import { useCloseOnBack } from '../hooks/useCloseOnBack'
 // The measured collapse for the action rail — the rule, the measurements that
 // found the band nobody had reported, and why one band is exempt.
 import { normaliseHex, persistedPalette, readSavedPalette, ZERO_ADJUST } from '../utils/paletteAdjust'
@@ -158,32 +153,6 @@ function usePhone() {
     return () => mq.removeEventListener?.('change', on)
   }, [])
   return phone
-}
-
-// Palette CSS on a phone: the toolbar overflow's bottom sheet (the .tl-sheet
-// classes in tool-layout.css), holding the CSS and its copy button. The scrim
-// and Escape close it; useModalDialog traps focus and returns it to the button
-// that opened the sheet.
-function PaletteCssSheet({ css, onCopy, onClose }) {
-  const ref = useToolSheet(true, onClose)
-  useCloseOnBack(true, onClose)
-  return createPortal(
-    <div className="tl-sheet-layer">
-      <div className="tl-sheet-scrim" aria-hidden="true" onClick={onClose} />
-      <div className="tl-sheet" role="dialog" aria-modal="true" aria-label="Palette CSS" tabIndex={-1} ref={ref}>
-        <span className="tl-sheet-grab" aria-hidden="true" />
-        <div className="tl-sheet-head">
-          <span className="tl-sheet-title">Palette CSS</span>
-          <button type="button" className="tl-sheet-x" onClick={onClose} aria-label="Close">
-            <ToolIcon name="x" size={16} />
-          </button>
-        </div>
-        <ToolCode tone="page" label="Palette CSS variables">{css}</ToolCode>
-        <ToolButton variant="accent" icon="copy" className="plb-sheet-copy" onClick={onCopy}>Copy CSS</ToolButton>
-      </div>
-    </div>,
-    document.body,
-  )
 }
 
 // The stylesheet families this surface needs, split out of the one
@@ -828,8 +797,7 @@ const SUBMIT_SURFACE = 'palette'
 // share link stays on `onCopy` and is not an activation — see
 // src/config/activationExports.js for why that decision lives in CreateTool.
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
-  const { design, setPalette, saveProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
-  const saveOver = useSaveOver()
+  const { design, setPalette, saveColourToProject, projects, projectsLoading, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
   const { registerExport, clearExport, registerPaletteTaker } = useExport()
   const { isPro, planKnown, planError } = useSubscription()
   // Try, then catch: a Pro colour system or a colour past the free cap is applied to
@@ -1022,13 +990,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Toolbar popovers + board popovers (one open at a time, dismiss on
   // outside pointerdown or Escape — handled by the shared effect below).
   const [saveOpen, setSaveOpen] = useState(false)  // merged Save & share menu
-  const [saveError, setSaveError] = useState('')   // the cap's refusal, held under the field — see doSave
-  const [saveNameError, setSaveNameError] = useState('') // an empty name's refusal, held under the field
-  const [saveNote, setSaveNote] = useState('') // a line under the name field (a save waiting for Save)
-  const mountedRef = useRef(true)   // doSave waits on the sign-in popup; these say what became of the tool meanwhile
-  const saveOpenRef = useRef(false)
+  const saveButtonRef = useRef(null)
+  const mountedRef = useRef(true)   // the colour save waits on the sign-in popup; this says whether the tool is still there
   const liveBoardRef = useRef(null)               // the palette as the board shows it now, for a save
-  const [pendingSave, setPendingSave] = useState(null) // a save waiting for the account to reach ProjectContext (see doSave)
 
   // From image: a free, no-login dialog (components/palette/FromImageDialog is
   // its view). The photo, its markers and every action live here because they
@@ -1227,26 +1191,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [swapIdx, setSwapIdx] = useState(null)     // column with the swap-direction popover open
   const [toolsIdx, setToolsIdx] = useState(null)   // column whose quick tools a tap has opened (touch)
   const phone = usePhone()
-  const [cssSheetOpen, setCssSheetOpen] = useState(false) // Palette CSS bottom sheet (phone)
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName } as the board was when it opened
-  // The sheet belongs to the phone layout. Leaving it (rotating wider) closes
-  // it, so rotating back does not bring it up unasked.
-  useEffect(() => { if (!phone) setCssSheetOpen(false) }, [phone])
-  // Stable, because useModalDialog re-focuses the dialog whenever onClose changes.
-  const closeCssSheet = useCallback(() => setCssSheetOpen(false), [])
-  // The Show CSS row that opened the sheet is gone by then (its menu closed), so
-  // closing hands focus to the Save or share button, or to the More button when
-  // the toolbar has folded that button away.
-  const wasCssSheetOpen = useRef(false)
-  useEffect(() => {
-    if (cssSheetOpen) { wasCssSheetOpen.current = true; return }
-    if (!wasCssSheetOpen.current) return
-    wasCssSheetOpen.current = false
-    const active = document.activeElement
-    if (active && active !== document.body && document.contains(active)) return
-    const target = [...document.querySelectorAll('.tl-toolbar .plb-save, .tl-toolbar .tl-more-btn')].find(el => el.getClientRects().length)
-    target?.focus({ preventScroll: true })
-  }, [cssSheetOpen])
   // Below 720px the Adjust bar shows one slider at a time; this is the field it shows.
   const [adjustField, setAdjustField] = useState(ADJUST_FIELDS[0].key)
   // The bar's height, published as --plb-adjust-h: on a phone the bar is pinned
@@ -1297,7 +1242,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [preview, setPreview] = useState(null)     // { mode, scene, compare } dialog
   // The last preview viewed this visit: closing and reopening returns to it. Not saved, so a reload starts on the default.
   const [lastScene, setLastScene] = useState(DEFAULT_SCENE)
-  const [saveName, setSaveName] = useState('')
   // ── The first-palette coach (components/PaletteCoach.jsx) ───────────────
   // Asked for by router state, once per arrival; not shown to someone who has
   // dismissed it (on any device: the flag syncs with the account) or who is
@@ -1306,62 +1250,15 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [coachAsked] = useState(() => coachRequested(location.state) && !isGuideActive())
   const [coachGone, setCoachGone] = useState(() => coachDismissed())
   const [coachBeat, setCoachBeat] = useState(0)
-  // The Save menu opened from the coach's Save palette: its name is prefilled, and the field takes focus with the name selected.
+  // The Save panel opened from the coach's Save palette: a name is filled in and selected.
   const [saveFromCoach, setSaveFromCoach] = useState(false)
   const coachOn = coachAsked && !coachGone
   // The account can bring a dismissal made on another device after this page mounted.
   useEffect(() => onAccountApplied([COACH_KEY], () => setCoachGone(coachDismissed())), [])
-  // The save runs here, not in doSave: right after the sign-in resolves, doSave's
-  // closure still holds the signed-out `saveProject`, which throws "Sign in to
-  // save projects". This effect re-runs with the fresh one once the account has
-  // reached ProjectContext.
-  useEffect(() => {
-    // Waits for the account's list: the cap counts the account's projects, not this device's.
-    if (pendingSave == null || !canSaveProjects || projectCountPending) return
-    setPendingSave(null)
-    // The save is being attempted, so a remount has nothing left to reopen.
-    clearPendingSave()
-    try {
-      // The working design takes the board after a short delay, so a save pressed
-      // inside that delay would keep the board before the edit. The saved copy is
-      // given the board as it is now.
-      saveProject(pendingSave, liveBoardRef.current ? { patch: { palette: liveBoardRef.current } } : {})
-      setSaveName(''); setSaveError(''); setSaveNameError(''); setSaveNote(''); setSaveOpen(false); setSaveFromCoach(false)
-      if (coachOn) {
-        // The coach's job is done: it closes for good, and the one next step is offered.
-        dismissCoach()
-        setCoachGone(true)
-        sayProjectKept(toast, 'Saved to your projects.', 'success', { action: { label: 'Pair fonts with it', onAction: () => navigate('/create/font-pair') } })
-      } else {
-        sayProjectKept(toast, 'Project saved')
-      }
-    } catch (err) {
-      // The cap's refusal went out as the SUCCESS toast — green tick, 1.8
-      // seconds, "go Pro" with nothing to press (#436, flow 2). It stays under
-      // the field it refused, in ProjectContext's words, with the way forward
-      // as a link — the treatment /projects already gives the same refusal.
-      setSaveError(err?.message || 'Couldn’t save')
-    }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, toast, coachOn, navigate, sayProjectKept])
   useEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
   }, [])
-  useEffect(() => { saveOpenRef.current = saveOpen }, [saveOpen])
-  // Back from onboarding after signing up to save: reopen the menu with the name
-  // typed before, and let the person press Save. Decided once per mount, when
-  // the account is first known.
-  const restoreCheckedRef = useRef(false)
-  useEffect(() => {
-    if (authLoading || restoreCheckedRef.current) return
-    restoreCheckedRef.current = true
-    if (!user) return
-    const stashed = takePendingSave('palette')
-    if (stashed == null) return
-    setSaveName(stashed)
-    setSaveNote('You’re signed in. Press Save to finish.')
-    setSaveOpen(true)
-  }, [authLoading, user])
   const [submitName, setSubmitName] = useState('')
   // Community submit popup (Wave 5 items 20–22): a proper modal with a palette
   // preview, a name field + dice generator, and a one-time handle gate.
@@ -1921,19 +1818,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Close every toolbar menu in one call — used by the dismiss layer and by each
   // toolbar button (so opening one always closes the rest). Setters are stable.
   const closeAllMenus = useCallback(() => {
-    setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote(''); setImgOpen(false); setGalleryOpen(false); setHistOpen(false)
-    // A closed menu has no save waiting on the account and nothing to reopen on a remount.
-    setPendingSave(null); clearPendingSave()
+    setSaveOpen(false); setSaveFromCoach(false); setImgOpen(false); setGalleryOpen(false); setHistOpen(false)
   }, [])
   // On a phone Back closes Explore, and the colour editor, and stays on the palette.
   useBackOnPhone(galleryOpen, closeAllMenus, galleryRef)
   const pickerBackRef = useRef(null)
   useBackOnPhone(pickerIdx != null, () => setPickerIdx(null), pickerBackRef)
-  // A row in the Save or share menu closing it: the refusal under the field goes too.
-  const closeSaveMenu = useCallback(() => {
-    setSaveOpen(false); setSaveFromCoach(false); setSaveError(''); setSaveNameError(''); setSaveNote('')
-    setPendingSave(null); clearPendingSave()
-  }, [])
+  const closeSaveMenu = useCallback(() => { setSaveOpen(false); setSaveFromCoach(false) }, [])
   // The sheet is given the board as the export dialog gets it (registerExport above): the adjusted colours, base, harmony and locks.
   const openPngSheet = () => {
     closeSaveMenu()
@@ -1941,6 +1832,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       design: { ...design, palette: { ...design.palette, ...persistedPalette(colors, adjust), base: seed, harmony, extraColors: adjusted.slice(ROLES.length), locked: [...locked], activeIdx: 0 } },
       projectName: exportProjectName({ projects, design }),
     })
+    return 'opened'
   }
 
   // Close the coach for good. A press inside it lands on a control that is about to unmount,
@@ -1971,7 +1863,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
   const coachSave = useCallback(() => {
     closeAllMenus()
-    setSaveName((n) => (n.trim() ? n : FIRST_PALETTE_NAME))
     setSaveFromCoach(true)
     setSaveOpen(true)
   }, [closeAllMenus])
@@ -2003,7 +1894,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       // The phone swatch menu is a shared Menu portalled to `.v3m-layer`; it
       // closes itself on an outside press, so a press inside it is not one here.
       const dockedHeld = wideDock && galleryOpen && !saveOpen && !imgOpen && !histOpen
-      if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer')) closeAllMenus()
+      if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer, .toast')) closeAllMenus()
       if (!e.target.closest('.plb-pop, .v3m-layer') && (anyPopover || e.target.closest('.plb-col') !== columnRefs.current[toolsIdx])) {
         // An open panel that held focus hands it back to its opener, unless the
         // press landed on something that takes focus itself. The press's own
@@ -3100,7 +2991,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // footer's "Copy CSS" are the SAME export reached two ways, so they share one
   // function rather than each calling the hook — one call site per tool is the
   // whole point of the shape, and two would be two places to forget.
-  const copyCssExport = () => onExport?.(cssExport)
+  const copyCssExport = (options) => onExport?.(cssExport, options)
 
   // ── Hand-offs into the sibling colour tools ─────────────────────────────────
   // Both carry what the user is actually LOOKING at (the adjusted values, never
@@ -3290,36 +3181,29 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // toolbar's Copy CSS were free the whole time, so the product disagreed with
   // itself inside a single page.
   //
-  // Now the menu opens for anybody, the three Copy rows work signed out, and the
-  // account is asked for at the two things that actually keep or produce
-  // something: this save, and the PNG download (gated separately through
-  // useExportGate). `signup: true` matches the export gate — somebody who
-  // reaches this has no account, so "Log in to continue" is the wrong greeting.
-  const doSave = async () => {
-    // THE ACCOUNT IS ASKED FOR BEFORE THE NAME, and the order matters.
-    //
-    // The Save button is never disabled, so a signed-out visitor pressing it
-    // with an empty name must meet the gate, not a refusal about the name: the
-    // account is asked for first, and an empty name then says so under the
-    // field.
-    if (!canSaveProjects) {
-      // A new account is sent to onboarding, which unmounts this page; the stash
-      // lets the page reopen the menu with the name when it comes back.
-      stashPendingSave('palette', saveName.trim())
-      const signedIn = await requireLogin('save this palette', { free: true, signup: true })
-      // Unmounted: a new account was sent to onboarding. The stash stays for the
-      // remount to find. It is cleared only once the save has run, or when the
-      // sign-in is cancelled or the menu closed (closeAllMenus, closeSaveMenu).
-      if (!mountedRef.current) return
-      if (!signedIn) { clearPendingSave(); setPendingSave(null); return }
-      // Closed while the sign-in was open: nothing to finish.
-      if (!saveOpenRef.current) { clearPendingSave(); return }
-    }
-    const name = saveName.trim()
-    // Refused here with the page still open: nothing is waiting to be reopened.
-    if (!name) { clearPendingSave(); setSaveNameError('Name the project to save it.'); return }
-    setPendingSave(name)
-  }
+  // ── Save or share ───────────────────────────────────────────────────────────
+  // What a save writes, read as it happens: the working design takes the board after a short
+  // delay, so the colours on screen are folded in. Over a saved project, a board that only
+  // shows something (a free trim or a Pro trial) is never written.
+  const savePatch = useCallback((project) => (
+    (project && displayOnlyRef.current) || !liveBoardRef.current ? undefined : { palette: liveBoardRef.current }
+  ), [])
+  // The first palette saved from the coach: it closes for good, and the one next step is offered.
+  const onNewProjectSaved = useCallback(() => {
+    if (!coachOn) return false
+    dismissCoach()
+    setCoachGone(true)
+    sayProjectKept(toast, 'Saved to your projects.', 'success', { action: { label: 'Pair fonts with it', onAction: () => navigate('/create/font-pair') } })
+    return true
+  }, [coachOn, toast, navigate, sayProjectKept])
+  const changeSaveOpen = useCallback((next) => { if (next) setSaveOpen(true); else closeSaveMenu() }, [closeSaveMenu])
+  // The panel's rows say "copied" or "couldn't copy" themselves, so the copy stays quiet.
+  const saveRows = [
+    { id: 'link', kind: 'copy', icon: 'link', label: 'Copy link', done: 'Link copied', run: () => onCopy?.(shareLink(), { quiet: 'all' }) },
+    { id: 'css', kind: 'copy', icon: 'code', label: 'Copy CSS', done: 'CSS copied', run: () => copyCssExport({ quiet: 'all' }), show: { title: 'CSS', code: cssExport } },
+    { id: 'hex', kind: 'copy', icon: 'hash', label: 'Copy hex codes', done: 'Hex codes copied', run: () => onCopy?.(adjusted.join(', '), { quiet: 'all' }) },
+    { id: 'page', kind: 'download', icon: 'download', label: 'Download colour page', run: openPngSheet },
+  ]
 
   const adjustDirty = ADJUST_FIELDS.some(f => adjust[f.key] !== 0)
   const canUndo = resetSnapshot != null || previousBoard(history, boardSettings(), paletteSignature) != null
@@ -3545,6 +3429,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         <span className="plb-menuwrap plb-savewrap">
           <ToolButton
             variant="accent"
+            ref={saveButtonRef}
             icon="bookmark-simple"
             className={`plb-save${coachOn && coachBeat === 1 ? ' is-coached' : ''}`}
             aria-label="Save or share"
@@ -4273,55 +4158,21 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         </div>
       )}
 
-      {saveOpen && (
-        <SaveShareMenu
-          label="Save, share and export this palette"
-          name={saveName}
-          onNameChange={(v) => { setSaveName(v); setSaveNameError('') }}
-          onSave={doSave}
-          busy={authLoading}
-          nameError={saveNameError}
-          note={saveNote}
-          saveError={saveError}
-          refusalTestId="palette-save-refusal"
-          focusOnOpen={saveFromCoach}
-          selectOnFocus={saveFromCoach}
-          projects={projects}
-          current={projects.find((p) => p.id === design?.source?.projectId) || null}
-          onOverwrite={(p) => saveOver(p, {
-            // As for a new project: the colours on screen, not the ones from before the short save delay.
-            patch: displayOnlyRef.current ? undefined : { palette: liveBoardRef.current },
-            onDone: (result) => { if (result !== 'undone') closeSaveMenu() },
-          })}
-          onClose={closeAllMenus}
-          share={(
-            <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(shareLink()); closeSaveMenu() }}><IcoCopy /> Copy link to this palette</button>
-          )}
-          exports={(
-            <>
-              <button type="button" className="plb-menu-item" onClick={() => { copyCssExport(); closeSaveMenu() }}><IcoCopy /> Copy CSS variables</button>
-              {phone && (
-                <button type="button" className="plb-menu-item" aria-haspopup="dialog" onClick={() => { closeSaveMenu(); setCssSheetOpen(true) }}><ToolIcon name="code" size={16} /> Show CSS</button>
-              )}
-              <button type="button" className="plb-menu-item" onClick={() => { onCopy?.(adjusted.join(', ')); closeSaveMenu() }}><IcoCopy /> Copy hex values</button>
-              <button type="button" className="plb-menu-item" aria-haspopup="dialog" onClick={openPngSheet}><IcoDownload /> Download colour page</button>
-            </>
-          )}
-          after={(
-            <>
-              <div className="plb-menu-sub">Community</div>
-              <button
-                type="button"
-                className="plb-menu-item"
-                onClick={openSubmit}
-                disabled={authLoading}
-                aria-busy={authLoading || undefined}
-                title={authLoading ? 'Checking your account…' : undefined}
-              ><IcoUsers /> Submit to the community…</button>
-            </>
-          )}
-        />
-      )}
+      <SaveShare
+        open={saveOpen}
+        onOpenChange={changeSaveOpen}
+        triggerRef={saveButtonRef}
+        tool="palette"
+        noun="palette"
+        part="palette"
+        patch={savePatch}
+        picture={adjusted}
+        projectPicture={(project) => project.design?.palette?.colors || null}
+        rows={saveRows}
+        community={{ run: openSubmit }}
+        suggestName={saveFromCoach ? FIRST_PALETTE_NAME : null}
+        onSaved={onNewProjectSaved}
+      />
 
       {/* ── From image ──
           The view is components/palette/FromImageDialog; the photo, markers and
@@ -4553,18 +4404,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         </div>
       )}
       {pngSheet && <KitPageSheet tool="palette" design={pngSheet.design} projectName={pngSheet.projectName} onClose={() => setPngSheet(null)} />}
-      {phone && cssSheetOpen && (
-        <PaletteCssSheet
-          css={cssExport}
-          onClose={closeCssSheet}
-          onCopy={async () => {
-            // Shut the sheet only once the copy has gone through; a refused
-            // copy keeps it open beside the toast that says why.
-            if (await copyCssExport() === true) setCssSheetOpen(false)
-          }}
-        />
-      )}
-
       {/* Step 1 of the brand-kit walkthrough; renders nothing unless the
           visitor is in the flow. */}
       <UIKitGuide step="color" linked={initial.source === 'query' || initial.source === 'handoff'} />

@@ -406,7 +406,13 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
     test('turning reduced motion on while the page is open keeps the settle off', async ({ page }) => {
       await arrive(page, 0)
       expect(await page.evaluate(() => document.documentElement.classList.contains('lenis')), 'the smooth scroll is still running, so only the settle can be the one to hold back').toBe(true)
+      // The bookmarks above give up their held scroll with it. The browser keeps the tool where it is on
+      // screen, so the page's own position changes; the aim is taken once that is done.
+      const shown = () => page.locator('#ht-s-0').evaluate((el) => el.getBoundingClientRect().top)
+      const before = await shown()
       await page.evaluate(() => document.documentElement.setAttribute('data-reduced-motion', 'true'))
+      await restingScrollY(page, 'the page once reduced motion is on')
+      expect(Math.abs((await shown()) - before), 'the page jumped as reduced motion came on').toBeLessThan(2)
       const y = await aim(page, 1, 50)
       // Mutation: drop `|| prefersReducedMotion()` from settle() in HomeTry.jsx -> the page settles.
       await stays(page, y, 'a scroll made once reduced motion is on')
