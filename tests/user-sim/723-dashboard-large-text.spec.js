@@ -53,6 +53,57 @@ for (const width of [320, 360, 390]) {
   })
 }
 
+// A phone's own text size (Android) enlarges the drawn text only: em units and media queries do not see it.
+// MUTATION: in useTextScale.js drop the setProperty line: every line goes red.
+for (const [width, sizes] of [[320, [130, 200]], [360, [130, 200]], [390, [130, 150, 200]]]) {
+  test(`no word is split when a phone enlarges its text, ${width}`, async ({ page }) => {
+    watch(page, 'someone whose phone is set to large text')
+    await page.setViewportSize({ width, height: 664 })
+    await signIn(page, { plan: 'free', projects: 3 })
+    await go(page, '/projects')
+    await expect(page.locator('.ws-cover')).toHaveCount(3)
+    for (const size of sizes) {
+      await page.evaluate((v) => { document.documentElement.style.setProperty('text-size-adjust', v, 'important') }, `${size}%`)
+      await expect.poll(() => page.locator('.ws').evaluate((el) => Number(el.style.getPropertyValue('--big'))), `${size}% is measured`).toBeGreaterThan(size / 100 - 0.05)
+      const split = await page.evaluate(() => [...document.querySelectorAll('.ws-tile .ws-nm, .cv-field b, .ws-cap, .ws-btn, .ws-heads')].flatMap((el) => {
+        const found = []
+        const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+        while (words.nextNode()) {
+          for (const word of words.currentNode.data.matchAll(/\S+/g)) {
+            const range = document.createRange()
+            range.setStart(words.currentNode, word.index)
+            range.setEnd(words.currentNode, word.index + word[0].length)
+            if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) found.push(word[0])
+          }
+        }
+        return found
+      }))
+      expect(split, `${size}%`).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'no sideways scroll').toBeLessThanOrEqual(0)
+    }
+  })
+}
+
+test('high contrast mode keeps an edge on buttons and boxes, and a focus mark on the rename box', async ({ page }) => {
+  watch(page, 'someone using a high contrast mode')
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.setViewportSize({ width: 390, height: 664 })
+  await signIn(page, { plan: 'free', projects: 3 })
+  await go(page, '/projects')
+  const edge = (sel) => page.locator(sel).first().evaluate((el) => { const s = getComputedStyle(el); return { border: `${s.borderTopWidth} ${s.borderTopStyle}`, mark: `${s.outlineWidth} ${s.outlineStyle}` } })
+  // MUTATION: in workspace.css drop the forced-colors rule.
+  expect((await edge('.ws-btn[data-new]')).border).toBe('1px solid')
+  await page.locator('.ws-more').first().click()
+  expect((await edge('.ws-menu')).border).toBe('1px solid')
+  await page.getByRole('menuitem', { name: 'Rename' }).click()
+  await expect(page.locator('.ws-ren input')).toBeFocused()
+  expect(await edge('.ws-ren input')).toEqual({ border: '1px solid', mark: '2px solid' })
+  await page.keyboard.press('Escape')
+  await page.locator('.ws-btn[data-new]').click()
+  await expect(page.locator('.ws-dialog')).toBeVisible()
+  expect((await edge('.ws-dialog')).border).toBe('1px solid')
+})
+
 test.describe('with room for a second row of tools', () => {
   test.use({ hasTouch: false, isMobile: false })
   // MUTATION: place .ws-acts absolutely again, or fix the row at seven columns.

@@ -8,7 +8,7 @@ import { go, signIn, watch } from './helpers.js'
 
 // Every size is read before any is set, so nested text is doubled once.
 const double = (page, roots) => page.evaluate((selector) => {
-  const all = [...new Set([...document.querySelectorAll(selector)].flatMap((root) => [root, ...root.querySelectorAll('*')]))].filter((el) => !el.dataset.doubled)
+  const all = [...new Set([...document.querySelectorAll(selector)].flatMap((root) => [root, ...root.querySelectorAll('*')]))].filter((el) => !el.dataset.doubled && !el.matches('.pnav-tab > span')) // a tab's name follows its tab, and the bar may fit it
   const sizes = all.map((el) => { const style = getComputedStyle(el); return [el, parseFloat(style.fontSize), parseFloat(style.lineHeight) / parseFloat(style.fontSize)] })
   for (const [el, size, ratio] of sizes) { el.dataset.doubled = ''; el.style.setProperty('font-size', `${size * 2}px`, 'important'); if (ratio) el.style.lineHeight = ratio }
 }, roots)
@@ -39,9 +39,9 @@ test.describe('on a phone', () => {
       await double(page, '.pnav, .pnav-tabs')
       await expect.poll(() => outside(page.locator('.pnav-act'))).toEqual([])
       expect(await overlaps(page, CONTROLS)).toEqual([])
+      // MUTATION: drop fitNames in PhoneTabBar.jsx: the names are cut or run together at 320.
+      await expect.poll(() => outside(page.locator('.pnav-tab, .pnav-tab > span')), 'every tab has its whole name').toEqual([])
       expect(await overlaps(page, '.pnav-tab > span')).toEqual([])
-      // MUTATION: put `min-width: 0` back on .pnav-tab in nav-bar.css: the names are cut or run together.
-      expect(await outside(page.locator('.pnav-tab, .pnav-tab > span')), 'every tab has its whole name').toEqual([])
       const gaps = await page.locator('.pnav-tab > span').evaluateAll((els) => els.map((el) => { const words = document.createRange(); words.selectNodeContents(el); return words.getBoundingClientRect() }).map((r, i, all) => (i ? r.left - all[i - 1].right : 99)))
       // MUTATION: drop the names' padding in nav-bar.css: at 390 two names read as one word.
       expect(Math.min(...gaps), 'and a gap before the next one').toBeGreaterThanOrEqual(3.5)

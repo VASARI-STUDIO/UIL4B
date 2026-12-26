@@ -116,7 +116,7 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
 .pnav-avatar-btn{width:auto;min-width:44px;padding:0 6px;border:0;background:none}
 /* A 32 circle that grows to hold its letters when the text is large. */
 .pnav-av{position:relative;display:grid;place-items:center;width:max-content;min-width:32px;height:auto;min-height:32px;border:1px solid var(--edge);border-radius:var(--radius-pill);background:var(--inp);font:600 12px/1 var(--font);letter-spacing:.01em}
-span.pnav-avatar.pnav-avatar{width:max-content;min-width:30px;height:auto;min-height:30px;max-height:42px;aspect-ratio:1;padding-inline:.3em;line-height:1}
+span.pnav-avatar.pnav-avatar{width:max-content;min-width:30px;height:auto;min-height:30px;padding:.4em .2em;line-height:1}
 span.pnav-pop-avatar.pnav-pop-avatar{width:max-content;min-width:40px;padding-inline:.3em;line-height:1;white-space:nowrap}
 /* These share one width, so the names beside them share one edge. */
 span.pnav-pop-acct-avatar.pnav-pop-acct-avatar{width:max-content;min-width:max(32px,2.9em);padding-inline:.3em;line-height:1;white-space:nowrap}

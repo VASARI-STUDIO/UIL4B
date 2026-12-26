@@ -26,6 +26,7 @@ import { colourHref } from '../components/workspace/toolInfo'
 import { openSearch } from '../utils/openSearch'
 import { Icon } from '../components/workspace/icons'
 import useMediaQuery from '../components/workspace/useMedia'
+import useTextScale from '../components/workspace/useTextScale'
 import '../styles/pages/workspace.css'
 
 // /projects: the tools, then the saved projects as covers.
@@ -56,6 +57,7 @@ export default function Projects({ toast }) {
   const online = useSyncExternalStore(subscribeOnline, readOnline, () => true)
   const sync = useSyncExternalStore(subscribeSync, getSyncState, getSyncState)
   const wide = useMediaQuery('(min-width: 768px)')
+  const textScale = useTextScale()
   const exportsList = useRecentExports()
   const [allExports, setAllExports] = useState(false)
   const [usedTools] = useState(() => Object.keys(readUse()).length > 0)
@@ -245,7 +247,7 @@ export default function Projects({ toast }) {
   else work = <Grid projects={ordered} wide={wide} editing={editing} menuFor={menu?.id} {...card} />
 
   return (
-    <div className={`ws${signedOut ? ' ws-out' : ''}`}>
+    <div ref={textScale} className={`ws${signedOut ? ' ws-out' : ''}`}>
       <h1>{signedOut ? 'Design tools' : 'Your workspace'}</h1>
       <Finder signedOut={signedOut} toast={toast} />
       <ParkedLine />

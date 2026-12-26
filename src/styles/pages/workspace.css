@@ -39,7 +39,7 @@
 .ws .ws-work .ws-ph{margin:24px 0 12px}
 /* Tools. One picture on one mat for all 14, soft and small, where projects are large and full of colour. */
 /* Four across, and fewer when the reader's text is larger. */
-.ws .ws-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(3.9em,(100% - 24px)/4),1fr));gap:12px 8px;margin-top:12px}
+.ws .ws-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(3.9em,62px*var(--big,1),(100% - 24px)/4),1fr));gap:12px 8px;margin-top:12px}
 .ws .ws-tile{position:relative;min-width:0}
 .ws .ws-tile>a,.ws .ws-tile>.ws-go{display:block;width:100%;text-align:left;border-radius:12px}
 .ws .ws-frame{display:block;border-radius:12px}
@@ -89,7 +89,8 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 0 24px}
 @keyframes ws-rise{from{opacity:0;transform:translateY(-4px)}}
 /* Projects */
-.ws .ws-covers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;align-items:start}
+/* Two across; one when the text is enlarged past what half a phone can hold. */
+.ws .ws-covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max((100% - 12px)/2,125px*var(--big,1))),1fr));gap:20px 12px;align-items:start}
 .ws .ws-cover{position:relative;min-width:0}
 .ws .ws-cover>a{display:block;width:100%;border-radius:12px}
 /* A cover shows the project's own colours, so its hover line is neutral. */
@@ -185,7 +186,7 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--ov-r-modal) var(--ov-r-modal) 0 0}
 }
 /* Three lines beside the button: it lines up with the heading, not the middle line. With large text it takes its own line. */
-@media(max-width:767px){.ws .ws-ph:has(.ws-plan a){align-items:flex-start}.ws:not(.ws-out) .ws-heads{flex-basis:9em}}
+@media(max-width:767px){.ws .ws-ph:has(.ws-plan a){align-items:flex-start}.ws:not(.ws-out) .ws-heads{flex-basis:9em}.ws .ws-heads.ws-heads:has(.ws-plan a){flex-basis:calc(9em*var(--big,1))}}
 @media(max-width:379px){.ws [data-new] .ws-w{display:none}}
 @media(max-width:767px){.ws .ws-sort{flex:0 0 100%;text-align:left;margin:-8px 0}}
 /* Two covers across a very small phone: the time alone, clear of the More button. */
@@ -200,7 +201,7 @@ html.ws-sheet-open{overflow:hidden}
 .ws:has(.ws-acts)>h1{float:left;margin-bottom:12px}
 .ws .ws-acts{display:flex;flex-wrap:wrap;gap:8px;float:right;margin-bottom:12px}
 .ws .ws-acts+.ws-tools{clear:both;margin-top:0}
-.ws .ws-tools{--g:72px;grid-template-columns:repeat(auto-fill,minmax(max(4.3em,(100% - var(--g))/7),1fr));gap:20px 12px}
+.ws .ws-tools{--g:72px;grid-template-columns:repeat(auto-fill,minmax(max(4.3em,69px*var(--big,1),(100% - var(--g))/7),1fr));gap:20px 12px}
 .ws .ws-pic{--pic:64px}
 .ws .ws-ph{margin-top:40px}
 .ws .ws-heads{align-items:center;column-gap:12px;font-size:14px}
@@ -221,6 +222,13 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-files time{min-width:96px}
 .ws .ws-files .ws-when{display:none}
 .ws .ws-does{display:flex;justify-content:flex-end}
+}
+/* The letter useTextScale.js measures. */
+.ws-letter{position:absolute;visibility:hidden;font-size:16px;line-height:1;pointer-events:none}
+/* High contrast modes drop shadows, so the edges drawn with them become borders. */
+@media(forced-colors:active){
+.ws .ws-btn,.ws .ws-dialog,.ws .ws-menu,.ws .ws-ren input{border:1px solid}
+.ws .ws-ren input:focus{outline:2px solid Highlight;outline-offset:1px}
 }
 /* The footer starts on the page's own edge here. */
 .app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:16px}
