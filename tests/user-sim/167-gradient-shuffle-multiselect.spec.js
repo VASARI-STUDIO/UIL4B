@@ -1,4 +1,4 @@
-import { openRandomSettings, closeRandomSettings, openGeometry } from './gradient-controls.js'
+import { openRandomSettings, closeRandomSettings, openGeometry, pressableSize } from './gradient-controls.js'
 // /create/gradient: what Random is told to make (Type and Stops under More options, the
 // Colours row and its Pick… checklist), selecting several stops, and chip presses on a
 // selection.
@@ -530,9 +530,9 @@ for (const w of [390, 360]) {
       await open(page)
       await openGeometry(page)
       const keep = page.getByRole('button', { name: /^Keep on Random/ })
-      const box = await keep.boundingBox()
-      expect(Math.round(box.height), 'the angle lock is 44px tall').toBeGreaterThanOrEqual(44)
-      expect(Math.round(box.width), 'the angle lock is 44px wide').toBeGreaterThanOrEqual(44)
+      const [width, height] = await pressableSize(keep) // drawn smaller, with a hidden target round it
+      expect(height, 'the angle lock is 44px tall to press').toBeGreaterThanOrEqual(44)
+      expect(width, 'the angle lock is 44px wide to press').toBeGreaterThanOrEqual(44)
       await keep.click()
       await expect(page.getByRole('menuitemcheckbox', { name: 'Angle' })).toHaveAttribute('aria-checked', 'false')
     })
@@ -1302,7 +1302,9 @@ async function shapeOf(page) {
     const sheet = h('.grd-sheet')
     const on = document.querySelector('.grd-gen') ? 'random' : 'stops'
     const whole = { page: document.documentElement.scrollHeight, ...(sheet == null ? { panel: h('.grd-side'), picture: h('.grd-canvas') } : {}) }
-    const part = on === 'random' ? { gen: h('.grd-gen') } : { paint: h('.grd-paint-sec'), list: h('.grd-lst') }
+    // From 768 the list is as tall as its rows, so it is compared between readings with the same number of stops.
+    const rows = document.querySelectorAll('.grd-st').length
+    const part = on === 'random' ? { gen: h('.grd-gen') } : { paint: h('.grd-paint-sec'), [`list of ${rows}`]: h('.grd-lst') }
     if (sheet != null && on === 'stops') Object.assign(part, { sheet, picture: h('.grd-canvas') })
     return { on, whole, part }
   })
