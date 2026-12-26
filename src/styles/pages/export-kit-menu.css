@@ -118,7 +118,7 @@ html[data-reduced-motion="true"] .xk .xk-bar span{width:100%;opacity:.35}
 @media (max-width:1199px){.xk-sbar{row-gap:4px}.xk-sbar .xk-about{flex:0 0 100%}}
 .xk-rt{position:absolute;top:16px;right:16px}.xk .xk-rt .xk-ib{background:var(--v3-wash)}
 body:has(.xd--kit) .toast{visibility:hidden}
-.xk-snote svg{flex:none;margin-right:-6px;color:var(--xk-danger)}.xk-snote{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
+.xk-wrong{display:flex;gap:6px;min-width:0}.xk-wrong svg{flex:none;height:1lh;color:var(--xk-danger)}.xk-snote{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;flex:none;padding:0 24px 8px;font-size:13px;color:var(--v3-sec)}
 .xk-sv{flex:1 1 0;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--v3-wash) transparent}
 .xk-sv[data-mode="side"]{display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:12px 0 8px}
 .xk-sv[data-mode="one"]{display:grid;place-items:center;overflow:hidden;margin:4px 0 8px}
