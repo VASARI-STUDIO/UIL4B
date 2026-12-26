@@ -4,6 +4,7 @@
 // size the .ws-tools columns in rem again: the matching line goes red.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { MINUTE, ago, complete, half, blank } from './fixtures/dashboard-projects.js'
 
 test.use({ hasTouch: true, isMobile: true })
 
@@ -55,16 +56,22 @@ for (const width of [320, 360, 390]) {
 
 // A phone's own text size (Android) enlarges the drawn text only: em units and media queries do not see it.
 // MUTATION: in useTextScale.js drop the setProperty line: every line goes red.
-for (const [width, sizes] of [[320, [130, 200]], [360, [130, 200]], [390, [130, 150, 200]]]) {
+const LONG = 'The Extraordinarily Long Northumberland Harbour Restaurant Rebrand 2027'
+for (const [width, sizes] of [[320, [115, 130, 200]], [360, [115, 130, 200]], [390, [115, 140, 150, 200]]]) {
   test(`no word is split when a phone enlarges its text, ${width}`, async ({ page }) => {
     watch(page, 'someone whose phone is set to large text')
     await page.setViewportSize({ width, height: 664 })
-    await signIn(page, { plan: 'free', projects: 3 })
+    await signIn(page, { plan: 'pro', projects: 14 })
     await go(page, '/projects')
-    await expect(page.locator('.ws-cover')).toHaveCount(3)
+    await expect(page.locator('.ws-num')).toHaveText('14')
+    await page.locator('.ws-more').first().click()
+    await page.getByRole('menuitem', { name: 'Rename' }).click()
+    await page.locator('.ws-ren input').fill(LONG)
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.cv-field b', { hasText: 'Harbour' })).toHaveCount(1)
     for (const size of sizes) {
       await page.evaluate((v) => { document.documentElement.style.setProperty('text-size-adjust', v, 'important') }, `${size}%`)
-      await expect.poll(() => page.locator('.ws').evaluate((el) => Number(el.style.getPropertyValue('--big'))), `${size}% is measured`).toBeGreaterThan(size / 100 - 0.05)
+      await expect.poll(() => page.locator('.ws').evaluate((el) => Number(el.style.getPropertyValue('--big'))), `${size}% is measured`).toBeCloseTo(size / 100, 1)
       const split = await page.evaluate(() => [...document.querySelectorAll('.ws-tile .ws-nm, .cv-field b, .ws-cap, .ws-btn, .ws-heads')].flatMap((el) => {
         const found = []
         const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
@@ -79,6 +86,9 @@ for (const [width, sizes] of [[320, [130, 200]], [360, [130, 200]], [390, [130, 
         return found
       }))
       expect(split, `${size}%`).toEqual([])
+      // MUTATION: in workspace.css drop flex:1 0 auto from the heading with a count: New project covers the 14.
+      const [count, button] = await Promise.all(['.ws-num', '.ws-btn[data-new]'].map((sel) => page.locator(sel).evaluate((el) => { const words = document.createRange(); words.selectNodeContents(el); const r = (el.matches('.ws-num') ? words : el).getBoundingClientRect(); return { right: r.right, bottom: r.bottom, left: r.left, top: r.top } })))
+      expect(count.right <= button.left || count.bottom <= button.top, `the count is clear of New project, ${size}%`).toBe(true)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'no sideways scroll').toBeLessThanOrEqual(0)
     }
   })
@@ -88,13 +98,16 @@ test('high contrast mode keeps an edge on buttons and boxes, and a focus mark on
   watch(page, 'someone using a high contrast mode')
   await page.emulateMedia({ forcedColors: 'active' })
   await page.setViewportSize({ width: 390, height: 664 })
-  await signIn(page, { plan: 'free', projects: 3 })
+  await signIn(page, { plan: 'free', projects: [complete('p-done', 'Violet Lime', ago(10 * MINUTE)), half('p-half', 'Harbour Rebrand'), blank('p-blank', 'Gradient Studio')] })
   await go(page, '/projects')
   const edge = (sel) => page.locator(sel).first().evaluate((el) => { const s = getComputedStyle(el); return { border: `${s.borderTopWidth} ${s.borderTopStyle}`, mark: `${s.outlineWidth} ${s.outlineStyle}` } })
   // MUTATION: in workspace.css drop the forced-colors rule.
   expect((await edge('.ws-btn[data-new]')).border).toBe('1px solid')
-  await page.locator('.ws-more').first().click()
+  await page.locator('.ws-cover:has(.cv-cols) .ws-more').first().click()
   expect((await edge('.ws-menu')).border).toBe('1px solid')
+  const swatches = await page.locator('.ws-menu .ws-picks i').evaluateAll((els) => els.map((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.borderTopStyle] }))
+  expect(new Set(swatches.map(([colour]) => colour)).size, 'each saved colour is itself').toBeGreaterThan(1)
+  expect(swatches.every(([, line]) => line === 'solid')).toBe(true)
   await page.getByRole('menuitem', { name: 'Rename' }).click()
   await expect(page.locator('.ws-ren input')).toBeFocused()
   expect(await edge('.ws-ren input')).toEqual({ border: '1px solid', mark: '2px solid' })
@@ -102,6 +115,10 @@ test('high contrast mode keeps an edge on buttons and boxes, and a focus mark on
   await page.locator('.ws-btn[data-new]').click()
   await expect(page.locator('.ws-dialog')).toBeVisible()
   expect((await edge('.ws-dialog')).border).toBe('1px solid')
+  await page.getByRole('button', { name: 'Delete a project' }).click()
+  await page.locator('.ws-gone button').first().click()
+  await expect(page.locator('.ov-confirm')).toBeVisible()
+  expect((await edge('.ov-confirm')).border).toBe('1px solid')
 })
 
 test.describe('with room for a second row of tools', () => {

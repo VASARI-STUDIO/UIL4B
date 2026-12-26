@@ -34,3 +34,5 @@
 /* Large text stacks the two buttons instead of pushing one out of the box. */
 :root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; }
 :root .ov-confirm .ov-dialog-field { border-radius: 10px; }
+/* High contrast modes drop the shadow that sets the box apart. */
+@media (forced-colors: active) { .ov-dialog.ov-confirm { border: 1px solid; } }

@@ -186,7 +186,7 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--ov-r-modal) var(--ov-r-modal) 0 0}
 }
 /* Three lines beside the button: it lines up with the heading, not the middle line. With large text it takes its own line. */
-@media(max-width:767px){.ws .ws-ph:has(.ws-plan a){align-items:flex-start}.ws:not(.ws-out) .ws-heads{flex-basis:9em}.ws .ws-heads.ws-heads:has(.ws-plan a){flex-basis:calc(9em*var(--big,1))}}
+@media(max-width:767px){.ws .ws-ph:has(.ws-plan a){align-items:flex-start}.ws:not(.ws-out) .ws-heads{flex-basis:9em}.ws .ws-heads.ws-heads:has(.ws-plan a){flex-basis:calc(9em*var(--big,1))}.ws .ws-heads.ws-heads:has(.ws-num){flex:1 0 auto}}
 @media(max-width:379px){.ws [data-new] .ws-w{display:none}}
 @media(max-width:767px){.ws .ws-sort{flex:0 0 100%;text-align:left;margin:-8px 0}}
 /* Two covers across a very small phone: the time alone, clear of the More button. */
@@ -224,11 +224,12 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-does{display:flex;justify-content:flex-end}
 }
 /* The letter useTextScale.js measures. */
-.ws-letter{position:absolute;visibility:hidden;font-size:16px;line-height:1;pointer-events:none}
+.ws-letter{position:absolute;top:0;left:0;visibility:hidden;font-size:100px;line-height:1;pointer-events:none}
 /* High contrast modes drop shadows, so the edges drawn with them become borders. */
 @media(forced-colors:active){
 .ws .ws-btn,.ws .ws-dialog,.ws .ws-menu,.ws .ws-ren input{border:1px solid}
 .ws .ws-ren input:focus{outline:2px solid Highlight;outline-offset:1px}
+.ws .ws-picks i{border:1px solid CanvasText;forced-color-adjust:none}
 }
 /* The footer starts on the page's own edge here. */
 .app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:16px}
