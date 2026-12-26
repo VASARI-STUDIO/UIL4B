@@ -13,7 +13,7 @@ function capFor(kind) {
 }
 
 /** The phone's one sheet. It sits under the picture and bar, which shrink and stay in view. */
-export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef, children, ...rest }) {
+export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef, foot, children, ...rest }) {
   const inner = useRef(null)
   const [height, setHeight] = useState(null)
   useLayoutEffect(() => {
@@ -21,7 +21,7 @@ export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef,
     const sheet = sheetRef.current
     if (!box || !sheet) return undefined
     const run = () => {
-      const head = title ? 52 : 0
+      const head = (title ? 52 : 0) + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
       const cap = capFor(kind)
       let next = head + box.offsetHeight
       if (next > cap) {
@@ -48,6 +48,7 @@ export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef,
       {title && <p className="grd-sheet-t">{title}</p>}
       <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={onClose}><ToolIcon name="x" size={18} /></button>
       <div className="grd-sheet-body" ref={bodyRef}><div ref={inner} className="grd-sheet-in">{children}</div></div>
+      {foot && <div className="grd-sheet-foot">{foot}</div>}
     </div>
   )
 }

@@ -32,27 +32,29 @@
 }
 
 /* Presets and Random settings. */
+/* Presets, wherever they open. */
+.grd .grd-gh { margin: 16px 0 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--t72); }
+.grd .grd-drill .grd-ps-tile { display: block; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); text-align: left; font: 500 13px/18px var(--font); cursor: pointer; }
+.grd .grd-ps-thumb { display: block; position: relative; height: 92px; margin-bottom: 6px; border-radius: 10px; }
+.grd .grd-ps-thumb > span:first-child { position: absolute; inset: 0; border-radius: inherit; }
+.grd .grd-ps-thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .35); pointer-events: none; }
+.grd .grd-ps-tile.is-on .grd-ps-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.grd .grd-drill .grd-ps-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.grd .grd-ps-thumb .grd-fill-check { position: absolute; right: 6px; top: 6px; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #121418; color: #fff; }
+.grd .grd-ps-name, .grd .grd-ps-tile small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grd .grd-ps-tile small { font-size: 13px; font-weight: 400; color: var(--t72); }
+.grd .grd-chipb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 36px; min-width: 36px; padding: 0 9px; border: 1px solid var(--bh); border-radius: 999px; color: var(--ink); font: 500 14px var(--font); text-decoration: none; white-space: nowrap; }
+.grd .grd-chipb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
 @media (min-width: 768px) {
   .grd .grd-bar .grd-bar-presets[aria-expanded="true"], .grd .grd-bar .grd-bar-tune[aria-expanded="true"] { background: var(--row); }
-  .grd .grd-gh { margin: 16px 0 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--t72); }
   .grd .grd-ps .grd-drill-body { padding-top: 12px; }
   .grd .grd-ps .grd-drill-body > .grd-gh:first-child { margin-top: 4px; }
   .grd .grd-ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   .grd .grd-ps-grid:first-child { padding-top: 4px; }
-  .grd .grd-drill .grd-ps-tile { display: block; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--ink); text-align: left; font: 500 13px/18px var(--font); cursor: pointer; }
-  .grd .grd-ps-thumb { display: block; position: relative; height: 92px; margin-bottom: 6px; border-radius: 10px; }
-  .grd .grd-ps-thumb > span:first-child { position: absolute; inset: 0; border-radius: inherit; }
-  .grd .grd-ps-thumb::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .35); pointer-events: none; }
-  .grd .grd-ps-tile.is-on .grd-ps-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .grd .grd-drill .grd-ps-tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-  .grd .grd-ps-thumb .grd-fill-check { position: absolute; right: 6px; top: 6px; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #121418; color: #fff; }
-  .grd .grd-ps-name, .grd .grd-ps-tile small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grd .grd-ps-tile small { font-size: 13px; font-weight: 400; color: var(--t72); }
   .grd .grd-ps-foot { flex: none; padding: 12px 20px 16px; border-top: 1px solid var(--hair); }
   .grd .grd-ps-foot .grd-gh { margin: 0 0 8px; }
   .grd .grd-ps-foot ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
-  .grd .grd-chipb { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 36px; min-width: 36px; padding: 0 9px; border: 1px solid var(--bh); border-radius: 999px; color: var(--ink); font: 500 14px var(--font); text-decoration: none; white-space: nowrap; }
-  .grd .grd-chipb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
   .grd .grd-rs .grd-drill-body { padding-top: 12px; }
   .grd .grd-rs .grd-gen { display: block; margin: 0; padding: 0; border: 0; }

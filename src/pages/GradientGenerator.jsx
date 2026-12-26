@@ -63,10 +63,8 @@ import { buildPickerPresets } from '../utils/pickerPresets'
 import GradientPickPanel from '../components/tool/GradientPickPanel'
 import GradientPresetPanel from '../components/tool/GradientPresetPanel'
 import GradientRandomPanel from '../components/tool/GradientRandomPanel'
-import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
-import useModalDialog from '../hooks/useModalDialog'
 import useCommunitySubmitGate from '../hooks/useCommunitySubmitGate'
 import { buildGradientPayload } from '../utils/gradientSubmissions'
 import { buildQueueRecord } from '../utils/communityQueue'
@@ -970,8 +968,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const sheetRef = useRef(null)
   const sheetWas = useRef(false)
   const shapeBtn = useRef(null)
+  const fillBtn = useRef(null)
+  // More stays mounted; what it opens hands focus back to it.
+  const moreBtn = useRef({ get current() { return document.querySelector('.grd .grd-pbar-more') } })
   const opener = useRef(sheetBtn)
-  // Which phone sheet is open: null, 'stops', 'shape', 'random' or 'code'.
+  // Which phone sheet is open: null, 'stops', 'shape', 'random', 'code', 'fill' or 'presets'.
   const [sheet, setSheet] = useState(null)
   const sheetOpen = !!sheet
   const closeSheet = useCallback(() => { setSheet(null); setInner(null) }, [])
@@ -985,7 +986,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
   useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false, keep: '.grd-pbar, .grd .tl-main, .grd-pmsg, .toast' })
   useEffect(() => {
-    if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
+    // Fill style and Presets have already focused their chosen tile.
+    if (sheetOpen) { if (!sheetRef.current?.contains(document.activeElement)) sheetRef.current?.querySelector('button')?.focus() }
     else if (sheetWas.current) opener.current.current?.focus()
     sheetWas.current = sheetOpen
   }, [sheetOpen])
@@ -1609,11 +1611,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // "Copied", so no success toast repeats it; `copiedNote` speaks it instead.
   const copyCode = useCallback(async () => {
     const ok = await sendExport(exportCode, { quiet: true })
-    if (ok === false) return
+    if (ok === false) {
+      // On a phone the code is a sheet away, so the message offers it.
+      if (window.matchMedia?.('(max-width: 767px)').matches) {
+        messages.toast('Couldn’t copy. Copy it from the code.', 'error', { label: 'See the code', onAction: () => { opener.current = moreBtn.current; setInner(null); setSheet('code') } })
+      }
+      return
+    }
     clearTimeout(copiedTimer.current)
     setCopied(true)
     copiedTimer.current = setTimeout(() => setCopied(false), 1400)
-  }, [sendExport, exportCode])
+  }, [sendExport, exportCode, messages.toast])
   const onCodeKeyDown = (e) => {
     // Ctrl/Cmd+C with nothing selected copies the whole snippet. With a text
     // selection the browser's own copy runs untouched.
@@ -2105,7 +2113,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // The presets and the way into the library live in a dialog opened from the toolbar, so
   // nothing sits under the tool.
   const [presetsOpen, setPresetsOpen] = useState(false)
-  const closePresets = useCallback(() => setPresetsOpen(false), [])
+  const closePresets = useCallback(() => setPresetsOpen(false), [setPresetsOpen])
   const [tuneOpen, setTuneOpen] = useState(() => readSession('vs-gradient-tune-open') === '1')
   function toggleTune() {
     writeSession('vs-gradient-tune-open', tuneOpen ? '0' : '1')
@@ -2135,28 +2143,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const railCss = gradientCssIn('Linear', 90, stops, supportsOklchGradients ? space : 'srgb')
   const presetOn = (p) => presetMatches(p, { type, angle, space, stops })
   const presetPaint = (p) => gradientCssIn(p.type, p.angle, p.stops, supportsOklchGradients ? p.space : 'srgb')
-  // One tile. The user's own palettes and the twelve starters share it but sit in
-  // separate grids, so the starter grid always holds exactly its twelve.
-  const renderPreset = (p, key) => {
-    const on = presetOn(p)
-    return (
-      <button
-        key={key}
-        type="button"
-        className={`grd-preset${p.mine ? ' grd-preset--mine' : ''}${on ? ' is-on' : ''}`}
-        aria-pressed={on}
-        onClick={() => { applyPreset(p); setPresetsOpen(false) }}
-        title={p.mine ? `Gradient from ${p.n}` : undefined}
-      >
-        <span className="grd-preset-swatch" style={{ background: presetPaint(p) }} aria-hidden="true" />
-        <span className="grd-preset-row">
-          <span className="grd-preset-name">{p.n}</span>
-          <span className="grd-preset-meta">{p.mine ? `${p.stops.length} stops` : p.type}</span>
-        </span>
-        <span className="grd-preset-use">{p.mine ? 'From your palettes' : p.use}</span>
-      </button>
-    )
-  }
   const fmtLabel = EXPORT_FORMATS.find((f) => f.id === effFmt)?.label || 'CSS'
 
   // Escape anywhere in the controls panel (stop list, hex input, chips) clears
@@ -2241,7 +2227,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
                 </span>
               </button>
             </div>
-            <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{effFmt === 'css' && !phoneBar ? <CssLines code={exportCode} /> : exportCode}</code></pre>
+            <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{effFmt === 'css' ? <CssLines code={exportCode} /> : exportCode}</code></pre>
           </div>
   )
 
@@ -2420,7 +2406,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           settingsOpen={sheet === 'random'} onSettings={() => openSheet('random')}
           canBack={canBack} onBack={goBack} canForward={canForward} onForward={goForward}
           previewOpen={!!preview} previewProps={warmPreview} onPreview={openPreview}
-          onPresets={() => { closeSheet(); setPresetsOpen(true) }} onReverse={flip} onCode={() => openSheet('code')}
+          onPresets={() => openSheet('presets', moreBtn.current)} onReverse={flip} onCode={() => openSheet('code', moreBtn.current)}
           handlesHidden={handlesHidden} onToggleHandles={() => setHandlesHidden((h) => !h)} onReset={reset}
         />
       )}
@@ -2538,7 +2524,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         <ToolMain>
           <GradientStage
             ref={stageRef}
-            handlesHidden={handlesHidden}
+            handlesHidden={handlesHidden || (phoneBar && ['code', 'fill', 'presets'].includes(sheet))}
             onHandlesHidden={(next) => {
               const off = typeof next === 'function' ? next(handlesHidden) : next
               setHandlesHidden(off)
@@ -2626,7 +2612,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       {phoneBar && !sheetOpen && copiedNote}
       {phoneBar && sheet && (
         <GradientSheet key={sheet} sheetRef={sheetRef} kind={picking ? 'pick' : sheet} bodyRef={scrollCue} onClose={closeSheet}
-          title={{ shape: 'Shape', random: 'Random settings', code: 'Code' }[sheet]}
+          title={{ shape: 'Shape', random: 'Random settings', code: 'Code', fill: 'Fill style', presets: 'Presets' }[sheet]}
+          foot={sheet === 'code' && <button type="button" className="tl-btn tl-btn--accent" onClick={copyCode}>{copied ? 'Copied' : `Copy ${fmtLabel}`}</button>}
           onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
           onBlur={() => setInField(false)}
           onInput={() => setEscArmed(false)}
@@ -2654,6 +2641,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           )}
           {sheet === 'random' && <div id="grd-random-settings">{genEl}</div>}
           {sheet === 'code' && codeEl}
+          {sheet === 'fill' && <GradientFillPanel strip strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />}
+          {sheet === 'presets' && <GradientPresetPanel strip mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} />}
         </GradientSheet>
       )}
       {phoneBar && (messages.message || keepGradients.waiting > 0) && (
@@ -2671,54 +2660,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
                 {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name="" />}
               </span>
               <span aria-hidden="true">Fill style</span>
-              <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />
+              <button ref={fillBtn} type="button" className="grd-fill-trigger" data-opens="fill" aria-haspopup="dialog"
+                aria-label={`Fill style: ${styledFill ? previewAsLabel.label : 'Plain'}`} onClick={() => openSheet('fill', fillBtn)} />
             </span>
           )}
           saveRef={saveTriggerRef} saveOpen={saveOpen} onSave={toggleSave} copied={copied} copyLabel={fmtLabel} onCopy={copyCode}
         />
-      )}
-      {phoneBar && presetsOpen && (
-        <PresetsDialog onClose={closePresets}>
-          {/* START FROM A PRESET. The person's own palettes come first (one-tap
-              gradients of their saved colours), then the curated set. */}
-          <section className="grd-presets" aria-labelledby="grd-presets-title">
-            <div className="grd-presets-head">
-              <div className="grd-presets-title">
-                <h2 id="grd-presets-title">Start from a preset</h2>
-                <p>Ready-to-use gradients. Pick one to edit it.</p>
-              </div>
-            </div>
-            {palettePresets.length > 0 && (
-              <>
-                <h3 className="grd-presets-sub">Your palettes</h3>
-                <div className="grd-mine-grid">{palettePresets.map((p, i) => renderPreset(p, `mine-${i}`))}</div>
-                <h3 className="grd-presets-sub">Starters</h3>
-              </>
-            )}
-            <div className="grd-preset-grid">{PRESETS.map((p, i) => renderPreset(p, `p-${i}`))}</div>
-          </section>
-
-          {/* The way into the full library, with a few of its gradients as a taste. */}
-          <section className="grd-explore" aria-labelledby="grd-explore-title">
-            <div className="grd-explore-copy">
-              <h2 id="grd-explore-title">Explore the library</h2>
-              <p>Browse by mood, then open any gradient here to adjust it.</p>
-              <ToolButton as={Link} to="/discover/gradients" variant="accent" icon="caret-right" iconSize={13} className="grd-explore-cta">
-                Browse all gradients
-              </ToolButton>
-            </div>
-            <ul className="grd-explore-taste" aria-label="Browse the library by mood">
-              {exploreTaste.map((g) => (
-                <li key={g.id}>
-                  <Link className="grd-explore-chip" to={`/discover/gradients?mood=${g.mood}`} aria-label={`${g.mood[0].toUpperCase()}${g.mood.slice(1)} gradients in the library`}>
-                    <span className="grd-explore-swatch" style={{ background: gradientCss(g.type, g.angle, g.stops) }} aria-hidden="true" />
-                    <span className="grd-explore-mood">{g.mood}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </PresetsDialog>
       )}
 
       {tintMenu && stops[tintMenu.idx] && (
@@ -2751,25 +2698,5 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         </Suspense>
       )}
     </ToolLayout>
-  )
-}
-
-// The presets dialog: the shared modal frame (focus trap, Escape, scroll lock). The tool's own
-// class scope (.grd) is kept on the card so the preset tiles keep their rules.
-function PresetsDialog({ onClose, children }) {
-  const ref = useModalDialog(onClose)
-  return (
-    <div className="plb-modal grd" role="dialog" aria-modal="true" aria-label="Presets" tabIndex={-1} ref={ref}
-      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <div className="plb-modal-card grd-presets-card">
-        <div className="plb-modal-head">
-          <span className="plb-pop-title">Presets</span>
-          <button type="button" className="plb-pop-x" aria-label="Close" onClick={onClose}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
   )
 }

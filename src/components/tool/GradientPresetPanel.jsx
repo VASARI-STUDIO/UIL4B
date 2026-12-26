@@ -1,14 +1,19 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import ToolIcon from './ToolIcon'
+import { centreIn } from './GradientStrip'
 
 const cap = (word) => word[0].toUpperCase() + word.slice(1)
 
 /** Presets inside the side panel: your palettes, the starters and the way into the library.
  * A pick applies at once and the list stays open. */
-export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onPick, moods, onClose }) {
+export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onPick, moods, onClose, strip }) {
   const root = useRef(null)
-  useEffect(() => { root.current?.querySelector('[aria-pressed="true"], .grd-ps-tile')?.focus({ preventScroll: true }) }, [])
+  useEffect(() => {
+    const on = root.current?.querySelector('[aria-pressed="true"]') || root.current?.querySelector('.grd-ps-tile')
+    on?.focus({ preventScroll: true })
+    if (strip) centreIn(on)
+  }, [strip])
   const tile = (p, key) => {
     const on = isOn(p)
     return (
@@ -23,6 +28,29 @@ export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onP
       </button>
     )
   }
+  const chips = (
+    <ul className={strip ? 'grd-strip grd-moods' : undefined}>
+      <li><Link className="grd-chipb" to="/discover/gradients" aria-label="Browse all gradients">All gradients</Link></li>
+      {moods.map((mood) => (
+        <li key={mood}><Link className="grd-chipb" to={`/discover/gradients?mood=${mood}`} aria-label={`${cap(mood)} gradients in the library`}>{cap(mood)}</Link></li>
+      ))}
+    </ul>
+  )
+  const group = (title, list, key) => (
+    <div className="grd-gp">
+      <h3 className="grd-gh">{title}</h3>
+      <div className="grd-rr">{list.map((p, i) => tile(p, `${key}-${i}`))}</div>
+    </div>
+  )
+  if (strip) return (
+    <div className="grd-drill grd-ps grd-pstrip" role="group" aria-label="Presets" ref={root}>
+      <div className="grd-strip">
+        {mine.length > 0 ? <>{group('Your palettes', mine, 'mine')}{group('Starters', starters, 'p')}</> : starters.map((p, i) => tile(p, `p-${i}`))}
+      </div>
+      <h3 className="grd-gh">Browse by mood</h3>
+      {chips}
+    </div>
+  )
   return (
     <div className="grd-drill grd-ps" role="group" aria-label="Presets" ref={root}>
       <div className="grd-dh">
@@ -41,12 +69,7 @@ export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onP
       </div>
       <div className="grd-ps-foot">
         <h3 className="grd-gh">Browse by mood</h3>
-        <ul>
-          <li><Link className="grd-chipb" to="/discover/gradients" aria-label="Browse all gradients">All gradients</Link></li>
-          {moods.map((mood) => (
-            <li key={mood}><Link className="grd-chipb" to={`/discover/gradients?mood=${mood}`} aria-label={`${cap(mood)} gradients in the library`}>{cap(mood)}</Link></li>
-          ))}
-        </ul>
+        {chips}
       </div>
     </div>
   )

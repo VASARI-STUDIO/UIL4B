@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import GradientFx from './GradientFx'
 import ToolIcon from './ToolIcon'
+import { centreIn } from './GradientStrip'
 
 const FAMILIES = [
   ['Surface', ['satin', 'folds', 'grain']],
@@ -9,9 +10,13 @@ const FAMILIES = [
 ]
 
 /** Fill style inside the side panel. A pick applies at once and the list stays open. */
-export default function GradientFillPanel({ styles, value, onChange, stops, paint, oklch, strength, onStrength, onClose }) {
+export default function GradientFillPanel({ styles, value, onChange, stops, paint, oklch, strength, onStrength, onClose, strip }) {
   const root = useRef(null)
-  useEffect(() => { root.current?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }) }, [])
+  useEffect(() => {
+    const on = root.current?.querySelector('[aria-pressed="true"]')
+    on?.focus({ preventScroll: true })
+    if (strip) centreIn(on)
+  }, [strip])
   const plain = value === 'plain'
   const tile = (id) => {
     const style = styles.find((s) => s.id === id)
@@ -28,6 +33,30 @@ export default function GradientFillPanel({ styles, value, onChange, stops, pain
       </button>
     )
   }
+  const slider = (
+    <label className={`grd-str${plain ? ' is-off' : ''}`}>
+      <span><span>Strength</span><output>{plain ? 'Off for Plain' : `${strength}%`}</output></span>
+      <input type="range" min="0" max="100" step="1" value={strength} disabled={plain} style={{ '--v': `${strength}%` }}
+        aria-label="Fill style strength" aria-valuetext={`${strength}%`} onChange={(e) => onStrength(Number(e.target.value))} />
+    </label>
+  )
+  if (strip) return (
+    <div className="grd-drill grd-fstrip" role="group" aria-label="Fill style" ref={root}>
+      <div className="grd-strip">
+        <div className="grd-gp">
+          <p className="grd-gh" aria-hidden="true">&nbsp;</p>
+          <div className="grd-rr">{tile('plain')}</div>
+        </div>
+        {FAMILIES.map(([family, ids]) => (
+          <section key={family} className="grd-gp" aria-label={family}>
+            <h3 className="grd-gh">{family}</h3>
+            <div className="grd-rr">{ids.map(tile)}</div>
+          </section>
+        ))}
+      </div>
+      {slider}
+    </div>
+  )
   return (
     <div className="grd-drill" role="group" aria-label="Fill style" ref={root}>
       <div className="grd-dh">
@@ -37,11 +66,7 @@ export default function GradientFillPanel({ styles, value, onChange, stops, pain
       <div className="grd-drill-body grd-fgw">
         <div className="grd-top1">
           {tile('plain')}
-          <label className={`grd-str${plain ? ' is-off' : ''}`}>
-            <span><span>Strength</span><output>{plain ? 'Off for Plain' : `${strength}%`}</output></span>
-            <input type="range" min="0" max="100" step="1" value={strength} disabled={plain} style={{ '--v': `${strength}%` }}
-              aria-label="Fill style strength" aria-valuetext={`${strength}%`} onChange={(e) => onStrength(Number(e.target.value))} />
-          </label>
+          {slider}
         </div>
         {FAMILIES.map(([family, ids], i) => (
           <section key={family} className={`grd-fg grd-fg${i}`} aria-label={family}>
