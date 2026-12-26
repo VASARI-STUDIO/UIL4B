@@ -63,11 +63,22 @@
   .grd.tl .grd-sheet-in .grd-st .grd-st-hex, .grd.tl .grd-sheet-in .grd-st .grd-st-hex input { width: 93px; }
 }
 
-/* Where there is height for it, the line above the colours is 44 high, so its link is a full target. */
-@media (min-width: 768px) and (max-width: 1099px) and (pointer: coarse), (max-width: 767px) and (min-height: 640px) {
+/* The line above the colours is 44 high on touch, so its link is a full target. */
+@media (min-width: 768px) and (max-width: 1099px) and (pointer: coarse), (max-width: 767px) {
   .grd .grd-paint-sec .grd-sub, .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { min-height: 44px; margin-top: 0; }
   .grd .grd-paint-sec .grd-sub :is(a, .grd-tn-more), .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub :is(a, .grd-tn-more) { display: inline-flex; align-items: center; min-height: 44px; }
   .grd .grd-paint-sec .grd-sub a::before, .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub a::before { content: none; }
   .grd .grd-paint-sec .grd-chips, .grd.tl .grd-sheet-in .grd-paint-sec .grd-chips { margin-top: 0; }
+}
+@media (max-width: 767px) {
   .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { margin-top: 4px; }
+}
+@media (max-width: 767px) and (min-height: 640px) {
+  /* Air under the colours and tints before the next row, so the sheet can stop there. */
+  .grd.tl .grd-sheet--stops .grd-paint-sec :is(.grd-chips, .grd-tnl) { margin-bottom: 7px; }
+}
+@media (max-width: 767px) and (max-height: 639px) {
+  .grd.tl .grd-sheet-in .grd-stops-sec > .grd-sech { height: 44px; }
+  .grd .grd-sheet--stops .grd-sheet-x { top: 0; }
+  .grd.tl .grd-sheet--stops .grd-sheet-in .grd-st { height: 46px; min-height: 46px; }
 }

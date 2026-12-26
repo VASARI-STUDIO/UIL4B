@@ -108,8 +108,6 @@
   .grd .grd-menu-pop .grd-menu-item { min-height: 36px; gap: 12px; padding: 6px 12px; line-height: 24px; white-space: nowrap; }
   .grd .grd-menu-pop .grd-menu-item[role="menuitemcheckbox"]::after { content: ""; box-sizing: border-box; width: 20px; height: 20px; margin-left: auto; border: 1px solid var(--field-line); border-radius: 6px; }
   .grd .grd-menu-pop .grd-menu-item[aria-checked="true"]::after { content: "✓"; display: grid; place-items: center; border-color: var(--ink); background: var(--ink); color: var(--ground); font-size: 13px; }
-  .grd .grd-menu-pop[aria-label="More"] .grd-menu-item:last-child { position: relative; margin-top: 9px; }
-  .grd .grd-menu-pop[aria-label="More"] .grd-menu-item:last-child::before { content: ""; position: absolute; left: 0; right: 0; top: -5px; border-top: 1px solid var(--hair); }
   .grd .grd-menu-pop .grd-menu-item[aria-keyshortcuts="H"]::after { content: "H"; margin-left: auto; font-size: 13px; color: var(--t62); }
   body:has(.grd) .menu-select-list:is([aria-label="Colour source"], [aria-label="Colour blend"], [aria-label="Colour format"]) { min-width: 260px; }
   body:has(.grd) .menu-select-list:is([aria-label="Colour source"], [aria-label="Colour blend"], [aria-label="Colour format"]) [role="option"], body:has(.grd) .menu-select-list:is([aria-label="Colour source"], [aria-label="Colour blend"], [aria-label="Colour format"]) .menu-select-text { font-size: 14px; }

@@ -131,7 +131,7 @@ export function Stops({
       // The keyboard's row wins, so focus is never out of sight.
       const row = byKey || list?.querySelector(`.grd-stop-select[data-stop="${target}"]`)?.closest('.grd-st')
       if (!row) return
-      // On a phone the sheet scrolls, not the list, under its 52 px header.
+      // On a phone the sheet scrolls, not the list, under its sticky header.
       const box = list.closest('.grd-sheet-body')
       if (box) {
         // A colour press moves on to the next stop; the colours stay under the finger.
@@ -139,7 +139,8 @@ export function Stops({
         if (painting || (!byKey && (on || fewer))) return
         const a = row.getBoundingClientRect()
         const b = box.getBoundingClientRect()
-        if (a.top < b.top + 52) box.scrollTop -= b.top + 52 - a.top
+        const under = b.top + (box.querySelector('.grd-stops-sec > .grd-sech')?.offsetHeight || 0)
+        if (a.top < under) box.scrollTop -= under - a.top
         else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom
         return
       }

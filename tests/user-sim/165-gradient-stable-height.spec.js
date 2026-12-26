@@ -41,8 +41,6 @@ const addButton = (panel) => panel.getByRole('button', { name: 'Add a stop', exa
 // The chosen row and every unkept row carry Remove.
 const removeButtons = (panel) => panel.getByRole('button', { name: /^Remove stop \d+$/ })
 const stopSelect = (page, n) => stopRows(page).nth(n - 1).locator('.grd-stop-select')
-// The role's words. The row's button is what a person presses; the words are inside it.
-const roleWords = (page) => page.locator('.grd-st-role')
 
 /**
  * The page has stopped changing shape: fonts are loaded, no CSS transition or animation is
@@ -648,7 +646,7 @@ test.describe('the stop list is a fixed window', () => {
           const rows = [...win.children]
           const w = box.getBoundingClientRect()
           const rowBox = (i) => rows[i].getBoundingClientRect()
-          const head = sheet ? 52 : 0
+          const head = sheet ? sheet.querySelector('.grd-stops-sec > .grd-sech').offsetHeight : 0
           return {
             scrollTop: box.scrollTop,
             first: { top: rowBox(0).top - w.top - head },

@@ -2,13 +2,13 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import ToolIcon from './ToolIcon'
 
 // Least picture left above a sheet, by sheet.
-const LEAST = { stops: 148, code: 148, shape: 190, random: 140, pick: 160 }
+const LEAST = { stops: 138, code: 148, shape: 190, random: 140, pick: 160 }
 // Where a tall sheet may end: under one of these, never through it.
 const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-tn, .grd-tnl, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row, .grd-shuf-row, .grd-pool'
 
 function capFor(kind) {
   const h = window.innerHeight
-  const least = h < 500 ? 84 : h < 640 ? (kind === 'pick' ? 168 : 116) : LEAST[kind] || 148
+  const least = h < 500 ? 84 : h < 640 ? ({ pick: 168, stops: 108 }[kind] || 116) : LEAST[kind] || 148
   // The picker hides the colour bar, so it may stand that much taller.
   return Math.max(160, h - (kind === 'pick' ? 172 : 160) - least)
 }
