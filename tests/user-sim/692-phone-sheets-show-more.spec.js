@@ -1,7 +1,7 @@
 // On a phone, a sheet either shows everything it holds or fades its bottom edge while more sits below.
 // The Gradient controls sheet stands on the bottom of the screen and shows every starting stop at once.
 //
-// MUTATION: take `ref={scrollCue}` off .grd-sheet-body, or the scrollCue effect out of SaveShareMenu, and the
+// MUTATION: take `ref={scrollCue}` off .grd-sheet-body, or the scrollCue effect out of the Save or share panel, and the
 // fade tests fail. Put the sheet back on top of the dock (`bottom: calc(var(--tl-dock-h) + ...)`) and the
 // stops test fails.
 import { test, expect } from './base.js'
@@ -41,12 +41,12 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
       expect(top.below, 'this sheet holds more than fits').toBeGreaterThan(4)
     })
 
-    for (const [tool, root] of [['gradient', '.grd'], ['palette', '.plb']]) {
+    for (const tool of ['gradient', 'palette']) {
       test(`${tool} Save or share: every row fits, or the edge fades`, async ({ page }) => {
         watch(page, `someone saving a ${tool} on a phone`)
         await go(page, `/create/${tool}`)
         await page.getByRole('button', { name: 'Save or share' }).first().tap()
-        const menu = page.locator(tool === 'palette' ? '.sav' : `${root} .plb-savemenu`)
+        const menu = page.locator('.sav')
         await expect(menu).toBeVisible()
         const top = await fadesOnlyWhileMore(menu)
         if (height === 664) expect(top.below, 'the whole list fits on a usual phone screen').toBeLessThanOrEqual(4)
