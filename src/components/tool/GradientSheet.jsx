@@ -14,14 +14,34 @@ function capFor(kind) {
 }
 
 /** The phone's one sheet. It sits under the picture and bar, which shrink and stay in view. */
-export default function GradientSheet({ sheetRef, kind, title, aside, onClose, bodyRef, foot, children, ...rest }) {
+export default function GradientSheet({ sheetRef, kind, title, aside, onClose, bodyRef, foot, count = 0, part = '', children, ...rest }) {
   const inner = useRef(null)
   const [height, setHeight] = useState(null)
+  // Removing a stop leaves the sheet and its scroll as they were, so the next tap lands on the row under the finger.
+  const was = useRef({ count, part, inner: 0 })
+  const [held, setHeld] = useState({ part, px: 0 })
+  useLayoutEffect(() => {
+    const { count: before, part: from, inner: px } = was.current
+    if (from !== part || count > before) setHeld({ part, px: 0 })
+    else if (count < before) {
+      // Straight on the element too: a layout before the next render would already move the scroll.
+      if (!inner.current.style.minHeight) inner.current.style.minHeight = `${px}px`
+      setHeld((h) => ({ part, px: h.px || px }))
+    }
+    was.current = { ...was.current, count, part }
+  }, [count, part])
+  const hold = held.part === part ? held.px : 0
   useLayoutEffect(() => {
     const box = inner.current
     const sheet = sheetRef.current
     if (!box || !sheet) return undefined
+    if (hold) {
+      const free = () => setHeld({ part, px: 0 })
+      window.addEventListener('resize', free)
+      return () => window.removeEventListener('resize', free)
+    }
     const run = () => {
+      was.current.inner = Math.max(box.offsetHeight, box.scrollHeight)
       const head = (title ? 52 : 0) + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
       const cap = capFor(kind)
       let next = head + box.offsetHeight
@@ -41,7 +61,7 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(run) : null
     ro?.observe(box)
     return () => { window.removeEventListener('resize', run); ro?.disconnect() }
-  }, [kind, title, sheetRef])
+  }, [kind, title, sheetRef, hold, part])
 
   return (
     <div ref={sheetRef} className={`grd-sheet grd-sheet--${kind}`} style={height ? { height } : undefined} role="dialog"
@@ -49,7 +69,7 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
       {title && <p className="grd-sheet-t">{title}</p>}
       {aside}
       <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={onClose}><ToolIcon name="x" size={18} /></button>
-      <div className="grd-sheet-body" ref={bodyRef}><div ref={inner} className="grd-sheet-in">{children}</div></div>
+      <div className="grd-sheet-body" ref={bodyRef}><div ref={inner} className="grd-sheet-in" style={hold ? { minHeight: hold } : undefined}>{children}</div></div>
       {foot && <div className="grd-sheet-foot">{foot}</div>}
     </div>
   )

@@ -117,19 +117,26 @@ export function Stops({
     setView((v) => (v.first === next.first && v.fit === next.fit ? v : next))
   }
   useEffect(sync)
+  const count = useRef(n)
   // The chosen row stays in view. Only the list scrolls, never the panel around it.
   useEffect(() => {
+    const fewer = n < count.current
+    count.current = n
     const show = () => {
       const list = listRef.current
       const run = reveal?.current
       const target = run && multi && run.at === active && picked.includes(run.first) ? run.first : active
-      const row = list?.querySelector(`.grd-stop-select[data-stop="${target}"]`)?.closest('.grd-st')
+      const on = list?.contains(document.activeElement) ? document.activeElement : null
+      const byKey = on?.matches(':focus-visible') ? on.closest('.grd-st') : null
+      // The keyboard's row wins, so focus is never out of sight.
+      const row = byKey || list?.querySelector(`.grd-stop-select[data-stop="${target}"]`)?.closest('.grd-st')
       if (!row) return
       // On a phone the sheet scrolls, not the list, under its 52 px header.
       const box = list.closest('.grd-sheet-body')
       if (box) {
         // A colour press moves on to the next stop; the colours stay under the finger.
-        if (painting) return
+        // The same for a row being pressed, or one just removed.
+        if (painting || (!byKey && (on || fewer))) return
         const a = row.getBoundingClientRect()
         const b = box.getBoundingClientRect()
         if (a.top < b.top + 52) box.scrollTop -= b.top + 52 - a.top

@@ -2487,7 +2487,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       </ToolGrid>
       {phoneBar && !sheetOpen && copiedNote}
       {phoneBar && sheetOpen && (
-        <GradientSheet key={phonePick ? 'pick' : sheet} sheetRef={sheetRef} kind={phonePick ? 'pick' : sheet} bodyRef={scrollCue} onClose={backSheet}
+        <GradientSheet key={phonePick ? 'pick' : sheet} sheetRef={sheetRef} kind={phonePick ? 'pick' : sheet} count={stops.length} part={paintTab} bodyRef={scrollCue} onClose={backSheet}
           title={phonePick ? pickTitle : { shape: 'Shape', random: 'Random settings', code: 'Code', fill: 'Fill style', presets: 'Presets' }[sheet]}
           aside={!phonePick && sheet === 'random' && <button type="button" className="grd-textbtn grd-sheet-more" aria-expanded={moreOpen} aria-controls="grd-gen-more" onClick={toggleMore}>{moreOpen ? 'Fewer options' : 'More options'}</button>}
           foot={!phonePick && sheet === 'code' && <button type="button" className="tl-btn tl-btn--accent" onClick={copyCode}>{copied ? 'Copied' : `Copy ${fmtLabel}`}</button>}

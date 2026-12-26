@@ -13,7 +13,7 @@
   /* The split arrow by Random grows away from Random. */
   .grd .grd-pbtn[aria-label="Random settings"]::after { content: ""; position: absolute; inset: 0 0 0 -4px; z-index: 1; }
   /* The sheet close button sits to the right, so Add grows leftwards. */
-  .grd .grd-sheet-in .grd-sech .grd-textbtn[aria-label="Add a stop"]::before { inset: 0 0 0 -8px; z-index: 1; }
+  .grd .grd-sheet-in .grd-sech .grd-textbtn[aria-label="Add a stop"]::before { inset: 0 0 0 -9px; z-index: 1; }
   /* The bar buttons use ::before for their ring, so the area goes on ::after. That is
      the tooltip elsewhere, which touch does not need; a keyboard still gets it. */
   .grd .tl-btn:not(:focus-visible)::after { all: unset; content: ""; position: absolute; inset: min(0px, calc(50% - 22px)); z-index: 1; }

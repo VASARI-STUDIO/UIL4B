@@ -146,7 +146,7 @@
   .grd .grd-lst--six { --row-h: 36px; }
   .grd :is(.grd-side, .grd-sheet-in):has(.grd-msg) .grd-lst { --rows: 5; }
   .grd .grd-lst--six .grd-st { border-radius: 10px; }
-  .grd .grd-lst--six .grd-sw { width: 26px; height: 26px; }
+  .grd .grd-lst--six .grd-sw { width: 26px; height: 26px; border-radius: 8px; }
   .grd .grd-st { flex: none; scroll-snap-align: start; display: flex; align-items: center; gap: 10px; height: var(--row-h); margin: 0 -8px; padding: 0 4px 0 8px; border-radius: 12px; }
   .grd .grd-st.is-on { background: var(--row-on); }
   .grd .grd-ck { appearance: none; position: relative; width: 18px; height: 18px; margin: 0; flex: none; border: 1px solid var(--field-line); border-radius: 5px; background: var(--field); cursor: pointer; }
@@ -294,7 +294,7 @@
   .grd .grd-side .grd-lst { --rows: 3; }
   .grd .grd-side .grd-lst--tall { --rows: 4; }
   .grd .grd-side .grd-lst--six { --row-h: 44px; }
-  .grd .grd-side .grd-lst--six .grd-sw { width: 30px; height: 30px; }
+  .grd .grd-side .grd-lst--six .grd-sw { width: 30px; height: 30px; border-radius: 9px; }
   .grd .grd-side .grd-tg { min-width: 82px; }
   .grd .grd-side .grd-tg[aria-label^="Position"] { min-width: 91px; }
   .grd .grd-keep-words br { display: none; }
