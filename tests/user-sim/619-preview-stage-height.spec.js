@@ -53,7 +53,7 @@ const visible = (page, sel) => page.locator(`${sel}:visible`).first()
 
 // The preview button on the row, or "Preview" in the More menu when the row has no room.
 async function pressPreview(page, cls) {
-  const direct = visible(page, cls)
+  const direct = typeof cls === 'function' ? cls(page) : visible(page, cls)
   const more = visible(page, '.tl-more-btn')
   await expect(direct.or(more).first(), 'the page offers Preview or More').toBeVisible()
   if (await direct.count()) return direct.click()
@@ -108,7 +108,7 @@ const PREVIEWS = [
   },
   { name: 'Font Pair', file: 'components/tool-previews/font-pair/FontPairPreview.jsx', many: true, open: (p) => inlinePreview(p, '/create/font-pair', '.fpr-stage') },
   { name: 'Semantic Colour', file: 'pages/ColorStudio.jsx', many: true, open: async (p) => { await go(p, '/create/semantic-color'); return openSemantic(p) } },
-  { name: 'Gradient', file: 'components/tool-previews/gradient/GradientPreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/gradient', '.grd-preview-btn') },
+  { name: 'Gradient', file: 'components/tool-previews/gradient/GradientPreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/gradient', (pg) => pg.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Preview', exact: true })) },
   {
     name: 'Font Gallery in use', file: 'components/font-gallery/FontInUsePreview.jsx', many: true,
     open: async (page) => {

@@ -27,6 +27,7 @@
 //     rows" fails at all three widths; change the lede and it fails on the text.
 import { test, expect } from './base.js'
 import { go, signIn, watch, openGradientControls } from './helpers.js'
+import { pressableSize } from './gradient-controls.js'
 
 const SHOTS = '.claude/scratch/misc5'
 
@@ -43,14 +44,15 @@ for (const [width, touch] of [[320, true], [360, true], [320, false], [360, fals
       await signIn(page, { plan: 'free' })
       await go(page, '/create/gradient')
       await openGradientControls(page)
-      const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
+      // Tints is a tab beside Colours.
+      const button = page.getByRole('button', { name: 'Tints (Pro)', exact: true })
       await expect(button).toBeVisible()
-      // innerText leaves out what is display:none, so this is what a person can read.
-      await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('Pro')
+      await expect(button.getByText('Pro', { exact: true })).toBeVisible()
       const hex = page.getByRole('textbox', { name: 'Stop 1 hex' })
       const clipped = await hex.evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(clipped, 'the stop hex is cut off by the Tints button').toBeLessThanOrEqual(1)
-      if (touch) expect((await button.boundingBox()).height, 'touch target height').toBeGreaterThanOrEqual(44)
+      // The tab is drawn 36 high and carries a hidden target.
+      if (touch) expect((await pressableSize(button))[1], 'touch target height').toBeGreaterThanOrEqual(44)
       await button.scrollIntoViewIfNeeded()
       await page.screenshot({ path: `${SHOTS}/gradient-tints-${width}-${touch ? 'touch' : 'mouse'}.png` })
     })
