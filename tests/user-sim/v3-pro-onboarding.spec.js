@@ -42,7 +42,7 @@ const isFocused = (page, selector) => page.evaluate((s) => document.activeElemen
 /** An un-onboarded free account that already holds the whole project allowance. */
 const AT_CAP = { projects: FREE_SAVE_LIMITS.projects }
 
-const BEATS = ['Start with your brand colour', 'Pick your fonts', 'Name your kit']
+const BEATS = ['Start with your brand colour', 'Pick your fonts', 'Name your project']
 
 /** Press the pill forward from wherever the page is until it is on beat `n`. */
 async function toBeat(page, n, mobile = false) {
@@ -102,7 +102,7 @@ test.describe('onboarding kit, desktop 1440', () => {
     await toBeat(page, 3)
     expect(await isFocused(page, '#onb-name')).toBe(true)
     await nameField(page).fill('Northside Bakery')
-    await expect(page.locator('.ob-cap')).toContainText('Northside Bakery')
+    await expect(page.locator('.ob-spec-h')).toHaveText('Northside Bakery')
     await press(page, false)
     await expect(page).toHaveURL(/\/create\/palette/)
     expect(await page.evaluate(() => localStorage.getItem('vs-onboarded'))).toBe('1')
@@ -127,7 +127,7 @@ test.describe('onboarding kit, desktop 1440', () => {
     await expect(page.locator('.ob-exp')).toHaveCount(0)
     await toBeat(page, 3)
     await expect(page.locator('.ob-exp img').first()).toBeVisible()
-    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B.')
+    await expect(page.locator('.ob-exp-c')).toHaveText('Your free kit looks like this. This one is ours.')
     await context.close()
   })
 
@@ -136,13 +136,13 @@ test.describe('onboarding kit, desktop 1440', () => {
     await expect(page.locator('.ob-cap')).toHaveText('Example: UI L4B’s own kit')
     await toBeat(page, 3)
     await expect(page.locator('.ob-exp img').first()).toBeVisible()
-    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B’s own kit.')
+    await expect(page.locator('.ob-exp-c')).toHaveText('Your free kit looks like this. This one is ours.')
     await page.locator('[data-back]').click()
     await page.locator('[data-back]').click()
     await page.locator('[data-sw=uil4b]').click()
     await expect(page.locator('.ob-cap')).toContainText('UI L4B, a sample kit')
     await toBeat(page, 3)
-    await expect(page.locator('.ob-exp-c')).toContainText('Sample export from UI L4B.')
+    await expect(page.locator('.ob-exp-c')).toHaveText('Your free kit looks like this. This one is ours.')
     await context.close()
   })
 
@@ -151,7 +151,7 @@ test.describe('onboarding kit, desktop 1440', () => {
     await hex(page).fill('#FF5A1')
     await press(page, false)
     await expect(h1(page)).toHaveText(BEATS[0])
-    await expect(page.locator('#onb-help')).toHaveText('Enter 6 hex digits, like #FF5A1F.')
+    await expect(page.locator('#onb-help')).toHaveText('Use a code like #FF5A1F: a # and six characters, 0 to 9 or A to F.')
     await expect(hex(page)).toBeFocused()
     await hex(page).fill('ff5a1f')
     await press(page, false)
@@ -165,7 +165,7 @@ test.describe('onboarding kit, desktop 1440', () => {
     await page.route(/fonts\.googleapis\.com\/css2\?family=Playfair/, (route) => route.abort())
     await toBeat(page, 2)
     await page.locator('[data-pair=p2]').click()
-    await expect(page.getByText(/didn.t load, so it.s shown in a fallback font/)).toBeVisible()
+    await expect(page.getByText('Playfair Display didn’t load. Your choice still saves.')).toBeVisible()
     await context.close()
   })
 
@@ -191,7 +191,7 @@ test.describe('onboarding kit, desktop 1440', () => {
     const { context, page } = await open(browser, DESKTOP)
     await expect(page.locator('a[data-start][data-first-win]')).toHaveCount(2)
     const skip = page.locator('a[data-skip]')
-    await expect(skip).toHaveText('Not now, take me to my projects')
+    await expect(skip).toHaveText('Skip to Dashboard')
     const hit = await skip.evaluate((el) => {
       const r = el.getBoundingClientRect()
       const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
@@ -210,7 +210,7 @@ test.describe('onboarding kit, desktop 1440', () => {
     const { context, page } = await open(browser, DESKTOP)
     await press(page, false)
     await press(page, false)
-    await expect(go1(page)).toHaveText(/Save to my projects/)
+    await expect(go1(page)).toHaveText(/Save and open in Palette/)
     await press(page, false)
     await expect(page).toHaveURL(/\/create\/palette/)
     await context.close()
@@ -277,10 +277,9 @@ test.describe('onboarding kit, desktop 1440', () => {
     await nameField(page).fill('Northside Bakery')
     await press(page, false)
     const alert = page.getByRole('alert').filter({ hasText: 'didn’t save' })
-    await expect(alert).toHaveText('Your kit didn’t save. Check your connection and try again. Everything you picked is still here.')
-    await expect(alert.locator('svg')).toHaveCount(1)
+    await expect(alert).toHaveText('Your project didn’t save. Check your connection and try again. Your choices are still here.')
     await expect(page).toHaveURL(/\/onboarding/)
-    await expect(go1(page)).toHaveText(/Save to my projects/)
+    await expect(go1(page)).toHaveText('Try again')
     await expect(go1(page)).toHaveAttribute('aria-busy', 'false')
     await expect(nameField(page)).toHaveValue('Northside Bakery')
     await expect(nameField(page)).toBeEnabled()
@@ -315,6 +314,14 @@ test.describe('onboarding kit, phone', () => {
         .filter((el) => el.getBoundingClientRect().width > 0)
         .map((el) => ({ n: el.getAttribute('data-pair') || el.className, h: el.getBoundingClientRect().height })))
       for (const s of sizes) expect(s.h, `target ${s.n}`).toBeGreaterThanOrEqual(44)
+      if (n === 1) {
+        for (const tried of await page.locator('[data-try]').all()) expect((await tried.boundingBox()).height).toBeGreaterThanOrEqual(44)
+        // A line of text to look at, 44px to press: hit-tested 21px above and below its middle.
+        expect(await page.getByRole('button', { name: 'Use this one' }).evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          return [-21, 21].every((dy) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy) === el)
+        }), 'the sample button takes a press across 44px').toBe(true)
+      }
       if (n < 3) await toBeat(page, n + 1, true)
     }
     await nameField(page).fill('Northside Bakery')
@@ -338,7 +345,7 @@ test.describe('onboarding kit, phone', () => {
     const { context, page } = await open(browser, PHONE)
     await hex(page).fill('#FF5A1')
     await press(page, true)
-    await expect(page.locator('#onb-help')).toHaveText('Enter 6 hex digits, like #FF5A1F.')
+    await expect(page.locator('#onb-help')).toHaveText('Use a code like #FF5A1F: a # and six characters, 0 to 9 or A to F.')
     await expect(hex(page)).toBeFocused()
     await hex(page).fill('#FF5A1F')
     await press(page, true)
@@ -393,8 +400,8 @@ test.describe('onboarding kit, phone', () => {
       await nameField(page).fill('Northside Bakery')
       await press(page, true)
       const alert = page.getByRole('alert').filter({ hasText: 'didn’t save' })
-      await expect(alert).toHaveText('Your kit didn’t save. Check your connection and try again. Everything you picked is still here.')
-      await expect(go1(page)).toHaveText(/Save to my projects/)
+      await expect(alert).toHaveText('Your project didn’t save. Check your connection and try again. Your choices are still here.')
+      await expect(go1(page)).toHaveText('Try again')
       await expect(nameField(page)).toHaveValue('Northside Bakery')
       const m = await page.evaluate(() => {
         const a = document.querySelector('.ob-status.is-err').getBoundingClientRect()
@@ -417,9 +424,12 @@ test.describe('onboarding kit, phone', () => {
     await expect(page.locator('.ob-cap')).toContainText('UI L4B, a sample kit')
     // Choosing a starter moves focus to the next button on the next tick, so wait for it before taking focus back.
     await expect(page.locator('[data-go]')).toBeFocused()
-    // With one starter the arrows wrap onto itself.
+    // The sample is the last radio after the colours to try, so the arrows wrap to the first and back.
     await page.locator('[data-sw=uil4b]').focus()
     await page.keyboard.press('ArrowRight')
+    await expect(page.locator('[data-try]').first()).toHaveAttribute('aria-checked', 'true')
+    await expect(page.locator('[data-sw=uil4b]')).toHaveAttribute('aria-checked', 'false')
+    await page.keyboard.press('ArrowLeft')
     await expect(page.locator('[data-sw=uil4b]')).toHaveAttribute('aria-checked', 'true')
     await hex(page).fill('#02677D')
     await expect(page.locator('[data-sw][aria-checked=true]')).toHaveCount(0)
