@@ -44,11 +44,11 @@ const PROJECTS = [{
 }]
 
 const toolsButton = (page) => paletteToolbar(page).getByRole('button', { name: 'Extra tools' })
-const saveButton = (page) => page.locator('[aria-label="Save or share"]').first()
+const saveButton = (page) => page.locator('button[aria-label="Save or share"]').first()
 
 async function openSaveMenu(page) {
   await saveButton(page).tap()
-  const menu = page.getByRole('dialog', { name: 'Save, share and export this palette', exact: true })
+  const menu = page.locator('.sav')
   await expect(menu).toBeVisible()
   return menu
 }
@@ -88,13 +88,15 @@ const CASES = [
   },
   {
     name: 'Save or share',
-    dialog: (p) => p.getByRole('dialog', { name: 'Save, share and export this palette', exact: true }),
+    dialog: (p) => p.getByRole('dialog', { name: 'Save or share', exact: true }),
     opener: saveButton,
     open: (p) => saveButton(p).tap(),
   },
   {
     name: 'Palette CSS',
-    dialog: (p) => p.getByRole('dialog', { name: 'Palette CSS', exact: true }),
+    // A step of the Save or share panel: Back returns to its first step, then closes it.
+    dialog: (p) => p.getByRole('dialog', { name: 'CSS', exact: true }),
+    step: true,
     opener: saveButton,
     async open(p) {
       const menu = await openSaveMenu(p)
@@ -125,7 +127,7 @@ async function start(page, projects = PROJECTS) {
 }
 const hasEntry = (page) => page.evaluate(() => Boolean(window.history.state?.dialogBack || (window.history.state?.__overlays || []).length))
 
-test('at 390 touch, "Save this palette as a project" hands over to the Save sheet, which stays open and closes on one Back', async ({ page }) => {
+test('at 390 touch, "Save this palette as a project" hands over to the Save sheet, which stays open and Back walks out of it', async ({ page }) => {
   watch(page, 'phone user saving the whole palette from the Save colour dialog')
   const url = await start(page, PROJECTS.map((p) => ({ ...p, archived: true })))
   await CASES[0].open(page)
@@ -133,8 +135,10 @@ test('at 390 touch, "Save this palette as a project" hands over to the Save shee
   await expect(dialog).toBeVisible()
   await expect.poll(() => hasEntry(page), { message: 'the dialog never added its history entry' }).toBe(true)
   await dialog.getByRole('button', { name: 'Save this palette as a project', exact: true }).tap()
-  await expect(dialog).toHaveCount(0)
-  const sheet = page.getByRole('dialog', { name: 'Save, share and export this palette', exact: true })
+  // The sheet opens on its second step, which has the picker's title.
+  await expect(dialog.and(page.locator(':not(.sav)'))).toHaveCount(0)
+  const sheet = page.locator('.sav')
+  await expect(sheet).toHaveAttribute('aria-label', 'Save to a project')
   await expect(sheet).toBeVisible()
   // A double pop would close the sheet a moment after it opens. There is nothing to observe while
   // waiting for something not to happen, so this one short wait is deliberate.
@@ -144,6 +148,9 @@ test('at 390 touch, "Save this palette as a project" hands over to the Save shee
   expect(page.url()).toBe(url)
   await expect.poll(() => hasEntry(page), { message: 'the Save sheet never added its history entry' }).toBe(true)
 
+  await page.goBack()
+  await expect(sheet, 'Back from the second step goes to the first').toHaveAttribute('aria-label', 'Save or share')
+  expect(page.url()).toBe(url)
   await page.goBack()
   await expect(sheet, 'the Save sheet is still open after Back').toHaveCount(0)
   expect(page.url(), 'Back left the palette page instead of closing the sheet').toBe(url)
@@ -186,6 +193,12 @@ for (const c of CASES) {
 
     await page.goBack()
     await expect(dialog, `${c.name} is still open after Back`).toHaveCount(0)
+    if (c.step) {
+      await expect(page.locator('.sav'), 'Back from a step goes to the first one').toHaveAttribute('aria-label', 'Save or share')
+      expect(page.url()).toBe(url)
+      await page.goBack()
+      await expect(page.locator('.sav')).toHaveCount(0)
+    }
     expect(page.url(), 'Back left the palette page instead of closing the overlay').toBe(url)
     await expect(c.opener(page), 'focus returns to the opener').toBeFocused()
 

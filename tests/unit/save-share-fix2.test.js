@@ -111,27 +111,35 @@ test('a stash is found by a remount until something clears it, and is consumed o
 })
 
 test('the sign-in resolving no longer clears the stash; a save, a cancel or a closed menu does', () => {
-  for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
-    const src = read(file)
-    const start = src.indexOf('const doSave = async')
-    const doSave = src.slice(start, src.indexOf('setPendingSave(name)', start))
-    assert.doesNotMatch(doSave, /if \(!mountedRef\.current\) return\r?\n\s*clearPendingSave\(\)/, `${file}: cleared before the remount`)
-    assert.match(doSave, /if \(!signedIn\) \{ clearPendingSave\(\)/, `${file}: a cancelled sign-in clears it`)
-    assert.match(doSave, /if \(!saveOpenRef\.current\) \{ clearPendingSave\(\)/, `${file}: a closed menu clears it`)
-  }
+  // Gradient holds its own menu's flow.
   const gradient = read('src/pages/GradientGenerator.jsx')
+  const start = gradient.indexOf('const doSave = async')
+  const doSave = gradient.slice(start, gradient.indexOf('setPendingSave(name)', start))
+  assert.doesNotMatch(doSave, /if \(!mountedRef\.current\) return\r?\n\s*clearPendingSave\(\)/, 'cleared before the remount')
+  assert.match(doSave, /if \(!signedIn\) \{ clearPendingSave\(\)/, 'a cancelled sign-in clears it')
+  assert.match(doSave, /if \(!saveOpenRef\.current\) \{ clearPendingSave\(\)/, 'a closed menu clears it')
   // Inside closeSave itself, not anywhere after it in the file.
   const closeSave = gradient.slice(gradient.indexOf('const closeSave = useCallback'), gradient.indexOf('saveTriggerRef.current?.focus()'))
   assert.match(closeSave, /clearPendingSave\(\)/, 'closing the gradient menu drops the stash')
   // The save that runs once the account is known clears it before it saves (browser: spec 169, "the sign-up stash").
-  for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
-    const src = read(file)
-    const effect = src.slice(src.indexOf('if (pendingSave == null || !canSaveProjects'))
-    assert.match(effect.slice(0, effect.indexOf('saveProject(pendingSave)')), /clearPendingSave\(\)/, `${file}: the waiting save clears the stash as it runs`)
-  }
+  const effect = gradient.slice(gradient.indexOf('if (pendingSave == null || !canSaveProjects'))
+  assert.match(effect.slice(0, effect.indexOf('saveProject(pendingSave)')), /clearPendingSave\(\)/, 'the waiting save clears the stash as it runs')
+
+  // The shared panel holds the same flow for Palette (browser: spec 740).
+  const panel = read('src/components/save-share/SaveShare.jsx')
+  const signIn = panel.slice(panel.indexOf('const signIn = useCallback'), panel.indexOf('const saveNew = async'))
+  assert.match(signIn, /await requireLogin/)
+  assert.doesNotMatch(signIn, /if \(!mountedRef\.current\) return false\s*clearPendingSave\(\)/, 'cleared before the remount')
+  assert.match(signIn, /if \(!signedIn \|\| !openRef\.current\) \{\s*clearPendingSave\(\)/, 'a cancelled sign-in or a closed panel clears it')
+  const waiting = panel.slice(panel.indexOf('if (pending == null || !canSaveProjects'))
+  assert.match(waiting.slice(0, waiting.indexOf('saveProject(pending')), /clearPendingSave\(\)/, 'the waiting save clears the stash as it runs')
+  const onClosed = panel.slice(panel.indexOf('if (!was || open) return'), panel.indexOf('}, [open])'))
+  assert.match(onClosed, /setPending\(null\)\s*clearPendingSave\(\)/, 'closing the panel drops a waiting save')
+  // The page's closers reach that by closing the panel.
   const palette = read('src/pages/PaletteBuilder.jsx')
-  const closers = palette.slice(palette.indexOf('const closeAllMenus = useCallback'), palette.indexOf('The rail-fit measurement'))
-  assert.equal((closers.match(/setPendingSave\(null\); clearPendingSave\(\)/g) || []).length, 2, 'both palette closers drop a waiting save')
+  assert.match(palette, /const closeAllMenus = useCallback\(\(\) => \{\s*setSaveOpen\(false\)/)
+  assert.match(palette, /const closeSaveMenu = useCallback\(\(\) => \{ setSaveOpen\(false\)/)
+  assert.match(palette, /<SaveShare\s+open=\{saveOpen\}/)
 })
 
 /* ── the Save button waits for the account ───────────────────────────────── */
@@ -141,7 +149,10 @@ test('Save is disabled while the account loads, on both tools', () => {
   assert.match(menu, /disabled=\{busy\}/)
   assert.match(menu, /if \(busy\) return/)
   assert.match(read('src/pages/GradientGenerator.jsx'), /busy=\{authLoading\}/)
-  assert.match(read('src/pages/PaletteBuilder.jsx'), /busy=\{authLoading\}/)
+  const panel = read('src/components/save-share/SavePanel.jsx')
+  assert.match(panel, /disabled=\{authLoading \|\| pending\}/, 'the new-project Save')
+  assert.match(panel, /disabled aria-busy="true"><Spinner \/> Checking your account/, 'the first button')
+  assert.match(read('src/components/save-share/SaveShare.jsx'), /if \(authLoading \|\| pending != null\) return/, 'Enter in the field')
 })
 
 test('a repeat Save with the refusal showing refocuses the field and remounts the alert', () => {
@@ -154,10 +165,8 @@ test('a repeat Save with the refusal showing refocuses the field and remounts th
 })
 
 test('a name refusal with the page open drops the sign-up stash, on both tools', () => {
-  for (const file of ['src/pages/GradientGenerator.jsx', 'src/pages/PaletteBuilder.jsx']) {
-    const src = fs.readFileSync(file, 'utf8')
-    assert.match(src, /if \(!name\) \{ clearPendingSave\(\); setSaveNameError\(/, file)
-  }
+  assert.match(read('src/pages/GradientGenerator.jsx'), /if \(!name\) \{ clearPendingSave\(\); setSaveNameError\(/)
+  assert.match(read('src/components/save-share/SaveShare.jsx'), /if \(!typed\) \{\s*clearPendingSave\(\)\s*setNameError\(/)
 })
 
 test('Open on your own submission hands off as a copied link, so it opens editable', () => {

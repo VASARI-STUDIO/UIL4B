@@ -216,10 +216,12 @@ for (const width of [390, 1440]) {
 
       // It opens the page's own Save menu, named and ready, not a save with no name.
       await way.click()
-      await expect(picker).toHaveCount(0)
-      const save = page.getByRole('dialog', { name: 'Save, share and export this palette', exact: true })
+      // The panel's second step has the picker's title, so the picker is "not the panel".
+      await expect(picker.and(page.locator(':not(.sav)'))).toHaveCount(0)
+      const save = page.locator('.sav')
       await expect(save).toBeVisible()
-      const field = save.getByRole('textbox', { name: 'Project name', exact: true })
+      await expect(save).toHaveAttribute('aria-label', 'Save to a project')
+      const field = save.getByRole('textbox', { name: 'New project', exact: true })
       // Focus moves in: to the field, or on a touch screen to the menu, so no keyboard opens uninvited.
       await expect(touch ? save : field).toBeFocused()
       await expect(field).not.toHaveValue('')
