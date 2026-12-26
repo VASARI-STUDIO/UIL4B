@@ -37,7 +37,7 @@ export default function SaveShare({
   const saveOver = useSaveOver()
 
   const [name, setName] = useState('')
-  const [nameError, setNameError] = useState('')
+  const [nameError, setNameError] = useState(null) // { text, n }: `n` makes a repeat a new message
   const [newError, setNewError] = useState(null) // { name, message }
   const [note, setNote] = useState('')
   const [pending, setPending] = useState(null) // a save waiting for the account to reach ProjectContext
@@ -58,15 +58,19 @@ export default function SaveShare({
     if (!was || open) return
     setPending(null)
     clearPendingSave()
-    setNameError('')
+    setNameError(null)
     setNewError(null)
     setNote('')
     setStartStep(null)
   }, [open])
 
-  useEffect(() => {
-    if (open && suggestName) setName((n) => (n.trim() ? n : suggestName))
-  }, [open, suggestName])
+  // Filled in as the panel opens, not after, so the panel can select it.
+  const suggestion = (open && suggestName) || null
+  const [filled, setFilled] = useState(null)
+  if (suggestion !== filled) {
+    setFilled(suggestion)
+    if (suggestion && !name.trim()) setName(suggestion)
+  }
 
   // Back from onboarding after signing up to save: reopen with the name typed before, and let
   // the person press Save. Decided once per mount, when the account is first known.
@@ -129,10 +133,10 @@ export default function SaveShare({
     const typed = name.trim()
     if (!typed) {
       clearPendingSave()
-      setNameError('Give the project a name.')
+      setNameError((e) => ({ text: 'Give the project a name.', n: (e?.n || 0) + 1 }))
       return
     }
-    setNameError('')
+    setNameError(null)
     setNewError(null)
     setPending(typed)
   }
@@ -141,7 +145,7 @@ export default function SaveShare({
 
   const changeName = (value) => {
     setName(value)
-    setNameError('')
+    setNameError(null)
   }
   const failedNew = newError && {
     ...newError,

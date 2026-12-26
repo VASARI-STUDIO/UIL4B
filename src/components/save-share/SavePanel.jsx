@@ -83,7 +83,7 @@ export default function Panel({
     const onDown = (e) => {
       const t = e.target
       if (!(t instanceof Element) || panelRef.current?.contains(t) || triggerRef?.current?.contains(t)) return
-      if (t.closest('[aria-modal="true"], [aria-labelledby="ui-login-title"], .ov-layer, .toast')) return
+      if (t.closest('[aria-modal="true"], .ui-modal-overlay, [aria-labelledby="ui-login-title"], .ov-layer, .toast')) return
       onClose()
     }
     document.addEventListener('keydown', onKey, true)
@@ -145,6 +145,12 @@ export default function Panel({
   const settle = (project, result, plan) => {
     if (result.status === 'ask') { setAsking({ id: project.id, plan: result.plan }); return }
     if (result.status === 'error') {
+      // Deleted somewhere else: its row is going, so the reason shows above the list.
+      if (!saveOver.plan(project)) {
+        setAsking(null)
+        setSaid(result.error?.message || `${project.name} didn’t save. Your ${noun} is still here.`)
+        return
+      }
       if (plan) setAsking({ id: project.id, plan, failed: true })
       else setFailed({ id: project.id, name: project.name })
       return
@@ -292,7 +298,7 @@ export default function Panel({
           </>
         )}
       {note && !nameError && !newError && <p className="sav-say" role="status">{note}</p>}
-      {nameError && <p className="sav-say is-err" id="sav-name-error" role="alert">{nameError}</p>}
+      {nameError && <p className="sav-say is-err" id="sav-name-error" role="alert" key={nameError.n}>{nameError.text}</p>}
       {newError && (
         <p className="sav-say is-err" role="alert">
           {newError.message}

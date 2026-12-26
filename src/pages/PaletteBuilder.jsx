@@ -3194,7 +3194,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     { id: 'link', kind: 'copy', icon: 'link', label: 'Copy link', done: 'Link copied', run: () => onCopy?.(shareLink(), { quiet: 'all' }) },
     { id: 'css', kind: 'copy', icon: 'code', label: 'Copy CSS', done: 'CSS copied', run: () => copyCssExport({ quiet: 'all' }), show: { title: 'CSS', code: cssExport } },
     { id: 'hex', kind: 'copy', icon: 'hash', label: 'Copy hex codes', done: 'Hex codes copied', run: () => onCopy?.(adjusted.join(', '), { quiet: 'all' }) },
-    { id: 'page', kind: 'download', icon: 'download', label: 'Download colour page', account: true, run: openPngSheet },
+    { id: 'page', kind: 'download', icon: 'download', label: 'Download colour page', run: openPngSheet },
   ]
 
   const adjustDirty = ADJUST_FIELDS.some(f => adjust[f.key] !== 0)
