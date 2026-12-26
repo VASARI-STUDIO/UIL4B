@@ -7,14 +7,18 @@
   --ink: var(--v3-ink); --ink-rgb: var(--v3-ink-rgb); --raised: var(--v3-raised); --ground: var(--v3-ground);
   --sec: rgba(var(--ink-rgb), .74); --hair: rgba(var(--ink-rgb), .1); --wash: rgba(var(--ink-rgb), .06); --wash-h: rgba(var(--ink-rgb), .11);
   --lift: 0 1px 2px rgba(15, 15, 16, .12);
+  --on: var(--raised);
   width: min(1060px, 100%); max-width: none; margin: 0 auto; padding: 56px 0 64px;
   color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.45;
 }
+/* On the dark theme the raised colour is darker than its track, so the chosen item is lit instead. */
+[data-theme="dark"] .stg.stg { --on: rgba(var(--ink-rgb), .2); }
 .stg.stg :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* A focused control is never left under the fixed bars. */
 .stg.stg :is(a, button, input, textarea, h2) { scroll-margin: 96px 0 calc(96px + env(safe-area-inset-bottom)); }
 .stg.stg :is(h1, h2, h3, p, ul) { margin: 0; }
-.stg.stg h2[tabindex="-1"]:focus:not(:focus-visible) { outline: 0; }
+/* A heading takes focus only when the page moves it there, so it draws no ring. */
+.stg.stg :is(h1, h2, h3)[tabindex="-1"]:focus { outline: 0; box-shadow: none; }
 
 /* head */
 .stg.stg .stg-bar { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 0; margin: 0; padding: 0; border: 0; }
@@ -31,7 +35,7 @@
 .stg.stg .settings-grid { display: grid; grid-template-columns: 280px minmax(0, 720px); gap: 60px; align-items: start; margin: 40px 0 0; }
 .stg.stg .settings-nav { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 4px; border: 0; border-radius: 16px; background: var(--wash); box-shadow: none; }
 .stg.stg .settings-nav-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: 12px; background: none; color: var(--ink); font: 500 1rem/1.35 var(--font); text-align: left; white-space: normal; cursor: pointer; }
-.stg.stg .settings-nav-item.active { background: var(--raised); box-shadow: var(--lift); }
+.stg.stg .settings-nav-item.active { background: var(--on); box-shadow: var(--lift); }
 .stg.stg .stg-lv { font-size: .875rem; font-weight: 400; color: var(--sec); }
 .stg.stg .settings-content { display: block; min-width: 0; margin: 0; }
 .stg.stg [hidden] { display: none !important; }
@@ -86,9 +90,9 @@
 .stg.stg .toggle-switch.on::after { transform: translateX(20px); }
 .stg.stg :is(.theme-seg, .lang-grid, .sub-billing-toggle) { display: flex; flex-wrap: wrap; gap: 2px; width: auto; max-width: 100%; height: auto; margin: 0; padding: 4px; border: 0; border-radius: 22px; background: var(--wash); }
 .stg.stg :is(.theme-seg-btn, .lang-tile, .sub-billing-toggle button) { display: inline-flex; flex: 1 0 auto; flex-direction: row; align-items: center; justify-content: center; gap: 0; width: auto; min-width: 0; min-height: 36px; height: auto; padding: 6px 16px; border: 0; border-radius: 999px; background: none; box-shadow: none; color: var(--ink); font: 500 .875rem/1.3 var(--font); white-space: normal; cursor: pointer; }
-.stg.stg :is(.theme-seg-btn[aria-pressed="true"], .lang-tile.active, .sub-billing-toggle button[aria-selected="true"]) { background: var(--raised); color: var(--ink); box-shadow: var(--lift); }
+.stg.stg :is(.theme-seg-btn[aria-pressed="true"], .lang-tile.active, .sub-billing-toggle button[aria-selected="true"]) { background: var(--on); color: var(--ink); box-shadow: var(--lift); }
 .stg.stg :is(.theme-seg-btn svg, .lang-tile-code, .lang-tile-check) { display: none; }
-.stg.stg :is(.lang-tile-info, .lang-tile-label) { display: block; margin: 0; font: inherit; color: inherit; }
+.stg.stg :is(.lang-tile-info, .lang-tile-label) { display: block; flex: 0 1 auto; margin: 0; font: inherit; color: inherit; text-align: center; }
 
 /* fields, edit blocks and messages */
 .stg.stg .settings-row--open { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 18px 0 20px; }

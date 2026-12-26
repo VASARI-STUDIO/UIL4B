@@ -125,7 +125,7 @@ const PROFILE_QUEUED_TEXT ='Saved on this device. It reaches your account once y
 // modifier-Enter saves. The shortcut named in its count line follows the OS.
 const MOD_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '') ? 'Cmd' : 'Ctrl'
 
-function EditField({ label, value, onSave, type = 'text', placeholder, options, maxLength, inputMode, multiline = false }) {
+function EditField({ label, value, onSave, type = 'text', placeholder, options, maxLength, inputMode, multiline = false, saveLabel = 'Save' }) {
   const [editing, setEditing] = useState(false)
   const editRef = useRef(null)
   const focusEditOwed = useRef(false)
@@ -217,13 +217,13 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
 
   if (!editing) {
     return (
-      <div className="settings-row settings-row--field">
+      <div className={`settings-row settings-row--field${value ? '' : ' is-empty'}`}>
         <div className="settings-row-main">
           <div className="settings-row-label">{label}</div>
           <div className="settings-row-value">{value || <span className="settings-row-empty">Not set</span>}</div>
         </div>
-        {/* The hidden suffix gives each Edit button its own name. */}
-        <button ref={editRef} type="button" className="btn btn-s" onClick={() => { setVal(value || ''); setEditing(true) }}>Edit<span className="sr-only"> {label.toLowerCase()}</span></button>
+        {/* The hidden suffix gives each button its own name. */}
+        <button ref={editRef} type="button" className="btn btn-s" onClick={() => { setVal(value || ''); setEditing(true) }}>{value ? 'Edit' : 'Add'}<span className="sr-only"> {label.toLowerCase()}</span></button>
       </div>
     )
   }
@@ -252,7 +252,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
           <span>{MOD_KEY}+Enter to save</span>
         </div>
         <div className="settings-edit-actions">
-          <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>Save</button>
+          <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
           <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
         </div>
         {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
@@ -305,7 +305,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
             </ul>
           )}
         </div>
-        <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>Save</button>
+        <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
         <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
       </div>
       {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
@@ -357,13 +357,13 @@ function FlairPicker({ value, displayName, email, onSave }) {
 
   if (!open) {
     return (
-      <div className="settings-row">
+      <div className={`settings-row${current ? '' : ' is-empty'}`}>
         <div className="settings-row-main">
           <div className="settings-row-label">Flair</div>
           <div className="settings-row-value">
             {current
               ? <span className={`flair flair--${current.tone}`}>{current.label}</span>
-              : <span className="settings-row-empty">No flair set</span>}
+              : <span className="settings-row-empty">Not set</span>}
           </div>
         </div>
         <button ref={openRef} type="button" className="btn btn-s" onClick={() => setOpen(true)}>
@@ -416,7 +416,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
       </div>
 
       <div className="flairpick-group-label">Earned</div>
-      <p className="flairpick-hint">Awarded automatically for how you show up here — not selectable.</p>
+      <p className="flairpick-hint">Awarded automatically for how you show up here. You can’t choose these.</p>
       <div className="flairpick-grid">
         {earned.map((f) => (
           <span key={f.id} className={`flair flair--${f.tone} flairpick-chip is-locked`} aria-disabled="true">
@@ -655,7 +655,7 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
     return (
       <div className="settings-row">
         <div className="settings-row-main">
-          <div className="settings-row-label">Email address</div>
+          <div className="settings-row-label">Email</div>
           <div className="settings-row-value">{value || <span className="settings-row-empty">Not set</span>}</div>
           <div className="settings-row-meta">Managed by your Google account</div>
         </div>
@@ -667,7 +667,7 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
     return (
       <div className="settings-row settings-row--field">
         <div className="settings-row-main">
-          <div className="settings-row-label">Email address</div>
+          <div className="settings-row-label">Email</div>
           <div className="settings-row-value">{value || <span className="settings-row-empty">Not set</span>}</div>
           {verification?.owed && (
             <EmailVerificationNote address={value} onSend={verification.onSend} onRefresh={verification.onRefresh} />
@@ -686,7 +686,7 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
   return (
     <div className="settings-row settings-row--open">
       <div className="settings-row-label">
-        {step === 'email' ? 'Email address' : 'Confirm password'}
+        {step === 'email' ? 'Email' : 'Confirm password'}
       </div>
       {/* A real form per step, so Enter advances or submits. `key` remounts it
           between steps, which hands autofocus to the new field. `noValidate`
@@ -1014,6 +1014,7 @@ export default function Settings({ toast }) {
   // Set when the file was built without some of the account's documents; shown
   // beside the Export row as well as in the toast.
   const [exportGap, setExportGap] = useState('')
+  const [exportFailed, setExportFailed] = useState(false)
   const online = useOnline()
   // Counted from storage, not from the length of a hand-written list. The old
   // page reported "15 items" whatever was actually there — including for a
@@ -1150,6 +1151,7 @@ export default function Settings({ toast }) {
   const providerPhoto = user?.providerData?.[0]?.photoURL || ''
   const hasCustomPhoto = !!userProfile?.photoURL && userProfile.photoURL !== providerPhoto
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   // THE ONE PLACE A PROFILE FIELD IS SAVED FROM THIS PAGE.
   // useAuth().updateProfile is synchronous: it applies the edit locally and
@@ -1201,18 +1203,19 @@ export default function Settings({ toast }) {
     const file = e.target.files?.[0]
     e.target.value = '' // let the same file be re-picked later
     if (!file) return
+    setPhotoError('')
     let dataUrl
     try {
       dataUrl = await processAvatarImage(file)
     } catch (err) {
-      toast(err?.message || 'Could not use that image', 'error')
+      setPhotoError(err?.message || 'Could not use that image')
       return
     }
     setPhotoBusy(true)
     try {
       saidSaved(await saveProfile({ photoURL: dataUrl }, 'photo'), 'Profile photo updated')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.', 'error')
+      setPhotoError('Your photo could not be saved. Nothing was changed.')
     } finally {
       setPhotoBusy(false)
     }
@@ -1239,11 +1242,12 @@ export default function Settings({ toast }) {
   // "Remove" restores the sign-in provider's photo (Google etc.), or the
   // initial-letter avatar for email accounts.
   const removeAvatar = async () => {
+    setPhotoError('')
     setPhotoBusy(true)
     try {
       saidSaved(await saveProfile({ photoURL: providerPhoto }, 'photo'), providerPhoto ? 'Photo reset to your account image' : 'Profile photo removed')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.', 'error')
+      setPhotoError('Your photo could not be saved. Nothing was changed.')
     } finally {
       setPhotoBusy(false)
     }
@@ -1362,6 +1366,7 @@ export default function Settings({ toast }) {
   const exportData = async () => {
     setExporting(true)
     setExportGap('')
+    setExportFailed(false)
     try {
       let firestore = null
       let account = null
@@ -1426,7 +1431,7 @@ export default function Settings({ toast }) {
         toast(t('settings.dataExported') || 'Data exported')
       }
     } catch {
-      toast('Could not build your export. Please try again.', 'error')
+      setExportFailed(true)
     } finally {
       setExporting(false)
     }
@@ -1843,7 +1848,7 @@ export default function Settings({ toast }) {
                     (the way a phone settings row with a switch behaves). */}
                 <div className="toggle-row">
                   <label className="toggle-row-info" htmlFor="set-reduced-motion">
-                    <span className="toggle-row-label" id="set-rm-label">Reduced motion</span>
+                    <span className="toggle-row-label" id="set-rm-label">Reduce motion</span>
                     <span className="toggle-row-meta" id="set-rm-meta">Fewer moving parts on every page</span>
                   </label>
                   <button
@@ -1902,50 +1907,43 @@ export default function Settings({ toast }) {
             <section id="set-account" className="settings-section" role="tabpanel" aria-labelledby="settab-account" hidden={active !== 'account'}>
               <div className="settings-section-h">
                 <h2 tabIndex={-1}>Account</h2>
-                <p>Your profile, how you sign in, and deleting your account.</p>
               </div>
-              {/* Three cards, one job each. The first is what other people see. */}
+              {/* Three groups, one job each: a heading, then its card. The first is what other people see. */}
               <div className="settings-cards">
-              <div className="settings-card" role="group" aria-labelledby="acct-h-profile">
+              <div className="settings-card stg-group" role="group" aria-labelledby="acct-h-profile">
                 <div className="settings-card-h">
                   <div>
                     <h3 id="acct-h-profile">Public profile</h3>
                     <p>Shown with your name in Discover and the community.</p>
                   </div>
                 </div>
-                <div className="settings-profile">
-                  <button
-                    type="button"
-                    className="settings-profile-avatar settings-avatar-btn"
-                    onClick={() => avatarInputRef.current?.click()}
-                    aria-label="Change profile photo"
-                    title="Change profile photo"
-                    aria-busy={photoBusy ? 'true' : undefined}
-                    disabled={photoBusy}
-                    data-busy={photoBusy ? 'true' : undefined}
-                  >
-                    {userProfile?.photoURL ? (
-                      <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" />
-                    ) : (
-                      <span>{initialOf(userProfile?.displayName, user.email)}</span>
-                    )}
-                    <span className="settings-avatar-edit" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-                        <circle cx="12" cy="13" r="3" />
-                      </svg>
-                    </span>
-                  </button>
-                  <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarFile} hidden />
-                  <div className="settings-profile-info">
-                    <div className="settings-profile-name">{userProfile?.displayName || 'Welcome'}</div>
-                    <div className="settings-profile-email">{user.email}</div>
-                    {hasCustomPhoto && (
-                      <button type="button" className="settings-avatar-remove" onClick={removeAvatar} disabled={photoBusy}>Remove photo</button>
-                    )}
-                  </div>
-                </div>
                 <div className="settings-card-body">
+                  <div className="settings-row settings-profile">
+                    <div className="settings-row-label stg-photo-label">Photo</div>
+                    <div className="settings-profile-avatar">
+                      {userProfile?.photoURL
+                        ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" />
+                        : <span aria-hidden="true">{initialOf(userProfile?.displayName, user.email)}</span>}
+                    </div>
+                    <div className="stg-photo-actions">
+                      {hasCustomPhoto && (
+                        <button type="button" className="settings-avatar-remove" onClick={removeAvatar} disabled={photoBusy}>Remove photo</button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-s settings-avatar-btn"
+                        onClick={() => avatarInputRef.current?.click()}
+                        aria-label="Change profile photo"
+                        aria-busy={photoBusy ? 'true' : undefined}
+                        disabled={photoBusy}
+                        data-busy={photoBusy ? 'true' : undefined}
+                      >
+                        Change
+                      </button>
+                    </div>
+                    <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarFile} hidden />
+                    {photoError && <div className="settings-field-err stg-photo-err" role="alert">{photoError}</div>}
+                  </div>
                   {profileSyncError && (
                     <div className="settings-sync-alert" role="alert">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1955,29 +1953,28 @@ export default function Settings({ toast }) {
                       <button type="button" onClick={dismissProfileSyncError}>Dismiss</button>
                     </div>
                   )}
-                  <EditField label="Display name" value={userProfile?.displayName} onSave={saveDisplayName} placeholder="Enter your display name" maxLength={200} />
+                  <EditField label="Display name" saveLabel="Save name" value={userProfile?.displayName} onSave={saveDisplayName} placeholder="Enter your display name" maxLength={200} />
                   {/* Every profile field is AWAITED (saveProfile): a refused
                       write keeps the field open with the reason, and no toast
                       says "updated" for a save that did not happen. */}
-                  <EditField label="Location" value={userProfile?.location} onSave={saveLocation} placeholder="e.g. Melbourne, Australia" options={LOCATIONS} maxLength={200} />
-                  <EditField label="Company or studio" value={userProfile?.company} onSave={saveCompany} placeholder="e.g. Paper Lane Studio" maxLength={200} />
-                  <EditField label="Website" value={userProfile?.website} type="url" inputMode="url" onSave={saveWebsite} placeholder="https://yoursite.com" maxLength={2048} />
-                  <EditField label="Bio" value={userProfile?.bio} onSave={saveBio} placeholder="A short bio about yourself" maxLength={5000} multiline />
+                  <EditField label="Location" saveLabel="Save location" value={userProfile?.location} onSave={saveLocation} placeholder="e.g. Melbourne, Australia" options={LOCATIONS} maxLength={200} />
+                  <EditField label="Company or studio" saveLabel="Save company" value={userProfile?.company} onSave={saveCompany} placeholder="e.g. Paper Lane Studio" maxLength={200} />
+                  <EditField label="Website" saveLabel="Save website" value={userProfile?.website} type="url" inputMode="url" onSave={saveWebsite} placeholder="https://yoursite.com" maxLength={2048} />
+                  <EditField label="Bio" saveLabel="Save bio" value={userProfile?.bio} onSave={saveBio} placeholder="A short bio about yourself" maxLength={5000} multiline />
                   <FlairPicker value={userProfile?.flair} displayName={userProfile?.displayName} email={user.email} onSave={saveFlair} />
                 </div>
               </div>
 
-              <div className="settings-card" role="group" aria-labelledby="acct-h-signin">
+              <div className="settings-card stg-group" role="group" aria-labelledby="acct-h-signin">
                 <div className="settings-card-h">
                   <div>
-                    <h3 id="acct-h-signin">Sign-in and security</h3>
-                    <p>How you sign in to UI L4B.</p>
+                    <h3 id="acct-h-signin">Login and security</h3>
                   </div>
                 </div>
                 <div className="settings-card-body">
                   <div className="settings-row">
                     <div className="settings-row-main">
-                      <div className="settings-row-label">Signed in with</div>
+                      <div className="settings-row-label">You log in with</div>
                       <div className="settings-row-value">{signInMethod}</div>
                       {isGoogleOnlyAccount() && <div className="settings-row-meta">{user.email}</div>}
                     </div>
@@ -1995,13 +1992,6 @@ export default function Settings({ toast }) {
                     googleOnly={isGoogleOnlyAccount()}
                     onReset={() => resetPassword(user.email)}
                   />
-                  <div className="settings-row">
-                    <div className="settings-row-main">
-                      <div className="settings-row-label">Sign out</div>
-                      <div className="settings-row-meta">Signs out of UI L4B in this browser.</div>
-                    </div>
-                    <button type="button" className="btn btn-s" onClick={() => signOut()} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
-                  </div>
                   <div className="toggle-row toggle-row--long">
                     <label className="toggle-row-info" htmlFor="set-remember-device">
                       <span className="toggle-row-label" id="set-remember-label">Remember accounts on this device</span>
@@ -2018,31 +2008,45 @@ export default function Settings({ toast }) {
                       onClick={changeRememberDevice}
                     />
                   </div>
+                  <div className="settings-row">
+                    <div className="settings-row-main">
+                      <div className="settings-row-label">This device</div>
+                      <div className="settings-row-meta">You&rsquo;re logged in as {userProfile?.displayName || user.email}.</div>
+                    </div>
+                    <button type="button" className="btn btn-s" onClick={() => signOut()} disabled={signingOut}>{signingOut ? 'Logging out…' : 'Log out'}</button>
+                  </div>
                   {signOutIssue && (
                     <div className="settings-sync-alert" role="alert">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
                       </svg>
                       <span>
+                        <strong className="stg-alert-h">
+                          {signOutIssue === 'losing'
+                            ? 'Some changes will be lost'
+                            : signOutIssue === 'unsynced'
+                            ? 'Some changes haven’t reached your account yet'
+                            : 'You’re still logged in'}
+                        </strong>
                         {signOutIssue === 'losing'
                           ? LOST_CHANGES_NOTE
                           : signOutIssue === 'unsynced'
-                          ? 'Some recent changes haven’t reached your account yet. If you sign out now, they stay on this device and are sent the next time you sign in here with this account. Signing in with a different account first discards them.'
-                          : 'Signing out didn’t finish, so you’re still signed in. Check your connection and try again.'}
+                          ? 'If you log out now, they stay on this device and are sent the next time you log in here with this account. Logging in with a different account first discards them.'
+                          : 'Logging out didn’t finish. Check your connection and try again.'}
                       </span>
                       <span className="settings-sync-alert-actions">
                         {signOutIssue === 'losing' ? (
                           <>
-                            <button type="button" onClick={() => setSignOutIssue('')} disabled={signingOut}>Stay signed in</button>
-                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Continue and lose them</button>
+                            <button type="button" onClick={() => setSignOutIssue('')} disabled={signingOut}>Stay logged in</button>
+                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Log out and lose them</button>
                           </>
                         ) : (
                           <>
                             <button type="button" onClick={() => signOut()} disabled={signingOut}>Try again</button>
                             {signOutIssue === 'unsynced' && (
                               <>
-                                <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Sign out anyway</button>
-                                <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Sign out and discard them</button>
+                                <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Log out anyway</button>
+                                <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Log out and discard them</button>
                               </>
                             )}
                           </>
@@ -2053,11 +2057,10 @@ export default function Settings({ toast }) {
                 </div>
               </div>
 
-              <div className="settings-card" role="group" aria-labelledby="acct-h-delete">
+              <div className="settings-card stg-group" role="group" aria-labelledby="acct-h-delete">
                 <div className="settings-card-h">
                   <div>
                     <h3 id="acct-h-delete">Delete account</h3>
-                    <p>Permanently remove your account and everything in it.</p>
                   </div>
                 </div>
                 <div className="settings-card-body">
@@ -2125,6 +2128,12 @@ export default function Settings({ toast }) {
                         </>}
                     </div>
                     {exportGap && <div className="settings-field-err settings-export-gap" role="status">{exportGap}</div>}
+                    {exportFailed && (
+                      <div className="settings-field-err settings-export-failed" role="alert">
+                        We couldn&rsquo;t make your file.{' '}
+                        <button type="button" className="settings-linkbtn" onClick={exportData} disabled={exporting}>Try again</button>
+                      </div>
+                    )}
                   </div>
                   <button className="btn btn-s" onClick={exportData} disabled={exporting}>
                     {exporting ? 'Preparing…' : 'Download my data'}

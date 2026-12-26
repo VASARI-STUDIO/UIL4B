@@ -10,7 +10,7 @@
 .stg.stg .sub-tier-amount { font: 600 1.75rem/1.2 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
 .stg.stg .sub-tier-amount.is-word { font-size: 1.25rem; }
 .stg.stg :is(.sub-tier-per, .sub-tier-sub) { margin: 0; font-size: 1rem; font-weight: 400; color: var(--sec); }
-.stg.stg .sub-tier-btn { margin: 16px 0 0; }
+.stg.stg .sub-tier-btn { width: auto; margin: 16px 0 0; }
 .stg.stg .stg-plan .sub-tier-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, 40%)), 1fr)); gap: 10px 28px; margin: 18px 0 0; padding: 0; list-style: none; }
 .stg.stg .stg-plan .sub-tier-list li { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0; border: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink); }
 .stg.stg .sub-check { flex: none; margin-top: .2em; padding: 0; background: none; color: var(--ink); }
@@ -34,24 +34,27 @@
 
 /* your data and privacy */
 .stg.stg .settings-clear-warn { color: var(--ink); }
+.stg.stg .settings-export-failed .settings-linkbtn { color: inherit; }
 .stg.stg .settings-edit-actions--tight { grid-column: -2; justify-self: end; }
 .stg.stg .settings-facts { margin: 0; padding: 0; list-style: none; }
 .stg.stg .settings-facts li { margin: 0; padding: 14px 0; border-top: 1px solid var(--hair); font-size: .9375rem; }
 .stg.stg .settings-facts li:first-child { border-top: 0; }
 .stg.stg .settings-legal-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 14px 0; border-top: 1px solid var(--hair); }
 
-/* account */
-.stg.stg .settings-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 0; padding: 12px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; }
-.stg.stg .settings-profile-avatar { position: relative; display: flex; flex: none; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); color: var(--raised); font: 600 1rem var(--font); cursor: pointer; }
-.stg.stg .settings-profile-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.stg.stg .settings-avatar-edit { position: absolute; right: -4px; bottom: -4px; display: flex; padding: 4px; border-radius: 50%; background: var(--raised); color: var(--ink); box-shadow: var(--lift); }
-.stg.stg .settings-profile-info { min-width: 0; }
-.stg.stg .settings-profile-name { font-weight: 500; overflow-wrap: anywhere; }
-.stg.stg .settings-profile-email { font-size: .875rem; color: var(--sec); overflow-wrap: anywhere; }
+/* account: each heading sits outside its card */
+.stg.stg .settings-card.stg-group { margin: 0; padding: 0; background: none; border-radius: 0; }
+.stg.stg .stg-group > .settings-card-h { padding: 0 0 12px; }
+.stg.stg .stg-group > .settings-card-body { padding: 4px 24px; border-radius: 16px; background: var(--raised); }
+.stg.stg .settings-row.settings-profile { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; }
+.stg.stg .settings-profile-avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: var(--ink); color: var(--raised); font: 600 1rem var(--font); }
+.stg.stg .settings-profile-avatar img { width: 100%; height: 100%; object-fit: cover; outline: 1px solid var(--hair); outline-offset: -1px; border-radius: 50%; }
+.stg.stg .stg-photo-actions { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
+.stg.stg .stg-photo-err { grid-column: 1 / -1; }
 .stg.stg .toggle-row .toggle-row-info { cursor: pointer; }
 .stg.stg .settings-sync-alert { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; margin: 12px 0; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--wash); font-size: .9375rem; color: var(--ink); }
 .stg.stg .settings-sync-alert > svg { flex: none; margin-top: .2em; color: var(--danger); }
 .stg.stg .settings-sync-alert > span { flex: 1 1 12rem; min-width: 0; }
+.stg.stg .stg-alert-h { display: block; margin-bottom: 2px; font-weight: 600; }
 .stg.stg .settings-sync-alert > .settings-sync-alert-actions { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 8px; }
 .stg.stg .settings-sync-alert button { min-height: 44px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--raised); color: var(--ink); font: 500 .9375rem var(--font); cursor: pointer; }
 .stg.stg .danger-zone { margin: 0; padding: 20px 0; border: 0; background: none; }
@@ -87,6 +90,14 @@
 }
 
 @media (max-width: 767.98px) {
+  .stg.stg .stg-group > .settings-card-body { padding: 4px 16px; }
+  .stg.stg #acct-h-profile { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stg.stg .settings-row.settings-profile { display: flex; flex-wrap: wrap; }
+  .stg.stg .stg-photo-label { display: none; }
+  .stg.stg .settings-profile-avatar { width: 56px; height: 56px; }
+  .stg.stg .stg-photo-actions { margin-left: auto; }
+  .stg.stg .settings-row.is-empty .settings-row-label { font-size: 1rem; color: var(--ink); }
+  .stg.stg .settings-row.is-empty .settings-row-value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stg.stg .stg-plan { padding: 20px 16px; }
   .stg.stg .stg-plan .sub-tier-list { grid-template-columns: minmax(0, 1fr); }
   .stg.stg :is(.sub-tier-btn, .sub-active-btns .btn-accent) { width: 100%; }
@@ -97,6 +108,10 @@
   .stg.stg .stg-scrim { align-items: flex-end; padding: 0; }
   .stg.stg .stg-dlg { width: 100%; max-height: 94vh; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
   .stg.stg .danger-confirm-actions { flex-direction: column; align-items: stretch; }
+}
+/* The chosen section's name is already marked in the menu beside it. */
+@media (min-width: 768px) {
+  .stg.stg #set-account > .settings-section-h { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .stg.stg .stg-xf-in { animation: stg-xf-in .15s ease; }
