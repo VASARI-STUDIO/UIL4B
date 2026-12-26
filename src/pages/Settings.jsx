@@ -30,14 +30,12 @@ import {
   canCheckout, priceState, priceStateCopy,
   subscriptionCadence, CADENCE_LABEL,
 } from '../config/planFacts'
-import { formatMoney } from '../config/planLadder'
 import { canShowWithdrawal } from '../utils/withdrawEligibility'
 import { WITHDRAW_COPY, withdrawSuccess, withdrawFailure } from '../utils/withdrawOutcome'
 import { LOCATIONS } from '../data/locations'
 import { FLAIRS, getFlair } from '../utils/constants'
 import UserName from '../components/UserName'
 import { useProject } from '../contexts/ProjectContext'
-import { activeColour } from '../utils/projectTints'
 import ThemeChoice from '../components/ThemeChoice'
 import { useTheme } from '../contexts/ThemeContext'
 import { clearCommunitySubmissions, COMMUNITY_SUBMISSIONS_KEY } from '../utils/communitySubmissions'
@@ -92,16 +90,6 @@ function Minus() {
     <svg className="sub-check sub-minus" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
       <line x1="6" y1="12" x2="18" y2="12" />
     </svg>
-  )
-}
-
-function GoArrow() {
-  return (
-    <span className="mi-go" aria-hidden="true">
-      <svg className="mi-a" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 17L17 7M8 7h9v9" />
-      </svg>
-    </span>
   )
 }
 
@@ -909,22 +897,6 @@ function WithdrawDialog({ trial, busy, onConfirm, onClose }) {
   )
 }
 
-function NavIcon({ id }) {
-  const sw = 1.6
-  const props = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round' }
-  switch (id) {
-    // 'support' is the Subscription section's ID (Plans.jsx deep-links to it);
-    // matching the label here left that one tab without a glyph.
-    case 'support': return <svg {...props}><path d="M20 12V8H6a2 2 0 1 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-    case 'accessibility': return <svg {...props}><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg>
-    case 'language': return <svg {...props}><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-    case 'account': return <svg {...props}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    case 'data': return <svg {...props}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-    case 'privacy': return <svg {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    default: return null
-  }
-}
-
 // Which section /settings opens on. It opened on Subscription, so a free
 // account's first sight of its own settings was the upgrade pitch (#436, flow
 // 5). Account is the default for a signed-in person; the last section they
@@ -977,11 +949,7 @@ export default function Settings({ toast }) {
   // phone the sections are a list you open one at a time, with a way back —
   // the shape of every phone settings screen (Blue Apron, Givingli, Lifesum on
   // Mobbin) — instead of six tabs wrapped into a grid above the content.
-  const isPhone = useMediaQuery('(max-width: 720px)')
-  // The tiers only stack at 640 (settings.css), so this is not `isPhone`:
-  // between 641 and 720 they are still two columns and Free stays on the left.
-  // The Language tiles turn into rows at the same line.
-  const tiersStacked = useMediaQuery('(max-width: 899px)')
+  const isPhone = useMediaQuery('(max-width: 767.98px)')
   const navigate = useNavigate()
   // Which view a phone shows lives in the history entry, not in component
   // state: opening a section is a push, so the browser's Back (and the phone's
@@ -1502,13 +1470,13 @@ export default function Settings({ toast }) {
   const THEME_WORD = { light: 'Light', dark: 'Dark', system: 'System' }
   const rowValues = {
     account: userProfile?.displayName || (user?.email || '').split('@')[0],
-    support: !user || planPending ? '' : isPro ? 'UI L4B Pro' : 'Free',
+    support: !user || planPending ? '' : !isPro ? 'Free' : subscription?.status === 'trialing' ? 'Trial' : 'Pro',
     accessibility: `${THEME_WORD[themePref] || ''}${reducedMotion ? ', reduced motion on' : ''}`,
     language: languages.find((l) => l.code === lang)?.native || '',
-    data: `${localKeyCount} item${localKeyCount === 1 ? '' : 's'}`,
   }
-  const sectionGroups = [['account', 'support'], ['accessibility', 'language'], ['data', 'privacy']]
+  const sectionGroups = [['account'], ['support', 'accessibility', 'language'], ['data', 'privacy']]
     .map((ids) => sections.filter((s) => ids.includes(s.id)))
+    .filter((group) => group.length)
   const showOverview = isPhone && phoneView === 'list'
 
   // Roving tabindex: Arrow/Home/End move the active tab, matching the ARIA
@@ -1529,7 +1497,7 @@ export default function Settings({ toast }) {
   // focus would fall to the page; it goes to the section's heading instead
   // (which names the new view), and on the way back to the row that was opened.
   // Only a change of view moves it: first render (a deep link, a reload) and a
-  // resize across the 720 line leave focus alone. A deep link changes the view
+  // resize across the phone line leave focus alone. A deep link changes the view
   // one render before `chosen` catches up to it, and the section that was
   // showing before is the one on screen until then, so the move waits for it.
   const shownView = useRef(phoneView)
@@ -1577,74 +1545,31 @@ export default function Settings({ toast }) {
     !cancelling && !trialing && subscription?.currentPeriodEnd && ['Next payment', longDate(subscription.currentPeriodEnd)],
   ].filter(Boolean)
 
-  // The two plan blocks, held apart so a narrow screen can put Pro first.
-  const tierFree = (
-    <div className="sub-tier sub-tier-free">
-      <div className="sub-tier-head">
-        <div className="sub-tier-name">Free</div>
-        <div className="sub-tier-price"><span className="sub-tier-amount">{formatMoney(0, proPrice.currency, { qualify: true })}</span><span className="sub-tier-per">forever</span></div>
-      </div>
-      <ul className="sub-tier-list">
-        {FREE_POINTS.map((point) => <li key={point}><Check /> {point}</li>)}
-        <li className="sub-tier-minus"><Minus /> {FREE_EXCLUSION}</li>
-      </ul>
-      <p className="sub-tier-current">Your current plan</p>
-    </div>
-  )
-  // The plan card's one colour field: the newest project that is not archived and has a colour of its own
-  // (the default blue means none was chosen). Drawn only; never a control.
-  const leadProject = (Array.isArray(projects) ? projects : [])
+  // The newest project that is not archived, and the first colours of its palette, for the page head.
+  const latestProject = (Array.isArray(projects) ? projects : [])
     .filter((p) => p && !p.archived)
-    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0))
-    .find((p) => { const c = activeColour(p.design); return c && c.toLowerCase() !== '#0051ff' })
-  const leadColour = leadProject ? activeColour(leadProject.design) : ''
-  const colourField = leadProject ? (
-    <>
-      <div className="stg-field" aria-hidden="true" style={{ background: leadColour }} />
-      <div className="stg-fcap"><span className="n">{leadProject.name || 'Untitled'} · your latest project</span><span className="h">{leadColour.toUpperCase()}</span></div>
-    </>
-  ) : (
-    <div className="stg-field stg-field--empty">
-      <p>Your brand colour shows here once you save a palette.</p>
-      <Link className="settings-linkbtn" to="/create/palette">Open in Palette</Link>
-    </div>
+    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0))[0]
+  const swatches = (latestProject?.design?.palette?.colors || [])
+    .map((c) => (typeof c === 'string' ? c : c?.hex))
+    .filter((c) => /^#[0-9a-f]{3,8}$/i.test(c || ''))
+    .slice(0, 5)
+  const nextPayment = proFacts.find(([label]) => label === 'Next payment')
+
+  const checkList = (points, { minus, labelledBy } = {}) => (
+    <ul className="sub-tier-list" aria-labelledby={labelledBy}>
+      {points.map((point) => <li key={point}><Check /> {point}</li>)}
+      {minus && <li className="sub-tier-minus"><Minus /> {minus}</li>}
+    </ul>
   )
-  const tierPro = (
-    <div className="sub-tier sub-tier-pro">
-      {colourField}
-      <div className="sub-tier-head">
-        <div className="sub-tier-name">Pro</div>
-        <div className="sub-tier-price">
-          <span className={`sub-tier-amount${priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? '' : ' is-word'}`}>
-            <PriceXfade value={canCheckout(priceStatus) ? offer.amountLabel : priceCopy.word} />
-          </span>
-          {canCheckout(priceStatus) && <span className="sub-tier-per">per month</span>}
-        </div>
-        <div className="sub-tier-sub">
-          {canCheckout(priceStatus) ? offer.billedNote : [priceCopy.line1, priceCopy.line2].filter(Boolean).join(' ')}
-        </div>
-      </div>
-      <ul className="sub-tier-list">
-        {PRO_POINTS.map((point) => <li key={point}><Check /> {point}</li>)}
-      </ul>
-      {/* One slot, one button. Only a live price links to checkout. */}
-      {priceStatus === 'live' && !subLoading ? (
-        // Every upgrade starts at /plans, which reads ?billing= for the period
-        // picked here and carries on to checkout from there.
-        <Link className="btn btn-accent sub-tier-btn sub-tier-btn--go" to={`/plans?billing=${encodeURIComponent(offer.id)}`}>{offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro'}<GoArrow /></Link>
-      ) : priceStatus === 'cadence-missing' ? (
-        <button type="button" className="btn btn-accent sub-tier-btn" onClick={() => setBilling(otherOffer.id)}>{priceCopy.button}</button>
-      ) : (
-        <button
-          type="button"
-          className="btn btn-accent sub-tier-btn"
-          aria-disabled={priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? 'true' : undefined}
-          aria-busy={priceStatus === 'retrying' ? 'true' : undefined}
-          onClick={() => { if (priceStatus === 'unreachable' || priceStatus === 'no-currency') retry() }}
-        >
-          {priceCopy.button || 'Get Pro'}
-        </button>
-      )}
+  const proPriceBlock = (
+    <div className="sub-tier-price">
+      <span className={`sub-tier-amount${priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? '' : ' is-word'}`}>
+        <PriceXfade value={canCheckout(priceStatus) ? offer.amountLabel : priceCopy.word} />
+      </span>
+      {canCheckout(priceStatus) && <span className="sub-tier-per">a month,</span>}
+      <span className="sub-tier-sub">
+        {canCheckout(priceStatus) ? offer.billedNote : [priceCopy.line1, priceCopy.line2].filter(Boolean).join(' ')}
+      </span>
     </div>
   )
 
@@ -1662,31 +1587,28 @@ export default function Settings({ toast }) {
           </button>
         )}
         <h1 className="stg-title">Settings</h1>
-        {showOverview && user && (
-          <div className="stg-id">
-            <div className="stg-id-av" aria-hidden="true">
-              {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : <span>{initialOf(userProfile?.displayName, user.email)}</span>}
-            </div>
-            <div className="stg-id-n">
-              <b>{rowValues.account}</b>
-              <span>{user.email}</span>
-            </div>
-          </div>
-        )}
-        {showOverview && !user && !authLoading && <Link className="stg-signin" to="/login" state={{ from: '/settings' }}>Log in</Link>}
-        {!(isPhone && phoneView === 'section') && !(showOverview && !user) && (
-          <p className="stg-status">
-            {!user ? SIGNED_OUT_KEPT : (
-              <>
-                Signed in with {signInMethod}.{' '}
-                {planPending ? <span className="stg-sk" aria-hidden="true" />
-                  : isPro ? (noBillingNote || !proFacts.length ? 'On UI L4B Pro.'
-                    : proFacts.find(([l]) => l === 'Next payment') ? `On UI L4B Pro, renews ${proFacts.find(([l]) => l === 'Next payment')[1]}.`
-                      : `On UI L4B Pro. ${proFacts[0][1]}.`)
-                    : <>On Free. <Link to="/plans">See plans</Link></>}
-              </>
+        {!(isPhone && phoneView === 'section') && (
+          <>
+            <p className="stg-status">
+              {authLoading ? <span className="stg-sk" aria-hidden="true" />
+                : !user ? 'You’re logged out.'
+                  : planPending ? <span className="stg-sk" aria-hidden="true" />
+                    : !isPro ? <>You’re on Free. <Link to="/plans">See plans</Link></>
+                      : noBillingNote || !proFacts.length ? 'You’re on Pro.'
+                        : nextPayment ? `You’re on Pro, renews ${nextPayment[1]}.`
+                          : `You’re on Pro. ${proFacts[0][1]}.`}
+            </p>
+            {latestProject && swatches.length > 0 ? (
+              <p className="stg-fcap">
+                <span className="n">Latest project: <Link to={`/projects/${latestProject.id}`}>{latestProject.name || 'Untitled'}</Link></span>
+                <span className="stg-field" aria-hidden="true">{swatches.map((c, i) => <span key={i} style={{ background: c }} />)}</span>
+              </p>
+            ) : (
+              <p className="stg-fcap stg-field--empty">
+                Your brand colour shows here once you save a palette. <Link className="settings-linkbtn" to="/create/palette">Open in Palette</Link>
+              </p>
             )}
-          </p>
+          </>
         )}
       </div>
 
@@ -1720,20 +1642,23 @@ export default function Settings({ toast }) {
                   aria-controls={isPhone ? undefined : `set-${s.id}`}
                   tabIndex={isPhone || active === s.id ? 0 : -1}
                   ref={(node) => { tabRefs.current[i] = node }}
-                  className={`settings-nav-item${active === s.id ? ' active' : ''}`}
+                  className={`settings-nav-item${active === s.id ? ' active' : ''}${isPhone && s.id === 'account' ? ' stg-person' : ''}`}
                   onClick={() => pickSection(s.id)}
                   onKeyDown={isPhone ? undefined : (event) => onTabKeyDown(event, i)}
                 >
-                  {isPhone ? (
+                  {isPhone && s.id === 'account' ? (
                     <>
-                      <span className="stg-ll">{s.label}</span>
-                      <span className="stg-lv">{rowValues[s.id]}</span>
+                      <span className="settings-profile-avatar" aria-hidden="true">
+                        {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : initialOf(userProfile?.displayName, user?.email)}
+                      </span>
+                      <span className="stg-ll">{rowValues.account}<span className="stg-lv">{user?.email}</span></span>
                       <Chevron />
                     </>
                   ) : (
                     <>
-                      <NavIcon id={s.id} />
-                      <span>{s.label}</span>
+                      <span className="stg-ll">{s.label}</span>
+                      {s.id !== 'account' && rowValues[s.id] && <span className="stg-lv">{rowValues[s.id]}</span>}
+                      {isPhone && <Chevron />}
                     </>
                   )}
                 </button>
@@ -1741,6 +1666,14 @@ export default function Settings({ toast }) {
             })
             return isPhone ? <div key={g} className="stg-lgroup">{rows}</div> : rows
           })}
+          {showOverview && !user && !authLoading && (
+            <div className="stg-lgroup">
+              <Link className="settings-nav-item" to="/login" state={{ from: '/settings' }}>
+                <span className="stg-ll">Log in or sign up</span>
+                <Chevron />
+              </Link>
+            </div>
+          )}
         </nav>
 
         <div className="settings-content" hidden={isPhone && phoneView === 'list'}>
@@ -1749,7 +1682,6 @@ export default function Settings({ toast }) {
           <section id="set-support" className="settings-section" role="tabpanel" aria-labelledby="settab-support" hidden={active !== 'support'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Plan and billing</h2>
-              <p>{planPending ? 'Your plan and billing.' : isPro ? 'You’re on UI L4B Pro. Thanks for supporting the project.' : `Free covers the essentials. Pro gives you as many projects as you like, and ${AI_LIMITS.pro.daily} AI generations a day.`}</p>
             </div>
 
             {withdrawNotice && (
@@ -1759,10 +1691,8 @@ export default function Settings({ toast }) {
             {planPending ? (
               // Neither plan is shown until the account and its subscription
               // have both answered: before that, isPro is false for everyone,
-              // so a Pro subscriber would see Free marked as their plan. One row
-              // at the Pro Plan row's height, so nothing jumps when it resolves.
+              // so a Pro subscriber would see Free marked as their plan.
               <div className="settings-card sub-active sub-checking stg-facts" aria-busy="true">
-                {colourField}
                 <div className="settings-card-body">
                   <div className="settings-row settings-row--fact">
                     <div className="settings-row-label">Plan</div>
@@ -1772,38 +1702,30 @@ export default function Settings({ toast }) {
               </div>
             ) : isPro ? (
               <div className="stg-pro">
-                <div className="settings-card sub-active stg-facts">
-                  {colourField}
-                  <div className="settings-card-body">
-                    <div className="settings-row settings-row--fact">
-                      <div className="settings-row-label">Plan</div>
-                      <div className="settings-fact-body">
-                        <div className="settings-row-value sub-active-title">UI L4B Pro</div>
-                        {noBillingNote && <div className="settings-row-meta sub-active-meta">{noBillingNote}</div>}
-                      </div>
+                <div className="settings-card stg-plan sub-active stg-facts">
+                  <h3 className="stg-plan-h sub-active-title">{noBillingNote || cancelling || trialing ? 'UI L4B Pro' : 'Pro'}</h3>
+                  {noBillingNote ? <p className="settings-row-meta sub-active-meta">{noBillingNote}</p> : (
+                    <div className="stg-facts-list">
+                      {proFacts.map(([label, value]) => (
+                        <div className="settings-row settings-row--fact" key={label}>
+                          <div className="settings-row-label">{label}</div>
+                          <div className="settings-row-value">{value}</div>
+                        </div>
+                      ))}
                     </div>
-                    {!noBillingNote && proFacts.map(([label, value]) => (
-                      <div className="settings-row settings-row--fact" key={label}>
-                        <div className="settings-row-label">{label}</div>
-                        <div className="settings-row-value">{value}</div>
-                      </div>
-                    ))}
-                    {!noBillingNote && endsOn && (
-                      <p className="settings-row-meta sub-ends-note">Your plan ends on {endsOn}. Open billing to keep Pro.</p>
-                    )}
-                  </div>
-                </div>
-                <div className={`stg-pair${subscription ? '' : ' stg-pair--solo'}`}>
+                  )}
+                  {!noBillingNote && endsOn && (
+                    <p className="settings-row-meta sub-ends-note">Your plan ends on {endsOn}. Open billing to keep Pro.</p>
+                  )}
                   {/* Admins without a real Stripe subscription have no billing
-                      portal to open — no buttons rather than a 500. */}
+                      portal to open: no buttons rather than a 500. */}
                   {!!subscription && (
-                    <div className="settings-card stg-billing sub-active-actions">
-                      <h3 className="stg-h3" id="set-billing-h">Billing</h3>
-                      <p className="stg-meta">Opens Stripe’s billing page in this tab.</p>
+                    <div className="stg-billing sub-active-actions">
                       <div className="sub-active-btns">
                         <button className="btn btn-accent" onClick={() => openBilling()} disabled={!!portalBusy} aria-busy={portalBusy === 'manage'}>
                           {portalBusy === 'manage' ? 'Opening…' : 'Manage billing'}
                         </button>
+                        <p className="stg-meta">Opens Stripe’s billing page in this tab.</p>
                         {!subscription?.cancelAtPeriodEnd && (
                           <button className="btn btn-s sub-active-cancel" onClick={() => openBilling('cancel')} disabled={!!portalBusy} aria-busy={portalBusy === 'cancel'}>
                             {portalBusy === 'cancel' ? 'Opening…' : 'Cancel plan'}
@@ -1813,7 +1735,7 @@ export default function Settings({ toast }) {
                       {portalError && <div className="settings-field-err sub-portal-err" role="alert">{portalError}</div>}
                       {showWithdraw && (
                         <div className="settings-row stg-withdraw">
-                          <div>
+                          <div className="settings-row-main">
                             <div className="settings-row-label">{WITHDRAW_COPY.label}</div>
                             <div className="settings-row-meta">{subscription?.status === 'trialing' ? WITHDRAW_COPY.helpTrial : WITHDRAW_COPY.helpPaid}</div>
                           </div>
@@ -1826,55 +1748,71 @@ export default function Settings({ toast }) {
                       )}
                     </div>
                   )}
-                  <div className="settings-card stg-incl">
-                    <h3 className="stg-h3" id="set-included-h">Included</h3>
-                    <ul className="sub-tier-list" aria-labelledby="set-included-h">
-                      {PRO_POINTS.map((point) => <li key={point}><Check /> {point}</li>)}
-                    </ul>
-                  </div>
                 </div>
-              </div>
-            ) : !user ? (
-              // Signed out, this page used to render the ENTIRE pricing
-              // comparison — both tiers, a billing toggle and a "Start 7-day
-              // free trial" button — under a small "Sign in to upgrade" note.
-              // Plans owns pricing; this owns your account.
-              <div className="sub-signin-note">
-                <p><NavLink to="/login" state={{ from: '/settings' }}>Log in</NavLink> to see your plan and billing.</p>
-                <p>Comparing plans first? <NavLink to="/plans">See Free and Pro</NavLink>.</p>
+                <div className="settings-card stg-plan stg-incl">
+                  <h3 id="set-included-h">What Pro includes</h3>
+                  {checkList(PRO_POINTS, { labelledBy: 'set-included-h' })}
+                </div>
               </div>
             ) : (
-              // ONE SURFACE: the cadence row, then Free and Pro side by side
-              // with a hairline between them — not two cards inside a section
-              //. Every line is /plans' line (planFacts.js).
-              <div className="settings-card sub-plans">
-                <div className="sub-billing-toggle" role="tablist" aria-label="Billing interval">
-                  {offers.map((o, i) => (
+              // Pro first, then Free. Every line is /plans' line (planFacts.js).
+              // Signed out there is nothing to buy from here: the links lead to Plans.
+              <div className="sub-plans">
+                <div className="settings-card stg-plan sub-tier sub-tier-pro">
+                  <div className="stg-plan-top">
+                    <h3 className="stg-plan-h">Go Pro for more AI, icons and exports</h3>
+                    {user && (
+                      <div className="sub-billing-toggle" role="tablist" aria-label="Billing interval">
+                        {offers.map((o, i) => (
+                          <button
+                            key={o.id}
+                            ref={(el) => { billingTabs.current[i] = el }}
+                            type="button"
+                            role="tab"
+                            aria-selected={billing === o.id}
+                            tabIndex={billing === o.id ? 0 : -1}
+                            className={billing === o.id ? 'active' : ''}
+                            onClick={() => setBilling(o.id)}
+                            onKeyDown={(event) => onBillingKey(event, i)}
+                          >
+                            <span className="sub-tab-label">{o.label}</span>
+                            {o.saving > 0 && <span className="sub-save">, save {o.saving}%</span>}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {proPriceBlock}
+                  {/* One slot, one button. Only a live price links to checkout. */}
+                  {!user ? null : priceStatus === 'live' && !subLoading ? (
+                    // Every upgrade starts at /plans, which reads ?billing= for the period
+                    // picked here and carries on to checkout from there.
+                    <Link className="btn btn-accent sub-tier-btn sub-tier-btn--go" to={`/plans?billing=${encodeURIComponent(offer.id)}`}>{offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro'}</Link>
+                  ) : priceStatus === 'cadence-missing' ? (
+                    <button type="button" className="btn btn-accent sub-tier-btn" onClick={() => setBilling(otherOffer.id)}>{priceCopy.button}</button>
+                  ) : (
                     <button
-                      key={o.id}
-                      ref={(el) => { billingTabs.current[i] = el }}
                       type="button"
-                      role="tab"
-                      aria-selected={billing === o.id}
-                      tabIndex={billing === o.id ? 0 : -1}
-                      className={billing === o.id ? 'active' : ''}
-                      onClick={() => setBilling(o.id)}
-                      onKeyDown={(event) => onBillingKey(event, i)}
+                      className="btn btn-accent sub-tier-btn"
+                      aria-disabled={priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? 'true' : undefined}
+                      aria-busy={priceStatus === 'retrying' ? 'true' : undefined}
+                      onClick={() => { if (priceStatus === 'unreachable' || priceStatus === 'no-currency') retry() }}
                     >
-                      <span className="sub-tab-label">{o.label}</span>
-                      {o.saving > 0 && <span className="sub-save"> · Save {o.saving}%</span>}
+                      {priceCopy.button || 'Get Pro'}
                     </button>
-                  ))}
+                  )}
+                  {checkList(PRO_POINTS)}
                 </div>
-
-                {/* Where the tiers stack (899 and below) Pro comes first: the
-                    cadence toggle then sits over the price it changes, and
-                    "Upgrade to Pro" is on the first screen instead of two down.
-                    DOM order, not CSS order, so keyboard and screen-reader
-                    order follow what is on screen. */}
-                <div className="sub-tiers">
-                  {tiersStacked ? <>{tierPro}{tierFree}</> : <>{tierFree}{tierPro}</>}
+                <div className="settings-card stg-plan sub-tier sub-tier-free">
+                  <h3 className="sub-tier-current">{user ? 'Free, your plan now' : 'What Free includes'}</h3>
+                  {checkList(FREE_POINTS, { minus: FREE_EXCLUSION })}
                 </div>
+                {!user && (
+                  <div className="sub-signin-note">
+                    <p><NavLink to="/login" state={{ from: '/settings' }}>Log in</NavLink> to see your plan and billing.</p>
+                    <p>Comparing plans first? <NavLink to="/plans">See Free and Pro</NavLink>.</p>
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -1883,7 +1821,7 @@ export default function Settings({ toast }) {
           <section id="set-accessibility" className="settings-section" role="tabpanel" aria-labelledby="settab-accessibility" hidden={active !== 'accessibility'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Appearance</h2>
-              <p>Theme and motion. Both are also in the menu at the top of every page.</p>
+              <p>Both are also in the menu at the top of every page.</p>
             </div>
             <div className="settings-card">
               <div className="settings-card-body">
@@ -1896,7 +1834,7 @@ export default function Settings({ toast }) {
                 <div className="toggle-row">
                   <div className="toggle-row-info">
                     <div className="toggle-row-label">Theme</div>
-                    <div className="toggle-row-meta">Light, dark, or follow your device</div>
+                    <div className="toggle-row-meta">Light, dark, or the same as your device</div>
                   </div>
                   <ThemeChoice />
                 </div>
@@ -1906,7 +1844,7 @@ export default function Settings({ toast }) {
                 <div className="toggle-row">
                   <label className="toggle-row-info" htmlFor="set-reduced-motion">
                     <span className="toggle-row-label" id="set-rm-label">Reduced motion</span>
-                    <span className="toggle-row-meta" id="set-rm-meta">Minimise animations and transitions</span>
+                    <span className="toggle-row-meta" id="set-rm-meta">Fewer moving parts on every page</span>
                   </label>
                   <button
                     id="set-reduced-motion"
@@ -1927,11 +1865,15 @@ export default function Settings({ toast }) {
           <section id="set-language" className="settings-section" role="tabpanel" aria-labelledby="settab-language" hidden={active !== 'language'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Language</h2>
-              <p>UI L4B is in English. Choose Australian or US spelling.</p>
+              <p>UI L4B is in English.</p>
             </div>
             <div className="settings-card">
-              <div className="settings-card-body settings-card-body--grid">
-                <div className="lang-grid">
+              <div className="settings-card-body settings-card-body--grid toggle-row">
+                <div className="toggle-row-info">
+                  <div className="toggle-row-label">Spelling</div>
+                  <div className="toggle-row-meta">Colour or color, organise or organize</div>
+                </div>
+                <div className="lang-grid" role="group" aria-label="Spelling">
                   {languages.map(l => (
                     <button
                       key={l.code}
@@ -1939,9 +1881,6 @@ export default function Settings({ toast }) {
                       aria-pressed={lang === l.code}
                       onClick={() => { setLang(l.code); toast(`Language: ${l.native}`) }}
                     >
-                      <span className="lang-flag">
-                        <img src={`https://flagcdn.com/w40/${l.region.toLowerCase()}.png`} alt="" width="28" height="21" onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }} />
-                      </span>
                       <div className="lang-tile-info">
                         <span className="lang-tile-label">{l.native}</span>
                         {l.native !== l.label && <span className="lang-tile-code">{l.label}</span>}
@@ -2159,48 +2098,44 @@ export default function Settings({ toast }) {
                 {user
                   ? (localIsTemporary
                     ? 'Your browser is blocking storage, so only the copy in your account is kept.'
-                    : 'Some of it lives in this browser, and some on our server so it follows you between devices. Either way it is yours.')
+                    : 'It’s yours. Download it or clear it any time.')
                   : SIGNED_OUT_KEPT}
               </p>
             </div>
             <div className="settings-card">
-              <div className="settings-card-h">
-                <div>
-                  <h3>What we hold</h3>
-                  <p>
-                    {localKeyCount} item{localKeyCount === 1 ? '' : 's'} {localIsTemporary ? 'in this tab, gone when it reloads or closes' : 'in this browser'}
-                    {user ? ', plus your account’s copy on the server' : ''}
-                  </p>
-                  <p className="settings-data-note">
-                    We don&rsquo;t sell your data or use third-party trackers.
-                  </p>
-                </div>
-                <NavLink to="/privacy" className="btn btn-s">Read the privacy policy</NavLink>
-              </div>
               <div className="settings-card-body">
+                <div className="settings-row">
+                  <div className="settings-row-main">
+                    <h3 className="settings-row-label">What we hold</h3>
+                    <div className="settings-row-meta">
+                      {localKeyCount} item{localKeyCount === 1 ? '' : 's'} {localIsTemporary ? 'in this tab, gone when it reloads or closes' : 'in this browser'}
+                      {user ? ', plus your account’s copy on the server' : ''}. We don&rsquo;t sell your data or use third-party trackers.
+                    </div>
+                  </div>
+                  <NavLink to="/privacy" className="btn btn-s">Privacy policy</NavLink>
+                </div>
                 <div className="settings-row settings-row--pad">
                   <div className="settings-row-main">
-                    <div className="settings-row-label">Export</div>
+                    <div className="settings-row-label">Download a copy</div>
                     <div className="settings-row-meta">
                       {user && !online
                         ? 'You’re offline, so this file has this browser’s copy only: every key in this browser. Reconnect to add your account’s copy.'
                         : <>
-                          A JSON copy of everything — every key in this {localIsTemporary ? 'tab' : 'browser'}
-                          {user ? ', plus your account’s copy from the server' : ''}
+                          Everything saved in this {localIsTemporary ? 'tab' : 'browser'}{user ? ' and your account' : ''}, as one JSON file.
                         </>}
                     </div>
                     {exportGap && <div className="settings-field-err settings-export-gap" role="status">{exportGap}</div>}
                   </div>
-                  <button className="btn btn-accent btn-s" onClick={exportData} disabled={exporting}>
-                    {exporting ? 'Preparing…' : 'Export JSON'}
+                  <button className="btn btn-s" onClick={exportData} disabled={exporting}>
+                    {exporting ? 'Preparing…' : 'Download my data'}
                   </button>
                 </div>
                 <div className="settings-row">
                   <div className="settings-row-main">
-                    <div className="settings-row-label">Clear local data</div>
+                    <div className="settings-row-label">This browser</div>
                     <div className="settings-row-meta">
                       {user
-                        ? 'Clears this browser’s copy. Your account keeps everything, and it comes back next time this page loads.'
+                        ? 'Removes what’s saved here. What’s in your account stays, and comes back when the page next loads.'
                         : localIsTemporary
                           ? 'Deletes your projects, palettes and preferences from this tab. They go when it reloads or closes, so export first if you want to keep them.'
                           : 'Deletes your saved projects, palettes and preferences from this browser. This browser holds the only copy, so export first if you want to keep them.'}
@@ -2221,7 +2156,7 @@ export default function Settings({ toast }) {
                       <button type="button" ref={clearCancelRef} className="btn btn-s" onClick={() => setConfirmClear(false)}>Cancel</button>
                     </div>
                   ) : (
-                    <button type="button" ref={clearTriggerRef} className="btn btn-s settings-danger" onClick={() => { clearFocusOwed.current = true; setConfirmClear(true) }}>Clear data</button>
+                    <button type="button" ref={clearTriggerRef} className="btn btn-s settings-danger" onClick={() => { clearFocusOwed.current = true; setConfirmClear(true) }}>Clear this browser</button>
                   )}
                 </div>
               </div>
