@@ -341,9 +341,6 @@ const ALLOWED = {
     '.seo-page .seo-tags-code': 'code',
     '.seo-page .seo-tags-note code': 'code',
   },
-  'pages/settings-v3.css': {
-    '.stg-fcap .h': 'hex',
-  },
   'pages/spectrum-tools.css': {
     '.spt .spt-art .spt-alt-l': 'code',
     '.spt .spt-th-alt': 'code',

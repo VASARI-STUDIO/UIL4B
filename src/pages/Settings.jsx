@@ -30,14 +30,12 @@ import {
   canCheckout, priceState, priceStateCopy,
   subscriptionCadence, CADENCE_LABEL,
 } from '../config/planFacts'
-import { formatMoney } from '../config/planLadder'
 import { canShowWithdrawal } from '../utils/withdrawEligibility'
 import { WITHDRAW_COPY, withdrawSuccess, withdrawFailure } from '../utils/withdrawOutcome'
 import { LOCATIONS } from '../data/locations'
 import { FLAIRS, getFlair } from '../utils/constants'
 import UserName from '../components/UserName'
 import { useProject } from '../contexts/ProjectContext'
-import { activeColour } from '../utils/projectTints'
 import ThemeChoice from '../components/ThemeChoice'
 import { useTheme } from '../contexts/ThemeContext'
 import { clearCommunitySubmissions, COMMUNITY_SUBMISSIONS_KEY } from '../utils/communitySubmissions'
@@ -45,7 +43,7 @@ import { collectStorage, buildExport, keysToClear } from '../utils/dataExport'
 import { dropAltKept } from '../utils/altTextStore'
 import { dropDrafts } from '../utils/keptValues'
 import { isRememberDevice, setRememberDevice, requestDiscardOnSignOut, cancelDiscardRequest } from '../utils/signOutClear'
-import { initialOf } from '../utils/initials'
+import { initialsOf } from '../utils/initials'
 import { checkWebsite } from '../utils/websiteUrl'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../utils/firebase'
@@ -95,16 +93,6 @@ function Minus() {
   )
 }
 
-function GoArrow() {
-  return (
-    <span className="mi-go" aria-hidden="true">
-      <svg className="mi-a" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M7 17L17 7M8 7h9v9" />
-      </svg>
-    </span>
-  )
-}
-
 function Chevron({ back = false }) {
   return (
     <svg className="stg-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -137,7 +125,7 @@ const PROFILE_QUEUED_TEXT ='Saved on this device. It reaches your account once y
 // modifier-Enter saves. The shortcut named in its count line follows the OS.
 const MOD_KEY = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '') ? 'Cmd' : 'Ctrl'
 
-function EditField({ label, value, onSave, type = 'text', placeholder, options, maxLength, inputMode, multiline = false }) {
+function EditField({ label, value, onSave, type = 'text', placeholder, options, maxLength, inputMode, multiline = false, saveLabel = 'Save' }) {
   const [editing, setEditing] = useState(false)
   const editRef = useRef(null)
   const focusEditOwed = useRef(false)
@@ -229,13 +217,13 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
 
   if (!editing) {
     return (
-      <div className="settings-row settings-row--field">
+      <div className={`settings-row settings-row--field${value ? '' : ' is-empty'}`}>
         <div className="settings-row-main">
           <div className="settings-row-label">{label}</div>
           <div className="settings-row-value">{value || <span className="settings-row-empty">Not set</span>}</div>
         </div>
-        {/* The hidden suffix gives each Edit button its own name. */}
-        <button ref={editRef} type="button" className="btn btn-s" onClick={() => { setVal(value || ''); setEditing(true) }}>Edit<span className="sr-only"> {label.toLowerCase()}</span></button>
+        {/* The hidden suffix gives each button its own name. */}
+        <button ref={editRef} type="button" className="btn btn-s" onClick={() => { setVal(value || ''); setEditing(true) }}>{value ? 'Edit' : 'Add'}<span className="sr-only"> {label.toLowerCase()}</span></button>
       </div>
     )
   }
@@ -264,7 +252,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
           <span>{MOD_KEY}+Enter to save</span>
         </div>
         <div className="settings-edit-actions">
-          <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>Save</button>
+          <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
           <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
         </div>
         {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
@@ -317,7 +305,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
             </ul>
           )}
         </div>
-        <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>Save</button>
+        <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
         <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
       </div>
       {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
@@ -369,13 +357,13 @@ function FlairPicker({ value, displayName, email, onSave }) {
 
   if (!open) {
     return (
-      <div className="settings-row">
+      <div className={`settings-row${current ? '' : ' is-empty'}`}>
         <div className="settings-row-main">
           <div className="settings-row-label">Flair</div>
           <div className="settings-row-value">
             {current
               ? <span className={`flair flair--${current.tone}`}>{current.label}</span>
-              : <span className="settings-row-empty">No flair set</span>}
+              : <span className="settings-row-empty">Not set</span>}
           </div>
         </div>
         <button ref={openRef} type="button" className="btn btn-s" onClick={() => setOpen(true)}>
@@ -388,10 +376,8 @@ function FlairPicker({ value, displayName, email, onSave }) {
   return (
     <div ref={panelRef} className="settings-row settings-row--open" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close() } }}>
       <div className="settings-row-label">Flair</div>
-      <p className="flairpick-hint">A small tag shown next to your name across the community.</p>
-
       <div className="flairpick-preview">
-        <span className="flairpick-preview-label">Preview</span>
+        <span className="flairpick-preview-label">Shows beside your name:</span>
         <UserName name={displayName} email={email} flair={value} bold />
       </div>
 
@@ -401,7 +387,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
           <button
             key={f.id}
             type="button"
-            className={`flair flair--${f.tone} flairpick-chip${f.id === value ? ' is-on' : ''}`}
+            className={`flair flairpick-chip${f.id === value ? ' is-on' : ''}`}
             aria-pressed={f.id === value}
             aria-disabled={busy || undefined}
             onClick={() => choose(f.id)}
@@ -417,7 +403,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
           <button
             key={f.id}
             type="button"
-            className={`flair flair--${f.tone} flairpick-chip${f.id === value ? ' is-on' : ''}`}
+            className={`flair flairpick-chip${f.id === value ? ' is-on' : ''}`}
             aria-pressed={f.id === value}
             aria-disabled={busy || undefined}
             onClick={() => choose(f.id)}
@@ -428,10 +414,10 @@ function FlairPicker({ value, displayName, email, onSave }) {
       </div>
 
       <div className="flairpick-group-label">Earned</div>
-      <p className="flairpick-hint">Awarded automatically for how you show up here — not selectable.</p>
+      <p className="flairpick-hint">You can’t pick these. We give them out.</p>
       <div className="flairpick-grid">
         {earned.map((f) => (
-          <span key={f.id} className={`flair flair--${f.tone} flairpick-chip is-locked`} aria-disabled="true">
+          <span key={f.id} className="flair flairpick-chip is-locked" aria-disabled="true">
             {f.label}
           </span>
         ))}
@@ -534,9 +520,12 @@ function PasswordChange({ onSave, googleOnly, onReset }) {
       <div className="settings-row-label">Change password</div>
       <form noValidate onSubmit={(e) => { e.preventDefault(); handleSave() }}>
         <div className="settings-edit-stack">
-          <input ref={currentRef} type="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} autoFocus />
-          <input ref={nextRef} type="password" placeholder="New password (min. 6 characters)" aria-label="New password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
-          <input ref={confirmRef} type="password" placeholder="Confirm new password" aria-label="Confirm new password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
+          <label htmlFor={`${errId}-current`}>Current password</label>
+          <input id={`${errId}-current`} ref={currentRef} type="password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} autoFocus />
+          <label htmlFor={`${errId}-next`}>New password</label>
+          <input id={`${errId}-next`} ref={nextRef} type="password" placeholder="Min. 6 characters" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
+          <label htmlFor={`${errId}-confirm`}>Confirm new password</label>
+          <input id={`${errId}-confirm`} ref={confirmRef} type="password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
         </div>
         <div className="settings-edit-actions">
           <button type="submit" className="btn btn-accent btn-s" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
@@ -667,7 +656,7 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
     return (
       <div className="settings-row">
         <div className="settings-row-main">
-          <div className="settings-row-label">Email address</div>
+          <div className="settings-row-label">Email</div>
           <div className="settings-row-value">{value || <span className="settings-row-empty">Not set</span>}</div>
           <div className="settings-row-meta">Managed by your Google account</div>
         </div>
@@ -679,7 +668,7 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
     return (
       <div className="settings-row settings-row--field">
         <div className="settings-row-main">
-          <div className="settings-row-label">Email address</div>
+          <div className="settings-row-label">Email</div>
           <div className="settings-row-value">{value || <span className="settings-row-empty">Not set</span>}</div>
           {verification?.owed && (
             <EmailVerificationNote address={value} onSend={verification.onSend} onRefresh={verification.onRefresh} />
@@ -698,7 +687,7 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
   return (
     <div className="settings-row settings-row--open">
       <div className="settings-row-label">
-        {step === 'email' ? 'Email address' : 'Confirm password'}
+        {step === 'email' ? 'Email' : 'Confirm password'}
       </div>
       {/* A real form per step, so Enter advances or submits. `key` remounts it
           between steps, which hands autofocus to the new field. `noValidate`
@@ -909,22 +898,6 @@ function WithdrawDialog({ trial, busy, onConfirm, onClose }) {
   )
 }
 
-function NavIcon({ id }) {
-  const sw = 1.6
-  const props = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: sw, strokeLinecap: 'round', strokeLinejoin: 'round' }
-  switch (id) {
-    // 'support' is the Subscription section's ID (Plans.jsx deep-links to it);
-    // matching the label here left that one tab without a glyph.
-    case 'support': return <svg {...props}><path d="M20 12V8H6a2 2 0 1 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-    case 'accessibility': return <svg {...props}><circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6"/><path d="m6 8 6 2 6-2"/><path d="M12 10v4"/></svg>
-    case 'language': return <svg {...props}><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-    case 'account': return <svg {...props}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    case 'data': return <svg {...props}><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
-    case 'privacy': return <svg {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    default: return null
-  }
-}
-
 // Which section /settings opens on. It opened on Subscription, so a free
 // account's first sight of its own settings was the upgrade pitch (#436, flow
 // 5). Account is the default for a signed-in person; the last section they
@@ -977,11 +950,7 @@ export default function Settings({ toast }) {
   // phone the sections are a list you open one at a time, with a way back —
   // the shape of every phone settings screen (Blue Apron, Givingli, Lifesum on
   // Mobbin) — instead of six tabs wrapped into a grid above the content.
-  const isPhone = useMediaQuery('(max-width: 720px)')
-  // The tiers only stack at 640 (settings.css), so this is not `isPhone`:
-  // between 641 and 720 they are still two columns and Free stays on the left.
-  // The Language tiles turn into rows at the same line.
-  const tiersStacked = useMediaQuery('(max-width: 899px)')
+  const isPhone = useMediaQuery('(max-width: 767.98px)')
   const navigate = useNavigate()
   // Which view a phone shows lives in the history entry, not in component
   // state: opening a section is a push, so the browser's Back (and the phone's
@@ -1046,6 +1015,7 @@ export default function Settings({ toast }) {
   // Set when the file was built without some of the account's documents; shown
   // beside the Export row as well as in the toast.
   const [exportGap, setExportGap] = useState('')
+  const [exportFailed, setExportFailed] = useState(false)
   const online = useOnline()
   // Counted from storage, not from the length of a hand-written list. The old
   // page reported "15 items" whatever was actually there — including for a
@@ -1182,6 +1152,7 @@ export default function Settings({ toast }) {
   const providerPhoto = user?.providerData?.[0]?.photoURL || ''
   const hasCustomPhoto = !!userProfile?.photoURL && userProfile.photoURL !== providerPhoto
   const [photoBusy, setPhotoBusy] = useState(false)
+  const [photoError, setPhotoError] = useState('')
 
   // THE ONE PLACE A PROFILE FIELD IS SAVED FROM THIS PAGE.
   // useAuth().updateProfile is synchronous: it applies the edit locally and
@@ -1233,18 +1204,19 @@ export default function Settings({ toast }) {
     const file = e.target.files?.[0]
     e.target.value = '' // let the same file be re-picked later
     if (!file) return
+    setPhotoError('')
     let dataUrl
     try {
       dataUrl = await processAvatarImage(file)
     } catch (err) {
-      toast(err?.message || 'Could not use that image', 'error')
+      setPhotoError(err?.message || 'Could not use that image')
       return
     }
     setPhotoBusy(true)
     try {
       saidSaved(await saveProfile({ photoURL: dataUrl }, 'photo'), 'Profile photo updated')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.', 'error')
+      setPhotoError('Your photo could not be saved. Nothing was changed.')
     } finally {
       setPhotoBusy(false)
     }
@@ -1271,11 +1243,12 @@ export default function Settings({ toast }) {
   // "Remove" restores the sign-in provider's photo (Google etc.), or the
   // initial-letter avatar for email accounts.
   const removeAvatar = async () => {
+    setPhotoError('')
     setPhotoBusy(true)
     try {
       saidSaved(await saveProfile({ photoURL: providerPhoto }, 'photo'), providerPhoto ? 'Photo reset to your account image' : 'Profile photo removed')
     } catch {
-      toast('Your photo could not be saved. Nothing was changed.', 'error')
+      setPhotoError('Your photo could not be saved. Nothing was changed.')
     } finally {
       setPhotoBusy(false)
     }
@@ -1394,6 +1367,7 @@ export default function Settings({ toast }) {
   const exportData = async () => {
     setExporting(true)
     setExportGap('')
+    setExportFailed(false)
     try {
       let firestore = null
       let account = null
@@ -1458,7 +1432,7 @@ export default function Settings({ toast }) {
         toast(t('settings.dataExported') || 'Data exported')
       }
     } catch {
-      toast('Could not build your export. Please try again.', 'error')
+      setExportFailed(true)
     } finally {
       setExporting(false)
     }
@@ -1502,13 +1476,13 @@ export default function Settings({ toast }) {
   const THEME_WORD = { light: 'Light', dark: 'Dark', system: 'System' }
   const rowValues = {
     account: userProfile?.displayName || (user?.email || '').split('@')[0],
-    support: !user || planPending ? '' : isPro ? 'UI L4B Pro' : 'Free',
+    support: !user || planPending ? '' : !isPro ? 'Free' : subscription?.status === 'trialing' ? 'Trial' : 'Pro',
     accessibility: `${THEME_WORD[themePref] || ''}${reducedMotion ? ', reduced motion on' : ''}`,
     language: languages.find((l) => l.code === lang)?.native || '',
-    data: `${localKeyCount} item${localKeyCount === 1 ? '' : 's'}`,
   }
-  const sectionGroups = [['account', 'support'], ['accessibility', 'language'], ['data', 'privacy']]
+  const sectionGroups = [['account'], ['support', 'accessibility', 'language'], ['data', 'privacy']]
     .map((ids) => sections.filter((s) => ids.includes(s.id)))
+    .filter((group) => group.length)
   const showOverview = isPhone && phoneView === 'list'
 
   // Roving tabindex: Arrow/Home/End move the active tab, matching the ARIA
@@ -1529,7 +1503,7 @@ export default function Settings({ toast }) {
   // focus would fall to the page; it goes to the section's heading instead
   // (which names the new view), and on the way back to the row that was opened.
   // Only a change of view moves it: first render (a deep link, a reload) and a
-  // resize across the 720 line leave focus alone. A deep link changes the view
+  // resize across the phone line leave focus alone. A deep link changes the view
   // one render before `chosen` catches up to it, and the section that was
   // showing before is the one on screen until then, so the move waits for it.
   const shownView = useRef(phoneView)
@@ -1558,8 +1532,8 @@ export default function Settings({ toast }) {
 
   // Pro, as labelled facts: one fact a line. Admin and one-off access have no
   // subscription to describe, so they keep a single note instead.
-  const noBillingNote = isAdmin && !subscription && !lifetimeEntitlement ? 'Admin account — Pro included, no billing'
-    : lifetimeEntitlement?.active && !subscription ? 'One-off Pro access — no subscription or renewal'
+  const noBillingNote = isAdmin && !subscription && !lifetimeEntitlement ? 'Admin account, Pro included, no billing'
+    : lifetimeEntitlement?.active && !subscription ? 'One-off Pro access, no subscription or renewal'
       : ''
   const longDate = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
   const trialing = subscription?.status === 'trialing' && Number.isFinite(subscription?.trialEndsAt)
@@ -1577,83 +1551,38 @@ export default function Settings({ toast }) {
     !cancelling && !trialing && subscription?.currentPeriodEnd && ['Next payment', longDate(subscription.currentPeriodEnd)],
   ].filter(Boolean)
 
-  // The two plan blocks, held apart so a narrow screen can put Pro first.
-  const tierFree = (
-    <div className="sub-tier sub-tier-free">
-      <div className="sub-tier-head">
-        <div className="sub-tier-name">Free</div>
-        <div className="sub-tier-price"><span className="sub-tier-amount">{formatMoney(0, proPrice.currency, { qualify: true })}</span><span className="sub-tier-per">forever</span></div>
-      </div>
-      <ul className="sub-tier-list">
-        {FREE_POINTS.map((point) => <li key={point}><Check /> {point}</li>)}
-        <li className="sub-tier-minus"><Minus /> {FREE_EXCLUSION}</li>
-      </ul>
-      <p className="sub-tier-current">Your current plan</p>
-    </div>
-  )
-  // The plan card's one colour field: the newest project that is not archived and has a colour of its own
-  // (the default blue means none was chosen). Drawn only; never a control.
-  const leadProject = (Array.isArray(projects) ? projects : [])
+  // The newest project that is not archived, and the first colours of its palette, for the page head.
+  const latestProject = (Array.isArray(projects) ? projects : [])
     .filter((p) => p && !p.archived)
-    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0))
-    .find((p) => { const c = activeColour(p.design); return c && c.toLowerCase() !== '#0051ff' })
-  const leadColour = leadProject ? activeColour(leadProject.design) : ''
-  const colourField = leadProject ? (
-    <>
-      <div className="stg-field" aria-hidden="true" style={{ background: leadColour }} />
-      <div className="stg-fcap"><span className="n">{leadProject.name || 'Untitled'} · your latest project</span><span className="h">{leadColour.toUpperCase()}</span></div>
-    </>
-  ) : (
-    <div className="stg-field stg-field--empty">
-      <p>Your brand colour shows here once you save a palette.</p>
-      <Link className="settings-linkbtn" to="/create/palette">Open in Palette</Link>
-    </div>
+    .sort((a, b) => (Date.parse(b.updatedAt || b.createdAt) || 0) - (Date.parse(a.updatedAt || a.createdAt) || 0))[0]
+  const swatches = (latestProject?.design?.palette?.colors || [])
+    .map((c) => (typeof c === 'string' ? c : c?.hex))
+    .filter((c) => /^#[0-9a-f]{3,8}$/i.test(c || ''))
+    .slice(0, 5)
+  const nextPayment = proFacts.find(([label]) => label === 'Next payment')
+
+  const checkList = (points, { minus, labelledBy } = {}) => (
+    <ul className="sub-tier-list" aria-labelledby={labelledBy}>
+      {points.map((point) => <li key={point}><Check /> {point}</li>)}
+      {minus && <li className="sub-tier-minus"><Minus /> {minus}</li>}
+    </ul>
   )
-  const tierPro = (
-    <div className="sub-tier sub-tier-pro">
-      {colourField}
-      <div className="sub-tier-head">
-        <div className="sub-tier-name">Pro</div>
-        <div className="sub-tier-price">
-          <span className={`sub-tier-amount${priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? '' : ' is-word'}`}>
-            <PriceXfade value={canCheckout(priceStatus) ? offer.amountLabel : priceCopy.word} />
-          </span>
-          {canCheckout(priceStatus) && <span className="sub-tier-per">per month</span>}
-        </div>
-        <div className="sub-tier-sub">
-          {canCheckout(priceStatus) ? offer.billedNote : [priceCopy.line1, priceCopy.line2].filter(Boolean).join(' ')}
-        </div>
-      </div>
-      <ul className="sub-tier-list">
-        {PRO_POINTS.map((point) => <li key={point}><Check /> {point}</li>)}
-      </ul>
-      {/* One slot, one button. Only a live price links to checkout. */}
-      {priceStatus === 'live' && !subLoading ? (
-        // Every upgrade starts at /plans, which reads ?billing= for the period
-        // picked here and carries on to checkout from there.
-        <Link className="btn btn-accent sub-tier-btn sub-tier-btn--go" to={`/plans?billing=${encodeURIComponent(offer.id)}`}>{offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro'}<GoArrow /></Link>
-      ) : priceStatus === 'cadence-missing' ? (
-        <button type="button" className="btn btn-accent sub-tier-btn" onClick={() => setBilling(otherOffer.id)}>{priceCopy.button}</button>
-      ) : (
-        <button
-          type="button"
-          className="btn btn-accent sub-tier-btn"
-          aria-disabled={priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? 'true' : undefined}
-          aria-busy={priceStatus === 'retrying' ? 'true' : undefined}
-          onClick={() => { if (priceStatus === 'unreachable' || priceStatus === 'no-currency') retry() }}
-        >
-          {priceCopy.button || 'Get Pro'}
-        </button>
-      )}
+  const proPriceBlock = (
+    <div className="sub-tier-price">
+      <span className={`sub-tier-amount${priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? '' : ' is-word'}`}>
+        <PriceXfade value={canCheckout(priceStatus) ? offer.amountLabel : priceCopy.word} />
+      </span>
+      {canCheckout(priceStatus) && <span className="sub-tier-per">a month</span>}
+      <span className="sub-tier-sub">
+        {canCheckout(priceStatus) ? offer.billedNote : [priceCopy.line1, priceCopy.line2].filter(Boolean).join(' ')}
+      </span>
     </div>
   )
 
   return (
     <div className="sec stg" data-phone-view={isPhone ? phoneView : undefined}>
-      {/* THE APP'S PAGE HEAD: a bar over a hairline, with the title at --fs-h2 so it
-          stays the largest heading on the page (at 15px it sat under the
-          section h2). The 40px "Make it yours." and its lede stay gone. On a
-          phone, inside a section, the bar carries the way back to the list. */}
+      {/* The page head. On a phone, inside a section, it carries the way back to the
+          list; the h1 stays in the page for screen readers. */}
       <div className="stg-bar">
         {isPhone && phoneView === 'section' && (
           <button type="button" className="stg-back" onClick={closeSection}>
@@ -1662,31 +1591,28 @@ export default function Settings({ toast }) {
           </button>
         )}
         <h1 className="stg-title">Settings</h1>
-        {showOverview && user && (
-          <div className="stg-id">
-            <div className="stg-id-av" aria-hidden="true">
-              {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : <span>{initialOf(userProfile?.displayName, user.email)}</span>}
-            </div>
-            <div className="stg-id-n">
-              <b>{rowValues.account}</b>
-              <span>{user.email}</span>
-            </div>
-          </div>
-        )}
-        {showOverview && !user && !authLoading && <Link className="stg-signin" to="/login" state={{ from: '/settings' }}>Log in</Link>}
-        {!(isPhone && phoneView === 'section') && !(showOverview && !user) && (
-          <p className="stg-status">
-            {!user ? SIGNED_OUT_KEPT : (
-              <>
-                Signed in with {signInMethod}.{' '}
-                {planPending ? <span className="stg-sk" aria-hidden="true" />
-                  : isPro ? (noBillingNote || !proFacts.length ? 'On UI L4B Pro.'
-                    : proFacts.find(([l]) => l === 'Next payment') ? `On UI L4B Pro, renews ${proFacts.find(([l]) => l === 'Next payment')[1]}.`
-                      : `On UI L4B Pro. ${proFacts[0][1]}.`)
-                    : <>On Free. <Link to="/plans">See plans</Link></>}
-              </>
+        {!(isPhone && phoneView === 'section') && (
+          <>
+            <p className="stg-status">
+              {authLoading ? <span className="stg-sk" aria-hidden="true" />
+                : !user ? 'You’re logged out.'
+                  : planPending ? <span className="stg-sk" aria-hidden="true" />
+                    : !isPro ? <>You’re on Free. <Link to="/plans">See plans</Link></>
+                      : noBillingNote || !proFacts.length ? 'You’re on Pro.'
+                        : nextPayment ? `You’re on Pro, renews ${nextPayment[1]}.`
+                          : `You’re on Pro. ${proFacts[0][1]}.`}
+            </p>
+            {latestProject && swatches.length > 0 ? (
+              <p className="stg-fcap">
+                <span className="n">Latest project: <Link to={`/projects/${latestProject.id}`}>{latestProject.name || 'Untitled'}</Link></span>
+                <span className="stg-field" aria-hidden="true">{swatches.map((c, i) => <span key={i} style={{ background: c }} />)}</span>
+              </p>
+            ) : (
+              <p className="stg-fcap stg-field--empty">
+                Your brand colour shows here once you save a palette. <Link className="settings-linkbtn" to="/create/palette">Open in Palette</Link>
+              </p>
             )}
-          </p>
+          </>
         )}
       </div>
 
@@ -1720,20 +1646,23 @@ export default function Settings({ toast }) {
                   aria-controls={isPhone ? undefined : `set-${s.id}`}
                   tabIndex={isPhone || active === s.id ? 0 : -1}
                   ref={(node) => { tabRefs.current[i] = node }}
-                  className={`settings-nav-item${active === s.id ? ' active' : ''}`}
+                  className={`settings-nav-item${active === s.id ? ' active' : ''}${isPhone && s.id === 'account' ? ' stg-person' : ''}`}
                   onClick={() => pickSection(s.id)}
                   onKeyDown={isPhone ? undefined : (event) => onTabKeyDown(event, i)}
                 >
-                  {isPhone ? (
+                  {isPhone && s.id === 'account' ? (
                     <>
-                      <span className="stg-ll">{s.label}</span>
-                      <span className="stg-lv">{rowValues[s.id]}</span>
+                      <span className="settings-profile-avatar" aria-hidden="true">
+                        {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : initialsOf(userProfile?.displayName, user?.email)}
+                      </span>
+                      <span className="stg-ll"><span className="sr-only">Account </span>{rowValues.account}<span className="stg-lv">{user?.email}</span></span>
                       <Chevron />
                     </>
                   ) : (
                     <>
-                      <NavIcon id={s.id} />
-                      <span>{s.label}</span>
+                      <span className="stg-ll">{s.label}</span>
+                      {s.id !== 'account' && rowValues[s.id] && <span className="stg-lv">{rowValues[s.id]}</span>}
+                      {isPhone && <Chevron />}
                     </>
                   )}
                 </button>
@@ -1741,6 +1670,14 @@ export default function Settings({ toast }) {
             })
             return isPhone ? <div key={g} className="stg-lgroup">{rows}</div> : rows
           })}
+          {showOverview && !user && !authLoading && (
+            <div className="stg-lgroup">
+              <Link className="settings-nav-item" to="/login" state={{ from: '/settings' }}>
+                <span className="stg-ll">Log in or sign up</span>
+                <Chevron />
+              </Link>
+            </div>
+          )}
         </nav>
 
         <div className="settings-content" hidden={isPhone && phoneView === 'list'}>
@@ -1749,7 +1686,6 @@ export default function Settings({ toast }) {
           <section id="set-support" className="settings-section" role="tabpanel" aria-labelledby="settab-support" hidden={active !== 'support'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Plan and billing</h2>
-              <p>{planPending ? 'Your plan and billing.' : isPro ? 'You’re on UI L4B Pro. Thanks for supporting the project.' : `Free covers the essentials. Pro gives you as many projects as you like, and ${AI_LIMITS.pro.daily} AI generations a day.`}</p>
             </div>
 
             {withdrawNotice && (
@@ -1759,10 +1695,8 @@ export default function Settings({ toast }) {
             {planPending ? (
               // Neither plan is shown until the account and its subscription
               // have both answered: before that, isPro is false for everyone,
-              // so a Pro subscriber would see Free marked as their plan. One row
-              // at the Pro Plan row's height, so nothing jumps when it resolves.
+              // so a Pro subscriber would see Free marked as their plan.
               <div className="settings-card sub-active sub-checking stg-facts" aria-busy="true">
-                {colourField}
                 <div className="settings-card-body">
                   <div className="settings-row settings-row--fact">
                     <div className="settings-row-label">Plan</div>
@@ -1772,38 +1706,30 @@ export default function Settings({ toast }) {
               </div>
             ) : isPro ? (
               <div className="stg-pro">
-                <div className="settings-card sub-active stg-facts">
-                  {colourField}
-                  <div className="settings-card-body">
-                    <div className="settings-row settings-row--fact">
-                      <div className="settings-row-label">Plan</div>
-                      <div className="settings-fact-body">
-                        <div className="settings-row-value sub-active-title">UI L4B Pro</div>
-                        {noBillingNote && <div className="settings-row-meta sub-active-meta">{noBillingNote}</div>}
-                      </div>
+                <div className="settings-card stg-plan sub-active stg-facts">
+                  <h3 className="stg-plan-h sub-active-title">{noBillingNote || cancelling || trialing ? 'UI L4B Pro' : 'Pro'}</h3>
+                  {noBillingNote ? <p className="settings-row-meta sub-active-meta">{noBillingNote}</p> : (
+                    <div className="stg-facts-list">
+                      {proFacts.map(([label, value]) => (
+                        <div className="settings-row settings-row--fact" key={label}>
+                          <div className="settings-row-label">{label}</div>
+                          <div className="settings-row-value">{value}</div>
+                        </div>
+                      ))}
                     </div>
-                    {!noBillingNote && proFacts.map(([label, value]) => (
-                      <div className="settings-row settings-row--fact" key={label}>
-                        <div className="settings-row-label">{label}</div>
-                        <div className="settings-row-value">{value}</div>
-                      </div>
-                    ))}
-                    {!noBillingNote && endsOn && (
-                      <p className="settings-row-meta sub-ends-note">Your plan ends on {endsOn}. Open billing to keep Pro.</p>
-                    )}
-                  </div>
-                </div>
-                <div className={`stg-pair${subscription ? '' : ' stg-pair--solo'}`}>
+                  )}
+                  {!noBillingNote && endsOn && (
+                    <p className="settings-row-meta sub-ends-note">Your plan ends on {endsOn}. Open billing to keep Pro.</p>
+                  )}
                   {/* Admins without a real Stripe subscription have no billing
-                      portal to open — no buttons rather than a 500. */}
+                      portal to open: no buttons rather than a 500. */}
                   {!!subscription && (
-                    <div className="settings-card stg-billing sub-active-actions">
-                      <h3 className="stg-h3" id="set-billing-h">Billing</h3>
-                      <p className="stg-meta">Opens Stripe’s billing page in this tab.</p>
+                    <div className="stg-billing sub-active-actions">
                       <div className="sub-active-btns">
                         <button className="btn btn-accent" onClick={() => openBilling()} disabled={!!portalBusy} aria-busy={portalBusy === 'manage'}>
                           {portalBusy === 'manage' ? 'Opening…' : 'Manage billing'}
                         </button>
+                        <p className="stg-meta">Opens Stripe’s billing page in this tab.</p>
                         {!subscription?.cancelAtPeriodEnd && (
                           <button className="btn btn-s sub-active-cancel" onClick={() => openBilling('cancel')} disabled={!!portalBusy} aria-busy={portalBusy === 'cancel'}>
                             {portalBusy === 'cancel' ? 'Opening…' : 'Cancel plan'}
@@ -1813,7 +1739,7 @@ export default function Settings({ toast }) {
                       {portalError && <div className="settings-field-err sub-portal-err" role="alert">{portalError}</div>}
                       {showWithdraw && (
                         <div className="settings-row stg-withdraw">
-                          <div>
+                          <div className="settings-row-main">
                             <div className="settings-row-label">{WITHDRAW_COPY.label}</div>
                             <div className="settings-row-meta">{subscription?.status === 'trialing' ? WITHDRAW_COPY.helpTrial : WITHDRAW_COPY.helpPaid}</div>
                           </div>
@@ -1826,55 +1752,71 @@ export default function Settings({ toast }) {
                       )}
                     </div>
                   )}
-                  <div className="settings-card stg-incl">
-                    <h3 className="stg-h3" id="set-included-h">Included</h3>
-                    <ul className="sub-tier-list" aria-labelledby="set-included-h">
-                      {PRO_POINTS.map((point) => <li key={point}><Check /> {point}</li>)}
-                    </ul>
-                  </div>
                 </div>
-              </div>
-            ) : !user ? (
-              // Signed out, this page used to render the ENTIRE pricing
-              // comparison — both tiers, a billing toggle and a "Start 7-day
-              // free trial" button — under a small "Sign in to upgrade" note.
-              // Plans owns pricing; this owns your account.
-              <div className="sub-signin-note">
-                <p><NavLink to="/login" state={{ from: '/settings' }}>Log in</NavLink> to see your plan and billing.</p>
-                <p>Comparing plans first? <NavLink to="/plans">See Free and Pro</NavLink>.</p>
+                <div className="settings-card stg-plan stg-incl">
+                  <h3 id="set-included-h">What Pro includes</h3>
+                  {checkList(PRO_POINTS, { labelledBy: 'set-included-h' })}
+                </div>
               </div>
             ) : (
-              // ONE SURFACE: the cadence row, then Free and Pro side by side
-              // with a hairline between them — not two cards inside a section
-              //. Every line is /plans' line (planFacts.js).
-              <div className="settings-card sub-plans">
-                <div className="sub-billing-toggle" role="tablist" aria-label="Billing interval">
-                  {offers.map((o, i) => (
+              // Pro first, then Free. Every line is /plans' line (planFacts.js).
+              // Signed out there is nothing to buy from here: the links lead to Plans.
+              <div className="sub-plans">
+                <div className="settings-card stg-plan sub-tier sub-tier-pro">
+                  <div className="stg-plan-top">
+                    <h3 className="stg-plan-h">Go Pro for more AI, icons and exports</h3>
+                    {user && (
+                      <div className="sub-billing-toggle" role="tablist" aria-label="Billing interval">
+                        {offers.map((o, i) => (
+                          <button
+                            key={o.id}
+                            ref={(el) => { billingTabs.current[i] = el }}
+                            type="button"
+                            role="tab"
+                            aria-selected={billing === o.id}
+                            tabIndex={billing === o.id ? 0 : -1}
+                            className={billing === o.id ? 'active' : ''}
+                            onClick={() => setBilling(o.id)}
+                            onKeyDown={(event) => onBillingKey(event, i)}
+                          >
+                            <span className="sub-tab-label">{o.label}</span>
+                            {o.saving > 0 && <span className="sub-save">, save {o.saving}%</span>}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {proPriceBlock}
+                  {/* One slot, one button. Only a live price links to checkout. */}
+                  {!user ? null : priceStatus === 'live' && !subLoading ? (
+                    // Every upgrade starts at /plans, which reads ?billing= for the period
+                    // picked here and carries on to checkout from there.
+                    <Link className="btn btn-accent sub-tier-btn sub-tier-btn--go" to={`/plans?billing=${encodeURIComponent(offer.id)}`}>{offer.trialDays ? `Start ${offer.trialDays}-day free trial` : 'Get Pro'}</Link>
+                  ) : priceStatus === 'cadence-missing' ? (
+                    <button type="button" className="btn btn-accent sub-tier-btn" onClick={() => setBilling(otherOffer.id)}>{priceCopy.button}</button>
+                  ) : (
                     <button
-                      key={o.id}
-                      ref={(el) => { billingTabs.current[i] = el }}
                       type="button"
-                      role="tab"
-                      aria-selected={billing === o.id}
-                      tabIndex={billing === o.id ? 0 : -1}
-                      className={billing === o.id ? 'active' : ''}
-                      onClick={() => setBilling(o.id)}
-                      onKeyDown={(event) => onBillingKey(event, i)}
+                      className="btn btn-accent sub-tier-btn"
+                      aria-disabled={priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? 'true' : undefined}
+                      aria-busy={priceStatus === 'retrying' ? 'true' : undefined}
+                      onClick={() => { if (priceStatus === 'unreachable' || priceStatus === 'no-currency') retry() }}
                     >
-                      <span className="sub-tab-label">{o.label}</span>
-                      {o.saving > 0 && <span className="sub-save"> · Save {o.saving}%</span>}
+                      {priceCopy.button || 'Get Pro'}
                     </button>
-                  ))}
+                  )}
+                  {checkList(PRO_POINTS)}
                 </div>
-
-                {/* Where the tiers stack (899 and below) Pro comes first: the
-                    cadence toggle then sits over the price it changes, and
-                    "Upgrade to Pro" is on the first screen instead of two down.
-                    DOM order, not CSS order, so keyboard and screen-reader
-                    order follow what is on screen. */}
-                <div className="sub-tiers">
-                  {tiersStacked ? <>{tierPro}{tierFree}</> : <>{tierFree}{tierPro}</>}
+                <div className="settings-card stg-plan sub-tier sub-tier-free">
+                  <h3 className="sub-tier-current">{user ? 'Free, your plan now' : 'What Free includes'}</h3>
+                  {checkList(FREE_POINTS, { minus: FREE_EXCLUSION })}
                 </div>
+                {!user && (
+                  <div className="sub-signin-note">
+                    <p><NavLink to="/login" state={{ from: '/settings' }}>Log in</NavLink> to see your plan and billing.</p>
+                    <p>Comparing plans first? <NavLink to="/plans">See Free and Pro</NavLink>.</p>
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -1883,7 +1825,7 @@ export default function Settings({ toast }) {
           <section id="set-accessibility" className="settings-section" role="tabpanel" aria-labelledby="settab-accessibility" hidden={active !== 'accessibility'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Appearance</h2>
-              <p>Theme and motion. Both are also in the menu at the top of every page.</p>
+              <p>Both are also in the menu at the top of every page.</p>
             </div>
             <div className="settings-card">
               <div className="settings-card-body">
@@ -1896,7 +1838,7 @@ export default function Settings({ toast }) {
                 <div className="toggle-row">
                   <div className="toggle-row-info">
                     <div className="toggle-row-label">Theme</div>
-                    <div className="toggle-row-meta">Light, dark, or follow your device</div>
+                    <div className="toggle-row-meta">Light, dark, or the same as your device</div>
                   </div>
                   <ThemeChoice />
                 </div>
@@ -1905,8 +1847,8 @@ export default function Settings({ toast }) {
                     (the way a phone settings row with a switch behaves). */}
                 <div className="toggle-row">
                   <label className="toggle-row-info" htmlFor="set-reduced-motion">
-                    <span className="toggle-row-label" id="set-rm-label">Reduced motion</span>
-                    <span className="toggle-row-meta" id="set-rm-meta">Minimise animations and transitions</span>
+                    <span className="toggle-row-label" id="set-rm-label">Reduce motion</span>
+                    <span className="toggle-row-meta" id="set-rm-meta">Fewer moving parts on every page</span>
                   </label>
                   <button
                     id="set-reduced-motion"
@@ -1927,11 +1869,15 @@ export default function Settings({ toast }) {
           <section id="set-language" className="settings-section" role="tabpanel" aria-labelledby="settab-language" hidden={active !== 'language'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Language</h2>
-              <p>UI L4B is in English. Choose Australian or US spelling.</p>
+              <p>UI L4B is in English.</p>
             </div>
             <div className="settings-card">
-              <div className="settings-card-body settings-card-body--grid">
-                <div className="lang-grid">
+              <div className="settings-card-body settings-card-body--grid toggle-row">
+                <div className="toggle-row-info">
+                  <div className="toggle-row-label">Spelling</div>
+                  <div className="toggle-row-meta">Colour or color, organise or organize</div>
+                </div>
+                <div className="lang-grid" role="group" aria-label="Spelling">
                   {languages.map(l => (
                     <button
                       key={l.code}
@@ -1939,9 +1885,6 @@ export default function Settings({ toast }) {
                       aria-pressed={lang === l.code}
                       onClick={() => { setLang(l.code); toast(`Language: ${l.native}`) }}
                     >
-                      <span className="lang-flag">
-                        <img src={`https://flagcdn.com/w40/${l.region.toLowerCase()}.png`} alt="" width="28" height="21" onError={(e) => { e.currentTarget.parentElement.style.display = 'none' }} />
-                      </span>
                       <div className="lang-tile-info">
                         <span className="lang-tile-label">{l.native}</span>
                         {l.native !== l.label && <span className="lang-tile-code">{l.label}</span>}
@@ -1963,50 +1906,43 @@ export default function Settings({ toast }) {
             <section id="set-account" className="settings-section" role="tabpanel" aria-labelledby="settab-account" hidden={active !== 'account'}>
               <div className="settings-section-h">
                 <h2 tabIndex={-1}>Account</h2>
-                <p>Your profile, how you sign in, and deleting your account.</p>
               </div>
-              {/* Three cards, one job each. The first is what other people see. */}
+              {/* Three groups, one job each: a heading, then its card. The first is what other people see. */}
               <div className="settings-cards">
-              <div className="settings-card" role="group" aria-labelledby="acct-h-profile">
+              <div className="settings-card stg-group" role="group" aria-labelledby="acct-h-profile">
                 <div className="settings-card-h">
                   <div>
                     <h3 id="acct-h-profile">Public profile</h3>
                     <p>Shown with your name in Discover and the community.</p>
                   </div>
                 </div>
-                <div className="settings-profile">
-                  <button
-                    type="button"
-                    className="settings-profile-avatar settings-avatar-btn"
-                    onClick={() => avatarInputRef.current?.click()}
-                    aria-label="Change profile photo"
-                    title="Change profile photo"
-                    aria-busy={photoBusy ? 'true' : undefined}
-                    disabled={photoBusy}
-                    data-busy={photoBusy ? 'true' : undefined}
-                  >
-                    {userProfile?.photoURL ? (
-                      <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" />
-                    ) : (
-                      <span>{initialOf(userProfile?.displayName, user.email)}</span>
-                    )}
-                    <span className="settings-avatar-edit" aria-hidden="true">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-                        <circle cx="12" cy="13" r="3" />
-                      </svg>
-                    </span>
-                  </button>
-                  <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarFile} hidden />
-                  <div className="settings-profile-info">
-                    <div className="settings-profile-name">{userProfile?.displayName || 'Welcome'}</div>
-                    <div className="settings-profile-email">{user.email}</div>
-                    {hasCustomPhoto && (
-                      <button type="button" className="settings-avatar-remove" onClick={removeAvatar} disabled={photoBusy}>Remove photo</button>
-                    )}
-                  </div>
-                </div>
                 <div className="settings-card-body">
+                  <div className="settings-row settings-profile">
+                    <div className="settings-row-label stg-photo-label">Photo</div>
+                    <div className="settings-profile-avatar">
+                      {userProfile?.photoURL
+                        ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" />
+                        : <span aria-hidden="true">{initialsOf(userProfile?.displayName, user.email)}</span>}
+                    </div>
+                    <div className="stg-photo-actions">
+                      {hasCustomPhoto && (
+                        <button type="button" className="settings-avatar-remove" onClick={removeAvatar} disabled={photoBusy}>Remove photo</button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-s settings-avatar-btn"
+                        onClick={() => avatarInputRef.current?.click()}
+                        aria-label="Change profile photo"
+                        aria-busy={photoBusy ? 'true' : undefined}
+                        disabled={photoBusy}
+                        data-busy={photoBusy ? 'true' : undefined}
+                      >
+                        Change
+                      </button>
+                    </div>
+                    <input ref={avatarInputRef} type="file" accept="image/*" onChange={onAvatarFile} hidden />
+                    {photoError && <div className="settings-field-err stg-photo-err" role="alert">{photoError}</div>}
+                  </div>
                   {profileSyncError && (
                     <div className="settings-sync-alert" role="alert">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2016,29 +1952,28 @@ export default function Settings({ toast }) {
                       <button type="button" onClick={dismissProfileSyncError}>Dismiss</button>
                     </div>
                   )}
-                  <EditField label="Display name" value={userProfile?.displayName} onSave={saveDisplayName} placeholder="Enter your display name" maxLength={200} />
+                  <EditField label="Display name" saveLabel="Save name" value={userProfile?.displayName} onSave={saveDisplayName} placeholder="Enter your display name" maxLength={200} />
                   {/* Every profile field is AWAITED (saveProfile): a refused
                       write keeps the field open with the reason, and no toast
                       says "updated" for a save that did not happen. */}
-                  <EditField label="Location" value={userProfile?.location} onSave={saveLocation} placeholder="e.g. Melbourne, Australia" options={LOCATIONS} maxLength={200} />
-                  <EditField label="Company or studio" value={userProfile?.company} onSave={saveCompany} placeholder="e.g. Paper Lane Studio" maxLength={200} />
-                  <EditField label="Website" value={userProfile?.website} type="url" inputMode="url" onSave={saveWebsite} placeholder="https://yoursite.com" maxLength={2048} />
-                  <EditField label="Bio" value={userProfile?.bio} onSave={saveBio} placeholder="A short bio about yourself" maxLength={5000} multiline />
+                  <EditField label="Location" saveLabel="Save location" value={userProfile?.location} onSave={saveLocation} placeholder="e.g. Melbourne, Australia" options={LOCATIONS} maxLength={200} />
+                  <EditField label="Company or studio" saveLabel="Save company" value={userProfile?.company} onSave={saveCompany} placeholder="e.g. Paper Lane Studio" maxLength={200} />
+                  <EditField label="Website" saveLabel="Save website" value={userProfile?.website} type="url" inputMode="url" onSave={saveWebsite} placeholder="https://yoursite.com" maxLength={2048} />
+                  <EditField label="Bio" saveLabel="Save bio" value={userProfile?.bio} onSave={saveBio} placeholder="A short bio about yourself" maxLength={5000} multiline />
                   <FlairPicker value={userProfile?.flair} displayName={userProfile?.displayName} email={user.email} onSave={saveFlair} />
                 </div>
               </div>
 
-              <div className="settings-card" role="group" aria-labelledby="acct-h-signin">
+              <div className="settings-card stg-group" role="group" aria-labelledby="acct-h-signin">
                 <div className="settings-card-h">
                   <div>
-                    <h3 id="acct-h-signin">Sign-in and security</h3>
-                    <p>How you sign in to UI L4B.</p>
+                    <h3 id="acct-h-signin">Login and security</h3>
                   </div>
                 </div>
                 <div className="settings-card-body">
                   <div className="settings-row">
                     <div className="settings-row-main">
-                      <div className="settings-row-label">Signed in with</div>
+                      <div className="settings-row-label">You log in with</div>
                       <div className="settings-row-value">{signInMethod}</div>
                       {isGoogleOnlyAccount() && <div className="settings-row-meta">{user.email}</div>}
                     </div>
@@ -2056,17 +1991,10 @@ export default function Settings({ toast }) {
                     googleOnly={isGoogleOnlyAccount()}
                     onReset={() => resetPassword(user.email)}
                   />
-                  <div className="settings-row">
-                    <div className="settings-row-main">
-                      <div className="settings-row-label">Sign out</div>
-                      <div className="settings-row-meta">Signs out of UI L4B in this browser.</div>
-                    </div>
-                    <button type="button" className="btn btn-s" onClick={() => signOut()} disabled={signingOut}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
-                  </div>
                   <div className="toggle-row toggle-row--long">
                     <label className="toggle-row-info" htmlFor="set-remember-device">
                       <span className="toggle-row-label" id="set-remember-label">Remember accounts on this device</span>
-                      <span className="toggle-row-meta" id="set-remember-meta">Keeps the email and photo of accounts you’ve used here after you sign out, so you can switch back. Leave it off on a shared computer.</span>
+                      <span className="toggle-row-meta" id="set-remember-meta">Keeps the email and photo of accounts you’ve used here after you log out, so you can switch back. Leave it off on a shared computer.</span>
                     </label>
                     <button
                       id="set-remember-device"
@@ -2079,31 +2007,45 @@ export default function Settings({ toast }) {
                       onClick={changeRememberDevice}
                     />
                   </div>
+                  <div className="settings-row">
+                    <div className="settings-row-main">
+                      <div className="settings-row-label">This device</div>
+                      <div className="settings-row-meta">You&rsquo;re logged in as {userProfile?.displayName || user.email}.</div>
+                    </div>
+                    <button type="button" className="btn btn-s" onClick={() => signOut()} disabled={signingOut}>{signingOut ? 'Logging out…' : 'Log out'}</button>
+                  </div>
                   {signOutIssue && (
                     <div className="settings-sync-alert" role="alert">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" /><path d="M12 9v4" /><path d="M12 17h.01" />
                       </svg>
                       <span>
+                        <strong className="stg-alert-h">
+                          {signOutIssue === 'losing'
+                            ? 'Some changes will be lost'
+                            : signOutIssue === 'unsynced'
+                            ? 'Some changes haven’t reached your account yet'
+                            : 'You’re still logged in'}
+                        </strong>
                         {signOutIssue === 'losing'
                           ? LOST_CHANGES_NOTE
                           : signOutIssue === 'unsynced'
-                          ? 'Some recent changes haven’t reached your account yet. If you sign out now, they stay on this device and are sent the next time you sign in here with this account. Signing in with a different account first discards them.'
-                          : 'Signing out didn’t finish, so you’re still signed in. Check your connection and try again.'}
+                          ? 'If you log out now, they stay on this device and are sent the next time you log in here with this account. Logging in with a different account first discards them.'
+                          : 'Logging out didn’t finish. Check your connection and try again.'}
                       </span>
                       <span className="settings-sync-alert-actions">
                         {signOutIssue === 'losing' ? (
                           <>
-                            <button type="button" onClick={() => setSignOutIssue('')} disabled={signingOut}>Stay signed in</button>
-                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Continue and lose them</button>
+                            <button type="button" onClick={() => setSignOutIssue('')} disabled={signingOut}>Stay logged in</button>
+                            <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Log out and lose them</button>
                           </>
                         ) : (
                           <>
                             <button type="button" onClick={() => signOut()} disabled={signingOut}>Try again</button>
                             {signOutIssue === 'unsynced' && (
                               <>
-                                <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Sign out anyway</button>
-                                <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Sign out and discard them</button>
+                                <button type="button" onClick={() => signOut({ anyway: true })} disabled={signingOut}>Log out anyway</button>
+                                <button type="button" onClick={() => signOut({ discard: true })} disabled={signingOut}>Log out and discard them</button>
                               </>
                             )}
                           </>
@@ -2114,11 +2056,10 @@ export default function Settings({ toast }) {
                 </div>
               </div>
 
-              <div className="settings-card" role="group" aria-labelledby="acct-h-delete">
+              <div className="settings-card stg-group" role="group" aria-labelledby="acct-h-delete">
                 <div className="settings-card-h">
                   <div>
                     <h3 id="acct-h-delete">Delete account</h3>
-                    <p>Permanently remove your account and everything in it.</p>
                   </div>
                 </div>
                 <div className="settings-card-body">
@@ -2159,48 +2100,50 @@ export default function Settings({ toast }) {
                 {user
                   ? (localIsTemporary
                     ? 'Your browser is blocking storage, so only the copy in your account is kept.'
-                    : 'Some of it lives in this browser, and some on our server so it follows you between devices. Either way it is yours.')
+                    : 'It’s yours. Download it or clear it any time.')
                   : SIGNED_OUT_KEPT}
               </p>
             </div>
             <div className="settings-card">
-              <div className="settings-card-h">
-                <div>
-                  <h3>What we hold</h3>
-                  <p>
-                    {localKeyCount} item{localKeyCount === 1 ? '' : 's'} {localIsTemporary ? 'in this tab, gone when it reloads or closes' : 'in this browser'}
-                    {user ? ', plus your account’s copy on the server' : ''}
-                  </p>
-                  <p className="settings-data-note">
-                    We don&rsquo;t sell your data or use third-party trackers.
-                  </p>
-                </div>
-                <NavLink to="/privacy" className="btn btn-s">Read the privacy policy</NavLink>
-              </div>
               <div className="settings-card-body">
+                <div className="settings-row">
+                  <div className="settings-row-main">
+                    <h3 className="settings-row-label">What we hold</h3>
+                    <div className="settings-row-meta">
+                      {localKeyCount} item{localKeyCount === 1 ? '' : 's'} {localIsTemporary ? 'in this tab, gone when it reloads or closes' : 'in this browser'}
+                      {user ? ', plus your account’s copy on the server' : ''}. We don&rsquo;t sell your data or use third-party trackers.
+                    </div>
+                  </div>
+                  <NavLink to="/privacy" className="btn btn-s">Privacy policy</NavLink>
+                </div>
                 <div className="settings-row settings-row--pad">
                   <div className="settings-row-main">
-                    <div className="settings-row-label">Export</div>
+                    <div className="settings-row-label">Download a copy</div>
                     <div className="settings-row-meta">
                       {user && !online
                         ? 'You’re offline, so this file has this browser’s copy only: every key in this browser. Reconnect to add your account’s copy.'
                         : <>
-                          A JSON copy of everything — every key in this {localIsTemporary ? 'tab' : 'browser'}
-                          {user ? ', plus your account’s copy from the server' : ''}
+                          Everything saved in this {localIsTemporary ? 'tab' : 'browser'}{user ? ' and your account' : ''}, as one JSON file.
                         </>}
                     </div>
                     {exportGap && <div className="settings-field-err settings-export-gap" role="status">{exportGap}</div>}
+                    {exportFailed && (
+                      <div className="settings-field-err settings-export-failed" role="alert">
+                        We couldn&rsquo;t make your file.{' '}
+                        <button type="button" className="settings-linkbtn" onClick={exportData} disabled={exporting}>Try again</button>
+                      </div>
+                    )}
                   </div>
-                  <button className="btn btn-accent btn-s" onClick={exportData} disabled={exporting}>
-                    {exporting ? 'Preparing…' : 'Export JSON'}
+                  <button className="btn btn-s" onClick={exportData} disabled={exporting}>
+                    {exporting ? 'Preparing…' : 'Download my data'}
                   </button>
                 </div>
-                <div className="settings-row">
+                <div className={`settings-row${confirmClear ? ' settings-row--open' : ''}`}>
                   <div className="settings-row-main">
-                    <div className="settings-row-label">Clear local data</div>
+                    <div className="settings-row-label">{confirmClear ? 'Clear this browser?' : 'This browser'}</div>
                     <div className="settings-row-meta">
                       {user
-                        ? 'Clears this browser’s copy. Your account keeps everything, and it comes back next time this page loads.'
+                        ? 'Removes what’s saved here. What’s in your account stays, and comes back when the page next loads.'
                         : localIsTemporary
                           ? 'Deletes your projects, palettes and preferences from this tab. They go when it reloads or closes, so export first if you want to keep them.'
                           : 'Deletes your saved projects, palettes and preferences from this browser. This browser holds the only copy, so export first if you want to keep them.'}
@@ -2217,11 +2160,11 @@ export default function Settings({ toast }) {
                       className="settings-edit-actions settings-edit-actions--tight"
                       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setConfirmClear(false) } }}
                     >
-                      <button type="button" className="btn btn-s settings-danger-go" onClick={deleteAllData}>Confirm clear</button>
+                      <button type="button" className="btn btn-s settings-danger-go" onClick={deleteAllData}>Clear this browser</button>
                       <button type="button" ref={clearCancelRef} className="btn btn-s" onClick={() => setConfirmClear(false)}>Cancel</button>
                     </div>
                   ) : (
-                    <button type="button" ref={clearTriggerRef} className="btn btn-s settings-danger" onClick={() => { clearFocusOwed.current = true; setConfirmClear(true) }}>Clear data</button>
+                    <button type="button" ref={clearTriggerRef} className="btn btn-s settings-danger" onClick={() => { clearFocusOwed.current = true; setConfirmClear(true) }}>Clear this browser</button>
                   )}
                 </div>
               </div>

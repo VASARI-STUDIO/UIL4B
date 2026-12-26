@@ -3,19 +3,18 @@
 // Held here:
 //   1. the section tabs run Account, Plan and billing, Appearance, Language,
 //      Your data, Privacy, and each panel's heading matches its tab;
-//   2. Account is three sibling cards (Public profile, Sign-in and security,
-//      Delete account), none inside another, with Sign out in the second;
-//   3. a Google-only account has no Password row and shows "Signed in with
-//      Google"; a password account shows "Email and password" and its Password row;
+//   2. Account is three sibling cards (Public profile, Login and security,
+//      Delete account), none inside another, with Log out in the second;
+//   3. a Google-only account has no Password row and shows Google
+//      as the way in; a password account shows "Email and password" and its Password row;
 //   4. a Pro plan is labelled fact rows with long dates, and a plan that ends
 //      says "Ends on ..." and never "Renews"; a Free account has no fact rows;
 //   5. signed out, the page opens on Appearance, even with Account remembered;
-//   6. every open field has a label and every Edit button its own name;
+//   6. every open field has a label and every Edit or Add button its own name;
 //   7. Bio is a textarea with a live count, Enter adds a line, Ctrl or Cmd
 //      plus Enter saves;
-//   8. on a wide screen the page column fills the 1168px frame, the sections are a pill bar above it,
-//      and the single-column sections stop at 760px; from 768 to 1199 every
-//      section's cards reach the frame's right edge;
+//   8. on a wide screen the page column is 1060px, the sections are a list beside it and every card
+//      sits in a 720px column; from 768 to 1199 every section's cards reach the column's right edge;
 //   9. at 390 and 360 no section scrolls sideways and its controls are 44px;
 //  10. the fact labels and values read at 4.5:1 or better, light and dark;
 //  11. labels use the UI sans, in sentence case; settings.css holds no raw
@@ -26,7 +25,7 @@
 //   the 'support' tab label set back to 'Subscription'          -> "the sections run ..." and 19's order test
 //   PasswordChange renders its row for a Google-only account    -> "a Google-only account has no Password row ..."
 //   the Bio Ctrl/Cmd+Enter branch removed from EditField        -> "Bio saves on Ctrl+Enter ..."
-//   the (min-width: 1024px) grid on #set-account .settings-cards removed -> "Public profile, Sign-in and security and Delete account are siblings ..."
+//   the (min-width: 1024px) grid on #set-account .settings-cards removed -> "Public profile, Login and security and Delete account are siblings ..."
 //   `.app-page:has(> .stg)` max-width 960px put back on .sec.stg -> "at 1440 the page column fills the frame ..."
 //   `.settings-nav` flex-direction row -> column                 -> the same test (the bar wraps)
 //   `.settings-row-label` font-size 14px -> 13px                 -> "labels use the UI sans ..."
@@ -68,7 +67,7 @@ test.describe('settings hierarchy: sections and headings', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
 
-    const names = await page.getByRole('tab').evaluateAll((els) => els.map((el) => el.textContent.trim()))
+    const names = await page.getByRole('tab').evaluateAll((els) => els.map((el) => el.querySelector('.stg-ll').textContent.trim()))
     expect(names).toEqual(['Account', 'Plan and billing', 'Appearance', 'Language', 'Your data', 'Privacy'])
     // Each tab opens a panel whose heading is the tab's own name.
     for (const [id, heading] of [['account', 'Account'], ['support', 'Plan and billing'], ['accessibility', 'Appearance'], ['language', 'Language'], ['data', 'Your data']]) {
@@ -76,22 +75,22 @@ test.describe('settings hierarchy: sections and headings', () => {
       await expect(page.locator(`#set-${id}`).getByRole('heading', { level: 2, name: heading })).toBeVisible()
     }
     await openSection(page, 'accessibility')
-    await expect(page.locator('#set-accessibility')).toContainText('Theme and motion. Both are also in the menu at the top of every page.')
+    await expect(page.locator('#set-accessibility')).toContainText('Both are also in the menu at the top of every page.')
   })
 
-  test('Your data links to the privacy policy as "Read the privacy policy"', async ({ page }) => {
+  test('Your data links to the privacy policy as "Privacy policy"', async ({ page }) => {
     watch(page, 'a person looking for the privacy policy')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
     await openSection(page, 'data')
-    const link = page.locator('#set-data').getByRole('link', { name: 'Read the privacy policy' })
+    const link = page.locator('#set-data').getByRole('link', { name: 'Privacy policy' })
     await expect(link).toHaveAttribute('href', '/privacy')
     await expect(page.getByText('Full disclosure')).toHaveCount(0)
   })
 })
 
 test.describe('settings hierarchy: Account in three cards', () => {
-  test('Public profile, Sign-in and security and Delete account are siblings, and Sign out is in the second', async ({ page }) => {
+  test('Public profile, Login and security and Delete account are siblings, and Log out is in the second', async ({ page }) => {
     watch(page, 'a password account reading its Account page')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -100,8 +99,8 @@ test.describe('settings hierarchy: Account in three cards', () => {
 
     const cards = section.locator('.settings-cards > .settings-card')
     await expect(cards).toHaveCount(3)
-    await expect(cards.locator('> .settings-card-h h3')).toHaveText(['Public profile', 'Sign-in and security', 'Delete account'])
-    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Public profile', 'Sign-in and security', 'Delete account'])
+    await expect(cards.locator('> .settings-card-h h3')).toHaveText(['Public profile', 'Login and security', 'Delete account'])
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText(['Public profile', 'Login and security', 'Delete account'])
     // No card sits inside another.
     await expect(section.locator('.settings-card .settings-card')).toHaveCount(0)
     // The old red caption is gone.
@@ -109,35 +108,28 @@ test.describe('settings hierarchy: Account in three cards', () => {
     await expect(section.locator('.danger-zone-h')).toHaveCount(0)
 
     const profile = section.getByRole('group', { name: 'Public profile' })
-    const signin = section.getByRole('group', { name: 'Sign-in and security' })
+    const signin = section.getByRole('group', { name: 'Login and security' })
     const del = section.getByRole('group', { name: 'Delete account' })
     for (const label of ['Display name', 'Location', 'Company or studio', 'Website', 'Bio', 'Flair']) {
       await expect(profile.locator('.settings-row-label', { hasText: new RegExp(`^${label}$`) }), `${label} is not in Public profile`).toHaveCount(1)
     }
-    await expect(profile.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
-    await expect(signin.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
-    await expect(signin.getByRole('button', { name: 'Edit email address' })).toBeVisible()
+    await expect(profile.getByRole('button', { name: 'Log out' })).toHaveCount(0)
+    await expect(signin.getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
+    await expect(signin.getByRole('button', { name: 'Edit email' })).toBeVisible()
     await expect(signin.getByRole('button', { name: 'Change password' })).toBeVisible()
     await expect(del.getByRole('button', { name: 'Delete account' })).toBeVisible()
-    await expect(section.getByRole('button', { name: 'Sign out' })).toHaveCount(1)
+    await expect(section.getByRole('button', { name: 'Log out' })).toHaveCount(1)
 
-    // At 1440 (a two-column grid from 1024) Public profile fills the left column; Sign-in and
-    // security sits at its top on the right, Delete account stacked under it: 24px between the
-    // columns, at least 32px between the two on the right.
-    const boxes = await cards.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }))
-    expect(Math.abs(boxes[1].top - boxes[0].top), 'Sign-in and security is not level with the top of Public profile').toBeLessThan(1)
-    expect(boxes[1].left - boxes[0].right, 'gap between the columns').toBeGreaterThanOrEqual(23.5)
-    expect(boxes[1].left - boxes[0].right, 'gap between the columns').toBeLessThan(40)
-    expect(Math.abs(boxes[2].left - boxes[1].left), 'Delete account is not in the same column as Sign-in and security').toBeLessThan(1)
-    expect(boxes[2].top - boxes[1].bottom, 'gap between the cards on the right').toBeGreaterThanOrEqual(31.5)
-    expect(boxes[1].right, 'the right column is wider than the page').toBeLessThanOrEqual(1240 + boxes[0].left + 1)
-
-    // Under 1024 the three stack in one column, 32px apart.
-    await page.setViewportSize({ width: 900, height: 900 })
-    const stacked = await cards.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, bottom: r.bottom } }))
-    expect(Math.abs(stacked[1].left - stacked[0].left), 'at 900 the cards are not in one column').toBeLessThan(1)
-    expect(stacked[1].top - stacked[0].bottom, 'stacked: gap between the first two cards').toBeGreaterThanOrEqual(31.5)
-    expect(stacked[2].top - stacked[1].bottom, 'stacked: gap between the last two cards').toBeGreaterThanOrEqual(31.5)
+    // One column, in page order, at a wide and a narrower width alike.
+    for (const width of [1440, 900]) {
+      await page.setViewportSize({ width, height: 900 })
+      const boxes = await cards.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom } }))
+      for (const i of [1, 2]) {
+        expect(Math.abs(boxes[i].left - boxes[0].left), `at ${width} the cards are not in one column`).toBeLessThan(1)
+        expect(Math.abs(boxes[i].right - boxes[0].right), `at ${width} the cards differ in width`).toBeLessThan(1)
+        expect(boxes[i].top - boxes[i - 1].bottom, `at ${width}: gap above card ${i + 1}`).toBeGreaterThanOrEqual(11.5)
+      }
+    }
   })
 
   test('a password account says it signs in with email and password, and has a Password row', async ({ page }) => {
@@ -145,8 +137,8 @@ test.describe('settings hierarchy: Account in three cards', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
     await openSection(page, 'account')
-    const signin = page.locator('#set-account').getByRole('group', { name: 'Sign-in and security' })
-    const method = signin.locator('.settings-row', { has: page.getByText('Signed in with', { exact: true }) })
+    const signin = page.locator('#set-account').getByRole('group', { name: 'Login and security' })
+    const method = signin.locator('.settings-row', { has: page.getByText('You log in with', { exact: true }) })
     await expect(method.locator('.settings-row-value')).toHaveText('Email and password')
     // Read-only: the row holds no control.
     await expect(method.getByRole('button')).toHaveCount(0)
@@ -159,17 +151,17 @@ test.describe('settings hierarchy: Account in three cards', () => {
     const { email } = await signIn(page, { plan: 'free', provider: 'google.com' })
     await go(page, '/settings')
     await openSection(page, 'account')
-    const signin = page.locator('#set-account').getByRole('group', { name: 'Sign-in and security' })
-    const method = signin.locator('.settings-row', { has: page.getByText('Signed in with', { exact: true }) })
+    const signin = page.locator('#set-account').getByRole('group', { name: 'Login and security' })
+    const method = signin.locator('.settings-row', { has: page.getByText('You log in with', { exact: true }) })
     await expect(method.locator('.settings-row-value')).toHaveText('Google')
     await expect(method).toContainText(email)
     await expect(method.getByRole('button')).toHaveCount(0)
     // No Password row, no Change password button, and the method is said once.
     await expect(signin.locator('.settings-row-label', { hasText: /^Password$/ })).toHaveCount(0)
     await expect(signin.getByRole('button', { name: 'Change password' })).toHaveCount(0)
-    await expect(signin.getByText('Signed in with Google')).toHaveCount(0)
+    await expect(signin.getByText(/log(ged)? in with Google/i)).toHaveCount(0)
     await expect(signin.getByText('Managed by your Google account')).toBeVisible()
-    await expect(signin.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+    await expect(signin.getByRole('button', { name: 'Log out', exact: true })).toBeVisible()
   })
 })
 
@@ -181,14 +173,14 @@ test.describe('settings hierarchy: Plan and billing', () => {
     ['month', { intervalCount: 3 }, 'Every three months'],
     ['yearly', {}, 'Yearly'],
   ]) {
-    test(`a ${cycle.toLowerCase()} Pro plan is Plan, Status, Billing cycle and Next payment, with a long date`, async ({ page }) => {
+    test(`a ${cycle.toLowerCase()} Pro plan is Status, Billing cycle and Next payment, with a long date`, async ({ page }) => {
       watch(page, `a ${cycle.toLowerCase()} subscriber reading their plan`)
       await signIn(page, { plan: 'pro', subscription: proSub({ interval, ...extra }) })
       await go(page, '/settings')
       await openSection(page, 'support')
 
+      await expect(page.locator('#set-support .sub-active-title'), 'the plan is not named').toHaveText('Pro')
       expect(await factPairs(page)).toEqual([
-        ['Plan', 'UI L4B Pro'],
         ['Status', 'Active'],
         ['Billing cycle', cycle],
         ['Next payment', '4 March 2027'],
@@ -204,8 +196,8 @@ test.describe('settings hierarchy: Plan and billing', () => {
     await openSection(page, 'support')
     const section = page.locator('#set-support')
 
+    await expect(section.locator('.sub-active-title'), 'the plan is not named').toHaveText('UI L4B Pro')
     expect(await factPairs(page)).toEqual([
-      ['Plan', 'UI L4B Pro'],
       ['Status', 'Ends on 4 March 2027'],
       ['Billing cycle', 'Monthly'],
     ])
@@ -223,7 +215,7 @@ test.describe('settings hierarchy: Plan and billing', () => {
     await go(page, '/settings')
     await openSection(page, 'support')
     const pairs = await factPairs(page)
-    expect(pairs[1]).toEqual(['Status', 'Free trial until 14 November 2030'])
+    expect(pairs[0]).toEqual(['Status', 'Free trial until 14 November 2030'])
     expect(pairs.map(([label]) => label)).not.toContain('Next payment')
   })
 
@@ -232,8 +224,9 @@ test.describe('settings hierarchy: Plan and billing', () => {
     await signIn(page, { plan: 'pro', admin: true, subscription: null })
     await go(page, '/settings')
     await openSection(page, 'support')
-    expect(await factPairs(page)).toEqual([['Plan', 'UI L4B Pro']])
-    await expect(page.locator('#set-support')).toContainText('Admin account — Pro included, no billing')
+    await expect(page.locator('#set-support .sub-active-title'), 'the plan is not named').toHaveText('UI L4B Pro')
+    expect(await factPairs(page)).toEqual([])
+    await expect(page.locator('#set-support')).toContainText('Admin account, Pro included, no billing')
     await expect(page.locator('#set-support').getByText('Billing cycle')).toHaveCount(0)
   })
 
@@ -250,7 +243,7 @@ test.describe('settings hierarchy: Plan and billing', () => {
       const section = page.locator('#set-support')
   
       await expect(section.getByRole('heading', { level: 2, name: 'Plan and billing' })).toBeVisible()
-      await expect(section.locator('.sub-tier-free')).toContainText('Your current plan')
+      await expect(section.locator('.sub-tier-free')).toContainText('Free, your plan now')
       await expect(section.getByRole('link', { name: /^(Get Pro|Start \d+-day free trial)$/ })).toHaveAttribute('href', /^\/plans/)
       await expect(section.locator('.settings-row--fact')).toHaveCount(0)
       await expect(section.getByText('Billing cycle')).toHaveCount(0)
@@ -275,7 +268,7 @@ test.describe('settings hierarchy: signed out', () => {
 })
 
 test.describe('settings hierarchy: names for every control', () => {
-  test('every Edit button is named for its field, and every open field has a label', async ({ page }) => {
+  test('every Edit or Add button is named for its field, and every open field has a label', async ({ page }) => {
     watch(page, 'a screen-reader user editing their profile')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -283,13 +276,15 @@ test.describe('settings hierarchy: names for every control', () => {
     const section = page.locator('#set-account')
 
     // A bare "Edit" names nothing; each button carries its field.
-    await expect(section.getByRole('button', { name: 'Edit', exact: true })).toHaveCount(0)
-    await expect(section.getByRole('button', { name: 'Edit email address' })).toHaveCount(1)
+    await expect(section.getByRole('button', { name: /^(Edit|Add)$/ })).toHaveCount(0)
+    await expect(section.getByRole('button', { name: 'Edit email' })).toHaveCount(1)
     await expect(section.getByRole('button', { name: 'Change password' })).toHaveCount(1)
     await expect(section.getByRole('button', { name: 'Add flair' })).toHaveCount(1)
 
+    // A filled row says Edit and an empty one says Add.
     for (const label of ['Display name', 'Location', 'Company or studio', 'Website', 'Bio']) {
-      await section.getByRole('button', { name: `Edit ${label.toLowerCase()}` }).click()
+      const verb = label === 'Display name' ? 'Edit' : 'Add'
+      await section.getByRole('button', { name: `${verb} ${label === 'Company or studio' ? 'company or studio' : label.toLowerCase()}` }).click()
       const field = section.getByLabel(label, { exact: true })
       await expect(field, `${label}: no field is labelled "${label}"`).toBeVisible()
       expect(await field.evaluate((el) => el.tagName), `${label}: the wrong control`).toBe(label === 'Bio' ? 'TEXTAREA' : 'INPUT')
@@ -298,7 +293,7 @@ test.describe('settings hierarchy: names for every control', () => {
     }
 
     // The sign-in fields too: email (both steps) and the three password fields.
-    await section.getByRole('button', { name: 'Edit email address' }).click()
+    await section.getByRole('button', { name: 'Edit email' }).click()
     await expect(section.getByLabel('New email address')).toBeVisible()
     await section.getByLabel('New email address').fill('new.address@uil4b.test')
     await section.getByRole('button', { name: 'Next' }).click()
@@ -356,7 +351,7 @@ test.describe('settings hierarchy: Bio', () => {
     await go(page, '/settings')
     await openSection(page, 'account')
     const section = page.locator('#set-account')
-    await section.getByRole('button', { name: 'Edit bio' }).click()
+    await section.getByRole('button', { name: 'Add bio' }).click()
     const bio = section.getByLabel('Bio', { exact: true })
     await expect(bio).toBeVisible()
     return { section, bio }
@@ -367,7 +362,7 @@ test.describe('settings hierarchy: Bio', () => {
     const { section, bio } = await openBio(page)
     expect(await bio.evaluate((el) => el.tagName)).toBe('TEXTAREA')
     expect(await bio.evaluate((el) => el.rows)).toBe(4)
-    expect(await bio.evaluate((el) => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(96)
+    expect(await bio.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(96)
 
     const count = section.locator('.settings-count')
     await expect(count).toContainText('0 / 5,000')
@@ -376,13 +371,13 @@ test.describe('settings hierarchy: Bio', () => {
     await bio.press('Enter')
     await expect(count).toContainText('4 / 5,000')
     await expect(bio, 'Enter saved instead of adding a line').toHaveValue('abc\n')
-    await expect(section.getByRole('button', { name: 'Save' })).toBeVisible()
+    await expect(section.getByRole('button', { name: 'Save bio' })).toBeVisible()
 
     // The hint names the key for this platform.
     const mod = await page.evaluate(() => (/Mac|iPhone|iPad/.test(navigator.platform || '') ? 'Cmd' : 'Ctrl'))
     await expect(count).toContainText(`${mod}+Enter to save`)
-    // Small and quiet: 12px.
-    expect(await count.evaluate((el) => getComputedStyle(el).fontSize)).toBe('12px')
+    // Small and quiet: 14px.
+    expect(await count.evaluate((el) => getComputedStyle(el).fontSize)).toBe('14px')
 
     // Escape backs out without saving.
     await bio.press('Escape')
@@ -450,7 +445,7 @@ test.describe('settings hierarchy: type', () => {
     const label = await style('#set-account .settings-row-label')
     expect(label.family, 'row labels are still mono').not.toMatch(/mono/i)
     expect(label.transform).toBe('none')
-    expect(label.size).toBe('14px')
+    expect(label.size).toBe('15px')
     expect(label.text, 'a row label is still capitals').not.toBe(label.text.toUpperCase())
 
     const h3 = await style('#set-account .settings-card-h h3')
@@ -458,7 +453,7 @@ test.describe('settings hierarchy: type', () => {
     expect(h3.transform).toBe('none')
 
     await openSection(page, 'support')
-    const tier = await style('#set-support .sub-tier-name')
+    const tier = await style('#set-support .stg-plan-h')
     expect(tier.family).not.toMatch(/mono/i)
     expect(tier.transform).toBe('none')
 
@@ -494,7 +489,7 @@ test.describe('settings hierarchy: measure', () => {
     }
   })
 
-  test('at 1440 the page column fills the frame, the single-column sections stop at 760px, and the nav is a pill bar above it', async ({ page }) => {
+  test('at 1440 the page column is 1060px, every card fills a 720px column, and the menu is beside it', async ({ page }) => {
     watch(page, 'a person on a wide screen')
     await stubPrices(page)
     await signIn(page, { plan: 'pro', subscription: proSub() })
@@ -503,34 +498,28 @@ test.describe('settings hierarchy: measure', () => {
     const width = (selector) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().width)
     for (const id of ['account', 'support', 'accessibility', 'language', 'data', 'privacy']) {
       await openSection(page, id)
-      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(1240, 0)
+      expect(await width('.settings-content'), `${id}: the content column`).toBeCloseTo(720, 0)
       const cards = await page.locator(`#set-${id} .settings-card`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width))
       expect(cards.length, `${id}: no card found`).toBeGreaterThan(0)
-      // Account and Plan and billing use the whole column; the rest are one card of at most 760px.
-      const cap = id === 'account' || id === 'support' ? 1240.5 : 760.5
-      for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(cap)
+      for (const w of cards) expect(w, `${id}: a card is ${w}px wide`).toBeLessThanOrEqual(720.5)
       const gap = await page.locator(`#set-${id}`).evaluate((el) => {
         const edge = document.querySelector('.settings-content').getBoundingClientRect().right
         return edge - Math.max(...[...el.querySelectorAll('.settings-card')].map((c) => c.getBoundingClientRect().right))
       })
       expect(Math.abs(gap), `${id}: the cards stop ${gap}px short of the frame`).toBeLessThanOrEqual(2)
     }
-    await openSection(page, 'accessibility')
-    expect(await width('#set-accessibility .settings-card'), 'a single-column card is not held at 760px').toBeCloseTo(760, 0)
+    expect(await width('.stg'), 'the page column').toBeCloseTo(1060, 0)
 
-    // The sections are a pill bar in one row, over the content and not beside it.
+    // The sections are a list down the side of the content.
     const nav = await page.locator('.settings-nav').evaluate((el) => {
       const r = el.getBoundingClientRect()
       const items = [...el.querySelectorAll('.settings-nav-item')].map((i) => i.getBoundingClientRect())
       const content = document.querySelector('.settings-content').getBoundingClientRect()
-      return { radius: parseFloat(getComputedStyle(el).borderTopLeftRadius), height: r.height, width: r.width, bottom: r.bottom, contentTop: content.top, oneRow: new Set(items.map((i) => Math.round(i.top))).size === 1, n: items.length }
+      return { right: r.right, contentLeft: content.left, rows: new Set(items.map((i) => Math.round(i.top))).size, n: items.length }
     })
-    expect(nav.n, 'POSITIVE CONTROL: the six sections are in the bar').toBe(6)
-    expect(nav.oneRow, 'the section bar wraps onto more than one row').toBe(true)
-    expect(nav.radius, 'the section bar is not a pill').toBeGreaterThan(20)
-    expect(nav.height, 'the pill bar is not a single 44px bar').toBeLessThan(60)
-    expect(nav.width, 'the section bar is a sidebar, not a bar').toBeGreaterThan(300)
-    expect(nav.bottom, 'the section bar is not above the content').toBeLessThanOrEqual(nav.contentTop)
+    expect(nav.n, 'POSITIVE CONTROL: the six sections are in the menu').toBe(6)
+    expect(nav.rows, 'the sections are not stacked').toBe(6)
+    expect(nav.right, 'the menu is not beside the content').toBeLessThanOrEqual(nav.contentLeft)
   })
 })
 
@@ -554,7 +543,7 @@ for (const width of [390, 360]) {
           .filter((el) => !el.closest('[hidden]') && el.type !== 'hidden' && el.type !== 'file')
           // A link inside a sentence is exempt from the target size.
           .filter((el) => !(el.tagName === 'A' && el.closest('p, li')))
-          // The Reduced motion switch draws a 24px track inside a 44px hit area; 174 hit-tests it.
+          // The Reduce motion switch draws a 28px track inside a 44px hit area; 174 hit-tests it.
           .filter((el) => el.getAttribute('role') !== 'switch')
           .map((el) => ({ el, r: el.getBoundingClientRect() }))
           .filter(({ r }) => r.width > 0 && r.height > 0)
@@ -611,7 +600,7 @@ test.describe('settings hierarchy: contrast', () => {
             const f = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4 }
             return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
           }
-          return [...document.querySelectorAll('#set-support .settings-row--fact > .settings-row-label, #set-support .settings-row--fact .settings-row-value, #set-support .sub-ends-note')].map((el) => {
+          return [...document.querySelectorAll('#set-support .settings-row--fact > .settings-row-label, #set-support .settings-row--fact .settings-row-value, #set-support .sub-ends-note, #set-support .sub-active-title')].map((el) => {
             const bg = backdrop(el)
             const fg = over(parse(getComputedStyle(el).color), bg)
             const [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a)
@@ -619,7 +608,7 @@ test.describe('settings hierarchy: contrast', () => {
           })
         })
         // POSITIVE CONTROL: the labels, the values and the ends-on note were all measured.
-        expect(ratios.length, 'nothing was measured').toBeGreaterThanOrEqual(7)
+        expect(ratios.length, 'nothing was measured').toBeGreaterThanOrEqual(6)
         for (const { text, ratio } of ratios) expect(ratio, `"${text}" is ${ratio.toFixed(2)}:1 in ${scheme}`).toBeGreaterThanOrEqual(4.5)
       })
     })

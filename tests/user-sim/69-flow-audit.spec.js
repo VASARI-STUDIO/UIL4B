@@ -615,7 +615,6 @@ test.describe('flow 5 — settings: name, theme and the delete confirmation', ()
       await page.keyboard.press('Enter')
       await expect(row.locator('input'), 'Enter must commit the edit').toHaveCount(0)
       await expect(row).toContainText('Freya Renamed')
-      await expect(page.locator('.settings-profile-name')).toHaveText('Freya Renamed')
       await expect(page.locator('.toast.show')).toContainText('Display name updated')
 
       await row.getByRole('button', { name: 'Edit' }).click()
