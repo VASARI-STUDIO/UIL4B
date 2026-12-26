@@ -137,6 +137,8 @@
   /* Capped by the screen's width so a single long word never leaves it at large text sizes. */
   .stg.stg .stg-title { font-size: min(2.25rem, 13vw); }
   .stg.stg[data-phone-view="section"] .stg-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Clear of the site bar and the 44px back bar under it, with room for the focus ring. */
+  .stg.stg[data-phone-view="section"] .settings-content :is(a, button, input, textarea, h2) { scroll-margin-top: calc(var(--chrome-h) + 64px); }
   .stg.stg .settings-grid { display: block; margin-top: 24px; }
   .stg.stg[data-phone-view="section"] .settings-grid { margin-top: 4px; }
   .stg.stg .settings-nav { position: static; gap: 12px; padding: 0; background: none; border-radius: 0; }
