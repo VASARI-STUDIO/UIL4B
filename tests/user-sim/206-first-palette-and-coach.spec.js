@@ -152,7 +152,7 @@ test.describe('the first-palette coach', () => {
     expect(await stored(page), 'a render wrote the dismissal').toBeNull()
   })
 
-  test('Save to my projects on the onboarding kit opens the builder with no coach', async ({ page }) => {
+  test('saving the onboarding kit opens the builder with no coach', async ({ page }) => {
     // The kit is the first palette now: it is saved by the time the builder opens, so there is nothing
     // left for the tips to ask. Nothing is written to storage either.
     watch(page, 'a new account saving its kit on onboarding')
@@ -161,7 +161,7 @@ test.describe('the first-palette coach', () => {
     await page.locator('#onb-hex').fill('#3a6ea5')
     await page.locator('[data-go]').click()
     await page.locator('[data-go]').click()
-    await expect(page.locator('[data-go]')).toContainText('Save to my projects')
+    await expect(page.locator('[data-go]')).toContainText('Save and open in Palette')
     await page.locator('[data-go]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expectRendered(page, '/create/palette')

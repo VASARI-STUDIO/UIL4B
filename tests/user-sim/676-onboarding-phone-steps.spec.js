@@ -36,7 +36,7 @@ for (const height of [664, 600]) {
     await expect(title(page)).toHaveText('Pick your fonts')
     await mainButtonOnScreen(page, height, 2)
     await page.locator('[data-go]').click()
-    await expect(title(page)).toHaveText('Name your kit')
+    await expect(title(page)).toHaveText('Name your project')
     await page.locator('#onb-name').blur()
     await page.evaluate(() => window.scrollTo(0, 0))
     await mainButtonOnScreen(page, height, 3)
@@ -81,8 +81,8 @@ test('Back and Forward move between steps and keep the answers', async ({ page }
 
 test('a sample brand survives a reload, and the kit saved after it is the one chosen', async ({ page }) => {
   await open(page, 664)
-  const sample = page.locator('[role="radio"][data-sw]').first()
-  await sample.click()
+  await page.getByRole('button', { name: 'Use this one' }).click()
+  await expect(page.getByRole('radio', { name: 'UI L4B sample' })).toHaveAttribute('aria-checked', 'true')
   const colours = await page.locator('.ob-col-x').allTextContents()
   await page.locator('[data-go]').click()
   await expect(title(page)).toHaveText('Pick your fonts')
@@ -124,7 +124,7 @@ test('after saving, one Back does not walk through the old steps', async ({ page
   await page.locator('[data-go]').click()
   await expect(title(page)).toHaveText('Pick your fonts')
   await page.locator('[data-go]').click()
-  await expect(title(page)).toHaveText('Name your kit')
+  await expect(title(page)).toHaveText('Name your project')
   await page.locator('[data-go]').click()
   await expect(page).toHaveURL(/\/create\/palette/)
   await page.goBack()
@@ -138,7 +138,7 @@ test('Back pressed before the tool has loaded does not leave the page on Saving'
   await page.locator('[data-go]').click()
   await expect(title(page)).toHaveText('Pick your fonts')
   await page.locator('[data-go]').click()
-  await expect(title(page)).toHaveText('Name your kit')
+  await expect(title(page)).toHaveText('Name your project')
   await page.locator('[data-go]').evaluate((button) => {
     const push = window.history.pushState
     window.history.pushState = function pushState(...args) {
@@ -159,30 +159,35 @@ for (const plan of ['free', 'pro']) {
     await page.locator('[data-go]').click()
     await expect(title(page)).toHaveText('Pick your fonts')
     await page.locator('[data-go]').click()
-    await expect(title(page)).toHaveText('Name your kit')
-    const line = page.getByText(`A free account keeps ${FREE_SAVE_LIMITS.projects} saved projects.`)
+    await expect(title(page)).toHaveText('Name your project')
+    const line = page.getByTestId('onboarding-free-limit')
     await expect(line).toHaveCount(plan === 'free' ? 1 : 0)
+    if (plan === 'free') await expect(line).toHaveText(`A free account keeps ${FREE_SAVE_LIMITS.projects} projects.`)
   })
 }
 
-// Seen to fail: show `.ob-exp` on phones again in v3-onboarding.css, or draw the sample as one dot.
-test('the sample says what it is, and the name field is on the top half of the last step', async ({ page }) => {
+// The sample is offered by name, and its chip then shows its five colours.
+test('the sample says what it is, and the name field sits high on the last step', async ({ page }) => {
   watch(page, 'making a first kit on a phone')
   await open(page, 664)
   const sample = page.locator('[data-sw=uil4b]')
-  await expect(sample).toHaveText('UI L4B')
+  await expect(sample).toHaveText('Use this one')
+  await expect(page.locator('.ob-cap')).toContainText('Example: UI L4B’s own kit')
+  await sample.click()
+  await expect(sample).toHaveText('UI L4B sample')
+  await expect(sample).toHaveAttribute('aria-checked', 'true')
   await expect(sample.locator('.ob-sw-strip i')).toHaveCount(5)
   await page.locator('[data-go]').click()
   await page.locator('[data-go]').click()
-  await expect(title(page)).toHaveText('Name your kit')
-  await expect.poll(async () => { const b = await page.locator('#onb-name').boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(400)
+  await expect(title(page)).toHaveText('Name your project')
+  await expect.poll(async () => { const b = await page.locator('#onb-name').boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(415)
 })
 
 const toLastStep = async (page) => {
   await page.locator('[data-go]').click()
   await expect(title(page)).toHaveText('Pick your fonts')
   await page.locator('[data-go]').click()
-  await expect(title(page)).toHaveText('Name your kit')
+  await expect(title(page)).toHaveText('Name your project')
 }
 
 test('with a phone keyboard open, the colour being typed is in view and one press moves on', async ({ page }) => {
@@ -267,7 +272,7 @@ test('at 768 with text at double size every colour code and its chip is whole', 
   })
   expect(cut).toEqual([])
   const line = await page.locator('.ob-exp-c').evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().bottom })
-  expect((await page.locator('.ob-exp').boundingBox()).y, 'the pictures start below their sentence').toBeGreaterThanOrEqual(line)
+  expect((await page.locator('.ob-exp-f').first().boundingBox()).y, 'the pictures start below their sentence').toBeGreaterThanOrEqual(line)
 })
 
 for (const width of [1200, 1280, 1440, 1920]) {

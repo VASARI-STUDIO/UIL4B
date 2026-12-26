@@ -64,6 +64,8 @@ import { FIRST_WINS } from '../../src/utils/firstWin.js'
 
 // The palette is what "Save to my projects" opens, so the other starts on /onboarding are the rest.
 const OTHER_STARTS = FIRST_WINS.filter((w) => w.id !== 'palette')
+// The first of them as its link reads on the page: the tool's own name.
+const START_LINK = /Type Scale/
 // Export is dimmed until there is a design to export, so these load a palette the way a
 // shared link does (?c=) rather than the untouched starting board.
 const WORKED_BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
@@ -677,11 +679,11 @@ test.describe('flow 6 — onboarding, by keyboard, and the stashed destination',
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Start with your brand colour')
     // The start links come after the colour field, the swatches and the pill: a bounded run of Tabs.
     let landed = ''
-    for (let i = 0; i < 40 && !new RegExp(OTHER_STARTS[0].label).test(landed); i++) {
+    for (let i = 0; i < 40 && !START_LINK.test(landed); i++) {
       await page.keyboard.press('Tab')
       landed = await focused(page)
     }
-    expect(landed, 'Tab never reached the first start').toMatch(new RegExp(OTHER_STARTS[0].label))
+    expect(landed, 'Tab never reached the first start').toMatch(START_LINK)
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(new RegExp(`${OTHER_STARTS[0].route}$`))
     expect(await page.evaluate(() => localStorage.getItem('vs-onboarded'))).toBe('1')
@@ -691,13 +693,13 @@ test.describe('flow 6 — onboarding, by keyboard, and the stashed destination',
   test('declining resumes the destination the sign-up interrupted', async ({ browser }) => {
     // The branch 58-flows-account-and-community recorded as unverified: a
     // sign-up that began somewhere specific (the Pro modal stashes /checkout)
-    // is returned there on "Not now", not to the generic home.
+    // is returned there on "Skip", not to the generic home.
     const { context, page } = await open(browser, WIDTHS[1])
     watch(page, 'a new account that signed up from the Pro modal and declined a starting point')
     await signIn(page, { plan: 'free', projects: 0, onboarded: false })
     await page.addInitScript(() => { try { sessionStorage.setItem('vs-resume-after-onboarding', '/plans') } catch { /* ignore */ } })
     await go(page, '/onboarding')
-    await page.getByRole('link', { name: /Not now/ }).click()
+    await page.getByRole('link', { name: 'Skip for now' }).click()
     await expect(page).toHaveURL(/\/plans$/)
     expect(await page.evaluate(() => sessionStorage.getItem('vs-resume-after-onboarding')), 'the stash is consumed, not left to fire again').toBeNull()
     await context.close()

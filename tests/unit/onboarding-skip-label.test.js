@@ -36,8 +36,8 @@ test('a tool target names the tool, query and hash ignored', () => {
   assert.equal(resumeToolName('/create/palette'), 'Palette')
   assert.equal(resumeToolName('/create/palette?c=14224A'), 'Palette')
   assert.equal(resumeToolName('/create/type-scale#preview'), 'Type Scale')
-  assert.equal(skipLabel('/create/palette?c=14224A'), 'Not now, back to Palette')
-  assert.equal(skipLabel('/create/type-scale'), 'Not now, back to Type Scale')
+  assert.equal(skipLabel('/create/palette?c=14224A'), 'Back to Palette')
+  assert.equal(skipLabel('/create/type-scale'), 'Back to Type Scale')
 })
 
 test('a checkout target keeps the checkout words and is never a tool', () => {
@@ -47,8 +47,15 @@ test('a checkout target keeps the checkout words and is never a tool', () => {
   }
 })
 
-test('no target, a non-tool page or a foreign value falls back to the projects words', () => {
-  for (const t of [null, undefined, '', '/projects', '/nope', '//evil.example/create/palette', 'https://evil.example/create/palette', 'javascript:alert(1)']) {
+test('a page that is not a tool gets words that name no place', () => {
+  for (const t of ['/plans', '/plans?from=nav', '/community', '/projectsx']) {
+    assert.equal(resumeToolName(t), null, t)
+    assert.equal(skipLabel(t), 'Skip for now', t)
+  }
+})
+
+test('no target, the projects page or a foreign value falls back to the Dashboard words', () => {
+  for (const t of [null, undefined, '', '/projects', '/projects?new=1', '//evil.example/create/palette', 'https://evil.example/create/palette', 'javascript:alert(1)']) {
     assert.equal(resumeToolName(t), null, String(t))
     assert.equal(skipLabel(t), L6, String(t))
   }
