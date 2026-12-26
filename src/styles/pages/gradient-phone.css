@@ -69,6 +69,10 @@
   .grd.tl .grd-sheet-in .grd-ck { width: 20px; height: 20px; min-width: 20px; min-height: 20px; margin: 0 2px; }
   .grd.tl .grd-sheet-in .grd-stops-sec .grd-all { margin-top: 12px; }
   .grd.tl .grd-sheet-in .grd-paint-sec { padding-top: 4px; }
+  .grd.tl .grd-sheet-in .grd-tn button { height: 48px; }
+  /* Room for the widest code, #DDDDDD in 600. */
+  .grd.tl .grd-sheet-in .grd-st-hex .grd-hex { padding-right: 0; }
+  .grd.tl .grd-sheet-in .grd-st-hex { width: 94px; margin-right: -6px; }
   .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { margin-top: 4px; }
   .grd.tl .grd-sheet-in .grd-paint-sec .grd-chips { margin-top: 2px; padding-bottom: 6px; }
   .grd.tl .grd-sheet-in .grd-ck:checked::after { left: 6px; top: 3px; }

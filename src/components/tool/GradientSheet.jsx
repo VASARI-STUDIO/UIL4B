@@ -4,7 +4,7 @@ import ToolIcon from './ToolIcon'
 // Least picture left above a sheet, by sheet.
 const LEAST = { stops: 148, code: 148, shape: 190, random: 140, pick: 160 }
 // Where a tall sheet may end: under one of these, never through it.
-const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row, .grd-shuf-row, .grd-pool'
+const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-tn, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row, .grd-shuf-row, .grd-pool'
 
 function capFor(kind) {
   const h = window.innerHeight
