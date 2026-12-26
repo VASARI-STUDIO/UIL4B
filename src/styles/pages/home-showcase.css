@@ -382,7 +382,8 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-ov button { font-family: inherit; }
 .hsv-ov button:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
 
-/* The dialog is always 16:9 wide, so its controls sit in one place for every kit. The page's own shape (--hsv-ar) sets the height. */
+/* The dialog is always 16:9 wide, so its controls stay put as the pages step. The page's own shape (--hsv-ar) sets the
+   height, and it is never taller than the window: when the words above take more room, the page gives it up. */
 .hsv-dlg {
   --hsv-w: min(calc(80vh * 1.778), calc(100vw - 48px));
   --hsv-h: min(80vh, calc(var(--hsv-w) / var(--hsv-ar, 1.778)));
@@ -391,9 +392,11 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   grid-template-areas:
     "count meta prev next close"
     "stage stage stage stage stage";
+  grid-template-rows: auto minmax(0, calc(var(--hsv-h) + 16px));
   align-items: center;
   column-gap: 8px;
   width: var(--hsv-w);
+  max-height: 100%;
   outline: 0;
   transform-origin: 50% 50%;
   animation: hsv-pop 200ms var(--hsv-ease);
@@ -445,11 +448,11 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-next { grid-area: next; }
 .hsv-close { grid-area: close; }
 
-/* The page. A fixed-height stage; pages are centred in it at their own shape. */
+/* The page. The stage is its row's height; pages are centred in it at their own shape. */
 .hsv-stage {
   grid-area: stage;
   position: relative;
-  height: var(--hsv-h);
+  align-self: stretch;
   margin-top: 16px;
   touch-action: pan-y pinch-zoom;
 }
@@ -513,7 +516,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   /* The page's name goes beside the count, where it is never cut short. */
   .hsv-brand .hsv-kind { display: none; }
   .hsv-count .hsv-kind { display: inline; color: inherit; }
-  .hsv-stage { align-self: stretch; height: auto; margin: 12px 0 0; }
+  .hsv-stage { margin: 12px 0 0; }
 }
 
 /* Reduced motion keeps the opacity fade and drops the scale and the press. The site-wide

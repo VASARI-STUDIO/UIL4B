@@ -194,3 +194,29 @@ test('on an upright tablet an A4 page opens at least twice the size of its tile'
   expect(large.y + large.height, 'the page runs off the screen').toBeLessThanOrEqual(1024)
   await ctx.close()
 })
+
+test('with text at 200% in a short window every kit still opens whole on the screen', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 1024, height: 600, reduced: true })
+  // The longest word, so the line above the page wraps.
+  await tab(page, 'Typography').click()
+  await expect.poll(async () => (await srcs(page)).length).toBe(SHOWCASE_SLOTS.length)
+  for (let i = 0; i < SHOWCASE_SLOTS.length; i += 1) {
+    await page.locator(`#hsc-tile-${i}`).click()
+    await expect(page.locator('.hsv-top')).toBeVisible()
+    const box = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('.hsv-dlg *')]
+      const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
+      all.forEach((el, at) => { el.style.fontSize = `${sizes[at] * 2}px` })
+      const parts = ['.hsv-meta', '.hsv-close', '.hsv-top'].map((s) => document.querySelector(s).getBoundingClientRect())
+      return { top: Math.min(...parts.map((r) => r.top)), bottom: Math.max(...parts.map((r) => r.bottom)), page: parts[2].height, gap: parts[2].top - parts[0].bottom }
+    })
+    // Mutation: drop max-height from .hsv-dlg in home-showcase.css.
+    expect(box.top, `tile ${i} runs off the top`).toBeGreaterThanOrEqual(0)
+    expect(box.bottom, `tile ${i} runs off the bottom`).toBeLessThanOrEqual(600)
+    expect(box.gap, `tile ${i}: the page runs under its words`).toBeGreaterThanOrEqual(0)
+    expect(box.page, `tile ${i}: the page is too small to be worth opening`).toBeGreaterThan(300)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await ctx.close()
+})
