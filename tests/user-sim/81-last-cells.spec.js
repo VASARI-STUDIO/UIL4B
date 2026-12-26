@@ -320,9 +320,13 @@ test.describe('the gradient stop hex reads as a field', () => {
       const cs = getComputedStyle(el)
       const probe = document.createElement('span')
       probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`
-      probe.textContent = '#WWWWWW'
+      // The widest real code: whichever digit or letter draws widest, six times, at the chosen row's weight.
+      probe.style.fontWeight = '600'
       document.body.appendChild(probe)
-      const need = probe.getBoundingClientRect().width
+      const need = Math.max(...[...'0123456789ABCDEF'].map((c) => {
+        probe.textContent = `#${c.repeat(6)}`
+        return probe.getBoundingClientRect().width
+      }))
       probe.remove()
       return {
         content: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
