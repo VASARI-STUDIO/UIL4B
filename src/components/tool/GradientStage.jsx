@@ -30,7 +30,8 @@ export function Kept({ stop }) {
 
 const TurnIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M5 16a9 9 0 0 1 14 0M4 11.5 5 16l4.5-1M20 11.5 19 16l-4.5-1" />
+    <path d="M4.3 11a8.3 8.3 0 0 1 15.4 0" />
+    <path fill="currentColor" strokeWidth="1" d="M1.2 9.2 8.3 11.7 2.6 16.7zM22.8 9.2 15.7 11.7l5.7 5z" />
   </svg>
 )
 const SpreadIcon = () => (
@@ -51,14 +52,17 @@ const Line = ({ d, guide }) => (
  * `bare` shows the gradient alone; `locked` leaves the picture unedited.
  */
 export default function GradientStage({
-  ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, bare, locked, phone, tablet,
+  ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, bare, locked, phone, tablet, handlesHidden, onHandlesHidden,
   railDrag, nameOf, onStopDown, onStopKey, onRelease, onSelect, onAdd, onStop, onCentre, onAngle, onPoint, onSpread, renderTag,
 }) {
   const own = useRef(null)
   const [size, setSize] = useState(null)
   const [drag, setDrag] = useState(null)
   const [ghost, setGhost] = useState(null)
-  const [hidden, setHidden] = useState(false)
+  const [ownHidden, setOwnHidden] = useState(false)
+  // The page passes these so More can hide the handles too.
+  const hidden = handlesHidden ?? ownHidden
+  const setHidden = onHandlesHidden ?? setOwnHidden
   const [heldRing, setHeldRing] = useState(null)
   const endRef = useRef(null)
 

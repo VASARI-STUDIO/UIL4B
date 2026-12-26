@@ -1,0 +1,55 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import ToolIcon from './ToolIcon'
+import LegacyGradientsPrompt from '../LegacyGradientsPrompt'
+
+/**
+ * From 768 up the page's messages show at the foot of its panel; on phones they
+ * go to the site's toast as before. Returns a `toast` with the same signature.
+ */
+export function useGradientMessages(siteToast, inPanel) {
+  const [message, setMessage] = useState(null)
+  const count = useRef(0)
+  const toast = useCallback((text, kind = 'success', options = null) => {
+    if (!inPanel) { siteToast?.(text, kind, options); return }
+    count.current += 1
+    setMessage({ text, kind, action: options?.action || null, id: count.current })
+  }, [siteToast, inPanel])
+  const dismiss = useCallback(() => setMessage(null), [])
+  // Errors and anything with a button stay until closed; the rest leave after 5 s.
+  useEffect(() => {
+    if (!message || message.kind === 'error' || message.action) return undefined
+    const timer = setTimeout(dismiss, 5000)
+    return () => clearTimeout(timer)
+  }, [message, dismiss])
+  return { message, toast, dismiss }
+}
+
+export default function GradientMessages({ message, onDismiss, older }) {
+  const error = message?.kind === 'error'
+  return (
+    <div className="grd-msgs">
+      {/* The two regions are always mounted so a screen reader hears what arrives. */}
+      <div role="status">{message && !error && <Message message={message} onDismiss={onDismiss} />}</div>
+      <div role="alert">{error && <Message message={message} onDismiss={onDismiss} />}</div>
+      {!message && older.waiting > 0 && (
+        <div className="grd-keep">
+          <LegacyGradientsPrompt count={older.waiting} busy={older.busy} onKeep={older.keep} onDismiss={older.notMine} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Message({ message, onDismiss }) {
+  const { kind, text, action } = message
+  return (
+    <div className={`grd-msg grd-msg--${kind}`}>
+      {kind === 'error' && <ToolIcon name="warning-circle" size={16} />}
+      <span className="grd-msg-text">{text}</span>
+      {action && <button type="button" className="grd-msg-act" onClick={() => { onDismiss(); action.onAction() }}>{action.label}</button>}
+      {(!action || kind === 'error') && (
+        <button type="button" className="grd-msg-x" aria-label="Dismiss" onClick={onDismiss}><ToolIcon name="x" size={14} /></button>
+      )}
+    </div>
+  )
+}

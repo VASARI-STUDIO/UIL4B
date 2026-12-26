@@ -18,6 +18,9 @@ import { DEFAULT_CENTRE, cleanCentre, isDefaultCentre } from '../utils/gradientC
 import { CentreFields } from '../components/tool/GradientCentre'
 import GradientStage from '../components/tool/GradientStage'
 import GradientRail from '../components/tool/GradientRail'
+import GradientToolbar from '../components/tool/GradientToolbar'
+import GradientPanel from '../components/tool/GradientPanel'
+import GradientMessages, { useGradientMessages } from '../components/tool/GradientMessages'
 import { settleOrder, stopName } from '../utils/gradientStage'
 import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
@@ -68,6 +71,7 @@ import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pe
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/gradient-fill.css'
 import '../styles/pages/gradient.css'
+import '../styles/pages/gradient-panel.css'
 
 // ── Gradient ──
 // The standalone /create/gradient tool, rebuilt to the design
@@ -242,8 +246,9 @@ const isValidHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '')
 
 // The starting look is the first preset: its stops, and this one angle. A first
 // visit and Reset both read it (Reset applies PRESETS[0]), so they cannot drift.
-const DEFAULT_ANGLE = PRESETS[0].angle
-const DEFAULT_STOPS = () => PRESETS[0].stops.map(s => ({ ...s }))
+const OPENING_GRADIENT = PRESETS[0]
+const DEFAULT_ANGLE = OPENING_GRADIENT.angle
+const DEFAULT_STOPS = () => OPENING_GRADIENT.stops.map(s => ({ ...s }))
 const MAX_STOPS = 12
 const MIN_STOPS = 2
 
@@ -669,7 +674,11 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // that IS the artefact. It defaults to `onCopy` so the component still copies
 // correctly if it is ever mounted outside CreateTool; the activation naming
 // lives in src/config/activationExports.js, never here.
-export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) {
+export default function GradientGenerator({ onCopy, onExport = onCopy, toast: siteToast }) {
+  const phoneBar = useMediaQuery('(max-width: 767px)')
+  const messages = useGradientMessages(siteToast, !phoneBar)
+  const toast = messages.toast
+  const [handlesHidden, setHandlesHidden] = useState(false)
   const { design, setGradient, projects, saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
   const saveOver = useSaveOver()
   // The project the design was opened from, offered first when saving.
@@ -719,7 +728,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // of the live palette.
   const [type, setType] = useState(() => {
     if (!carriedPalette && design?.gradient?.artwork?.active === 'mesh') return 'Mesh'
-    return design?.gradient?.type || PRESETS[0].type
+    return design?.gradient?.type || OPENING_GRADIENT.type
   })
   // The design's untouched default carries a placeholder 135deg with no colours,
   // so it does not count as a saved angle. A gradient with real stops keeps its
@@ -744,7 +753,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     if (own.length >= 2) return normaliseStops(stopsFromColors(own))
     return normaliseStops(DEFAULT_STOPS())
   })
-  const [activeStop, setActiveStop] = useState(0)
+  // The opening gradient starts on its middle stop; a carried or saved one on its first.
+  const [activeStop, setActiveStop] = useState(() => (stops.length === OPENING_GRADIENT.stops.length && stops.every((s, i) => s.color === OPENING_GRADIENT.stops[i].color) ? 1 : 0))
   // Stops selected together (indices). Fewer than two is not a multi-selection:
   // the active stop alone is. `selMode` is the touch way in, where a long press
   // starts selecting and every tap after it adds or removes a stop.
@@ -767,7 +777,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   const coarse =useMediaQuery('(pointer: coarse)')
   // On a phone the toolbar row keeps the name, Random and More; Back, Reset and
   // the stop count are off the row (Back and Reset are in More).
-  const phoneBar = useMediaQuery('(max-width: 767px)')
   const multi = picked.length >= 2
   // The stops a colour, lock or delete acts on: the selection, or the active stop.
   const targets = useMemo(() => (multi ? picked : [activeStop]), [multi, picked, activeStop])
@@ -1515,7 +1524,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
 
 
   // Reset clears every lock: the stops are replaced and the geometry locks go too.
-  const reset = useCallback(() => { applyPreset(PRESETS[0]); setLayouts({ mesh: [], centre: { ...DEFAULT_CENTRE } }); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
+  const reset = useCallback(() => { applyPreset(OPENING_GRADIENT); setActiveStop(1); setLayouts({ mesh: [], centre: { ...DEFAULT_CENTRE } }); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
 
   // ── Import colours: the live Palette Builder palette + saved projects ──
   // A source needs 2+ real hex colours to make a gradient; capped at 5 stops so
@@ -2536,12 +2545,106 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     </button>
   )
 
+  const roleOf = (i) => {
+    const role = labelFor(stops[i].color, roleDesign)
+    return !role.custom ? role.label : i === sortedForBar[0].i ? 'Start' : i === sortedForBar.at(-1).i ? 'End' : 'Mid'
+  }
+  const ownName = (i) => !!stops[i] && !labelFor(stops[i].color, roleDesign).custom
+  const meshPoints = meshLayoutPoints(stops, fxOklch, layouts.mesh)
+  const meshIndex = Math.min(activeStop, meshPoints.length - 1)
+  const chipRow = rowColours.length > MAX_CHIPS ? rowColours.slice(0, MAX_CHIPS - 1) : rowColours
+  const chip = (c) => <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
+  const widePanel = !phoneBar && (
+    <GradientPanel
+      type={type}
+      onType={(t) => { if (t !== type && guardEdit()) { beginEdit(false); setType(t) } }}
+      onKeyDown={onPanelKey}
+      shape={{
+        angle: Math.round(angle),
+        onAngle: (v) => { if (v !== angle && guardEdit()) { beginEdit('angle'); setAngle(v) } },
+        centre: cleanCentre(layouts.centre),
+        onCentre: setCentre,
+        mesh: isMesh ? { point: meshPoints[meshIndex], index: meshIndex, sampled: stops.length > meshPoints.length ? stops.length : 0, onEdit: editArtwork } : null,
+        blend: space,
+        onBlend: (v) => { if (v !== space) { beginEdit(false); setSpace(v) } },
+        keeps: [
+          { label: 'Type', checked: !!locks.type, onSelect: () => toggleGeometryLock('type') },
+          ...(angleActive && !isMesh ? [{ label: 'Angle', checked: !!locks.angle, onSelect: () => toggleGeometryLock('angle') }] : []),
+          ...(RANDOM_DRAWS_SPACE ? [{ label: 'Colour blend', checked: !!locks.interp, onSelect: () => toggleGeometryLock('interp') }] : []),
+        ],
+        locked: editLocked,
+        onLockedPress: guardEdit,
+        moot: shapeMoot,
+      }}
+      stops={{
+        stops, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
+        locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, onListKey: onStopListKey, note: pickNote,
+        HexInput: StopHexInput,
+        onHex: (i, v) => updateStops(targetsFor(i), { color: v }, false),
+        onColour: (i, v) => updateStops(targetsFor(i), { color: v }),
+        onPos: (i, position) => updateStop(i, { position }),
+        onSelectRow: clickStop,
+        onHold: holdStart,
+        onHoldEnd: holdEnd,
+        onRowMenu: (e, i) => {
+          if (isOnLink(e.target)) return
+          if (coarse) { e.preventDefault(); return }
+          openTintMenu(e, i, e.currentTarget.querySelector('.grd-stop-select'))
+        },
+        onRemove: (i, e) => removeStops(targetsFor(i), e.detail === 0 ? i : null, true),
+        onAdd: addStop,
+        onStartSelect: startSelecting,
+        onEndSelect: endSelection,
+        onLock: toggleStopLock,
+      }}
+      paint={{
+        line: noteNow ? noteNow.text + (noteNow.n % 2 ? '\u200b' : '') : allLocked ? 'Every colour is kept. Free one to paint it.' : multi ? `Paints ${targets.length} selected` : `Paints ${roleOf(activeStop) || 'Mid'}`,
+        isPro,
+        tintsOpen: !!tintMenu?.fromButton,
+        onTints: (e) => {
+          if (tintMenu?.fromButton) { closeTintMenu(); return }
+          openTintMenu(e, activeStop, e.currentTarget, true)
+        },
+        source: srcKey,
+        sourceOptions,
+        onSource: setPaintSrc,
+        makePalette: sparse && srcKey === 'starter' && !allLocked,
+        chips: allLocked ? null : chipRow.map(chip),
+        hidden: allLocked ? 0 : rowColours.length - chipRow.length,
+        shades: shades && !allLocked && (
+          <div className="grd-shades">
+            <span className="grd-paint-sub" id="grd-shades-label">{shades.role} shades</span>
+            <div className="grd-chips" role="group" aria-labelledby="grd-shades-label">{shades.items.map(chip)}</div>
+          </div>
+        ),
+        rootRef: chipsRef,
+        roving: chipRoving,
+      }}
+      fill={(
+        <div className="grd-fillrow">
+          {/* The picker's own button lies over this row, unseen, and opens it. */}
+          <span className="grd-fillrow-face" aria-hidden="true">
+            <span className="grd-fillrow-thumb" style={{ background: paintCss }}>
+              {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name="" />}
+            </span>
+            <span className="grd-fillrow-words"><b>Fill style</b><small>{styledFill ? `${previewAsLabel.label}, ${strength}%` : 'Plain'}</small></span>
+            <ToolIcon name="caret-right" size={16} />
+          </span>
+          <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />
+        </div>
+      )}
+      code={codeEl}
+      messages={<GradientMessages message={messages.message} onDismiss={messages.dismiss} older={keepGradients} />}
+    />
+  )
+
   return (
     <ToolLayout
       className="grd"
-      title="Gradient"
-      titleId="grd-title"
-      items={[
+      title={phoneBar ? 'Gradient' : null}
+      titleId={phoneBar ? 'grd-title' : undefined}
+      {...(phoneBar ? {} : { back: false, feedback: false })}
+      items={!phoneBar ? [] : [
         // THE TOOL'S OWN ACTIONS. The drawn toolbar carries only the name, the
         // stop count and Copy CSS; these four are the previous build's header
         // actions, kept (the tool's actions live in the toolbar)
@@ -2608,7 +2711,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           render: () => <span className="tl-meta grd-count">{stops.length} {stops.length === 1 ? 'stop' : 'stops'}</span>,
         },
       ]}
-      primary={(
+      primary={phoneBar && (
         <>
           {sheetPill}
           {/* On a phone the dock's own action is the tool's: copy the code. Save or
@@ -2635,6 +2738,36 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
         </>
       )}
     >
+      {!phoneBar && (
+        <GradientToolbar
+          tablet={tabletStage}
+          randomTitle={randomTitle}
+          narrowed={narrowed}
+          onRandom={pressRandom}
+          tuneOpen={tuneOpen}
+          tuneRef={tuneTrigger}
+          onTune={toggleTune}
+          presetsOpen={presetsOpen}
+          onPresets={() => setPresetsOpen(true)}
+          onReverse={flip}
+          canBack={canBack}
+          canForward={canForward}
+          onBack={goBack}
+          onForward={goForward}
+          saveRef={saveTriggerRef}
+          saveOpen={saveOpen}
+          onSave={toggleSave}
+          onReset={reset}
+          handlesHidden={handlesHidden}
+          onToggleHandles={() => setHandlesHidden((v) => !v)}
+          previewOpen={!!preview}
+          previewProps={warmPreview}
+          onPreview={openPreview}
+          copied={copied}
+          copyLabel={fmtLabel}
+          onCopy={copyCode}
+        />
+      )}
       {saveOpen && (
         <SaveShareMenu
           label="Save, share and export this gradient"
@@ -2715,7 +2848,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
           <span className="plb-submit-sw" style={{ background: paintCss }} />
         </CommunitySubmitDialog>
       )}
-      <div className={`grd-geometry-bar${geometryOpen ? ' is-expanded' : ''}`}>
+      {phoneBar && <div className={`grd-geometry-bar${geometryOpen ? ' is-expanded' : ''}`}>
           <ToolSection label="Shape" className="grd-geo" aside={LOCK_CAPTION}>
             {/* Always drawn so a screen reader hears the line when it appears. */}
             <div className="grd-geo-live" aria-live="polite">
@@ -2778,7 +2911,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
               </div>
             </div>
           </ToolSection>
-      </div>
+      </div>}
       {tuneOpen && (
         <section className="grd-tune-tray" id="grd-random-settings" aria-label="Random settings"
           ref={tuneRef} tabIndex={-1} onKeyDown={event => {
@@ -2804,18 +2937,20 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       )}
       <ToolGrid>
         <ToolMain>
-          {editLocked && (
+          {phoneBar && editLocked && (
             <p className="grd-note">
               <ToolIcon name="lock-simple" size={13} />
               <span>Free to preview and copy. Press Random to make your own, or edit this one with Pro.</span>
             </p>
           )}
-          <div className="grd-preview-bar">
+          {phoneBar && <div className="grd-preview-bar">
             <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />
             <ToolButton icon="eye" className="grd-preview-btn" {...warmPreview} onClick={openPreview} title="See your gradient as a hero, a social card, an app icon and a spec card" aria-haspopup="dialog" aria-expanded={!!preview}>Preview</ToolButton>
-          </div>
+          </div>}
           <GradientStage
             ref={stageRef}
+            handlesHidden={handlesHidden}
+            onHandlesHidden={setHandlesHidden}
             previewAs={previewAs}
             type={type}
             angle={Math.round(angle)}
@@ -2857,6 +2992,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
             {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName, type)} />}
           </GradientStage>
+          {!phoneBar && editLocked && (
+            <div className="grd-libnote" role="note">
+              <span>From the library. Free to copy and preview.</span>
+              <button type="button" onClick={pressRandom}>Make my own</button>
+              <button type="button" onClick={guardEdit}>Edit it with Pro</button>
+            </div>
+          )}
 
           <GradientRail
             barRef={barRef}
@@ -2881,9 +3023,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             onEscape={(e) => { if (multi || selMode) { e.preventDefault(); clearSelection() } }}
           />
 
-          {!phoneBar && codeEl}
         </ToolMain>
-        {!phoneBar && panelEl}
+        {widePanel}
       </ToolGrid>
       {phoneBar && !sheetOpen && copiedNote}
       {phoneBar && sheetOpen && (
@@ -2924,7 +3065,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
       {/* The question about gradients this browser holds comes last in the editor,
           after the code well and the controls: it mounts once the account is known,
           so anywhere above would push the canvas or the panel down mid-edit. */}
-      {keepGradients.waiting > 0 && (
+      {phoneBar && keepGradients.waiting > 0 && (
         <div className="grd-keep">
           <LegacyGradientsPrompt
             count={keepGradients.waiting}
