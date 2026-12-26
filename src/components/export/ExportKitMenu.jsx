@@ -365,7 +365,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
           <div className="xk-mid" data-signin={signingIn ? '' : undefined}>
             {phone && stageEl}
             <section className="xk-pk" aria-label="Export options" inert={runner.busy || undefined}>
-              <EditRail kit={kit} ed={ed} shape={seenShape} colours={colours} onRetry={live.status === 'unavailable' ? live.retry : undefined} />
+              <EditRail signedIn={Boolean(user)} kit={kit} ed={ed} shape={seenShape} colours={colours} onRetry={live.status === 'unavailable' ? live.retry : undefined} />
             </section>
           </div>
           <footer className="xk-ft">

@@ -1982,3 +1982,26 @@ for (const [what, leave] of [
     expect(await seen()).toBe(false)
   })
 }
+
+for (const [width, height] of [[390, 664], [844, 390], [768, 1024], [1440, 900]]) {
+  test(`at ${width}x${height}, Back closes the colour picker, keeps the editor, and returns to the colour`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const { panel } = await setup(page, { label: 'a person who goes Back from a colour' })
+    const square = panel.getByRole('button', { name: /^Change the .+ colour$/ }).nth(1)
+    await square.click()
+    await expect(page.locator('.xk-cpk')).toBeVisible()
+    await page.goBack()
+    await expect(page.locator('.xk-cpk')).toHaveCount(0)
+    await expect(panel.getByRole('tab', { name: /^Words/ })).toBeVisible()
+    await expect(square).toBeFocused()
+    await page.waitForTimeout(300)
+    await expect(square).toBeFocused()
+  })
+}
+
+test('signed out with the editor open, the colours say to log in', async ({ page }) => {
+  const { panel } = await setup(page, { label: 'a person signed out while editing' })
+  await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+  await expect(panel.getByText('Log in to change your colours.')).toBeVisible()
+  await expect(panel.getByText(/once the page with them is drawn/)).toHaveCount(0)
+})

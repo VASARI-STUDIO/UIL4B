@@ -216,6 +216,8 @@ export default function ColorPickerPop({
   closeLabel = 'Close',
   // The widths at which the portalled panel is a bottom sheet. A tool that widens it brings the sheet's styles for those widths.
   sheetQuery = SHEET_QUERY,
+  // For a picker opened over another window: Back closes the picker at every size, not the window under it.
+  backCloses = false,
   // A line under the title about the colour being picked, and a number the caller bumps when it sets `value` itself.
   note,
   seedKey,
@@ -327,11 +329,13 @@ export default function ColorPickerPop({
     window.addEventListener('resize', rotate)
     return () => { window.clearTimeout(timer); window.removeEventListener('resize', rotate) }
   }, [open, sheetQuery])
-  useCloseOnBack(open && (phone || side), close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
     initialFocus: '.cpk-pad', portalled, closeWhenAnchorLeaves: dock === 'float', rovingTab: true, openAtTop: true,
   })
+  // Back hands the focus to the colour it was opened from, as Done and Escape do.
+  const closeByBack = useCallback(() => { triggerRef.current?.focus({ preventScroll: true }); close() }, [triggerRef, close])
+  useCloseOnBack(open && (phone || side || backCloses), closeByBack)
   const restRef = useRef('')
   const fitRef = usePickerDock({ open, dock, panelRef: popRef, triggerRef, restRef })
 

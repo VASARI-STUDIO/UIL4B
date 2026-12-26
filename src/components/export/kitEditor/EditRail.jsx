@@ -139,6 +139,7 @@ function Field({ f, ed, kit, edits, colours, phone }) {
           triggerChildren={<><span className="xk-chip" aria-hidden="true" style={{ background: chip }} /><Svg d="m6 9 6 6 6-6" /></>}
           popClassName="xk-cpk"
           sheetQuery="(max-width: 1023px)"
+          backCloses
           scrimClassName="xk-cpk-scrim"
           closeLabel="Done"
           seedKey={colours.seed}
@@ -176,7 +177,7 @@ function Field({ f, ed, kit, edits, colours, phone }) {
   )
 }
 
-export default function EditRail({ kit, ed, shape, colours, onRetry }) {
+export default function EditRail({ kit, ed, shape, colours, onRetry, signedIn }) {
   const phone = useMediaQuery('(max-width: 767px)')
   // Escape in a word box leaves the box, with its words; the next one goes back to Export. The window listens first, ahead of the dialog.
   useEffect(() => {
@@ -233,7 +234,7 @@ export default function EditRail({ kit, ed, shape, colours, onRetry }) {
       <p className="xk-hp" role="status">Your colours didn’t load.</p>
       <button type="button" className="xk-retry" onClick={(e) => { e.currentTarget.closest('.xk')?.querySelector('.xk-title')?.focus({ preventScroll: true }); onRetry() }}>Try again</button>
     </div>
-  ) : <p className="xk-hp" key="wait">Your colours show here once the page with them is drawn.</p>)
+  ) : <p className="xk-hp" key="wait">{signedIn ? 'Your colours show here once the page with them is drawn.' : 'Log in to change your colours.'}</p>)
   const nameAndColours = [...(fields.name ? [fields.name] : []), ...(wait ? [{ id: 'wait', node: wait }] : []), ...fields.colours]
   const namesOn = colourPage && <p className={phone ? 'xk-hp' : 'xk-hp xk-tip'}>Colour names show on <Website /> and on <button type="button" className="xk-link" onClick={() => ed.goPage(colourPage)}>{pageName(kit, colourPage)}</button> in the book and PNG.</p>
   return (
