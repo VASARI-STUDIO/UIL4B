@@ -65,11 +65,13 @@ test.describe('a Pro account is never asked to upgrade', () => {
   test('no route shows Upgrade, Go Pro or See plans to Pro', async ({ page }) => {
     test.setTimeout(420_000)
     watch(page, 'a Pro subscriber walking every route')
-    await signIn(page, { plan: 'pro', projects: 1 })
+    await signIn(page, { plan: 'pro', projects: 3 })
 
     // The control: this really is a Pro page, so an empty scan below means Pro, not a page that never loaded.
     await go(page, '/projects')
-    await expect(page.getByRole('link', { name: 'Manage plan' }).first()).toBeVisible()
+    // Pro is shown the number of projects alone, with no allowance beside it.
+    await expect(page.locator('.ws-ph .ws-num')).toHaveText('3')
+    await expect(page.locator('.ws-plan')).toHaveCount(0)
 
     const asked = []
     for (const route of [...ROUTES, ...PROJECT_ROUTES]) {
@@ -91,9 +93,9 @@ test.describe('a Pro account is never asked to upgrade', () => {
 })
 
 test.describe('a lapsed account is asked to upgrade where Free is', () => {
-  test('/projects: the Account menu Upgrade row and the plan line See plans', async ({ page }) => {
+  test('/projects: the Account menu Upgrade row and the full count’s link to plans', async ({ page }) => {
     watch(page, 'a lapsed subscriber on the projects page')
-    await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 1 })
+    await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 3 })
     await go(page, '/projects')
 
     const menu = await openAccountMenu(page)
@@ -101,9 +103,9 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     await expect(pill, 'the Upgrade row').toBeVisible()
     await expect(pill).toHaveAttribute('href', '/plans')
     await expect(page.locator('.pnav-upgrade'), 'Upgrade is not in the bar').toHaveCount(0)
-    const planLine = page.locator('.db-plan')
-    await expect(planLine.getByText('You’re on Free.')).toBeVisible()
-    await expect(planLine.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
+    const planLine = page.locator('.ws-ph').first()
+    await expect(planLine).toContainText('Your 3 projects are saved')
+    await expect(planLine.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(page.getByRole('link', { name: 'Manage plan' }), 'no Pro wording for a lapsed account').toHaveCount(0)
   })
 
@@ -131,10 +133,10 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
 
   test('the scan sees the words on a lapsed account (control for the Pro walk)', async ({ page }) => {
     watch(page, 'a lapsed subscriber, for the scan control')
-    await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 1 })
+    await signIn(page, { plan: 'free', subscription: LAPSED(), projects: 3 })
     await go(page, '/projects')
     // The Upgrade row lives in the Account menu now, so the scan reads it once the menu is open.
     await openAccountMenu(page)
-    await expect.poll(async () => (await visibleCtas(page)).map((c) => c.words).sort()).toEqual(expect.arrayContaining(['See what Pro adds', 'See plans']))
+    await expect.poll(async () => (await visibleCtas(page)).map((c) => c.words).sort()).toEqual(['See what Pro adds', 'See what Pro adds'])
   })
 })

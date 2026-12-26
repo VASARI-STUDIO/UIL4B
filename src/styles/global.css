@@ -1670,21 +1670,16 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
 .global-feedback-btn:hover{background:color-mix(in srgb,rgb(var(--ink-rgb)) 7%,rgb(var(--page-rgb)));color:rgb(var(--ink-rgb))}
 /* The floating button is drawn only where it cannot cover page content: with a
    fine pointer (or none) and a window wide enough that the page column ends
-   clear of the labelled pill. That is 1440px on most routes, 1520px on the
-   dashboard (--w1520) and 1720px on /community (--w1720). Below that, and on
-   touch screens, feedback is reached from the footer link, the account menu,
+   clear of the labelled pill. That is 1440px on most routes and 1720px on
+   /community (--w1720). Below that, and on touch screens, feedback is reached from the footer link, the account menu,
    the phone menu sheet and the right-click menu. */
 @media (pointer:coarse),(max-width:1439px){.global-feedback-btn{display:none}}
-@media (max-width:1519px){.global-feedback-btn.global-feedback-btn--w1520{display:none}}
 @media (max-width:1719px){.global-feedback-btn.global-feedback-btn--w1720{display:none}}
 /* Where it is drawn, reserve it plus a 16px gap in the page flow and when
    keyboard focus scrolls a row into view, and lift the toast above it (44px).
    These queries match the visibility above. */
 @media (min-width:1440px) and (pointer:fine),(min-width:1440px) and (pointer:none){
-  html:has(.global-feedback-btn:not(.global-feedback-btn--w1520,.global-feedback-btn--w1720)){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
-}
-@media (min-width:1520px) and (pointer:fine),(min-width:1520px) and (pointer:none){
-  html:has(.global-feedback-btn--w1520){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
+  html:has(.global-feedback-btn:not(.global-feedback-btn--w1720)){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}
 }
 @media (min-width:1720px) and (pointer:fine),(min-width:1720px) and (pointer:none){
   html:has(.global-feedback-btn--w1720){--feedback-inset:calc(44px + max(20px,env(safe-area-inset-bottom,0px)) + 16px);--toast-lift:44px;scroll-padding-bottom:var(--feedback-inset)}

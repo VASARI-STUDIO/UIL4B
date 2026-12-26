@@ -1,6 +1,6 @@
 // Search finds tools through typos and US spelling, and the header menus do not print over themselves.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 
 test('the /tools filter leads to a page that is not a tool, and lists no tool by mistake', async ({ page }) => {
   watch(page, 'a designer looking for prices from the tools page')
@@ -32,7 +32,7 @@ test('the site search forgives a typo and says plainly when nothing matches', as
   await expect(page.locator('.cp-item').first()).toContainText('Contrast')
   await input.fill('zzzz')
   await expect(page.locator('.cp-empty')).toContainText('No results')
-  await expect(page.locator('.cp-section-label').first()).toHaveText('Not a match: browse all tools')
+  await expect(page.locator('.cp-section-label').first()).toHaveText('All tools')
 })
 
 // Text boxes of the menu that intersect each other, or spill past their own row.
@@ -76,3 +76,12 @@ for (const width of [768, 1024, 1280, 1440]) {
     })
   }
 }
+
+test('search lists the three latest projects before anything is typed', async ({ page }) => {
+  await signIn(page, { plan: 'free', projects: [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `Project ${n}`, updatedAt: new Date(Date.UTC(2026, 0, n)).toISOString() })) })
+  await go(page, '/create/palette')
+  await page.keyboard.press('Control+k')
+  const first = page.locator('.cp-results [role="group"]').first()
+  await expect(first).toHaveAttribute('aria-label', 'Projects')
+  await expect(first.locator('.cp-item-label')).toHaveText(['Project 4', 'Project 3', 'Project 2'])
+})

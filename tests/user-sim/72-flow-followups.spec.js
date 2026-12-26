@@ -507,16 +507,15 @@ test.describe('7 — an onboarded account typing /onboarding lands on its home',
 test.describe('8 — the dialog hook hands focus back a frame after the close, not inside it', () => {
   // Desktop only: the floating Feedback button is not drawn below 768px, and it
   // is the opener this test returns focus to.
-  // Drawn on /projects from 1520px.
   for (const size of [[1600, 900]]) {
     // Neither the project detail nor New project is a dialog, so the dialog this
-    // hook serves on /projects is the Feedback form, opened from the floating
+    // hook serves here is the Feedback form, opened from the floating
     // Feedback button (FeedbackModal uses the same useModalDialog).
     test(`${size[0]}px: when the Feedback dialog leaves the DOM focus is on nothing; a frame later it is on its opener`, async ({ browser }) => {
       const { context, page } = await open(browser, size)
       watch(page, `a keyboard user closing the Feedback form (${size[0]}px)`)
       await signIn(page, { plan: 'free', projects: 1 })
-      await go(page, '/projects')
+      await go(page, '/settings')
       const opener = page.locator('.global-feedback-btn')
       const name = 'feedback'
       await opener.focus()

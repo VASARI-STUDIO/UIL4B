@@ -173,7 +173,7 @@ test.describe('projects states only quotas the product enforces', () => {
       watch(page, `a ${plan} user looking for the folders that used to be here`)
       await signIn(page, { plan, projects: 2 })
       await go(page, '/projects')
-      await expect(page.getByTestId('brand-rows').locator('a.bn'), 'both projects are brand rows').toHaveCount(2)
+      await expect(page.locator('.ws li[data-project] > a'), 'both projects are covers').toHaveCount(2)
 
       await expect(page.locator('.proj-folders'), 'the chip row is gone').toHaveCount(0)
       await expect(page.locator('.proj-folder-chip'), 'no chip survives').toHaveCount(0)
@@ -199,10 +199,9 @@ test.describe('projects states only quotas the product enforces', () => {
     await signIn(page, { projects: 3 })
     await go(page, '/projects')
     // Removing the false quota must not have taken the true one with it.
-    const quota = page.locator(".dc-meter")
+    const quota = page.locator('.ws-ph').first()
     await expect(quota).toBeVisible()
-    // The Brands block meter: "3 of 3 brands on Free".
-    await expect(quota).toHaveText('3 of 3 brands on Free')
+    await expect(quota).toContainText('Your 3 projects are saved')
   })
 })
 

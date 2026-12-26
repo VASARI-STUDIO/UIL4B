@@ -392,9 +392,9 @@ export function localiseCategoriesWith(list, t) {
 // it agree, in every locale rather than only in en.
 export function categoryPillFor(item, cat, t) {
   if (!cat) return null
-  if (!TOOL_I18N_MAP[item.id]) return cat.label
-  const label = t(cat.labelKey)
-  return (label && label !== cat.labelKey) ? label : cat.label
+  const label = TOOL_I18N_MAP[item.id] ? t(cat.labelKey) : ''
+  // The menus call this family Colour; the row says the same.
+  return ((label && label !== cat.labelKey) ? label : cat.label).replace(/ Studio$/, '')
 }
 
 // Group an ordered list of tools by their `subcategory` field, preserving the
