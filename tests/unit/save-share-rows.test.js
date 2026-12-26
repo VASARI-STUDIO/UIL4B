@@ -66,8 +66,10 @@ test('"Free account" shows only to someone signed out', () => {
   assert.doesNotMatch(draw(rows), /Free account/)
 })
 
-test('one line separates the copy rows from the download rows', () => {
-  const html = draw([link, { ...link, id: 'hex', label: 'Copy hex codes' }, { ...png, choices: undefined }])
+test('a line comes before copy rows that follow a size row, and nowhere else', () => {
+  const plain = { ...png, choices: undefined }
+  assert.equal((draw([link, plain]).match(/<hr/g) || []).length, 0)
+  const html = draw([png, link])
   assert.equal((html.match(/<hr/g) || []).length, 1)
-  assert.ok(html.indexOf('Copy hex codes') < html.indexOf('<hr') && html.indexOf('<hr') < html.indexOf('Download PNG'))
+  assert.ok(html.indexOf('<hr') < html.indexOf('Copy link'))
 })
