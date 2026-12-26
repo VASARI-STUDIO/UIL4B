@@ -96,14 +96,7 @@ const PalettePreviewDialog = lazy(() => loadPreviewDialog())
 // a newly suspended boundary up to about 300 ms late even when the chunk is
 // cached, and focus (and a Space press) stays on the trigger meanwhile. So the
 // menus and dialogs opened by a press are static imports. Only what nobody
-// clicks open stays lazy: the first-visit coach, fetched when the browser is
-// idle so it is cached before it shows (an offline first open would otherwise
-// fail), and the preview dialog above, which is warmed on hover and focus.
-const PaletteCoach = lazy(() => import('../components/PaletteCoach'))
-if (typeof window !== 'undefined') {
-  const prefetch = () => { import('../components/PaletteCoach').catch(() => {}) }
-  if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 4000 }); else setTimeout(prefetch, 3000)
-}
+// clicks open stays lazy: the preview dialog, warmed on hover and focus.
 const warm = () => { loadPreviewDialog().catch(() => {}) }
 const warmPreview = { onPointerEnter: warm, onFocus: warm }
 
@@ -204,6 +197,8 @@ import BoardDock from '../components/palette/board/BoardDock'
 import BoardMenu from '../components/palette/board/BoardMenu'
 import { SystemWheel, VisionStrip3 } from '../components/palette/board/MenuLeads'
 import BoardIcon from '../components/palette/board/BoardIcon'
+import BoardTip from '../components/palette/board/BoardTip'
+import { useBoardMotion, useMessageSpot } from '../components/palette/board/boardMotion'
 import { requestFeedbackDialog } from '../utils/errorReport'
 
 // Palette Builder — the standalone /create/palette workbench. A full-bleed
@@ -1429,6 +1424,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const swapTriggerRef = useRef(null) // the open column's Swap button, where focus returns when its menu closes
   const swapPointerRef = useRef(false)
 
+  const [rollTick, setRollTick] = useState(0)
+  const undoRef = useRef(null)
+  const unlockAllRef = useRef(null)
   const [animIdx, setAnimIdx] = useState(null) // Set<number> of columns mid grow-in, or null
   const animTimer = useRef(null)
   // Accepts a single index (the everyday single-insert path) or an array of
@@ -1764,11 +1762,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // Every swatch locked leaves nothing to shuffle. Say so, in the same words
     // Font Pair uses, rather than doing nothing.
     if (colors.length > 0 && colors.every((_, i) => locked.has(i))) {
-      toast?.('Every colour is locked. Unlock one to shuffle.', 'error')
+      toast?.('Every colour is locked. Unlock one to randomise.', 'info', { action: { label: 'Unlock all', onAction: () => unlockAllRef.current?.() } })
       return
     }
     // Same free-system guard as regen: a free user randomising from a paid/brand
     // system gets a free system instead, and the UI snaps to match.
+    setRollTick(n => n + 1)
     const sys = resolveSystem(harmony)
     if (sys !== harmony) setHarmony(sys)
     let fresh
@@ -2107,7 +2106,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   // `viaMenu` is for the phone sheet, whose rows give no click event to read.
   const removeCol = (i, event, viaMenu = false) => {
-    if (colors.length <= 2) { toast?.('A palette needs at least two colours', 'error'); return }
+    if (colors.length <= 2) { toast?.('A palette needs two colours or more.', 'info'); return }
     if (outIdx != null) return // let the current close animation finish first
     const keyboard = event?.detail === 0
     const fromMenu = viaMenu || event?.currentTarget?.closest?.('.plb-ctx') != null
@@ -2118,6 +2117,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       if (fromMenu) ctxReturnRef.current = Math.min(i, colors.length - 2)
       else if (keyboard) removeFocusRef.current = Math.min(i, colors.length - 2)
       setColors(prev => prev.filter((_, k) => k !== i))
+      toast?.('Colour removed', 'success', { action: { label: 'Undo', onAction: () => undoRef.current?.() } })
       // Removing the first colour makes the next one first, and the seed follows it.
       if (i === 0 && colors[1]) { setSeed(colors[1]); setSeedInput(colors[1]) }
       setLocked(prev => {
@@ -2139,7 +2139,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Single insert path for the Add block AND the click-between gaps — gates
   // the caps, shifts locks right, and flags the slot for the grow-in animation.
   const insertAt = (idx, hex) => {
-    if (colors.length >= HARD_MAX) { toast?.(`Palettes max out at ${HARD_MAX} colours`, 'error'); return false }
+    if (colors.length >= HARD_MAX) { toast?.(`Palette is full at ${HARD_MAX} colours.`, 'info'); return false }
     if (!isPro && colors.length >= PRO_MAX) {
       // The picture carries the colour being added: the free eight, then this one on the Pro side.
       const modal = { eyebrow: 'Pro palettes', seed: shownSeed, colors: [...colors.slice(0, idx), hex, ...colors.slice(idx)], limit: PRO_MAX, max: HARD_MAX, dismissLabel: 'Undo' }
@@ -2177,7 +2177,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // Enforces both caps itself rather than relying on insertAt.
   const insertBetweenMany = (i, n) => {
     const hardRoom = HARD_MAX - colors.length
-    if (n > hardRoom) { toast?.(`Palettes max out at ${HARD_MAX} colours`, 'error'); return }
+    if (n > hardRoom) { toast?.(`Palette is full at ${HARD_MAX} colours.`, 'info'); return }
     const ceiling = isPro ? HARD_MAX : PRO_MAX
     const room = ceiling - colors.length
     if (n > room) {
@@ -2707,7 +2707,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       setAdjust(ZERO_ADJUST)
       if (replace || !locked.has(0)) { setSeed(next[0]); setSeedInput(next[0]) }
     }
-    if (msg) { setLiveMsg(msg); if (!quiet) toast?.(msg) }
+    if (msg) { if (quiet || !toast) setLiveMsg(msg); else toast(msg) }
     return true
   }
 
@@ -2788,7 +2788,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setTrialSnap(null)
     closeAllMenus()
     setLiveMsg('Settings reset to the default system, with a new random palette')
-    toast?.('Palette reset · Undo is available')
+    toast?.('Palette reset', 'success', { action: { label: 'Undo', onAction: () => undoRef.current?.() } })
   }
 
 
@@ -3236,6 +3236,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const adjustDirty = ADJUST_FIELDS.some(f => adjust[f.key] !== 0)
   const canUndo = resetSnapshot != null || previousBoard(history, boardSettings(), paletteSignature) != null
 
+  useLayoutEffect(() => {
+    undoRef.current = undoPalette
+    unlockAllRef.current = () => setLocked(new Set())
+  })
+  useBoardMotion({ colors: adjusted, locked, roll: rollTick, quiet: Boolean(sliding), rows: !desk })
+  useMessageSpot()
   const openGallery = (tab, anchor = null, pointer = false) => {
     galleryOpenerRef.current = { el: anchor, pointer }
     closeAllMenus(); setGalleryTab(tab); setGalleryOpen(true)
@@ -3717,7 +3723,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   <p className="plb-sx-intro">Variations need at least two colours. Add another colour to the board to see them.</p>
                 ) : (
                   <>
-                    <p className="plb-sx-intro plb-sx-intro--sg">Each one reworks the colours on your board. Click one to try it, and click it again to go back.</p>
+                    <p className="plb-sx-intro plb-sx-intro--sg">Try one, press again to go back.</p>
                     <RovingRows>
                       {variationGroups.map(group => (
                         <section key={group.label} aria-label={group.label}>
@@ -3853,11 +3859,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         <div className="plb-menuwrap plb-float">
           <div className="plb-menu plb-histmenu" role="menu" aria-label="Palette history" data-lenis-prevent>
             <div className="plb-float-head">
-              <div className="plb-menu-title">History</div>
+              <div className="plb-menu-title">History{history.length > 0 && <small>Press one to bring it back. Last {HISTORY_MAX}, on this device.</small>}</div>
               <button type="button" className="plb-pop-x" aria-label="Close" onClick={closeAllMenus}><IcoX /></button>
             </div>
             {history.length === 0 ? (
-              <div className="plb-menu-sub">No history yet. Every palette you build lands here automatically</div>
+              <div className="pal-empty"><h3>Nothing here yet</h3><p>Every palette you make shows up here.</p></div>
             ) : (
               <>
                 <div className="plb-scrolllist">
@@ -3869,15 +3875,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                       className="plb-varrow"
                       onClick={() => {
                         applySnapshot(h)
-                        setLiveMsg('Palette restored from history')
-                        toast?.('Palette restored from history')
+                        toast?.('Earlier palette back', 'success', { action: { label: 'Undo', onAction: () => undoRef.current?.() } })
                         setHistOpen(false)
                       }}
                     >
                       <span className="plb-strip" aria-hidden="true">
-                        {h.colors.slice(0, 6).map((c, k) => <span key={k} className="plb-strip-c" ref={barRef(c)} />)}
+                        {h.colors.map((c, k) => <span key={k} className="plb-strip-c" ref={barRef(c)} />)}
                       </span>
-                      <span className="plb-varrow-name">{h.colors.length} colours<small>{timeAgo(h.at)}</small></span>
+                      <span className="plb-varrow-name">{timeAgo(h.at)}<small>{h.colors.length} colours</small></span>
                     </button>
                   ))}
                 </div>
@@ -4177,14 +4182,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       <UIKitGuide step="color" linked={initial.source === 'query' || initial.source === 'handoff'} />
 
       {coachOn && (
-        <ChunkBoundary fallback={null}><Suspense fallback={null}><PaletteCoach
+        <BoardTip
           beat={coachBeat}
           onNext={() => setCoachBeat(1)}
           onSave={coachSave}
           onDismiss={closeCoach}
-          anchorSelector=".pal-dock, .pal-foot"
         />
-        </Suspense></ChunkBoundary>
       )}
     </ToolLayout>
   )
