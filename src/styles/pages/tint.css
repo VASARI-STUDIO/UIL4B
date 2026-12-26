@@ -451,8 +451,10 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > .tn-ib { right: 0; }
 }
 .tn-others { order: -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: none; gap: 4px; padding: 4px; }
-.tn .tn-others button { display: flex; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: none; box-shadow: inset 0 0 0 1px var(--v3-hair); }
+.tn .tn-others button { position: relative; display: flex; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: none; }
 .tn-others span { flex: 1; height: 100%; background: var(--c); }
+/* Drawn over the colours, so a pale or dark end keeps its edge on the page. */
+.tn .tn-others button[aria-checked="false"]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 32%, transparent); pointer-events: none; }
 .tn .tn-others button[aria-checked="true"] { padding: 4px; box-shadow: inset 0 0 0 2px var(--v3-ink); }
 .tn-foot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: none; align-items: center; gap: 8px; padding: 8px 16px; }
 .tn .tn-foot .tl-export-btn { width: 100%; height: 44px; justify-content: center; }
@@ -522,6 +524,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn.tn-large .ps.ps--phone .tp-more-band .tp-more { position: static; transform: none; margin: 4px auto; }
 /* The site's tabs grow with the text, so the tool leaves them more room. */
 html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tabbar-h: 72px; }
+/* Their names share the spare room evenly, so no two run together. */
+html.has-tabbar:has(.tn.tn-large[data-layout="phone"]) .pnav-tabs .pnav-tab { flex: 1 1 auto; }
 @media (max-width: 22.5em) { html.has-tabbar:has(.tn.tn-large[data-layout="phone"]:not([data-panel])) { --tabbar-h: 82px; } }
 :root:has(.tn.tn-large[data-layout="phone"]) .pop.cpk-pop.tn-pop { top: calc(var(--chrome-h) + 96px) !important; right: 0 !important; bottom: 0 !important; left: 0 !important; width: auto; max-height: none; overflow-y: auto; }
 /* A folded column is too narrow for a name, so it goes, and the sheets wrap their rows. */
@@ -839,4 +843,5 @@ html[data-reduced-motion="true"] .tn[data-layout="desk"] .tn-scale { transition:
 }
 
 /* The preview's chosen theme is a quiet choice, like the ones under it: Copy or save is the one filled button. */
-.tn .tt .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); color: var(--v3-ink); }
+.tn .tt .ps-seg button[aria-pressed="true"] { background: var(--v3-raised); color: var(--v3-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--v3-ink) 8%, transparent); }
+[data-theme="dark"] .tn .tt .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); }
