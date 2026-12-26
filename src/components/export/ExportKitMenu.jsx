@@ -60,6 +60,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
   const [shape, setShape] = useState('16x9')
   const [file, setFile] = useState('PDF') // 'PDF' (the book), 'PNG' (page images) or 'web'
   const [one, setOne] = useState(0)
+  const [tries, setTries] = useState(0) // how often the sample pictures were asked for again
   const [device, setDevice] = useState('desk')
   const [view, setView] = useState('')
   // "This palette" is offered where the palette builder has handed its live board over, with the CSS it copies itself.
@@ -265,6 +266,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
         full={full}
         bigPage={bigPage}
         asked={askedFor === kit.id && blocked}
+        tries={tries}
+        onRetrySamples={() => setTries((n) => n + 1)}
         onRetry={() => { pickOwn(true); toPrimary() }}
       />
   )
@@ -339,6 +342,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
             <div className="xk-ch-in" inert={!!run || undefined}>
               <section className="xk-mid xk-pk" aria-label="Export options">
                 <KitRail
+                  offline={!online}
+                  tries={tries}
                   note={user ? '' : 'Your words show on the pages once you log in.'}
                   kitId={kit.id}
                   onKit={pickKit}
