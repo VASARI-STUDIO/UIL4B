@@ -322,6 +322,10 @@ test.describe('menus at 1440', () => {
     expect(new Set(rows.map((r) => r.hex)).size, 'eleven different tints').toBe(11)
 
     await pop.locator('[data-tint="50"]').focus()
+    await page.keyboard.type('300')
+    await expect(pop.locator('[data-tint="300"]'), 'typing a tint\'s number goes to it').toBeFocused()
+    await expect(pop.locator('[data-tint="300"]'), 'its code can be read before it is used').toHaveAttribute('title', /^300, #[0-9A-F]{6}$/)
+    await pop.locator('[data-tint="50"]').focus()
     await page.keyboard.press('End')
     await expect(pop.locator('[data-tint="950"]')).toBeFocused()
     await page.keyboard.press('Home')

@@ -23,9 +23,20 @@ export function TintStrip({ color, base, isPro, onApply, onGate }) {
   const on = tints.findIndex((t) => t.hex.toUpperCase() === color.toUpperCase())
   const [focus, setFocus] = useState(null)
   const stop = focus ?? Math.max(0, on)
+  const typed = useRef({ text: '', at: 0 })
+  // Typing a tint's number (7, or 7 0 0) goes to it, as in the site's menus.
+  const byNumber = (key) => {
+    if (!/^\d$/.test(key)) return null
+    const now = Date.now()
+    const text = now - typed.current.at < 700 ? typed.current.text + key : key
+    typed.current = { text, at: now }
+    const hit = tints.findIndex((t) => String(t.label).startsWith(text))
+    return hit < 0 ? null : hit
+  }
   const keys = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
-    const to = step ? (stop + step + tints.length) % tints.length : e.key === 'Home' ? 0 : e.key === 'End' ? tints.length - 1 : null
+    const to = step ? (stop + step + tints.length) % tints.length : e.key === 'Home' ? 0 : e.key === 'End' ? tints.length - 1 : byNumber(e.key)
     if (to == null) return
     e.preventDefault()
     e.stopPropagation()
@@ -43,6 +54,7 @@ export function TintStrip({ color, base, isPro, onApply, onGate }) {
             className={i === on ? 'is-on' : ''}
             tabIndex={i === stop ? 0 : -1}
             style={{ background: t.hex }}
+            title={isPro ? `${t.label}, ${t.hex.toUpperCase()}` : undefined}
             aria-label={`${isPro ? `Apply tint ${t.label}, ${t.hex.toUpperCase()}` : `Tint ${t.label} (Pro)`}${i === on ? ', in use' : ''}`}
             onFocus={() => setFocus(i)}
             onClick={() => { if (isPro) onApply(t.hex.toUpperCase(), t.label, tints[5].hex); else onGate() }}
