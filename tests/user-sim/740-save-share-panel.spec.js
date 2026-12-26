@@ -217,7 +217,7 @@ test.describe('saving to the open project', () => {
     expect((await stored(page, 'Fernhill Studio')).design).toEqual(before)
 
     await save.click()
-    await question(page).getByRole('button', { name: 'Save and remove it' }).click()
+    await question(page).getByRole('button', { name: 'Replace the oldest' }).click()
     await expect.poll(async () => (await kept()).at(-1)).toBe(newest.from)
     expect(await kept()).toEqual([...full.slice(1), newest].map((r) => r.from))
 

@@ -12,6 +12,10 @@ import './SaveShare.css'
 
 const WIDTH = 340
 
+const Say = ({ text, warn }) => (
+  <p className={warn ? 'sav-say is-warn' : 'sav-say'} role="status">{warn && <Icon name="warn" />}<span>{text}</span></p>
+)
+
 // The panel while it is open: which step shows, the question before a replace, and its place
 // on the screen. SaveShare holds what has to outlive it.
 export default function Panel({
@@ -41,13 +45,13 @@ export default function Panel({
   const [step, setStep] = useState(() => startStep || (suggested && !current ? 'pick' : 'main'))
   const [asking, setAsking] = useState(null) // { id, plan, failed }
   const [failed, setFailed] = useState(null) // { id, name }: a save that asked nothing and was refused
-  const [said, setSaid] = useState('') // why there was nothing to save
+  const [said, setSaid] = useState(null) // { text, warn }: why nothing was saved, or not stored yet
   const [code, setCode] = useState(null) // the row whose code is showing
 
   const goTo = (next) => {
     onName(name) // the same name, without its error
     setAsking(null)
-    setSaid('')
+    setSaid(null)
     setStep(next)
   }
   // Escape and Back go from a step to the first one, then close.
@@ -148,7 +152,7 @@ export default function Panel({
       // Deleted somewhere else: its row is going, so the reason shows above the list.
       if (!saveOver.plan(project)) {
         setAsking(null)
-        setSaid(result.error?.message || `${project.name} didn’t save. Your ${noun} is still here.`)
+        setSaid({ text: result.error?.message || `${project.name} didn’t save. Your ${noun} is still here.`, warn: true })
         return
       }
       if (plan) setAsking({ id: project.id, plan, failed: true })
@@ -158,18 +162,18 @@ export default function Panel({
     setAsking(null)
     setFailed(null)
     if (result.status === 'empty') {
-      setSaid(`You haven’t made any changes yet, so “${project.name}” is still as you saved it.`)
+      setSaid({ text: `You haven’t made any changes yet, so “${project.name}” is still as you saved it.` })
       return
     }
     setStep('main')
     // A second press finds nothing new to write, yet this browser still hasn't stored the first.
-    if (result.status === 'held' || projectsHeld()) { onSavedOver(null); setSaid(heldWords(project.name)); return }
+    if (result.status === 'held' || projectsHeld()) { onSavedOver(null); setSaid({ text: heldWords(project.name), warn: true }); return }
     onSavedOver(project)
   }
 
   const save = (project) => {
     onName(name)
-    setSaid('')
+    setSaid(null)
     setFailed(null)
     const opts = optsFor(project)
     const plan = saveOver.plan(project, opts)
@@ -298,7 +302,7 @@ export default function Panel({
             </div>
           </>
         )}
-      {note && !nameError && !newError && <p className="sav-say" role="status">{note}</p>}
+      {note && !nameError && !newError && <Say {...note} />}
       {nameError && <p className="sav-say is-err" id="sav-name-error" role="alert" key={nameError.n}>{nameError.text}</p>}
       {newError && (
         <p className="sav-say is-err" role="alert">
@@ -306,8 +310,8 @@ export default function Panel({
           {/Pro gives you/.test(newError.message) && <> <NavLink to="/plans" onClick={onClose}>See what Pro adds</NavLink></>}
         </p>
       )}
-      {said && <p className="sav-say" role="status">{said}</p>}
-      {projects.length > 0 || projectsLoading ? <hr className="sav-line" /> : null}
+      {said && <Say {...said} />}
+      {!atProjectLimit && (projects.length > 0 || projectsLoading) ? <hr className="sav-line" /> : null}
       {projectList()}
       {atProjectLimit && (
         <>
@@ -320,7 +324,7 @@ export default function Panel({
 
   const mainStep = () => (
     <>
-      {said && <p className="sav-say" role="status">{said}</p>}
+      {said && <Say {...said} />}
       {unknown ? unchecked : current && asking?.id === current.id ? question(current) : (
         <>
           {failed && failed.id === current?.id && (

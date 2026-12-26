@@ -39,7 +39,7 @@ export default function SaveShare({
   const [name, setName] = useState('')
   const [nameError, setNameError] = useState(null) // { text, n }: `n` makes a repeat a new message
   const [newError, setNewError] = useState(null) // { name, message }
-  const [note, setNote] = useState('')
+  const [note, setNote] = useState(null) // { text, warn }
   const [pending, setPending] = useState(null) // a save waiting for the account to reach ProjectContext
   const [savedId, setSavedId] = useState(null) // the project last saved from here
   const [startStep, setStartStep] = useState(null) // where a reopened panel starts
@@ -60,7 +60,7 @@ export default function SaveShare({
     clearPendingSave()
     setNameError(null)
     setNewError(null)
-    setNote('')
+    setNote(null)
     setStartStep(null)
   }, [open])
 
@@ -82,7 +82,7 @@ export default function SaveShare({
     const stashed = takePendingSave(tool)
     if (stashed == null) return
     setName(stashed)
-    setNote('You’re signed in. Press Save to finish.')
+    setNote({ text: 'You’re signed in. Press Save to finish.' })
     setStartStep(stashed ? 'pick' : 'main')
     onOpenChange(true)
   }, [authLoading, user, tool, onOpenChange])
@@ -101,7 +101,7 @@ export default function SaveShare({
       setName('')
       setNewError(null)
       const held = projectsHeld()
-      setNote(held ? heldWords(pending) : '')
+      setNote(held ? { text: heldWords(pending), warn: true } : null)
       setSavedId(held ? null : id)
       if (onSaved?.(pending) === true) onOpenChange(false)
       else saveOver.say('Project saved')

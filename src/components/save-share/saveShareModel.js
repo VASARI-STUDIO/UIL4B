@@ -22,7 +22,7 @@ export const replaceQuestion = (plan) => (plan.own
   ? {
     before: '',
     after: ` is full at ${MAX_KEPT} tint sets. Saving this one removes the oldest, ${plan.dropped.from.toUpperCase()}.`,
-    confirm: 'Save and remove it',
+    confirm: 'Replace the oldest',
   }
   : {
     before: `Replace the ${listNames(plan.replaced)} in `,

@@ -10,7 +10,7 @@
 .sav :is(.sav-mi,.sav-pj):focus-visible{outline-offset:-2px}
 :where(.sav) button{font:inherit;color:inherit;cursor:pointer}
 .sav button:disabled,.sav button[aria-disabled="true"]{cursor:default}
-.sav-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:4px;height:56px;padding-left:12px;background:var(--sav-ground)}
+.sav-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:4px;height:52px;margin-bottom:4px;padding-left:12px;background:var(--sav-ground)}
 .sav-head.has-back{padding-left:0}
 .sav-head h2{flex:1;margin:0;font-family:inherit;font-size:17px;font-weight:600;line-height:24px;letter-spacing:0}
 .sav-x{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:99px;background:none}
@@ -23,9 +23,11 @@
 .sav-go .sav-btn{width:100%;min-height:44px;padding:4px 18px;font-size:15px;text-wrap:balance}
 .sav-say{margin:0;padding:0 8px 10px;font-size:14px;color:var(--sav-t72);text-wrap:balance}
 .sav-say.is-err{color:var(--sav-err)}
+.sav-say.is-warn{display:flex;gap:8px;color:var(--sav-ink);font-weight:500}
+.sav-say.is-warn .sav-i{margin-top:1px}
 .sav-say a,.sav-say button{color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 .sav-say button{padding:0;border:0;background:none}
-.sav-line{height:1px;margin:6px 0;border:0;background:var(--sav-hair)}
+.sav-line{height:1px;margin:4px 0;border:0;background:var(--sav-hair)}
 .sav-rowwrap{display:flex;align-items:center;border-radius:12px}
 .sav-mi{display:flex;align-items:center;gap:12px;flex:1;width:100%;min-width:0;min-height:36px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;font-weight:500;text-decoration:none;color:inherit}
 .sav-mi>.sav-label{flex:1;min-width:0}
@@ -55,7 +57,7 @@
 .sav-ask p b{font-weight:600}
 .sav-ask p.is-err{color:var(--sav-err)}
 .sav-ask>div{display:flex;flex-wrap:wrap;gap:8px}
-.sav-code{margin:0 8px 12px;padding:14px 16px;border-radius:14px;background:var(--sav-quiet);font:400 13px/22px ui-monospace,Consolas,monospace;overflow:auto;white-space:pre;user-select:text}
+.sav-code{margin:0 8px 12px;padding:14px 16px;border-radius:14px;background:var(--sav-quiet);font:400 13px/22px ui-monospace,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .sav-code i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:4px;vertical-align:-1px;box-shadow:inset 0 0 0 1px var(--sav-hair)}
 .sav-spin{flex:none;width:18px;height:18px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:99px;animation:sav-turn .8s linear infinite}
 @keyframes sav-turn{to{transform:rotate(360deg)}}
@@ -63,6 +65,7 @@
 .sav.has-code{display:flex;flex-direction:column;overflow:hidden}
 .sav.has-code>*{flex:none}
 .sav.has-code>.sav-code{flex:0 1 auto;min-height:0}
+.sav-new input::placeholder{color:var(--sav-t72);opacity:1}
 @media (hover:hover){
   .sav :is(.sav-x,.sav-mi,.sav-show,.sav-pj):hover,.sav-sizes label:hover{background:var(--sav-row)}
   .sav .sav-btn:not(.is-fill):hover{background:var(--sav-row)}
@@ -80,5 +83,13 @@
   .sav-sizes label{min-height:44px}
   .sav-pj{min-height:56px}
   .sav-pj b{font-size:16px}
+}
+@media (max-width:359px){
+  .sav-mi{gap:8px;padding-inline:8px}
+  .sav-mi>small{font-size:12px}
+}
+@media (pointer:coarse){
+  .sav-mi,.sav-show,.sav-btn{min-height:44px}
+  .sav-x{width:44px;height:44px}
 }
 @media (prefers-reduced-motion:reduce){.sav-spin{animation:none}}
