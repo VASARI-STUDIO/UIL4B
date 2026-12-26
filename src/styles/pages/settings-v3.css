@@ -15,7 +15,7 @@
 .stg.stg .sub-save { margin: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: normal; text-transform: none; }
 .stg.stg .stg-plan .sub-tier-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, 40%)), 1fr)); gap: 10px 28px; margin: 18px 0 0; padding: 0; list-style: none; }
 .stg.stg .stg-plan .sub-tier-list li { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0; border: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink); }
-.stg.stg .sub-check { flex: none; margin-top: .2em; padding: 0; background: none; color: var(--ink); }
+.stg.stg .sub-check { flex: none; width: 1em; height: 1em; margin-top: .2em; padding: 0; background: none; color: var(--ink); }
 .stg.stg .stg-facts-list { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 16px 0 0; }
 .stg.stg .stg-facts-list .settings-row { display: block; min-height: 0; padding: 0; border: 0; }
 .stg.stg .stg-facts-list .settings-row-label { font-size: .875rem; }
@@ -48,6 +48,7 @@
 .stg.stg .stg-group > .settings-card-h { padding: 0 0 12px; }
 .stg.stg .stg-group > .settings-card-body { padding: 4px 24px; border-radius: 16px; background: var(--raised); }
 .stg.stg .settings-card-body .settings-row.settings-profile { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; }
+.stg.stg .settings-row.settings-profile .stg-photo-label { font-weight: 400; color: var(--sec); }
 .stg.stg .settings-profile-avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: var(--ink); color: var(--raised); font: 600 1rem var(--font); }
 .stg.stg .settings-profile-avatar img { width: 100%; height: 100%; object-fit: cover; outline: 1px solid var(--hair); outline-offset: -1px; border-radius: 50%; }
 .stg.stg .stg-photo-actions { grid-column: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 16px; }
@@ -66,6 +67,7 @@
 .stg.stg .flairpick-hint { font-size: .875rem; color: var(--sec); }
 .stg.stg :is(.flairpick-preview, .flairpick-grid) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .stg.stg :is(.flairpick-preview-label, .flairpick-group-label) { font: 500 .875rem var(--font); letter-spacing: normal; text-transform: none; color: var(--sec); }
+.stg.stg .flairpick-chip { font-size: .75rem; }
 .stg.stg button.flairpick-chip { min-height: 44px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
 .stg.stg .flairpick-chip.is-on { box-shadow: 0 0 0 2px var(--ink); }
 .stg.stg .flairpick-chip.is-locked { opacity: .65; }
@@ -76,6 +78,8 @@
 .stg.stg .stg-dlg-h { margin: 0 0 10px; font: 600 1.25rem/1.3 var(--font); letter-spacing: -.01em; text-transform: none; overflow-wrap: anywhere; }
 .stg.stg :is(.stg-dlg-count, .danger-confirm-note) { margin: 0 0 12px; font-size: .9375rem; color: var(--sec); }
 .stg.stg .danger-confirm-list { margin: 0 0 12px; padding: 0 0 0 1.1em; font-size: .9375rem; }
+.stg.stg .danger-confirm-list li { font-size: inherit; line-height: 1.45; }
+.stg.stg .settings-edit-stack + .settings-edit-actions { margin-top: 12px; }
 .stg.stg .danger-confirm-ack { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; font-size: .9375rem; }
 .stg.stg .danger-confirm-ack input { flex: none; width: 20px; height: 20px; margin-top: .15em; accent-color: var(--ink); }
 .stg.stg .danger-confirm-ack label { min-height: 44px; cursor: pointer; }
