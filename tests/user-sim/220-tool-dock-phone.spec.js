@@ -3,7 +3,7 @@
 // Below 768px ToolLayout (src/components/tool/ToolLayout.jsx) moves each tool's
 // primary out of the top toolbar into a fixed bar, `[data-tl-dock]`, where a
 // thumb reaches it. From 768px the primary stays in the toolbar and there is no
-// dock. For Palette, Gradient, Tint, Aspect & Resolution, Alt Text and
+// dock. For Palette, Tint, Aspect & Resolution, Alt Text and
 // Type Scale, on a touch screen at 390 and 360:
 //   · the dock shows, its button is at least 44px and the primary is not also
 //     in the toolbar; the page does not scroll sideways;
@@ -31,7 +31,7 @@
 //   · drop the `body .toast` rule under `html.has-tool-dock`: "a toast clears
 //     the dock" fails.
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, openGradientControls } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 const PHONES = [
   { width: 390, height: 844 },
@@ -43,12 +43,15 @@ const PHONES = [
 // sheet its dock's scale button opens); `sheet` opens the tool's own sheet where it has one.
 const TOOLS = [
   { route: '/create/palette', title: 'Palette Generator', primary: /^Save or share/, sheet: 'Extra tools' },
-  { route: '/create/gradient', title: 'Gradient', primary: /^Save or share/, open: openGradientControls, field: (page) => page.getByRole('textbox', { name: 'Stop 1 hex' }), sheet: 'More' },
   { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, open: openTintControls, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
   { route: '/create/alt-text', title: 'Alt Text', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
   { route: '/create/type-scale', title: 'Type Scale', primary: /^Copy CSS/, dockControls: [/Scale, families and fine tuning/, /^Save to a project/, /^Copy CSS/], open: (page) => page.getByRole('button', { name: /Scale, families and fine tuning/ }).tap(), field: (page) => page.locator('#tsc-sample') },
 ]
+
+// Gradient has no shared dock: its own row holds Stops, Shape, Fill, Save and,
+// under them, Copy CSS. Its phone checks are in their own block below.
+const GRADIENT = { route: '/create/gradient', title: 'Gradient', primary: /^Save or share/ }
 
 const NO_PRIMARY_ON_A_PHONE = [
   // ownBar: Font Pair has its own docked bar (.fpr-dock, not [data-tl-dock]) since the preview redesign, so the body keeps room for it.
@@ -63,6 +66,7 @@ const dockButton = (page, tool) => (tool
   ? page.locator('[data-tl-dock]').getByRole('button', { name: tool.primary }).first()
   : page.locator('[data-tl-dock] button').first())
 const toolbar = (page) => page.locator('[data-tool-toolbar]')
+const gradientBar = (page) => page.getByRole('toolbar', { name: 'Gradient' })
 
 /** A visual viewport the test can shrink, standing in for the on-screen keyboard. */
 async function fakeVisualViewport(page) {
@@ -272,13 +276,84 @@ for (const phone of PHONES) {
   }
 }
 
+for (const phone of PHONES) {
+  test.describe(`/create/gradient at ${phone.width}px, touch`, () => {
+    test.use({ viewport: phone, hasTouch: true, isMobile: true })
+    const copy = (page) => page.getByRole('button', { name: 'Copy CSS', exact: true })
+
+    test.beforeEach(async ({ page }) => {
+      watch(page, `someone using Gradient on a ${phone.width}px phone`)
+      await go(page, GRADIENT.route)
+      await expect(copy(page)).toBeVisible()
+      await expect(dock(page), 'Gradient has its own row, not the shared dock').toHaveCount(0)
+      await settled(page)
+    })
+
+    test('Copy CSS is on screen, 44px tall, above the tab bar', async ({ page }) => {
+      const c = await box(copy(page))
+      const t = await box(page.locator('.pnav-tabs'))
+      expect(c.height, 'Copy CSS is at least 44px tall').toBeGreaterThanOrEqual(44)
+      expect(c.x, 'it starts off screen').toBeGreaterThanOrEqual(0)
+      expect(c.x + c.width, 'it runs off screen').toBeLessThanOrEqual(phone.width)
+      expect(c.y + c.height, 'it reaches into the tab bar').toBeLessThanOrEqual(t.y + 0.5)
+      const hit = await copy(page).evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) })
+      expect(hit, 'something covers Copy CSS').toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    })
+
+    test('a toast clears Copy CSS', async ({ page }) => {
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: 'Copied to the clipboard', type: 'success' } })))
+      const toast = page.locator('.toast.show')
+      await expect(toast).toBeVisible()
+      await settled(page)
+      const toastBox = await box(toast)
+      expect(toastBox.y + toastBox.height, 'the toast sits on Copy CSS').toBeLessThanOrEqual((await box(copy(page))).y)
+    })
+
+    for (const [what, open] of [
+      ["the tab bar's Menu sheet", (page) => page.locator('.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()],
+      ["the tool's own More sheet", (page) => gradientBar(page).getByRole('button', { name: 'More', exact: true }).tap()],
+    ]) {
+      test(`${what} covers Copy CSS`, async ({ page }) => {
+        const r = await box(copy(page))
+        await open(page)
+        await expect.poll(() => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.grd-dock-copy'),
+          [r.x + r.width / 2, r.y + r.height / 2]), { message: 'Copy CSS is still on top' }).toBe(false)
+      })
+    }
+  })
+}
+
+for (const width of [320, 360, 390, 480, 640, 767]) {
+  test(`/create/gradient at ${width}px: the toolbar is one row, and Copy CSS is on screen`, async ({ page }) => {
+    watch(page, `someone using Gradient at ${width}px`)
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, GRADIENT.route)
+    const bar = gradientBar(page)
+    await expect(bar).toBeVisible()
+    const row = await bar.evaluate((el) => {
+      const kids = [...el.children].filter((k) => { const r = k.getBoundingClientRect(); return r.width > 1 && r.height > 1 && getComputedStyle(k).position !== 'absolute' })
+      const mids = kids.map((k) => { const r = k.getBoundingClientRect(); return r.top + r.height / 2 })
+      return { children: kids.length, spread: Math.max(...mids) - Math.min(...mids), right: Math.max(...kids.map((k) => k.getBoundingClientRect().right)), vw: window.innerWidth, height: el.getBoundingClientRect().height }
+    })
+    expect(row.children, 'the toolbar rendered its controls').toBeGreaterThanOrEqual(2)
+    expect(row.spread, `${width}px: toolbar children sit on more than one line`).toBeLessThanOrEqual(2)
+    expect(row.right, `${width}px: the toolbar runs past the screen`).toBeLessThanOrEqual(row.vw)
+    expect(row.height, `${width}px: the toolbar is ${Math.round(row.height)}px tall, a second row`).toBeLessThan(72)
+    const c = await box(page.getByRole('button', { name: 'Copy CSS', exact: true }))
+    expect(c.x, `${width}px: Copy CSS starts off screen`).toBeGreaterThanOrEqual(0)
+    expect(c.x + c.width, `${width}px: Copy CSS runs off screen`).toBeLessThanOrEqual(width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
 test.describe('the keyboard, measured the other ways', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
   test('a smaller visual viewport that is only browser chrome sliding away keeps the dock', async ({ page }) => {
     watch(page, 'someone scrolling a tool while the address bar slides away')
     await fakeVisualViewport(page)
-    await go(page, '/create/gradient')
+    await go(page, '/create/tint')
     await expect(dock(page)).toBeVisible()
     await page.evaluate(() => window.__keyboard(90))
     await page.waitForTimeout(150)
@@ -288,11 +363,11 @@ test.describe('the keyboard, measured the other ways', () => {
   test('with no visual viewport, focus in a text field puts the dock away and leaving it brings it back', async ({ page }) => {
     watch(page, 'someone on a browser with no visual viewport')
     await page.addInitScript(() => { Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => undefined }) })
-    await go(page, '/create/gradient')
-    await openGradientControls(page)
+    await go(page, '/create/tint')
+    await openTintControls(page)
     expect(await page.evaluate(() => window.visualViewport), 'the browser has no visual viewport').toBeUndefined()
     await expect(dock(page)).toBeVisible()
-    const field = page.getByRole('textbox', { name: 'Stop 1 hex' })
+    const field = page.getByRole('textbox', { name: 'Base colour 1 hex' })
     await field.scrollIntoViewIfNeeded()
     await field.tap()
     await expect(field).toBeFocused()
@@ -304,7 +379,7 @@ test.describe('the keyboard, measured the other ways', () => {
   test('focus in a button leaves the dock alone when there is no visual viewport', async ({ page }) => {
     watch(page, 'someone on a browser with no visual viewport pressing a button')
     await page.addInitScript(() => { Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => undefined }) })
-    await go(page, '/create/gradient')
+    await go(page, '/create/tint')
     await dockButton(page).focus()
     await page.waitForTimeout(150)
     await expect(dock(page)).toBeVisible()
@@ -312,7 +387,7 @@ test.describe('the keyboard, measured the other ways', () => {
 
   test('with no tab bar the dock rests on the foot of the screen with room for the home indicator', async ({ page }) => {
     watch(page, 'someone on a phone with no tab bar')
-    await go(page, '/create/gradient')
+    await go(page, '/create/tint')
     await expect(dock(page)).toBeVisible()
     await page.evaluate(() => document.documentElement.classList.remove('has-tabbar'))
     await expect.poll(async () => { const b = await box(dock(page)); return Math.round(b.y + b.height) }, { message: 'the dock is not on the bottom edge' }).toBe(844)
@@ -322,7 +397,7 @@ test.describe('the keyboard, measured the other ways', () => {
 })
 
 for (const width of [768, 1440]) {
-  for (const tool of TOOLS) {
+  for (const tool of [...TOOLS, GRADIENT]) {
     test(`${tool.route} at ${width}px: no dock, and the primary is in the toolbar`, async ({ page }) => {
       watch(page, `someone using ${tool.title} at ${width}px`)
       await page.setViewportSize({ width, height: 900 })
@@ -332,7 +407,7 @@ for (const width of [768, 1440]) {
         // Alt Text, empty: the one Add images is the drop box (b786c64d1).
         await expect(page.getByRole('button', { name: /^Drop images here/ })).toBeVisible()
         await expect(toolbar(page).getByRole('button', { name: tool.primary }), 'a second Add images in the toolbar').toHaveCount(0)
-      } else await expect(toolbar(page).getByRole('button', { name: tool.primary }).first()).toBeVisible()
+      } else await expect((tool === GRADIENT ? gradientBar(page) : toolbar(page)).getByRole('button', { name: tool.primary }).first()).toBeVisible()
       await expect(dock(page), `a dock at ${width}px`).toHaveCount(0)
       await expect(page.locator('html')).not.toHaveClass(/has-tool-dock/)
       await expect(page.locator('.tl')).not.toHaveClass(/tl--docked/)
