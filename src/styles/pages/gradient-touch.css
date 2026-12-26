@@ -1,0 +1,48 @@
+/* Touch: at least 44 by 44 to press, with nothing drawn any larger. A hidden
+   pseudo-element carries the extra area, sized so neighbours never overlap. */
+@media (pointer: coarse) {
+  /* :where() so a control that is already positioned keeps its own position. */
+  :where(.grd) :where(.tl-btn, .tl-pill, .grd-wheel, .grd-round, .grd-pbtn, .grd-textbtn, .grd-angle, .grd-angle-num,
+    .grd-sw, .grd-st-end, .grd-tg, .grd-ptabs button, .menu-select-trigger, .grd-chipb, .grd-pkbtn, .grd-hue, .grd-val) { position: relative; }
+
+  .grd :is(.tl-pill, .grd-wheel, .grd-round, .grd-textbtn, .grd-sw, .grd-st-end, .grd-ptabs button,
+    .menu-select-trigger, .grd-chipb, .grd-pkbtn, .grd-angle-num)::before {
+    content: ""; position: absolute; inset: min(0px, calc(50% - 22px));
+  }
+
+  /* The split arrow by Random grows away from Random. */
+  .grd .grd-pbtn[aria-label="Random settings"]::after { content: ""; position: absolute; inset: 0 0 0 -4px; z-index: 1; }
+  /* The sheet close button sits to the right, so Add grows leftwards. */
+  .grd .grd-sheet-in .grd-sech .grd-textbtn[aria-label="Add a stop"]::before { inset: 0 0 0 -8px; z-index: 1; }
+  /* The bar buttons use ::before for their ring, so the area goes on ::after. That is
+     the tooltip elsewhere, which touch does not need; a keyboard still gets it. */
+  .grd .tl-btn:not(:focus-visible)::after { all: unset; content: ""; position: absolute; inset: min(0px, calc(50% - 22px)); z-index: 1; }
+  .grd .tl-btn[aria-label="Undo"]:not(:focus-visible)::after { inset: -5px -1px -5px -9px; }
+  .grd .tl-btn[aria-label="Redo"]:not(:focus-visible)::after { inset: -5px -9px -5px -1px; }
+  .grd .tl-btn[aria-label="Undo"]:not(:focus-visible)::after { z-index: 2; }
+  .grd .tl-btn[aria-label="Random settings"]:not(:focus-visible)::after { inset: -5px -9px -5px -1px; }
+  /* The type buttons sit in a track that is already 44 high. */
+  .grd .grd-tabs button { position: relative; }
+  .grd .grd-tabs button::before { content: ""; position: absolute; inset: -4px 0; }
+  /* The list starts just under these, so they grow upwards. */
+  .grd .grd-side .grd-sech .grd-textbtn::before { inset: -8px min(0px, calc(50% - 22px)) 0; }
+  .grd .grd-sub a { position: relative; }
+  .grd .grd-sub a::before { content: ""; position: absolute; inset: 0 0 -5px; }
+  /* Make a palette is below it, so Colour source grows upwards. */
+  .grd .grd-paint-sec .menu-select-trigger::before { inset: -8px 0 0; }
+  /* Under the list, so these grow downwards. */
+  .grd .grd-keeprow .grd-tg::before { content: ""; position: absolute; inset: -3px 0 -11px; }
+  .grd .grd-keeprow .grd-textbtn::before { inset: min(0px, calc(50% - 22px)) 0; }
+  /* The second row while picking isn't drawn: it takes its own height. */
+  .grd .grd-keeprow ~ .grd-keeprow { margin-top: 6px; }
+  .grd .grd-hue::before { content: ""; position: absolute; inset: -17px 0; }
+  .grd .grd-val::before { content: ""; position: absolute; inset: -1px 0 -5px; }
+  /* Fields have no pseudo-elements: the box grows and its paint stays put. */
+  .grd :is(.grd-side, .grd-sheet-in) .grd-st :is(.grd-hex, .grd-num) {
+    height: 44px; margin-block: -6px; padding-block: 6px; background-clip: content-box;
+  }
+}
+@media (pointer: coarse) and (max-width: 359.98px) {
+  /* Narrower hex field, so the row's own press area keeps 44. */
+  .grd.tl .grd-sheet-in .grd-st .grd-st-hex, .grd.tl .grd-sheet-in .grd-st .grd-st-hex input { width: 76px; }
+}

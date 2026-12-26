@@ -80,6 +80,7 @@ import '../styles/pages/gradient-fill.css'
 import '../styles/pages/gradient.css'
 import '../styles/pages/gradient-panel.css'
 import '../styles/pages/gradient-phone.css'
+import '../styles/pages/gradient-touch.css'
 
 // ── Gradient ──
 // The standalone /create/gradient tool, rebuilt to the design

@@ -68,7 +68,7 @@
   .grd.tl .grd-sheet-in .grd-stops-sec .grd-all { margin-top: 12px; }
   .grd.tl .grd-sheet-in .grd-ck:checked::after { left: 6px; top: 3px; }
   /* While picking, the shared field and its buttons sit straight under the rows. */
-  .grd.tl .grd-sheet-in .grd-stops-sec .grd-all, .grd.tl .grd-sheet-in .grd-stops-sec .grd-all + .grd-keeprow { order: 0; }
+  .grd.tl .grd-sheet-in .grd-stops-sec .grd-all, .grd.tl .grd-sheet-in .grd-stops-sec .grd-all ~ .grd-keeprow { order: 0; }
   .grd.tl .grd-sheet-in .grd-st input:not(.grd-ck) { height: 44px; font-size: 16px; }
   .grd.tl .grd-sheet-in .grd-tg, .grd.tl .grd-sheet-in .grd-textbtn, .grd.tl .grd-sheet-in .grd-ptabs button { min-height: 44px; }
   .grd.tl .grd-sheet-in .grd-st-hex { margin-left: -8px; }

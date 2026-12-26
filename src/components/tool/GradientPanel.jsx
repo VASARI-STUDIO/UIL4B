@@ -220,6 +220,25 @@ export function Stops({
               onClick={(e) => onRemove(targets[0], e)}>Delete</button>
             <button type="button" className="grd-tg is-on" onClick={onEndSelect}>Done</button>
           </div>
+          {multi && (
+            <div className="grd-keeprow">
+              <span className="grd-keep-words">Keep {targets.length} {points ? 'points' : 'stops'}<br /> on Random</span>
+              <span className="grd-grow" />
+              {[['colour', 'Colour', 'lockColour'], ['position', 'Position', 'lockPosition']].map(([kind, label, key]) => {
+                // One press keeps them all; only when all are kept does it free them.
+                const free = targets.find((i) => !stops[i][key])
+                const kept = free === undefined
+                const what = `the ${targets.length} selected ${points ? 'points' : 'stops'}' ${kind}s`
+                return (
+                  <button key={kind} type="button" className={`grd-tg${kept ? ' is-on' : ''}`} aria-pressed={kept}
+                    aria-label={kept ? `${what[0].toUpperCase()}${what.slice(1)} are kept. Press to let Random change them.` : `Keep ${what} when you press Random`}
+                    onClick={() => onLock(free ?? targets[0], kind)}>
+                    <ToolIcon name={kept ? 'lock-simple' : 'lock-simple-open'} size={14} />{label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </>
       ) : (
         <div className="grd-keeprow">
