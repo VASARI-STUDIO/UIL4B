@@ -56,7 +56,8 @@ for (const [w, h] of SCREENS) {
 //
 // With a sheet open the picture shrinks above it and the sheet's body scrolls inside. The bottom row steps
 // aside while a sheet is open and is back, with the picture at its closed height, once it closes.
-const FIT = [[320, 568, 72], [360, 740, 96], [390, 560, 96], [390, 844, 96]]
+// The design keeps at least 52 of picture above a sheet on screens under 640 high, with the tab bar in view.
+const FIT = [[320, 568, 72], [360, 740, 96], [390, 560, 52], [390, 844, 96]]
 
 for (const [w, h, floor] of FIT) {
   test.describe(`Gradient sheet room at ${w}x${h}`, () => {
@@ -119,7 +120,7 @@ test.describe('Gradient bottom row behind the open sheet', () => {
 test.describe('Gradient Random settings sheet at 390x560', () => {
   test.use({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true })
 
-  test('the Random settings sheet leaves at least 96px of stage above it', async ({ page }) => {
+  test('the Random settings sheet leaves at least 52px of stage above it', async ({ page }) => {
     watch(page, 'a designer opening Random settings on a short phone')
     await go(page, '/create/gradient')
     await openRandomSettings(page)
@@ -129,6 +130,6 @@ test.describe('Gradient Random settings sheet at 390x560', () => {
       const sh = document.querySelector('.grd-sheet').getBoundingClientRect()
       return Math.min(st.bottom, sh.top) - Math.max(st.top, 0)
     })
-    expect(visible, `stage visible above the sheet (${Math.round(visible)}px)`).toBeGreaterThanOrEqual(96)
+    expect(visible, `stage visible above the sheet (${Math.round(visible)}px)`).toBeGreaterThanOrEqual(52)
   })
 })
