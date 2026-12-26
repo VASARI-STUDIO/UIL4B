@@ -59,6 +59,8 @@ import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import GradientFillPanel from '../components/tool/GradientFillPanel'
 import { buildPickerPresets } from '../utils/pickerPresets'
 import GradientPickPanel from '../components/tool/GradientPickPanel'
+import GradientPresetPanel from '../components/tool/GradientPresetPanel'
+import GradientRandomPanel from '../components/tool/GradientRandomPanel'
 import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
@@ -553,7 +555,7 @@ function RadioRow({ label, options, value, onChange, locked = false, onLocked, o
   }
   return (
     <div className="grd-gen-row">
-      <span className="grd-gen-k" id={`grd-gen-${uid}`}>{label}{locked && <span className="grd-gen-pro"> Pro</span>}</span>
+      <span className="grd-gen-k" id={`grd-gen-${uid}`}>{label}{locked && <span className="grd-gen-pro"> <ToolIcon name="lock-simple" size={13} />Pro</span>}</span>
       <div className="grd-gen-chips" data-more={more || undefined} role="radiogroup" aria-labelledby={`grd-gen-${uid}`} ref={ref} onKeyDown={move}>
         {options.map((o) => {
           const on = o.value === value
@@ -585,7 +587,7 @@ const USE_OPTIONS = [{ value: '', label: 'Any' }, { value: 'background', label: 
 // The Random section: what Random makes. Hue, Tone and Colours are free; More options
 // holds Use and Base colour (Pro, shown locked to a free account) and the old Type and
 // Stops filters. Its status line speaks the summary after a press.
-function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coarse, chips, poolColours, toast, summary, lockedType, lockedStops }) {
+function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coarse, chips, poolColours, toast, summary, lockedType, lockedStops, panel = false, onFreeType }) {
   const [pickOpen, setPickOpen] = useState(false)
   const live = livePool(filters.pool, poolColours)
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
@@ -600,31 +602,14 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
   const sources = [
     { value: 'any', label: 'Any' },
     { value: 'palette', label: 'Palette', unavailable: palettePoor, reason: SHUFFLE_PALETTE_NEEDS },
-    { value: 'picked', label: live.length >= 2 ? `${live.length} picked` : 'Pick…' },
+    { value: 'picked', label: panel ? 'Pick' : live.length >= 2 ? `${live.length} picked` : 'Pick…' },
   ]
   const typeNote = lockedType ? `Type is locked to ${lockedType}. Unlock it in Shape to use this.` : null
   const stopsNote = lockedStops ? `Locked stops keep the count at ${lockedStops}.` : null
   const base = isPro ? filters.base : null
-  return (
-    <ToolSection
-      label="Random"
-      className="grd-gen"
-      aside={(
-        <button type="button" className="grd-gen-more" aria-expanded={moreOpen} aria-controls="grd-gen-more" onClick={onMore}>
-          {moreOpen ? 'Fewer options' : 'More options'}
-        </button>
-      )}
-    >
-      <RadioRow label="Hue" options={HUE_OPTIONS} value={filters.hue || ''} onChange={(v) => set({ hue: v || null })} />
-      <RadioRow label="Tone" options={TONE_OPTIONS} value={filters.tone || ''} onChange={(v) => set({ tone: v || null })} />
-      <RadioRow
-        label="Colours"
-        options={sources}
-        value={filters.source}
-        onBlocked={(o) => toast?.(o.reason, 'error')}
-        onChange={(v) => { set({ source: v }); setPickOpen(v === 'picked' && live.length < 2 ? true : v === 'picked' ? !pickOpen : false) }}
-      />
-      {pickOpen && filters.source === 'picked' && (
+  const pool = (
+    <>
+      {(panel || pickOpen) && filters.source === 'picked' && (
         <div className="grd-pool" role="group" aria-label="Colours to shuffle from">
           {poolColours.map((c) => (
             <label key={c.hex} className="grd-pool-opt">
@@ -633,14 +618,16 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
               <span className="grd-pool-name">{c.label}</span>
             </label>
           ))}
-          <p className="grd-pool-count" role="status">{live.length >= 2 ? `Random uses ${live.length} colours.` : 'Tick two or more colours.'}</p>
+          <p className="grd-pool-count" role="status">{live.length < 2 ? 'Tick two or more colours.' : panel ? `${live.length} picked. Random uses these.` : `Random uses ${live.length} colours.`}</p>
         </div>
       )}
-      {moreOpen && (
-        <div id="grd-gen-more" className="grd-gen-extra">
+    </>
+  )
+  const useAndBase = (
+    <>
           <RadioRow label="Use" options={USE_OPTIONS} value={isPro ? filters.use || '' : ''} locked={pressOutcome('use', isPro) === 'prompt'} onLocked={onPro} onChange={(v) => set({ use: v || null })} />
           <div className="grd-gen-row">
-            <span className="grd-gen-k" id="grd-gen-base">Base colour{!isPro && <span className="grd-gen-pro"> Pro</span>}</span>
+            <span className="grd-gen-k" id="grd-gen-base">Base colour{!isPro && <span className="grd-gen-pro"> <ToolIcon name="lock-simple" size={13} />Pro</span>}</span>
             <div className="grd-gen-base">
               {isPro ? (
                 <ColorPickerPop
@@ -650,17 +637,57 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
                   popClassName="grd-cpk-pop"
                 />
               ) : (
-                <button type="button" className="grd-gen-lockbtn" aria-label="Base colour (Pro)" onClick={onPro}><ToolIcon name="lock-simple" size={13} /></button>
+                <button type="button" className="grd-gen-lockbtn" aria-label="Base colour (Pro)" onClick={onPro}>
+                  {panel ? <><span className="grd-gen-none" aria-hidden="true" /><span>None</span><ToolIcon name="caret-down" size={13} /></> : <ToolIcon name="lock-simple" size={13} />}
+                </button>
               )}
-              <span className="grd-gen-hex">{base || 'None'}</span>
-              {base && <button type="button" className="grd-iconbtn" aria-label="Clear the base colour" onClick={() => set({ base: null })}><ToolIcon name="x" size={12} /></button>}
+              {(!panel || isPro) && <span className="grd-gen-hex">{base || 'None'}</span>}
+              {base && <button type="button" className={panel ? 'grd-linkbtn' : 'grd-iconbtn'} aria-label="Clear the base colour" onClick={() => set({ base: null })}>{panel ? 'Clear the base colour' : <ToolIcon name="x" size={12} />}</button>}
             </div>
           </div>
-          <FilterGroup label="Type" options={[ANY, ...GRAD_TYPES]} value={filters.types} coarse={coarse} lockedNote={typeNote} onChange={(types) => set({ types })} />
-          <FilterGroup label="Stops" options={COUNT_OPTIONS} value={filters.counts} coarse={coarse} lockedNote={stopsNote} onChange={(counts) => set({ counts })} />
-          <p className="grd-shuf-hint">{coarse ? 'Tap to add or remove.' : 'Shift-click to pick more than one.'}</p>
+    </>
+  )
+  const hint = coarse ? 'Tap to add or remove.' : 'Shift-click to pick more than one.'
+  // A kept type or count shows as the filled chip, with the reason under the row.
+  const keptType = panel && lockedType
+  const keptStops = panel && lockedStops
+  const typeAndStops = (
+    <>
+      <FilterGroup label="Type" options={[ANY, ...GRAD_TYPES]} value={keptType ? [lockedType] : filters.types} coarse={coarse}
+        lockedNote={keptType ? <>Type is kept on {lockedType}. <button type="button" className="grd-linkbtn" onClick={onFreeType}>Stop keeping it</button></> : typeNote}
+        onChange={(types) => set({ types })} />
+      <div className="grd-gen-stops">
+      <FilterGroup label="Stops" options={COUNT_OPTIONS} value={keptStops ? [lockedStops <= 5 ? lockedStops : ANY] : filters.counts} coarse={coarse}
+        lockedNote={keptStops ? `Kept stops hold the count at ${lockedStops}.` : stopsNote} onChange={(counts) => set({ counts })} />
+      {panel && !keptStops && <p className="grd-shuf-hint">{hint}</p>}
+      </div>
+    </>
+  )
+  const more = (
+    <button type="button" className="grd-gen-more" aria-expanded={moreOpen} aria-controls="grd-gen-more" onClick={onMore}>
+      {moreOpen ? 'Fewer options' : 'More options'}
+    </button>
+  )
+  return (
+    <ToolSection label="Random" className="grd-gen" aside={panel ? null : more}>
+      <RadioRow label="Hue" options={HUE_OPTIONS} value={filters.hue || ''} onChange={(v) => set({ hue: v || null })} />
+      <RadioRow label="Tone" options={TONE_OPTIONS} value={filters.tone || ''} onChange={(v) => set({ tone: v || null })} />
+      <RadioRow
+        label="Colours"
+        options={sources}
+        value={filters.source}
+        onBlocked={(o) => toast?.(o.reason, 'error')}
+        onChange={(v) => { set({ source: v }); setPickOpen(v === 'picked' && live.length < 2 ? true : v === 'picked' ? !pickOpen : false) }}
+      >
+        {panel && palettePoor && filters.source !== 'picked' && <p className="grd-gen-help">Make a palette with two or more colours to use Palette.</p>}
+      </RadioRow>
+      {pool}
+      {moreOpen && (
+        <div id="grd-gen-more" className="grd-gen-extra">
+          {panel ? <>{typeAndStops}{useAndBase}</> : <>{useAndBase}{typeAndStops}<p className="grd-shuf-hint">{hint}</p></>}
         </div>
       )}
+      {panel && more}
       <div className="sr-only" role="status">{summary}</div>
     </ToolSection>
   )
@@ -2206,8 +2233,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     const trigger = tuneTrigger.current || document.querySelector('.grd [data-tl-more] button')
     trigger?.focus()
   }
-  const [moreOpen, setMoreOpen] = useState(() => { try { return sessionStorage.getItem('vs-gradient-gen-more') === '1' } catch { return false } })
-  const toggleMore = () => setMoreOpen((o) => { try { sessionStorage.setItem('vs-gradient-gen-more', o ? '0' : '1') } catch { /* private mode */ } return !o })
+  const [moreChoice, setMoreChoice] = useState(() => readSession('vs-gradient-gen-more'))
+  const moreOpen = moreChoice ? moreChoice === '1' : !phoneBar
+  const toggleMore = () => { const next = moreOpen ? '0' : '1'; writeSession('vs-gradient-gen-more', next); setMoreChoice(next) }
   // The rail reads the stops left to right, so it is always a 90deg ramp in the
   // chosen space whatever the gradient's type — the design paints the gradient
   // itself there, which for a radial or conic would put no stop where its
@@ -2215,6 +2243,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)
   const railCss = gradientCssIn('Linear', 90, stops, supportsOklchGradients ? space : 'srgb')
   const presetOn = (p) => presetMatches(p, { type, angle, space, stops })
+  const presetPaint = (p) => gradientCssIn(p.type, p.angle, p.stops, supportsOklchGradients ? p.space : 'srgb')
   // One tile. The user's own palettes and the twelve starters share it but sit in
   // separate grids, so the starter grid always holds exactly its twelve.
   const renderPreset = (p, key) => {
@@ -2228,7 +2257,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         onClick={() => { applyPreset(p); setPresetsOpen(false) }}
         title={p.mine ? `Gradient from ${p.n}` : undefined}
       >
-        <span className="grd-preset-swatch" style={{ background: gradientCssIn(p.type, p.angle, p.stops, supportsOklchGradients ? p.space : 'srgb') }} aria-hidden="true" />
+        <span className="grd-preset-swatch" style={{ background: presetPaint(p) }} aria-hidden="true" />
         <span className="grd-preset-row">
           <span className="grd-preset-name">{p.n}</span>
           <span className="grd-preset-meta">{p.mine ? `${p.stops.length} stops` : p.type}</span>
@@ -2585,6 +2614,25 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const frameCap = STARTER_COLOURS.length
   const chipRow = rowColours.length > frameCap ? rowColours.slice(0, frameCap - 1) : rowColours
   const chip = (c) => <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
+  const genEl = (
+    <GenSection
+      filters={filters}
+      setFilters={setFilters}
+      isPro={isPro}
+      onPro={gateGuided}
+      moreOpen={moreOpen}
+      onMore={toggleMore}
+      coarse={coarse}
+      chips={chips}
+      poolColours={poolColours}
+      toast={toast}
+      summary={randomSummary}
+      lockedType={lockedType}
+      lockedStops={lockedStops}
+      panel={!phoneBar}
+      onFreeType={() => toggleGeometryLock('type')}
+    />
+  )
   const widePanel = !phoneBar && (
     <GradientPanel
       type={type}
@@ -2664,7 +2712,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           <button type="button" className="grd-fill-trigger" data-opens="fill" aria-label={`Fill style: ${styledFill ? previewAsLabel.label : 'Plain'}`} onClick={() => setInner('fill')} />
         </div>
       )}
-      onCloseDrill={() => setInner(null)}
       drill={inner?.startsWith('pick') ? {
         key: inner,
         body: <GradientPickPanel title={multi && !(isMesh && stops.length < 6) ? 'Selected colours' : `${panelName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop, isMesh)} colour`}
@@ -2673,7 +2720,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       } : inner === 'fill' ? {
         key: 'fill',
         body: <GradientFillPanel strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} onClose={() => setInner(null)} />,
+      } : presetsOpen ? {
+        key: 'presets',
+        body: <GradientPresetPanel mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} onClose={closePresets} />,
+      } : tuneOpen ? {
+        key: 'random',
+        body: <GradientRandomPanel onClose={closeTune}>{genEl}</GradientRandomPanel>,
       } : null}
+      onCloseDrill={() => { if (inner) setInner(null); else if (presetsOpen) closePresets(); else closeTune() }}
       code={codeEl}
       messages={<GradientMessages message={messages.message} onDismiss={messages.dismiss} older={keepGradients} />}
     />
@@ -2787,9 +2841,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           onRandom={pressRandom}
           tuneOpen={tuneOpen}
           tuneRef={tuneTrigger}
-          onTune={toggleTune}
+          onTune={() => { setInner(null); setPresetsOpen(false); toggleTune() }}
           presetsOpen={presetsOpen}
-          onPresets={() => setPresetsOpen(true)}
+          onPresets={() => { setInner(null); if (tuneOpen) toggleTune(); setPresetsOpen(!presetsOpen) }}
           onReverse={flip}
           canBack={canBack}
           canForward={canForward}
@@ -2953,26 +3007,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             </div>
           </ToolSection>
       </div>}
-      {tuneOpen && (
+      {phoneBar && tuneOpen && (
         <section className="grd-tune-tray" id="grd-random-settings" aria-label="Random settings"
           ref={tuneRef} tabIndex={-1} onKeyDown={event => {
             if (event.key === 'Escape' && !event.defaultPrevented && !event.target.closest('[role="dialog"]')) closeTune()
           }}>
-          <GenSection
-            filters={filters}
-            setFilters={setFilters}
-            isPro={isPro}
-            onPro={gateGuided}
-            moreOpen={moreOpen}
-            onMore={toggleMore}
-            coarse={coarse}
-            chips={chips}
-            poolColours={poolColours}
-            toast={toast}
-            summary={randomSummary}
-            lockedType={lockedType}
-            lockedStops={lockedStops}
-          />
+          {genEl}
           <button type="button" className="grd-tune-close" onClick={closeTune}>Done</button>
         </section>
       )}
@@ -3121,7 +3161,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         </div>
       )}
 
-      {presetsOpen && (
+      {phoneBar && presetsOpen && (
         <PresetsDialog onClose={closePresets}>
           {/* START FROM A PRESET. The person's own palettes come first (one-tap
               gradients of their saved colours), then the curated set. */}

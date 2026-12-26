@@ -70,7 +70,7 @@ export default function GradientToolbar({
       <span className="grd-bar-duo">
         <ToolButton icon="shuffle" className="grd-random" onClick={onRandom} title={randomTitle}>Random</ToolButton>
         <button ref={tuneRef} type="button" className="tl-btn tl-btn--quiet grd-bar-tune" onClick={onTune}
-          aria-label={`Random settings${narrowed ? ', on' : ''}`} title="Random settings"
+          data-opens="random" aria-label={`Random settings${narrowed ? ', on' : ''}`} title="Random settings"
           aria-expanded={tuneOpen} aria-controls={tuneOpen ? 'grd-random-settings' : undefined}>
           <ToolIcon name={tablet ? 'caret-down' : 'sliders-horizontal'} size={15} className="tl-btn-ico" />
           {!tablet && <span className="grd-bar-long">Random settings</span>}
@@ -78,7 +78,7 @@ export default function GradientToolbar({
           {dot}
         </button>
       </span>
-      <ToolButton className="grd-bar-presets" aria-haspopup="dialog" aria-expanded={presetsOpen} onClick={onPresets}>Presets</ToolButton>
+      <ToolButton className="grd-bar-presets" data-opens="presets" aria-expanded={presetsOpen} onClick={onPresets}>Presets</ToolButton>
       {!tablet && <ToolButton onClick={onReverse} title="Flip the stops">Reverse</ToolButton>}
       <span className="grd-bar-history">
         <ToolButton variant="square" icon="arrow-u-up-left" className="grd-back" onClick={canBack ? onBack : undefined}

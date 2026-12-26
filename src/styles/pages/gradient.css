@@ -845,6 +845,9 @@
 /* The label sits level with the first line of chips (28px tall, so 6px down), however many lines they take. */
 .grd .grd-gen-k { padding-top: 6px; font-size: 12px; line-height: 16px; color: var(--tl-dim); }
 .grd .grd-gen-pro { display: block; font-size: var(--fs-caption); font-weight: 600; line-height: 12px; letter-spacing: normal; color: var(--tl-dim); }
+.grd .grd-gen-pro svg { display: none; }
+.grd .grd-gen-stops { display: contents; }
+@media (min-width: 768px) { .grd .grd-gen-stops { display: block; min-width: 0; } }
 .grd .grd-gen-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .grd .tl-pill.grd-gen-chip {
   justify-content: center;
