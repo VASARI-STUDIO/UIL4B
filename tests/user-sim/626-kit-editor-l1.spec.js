@@ -1976,8 +1976,19 @@ for (const [what, leave] of [
       return texts.join(' ').includes('Zebrawood')
     }
     expect(await seen()).toBe(true)
-    await page.evaluate(leave)
-    await expect.poll(seen, { timeout: 5_000 }).toBe(false)
+    // Timed inside the page: drawing the next account's pages keeps this test's own process busy for seconds.
+    await page.evaluate(() => {
+      const before = [...document.querySelectorAll('iframe')]
+      window.__left = new Promise((done) => {
+        window.__countLeft = () => setTimeout(() => done({
+          words: [document.body.innerText, ...[...document.querySelectorAll('input,textarea')].map((el) => el.value)].join(' ').includes('Zebrawood'),
+          oldPages: before.filter((el) => el.isConnected).length,
+        }), 1000)
+      })
+    })
+    await page.evaluate(`window.__countLeft(); (${leave})()`)
+    expect(await page.evaluate(() => window.__left)).toEqual({ words: false, oldPages: 0 })
+    await expect.poll(seen, { timeout: 40_000 }).toBe(false)
     await page.waitForTimeout(1500)
     expect(await seen()).toBe(false)
   })
