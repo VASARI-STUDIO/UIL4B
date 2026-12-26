@@ -52,7 +52,7 @@ const Line = ({ d, guide }) => (
  * `bare` shows the gradient alone; `locked` leaves the picture unedited.
  */
 export default function GradientStage({
-  ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, bare, locked, phone, tablet, handlesHidden, onHandlesHidden,
+  ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, selecting = false, bare, locked, phone, tablet, handlesHidden, onHandlesHidden,
   railDrag, nameOf, onStopDown, onStopKey, onRelease, onSelect, onAdd, onStop, onCentre, onAngle, onPoint, onSpread, renderTag,
 }) {
   const large = useSyncExternalStore(watchLarge, readLarge, () => false)
@@ -101,7 +101,7 @@ export default function GradientStage({
   const chosen = Math.max(0, order.indexOf(active))
   const show = size && size.width > 0 && !bare && !locked && !hidden
   const view = show ? layoutStage({
-    type, ...size, angle, centre, phone, large, tablet, points, stops: shown, active: chosen, multi,
+    type, ...size, angle, centre, phone, large, tablet, points, stops: shown, active: chosen, multi: multi || selecting,
     dragging: !!drag || railDrag, fromRail: railDrag, heldRing,
   }) : null
 

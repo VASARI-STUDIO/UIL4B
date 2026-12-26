@@ -48,6 +48,7 @@
 
 @media (min-width: 768px) {
   .grd .grd-bar .grd-bar-presets[aria-expanded="true"], .grd .grd-bar .grd-bar-tune[aria-expanded="true"] { background: var(--row); }
+  .grd .grd-bar .grd-bar-more[aria-expanded="true"] { background: var(--row); border-radius: 99px; }
   .grd .grd-ps .grd-drill-body { padding-top: 12px; }
   .grd .grd-ps .grd-drill-body > .grd-gh:first-child { margin-top: 4px; }
   .grd .grd-ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }

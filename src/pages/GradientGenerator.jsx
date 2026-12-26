@@ -2423,6 +2423,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         <ToolMain>
           <GradientStage
             ref={stageRef}
+            selecting={selMode}
             handlesHidden={handlesHidden || (phoneBar && ['random', 'code', 'fill', 'presets'].includes(sheet))}
             onHandlesHidden={(next) => {
               const off = typeof next === 'function' ? next(handlesHidden) : next

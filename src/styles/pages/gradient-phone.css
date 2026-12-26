@@ -52,6 +52,8 @@
   .grd .grd-sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
   /* More below: the last 12 fade. The code never does. */
   .grd .grd-sheet:not(.grd-sheet--code) .grd-sheet-body[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 12px), transparent); }
+  /* The Stops sheet stops 5 under its circles, so its fade stays in that gap. */
+  .grd .grd-sheet.grd-sheet--stops .grd-sheet-body[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 5px), transparent); }
   .grd.tl .grd-sheet-in { display: flow-root; padding: 0 20px 8px; }
 
   .grd.tl .grd-sheet-in .grd-stops-sec > .grd-sech { position: sticky; top: 0; z-index: 2; height: 52px; margin: 0; padding-right: 40px; background: var(--ground); }
@@ -87,6 +89,7 @@
   .grd.tl .grd-sheet-in .grd-chips { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 4px 20px; }
   .grd.tl .grd-sheet-in .grd-chips > * { flex: none; width: 44px; height: 44px; min-width: 44px; border-radius: 50%; }
 
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at { font-size: 15px; font-weight: 500; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
   .grd.tl .grd-sheet-in .grd-tabs button { height: 44px; }
   .grd.tl .grd-sheet-in .grd-shape { margin: 0; padding: 14px 0 4px; min-height: 90px; box-sizing: border-box; }
   .grd.tl .grd-sheet-in .grd-ang .grd-wheel { display: none; }
@@ -95,11 +98,11 @@
   .grd.tl .grd-sheet-in .grd-shape .grd-num, .grd.tl .grd-sheet-in .grd-shape .grd-angle-input { height: 48px; font-size: 16px; }
   .grd.tl .grd-sheet-in .grd-shape .grd-blend .grd-blend-sel { height: 48px; min-height: 48px; font-size: 16px; }
   .grd.tl .grd-sheet-in .grd-shape--blend .grd-blend { flex-direction: column; align-items: stretch; gap: 6px; }
-  .grd .grd-scale { position: relative; height: 48px; margin: 14px -20px 0; overflow: hidden; touch-action: none; cursor: ew-resize; }
+  .grd .grd-scale { position: relative; height: 48px; margin: 1px -20px 13px; overflow: hidden; touch-action: none; cursor: ew-resize; }
   .grd .grd-tick { position: absolute; bottom: 0; width: 1px; height: 8px; background: var(--edge); }
   .grd .grd-tick.is-major { height: 16px; background: var(--t62); }
   .grd .grd-tick b { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); font: 500 13px var(--font); font-variant-numeric: tabular-nums; color: var(--t72); }
-  .grd .grd-scale-mark { position: absolute; left: 50%; bottom: 0; width: 2px; height: 24px; margin-left: -1px; background: var(--ink); }
+  .grd .grd-scale-mark { position: absolute; left: 50%; bottom: 0; width: 3px; height: 24px; margin-left: -1.5px; background: var(--ink); }
 
   /* See the code: text tabs, the code at full length, the copy button at the foot. */
   .grd.tl .grd-sheet-in .grd-code { height: auto; gap: 0; margin: 0; padding-top: 0; border: 0; border-radius: 0; background: none; overflow: visible; }

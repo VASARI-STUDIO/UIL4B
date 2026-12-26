@@ -195,7 +195,7 @@ export function Stops({
               <button type="button" className="grd-stop-select" data-stop={i} aria-pressed={on} aria-label={`Select stop ${i + 1}, ${hex}`}
                 title={name} onClick={(e) => onSelectRow(i, e)} onPointerDown={(e) => onHold(i, e)}
                 onPointerUp={onHoldEnd} onPointerCancel={onHoldEnd} onPointerLeave={onHoldEnd}>
-                <span className="grd-st-role">{point ? `${Math.round(point.x)} across, ${Math.round(point.y)} down` : mesh && n < 6 ? '' : name}</span>
+                <span className={`grd-st-role${point ? ' grd-st-at' : ''}`}>{point ? `${Math.round(point.x)} across, ${Math.round(point.y)} down` : mesh && n < 6 ? '' : name}</span>
               </button>
               {!point && (
                 <span className="grd-st-pos" onFocus={(e) => { if (!on) onSelectRow(i, e) }}>
