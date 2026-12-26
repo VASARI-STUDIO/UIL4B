@@ -32,7 +32,7 @@ import { go, watch } from './helpers.js'
 import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 const CASES = [
-  { route: '/create/tint', sels: ['.tl-btn--square', '.tl-btn--quiet', '.tl-pill'] },
+  { route: '/create/tint', sels: ['.tn .tf-bar .tf-b', '.tn .tn-ib'] },
   { route: '/discover/buttons', sels: ['.lbry-filter'] },
   { route: '/community', sels: ['.cm-more'] },
   { route: '/discover', sels: ['.srf-door--today .srf-td-l'] },

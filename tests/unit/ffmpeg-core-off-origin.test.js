@@ -183,8 +183,8 @@ test('dist/assets stays within a few MB, not tens', { skip }, () => {
   // FAQ blocks, the /compare pages, the Learn FAQ and the batch 2 tool
   // redesigns. The ffmpeg regression (tens of MB) is still far above this.
   //
-  // Moved from 9,500,000. The kit editor adds about 338 KB, and
-  // the same tree without it is about 9.25 MB: 237 KB is the four kits' word lists
+  // Moved from 9,750,000. With the kit editor a test-mode build is 9,873,948 bytes.
+  // The editor is about 338 KB of that: 237 KB is the four kits' word lists
   // (src/data/kitSlots), each its own chunk that loads only when that kit is
   // opened for editing, and 95 KB is the editor itself. The ffmpeg regression
   // (tens of MB) is still far above this.

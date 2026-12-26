@@ -1,30 +1,26 @@
 import { test, expect } from './base.js'
-import { go, watch, openTintControls } from './helpers.js'
+import { go, watch, tintYours, tintHexField, tintRamp, tintStepButton } from './helpers.js'
 
 // Tint names the step the typed colour sits on, and marks it on the
 // lightness chart. Palette Explore opens on Suggested. Icon group cards are one
 // size and the locked ones link to /plans. Font popups use specimen rows.
 
 test.describe('Tint: where your colour sits', () => {
-  test('a mid blue is step 500, marked on its bar and its cell', async ({ page }) => {
+  test('a mid blue is step 500, and that one step is marked as yours', async ({ page }) => {
     watch(page, 'designer reading a tint ramp')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/tint')
-    await openTintControls(page)
-    await expect(page.getByRole('button', { name: 'Your colour: 500' })).toBeVisible()
-    await expect(page.locator('.tt-cell[data-yours="true"]')).toHaveAttribute('title', '500 · #2563EB')
-    // One bar is marked, and it is the sixth of eleven: step 500.
-    const marked = await page.locator('.tt-bar').evaluateAll((bars) => bars.map((b, i) => (b.classList.contains('tt-bar--yours') ? i : -1)).filter((i) => i >= 0))
-    expect(marked).toEqual([5])
-    await expect(page.locator('#tt-chart-desc')).toContainText('Your colour: 500')
+    await expect(tintYours(page)).toHaveCount(1)
+    await expect(tintYours(page)).toHaveAttribute('data-step', '500')
+    await expect(tintHexField(page)).toHaveValue('#2563EB')
+    expect((await tintRamp(page))[5]).toBe('#2563EB')
   })
 
-  test('the control keeps its height at 390', async ({ page }) => {
+  test('the step chooser on your colour keeps its height at 390', async ({ page }) => {
     watch(page, 'phone user reading a tint ramp')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/tint')
-    await openTintControls(page)
-    const h = await page.getByRole('button', { name: 'Your colour: 500' }).evaluate((el) => el.getBoundingClientRect().height)
+    const h = await tintStepButton(page).evaluate((el) => el.getBoundingClientRect().height)
     expect(h).toBeGreaterThanOrEqual(20)
   })
 })

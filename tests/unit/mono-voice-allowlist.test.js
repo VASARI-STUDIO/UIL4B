@@ -355,9 +355,12 @@ const ALLOWED = {
     '.srf .lidx-hit mark': 'code',
   },
   'pages/tint.css': {
-    '.tt .tt-hex-input': 'hex',
-    '.tt .tt-note-hex': 'hex',
-    '.tt .tt-tip-hex': 'hex',
+    '.tn-hex': 'hex',
+    '.tn .tn-entry input': 'hex',
+    '.tn-big': 'hex',
+    '.tn-striprow > span:not(.tn-stripmore)': 'hex',
+    ':root .tn-pop .cpk-hex': 'hex',
+    '.tn[data-layout="phone"] .tn-hexp': 'hex',
   },
   'pages/tool-layout.css': {
     ':is(.tl, .tl-sheet-layer) .tl-code': 'code',
