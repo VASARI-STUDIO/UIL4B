@@ -11,12 +11,13 @@ const SAYING_ROW = 'calc(var(--yours, 6rem) + 3.5rem)'
 
 export default function TintScale({ ramp, at, layout, large, label, onPut, ...stepProps }) {
   const scale = useRef(null)
-  // With enlarged text the tiles stack past the screen, so the scale opens on your colour, and again
+  const saying = !!stepProps.place.messages
+  // With enlarged text, or a message on a short phone, the tiles run past the screen, so the scale opens on your colour, and again
   // whenever your tile changes size.
   useEffect(() => {
     const box = scale.current
     const tile = box?.querySelector('.tn-yours')
-    if (!large || !tile || typeof ResizeObserver === 'undefined') return undefined
+    if (!(large || saying) || !tile || typeof ResizeObserver === 'undefined') return undefined
     const watch = new ResizeObserver(() => {
       const a = box.getBoundingClientRect()
       const b = tile.getBoundingClientRect()
@@ -25,7 +26,7 @@ export default function TintScale({ ramp, at, layout, large, label, onPut, ...st
     watch.observe(tile)
     watch.observe(box)
     return () => watch.disconnect()
-  }, [large, layout, at])
+  }, [large, saying, layout, at])
   // Moving your colour draws its controls in another tile, so the keyboard's place moves with it.
   const moved = useRef(false)
   useEffect(() => {

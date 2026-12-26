@@ -261,8 +261,9 @@ export default function TintTool({ onCopy, toast }) {
     toast?.(`Using ${cols.length} colour${cols.length > 1 ? 's' : ''} from your palette`)
   }
 
-  const copyHex = (hex) => {
-    onCopy?.(hex)
+  // The step says Copied only once the clipboard has it.
+  const copyHex = async (hex) => {
+    if ((await onCopy?.(hex)) === false) return
     setCopiedHex(hex)
     setTimeout(() => setCopiedHex((h) => (h === hex ? '' : h)), 1000)
   }

@@ -244,3 +244,37 @@ for (const width of [390, 360]) {
     })
   })
 }
+
+test('a copy the browser refuses is never called copied', async ({ page }) => {
+  watch(page, 'designer whose browser blocks the clipboard')
+  await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/create/tint')
+  await page.getByRole('button', { name: /^Copy 700/ }).click()
+  await expect(page.getByText('Failed to copy')).toBeVisible()
+  // Read once: the label lasts a second, so a check that waits would miss it.
+  expect(await page.locator('.tn-scale').textContent()).not.toContain('Copied')
+})
+
+test('a wrong code at 320 by 600 keeps its field and message in view', async ({ page }) => {
+  watch(page, 'someone on a small phone who mistypes a code')
+  await page.setViewportSize({ width: 320, height: 600 })
+  await go(page, '/create/tint')
+  await page.locator('#tn-hex').fill('#12')
+  await page.locator('#tn-hex').press('Enter')
+  await expect(page.locator('.tn-say')).toBeVisible()
+  await expect(page.locator('#tn-hex')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.tn-say')).toBeInViewport({ ratio: 1 })
+})
+
+for (const [width, height] of [[768, 1024], [1440, 900]]) {
+  test(`${width}: the step list shows every step without scrolling`, async ({ page }) => {
+    watch(page, `designer moving a colour at ${width}px`)
+    await page.setViewportSize({ width, height })
+    await go(page, '/create/tint')
+    await page.locator('#tn-pickstep').click()
+    const list = page.locator('#tn-pickstep-list')
+    await expect(list.getByRole('option')).toHaveCount(11)
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+  })
+}
