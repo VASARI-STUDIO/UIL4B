@@ -2667,7 +2667,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       onCloseDrill={() => setInner(null)}
       drill={inner?.startsWith('pick') ? {
         key: inner,
-        body: <GradientPickPanel title={isMesh && stops.length < 6 ? `Point ${activeStop + 1} colour` : multi ? 'Selected colours' : `${stopName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop)} colour`}
+        body: <GradientPickPanel title={multi && !(isMesh && stops.length < 6) ? 'Selected colours' : `${panelName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop, isMesh)} colour`}
           value={(stops[activeStop] || stops[0]).color} groups={pickGroups} onClose={() => setInner(null)}
           onChange={(hex) => updateStops(targetsFor(activeStop), { color: hex })} />,
       } : inner === 'fill' ? {

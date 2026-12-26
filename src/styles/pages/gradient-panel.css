@@ -101,8 +101,8 @@
   .grd .grd-blend .menu-select, .grd .grd-blend .grd-blend-sel, .grd .grd-blend button { width: 100%; height: 40px; min-height: 40px; }
   .grd .grd-side .grd-blend .grd-blend-sel { padding: 0 10px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); box-shadow: none; color: var(--ink); font: 500 14px var(--font); }
   /* The drawing has a plain down arrow here, not the shared up-and-down one. */
-  .grd .grd-side :is(.grd-blend-sel, .grd-paint-src) .menu-select-caret { display: none; }
-  .grd .grd-side :is(.grd-blend-sel, .grd-paint-src)::after { content: ""; flex: none; width: 6px; height: 6px; margin: 0 3px 3px auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .grd .grd-side :is(.grd-blend-sel, .grd-paint-src, .grd-nota) .menu-select-caret { display: none; }
+  .grd .grd-side :is(.grd-blend-sel, .grd-paint-src, .grd-nota)::after { content: ""; flex: none; width: 6px; height: 6px; margin: 0 3px 3px auto; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
   .grd .grd-kp { display: grid; justify-items: center; }
   .grd .grd-round { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--t72); }
   .grd .grd-round.is-on { color: var(--ink); border-color: var(--ink); }
