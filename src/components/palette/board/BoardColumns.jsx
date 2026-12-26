@@ -57,9 +57,9 @@ export default function BoardColumns({
       {colors.map((raw, i) => {
         const hex = raw.toUpperCase()
         const sim = sims?.[i]
-        const top = textColorForBg(raw)
-        const ink = textColorForBg(sim || raw)
-        const ratio = shownRatio(contrastRatio(raw, top), 1)
+        const ink = textColorForBg(raw)
+        const topInk = textColorForBg(sim || raw)
+        const ratio = shownRatio(contrastRatio(raw, ink), 1)
         const role = roles[i]
         const isLocked = locked.has(i)
         const sel = picked === i
@@ -74,7 +74,7 @@ export default function BoardColumns({
             role="group"
             aria-label={`${role} ${raw}`}
             className={['pal-col', ink === '#FFFFFF' && 'lt', sel && 'sel', sim && 'sim', over === i && 'over', animIdx?.has(i) && 'in', outIdx === i && 'out'].filter(Boolean).join(' ')}
-            ref={(el) => { columnRefs.current[i] = el; vars({ '--c': raw, '--fg': ink, '--fgt': top, '--ct': sim || raw, '--sim': sim || raw })(el) }}
+            ref={(el) => { columnRefs.current[i] = el; vars({ '--c': raw, '--fg': ink, '--fgt': topInk, '--ct': sim || raw, '--sim': sim || raw })(el) }}
             draggable
             onDragStart={(e) => {
               from.current = i
@@ -148,8 +148,8 @@ export default function BoardColumns({
                 {copied === i ? <>Copied<ToolIcon name="check" size={16} /></> : <>{hex}<ToolIcon name="copy" size={16} /></>}
               </button>
               <div className="pal-nm" title={names[i]}>{names[i]}</div>
-              <div className="pal-ct" role="img" aria-label={`${ratio}:1 contrast with ${top === '#000000' ? 'dark' : 'light'} text`}>
-                <span>{top === '#000000' ? 'Black' : 'White'} <span className="pal-ct-w">text</span></span>
+              <div className="pal-ct" role="img" aria-label={`${ratio}:1 contrast with ${ink === '#000000' ? 'dark' : 'light'} text`}>
+                <span>{ink === '#000000' ? 'Black' : 'White'} <span className="pal-ct-w">text</span></span>
                 <span>{ratio}:1</span>
               </div>
             </div>

@@ -1,17 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import Menu from '../../menu/Menu'
-import { ToolIcon } from '../../tool/ToolLayout'
+import BoardIcon from './BoardIcon'
 
 // The order things give up their place when the row runs out of room.
 const STEPS = ['vision', 'back-icon', 'add-icon', 'system', 'explore', 'add', 'back']
 
-// `parts` holds each control's node; `menuFor[id]` the More rows that stand in
+// `parts` holds each control's node; `menuFor[id]` the More row that stands in
 // for it once it has left the row. `measureKey` changes when a label does.
-export default function BoardToolbar({ parts, menuFor, extra, measureKey }) {
+export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measureKey }) {
   const barRef = useRef(null)
   const [width, setWidth] = useState(0)
   const [fit, setFit] = useState({ key: '', step: 0 })
-  const [more, setMore] = useState(null) // { keyboard, anchor } while open
 
   useLayoutEffect(() => {
     const bar = barRef.current
@@ -33,35 +31,21 @@ export default function BoardToolbar({ parts, menuFor, extra, measureKey }) {
   }, [key, fit])
 
   const gone = new Set(STEPS.slice(0, step))
-  const items = [
-    ...STEPS.filter((id) => gone.has(id) && menuFor[id]).flatMap((id) => menuFor[id]),
-    ...extra,
-  ]
   const show = (id) => (gone.has(id) ? null : parts[id]?.(gone.has(`${id}-icon`)))
+  const folded = () => ['back', 'system', 'vision', 'add', 'explore'].filter((id) => gone.has(id) && menuFor[id]).map((id) => menuFor[id])
 
   return (
     <div className="pal-bar" role="toolbar" aria-label="Palette tools" ref={barRef}>
       {show('back')}{show('seed')}{show('system')}{show('add')}
-      {parts.undo()}{parts.redo()}{parts.roll()}
+      <span className="pal-bar-pair">{parts.undo()}{parts.redo()}</span>
+      {parts.roll()}
       <span className="pal-bar-gap" />
       {show('explore')}{show('vision')}
-      <span className="pal-bar-item">
-        <button
-          type="button"
-          className={more ? 'tl-btn pal-b pal-b--icon is-on' : 'tl-btn pal-b pal-b--icon'}
-          aria-label="More tools"
-          title="More tools"
-          aria-haspopup="menu"
-          aria-expanded={!!more}
-          onClick={(e) => { const next = { keyboard: e.detail === 0, anchor: e.currentTarget }; setMore((cur) => (cur ? null : next)) }}
-        >
-          <ToolIcon name="dots-three" size={18} />
-        </button>
-      </span>
+      <button type="button" className={moreOpen ? 'pal-b pal-b--icon pal-b--more is-on' : 'pal-b pal-b--icon pal-b--more'} aria-label="More tools" title="More tools" aria-haspopup="menu" aria-expanded={moreOpen}
+        onClick={(e) => onMore(e.currentTarget, folded())}>
+        <BoardIcon name="dots-three-wide" size={22} />
+      </button>
       {parts.preview()}{parts.save()}
-      {more && (
-        <Menu open onClose={() => setMore(null)} anchor={more.anchor} viaKeyboard={more.keyboard} label="More tools" items={items} />
-      )}
     </div>
   )
 }

@@ -201,6 +201,8 @@ import '../styles/pages/palette-new.css'
 import BoardToolbar from '../components/palette/board/BoardToolbar'
 import BoardColumns from '../components/palette/board/BoardColumns'
 import BoardDock from '../components/palette/board/BoardDock'
+import BoardMenu from '../components/palette/board/BoardMenu'
+import BoardIcon from '../components/palette/board/BoardIcon'
 import { requestFeedbackDialog } from '../utils/errorReport'
 import { shownRatio } from '../utils/shownRatio'
 
@@ -830,6 +832,10 @@ const SUBMIT_SURFACE = 'palette'
 // only that one routes through the hook. Copying a single hex, a tint row or a
 // share link stays on `onCopy` and is not an activation — see
 // src/config/activationExports.js for why that decision lives in CreateTool.
+const ShirtRail = lazy(() => import('../components/palette/board/ShirtRail'))
+
+const sentence = (s) => s.charAt(0) + s.slice(1).toLowerCase()
+
 export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const { design, setPalette, saveProject, saveColourToProject, projects, projectsLoading, projectCountPending, canSaveProjects, parkWorkingDesign, sayProjectKept } = useProject()
   const saveOver = useSaveOver()
@@ -1448,6 +1454,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [sliding, setSliding] = useState(false)
   const [allOn, setAllOn] = useState(false)
   const desk = useMediaQuery('(min-width: 1024px)')
+  const [barMenu, setBarMenu] = useState(null) // wide screens: { kind, anchor, folded, title }
   const saveButtonRef = useRef(null)
   useEffect(() => {
     if (!sliding) return undefined
@@ -2011,7 +2018,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       const dockedHeld = wideDock && galleryOpen && !saveOpen && !imgOpen && !histOpen
       if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer')) closeAllMenus()
       // A press on the wide board closes an open colour menu but keeps the picked colour.
-      if (ctxMenu && e.target.closest('[data-pal-keep]') && !e.target.closest('[data-pal=more]')) setCtxMenu(null)
+      if (ctxMenu && e.target.closest('[data-pal-keep]') && !e.target.closest('[data-pal=more], [data-pal-menu]')) setCtxMenu(null)
       if (!e.target.closest('.plb-pop, .v3m-layer, [data-pal-keep], .pal-pick-pop') && (anyPopover || e.target.closest('.plb-col') !== columnRefs.current[toolsIdx])) {
         // An open panel that held focus hands it back to its opener, unless the
         // press landed on something that takes focus itself. The press's own
@@ -3532,40 +3539,128 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
   const back = backDestination(location.pathname)
   const barButton = (label, props, children) => (
-    <button type="button" className="tl-btn pal-b" aria-label={label} {...props}>{children}</button>
+    <button type="button" className="pal-b" aria-label={label} {...props}>{children}</button>
   )
+  const barOpen = (kind, anchor, extra) => setBarMenu(cur => (cur?.kind === kind ? null : { kind, anchor, ...extra }))
+  const barPick = (kind, label, name, value) => barButton(name, { 'aria-haspopup': 'menu', 'aria-expanded': barMenu?.kind === kind, className: barMenu?.kind === kind || (kind === 'vision' && activeVision !== 'normal') ? 'pal-b is-on' : 'pal-b', onClick: (e) => barOpen(kind, e.currentTarget) }, <>{label && <span className="pal-b-lbl">{label}</span>}<span>{value}</span><BoardIcon name="caret-down" size={14} /></>)
+  const barHistory = (label, icon, can, run, keys) => barButton(label, { className: 'pal-b pal-b--icon', disabled: !can, onClick: run, title: `${label} (${mod}+${keys})` }, <BoardIcon name={icon} />)
+  const systemName = systemOptions.find(o => o.value === harmony)?.label
+  const visionName = visionOptions.find(o => o.value === activeVision)?.short
   const barParts = !desk ? null : {
-    back: (iconOnly) => barButton(back.label, { onClick: () => navigate(back.to, { state: back.state }), title: back.label }, <><ToolIcon name="arrow-left" size={16} />{!iconOnly && 'All tools'}</>),
-    seed: () => <span className="pal-bar-item">{seedChip(false)}</span>,
-    system: () => <span className="pal-bar-item">{systemSelect()}</span>,
-    add: (iconOnly) => barButton('Add a colour', { onClick: addCol }, <><ToolIcon name="plus" size={16} />{!iconOnly && 'Add colour'}</>),
-    undo: () => historyButton('undo'),
-    redo: () => historyButton('redo'),
-    roll: () => <ToolButton icon="shuffle" iconSize={14} kbd="SPACE" onClick={randomize} className="plb-random pal-b" aria-label="Randomise">Randomise</ToolButton>,
-    explore: () => <span className="plb-menuwrap"><ToolButton className="pal-b" onClick={(e) => (galleryOpen ? closeAllMenus() : openGallery('variations', e.currentTarget, e.detail > 0))} aria-label="Explore palettes and brands" aria-haspopup="dialog" aria-expanded={galleryOpen}>Explore</ToolButton></span>,
-    vision: () => <span className="pal-bar-item">{visionSelect()}</span>,
-    preview: () => <ToolButton icon="eye" className="plb-preview-btn pal-b" {...warmPreview} onClick={openPreview} aria-label="Preview" aria-haspopup="dialog" aria-expanded={!!preview}>Preview</ToolButton>,
+    back: (iconOnly) => barButton(back.label, { onClick: () => navigate(back.to, { state: back.state }), title: back.label }, <><BoardIcon name="arrow-left" />{!iconOnly && 'All tools'}</>),
+    seed: () => <span className="pal-bar-item pal-seed">{seedChip(false)}</span>,
+    system: () => barPick('system', 'System', `Colour system: ${systemName}`, systemName),
+    add: (iconOnly) => barButton('Add a colour', { onClick: addCol, className: iconOnly ? 'pal-b pal-b--icon' : 'pal-b' }, <><BoardIcon name="plus" />{!iconOnly && 'Add colour'}</>),
+    undo: () => barHistory('Undo', 'arrow-u-up-left', canUndo, undoPalette, 'Z'),
+    redo: () => barHistory('Redo', 'arrow-u-up-right', canRedo, redoPalette, 'Shift+Z'),
+    roll: () => barButton('Randomise', { className: 'pal-b pal-b--out pal-roll', onClick: randomize }, <><BoardIcon name="shuffle" /><span>Randomise</span><span className="pal-key">Space</span></>),
+    explore: () => <span className="plb-menuwrap">{barButton('Explore palettes and brands', { className: galleryOpen ? 'pal-b is-on' : 'pal-b', 'aria-haspopup': 'dialog', 'aria-expanded': galleryOpen, onClick: (e) => (galleryOpen ? closeAllMenus() : openGallery('variations', e.currentTarget, e.detail > 0)) }, 'Explore')}</span>,
+    vision: () => barPick('vision', activeVision === 'normal' ? '' : 'Vision', `Colour vision check: ${visionName}`, activeVision === 'normal' ? 'Vision' : visionName),
+    preview: () => barButton('Preview', { className: 'pal-b pal-b--out pal-pv', ...warmPreview, onClick: openPreview, 'aria-haspopup': 'dialog', 'aria-expanded': !!preview }, <><span className="pal-pw"><Suspense fallback={null}><ShirtRail colors={adjusted} theme={siteTheme === 'dark' ? 'dark' : 'light'} page={230} /></Suspense></span><span>Preview</span></>),
     save: () => (
       <span className="plb-menuwrap plb-savewrap">
         <button type="button" ref={saveButtonRef} className={`tl-btn pal-b${saveOpen ? '' : ' tl-btn--accent'}${coachOn && coachBeat === 1 ? ' is-coached' : ''}`} aria-label="Save or share" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={() => toggleMenu(saveOpen, setSaveOpen)}>Save or share</button>
       </span>
     ),
   }
+  const reopen = (kind, title) => () => setBarMenu({ kind, anchor: barMenu.anchor, title })
   const barMenus = {
-    back: [{ id: 'back', label: back.label, onSelect: () => navigate(back.to, { state: back.state }) }],
-    add: [{ id: 'add', label: 'Add a colour', onSelect: addCol }],
-    system: [...systemOptions.map(o => ({ id: `sys-${o.value}`, label: `System: ${o.label}`, pro: !!o.mark, onSelect: () => { const h = HARMONIES.find(x => x.id === o.value); if (h) pickHarmony(h) } })), 'sep'],
-    vision: [...visionOptions.map(o => ({ id: `vis-${o.value}`, label: `Vision: ${o.label}`, onSelect: () => changeVision(o.value) })), 'sep'],
-    explore: [{ id: 'explore', label: 'Explore palettes and brands', onSelect: () => openGallery('variations') }],
+    back: { id: 'back', label: back.label, icon: 'arrow-left', onSelect: () => navigate(back.to, { state: back.state }) },
+    system: { id: 'system', label: 'System', hint: systemName, kind: 'system' },
+    vision: { id: 'vision', label: 'Vision', icon: 'eye', hint: visionName, kind: 'vision' },
+    add: { id: 'add', label: 'Add colour', icon: 'plus', onSelect: addCol },
+    explore: { id: 'explore', label: 'Explore', icon: 'ramp', onSelect: () => openGallery('variations') },
   }
-  const barExtra = [
-    { id: 'gradient', label: 'Open in Gradient', onSelect: openInGradient },
-    { id: 'contrast', label: 'Check contrast', onSelect: () => openInContrast() },
-    { id: 'history', label: 'History', onSelect: () => { closeAllMenus(); setHistOpen(true) } },
-    { id: 'reset', label: 'Reset palette', onSelect: resetPalette },
-    { id: 'keys', label: 'Keyboard shortcuts', onSelect: () => { closeAllMenus(); setKeysOpen(true) } },
-    { id: 'feedback', label: 'Send feedback', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
-  ]
+  const barItems = () => {
+    // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
+    if (barMenu.kind === 'system') return systemOptions.flatMap((o, k) => [...(k === 2 && !isPro ? ['sep'] : []), { id: o.value, label: o.label, note: o.note, detail: o.desc, lead: o.icon, pro: !!o.mark, checked: o.value === harmony, onSelect: () => { const h = HARMONIES.find(x => x.id === o.value); if (h) pickHarmony(h) } }])
+    if (barMenu.kind === 'vision') {
+      return [
+        // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
+        ...visionOptions.flatMap((o, k) => [...(k === 1 ? ['sep'] : []), { id: o.value, label: o.label, detail: o.desc, lead: o.icon, checked: o.value === activeVision, onSelect: () => changeVision(o.value) }]),
+        { node: () => <p className="pal-mfoot">{VISION_NOTE}</p> },
+      ]
+    }
+    const folded = barMenu.folded.map(row => (row.kind ? { ...row, onSelect: reopen(row.kind, row.label) } : row))
+    return [
+      ...folded, ...(folded.length ? ['sep'] : []),
+      { id: 'gradient', label: 'Open in Gradient', icon: 'gradient', onSelect: openInGradient },
+      { id: 'contrast', label: 'Check contrast', icon: 'contrast', onSelect: () => openInContrast() },
+      { id: 'history', label: 'History', icon: 'clock', onSelect: () => { closeAllMenus(); setHistOpen(true) } },
+      'sep',
+      // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
+      { id: 'reset', label: 'Reset palette', icon: 'arrow-counter-clockwise', onSelect: resetPalette },
+      { id: 'keys', label: 'Keyboard shortcuts', icon: 'keyboard', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } },
+      { id: 'feedback', label: 'Send feedback', icon: 'chat-text', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
+    ]
+  }
+  const insertMany = (at, n) => {
+    if (n > (isPro ? HARD_MAX : PRO_MAX) - colors.length) {
+      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, colors, limit: PRO_MAX, max: HARD_MAX })
+      return
+    }
+    insertBetweenMany(at, n)
+  }
+  // The colour menu (and the menu on a join) at 1024px and wider.
+  const colourMenu = () => {
+    const { i, anchor } = ctxMenu
+    if (ctxMenu.kind === 'gap') {
+      const counts = [1, 2, 3, 4].filter(n => n <= HARD_MAX - colors.length)
+      return (
+        <BoardMenu label="Insert colours" width={232} anchor={columnRefs.current[i + 1]?.querySelector('.pal-gap')} onClose={() => setCtxMenu(null)}
+          place={({ width }) => { const r = columnRefs.current[i + 1].querySelector('.pal-gap').getBoundingClientRect(); return { x: r.left + 14 - width / 2, y: r.top + r.height / 2 + 26 } }}
+          items={[{ node: (run) => (counts.length === 0 ? <p className="pal-mfoot">Palette is full at {HARD_MAX} colours</p> : (
+            <>
+              <div className="pal-mh" aria-hidden="true">Add here</div>
+              <div className="pal-adds">
+                {counts.map(n => {
+                  const pro = colors.length + n > (isPro ? HARD_MAX : PRO_MAX)
+                  return <button key={n} type="button" role="menuitem" tabIndex={-1} aria-label={`Insert ${n} ${n === 1 ? 'colour' : 'colours'}${pro ? ', with Pro' : ''}`} onClick={run(() => insertMany(i, n))}><b>{n}</b>{pro && <span>Pro</span>}</button>
+                })}
+              </div>
+              <p className="pal-mnote">New colours blend the two beside them.</p>
+            </>
+          )) }]} />
+      )
+    }
+    const role = sentence(roleLabel(harmony, i))
+    const row = (id, label, icon, onSelect, more) => ({ id, label, icon, onSelect, ...more })
+    const insert = (side) => () => {
+      const added = side < 0
+        ? insertAt(i, midColor(colors[Math.max(0, i - 1)], colors[i]))
+        : insertAt(i + 1, midColor(colors[i], colors[Math.min(colors.length - 1, i + 1)]))
+      ctxReturnRef.current = side < 0 && added ? i + 1 : i
+    }
+    const at = ctxMenu
+    return (
+      <BoardMenu key={`${i}-${at.x}-${at.y}`} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
+        place={() => (at.triggerTop != null
+          ? { x: (columnRefs.current[i]?.getBoundingClientRect().left ?? at.x) + 12, y: (columnRefs.current[i]?.getBoundingClientRect().top ?? 0) + 44 }
+          : { x: at.x, y: at.y })}
+        items={[
+          row('copy', 'Copy hex', 'copy', () => onCopy?.(adjusted[i])),
+          row('edit', 'Edit colour', 'sliders-horizontal', () => showTab(i, 'edit')),
+          row('tints', 'Tints', 'ramp', () => showTab(i, 'tints')),
+          row('values', 'Values', 'code', () => showTab(i, 'values')),
+          row('near', 'Nearest', 'tag', () => showTab(i, 'near'), { pro: planKnown && !isPro }),
+          'sep',
+          row('save', 'Save to project', 'bookmark', () => openSaveColour(i)),
+          row('seed', 'Start from this', 'seed', () => setFromSeedInput(adjusted[i])),
+          row('contrast', 'Check contrast', 'contrast', () => openInContrast(i)),
+          row('lock', locked.has(i) ? 'Unlock' : 'Lock', locked.has(i) ? 'lock-simple' : 'lock-simple-open', () => toggleLock(i)),
+          'sep',
+          { dir: 'Move', icon: 'arrows-left-right', buttons: [
+            { id: 'ml', label: 'Move left', icon: 'arrow-left', disabled: i === 0, onSelect: () => { swapCols(i, 'left'); ctxReturnRef.current = i - 1 } },
+            { id: 'mr', label: 'Move right', icon: 'arrow-right', disabled: i === colors.length - 1, onSelect: () => { swapCols(i, 'right'); ctxReturnRef.current = i + 1 } },
+          ] },
+          { dir: 'Add', icon: 'plus', buttons: [
+            { id: 'al', label: 'Add a colour to the left', text: 'Left', onSelect: insert(-1) },
+            { id: 'ar', label: 'Add a colour to the right', text: 'Right', onSelect: insert(1) },
+          ] },
+          ...(colors.length > 2 ? ['sep', row('remove', 'Remove', 'trash', () => removeCol(i), { danger: true })] : []),
+        ]} />
+    )
+  }
 
   return (
     // `data-board-source` is the instrumentation for
@@ -3603,7 +3698,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       data-board-cols={colors.length}
     >
       <p className="sr-only" aria-live="polite">{liveMsg}</p>
-      {desk && <BoardToolbar parts={barParts} menuFor={barMenus} extra={barExtra} measureKey={`${harmony}|${activeVision}|${shownSeed}`} />}
+      {desk && <BoardToolbar parts={barParts} menuFor={barMenus} moreOpen={barMenu?.kind === 'more'} onMore={(anchor, folded) => barOpen('more', anchor, { folded })} measureKey={`${harmony}|${activeVision}`} />}
+      {desk && barMenu && (
+        <BoardMenu key={barMenu.kind} label={barMenu.kind === 'system' ? 'Colour system' : barMenu.kind === 'vision' ? 'Colour vision check' : 'More tools'} title={barMenu.title}
+          width={barMenu.kind === 'system' ? 396 : barMenu.kind === 'vision' ? 364 : 268} anchor={barMenu.anchor} onClose={() => setBarMenu(null)} items={barItems()}
+          place={({ width }) => { const r = barMenu.anchor.getBoundingClientRect(); return { x: barMenu.kind === 'more' || barMenu.title ? r.right - width : r.left, y: r.bottom + 6 } }} />
+      )}
+      {/* eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render. */}
+      {desk && ctxMenu && colourMenu()}
       <input ref={fileRef} type="file" accept="image/*" className="plb-file" onChange={onImageFile} aria-hidden="true" tabIndex={-1} />
 
       {/* P-003: name the paid edge instead of quietly stepping around it. */}
@@ -3644,7 +3746,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             <BoardColumns
               colors={adjusted}
               names={columnNames}
-              roles={adjusted.map((_, i) => roleLabel(harmony, i))}
+              roles={adjusted.map((_, i) => sentence(roleLabel(harmony, i)))}
               sims={activeVision === 'normal' ? null : adjusted.map(c => simCvd(c, activeVision))}
               locked={locked}
               picked={picked}
@@ -4169,7 +4271,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       </div>
 
       {/* ── Colour actions / insert menus (right-click and ⋯) ── */}
-      {ctxMenu && ctxMenu.kind === 'gap' && (
+      {!desk && ctxMenu && ctxMenu.kind === 'gap' && (
         <div className="plb-pop plb-ctx" role="menu" aria-label="Insert colours" ref={ctxMenuRef}>
           {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
           {(() => {
@@ -4214,7 +4316,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           same one every other phone menu uses. The row callbacks touch refs, but
           only when a row is chosen, never during render. */}
       {/* eslint-disable-next-line react-hooks/refs */}
-      {ctxMenu && ctxMenu.kind !== 'gap' && phone && (() => {
+      {!desk && ctxMenu && ctxMenu.kind !== 'gap' && phone && (() => {
         const i = ctxMenu.i
         const stay = (fn) => () => { fn(); closeCtxMenu(i) }
         return (
@@ -4244,7 +4346,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           />
         )
       })()}
-      {ctxMenu && ctxMenu.kind !== 'gap' && !phone && (
+      {!desk && ctxMenu && ctxMenu.kind !== 'gap' && !phone && (
         <div className="plb-pop plb-ctx" role="menu" aria-label="Colour actions" ref={ctxMenuRef} tabIndex={-1}
           onKeyDown={(e) => {
             if (e.key === 'Tab') {
@@ -4561,7 +4663,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       {desk && (
         <BoardDock
           colors={adjusted}
-          role={picked != null ? roleLabel(harmony, picked) : ''}
+          role={picked != null ? sentence(roleLabel(harmony, picked)) : ''}
           picked={picked != null && picked < adjusted.length ? picked : null}
           tab={pickedTab}
           onTab={(tab) => showTab(picked, tab)}
