@@ -114,7 +114,7 @@ async function openToolGate(page, route, item) {
   const opener = page.getByRole('button', { name: 'Save or share' })
   await expect(opener).toBeVisible()
   await opener.click()
-  const menu = page.locator('.plb-savemenu, [aria-label^="Save, share"]').first()
+  const menu = page.locator('.sav, [aria-label^="Save, share"]').first()
   await expect(menu).toBeVisible()
   const control = menu.getByRole('button', item)
   await control.click()
@@ -435,7 +435,7 @@ for (const size of SIZES) {
 
     test('10 the save dialog: a five-swatch strip at 768 and up, Close and the scrim give focus back to Save', async ({ page }) => {
       watch(page, 'a visitor asked to log in to save')
-      const { control } = await openToolGate(page, '/palette', { name: 'Save', exact: true })
+      const { control } = await openToolGate(page, '/palette', { name: 'Log in to save' })
       const dialog = page.getByRole('dialog', { name: /create your free account/i })
       await expect(dialog).toBeVisible()
       await expect(dialog).toHaveAttribute('data-gate', 'save')

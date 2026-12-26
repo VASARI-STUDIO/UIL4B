@@ -148,7 +148,7 @@ test.describe('Palette CSS', () => {
   async function showCss(page) {
     await page.getByRole('button', { name: 'Save or share' }).click()
     await page.getByRole('button', { name: 'Show CSS', exact: true }).click()
-    return page.getByRole('dialog', { name: 'Palette CSS' })
+    return page.getByRole('dialog', { name: 'CSS', exact: true })
   }
 
   test('the Adjust bar has no CSS button at any width', async ({ browser }) => {
@@ -163,7 +163,7 @@ test.describe('Palette CSS', () => {
 
   test('on a phone Save or share has Show CSS, which opens a dialog with focus inside, and Escape closes it', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390, 844)
-    await expect(page.getByRole('dialog', { name: 'Palette CSS' }), 'closed to begin with').toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: 'CSS', exact: true }), 'closed to begin with').toHaveCount(0)
     const sheet = await showCss(page)
     await expect(sheet).toBeVisible()
     await expect(sheet).toHaveAttribute('aria-modal', 'true')
@@ -175,8 +175,12 @@ test.describe('Palette CSS', () => {
       expect(await sheet.evaluate((el) => el.contains(document.activeElement)), `Tab ${n + 1} stays inside`).toBe(true)
     }
 
+    // CSS is a step of the panel: Escape goes back to the first step, then closes.
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
+    await expect(page.locator('.sav')).toHaveAttribute('aria-label', 'Save or share')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.sav')).toHaveCount(0)
     await expect.poll(() => page.evaluate(() => document.activeElement?.tagName), { message: 'focus is handed back to the page, not dropped' }).not.toBe('BODY')
     await ctx.close()
   })
@@ -190,10 +194,10 @@ test.describe('Palette CSS', () => {
     // Measure once the slide-up has finished, or the box is still off-screen.
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const box = await sheet.boundingBox()
-    expect(box.y, 'backdrop is showing above the sheet').toBeGreaterThan(80)
+    expect(box.y, 'backdrop is showing above the sheet, a full tap target of it').toBeGreaterThanOrEqual(44)
     expect(Math.round(box.y + box.height), 'the sheet sits on the bottom edge').toBeGreaterThanOrEqual(840)
 
-    await sheet.locator('.tl-sheet-title').click()
+    await sheet.locator('h2').click()
     await expect(sheet, 'a tap inside the sheet leaves it open').toBeVisible()
 
     await page.mouse.click(195, Math.round(box.y / 2))
@@ -201,11 +205,11 @@ test.describe('Palette CSS', () => {
     await ctx.close()
   })
 
-  test('the sheet shows the palette CSS and its Copy CSS button copies exactly that, then closes', async ({ browser }) => {
+  test('the sheet shows the palette CSS and its Copy CSS button copies exactly that, and says so', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390, 844)
     const sheet = await showCss(page)
     await expect(sheet).toBeVisible()
-    const shown = await sheet.locator('.tl-code').innerText()
+    const shown = await sheet.locator('.sav-code').innerText()
     expect(shown, 'the sheet carries CSS custom properties').toMatch(/--[a-z0-9-]+\s*:\s*#[0-9A-Fa-f]{6}/)
     // All five swatches are in it, by their hex.
     for (const hex of ['14224A', '249EAF', 'F2C14E', '2563EB', 'C0392B']) expect(shown.toUpperCase(), `#${hex}`).toContain(hex)
@@ -215,18 +219,17 @@ test.describe('Palette CSS', () => {
     await expect.poll(() => clipboard(page), { message: 'the clipboard holds the CSS' }).toMatch(/--[a-z0-9-]+\s*:\s*#[0-9A-Fa-f]{6}/)
     const copied = await clipboard(page)
     expect(copied.replace(/\s+/g, ' ').trim()).toBe(shown.replace(/\s+/g, ' ').trim())
-    await expect(sheet).toHaveCount(0)
+    await expect(sheet.getByRole('button', { name: 'CSS copied' })).toBeVisible()
     await ctx.close()
   })
 
-  test('from tablet width up Save or share copies the CSS straight away and has no Show CSS', async ({ browser }) => {
+  test('from tablet width up Save or share copies the CSS straight away, without opening it', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await expect(page.getByRole('button', { name: 'Show CSS', exact: true })).toHaveCount(0)
     await page.evaluate(() => navigator.clipboard.writeText('nothing copied yet'))
-    await page.getByRole('button', { name: 'Copy CSS variables', exact: true }).click()
+    await page.locator('.sav').getByRole('button', { name: 'Copy CSS', exact: true }).click()
     await expect.poll(() => clipboard(page)).toMatch(/--[a-z0-9-]+\s*:\s*#[0-9A-Fa-f]{6}/)
-    await expect(page.getByRole('dialog', { name: 'Palette CSS' })).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: 'CSS', exact: true })).toHaveCount(0)
     await ctx.close()
   })
 })
