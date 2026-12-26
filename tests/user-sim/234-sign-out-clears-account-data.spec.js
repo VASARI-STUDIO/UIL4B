@@ -20,7 +20,7 @@ async function signOutFromSettings(page) {
     await page.getByRole('button', { name: 'All settings' }).click().catch(() => {})
     await page.locator('#settab-account').click()
   }
-  await page.locator('#set-account').getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.locator('#set-account').getByRole('button', { name: 'Log out', exact: true }).click()
 }
 
 const storedKeys = (page) => page.evaluate(() => Object.keys(localStorage))
@@ -81,7 +81,7 @@ test.describe('sign-out clears the last person\'s data', () => {
     await go(page, '/settings')
     await seed(page, uid)
     await page.locator('#settab-data').click()
-    await page.getByRole('button', { name: 'Clear data' }).click()
+    await page.getByRole('button', { name: 'Clear this browser' }).click()
     await page.getByRole('button', { name: 'Confirm clear' }).click()
     await expect.poll(async () => (await storedKeys(page)).includes('vs-accounts'), { timeout: 8_000 }).toBe(false)
   })

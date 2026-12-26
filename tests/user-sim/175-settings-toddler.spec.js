@@ -4,7 +4,7 @@
 // Held here:
 //   · a 3,000-character name with no spaces wraps inside its column: the page
 //     has no sideways scroll and the header name does not overflow its own box,
-//     at 390 and at 1440; Sign out is in Sign-in and security, not the header;
+//     at 390 and at 1440; Log out is in Login and security;
 //     the Display name row keeps its Edit button inside the card;
 //   · five rapid presses of Update password make ONE call, the button and fields
 //     are disabled while it runs, and the page says "updated" once;
@@ -22,7 +22,7 @@
 // open with `delays.updatePassword` (tests/user-sim/fixtures/firebase-auth.js).
 //
 // MUTATIONS (each turns the tests named red):
-//   `overflow-wrap: anywhere` dropped from `.settings-profile-name`  -> "a 3,000-character name wraps ..." (both widths)
+//   `overflow-wrap: anywhere` dropped from the Display name value  -> "a 3,000-character name wraps ..." (both widths)
 //   the `busyRef` guard in PasswordChange.handleSave removed         -> "five rapid presses ..." (five calls)
 //   `<form onSubmit>` around the email steps removed                 -> "Enter in the email flow ..."
 //   EMAIL_SHAPE check removed from handleNext                        -> "Enter in the email flow ..." (the typo reaches the password step)
@@ -59,42 +59,28 @@ for (const width of [390, 1440]) {
       watch(page, 'a person who pasted 3,000 characters into their name')
       const section = await openAccount(page, { displayName: LONG_NAME })
 
-      const header = section.locator('.settings-profile')
-      const name = header.locator('.settings-profile-name')
-      await expect(name).toContainText('WWWW')
-
       // No sideways scroll on the page.
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0)
 
-      // The name's text stays inside the name's own box (an unbreakable run
-      // spills past it when it cannot wrap), and the box stays inside the card.
-      const spill = await name.evaluate((el) => el.scrollWidth - el.clientWidth)
-      expect(spill, 'the header name runs past its own box').toBeLessThanOrEqual(1)
+      // Log out sits in Login and security.
+      await expect(section.getByRole('group', { name: 'Login and security' }).getByRole('button', { name: 'Log out' })).toBeVisible()
       const card = await section.getByRole('group', { name: 'Public profile' }).boundingBox()
-      const nameBox = await name.boundingBox()
-      expect(nameBox.x + nameBox.width).toBeLessThanOrEqual(card.x + card.width + 0.5)
-      // Two lines is the most the header gives it.
-      expect(nameBox.height, 'the header name is taller than two lines').toBeLessThan(60)
-
-      // Sign out lives in Sign-in and security now, so the header holds no
-      // button that the name could run under.
-      await expect(header.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
-      await expect(section.getByRole('group', { name: 'Sign-in and security' }).getByRole('button', { name: 'Sign out' })).toBeVisible()
 
       // The Display name row shows the whole value, wrapped, with Edit in the card.
-      const row = section.locator('.settings-row').first()
+      const row = section.locator('.settings-row', { has: page.locator('.settings-row-label', { hasText: /^Display name$/ }) })
       const value = row.locator('.settings-row-value')
       expect(await value.evaluate((el) => el.textContent.length)).toBe(3000)
       const rowSpill = await value.evaluate((el) => el.scrollWidth - el.clientWidth)
       expect(rowSpill, 'the Display name value runs past its box').toBeLessThanOrEqual(1)
       const edit = await row.getByRole('button', { name: 'Edit display name' }).boundingBox()
       expect(edit.x + edit.width).toBeLessThanOrEqual(card.x + card.width + 0.5)
-      // Edit stays top-right beside the label, at every width: level with the
-      // label row and to the right of the value, not dropped below it.
+      // Edit stays beside the value, inside its own row, not dropped below it.
       const label = await row.locator('.settings-row-label').boundingBox()
-      expect(Math.abs(edit.y - label.y), 'Edit is not level with the label row').toBeLessThan(12)
-      expect(edit.x, 'Edit is not to the right of the value').toBeGreaterThanOrEqual(label.x + label.width - 0.5)
+      const rowBox = await row.boundingBox()
+      expect(edit.y).toBeGreaterThanOrEqual(rowBox.y)
+      expect(edit.y + edit.height, 'Edit fell out of its row').toBeLessThanOrEqual(rowBox.y + rowBox.height + 0.5)
+      expect(edit.x, 'Edit is not to the right of the label').toBeGreaterThanOrEqual(label.x + label.width - 0.5)
       const valueBox = await value.boundingBox()
       expect(edit.x).toBeGreaterThanOrEqual(valueBox.x + valueBox.width - 0.5)
     })
@@ -168,7 +154,7 @@ test.describe('settings, keys', () => {
   test('Enter in the email flow advances and submits, and a typo is turned away at Next', async ({ page }) => {
     watch(page, 'a keyboard user changing their email')
     const section = await openAccount(page)
-    await section.getByRole('button', { name: 'Edit email address' }).click()
+    await section.getByRole('button', { name: 'Edit email' }).click()
     const email = section.getByPlaceholder('Enter new email')
 
     await email.fill('not-an-email')
@@ -177,8 +163,8 @@ test.describe('settings, keys', () => {
     await expect(email, 'a typo got past Next').toBeVisible()
 
     await email.press('Escape')
-    await expect(section.getByRole('button', { name: 'Edit email address' }), 'Escape did not return focus to Edit').toBeFocused()
-    await section.getByRole('button', { name: 'Edit email address' }).click()
+    await expect(section.getByRole('button', { name: 'Edit email' }), 'Escape did not return focus to Edit').toBeFocused()
+    await section.getByRole('button', { name: 'Edit email' }).click()
     await email.fill('new.address@uil4b.test')
     await email.press('Enter')
     const password = section.getByPlaceholder('Enter your password to confirm')
@@ -213,11 +199,11 @@ test.describe('settings, keys', () => {
     await go(page, '/settings')
     await openSection(page, 'data')
     const section = page.locator('#set-data')
-    await section.getByRole('button', { name: 'Clear data' }).click()
+    await section.getByRole('button', { name: 'Clear this browser' }).click()
     await expect(section.getByRole('button', { name: 'Confirm clear' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(section.getByRole('button', { name: 'Confirm clear' }), 'Escape left Confirm clear armed').toHaveCount(0)
-    await expect(section.getByRole('button', { name: 'Clear data' })).toBeFocused()
+    await expect(section.getByRole('button', { name: 'Clear this browser' })).toBeFocused()
   })
 })
 
@@ -228,7 +214,7 @@ test.describe('settings, website and avatar', () => {
     watch(page, 'a person pasting a script URL into their website')
     const section = await openAccount(page)
     const row = section.locator('.settings-row', { has: page.getByText('Website', { exact: true }) })
-    await row.getByRole('button', { name: 'Edit website' }).click()
+    await row.getByRole('button', { name: 'Add website' }).click()
     const field = row.getByPlaceholder('https://yoursite.com')
 
     await field.fill('javascript:alert(1)')

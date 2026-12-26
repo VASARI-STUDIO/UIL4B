@@ -296,11 +296,11 @@ test.describe('"Stay signed in" when leaving would lose changes', () => {
       } else {
         await visit(page, '/settings')
         await page.locator('#settab-account').click()
-        await page.locator('#set-account').getByRole('button', { name: 'Sign out', exact: true }).click()
+        await page.locator('#set-account').getByRole('button', { name: 'Log out', exact: true }).click()
         alert = page.locator('.settings-sync-alert')
       }
       await expect(alert).toContainText(LOST_CHANGES_NOTE)
-      await alert.getByRole('button', { name: 'Stay signed in' }).click()
+      await alert.getByRole('button', { name: from === 'Settings' ? 'Stay logged in' : 'Stay signed in' }).click()
 
       await expect(alert).toHaveCount(0)
       expect(await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signedIn)).toBe(true)
