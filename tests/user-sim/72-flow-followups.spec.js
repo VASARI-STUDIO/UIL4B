@@ -66,6 +66,7 @@ import { FIRST_WINS } from '../../src/utils/firstWin.js'
 const OTHER_STARTS = FIRST_WINS.filter((w) => w.id !== 'palette')
 import { SIGNED_IN_HOME } from '../../src/utils/onboardingState.js'
 import { TOAST_MIN_MS, TOAST_ERROR_MIN_MS } from '../../src/utils/toastDuration.js'
+import { savePanel, toProjectStep, newProjectField } from './save-panel.js'
 
 const CAP = FREE_SAVE_LIMITS.projects
 const PHONE = [390, 844]
@@ -171,10 +172,10 @@ test.describe('2 — the save menu and the colour-system menu take the tap at 39
       await go(page, '/create/palette')
 
       await page.getByRole('button', { name: 'Save or share' }).click()
-      const menu = page.locator('.plb-savemenu')
+      const menu = savePanel(page)
       await expect(menu).toBeVisible()
-      const save = menu.getByRole('button', { name: 'Save', exact: true })
-      await expect.poll(() => hitWithin(save, '.plb-savemenu').then((h) => h.inside),
+      const save = menu.getByRole('button', { name: 'Save to a project' })
+      await expect.poll(() => hitWithin(save, '.sav').then((h) => h.inside),
         'a tap on Save must reach the save menu, not the swatch columns behind it').toBe(true)
       await page.keyboard.press('Escape')
       await expect(menu).toHaveCount(0)
@@ -202,12 +203,12 @@ test.describe('2 — the save menu and the colour-system menu take the tap at 39
     await signIn(page, { plan: 'free', projects: CAP - 1 })
     await go(page, '/create/palette')
     await page.getByRole('button', { name: 'Save or share' }).click()
-    const menu = page.locator('.plb-savemenu')
+    const menu = savePanel(page)
     await expect(menu).toBeVisible()
     const box = await menu.boundingBox()
     expect(box.x + box.width, 'the menu must not run past the right edge').toBeLessThanOrEqual(DESK[0])
     expect(box.x).toBeGreaterThanOrEqual(0)
-    const hit = await hitWithin(menu.getByRole('button', { name: 'Save', exact: true }), '.plb-savemenu')
+    const hit = await hitWithin(menu.getByRole('button', { name: 'Save to a project' }), '.sav')
     expect(hit.inside, `Save is covered by ${hit.top}`).toBe(true)
     await context.close()
   })
@@ -216,7 +217,7 @@ test.describe('2 — the save menu and the colour-system menu take the tap at 39
 // ─────────────────────────────────────────────────────────────────────────────
 // 3 — the Palette Builder refuses the cap in place
 // ─────────────────────────────────────────────────────────────────────────────
-test.describe('3 — the palette save menu refuses the cap under the field, not in a green toast', () => {
+test.describe('3 — the palette save menu refuses the cap in the panel, not in a green toast', () => {
   for (const size of [PHONE, DESK]) {
     test(`${size[0]}px: the ${CAP + 1}th save is refused in ProjectContext's words, with a way forward, and stays`, async ({ browser }) => {
       const { context, page } = await open(browser, size)
@@ -224,19 +225,15 @@ test.describe('3 — the palette save menu refuses the cap under the field, not 
       const account = await signIn(page, { plan: 'free', projects: CAP })
       await go(page, '/create/palette')
       await page.getByRole('button', { name: 'Save or share' }).click()
-      const menu = page.locator('.plb-savemenu')
-      const field = menu.getByLabel('Project name')
-      await field.fill('One Too Many')
-      await page.keyboard.press('Enter')
-
-      const refusal = page.getByTestId('palette-save-refusal')
+      // At the cap the panel offers no name field: the refusal is what the second step says.
+      const menu = await toProjectStep(page)
+      await expect(menu.getByLabel('New project')).toHaveCount(0)
+      const refusal = menu.getByText(`Your ${CAP} projects are saved.`)
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`Your ${CAP} projects are saved.`)
-      await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
+      await expect(menu.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)
       await expect(menu, 'the menu stays open over its own refusal').toBeVisible()
-      await expect(field).toHaveValue('One Too Many')
       // And it STAYS — the toast it replaced was gone in 1.8 seconds.
       await page.waitForTimeout(TOAST_MIN_MS + 700)
       await expect(refusal, 'the refusal must outlive a toast').toBeVisible()
@@ -249,9 +246,11 @@ test.describe('3 — the palette save menu refuses the cap under the field, not 
 
       // Closing the menu clears it, so a stale refusal cannot greet the next attempt.
       await page.keyboard.press('Escape')
+      await page.keyboard.press('Escape')
       await expect(menu).toHaveCount(0)
       await page.getByRole('button', { name: 'Save or share' }).click()
-      await expect(page.getByTestId('palette-save-refusal')).toHaveCount(0)
+      await expect(menu.getByRole('button', { name: 'Save to a project' })).toBeVisible()
+      await expect(refusal).toHaveCount(0)
       await context.close()
     })
   }
@@ -262,9 +261,9 @@ test.describe('3 — the palette save menu refuses the cap under the field, not 
     await signIn(page, { plan: 'free', projects: CAP - 1 })
     await go(page, '/create/palette')
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await page.locator('.plb-savemenu').getByLabel('Project name').fill('Room To Spare')
+    await (await newProjectField(page)).fill('Room To Spare')
     await page.keyboard.press('Enter')
-    await expect(page.getByTestId('palette-save-refusal')).toHaveCount(0)
+    await expect(savePanel(page).getByRole('alert')).toHaveCount(0)
     await expect(page.locator('.toast-success.show')).toContainText('Project saved')
     await context.close()
   })
@@ -415,7 +414,7 @@ test.describe('6 — "Not now? Closing this changes nothing" is on screen at 390
       await page.getByRole('button', { name: 'Save or share' }).click()
       // The gate moved off the menu opener onto Save, 2026-09-15 — the menu
       // holds three Copy rows and copying is free. See PaletteBuilder's doSave.
-      const saveBtn = page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true })
+      const saveBtn = savePanel(page).getByRole('button', { name: 'Log in to save' })
       await expect(saveBtn, 'the save menu did not open').toBeVisible()
       await saveBtn.click()
       const dialog = page.getByRole('dialog', { name: /Create your free account/i })
@@ -441,7 +440,7 @@ test.describe('6 — "Not now? Closing this changes nothing" is on screen at 390
     await page.getByRole('button', { name: 'Save or share' }).click()
     // The gate moved off the menu opener onto Save, 2026-09-15 — the menu holds
     // three Copy rows and copying is free forever. See PaletteBuilder's doSave.
-    const saveBtn = page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true })
+    const saveBtn = savePanel(page).getByRole('button', { name: 'Log in to save' })
     await expect(saveBtn, 'the save menu did not open').toBeVisible()
     await saveBtn.click()
     const gate = page.getByRole('dialog', { name: /Create your free account/i })
@@ -452,7 +451,7 @@ test.describe('6 — "Not now? Closing this changes nothing" is on screen at 390
     await expect(gate).toHaveCount(0)
     // Closing the gate leaves the Save menu open, and that sheet sits over the bottom bar: close it
     // too, or the Menu tab below is not reachable.
-    const saveMenu = page.getByRole('dialog', { name: 'Save, share and export this palette' })
+    const saveMenu = savePanel(page)
     if (await saveMenu.count()) {
       await page.keyboard.press('Escape')
       await expect(saveMenu, 'the Save menu stayed over the bottom bar').toHaveCount(0)

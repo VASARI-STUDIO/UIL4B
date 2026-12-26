@@ -15,7 +15,7 @@ import { routeKitPage, pngSize } from './kit-page-route.js'
 const TOOLS = [
   { name: 'Palette', route: '/create/palette', title: 'Download colour page', open: async (page) => {
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: /Download colour page/ }).click()
+    await page.getByRole('dialog', { name: 'Save or share' }).getByRole('button', { name: /Download colour page/ }).click()
   } },
   { name: 'Tints', route: '/create/tint', title: 'Download tints page', open: async (page) => {
     await page.getByRole('button', { name: 'Copy or save' }).click()
