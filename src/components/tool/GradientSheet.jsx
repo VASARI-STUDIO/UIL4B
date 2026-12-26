@@ -4,7 +4,7 @@ import ToolIcon from './ToolIcon'
 // Least picture left above a sheet, by sheet.
 const LEAST = { stops: 148, code: 148, shape: 190, random: 140, pick: 160 }
 // Where a tall sheet may end: under one of these, never through it.
-const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-shape, .grd-tabs, .grd-keeprow, .grd-scale, .grd-gen-row'
+const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row'
 
 function capFor(kind) {
   const h = window.innerHeight
@@ -46,7 +46,7 @@ export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef,
     <div ref={sheetRef} className={`grd-sheet grd-sheet--${kind}`} style={height ? { height } : undefined} role="dialog"
       aria-label="Gradient controls" tabIndex={-1} {...rest}>
       {title && <p className="grd-sheet-t">{title}</p>}
-      <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={onClose}><ToolIcon name="x" size={20} /></button>
+      <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={onClose}><ToolIcon name="x" size={18} /></button>
       <div className="grd-sheet-body" ref={bodyRef}><div ref={inner} className="grd-sheet-in">{children}</div></div>
     </div>
   )

@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, Fragment } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ToolBack, ToolButton } from './ToolLayout'
 import ToolIcon from './ToolIcon'
+import GradientMenuIcon from './GradientMenuIcons'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 
 // A small drop-down of actions or ticks, for More and Keep on Random.
-export function GradientMenu({ label, tip, buttonClass, button, items, align = 'end' }) {
+export function GradientMenu({ label, tip, buttonClass, button, items, align = 'end', cancel = false }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const btnRef = useRef(null)
@@ -28,22 +29,34 @@ export function GradientMenu({ label, tip, buttonClass, button, items, align = '
     e.preventDefault()
     all[(to + all.length) % all.length]?.focus()
   }
+  const list = open && (
+    <span className={`grd-menu-pop grd-menu-pop--${align}`} role="menu" aria-label={label}>
+      {items.map((it) => (
+        <Fragment key={it.label}>
+          {it.line && <span className="grd-menu-line" role="separator" />}
+          <button type="button" tabIndex={-1} className="grd-menu-item"
+            role={it.checked == null ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.checked ?? undefined} aria-keyshortcuts={it.keys}
+            onClick={() => { if (it.checked == null) close(); it.onSelect() }}>
+            {it.glyph ? <GradientMenuIcon name={it.glyph} /> : it.icon && <ToolIcon name={it.icon} size={16} />}
+            <span>{it.label}</span>
+          </button>
+        </Fragment>
+      ))}
+    </span>
+  )
   return (
     <span className="grd-menu" ref={rootRef} onKeyDown={onKeyDown}>
       <button ref={btnRef} type="button" className={buttonClass} aria-label={label} title={tip || label}
         aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{button}</button>
-      {open && (
-        <span className={`grd-menu-pop grd-menu-pop--${align}`} role="menu" aria-label={label}>
-          {items.map((it) => (
-            <button key={it.label} type="button" tabIndex={-1} className="grd-menu-item"
-              role={it.checked == null ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.checked ?? undefined} aria-keyshortcuts={it.keys}
-              onClick={() => { if (it.checked == null) close(); it.onSelect() }}>
-              {it.icon && <ToolIcon name={it.icon} size={16} />}
-              <span>{it.label}</span>
-            </button>
-          ))}
-        </span>
-      )}
+      {open && (cancel ? (
+        <>
+          <span className="grd-menu-over" aria-hidden="true" onClick={close} />
+          <span className="grd-menu-sheet">
+            {list}
+            <button type="button" className="grd-menu-cancel" onClick={close}>Cancel</button>
+          </span>
+        </>
+      ) : list)}
     </span>
   )
 }
@@ -56,11 +69,11 @@ export default function GradientToolbar({
 }) {
   const navigate = useNavigate()
   const more = [
-    ...(tablet ? [{ label: 'Reverse', icon: 'arrows-left-right', onSelect: onReverse }] : []),
-    { label: handlesHidden ? 'Show handles' : 'Hide handles', icon: 'eye', keys: 'H', onSelect: onToggleHandles },
-    { label: 'Reset to the start', icon: 'arrow-counter-clockwise', onSelect: onReset },
+    ...(tablet ? [{ label: 'Reverse', glyph: 'flip', onSelect: onReverse }] : []),
+    { label: handlesHidden ? 'Show handles' : 'Hide handles', glyph: handlesHidden ? 'handles' : 'handlesoff', keys: 'H', onSelect: onToggleHandles },
+    { label: 'Reset to the start', glyph: 'reset', onSelect: onReset },
     // No dialog mounted to answer means the feedback page takes over.
-    { label: 'Send feedback', icon: 'chat-text', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
+    { label: 'Send feedback', glyph: 'chat', line: true, onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
   ]
   const dot = narrowed && <i className="grd-bar-dot" aria-hidden="true" />
   return (

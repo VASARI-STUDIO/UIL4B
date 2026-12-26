@@ -39,7 +39,7 @@ export default function GradientRail({
   }
 
   return (
-    <div className="grd-rail-wrap">
+    <div className={`grd-rail-wrap${stops.length > 8 ? ' is-many' : ''}`}>
       <div
         className="grd-rail"
         ref={barRef}

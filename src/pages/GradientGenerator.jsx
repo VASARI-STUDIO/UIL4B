@@ -983,7 +983,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const escTarget = useRef(null)
   useEscapeLayer(sheetOpen && phoneBar && !(inField && !escArmed), closeSheet)
   useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
-  useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false, keep: '.grd-pbar, .grd .tl-main, .toast' })
+  useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false, keep: '.grd-pbar, .grd .tl-main, .grd-pmsg, .toast' })
   useEffect(() => {
     if (sheetOpen) sheetRef.current?.querySelector('button')?.focus()
     else if (sheetWas.current) opener.current.current?.focus()
@@ -1266,7 +1266,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const addStopAt = useCallback((pct) => {
     if (!guardEdit()) return null
     if (stops.length >= MAX_STOPS) {
-      toast?.(phoneBar ? `A gradient can contain up to ${MAX_STOPS} stops` : `${MAX_STOPS} stops is the most.`, 'error')
+      toast?.(`${MAX_STOPS} stops is the most.`, 'error')
       return null
     }
     // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
@@ -2077,7 +2077,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // With one palette colour the row is that colour, then the starters that fill the rest of a row.
   const starters = STARTER_COLOURS.map((c) => ({ hex: c.hex, label: c.name }))
   // The palette every new project starts with is not the visitor's own colour: show the ten starters.
-  const stockPalette = !phoneBar && chips[0]?.hex.toUpperCase() === DEFAULT_DESIGN.palette.colors[0]
+  const stockPalette = chips[0]?.hex.toUpperCase() === DEFAULT_DESIGN.palette.colors[0]
   const starterRow = chips.length === 1 && !stockPalette
     ? [...chips, ...starters.filter((c) => c.hex.toUpperCase() !== chips[0].hex.toUpperCase()).slice(0, MAX_CHIPS - 1)]
     : starters
@@ -2539,7 +2539,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           <GradientStage
             ref={stageRef}
             handlesHidden={handlesHidden}
-            onHandlesHidden={setHandlesHidden}
+            onHandlesHidden={(next) => {
+              const off = typeof next === 'function' ? next(handlesHidden) : next
+              setHandlesHidden(off)
+              if (phoneBar && off) toast?.('Handles hidden. Tap to show.')
+            }}
             previewAs={previewAs}
             type={type}
             angle={Math.round(angle)}
@@ -2657,7 +2661,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           <GradientMessages message={messages.message} onDismiss={messages.dismiss} older={keepGradients} />
         </div>
       )}
-      {phoneBar && !sheet && !(messages.message || keepGradients.waiting > 0) && (
+      {phoneBar && !sheet && (
         <GradientPhoneDock
           word={stopsWord} stopsRef={sheetBtn} shapeRef={shapeBtn} open={sheet}
           onStops={() => openSheet('stops')} onShape={() => openSheet('shape', shapeBtn)} type={type} angle={Math.round(angle)}

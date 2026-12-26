@@ -122,6 +122,15 @@ export function Stops({
       const list = listRef.current
       const row = list?.querySelector(`.grd-stop-select[data-stop="${active}"]`)?.closest('.grd-st')
       if (!row) return
+      // On a phone the sheet scrolls, not the list, under its 52 px header.
+      const box = list.closest('.grd-sheet-body')
+      if (box) {
+        const a = row.getBoundingClientRect()
+        const b = box.getBoundingClientRect()
+        if (a.top < b.top + 52) box.scrollTop -= b.top + 52 - a.top
+        else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom
+        return
+      }
       const top = row.offsetTop
       if (top < list.scrollTop) list.scrollTop = top
       else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight

@@ -40,14 +40,14 @@ export function GradientPhoneTop({
 }) {
   const navigate = useNavigate()
   const more = [
-    { label: 'Presets', icon: 'swatches', onSelect: onPresets },
-    { label: 'Random settings', icon: 'sliders-horizontal', onSelect: onSettings },
-    { label: 'Reverse', icon: 'arrows-left-right', onSelect: onReverse },
-    { label: 'Redo', icon: 'arrow-u-up-right', onSelect: () => canForward && onForward() },
-    { label: 'See the code', icon: 'copy', onSelect: onCode },
-    { label: handlesHidden ? 'Show handles' : 'Hide handles', icon: 'eye', onSelect: onToggleHandles },
-    { label: 'Reset to the start', icon: 'arrow-counter-clockwise', onSelect: onReset },
-    { label: 'Send feedback', icon: 'chat-text', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
+    { label: 'Presets', glyph: 'presets', onSelect: onPresets },
+    { label: 'Random settings', glyph: 'set', onSelect: onSettings },
+    { label: 'Reverse', glyph: 'flip', onSelect: onReverse },
+    { label: 'Redo', glyph: 'redo', onSelect: () => canForward && onForward() },
+    { label: 'See the code', glyph: 'code', onSelect: onCode },
+    { label: handlesHidden ? 'Show handles' : 'Hide handles', glyph: handlesHidden ? 'handles' : 'handlesoff', onSelect: onToggleHandles },
+    { label: 'Reset to the start', glyph: 'reset', onSelect: onReset },
+    { label: 'Send feedback', glyph: 'chat', line: true, onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
   ]
   return (
     <div className="grd-pbar" role="toolbar" aria-label="Gradient">
@@ -67,7 +67,7 @@ export function GradientPhoneTop({
         aria-disabled={!canBack || undefined} aria-label="Undo"><ToolIcon name="arrow-u-up-left" size={20} /></button>
       <button type="button" className="grd-pbtn grd-pbtn--sq grd-preview-btn" {...previewProps} onClick={onPreview}
         aria-haspopup="dialog" aria-expanded={previewOpen} aria-label="Preview"><ToolIcon name="eye" size={20} /></button>
-      <GradientMenu label="More" buttonClass="grd-pbtn grd-pbtn--sq grd-pbar-more" button={<ToolIcon name="dots-three" size={22} />} items={more} />
+      <GradientMenu cancel label="More" buttonClass="grd-pbtn grd-pbtn--sq grd-pbar-more" button={<ToolIcon name="dots-three" size={22} />} items={more} />
     </div>
   )
 }
