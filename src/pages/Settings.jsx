@@ -1995,7 +1995,7 @@ export default function Settings({ toast }) {
                   <div className="toggle-row toggle-row--long">
                     <label className="toggle-row-info" htmlFor="set-remember-device">
                       <span className="toggle-row-label" id="set-remember-label">Remember accounts on this device</span>
-                      <span className="toggle-row-meta" id="set-remember-meta">Keeps the email and photo of accounts you’ve used here after you sign out, so you can switch back. Leave it off on a shared computer.</span>
+                      <span className="toggle-row-meta" id="set-remember-meta">Keeps the email and photo of accounts you’ve used here after you log out, so you can switch back. Leave it off on a shared computer.</span>
                     </label>
                     <button
                       id="set-remember-device"

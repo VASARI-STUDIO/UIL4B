@@ -160,6 +160,8 @@
   .stg.stg :is(.theme-seg, .lang-grid, .sub-billing-toggle) { flex: 1 1 100%; width: 100%; }
   .stg.stg :is(.theme-seg-btn, .lang-tile, .sub-billing-toggle button) { flex: 1 1 0; min-width: min-content; min-height: 44px; padding-inline: 8px; }
   .stg.stg .settings-row--open .settings-edit-actions { flex-direction: column; align-items: stretch; }
+  .stg.stg .settings-edit-line { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .stg.stg .settings-edit-line > :is(input, .settings-suggest-wrap) { flex: none; max-width: none; }
   .stg.stg .settings-row--open :is(input:not([type="checkbox"]), textarea) { max-width: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
