@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import { ICON_PACK_COUNTS } from '../../src/data/iconPackCounts.generated.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { PROOF_ROWS } from '../../src/components/home/proofStats.js'
+import { filterGalleryListTypefaces } from '../../src/utils/fontGallery.js'
 import { TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 
@@ -22,7 +23,8 @@ test('the stripper still works, so every source read below can be trusted', () =
 
 test('each figure is a fresh count of what ships', () => {
   const icons = Object.values(ICON_PACK_COUNTS).reduce((sum, [n]) => sum + n, 0)
-  const fonts = JSON.parse(read('public/data/font-catalogue.json')).fonts.length
+  // What the Font Gallery lists, not the whole catalogue: it leaves the icon, symbol and barcode sets out.
+  const fonts = filterGalleryListTypefaces(JSON.parse(read('public/data/font-catalogue.json')).fonts).length
   // Mutation: change any number in iconPackCounts.js or fontCount.js, or swap two rows.
   assert.deepEqual(PROOF_ROWS.map((r) => r.n), [icons, fonts, LIBRARY_TOTALS.palettes + LIBRARY_TOTALS.gradients, TOOL_COUNT])
   // Some sets have no count, so the total is never printed beside a number of sets.
@@ -44,7 +46,7 @@ test('no figure is about customers, and none is typed into the band', () => {
 test('the section is headed by one h2 that takes focus, under the #proof anchor', () => {
   assert.match(SRC.proof, /<section id="proof"[^>]*aria-labelledby="proof-h"/)
   assert.equal([...SRC.proof.matchAll(/<h2\b/g)].length, 1)
-  assert.match(SRC.proof, /<h2 id="proof-h"[^>]*tabIndex=\{-1\}>Small, and built in Brisbane\.<\/h2>/)
+  assert.match(SRC.proof, /<h2 id="proof-h"[^>]*tabIndex=\{-1\}>Built in Brisbane\. Here’s what’s inside\.<\/h2>/)
 })
 
 test('the four figures are one list that keeps its role, the figure before its words', () => {
