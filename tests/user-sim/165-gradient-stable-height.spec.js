@@ -977,7 +977,8 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
           await expect(item).toHaveAttribute('aria-checked', String(!now))
           await item.click()
           await expect(item).toHaveAttribute('aria-checked', String(now))
-          await page.keyboard.press('Escape')
+          // Its own button closes it: on a phone Escape would take the sheet too.
+          await panelOf(page).getByRole('button', { name: /^Keep on Random/ }).click()
           await expect(item).toHaveCount(0)
         }
 
@@ -1108,7 +1109,9 @@ test.describe('the swatches in the gradient panel have their drawn shapes', () =
         await signIn(page, { plan: 'pro' })
         await withFullPalette(page)
         await open(page)
-        await expect.poll(() => shapes(page, '.grd-chips .grd-chip')).toEqual({ count: 10, kinds: [CHIP[screen.w]] })
+        await expect.poll(() => shapes(page, '.grd-chips[aria-label="Palette colours"] .grd-chip')).toEqual({ count: 10, kinds: [CHIP[screen.w]] })
+        // The shades of the colour in use: its eleven-step ramp less the colour itself.
+        await expect.poll(() => shapes(page, '.grd-shades .grd-chip')).toEqual({ count: 10, kinds: [CHIP[screen.w]] })
         await page.getByRole('button', { name: 'Tints', exact: true }).click()
         const tints = await shapes(page, '.grd-tn button')
         expect(tints.count, 'eleven tints').toBe(11)
