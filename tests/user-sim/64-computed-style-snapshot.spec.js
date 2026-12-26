@@ -161,25 +161,8 @@ const ADDED_SELECTORS = {
     '.sc-quantity', '.sc-sample-field', '.sc-shipment', '.sc-shipment-note', '.sc-progress', '.sc-pickup',
   ],
   '/create/gradient': ['.tl-dock'],
-  // Tint: the preview on the frame (`.ps-*`, `.tp-*`, the `.tt-pv-*` scene), the stage, the dock pill, then the
-  // notes, sources and chart (in the Controls sheet on a phone, so they count at 1440 only). State classes
-  // (`--bad`, `--pinned`, the tooltip) follow what is entered and are left out.
-  '/create/tint': ['.tl-dock', '.tt-stage', '.tt-phone-frame', '.tt-sheet-pill', '.tt-title', '.tt-where', '.tt-view',
-    '.tt-pv-page', '.tt-pv-intro', '.tt-pv-h', '.tt-pv-p', '.tt-pv-actions', '.tt-pv-btn', '.tt-pv-rows', '.tt-pv-row', '.tt-pv-card',
-    '.tt-pv-card-h', '.tt-pv-card-m', '.tt-pv-foot', '.tt-pv-foot-h', '.tt-pv-foot-m', '.tt-pv-body', '.tt-pv-more', '.tt-pv-link',
-    '.tt-pv-meta', '.tt-pv-dot', '.tt-pv-tag--page', '.tt-pv-tag--corner', '.tt-pv-tag--trail',
-    '.ps', '.ps--phone', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage', '.ps-canvas',
-    '.ps-stagewrap', '.ps-pick', '.ps-info', '.ps-dock', '.ps-foot', '.ps-flag', '.ps-label', '.tp-frame', '.tp-frame--bare',
-    '.tp-stage', '.tp-fitted', '.tp-viewport',
-    '.tt-panel', '.tt-srcs', '.tt-src', '.tt-src-pick', '.tt-hex-input', '.tt-iconbtn', '.tt-picker', '.tt-add', '.tt-import',
-    '.tt-notes', '.tt-notes-head', '.tt-notes-label', '.tt-notes-hint', '.tt-notes-list', '.tt-note', '.tt-note-sw', '.tt-note-hex',
-    '.tt-note-step', '.tt-chart', '.tt-chart-head', '.tt-chart-label', '.tt-chart-desc', '.tt-cols', '.tt-cell', '.tt-cell-l',
-    '.tt-cell-step', '.tt-curve', '.tt-curve-label', '.tt-spacing-label', '.tt-spacing-desc',
-    '.tl', '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent',
-    '.tl-back-sq', '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-btn-label', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse',
-    '.tl-export', '.tl-export-btn', '.tl-export-caret', '.tl-body', '.tl-grid', '.tl-main', '.tl-panel', '.tl-sec', '.tl-sec-head',
-    '.tl-sec-label', '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act',
-    '.pnav-export', '.pnav-dests', '.pnav-dest'],
+  // Tint: the scale, its controls and the shared tool frame. State classes and the hidden text probe are left out.
+  '/create/tint': ['.tf', '.tf-b', '.tf-b--icon', '.tf-b--out', '.tf-b--plain', '.tf-bar', '.tf-more', '.tf-space', '.tf-work', '.tn', '.tn-add', '.tn-c', '.tn-entry', '.tn-fit', '.tn-foot', '.tn-half', '.tn-hexp', '.tn-hexrow', '.tn-hit', '.tn-ib', '.tn-main', '.tn-mine', '.tn-pickstep', '.tn-pickwrap', '.tn-r1', '.tn-r2', '.tn-scale', '.tn-stage', '.tn-step', '.tn-ttl', '.tn-yours', '.tf-slide', '.tf-strip', '.tn-crs', '.tn-cv', '.tn-dock', '.tn-g', '.tn-gl', '.tn-graph', '.tn-here', '.tn-hex', '.tn-lo', '.tn-lv', '.tn-lvl', '.tn-lvw', '.tn-ris', '.tn-sl', '.tn-tabs', '.tn-top', '.tn-track', '.tn-trk', '.tn-use', '.tn-who'],
   // Contrast: the one-screen frame (`.tf-*`), its own parts (`.cc-*`) and the page nav, on the opening pair. State
   // classes (`.is-*`) and tones are left out because they follow the colours entered.
   '/create/contrast': [
