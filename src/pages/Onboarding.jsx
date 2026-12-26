@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useMemo, useState } from 'react'
+import { useRef, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useNavigate, Navigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -13,9 +13,9 @@ import { routeLabel } from '../data/toolTree'
 import { loadFont } from '../utils/googleFonts'
 import { DRAFT_KEYS, draftsUnclaimed, onDraftsDropped, readKept, writeKept } from '../utils/keptValues'
 import {
-  BRANDS, FIRST_BRAND, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME,
-  brandById, pairsFor, defaultPairId, normHex, fgFor, aaFor, shadeStrip,
-  columnsFor, specimenColours, coverSize, rendersFor, kitPatch,
+  BRANDS, UIL4B_EXAMPLE, RAIL_SIZES, DEFAULT_PROJECT_NAME, TRY_COLOURS, EXPORT_PICTURES,
+  brandById, pairsFor, defaultPairId, pairLabel, normHex, fgFor, aaFor, shadeStrip,
+  columnsFor, specimenColours, kitPatch,
 } from '../utils/onboardingKit'
 import '../styles/pages/v3-onboarding.css'
 
@@ -33,8 +33,8 @@ const RESUME_KEY = 'vs-resume-after-onboarding'
 // The length the app's other new-project fields take.
 const NAME_MAX = 60
 
-const L6 = 'Not now, take me to my projects'
-const L6_CHECKOUT = 'Not now, take me to checkout'
+const L6 = 'Skip to Dashboard'
+const L6_CHECKOUT = 'Skip to checkout'
 
 // /checkout itself, with or without a plan, but not /checkout/return.
 const isCheckoutTarget = (target) => target === '/checkout' || (typeof target === 'string' && target.startsWith('/checkout?'))
@@ -47,7 +47,14 @@ export const resumeToolName = (target) => (
 export const skipLabel = (target) => {
   if (isCheckoutTarget(target)) return L6_CHECKOUT
   const tool = resumeToolName(target)
-  return tool ? `Not now, back to ${tool}` : L6
+  return tool ? `Back to ${tool}` : L6
+}
+// The last button says where saving lands.
+const saveLabel = (target) => {
+  if (isCheckoutTarget(target)) return 'Save and go to checkout'
+  if (!target) return 'Save and open in Palette'
+  const tool = resumeToolName(target)
+  return tool ? `Save and open in ${tool}` : 'Save project'
 }
 
 // Record completion on the ACCOUNT, with localStorage as a fast local mirror.
@@ -117,6 +124,19 @@ function radioKey(event, select) {
   select(radios[i])
 }
 
+// Whether a media query matches, kept current as the window changes.
+function useMedia(query) {
+  return useSyncExternalStore(
+    useCallback((onChange) => {
+      const list = window.matchMedia(query)
+      list.addEventListener('change', onChange)
+      return () => list.removeEventListener('change', onChange)
+    }, [query]),
+    () => window.matchMedia(query).matches,
+    () => false,
+  )
+}
+
 function BackButton({ onBack }) {
   return (
     <button type="button" className="ob-back" data-back="1" onClick={onBack}>
@@ -135,6 +155,10 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const location = useLocation()
   const headingRef = useRef(null)
+  const rootRef = useRef(null)
+  // Phones put Back in the top bar; below the two-column layout the preview comes first.
+  const phone = useMedia('(max-width: 767px)')
+  const narrow = useMedia('(max-width: 1199px)')
 
   // Set the moment a choice is made, before completion is written to the
   // profile. State rather than a ref because it is READ during render, and it
@@ -309,6 +333,15 @@ export default function Onboarding() {
     }
   }, [])
 
+  // The phone's button bar is fixed, so the page leaves its height free at the bottom.
+  useEffect(() => {
+    const foot = rootRef.current?.querySelector('.ob-foot')
+    if (!foot || typeof ResizeObserver === 'undefined') return undefined
+    const watcher = new ResizeObserver(() => rootRef.current?.style.setProperty('--ob-foot-h', `${foot.offsetHeight}px`))
+    watcher.observe(foot)
+    return () => watcher.disconnect()
+  }, [beat, gated])
+
   // The "check your inbox" line is announced by a status region that is already
   // on the page when the text arrives: a region that mounts holding its text is
   // usually not read, and the heading takes focus on mount.
@@ -379,11 +412,8 @@ export default function Onboarding() {
   const firstName = userProfile?.displayName?.split(' ')[0] || user?.email?.split('@')[0] || 'there'
   // Said only to the account that just signed up with a password and whose
   // address is still unproved; 'pending' reads as sent, as the send is under way.
-  const verifyLine = emailVerificationOwed && user?.email && signupVerification
-    ? (signupVerification === 'failed'
-        ? "Your verification link didn't send. You can resend it from the bar at the top once you've picked."
-        : `Check your inbox: we sent a verification link to ${user.email}.`)
-    : null
+  const owes = !!(emailVerificationOwed && user?.email && signupVerification)
+  const sendFailed = owes && signupVerification === 'failed'
 
   const persist = (extra = null) => completeOnboarding(updateProfile, extra)
 
@@ -445,37 +475,24 @@ export default function Onboarding() {
   const saving = status === 'saving'
   const errored = status === 'error'
 
-  let pairLine = `${shownPair.heading.family} ${shownPair.heading.weight} · ${shownPair.body.family} ${shownPair.body.weight}`
-  let pairIsStatus = false
-  if (pending) {
-    pairLine = `Loading ${selPair.heading.family}…`
-    pairIsStatus = true
-  } else if (fontNote === shownPair.id) {
-    pairLine = `${shownPair.heading.family} didn't load, so it's shown in a fallback font.`
-    pairIsStatus = true
-  }
+  const specLine = `${shownPair.heading.family} ${shownPair.heading.weight} and ${shownPair.body.family} ${shownPair.body.weight}`
+  const fontFailed = !pending && fontNote === shownPair.id
+  let pairHelp = 'You can change fonts and sizes later.'
+  if (pending) pairHelp = `Loading ${selPair.heading.family}…`
+  else if (fontFailed) pairHelp = `${shownPair.heading.family} didn’t load. Your choice still saves.`
 
   let caption = 'Example: UI L4B’s own kit'
   if (brand) caption = `${brand.name}, a sample kit`
   else if (col) caption = 'Your colours so far'
-  if (cover) caption = `Your kit: ${projectName}${brand ? `, on ${brand.name}’s colours` : col ? '' : ', on UI L4B’s colours'}`
+  if (beat === 2) caption = 'Your project so far'
+  if (cover) caption = 'Your project, ready to save'
+  // On a phone the sample is offered beside the caption until something is chosen.
+  const offerSample = phone && beat === 1 && !start && !col
 
-  const exportBrand = brand || UIL4B_EXAMPLE
-  const renders = rendersFor(exportBrand)
-  const ownKept = !!brand && brand.id !== FIRST_BRAND.id && pairId === 'own'
-  const exportTail = ' Yours exports from Projects once it’s saved.'
-  const exportCaption = (!brand
-    ? 'Sample export from UI L4B’s own kit.'
-    : ownKept ? `Sample export from ${brand.name}, the kit you started from.` : `Sample export from ${brand.name}.`) + exportTail
-
-  const pill = beat === 1 ? 'Next: fonts' : beat === 2 ? 'Next: name it' : 'Save to my projects'
-  const h1 = beat === 1 ? 'Start with your brand colour' : beat === 2 ? 'Pick your fonts' : 'Name your kit'
-
-  let statusText = ''
-  if (saving) statusText = 'Saving your kit…'
-  else if (errored) statusText = 'Your kit didn’t save. Check your connection and try again. Everything you picked is still here.'
-  else if (checkoutStashed) statusText = 'After this, you’ll go on to checkout.'
-  else if (resumeTool) statusText = `After this, you’ll go back to ${resumeTool}.`
+  let pill = beat === 1 ? 'Next: fonts' : beat === 2 ? 'Next: name it' : saveLabel(resumeTarget)
+  if (cover && saving) pill = 'Saving…'
+  else if (cover && errored) pill = 'Try again'
+  const h1 = beat === 1 ? 'Start with your brand colour' : beat === 2 ? 'Pick your fonts' : 'Name your project'
 
   // ── Actions ───────────────────────────────────────────────────────────────
   const focusSoon = (selector) => {
@@ -499,6 +516,16 @@ export default function Onboarding() {
     debounceRef.current = setTimeout(() => {
       if (n) { setRepaint(true); setCol(n) } else if (!t.trim()) setCol(null)
     }, 120)
+  }
+
+  // A try colour is committed at once, without the wait that typing has.
+  const chooseTry = (hex) => {
+    clearTimeout(debounceRef.current)
+    setText(hex)
+    setTouched(false)
+    setStart(null)
+    setRepaint(true)
+    setCol(hex)
   }
 
   const chooseSample = (id, { focus = true } = {}) => {
@@ -588,13 +615,294 @@ export default function Onboarding() {
     handler()
   }
 
+  const column = (c, i) => (
+    <div key={i} className="ob-col" role="listitem" style={{ backgroundColor: c.hex, color: fgFor(c.hex), transitionDelay: `${i * 40}ms` }}>
+      <div className="ob-col-t">
+        <p className="ob-col-h">{c.name}</p>
+        <p className="ob-col-x">{c.hex}</p>
+        <span className="ob-chip">{aaFor(c.hex)}</span>
+      </div>
+      <div className="ob-shade" aria-hidden="true">
+        {shadeStrip(c.hex).map((h, k) => <i key={k} style={{ backgroundColor: h }} />)}
+      </div>
+    </div>
+  )
   const starts = FIRST_WINS.filter((w) => w.id !== 'palette')
   const rootClass = `ob${play ? ' is-play' : ''}${saving ? ' is-saving' : ''}`
+  const triedIndex = start ? -1 : TRY_COLOURS.findIndex((c) => c.hex === col)
+  const showChip = !offerSample
+
+  const exportsBlock = cover && (
+    <div className="ob-exp">
+      <p className="ob-exp-c">Your free kit looks like this. This one is ours.</p>
+      {EXPORT_PICTURES.map((r) => (
+        <span key={r.src} className="ob-exp-f">
+          <img src={r.src} alt={r.alt} width={1000} height={562} loading="lazy" decoding="async" />
+        </span>
+      ))}
+    </div>
+  )
+
+  const formSide = (
+    <div key="form" className={`ob-left ob-left--b${beat}${exiting ? ' is-exiting' : ''}`} data-testid="onboarding-first-win">
+      {beat === 1 && (
+        <>
+          <div role="status" className="ob-hey">
+            {sendFailed ? (
+              lineReady && <p className="ob-hello is-failed" data-testid="onboarding-verify-line">Your confirmation email didn’t send. You can resend it from Settings.</p>
+            ) : (
+              <p className="ob-hello">
+                You’re in, <b>{firstName}</b>.
+                {lineReady && owes && <span data-testid="onboarding-verify-line"> Check your inbox to confirm your email.</span>}
+              </p>
+            )}
+          </div>
+          <h1 className="ob-h1" ref={headingRef} tabIndex={-1} data-h1="1">{h1}</h1>
+          <p className="ob-lead">Pick a colour or paste its code. We’ll build the shades and check that text on them is readable.</p>
+          <div className={`ob-fld${saving ? ' is-inert' : ''}`}>
+            <label className="ob-lab" htmlFor="onb-hex">Brand colour</label>
+            <div className={`ob-field${bad ? ' is-bad' : ''}`}>
+              <label className="ob-well" htmlFor="onb-well" aria-hidden="true">
+                <span className={`ob-well-sw${normalised ? '' : ' is-empty'}`} style={normalised ? { backgroundColor: normalised } : undefined} />
+              </label>
+              <input
+                id="onb-hex"
+                className="ob-hex"
+                type="text"
+                name="brand-colour"
+                aria-label="Brand colour"
+                value={text}
+                placeholder="#FF5A1F"
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                maxLength={7}
+                aria-invalid={bad}
+                aria-describedby="onb-help"
+                onChange={(e) => setHex(e.target.value)}
+                onBlur={() => { if (text.trim()) setTouched(true) }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
+              />
+              <span className="ob-pick">
+                <span aria-hidden="true">Pick</span>
+                <input
+                  id="onb-well"
+                  className="ob-well-in"
+                  type="color"
+                  title="Pick a colour"
+                  value={(normalised || UIL4B_EXAMPLE.action).toLowerCase()}
+                  aria-label="Pick a colour"
+                  onChange={(e) => setHex(String(e.target.value).toUpperCase())}
+                />
+              </span>
+            </div>
+            <p className="ob-help is-bad" id="onb-help" aria-live="polite">
+              {bad ? 'Use a code like #FF5A1F: a # and six characters, 0 to 9 or A to F.' : ''}
+            </p>
+          </div>
+          <div className="ob-try">
+            <p className="ob-lab" id="onb-try">No colour yet? Try one</p>
+            <div
+              className="ob-sws"
+              role="radiogroup"
+              aria-labelledby="onb-try"
+              onKeyDown={(e) => radioKey(e, (el) => (el.dataset.sw ? chooseSample(el.dataset.sw, { focus: false }) : chooseTry(el.dataset.try)))}
+            >
+              {TRY_COLOURS.map((c, i) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  className="ob-try-c"
+                  role="radio"
+                  data-try={c.hex}
+                  aria-label={c.name}
+                  aria-checked={triedIndex === i}
+                  tabIndex={(triedIndex >= 0 ? triedIndex === i : !start && i === 0) ? 0 : -1}
+                  onClick={() => chooseTry(c.hex)}
+                >
+                  <i style={{ backgroundColor: c.hex }} />
+                </button>
+              ))}
+              {showChip && BRANDS.map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className="ob-sw"
+                  role="radio"
+                  data-sw={b.id}
+                  aria-checked={start === b.id}
+                  tabIndex={start === b.id ? 0 : -1}
+                  onClick={() => chooseSample(b.id)}
+                >
+                  <span className="ob-sw-strip" aria-hidden="true">
+                    {b.colors.map((c) => <i key={c.hex} style={{ backgroundColor: c.hex }} />)}
+                  </span>
+                  {b.name} sample
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ob-foot">
+            <button type="button" className="ob-pill" data-go="1" onMouseDown={keepField} onClick={press}>
+              {pill}
+            </button>
+          </div>
+          <div className="ob-other" role="group" aria-labelledby="onb-or">
+            <span id="onb-or">Or go straight to</span>
+            {starts.map((win) => (
+              <a
+                key={win.id}
+                className="ob-nx"
+                href={win.route}
+                data-start={win.id}
+                data-first-win={win.id}
+                onClick={link(() => chooseFirstWin(win))}
+              >
+                {routeLabel(win.route)}
+              </a>
+            ))}
+          </div>
+          {/* The pricing is not hidden: the tier truth stays as one sentence with a real link. */}
+          <p className="ob-free">All of this is free. <Link to="/plans">See what Pro adds</Link></p>
+        </>
+      )}
+
+      {beat === 2 && (
+        <>
+          {!phone && <BackButton onBack={back} />}
+          <h1 className="ob-h1 ob-a" style={{ '--d': '170ms' }} tabIndex={-1} data-h1="1">{h1}</h1>
+          <p className="ob-lead ob-a" style={{ '--d': '230ms' }}>One for headings, one for body text.</p>
+          <div
+            className="ob-pairs ob-a"
+            style={{ '--d': '290ms' }}
+            role="radiogroup"
+            aria-label="Heading and body fonts"
+            onKeyDown={(e) => radioKey(e, (el) => choosePair(el.dataset.pair))}
+          >
+            {pairs.map((p) => {
+              const label = pairLabel(p)
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="ob-pair"
+                  role="radio"
+                  data-pair={p.id}
+                  aria-checked={p.id === pairId}
+                  tabIndex={p.id === pairId ? 0 : -1}
+                  onClick={() => choosePair(p.id)}
+                >
+                  <span className="ob-pair-ag" aria-hidden="true" style={{ fontFamily: stack(p.heading), fontWeight: p.heading.weight }}>Ag</span>
+                  <span className="ob-pair-t">
+                    <span className="ob-pair-n" style={{ fontFamily: stack(p.heading), fontWeight: p.heading.weight }}>{label.name}</span>
+                    <span className="ob-pair-d" style={{ fontFamily: stack(p.body), fontWeight: p.body.weight }}>{label.note}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <p className={`ob-pair-help${fontFailed ? ' is-failed' : ''}`} role="status">{pairHelp}</p>
+          <div className="ob-foot ob-a" style={{ '--d': '350ms' }}>
+            <button type="button" className="ob-pill" data-go="1" onClick={press}>
+              {pill}
+            </button>
+          </div>
+        </>
+      )}
+
+      {beat === 3 && (
+        <>
+          {!phone && <BackButton onBack={back} />}
+          <h1 className="ob-h1" tabIndex={-1} data-h1="1">{h1}</h1>
+          <p className="ob-lead">Your colours and fonts are saved together. You can change any of it later.</p>
+          <div className={`ob-fld${saving ? ' is-inert' : ''}`}>
+            <label className="ob-lab" htmlFor="onb-name">Project name</label>
+            <div className="ob-field is-name">
+              <input
+                id="onb-name"
+                className="ob-hex ob-name"
+                type="text"
+                name="project-name"
+                aria-label="Project name"
+                value={name}
+                autoComplete="off"
+                maxLength={NAME_MAX}
+                aria-describedby={isPro ? undefined : 'onb-limit'}
+                onChange={(e) => setName(e.target.value)}
+                onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
+              />
+            </div>
+          </div>
+          <div className="ob-foot">
+            {errored && <p className="ob-status is-err" role="alert">Your project didn’t save. Check your connection and try again. Your choices are still here.</p>}
+            <p className="ob-sr" role="status">{saving ? 'Saving…' : ''}</p>
+            <button type="button" className="ob-pill" data-go="1" aria-busy={saving} onMouseDown={keepField} onClick={press}>
+              {pill}
+            </button>
+            {!isPro && <p className="ob-limit" id="onb-limit" data-testid="onboarding-free-limit">A free account keeps {FREE_SAVE_LIMITS.projects} projects.</p>}
+          </div>
+          {narrow && exportsBlock}
+        </>
+      )}
+    </div>
+  )
+
+  const previewSide = (
+    <div key="preview" className={`ob-right ob-right--b${beat}`}>
+      <div className="ob-cap">
+        <p aria-live="polite"><span>{caption}</span></p>
+        {offerSample && (
+          <button type="button" className="ob-use" data-sw={UIL4B_EXAMPLE.id} onClick={() => chooseSample(UIL4B_EXAMPLE.id)}>Use this one</button>
+        )}
+      </div>
+      <div className="ob-sheet">
+        {beat === 1 ? (
+          <div className={`ob-pal ob-pal--full${repaint ? ' is-repaint' : ''}`} role="list" aria-label="Your brand colours">
+            {cols.map((c, i) => column(c, i))}
+          </div>
+        ) : (
+          <div
+            className="ob-spec ob-pan"
+            key={`spec-${beat}`}
+            style={{ backgroundColor: cover ? action : ground, color: cover ? fgFor(action) : ink }}
+          >
+            <div className="ob-spec-in">
+              <h2 className="ob-spec-h ob-a" style={{ '--d': '160ms', fontFamily: stack(shownPair.heading), fontWeight: shownPair.heading.weight }}>
+                {cover ? projectName : (sample ? sample.line : 'Headings look like this')}
+              </h2>
+              {!cover && (
+                <p className="ob-spec-b ob-a" style={{ '--d': '220ms', fontFamily: stack(shownPair.body), fontWeight: shownPair.body.weight }}>
+                  {sample ? sample.para : 'Body text looks like this, at 16 pixels. Most of your pages will use this size.'}
+                </p>
+              )}
+              <p className="ob-spec-p ob-a" style={{ '--d': '220ms' }}>{specLine}</p>
+              <div className="ob-rail" aria-hidden="true">
+                {RAIL_SIZES.map((s, i) => {
+                  const face = s >= 25 ? shownPair.heading : shownPair.body
+                  return (
+                    <span key={s} className="ob-rail-i">
+                      <b className="ob-a ob-rail-g" style={{ '--d': `${280 + i * 20}ms`, fontFamily: stack(face), fontWeight: face.weight, fontSize: `${s}px` }}>Ag</b>
+                      <small className="ob-rail-l">{s}</small>
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="ob-pal ob-pal--side" role="list" aria-label="Your brand colours">
+              {cols.map((c, i) => column(c, i))}
+            </div>
+          </div>
+        )}
+      </div>
+      {!narrow && exportsBlock}
+    </div>
+  )
 
   return (
-    <div className={rootClass} data-beat={beat} onKeyDown={onRootKey}>
+    <div ref={rootRef} className={rootClass} data-beat={beat} onKeyDown={onRootKey}>
       <header className="ob-bar">
-        <span className="ob-lock"><BrandLockup label="UI L4B" /></span>
+        {phone && beat > 1 ? <BackButton onBack={back} /> : <span className="ob-lock"><BrandLockup label="UI L4B" /></span>}
         <div className="ob-cnt">
           <span className="ob-cnt-t">Step {beat} of 3</span>
           <span className="ob-segs" aria-hidden="true">
@@ -603,7 +911,7 @@ export default function Onboarding() {
             <i className={`ob-seg${beat >= 3 ? ' is-on' : ''}`} />
           </span>
         </div>
-        {/* One screen of choices, and one way out. "Not now" does the same as every other leave: onboarding is done, and the person goes on to their projects (or the checkout they came to pay for). */}
+        {/* One screen of choices, and one way out. Skipping does the same as every other leave: onboarding is done, and the person goes on to their projects (or the checkout they came to pay for). */}
         <a
           className={`ob-skip${saving ? ' is-full' : ''}`}
           href={checkoutStashed || resumeTool ? resumeTarget : FIRST_RUN_DESTINATION}
@@ -615,278 +923,7 @@ export default function Onboarding() {
       </header>
 
       <main className="ob-main" id="main" tabIndex={-1}>
-        <div className={`ob-left ob-left--b${beat}${exiting ? ' is-exiting' : ''}`} data-testid="onboarding-first-win">
-          {beat === 1 && (
-            <>
-              <p className="ob-hello">You’re in, <b>{firstName}</b></p>
-              <div role="status" className="ob-verify-wrap">
-                {lineReady && verifyLine && (
-                  <p className={`ob-verify${signupVerification === 'failed' ? ' is-failed' : ''}`} data-testid="onboarding-verify-line">{verifyLine}</p>
-                )}
-              </div>
-              <h1 className="ob-h1" ref={headingRef} tabIndex={-1} data-h1="1">{h1}</h1>
-              <p className="ob-lead">Pick a colour or paste a hex code.<span className="ob-lead-x"> You get the shades, text colours and contrast checks, and you can keep it here.</span></p>
-              <div className={`ob-fld${saving ? ' is-inert' : ''}`}>
-                <label className="ob-lab" htmlFor="onb-hex">Brand colour</label>
-                <div className="ob-field">
-                  <label className="ob-well" title="Pick a colour">
-                    <span className={`ob-well-sw${normalised ? '' : ' is-empty'}`} style={normalised ? { backgroundColor: normalised } : undefined} />
-                    <input
-                      className="ob-well-in"
-                      type="color"
-                      value={(normalised || UIL4B_EXAMPLE.action).toLowerCase()}
-                      aria-label="Pick a colour"
-                      onChange={(e) => setHex(String(e.target.value).toUpperCase())}
-                    />
-                  </label>
-                  <input
-                    id="onb-hex"
-                    className="ob-hex"
-                    type="text"
-                    name="brand-colour"
-                    aria-label="Brand colour"
-                    value={text}
-                    placeholder="#FF5A1F"
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    maxLength={7}
-                    aria-invalid={bad}
-                    aria-describedby="onb-help"
-                    onChange={(e) => setHex(e.target.value)}
-                    onBlur={() => { if (text.trim()) setTouched(true) }}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
-                  />
-                </div>
-                <p className={`ob-help${bad ? ' is-bad' : ''}`} id="onb-help" aria-live="polite">
-                  {bad ? 'Enter 6 hex digits, like #FF5A1F.' : '6 hex digits, like #FF5A1F'}
-                </p>
-              </div>
-              <div className="ob-try">
-                <p className="ob-lab2" id="onb-try">Or start from a sample</p>
-                <div
-                  className="ob-sws"
-                  role="radiogroup"
-                  aria-labelledby="onb-try"
-                  onKeyDown={(e) => radioKey(e, (el) => chooseSample(el.dataset.sw, { focus: false }))}
-                >
-                  {BRANDS.map((b, i) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      className="ob-sw"
-                      role="radio"
-                      data-sw={b.id}
-                      aria-label={`${b.name}: use these colours, a sample kit`}
-                      aria-checked={start === b.id}
-                      tabIndex={(start ? start === b.id : i === 0) ? 0 : -1}
-                      onClick={() => chooseSample(b.id)}
-                    >
-                      <span className="ob-sw-strip" aria-hidden="true">
-                        {b.colors.map((c) => <i key={c.hex} style={{ backgroundColor: c.hex }} />)}
-                      </span>
-                      {b.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="ob-foot">
-                <button type="button" className="ob-pill" data-go="1" onMouseDown={keepField} onClick={press}>
-                  {pill}
-                </button>
-              </div>
-              <div className="ob-other">
-                <p className="ob-lab2" id="onb-or">Or start with</p>
-                <div className="ob-nxs" role="group" aria-labelledby="onb-or">
-                  {starts.map((win) => (
-                    <a
-                      key={win.id}
-                      className="ob-nx"
-                      href={win.route}
-                      data-start={win.id}
-                      data-first-win={win.id}
-                      onClick={link(() => chooseFirstWin(win))}
-                    >
-                      {win.label}
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-                    </a>
-                  ))}
-                </div>
-              </div>
-              {/* The pricing step is gone; the pricing is not hidden. The tier truth stays as one sentence with a real link. */}
-              <p className="ob-free">
-                All of this is free. <Link to="/plans">Pro</Link> adds more AI and advanced exports when you want it.
-              </p>
-            </>
-          )}
-
-          {beat === 2 && (
-            <>
-              <BackButton onBack={back} />
-              <h1 className="ob-h1 ob-a" style={{ '--d': '170ms' }} tabIndex={-1} data-h1="1">{h1}</h1>
-              <p className="ob-lead ob-a" style={{ '--d': '230ms' }}>One for headings, one for body text.<span className="ob-lead-x"> Every size in your scale comes from these.</span></p>
-              <div
-                className={`ob-pairs${pairs.length > 3 ? ' is-four' : ''} ob-a`}
-                style={{ '--d': '290ms' }}
-                role="radiogroup"
-                aria-label="Heading and body fonts"
-                onKeyDown={(e) => radioKey(e, (el) => choosePair(el.dataset.pair))}
-              >
-                {pairs.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="ob-pair"
-                    role="radio"
-                    data-pair={p.id}
-                    aria-checked={p.id === pairId}
-                    tabIndex={p.id === pairId ? 0 : -1}
-                    onClick={() => choosePair(p.id)}
-                  >
-                    <span className="ob-pair-n" style={{ fontFamily: stack(p.heading), fontWeight: p.heading.weight }}>{p.name}</span>
-                    <span className="ob-pair-d" style={{ fontFamily: stack(p.body), fontWeight: p.body.weight }}>{p.note}</span>
-                  </button>
-                ))}
-              </div>
-              <div className="ob-foot ob-a" style={{ '--d': '350ms' }}>
-                <button type="button" className="ob-pill" data-go="1" onClick={press}>
-                  {pill}
-                </button>
-              </div>
-            </>
-          )}
-
-          {beat === 3 && (
-            <>
-              <BackButton onBack={back} />
-              <h1 className="ob-h1" tabIndex={-1} data-h1="1">{h1}</h1>
-              <p className="ob-lead">Your colours and fonts go into one project. You can change any of it later.</p>
-              <div className={`ob-fld${saving ? ' is-inert' : ''}`}>
-                <label className="ob-lab" htmlFor="onb-name">Project name</label>
-                <div className="ob-field is-name">
-                  <input
-                    id="onb-name"
-                    className="ob-hex ob-name"
-                    type="text"
-                    name="project-name"
-                    aria-label="Project name"
-                    value={name}
-                    autoComplete="off"
-                    maxLength={NAME_MAX}
-                    aria-describedby="onb-nhelp"
-                    onChange={(e) => setName(e.target.value)}
-                    onFocus={(e) => e.target.select()}
-                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
-                  />
-                </div>
-                <p className="ob-help" id="onb-nhelp">You can rename it later.</p>
-              </div>
-              <div className="ob-foot">
-                <button type="button" className="ob-pill" data-go="1" aria-busy={saving} onMouseDown={keepField} onClick={press}>
-                  {saving && (
-                    <svg className="ob-spin" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle className="ob-spin-track" cx="8" cy="8" r="7" />
-                      <path d="M8 1a7 7 0 0 1 7 7" strokeLinecap="round" />
-                    </svg>
-                  )}
-                  {pill}
-                </button>
-                {errored && (
-                  <p className="ob-status is-err" role="alert">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                      <circle cx="8" cy="8" r="6.75" /><path d="M8 4.5v4" /><path d="M8 11.25v.01" />
-                    </svg>
-                    <span>{statusText}</span>
-                  </p>
-                )}
-                {!errored && <p className="ob-status" role="status">{statusText}</p>}
-                {!isPro && <p className="ob-help" data-testid="onboarding-free-limit">A free account keeps {FREE_SAVE_LIMITS.projects} saved projects.</p>}
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className={`ob-right ob-right--b${beat}`}>
-          <p className="ob-cap" aria-live="polite"><span>{caption}</span></p>
-          <div className="ob-sheet">
-            <div className={`ob-pal${repaint ? ' is-repaint' : ''}`} role="list" aria-label="Your brand colours">
-              {cols.map((c, i) => (
-                <div key={i} className="ob-col" role="listitem" style={{ backgroundColor: c.hex, color: fgFor(c.hex), transitionDelay: `${i * 40}ms` }}>
-                  <div className="ob-col-t">
-                    <p className="ob-col-h">{c.name}</p>
-                    <p className="ob-col-x">{c.hex}</p>
-                    <span className="ob-chip">{aaFor(c.hex)}</span>
-                  </div>
-                  <div className="ob-shade" aria-hidden="true">
-                    {shadeStrip(c.hex).map((h, k) => <i key={k} style={{ backgroundColor: h }} />)}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {beat >= 2 && (
-              <div
-                className="ob-spec ob-pan"
-                key={`spec-${beat}`}
-                style={{ backgroundColor: cover ? action : ground, color: cover ? fgFor(action) : ink }}
-              >
-                <div className="ob-spec-in">
-                  <span className="ob-spec-rule" style={{ backgroundColor: cover ? fgFor(action) : action }} />
-                  <h2
-                    className="ob-spec-h ob-a"
-                    style={{
-                      '--d': '160ms',
-                      '--ob-hs': `${cover ? coverSize(projectName) : 61}px`,
-                      '--ob-hs-m': `${cover ? 39 : 36}px`,
-                      fontFamily: stack(shownPair.heading),
-                      fontWeight: shownPair.heading.weight,
-                    }}
-                  >
-                    {cover ? projectName : (sample ? sample.line : 'Headings look like this')}
-                  </h2>
-                  {!cover && (
-                    <p className="ob-spec-b ob-a" style={{ '--d': '220ms', fontFamily: stack(shownPair.body), fontWeight: shownPair.body.weight }}>
-                      {sample ? sample.para : 'Body text looks like this, at 16 pixels on a 24 pixel line. Most of your pages will use this size.'}
-                    </p>
-                  )}
-                  <p className={`ob-spec-p ob-a ${pairIsStatus ? 'is-status' : 'is-mono'}`} style={{ '--d': '220ms' }}>{pairLine}</p>
-                  <div className="ob-rail-w">
-                    <div className="ob-rail" aria-hidden="true">
-                      {RAIL_SIZES.map((s, i) => {
-                        const face = s >= 25 ? shownPair.heading : shownPair.body
-                        return <b key={`g${s}`} className="ob-a ob-rail-g" style={{ '--d': `${280 + i * 20}ms`, fontFamily: stack(face), fontWeight: face.weight, fontSize: `${s}px` }}>Ag</b>
-                      })}
-                      {RAIL_SIZES.map((s) => <span key={`l${s}`} className="ob-rail-l">{s}</span>)}
-                    </div>
-                    <p className="ob-rail-c">Major third, 1.25. Change it later in Type Scale.</p>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {cover && renders.length > 0 && (
-            <>
-              <p className="ob-exp-c">{exportCaption}</p>
-              <div className="ob-exp">
-                {renders.map((r, i) => (
-                  <img
-                    key={r.id}
-                    className="ob-a"
-                    style={{ '--d': `${i * 70}ms` }}
-                    src={r.src}
-                    srcSet={r.srcSet}
-                    sizes="(max-width: 767px) 45vw, 240px"
-                    alt={`${exportBrand.name} ${r.label}, a sample export`}
-                    width={r.width}
-                    height={r.height}
-                    decoding="async"
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        {narrow ? [previewSide, formSide] : [formSide, previewSide]}
       </main>
     </div>
   )
