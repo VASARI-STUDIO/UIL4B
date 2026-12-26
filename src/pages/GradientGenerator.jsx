@@ -1496,12 +1496,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     const next = multi ? activeStop : nextPaintTarget(painted, activeStop)
     if (next !== activeStop) { setActiveStop(next); anchorRef.current = next }
     // Stops are named as the list names them. The short colour name keeps the line to one row.
-    const who = (i) => panelName(labelFor(painted[i].color, roleDesign), painted, i, type === 'Mesh')
+    // The painted stop keeps the name it had, so a palette colour is never "set to" itself.
+    const who = (i, of = painted) => panelName(labelFor(of[i].color, roleDesign), of, i, type === 'Mesh')
     const colour = name.replace(/^Starter /, '')
     let text
     if (multi) text = `${targets.length} selected stops ${same ? 'are already' : 'set to'} ${colour}.`
     else if (same) text = `${who(activeStop)} is already ${colour}.`
-    else text = `${who(activeStop)} set to ${colour}.${next !== activeStop ? ` Next: ${who(next)}.` : ''}`
+    else text = `${who(activeStop, stops)} set to ${colour}.${next !== activeStop ? ` Next: ${who(next)}.` : ''}`
     setPaintNote({ text, key: paintKey(multi ? targets : [next], painted), n: ++paintCount.current })
   }, [guardEdit, targets, stops, multi, activeStop, beginEdit, roleDesign, type])
 

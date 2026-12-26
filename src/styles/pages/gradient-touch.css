@@ -27,12 +27,12 @@
   /* The list starts just under these, so they grow upwards. */
   .grd .grd-side .grd-sech .grd-textbtn::before { inset: -8px min(0px, calc(50% - 22px)) 0; }
   .grd .grd-sub a { position: relative; }
-  .grd .grd-sub a::before { content: ""; position: absolute; inset: -3px 0 0; }
+  .grd .grd-sub a::before { content: ""; position: absolute; inset: -3px 0 -2px; }
   /* Make a palette is below it, so Colour source grows upwards. */
   .grd .grd-paint-sec .menu-select-trigger::before { inset: -8px 0 0; }
   /* On the phone sheet a list row sits right above, so it grows both ways and the link keeps its own height. */
   .grd.tl .grd-sheet-in .grd-paint-sec .menu-select-trigger::before { inset: -4px 0; }
-  .grd.tl .grd-sheet-in .grd-sub a::before { inset: 0; }
+  .grd.tl .grd-sheet-in .grd-sub a::before { inset: 0 0 -6px; }
   /* Under the list, so these grow downwards. */
   .grd .grd-keeprow .grd-tg::before { content: ""; position: absolute; inset: -3px 0 -11px; }
   .grd .grd-keeprow .grd-textbtn::before { inset: min(0px, calc(50% - 22px)) 0; }

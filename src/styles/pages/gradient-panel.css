@@ -204,7 +204,7 @@
   .grd .grd-sub:has(~ .grd-chips > *, ~ .grd-tn) > [role="status"] { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grd :is(.grd-side, .grd-sheet-in) .grd-chips { display: grid; grid-template-columns: repeat(10, 24px); justify-content: space-between; gap: 4px; margin: 0; padding: 4px 0; }
   .grd :is(.grd-side, .grd-sheet-in) .grd-chips .grd-chip { width: 24px; height: 24px; min-width: 0; border-radius: 50%; }
-  .grd :is(.grd-side, .grd-sheet-in) .grd-chips-more { display: grid; place-items: center; height: 30px; color: var(--t72); font-size: 13px; }
+  .grd :is(.grd-side, .grd-sheet-in) .grd-chips-more { display: grid; place-items: center; height: 24px; color: var(--t72); font-size: 13px; }
 
   .grd .grd-fillrow { position: relative; flex: none; margin-top: 4px; padding: 7px 0 16px; border-top: 1px solid var(--hair); }
   .grd .grd-fillrow-face { display: flex; align-items: center; gap: 12px; height: 60px; }
@@ -326,4 +326,9 @@
 
 @media (min-width: 1100px) {
   .grd .grd-drill .grd-dh > .grd-textbtn { margin-right: 14px; }
+}
+
+@media (min-width: 1100px) {
+  /* Eleven shades on one row, with room for the scroll bar. */
+  .grd .grd-side .grd-shades .grd-chips { grid-template-columns: repeat(11, 24px); gap: 4px 2px; }
 }
