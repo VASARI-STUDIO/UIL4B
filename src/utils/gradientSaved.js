@@ -1,6 +1,6 @@
 // The gradient as the working design, and so a saved project, holds it.
-import { capabilitiesFor } from './gradientCapabilities'
-import { isDefaultCentre } from './gradientCentre'
+import { capabilitiesFor } from './gradientCapabilities.js'
+import { isDefaultCentre } from './gradientCentre.js'
 
 export function savedGradient({ stops, angle, type, space, layouts, fromLibrary }) {
   const hasCentre = capabilitiesFor(type).centre && !isDefaultCentre(layouts.centre)
