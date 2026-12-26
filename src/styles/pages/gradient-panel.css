@@ -171,7 +171,7 @@
   .grd .grd-side .grd-fmt-tabs { display: flex; gap: 16px; background: none; padding: 0; border: 0; }
   .grd .grd-side .grd-fmt-btn { height: 36px; min-height: 0; padding: 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--t72); font-size: 15px; font-weight: 500; }
   .grd .grd-side .grd-fmt-btn.is-on { border-bottom-color: var(--ink); color: var(--ink); }
-  .grd .grd-side .grd-code-text { flex: 1 1 40px; min-height: 40px; max-height: 120px; overflow: auto; scrollbar-width: thin; margin: 0; padding: 0; border: 0; background: none; color: var(--t86); font: 400 13px/20px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 20px; }
+  .grd .grd-side .grd-code-text { flex: 0 1 auto; min-height: 40px; max-height: 120px; overflow: auto; scrollbar-width: thin; margin: 0; padding: 0; border: 0; background: none; color: var(--t86); font: 400 13px/20px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 20px; }
   .grd .grd-side .grd-code-text code { font-size: inherit; line-height: inherit; }
   .grd .grd-code-ln { display: block; padding-left: 2ch; text-indent: -2ch; }
   .grd .grd-code-ln > span { white-space: nowrap; }
