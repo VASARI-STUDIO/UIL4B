@@ -158,9 +158,8 @@ for (const modal of [true, false]) {
     async function open(page, message = text) {
       if (modal) {
         await signIn(page, { plan: 'free' })
-        // The button is drawn on /projects from 1520px.
-        await page.setViewportSize({ width: 1600, height: 900 })
-        await go(page, '/projects')
+        // The dashboard has no floating button, so the dialog is opened from Settings.
+        await go(page, '/settings')
         await page.locator('.global-feedback-btn').click()
       } else await go(page, '/feedback')
       await expect(surface(page).getByRole('status')).toHaveCount(0)

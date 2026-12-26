@@ -54,7 +54,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { SITE_ORIGIN } from '../../src/utils/routeMeta.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { advertisedRoutes } from '../../scripts/sync-sitemap.mjs'
@@ -261,78 +260,60 @@ test('dist/robots.txt points at a sitemap that answers', { skip }, () => {
   assert.ok(!robots.includes(DEAD_HOST))
 })
 
-// ── The watermark, taken from the built chunk by running it ─────────────────
+// ── The watermark, read from the built files ────────────────────────────────
 //
 // Every watermarked style-guide export a free user has ever downloaded carried
-// a link back to the site, and it was the dead host. This is the one artefact
-// that is not text in dist/ — it is produced at runtime — so the only honest
-// way to assert on the SHIPPED version is to import the built chunk and call
-// it. Reading src/utils/designTokens.js instead would prove the source and
-// nothing about the bundle: the origin arrives there as an imported binding,
-// and a build that dropped or rewrote that binding would still leave the
-// source reading correctly.
+// a link back to the site, and it was the dead host. Reading
+// src/utils/designTokens.js would prove the source and nothing about the bundle:
+// the origin arrives there as an imported binding, and a build that dropped or
+// rewrote that binding would still leave the source reading correctly. So the
+// credit is found in whichever built file holds it (the bundler decides that),
+// and its origin is followed to the value it ships with.
 
-const DESIGN = {
-  palette: { base: '#0051FF', colors: ['#0051FF', '#4C8DFF', '#A9C7FF', '#0B1B3A'] },
-  fonts: { heading: { family: 'Inter', weight: 700 }, body: { family: 'Inter', weight: 400 } },
-  typeScale: { base: 16, ratio: 1.25, lineHeight: 1.5 },
-}
-const AT = new Date('2026-08-12T00:00:00Z')
-// Credit is `Made with UI L4B: <origin>`, the last line of the token files (CSS,
-// Android, code files). The Markdown-link style-guide formats were removed in
-// #1230.
-const CREDIT = /Made with UI L4B: (https?:\/\/[^\s*>]+)/g
+const ASSETS = path.join(DIST, 'assets')
+const literal = (text, name) => text.match(new RegExp(`[\\s,;{]${name.replace(/\$/g, '\\$')}=[\`"']([^\`"']*)[\`"']`))?.[1]
 
-/** Every string the built export chunk will produce for this design. The chunk
- *  is minified, so its exports are single letters; rather than guess which one
- *  is the Markdown builder, call them all and keep what comes back as text. */
-async function builtExportStrings(options) {
-  const dir = path.join(DIST, 'assets')
-  const files = fs.readdirSync(dir).filter((f) => /^designTokens-.*\.js$/.test(f))
-  assert.equal(files.length, 1,
-    `expected exactly one built designTokens chunk, found ${files.length} — `
-    + 'the chunk was renamed and this test is reading the wrong file')
-  const mod = await import(pathToFileURL(path.join(dir, files[0])).href)
+/** The origin behind every `Made with UI L4B: ${origin}` in the built files. */
+function builtCreditOrigins() {
   const out = []
-  for (const value of Object.values(mod)) {
-    if (typeof value !== 'function') continue
-    try {
-      const result = value(DESIGN, options)
-      if (typeof result === 'string') out.push(result)
-    } catch {
-      // Not one of the document builders — the chunk also exports contrast(),
-      // grade() and friends, which take different arguments.
+  for (const file of fs.readdirSync(ASSETS).filter((f) => f.endsWith('.js'))) {
+    const text = fs.readFileSync(path.join(ASSETS, file), 'utf8')
+    for (const [, name, url] of text.matchAll(/Made with UI L4B: (?:\$\{([\w$]+)\}|(https?:\/\/[^\s`"']+))/g)) {
+      if (url) { out.push(url); continue }
+      let origin = literal(text, name)
+      for (const [, names, from] of text.matchAll(/import\{([^}]*)\}from[`"']\.\/([^`"']+)[`"']/g)) {
+        const pair = names.split(',').map((n) => n.split(' as ')).find((n) => n[n.length - 1] === name)
+        if (!pair) continue
+        const source = fs.readFileSync(path.join(ASSETS, from), 'utf8')
+        const exported = [...source.matchAll(/export\{([^}]*)\}/g)].flatMap(([, list]) => list.split(',').map((n) => n.split(' as ')))
+          .find((n) => n[n.length - 1] === pair[0])
+        origin = exported && literal(source, exported[0])
+      }
+      out.push(origin || `unresolved ${name} in ${file}`)
     }
   }
-  assert.ok(out.length >= 1,
-    `the built chunk produced ${out.length} documents — it is not being exercised`)
   return out
 }
 
-test('the watermark in the SHIPPED export chunk links to the apex', { skip }, async () => {
-  const documents = await builtExportStrings({ projectName: 'Acme', watermark: true, date: AT })
-  const credits = documents.flatMap((doc) => [...doc.matchAll(CREDIT)].map(([, url]) => url))
-  // Positive control, and the one that matters most here: a regex that matches
-  // nothing would make every assertion below vacuous.
-  assert.ok(credits.length >= 1,
-    'no watermark was produced by the built chunk at all — this test proves nothing')
-  for (const url of credits) {
-    assert.equal(url, SITE_ORIGIN,
-      `a watermarked export ships a credit link to ${url}, which is not the serving host`)
-  }
-  for (const doc of documents) {
-    assert.ok(!doc.includes(DEAD_HOST),
-      `a built export document still names ${DEAD_HOST}`)
+test('the watermark in the SHIPPED export code links to the apex', { skip }, () => {
+  const origins = builtCreditOrigins()
+  // Positive control: finding no credit would make the loop below vacuous.
+  assert.ok(origins.length >= 1, 'no built file holds the export credit, so this test proves nothing')
+  for (const origin of origins) {
+    assert.equal(origin, SITE_ORIGIN, `a watermarked export ships a credit link to ${origin}, which is not the serving host`)
   }
 })
 
-test('the watermark probe is reading the real flag, not a constant', { skip }, async () => {
-  // If `watermark: false` still produced a credit line, the test above would be
-  // asserting on something the shipped code does not actually gate — and a
-  // paying user would be getting the free tier's footer.
-  const documents = await builtExportStrings({ projectName: 'Acme', watermark: false, date: AT })
-  for (const doc of documents) {
-    assert.equal([...doc.matchAll(CREDIT)].length, 0,
-      'a watermark-free export still carries the credit link')
+test('the credit is there with the watermark and gone without it', async () => {
+  const { buildTokensCss, buildTokensJson } = await import('../../src/utils/designTokens.js')
+  const design = {
+    palette: { base: '#0051FF', colors: ['#0051FF', '#4C8DFF', '#A9C7FF', '#0B1B3A'] },
+    fonts: { heading: { family: 'Inter', weight: 700 }, body: { family: 'Inter', weight: 400 } },
+    typeScale: { base: 16, ratio: 1.25, lineHeight: 1.5 },
+  }
+  for (const build of [buildTokensCss, buildTokensJson]) {
+    const file = (watermark) => build(design, { projectName: 'Acme', watermark, date: new Date('2026-08-12T00:00:00Z') })
+    assert.ok(file(true).includes(`Made with UI L4B: ${SITE_ORIGIN}`), `${build.name} leaves the credit off a free file`)
+    assert.ok(!file(false).includes('Made with UI L4B'), `${build.name} puts the credit on a paid file`)
   }
 })

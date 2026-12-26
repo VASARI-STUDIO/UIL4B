@@ -310,7 +310,6 @@ test.describe('overlays at 1440', () => {
     await page.keyboard.press('/')
     const palette = page.getByRole('dialog', { name: /Search/ })
     await expect(palette).toBeVisible()
-    await expect(palette.getByText('Try', { exact: true })).toBeVisible()
 
     const input = palette.getByRole('combobox')
     await input.fill('qzxqzx')
@@ -380,16 +379,20 @@ test.describe('overlays at 1440', () => {
     // BREAK: set `.cp-input-wrap .cp-kbd` font-size back to 11px in v3-palette.css
   })
 
-  test('a disabled Permanently delete is dimmed to 0.7, and armed it is not', async ({ page }) => {
+  test('Permanently delete is grey until the name is typed, then red', async ({ page }) => {
     watch(page, 'someone looking at an unarmed delete')
     await openConfirm(page)
     const act = confirmDialog(page).getByRole('button', { name: 'Permanently delete' })
+    // What each token paints here, read from the page so both sides are the same kind of value.
+    const paint = (token) => act.evaluate((el, name) => { const probe = document.createElement('i'); probe.style.color = `var(${name})`; el.parentElement.append(probe); const value = getComputedStyle(probe).color; probe.remove(); return value }, token)
+    const ink = () => act.evaluate((el) => getComputedStyle(el).color)
     await expect(act).toBeDisabled()
-    await expect.poll(() => act.evaluate((el) => getComputedStyle(el).opacity), { message: 'dimmed while unarmed' }).toBe('0.7')
-    // BREAK: change `.ov-act-danger:disabled` opacity from .7 back to .5 in v3-overlays.css
+    await expect.poll(ink, { message: 'grey while unarmed' }).toBe(await paint('--t2'))
+    // BREAK: drop the `.ov-act-danger:disabled` colour in v3-overlays.css
     await nameField(page).fill(NAME)
     await expect(act).toBeEnabled()
-    await expect.poll(() => act.evaluate((el) => getComputedStyle(el).opacity), { message: 'full strength once armed' }).toBe('1')
+    await expect.poll(ink, { message: 'red once armed' }).toBe(await paint('--danger'))
+    expect(await paint('--danger')).not.toBe(await paint('--t2'))
   })
 })
 
@@ -481,17 +484,17 @@ test.describe('overlays at 390', () => {
     expect(c.h, 'Close is under 44 tall').toBeGreaterThanOrEqual(44)
   })
 
-  test('palette: the Try suggestions are 44px targets on a phone', async ({ page }) => {
+  test('palette: with nothing typed, no tool is listed twice', async ({ page }) => {
     watch(page, 'a phone visitor opening search')
     await go(page, '/community')
     await page.keyboard.press('/')
     const palette = page.getByRole('dialog', { name: /Search/ })
     await expect(palette).toBeVisible()
-    const chips = palette.locator('.cp-try-btn')
-    expect(await chips.count(), 'positive control: there are suggestions to measure').toBeGreaterThan(0)
-    const heights = await chips.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))
-    for (const h of heights) expect(h, `a suggestion is ${h}px tall`).toBeGreaterThanOrEqual(44)
-    // BREAK: delete `:root .cp-try-btn { min-height: 44px; }` from the 767px block of v3-palette.css
+    const names = await palette.getByRole('group', { name: 'All tools', exact: true }).locator('.cp-item-label').allInnerTexts()
+    expect(names.length).toBeGreaterThan(5)
+    expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
+    // BREAK: put a row of tool suggestions back above the list in CommandPalette.jsx
+    await expect(palette.locator('.cp-results button:not(.cp-item)')).toHaveCount(0)
   })
 
   test('7. a toast with Undo on a phone: 48px tall, inside the width, Undo runs by key', async ({ page }) => {

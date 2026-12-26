@@ -1,7 +1,13 @@
-import { useState, useEffect, useId, useLayoutEffect, useRef, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useLayoutEffect, useId, useRef, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useProject } from '../contexts/ProjectContext'
+import Cover from './workspace/Cover'
+import { coverView } from './workspace/coverArt'
+import { PAGE_TOOLS, colourHref, matchProjects, matchTools, readColour } from './workspace/toolInfo'
 import { getCategory, localiseTools, localiseCategories } from '../data/tools'
-import { categoryPillFor, offerableCategories, queryCommandIndex, searchHints } from '../data/toolIndex'
+import { takeHeld } from '../utils/searchHold'
+import { searchLine } from '../utils/searchLine'
+import { categoryPillFor, offerableCategories, queryCommandIndex } from '../data/toolIndex'
 import { SEARCH_PAGES } from '../data/searchTerms'
 import { LEARN_ARTICLES } from '../data/learnIndex'
 import { DISCOVER_LIBRARIES, NAV_SECTIONS } from '../data/toolTree'
@@ -12,13 +18,18 @@ import { useIsAdmin } from '../hooks/useIsAdmin'
 import useOnline from '../hooks/useOnline'
 import { ONLINE_ONLY, shortToolName } from './nav/menuModel'
 import useModalDialog from '../hooks/useModalDialog'
-import { takeHeld } from '../utils/searchHold'
 import { useCloseOnBack, useInertBehind } from '../hooks/useCloseOnBack'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
+import ToolArt from './ToolArt'
 import '../styles/deferred/overlay.css'
 import '../styles/deferred/v3-palette.css'
+
+const asRow = (p) => ({ kind: 'project', id: p.id, label: p.name || 'Untitled project', path: `/projects/${encodeURIComponent(p.id)}`, project: p })
+
+// The rows with a picture, and the picture's name where it differs from the row's.
+const DRAWN = new Map([...PAGE_TOOLS.map((t) => [t.id, t.id]), ['community', 'inspiration']])
 
 // The menus' guides and libraries: found by typing, not listed before anything is typed.
 const BOOK = <path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h14" />
@@ -39,8 +50,8 @@ const MORE = [
 const MENU_ORDER = NAV_SECTIONS.find((s) => s.id === 'create').columns.flat().flatMap((g) => g.tools.map((tl) => tl.id))
 const menuPlace = (tl) => (MENU_ORDER.includes(tl.id) ? MENU_ORDER.indexOf(tl.id) : MENU_ORDER.length)
 
-export default function CommandPalette({ open, onClose }) {
-  const [query, setQuery] = useState('')
+export default function CommandPalette({ open, onClose, initialQuery = '' }) {
+  const [query, setQuery] = useState(initialQuery)
   const [highlight, setHighlight] = useState(0)
   const navigate = useNavigate()
   const inputRef = useRef(null)
@@ -65,7 +76,12 @@ export default function CommandPalette({ open, onClose }) {
   }, [open])
   const { recent } = useWorkspace()
   const { t } = useI18n()
-  const hint = t('cmd.placeholder')
+
+  const { isAdmin } = useIsAdmin()
+  const { user } = useAuth()
+  const { projects } = useProject()
+  const onDashboard = useLocation().pathname.replace(/\/+$/, '') === '/projects'
+  const ask = searchLine(user)
   // The hint is one word where larger text leaves no room for all of it.
   const [hintFits, setHintFits] = useState(true)
   useLayoutEffect(() => {
@@ -75,17 +91,14 @@ export default function CommandPalette({ open, onClose }) {
     const measure = () => {
       const style = getComputedStyle(field)
       ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
-      const words = ink.measureText(hint).width + hint.length * (parseFloat(style.letterSpacing) || 0)
+      const words = ink.measureText(ask).width + ask.length * (parseFloat(style.letterSpacing) || 0)
       setHintFits(words <= field.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
     }
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(field)
     return () => watch.disconnect()
-  }, [open, hint])
-
-  const { isAdmin } = useIsAdmin()
-  const { user } = useAuth()
+  }, [open, ask])
   // Hide tools still in the workshop from search for everyone but admins.
   // `soon` is toolTree.js's own flag, reaching here through the derived index
   // — the same one the mega-menu dims and CreateTool.jsx renders the 🤫
@@ -110,7 +123,10 @@ export default function CommandPalette({ open, onClose }) {
   const sections = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) {
+      // The work someone was last in comes first, then the tools.
       const out = []
+      const latest = projects.filter(p => !p.archived).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)).slice(0, 3)
+      if (latest.length) out.push({ label: 'Projects', items: latest.map(asRow) })
       if (recentTools.length) out.push({ label: t('cmd.recent'), items: recentTools.map(tl => ({ kind: 'tool', ...tl })) })
       out.push({ label: t('cmd.allTools'), fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
       const cats = offerableCategories(lCats).map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
@@ -130,30 +146,43 @@ export default function CommandPalette({ open, onClose }) {
     const cats = hit.categories.map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
     const actions = hit.actions.map(a => ({ kind: 'action', ...a }))
 
+    const mine = matchProjects(projects.filter(p => !p.archived), q).map(asRow)
+    // Words the index does not carry ("wcag", "mesh") still find their tool.
+    if (!tools.length && !guides.length && !cats.length && !actions.length && !mine.length) {
+      tools.push(...matchTools(q).map(m => lTools.find(tl => tl.id === m.id)).filter(Boolean).map(tl => ({ kind: 'tool', ...tl })))
+    }
+    // A colour's name counts as one only when nothing else is called that.
+    const found = tools.length + guides.length + cats.length + actions.length + mine.length
+    const colour = /^[a-z]+$/i.test(q) && found ? null : readColour(q, projects)
+
     const out = []
-    if (tools.length) out.push({ label: t('common.tools'), items: tools })
+    if (colour) {
+      out.push({ label: `Open ${colour} in`, items: PAGE_TOOLS.filter(p => p.takes).map((p) => {
+        const to = colourHref(p.id, colour)
+        return { ...lTools.find(tl => tl.id === p.id), kind: 'tool', id: p.id, label: p.name, description: p.line, path: to.to, before: to.before }
+      }) })
+    }
+    // A tool whose name starts with the words typed comes before projects; a looser match comes after.
+    const groups = [{ label: 'Projects', items: mine }, { label: t('common.tools'), items: tools }]
+    if (tools.some(tl => tl.label?.toLowerCase().startsWith(q))) groups.reverse()
+    out.push(...groups.filter(g => g.items.length))
     if (libraries.length) out.push({ label: 'Libraries', items: libraries })
     if (guides.length) out.push({ label: 'Guides', items: guides })
     if (cats.length) out.push({ label: t('cmd.categories'), items: cats })
     if (actions.length) out.push({ label: t('cmd.actions'), items: actions })
     // Something called exactly what was typed is what they want: it comes first, and Enter opens it.
     const named = out.find(g => g.items.some(i => i.label?.toLowerCase() === q))
-    if (named) {
+    if (named && !colour) {
       const at = named.items.findIndex(i => i.label?.toLowerCase() === q)
       out.splice(out.indexOf(named), 1)
       out.unshift({ ...named, items: [named.items[at], ...named.items.filter((_, i) => i !== at)] })
     }
     // A search that finds nothing still shows where to go next: every tool.
-    if (!out.length) out.push({ label: 'Not a match: browse all tools', fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
+    if (!out.length) out.push({ label: 'All tools', fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
     return out
-  }, [query, recentTools, lTools, lCats, quickActions, user, t])
+  }, [query, recentTools, lTools, lCats, quickActions, user, t, projects])
 
   const flat = useMemo(() => sections.flatMap(s => s.items), [sections])
-  // The same terms the nav search used to type into its field, from the one
-  // registry list, shown as the Try row while the query is empty.
-  const hints = useMemo(() => searchHints(lTools).slice(0, 4), [lTools])
-  // Shown by the same short name as the rows below it; the full name is what gets searched.
-  const chipName = (hint) => { const tool = lTools.find((row) => row.label === hint); return tool ? shortToolName(tool) : hint }
   const noMatch = query.trim() !== '' && sections.some(s => s.fallback)
   // After a search that finds nothing the list below is only a fallback, so no
   // row is armed until the person arrows or hovers: Enter must not jump to
@@ -173,11 +202,11 @@ export default function CommandPalette({ open, onClose }) {
   useEffect(() => {
     if (first.current) { first.current = false; return }
     if (open) {
-      setQuery('')
+      setQuery(initialQuery)
       setHighlight(0)
       setMoved(false)
     }
-  }, [open])
+  }, [open, initialQuery])
 
   const safeHighlight = Math.min(highlight, Math.max(flat.length - 1, 0))
   const activeId = flat.length && armed ? `${uid}-opt-${safeHighlight}` : undefined
@@ -194,6 +223,7 @@ export default function CommandPalette({ open, onClose }) {
   const select = (item) => {
     if (!item) return
     onClose()
+    item.before?.()
     navigate(item.path)
   }
 
@@ -217,7 +247,7 @@ export default function CommandPalette({ open, onClose }) {
         className="cp-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={t('cmd.placeholder') || 'Search UI L4B'}
+        aria-label={ask}
         tabIndex={-1}
         onMouseDown={e => e.stopPropagation()}
       >
@@ -236,8 +266,8 @@ export default function CommandPalette({ open, onClose }) {
             aria-autocomplete="list"
             autoComplete="off"
             spellCheck="false"
-            aria-label={t('cmd.placeholder') || 'Search UI L4B'}
-            placeholder={hintFits ? hint : t('common.search')}
+            aria-label={ask || 'Search UI L4B'}
+            placeholder={hintFits ? ask : t('common.search')}
             value={query}
             onChange={e => { setQuery(e.target.value); setHighlight(0); setMoved(false) }}
             onKeyDown={onKey}
@@ -254,17 +284,9 @@ export default function CommandPalette({ open, onClose }) {
         </div>
 
         <div className="cp-results" ref={listRef} id={`${uid}-list`} role="listbox" aria-label={t('common.tools') || 'Results'}>
-          {query.trim() === '' && hints.length > 0 && (
-            <div className="cp-try" role="group" aria-label="Try">
-              <span className="cp-try-label" aria-hidden="true">Try</span>
-              {hints.map(h => (
-                <button key={h} type="button" className="cp-try-btn" tabIndex={-1} onClick={() => setTerm(h)}>{chipName(h)}</button>
-              ))}
-            </div>
-          )}
           {noMatch && (
             <div className="cp-empty" role="status">
-              <p>{t('cmd.noResults', { query })}</p>
+              <p>{onDashboard ? 'Nothing matches. Try a tool name, a project name or a colour code.' : t('cmd.noResults', { query })}</p>
               <button type="button" className="cp-clear" tabIndex={-1} onClick={() => setTerm('')}>Clear search</button>
             </div>
           )}
@@ -299,15 +321,18 @@ export default function CommandPalette({ open, onClose }) {
                     onClick={() => select(item)}
                   >
                     <div className="cp-item-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                        {icon}
-                      </svg>
+                      {item.project ? <Cover view={coverView(item.project)} /> : item.kind === 'tool' && (item.library || DRAWN.has(item.id)) ? <ToolArt id={DRAWN.get(item.id) || item.id} /> : (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                          {icon}
+                        </svg>
+                      )}
                     </div>
                     <div className="cp-item-body">
                       <span className="cp-item-label">{item.kind === 'tool' ? shortToolName(item) : item.label}</span>
                       {item.description && <span className="cp-item-desc">{!online && ONLINE_ONLY.has(item.id) ? 'Online only. ' : ''}{item.description}</span>}
                     </div>
-                    {(item.kind !== 'tool' || catLabel) && (
+                    {armed && idx === safeHighlight && <kbd className="cp-item-go" aria-hidden="true">↵</kbd>}
+                    {item.kind !== 'project' && (item.kind !== 'tool' || (catLabel && !DRAWN.has(item.id))) && (
                       <span className="cp-item-cat">
                         {item.kind === 'tool' ? catLabel : item.kind === 'category' ? t('common.category') : t('common.action')}
                       </span>
@@ -326,7 +351,6 @@ export default function CommandPalette({ open, onClose }) {
           <div className="cp-footer-keys">
             <span><span className="cp-kbd">↑↓</span> {t('common.navigate')}</span>
             <span><span className="cp-kbd">↵</span> {t('common.open')}</span>
-            <span><span className="cp-kbd">esc</span> {t('common.close')}</span>
           </div>
         </div>
       </div>
