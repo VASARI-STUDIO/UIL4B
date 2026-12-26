@@ -455,7 +455,7 @@ test.describe('the sign-in popup carries a picture pane from 768 up', () => {
     watch(page, 'visitor interrupted at Save')
     await go(page, '/palette')
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true }).click()
+    await page.locator('.sav').getByRole('button', { name: 'Log in to save' }).click()
     const dialog = page.getByRole('dialog', { name: /create your free account/i })
     await expect(dialog).toBeVisible()
     await expect(dialog).toHaveAttribute('data-gate', 'save')

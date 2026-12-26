@@ -48,7 +48,7 @@ test('dismissing an in-place auth prompt restores its persistent opener', async 
   const opener = page.getByRole('button', { name: 'Save or share' })
   await expect(opener).toBeVisible()
   await opener.click()
-  const save = page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true })
+  const save = page.locator('.sav').getByRole('button', { name: 'Log in to save' })
   await expect(save, 'the save menu did not open').toBeVisible()
   await save.click()
   const dialog = page.getByRole('dialog', { name: /create your free account/i })
@@ -148,7 +148,7 @@ test.describe('on a phone', () => {
     const opener = page.getByRole('button', { name: 'Save or share' })
     await opener.waitFor({ state: 'visible' })
     await opener.tap()
-    const save = page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true })
+    const save = page.locator('.sav').getByRole('button', { name: 'Log in to save' })
     await expect(save, 'the save menu did not open').toBeVisible()
     await save.tap()
 
