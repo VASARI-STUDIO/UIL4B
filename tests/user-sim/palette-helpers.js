@@ -22,36 +22,71 @@ export async function setSeed(page, hex) {
   await expect(dialog).toHaveCount(0)
 }
 
-/** The palette's toolbar (the shared ToolToolbar, inside the palette root). */
-export const paletteToolbar = (page) => page.locator('.plb [data-tool-toolbar]')
+/** The palette's toolbar. */
+export const paletteToolbar = (page) => page.locator('.plb .pal-bar')
 
-/** Open the "Extra tools" overflow and return its panel (popover or phone sheet). */
+/** The colours: columns on a wide screen, rows below it. */
+export const columns = (page) => page.locator('.plb .pal-board .pal-col')
+export const column = (page, i) => columns(page).nth(i)
+
+/** A colour's three-dots button. */
+export const colourMoreButton = (page, i) => column(page, i).locator('[data-pal="more"]')
+
+/** A colour's menu, whichever way it was opened. */
+export const colourMenu = (page) => page.locator('.pal-menu--colour')
+
+/** Open a colour's menu from its three-dots button and return the menu. */
+export async function openColourMenu(page, i) {
+  await colourMoreButton(page, i).click()
+  await expect(colourMenu(page)).toBeVisible()
+  return colourMenu(page)
+}
+
+/** The toolbar's three-dots menu. */
 export async function openPaletteTools(page) {
-  const bar = paletteToolbar(page)
-  await expect(bar).not.toHaveClass(/is-measuring/)
-  await bar.getByRole('button', { name: 'Extra tools' }).click()
-  const panel = page.getByRole('dialog', { name: 'Extra tools' })
+  await paletteToolbar(page).getByRole('button', { name: 'More tools', exact: true }).click()
+  const menu = page.getByRole('menu', { name: 'More tools' })
+  await expect(menu).toBeVisible()
+  return menu
+}
+
+/** The bottom edit panel, and one of its tabs (Edit, Tints, Values, Nearest). */
+export const editPanel = (page) => page.locator('.plb .pal-dock.one')
+export const editTab = (page, name) => editPanel(page).locator('.pal-tabs').getByRole('button', { name, exact: true })
+
+/** Adjust all: the panel's rest state on a computer, a button on a phone. */
+export async function openAdjustAll(page) {
+  const panel = page.getByRole('group', { name: 'Adjust every colour' })
+  if (!(await panel.isVisible())) await page.getByRole('button', { name: 'Adjust all', exact: true }).click()
   await expect(panel).toBeVisible()
   return panel
+}
+
+/** The Explore panel: docked beside the columns, a dialog under the rows. */
+export const explorePanel = (page) => page.locator('.plb .plb-sx')
+export async function openExplore(page) {
+  await clickPaletteAction(page, 'Explore palettes and brands', 'Explore')
+  await expect(explorePanel(page)).toBeVisible()
+  return explorePanel(page)
 }
 
 const startsWith = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
 
 /**
  * Run an action that may be on the toolbar row or, when the row is too narrow
- * for it, in the "Extra tools" overflow. `inlineName` is the button's accessible
- * name on the row; `menuLabel` the row it becomes in the overflow.
+ * for it, in the toolbar's three-dots menu. `inlineName` is the button's
+ * accessible name on the row; `menuLabel` the row it becomes in the menu.
  */
 export async function clickPaletteAction(page, inlineName, menuLabel = inlineName) {
   const bar = paletteToolbar(page)
-  await expect(bar).not.toHaveClass(/is-measuring/)
+  await expect(bar).toBeVisible()
   const inline = bar.getByRole('button', { name: inlineName, exact: true })
-  if (await inline.count() && await inline.first().isVisible()) {
-    await inline.first().click()
+  if (await inline.count() && await inline.isVisible()) {
+    await inline.click()
     return
   }
-  const panel = await openPaletteTools(page)
-  await panel.getByRole('button', { name: startsWith(menuLabel) }).click()
+  const menu = await openPaletteTools(page)
+  await menu.getByRole('menuitem', { name: startsWith(menuLabel) }).click()
 }
 
 /**
@@ -60,13 +95,12 @@ export async function clickPaletteAction(page, inlineName, menuLabel = inlineNam
  * only appears after an apply, so a person has to try a variation first.
  */
 export async function openCompareFromSuggest(page) {
-  await clickPaletteAction(page, 'Explore palettes and brands')
-  const panel = page.locator('.plb-sx')
+  const panel = await openExplore(page)
   // Locked (Pro-only) rows carry no aria-pressed, so this skips them.
   const row = panel.locator('button.plb-sw-row[aria-pressed="false"]').first()
   await expect(row).toBeVisible()
   await row.click()
-  const compare = panel.locator('.plb-sw-pin').getByRole('button', { name: /^Compare .* with your palette$/ })
+  const compare = panel.locator('.pal-now').getByRole('button', { name: /^Compare .* with your palette$/ })
   await expect(compare).toBeVisible()
   await compare.click()
 }

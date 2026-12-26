@@ -3218,7 +3218,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const systemName = systemOptions.find(o => o.value === harmony)?.label
   const visionName = visionOptions.find(o => o.value === activeVision)?.short
   const barParts = {
-    back: (iconOnly) => barButton(back.label, { onClick: () => navigate(back.to, { state: back.state }), title: back.label }, <><BoardIcon name="arrow-left" />{!iconOnly && 'All tools'}</>),
+    back: (iconOnly) => <Link className="pal-b" to={back.to} state={back.state} aria-label={back.label} title={back.label}><BoardIcon name="arrow-left" />{!iconOnly && 'All tools'}</Link>,
     seed: () => <span className="pal-bar-item pal-seed">{seedChip(false)}</span>,
     system: () => barPick('system', 'System', `Colour system: ${systemName}`, systemName),
     add: (iconOnly) => barButton('Add a colour', { onClick: addCol, className: iconOnly ? 'pal-b pal-b--icon' : 'pal-b' }, <><BoardIcon name="plus" />{!iconOnly && 'Add colour'}</>),
@@ -3261,6 +3261,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // Phone and sideways: two columns, and no keyboard list.
     if (compact) {
       return [
+        ...folded.filter(row => row.id === 'back').map(row => ({ ...row, wide: true })),
         ...['system', 'vision'].map(id => ({ ...barMenus[id], wide: true, onSelect: reopen(id, barMenus[id].label) })),
         ...folded.filter(row => !['back', 'system', 'vision'].includes(row.id)).map(row => ({ ...row, wide: true })),
         'sep',

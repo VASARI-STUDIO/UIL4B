@@ -30,6 +30,7 @@ const shown = (page, text) => page.locator('.toast.show').filter({ hasText: text
 const askFor = (page, name) => page.getByRole('dialog', { name: `Save over ${name}?` })
 const openSave = (page) => page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).first().click()
 import { toProjectStep } from './save-panel.js'
+import { column } from './palette-helpers.js'
 
 // Palette has the shared two-step panel; Gradient keeps its own menu.
 const menu = (page) => page.locator('.sav, [role="dialog"][aria-label="Save, share and export this gradient"]')
@@ -141,7 +142,7 @@ test('a palette just drawn counts as something to save', async ({ page }) => {
   watch(page, 'a designer saving the first palette they are shown')
   await start(page)
   await go(page, '/create/palette')
-  const first = await page.getByRole('button', { name: /^#[0-9A-F]{6}$/ }).first().textContent()
+  const first = await column(page, 0).getByRole('button', { name: /^Copy #[0-9A-F]{6}$/ }).textContent()
   await openSave(page)
   await toProjectStep(page)
   await menu(page).locator('.sav-pj').filter({ hasText: 'Harbour' }).click()

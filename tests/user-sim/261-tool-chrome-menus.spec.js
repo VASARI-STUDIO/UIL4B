@@ -14,10 +14,11 @@
 // Each test names the code to break to see it fail (MUTATION lines).
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { clickPaletteAction, column, columns, colourMenu, colourMoreButton, openPaletteTools } from './palette-helpers.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
-const SYSTEM = 'button[aria-label^="Colour system"]'
 const BAR = '[data-tool-toolbar]'
+const barOf = (path) => (path === '/create/palette' ? '.pal-bar' : BAR)
 
 /** A context at an exact width: touch metrics on a phone, a mouse above it. */
 async function at(browser, width, { path = '/create/palette', theme = null } = {}) {
@@ -31,27 +32,18 @@ async function at(browser, width, { path = '/create/palette', theme = null } = {
   return { ctx, page }
 }
 
-/** The Colour system trigger, through Extra tools when it is not on the row. */
-async function systemTrigger(page) {
-  if (!(await page.locator(`${BAR} ${SYSTEM}`).count())) {
-    await page.getByRole('button', { name: 'Extra tools', exact: true }).click()
-    const panel = page.getByRole('dialog', { name: 'Extra tools' })
-    await expect(panel).toBeVisible()
-    // the panel moves focus to its first control a frame after it opens
-    await expect.poll(() => panel.evaluate((el) => el.contains(document.activeElement)), { message: 'Extra tools has taken focus' }).toBe(true)
-  }
-  return page.locator(`${SYSTEM}:visible`).first()
-}
-
+/** The palette's Colour system menu, through the three-dots menu when it is not on the row. */
 async function openSystem(page) {
-  await expect(page.locator('.plb-col')).toHaveCount(5)
-  await (await systemTrigger(page)).click()
-  const list = page.getByRole('listbox', { name: 'Colour system' })
-  await expect(list).toBeVisible()
+  await expect(columns(page)).toHaveCount(5)
+  const inline = page.locator('.pal-bar').getByRole('button', { name: /^Colour system/ })
+  if (await inline.count()) await inline.click()
+  else await clickPaletteAction(page, 'System')
+  const menu = page.getByRole('menu', { name: 'Colour system' })
+  await expect(menu).toBeVisible()
   // the phone sheet slides in; wait for it to stop
-  const bottom = () => list.evaluate((el) => el.getBoundingClientRect().bottom)
-  await expect.poll(async () => { const first = await bottom(); await page.waitForTimeout(120); return first === await bottom() }, { message: 'the list has settled' }).toBe(true)
-  return list
+  const bottom = () => menu.evaluate((el) => el.getBoundingClientRect().bottom)
+  await expect.poll(async () => { const first = await bottom(); await page.waitForTimeout(120); return first === await bottom() }, { message: 'the menu has settled' }).toBe(true)
+  return menu
 }
 
 /** Which row the list has highlighted (its data-option-index), or -1. */
@@ -71,9 +63,11 @@ test.describe('The back arrow goes to the tools index', () => {
   for (const path of ['/create/palette', '/create/gradient', '/create/type-scale']) {
     test(`${path} (1440)`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 1440, { path })
-      const back = page.locator(BAR).getByRole('link', { name: 'Back to all tools', exact: true })
+      // The palette's toolbar draws it as a button; the other tools keep a link.
+      const palette = path === '/create/palette'
+      const back = page.locator(barOf(path)).getByRole('link', { name: 'Back to all tools', exact: true })
       await expect(back).toBeVisible()
-      await expect(back).toHaveAttribute('href', '/tools')
+      if (!palette) await expect(back).toHaveAttribute('href', '/tools')
       await back.click()
       await expect(page).toHaveURL(/\/tools$/)
       await ctx.close()
@@ -81,13 +75,11 @@ test.describe('The back arrow goes to the tools index', () => {
   }
 
   // MUTATION: in PaletteBuilder.jsx point the back item's menu `onSelect` at '/projects'.
-  test('the palette back item in Extra tools goes there too (390)', async ({ browser }) => {
+  test('the palette back item in the three-dots menu goes there too (390)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    await page.getByRole('button', { name: 'Extra tools', exact: true }).click()
-    const panel = page.getByRole('dialog', { name: 'Extra tools' })
-    await expect(panel).toBeVisible()
-    await panel.getByRole('button', { name: 'Back to all tools', exact: true }).click()
+    await expect(columns(page)).toHaveCount(5)
+    const menu = await openPaletteTools(page)
+    await menu.getByRole('menuitem', { name: 'Back to all tools', exact: true }).click()
     await expect(page).toHaveURL(/\/tools$/)
     await ctx.close()
   })
@@ -101,8 +93,8 @@ for (const width of [1440, 390]) {
     for (const path of ['/create/palette', '/create/gradient', '/create/type-scale']) {
       test(`${path}`, async ({ browser }) => {
         const { ctx, page } = await at(browser, width, { path })
-        await expect(page.locator(BAR)).toBeVisible()
-        const controls = await page.locator(BAR).evaluate((bar) => Array.from(bar.querySelectorAll('.tl-btn, .tl-select'))
+        await expect(page.locator(barOf(path))).toBeVisible()
+        const controls = await page.locator(barOf(path)).evaluate((bar) => Array.from(bar.querySelectorAll('.tl-btn, .tl-select, .pal-b'))
           .filter((el) => el.offsetHeight > 0 && el.offsetWidth > 0)
           .map((el) => ({
             name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24),
@@ -129,8 +121,11 @@ for (const width of [1440, 390]) {
 for (const width of [1440, 390]) {
   // MUTATION: in listboxKeys.js take 'PageUp' and 'PageDown' out of the 'move' list in listboxKeyAction.
   test(`Home, End, PageDown and PageUp move the highlight in a dropdown (${width})`, async ({ browser }) => {
-    const { ctx, page } = await at(browser, width)
-    const list = await openSystem(page)
+    const { ctx, page } = await at(browser, width, { path: '/create/type-scale' })
+    await page.getByRole('button', { name: 'Fine tuning' }).click()
+    await page.locator('button[aria-haspopup="listbox"]:visible').first().click()
+    const list = page.locator('.menu-select-list[role="listbox"]')
+    await expect(list).toBeVisible()
     const count = await list.locator('[role="option"]').count()
     expect(count, 'a list long enough to page').toBeGreaterThan(5)
 
@@ -151,6 +146,25 @@ for (const width of [1440, 390]) {
     expect(await activeIndex(list), 'PageUp at the top does not wrap').toBe(0)
     await ctx.close()
   })
+
+  // MUTATION: in BoardMenu.jsx take `Home` and `End` out of the onKey map.
+  test(`the palette's Colour system menu moves with the arrows, Home and End, and Escape returns focus (${width})`, async ({ browser }) => {
+    const { ctx, page } = await at(browser, width)
+    const menu = await openSystem(page)
+    const rows = menu.getByRole('menuitemradio')
+    expect(await rows.count()).toBeGreaterThan(5)
+    await page.keyboard.press('Home')
+    await expect(rows.first()).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(rows.nth(1)).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(rows.first()).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    // On a phone the menu was reached through More tools, so focus goes back there.
+    await expect(page.locator('.pal-bar').getByRole('button', { name: width < 700 ? 'More tools' : /^Colour system/ })).toBeFocused()
+    await ctx.close()
+  })
 }
 
 // ── The lock on a Pro mark, a hairline between groups ──────────────────────
@@ -158,13 +172,13 @@ test.describe('Pro marks', () => {
   // MUTATION: in MenuSelect.jsx make proMark return the bare span without the ToolIcon.
   test('a Pro row in the dropdown carries the app lock icon (1440)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const list = await openSystem(page)
-    const pro = list.locator('[role="option"]').filter({ has: page.locator('.menu-select-mark') })
+    const menu = await openSystem(page)
+    const pro = menu.getByRole('menuitemradio').filter({ has: page.locator('.pal-mi-pro') })
     expect(await pro.count(), 'a free visitor has locked systems').toBeGreaterThan(0)
     for (const row of await pro.all()) {
-      const mark = row.locator('.menu-select-mark')
+      const mark = row.locator('.pal-mi-pro')
       await expect(mark).toHaveText('Pro')
-      await expect(mark.locator('svg.tl-ico rect'), 'the lock drawn by ToolIcon').toHaveCount(1)
+      await expect(mark.locator('svg'), 'the lock icon').toHaveCount(1)
       await expect(mark.locator('svg')).toHaveAttribute('aria-hidden', 'true')
     }
     await ctx.close()
@@ -194,8 +208,8 @@ test.describe('Right-click on a link keeps the browser menu', () => {
   // MUTATION: in PaletteBuilder.jsx delete `if (isOnLink(e.target)) return` from the column's onContextMenu.
   test('a link inside a palette column is left alone; the column itself opens the page menu (1440)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    const col = page.locator('.plb-col').nth(1)
+    await expect(columns(page)).toHaveCount(5)
+    const col = column(page, 1)
     const link = await col.evaluateHandle((node) => {
       const a = document.createElement('a')
       a.href = '/tools'
@@ -206,7 +220,7 @@ test.describe('Right-click on a link keeps the browser menu', () => {
     expect(await rightClickPrevented(link.asElement()), 'the link keeps the native menu').toBe(false)
     await link.evaluate((a) => a.remove())
     expect(await rightClickPrevented(col), 'the column opens the swatch menu').toBe(true)
-    await expect(page.getByRole('menu', { name: 'Colour actions' })).toBeVisible()
+    await expect(colourMenu(page)).toBeVisible()
     await ctx.close()
   })
 
@@ -267,7 +281,8 @@ test.describe('Right-click menus share the dropdown row', () => {
   }
   const surface = (el) => {
     const cs = getComputedStyle(el)
-    return { radius: cs.borderRadius, bg: cs.backgroundColor, border: `${cs.borderTopWidth} ${cs.borderTopColor}` }
+    // A 0px border draws nothing, whatever colour it carries.
+    return { radius: cs.borderRadius, bg: cs.backgroundColor, border: cs.borderTopWidth === '0px' ? 'none' : `${cs.borderTopWidth} ${cs.borderTopColor}` }
   }
 
   /** The base row and surface of a plain dropdown (Rounding, Type Scale). */
@@ -289,9 +304,9 @@ test.describe('Right-click menus share the dropdown row', () => {
     await baseCtx.close()
 
     const { ctx, page } = await at(browser, 1440)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    await page.locator('.plb-col').nth(1).click({ button: 'right' })
-    const menu = page.getByRole('menu', { name: 'Colour actions' })
+    await expect(columns(page)).toHaveCount(5)
+    await column(page, 1).click({ button: 'right' })
+    const menu = colourMenu(page)
     await expect(menu).toBeVisible()
     const item = await menu.getByRole('menuitem').first().evaluate(read)
     expect(item).toEqual(base.row)
@@ -328,33 +343,28 @@ test.describe('Right-click menus share the dropdown row', () => {
     await ctx.close()
   })
 
-  // BREAK: in PaletteBuilder.jsx render the `.plb-ctx` div on phones again (drop the `phone` branch
-  // that mounts `<Menu label="Colour actions">`), or drop the Cancel button from Menu.jsx's sheet,
-  // or make Cancel not return focus to the trigger.
-  test('on a phone "More actions" opens the shared menu sheet with Cancel, and Cancel closes it and returns focus (390)', async ({ browser }) => {
+  // BREAK: in BoardMenu.jsx drop the sheet's Cancel button, or make `back` not focus the anchor.
+  test('on a phone a colour\'s menu opens as a sheet with Cancel, and Cancel closes it and returns focus (390)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    const trigger = page.locator('.plb-col').nth(1).locator('.plb-tool--more')
+    await expect(columns(page)).toHaveCount(5)
+    const trigger = colourMoreButton(page, 1)
     await trigger.click()
-    const sheet = page.locator('.v3m-sheet')
-    await expect(sheet).toBeVisible()
-    await expect(sheet.getByRole('menu', { name: 'Colour actions' })).toBeVisible()
-    await expect(page.locator('.plb-ctx')).toHaveCount(0)
-    const cancel = sheet.getByRole('button', { name: 'Cancel' })
+    const sheet = colourMenu(page)
+    await expect(sheet).toHaveClass(/pal-menu--sheet/)
+    const cancel = sheet.getByRole('menuitem', { name: 'Cancel', exact: true })
     await expect(cancel).toBeVisible()
     await cancel.click()
-    await expect(page.locator('.v3m-sheet')).toHaveCount(0)
+    await expect(colourMenu(page)).toHaveCount(0)
     await expect(trigger).toBeFocused()
     await ctx.close()
   })
 
-  // MUTATION: in v3-menus.css drop the sheet row's `min-height` (rows fall under 44px), or make
-  // PaletteBuilder.jsx render the old `.plb-ctx` list on phones with rows under 44px.
+  // MUTATION: in palette-new.css drop the sheet row's `min-height` (rows fall under 44px).
   test('on a phone the swatch menu rows are 44px targets (390)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    await page.locator('.plb-col').nth(1).locator('.plb-tool--more').click()
-    const menu = page.getByRole('menu', { name: 'Colour actions' })
+    await expect(columns(page)).toHaveCount(5)
+    await colourMoreButton(page, 1).click()
+    const menu = colourMenu(page)
     await expect(menu).toBeVisible()
     const rows = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => el.offsetHeight))
     expect(rows.length).toBeGreaterThan(6)
@@ -456,16 +466,16 @@ test.describe('Dropdown rows share the shared menu row', () => {
       await ctx.close()
     })
 
-    // MUTATION: in colour.css give `.plb-ctx-item` its own `border-radius:4px`,
-    // or `.plb-ctx` its own `border-radius`.
+    // MUTATION: in palette-new.css give `.pal-mi` or `.pal-menu` its own `border-radius`.
     test(`the swatch context menu rows and surface are the shared menu row (1440, ${theme})`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 1440, { theme })
       const ref = await sharedRow(ctx, theme)
-      await expect(page.locator('.plb-col')).toHaveCount(5)
-      await page.locator('.plb-col').nth(1).click({ button: 'right' })
-      const menu = page.getByRole('menu', { name: 'Colour actions' })
+      await expect(columns(page)).toHaveCount(5)
+      await column(page, 1).click({ button: 'right' })
+      const menu = colourMenu(page)
       await expect(menu).toBeVisible()
-      expectSharedRows(await rowsOf(menu.getByRole('menuitem')), await surfaceOf(menu), ref, 'Colour actions')
+      // The Move and Add rows are pairs of small buttons, not menu rows.
+      expectSharedRows(await rowsOf(menu.locator('.pal-mi')), await surfaceOf(menu), ref, 'Colour actions')
       await ctx.close()
     })
   }
@@ -486,7 +496,7 @@ test.describe('Dropdown rows share the shared menu row', () => {
 
     const b = await at(browser, 390)
     const list = await openSystem(b.page)
-    const sysRows = await list.locator('[role="option"]').evaluateAll((els) => els.map((el) => el.offsetHeight))
+    const sysRows = await list.getByRole('menuitemradio').evaluateAll((els) => els.map((el) => el.offsetHeight))
     expect(sysRows.length).toBeGreaterThan(5)
     expect(Math.min(...sysRows), 'every Colour system row is at least 44px').toBeGreaterThanOrEqual(44)
     await b.ctx.close()
