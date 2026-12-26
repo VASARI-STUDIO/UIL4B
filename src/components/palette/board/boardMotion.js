@@ -3,8 +3,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 const EASE = 'cubic-bezier(.23,1,.32,1)'
 const WIPE = 'cubic-bezier(.5,0,.1,1)'
 
-const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  || document.documentElement.dataset.reducedMotion === 'true'
+const still = () => {
+  // The site's own switch wins over the system setting, either way.
+  const chosen = document.documentElement.dataset.reducedMotion
+  return chosen ? chosen === 'true' : Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+}
 
 // How the colours move when the palette changes. `roll` is a counter that goes up
 // on every Randomise, `quiet` is true while a slider or picker is being dragged.

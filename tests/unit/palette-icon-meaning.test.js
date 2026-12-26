@@ -5,13 +5,19 @@ import { readFileSync } from 'node:fs'
 const read = (path) => readFileSync(new URL(`../../src/${path}`, import.meta.url), 'utf8')
 const page = read('pages/PaletteBuilder.jsx')
 
-test('on the Palette page the sliders icon means "adjust every colour" and nothing else', () => {
-  assert.equal(page.match(/sliders-horizontal/g)?.length, 1)
-  assert.match(page, /name="sliders-horizontal"[^>]*plb-adjust-ico/)
+const board = (name) => read(`components/palette/board/${name}`)
+
+test('on the Palette page the sliders icon means "edit this colour" and nothing else', () => {
+  // The colour menu's Edit row, the column's Edit button and the mark beside a row's name, which opens the same panel.
+  assert.deepEqual(page.match(/row\([^)\n]*'sliders-horizontal'|'sliders-horizontal'/g), ["row('edit', 'Edit colour', 'sliders-horizontal'"])
+  const columns = board('BoardColumns.jsx')
+  assert.equal(columns.match(/sliders-horizontal/g)?.length, 2)
+  assert.match(columns, /tool\('sliders-horizontal', `Edit \$\{role\}`/)
   assert.doesNotMatch(page, /IcoSliders|overflowIcon/)
 })
 
-test('changing one colour wears a pencil, which the icon set draws', () => {
-  assert.equal(page.match(/name="pencil-simple"/g)?.length, 4)
-  assert.match(read('components/tool/ToolIcon.jsx'), /'pencil-simple':/)
+test('Adjust all is named in words, so it never borrows the sliders icon', () => {
+  assert.match(board('PhoneBar.jsx'), />Adjust all<\/button>/)
+  for (const name of ['PhoneBar.jsx', 'BoardDock.jsx', 'BoardToolbar.jsx', 'BoardExplore.jsx']) assert.doesNotMatch(board(name), /sliders-horizontal/, name)
+  assert.match(board('icons.js'), /'sliders-horizontal':/)
 })

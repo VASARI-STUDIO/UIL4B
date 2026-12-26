@@ -40,7 +40,9 @@ test('palette-builder.css has no literal px border-radius except the listed ones
 })
 
 test('the bottom sheets round their top corners with the sheet token', () => {
-  const sheetRules = rules.filter((r) => /\.plb-sx$|\.plb-float > \.plb-menu$/.test(r.selector))
+  // The sheets are drawn in the board's own stylesheet: the help card, Explore and History.
+  const board = stripCss(fs.readFileSync(path.join(process.cwd(), 'src/styles/pages/palette-new.css'), 'utf8'))
+  const sheetRules = [...board.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ body: m[2] }))
   const sheetRadii = sheetRules.flatMap((r) => radii(r.body)).filter((v) => /\b0 0$/.test(v))
   assert.ok(sheetRadii.length >= 3, 'the sheet rules were found')
   for (const v of sheetRadii) assert.equal(v, 'var(--radius-sheet) var(--radius-sheet) 0 0')

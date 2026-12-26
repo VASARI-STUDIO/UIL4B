@@ -2963,7 +2963,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colors, JSON.stringify(adjust), importedGalleryId])
-  const openBrandGate = (name) => openProModal({ gate: 'palette-brand-system', eyebrow: 'Pro colour tools', title: name ? `Load ${name}’s colours` : 'Load brand colours', subtitle: `Pro opens all ${LIBRARY_TOTALS.brandPalettes} brand palettes, each with its whole colour system.`, name })
+  const openBrandGate = (name) => openProModal({ gate: name ? 'palette-brand-system' : 'palette-builder-brand-lock', eyebrow: 'Pro colour tools', title: name ? `Load ${name}’s colours` : 'Load brand colours', subtitle: `Pro opens all ${LIBRARY_TOTALS.brandPalettes} brand palettes, each with its whole colour system.`, name })
   const pickBrand = (b) => {
     if (!b.free && !isPro) {
       openBrandGate(b.name)

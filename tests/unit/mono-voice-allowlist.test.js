@@ -301,8 +301,6 @@ const ALLOWED = {
   'pages/palette-builder.css': {
     '.plb .plb-hex': 'hex',
     '.plb .plb-match-meta code': 'code',
-    '.plb .plb-sw-hex': 'hex',
-    '.plb .plb-val-v': 'hex',
     ':is(.plb, .tl-sheet-layer) .plb-seedchip-hex': 'hex',
     '.plb .plb-keys kbd': 'kbd',
   },
