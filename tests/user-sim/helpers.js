@@ -656,6 +656,19 @@ export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'p
  * no stand-in is left; then each section is waited for by its own heading, which
  * only the real section renders.
  */
+/** Scrolls the homepage's bookmarks to a point of their held scroll: 0 as they come to rest with the names
+ *  out, 1 as they are let go with the tools listed. Where the window is too short to hold them, a point
+ *  past the half puts the heading under the top bar, which runs the names in there. */
+export const bookmarksAt = (page, point) => page.evaluate((p) => {
+  const box = document.querySelector(':is(.bm-pin, .phb-pin)')
+  const track = box.parentElement
+  const room = track.offsetHeight - box.offsetHeight
+  const by = room > 1
+    ? track.getBoundingClientRect().top - parseFloat(getComputedStyle(box).top) + room * p
+    : document.querySelector('#bm-h').getBoundingClientRect().bottom - (p > 0.5 ? 60 : 141)
+  window.scrollBy({ top: by, behavior: 'instant' })
+}, point)
+
 export async function homeSectionsLoaded(page) {
   await expect.poll(async () => {
     // A key is intent to the page (useBelowFoldReady) but scrolls nothing. A wheel would

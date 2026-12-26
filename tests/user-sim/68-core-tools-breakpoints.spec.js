@@ -16,6 +16,7 @@
 // `test` comes from ./base.js, not @playwright/test — that is where Google One
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
+import { toProjectStep } from './save-panel.js'
 import { go, watch, signIn, openGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
@@ -246,18 +247,20 @@ test.describe('/create/palette · Save / export, signed in on a desktop', () => 
       await signIn(page, { plan: 'free', projects })
       await go(page, '/create/palette')
       await page.getByRole('button', { name: 'Save or share' }).click()
-      const menu = page.locator('.plb-savemenu')
+      const menu = page.locator('.sav')
       await expect(menu).toBeVisible()
       await expect(menu.getByRole('button', { name: /Submit to the community/ })).toBeVisible()
-      await settled(page, '.plb-savemenu')
+      // The project names are on the second step.
+      await toProjectStep(page)
+      await settled(page, '.sav')
       const m = await menu.evaluate((el) => {
         const r = el.getBoundingClientRect()
-        const items = [...el.querySelectorAll('.plb-menu-item')].map((i) => ({ text: i.textContent.trim().slice(0, 24), right: Math.round(i.getBoundingClientRect().right) }))
+        const items = [...el.querySelectorAll('.sav-mi, .sav-pj, .sav-new')].map((i) => ({ text: i.textContent.trim().slice(0, 24), right: Math.round(i.getBoundingClientRect().right) }))
         return { right: Math.round(r.right), width: Math.round(r.width), items }
       })
       await ctx.close()
       expect(m.right, `the menu runs ${m.right - 1440}px past the viewport`).toBeLessThanOrEqual(1440)
-      expect(m.width, 'a long project name must be truncated, not given a wider menu').toBeLessThanOrEqual(300)
+      expect(m.width, 'a long project name must be truncated, not given a wider menu').toBeLessThanOrEqual(340)
       for (const i of m.items) expect(i.right, `"${i.text}" is cut by the viewport`).toBeLessThanOrEqual(1440)
     })
   }

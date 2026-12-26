@@ -2,15 +2,13 @@
 //
 // Each test names the mutation that makes it fail.
 import { test, expect } from './base.js'
-import { go, homeSectionsLoaded, watch } from './helpers.js'
+import { bookmarksAt, go, homeSectionsLoaded, watch } from './helpers.js'
 import { MARKS } from '../../src/components/home/bookmarkMarks.js'
 import { TOOLS } from '../../src/components/home/bookmarksData.js'
 
-/** The page scrolled until the heading's foot is this far down the window: 141 rests under the bar, 60 is gone under it. */
-const headingAt = (page, y) => page.evaluate((to) => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - to, behavior: 'instant' }), y)
 /** Scrolls there and waits for the section to answer. A page still settling can move again, so it tries until it holds. */
 const showing = (page, view) => expect(async () => {
-  await headingAt(page, view === 'app' ? 60 : 141)
+  await bookmarksAt(page, view === 'app' ? 0.9 : 0)
   await expect(page.locator('#bookmarks .bm-stage')).toHaveAttribute('data-view', view, { timeout: 1200 })
 }).toPass({ timeout: 15000 })
 const rest = (page) => showing(page, 'names')
@@ -77,7 +75,7 @@ test('one Tab stop for all the names, arrows to move, and nothing changes under 
   await page.keyboard.press('Tab')
   await expect(card(page)).toBeFocused()
   // Mutation: drop the hold in useGathered.js, and the card goes from under the keyboard.
-  await headingAt(page, 60)
+  await bookmarksAt(page, 0.9)
   await page.waitForTimeout(900)
   await expect(card(page)).toBeFocused()
   await page.keyboard.press('Tab')
@@ -86,7 +84,7 @@ test('one Tab stop for all the names, arrows to move, and nothing changes under 
   await list(page).getByRole('link', { name: TOOLS[0].name, exact: true }).focus()
   await page.keyboard.press('Tab')
   expect(await focused()).toBe(TOOLS[1].name)
-  await headingAt(page, 141)
+  await bookmarksAt(page, 0)
   await page.waitForTimeout(300)
   expect(await focused(), 'the list went from under the keyboard').toBe(TOOLS[1].name)
   await ctx.close()
@@ -206,11 +204,12 @@ for (const [width, height] of [[1440, 900], [1440, 700], [1200, 900], [1024, 768
     await page.setViewportSize({ width, height })
     await go(page, '/#bookmarks')
     await expect(page.locator('#bookmarks .bm-stage')).toBeAttached({ timeout: 15000 })
-    // Mutation: drop the section's scroll-margin-top, or the shorter --drop on a short screen.
+    // Mutation: drop the section's scroll-margin-top, or the shorter --drop on a short screen, or land it anywhere but where it is held.
     await expect.poll(() => page.locator('#bookmarks').evaluate((el) => {
       const header = 64
       const top = el.querySelector('.bm-h').getBoundingClientRect().top
-      return top >= header && top < header + 60 && el.querySelector('.bm-stage').dataset.view === 'names' && el.querySelector('.bm-stage').getBoundingClientRect().bottom <= window.innerHeight
+      const held = parseFloat(getComputedStyle(el.querySelector('.bm-pin')).top)
+      return top >= header && Math.abs(top - held) < 2 && el.querySelector('.bm-stage').dataset.view === 'names' && el.querySelector('.bm-stage').getBoundingClientRect().bottom <= window.innerHeight
     }), { timeout: 15000 }).toBe(true)
     // Mutation: let the page's own focus ring back onto the heading.
     await expect(page.locator('#bm-h')).toBeFocused()
@@ -236,9 +235,9 @@ test('no line lies across a name on its way into the app', async ({ browser }) =
   const crossed = await stage.evaluate(async (el) => {
     const name = el.querySelector('.bm-name')
     const from = name.getBoundingClientRect().left
-    window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' })
     let worst = 0
-    for (let i = 0; i < 60 && el.dataset.view !== 'app'; i++) {
+    for (let i = 0; i < 90 && el.dataset.view !== 'app'; i++) {
+      window.scrollBy({ top: 8, behavior: 'instant' })
       await new Promise((r) => requestAnimationFrame(r))
       if (el.dataset.view === 'going' && Math.abs(name.getBoundingClientRect().left - from) > 20) worst = Math.max(worst, Number(getComputedStyle(el.querySelector('.bm-lines')).opacity))
     }
@@ -260,15 +259,13 @@ test('with forced colours the lit names are underlined and the pictures keep the
 })
 
 test('in light, the lit names run into the app with the rest', async ({ browser }) => {
-  const { ctx, stage } = await arrive(browser, { width: 1280, height: 900, theme: 'light' })
-  const seconds = await stage.evaluate(async (el) => {
-    const lit = el.querySelector('.bm-name[data-hot]')
-    window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' })
-    for (let i = 0; i < 60 && el.dataset.view !== 'going'; i++) await new Promise((r) => requestAnimationFrame(r))
-    return [el.dataset.view, parseFloat(getComputedStyle(lit).transitionDuration)]
-  })
-  // Mutation: let the lit name's own `transition: none` win again.
-  expect(seconds).toEqual(['going', 0.4])
+  const { ctx, page, stage } = await arrive(browser, { width: 1280, height: 900, theme: 'light' })
+  await bookmarksAt(page, 0.5)
+  await expect(stage).toHaveAttribute('data-view', 'going')
+  // Mutation: let the lit names stand while the others go.
+  const from = await stage.locator('.bm-name[data-hot]').evaluateAll((els) => els.map((el) => getComputedStyle(el).transform))
+  expect(from).toHaveLength(2)
+  for (const t of from) expect(t).not.toBe('none')
   await ctx.close()
 })
 
@@ -290,7 +287,7 @@ for (const [width, height] of [[844, 390], [900, 500]]) {
       await names.nth(k).click()
       await expect(names.nth(k)).toHaveAttribute('data-hot', 'true')
     }
-    await headingAt(page, -40)
+    await bookmarksAt(page, 1)
     await page.waitForTimeout(900)
     await expect(page.locator('#bookmarks .bm-stage')).toHaveAttribute('data-view', 'names')
     await expect(list(page).getByRole('link')).toHaveCount(TOOLS.length)
@@ -328,5 +325,138 @@ test('at 768 the longest tool name keeps its whole arrow', async ({ browser }) =
   const [arrow, spare] = await page.locator('#bookmarks .bm-what b').evaluate((b) => [b.querySelector('svg').getBoundingClientRect().width, b.clientWidth - b.scrollWidth])
   expect(arrow).toBeGreaterThanOrEqual(19)
   expect(spare).toBeGreaterThanOrEqual(0)
+  await ctx.close()
+})
+
+// ── held still ──────────────────────────────────────────────────────────────
+
+const held = (page) => page.evaluate(() => {
+  const box = document.querySelector('.bm-pin')
+  const { top, bottom } = box.getBoundingClientRect()
+  return { top, bottom, room: box.parentElement.offsetHeight - box.offsetHeight }
+})
+/** How far each name has come from where it stands, and what is on show. */
+const picture = (page) => page.locator('#bookmarks .bm-stage').evaluate((el) => JSON.stringify([
+  el.dataset.view,
+  [...el.querySelectorAll('.bm-name')].map((n) => { const s = getComputedStyle(n); return [s.transform, s.opacity] }),
+  [...el.querySelectorAll('.bm-app, .bm-win, .bm-lines')].map((n) => { const s = getComputedStyle(n); return [s.transform, s.opacity] }),
+]))
+
+for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [768, 1024]]) {
+  test(`the section is held whole and still while the names run in, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page, stage } = await arrive(browser, { width, height })
+    const bar = await page.locator('.pnav').evaluate((el) => el.getBoundingClientRect().bottom)
+    const start = await held(page)
+    expect(start.top, 'the heading is under the bar').toBeGreaterThanOrEqual(bar)
+    expect(start.bottom, 'the foot is cut off').toBeLessThanOrEqual(height)
+    const seen = []
+    // Mutation: drop `position: sticky`, or put `overflow: hidden` on anything above the section.
+    for (const p of [0.2, 0.4, 0.58, 0.7, 1]) {
+      await bookmarksAt(page, p)
+      await page.waitForTimeout(60)
+      expect(Math.abs((await held(page)).top - start.top), `it moved at ${p}`).toBeLessThan(1)
+      seen.push(await stage.getAttribute('data-view'))
+    }
+    expect(seen).toEqual(['going', 'going', 'going', 'app', 'app'])
+    // And then it lets go.
+    await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }))
+    expect((await held(page)).top).toBeLessThan(start.top - 150)
+    await ctx.close()
+  })
+}
+
+test('the movement belongs to the scroll: it waits when the page waits, and plays back the same way', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  const down = []
+  // Mutation: play the names on a timer once they set off.
+  for (const p of [0.25, 0.45, 0.68]) {
+    await bookmarksAt(page, p)
+    await page.waitForTimeout(400)
+    down.push(await picture(page))
+    await page.waitForTimeout(500)
+    expect(await picture(page), `it moved by itself at ${p}`).toBe(down.at(-1))
+  }
+  expect(new Set(down).size).toBe(3)
+  for (const p of [0.45, 0.25]) {
+    await bookmarksAt(page, p)
+    await page.waitForTimeout(400)
+    expect(await picture(page), `it looks different on the way back at ${p}`).toBe(down[p === 0.45 ? 1 : 0])
+  }
+  await ctx.close()
+})
+
+for (const [name, width, height, reduced] of [['reduced motion', 1440, 900, true], ['a window too short for it', 1280, 620, false]]) {
+  test(`${name} holds nothing and adds no scroll`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height, reduced })
+    // Mutation: drop a rule that sets --bm-travel to 0 in deferredSection.css.
+    expect((await held(page)).room).toBe(0)
+    await scrollOn(page)
+    await expect(list(page).locator('a')).toHaveCount(TOOLS.length)
+    await ctx.close()
+  })
+}
+
+test('coming back up, the lines are the names\' own again, not the list\'s', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  const drawn = () => page.locator('#bookmarks .bm-lines path').evaluateAll((all) => all.map((el) => el.getAttribute('d')))
+  await bookmarksAt(page, 0.08)
+  await page.waitForTimeout(200)
+  const down = await drawn()
+  expect(down).toHaveLength(MARKS.length)
+  await bookmarksAt(page, 0.9)
+  await expect(list(page)).toBeVisible()
+  await bookmarksAt(page, 0.08)
+  await page.waitForTimeout(200)
+  // Mutation: keep one set of lines in HomeBookmarks.jsx and skip reading the names while they move.
+  expect(await drawn()).toEqual(down)
+  await ctx.close()
+})
+
+test('the app and the list are never on show together, wherever the page stops', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  for (let p = 0.59; p < 0.64; p += 0.003) {
+    await bookmarksAt(page, p)
+    await page.waitForTimeout(50)
+    const [app, win] = await page.locator('#bookmarks .bm-stage').evaluate((el) => ['.bm-app', '.bm-win'].map((s) => {
+      const box = el.querySelector(s)
+      return box && getComputedStyle(box).visibility === 'visible' ? Number(getComputedStyle(box).opacity) : 0
+    }))
+    // Mutation: fade the app out, or the list in, while the page is held.
+    expect([app, win].sort(), `at ${p.toFixed(3)}`).toEqual([0, 1])
+  }
+  await ctx.close()
+})
+
+test('the app\'s link works while the names run in, and a keyboard on it brings them back', async ({ browser }) => {
+  const { ctx, page, stage } = await arrive(browser)
+  await bookmarksAt(page, 0.3)
+  await expect(stage).toHaveAttribute('data-view', 'going')
+  await page.locator('#bm-h').evaluate((el) => el.focus())
+  await page.keyboard.press('Tab')
+  // Mutation: make the app inert whenever the names are not standing.
+  await expect(card(page)).toBeFocused()
+  await expect(stage).toHaveAttribute('data-view', 'names')
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('#bookmarks .bm-name input:checked')).toBeFocused()
+  await page.evaluate(() => document.activeElement.blur())
+  await expect(stage).toHaveAttribute('data-view', 'going')
+  const href = await card(page).getAttribute('href')
+  await card(page).click()
+  await expect(page).toHaveURL(new RegExp(`${href}$`))
+  await ctx.close()
+})
+
+test('a tablet turned and turned back still shows the open list with its lines', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser, { width: 1133, height: 744 })
+  await scrollOn(page)
+  await page.setViewportSize({ width: 744, height: 1133 })
+  await expect(page.locator('#bookmarks.phb')).toBeAttached({ timeout: 15000 })
+  await page.setViewportSize({ width: 1133, height: 744 })
+  await expect(page.locator('#bookmarks .bm-stage')).toBeAttached({ timeout: 15000 })
+  await bookmarksAt(page, 1)
+  await expect(list(page)).toBeVisible()
+  await expect(page.locator('#bookmarks .bm-lines path')).toHaveCount(MARKS.length)
+  // Mutation: drop `drawn` from useGathered.js, and lines drawn after the list keep to their start, unseen.
+  await expect(page.locator('#bookmarks .bm-lines')).toHaveCSS('opacity', '1')
   await ctx.close()
 })

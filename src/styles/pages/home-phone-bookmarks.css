@@ -5,6 +5,15 @@
 .phb { box-sizing: border-box; padding: var(--section-y) 0 0; color: var(--hm-ink); font-family: var(--hm-font); --bg: var(--hm-ground); --ease: cubic-bezier(.23, 1, .32, 1); }
 .phb * { box-sizing: border-box; }
 .phb-h { margin: 0 var(--gutter-x) 8px; font-size: var(--t-head); font-weight: 600; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+/* Held still while the names run in (useGathered.js), in the middle of the page between its two bars. The
+   track is --bm-travel longer than the box in it (deferredSection.css, 0 wherever the box doesn't fit). */
+.phb { --whole: calc(var(--t-head) * 2.16 + 380px); --rest-at: max(var(--chrome-h) + 8px, (100vh + var(--chrome-h) - var(--tabbar-h) - var(--whole)) / 2); }
+@supports (height: 1svh) { .phb { --rest-at: max(var(--chrome-h) + 8px, (100svh + var(--chrome-h) - var(--tabbar-h) - var(--whole)) / 2); } }
+.phb-pin { position: sticky; top: var(--rest-at); }
+/* A link to the section lands it there too. The page adds 104px to every landing (home-tokens.css), taken off here. */
+.spectrum.spectrum-home .phb.phb { scroll-margin-top: calc(var(--rest-at) - 104px - var(--section-y)); }
+.phb-track::after { content: ""; display: block; height: var(--bm-travel, 0px); }
+.phb-boxes { position: relative; }
 .phb-stage { position: relative; display: flex; flex-direction: column; min-height: 372px; }
 .phb-stage a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 
@@ -51,9 +60,9 @@
 .phb-art { flex: none; width: 84px; height: 60px; overflow: hidden; border-radius: 12px; outline: 1px solid rgba(var(--hm-ink-rgb), .12); outline-offset: -1px; }
 
 /* ── the names run into the app ── */
-.phb-stage[data-going] .phb-names span:nth-child(n) { opacity: 0; transform: translate(calc(-50% + (56px - (8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5))) * .9), 210px) scale(.25); transition: transform 380ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 7ms), opacity 120ms linear calc(var(--k) * 7ms + 260ms); }
-.phb-stage[data-going] .phb-lines path:nth-child(n) { opacity: 0; transition: opacity 200ms linear 260ms; }
-.phb-stage[data-going] .phb-tile i { animation: phb-gulp 260ms var(--ease) 360ms; }
+.phb-stage[data-going]:not([data-pinned]) .phb-names span:nth-child(n) { opacity: 0; transform: translate(calc(-50% + (56px - (8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5))) * .9), 210px) scale(.25); transition: transform 380ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 7ms), opacity 120ms linear calc(var(--k) * 7ms + 260ms); }
+.phb-stage[data-going]:not([data-pinned]) .phb-lines path:nth-child(n) { opacity: 0; transition: opacity 200ms linear 260ms; }
+.phb-stage[data-going]:not([data-pinned]) .phb-tile i { animation: phb-gulp 260ms var(--ease) 360ms; }
 @keyframes phb-gulp { 45% { transform: scale(1.12); } }
 .phb .phb-app { margin: 0 var(--gutter-x); padding: 0 6px 4px; border-radius: 20px; background: var(--hm-frame); box-shadow: 0 0 0 1px rgba(var(--hm-ink-rgb), .12); animation: phb-open 320ms var(--ease); }
 @keyframes phb-open { from { opacity: 0; transform: translateY(14px) scale(.97); } }
@@ -65,6 +74,19 @@
 .phb-tools svg { flex: none; color: var(--mark); }
 [data-theme="light"] .phb-tools svg { color: var(--mark-light); }
 .phb a:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -2px; }
+
+/* Held still, the same movements are paused and the scroll sets how much of them has run (useGathered.js): the
+   620ms the names take and then the 320ms of the list opening over them. */
+.phb-stage[data-pinned][data-going] .phb-names span:nth-child(n) { animation: phb-run 380ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 7ms) both paused, phb-gone 120ms linear calc(var(--k) * 7ms + 260ms) both paused; }
+.phb-stage[data-pinned][data-going] .phb-lines { animation: phb-gone 200ms linear 260ms both paused; }
+.phb-stage[data-pinned][data-going] .phb-tile i { animation: phb-gulp 260ms var(--ease) 360ms both paused; }
+/* The page can stop anywhere, so the list is solid from its first frame and the names' box is gone in the same
+   one: the two are never seen through each other. */
+.phb-stage[data-under] { visibility: hidden; }
+.phb .phb-app[data-over] { position: absolute; inset: 0; z-index: 2; animation: phb-grow 320ms var(--ease) 620ms both paused; }
+@keyframes phb-run { to { transform: translate(calc(-50% + (56px - (8px + (var(--w, 100vw) - 16px) / 26 * (var(--k) + .5))) * .9), 210px) scale(.25); } }
+@keyframes phb-gone { to { opacity: 0; } }
+@keyframes phb-grow { from { transform: translateY(14px) scale(.97); } }
 
 @media (max-width: 374px) {
   .phb-what b { font-size: 16px; }

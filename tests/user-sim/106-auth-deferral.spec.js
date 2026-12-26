@@ -102,7 +102,7 @@ test.describe('lane 106: auth is deferred without breaking the people who need i
     await expect(page.getByRole('button', { name: 'Save or share' })).toBeVisible()
     expect(queueRequests, 'the queue module was fetched before anyone submitted').toEqual([])
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: 'Submit to the community…' }).click()
+    await page.locator('.sav').getByRole('button', { name: /Submit to the community/ }).click()
     const form = page.getByRole('dialog', { name: 'Submit palette to the community' })
     await form.getByLabel('Palette name for the community').fill('Harbour set')
     await form.getByRole('button', { name: 'Submit palette' }).click()
@@ -142,7 +142,7 @@ async function submitWithQueueBlocked(page) {
   await go(page, PALETTE)
   await page.evaluate(() => { window.__noReload = true }) // a reload clears this
   await page.getByRole('button', { name: 'Save or share' }).click()
-  await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: 'Submit to the community…' }).click()
+  await page.locator('.sav').getByRole('button', { name: /Submit to the community/ }).click()
   const form = page.getByRole('dialog', { name: 'Submit palette to the community' })
   await form.getByLabel('Palette name for the community').fill('Harbour set')
   await form.getByRole('button', { name: 'Submit palette' }).click()

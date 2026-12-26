@@ -26,7 +26,7 @@
 // WHAT THIS DOES NOT PROVE: a throttled frame trace of the first second (a manual
 // trace), and Firefox/Safari.
 import { test, expect } from './base.js'
-import { go, goHoldingApp, homeSectionsLoaded, watch } from './helpers.js'
+import { bookmarksAt, go, goHoldingApp, homeSectionsLoaded, watch } from './helpers.js'
 
 const PERSONA = 'a first-time visitor on the front door'
 const ENTRANCE = /^hh-panel-(in|fade)$/
@@ -141,9 +141,9 @@ async function scrollThrough(page, step = 600, pause = 70) {
 /** Light four names (a real change each time), which stops the bookmarks' opening show.
  *  A phone lights them with its slider, a computer with the names themselves. */
 async function switchTools(page) {
-  // The names are out once the heading is clear of the top bar.
-  await page.evaluate(() => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 160, behavior: 'instant' }))
-  await expect(page.locator('#bookmarks :is(.phb-strip, .bm-stage[data-view="names"])')).toBeAttached()
+  // The names are out as the section comes to rest.
+  await bookmarksAt(page, 0)
+  await expect(page.locator('#bookmarks :is(.phb-strip:not([inert]), .bm-stage[data-view="names"])')).toBeAttached()
   const slider = page.locator('#bookmarks input[type="range"]')
   if (await slider.count()) {
     await slider.focus()
@@ -162,9 +162,10 @@ async function switchTools(page) {
 }
 /** A bookmark's name, by its words. */
 const litName = (page, name) => page.getByRole('radio', { name: new RegExp(`^${name} replaced by`) })
-/** Scrolls the section's heading under the top bar, which runs the names into the app. */
+/** Scrolls on, which runs the names into the app. */
 const scrollOn = async (page) => {
-  await page.evaluate(() => { document.activeElement.blur(); window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' }) })
+  await page.evaluate(() => document.activeElement.blur())
+  await bookmarksAt(page, 0.9)
 }
 const bookmarkStage = (page) => page.locator('#bookmarks .bm-stage')
 /** The title of the tool the app is showing. */

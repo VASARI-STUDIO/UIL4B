@@ -28,6 +28,7 @@
 //   projectSync.js pullRemoteProjects/readRemoteProjects: stop calling `opts.step` -> the "a read that never
 //     answers" tests go red (the stalled read is no longer bounded) and so do the unit step tests.
 import { test, expect } from './base.js'
+import { newProjectField } from './save-panel.js'
 import { go, watch, signIn } from './helpers.js'
 import { ago, DAY } from './fixtures/dashboard-projects.js'
 
@@ -110,7 +111,7 @@ async function onlyTryAgain(page) {
 /** On /create/palette: open Save or share, name the project and press Enter. */
 async function nameAndSaveFromPalette(page, name) {
   await page.getByRole('button', { name: /^Save or share/ }).click()
-  await page.locator('.plb-savemenu').getByLabel('Project name').fill(name)
+  await (await newProjectField(page)).fill(name)
   await page.keyboard.press('Enter')
 }
 
@@ -173,11 +174,12 @@ test.describe('New project while the allowance is not known', () => {
     watch(page, 'a Free designer with three projects on a new device, list refused, saving from the palette builder')
     await fullAccountOnAFreshDevice(page, { deny: [{ path: 'sync/projects', ops: ['get'] }] })
     await go(page, '/create/palette')
-    await nameAndSaveFromPalette(page, 'Fourth palette')
-    const refusal = page.getByTestId('palette-save-refusal')
-    await expect(refusal).toBeVisible()
-    await expect(refusal).toContainText('couldn’t be checked')
-    await expect(refusal.getByRole('link', { name: 'See what Pro adds' }), 'it is not the cap, so it does not point at plans').toHaveCount(0)
+    // With the list unread the panel offers no save at all, only the reason and a retry.
+    await page.getByRole('button', { name: /^Save or share/ }).click()
+    const panel = page.locator('.sav')
+    await expect(panel.getByRole('alert')).toContainText('couldn’t be checked')
+    await expect(panel.getByRole('button', { name: /^Save to|^Save$/ }), 'there is nothing to press').toHaveCount(0)
+    await expect(panel.getByRole('link', { name: 'See what Pro adds' }), 'it is not the cap, so it does not point at plans').toHaveCount(0)
     await expect(page.locator('.toast.show')).toHaveCount(0)
     expect([...(await accountIds(page))].sort(), 'the account still holds exactly its three').toEqual(['r1', 'r2', 'r3'])
     expect(await deviceIds(page), 'nothing was written to the device').toEqual([])
@@ -292,7 +294,7 @@ test.describe('New project while the allowance is not known', () => {
       await go(page, '/create/palette')
       await nameAndSaveFromPalette(page, 'Fourth palette')
       await expect(page.locator('.toast.show').first()).toBeVisible()
-      await expect(page.getByTestId('palette-save-refusal')).toHaveCount(0)
+      await expect(page.locator('.sav').getByRole('alert')).toHaveCount(0)
       const savedId = (await deviceIds(page)).find((id) => !ACCOUNT.some((p) => p.id === id))
       expect(savedId, 'the save was written to the device').toBeTruthy()
 
