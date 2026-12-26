@@ -15,7 +15,10 @@ import {
 import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
 import { DEFAULT_CENTRE, cleanCentre, isDefaultCentre } from '../utils/gradientCentre'
-import { CentreDot, CentreFields } from '../components/tool/GradientCentre'
+import { CentreFields } from '../components/tool/GradientCentre'
+import GradientStage from '../components/tool/GradientStage'
+import GradientRail from '../components/tool/GradientRail'
+import { settleOrder, stopName } from '../utils/gradientStage'
 import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
@@ -354,21 +357,6 @@ function useRoving(rootRef, selector, start, remember = false) {
   }
   return { onFocus, onBlur, onKeyDown }
 }
-
-// What Random will keep on a stop, drawn under its dot on the rail and the mini
-// ramp: a closed lock for the colour, a pin for the position. They hang on the card
-// under the bar, so ink reads over any colour. Purely visual; the handle's and the
-// dot's names say the same in words.
-function LockMark({ stop }) {
-  if (!stop.lockColour && !stop.lockPosition) return null
-  return (
-    <span className="grd-lockmark" aria-hidden="true">
-      {stop.lockColour && <span className="grd-lockmark-lock"><ToolIcon name="lock-simple" size={12} /></span>}
-      {stop.lockPosition && <span className="grd-lockmark-pin"><ToolIcon name="push-pin" size={12} /></span>}
-    </span>
-  )
-}
-
 
 // A round colour chip that sets the selected stop(s). The chosen state is a ring
 // and a tick, so it never rests on colour alone; the tick takes white or
@@ -1827,6 +1815,34 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     }
   }
 
+  // A stop taken past its neighbour takes its new place in the list once it is let go. It is part of
+  // the same edit, so it records no step of its own.
+  const settleRef = useRef(false)
+  const refocusRef = useRef(null)
+  useLayoutEffect(() => {
+    if (!settleRef.current) return
+    settleRef.current = false
+    const want = refocusRef.current
+    refocusRef.current = null
+    const settled = multi || isMesh ? null : settleOrder(stops, activeStop)
+    const at = settled ? settled.active : activeStop
+    if (settled) {
+      setStops(settled.stops)
+      selectOnly(at)
+    }
+    if (!want) return
+    requestAnimationFrame(() => {
+      if (want === 'rail') handleEls.current.get(at)?.focus({ preventScroll: true })
+      else stageRef.current?.querySelector(`[data-disc="${at}"]`)?.focus({ preventScroll: true })
+    })
+  })
+  const [, setSettleTick] = useState(0)
+  const settle = useCallback((focus = null) => {
+    settleRef.current = true
+    refocusRef.current = focus
+    setSettleTick((n) => n + 1)
+  }, [])
+
   // ── Drag: stop handles on the preview rail ──
   // One drag session, shared by "grab an existing handle" and "press the rail to
   // create one", so a newly added stop is immediately draggable in the SAME
@@ -1845,6 +1861,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     }
     const up = () => {
       setDragIdx(null)
+      settle()
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
@@ -1852,7 +1869,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     window.addEventListener('pointermove', move, { passive: false })
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
-  }, [updateStop, selectOnly])
+  }, [updateStop, selectOnly, settle])
 
   // A press on a stop (its row, or its handle on the rail) with the modifier
   // keys a pointer has, or the long-press mode a finger has. A plain press
@@ -1975,6 +1992,49 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     beginStopDrag(idx)
   }, [addStopAt, beginStopDrag])
 
+  const tabletStage = useMediaQuery('(min-width: 768px) and (max-width: 1099px)')
+  const changeAngle = useCallback((v) => {
+    if (v === lookRef.current?.angle || !guardEdit()) return
+    beginEdit('angle')
+    setAngle(v)
+  }, [guardEdit, beginEdit])
+
+  // A press on a stop: modifier keys and touch selection select it, anything else may drag it.
+  const stopDown = useCallback((i, e) => {
+    if (e.shiftKey || e.ctrlKey || e.metaKey || selMode) { pressStop(i, e); return false }
+    if (!guardEdit()) return false
+    selectOnly(i)
+    return true
+  }, [selMode, pressStop, guardEdit, selectOnly])
+
+  // Keys on a stop, on the picture or on the bar. A selected one moves the whole selection.
+  const stopKey = (i, e, from) => {
+    const group = multi && picked.includes(i)
+    const s = stops[i]
+    const step = e.shiftKey ? 10 : 1
+    const delta = { ArrowRight: step, ArrowUp: step, ArrowLeft: -step, ArrowDown: -step, Home: -100, End: 100 }[e.key]
+    if (delta != null && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault()
+      if (group) { moveStops(picked, delta); return }
+      updateStop(i, { position: Math.max(0, Math.min(100, Math.round(s.position) + delta)) })
+      settle(from)
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && stops.length > 2) {
+      e.preventDefault()
+      removeStops(targetsFor(i))
+    } else if (e.key === 'Escape' && (multi || selMode)) {
+      e.preventDefault()
+      clearSelection()
+    }
+  }
+
+  const addFromPicture = (pct) => {
+    const idx = addStopAt(pct)
+    // The add took the step; the drag that places the new stop belongs to it.
+    if (idx != null) burstRef.current.key = `position:${idx}`
+    return idx
+  }
+  const selectFromStage = (i) => (picked.includes(i) ? setActiveStop(i) : selectOnly(i))
+
   // The angle row is drawn only for a mode that has an angle (linear, and conic's
   // start angle); the capability table decides.
   const angleActive = !!caps.angle
@@ -2050,7 +2110,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
     if (activeStop > 0 && sheetRef.current?.contains(row)) row.scrollIntoView({ block: 'nearest' })
   }, [sheetOpen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)
   const selected = stops[activeStop] || stops[0]
   // A chip is on when any stop uses its colour; the ringed dot on the ramp, not the
   // chip, says where the next press lands.
@@ -2123,6 +2182,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
   // chosen space whatever the gradient's type — the design paints the gradient
   // itself there, which for a radial or conic would put no stop where its
   // handle sits.
+  const sortedForBar = [...stops.map((s, i) => ({ ...s, i }))].sort((a, b) => a.position - b.position)
   const railCss = gradientCssIn('Linear', 90, stops, supportsOklchGradients ? space : 'srgb')
   const presetOn = (p) => presetMatches(p, { type, angle, space, stops })
   // One tile. The user's own palettes and the twelve starters share it but sit in
@@ -2754,74 +2814,72 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast }) 
             <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />
             <ToolButton icon="eye" className="grd-preview-btn" {...warmPreview} onClick={openPreview} title="See your gradient as a hero, a social card, an app icon and a spec card" aria-haspopup="dialog" aria-expanded={!!preview}>Preview</ToolButton>
           </div>
-          {/* The stage is the canvas's fixed slot. */}
-          <div ref={stageRef} className="grd-stage" data-ctx={previewAs}>
+          <GradientStage
+            ref={stageRef}
+            previewAs={previewAs}
+            type={type}
+            angle={Math.round(angle)}
+            centre={cleanCentre(layouts.centre)}
+            stops={stops}
+            points={meshLayoutPoints(stops, fxOklch, layouts.mesh)}
+            active={activeStop}
+            picked={picked}
+            multi={multi}
+            bare={!!preview || presetsOpen || (!!shapeMoot && !isMesh)}
+            locked={editLocked}
+            phone={phoneBar}
+            tablet={tabletStage}
+            railDrag={dragIdx != null}
+            nameOf={(i) => stopName(labelFor(stops[i].color, roleDesign), stops, i)}
+            onStopDown={stopDown}
+            onStopKey={stopKey}
+            onRelease={(what) => { if (what === 'stop') settle() }}
+            onSelect={selectFromStage}
+            onAdd={addFromPicture}
+            onStop={(i, position) => updateStop(i, { position })}
+            onCentre={setCentre}
+            onAngle={changeAngle}
+            onPoint={(i, patch) => editArtwork(i, patch, 'position')}
+            onSpread={(i, size) => editArtwork(i, { size }, 'size')}
+            renderTag={(i, children) => (
+              <ColorPickerPop
+                value={stops[i].color}
+                ariaLabel={`${stopName(labelFor(stops[i].color, roleDesign), stops, i)}, ${stops[i].color.toUpperCase()} at ${Math.round(stops[i].position)}%. Change colour`}
+                onChange={(hex) => updateStop(i, { color: hex.toUpperCase() })}
+                triggerClassName="grd-stag"
+                triggerChildren={children}
+                triggerProps={{ title: 'Change colour' }}
+                portal
+                popClassName="grd-cpk-pop"
+              />
+            )}
+          >
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
             {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName, type)} />}
-            {caps.centre && !shapeMoot && <CentreDot centre={layouts.centre} onChange={setCentre} />}
-          </div>
+          </GradientStage>
 
-          {/* The stop rail. Press empty rail to drop a stop where you press and
-              keep dragging to place it; drag or arrow a handle to move it
-              (Shift + arrow moves 10%, Home/End jump, Delete removes). */}
-          <div className="grd-rail-wrap">
-            <div
-              className="grd-rail"
-              ref={barRef}
-              onPointerDown={railPointerDown}
-              onKeyDown={(e) => { if (e.key === 'Escape' && (multi || selMode)) { e.preventDefault(); clearSelection() } }}
-              title="Press the rail to add a stop, then drag to place it"
-              role="group"
-              aria-label="Gradient stop rail. Press empty space to add a stop and drag to place it."
-              style={{ background: railCss }}
-            >
-              {sortedForBar.map(s => (
-                <button
-                  key={s.i}
-                  type="button"
-                  ref={(el) => {
-                    if (el) handleEls.current.set(s.i, el)
-                    else handleEls.current.delete(s.i)
-                  }}
-                  className={`grd-handle${activeStop === s.i ? ' is-active' : ''}${multi && picked.includes(s.i) ? ' is-sel' : ''}${dragIdx === s.i ? ' is-dragging' : ''}${s.lockColour || s.lockPosition ? ' is-locked' : ''}`}
-                  style={{ left: `${s.position}%`, '--grd-stop': s.color }}
-                  onPointerDown={(e) => dragStop(e, s.i)}
-                  onContextMenu={(e) => openTintMenu(e, s.i)}
-                  onFocus={() => (picked.includes(s.i) ? setActiveStop(s.i) : selectOnly(s.i))}
-                  onKeyDown={(e) => {
-                    // On a selected handle the arrows, Home and End move the
-                    // whole selection by the same amount.
-                    const group = multi && picked.includes(s.i)
-                    const by = (d) => (group ? moveStops(picked, d) : updateStop(s.i, { position: Math.max(0, Math.min(100, Math.round(s.position) + d)) }))
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-                      e.preventDefault()
-                      by(e.shiftKey ? 10 : 1)
-                    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-                      e.preventDefault()
-                      by(e.shiftKey ? -10 : -1)
-                    } else if (e.key === 'Home') {
-                      e.preventDefault()
-                      by(-100)
-                    } else if (e.key === 'End') {
-                      e.preventDefault()
-                      by(100)
-                    } else if ((e.key === 'Delete' || e.key === 'Backspace') && stops.length > 2) {
-                      e.preventDefault()
-                      removeStops(targetsFor(s.i))
-                    }
-                  }}
-                  aria-pressed={multi ? picked.includes(s.i) : undefined}
-                  aria-label={`Gradient stop ${s.i + 1} at ${Math.round(s.position)}%${s.lockColour ? ', colour kept' : ''}${s.lockPosition ? ', position kept' : ''}`}
-                >
-                  <span className="grd-handle-dot" aria-hidden="true" />
-                  <LockMark stop={s} />
-                  {/* Live position while dragging or keyboard-focused, so a
-                      fine adjustment is read off the handle, not guessed. */}
-                  <span className="grd-handle-val" aria-hidden="true">{Math.round(s.position)}%</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <GradientRail
+            barRef={barRef}
+            handleRef={(i, el) => { if (el) handleEls.current.set(i, el); else handleEls.current.delete(i) }}
+            type={type}
+            background={railCss}
+            stops={stops}
+            points={meshLayoutPoints(stops, fxOklch, layouts.mesh)}
+            active={activeStop}
+            picked={picked}
+            multi={multi}
+            locked={editLocked}
+            full={stops.length >= MAX_STOPS}
+            dragIdx={dragIdx}
+            nameOf={(i) => stopName(labelFor(stops[i].color, roleDesign), stops, i)}
+            onRailDown={railPointerDown}
+            onHandleDown={dragStop}
+            onSelect={selectFromStage}
+            onPress={pressStop}
+            onStopKey={stopKey}
+            onTints={openTintMenu}
+            onEscape={(e) => { if (multi || selMode) { e.preventDefault(); clearSelection() } }}
+          />
 
           {!phoneBar && codeEl}
         </ToolMain>

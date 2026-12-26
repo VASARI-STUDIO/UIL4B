@@ -135,92 +135,6 @@
   .grd .grd-col > .tl-sec:last-child { border-bottom: 0; }
 }
 
-/* ── Stop rail (D:628-637) ──────────────────────────────────────────────── */
-/* The bottom margin is the room under a stop's mark: the mark hangs 1px under the rail and is
-   12px tall, and 8px stays clear below it. */
-.grd .grd-rail-wrap { position: relative; padding: 0 12px; margin-bottom: 9px; }
-.grd .grd-rail {
-  position: relative;
-  height: 38px;
-  border-radius: 12px;
-  border: 1px solid var(--tl-line);
-  cursor: copy;
-  touch-action: none;
-}
-.grd .grd-handle {
-  position: absolute;
-  top: 50%;
-  width: 26px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  cursor: grab;
-  touch-action: none;
-}
-.grd .grd-handle.is-dragging { cursor: grabbing; }
-.grd .grd-handle-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--grd-stop, transparent);
-  border: 3px solid color-mix(in srgb, var(--tl-ink) 20%, transparent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
-}
-.grd .grd-handle.is-active .grd-handle-dot { border-color: var(--tl-ink); }
-/* Selected with others: a ring outside the dot, so it reads without colour. */
-.grd .grd-handle.is-sel .grd-handle-dot { border-color: var(--tl-ink); box-shadow: 0 0 0 2px var(--tl-card), 0 0 0 4px var(--tl-ink); }
-.grd .grd-handle.is-locked .grd-handle-dot { border-style: double; }
-/* What Random keeps on a stop, under its dot just below the bar:
-   a 12px closed lock for the colour, a 12px pin for the position.
-   It hangs on the card, not on the gradient, so ink always reads. `--lm-drop` is
-   the distance from the handle's centre to just past the bar's edge. */
-.grd .grd-handle { --lm-drop: 20px; }
-.grd .grd-lockmark {
-  position: absolute;
-  top: calc(50% + var(--lm-drop));
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  transform: translateX(-50%);
-  color: var(--tl-ink);
-  pointer-events: none;
-}
-.grd .grd-lockmark-lock,
-.grd .grd-lockmark-pin { display: grid; place-items: center; width: 12px; height: 12px; }
-@media (forced-colors: active) {
-  .grd .grd-lockmark { color: CanvasText; forced-color-adjust: none; }
-}
-.grd .grd-handle:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 0; }
-/* The live position, over the handle while it moves. White on a near-black
-   scrim is 15.9:1 whatever colour sits under it. */
-.grd .grd-handle-val {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 3px 7px;
-  border-radius: 8px;
-  background: rgba(10, 11, 13, .9);
-  color: #fff;
-  font-family: var(--font);
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--dur-1) var(--ease-standard), visibility 0s linear var(--dur-1);
-  font-variant-numeric: tabular-nums; letter-spacing: 0;
-}
-.grd .grd-handle.is-dragging .grd-handle-val,
-.grd .grd-handle:focus-visible .grd-handle-val { opacity: 1; visibility: visible; transition-delay: 0s; }
-
 /* ── Code well (D:638-640), with the format tabs on top ─────────────────── */
 /* A fixed height at every format and every stop count: the tab row, then the
    code, which scrolls inside itself (a 12-stop SVG is far longer than a line of
@@ -873,8 +787,6 @@
   .grd :is(.grd-iconbtn, .grd-chip, .grd-stop-select, .grd-stop-swatch, .grd-preset, .grd-gen-lockbtn, .grd-sel-clear, .grd-gen-more, .grd-paint-src, .grd-explore-chip, .grd-chips-more, .grd-pool-opt) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .grd .grd-wheel, .grd .grd-handle, .grd .grd-rail { -webkit-tap-highlight-color: transparent; }
   .grd .grd-copy { height: 44px; min-height: 44px; padding: 0 12px; }
-  .grd .grd-rail { height: 44px; }
-  .grd .grd-handle { width: 44px; height: 44px; --lm-drop: 23px; }
   .grd .grd-stop-select { min-height: 44px; }
   .grd .grd-wheel { width: 64px; height: 64px; }
   .grd .grd-angle-input { width: 72px; height: 44px; font-size: 16px; }
@@ -1542,24 +1454,7 @@
 /* ── CENTRE (radial and conic) ──────────────────────────────────────────────
    The layer lets presses through to the canvas; only the dot takes them. The dot
    is a ring in the card colour inside an ink ring, so it reads on any gradient. */
-.grd .grd-centre-layer { position: absolute; inset: 0; pointer-events: none; }
-.grd .grd-centre-dot {
-  position: absolute;
-  width: 20px; height: 20px;
-  margin: -10px 0 0 -10px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--tl-ink);
-  background: var(--tl-card);
-  box-shadow: 0 0 0 2px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3);
-  cursor: grab;
-  pointer-events: auto;
-  touch-action: none;
-}
-.grd .grd-centre-dot::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
-.grd .grd-centre-dot.is-dragging { cursor: grabbing; }
 /* An ink ring between two surface rings, so focus shows on any gradient behind the dot. */
-.grd .grd-centre-dot:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px var(--tl-card), 0 0 0 5px var(--tl-ink), 0 0 0 7px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3); }
 .grd .grd-centre-fields { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .grd .grd-centre-num { gap: 6px; }
 .grd .grd-centre-num .grd-angle-input { width: 56px; }

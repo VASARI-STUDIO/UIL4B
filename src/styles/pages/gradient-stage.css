@@ -1,0 +1,155 @@
+/* The picture you edit on and the colour bar under it. Ink, white and the dark label are the only
+   colours of its own: they sit on the gradient, so they do not follow the theme. */
+.grd {
+  --grd-on-ink: #121418;
+  --grd-on-white: #fff;
+  --grd-label: rgba(18, 20, 24, .86);
+  --grd-label-text: #F5F5F2;
+  --grd-ease: cubic-bezier(.23, 1, .32, 1);
+  --grd-disc: 28px;
+  --grd-railh: 32px;
+}
+
+.grd .grd-stage { touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 18px; overflow: hidden; }
+.grd .grd-stage.is-turn { cursor: grab; }
+.grd .grd-stage.is-add { cursor: copy; }
+.grd .grd-stage.is-held { cursor: grabbing; }
+.grd .grd-stage.is-many { --grd-disc: 22px; }
+.grd .grd-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-ink) 14%, transparent); pointer-events: none; }
+.grd .grd-over { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.grd .grd-over button, .grd .grd-tag { pointer-events: auto; }
+
+.grd .grd-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.grd .grd-lines path, .grd .grd-lines ellipse { fill: none; }
+.grd .grd-ln-ink { stroke: var(--grd-on-ink); stroke-opacity: .6; stroke-width: 4.5; }
+.grd .grd-ln { stroke: var(--grd-on-white); stroke-width: 2; }
+.grd .grd-thin-ink { stroke: var(--grd-on-ink); stroke-opacity: .3; stroke-width: 2.5; }
+.grd .grd-thin { stroke: var(--grd-on-white); stroke-width: 1.25; }
+.grd .grd-ring { stroke: var(--grd-on-white); stroke-opacity: .85; stroke-width: 1.5; stroke-dasharray: 4 6; }
+
+.grd .grd-disc, .grd .grd-knob {
+  position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%;
+  background: none; display: grid; place-items: center; cursor: grab; touch-action: none;
+}
+.grd .grd-disc::before {
+  content: ""; width: var(--grd-disc); height: var(--grd-disc); border-radius: 50%; box-sizing: border-box;
+  background: var(--c); border: 3px solid var(--grd-on-white);
+  box-shadow: 0 0 0 1px rgba(18, 20, 24, .55), 0 2px 8px rgba(18, 20, 24, .3);
+  transition: width .15s var(--grd-ease), height .15s var(--grd-ease);
+}
+.grd .grd-disc.is-on { z-index: 1; }
+.grd .grd-disc.is-on::before { width: calc(var(--grd-disc) + 8px); height: calc(var(--grd-disc) + 8px); border-width: 4px; box-shadow: 0 0 0 2px var(--grd-on-ink), 0 2px 10px rgba(18, 20, 24, .4); }
+.grd .grd-disc.is-sel::before { box-shadow: 0 0 0 2px var(--grd-on-ink), 0 0 0 4px var(--grd-on-white); }
+.grd .is-held .grd-disc.is-on::before { width: calc(var(--grd-disc) + 4px); height: calc(var(--grd-disc) + 4px); box-shadow: 0 0 0 3px var(--grd-on-ink); }
+.grd .grd-disc-no { position: absolute; font-size: 13px; font-weight: 600; color: var(--k); }
+.grd .grd-disc-cd { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--grd-on-ink); box-shadow: 0 0 0 2px var(--grd-on-white); }
+.grd .grd-disc-lock {
+  position: absolute; right: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; z-index: 1;
+  background: var(--grd-on-ink); color: var(--grd-on-white); display: grid; place-items: center; pointer-events: none;
+}
+
+.grd .grd-knob { color: var(--grd-on-ink); }
+.grd .grd-knob::before {
+  content: ""; position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--grd-on-white);
+  box-shadow: 0 0 0 1px rgba(18, 20, 24, .55), 0 2px 8px rgba(18, 20, 24, .3); transition: transform .15s var(--grd-ease), background-color .15s var(--grd-ease);
+}
+.grd .grd-knob > * { position: relative; display: grid; place-items: center; }
+.grd .grd-centre-dot::after { content: ""; position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--grd-on-ink); }
+.grd .grd-knob:active::before { transform: scale(.82); background: #E6E6E1; }
+
+/* Keyboard focus is its own ring, well clear of the disc, so it never looks like the chosen stop. */
+.grd .grd-disc:focus-visible, .grd .grd-knob:focus-visible, .grd .grd-handle:focus-visible { outline: 2px solid transparent; z-index: 2; }
+.grd .grd-disc:focus-visible::after, .grd .grd-knob:focus-visible::after, .grd .grd-handle:focus-visible::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--grd-disc) + 24px); height: calc(var(--grd-disc) + 24px);
+  transform: translate(-50%, -50%); box-sizing: border-box; border: 2.5px solid var(--grd-on-white); border-radius: 50%;
+  background: none; box-shadow: 0 0 0 1.5px var(--grd-on-ink), inset 0 0 0 1.5px var(--grd-on-ink); pointer-events: none;
+}
+.grd .grd-knob:focus-visible::after { width: 42px; height: 42px; }
+
+@media (hover: hover) {
+  .grd .grd-disc:not(.is-on):hover::before { width: calc(var(--grd-disc) + 6px); height: calc(var(--grd-disc) + 6px); box-shadow: 0 0 0 1.5px var(--grd-on-ink), 0 3px 10px rgba(18, 20, 24, .45); }
+  .grd .grd-disc.is-on:hover::before { width: calc(var(--grd-disc) + 13px); height: calc(var(--grd-disc) + 13px); box-shadow: 0 0 0 2px var(--grd-on-ink), 0 6px 18px rgba(18, 20, 24, .5); }
+  .grd .is-held .grd-disc.is-on:hover::before { width: calc(var(--grd-disc) + 4px); height: calc(var(--grd-disc) + 4px); box-shadow: 0 0 0 3px var(--grd-on-ink); }
+  .grd .grd-knob:hover::before { transform: scale(1.14); }
+}
+
+.grd .grd-pct {
+  position: absolute; transform: translate(-50%, -50%); height: 20px; padding: 0 6px; border-radius: 6px;
+  background: var(--grd-label); color: var(--grd-label-text); font-size: 13px; font-weight: 500; line-height: 20px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.grd .grd-ghost {
+  position: absolute; width: 26px; height: 26px; margin: -13px; box-sizing: border-box; border-radius: 50%;
+  border: 2px dashed var(--grd-on-white); background: rgba(18, 20, 24, .35); color: var(--grd-on-white);
+  display: grid; place-items: center; pointer-events: none;
+}
+.grd .grd-bubble {
+  position: absolute; transform: translate(-50%, -50%); z-index: 3; height: 56px; padding: 0 12px 0 8px; border-radius: 14px;
+  display: flex; align-items: center; gap: 10px; background: var(--grd-label); color: var(--grd-label-text);
+  font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.grd .grd-bubble i { width: 40px; height: 40px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+.grd .grd-bubble span { display: grid; gap: 2px; }
+
+.grd .grd-tag { position: absolute; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; white-space: nowrap; }
+.grd .grd-tag .grd-stag {
+  position: relative; height: 30px; min-height: 0; width: auto; padding: 0 11px; border: 0; border-radius: 99px;
+  display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--grd-on-white); color: #4A4A45;
+  box-shadow: 0 0 0 1px rgba(18, 20, 24, .2), 0 2px 10px rgba(18, 20, 24, .22);
+  font: inherit; font-size: 13px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; cursor: pointer;
+  transition: background-color .15s var(--grd-ease), scale .15s var(--grd-ease);
+}
+.grd .grd-tag .grd-stag b { color: var(--grd-on-ink); font-weight: 600; }
+.grd .grd-tag .grd-stag::before { content: ""; position: absolute; inset: -7px 0; }
+.grd .grd-tag .grd-stag:active { scale: .95; }
+.grd .grd-tag .grd-stag:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 2px var(--grd-on-ink), 0 0 0 5px var(--grd-on-white), 0 0 0 6.5px var(--grd-on-ink); }
+@media (hover: hover) { .grd .grd-tag .grd-stag:hover { background: #E6E6E1; } }
+.grd .grd-stage.is-phone .grd-stag { height: 34px; }
+/* With many stops on a phone the discs are too close to press: step through them instead. */
+.grd .grd-tag.is-step { height: 44px; width: 168px; border-radius: 99px; background: var(--grd-on-white); box-shadow: 0 0 0 1px rgba(18, 20, 24, .2), 0 2px 10px rgba(18, 20, 24, .22); justify-content: center; }
+.grd .grd-tag.is-step.is-end { width: 120px; }
+.grd .grd-tag.is-step .grd-stag { flex: 1; min-width: 0; padding: 0; height: 44px; box-shadow: none; background: none; flex-direction: column; gap: 3px; }
+.grd .grd-tag-step { width: 40px; height: 44px; flex: none; border: 0; padding: 0; border-radius: 99px; background: none; color: var(--grd-on-ink); display: grid; place-items: center; cursor: pointer; }
+
+/* ── The colour bar ─────────────────────────────────────────────────────── */
+.grd .grd-rail-wrap { position: relative; padding: 16px 36px; margin: 0; }
+.grd .grd-rail { position: relative; height: var(--grd-railh); cursor: copy; touch-action: none; }
+.grd .grd-rail-track { position: absolute; top: 0; bottom: 0; left: calc(var(--grd-railh) / -2); right: calc(var(--grd-railh) / -2); border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .4); }
+.grd .grd-handle {
+  position: absolute; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; border-radius: 50%;
+  background: none; display: grid; place-items: center; cursor: grab; touch-action: none;
+}
+.grd .grd-handle.is-active { z-index: 1; }
+.grd .grd-handle.is-dragging { cursor: grabbing; }
+.grd .grd-handle-dot {
+  width: var(--grd-disc); height: var(--grd-disc); box-sizing: border-box; border-radius: 50%; background: var(--grd-stop, transparent);
+  border: 3px solid var(--grd-on-white); box-shadow: 0 0 0 1px rgba(18, 20, 24, .55), 0 2px 8px rgba(18, 20, 24, .3);
+  transition: width .15s var(--grd-ease), height .15s var(--grd-ease);
+}
+.grd .grd-handle.is-active .grd-handle-dot { width: calc(var(--grd-disc) + 8px); height: calc(var(--grd-disc) + 8px); border-width: 4px; box-shadow: 0 0 0 2px var(--grd-on-ink), 0 2px 10px rgba(18, 20, 24, .4); }
+.grd .grd-handle.is-sel .grd-handle-dot { box-shadow: 0 0 0 2px var(--grd-on-ink), 0 0 0 4px var(--grd-on-white); }
+[data-theme="dark"] .grd .grd-handle.is-active .grd-handle-dot { box-shadow: 0 0 0 2px var(--tl-card), 0 0 0 3.5px var(--tl-ink); }
+@media (hover: hover) { .grd .grd-handle:not(.is-active):hover .grd-handle-dot { width: calc(var(--grd-disc) + 4px); height: calc(var(--grd-disc) + 4px); } }
+.grd .grd-rail > .grd-ghost { top: 50%; }
+
+.grd .grd-points { display: flex; gap: 8px; height: var(--grd-railh); }
+.grd .grd-points button { flex: 1; min-width: 0; position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.grd .grd-points button::before { content: ""; position: absolute; inset: 0; border-radius: 10px; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl-ink) 34%, transparent); }
+.grd .grd-points span { position: relative; min-width: 20px; height: 20px; border-radius: 99px; display: grid; place-items: center; background: var(--grd-label); color: var(--grd-label-text); font-size: 13px; }
+.grd .grd-points button.is-on::before { box-shadow: 0 0 0 2px var(--tl-card), 0 0 0 4px var(--tl-ink); }
+
+@media (max-width: 767px) {
+  .grd .grd-rail-wrap { --grd-disc: 22px; --grd-railh: 14px; padding: 15px 27px; }
+  .grd .grd-points { height: 32px; margin: -9px 0; }
+  .grd .grd-handle-dot { border-width: 2.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grd .grd-disc::before, .grd .grd-knob::before, .grd .grd-handle-dot, .grd .grd-tag .grd-stag { transition: none; }
+}
+:where(html[data-reduced-motion="true"]) .grd :is(.grd-disc, .grd-knob)::before,
+:where(html[data-reduced-motion="true"]) .grd :is(.grd-handle-dot, .grd-stag) { transition: none; }
+
+@media (forced-colors: active) {
+  .grd .grd-disc::before, .grd .grd-handle-dot, .grd .grd-rail-track, .grd .grd-points button::before { forced-color-adjust: none; }
+}
