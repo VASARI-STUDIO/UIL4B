@@ -1,17 +1,29 @@
 import { closeGradientControls } from './helpers.js'
-// On a phone the Controls sheet is a modal that makes the toolbar, the Random settings tray and the angle
-// and interpolation bar inert, so these two close it first; a caller that wants the panel opens it again.
-// Open the same toolbar controls a designer uses before exercising the advanced settings.
+// Random settings and Shape are reached by name. From 768 wide, Random settings takes the side panel's place (the
+// stop rows come back with Done); on a phone each is a sheet, so the Stops sheet closes first.
+const settings = (page) => page.getByRole('group', { name: 'Random settings', exact: true })
+  .or(page.getByRole('dialog').filter({ has: page.locator('.grd-gen') }))
+
 export async function openRandomSettings(page) {
   await closeGradientControls(page)
-  if (await page.locator('.grd-tune-tray').isVisible()) return
-  const action = page.getByRole('button', { name: 'Random settings', exact: true })
-  if (!await action.isVisible()) await page.locator('[data-tl-more] button').first().click()
-  await action.click()
+  if (await page.locator('.grd-gen').isVisible()) return
+  await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: /^Random settings(, on)?$/ }).click()
+  await page.locator('.grd-gen').waitFor()
 }
 
+export async function closeRandomSettings(page) {
+  if (!await page.locator('.grd-gen').isVisible()) return
+  if (await page.locator('.grd-sheet').count()) { await closeGradientControls(page); return }
+  await settings(page).getByRole('button', { name: 'Done', exact: true }).click()
+  await page.locator('.grd-gen').waitFor({ state: 'detached' })
+}
+
+// Angle, centre and colour blend: in the side panel from 768, in the Shape sheet on a phone.
 export async function openGeometry(page) {
+  await closeRandomSettings(page)
+  const shape = page.getByRole('button', { name: /^Shape, / })
+  if (!await shape.isVisible()) return
   await closeGradientControls(page)
-  const disclosure = page.getByRole('button', { name: 'Angle and interpolation' })
-  if (await disclosure.isVisible() && await disclosure.getAttribute('aria-expanded') === 'false') await disclosure.click()
+  await shape.click()
+  await page.locator('.grd-sheet').waitFor()
 }
