@@ -13,8 +13,9 @@
 //   GradientGenerator.jsx: the Base colour lock button given aria-disabled="true"
 //       -> "a Free press on Base colour ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
-import { openGeometry } from './gradient-controls.js'
+import { go, signIn, watch, closeGradientControls } from './helpers.js'
+import { openGeometry, openRandomSettings } from './gradient-controls.js'
+import { savePanel } from './save-panel.js'
 
 const ROUTE = '/create/gradient'
 const LINEAR = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb&src=link`
@@ -22,7 +23,9 @@ const RADIAL = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=radial&ga=0&gi=srgb&src=link`
 const CONIC = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=conic&ga=90&gi=srgb&src=link`
 
 const SCREENS = [{ w: 390, h: 844, touch: true }, { w: 1440, h: 900, touch: false }]
-const angleSlider = (page) => page.getByRole('slider', { name: 'Gradient angle' })
+// The dial is beside the number from 768; a phone's Shape sheet has the number alone (the dial is on the picture).
+const angleSlider = (page) => page.getByRole('slider', { name: 'Gradient angle', exact: true })
+const angleField = (page) => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
 const typeButton = (page, name) => page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name, exact: true })
 
 for (const screen of SCREENS) {
@@ -33,14 +36,14 @@ for (const screen of SCREENS) {
       watch(page, 'designer switching type')
       await go(page, LINEAR)
       await openGeometry(page)
-      await expect(angleSlider(page)).toBeVisible()
+      await expect(angleField(page)).toBeVisible()
       await typeButton(page, 'Radial').click()
-      await expect(page.locator('.grd-row--angle .grd-angle'), 'Radial has no angle row').toHaveCount(0)
-      await expect(angleSlider(page)).toHaveCount(0)
+      await expect(angleSlider(page), 'Radial has no angle row').toHaveCount(0)
+      await expect(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).toHaveCount(0)
       await expect(page.getByText('have no angle')).toHaveCount(0)
       await typeButton(page, 'Conic').click()
-      await expect(angleSlider(page)).toBeVisible()
-      await expect(page.locator('.grd-row--angle .grd-angle-k').first()).toHaveText('Start angle')
+      await expect(angleField(page)).toBeVisible()
+      if (screen.w >= 768) await expect(angleSlider(page)).toBeVisible()
     })
 
     test('Conic offers no SVG tab and no Download SVG row, Linear and Radial do', async ({ page }) => {
@@ -48,17 +51,20 @@ for (const screen of SCREENS) {
       const tab = (name) => page.getByRole('tab', { name, exact: true })
       for (const [url, hasSvg] of [[LINEAR, true], [RADIAL, true], [CONIC, false]]) {
         await go(page, url)
-        // The code tabs are in the Controls sheet on a phone, and the open sheet makes the toolbar's Save inert: open it to
-        // read the tabs and close it before Save (both no-ops from 768 up).
-        await openGradientControls(page)
+        // On a phone the code is a sheet under More; from 768 it is in the panel.
+        if (screen.w < 768) {
+          await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'More', exact: true }).click()
+          await page.getByRole('menuitem', { name: 'See the code' }).click()
+        }
         await expect(tab('CSS')).toBeVisible()
         await expect(tab('Tailwind')).toBeVisible()
         await expect(tab('SVG'), `SVG tab for ${url}`).toHaveCount(hasSvg ? 1 : 0)
         await closeGradientControls(page)
-        await page.getByRole('button', { name: 'Save or share' }).click()
-        const menu = page.getByRole('dialog', { name: 'Save, share and export this gradient' })
-        await expect(menu.getByRole('button', { name: /Download SVG/ })).toHaveCount(hasSvg ? 1 : 0)
+        await page.getByRole('button', { name: 'Save or share', exact: true }).click()
+        await expect(savePanel(page).getByRole('button', { name: /Copy Tailwind class/ })).toBeVisible()
+        await expect(savePanel(page).getByRole('button', { name: /Download SVG/ })).toHaveCount(hasSvg ? 1 : 0)
         await page.keyboard.press('Escape')
+        await expect(savePanel(page)).toHaveCount(0)
       }
     })
 
@@ -67,8 +73,8 @@ for (const screen of SCREENS) {
       await signIn(page, { plan: 'free' })
       await go(page, LINEAR)
       const gen = page.locator('.grd-gen')
-      const toggle = gen.getByRole('button', { name: /^(More|Fewer) options$/ })
-      if (!(await gen.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      const toggle = page.getByRole('button', { name: /^(More|Fewer) options$/ })
+      await openRandomSettings(page)
       if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
       const hero = gen.getByRole('radiogroup', { name: /^Use( Pro)?$/ }).getByRole('radio', { name: 'Hero', exact: true })
       await expect(hero).not.toHaveAttribute('aria-disabled', /.*/)
@@ -82,8 +88,8 @@ for (const screen of SCREENS) {
       await signIn(page, { plan: 'free' })
       await go(page, LINEAR)
       const gen = page.locator('.grd-gen')
-      const toggle = gen.getByRole('button', { name: /^(More|Fewer) options$/ })
-      if (!(await gen.isVisible().catch(() => false))) await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      const toggle = page.getByRole('button', { name: /^(More|Fewer) options$/ })
+      await openRandomSettings(page)
       if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
       const base = gen.getByRole('button', { name: 'Base colour (Pro)' })
       await expect(base).not.toHaveAttribute('aria-disabled', /.*/)
