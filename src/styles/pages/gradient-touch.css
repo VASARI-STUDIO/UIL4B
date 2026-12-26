@@ -62,3 +62,12 @@
   .grd.tl .grd-sheet-in .grd-st .grd-st-end { margin-right: -6px; }
   .grd.tl .grd-sheet-in .grd-st .grd-st-hex, .grd.tl .grd-sheet-in .grd-st .grd-st-hex input { width: 93px; }
 }
+
+/* Where there is height for it, the line above the colours is 44 high, so its link is a full target. */
+@media (min-width: 768px) and (max-width: 1099px) and (pointer: coarse), (max-width: 767px) and (min-height: 640px) {
+  .grd .grd-paint-sec .grd-sub, .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { min-height: 44px; margin-top: 0; }
+  .grd .grd-paint-sec .grd-sub :is(a, .grd-tn-more), .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub :is(a, .grd-tn-more) { display: inline-flex; align-items: center; min-height: 44px; }
+  .grd .grd-paint-sec .grd-sub a::before, .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub a::before { content: none; }
+  .grd .grd-paint-sec .grd-chips, .grd.tl .grd-sheet-in .grd-paint-sec .grd-chips { margin-top: 0; }
+  .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { margin-top: 4px; }
+}

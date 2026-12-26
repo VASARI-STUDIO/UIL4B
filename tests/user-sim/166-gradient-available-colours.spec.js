@@ -418,9 +418,9 @@ for (const [w, h] of [[768, 1024], [390, 844], [360, 780]]) {
         const [cw, ch] = await pressableSize(paletteChips(page).nth(at))
         expect(Math.min(cw, ch), `chip ${at + 1} pressable ${cw}x${ch}`).toBeGreaterThanOrEqual(44)
       }
-      // The link sits between the Colour source menu and the colours: 29 at 768 and 30 on a phone is all the room there is.
+      // From 640 high up. Shorter phones have no height for it: see the known shortfalls in the build notes.
       const link = await pressableSize(row(page).getByRole('link', { name: 'Make a palette' }))
-      expect(link[1], 'the link\'s pressable height').toBeGreaterThanOrEqual(phone ? 30 : 29)
+      expect(link[1], 'the link\'s pressable height').toBeGreaterThanOrEqual(44)
     })
   })
 }

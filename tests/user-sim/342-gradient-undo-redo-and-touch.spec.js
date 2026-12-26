@@ -252,7 +252,7 @@ for (const width of [390, 768]) {
             return reach(-1, 0) + reach(1, 0) >= 42 && reach(0, -1) + reach(0, 1) >= 42
           }
           // Accepted under 44 (AGREED-DIFFERENCES): this one link, about 29 high.
-          if (el.textContent.trim() === 'Make a palette') continue
+          if (el.textContent.trim() === 'Make a palette' && window.innerHeight < 640) continue
           if ((r.width < 43.5 || r.height < 43.5) && !hits()) out.push(`${el.className || el.tagName} ${Math.round(r.width)}x${Math.round(r.height)} ${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}`)
         }
         return out
