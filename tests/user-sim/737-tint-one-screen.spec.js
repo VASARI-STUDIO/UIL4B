@@ -260,6 +260,7 @@ test('a wrong code at 320 by 600 keeps its field and message in view', async ({ 
   watch(page, 'someone on a small phone who mistypes a code')
   await page.setViewportSize({ width: 320, height: 600 })
   await go(page, '/create/tint')
+  await expect(page.locator('#tn-hex')).toBeInViewport({ ratio: 1 })
   await page.locator('#tn-hex').fill('#12')
   await page.locator('#tn-hex').press('Enter')
   await expect(page.locator('.tn-say')).toBeVisible()

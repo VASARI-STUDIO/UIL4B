@@ -401,7 +401,9 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 }
 
 /* Phone: two halves sharing the height, every tile a full touch target */
-.tn[data-layout="phone"] .tn-scale { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(min-content, 1fr); overflow-y: auto; }
+.tn[data-layout="phone"] .tn-scale { grid-template-columns: 1fr 1fr; overflow-y: auto; }
+/* When a message makes one half longer, the other half's last colour carries on beside it. */
+.tn[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale:has(.tn-say) .tn-half { box-shadow: 0 5rem 0 var(--end); }
 .tn[data-layout="phone"] .tn-half { display: grid; grid-template-rows: var(--half, none); min-width: 0; min-height: 100%; }
 .tn[data-layout="phone"] .tn-c { min-height: 44px; box-sizing: border-box; justify-content: center; padding: 4px 12px; }
 .tn[data-layout="phone"] :is(.tn-here, .tn-graph, .tn-crs, .tn-mine--row) { display: none; }

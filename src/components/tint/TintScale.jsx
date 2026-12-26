@@ -61,7 +61,7 @@ export default function TintScale({ ramp, at, layout, large, label, onPut, ...st
       style={{ '--cols': tracks(ramp, '0px'), '--rows': tracks(ramp, 'min-content') }}
     >
       {[[0, half], [half, ramp.length]].map(([a, b]) => (
-        <div key={a} className="tn-half" style={{ '--half': tracks(ramp.slice(a, b), PHONE_ROW) }}>
+        <div key={a} className="tn-half" style={{ '--half': tracks(ramp.slice(a, b), PHONE_ROW), '--end': ramp[b - 1].hex }}>
           {ramp.slice(a, b).map((t, i) => cell(t, a + i))}
         </div>
       ))}
