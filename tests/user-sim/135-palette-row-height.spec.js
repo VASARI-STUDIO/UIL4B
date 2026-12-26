@@ -16,23 +16,23 @@ async function at(browser, width, { theme = 'light', height } = {}) {
   const page = await ctx.newPage()
   watch(page, `palette visitor at ${width}px`)
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page }
 }
 
 test.describe('swatch rows keep one height whatever the colour is called', () => {
   // The names are two words and the starting palette is random on every load, so
   // on a phone a two-word name that does not fit one line made that row 19px taller.
-  // MUTATION: delete the `.plb .plb-name { min-height ... }` rule inside the 767px block of palette-builder.css.
+  // MUTATION: delete the `.plb .pal-nm { min-height ... }` rule inside the 767px block of palette-builder.css.
   for (const width of [390, 1440]) {
     test(`row height does not depend on the name at ${width}`, async ({ browser }) => {
       const { ctx, page } = await at(browser, width)
-      const measure = () => page.evaluate(() => [...document.querySelectorAll('.plb-col')].map((c) => {
+      const measure = () => page.evaluate(() => [...document.querySelectorAll('.pal-col')].map((c) => {
         const r = c.getBoundingClientRect()
-        const hex = c.querySelector('.plb-hex').getBoundingClientRect()
+        const hex = c.querySelector('.pal-hex').getBoundingClientRect()
         return { h: Math.round(r.height * 10) / 10, hexTop: Math.round((hex.top - r.top) * 10) / 10, hexBottom: Math.round((r.bottom - hex.bottom) * 10) / 10 }
       }))
-      const set = (text) => page.evaluate((t) => { for (const n of document.querySelectorAll('.plb-name')) n.textContent = t }, text)
+      const set = (text) => page.evaluate((t) => { for (const n of document.querySelectorAll('.pal-nm')) n.textContent = t }, text)
 
       await set('Ox')
       const short = await measure()
@@ -53,7 +53,7 @@ test.describe('swatch rows keep one height whatever the colour is called', () =>
       const heights = []
       for (let n = 0; n < 5; n++) {
         const { ctx, page } = await at(browser, width)
-        heights.push(await page.evaluate(() => [...document.querySelectorAll('.plb-col')].map((c) => Math.round(c.getBoundingClientRect().height * 10) / 10)))
+        heights.push(await page.evaluate(() => [...document.querySelectorAll('.pal-col')].map((c) => Math.round(c.getBoundingClientRect().height * 10) / 10)))
         await ctx.close()
       }
       for (const h of heights) expect(h, 'every row on every load has the same height').toEqual(heights[0].map(() => heights[0][0]))

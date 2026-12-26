@@ -168,14 +168,14 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     watch(page, `palette visitor checking tints at ${width}px`)
     await page.setViewportSize({ width, height })
     await go(page, '/create/palette')
-    const col = page.locator('.plb-col').nth(2)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    const col = page.locator('.pal-col').nth(2)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     if (width < 700) {
       await col.getByRole('button', { name: /more/i }).click()
       await page.getByRole('menu', { name: 'Colour actions', exact: true })
         .getByRole('menuitem', { name: 'View tints', exact: true }).click()
     } else {
-      await col.locator('.plb-ramp').click()
+      await col.locator('.pal-ramp').click()
     }
     const pop = col.locator('.plb-tintpop')
     await expect(pop.locator('.plb-tint-row')).toHaveCount(11)

@@ -98,7 +98,7 @@ test.describe('the primary action is reachable on a tablet (A4)', () => {
     watch(page, 'a designer opening Palette Builder on an iPad')
     await go(page, '/create/palette')
     await expectRendered(page)
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
     const random = bar.locator('.plb-random')
     await expect(random).toBeVisible()
@@ -234,7 +234,7 @@ test.describe('the journey can be finished, and undone, on a touch device (A5)',
       watch(page, `someone finishing a palette on a ${width}px screen`)
       await go(page, '/create/palette')
       await expectRendered(page)
-      const bar = page.locator('.plb [data-tool-toolbar]')
+      const bar = page.locator('.plb .pal-bar')
       await expect(bar).not.toHaveClass(/is-measuring/)
 
       const report = await bar.evaluate((el, pairs) => {
@@ -260,13 +260,13 @@ test.describe('the journey can be finished, and undone, on a touch device (A5)',
       }
 
       // Reset: the overflow names it, and pressing it resets.
-      const before = await page.locator('.plb-col .plb-hex').allTextContents()
+      const before = await page.locator('.pal-col .pal-hex').allTextContents()
       await bar.getByRole('button', { name: 'Extra tools' }).click()
       const tools = page.getByRole('dialog', { name: 'Extra tools' })
       // Redo is never lost: where it is off the row, it is a named row here.
       if (width < REDO_ON_ROW_FROM) await expect(tools.getByRole('button', { name: 'Redo', exact: true }), `Redo is off the row at ${width}px, so Extra tools must list it`).toBeVisible()
       await tools.getByRole('button', { name: 'Reset palette' }).click()
-      await expect.poll(async () => (await page.locator('.plb-col .plb-hex').allTextContents()).join()).not.toBe(before.join())
+      await expect.poll(async () => (await page.locator('.pal-col .pal-hex').allTextContents()).join()).not.toBe(before.join())
     })
   }
 
@@ -278,7 +278,7 @@ test.describe('the journey can be finished, and undone, on a touch device (A5)',
     watch(page, 'a screen-reader user on a phone')
     await go(page, '/create/palette')
     await expectRendered(page)
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
 
     for (const name of ['Undo', 'Randomise', 'Explore palettes and brands', 'Extra tools']) {

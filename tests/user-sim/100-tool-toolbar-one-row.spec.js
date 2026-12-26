@@ -368,7 +368,7 @@ test('/create/palette · Reset run from the phone Extra tools sheet still resets
   watch(page, 'a designer resetting a palette from the bottom sheet')
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/create/palette')
-  const hexes = page.locator('.plb-col .plb-hex')
+  const hexes = page.locator('.pal-col .pal-hex')
   await expect(hexes).toHaveCount(5)
   const before = (await hexes.allTextContents()).join()
   await page.getByRole('button', { name: 'Extra tools', exact: true }).click()

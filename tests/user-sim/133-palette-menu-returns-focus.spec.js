@@ -20,16 +20,16 @@ async function at(browser, width, { theme = 'light', height, plan } = {}) {
   watch(page, `palette visitor at ${width}px`)
   if (plan) await signIn(page, { plan })
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page }
 }
 
 /** Where keyboard focus is: the swatch it is in, and whether it is on that swatch's "...". */
 const focusPlace = (page) => page.evaluate(() => {
   const el = document.activeElement
-  const col = el?.closest?.('.plb-col')
+  const col = el?.closest?.('.pal-col')
   return {
-    col: col ? [...document.querySelectorAll('.plb-col')].indexOf(col) : -1,
+    col: col ? [...document.querySelectorAll('.pal-col')].indexOf(col) : -1,
     onMore: !!el?.classList?.contains('plb-tool--more'),
     tag: el?.tagName,
   }
@@ -37,7 +37,7 @@ const focusPlace = (page) => page.evaluate(() => {
 
 /** Open swatch `i`'s "..." menu from the keyboard; the first item takes focus. */
 async function openMenu(page, i) {
-  await page.locator('.plb-col').nth(i).locator('.plb-tool--more').focus()
+  await page.locator('.pal-col').nth(i).locator('.plb-tool--more').focus()
   await page.keyboard.press('Enter')
   const menu = page.getByRole('menu', { name: 'Colour actions' })
   await expect(menu).toBeVisible()
@@ -84,7 +84,7 @@ test.describe('swatch "..." menu hands focus back', () => {
       await expect(page.getByRole('menu', { name: 'Colour actions' })).toHaveCount(0)
       await expect.poll(() => page.evaluate(() => {
         const el = document.activeElement
-        return { col: el?.closest('.plb-col') ? [...document.querySelectorAll('.plb-col')].indexOf(el.closest('.plb-col')) : -1, inPanel: !!el?.closest('.plb-tintpop'), tag: el?.tagName }
+        return { col: el?.closest('.pal-col') ? [...document.querySelectorAll('.pal-col')].indexOf(el.closest('.pal-col')) : -1, inPanel: !!el?.closest('.plb-tintpop'), tag: el?.tagName }
       }), { message: `focus after ${item}` }).toEqual({ col: 2, inPanel: true, tag: 'BUTTON' })
       await page.keyboard.press('Escape')
       await expect.poll(() => focusPlace(page), { message: `focus after closing ${item}` }).toEqual({ col: 2, onMore: true, tag: 'BUTTON' })
@@ -106,13 +106,13 @@ test.describe('swatch "..." menu hands focus back', () => {
     const { ctx, page } = await at(browser, 1440)
     await openMenu(page, 1)
     await choose(page, 'Remove')
-    await expect(page.locator('.plb-col')).toHaveCount(4)
+    await expect(page.locator('.pal-col')).toHaveCount(4)
     // swatch 1 is gone; the old swatch 2 now sits in slot 1
     await expect.poll(() => focusPlace(page), { message: 'focus after removing a middle swatch' }).toEqual({ col: 1, onMore: true, tag: 'BUTTON' })
 
     await openMenu(page, 3) // now the last of four
     await choose(page, 'Remove')
-    await expect(page.locator('.plb-col')).toHaveCount(3)
+    await expect(page.locator('.pal-col')).toHaveCount(3)
     await expect.poll(() => focusPlace(page), { message: 'focus after removing the last swatch' }).toEqual({ col: 2, onMore: true, tag: 'BUTTON' })
     await ctx.close()
   })
@@ -120,7 +120,7 @@ test.describe('swatch "..." menu hands focus back', () => {
   // A mouse press must not light a focus ring on the "..." it hands focus to.
   test('a mouse-chosen item leaves focus on the "..." without a keyboard ring', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(2)
+    const col = page.locator('.pal-col').nth(2)
     await col.hover()
     await col.locator('.plb-tool--more').click()
     await page.getByRole('menuitem', { name: 'Lock', exact: true }).click()

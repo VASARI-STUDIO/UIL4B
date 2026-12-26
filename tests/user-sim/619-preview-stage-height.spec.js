@@ -92,7 +92,7 @@ async function contrastPreview(page) {
 // `file` is the source file that renders <PreviewStage>. `many`: the preview has more than one scene, so a
 // missing tablist is a failure rather than a one-scene preview.
 const PREVIEWS = [
-  { name: 'Palette', file: 'components/palette/PalettePreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/palette', '.plb-preview-btn') },
+  { name: 'Palette', file: 'components/palette/PalettePreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/palette', '.pal-pv') },
   {
     name: 'Tint', file: 'pages/TintTool.jsx', many: false,
     open: async (page) => {

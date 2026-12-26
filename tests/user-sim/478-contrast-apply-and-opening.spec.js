@@ -17,7 +17,7 @@ test.describe('The HCT Pro prompt', () => {
   test('H1 it has a picture on the right, drawn from the column\'s own colour', async ({ page }) => {
     watch(page, 'a free designer reading what HCT editing would add')
     await go(page, `/create/palette?c=${FIVE.join(',')}`)
-    await page.locator('.plb-col').first().hover()
+    await page.locator('.pal-col').first().hover()
     await page.getByRole('button', { name: 'Edit PRIMARY in HCT' }).click()
     const dialog = page.getByRole('dialog', { name: 'Tune this colour by eye' })
     await expect(dialog).toBeVisible()

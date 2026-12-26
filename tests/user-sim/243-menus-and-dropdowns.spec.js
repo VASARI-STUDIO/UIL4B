@@ -38,7 +38,7 @@ async function systemTrigger(page) {
 }
 
 async function openSystem(page) {
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   await (await systemTrigger(page)).click()
   const list = page.getByRole('listbox', { name: 'Colour system' })
   await expect(list).toBeVisible()
@@ -289,8 +289,8 @@ test.describe('Right-click menu and the dropdown share one row', () => {
     await a.ctx.close()
 
     const b = await at(browser, 1440)
-    await expect(b.page.locator('.plb-col')).toHaveCount(5)
-    await b.page.locator('.plb-col').nth(1).click({ button: 'right' })
+    await expect(b.page.locator('.pal-col')).toHaveCount(5)
+    await b.page.locator('.pal-col').nth(1).click({ button: 'right' })
     const menu = b.page.getByRole('menu', { name: 'Colour actions' })
     await expect(menu).toBeVisible()
     const item = await menu.getByRole('menuitem').first().evaluate(read)
@@ -334,8 +334,8 @@ test.describe('Right-click menu and the dropdown share one row', () => {
 
   test('on a phone the swatch menu rows are 44px targets (390)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    await page.locator('.plb-col').nth(1).locator('.plb-tool--more').click()
+    await expect(page.locator('.pal-col')).toHaveCount(5)
+    await page.locator('.pal-col').nth(1).locator('.plb-tool--more').click()
     const menu = page.getByRole('menu', { name: 'Colour actions' })
     await expect(menu).toBeVisible()
     const rows = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => el.offsetHeight))

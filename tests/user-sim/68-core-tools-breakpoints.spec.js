@@ -214,7 +214,7 @@ test('/create/palette · the first column’s tints panel stays inside the board
     const { ctx, page } = await at(browser, width)
     watch(page, `a designer opening the tints of their primary colour at ${width}px`)
     await go(page, '/create/palette')
-    await page.locator('.plb-ramp').first().click()
+    await page.locator('.pal-ramp').first().click()
     const pop = page.locator('.plb-tintpop')
     await expect(pop).toBeVisible()
     await settled(page, '.plb-tintpop')
@@ -530,7 +530,7 @@ for (const theme of ['light', 'dark']) {
     await go(page, '/create/palette')
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
-    await page.locator('.plb-col').first().click({ button: 'right' })
+    await page.locator('.pal-col').first().click({ button: 'right' })
     await expect(page.locator('.plb-ctx-item--danger')).toBeVisible()
     await settled(page, '.plb-ctx')
     const remove = await page.evaluate(contrastOf, '.plb-ctx-item--danger')

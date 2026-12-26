@@ -70,12 +70,12 @@ import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
 
 // A fixed five-colour board, so "the original hexes" is a known thing.
 const BOARD = '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B'
-const hexes = (page) => page.locator('.plb-col .plb-hex').allTextContents()
+const hexes = (page) => page.locator('.pal-col .pal-hex').allTextContents()
 const joined = async (page) => (await hexes(page)).join()
 
 const SUGGEST_BTN = 'Explore palettes and brands' // one toolbar button; it opens on Suggested
 const EXPLORE_BTN = 'Explore palettes and brands'
-const toolbarButton = (page, name) => page.locator('.plb [data-tool-toolbar]').getByRole('button', { name, exact: true })
+const toolbarButton = (page, name) => page.locator('.plb .pal-bar').getByRole('button', { name, exact: true })
 const systemSelect = (page) => page.getByRole('button', { name: /^Colour system/ })
 
 // Docked at 1024 and up (a complementary region), a non-modal dialog below.
@@ -132,7 +132,7 @@ async function boardState(page) {
 
 async function openPanel(page, kind = 'suggest', { url = BOARD, role = 'complementary' } = {}) {
   await go(page, url)
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   await clickPaletteAction(page, EXPLORE_BTN)
   const panel = explorePanel(page, role)
   await expect(panel).toBeVisible()
@@ -154,7 +154,7 @@ async function swapTo(page, kind, role = 'complementary') {
 // quick tools appear on hover.
 async function swapSecondAndThird(page) {
   const before = await joined(page)
-  const col = page.locator('.plb-col').nth(1)
+  const col = page.locator('.pal-col').nth(1)
   await col.hover()
   await col.getByRole('button', { name: /^Choose a direction to swap / }).click()
   await page.getByRole('menu', { name: /^Swap / }).getByRole('menuitem', { name: /Swap right/ }).click()
@@ -187,7 +187,7 @@ test.describe('the panel docks beside the board', () => {
     // 1440 - 86 (the Add rail) - 361 (the panel and its hairline).
     expect(Math.abs(box.x - (1440 - 86 - 361)), `the panel's left edge is at ${box.x}, not 993`).toBeLessThanOrEqual(2)
     expect(Math.abs(box.width - 360), `the panel is ${box.width}px wide, not 360`).toBeLessThanOrEqual(2)
-    const cols = await page.locator('.plb-col').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, w: r.width } }))
+    const cols = await page.locator('.pal-col').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, w: r.width } }))
     expect(cols).toHaveLength(5)
     for (const [i, c] of cols.entries()) {
       expect(c.right, `column ${i + 1} runs under the panel`).toBeLessThanOrEqual(box.x + 1)
@@ -211,7 +211,7 @@ test.describe('the panel docks beside the board', () => {
       const panel = await openPanel(page)
       await settled(panel)
       const box = await panel.boundingBox()
-      const rightmost = await page.locator('.plb-col').last().evaluate((el) => el.getBoundingClientRect().right)
+      const rightmost = await page.locator('.pal-col').last().evaluate((el) => el.getBoundingClientRect().right)
       expect(rightmost, 'the last column runs under the panel in dark mode').toBeLessThanOrEqual(box.x + 1)
       const row = rowsOf(panel).first()
       expect(await row.locator('.plb-sw-chips').first().evaluate((el) => getComputedStyle(el).boxShadow), 'a resting row has no ring').toBe('none')
@@ -459,7 +459,7 @@ test.describe('one trial across Suggest, Explore and its tabs', () => {
     // Start on a free system that is not the one a brand collapses to for a free
     // viewer ('auto'), so a system that came back is a system that was restored.
     await go(page, BOARD)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await chooseMenuOption(page, systemSelect(page), 'monochromatic')
     await expect(systemSelect(page)).toContainText(/Monochromatic/i)
     const original = await boardState(page)
@@ -507,7 +507,7 @@ test.describe('one trial across Suggest, Explore and its tabs', () => {
   test('a palette in Explore, a brand on the other tab, and pressing the brand again lands on the user\'s board', async ({ page }) => {
     watch(page, 'a designer trying a palette, then a brand, then backing out')
     await go(page, BOARD)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await chooseMenuOption(page, systemSelect(page), 'monochromatic')
     const original = await boardState(page)
 
@@ -775,7 +775,7 @@ test.describe('keyboard', () => {
   test('Down and Up move between rows, Enter applies and reverts, Esc closes and returns focus to the toolbar button', async ({ page }) => {
     watch(page, 'a keyboard user working the Suggest rows')
     await go(page, BOARD)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     const opener = toolbarButton(page, SUGGEST_BTN)
     await opener.focus()
     await page.keyboard.press('Enter')
@@ -877,7 +877,7 @@ test.describe('the toolbar and the list on a laptop', () => {
   test('the divider is on the toolbar row, and so is the keycap that the narrower widths drop', async ({ page }) => {
     watch(page, 'a designer looking at the toolbar')
     await go(page, BOARD)
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
     await expect(bar.locator('.tl-divider')).toBeVisible()
     // Positive control for the 768 test: above 1024 the keycap is shown.
@@ -922,7 +922,7 @@ test.describe('the toolbar and the list on a laptop', () => {
   test('every colour system option has a description the screen reader gets', async ({ page }) => {
     watch(page, 'a screen-reader user choosing a colour system')
     await go(page, BOARD)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await page.getByRole('button', { name: /^Colour system/ }).click()
     const list = page.locator('.menu-select-list[role="listbox"]')
     await expect(list).toBeVisible()
@@ -957,7 +957,7 @@ test.describe('Suggest at 768', () => {
   test('Undo and Redo are both on the row, and no keycap is showing', async ({ page }) => {
     watch(page, 'someone on a tablet')
     await go(page, BOARD)
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
     await expect(bar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
     await expect(bar.getByRole('button', { name: 'Redo', exact: true })).toBeVisible()
@@ -972,7 +972,7 @@ test.describe('Suggest at 768', () => {
     await settled(panel)
     const box = await panel.boundingBox()
     const bar = await page.locator('.plb-adjust').boundingBox()
-    const col = await page.locator('.plb-col').first().boundingBox()
+    const col = await page.locator('.pal-col').first().boundingBox()
     expect(box.y + box.height, `the dock ends at ${box.y + box.height}, below the adjust bar's top ${bar.y}`).toBeLessThanOrEqual(bar.y + 1)
     expect(box.height, 'the dock is at most 400px tall').toBeLessThanOrEqual(401)
     expect(box.width, 'full width').toBeGreaterThanOrEqual(766)
@@ -998,7 +998,7 @@ test.describe('Suggest at 768', () => {
     watch(page, 'a designer on a tablet tapping away')
     const panel = await openPanel(page, 'suggest', { role: 'dialog' })
     await settled(panel)
-    await page.locator('.plb [data-tool-toolbar]').click({ position: { x: 4, y: 4 } })
+    await page.locator('.plb .pal-bar').click({ position: { x: 4, y: 4 } })
     await expect(panel).toHaveCount(0)
   })
 })
@@ -1028,7 +1028,7 @@ test.describe('Suggest at 900', () => {
     await expect(dock, 'a press on the scrim closes the modal, not the dock').toHaveCount(1)
     await expect(rowsOf(panel).nth(2)).toBeVisible()
     // Positive control: a real outside press (the toolbar) still closes the dock.
-    await page.locator('.plb [data-tool-toolbar]').click({ position: { x: 4, y: 4 } })
+    await page.locator('.plb .pal-bar').click({ position: { x: 4, y: 4 } })
     await expect(dock).toHaveCount(0)
   })
 })
@@ -1049,7 +1049,7 @@ test.describe('Suggest on a phone', () => {
     const visibleRows = await rowsOf(panel).evaluateAll((els, h) => els.filter((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= h }).length, vh)
     expect(visibleRows, 'at least three rows show at Peek').toBeGreaterThanOrEqual(3)
     // The board is still visible above the sheet.
-    const col = await page.locator('.plb-col').first().boundingBox()
+    const col = await page.locator('.pal-col').first().boundingBox()
     expect(col.y, 'the board starts above the sheet').toBeLessThan(box.y - 100)
 
     const strips = await chipBoxes(panel)
@@ -1154,9 +1154,9 @@ test.describe('Suggest on a phone', () => {
   test('Explore opens from Extra tools on a phone, and applying a palette or a brand drops it to Peek', async ({ page }) => {
     watch(page, 'someone finding Explore on a phone')
     await go(page, BOARD)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     // At 390 Explore (priority 5) stays on the toolbar row and opens on Suggested.
-    await page.locator('.plb [data-tool-toolbar]').getByRole('button', { name: EXPLORE_BTN, exact: true }).click()
+    await page.locator('.plb .pal-bar').getByRole('button', { name: EXPLORE_BTN, exact: true }).click()
     const panel = explorePanel(page, 'dialog')
     await expect(panel, 'Explore opened from the toolbar row').toBeVisible()
     await panel.getByRole('tab', { name: 'Palettes' }).click()
@@ -1328,7 +1328,7 @@ test.describe('the narrowest phone', () => {
 })
 
 test.describe('the toolbar row never wraps with a panel open', () => {
-  const shape = (page) => page.locator('.plb [data-tool-toolbar]').evaluate((bar) => {
+  const shape = (page) => page.locator('.plb .pal-bar').evaluate((bar) => {
     const r = bar.getBoundingClientRect()
     const btns = [...bar.querySelectorAll('button, a, select')].filter((b) => b.offsetParent !== null && b.getBoundingClientRect().width > 0)
     const rows = new Set(btns.map((b) => Math.round(b.getBoundingClientRect().top / 8)))
@@ -1343,8 +1343,8 @@ test.describe('the toolbar row never wraps with a panel open', () => {
         watch(page, `a designer at ${width}px`)
         const role = width >= 1024 ? 'complementary' : 'dialog'
         await go(page, BOARD)
-        await expect(page.locator('.plb-col')).toHaveCount(5)
-        await expect(page.locator('.plb [data-tool-toolbar]')).not.toHaveClass(/is-measuring/)
+        await expect(page.locator('.pal-col')).toHaveCount(5)
+        await expect(page.locator('.plb .pal-bar')).not.toHaveClass(/is-measuring/)
         const closed = await shape(page)
         for (const kind of ['suggest', 'explore']) {
           await clickPaletteAction(page, EXPLORE_BTN)
@@ -1352,7 +1352,7 @@ test.describe('the toolbar row never wraps with a panel open', () => {
           await expect(panel).toBeVisible()
           if (kind === 'explore') await panel.getByRole('tab', { name: 'Palettes' }).click()
           await settled(panel)
-          await expect(page.locator('.plb [data-tool-toolbar]')).not.toHaveClass(/is-measuring/)
+          await expect(page.locator('.plb .pal-bar')).not.toHaveClass(/is-measuring/)
           const open = await shape(page)
           expect(open.h, `${width}px, ${kind} open: the toolbar is ${open.h}px, ${closed.h}px closed`).toBe(closed.h)
           expect(open.rows, `${width}px, ${kind} open: the toolbar is on ${open.rows} rows`).toBe(closed.rows)

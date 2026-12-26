@@ -55,7 +55,7 @@ test.describe('Preview is a main toolbar button', () => {
       await settle(page)
 
       const bar = paletteToolbar(page)
-      const preview = bar.locator('.plb-preview-btn')
+      const preview = bar.locator('.pal-pv')
       const onRow = (await preview.count()) > 0
       expect(onRow, `${width}px: Preview ${ON_ROW.includes(width) ? 'is' : 'is not'} on the row`).toBe(ON_ROW.includes(width))
 
@@ -109,7 +109,7 @@ test.describe('Preview is a main toolbar button', () => {
     await go(page, '/create/palette')
     await settle(page)
     const bar = paletteToolbar(page)
-    await expect(bar.locator('.plb-preview-btn')).toHaveCount(0)
+    await expect(bar.locator('.pal-pv')).toHaveCount(0)
     await bar.getByRole('button', { name: 'Extra tools' }).click()
     const panel = page.getByRole('dialog', { name: 'Extra tools' })
     await expect(panel).toBeVisible()
@@ -125,7 +125,7 @@ test.describe('Preview is a main toolbar button', () => {
     await page.setViewportSize({ width: LAPTOP, height: 900 })
     await go(page, '/create/palette')
     await settle(page)
-    const preview = paletteToolbar(page).locator('.plb-preview-btn')
+    const preview = paletteToolbar(page).locator('.pal-pv')
     await expect(preview).toHaveAttribute('aria-haspopup', 'dialog')
     await expect(preview).toHaveAttribute('aria-expanded', 'false')
     await preview.click()
@@ -139,7 +139,7 @@ test.describe('Preview is a main toolbar button', () => {
     const dialog = page.getByRole('dialog', { name: 'Palette preview' })
     const tabs = dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')
     const tab = (name) => tabs.filter({ hasText: name })
-    const open = () => paletteToolbar(page).locator('.plb-preview-btn').click()
+    const open = () => paletteToolbar(page).locator('.pal-pv').click()
 
     await open()
     await expect(tabs, 'eight scenes').toHaveCount(8)

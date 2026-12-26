@@ -41,7 +41,7 @@ async function at(browser, width, { theme = 'light', touch = false, height } = {
   const page = await ctx.newPage()
   watch(page, `palette visitor at ${width}px`)
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page }
 }
 
@@ -63,7 +63,7 @@ const painted = (s) => !!s && s.width > 0 && s.visibility !== 'hidden' && s.opac
 test.describe('the per-swatch quick tools', () => {
   test('hovering a swatch shows Edit in HCT, Swap and Remove, and Swap and Remove work', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(1)
+    const col = page.locator('.pal-col').nth(1)
 
     // POSITIVE CONTROL: the three tools are in the DOM, so "hidden" below is a
     // state of real controls and not an absence.
@@ -83,7 +83,7 @@ test.describe('the per-swatch quick tools', () => {
     await expect(col.getByRole('button', { name: /^More actions for / })).toBeVisible()
 
     // Swap: choose a direction, and the two colours trade places.
-    const hexes = () => page.locator('.plb-col .plb-hex').allTextContents()
+    const hexes = () => page.locator('.pal-col .pal-hex').allTextContents()
     const before = await hexes()
     expect(before).toHaveLength(5)
     await col.getByRole('button', { name: /^Choose a direction to swap / }).click()
@@ -92,15 +92,15 @@ test.describe('the per-swatch quick tools', () => {
     await expect(page.getByRole('menu', { name: /^Swap / })).toHaveCount(0)
 
     // Remove: one press takes the colour out.
-    await page.locator('.plb-col').nth(3).hover()
-    await page.locator('.plb-col').nth(3).getByRole('button', { name: /^Remove / }).click()
-    await expect(page.locator('.plb-col')).toHaveCount(4)
+    await page.locator('.pal-col').nth(3).hover()
+    await page.locator('.pal-col').nth(3).getByRole('button', { name: /^Remove / }).click()
+    await expect(page.locator('.pal-col')).toHaveCount(4)
     await ctx.close()
   })
 
   test('the keyboard reaches the quick tools and they are painted when focused', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(2)
+    const col = page.locator('.pal-col').nth(2)
 
     // POSITIVE CONTROL: at rest the tools are not painted, so what follows is
     // the focus doing the revealing.
@@ -149,7 +149,7 @@ test.describe('the per-swatch quick tools', () => {
   // quiet tool is still a tool, so it takes the pointer where it is drawn.
   test('on desktop the quick tools rest quiet at 60% and take the pointer where they are drawn', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(2)
+    const col = page.locator('.pal-col').nth(2)
     await page.mouse.move(5, 5)
 
     const rest = await quickState(col)
@@ -160,26 +160,26 @@ test.describe('the per-swatch quick tools', () => {
     const atRest = await hitsOf(col)
     expect(atRest, 'three tools measured').toHaveLength(3)
     expect(atRest.filter((h) => !h.hitTool), 'every resting tool takes the pointer').toEqual([])
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await ctx.close()
   })
 
   test('on desktop hovering a swatch and pressing its settled Remove takes that one colour out', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(3)
+    const col = page.locator('.pal-col').nth(3)
     await col.hover()
     await expect.poll(async () => (await quickState(col)).every(painted), { message: 'hover reveals the quick tools' }).toBe(true)
     // Wait for the reveal animation to finish rather than sleeping.
     const remove = col.getByRole('button', { name: /^Remove / })
     await remove.evaluate((b) => Promise.all(b.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
     await remove.click()
-    await expect(page.locator('.plb-col')).toHaveCount(4)
+    await expect(page.locator('.pal-col')).toHaveCount(4)
     await ctx.close()
   })
 
   test('on desktop an open Swap is at full strength while its siblings stay at 60%', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(2)
+    const col = page.locator('.pal-col').nth(2)
     await page.mouse.move(5, 5)
     expect((await quickState(col)).every(Boolean), 'all three quick tools exist').toBe(true)
 
@@ -202,7 +202,7 @@ test.describe('the per-swatch quick tools', () => {
   // Swap button; otherwise it falls to the page and the keyboard loses its place.
   test('Escape from a swap menu item, or choosing a direction, returns focus to the Swap button', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(2)
+    const col = page.locator('.pal-col').nth(2)
     const swap = col.getByRole('button', { name: /^Choose a direction to swap / })
     const focusedLabel = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName)
 
@@ -226,7 +226,7 @@ test.describe('the per-swatch quick tools', () => {
   for (const width of [390, 820]) {
     test(`Tab reaches the colour actions at ${width}px on a touch device`, async ({ browser }) => {
       const { ctx, page } = await at(browser, width, { touch: true })
-      const col = page.locator('.plb-col').nth(2)
+      const col = page.locator('.pal-col').nth(2)
 
       // POSITIVE CONTROLS: no hover on this device, and the tools exist.
       expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
@@ -284,7 +284,7 @@ test.describe('the per-swatch quick tools', () => {
   for (const theme of ['light', 'dark']) {
     test(`a phone swatch offers Edit, Swap and Remove through More actions (${theme})`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 390, { theme })
-      const col = page.locator('.plb-col').nth(1)
+      const col = page.locator('.pal-col').nth(1)
 
       // POSITIVE CONTROL: this really is a no-hover device, and the tools exist.
       expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
@@ -292,7 +292,7 @@ test.describe('the per-swatch quick tools', () => {
       expect(rest.every(Boolean)).toBe(true)
       expect(rest.some(painted), 'closed on arrival: no quick tool is painted').toBe(false)
 
-      await col.locator('.plb-name').tap()
+      await col.locator('.pal-nm').tap()
       for (const s of await quickState(col)) expect(s.width, `${s.label} takes no space on a phone`).toBe(0)
       for (const label of QUICK) await expect(col.getByRole('button', { name: label })).toHaveCount(0)
       await expect(col.locator('.plb-col-tools').getByRole('button')).toHaveCount(2)
@@ -303,14 +303,14 @@ test.describe('the per-swatch quick tools', () => {
       for (const name of ['Edit in HCT', 'Swap left', 'Swap right', 'Remove']) {
         await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible()
       }
-      const hexes = () => page.locator('.plb-col .plb-hex').allTextContents()
+      const hexes = () => page.locator('.pal-col .pal-hex').allTextContents()
       const before = await hexes()
       await menu.getByRole('menuitem', { name: 'Swap right', exact: true }).tap()
       await expect.poll(hexes).toEqual([before[0], before[2], before[1], before[3], before[4]])
 
       await more.tap()
       await menu.getByRole('menuitem', { name: 'Remove', exact: true }).tap()
-      await expect(page.locator('.plb-col')).toHaveCount(4)
+      await expect(page.locator('.pal-col')).toHaveCount(4)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'no horizontal overflow').toBeLessThanOrEqual(0)
       await ctx.close()
     })
@@ -336,10 +336,10 @@ async function proBoard(browser, width, { colours = 5, height = 900, theme } = {
   watch(page, `Pro palette designer at ${width}px`)
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   for (let n = 5; n < colours; n++) {
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    await expect(page.locator('.plb-col')).toHaveCount(n + 1)
+    await expect(page.locator('.pal-col')).toHaveCount(n + 1)
   }
   return { ctx, page }
 }
@@ -390,7 +390,7 @@ test.describe('the ordered column', () => {
   // `order:-1` to `.plb .plb-tool--more` and the column is drawn with More first.
   test('Tab walks Lock, Edit in HCT, Swap, Remove, More actions, and the column is drawn in that order at 1440', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const col = page.locator('.plb-col').nth(2)
+    const col = page.locator('.pal-col').nth(2)
     const order = [LOCK, QUICK[0], SWAP, QUICK[2], MORE]
 
     await col.getByRole('button', { name: LOCK }).focus()
@@ -418,11 +418,11 @@ test.describe('the ordered column', () => {
   })
 
   // (b) MUTATION: in palette-builder.css change the rule
-  // `.plb .plb-col:has(:focus-visible) .plb-tool--quick` to `.plb-col:focus-within`
+  // `.plb .pal-col:has(:focus-visible) .plb-tool--quick` to `.pal-col:focus-within`
   // (the old latch) and the clicked swatch keeps its whole stack, so two show.
   test('after a mouse click on Swap, hovering another swatch leaves exactly one swatch showing its quick tools', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const cols = page.locator('.plb-col')
+    const cols = page.locator('.pal-col')
     const clicked = cols.nth(1)
     const hovered = cols.nth(3)
 
@@ -448,8 +448,8 @@ test.describe('the ordered column', () => {
   // in removeCol (PaletteBuilder.jsx) and focus falls to the page.
   test('Enter on Remove takes out exactly that colour and focus lands on a Lock', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
-    const cols = page.locator('.plb-col')
-    const hexes = () => page.locator('.plb-col .plb-hex').allTextContents()
+    const cols = page.locator('.pal-col')
+    const hexes = () => page.locator('.pal-col .pal-hex').allTextContents()
     const before = await hexes()
     expect(before).toHaveLength(5)
 
@@ -467,7 +467,7 @@ test.describe('the ordered column', () => {
       .toEqual([before[0], before[1], before[3], before[4]])
     await expect.poll(() => page.evaluate(() => {
       const el = document.activeElement
-      return { label: el?.getAttribute('aria-label') ?? el?.tagName, inSwatch: !!el?.closest('.plb-col') }
+      return { label: el?.getAttribute('aria-label') ?? el?.tagName, inSwatch: !!el?.closest('.pal-col') }
     }), { message: 'focus is on a swatch Lock, not lost to the page' })
       .toEqual({ label: expect.stringMatching(LOCK), inSwatch: true })
     await expect(cols, 'one press removed one colour, not two').toHaveCount(4)
@@ -480,7 +480,7 @@ test.describe('the ordered column', () => {
   // and the stack leaves its column (second message).
   test('a 10-colour board at 768: no tool spills out of its own column and the stack is hidden where it cannot fit', async ({ browser }) => {
     const { ctx, page } = await proBoard(browser, 768, { colours: 10 })
-    const cols = page.locator('.plb-col')
+    const cols = page.locator('.pal-col')
     await expect(cols).toHaveCount(10)
     const damage = []
     let measured = 0
@@ -527,7 +527,7 @@ test.describe('the ordered column', () => {
     for (const [which, index] of [['first', 0], ['last', 4]]) {
       test(`the Edit in HCT popover of the ${which} swatch is fully on screen at ${width}`, async ({ browser }) => {
         const { ctx, page } = await proBoard(browser, width)
-        const col = page.locator('.plb-col').nth(index)
+        const col = page.locator('.pal-col').nth(index)
         await col.hover()
         await expect.poll(async () => (await quickState(col)).every(painted), { message: 'hover reveals the stack' }).toBe(true)
         await col.getByRole('button', { name: QUICK[0] }).click()
@@ -561,7 +561,7 @@ test.describe('the ordered column', () => {
   test('667x375 light: the first swatch HCT picker is topmost over the toolbar', async ({ browser }) => {
     const { ctx, page } = await proBoard(browser, 667, { height: 375, theme: 'light' })
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    await page.locator('.plb-col').first().getByRole('button', { name: MORE }).click()
+    await page.locator('.pal-col').first().getByRole('button', { name: MORE }).click()
     await page.getByRole('menu', { name: 'Colour actions', exact: true })
       .getByRole('menuitem', { name: 'Edit in HCT', exact: true }).click()
     const panel = page.locator('.plb-picker')
@@ -578,7 +578,7 @@ test.describe('the ordered column', () => {
   // 240px to make the height cap bite and the picker scroll inside itself.
   test('667x240: scrolling a capped HCT picker preserves its scroll position', async ({ browser }) => {
     const { ctx, page } = await proBoard(browser, 667, { height: 240 })
-    await page.locator('.plb-col').first().getByRole('button', { name: MORE }).click()
+    await page.locator('.pal-col').first().getByRole('button', { name: MORE }).click()
     await page.getByRole('menu', { name: 'Colour actions', exact: true })
       .getByRole('menuitem', { name: 'Edit in HCT', exact: true }).click()
     const panel = page.locator('.plb-picker')
@@ -599,7 +599,7 @@ test.describe('the ordered column', () => {
   // box, and the phone panel moves away from the fourth swatch to the header.
   test('390x844: View tints stays near the fourth swatch and above the tab bar', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390, { height: 844 })
-    const col = page.locator('.plb-col').nth(3)
+    const col = page.locator('.pal-col').nth(3)
     await col.getByRole('button', { name: MORE }).tap()
     await page.getByRole('menu', { name: 'Colour actions', exact: true })
       .getByRole('menuitem', { name: 'View tints', exact: true }).tap()
@@ -632,13 +632,13 @@ test.describe('the ordered column', () => {
   for (const [width, height] of [[390, 844], [1440, 900]]) {
     test(`${width}x${height}: the 11-row tints popover fits the viewport, clears the header and tab bar, and every row is reachable`, async ({ browser }) => {
       const { ctx, page } = await at(browser, width, { height })
-      const col = page.locator('.plb-col').nth(3)
+      const col = page.locator('.pal-col').nth(3)
       if (width < 700) {
         await col.getByRole('button', { name: MORE }).tap()
         await page.getByRole('menu', { name: 'Colour actions', exact: true })
           .getByRole('menuitem', { name: 'View tints', exact: true }).tap()
       } else {
-        await col.locator('.plb-ramp').click()
+        await col.locator('.pal-ramp').click()
       }
       const pop = col.locator('.plb-tintpop')
       await expect(pop).toBeVisible()
@@ -686,7 +686,7 @@ test.describe('the ordered column', () => {
   for (const height of [844, 667]) {
     test(`390x${height}: a swatch has only Lock and More actions, and the last swatch menu sits above the tab bar`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 390, { touch: true, height })
-      const cols = page.locator('.plb-col')
+      const cols = page.locator('.pal-col')
       const last = cols.nth(4)
       await last.scrollIntoViewIfNeeded()
 

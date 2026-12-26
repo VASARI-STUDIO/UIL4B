@@ -40,7 +40,7 @@ async function at(browser, width, height = 900) {
   const page = await ctx.newPage()
   watch(page, `palette visitor at ${width}px`)
   await go(page, BOARD)
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page }
 }
 
@@ -48,7 +48,7 @@ const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText())
 
 /** Open swatch `i`'s "..." menu from the keyboard and choose "Colour values". */
 async function openColourValues(page, i) {
-  await page.locator('.plb-col').nth(i).locator('.plb-tool--more').focus()
+  await page.locator('.pal-col').nth(i).locator('.plb-tool--more').focus()
   await page.keyboard.press('Enter')
   const menu = page.getByRole('menu', { name: 'Colour actions' })
   await expect(menu).toBeVisible()
@@ -365,10 +365,10 @@ test.describe('swatch name', () => {
     watch(page, 'designer reading the swatch names')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, BOARD)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
 
-    const names = await page.locator('.plb-col').evaluateAll((cols) => cols.map((col) => {
-      const name = col.querySelector('.plb-name')
+    const names = await page.locator('.pal-col').evaluateAll((cols) => cols.map((col) => {
+      const name = col.querySelector('.pal-nm')
       const range = document.createRange()
       range.selectNodeContents(name)
       const text = range.getBoundingClientRect()

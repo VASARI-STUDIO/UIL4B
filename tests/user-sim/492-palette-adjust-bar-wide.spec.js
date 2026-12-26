@@ -34,7 +34,7 @@ async function at(browser, width, height = 1000) {
   const page = await ctx.newPage()
   watch(page, `palette visitor at ${width}px`)
   await go(page, BOARD)
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   await expect(page.locator('.plb-adjust')).toBeVisible()
   return { ctx, page }
 }

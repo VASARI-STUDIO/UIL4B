@@ -159,7 +159,7 @@ test.describe('Palette Builder · toolbar controls', () => {
       watch(page, 'keyboard user in the toolbar')
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/create/palette')
-      const bar = page.locator('.plb [data-tool-toolbar]')
+      const bar = page.locator('.plb .pal-bar')
       await expect(bar).not.toHaveClass(/is-measuring/)
       const rows = await bar.locator('button:visible, a:visible').evaluateAll((els) => els.map((el) => {
         const words = [...el.querySelectorAll('.tl-btn-label, .plb-seedchip-hex, .tl-select-k, .tl-select-v')]

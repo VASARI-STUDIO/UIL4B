@@ -26,7 +26,7 @@ async function at(browser, width, { theme = 'light', path = '/create/palette' } 
   const page = await ctx.newPage()
   watch(page, `palette visitor at ${width}px`)
   await go(page, path)
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page }
 }
 
@@ -137,9 +137,9 @@ for (const width of WIDTHS) {
       // Focus is back on the Vision trigger, or on Extra tools when the select lives there.
       const focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '')
       expect(focused.startsWith('Colour vision check') || focused === 'Extra tools', `focus is on "${focused}"`).toBe(true)
-      for (const col of await page.locator('.plb-col').all()) await expect(col).toHaveClass(/plb-col--split/)
+      for (const col of await page.locator('.pal-col').all()) await expect(col).toHaveClass(/plb-col--split/)
       // The lower half of the first column is the simulated colour.
-      const first = page.locator('.plb-col').first()
+      const first = page.locator('.pal-col').first()
       const colour = (await first.getAttribute('aria-label')).match(/#[0-9A-F]{6}$/)[0]
       const box = await first.boundingBox()
       const shot = await page.screenshot({ clip: { x: box.x + 3, y: box.y + box.height * 0.75, width: 1, height: 1 } })
@@ -399,7 +399,7 @@ const RED_GREEN_BOARD = '/create/palette?c=E01010,10B020,3060D0,E0C030,707070'
 
 /** The colour the bottom half of column `i` is painted, read from the screen (not worked out from the matrices). */
 async function paintedBottom(page, i) {
-  const col = page.locator('.plb-col').nth(i)
+  const col = page.locator('.pal-col').nth(i)
   const colour = (await col.getAttribute('aria-label')).match(/#[0-9A-F]{6}$/)[0]
   const box = await col.boundingBox()
   // Viewport-only clip (never fullPage or an element shot: those turn pointer:coarse off in a touch context).

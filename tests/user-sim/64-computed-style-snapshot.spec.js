@@ -29,7 +29,7 @@
 // Two exclusions, both measured rather than assumed:
 //
 //   · Properties the element sets INLINE. The palette surfaces paint a fresh
-//     random palette on every load, so `.plb-col`'s background is a different
+//     random palette on every load, so `.pal-col`'s background is a different
 //     colour each time and is not the stylesheet's doing.
 //   · Colour properties on any element under an inline CUSTOM PROPERTY. A
 //     swatch carries `--col` inline and the stylesheet reads it, so `el.style`

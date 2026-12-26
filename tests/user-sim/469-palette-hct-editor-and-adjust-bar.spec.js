@@ -29,8 +29,8 @@ test.describe('The colour editor', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, BOARD)
     await page.locator('#plb-h').fill('20')
-    const col = page.locator('.plb-col').first()
-    const shown = hexOf(await col.locator('.plb-hex').first().textContent())
+    const col = page.locator('.pal-col').first()
+    const shown = hexOf(await col.locator('.pal-hex').first().textContent())
     expect(shown, 'the hue shift changed the colour').not.toBe('#14224a')
 
     await col.hover()
@@ -38,7 +38,7 @@ test.describe('The colour editor', () => {
     await expect(page.locator('.plb-picker')).toBeVisible()
     expect(hexOf(await page.locator('.plb-picker-hex').inputValue()), 'the editor shows the on-screen colour').toBe(shown)
     await expect(page.locator('#plb-h'), 'the lens is back at zero').toHaveValue('0')
-    expect(hexOf(await col.locator('.plb-hex').first().textContent()), 'the column is the same colour').toBe(shown)
+    expect(hexOf(await col.locator('.pal-hex').first().textContent()), 'the column is the same colour').toBe(shown)
 
     // One Undo brings the shifted board back.
     await page.getByRole('button', { name: /^Undo/ }).click()
@@ -50,7 +50,7 @@ test.describe('The colour editor', () => {
     await signIn(page, { plan: 'pro' })
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, BOARD)
-    await page.locator('.plb-col').first().hover()
+    await page.locator('.pal-col').first().hover()
     await page.getByRole('button', { name: 'Edit PRIMARY in HCT' }).click()
     const picker = page.locator('.plb-picker')
     await expect(picker.locator('.plb-pop-title')).toHaveText('Edit colour')
@@ -65,7 +65,7 @@ test.describe('The colour editor', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, BOARD)
     await page.locator('#plb-h').fill('20')
-    await page.locator('.plb-col').first().hover()
+    await page.locator('.pal-col').first().hover()
     await page.getByRole('button', { name: 'Edit PRIMARY in HCT' }).click()
     await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
     await expect(page.locator('.plb-picker')).toHaveCount(0)

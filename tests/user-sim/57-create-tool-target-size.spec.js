@@ -184,14 +184,14 @@ test.describe('Palette Builder adjustment sliders are draggable on a phone', () 
 test.describe('the small in-page controls that actually do something', () => {
   // Three controls that act on a click and were 3, 4 and 9px short. Measured
   // signed out across 320-1920 before the fix:
-  //   button.plb-hex      67.5 x 21   the hex on a palette swatch; copies it
+  //   button.pal-hex      67.5 x 21   the hex on a palette swatch; copies it
   //   button.snapv-value    56 x 23   the number beside a slider; click to type
   //   button.ggn-copy     28.5 x 15   copies the gradient's CSS
   //
   // MUTATION: drop min-height:24px from either rule and the matching case goes
   // red at its measured height above.
   const CASES = [
-    ['/create/palette', '.plb-hex', 'the hex on a swatch'],
+    ['/create/palette', '.pal-hex', 'the hex on a swatch'],
     // Not listed: '.snapv-value — the value beside a slider'. The drawn
     // Adjust bar's value is a readout (D:1043), not a click-to-type control,
     // so it is no longer a target; its alignment is held below.

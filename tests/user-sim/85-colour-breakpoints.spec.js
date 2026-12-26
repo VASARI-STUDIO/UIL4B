@@ -14,9 +14,9 @@
 //      not say which swatch was the PRIMARY, while the exports, tint scales and
 //      UI preview all key off exactly that.
 //   3. The page's h1 was 15px/700 in the toolbar — the SAME size and weight as
-//      `.plb-hex`, so the page's name was typographically a colour value. It is
+//      `.pal-hex`, so the page's name was typographically a colour value. It is
 //      a heading area now, at the size its five siblings use.
-//   4. Hovering "Add colour" animated `flex-basis`, and `.plb-col` is
+//   4. Hovering "Add colour" animated `flex-basis`, and `.pal-col` is
 //      `flex:1 1 0`, so all five swatches resized under the pointer.
 //
 // WHY EVERY TEST HERE CARRIES A POSITIVE CONTROL. Every assertion below is
@@ -34,7 +34,7 @@ const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebK
 /** The width matrix. 660 is the screenshot width; the rest are the device band. */
 const WIDTHS = [320, 360, 390, 430, 660, 768, 834, 1024, 1280, 1440, 1920]
 
-/** The band where `.plb-col` is a row: the drawn phone layout, below 768px
+/** The band where `.pal-col` is a row: the drawn phone layout, below 768px
  *  (D:65). At 768 the board is columns and the actions menu waits for hover. */
 const ROW_BAND = WIDTHS.filter((w) => w < 768)
 
@@ -105,9 +105,9 @@ const readBoard = () => {
     const cs = getComputedStyle(el)
     return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.opacity !== '0'
   }
-  const cols = [...document.querySelectorAll('.plb-col')].filter(shown)
+  const cols = [...document.querySelectorAll('.pal-col')].filter(shown)
   const h1 = document.querySelector('h1#plb-page-title')
-  const hex = document.querySelector('.plb-hex')
+  const hex = document.querySelector('.pal-hex')
   return {
     // The positive control. Every count and every absence below is read off
     // this same board in this same frame.
@@ -158,7 +158,7 @@ const reachTools = async () => {
   }
   const frame = () => new Promise((r) => requestAnimationFrame(r))
   const out = []
-  for (const col of [...document.querySelectorAll('.plb-col')].filter(shown)) {
+  for (const col of [...document.querySelectorAll('.pal-col')].filter(shown)) {
     const covered = []
     let reached = 0
     for (const tool of [...col.querySelectorAll('.plb-tool')].filter(shown)) {
@@ -185,7 +185,7 @@ test.describe('the palette board across the width matrix', () => {
       const { ctx, page } = await at(browser, width)
       watch(page, `phone-sized visitor at ${width}px`)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(5)
+      await expect(page.locator('.pal-col')).toHaveCount(5)
       await settled(page)
       const board = await page.evaluate(readBoard)
 
@@ -225,10 +225,10 @@ test.describe('the palette board across the width matrix', () => {
     // this only passes while the scrollport excludes the bar.
     const { ctx, page } = await at(browser, 320, { height: 640 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await settled(page)
 
-    const lock = page.locator('.plb-col').nth(4).locator('.plb-tool').first()
+    const lock = page.locator('.pal-col').nth(4).locator('.plb-tool').first()
     await expect(lock).toHaveAttribute('aria-label', /^(Lock|Unlock) /)
 
     const probe = (el, place) => new Promise((resolve) => {
@@ -272,10 +272,10 @@ test.describe('the palette board across the width matrix', () => {
     // are reachable. Open the menu the `More actions` control opens and read it.
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await settled(page)
 
-    await page.locator('.plb-col').first().getByRole('button', { name: /^More actions for / }).click()
+    await page.locator('.pal-col').first().getByRole('button', { name: /^More actions for / }).click()
     const menu = page.getByRole('menu', { name: 'Colour actions' })
     await expect(menu).toBeVisible()
 
@@ -291,7 +291,7 @@ test.describe('the palette board across the width matrix', () => {
     // Contrast is not in the menu because it is on the colour itself: the
     // drawn AA chip (D:1032), free for everyone.
     await page.keyboard.press('Escape')
-    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 with (light|dark) text/)
+    await expect(page.locator('.pal-col').first().locator('.pal-ct')).toContainText(/:1 with (light|dark) text/)
     await ctx.close()
   })
 
@@ -305,7 +305,7 @@ test.describe('the palette board across the width matrix', () => {
       for (const width of WIDTHS) {
         const { ctx, page } = await at(browser, width, { theme })
         await go(page, '/create/palette')
-        await expect(page.locator('.plb-col')).toHaveCount(5)
+        await expect(page.locator('.pal-col')).toHaveCount(5)
         await settled(page)
         const board = await page.evaluate(readBoard)
 
@@ -323,13 +323,13 @@ test.describe('the palette board across the width matrix', () => {
   })
 
   test('the page is named as a page, not as a hex value', async ({ browser }) => {
-    // The h1 was 15px/700 in the toolbar and `.plb-hex` is 15px/700 on every
+    // The h1 was 15px/700 in the toolbar and `.pal-hex` is 15px/700 on every
     // swatch, so the page's own name was set identically to a colour value.
     budget(WIDTHS.length)
     for (const width of WIDTHS) {
       const { ctx, page } = await at(browser, width)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(5)
+      await expect(page.locator('.pal-col')).toHaveCount(5)
       await settled(page)
       const board = await page.evaluate(readBoard)
 
@@ -362,7 +362,7 @@ test.describe('the palette board across the width matrix', () => {
       const { ctx, page } = await at(browser, width)
       await signIn(page, { plan: 'free', projects: 3 })
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(5)
+      await expect(page.locator('.pal-col')).toHaveCount(5)
       await settled(page)
       const board = await page.evaluate(readBoard)
 
@@ -379,7 +379,7 @@ test.describe('the palette board across the width matrix', () => {
   })
 
   test('hovering "Add colour" does not resize the swatches', async ({ browser }) => {
-    // `.plb-add` animated `flex-basis` 92px -> 116px and `.plb-col` is
+    // `.plb-add` animated `flex-basis` 92px -> 116px and `.pal-col` is
     // `flex:1 1 0`, so the 24px came out of the board: measured at 1280x900,
     // every column went 238px -> 233px and slid left under the pointer.
     // Reduced motion is checked alongside because a viewer who has asked for
@@ -387,11 +387,11 @@ test.describe('the palette board across the width matrix', () => {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const { ctx, page } = await at(browser, 1280, { reducedMotion })
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(5)
+      await expect(page.locator('.pal-col')).toHaveCount(5)
       await settled(page)
 
       const widths = () => page.evaluate(() =>
-        [...document.querySelectorAll('.plb-col')].map((c) => Math.round(c.getBoundingClientRect().width)))
+        [...document.querySelectorAll('.pal-col')].map((c) => Math.round(c.getBoundingClientRect().width)))
 
       const rest = await widths()
       // POSITIVE CONTROL: real, non-zero column widths, or "unchanged" is a
@@ -473,11 +473,11 @@ test.describe('the palette board, read and pressed', () => {
   test('from 769px every column’s label stack is centred on its column', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await settled(page)
-    const cols = await page.locator('.plb-col').evaluateAll((els) => els.map((col) => {
+    const cols = await page.locator('.pal-col').evaluateAll((els) => els.map((col) => {
       const c = col.getBoundingClientRect()
-      const name = col.querySelector('.plb-name')
+      const name = col.querySelector('.pal-nm')
       // The text's own ink box, so a centred block of full column width can't pass.
       const r = document.createRange(); r.selectNodeContents(name)
       const t = r.getBoundingClientRect()
@@ -495,8 +495,8 @@ test.describe('the palette board, read and pressed', () => {
   test('a phone gets 44px column tools', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    const boxes = await page.locator('.plb-col .plb-tool').evaluateAll((els) => els
+    await expect(page.locator('.pal-col')).toHaveCount(5)
+    const boxes = await page.locator('.pal-col .plb-tool').evaluateAll((els) => els
       .filter((el) => el.getBoundingClientRect().width > 0)
       .map((el) => { const b = el.getBoundingClientRect(); return { label: el.getAttribute('aria-label'), w: Math.round(b.width), h: Math.round(b.height) } }))
     expect(boxes.length, 'visible column tools').toBeGreaterThanOrEqual(10)

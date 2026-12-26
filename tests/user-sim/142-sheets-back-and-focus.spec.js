@@ -52,7 +52,7 @@ test('/create/palette at 390, Pro: Back closes the colour editor and the edit st
   watch(page, 'a Pro designer pressing Back after moving a hue')
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/palette?c=1D6D20,28A474,54C151,DEE4D8,09390B')
-  const hex = page.locator('.plb-col .plb-hex').first()
+  const hex = page.locator('.pal-col .pal-hex').first()
   await page.locator('[aria-label^="More actions for"]').first().click()
   await page.getByRole('menuitem', { name: 'Edit in HCT', exact: true }).click()
   const editor = page.locator('.plb-picker')

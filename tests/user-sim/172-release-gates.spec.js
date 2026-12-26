@@ -51,14 +51,14 @@ test.describe('Pro catch on the palette: try first, keep asks', () => {
 
   test('a ninth colour is added, the catch names it, Undo takes it back', async ({ page }) => {
     await go(page, EIGHT)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     await page.getByRole('button', { name: 'Add a colour' }).click()
     const catchDialog = page.getByRole('dialog', { name: /Keep all 9 colours/ })
     await expect(catchDialog).toBeVisible()
     await expect(catchDialog.getByRole('button', { name: 'Undo' })).toBeVisible()
     await catchDialog.getByRole('button', { name: 'Undo' }).click()
     await expect(catchDialog).toHaveCount(0)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
   })
 
   test('contrast is free: no Pro dialog opens from the palette', async ({ page }) => {
@@ -103,13 +103,13 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
   const historyMax = (page) => page.evaluate(() => Math.max(0, ...JSON.parse(localStorage.getItem('vs-palette-history') || '[]').map((h) => h.colors.length)))
   const raiseColourCatch = async (page) => {
     await go(page, EIGHT)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     // Let the eight be saved and recorded before the trial.
     await page.waitForTimeout(1200)
     await page.getByRole('button', { name: 'Add a colour' }).click()
     const dialog = page.getByRole('dialog', { name: /Keep all 9 colours/ })
     await expect(dialog).toBeVisible()
-    await expect(page.locator('.plb-hex')).toHaveCount(9)
+    await expect(page.locator('.pal-hex')).toHaveCount(9)
     // Longer than both the save (0.2s) and the History (0.9s) debounces.
     await page.waitForTimeout(1500)
     return dialog
@@ -119,14 +119,14 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
     const dialog = await raiseColourCatch(page)
     expect(await historyMax(page), 'the nine-colour trial was written to History').toBe(8)
     await dialog.getByRole('button', { name: 'Undo' }).click()
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     await page.waitForTimeout(1200)
     expect(await historyMax(page)).toBe(8)
   })
 
   test('a History entry past the free cap restores as the free eight', async ({ page }) => {
     await go(page, EIGHT)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     await page.waitForTimeout(1200)
     // An older entry past the free cap, shaped like a real one (from a Pro session or an older build).
     await page.evaluate((colors) => {
@@ -134,13 +134,13 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
       localStorage.setItem('vs-palette-history', JSON.stringify([...list, { ...list[0], colors, seed: colors[0], seedInput: colors[0], harmony: 'analogous', at: 1 }]))
     }, TEN)
     await go(page, EIGHT)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     await (await openPaletteTools(page)).getByRole('button', { name: 'History' }).click()
     const menu = page.getByRole('menu', { name: 'Palette history' })
     await expect(menu).toBeVisible()
     await menu.getByRole('menuitem').last().click()
-    await expect(page.locator('.plb-hex'), 'a free account restored a ten-colour board').toHaveCount(8)
-    await expect(page.locator('.plb-hex').first()).toHaveText(/14224A/i)
+    await expect(page.locator('.pal-hex'), 'a free account restored a ten-colour board').toHaveCount(8)
+    await expect(page.locator('.pal-hex').first()).toHaveText(/14224A/i)
   })
 
   test('leaving for /plans with the catch open keeps the eight saved, and the board comes back at eight', async ({ page }) => {
@@ -150,19 +150,19 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
     await page.waitForURL(/\/plans/)
     expect(await savedCount(page)).toBe(8)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
   })
 
   test('a reload with the catch open opens the eight', async ({ page }) => {
     await raiseColourCatch(page)
     expect(await savedCount(page), 'the trial was saved over the design').toBe(8)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
   })
 
   test('a saved board past the free cap opens within it for a free account', async ({ page }) => {
     await go(page, EIGHT)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     await page.waitForTimeout(600)
     await page.evaluate((colors) => {
       const d = JSON.parse(localStorage.getItem('vs-current-design'))
@@ -170,7 +170,7 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
       localStorage.setItem('vs-current-design', JSON.stringify(d))
     }, TEN)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-hex'), 'a free account opened a ten-colour saved board').toHaveCount(8)
+    await expect(page.locator('.pal-hex'), 'a free account opened a ten-colour saved board').toHaveCount(8)
     // Display only: the ten stay saved until the person edits the board.
     await page.waitForTimeout(800)
     expect(await savedCount(page), 'the trim on load was saved over the board').toBe(10)
@@ -187,10 +187,10 @@ test.describe('Palette: a Pro board is never trimmed by a plan read late or wron
   const saveTenAsPro = async (page) => {
     await signIn(page, { plan: 'pro' })
     await go(page, EIGHT)
-    await expect(page.locator('.plb-hex')).toHaveCount(8)
+    await expect(page.locator('.pal-hex')).toHaveCount(8)
     await page.getByRole('button', { name: 'Add a colour' }).click()
     await page.getByRole('button', { name: 'Add a colour' }).click()
-    await expect(page.locator('.plb-hex')).toHaveCount(10)
+    await expect(page.locator('.pal-hex')).toHaveCount(10)
     await expect.poll(() => savedCount(page)).toBe(10)
   }
   const reopen = async (page, opts) => {
@@ -206,14 +206,14 @@ test.describe('Palette: a Pro board is never trimmed by a plan read late or wron
     await saveTenAsPro(page)
     const next = await reopen(page, { authDelay: 2000 })
     expect(await savedCount(next), 'a Pro board was trimmed and saved while sign-in was still loading').toBe(10)
-    await expect(next.locator('.plb-hex')).toHaveCount(10)
+    await expect(next.locator('.pal-hex')).toHaveCount(10)
   })
 
   test('the plan cannot be read: the ten colours stay saved', async ({ page }) => {
     await saveTenAsPro(page)
     const next = await reopen(page, { deny: [{ path: 'users/test-uid-pro', ops: ['watch'] }] })
     expect(await savedCount(next), 'a Pro board was trimmed and saved on a plan that failed to load').toBe(10)
-    await expect(next.locator('.plb-hex')).toHaveCount(10)
+    await expect(next.locator('.pal-hex')).toHaveCount(10)
   })
 
 })

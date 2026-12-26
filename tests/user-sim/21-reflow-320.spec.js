@@ -217,7 +217,7 @@ test.describe('reflow at 320px', () => {
     // three (Swap is a direction: the first swatch has no left, the last no
     // right). A menu clipped past the viewport edge, or one missing an item,
     // would be those actions lost at 320px, not moved.
-    const cols = page.locator('.plb-col')
+    const cols = page.locator('.pal-col')
     const count = await cols.count()
     expect(count, 'the five palette columns render').toBe(5)
     const menu = page.getByRole('menu', { name: 'Colour actions', exact: true })

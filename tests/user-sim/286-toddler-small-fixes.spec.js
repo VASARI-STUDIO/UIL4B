@@ -44,7 +44,7 @@ async function openPhone(browser, route, width) {
 
 // ── 1 ────────────────────────────────────────────────────────────────────────
 test.describe('Randomise with everything locked', () => {
-  const swatches = (page) => page.locator('.plb-col .plb-tool--key')
+  const swatches = (page) => page.locator('.pal-col .plb-tool--key')
 
   test('says why nothing moved, and still shuffles once one swatch is free', async ({ page }) => {
     watch(page, 'someone who locked every colour and pressed Randomise')
@@ -64,7 +64,7 @@ test.describe('Randomise with everything locked', () => {
     await page.getByRole('button', { name: /^Unlock / }).last().click()
     await expect(page.locator('.toast.show'), 'the first toast leaves on its own').toHaveCount(0, { timeout: 10000 })
     // The seed stays locked, so only the freed column may change.
-    const cols = page.locator('.plb-col')
+    const cols = page.locator('.pal-col')
     const free = cols.filter({ has: page.getByRole('button', { name: /^Lock / }) })
     const frozen = cols.filter({ hasNot: page.getByRole('button', { name: /^Lock / }) })
     await expect(free).toHaveCount(1)

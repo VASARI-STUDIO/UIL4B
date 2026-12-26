@@ -304,7 +304,7 @@ test('the hover reveal itself is preserved on pointer devices', async ({ browser
   expect(await tool.evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
     'a pointer device should still get a quieter swatch at rest').toBe(0.6)
 
-  await page.locator('.plb-col').first().hover()
+  await page.locator('.pal-col').first().hover()
   await page.waitForTimeout(350)
   expect(await tool.evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
     'hovering the column must still reveal its tools').toBe(1)
@@ -1004,7 +1004,7 @@ const TABLET_TOOLS = [
 test('S11b · on a touch tablet the swatch quick tools are on show and pressable at rest', async ({ browser }) => {
   const damage = []
   for (const [w, h, withStack] of PINNED_BAND) {
-    const { ctx, page } = await openTouch(browser, w, h, '/create/palette', true, '.plb-col')
+    const { ctx, page } = await openTouch(browser, w, h, '/create/palette', true, '.pal-col')
 
     const caps = await page.evaluate(() => ({
       hover: matchMedia('(hover: hover)').matches,
@@ -1019,7 +1019,7 @@ test('S11b · on a touch tablet the swatch quick tools are on show and pressable
         for (let n = el; n && n !== document.body; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity)
         return o
       }
-      const cols = [...document.querySelectorAll('.plb-col')].filter(c => c.offsetParent !== null)
+      const cols = [...document.querySelectorAll('.pal-col')].filter(c => c.offsetParent !== null)
       return cols.map((col, i) => {
         const buttons = [...col.querySelectorAll('.plb-tool')]
         const found = wanted.map(([name, source, quick]) => {
@@ -1088,7 +1088,7 @@ test('S11b · on a touch tablet the swatch quick tools are on show and pressable
 // lock at its top corner; copy is the hex itself. The row is now Lock and the
 // named "More actions" menu, which holds every other action on the colour.
 test('S11b · the phone row collapses to two controls and a named menu', async ({ browser }) => {
-  const { ctx, page } = await openTouch(browser, 390, 844, '/create/palette', false, '.plb-col')
+  const { ctx, page } = await openTouch(browser, 390, 844, '/create/palette', false, '.pal-col')
 
   const caps = await page.evaluate(() => ({
     hover: matchMedia('(hover: hover)').matches,
@@ -1105,7 +1105,7 @@ test('S11b · the phone row collapses to two controls and a named menu', async (
       const b = el.getBoundingClientRect()
       return b.width > 0 && b.height > 0
     }
-    const col = [...document.querySelectorAll('.plb-col')].filter(c => c.offsetParent !== null)[0]
+    const col = [...document.querySelectorAll('.pal-col')].filter(c => c.offsetParent !== null)[0]
     const tools = [...col.querySelectorAll('.plb-tool')].filter(shown)
     return {
       count: tools.length,

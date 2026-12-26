@@ -18,7 +18,7 @@ const ring = (loc) => loc.evaluate((el) => {
 async function openPalette(page) {
   await go(page, '/create/palette')
   await expectRendered(page, '/create/palette')
-  const bar = page.locator('.plb [data-tool-toolbar]')
+  const bar = page.locator('.plb .pal-bar')
   await expect(bar).not.toHaveClass(/is-measuring/)
   return bar
 }

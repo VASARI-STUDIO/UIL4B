@@ -22,7 +22,7 @@ const readout = (page) => page.getByRole('button', { name: /^Hue: .*Type a value
 const typedField = (page) => page.getByRole('spinbutton', { name: /^Hue, type a value/ })
 // The board is written to palette history 900 ms after it settles; Undo needs two entries.
 const historyLength = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('vs-palette-history') || '[]').length } catch { return 0 } })
-const hexes = (page) => page.locator('.plb-hex').allTextContents()
+const hexes = (page) => page.locator('.pal-hex').allTextContents()
 
 test.describe('The Adjust bar readout and keys at 1440', () => {
   test.beforeEach(async ({ page }) => {
@@ -129,7 +129,7 @@ test.describe('The Adjust bar on a phone', () => {
     await go(page, BOARD)
     const bar = page.locator('.plb-adjust')
     await expect(bar).toBeVisible()
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
 
     const inViewport = async () => {
       const b = await bar.boundingBox()
@@ -140,7 +140,7 @@ test.describe('The Adjust bar on a phone', () => {
     await inViewport()
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('.plb-adjust')).position)).toBe('fixed')
 
-    const last = page.locator('.plb-col').last()
+    const last = page.locator('.pal-col').last()
     await last.scrollIntoViewIfNeeded()
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await expect.poll(async () => {
@@ -150,7 +150,7 @@ test.describe('The Adjust bar on a phone', () => {
     await inViewport()
 
     // A toast: copying a hex raises one, and it must sit above the bar.
-    await page.locator('.plb-hex').last().click()
+    await page.locator('.pal-hex').last().click()
     const toast = page.locator('.toast.show')
     await expect(toast).toBeVisible()
     await expect.poll(async () => {

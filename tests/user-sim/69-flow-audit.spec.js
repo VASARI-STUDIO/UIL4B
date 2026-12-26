@@ -99,7 +99,7 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       await go(page, '/create/palette')
 
       // The VALUE is on screen before the ask: a real palette, not a pitch.
-      expect(await page.locator('.plb-col').count(), 'the palette must be visible before the gate').toBeGreaterThanOrEqual(3)
+      expect(await page.locator('.pal-col').count(), 'the palette must be visible before the gate').toBeGreaterThanOrEqual(3)
 
       // Keyboard-only: the control is reached and pressed without a pointer.
       // THE GATE MOVED, 2026-09-15, and this test moved with it rather than
@@ -140,7 +140,7 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       // control that raises it has moved.
       await expect.poll(() => focused(page), 'closing must return focus to what opened it').toMatch(/Log in to save/)
       // …and nothing was taken away.
-      expect(await page.locator('.plb-col').count()).toBeGreaterThanOrEqual(3)
+      expect(await page.locator('.pal-col').count()).toBeGreaterThanOrEqual(3)
       await context.close()
     })
   }

@@ -31,7 +31,7 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const BAR = '.plb [data-tool-toolbar]'
+const BAR = '.plb .pal-bar'
 
 /** Toolbar geometry plus every painted control that is not fully inside it. */
 const shape = (page) => page.evaluate((sel) => {

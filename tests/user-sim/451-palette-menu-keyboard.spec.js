@@ -38,7 +38,7 @@ test('Escape returns focus to the More button', async ({ page }) => {
 test('right-click then ArrowDown lands on a row', async ({ page }) => {
   watch(page, 'a designer right-clicking then using the arrow keys')
   await go(page, '/create/palette')
-  await page.locator('.plb-col .plb-name').first().click({ button: 'right' })
+  await page.locator('.pal-col .pal-nm').first().click({ button: 'right' })
   await expect(colourMenu(page)).toBeVisible()
   await page.keyboard.press('ArrowDown')
   await expect(colourMenu(page).getByRole('menuitem').first()).toBeFocused()
@@ -47,7 +47,7 @@ test('right-click then ArrowDown lands on a row', async ({ page }) => {
 test('Escape after a right-click focuses the swatch\'s More button', async ({ page }) => {
   watch(page, 'a designer dismissing a right-click menu')
   await go(page, '/create/palette')
-  await page.locator('.plb-col .plb-name').first().click({ button: 'right' })
+  await page.locator('.pal-col .pal-nm').first().click({ button: 'right' })
   await expect(colourMenu(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(colourMenu(page)).toHaveCount(0)

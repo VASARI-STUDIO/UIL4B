@@ -11,7 +11,7 @@ test('a signed-out visitor opens the untouched board in the Contrast Checker', a
   watch(page, 'a visitor checking their palette for contrast')
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/palette')
-  const board = page.locator('.plb-col')
+  const board = page.locator('.pal-col')
   await expect(board.first()).toBeVisible()
   const boardText = (await board.allInnerTexts()).join(' ')
   const hexes = [...new Set((boardText.match(HEX) || []).map((h) => h.toUpperCase()))]

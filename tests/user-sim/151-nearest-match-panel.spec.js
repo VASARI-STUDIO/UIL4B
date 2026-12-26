@@ -59,17 +59,17 @@ async function at(browser, width, { plan, height } = {}) {
   page.on('request', (req) => { if (CHUNK.test(new URL(req.url()).pathname)) chunks.push(new URL(req.url()).pathname) })
   if (plan) await signIn(page, { plan })
   await go(page, BOARD)
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page, chunks }
 }
 
 const menuItem = (page) => page.getByRole('menuitem', { name: /^Nearest named colours/ })
-const panelOf = (page, i = 0) => page.locator('.plb-col').nth(i).locator('.plb-matchpop')
+const panelOf = (page, i = 0) => page.locator('.pal-col').nth(i).locator('.plb-matchpop')
 const rows = (panel) => panel.locator('.plb-match-btn')
 
 /** Open swatch `i`'s "..." with the keyboard and choose "Nearest named colours". */
 async function openPanel(page, i = 0) {
-  await page.locator('.plb-col').nth(i).locator('.plb-tool--more').focus()
+  await page.locator('.pal-col').nth(i).locator('.plb-tool--more').focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('menu', { name: 'Colour actions' })).toBeVisible()
   await menuItem(page).click()
@@ -80,7 +80,7 @@ async function openPanel(page, i = 0) {
 
 /** The same on a phone: tap the "..." (always on screen on touch), then the item. */
 async function tapOpenPanel(page, i = 0) {
-  await page.locator('.plb-col').nth(i).locator('.plb-tool--more').tap()
+  await page.locator('.pal-col').nth(i).locator('.plb-tool--more').tap()
   await expect(page.getByRole('menu', { name: 'Colour actions' })).toBeVisible()
   await menuItem(page).tap()
   const panel = panelOf(page, i)
@@ -96,9 +96,9 @@ const sizeOf = (locator) => locator.evaluate((el) => {
 /** Where keyboard focus is: inside the panel, or on which swatch's "...". */
 const focusPlace = (page) => page.evaluate(() => {
   const el = document.activeElement
-  const col = el?.closest?.('.plb-col')
+  const col = el?.closest?.('.pal-col')
   return {
-    col: col ? [...document.querySelectorAll('.plb-col')].indexOf(col) : -1,
+    col: col ? [...document.querySelectorAll('.pal-col')].indexOf(col) : -1,
     onMore: !!el?.classList?.contains('plb-tool--more'),
     inPanel: !!el?.closest?.('.plb-matchpop'),
     label: el?.getAttribute?.('aria-label') || '',
@@ -109,7 +109,7 @@ test.describe('Pro: nearest named colours', () => {
   test('opens from "...", fills five rows, a row copies and toasts, Escape returns focus to "..."', async ({ browser }) => {
     const { ctx, page, chunks } = await at(browser, 1440, { plan: 'pro' })
     // The menu names the item and it carries no Pro chip for a Pro person.
-    await page.locator('.plb-col').first().locator('.plb-tool--more').focus()
+    await page.locator('.pal-col').first().locator('.plb-tool--more').focus()
     await page.keyboard.press('Enter')
     await expect(menuItem(page)).toBeVisible()
     await expect(menuItem(page).locator('.plb-ctx-pro')).toHaveCount(0)
@@ -180,7 +180,7 @@ test.describe('Pro: nearest named colours', () => {
 test.describe('Free: the locked panel', () => {
   test('shows placeholders only, requests no colour-system file, and the wall button goes to /plans', async ({ browser }) => {
     const { ctx, page, chunks } = await at(browser, 1440, { plan: 'free' })
-    await page.locator('.plb-col').first().locator('.plb-tool--more').focus()
+    await page.locator('.pal-col').first().locator('.plb-tool--more').focus()
     await page.keyboard.press('Enter')
     // The menu item is marked Pro.
     await expect(menuItem(page).locator('.plb-ctx-pro')).toHaveText('Pro')

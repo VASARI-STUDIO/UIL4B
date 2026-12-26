@@ -1795,7 +1795,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer, .toast')) closeAllMenus()
       // A press on the wide board closes an open colour menu but keeps the picked colour.
       if (ctxMenu && e.target.closest('[data-pal-keep]') && !e.target.closest('[data-pal=more], [data-pal-menu]')) setCtxMenu(null)
-      if (!e.target.closest('.plb-pop, .v3m-layer, [data-pal-keep], .pal-pick-pop') && (anyPopover || e.target.closest('.plb-col') !== columnRefs.current[toolsIdx])) {
+      if (!e.target.closest('.plb-pop, .v3m-layer, [data-pal-keep], .pal-pick-pop') && (anyPopover || e.target.closest('.pal-col') !== columnRefs.current[toolsIdx])) {
         // An open panel that held focus hands it back to its opener, unless the
         // press landed on something that takes focus itself. The press's own
         // focus change comes after this handler, so the hand-back waits a tick.

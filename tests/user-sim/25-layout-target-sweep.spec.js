@@ -9,7 +9,7 @@
 // The faults in these audits are invisible to the DOM. A swatch row collapsed
 // to 24px still contains all seven of its buttons, with correct accessible
 // names, at their full 32x32 CSS size — they simply sit on top of each other, so
-// `elementFromPoint` at the centre of "Lock PRIMARY" returns `.plb-name`. A
+// `elementFromPoint` at the centre of "Lock PRIMARY" returns `.pal-nm`. A
 // truncated font name still reports the whole string in `textContent`. A chip
 // row that has scrolled its last option 1160px out of view still has the option
 // in the tree. So nothing below counts nodes or reads text: it measures boxes,
@@ -948,7 +948,7 @@ test('N8 · no Palette Builder target is both under 24px and crowded', async ({ 
   budget(PLB_TARGET_VIEWPORTS.length)
   const damage = []
   for (const [w, h] of PLB_TARGET_VIEWPORTS) {
-    const { ctx, page } = await open(browser, w, h, '/create/palette', '.plb-col')
+    const { ctx, page } = await open(browser, w, h, '/create/palette', '.pal-col')
     const r = await targetSizeFailures(page)
     await ctx.close()
     expect(r.total, `${w}x${h}: expected interactive controls to have rendered`).toBeGreaterThan(20)
@@ -959,12 +959,12 @@ test('N8 · no Palette Builder target is both under 24px and crowded', async ({ 
 
 test('N8 · the tonal ramp is one target per swatch and still opens the tints', async ({ browser }) => {
   budget(1)
-  const { ctx, page } = await open(browser, 1280, 900, '/create/palette', '.plb-ramp')
+  const { ctx, page } = await open(browser, 1280, 900, '/create/palette', '.pal-ramp')
   const before = await page.evaluate(() => ({
-    ramps: document.querySelectorAll('.plb-ramp').length,
+    ramps: document.querySelectorAll('.pal-ramp').length,
     // The bars must be decorative, not five copies of the same control.
     barButtons: document.querySelectorAll('button.plb-ramp-bar').length,
-    box: (() => { const r = document.querySelector('.plb-ramp').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })(),
+    box: (() => { const r = document.querySelector('.pal-ramp').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] })(),
     tintsOpen: document.querySelectorAll('.plb-tintpop').length,
   }))
   expect(before.ramps, 'expected one ramp per swatch column').toBe(5)
@@ -977,7 +977,7 @@ test('N8 · the tonal ramp is one target per swatch and still opens the tints', 
   // toHaveCount retries, where the `waitForTimeout(400)` this replaces was a
   // deadline: a popup that opened at 450ms was reported as a popup that never
   // opened. Still exactly one — a second copy is as much a defect as none.
-  await page.locator('.plb-ramp').first().click()
+  await page.locator('.pal-ramp').first().click()
   await expect(page.locator('.plb-tintpop'), 'clicking the ramp must still open the tints popup')
     .toHaveCount(1)
   await ctx.close()
@@ -1040,8 +1040,8 @@ test('N3 · no Palette Builder swatch name is crushed by the tool row', async ({
   budget(PLB_NAME_WIDTHS.length)
   const damage = []
   for (const w of PLB_NAME_WIDTHS) {
-    const { ctx, page } = await open(browser, w, 900, '/create/palette', '.plb-name')
-    const r = await truncationCensus(page, '.plb-name')
+    const { ctx, page } = await open(browser, w, 900, '/create/palette', '.pal-nm')
+    const r = await truncationCensus(page, '.pal-nm')
     await ctx.close()
     expect(r.total, `${w}px: expected the five swatch names`).toBe(5)
     if (r.cut.length) {
@@ -1297,16 +1297,16 @@ test('Palette Builder swatch tools never reach the swatch content on a short des
     // Deliberately NOT a touch context: this is a desktop/laptop defect, and the
     // tools are opacity:0 until hover on a pointer device — which changes
     // nothing about their box, and is exactly why it goes unnoticed.
-    const { ctx, page } = await open(browser, w, h, '/create/palette', '.plb-col', { touch: false })
+    const { ctx, page } = await open(browser, w, h, '/create/palette', '.pal-col', { touch: false })
     const r = await page.evaluate(() => {
-      const cols = [...document.querySelectorAll('.plb-col')]
+      const cols = [...document.querySelectorAll('.pal-col')]
       const board = document.querySelector('.plb-board')
       const hits = []
       for (const col of cols) {
         const tools = col.querySelector('.plb-col-tools')
         if (!tools) continue
         const tb = tools.getBoundingClientRect()
-        for (const sel of ['.plb-ramp', '.plb-name', '.plb-hex', '.plb-role', '.plb-badge']) {
+        for (const sel of ['.pal-ramp', '.pal-nm', '.pal-hex', '.plb-role', '.plb-badge']) {
           const el = col.querySelector(sel)
           if (!el) continue
           const s = getComputedStyle(el)
@@ -1448,8 +1448,8 @@ test('M1 · every Palette Builder swatch control is tappable on a short phone', 
   budget(PLB_VIEWPORTS.length)
   const damage = []
   for (const [w, h] of PLB_VIEWPORTS) {
-    const { ctx, page } = await open(browser, w, h, '/create/palette', '.plb-col')
-    const cols = page.locator('.plb-col')
+    const { ctx, page } = await open(browser, w, h, '/create/palette', '.pal-col')
+    const cols = page.locator('.pal-col')
     const rowH = Math.round((await cols.first().boundingBox()).height)
 
     // AT REST. Every viewport here is under 768px, where the swatch shows only
@@ -1457,7 +1457,7 @@ test('M1 · every Palette Builder swatch control is tappable on a short phone', 
     // Edit / Swap / Remove quick tools are `display:none` and take no space, and
     // the same actions live in the swatch's menu, hit-tested below. Everything a
     // person can press must hit itself.
-    const r = await page.evaluate(`(${PLB_HIT})([...document.querySelectorAll('.plb-col')])`)
+    const r = await page.evaluate(`(${PLB_HIT})([...document.querySelectorAll('.pal-col')])`)
     expect(await cols.count(), `${w}x${h}: expected the five palette columns`).toBe(5)
     // The floor moved with the row. Each column paints its hex plus Lock, Copy
     // and More (four buttons), so five columns give 20. It is a positive
@@ -1503,8 +1503,8 @@ test('M1b · the colour actions menu keeps Edit, Swap and Remove on screen on a 
   test.setTimeout(15000 + PLB_VIEWPORTS.length * (LOAD_BUDGET_MS + 5 * MENU_BUDGET_MS))
   const damage = []
   for (const [w, h] of PLB_VIEWPORTS) {
-    const { ctx, page } = await open(browser, w, h, '/create/palette', '.plb-col')
-    const cols = page.locator('.plb-col')
+    const { ctx, page } = await open(browser, w, h, '/create/palette', '.pal-col')
+    const cols = page.locator('.pal-col')
     expect(await cols.count(), `${w}x${h}: expected the five palette columns`).toBe(5)
     for (let i = 0; i < 5; i++) {
       const items = await openSwatchMenu(page, cols, i, `${w}x${h}`)

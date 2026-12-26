@@ -132,7 +132,7 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
     // The wall's pane draws the colours on the board: the free eight solid, then the ninth
     // leading the blurred Pro side. None is the stale one.
     const pane = wall.locator('[data-pane="colours"] .pg-cols span')
-    const board = (await page.locator('.plb-hex').allTextContents()).map((t) => t.trim().toLowerCase())
+    const board = (await page.locator('.pal-hex').allTextContents()).map((t) => t.trim().toLowerCase())
     expect(board.length, 'the board shows its eight colours and the ninth the catch is asking about').toBe(9)
     const drawn = (await pane.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))).slice(0, board.length)
     const toRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` }

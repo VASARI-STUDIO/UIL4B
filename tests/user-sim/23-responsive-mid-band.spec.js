@@ -52,7 +52,7 @@ test.describe('Palette Builder toolbar, 961–1080px', () => {
     watch(page, 'a designer choosing a colour harmony on a small laptop')
     await page.setViewportSize({ width: TOOLBAR_WIDTHS[0], height: 900 })
     await go(page, '/color/palette')
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).toBeVisible()
     await settle(page)
 
@@ -95,7 +95,7 @@ test.describe('Palette Builder toolbar, 961–1080px', () => {
     watch(page, 'a designer on a small laptop')
     await page.setViewportSize({ width: 1000, height: 900 })
     await go(page, '/color/palette')
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
     await settle(page)
 

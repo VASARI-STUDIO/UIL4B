@@ -34,12 +34,12 @@ for (const vp of VIEWPORTS) {
     test.use({ viewport: vp.viewport, hasTouch: vp.touch, isMobile: vp.touch })
 
     const press = (loc) => (vp.touch ? loc.tap() : loc.click())
-    const hexes = (page) => page.locator('.plb-hex').allTextContents()
+    const hexes = (page) => page.locator('.pal-hex').allTextContents()
 
     async function start(page, who) {
       watch(page, who)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-hex').first()).toBeVisible()
+      await expect(page.locator('.pal-hex').first()).toBeVisible()
     }
 
     // The trigger sits in the toolbar on a wide screen, inside the Extra tools sheet on a phone.
@@ -120,9 +120,9 @@ for (const vp of VIEWPORTS) {
       await start(page, 'a mouse user who clicked a swatch hex button')
       await page.evaluate(() => {
         window.__hexClicks = 0
-        document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('.plb-hex')) window.__hexClicks++ }, true)
+        document.addEventListener('click', (e) => { if (e.target instanceof Element && e.target.closest('.pal-hex')) window.__hexClicks++ }, true)
       })
-      await press(page.locator('.plb-hex').first())
+      await press(page.locator('.pal-hex').first())
       await expect.poll(() => page.evaluate(() => window.__hexClicks)).toBe(1)
       const before = await hexes(page)
       await page.keyboard.press('Space')

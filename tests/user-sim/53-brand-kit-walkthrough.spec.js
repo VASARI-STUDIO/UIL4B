@@ -257,7 +257,7 @@ test.describe('Brand kit walkthrough', () => {
     await setSeed(page, '#3366FF')
     await expect(page.locator('.plb-seedchip-hex')).toHaveText('#3366FF')
     await expect(card(page)).toBeVisible()      // still there, still not in the way
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
     await settle(card(page))
 
     // No scrim layer, and the page is not scroll-locked. Both are how the old

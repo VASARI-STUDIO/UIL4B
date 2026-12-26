@@ -15,7 +15,7 @@ test('Palette: the colour picker stays open while the toolbar narrows and widens
   await expect(panel(page)).toBeVisible()
   // The same panel must last throughout, not one that closed and opened again.
   await panel(page).evaluate((el) => { el.dataset.first = 'yes' })
-  const row = page.locator('.plb [data-tool-toolbar]')
+  const row = page.locator('.plb .pal-bar')
   const items = () => row.evaluate((el) => [...el.querySelectorAll(':scope > [data-tl-item]')].map((item) => item.dataset.tlItem))
   const full = await items()
   for (const width of ['250px', '', '220px', '']) {

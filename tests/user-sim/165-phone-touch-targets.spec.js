@@ -98,7 +98,7 @@ test.describe('tool cues on touch', () => {
     watch(page, 'someone copying a hex on a phone')
     await go(page, '/create/palette')
     await expectRendered(page)
-    const hex = page.locator('.plb-col .plb-hex').first()
+    const hex = page.locator('.pal-col .pal-hex').first()
     await expect(hex).toBeVisible()
     expect(await hex.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline')
   })

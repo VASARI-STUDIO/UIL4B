@@ -17,7 +17,7 @@ async function at(browser, width, { theme = 'light', height } = {}) {
   const page = await ctx.newPage()
   watch(page, `palette visitor at ${width}px`)
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   return { ctx, page }
 }
 

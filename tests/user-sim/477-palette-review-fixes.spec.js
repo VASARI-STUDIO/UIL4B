@@ -50,7 +50,7 @@ const lower = (list) => list.map((h) => h.trim().toLowerCase())
 const asHex = (list) => list.map((h) => `#${h}`.toLowerCase())
 
 /** The hexes the board's columns show, left to right. */
-const boardHexes = async (page) => lower(await page.locator('.plb-hex').allTextContents())
+const boardHexes = async (page) => lower(await page.locator('.pal-hex').allTextContents())
 
 /** The toolbar has measured itself, so a control is where it will stay. */
 const settled = (page) => expect(paletteToolbar(page)).not.toHaveClass(/is-measuring/)
@@ -92,7 +92,7 @@ test.describe('From image on a free board that is full', () => {
 
 /** A real drag-reorder: the page's own dragstart, dragover and drop handlers, with a DataTransfer. */
 async function dragColumn(page, from, to) {
-  const cols = page.locator('.plb-col')
+  const cols = page.locator('.pal-col')
   const transfer = await page.evaluateHandle(() => new DataTransfer())
   await cols.nth(from).dispatchEvent('dragstart', { dataTransfer: transfer })
   await cols.nth(to).dispatchEvent('dragover', { dataTransfer: transfer })
@@ -101,7 +101,7 @@ async function dragColumn(page, from, to) {
 }
 
 async function removeColumn(page, at) {
-  const col = page.locator('.plb-col').nth(at)
+  const col = page.locator('.pal-col').nth(at)
   await col.hover()
   await col.getByRole('button', { name: /^Remove / }).click()
 }

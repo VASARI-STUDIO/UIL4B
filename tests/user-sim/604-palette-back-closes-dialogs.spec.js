@@ -61,10 +61,10 @@ const CASES = [
   {
     name: 'Save colour (Save to a project)',
     dialog: (p) => p.getByRole('dialog', { name: 'Save to a project', exact: true }),
-    opener: (p) => p.locator('.plb-col').first().getByRole('button', { name: /^More actions for / }),
+    opener: (p) => p.locator('.pal-col').first().getByRole('button', { name: /^More actions for / }),
     async open(p) {
-      const col = p.locator('.plb-col').first()
-      await col.locator('.plb-name').tap()
+      const col = p.locator('.pal-col').first()
+      await col.locator('.pal-nm').tap()
       await col.getByRole('button', { name: /^More actions for / }).tap()
       const menu = p.getByRole('menu', { name: 'Colour actions', exact: true })
       await expect(menu).toBeVisible()
@@ -121,7 +121,7 @@ async function start(page, projects = PROJECTS) {
   await signIn(page, { plan: 'pro', projects })
   await go(page, '/')
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+  await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
   await expect(paletteToolbar(page)).not.toHaveClass(/is-measuring/)
   return page.url()
 }

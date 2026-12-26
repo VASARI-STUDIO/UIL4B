@@ -79,10 +79,10 @@ test.describe('Palette Builder · colour titles', () => {
     // and therefore the titles — are the same on every run. A random session
     // palette would make this test's outcome depend on the seed.
     await go(page, '/create/palette?c=4338E0,3881E0,9738E0,8494DB,A084DB')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
 
-    const titles = page.locator('.plb-name')
-    const hexes = page.locator('.plb-hex')
+    const titles = page.locator('.pal-nm')
+    const hexes = page.locator('.pal-hex')
     await expect(titles).toHaveCount(5)
 
     const before = { names: await titles.allInnerTexts(), hexes: await hexes.allInnerTexts() }
@@ -100,8 +100,8 @@ test.describe('Palette Builder · colour titles', () => {
     // sits under — that is the whole point of the fix, not a happy accident of
     // when the assertion happened to run.
     const after = await page.evaluate(() => ({
-      names: [...document.querySelectorAll('.plb-name')].map(e => e.textContent),
-      hexes: [...document.querySelectorAll('.plb-hex')].map(e => e.textContent),
+      names: [...document.querySelectorAll('.pal-nm')].map(e => e.textContent),
+      hexes: [...document.querySelectorAll('.pal-hex')].map(e => e.textContent),
     }))
 
     let changed = 0
@@ -138,9 +138,9 @@ test.describe('Palette Builder · colour titles', () => {
   test('a re-render that does not change the palette does not churn the titles', async ({ page }) => {
     watch(page, 'designer opening and closing a toolbar menu')
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
 
-    const titles = page.locator('.plb-name')
+    const titles = page.locator('.pal-nm')
     const before = await titles.allInnerTexts()
 
     // A real React state change that touches no colour: open a toolbar menu…
