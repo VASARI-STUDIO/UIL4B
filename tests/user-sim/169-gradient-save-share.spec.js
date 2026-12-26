@@ -1,4 +1,4 @@
-// /create/gradient: Save or share, the shared SaveShareMenu, the gallery's
+// /create/gradient: the shared Save or share panel, the gallery's
 // "Your submissions", and the code well's Copy button (gradient slice S4).
 //
 // What this file pins:
@@ -19,7 +19,7 @@
 //      an earlier visit gets one note, not a list; a signed-in member sees the
 //      account's own pending gradients and can withdraw one; browser-held
 //      gradients are moved to the account once.
-//   7. The code well's Copy button: its label follows the tab, "Copied" swaps in
+//   7. The toolbar's Copy button: its label follows the code box tab, "Copied" swaps in
 //      without moving the button, Ctrl/Cmd+C with nothing selected copies the
 //      whole snippet and with a selection leaves the browser's own copy alone.
 //   8. The page does not change height (0px) while any of that happens, at 1440
@@ -56,7 +56,7 @@
 //   gradient.css `.grd .grd-copy-size { visibility: hidden }` -> `display: none`
 //       -> "the Copy button keeps one width ..." and the height test
 import { test, expect } from './base.js'
-import { newProjectField } from './save-panel.js'
+import { savePanel, newProjectField, toProjectStep } from './save-panel.js'
 import { go, signIn, watch, continueWithEmail, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
@@ -66,10 +66,15 @@ const HANDOFF_CONIC = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=conic&ga=90`
 const CSS_SNIPPET = 'background: linear-gradient(135deg, #1F4B8E 0%, #3FA9A0 100%);'
 const TAILWIND_SNIPPET = 'bg-[linear-gradient(135deg,_#1F4B8E_0%,_#3FA9A0_100%)]'
 
-const MENU_NAME = 'Save, share and export this gradient'
 const saveButton = (page) => page.getByRole('button', { name: 'Save or share' })
-const menuOf = (page) => page.getByRole('dialog', { name: MENU_NAME })
+const menuOf = (page) => savePanel(page)
+const rowOf = (page, name) => menuOf(page).getByRole('button', { name, exact: true })
+const SUBMIT_ROW = /^Submit to the community/
+// The toolbar's Copy button (computer and tablet). It follows the format chosen in the code box.
+const barCopy = (page) => page.locator('.grd-bar-copy')
 const toastOf = (page) => page.locator('.toast.show')
+// Saving speaks through the site toast; the tool's own messages are .grd-msg. "Nothing claimed" needs both.
+const successOf = (page) => page.locator('.toast-success.show, .grd-msg--success').filter({ hasText: /saved|submitted|copied/i })
 const storedProjects = (page) => page.evaluate(
   () => Object.values(JSON.parse(localStorage.getItem('vs-projects') || '{}')).flat(),
 )
@@ -91,7 +96,7 @@ async function logInAtTheGate(page) {
 /* ── 1 · The menu opens and closes ───────────────────────────────────────── */
 
 test.describe('Save or share menu on the gradient', () => {
-  test('the toolbar primary opens a dialog with Save, Share, Export and Community', async ({ page }) => {
+  test('the toolbar button opens a dialog with Save, Share, Export and Community', async ({ page }) => {
     watch(page, 'designer opening Save or share on a gradient')
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
@@ -102,24 +107,27 @@ test.describe('Save or share menu on the gradient', () => {
     const menu = menuOf(page)
     await expect(menu).toBeVisible()
     await expect(saveButton(page)).toHaveAttribute('aria-expanded', 'true')
-    await expect(menu.getByLabel('Project name')).toBeVisible()
-    await expect(menu.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
-    await expect(menu.getByRole('button', { name: 'Copy link to this gradient' })).toBeVisible()
+    await expect(menu).toHaveAttribute('aria-label', 'Save or share')
+    await expect(rowOf(page, 'Save to a project')).toBeVisible()
+    await expect(rowOf(page, 'Copy link')).toBeVisible()
     await expect(menu.getByRole('button', { name: 'Copy CSS', exact: true })).toBeVisible()
     await expect(menu.getByRole('button', { name: 'Copy Tailwind class' })).toBeVisible()
     await expect(menu.getByRole('button', { name: /Download SVG/ })).toBeVisible()
-    await expect(menu.getByRole('button', { name: 'Submit to the community…' })).toBeVisible()
+    await expect(menu.getByRole('button', { name: /^Download PNG/ })).toBeVisible()
+    await expect(menu.getByRole('button', { name: SUBMIT_ROW })).toBeVisible()
     // The old browser-held "Submit for review" stays gone.
     await expect(menu.getByText(/submit for review/i)).toHaveCount(0)
+    await expect((await newProjectField(page))).toBeVisible()
+    await expect(rowOf(page, 'Save')).toBeVisible()
   })
 
-  test('the name starts as "<type> gradient" and is selected, so typing replaces it', async ({ page }) => {
+  test('the name field starts empty and holds focus, so typing names it', async ({ page }) => {
     watch(page, 'designer naming a gradient')
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    const field = menuOf(page).getByLabel('Project name')
-    await expect(field).toHaveValue('Linear gradient')
+    const field = await newProjectField(page)
+    await expect(field).toHaveValue('')
     await expect(field).toBeFocused()
     await page.keyboard.type('Harbour dusk')
     await expect(field).toHaveValue('Harbour dusk')
@@ -173,22 +181,27 @@ test.describe('Save or share menu on the gradient', () => {
 /* ── 2 · Saving ──────────────────────────────────────────────────────────── */
 
 test.describe('saving a gradient to the account', () => {
-  test('a signed-in member saves under the name in the field, the menu closes and a toast says so', async ({ page }) => {
+  test('a signed-in member saves under the name in the field, the panel says where and a toast says so', async ({ page }) => {
     watch(page, 'member saving a gradient')
     const account = await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('Harbour dusk')
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await (await newProjectField(page)).fill('Harbour dusk')
+    await rowOf(page, 'Save').click()
 
     await expect(toastOf(page)).toContainText('Project saved')
-    await expect(menuOf(page)).toHaveCount(0)
-    await expect(saveButton(page)).toBeFocused()
+    await expect(rowOf(page, 'Saved to Harbour dusk')).toBeVisible()
     const saved = await storedProjects(page)
     expect(saved).toHaveLength(1)
     expect(saved[0].name).toBe('Harbour dusk')
     expect(saved[0].design.gradient.stops.map((s) => s.color)).toEqual(['#1F4B8E', '#3FA9A0'])
+    expect(saved[0].design.gradient.stops.map((s) => s.position)).toEqual([0, 100])
+    expect(saved[0].design.gradient).toMatchObject({ type: 'Linear', angle: 135 })
     expect(account.email).toBeTruthy()
+
+    await page.keyboard.press('Escape')
+    await expect(menuOf(page)).toHaveCount(0)
+    await expect(saveButton(page)).toBeFocused()
   })
 
   test('Enter in the name field saves too', async ({ page }) => {
@@ -196,49 +209,49 @@ test.describe('saving a gradient to the account', () => {
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('Enter saves')
+    await (await newProjectField(page)).fill('Enter saves')
     await page.keyboard.press('Enter')
     await expect(toastOf(page)).toContainText('Project saved')
     expect((await storedProjects(page)).map((p) => p.name)).toEqual(['Enter saves'])
   })
 
-  test('a free account at the cap is refused under the field, with the way forward, and nothing is written', async ({ page }) => {
+  test('a free account at the cap is told before a name is typed, with the way forward, and nothing is written', async ({ page }) => {
     watch(page, 'free member at the project cap saving a gradient')
     // The free plan saves up to 3 projects (spec 72 reads the same number from the app).
     await signIn(page, { plan: 'free', projects: 3 })
     await go(page, HANDOFF)
+    const before = await storedProjects(page)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('One too many')
+    const panel = await toProjectStep(page)
+
+    await expect(panel).toContainText('Your 3 projects are saved. Choose one to save to.')
+    await expect(panel.getByLabel('New project')).toHaveCount(0)
+    await expect(rowOf(page, 'Save')).toHaveCount(0)
+    await expect(panel.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await page.keyboard.press('Enter')
-
-    const refusal = page.getByTestId('gradient-save-refusal')
-    await expect(refusal).toContainText('Your 3 projects are saved. Replace one below, or see what Pro adds.')
-    await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
-    await expect(menuOf(page), 'the menu stays open over its own refusal').toBeVisible()
-    await expect(page.locator('.toast-success.show')).toHaveCount(0)
-    expect(await storedProjects(page)).toHaveLength(3)
-
-    // Closing clears it, so a stale refusal cannot greet the next attempt.
-    await page.keyboard.press('Escape')
-    await saveButton(page).click()
-    await expect(page.getByTestId('gradient-save-refusal')).toHaveCount(0)
+    await expect(successOf(page)).toHaveCount(0)
+    expect(await storedProjects(page)).toEqual(before)
   })
 
-  test('Overwrite existing replaces that project instead of adding one', async ({ page }) => {
+  test('saving into another project happens at once, replaces it instead of adding one, and Undo puts it back', async ({ page }) => {
     watch(page, 'member overwriting a saved project with a gradient')
     await signIn(page, { plan: 'free', projects: 1 })
     await go(page, HANDOFF)
     await saveButton(page).click()
     const before = await storedProjects(page)
     expect(before).toHaveLength(1)
-    await menuOf(page).locator('.plb-scrolllist .plb-menu-item').first().click()
+    await toProjectStep(page)
+    await menuOf(page).locator('.sav-pj').filter({ hasText: 'Seeded Project 1' }).click()
 
     await expect(toastOf(page)).toContainText('Saved over “Seeded Project 1”')
-    await expect(menuOf(page)).toHaveCount(0)
     const after = await storedProjects(page)
     expect(after, 'overwriting must not add a project').toHaveLength(1)
     expect(after[0].id).toBe(before[0].id)
     expect(after[0].design.gradient.stops.map((s) => s.color)).toEqual(['#1F4B8E', '#3FA9A0'])
+
+    await toastOf(page).getByRole('button', { name: 'Undo' }).click()
+    await expect.poll(async () => (await storedProjects(page))[0].design, 'Undo restores what the project held').toEqual(before[0].design)
+    expect(await storedProjects(page)).toHaveLength(1)
   })
 
   // MUTATION: see the header ("doSave ... saveProject(name)").
@@ -247,19 +260,21 @@ test.describe('saving a gradient to the account', () => {
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('Late gradient')
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+    // Signed out there is no name field yet: the panel asks for the account first.
+    await rowOf(page, 'Log in to save').click()
     await logInAtTheGate(page)
+    await menuOf(page).getByLabel('New project').fill('Late gradient')
+    await rowOf(page, 'Save').click()
 
     await expect(toastOf(page), 'the save that was waiting on the account never ran').toContainText('Project saved')
-    await expect(page.getByTestId('gradient-save-refusal')).toHaveCount(0)
-    await expect(menuOf(page)).toHaveCount(0)
+    await expect(rowOf(page, 'Saved to Late gradient')).toBeVisible()
     // The toast is up: the effect has run. Let one more frame land so a second,
     // late save would have shown itself before the count.
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
     const saved = await storedProjects(page)
     expect(saved, 'the hand-off saved other than exactly once').toHaveLength(1)
     expect(saved[0].name).toBe('Late gradient')
+    expect(saved[0].design.gradient.stops.map((s) => s.color)).toEqual(['#1F4B8E', '#3FA9A0'])
   })
 
   test('a visitor who closes the sign-in gate saves nothing', async ({ page }) => {
@@ -267,12 +282,12 @@ test.describe('saving a gradient to the account', () => {
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await rowOf(page, 'Log in to save').click()
     await expect(page.locator('#ui-login-title')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
     expect(await storedProjects(page)).toHaveLength(0)
-    // Escape on the sign-in took only the dialog: the menu is still there.
+    // Escape on the sign-in took only the dialog: the panel is still there.
     await expect(menuOf(page)).toBeVisible()
   })
 
@@ -282,15 +297,15 @@ test.describe('saving a gradient to the account', () => {
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    const field = menuOf(page).getByLabel('Project name')
+    const field = await newProjectField(page)
     await field.fill('   ')
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await rowOf(page, 'Save').click()
 
-    await expect(menuOf(page).getByRole('alert')).toHaveText('Name the project to save it.')
+    await expect(menuOf(page).getByRole('alert')).toHaveText('Give the project a name.')
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     await expect(menuOf(page)).toBeVisible()
     expect(await storedProjects(page)).toHaveLength(0)
-    await expect(page.locator('.toast-success.show')).toHaveCount(0)
+    await expect(successOf(page)).toHaveCount(0)
 
     // Typing clears the refusal.
     await field.fill('Named now')
@@ -298,13 +313,13 @@ test.describe('saving a gradient to the account', () => {
     await expect(field).not.toHaveAttribute('aria-invalid', 'true')
   })
 
-  test('a signed-out visitor with an empty name meets the sign-in first, not a complaint about the name', async ({ page }) => {
+  test('a signed-out visitor meets the sign-in first, not a name field or a complaint about the name', async ({ page }) => {
     watch(page, 'visitor pressing Save with no name')
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('')
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(menuOf(page).getByLabel('New project')).toHaveCount(0)
+    await rowOf(page, 'Log in to save').click()
     await expect(page.locator('#ui-login-title')).toBeVisible()
     await expect(menuOf(page).getByRole('alert')).toHaveCount(0)
   })
@@ -380,13 +395,15 @@ test.describe('share and export rows on the gradient', () => {
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy link to this gradient' }).click()
+    await rowOf(page, 'Copy link').click()
 
-    await expect(toastOf(page)).toContainText('Link copied')
+    await expect(rowOf(page, 'Link copied')).toBeVisible()
     const origin = new URL(page.url()).origin
     const link = await readClipboard(page)
     expect(link).toBe(`${origin}/create/gradient?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb`)
     expect(link).not.toContain('gn=')
+    // The panel stays open after a copy; closing it gives focus back.
+    await page.keyboard.press('Escape')
     await expect(menuOf(page)).toHaveCount(0)
     await expect(saveButton(page)).toBeFocused()
   })
@@ -396,8 +413,8 @@ test.describe('share and export rows on the gradient', () => {
     await grantClipboard(page)
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy link to this gradient' }).click()
-    await expect(toastOf(page)).toContainText('Link copied')
+    await rowOf(page, 'Copy link').click()
+    await expect(rowOf(page, 'Link copied')).toBeVisible()
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
     expect(await readClipboard(page)).toContain('gs=1F4B8E-0_3FA9A0-100')
   })
@@ -412,9 +429,10 @@ test.describe('share and export rows on the gradient', () => {
     })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy link to this gradient' }).click()
-    await expect(page.locator('.toast-error.show')).toContainText('Couldn’t copy the link')
-    await expect(page.locator('.toast-success.show')).toHaveCount(0)
+    await rowOf(page, 'Copy link').click()
+    await expect(rowOf(page, 'Couldn’t copy. Try again.')).toBeVisible()
+    await expect(rowOf(page, 'Link copied')).toHaveCount(0)
+    await expect(successOf(page)).toHaveCount(0)
   })
 
   test('Copy CSS writes the declaration, as a free visitor needs no account', async ({ page }) => {
@@ -422,8 +440,8 @@ test.describe('share and export rows on the gradient', () => {
     await grantClipboard(page)
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy CSS', exact: true }).click()
-    await expect(menuOf(page)).toHaveCount(0)
+    await rowOf(page, 'Copy CSS').click()
+    await expect(rowOf(page, 'CSS copied')).toBeVisible()
     await expect(page.locator('#ui-login-title')).toHaveCount(0)
     expect(await readClipboard(page)).toBe(CSS_SNIPPET)
   })
@@ -433,8 +451,8 @@ test.describe('share and export rows on the gradient', () => {
     await grantClipboard(page)
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy Tailwind class' }).click()
-    await expect(menuOf(page)).toHaveCount(0)
+    await rowOf(page, 'Copy Tailwind class').click()
+    await expect(rowOf(page, 'Class copied')).toBeVisible()
     expect(await readClipboard(page)).toBe(TAILWIND_SNIPPET)
   })
 
@@ -469,6 +487,7 @@ test.describe('share and export rows on the gradient', () => {
     // Signed out, the row says up front that a file needs a free account.
     await expect(row).toContainText('Free account')
     await row.click()
+    await expect(menuOf(page), 'the panel closes before the sign-in opens').toHaveCount(0)
     await expect(page.locator('#ui-login-title')).toBeVisible()
     await expect(page.getByRole('dialog', { name: /create your free account/i })).toContainText('download this gradient as an SVG')
     expect(downloads).toHaveLength(0)
@@ -482,14 +501,14 @@ test.describe('share and export rows on the gradient', () => {
     await expect(page.getByRole('button', { name: /submit/i })).toHaveCount(0)
     await saveButton(page).click()
     await expect(page.getByRole('button', { name: /submit for review/i })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Submit to the community…' })).toHaveCount(1)
+    await expect(page.getByRole('button', { name: SUBMIT_ROW })).toHaveCount(1)
   })
 
   // Seam: the Save or share menu -> "Submit to the community…" -> the dialog.
   // The write is community-submissions only; the browser queue key is never written.
   // MUTATION: in GradientGenerator.jsx submitToCommunity, drop `await` before
   // publishToQueue -> the failure test goes red (a false "Submitted").
-  const COMMUNITY_ROW = 'Submit to the community…'
+  const COMMUNITY_ROW = SUBMIT_ROW
   const submitDialog = (page) => page.getByRole('dialog', { name: 'Submit gradient to the community' })
 
   test('signed in: submits a pending gradient to the account queue and says where to see it', async ({ page }) => {
@@ -696,7 +715,7 @@ test.describe('gradient gallery · Your submissions', () => {
 
 test.describe('the code well Copy button', () => {
   const well = (page) => page.locator('.grd-code')
-  const copyBtn = (page) => well(page).locator('.grd-copy')
+  const copyBtn = barCopy
   const tab = (page, name) => well(page).getByRole('tab', { name, exact: true })
   const widthOf = async (loc) => Math.round((await loc.boundingBox()).width * 100) / 100
 
@@ -745,11 +764,14 @@ test.describe('the code well Copy button', () => {
     expect(new Set(Object.values(idleWidths)).size, `widths by tab: ${JSON.stringify(idleWidths)}`).toBe(1)
   })
 
-  test('the Copied face never reaches a screen reader as a second button name', async ({ page }) => {
+  test('there is one Copy button, and a copy is spoken once', async ({ page }) => {
     watch(page, 'screen reader user in the code well')
+    await grantClipboard(page)
     await go(page, HANDOFF)
-    await expect(well(page).getByRole('button', { name: /^Copy/ })).toHaveCount(1)
-    await expect(well(page).locator('.grd-copy-stack')).toHaveAttribute('aria-hidden', 'true')
+    await expect(page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: /^Copy/ })).toHaveCount(1)
+    await expect(well(page).getByRole('button', { name: /^Copy/ })).toHaveCount(0)
+    await copyBtn(page).click()
+    await expect(page.locator('.grd-copy-note')).toHaveText(['Copied'])
   })
 
   test('a refused clipboard shows the error toast and does not claim it copied', async ({ page }) => {
@@ -762,7 +784,7 @@ test.describe('the code well Copy button', () => {
     })
     await go(page, HANDOFF)
     await copyBtn(page).click()
-    await expect(page.getByText(/Failed to copy|Copy failed/)).toBeVisible()
+    await expect(page.getByText(/Couldn’t copy|Failed to copy|Copy failed/)).toBeVisible()
     await expect(copyBtn(page)).toHaveAccessibleName('Copy CSS')
     await expect(copyBtn(page)).not.toHaveClass(/is-copied/)
   })
@@ -793,12 +815,12 @@ test.describe('the code well Copy button', () => {
     await expect.poll(() => readClipboard(page)).toBe(TAILWIND_SNIPPET)
   })
 
-  test('Ctrl+C with the Copy button focused copies the snippet as well', async ({ page }) => {
-    watch(page, 'keyboard designer on the Copy button')
+  test('Ctrl+C with a control of the code box focused copies the snippet as well', async ({ page }) => {
+    watch(page, 'keyboard designer on a format tab')
     await grantClipboard(page)
     await go(page, HANDOFF)
     await page.evaluate(() => navigator.clipboard.writeText('sentinel'))
-    await copyBtn(page).focus()
+    await tab(page, 'CSS').focus()
     await page.keyboard.press('Control+c')
     await expect.poll(() => readClipboard(page)).toBe(CSS_SNIPPET)
   })
@@ -812,7 +834,9 @@ test.describe('the code well Copy button', () => {
     await pre.focus()
     // Select the word "linear-gradient" inside the snippet.
     await page.evaluate(() => {
-      const node = document.querySelector('.grd-code-text code').firstChild
+      const walk = document.createTreeWalker(document.querySelector('.grd-code-text code'), NodeFilter.SHOW_TEXT)
+      let node = walk.nextNode()
+      while (node && !node.textContent.includes('linear-gradient')) node = walk.nextNode()
       const text = node.textContent
       const start = text.indexOf('linear-gradient')
       const range = document.createRange()
@@ -877,9 +901,10 @@ async function shapeOf(page) {
     }
     return {
       page: document.documentElement.scrollHeight,
-      panel: h('.tl-panel'),
+      panel: h('.grd-side'),
       main: h('.tl-main'),
-      code: h('.grd-code'),
+      stage: h('.grd-stage'),
+      code: h('.grd-side .grd-code'),
     }
   })
 }
@@ -892,66 +917,70 @@ for (const screen of SCREENS) {
       isMobile: screen.touch,
     })
 
-    // MUTATION: see the header (".grd-copy-size { display: none }" widens nothing but a
-    // Copied face that is not held at the widest label moves the row).
     test('switching tabs, copying, opening the menu and its refusals change nothing (0px)', async ({ page }, testInfo) => {
       watch(page, `designer using Save or share and Copy at ${screen.w}px`)
       await grantClipboard(page)
       await signIn(page, { plan: 'free' })
       await go(page, HANDOFF)
-      await openGradientControls(page)
+      const phone = screen.w < 768
       // The touch pass is only meaningful if the page really is coarse.
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(screen.touch)
 
       const first = await shapeOf(page)
       expect(first.page).toBeGreaterThan(0)
+      expect(first.stage).toBeGreaterThan(0)
+      // The side panel and its code box are only in the page from 768.
+      for (const k of ['panel', 'code']) expect(first[k] !== null, `${k} measured`).toBe(!phone)
       const rows = []
       const mark = async (step) => rows.push({ step, ...(await shapeOf(page)) })
 
+      // On a phone the code is a sheet under More; a sheet is as tall as its content.
+      if (phone) {
+        await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'More', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'See the code' }).click()
+      }
+      const codeBox = page.locator('.grd-code')
       for (const name of ['Tailwind', 'SVG', 'CSS']) {
-        await page.locator('.grd-code').getByRole('tab', { name, exact: true }).click()
+        await codeBox.getByRole('tab', { name, exact: true }).click()
         await mark(`tab ${name}`)
       }
-      await page.locator('.grd-copy').click()
-      await expect(page.locator('.grd-copy')).toHaveAccessibleName('Copied')
+      if (phone) await closeGradientControls(page)
+      const copy = page.locator(phone ? '.grd-dock-copy' : '.grd-bar-copy')
+      await copy.click()
+      await expect(copy).toHaveAccessibleName('Copied')
       await mark('Copied showing')
-      await expect(page.locator('.grd-copy')).toHaveAccessibleName('Copy CSS')
+      await expect(copy).toHaveAccessibleName('Copy CSS')
       await mark('Copied gone')
-
-      // The Save button is in the toolbar, which the open Controls sheet makes inert: close the sheet for the menu steps
-      // (phones). The panel and code well are then not in the page, so those steps are held to the closed-sheet
-      // heights read here, and the steps above to the open-sheet ones.
-      await closeGradientControls(page)
-      const closedFirst = await shapeOf(page)
-      const closedRows = []
-      const markClosed = async (step) => closedRows.push({ step, ...(await shapeOf(page)) })
 
       await saveButton(page).click()
       await expect(menuOf(page)).toBeVisible()
-      await markClosed('menu open')
-      await menuOf(page).getByLabel('Project name').fill('')
-      await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+      await mark('menu open')
+      await (await newProjectField(page)).fill('')
+      await rowOf(page, 'Save').click()
       await expect(menuOf(page).getByRole('alert')).toBeVisible()
-      await markClosed('name refused')
-      await menuOf(page).getByLabel('Project name').fill('Height check')
-      await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+      await mark('name refused')
+      await menuOf(page).getByLabel('New project').fill('Height check')
+      await rowOf(page, 'Save').click()
+      await expect(rowOf(page, 'Saved to Height check')).toBeVisible()
+      await mark('saved')
+      await page.keyboard.press('Escape')
       await expect(menuOf(page)).toHaveCount(0)
-      await markClosed('saved and closed')
+      await mark('closed')
 
       // A viewport screenshot only: a fullPage capture switches pointer:coarse
       // off for the touch pass and would measure a different page.
       await testInfo.attach(`viewport-${screen.w}`, { body: await page.screenshot(), contentType: 'image/png' })
 
       const drift = []
-      for (const [list, base] of [[rows, first], [closedRows, closedFirst]]) {
-        for (const r of list) {
-          for (const k of ['page', 'panel', 'main', 'code']) {
-            if (r[k] !== base[k]) drift.push(`${r.step}: ${k} is ${r[k]}px, was ${base[k]}px`)
-          }
+      for (const r of rows) {
+        // An open phone sheet shortens the picture to suit its content (by design): hold the page only.
+        const keys = phone && r.step.startsWith('tab ') ? ['page'] : ['page', 'panel', 'main', 'stage', 'code']
+        for (const k of keys) {
+          if (r[k] !== first[k]) drift.push(`${r.step}: ${k} is ${r[k]}px, was ${first[k]}px`)
         }
       }
       // POSITIVE CONTROL: every step was measured.
-      expect(rows.length + closedRows.length).toBe(8)
+      expect(rows.length).toBe(9)
       expect(drift, drift.join('\n')).toEqual([])
     })
 
@@ -981,12 +1010,12 @@ test.describe('Save or share menu geometry on the gradient', () => {
       const menu = menuOf(page)
       await expect(menu).toBeVisible()
       const heights = {}
-      for (const [label, loc] of [
-        ['name field', menu.getByLabel('Project name')],
-        ['Save', menu.getByRole('button', { name: 'Save', exact: true })],
-        ['Copy link', menu.getByRole('button', { name: 'Copy link to this gradient' })],
-        ['Copy CSS', menu.getByRole('button', { name: 'Copy CSS', exact: true })],
-      ]) heights[label] = Math.round((await loc.boundingBox()).height * 10) / 10
+      const measure = async (list) => {
+        for (const [label, loc] of list) heights[label] = Math.round((await loc.boundingBox()).height * 10) / 10
+      }
+      await measure([['Save to a project', rowOf(page, 'Save to a project')], ['Copy link', rowOf(page, 'Copy link')], ['Copy CSS', rowOf(page, 'Copy CSS')]])
+      const field = await newProjectField(page)
+      await measure([['name field', field], ['Save', rowOf(page, 'Save')]])
       for (const [label, h] of Object.entries(heights)) expect(h, `${label} is ${h}px tall`).toBeGreaterThanOrEqual(44)
       // The trigger is a touch target too.
       expect((await saveButton(page).boundingBox()).height).toBeGreaterThanOrEqual(44)
@@ -1020,8 +1049,27 @@ test.describe('Save or share menu geometry on the gradient', () => {
 
 // A free account sees the lock note and the Pro prompt on a library hand-off;
 // a Pro one never does, so these run as a free member and as a signed-out visitor.
-const LOCK_NOTE = '.grd-note'
-const STOP_SWATCH = '.grd-stop-swatch'
+const LOCK_NOTE = '.grd-libnote'
+const LOCK_WORDS = 'From the library. Free to copy and preview.'
+// An edit to stop 1: open its picker and type a new colour.
+async function recolourStop1(page) {
+  await openGradientControls(page)
+  await page.getByRole('button', { name: 'Pick stop 1 colour', exact: true }).click()
+  const value = page.getByRole('textbox', { name: 'Colour value' })
+  await value.fill('#FF0000')
+  await value.press('Enter')
+}
+// The picker (and the Pro prompt over it) hide the page from role queries until closed.
+async function closeDialogs(page) {
+  await expect(async () => {
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 500 })
+    // The picker takes the stop list's place until it is closed.
+    await expect(page.locator('.grd-lst')).toBeVisible({ timeout: 500 })
+  }).toPass()
+}
+// By attribute, not role: the value is read whether or not something is over the page.
+const stop1 = (page) => page.locator('.grd-stop-select[data-stop="0"]')
 const PRO_PROMPT = 'Make this gradient your own'
 const PALETTE_URL = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
 const paletteMenuOf = (page) => page.locator('.sav')
@@ -1034,11 +1082,14 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
       watch(page, `${who} opening a gradient link someone copied`)
       if (who === 'a free member') await signIn(page, { plan: 'free' })
       await go(page, `${HANDOFF}&src=link`)
-      await expect(page.locator('.grd-canvas')).toBeVisible()
+      await expect(page.locator('.grd-stage')).toBeVisible()
       await expect(page.locator(LOCK_NOTE)).toHaveCount(0)
-      // Behaviour, not just the note: touching a stop does not raise the Pro prompt.
-      await page.locator(STOP_SWATCH).first().click()
+      // Behaviour, not just the note: recolouring a stop works and raises no Pro prompt.
+      await recolourStop1(page)
       await expect(page.getByText(PRO_PROMPT)).toHaveCount(0)
+      await closeDialogs(page)
+      await openGradientControls(page)
+      await expect(stop1(page)).toHaveAttribute('aria-label', /^Select stop 1, #FF0000/i)
       // The hand-off keys are tidied out of the address bar, src included.
       await expect.poll(() => new URL(page.url()).search).toBe('')
     })
@@ -1047,10 +1098,13 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
       watch(page, `${who} opening a gradient from the library`)
       if (who === 'a free member') await signIn(page, { plan: 'free' })
       await go(page, HANDOFF)
-      await expect(page.locator(LOCK_NOTE)).toContainText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')
-      // A locked swatch is aria-disabled (Playwright will not click it) but still answers a press with the Pro prompt.
-      await page.locator(STOP_SWATCH).first().click({ force: true })
+      await expect(page.locator(LOCK_NOTE)).toContainText(LOCK_WORDS)
+      // The picker opens for everyone; the first colour change raises the Pro prompt and changes nothing.
+      await recolourStop1(page)
       await expect(page.getByText(PRO_PROMPT)).toBeVisible()
+      await closeDialogs(page)
+      await openGradientControls(page)
+      await expect(stop1(page)).toHaveAttribute('aria-label', /^Select stop 1, #1F4B8E/i)
     })
   }
 
@@ -1058,7 +1112,7 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
     watch(page, 'visitor opening a hand-off with a src that is not link')
     await signIn(page, { plan: 'free' })
     await go(page, `${HANDOFF}&src=gallery`)
-    await expect(page.locator(LOCK_NOTE)).toContainText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')
+    await expect(page.locator(LOCK_NOTE)).toContainText(LOCK_WORDS)
   })
 
   // MUTATION: GradientGenerator.jsx copyLink `src: fromLibrary ? undefined : 'link'` -> `src: undefined`
@@ -1070,18 +1124,18 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
     await go(page, HANDOFF)
     await expect(page.locator(LOCK_NOTE)).toHaveCount(1)
     // Random starts an editable gradient of their own and lifts the lock.
-    await page.getByRole('button', { name: /^Random/ }).first().click()
+    await page.locator(LOCK_NOTE).getByRole('button', { name: 'Make my own' }).click()
     await expect(page.locator(LOCK_NOTE)).toHaveCount(0)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy link to this gradient' }).click()
-    await expect(toastOf(page)).toContainText('Link copied')
+    await rowOf(page, 'Copy link').click()
+    await expect(rowOf(page, 'Link copied')).toBeVisible()
     const link = await readClipboard(page)
     expect(new URL(link).searchParams.get('src')).toBe('link')
 
     // Opening that link, as someone else would, is editable.
     await go(page, link)
     await expect(page.locator(LOCK_NOTE)).toHaveCount(0)
-    await page.locator(STOP_SWATCH).first().click()
+    await recolourStop1(page)
     await expect(page.getByText(PRO_PROMPT)).toHaveCount(0)
   })
 
@@ -1091,8 +1145,8 @@ test.describe('copied links open editable, library hand-offs stay locked', () =>
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByRole('button', { name: 'Copy link to this gradient' }).click()
-    await expect(toastOf(page)).toContainText('Link copied')
+    await rowOf(page, 'Copy link').click()
+    await expect(rowOf(page, 'Link copied')).toBeVisible()
     expect(await readClipboard(page)).not.toContain('src=')
   })
 })
@@ -1107,10 +1161,9 @@ test.describe('the legacy-gradients prompt does not move the editor', () => {
       await seedLegacy(page)
       await signIn(page, { plan: 'free', authDelay: 2500 })
       await go(page, HANDOFF)
-      await openGradientControls(page)
 
       const top = (sel) => page.locator(sel).first().evaluate((el) => Math.round((el.getBoundingClientRect().top + scrollY) * 10) / 10)
-      const SPOTS = ['.grd-canvas', '.grd-code', '.grd-stage']
+      const SPOTS = screen.w >= 768 ? ['.grd-stage', '.grd-rail', '.grd-code'] : ['.grd-stage', '.grd-rail']
       const before = {}
       for (const s of SPOTS) before[s] = await top(s)
       // POSITIVE CONTROL: this really is the window before the account is known.
@@ -1122,8 +1175,8 @@ test.describe('the legacy-gradients prompt does not move the editor', () => {
       expect(after, 'something above the prompt moved when it mounted').toEqual(before)
 
       // It sits after the editor as its own strip; the presets are in their dialog, not under it.
-      // On a phone the code well is in the Controls sheet, over the page, so "below the code well" only means something
-      // at 768 and wider; the canvas, code and stage positions above are held at every width.
+      // On a phone the code well is in a sheet, over the page, so "below the code well" only means something
+      // at 768 and wider; the picture and colour bar positions above are held at every width.
       if (screen.w >= 768) {
         const keep = await page.locator('.grd-keep').boundingBox()
         const code = await page.locator('.grd-code').boundingBox()
@@ -1148,26 +1201,22 @@ test.describe('Save waits for the account', () => {
       await go(page, t.url)
       await saveButton(page).click()
       const menu = t.dialog(page)
-      // The palette panel holds its first-step button until the account answers.
-      const shared = t.tool === 'palette'
-      let save = menu.getByRole('button', { name: shared ? 'Checking your account…' : 'Save', exact: true })
+      // The panel holds its first-step button until the account answers.
+      let save = menu.getByRole('button', { name: 'Checking your account…', exact: true })
       await expect(save).toBeVisible()
       await expect(save, 'still checking the account').toBeDisabled()
       await expect(save).toHaveAttribute('aria-busy', 'true')
 
-      // Enter in the field is the other way to press Save; it must not reach the
-      // sign-in prompt a signed-in person would never have met.
-      if (!shared) await menu.getByLabel('Project name').fill('Too early')
+      // Enter is the other way to press it; it must not reach the sign-in
+      // prompt a signed-in person would never have met.
       await page.keyboard.press('Enter')
       await expect(page.locator('#ui-login-title')).toHaveCount(0)
       expect(await storedProjects(page)).toHaveLength(0)
 
-      // The account answers: Save is live and saves without any sign-in.
-      if (shared) {
-        await expect(menu.getByRole('button', { name: 'Save to a project' })).toBeEnabled({ timeout: 10000 })
-        await (await newProjectField(page)).fill('Too early')
-        save = menu.getByRole('button', { name: 'Save', exact: true })
-      }
+      // The account answers: saving is live and needs no sign-in.
+      await expect(menu.getByRole('button', { name: 'Save to a project' })).toBeEnabled({ timeout: 10000 })
+      await (await newProjectField(page)).fill('Too early')
+      save = menu.getByRole('button', { name: 'Save', exact: true })
       await expect(save).toBeEnabled({ timeout: 10000 })
       await expect(save).not.toHaveAttribute('aria-busy', /.*/)
       await save.click()
@@ -1182,7 +1231,7 @@ test.describe('Save waits for the account', () => {
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    const save = menuOf(page).getByRole('button', { name: 'Save', exact: true })
+    const save = rowOf(page, 'Log in to save')
     await expect(save).toBeEnabled()
     await save.click()
     await expect(page.locator('#ui-login-title')).toBeVisible()
@@ -1202,9 +1251,8 @@ test.describe('a repeat Save with an empty name', () => {
       await go(page, t.url)
       await saveButton(page).click()
       const menu = t.dialog(page)
-      const shared = t.tool === 'palette'
-      const field = shared ? await newProjectField(page) : menu.getByLabel('Project name')
-      const refused = shared ? 'Give the project a name.' : 'Name the project to save it.'
+      const field = await newProjectField(page)
+      const refused = 'Give the project a name.'
       const save = menu.getByRole('button', { name: 'Save', exact: true })
       await field.fill('')
       await save.click()
@@ -1233,17 +1281,18 @@ test.describe('a repeat Save with an empty name', () => {
 test.describe('the save sheet on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  // MUTATION: save-share-menu.css remove both `box-shadow: 0 -8px 40px ...` lines in the sheet rules
-  test('the bottom sheet casts its shadow upward', async ({ page }) => {
+  test('the bottom sheet dims the page behind it, and a press there closes it', async ({ page }) => {
     watch(page, 'phone designer opening the Save sheet')
     await signIn(page, { plan: 'free' })
     await go(page, HANDOFF)
     await saveButton(page).click()
     await expect(menuOf(page)).toBeVisible()
-    await menuOf(page).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
-    const shadow = await menuOf(page).evaluate((el) => getComputedStyle(el).boxShadow)
-    // rgba(0, 0, 0, 0.28) 0px -8px 40px 0px: a negative y offset, so it falls above the sheet.
-    expect(shadow).toMatch(/0px -8px 40px/)
+    const scrim = page.locator('.sav-scrim')
+    await expect(scrim).toBeVisible()
+    expect(await scrim.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)')
+    await scrim.click({ position: { x: 20, y: 20 } })
+    await expect(menuOf(page)).toHaveCount(0)
+    expect(await storedProjects(page)).toHaveLength(0)
   })
 })
 
@@ -1254,18 +1303,16 @@ test.describe('the sign-up stash', () => {
     { tool: 'palette', url: PALETTE_URL, dialog: paletteMenuOf },
   ]) {
     // MUTATION: drop `clearPendingSave()` from the waiting-save effect (or from the cancelled-sign-in line).
-    test(`on the ${t.tool}, the typed name is held while the sign-in is open and gone once it is saved or cancelled`, async ({ page }) => {
+    test(`on the ${t.tool}, the waiting save is held while the sign-in is open and gone once it is saved or cancelled`, async ({ page }) => {
       watch(page, `visitor signing in part-way through saving a ${t.tool}`)
       await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
       await go(page, t.url)
       await saveButton(page).click()
-      // The palette panel asks for the account before there is a name field, so it holds no name.
-      const shared = t.tool === 'palette'
-      const ask = t.dialog(page).getByRole('button', { name: shared ? 'Log in to save' : 'Save', exact: true })
-      if (!shared) await t.dialog(page).getByLabel('Project name').fill('Held name')
+      // The panel asks for the account before there is a name field, so it holds no name.
+      const ask = t.dialog(page).getByRole('button', { name: 'Log in to save', exact: true })
       await ask.click()
       await expect(page.locator('#ui-login-title')).toBeVisible()
-      expect(await stash(page), 'the save is stashed before the account is asked for').toMatchObject({ tool: t.tool, name: shared ? '' : 'Held name' })
+      expect(await stash(page), 'the save is stashed before the account is asked for').toMatchObject({ tool: t.tool, name: '' })
 
       // Cancelled: nothing may be left to reopen a menu the person walked away from.
       await page.keyboard.press('Escape')
@@ -1275,10 +1322,8 @@ test.describe('the sign-up stash', () => {
       // Signed in at the gate: the save runs, and the stash goes with it.
       await ask.click()
       await logInAtTheGate(page)
-      if (shared) {
-        await t.dialog(page).getByLabel('New project').fill('Held name')
-        await t.dialog(page).getByRole('button', { name: 'Save', exact: true }).click()
-      }
+      await t.dialog(page).getByLabel('New project').fill('Held name')
+      await t.dialog(page).getByRole('button', { name: 'Save', exact: true }).click()
       await expect(toastOf(page)).toContainText('Project saved')
       expect(await stash(page), 'a save that ran leaves nothing to reopen').toBeNull()
     })
@@ -1286,18 +1331,21 @@ test.describe('the sign-up stash', () => {
 })
 
 test.describe('the sign-up stash when the save is refused', () => {
-  // MUTATION: drop `clearPendingSave()` from the waiting-save effect in GradientGenerator.jsx. A refused
-  // save keeps the menu open, so closeSave never runs and only the effect can drop the stash.
-  test('a save refused at the free cap still leaves nothing stashed', async ({ page }) => {
+  // MUTATION: SaveShare.jsx, drop `clearPendingSave()` from the effect that runs on close.
+  test('at the free cap nothing is saved, and closing the panel leaves nothing stashed', async ({ page }) => {
     watch(page, 'visitor at the free cap signing in part-way through saving a gradient')
     await signIn(page, { plan: 'free', projects: 3, lateSignIn: true, returning: false })
     await go(page, HANDOFF)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('One too many')
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
+    await rowOf(page, 'Log in to save').click()
     await logInAtTheGate(page)
-    await expect(page.getByTestId('gradient-save-refusal')).toContainText('Your 3 projects are saved.')
-    await expect(menuOf(page), 'the refusal keeps the menu open').toBeVisible()
+    await expect(menuOf(page)).toContainText('Your 3 projects are saved. Choose one to save to.')
+    await expect(menuOf(page).getByLabel('New project')).toHaveCount(0)
+    expect(await storedProjects(page)).toHaveLength(3)
+    // Escape goes back a step, then closes: closing drops the waiting save.
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(menuOf(page)).toHaveCount(0)
     expect(await page.evaluate(() => sessionStorage.getItem('vs-pending-save'))).toBeNull()
   })
 })
@@ -1311,7 +1359,7 @@ test.describe('the sign-up stash when the save is refused', () => {
 const RULES_PAYLOAD_KEYS = ['type', 'angle', 'stops', 'author', 'category', 'url', 'c1', 'c2', 'colors']
 const RULES_RECORD_KEYS = ['kind', 'name', 'authorUid', 'authorName', 'status', 'payload', 'createdAt', 'localId']
 const HANDOFF_RADIAL = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=radial&ga=90`
-const FORM_ROW = 'Submit to the community…'
+const FORM_ROW = SUBMIT_ROW
 const NAME_FIELD = 'Gradient name for the community'
 const submitDialog = (page) => page.getByRole('dialog', { name: 'Submit gradient to the community' })
 
@@ -1546,6 +1594,7 @@ test.describe('Submit to the community from the Save or share menu', () => {
       await expect(dialog.getByLabel(NAME_FIELD)).toHaveValue('Harbour fade')
       await expect(submit, 'the button is free to try again').toBeEnabled()
       await expect(page.locator('.toast.show'), 'no "submitted" toast either').toHaveCount(0)
+      await expect(successOf(page), 'nor a "submitted" message').toHaveCount(0)
       expect(await queued(page)).toHaveLength(0)
       expect(await legacyQueue(page), 'a failed write is not parked in the browser').toBeNull()
     })
@@ -1787,7 +1836,7 @@ test.describe('Submit to the community from the Save or share menu', () => {
       await dialog.getByRole('button', { name: 'Close', exact: true }).click()
       await expect(dialog).toHaveCount(0)
       await release(page)
-      await expect(page.locator('.toast.show')).toContainText('Gradient submitted for review')
+      await expect(page.locator('.grd-msg')).toContainText('Gradient submitted for review')
       expect(await queued(page)).toHaveLength(1)
     })
 
