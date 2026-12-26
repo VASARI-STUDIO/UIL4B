@@ -2248,7 +2248,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     { label: 'Starter colours', order: 3, items: STARTER_COLOURS.map((c) => swatch(c.hex)) },
   ]
   const openPick = (i, key) => {
-    if (!guardEdit()) return
     if (!(multi && picked.includes(i))) selectOnly(i)
     // The tag is redrawn once the sheet closes, so it is looked up when focus goes back.
     if (phoneBar && !sheet) opener.current = { get current() { return document.querySelector('.grd .grd-stag') } }
