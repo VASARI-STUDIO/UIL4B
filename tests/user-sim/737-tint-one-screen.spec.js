@@ -295,6 +295,30 @@ for (const [width, height] of [[320, 600], [390, 664]]) {
   })
 }
 
+// A real press, not fill(): fill() works even when something lies over the field.
+for (const [width, height] of [[320, 600], [360, 640], [389, 664], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`${width}: pressing your code lets you type a new one`, async ({ page }) => {
+    await open(page, width, height)
+    for (const steps of ['11', '13']) {
+      if (steps === '13') {
+        if (width < 768) await page.locator('#tn-adjust').click()
+        await tintOption(page, 'Steps', '13').click()
+        if (width < 768) await page.keyboard.press('Escape')
+        await expect(tintCells(page)).toHaveCount(13)
+      }
+      await expect(tintHexField(page)).toBeInViewport({ ratio: 1 })
+      const box = await tintHexField(page).boundingBox()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await expect(tintHexField(page)).toBeFocused()
+      await expect(page.locator('.tn-one')).toHaveCount(0)
+      await page.keyboard.press('Control+a')
+      await page.keyboard.type(steps === '11' ? '#AA3300' : '#2563EB')
+      await page.keyboard.press('Enter')
+      await expect(tintYours(page)).toHaveAttribute('style', steps === '11' ? /#AA3300/i : /#2563EB/i)
+    }
+  })
+}
+
 test('your colour field is read out with both contrast figures', async ({ page }) => {
   await open(page, 1440, 900)
   await expect(tintHexField(page)).toHaveAccessibleDescription(/White text [\d.]+:1.*Black text [\d.]+:1/)

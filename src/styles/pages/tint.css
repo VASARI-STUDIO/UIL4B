@@ -409,7 +409,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 /* Phone: two halves sharing the height, every tile a full touch target */
 .tn[data-layout="phone"] .tn-scale { grid-template-columns: 1fr 1fr; overflow-y: auto; }
 /* When a message makes one half longer, the other half's last colour carries on beside it. */
-.tn[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale:has(.tn-say) .tn-half { box-shadow: 0 5rem 0 var(--end); }
+.tn[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale:has(.tn-say) .tn-half { box-shadow: 0 5rem 0 var(--end, transparent); }
 .tn[data-layout="phone"] .tn-half { display: grid; grid-template-rows: var(--half, none); min-width: 0; min-height: 100%; }
 .tn[data-layout="phone"] .tn-c { min-height: 44px; box-sizing: border-box; justify-content: center; padding: 4px 12px; }
 .tn[data-layout="phone"] :is(.tn-here, .tn-graph, .tn-crs, .tn-mine--row) { display: none; }
@@ -449,6 +449,12 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours:has(.tn-say) .tn-entry > :is(.tn-pickwrap, .tn-ib) { top: -2px; }
   .tn[data-layout="phone"]:not(.tn-large) .tn-say { margin-top: 4px; padding-block: 2px; line-height: 17px; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-hexrow { position: static; }
+  /* The row no longer sits above the tile's own button, so the field does it itself. */
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry input { position: relative; }
+  /* Thirteen steps leave less room: your tile gives up its spare line, so the scale still fits. */
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-scale[data-steps="13"] .tn-half { --yours: 6.5rem; --say: 2.75rem; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-scale[data-steps="13"] .tn-yours { min-height: 0; padding-block: 0; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-scale[data-steps="13"] .tn-yours:not(:has(.tn-say)) .tn-r1 { height: 42px; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > :is(.tn-pickwrap, .tn-ib) { position: absolute; top: 2px; right: 44px; margin: 0; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > .tn-ib { right: 0; }
 }
@@ -534,6 +540,9 @@ html.has-tabbar:has(.tn.tn-large[data-layout="phone"]) .pnav-tabs .pnav-tab { fl
 /* A folded column is too narrow for a name, so it goes, and the sheets wrap their rows. */
 .tn.tn-large[data-layout="phone"]:is([data-panel], [data-picking]) .tn-r1 { visibility: hidden; }
 .tn.tn-large .tn-two { display: flex; flex-direction: column; }
+/* The step list starts below its title, however many lines that takes. */
+html:has(.tn.tn-large) #tn-pickstep-list.menu-select-list--titled { padding-top: 140px; scroll-padding-top: 140px; }
+html:has(.tn.tn-large) .menu-select-sheet-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; line-height: 1.1; }
 /* The menus and the tints page open over this one: their names take a second line instead of being cut. */
 html:has(.tn.tn-large) .v3m-sheet .v3m-i { height: auto; flex-wrap: wrap; line-height: 1.2; }
 html:has(.tn.tn-large) .v3m-sheet .v3m-i:has(.v3m-ic) .v3m-tr { flex: 1 0 100%; justify-content: flex-start; margin: 0; padding-left: 28px; }
