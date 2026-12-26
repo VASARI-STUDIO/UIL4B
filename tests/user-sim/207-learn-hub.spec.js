@@ -26,6 +26,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 import { LEARN_GROUPS } from '../../src/data/toolTree.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 const USING_ID = 'learn-topic-using-uil4b'
 const HEADING = 'Why colour and type behave the way they do on screen.'
@@ -372,7 +373,7 @@ test.describe('Discover shares the hint component and keeps its own look', () =>
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     const hint = page.locator('.srf-hint')
     await expect(hint, 'Discover has one line under the heading').toHaveCount(1)
-    await expect(hint, 'it names what the libraries hold, so a visitor can tell them apart').toHaveText(/^Palettes, gradients, buttons, fonts and icons, ready to copy\.$/)
+    await expect(hint, 'it names what the libraries hold, so a visitor can tell them apart').toHaveText(`Palettes, gradients, ${isHeldRoute('/discover/buttons') ? '' : 'buttons, '}fonts and icons, ready to copy.`)
     await expect(hint, 'a visitor gets no library count').not.toHaveText(/\d/)
     await expect(hint, 'a visitor gets no "libraries open" count').not.toHaveText(/open/i)
     // Control: Learn's hint on the same component is not.

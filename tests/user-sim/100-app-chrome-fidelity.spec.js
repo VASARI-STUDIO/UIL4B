@@ -85,11 +85,11 @@ test.describe('the mega menus', () => {
       await page.getByRole('button', { name: `${name === 'Create' ? 'Tools' : name} menu` }).click()
       const menu = page.locator('#pnav-mega')
       await expect(menu).toBeVisible()
-      // One surface: nothing inside the tray paints its own box.
+      // One surface: nothing inside the tray paints its own box, apart from a tool's own picture.
       const boxes = await menu.evaluate((m) => [...m.querySelectorAll('*')].filter((el) => {
         const cs = getComputedStyle(el)
         const r = el.getBoundingClientRect()
-        return r.width > 200 && r.height > 120 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !el.closest('.pnav-prev')
+        return r.width > 200 && r.height > 120 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !el.closest('.pnav-prev, .mx-pic')
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
       await expect(menu.locator('.mx-note, .mx-foot, .mx-promo')).toHaveCount(0)

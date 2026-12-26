@@ -7,12 +7,13 @@
 // Phone twin: 376-v3-index-journeys-phone.spec.js.
 //
 // Expected values are written by hand where they are the design (what the
-// five doors are called and where they go, the route each tool link takes).
+// library doors are called and where they go, the route each tool link takes).
 // Where the page draws from data that changes (which four picks today, the
 // guide registry), the test reads the same facts off the page and checks the
 // page agrees with itself: the link carries the colours the plate shows.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { LEARN_ARTICLES, TOPICS } from '../../src/data/learnIndex.js'
 
 const DOORS = [
@@ -21,7 +22,7 @@ const DOORS = [
   { title: 'Button Library', path: '/discover/buttons' },
   { title: 'Font Gallery', path: '/create/font-gallery' },
   { title: 'Icon Library', path: '/create/icons' },
-]
+].filter((d) => !isHeldRoute(d.path))
 const TOOLS = { 'Gradient Generator': '/create/gradient', 'Palette': '/create/palette' }
 
 test.use({ viewport: { width: 1440, height: 900 } })
@@ -126,10 +127,10 @@ test.describe('Discover: what is ready today', () => {
     }
   })
 
-  test('2. each of the five doors opens by its plate, and Community is one line under them', async ({ page }) => {
+  test('2. each library door opens by its plate, and Community is one line under them', async ({ page }) => {
     watch(page, 'a designer picking a library')
     await go(page, '/discover')
-    await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(5)
+    await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(DOORS.length)
     // The doors read left to right, top to bottom, in the order of the design.
     const titles = await page.locator('.srf-door:not(.srf-door--today) .surface-card-title').allInnerTexts()
     // MUTATION: swap the Font and Icon doors in SurfaceIndex.jsx and this fails.
@@ -143,10 +144,10 @@ test.describe('Discover: what is ready today', () => {
       await expect(page).toHaveURL((u) => u.pathname === d.path)
       await page.goBack()
       await expect(page).toHaveURL((u) => u.pathname === '/discover')
-      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(5)
+      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(DOORS.length)
     }
 
-    // Community is a sentence, not a sixth door.
+    // Community is a sentence, not another door.
     const also = page.locator('.srf-also').first()
     await expect(also).toContainText('Also in Discover: Community.')
     await also.getByRole('link', { name: 'Community' }).click()
@@ -361,7 +362,7 @@ test.describe('Discover: what is ready today', () => {
   })
 
   for (const w of [1200, 768]) {
-    test(`9. at ${w} the four picks and five doors still open (${w === 1200 ? '4 across' : '2 by 2'})`, async ({ page }) => {
+    test(`9. at ${w} the four picks and library doors still open (${w === 1200 ? '4 across' : '2 by 2'})`, async ({ page }) => {
       watch(page, `a designer on a ${w}px screen`)
       await page.setViewportSize({ width: w, height: 900 })
       await go(page, '/discover')
@@ -385,7 +386,7 @@ test.describe('Discover: what is ready today', () => {
       // Back remounts Discover; the doors are only clickable once it has drawn again, as in test 2.
       await expect(page).toHaveURL((u) => u.pathname === '/discover')
       await expect(todayItems(page)).toHaveCount(4)
-      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(5)
+      await expect(page.locator('.srf-door:not(.srf-door--today)')).toHaveCount(DOORS.length)
       const door = doorFor(page, 'Icon Library')
       await clickMiddle(page, door.locator('.srf-plate'))
       await expect(page).toHaveURL((u) => u.pathname === '/create/icons')

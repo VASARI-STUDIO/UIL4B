@@ -20,10 +20,10 @@ export const GALLERY_FOR_TOOL = Object.freeze({
   emoji: 'icon-library',
 })
 
-// The order offered when nothing recent points anywhere.
+// The order offered when nothing recent points anywhere, less any library that is held back.
 export const DEFAULT_GALLERY_ORDER = Object.freeze([
   'palette-library', 'gradient-gallery', 'font-gallery', 'icon-library', 'button-library',
-])
+].filter((id) => DISCOVER_GROUPS.some((g) => g.id === id)))
 
 const onRoute = (path, route) => !!route && (path === route || path.startsWith(route + '/'))
 
