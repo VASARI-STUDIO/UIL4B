@@ -20,7 +20,7 @@
 //   the swatch hit area drops under 44px on a phone           -> "on a phone"
 //   the group row sets its own width and spills the panel     -> "stays inside the panel"
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, openGradientControls } from './helpers.js'
+import { go, watch, openTintControls } from './helpers.js'
 
 const PALETTE = ['#e4572e', '#17bebb', '#ffc914']
 // A Success the person chose; the untouched defaults show no Semantic group.
@@ -42,9 +42,11 @@ const TOOLS = [
     trigger: (page) => page.getByRole('button', { name: 'Pick base colour 1', exact: true }),
   },
   {
-    name: 'Gradient',
-    route: '/create/gradient',
-    trigger: (page) => page.locator('.cpk-trigger').first(),
+    name: 'Contrast',
+    route: '/create/contrast',
+    // The checker edits one side at a time, so the background side is chosen first.
+    prepare: (page) => page.getByRole('button', { name: /^Background/ }).click(),
+    trigger: (page) => page.getByRole('button', { name: 'Pick background colour', exact: true }),
   },
 ]
 const WIDTHS = [[390, 844], [1440, 900]]
@@ -54,7 +56,7 @@ const open = async (page, tool, width, height, value) => {
   await seed(page, value)
   await go(page, tool.route)
   if (tool.route === '/create/tint') await openTintControls(page)
-  if (tool.route === '/create/gradient') await openGradientControls(page)
+  await tool.prepare?.(page)
   const trigger = tool.trigger(page)
   await trigger.click()
   const panel = page.locator('.cpk-pop')
@@ -161,3 +163,21 @@ for (const tool of TOOLS) {
     }
   })
 }
+
+// Gradient has its own picker, in the side panel; it offers the same two lists.
+test('the Gradient stop picker lists palette and semantic colours, and a press applies one', async ({ page }) => {
+  watch(page, 'someone choosing a colour from their project')
+  await seed(page, design())
+  await go(page, '/create/gradient')
+  await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
+  const palette = page.getByRole('region', { name: 'Your palette' })
+  await expect(palette.getByRole('button')).toHaveCount(3)
+  const semantic = page.getByRole('region', { name: 'Semantic' })
+  await expect(semantic.getByRole('button')).toHaveCount(4)
+  const mine = palette.getByRole('button', { name: 'Use #17BEBB from your palette', exact: true })
+  await mine.click()
+  await expect(mine).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('textbox', { name: 'Colour value' })).toHaveValue('#17BEBB')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Select stop 2, #17BEBB/i })).toBeVisible()
+})

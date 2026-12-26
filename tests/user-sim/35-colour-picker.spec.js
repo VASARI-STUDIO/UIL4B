@@ -108,7 +108,7 @@ test.describe('colour picker', () => {
     await page.locator(FIELD).fill('rgb(67 56 224)')
     await page.locator(FIELD).press('Enter')
     await expect.poll(() => page.locator('.cpk-trigger-chip').first()
-      .evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(67 56 224)')
+      .evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(67, 56, 224)')
   })
 
   test('an unreadable value snaps back instead of destroying the colour', async ({ page }) => {
