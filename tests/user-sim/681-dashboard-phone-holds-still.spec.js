@@ -26,7 +26,9 @@ for (const [name, list, most] of CASES) {
     })
     await signIn(page, { plan: 'free', projects: [], docs: rows(list), slowReads: [{ path: 'sync/projects', ms: 1500 }] })
     await go(page, '/projects')
-    await expect(page.getByTestId('brand-rows')).toBeVisible({ timeout: 10_000 })
+    // The answer has landed once every project has its cover, or the empty account its New project tile.
+    if (list.length) await expect(page.locator('.ws li[data-project]')).toHaveCount(list.length, { timeout: 10_000 })
+    else await expect(page.locator('.ws [data-new]')).toBeVisible({ timeout: 10_000 })
     await page.waitForTimeout(1500)
     const shifts = await page.evaluate(() => window.__shifts)
     const total = shifts.reduce((sum, s) => sum + s.v, 0)

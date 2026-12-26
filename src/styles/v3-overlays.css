@@ -99,6 +99,7 @@
 :root .ov-dialog-x:hover { background: color-mix(in srgb, var(--t0) 12%, transparent); color: var(--t0); }
 :root .ui-modal-title,
 :root .ov-dialog-title { min-width: 0; overflow-wrap: anywhere; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+:root .ov-dialog-title { line-height: 26px; hyphens: auto; }
 
 /* Secondary pill inside an overlay is a tonal fill, not an outlined one. */
 :root :is(.ui-modal, .fb-modal, .fnote, .fgd, .ov-dialog, .ov-sheet) .ui-pill-out {
@@ -184,30 +185,8 @@
 .ov-dialog-title { margin: 0 0 8px; color: var(--t0); }
 .ov-dialog-text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--t1); text-wrap: pretty; }
 .ov-dialog-text strong { color: var(--t0); font-weight: 600; }
-.ov-nowrap { white-space: nowrap; }
-.ov-dialog-field {
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  margin-top: 16px;
-  padding: 0 16px;
-  font: inherit;
-  font-size: 15px;
-  color: var(--t0);
-  border: 0;
-  border-radius: var(--ov-r-row);
-  background: var(--ov-tone);
-}
-.ov-dialog-field:focus-visible { outline: 2px solid var(--t0); outline-offset: 2px; }
-/* The error slot keeps its height so the dialog does not jump. */
-.ov-dialog-error { min-height: 22px; margin: 12px 0 0; font-size: 13px; line-height: 22px; color: var(--danger); }
 .ov-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .ov-dialog-foot .ui-pill { min-height: 44px; padding: 0 18px; font-size: 14px; }
-/* The destructive action is a tonal pill with danger text. */
-:root .ov-act-danger { color: var(--danger); background: var(--ov-tone); }
-:root .ov-act-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--t0) 12%, transparent); }
-:root .ov-act-danger:disabled { opacity: .7; cursor: not-allowed; }
 @media (max-width: 767px) {
   .ov-layer { padding: 0; }
   .ov-dialog-foot { flex-direction: column-reverse; align-items: stretch; }

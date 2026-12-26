@@ -46,7 +46,7 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
         watch(page, `someone saving a ${tool} on a phone`)
         await go(page, `/create/${tool}`)
         await page.getByRole('button', { name: 'Save or share' }).first().tap()
-        const menu = page.locator(`${root} .plb-savemenu`)
+        const menu = page.locator(tool === 'palette' ? '.sav' : `${root} .plb-savemenu`)
         await expect(menu).toBeVisible()
         const top = await fadesOnlyWhileMore(menu)
         if (height === 664) expect(top.below, 'the whole list fits on a usual phone screen').toBeLessThanOrEqual(4)

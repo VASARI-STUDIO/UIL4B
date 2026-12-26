@@ -56,6 +56,7 @@
 //   gradient.css `.grd .grd-copy-size { visibility: hidden }` -> `display: none`
 //       -> "the Copy button keeps one width ..." and the height test
 import { test, expect } from './base.js'
+import { newProjectField } from './save-panel.js'
 import { go, signIn, watch, continueWithEmail, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
@@ -313,7 +314,7 @@ test.describe('saving a gradient to the account', () => {
 
 test.describe('Save or share on the palette (same component)', () => {
   const PALETTE = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
-  const paletteMenu = (page) => page.getByRole('dialog', { name: 'Save, share and export this palette' })
+  const paletteMenu = (page) => page.locator('.sav')
 
   // MUTATION: see the header ("PaletteBuilder.jsx doSave ... saveProject(name)").
   test('a visitor who signs in at the gate gets the palette saved once, with no reload', async ({ page }) => {
@@ -321,13 +322,16 @@ test.describe('Save or share on the palette (same component)', () => {
     await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
     await go(page, PALETTE)
     await saveButton(page).click()
-    await paletteMenu(page).getByLabel('Project name').fill('Late palette')
-    await paletteMenu(page).getByRole('button', { name: 'Save', exact: true }).click()
+    // Signed out there is no name field yet: the panel asks for the account first.
+    await paletteMenu(page).getByRole('button', { name: 'Log in to save' }).click()
     await logInAtTheGate(page)
+    await paletteMenu(page).getByLabel('New project').fill('Late palette')
+    await paletteMenu(page).getByRole('button', { name: 'Save', exact: true }).click()
 
     await expect(toastOf(page), 'the save that was waiting on the account never ran').toContainText('Project saved')
     await expect(page.getByTestId('palette-save-refusal')).toHaveCount(0)
-    await expect(paletteMenu(page)).toHaveCount(0)
+    // The panel stays open, back on its first step.
+    await expect(paletteMenu(page)).toHaveAttribute('aria-label', 'Save or share')
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
     const saved = await storedProjects(page)
     expect(saved, 'the hand-off saved other than exactly once').toHaveLength(1)
@@ -341,11 +345,11 @@ test.describe('Save or share on the palette (same component)', () => {
     await signIn(page, { plan: 'free' })
     await go(page, PALETTE)
     await saveButton(page).click()
-    const field = paletteMenu(page).getByLabel('Project name')
+    const field = await newProjectField(page)
     await field.fill('')
     await paletteMenu(page).getByRole('button', { name: 'Save', exact: true }).click()
 
-    await expect(paletteMenu(page).getByRole('alert')).toHaveText('Name the project to save it.')
+    await expect(paletteMenu(page).getByRole('alert')).toHaveText('Give the project a name.')
     await expect(field).toHaveAttribute('aria-invalid', 'true')
     await expect(paletteMenu(page)).toBeVisible()
     expect(await storedProjects(page)).toHaveLength(0)
@@ -359,7 +363,7 @@ test.describe('Save or share on the palette (same component)', () => {
     await signIn(page, { plan: 'free' })
     await go(page, PALETTE)
     await saveButton(page).click()
-    await paletteMenu(page).getByLabel('Project name').fill('Harbour palette')
+    await (await newProjectField(page)).fill('Harbour palette')
     await page.keyboard.press('Enter')
     await expect(toastOf(page)).toContainText('Project saved')
     expect((await storedProjects(page)).map((p) => p.name)).toEqual(['Harbour palette'])
@@ -1020,7 +1024,7 @@ const LOCK_NOTE = '.grd-note'
 const STOP_SWATCH = '.grd-stop-swatch'
 const PRO_PROMPT = 'Make this gradient your own'
 const PALETTE_URL = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
-const paletteMenuOf = (page) => page.getByRole('dialog', { name: 'Save, share and export this palette' })
+const paletteMenuOf = (page) => page.locator('.sav')
 
 test.describe('copied links open editable, library hand-offs stay locked', () => {
   // MUTATION: GradientGenerator.jsx `setFromLibrary(!incoming.link)` -> `setFromLibrary(true)`
@@ -1144,19 +1148,26 @@ test.describe('Save waits for the account', () => {
       await go(page, t.url)
       await saveButton(page).click()
       const menu = t.dialog(page)
-      const save = menu.getByRole('button', { name: 'Save', exact: true })
+      // The palette panel holds its first-step button until the account answers.
+      const shared = t.tool === 'palette'
+      let save = menu.getByRole('button', { name: shared ? 'Checking your account…' : 'Save', exact: true })
       await expect(save).toBeVisible()
       await expect(save, 'still checking the account').toBeDisabled()
       await expect(save).toHaveAttribute('aria-busy', 'true')
 
       // Enter in the field is the other way to press Save; it must not reach the
       // sign-in prompt a signed-in person would never have met.
-      await menu.getByLabel('Project name').fill('Too early')
+      if (!shared) await menu.getByLabel('Project name').fill('Too early')
       await page.keyboard.press('Enter')
       await expect(page.locator('#ui-login-title')).toHaveCount(0)
       expect(await storedProjects(page)).toHaveLength(0)
 
       // The account answers: Save is live and saves without any sign-in.
+      if (shared) {
+        await expect(menu.getByRole('button', { name: 'Save to a project' })).toBeEnabled({ timeout: 10000 })
+        await (await newProjectField(page)).fill('Too early')
+        save = menu.getByRole('button', { name: 'Save', exact: true })
+      }
       await expect(save).toBeEnabled({ timeout: 10000 })
       await expect(save).not.toHaveAttribute('aria-busy', /.*/)
       await save.click()
@@ -1191,12 +1202,14 @@ test.describe('a repeat Save with an empty name', () => {
       await go(page, t.url)
       await saveButton(page).click()
       const menu = t.dialog(page)
-      const field = menu.getByLabel('Project name')
+      const shared = t.tool === 'palette'
+      const field = shared ? await newProjectField(page) : menu.getByLabel('Project name')
+      const refused = shared ? 'Give the project a name.' : 'Name the project to save it.'
       const save = menu.getByRole('button', { name: 'Save', exact: true })
       await field.fill('')
       await save.click()
       const alert = menu.getByRole('alert')
-      await expect(alert).toHaveText('Name the project to save it.')
+      await expect(alert).toHaveText(refused)
       await expect(field, 'the first refusal sends focus to the field').toBeFocused()
 
       // Keep a handle on this very alert: a screen reader reads a NEW one.
@@ -1204,7 +1217,7 @@ test.describe('a repeat Save with an empty name', () => {
       // The person moves on to the button again; the same refusal is already showing.
       await save.click()
       await expect(field, 'the repeat press sends focus back to the field').toBeFocused()
-      await expect(alert).toHaveText('Name the project to save it.')
+      await expect(alert).toHaveText(refused)
       expect(await first.evaluate((n) => n.isConnected), 'the old alert was replaced by a new one').toBe(false)
       expect(await storedProjects(page)).toHaveLength(0)
 
@@ -1246,10 +1259,13 @@ test.describe('the sign-up stash', () => {
       await signIn(page, { plan: 'free', lateSignIn: true, returning: false })
       await go(page, t.url)
       await saveButton(page).click()
-      await t.dialog(page).getByLabel('Project name').fill('Held name')
-      await t.dialog(page).getByRole('button', { name: 'Save', exact: true }).click()
+      // The palette panel asks for the account before there is a name field, so it holds no name.
+      const shared = t.tool === 'palette'
+      const ask = t.dialog(page).getByRole('button', { name: shared ? 'Log in to save' : 'Save', exact: true })
+      if (!shared) await t.dialog(page).getByLabel('Project name').fill('Held name')
+      await ask.click()
       await expect(page.locator('#ui-login-title')).toBeVisible()
-      expect(await stash(page), 'the name is stashed before the account is asked for').toMatchObject({ tool: t.tool, name: 'Held name' })
+      expect(await stash(page), 'the save is stashed before the account is asked for').toMatchObject({ tool: t.tool, name: shared ? '' : 'Held name' })
 
       // Cancelled: nothing may be left to reopen a menu the person walked away from.
       await page.keyboard.press('Escape')
@@ -1257,8 +1273,12 @@ test.describe('the sign-up stash', () => {
       expect(await stash(page), 'a cancelled sign-in drops it').toBeNull()
 
       // Signed in at the gate: the save runs, and the stash goes with it.
-      await t.dialog(page).getByRole('button', { name: 'Save', exact: true }).click()
+      await ask.click()
       await logInAtTheGate(page)
+      if (shared) {
+        await t.dialog(page).getByLabel('New project').fill('Held name')
+        await t.dialog(page).getByRole('button', { name: 'Save', exact: true }).click()
+      }
       await expect(toastOf(page)).toContainText('Project saved')
       expect(await stash(page), 'a save that ran leaves nothing to reopen').toBeNull()
     })

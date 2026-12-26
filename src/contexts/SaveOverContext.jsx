@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Dialog from '../components/overlay/Dialog'
 import { useAuth } from './AuthContext'
 import { useProject } from './ProjectContext'
@@ -15,6 +15,15 @@ import { listNames } from '../utils/projectOverwrite'
 // `onDone(result)` hears 'empty', 'same', 'saved', 'held' (this browser refused the write) or
 // 'undone'. It is not called for a cancel or an error. Mounted above the routes, so the dialog
 // and the Undo outlive the menu or page that asked.
+//
+// A panel that asks in its own place reads `saveOver.plan(project, opts)`, asks, then calls
+// `saveOver(project, { ...opts, confirmed: plan })`. No dialog and no error message then: the
+// call answers { status: 'saved' | 'held' | 'same' | 'empty' | 'error' | 'ask' }, with the
+// error, or with the new plan when what would be replaced has changed since it was read.
+// `saveOver.say` is the save message, which knows when the browser held the write back.
+
+// What a plan makes the person agree to before it may be written.
+const agreed = (plan) => (plan && !plan.own ? listNames(plan.replaced) : '')
 
 const SaveOverContext = createContext(null)
 
@@ -33,11 +42,16 @@ export function SaveOverProvider({ toast, children }) {
 
   const commit = useCallback((project, opts, plan) => {
     let undo
-    try { undo = overwriteProject(project.id, { keepMissing: opts.keepMissing, patch: opts.patch }) } catch (err) { toast(err.message, 'error'); return }
-    if (!undo) { toast('Sign in to save projects', 'error'); return }
+    const refused = (error) => {
+      if (opts.confirmed === undefined) toast(error.message, 'error')
+      return { status: 'error', error }
+    }
+    try { undo = overwriteProject(project.id, { keepMissing: opts.keepMissing, patch: opts.patch }) } catch (err) { return refused(err) }
+    if (!undo) return refused(new Error('Sign in to save projects'))
     // An earlier save's Undo no longer applies.
     if (lastUndo.current) window.dispatchEvent(new CustomEvent('uil4b:toast-dismiss', { detail: { onAction: lastUndo.current } }))
-    opts.onDone?.(projectsHeld() ? 'held' : 'saved')
+    const status = projectsHeld() ? 'held' : 'saved'
+    opts.onDone?.(status)
     const onAction = () => {
       try { undo() } catch (err) { toast(err.message, 'error'); return }
       opts.onDone?.('undone')
@@ -46,10 +60,18 @@ export function SaveOverProvider({ toast, children }) {
     lastUndo.current = onAction
     const words = plan?.own ? `Updated: ${project.name}` : `Saved over “${project.name}”.${plan?.kept.length ? ` Its ${listNames(plan.kept)} stayed.` : ''}`
     sayProjectKept(toast, words, 'success', { action: { label: 'Undo', onAction, returns: true } })
+    return { status }
   }, [overwriteProject, projectsHeld, sayProjectKept, toast])
 
   const saveOver = useCallback((project, opts = {}) => {
     const plan = overwritePlan(project.id, opts)
+    if (opts.confirmed !== undefined) {
+      if (plan?.empty) return { status: 'empty' }
+      if (plan?.unchanged) return { status: 'same' }
+      // Another tab may have saved since the person was asked: ask again if the answer differs.
+      if (agreed(plan) && agreed(plan) !== agreed(opts.confirmed)) return { status: 'ask', plan }
+      return commit(project, opts, plan)
+    }
     if (plan?.empty) {
       toast(`You haven’t made any changes yet, so “${project.name}” is still as you saved it.`, 'info')
       opts.onDone?.('empty')
@@ -58,7 +80,15 @@ export function SaveOverProvider({ toast, children }) {
       opts.onDone?.('same')
     } else if (plan && !plan.own && plan.replaced.length) setAsking({ project, opts, plan })
     else commit(project, opts, plan)
+    return undefined
   }, [commit, overwritePlan, toast])
+
+  // Nothing here runs during render: these are called from presses.
+  // eslint-disable-next-line react-hooks/refs
+  const api = useMemo(() => Object.assign((project, opts) => saveOver(project, opts), {
+    plan: (project, opts) => overwritePlan(project.id, opts),
+    say: (message, ...rest) => sayProjectKept(toast, message, ...rest),
+  }), [saveOver, overwritePlan, sayProjectKept, toast])
 
   const onReplace = () => {
     const { project, opts, plan: shown } = asking
@@ -71,7 +101,7 @@ export function SaveOverProvider({ toast, children }) {
   }
 
   return (
-    <SaveOverContext.Provider value={saveOver}>
+    <SaveOverContext.Provider value={api}>
       {children}
       <Dialog
         open={!!asking}

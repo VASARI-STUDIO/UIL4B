@@ -7,7 +7,6 @@ import { autoTonalFromSeed, contrastRatio } from './colors'
 import { colorName } from './paletteNames'
 import { tintsFor } from './projectTints'
 import { BRAND, BLUE, BLUE_700, KIT_COLOURS, SAMPLE_PAGE, TYPE } from '../components/home/uil4bKit'
-import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from '../components/home/homeExportsImages'
 
 /** The two inks a swatch's own text can take: the app's dark and light roles. */
 export const INK_DARK = '#060607'
@@ -23,9 +22,8 @@ export const DEFAULT_PROJECT_NAME = 'My brand kit'
 
 // ── Sample brand ────────────────────────────────────────────────────────────
 // UI L4B's own kit (src/components/home/uil4bKit.js), shown as a sample and labelled as one. A brand's
-// `colors` are its own, action colour first. `renders` are ids in HOME_EXPORT_IMAGES;
-// a brand with none shows no export strip.
-const brand = (id, name, colors, hf, hw, bf, bw, line, para, renders = []) => ({
+// `colors` are its own, action colour first.
+const brand = (id, name, colors, hf, hw, bf, bw, line, para) => ({
   id,
   name,
   action: colors[0][1],
@@ -34,7 +32,6 @@ const brand = (id, name, colors, hf, hw, bf, bw, line, para, renders = []) => ({
   body: { family: bf, weight: bw },
   line,
   para,
-  renders,
 })
 
 const UIL4B_COLOURS = KIT_COLOURS.map(({ name, hex }) => [name, hex]).concat([['Blue 700', BLUE_700]])
@@ -42,8 +39,7 @@ const UIL4B_COLOURS = KIT_COLOURS.map(({ name, hex }) => [name, hex]).concat([['
 export const BRANDS = Object.freeze([
   brand('uil4b', BRAND, UIL4B_COLOURS,
     TYPE.family, TYPE.headingWeight, TYPE.family, 400,
-    SAMPLE_PAGE.tagline, SAMPLE_PAGE.lead,
-    ['brandkit-palette', 'book-screen']),
+    SAMPLE_PAGE.tagline, SAMPLE_PAGE.lead),
 ])
 
 /** The brand the picker lists first: its pair is the first pair, so only a brand after it adds its own. */
@@ -80,6 +76,12 @@ export function ownPair(b) {
   }
 }
 
+/** How a pair reads in the list: the heading face, then what goes with it. */
+export function pairLabel(p) {
+  const { family } = p.heading
+  return { name: family, note: p.body.family === family ? `${family}, for everything` : `with ${p.body.family}` }
+}
+
 /** The pairs to offer: the first brand's own pair is the first list entry, so only a later brand adds theirs. */
 export function pairsFor(b) {
   return b && b.id !== FIRST_BRAND.id ? [ownPair(b), ...PAIRS] : PAIRS
@@ -89,6 +91,12 @@ export function pairsFor(b) {
 export const defaultPairId = (b) => (b && b.id !== FIRST_BRAND.id ? 'own' : 'p1')
 
 // ── Colour ──────────────────────────────────────────────────────────────────
+
+/** Colours to start from for someone who has none yet. */
+export const TRY_COLOURS = Object.freeze([
+  ['#D9472B', 'Red'], ['#E0A100', 'Amber'], ['#0A7F5E', 'Green'],
+  ['#0F6FDE', 'Blue'], ['#6B3FD4', 'Purple'], ['#C2356B', 'Pink'],
+].map(([hex, name]) => Object.freeze({ hex, name })))
 
 /** `#RRGGBB` (upper case) from six hex digits with or without the `#`, or null. */
 export function normHex(text) {
@@ -150,35 +158,14 @@ export function specimenColours(cols) {
   return { ground: byLight[0].hex, ink: byLight[byLight.length - 1].hex, action: cols[0].hex }
 }
 
-/** The cover headline's size in px, from how long the project name is. */
-export function coverSize(name) {
-  const n = [...name.trim()].length
-  if (n <= 17) return 61
-  if (n <= 21) return 49
-  return 39
-}
+// ── Export pictures ─────────────────────────────────────────────────────────
 
-// ── Export renders ──────────────────────────────────────────────────────────
-
-const RENDER_LABELS = {
-  'brandkit-palette': 'palette page',
-  'book-screen': 'brand book',
-}
-
-/** The sample renders for a brand, as image props; empty when the brand has none. */
-export function rendersFor(b) {
-  return (b?.renders || []).map((id) => {
-    const image = HOME_EXPORT_IMAGES[id]
-    return {
-      id,
-      label: RENDER_LABELS[id] || id,
-      src: homeExportSrc(id, 'webp'),
-      srcSet: homeExportSrcSet(id, 'webp'),
-      width: image.width,
-      height: image.height,
-    }
-  })
-}
+/** Sample pages of UI L4B's own export, shown on the last step. */
+export const EXPORT_PICTURES = Object.freeze([
+  ['p01', 'Cover page of a brand guidelines export'],
+  ['p11', 'Type page of a brand guidelines export'],
+  ['p17', 'Shared images page of a brand guidelines export'],
+].map(([file, alt]) => ({ src: `/export-kits/toolbook/16x9/${file}.webp`, alt })))
 
 // ── What Save writes ────────────────────────────────────────────────────────
 

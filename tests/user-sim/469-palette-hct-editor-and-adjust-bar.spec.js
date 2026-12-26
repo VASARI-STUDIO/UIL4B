@@ -82,12 +82,13 @@ test.describe('The Adjust bar', () => {
       await expect(page.locator('.plb-adjust')).toBeVisible()
       await expect(page.locator('.plb-adjust .plb-copycss'), `${width}px`).toHaveCount(0)
       await page.getByRole('button', { name: 'Save or share' }).click()
-      await expect(page.getByRole('button', { name: 'Copy CSS variables', exact: true }), `${width}px`).toBeVisible()
+      await expect(page.locator('.sav').getByRole('button', { name: 'Copy CSS', exact: true }), `${width}px`).toBeVisible()
+      // Show is offered at every width.
       const show = page.getByRole('button', { name: 'Show CSS', exact: true })
-      await expect(show, `${width}px`).toHaveCount(phone ? 1 : 0)
+      await expect(show, `${width}px`).toHaveCount(1)
       if (phone) {
         await show.click()
-        await expect(page.getByRole('dialog', { name: 'Palette CSS' })).toBeVisible()
+        await expect(page.getByRole('dialog', { name: 'CSS', exact: true })).toBeVisible()
       }
     }
   })

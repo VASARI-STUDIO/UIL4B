@@ -6,6 +6,17 @@
    than 20px above the run's least, and the next run starts from its own least.
    Measured with every section mounted, at each width from 320 to 1920. */
 .dsh-bookmarks  { min-height: 929px; }
+/* The bookmarks are held still for this much extra scroll while their names run into the app
+   (useGathered.js). It is 0 where the heading and the names don't fit under the bar together, with
+   enlarged text and with reduced motion. Their stand-in holds the same room, below its own height. */
+.spectrum-home { --bm-travel: 0px; }
+@media (min-width: 768px) and (min-height: 648px) { .spectrum-home { --bm-travel: 640px; } }
+@media (max-width: 767px) and (min-height: 584px) { .spectrum-home { --bm-travel: 460px; } }
+/* A very wide screen draws the section larger, so it needs a taller one. */
+@media (min-width: 2000px) and (max-height: 859px), (min-width: 2400px) and (max-height: 1119px) { .spectrum-home { --bm-travel: 0px; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .spectrum-home { --bm-travel: 0px; } }
+html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-travel: 0px; }
+.dsh-bookmarks  { box-sizing: content-box; padding-bottom: var(--bm-travel, 0px); }
 /* Try: 4212 + (4 x 64 - 44); tablet midpoint: (4751 + 4347 + (4 x 56 - 44)) / 2. */
 .dsh-try        { min-height: 4150px; }
 .dsh-exports    { min-height: 2725px; }

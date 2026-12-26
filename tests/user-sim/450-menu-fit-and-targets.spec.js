@@ -76,10 +76,12 @@ for (const [width, height, floor] of [[1440, 900, 36], [390, 844, 44]]) {
     for (const route of ['/create/palette', '/create/gradient']) {
       await go(page, route)
       await page.getByRole('button', { name: 'Save or share' }).first().click()
-      const menu = page.locator('.plb-savemenu')
+      // Palette has the shared panel; Gradient keeps its own menu.
+      const shared = route === '/create/palette'
+      const menu = page.locator(shared ? '.sav' : '.plb-savemenu')
       await expect(menu).toBeVisible()
       await page.waitForTimeout(400)
-      const heights = await menu.locator('.plb-menu-item').evaluateAll((els) => els
+      const heights = await menu.locator(shared ? '.sav-mi, .sav-show, .sav-go button' : '.plb-menu-item').evaluateAll((els) => els
         .map((el) => ({ text: el.textContent.trim().slice(0, 30), h: el.getBoundingClientRect().height })))
       expect(heights.length, `no rows in Save or share on ${route}`).toBeGreaterThan(0)
       expect(heights.filter((x) => x.h < floor - 0.5), `rows under ${floor}px on ${route}`).toEqual([])

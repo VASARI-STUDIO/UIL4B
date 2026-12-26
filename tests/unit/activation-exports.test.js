@@ -147,20 +147,21 @@ test('the ordinary copy affordances are NOT counted as activations', () => {
   const plainCopies = (pb.match(/onCopy\?\.\(/g) || []).length
   assert.ok(plainCopies >= 5, `expected PaletteBuilder's lookup copies to stay on onCopy, found ${plainCopies}`)
   assert.match(pb, /onCopy\?\.\(adjusted\[i\](\.toUpperCase\(\))?\)/, 'copying one hex must stay a lookup')
-  assert.match(pb, /onCopy\?\.\(shareLink\(\)\)/, 'copying a share link must stay a lookup')
+  assert.match(pb, /onCopy\?\.\(shareLink\(\)[,)]/, 'copying a share link must stay a lookup')
 
   const ts = stripComments(read('src/pages/TypeScale.jsx'))
   assert.match(ts, /onCopy\?\.\(fontImportLine\(importUrl\)\)/, 'copying the font import URL must stay a lookup')
 })
 
 test('the palette routes both of its CSS buttons through the single hook', () => {
-  // "Copy CSS variables" in the save menu and "Copy CSS" in the footer are the
-  // same export reached two ways, so they share one function rather than each
-  // calling the hook.
+  // The panel's Copy CSS row, and the button on its "Show" step, run the same
+  // function, so the export is counted however it is reached.
   const pb = stripComments(read('src/pages/PaletteBuilder.jsx'))
-  assert.match(pb, /const copyCssExport = \(\) => onExport\?\.\(cssExport\)/)
-  assert.match(pb, /copyCssExport\(\); closeSaveMenu\(\)/, 'the save menu must use it')
-  // The Adjust bar is a fine-tuner and carries no Copy CSS button; the save menu is the one place it lives.
+  assert.match(pb, /const copyCssExport = \(options\) => onExport\?\.\(cssExport, options\)/)
+  assert.match(pb, /id: 'css'[^\n]*run: \(\) => copyCssExport\(\{ quiet: 'all' \}\)/, 'the panel row must use it')
+  // Show's own button presses the same row, so it cannot copy by another path.
+  assert.match(read('src/components/save-share/Rows.jsx'), /onClick=\{\(\) => run\.press\(row\)\}>\s*\{state === 'done'/)
+  // The Adjust bar is a fine-tuner and carries no Copy CSS button; the panel is the one place it lives.
   assert.doesNotMatch(pb, /onClick=\{copyCssExport\}>\s*(<(Ico\w+|ToolIcon)[^>]*\/>\s*)?(<span>)?Copy CSS</, 'the Adjust bar has no Copy CSS button')
   assert.equal((pb.match(/onCopy\?\.\(cssExport\)/g) || []).length, 0, 'no CSS export may bypass the hook')
 })

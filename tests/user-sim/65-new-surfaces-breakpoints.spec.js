@@ -471,10 +471,8 @@ test('/settings · at 320 the profile row and the Theme row both stay inside the
 })
 
 test('/projects · the open-project control is at least 24px tall at 390 and 1440', async ({ browser }) => {
-  // The dashboard's way into a project is the latest sheet's "Open project" link (a ghost pill, or a text link
-  // on a phone). WCAG 2.5.8 sets 24px as the floor for a pointer target; the old title control sat at 21px.
-  //
-  // MUTATION: height under 24px on .db-ghost or .db-opent in dashboard.css — the failing width names it.
+  // A project is opened by its cover, and its menu button sits beside it. WCAG 2.5.8 sets 24px as the floor for
+  // a pointer target.
 
   test.setTimeout(60_000)
   const failures = []
@@ -486,14 +484,14 @@ test('/projects · the open-project control is at least 24px tall at 390 and 144
     watch(page, `a designer opening a project card on a ${width}px screen`)
     await signIn(page, { plan: 'free', projects: 2 })
     await go(page, '/projects')
-    // The latest sheet sits in a folded "Latest brand: parts and links" disclosure; a person opens it first.
-    await page.locator('details.dc-kitd > summary').click()
-    const name = page.locator('a[aria-label^="Open project"]:visible').first()
-    await expect(name).toBeVisible()
-    await settle(page)
-    const h = await name.evaluate((el) => +el.getBoundingClientRect().height.toFixed(1))
+    for (const selector of ['.ws li[data-project] > a', '.ws li[data-project] .ws-more']) {
+      const control = page.locator(selector).first()
+      await expect(control).toBeVisible()
+      await settle(page)
+      const h = await control.evaluate((el) => +el.getBoundingClientRect().height.toFixed(1))
+      if (h < 24) failures.push(`${width}px ${selector}: ${h}px`)
+    }
     await ctx.close()
-    if (h < 24) failures.push(`${width}px: ${h}px`)
   }
-  expect(failures, `title control under the 24px floor:\n  ${failures.join('\n  ')}`).toEqual([])
+  expect(failures, `project control under the 24px floor:\n  ${failures.join('\n  ')}`).toEqual([])
 })

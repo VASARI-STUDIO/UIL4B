@@ -80,7 +80,7 @@ test.describe('a file needs a free account', () => {
       'the palette board did not render').toBeGreaterThan(2)
 
     await page.getByRole('button', { name: 'Save or share' }).click()
-    const menu = page.locator('.plb-savemenu')
+    const menu = page.locator('.sav')
     await expect(menu, 'the menu asked for an account before it would open. It holds three '
       + 'Copy rows, and copying is free forever.').toBeVisible({ timeout: 10000 })
     expect(await page.evaluate(() => !!document.querySelector('#ui-login-title')),
@@ -88,12 +88,12 @@ test.describe('a file needs a free account', () => {
 
     // The three Copy rows are reachable signed out. That is the half that was
     // broken, so it is asserted by name rather than by count.
-    const copyRows = await menu.locator('.plb-menu-item').filter({ hasText: /copy/i }).allTextContents()
+    const copyRows = await menu.locator('.sav-mi').filter({ hasText: /copy/i }).allTextContents()
     expect(copyRows.length, `the menu exposes no Copy rows: ${JSON.stringify(copyRows)}`)
       .toBeGreaterThanOrEqual(3)
 
     // And Save is what asks.
-    await menu.getByRole('button', { name: 'Save', exact: true }).click()
+    await menu.getByRole('button', { name: 'Log in to save' }).click()
     await expect(page.locator('#ui-login-title'),
       'Save did not ask for an account')
       .toHaveText(/create your free account/i, { timeout: 10000 })

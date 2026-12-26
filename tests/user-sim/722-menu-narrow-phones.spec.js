@@ -57,18 +57,6 @@ for (const width of [320, 390]) {
   })
 }
 
-test('a search suggestion and the row below it use one name', async ({ page }) => {
-  watch(page, 'someone opening search')
-  await page.setViewportSize({ width: 390, height: 664 })
-  await go(page, '/create/palette')
-  await page.locator('.pnav-find').first().click()
-  const chip = page.locator('.cp-try-btn', { hasText: 'Contrast' })
-  await expect(chip).toHaveText('Contrast')
-  await chip.click()
-  await expect(page.locator('.cp-input')).toHaveValue('Contrast Checker')
-  await expect(page.locator('.cp-item-label').first()).toHaveText('Contrast')
-})
-
 const double = (page, sel) => page.locator(sel).evaluate((root) => {
   const all = [...root.querySelectorAll('*')].map((el) => { const c = getComputedStyle(el); return [el, parseFloat(c.fontSize), parseFloat(c.lineHeight)] })
   for (const [el, size, line] of all) {

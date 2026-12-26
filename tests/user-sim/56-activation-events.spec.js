@@ -115,7 +115,7 @@ test.describe('activation fires from the export, not from its neighbours', () =>
 
     // THE EXPORT. Same clipboard, same toast — one of them is the artefact.
     await page.getByRole('button', { name: 'Save or share' }).click()
-    const copyCss = page.getByRole('button', { name: 'Copy CSS variables', exact: true })
+    const copyCss = page.locator('.sav').getByRole('button', { name: 'Copy CSS', exact: true })
     await expect(copyCss, 'the export control is in the Save or share menu').toBeVisible()
     await copyCss.click()
     // The clipboard now holds the whole palette as custom properties, not a hex.

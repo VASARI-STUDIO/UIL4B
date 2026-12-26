@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import useOnline from '../hooks/useOnline'
 
 // The app-level "your connection is the problem" signal.
@@ -37,6 +38,7 @@ function CloudOffIcon() {
 
 export default function OfflineBanner() {
   const online = useOnline()
+  const { pathname } = useLocation()
   if (online) return null
 
   return (
@@ -44,8 +46,13 @@ export default function OfflineBanner() {
       <CloudOffIcon />
       <p className="offline-banner-text">
         <strong>You’re offline.</strong>{' '}
-        Tools you’ve already opened keep working.
-        The AI tools, the font catalogue and Discover need a connection.
+        {/* The dashboard answers one question, briefly, so the projects stay on the first screen. */}
+        {pathname === '/projects' ? 'Changes are kept on this device.' : (
+          <>
+            Tools you’ve already opened keep working.
+            The AI tools, the font catalogue and Discover need a connection.
+          </>
+        )}
       </p>
     </div>
   )

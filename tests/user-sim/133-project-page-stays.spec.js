@@ -84,5 +84,5 @@ test('an id the account does not have stays on its address and says the project 
   await expect(page).toHaveURL(/\/projects\/no-such-project$/)
   await page.getByRole('link', { name: 'Open your workspace' }).click()
   await expect(page).toHaveURL(/\/projects$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
 })

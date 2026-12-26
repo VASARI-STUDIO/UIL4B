@@ -88,6 +88,18 @@ export function extraRamps(design) {
 }
 
 /**
+ * The oldest kept ramp, when saving `board` over `saved` would push it out to make room for a new
+ * one; otherwise null.
+ */
+export function droppedRamp(saved, board) {
+  const had = keptRamps(saved)
+  const next = keptRamps(board)
+  const inNext = (r) => next.some((n) => sameHex(n.from, r.from))
+  const added = next.some((n) => !had.some((r) => sameHex(r.from, n.from)))
+  return had.length >= MAX_KEPT && added && !inNext(had[0]) ? had[0] : null
+}
+
+/**
  * What "Save to project" on the Tint tool changes in the saved copy, and which
  * of three things that was:
  *   first  the project had no palette, so `hex` becomes its first colour
