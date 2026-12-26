@@ -300,6 +300,27 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 }
 .tn[data-layout="tab"] .tn-cv { width: 16px; }
 
+/* A finger on a tablet gets 44 by 44; a mouse keeps the drawn sizes. Width comes from the lightness bar, height from the row. */
+@media (pointer: coarse) and (min-width: 48em) {
+  .tn.tn:not([data-layout="phone"]) :is(.tn-entry .tn-ib, .tn-entry .tf-more, .tn-yacts .tf-b, .tn-stripmore .tf-b) { width: 44px !important; height: 44px !important; }
+  .tn.tn:not([data-layout="phone"]) .menu-select-trigger.tn-pickstep { min-height: 44px; margin-block: -9px; }
+  .tn.tn:not([data-layout="phone"]) .tn-entry input { height: 44px !important; }
+  .tn.tn:not([data-layout="phone"]) .tn-tabs button { min-width: 44px; height: 44px; }
+  .tn.tn[data-layout="tab"] .tn-entry { height: auto; }
+  .tn.tn[data-layout="tab"]:not(.tn-large) .tn-hexrow { width: 204px; }
+  .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-hexrow { width: 188px; }
+  .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 224px; }
+  .tn.tn[data-layout="tab"][data-many][data-picking]:not(.tn-large) .tn-hexrow { width: 224px; }
+  .tn.tn[data-layout="tab"][data-many][data-picking] .tn-graph { display: none; }
+  .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-c { padding-inline: 8px; }
+  .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-crs { margin-left: 4px; }
+  .tn.tn[data-layout="tab"][data-many]:not([data-picking]) .tn-crs { margin-left: 4px; }
+  .tn.tn[data-layout="desk"] .tn-dock { height: auto; }
+  .tn.tn[data-layout="desk"] .tn-hexrow { height: auto; min-height: 58px; }
+  .tn.tn[data-layout="desk"] .tn-entry { flex-wrap: wrap; justify-content: flex-end; }
+  .tn.tn[data-layout="desk"] .tn-entry input { flex: 1 0 100%; }
+}
+
 /* The picker: the scale gives it room, so nothing is covered. The shared panel
    is restyled here, and only here, into this page's own column and sheet. */
 .tn[data-picking]:not([data-layout="phone"]) .tn-main { padding-right: 296px; }
@@ -335,6 +356,11 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   :root .tn-pop :is(.cpk-swatch, .cpk-preset-chip) { height: 30px; }
   :root .tn-pop .cpk-section:last-child :is(.cpk-swatch, .cpk-preset-chip) { height: 26px; }
 }
+/* The title and Close stay put while the rest scrolls. */
+:root .pop.cpk-pop.tn-pop:is([data-pop-fixed], [data-pop-dock="side"]) .cpk-head { position: sticky; top: 0; z-index: 3; background: var(--v3-raised); }
+/* A phone on its side: the panel scrolls, so the square keeps a size that can be used. */
+:root .pop.cpk-pop.tn-pop[data-pop-dock="side"] .cpk-head { margin: 0; padding: 0 4px 0 12px; }
+:root .pop.cpk-pop.tn-pop[data-pop-dock="side"] .cpk-pad { height: 104px; }
 :root .tn-pop input.cpk-hex { text-transform: uppercase; }
 /* On a phone the sheet sits straight under the folded scale, which stays undimmed. */
 .cpk-scrim:has(+ .tn-pop) { background: transparent; }
@@ -349,6 +375,11 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 }
 @media (max-width: 47.9375em) and (max-height: 40em) {
   :root .tn-pop .cpk-pad { height: 104px; }
+}
+
+/* With a keyboard up the sheet rests on it and takes the room that is left above. */
+@media (max-width: 47.9375em) {
+  :root:has(.tn[data-keyboard]) .pop.cpk-pop.tn-pop { top: auto !important; }
 }
 
 /* Phone: two halves sharing the height, every tile a full touch target */
@@ -371,6 +402,18 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="phone"] .tn-ib { width: 44px; height: 44px; }
 .tn[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: -10px; }
 .tn[data-layout="phone"] .tn-say { padding: 4px 10px; font-size: 14px; line-height: 18px; }
+/* The narrowest phones: Add is its plus, so the bar stays one row. */
+@media (max-width: 22.4375em) {
+  .tn.tn[data-layout="phone"] .tn-add { min-width: 44px; padding: 0; justify-content: center; font-size: 0; }
+}
+/* Half of a narrow screen can't hold the hex and two buttons, so they move up beside the step name. */
+@media (max-width: 24.3125em) {
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .tn-r1 { height: 44px; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .tn-mine { display: none; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-hexrow { position: static; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > :is(.tn-pickwrap, .tn-ib) { position: absolute; top: 2px; right: 44px; margin: 0; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > .tn-ib { right: 0; }
+}
 .tn-others { order: -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: none; gap: 4px; padding: 4px; }
 .tn .tn-others button { display: flex; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: none; box-shadow: inset 0 0 0 1px var(--v3-hair); }
 .tn-others span { flex: 1; height: 100%; background: var(--c); }
@@ -405,7 +448,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
    moves), then takes the next smaller layout and lets everything wrap, stack and scroll. */
 .tn-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }
 .tn.tn-large[data-layout="phone"] .tn-half { grid-template-rows: none; grid-auto-rows: minmax(min-content, auto); align-content: stretch; min-height: min-content; }
-.tn.tn-large[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale { grid-template-rows: minmax(min-content, 1fr); }
+/* One column, so an enlarged hex has the screen's width. */
+.tn.tn-large[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale { grid-template-columns: minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; }
 .tn.tn-large[data-layout="phone"] .tn-c { justify-content: flex-start; gap: 4px; padding: 8px; overflow-wrap: break-word; }
 .tn.tn-large[data-layout="phone"] .tn-r1 { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; height: auto; }
 .tn.tn-large[data-layout="phone"] .tn-r2 { flex-direction: column; margin-top: 0; }
