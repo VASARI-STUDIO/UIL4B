@@ -26,6 +26,8 @@ export default function BoardTip({ beat, onNext, onDismiss }) {
       const x = beat ? a.right - el.offsetWidth : a.left
       el.style.left = `${Math.round(Math.max(8, Math.min(x, window.innerWidth - el.offsetWidth - 8)))}px`
       el.style.top = `${Math.round(low ? a.top - el.offsetHeight - 8 : a.bottom + 8)}px`
+      // Messages sit above a tip that is by the bottom buttons, never on it.
+      document.body.style.setProperty('--pal-tip-lift', low ? `${Math.round(window.innerHeight - a.top + el.offsetHeight + 16)}px` : '0px')
     }
     const later = () => { if (!frame) frame = requestAnimationFrame(place) }
     place()
@@ -33,6 +35,7 @@ export default function BoardTip({ beat, onNext, onDismiss }) {
     window.addEventListener('scroll', later, { passive: true, capture: true })
     return () => {
       cancelAnimationFrame(frame)
+      document.body.style.removeProperty('--pal-tip-lift')
       window.removeEventListener('resize', later)
       window.removeEventListener('scroll', later, { capture: true })
     }

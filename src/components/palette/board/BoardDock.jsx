@@ -76,7 +76,7 @@ function OneSliders({ hex, role, onChange, onDrag }) {
   )
 }
 
-function HexField({ hex, role, onChange, narrow }) {
+function HexField({ hex, role, onChange }) {
   const [draft, setDraft] = useState(null)
   const [bad, setBad] = useState(false)
   const commit = () => {
@@ -103,7 +103,7 @@ function HexField({ hex, role, onChange, narrow }) {
     if (!col || !dock) return
     const end = low ? low.top - 12 : dock.top - 8
     const root = document.documentElement.style
-    root.setProperty('--pal-pick-x', `${Math.round(col.left >= 296 ? col.left - 288 : col.right + 8)}px`)
+    root.setProperty('--pal-pick-x', `${Math.round(col.left >= 288 ? col.left - 288 : col.right + 8)}px`)
     root.setProperty('--pal-pick-b', `${Math.round(window.innerHeight - end)}px`)
     root.setProperty('--pal-pick-h', `${Math.round(end - 60)}px`)
   }
@@ -116,9 +116,9 @@ function HexField({ hex, role, onChange, narrow }) {
             value={hex}
             onChange={(v) => { setDraft(null); setBad(false); onChange(v.toUpperCase()) }}
             popClassName="pal-pick-pop"
-            title={narrow ? role : null}
-            headNote={narrow ? <span className="pal-pick-dot" ref={paint('--s', hex)} aria-hidden="true" /> : null}
-            closeX={narrow}
+            title={role}
+            headNote={<span className="pal-pick-dot" ref={paint('--s', hex)} aria-hidden="true" />}
+            closeX
             ariaLabel={`Pick ${role} colour`}
             triggerClassName="pal-dot"
             triggerChildren={<span ref={paint('--s', hex)} aria-hidden="true" />}

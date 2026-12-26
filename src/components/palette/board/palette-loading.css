@@ -1,24 +1,2 @@
-/* Palette's loading placeholder: toolbar, five colours, the sliders or buttons. */
+/* Palette's loading placeholder sits edge to edge; its own rules travel with its markup. */
 .page-loading:has(> .pal-load) { display: block; max-width: none; margin: 0; padding: 0; }
-.pal-load { display: flex; flex-direction: column; height: calc(100dvh - var(--chrome-h, 56px)); overflow: hidden; }
-.pal-load i { display: block; background: rgba(var(--v3-ink-rgb), .09); }
-.pal-load-bar { flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; }
-.pal-load-bar i { width: 84px; height: 36px; border-radius: 99px; }
-.pal-load-bar span { flex: 1; }
-.pal-load-board { flex: 1; min-height: 0; display: flex; gap: 1px; }
-.pal-load-board i { flex: 1; }
-.pal-load-dock { flex: none; display: flex; align-items: center; gap: 40px; height: 102px; padding: 0 24px; }
-.pal-load-dock i { flex: 1; height: 8px; border-radius: 99px; }
-@media (max-width: 1023.98px) {
-  .pal-load-board { flex-direction: column; }
-  .pal-load-dock { flex-wrap: wrap; align-content: center; gap: 24px; height: 140px; }
-  .pal-load-dock i { flex: 1 0 20%; }
-}
-@media (max-width: 767.98px) {
-  html.has-tabbar .pal-load { height: calc(100dvh - var(--chrome-h, 56px) - var(--tabbar-h, 0px)); }
-  .pal-load-bar i { width: 44px; }
-  .pal-load-bar i:first-child { width: 112px; }
-  .pal-load-dock { flex-wrap: nowrap; gap: 8px; height: 60px; padding: 0 12px; }
-  .pal-load-dock i { flex: 1; height: 44px; }
-  .pal-load-dock i:nth-child(n + 4) { display: none; }
-}

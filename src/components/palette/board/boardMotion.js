@@ -97,7 +97,9 @@ export function useMessageSpot() {
       const tops = [...document.querySelectorAll('.pal-desk :is(.pal-id, .pal-foot, .pal-dock)')]
         .filter((el) => el.offsetHeight && (window.innerWidth >= 1024 ? el.matches('.pal-id') : !el.matches('.pal-id')))
         .map((el) => el.getBoundingClientRect().top)
-      if (tops.length) root.style.setProperty('--pal-toast-b', `${Math.max(8, Math.round(window.innerHeight - Math.min(...tops) + 8))}px`)
+      // A tablet's message sits over the dock's top right.
+      if (document.querySelector('.pal-desk.is-tab')) root.style.setProperty('--pal-toast-b', '84px')
+      else if (tops.length) root.style.setProperty('--pal-toast-b', `${Math.max(8, Math.round(window.innerHeight - Math.min(...tops) + 8))}px`)
       const panel = window.innerWidth >= 1024 ? document.querySelector('.pal-desk .plb-sx')?.offsetWidth || 0 : 0
       root.style.setProperty('--pal-toast-r', `${16 + panel}px`)
     }
