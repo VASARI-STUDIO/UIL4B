@@ -156,6 +156,8 @@ test.describe('Undo', () => {
     await keepColour(page).click()
     await expect(keepColour(page)).toHaveAttribute('aria-pressed', 'false')
     await back(page).click()
+    // Undo goes back to the first stop, and the keep buttons show the chosen one.
+    await page.getByRole('button', { name: new RegExp(`^Select stop \\d+, ${kept}`, 'i') }).click()
     expect(await look(page)).toEqual(before)
     await expect(keepColour(page)).toHaveAttribute('aria-pressed', 'true')
   })
