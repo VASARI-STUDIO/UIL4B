@@ -158,7 +158,7 @@ export default function Onboarding() {
   const rootRef = useRef(null)
   // Phones put Back in the top bar; below the two-column layout the preview comes first.
   const phone = useMedia('(max-width: 767px)')
-  const narrow = useMedia('(max-width: 1199px)')
+  const narrow = useMedia('(max-width: 999px)')
 
   // Set the moment a choice is made, before completion is written to the
   // profile. State rather than a ref because it is READ during render, and it

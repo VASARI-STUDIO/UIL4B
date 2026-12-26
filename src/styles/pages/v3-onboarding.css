@@ -1,4 +1,4 @@
-/* Onboarding: three steps that build a first project (colour, fonts, name). One DOM for every width: two columns from 1200,
+/* Onboarding: three steps that build a first project (colour, fonts, name). One DOM for every width: two columns from 1000,
    one column with the preview first below that, and a fixed button bar on phones.
    Colours are the V3 shell tokens, so light and dark come from them. The palette and the card carry the person's own colours inline.
    Type is in rem so it follows the reader's text size. */
@@ -47,10 +47,9 @@
 .ob-skip:active { transform: scale(.97); color: var(--v3-ink); }
 
 /* ── Two columns ───────────────────────────────────────────────────────────── */
-.ob-main { flex: 1; display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: 88px; width: 100%; padding: 8px 40px 40px; }
+.ob-main { flex: 1; display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); column-gap: clamp(40px, 6.1vw, 88px); width: 100%; padding: 8px 40px 40px; }
 .ob-left { grid-column: 1; grid-row: 1; align-self: start; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: clamp(8px, calc(100dvh - 784px), 116px); }
 .ob-right { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-width: 0; }
-.ob-right--b3 { padding-bottom: 0; }
 
 /* ── The form ──────────────────────────────────────────────────────────────── */
 .ob-hey { align-self: stretch; margin-bottom: 6px; min-height: 44px; }
@@ -69,7 +68,9 @@
 .ob-well { flex: none; display: flex; align-items: center; min-height: 44px; cursor: pointer; }
 .ob-well-sw { width: 36px; height: 36px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ob-line); }
 .ob-well-sw.is-empty { background: repeating-conic-gradient(rgba(var(--v3-ink-rgb), .12) 0 25%, transparent 0 50%) 0 0 / 12px 12px; }
-.ob .ob-hex { flex: 1; min-width: 0; width: 100%; height: 54px; border: 0; padding: 0; margin: 0; background: none; box-shadow: none; outline: none; color: inherit; font: inherit; font-size: 1.125rem; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+.ob .ob-hex { flex: 1; min-width: 0; width: 100%; height: 54px; border: 0; padding: 0; margin: 0; background: none; box-shadow: none; outline: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-overflow: ellipsis; }
+/* Beats the 16px that phones give every input, so the field still follows the text size. It never goes under 16px, so phones do not zoom in. */
+.ob .ob-hex { font-size: max(16px, 1.125rem) !important; }
 .ob .ob-hex::placeholder { color: var(--ob-quiet); opacity: 1; }
 .ob-pick { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
 .ob-pick .ob-well-in { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -82,7 +83,7 @@
 .ob-try-c { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .ob-try-c i { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ob-line); }
 .ob-try-c[aria-checked="true"] i { outline: 2px solid var(--v3-ink); outline-offset: 3px; }
-.ob-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: 10px; font-size: .875rem; font-weight: 500; }
+.ob-sw { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; border-radius: var(--btn-radius); font-size: .875rem; font-weight: 500; }
 .ob-sw[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--v3-ink); }
 .ob-sw-strip { display: flex; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px rgba(var(--v3-ink-rgb), .5); }
 .ob-sw-strip i { width: 9px; height: 20px; }
@@ -100,12 +101,12 @@
 .ob-pair-t { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
 .ob-pair-n { display: block; font-size: 1.125rem; line-height: 1.25; }
 .ob-pair-d { display: block; margin-top: 2px; font-size: .875rem; color: var(--ob-quiet); }
-@media (hover: hover) and (pointer: fine) { .ob-pair:hover { background: color-mix(in srgb, var(--v3-raised) 92%, var(--v3-ink)); } }
+@media (hover: hover) and (pointer: fine) { .ob-pair[aria-checked="false"]:hover { background: color-mix(in srgb, var(--v3-raised) 92%, var(--v3-ink)); } }
 .ob-pair:active { transform: scale(.99); }
 .ob-pair-help { margin-top: 8px; font-size: .875rem; color: var(--ob-quiet); }
 
 .ob-foot { align-self: stretch; margin-top: 30px; }
-.ob-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; max-width: 100%; padding: 6px 28px; border-radius: 99px; background: var(--v3-ink); color: var(--v3-on-ink); font-size: 1rem; font-weight: 600; text-align: center; }
+.ob-pill { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; max-width: 100%; padding: 6px 28px; border-radius: var(--btn-radius); background: var(--v3-ink); color: var(--v3-on-ink); font-size: 1rem; font-weight: 600; text-align: center; }
 .ob-pill[aria-busy="true"] { opacity: .6; }
 @media (hover: hover) { .ob-pill:hover { background: var(--v3-ink-hover); } }
 .ob-pill:active { transform: scale(.97); }
@@ -120,8 +121,10 @@
 /* ── The preview ───────────────────────────────────────────────────────────── */
 .ob-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 32px; flex: none; font-size: .875rem; color: var(--ob-quiet); align-content: flex-start; }
 .ob-sheet { flex: 1 1 0; min-height: 360px; display: flex; flex-direction: column; }
-.ob-pal--full { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(max(19%, 4.9em), 1fr)); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); font-size: .78125rem; }
+.ob-pal--full { flex: 1; display: flex; flex-wrap: wrap; border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); font-size: .78125rem; }
 .ob-col { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+/* Five across at normal text size, three and two once the text is doubled, so the names stay whole. */
+.ob-pal--full .ob-col { flex: 1 1 max(19%, calc(9rem - 60px)); }
 .ob-pal.is-repaint .ob-col { transition: background-color 240ms var(--v3-ease), color 240ms var(--v3-ease); }
 .ob-col-t { padding: 22px 18px; }
 .ob-col-h { min-height: 2.6em; font-size: 1rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
@@ -130,14 +133,14 @@
 .ob-shade { display: flex; flex-direction: column; }
 .ob-pal--full .ob-shade i { height: 36px; }
 
-.ob-spec { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) max(220px, 13rem); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); }
+.ob-spec { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) max(220px, 11.5rem); border-radius: 20px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); }
 .ob-spec-in { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; margin: 48px 44px 30px; }
-.ob-spec-h { flex: none; font-size: clamp(2.5rem, 16.5cqi, 5.5rem); line-height: 1.02; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .14em; }
+.ob-spec-h { flex: none; font-size: min(5.5rem, 16.5cqi); line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .12em; }
 .ob-spec-b { margin-top: 18px; font-size: 1.125rem; line-height: 1.5; max-width: 46ch; }
-.ob-spec-p { margin-top: 18px; font-size: .875rem; }
+.ob-spec-p { margin-top: 18px; font-size: .875rem; text-wrap: balance; }
 /* Sizes that do not fit wrap to a second line, which the fixed height hides, so they drop from the right. */
-.ob-rail { display: flex; flex-wrap: wrap; flex: none; gap: 40px 22px; height: 96px; overflow: hidden; margin-top: auto; padding-top: 0; }
-.ob-rail-i { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; height: 96px; }
+.ob-rail { display: flex; flex-wrap: wrap; flex: none; gap: 40px 22px; height: calc(74px + 1.375rem); overflow: hidden; margin-top: auto; }
+.ob-rail-i { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; height: 100%; }
 .ob-rail-g { line-height: 1; }
 .ob-rail-l { font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .ob-pal--side { display: grid; grid-template-rows: repeat(5, minmax(min-content, 1fr)); }
@@ -151,6 +154,16 @@
 .ob-exp-c { grid-column: 1 / -1; font-size: .875rem; color: var(--ob-quiet); }
 .ob-exp-f { display: block; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); }
 .ob-exp-f img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 100%; }
+
+.ob-main:has(.ob-right--b3) { padding-bottom: 28px; }
+.ob-right--b3 .ob-spec-in { margin: 32px 40px 26px; }
+
+/* Between a tablet held sideways and a full computer width: the same two columns, tighter. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  .ob-spec { grid-template-columns: minmax(0, 1fr) max(184px, 11.5rem); }
+  .ob-spec-in, .ob-right--b3 .ob-spec-in { margin: 28px 24px 20px 28px; }
+  .ob-pal--full .ob-col-t { padding: 22px 12px; }
+}
 
 /* ── Motion ────────────────────────────────────────────────────────────────── */
 @keyframes ob-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -166,23 +179,24 @@
 .ob-left.is-exiting { animation: ob-out 100ms var(--ob-exit) both; pointer-events: none; }
 
 /* ── Below two columns: one column, the preview first ──────────────────────── */
-@media (max-width: 1199px) {
+@media (max-width: 999px) {
   .ob-main { display: flex; flex-direction: column; align-items: stretch; max-width: 704px; margin: 0 auto; padding: 8px 32px 40px; }
   .ob-left { align-self: stretch; padding-top: 16px; }
+  .ob-lead { max-width: 34em; }
   .ob-sheet { flex: none; min-height: 0; }
   .ob-pal--full { flex: none; min-height: 200px; }
   .ob-pal--full .ob-col-t { padding: 14px 12px; }
   .ob-pal--full .ob-shade i { height: 8px; }
   .ob-spec { flex: none; min-height: 320px; }
-  .ob-spec-in { margin: 28px 28px 20px; }
-  .ob-spec-h { font-size: clamp(2rem, 13cqi, 4rem); }
+  .ob-spec-in, .ob-right--b3 .ob-spec-in { margin: 28px 28px 20px; }
+  .ob-spec-h { font-size: min(4rem, 13cqi); }
   .ob-pal--side .ob-col-t { padding: 8px 12px 2px; }
   .ob-pal--side .ob-shade i { height: 8px; }
 }
 
 /* ── Phones ────────────────────────────────────────────────────────────────── */
 @media (max-width: 767px) {
-  .ob-bar { gap: 0 14px; min-height: 56px; padding: 0 16px; }
+  .ob-bar { gap: 0 14px; min-height: 56px; padding: 6px 16px; }
   .ob-lock svg { height: 15px; }
   .ob-cnt-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .ob-seg { width: 18px; }
@@ -192,8 +206,10 @@
   .ob-cap { order: 2; min-height: 24px; padding-top: 4px; font-size: .8125rem; }
   .ob-right { display: flex; }
   .ob-right--b3 .ob-cap { display: none; }
-  .ob-use { min-height: 32px; font-size: .875rem; }
+  .ob-use { position: relative; min-height: 0; font-size: .875rem; }
+  .ob-use::after { content: ''; position: absolute; inset: -12px 0; }
   .ob-pal--full { min-height: 96px; border-radius: 14px; font-size: clamp(.66rem, 3.35vw, .78125rem); }
+  .ob-pal--full .ob-col { flex-basis: max(19%, 4.9em); }
   .ob-pal--full .ob-col-t { padding: 10px clamp(3px, 2vw, 8px); }
   .ob-pal--full .ob-col-h { display: none; }
   .ob-pal--full .ob-col-x, .ob-pal--full .ob-chip { margin: 0; font-size: 1em; letter-spacing: -.01em; }
@@ -225,13 +241,13 @@
 
   .ob-spec { grid-template-columns: minmax(0, 1fr) max(84px, min(5.25rem, 32%)); min-height: 182px; border-radius: 14px; }
   .ob-right--b3 .ob-spec { min-height: 166px; }
-  .ob-spec-in { margin: 14px 14px 10px; }
+  .ob-spec-in, .ob-right--b3 .ob-spec-in { margin: 14px 14px 10px; }
   .ob-spec-h { font-size: min(1.4375rem, 9vw); -webkit-line-clamp: 2; }
   .ob-right--b3 .ob-spec-h { font-size: min(1.75rem, 10vw); }
-  .ob-spec-b { margin-top: 6px; font-size: .875rem; line-height: 1.4; }
+  .ob-spec-b { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; font-size: .875rem; line-height: 1.4; }
   .ob-spec-p { margin-top: 6px; font-size: .8125rem; }
-  .ob-rail { gap: 30px 14px; height: 56px; padding: 0; }
-  .ob-rail-i { gap: 4px; height: 56px; }
+  .ob-rail { gap: 30px 14px; height: calc(38px + 1.125rem); }
+  .ob-rail-i { gap: 4px; }
   .ob-rail-i:nth-child(n+6) { display: none; }
   .ob-rail-l { font-size: .75rem; }
   .ob-pal--side .ob-col-t { padding: 6px 8px 0; }
@@ -247,10 +263,17 @@
   .ob-exp-f:last-child { display: none; }
 }
 
+/* The smallest phones: the marker gives up width so the header stays on one line. */
+@media (max-width: 359px) {
+  .ob-bar { column-gap: 10px; }
+  .ob-seg { width: 11px; }
+  .ob .ob-hex { font-size: clamp(16px, 1.125rem, 9.5vw) !important; }
+}
+
 /* A phone with its keyboard up: a small preview, the field and the button. */
 @media (max-width: 767px) and (max-height: 480px) {
   .ob-hey, .ob-try, .ob-other, .ob-free, .ob-lead, .ob-cap, .ob-limit, .ob-exp,
-  .ob-spec-b, .ob-spec-p, .ob-rail, .ob-pal--side .ob-col-x { display: none; }
+  .ob .ob-spec-b, .ob-spec-p, .ob-rail, .ob-pal--side .ob-col-x { display: none; }
   .ob-pal--full { min-height: 92px; }
   .ob-pal--full .ob-chip { display: none; }
   .ob-spec, .ob-right--b3 .ob-spec { min-height: 92px; }
@@ -264,7 +287,7 @@
 
 /* Touch screens: links in running text get a full target. */
 @media (pointer: coarse) {
-  .ob-free a, .ob-use { min-height: 44px; }
+  .ob-free a { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
