@@ -1,6 +1,6 @@
-import { openRandomSettings } from './gradient-controls.js'
-// /create/gradient: Hue, Back, the Pro gate on Use and Base colour, and the toolbar
-// with Random narrowed and Back enabled.
+import { openRandomSettings, closeRandomSettings } from './gradient-controls.js'
+// /create/gradient: Hue, Undo, the Pro gate on Use and Base colour, and the toolbar
+// with Random narrowed and Undo enabled.
 //
 // Hue is judged on the stop hexes the page paints, with a colour conversion written
 // out here (sRGB to OKLab to OKLCH hue), not by importing the product's own. Warm
@@ -14,37 +14,41 @@ import { openRandomSettings } from './gradient-controls.js'
 //   goBack restoring nothing (or the stops without the type/angle) -> "Back restores ..."
 //   pushHistory not called by Random                              -> "Back restores ...", "Back is disabled ..."
 //   the Use or Base lock button not calling onPro                 -> "a free account ... Use", "... Base colour"
-//   .grd-random.is-narrowed or .grd-back wider than the row       -> "the toolbar is one row ..."
+//   a toolbar control wider than the row            -> "the toolbar is one row ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch, openGradientControls } from './helpers.js'
+import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
 const genOf = (page) => page.locator('.grd-gen')
 const radio = (page, group, name) => genOf(page).getByRole('radiogroup', { name: group === 'Use' ? /^Use( Pro)?$/ : group, exact: group !== 'Use' }).getByRole('radio', { name, exact: true })
-const toolbar = (page) => page.locator('[data-tool-toolbar]')
+const toolbar = (page) => page.getByRole('toolbar', { name: 'Gradient' })
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 
+/** Opens the tool with its stop list on show. */
 async function open(page) {
   await go(page, ROUTE)
   await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(panelOf(page)).toBeVisible()
-  await openRandomSettings(page)
+  await expect(panelOf(page).or(page.locator('.grd-sheet')).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await settle(page)
 }
 
-const moreButton = (page) => page.locator('[data-tl-more] button').first()
-/** Presses a toolbar action: the button when drawn, otherwise its row in the More menu. */
-async function pressAction(page, name) {
-  const direct = toolbar(page).getByRole('button', { name, exact: true }).first()
-  if ((await direct.count()) && (await direct.isVisible())) { await direct.click(); return }
-  if (!(await page.locator('.tl-menu-row').first().isVisible().catch(() => false))) await moreButton(page).click()
-  await page.locator('.tl-menu-row').filter({ hasText: new RegExp(`^${name}$`) }).first().click()
+/** Sets Hue in Random settings and goes back to the stop list, which those settings stand in front of. */
+async function chooseHue(page, word) {
+  await openRandomSettings(page)
+  await radio(page, 'Hue', word).click()
+  await expect(radio(page, 'Hue', word)).toHaveAttribute('aria-checked', 'true')
+  await closeRandomSettings(page)
+}
+
+const random = (page) => toolbar(page).getByRole('button', { name: 'Random', exact: true })
+async function pressRandom(page) {
+  await random(page).click()
   await settle(page)
 }
-const pressRandom = (page) => pressAction(page, 'Random')
+const keepColour = (page) => page.getByRole('button', { name: 'Colour, keep on Random', exact: true })
 
 /** Each stop's hex, in list order. */
 const hexes = (page) => page.evaluate(() => [...document.querySelectorAll('.grd-stop-select')]
@@ -54,7 +58,7 @@ const look = (page) => page.evaluate(() => ({
   css: document.querySelector('.grd-canvas').style.background,
   type: document.querySelector('.grd-canvas').getAttribute('aria-label'),
   hexes: [...document.querySelectorAll('.grd-stop-select')].map((b) => /#[0-9A-Fa-f]{6}/.exec(b.getAttribute('aria-label'))[0].toUpperCase()),
-  colourLocks: [...document.querySelectorAll('.grd-stop-lock')].map((b) => b.getAttribute('aria-pressed')),
+  keeps: [...document.querySelectorAll('.grd-keeprow [aria-pressed]')].map((b) => b.getAttribute('aria-pressed')),
 }))
 
 // sRGB hex to OKLCH, from Ottosson's published matrices.
@@ -90,8 +94,7 @@ test.describe('Hue narrows what Random paints', () => {
   for (const [word, label, arc] of [['Warm', 'warm (hue 345 through 0 to 95)', WARM], ['Cool', 'cool (hue 175 to 300)', COOL]]) {
     test(`Hue = ${word}: every coloured stop of twenty-five Randoms is ${label}`, async ({ page }) => {
       await open(page)
-      await radio(page, 'Hue', word).click()
-      await expect(radio(page, 'Hue', word)).toHaveAttribute('aria-checked', 'true')
+      await chooseHue(page, word)
       const stops = await rolled(page, 25)
       const judged = stops.filter((s) => s.C >= 0.02)
       expect(judged.length, 'enough stops had a hue to judge').toBeGreaterThan(25)
@@ -108,21 +111,21 @@ test.describe('Hue narrows what Random paints', () => {
   })
 })
 
-test.describe('Back', () => {
+test.describe('Undo', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
-  const back = (page) => toolbar(page).getByRole('button', { name: 'Back to the previous gradient' })
+  const back = (page) => toolbar(page).getByRole('button', { name: 'Undo', exact: true })
 
-  test('Back is disabled until something has been replaced, and enabled after a Random', async ({ page }) => {
-    watch(page, 'a designer looking for Back on a fresh page')
+  test('Undo is disabled until something has been replaced, and enabled after a Random', async ({ page }) => {
+    watch(page, 'a designer looking for Undo on a fresh page')
     await open(page)
     await expect(back(page)).toHaveAttribute('aria-disabled', 'true')
     await expect(back(page)).toHaveAttribute('data-tip', 'Nothing to go back to yet')
     await pressRandom(page)
     await expect(back(page)).not.toHaveAttribute('aria-disabled', /.*/)
-    await expect(back(page)).toHaveAttribute('data-tip', 'Back to the previous gradient')
+    await expect(back(page)).toHaveAttribute('data-tip', 'Undo')
   })
 
-  test('Back restores the previous gradient exactly, one Random at a time, back to where it began', async ({ page }) => {
+  test('Undo restores the previous gradient exactly, one Random at a time, back to where it began', async ({ page }) => {
     watch(page, 'a designer stepping back through Randoms')
     await open(page)
     const looks = [await look(page)]
@@ -134,25 +137,27 @@ test.describe('Back', () => {
     }
     for (let i = 2; i >= 0; i--) {
       await back(page).click()
-      expect(await look(page), `Back to look ${i}`).toEqual(looks[i])
+      expect(await look(page), `Undo to look ${i}`).toEqual(looks[i])
     }
     await expect(back(page), 'nothing left to go back to').toHaveAttribute('aria-disabled', 'true')
-    await expect(page.locator('.toast.show')).toContainText('Back to the previous gradient')
   })
 
-  test('Back brings back the lock marks the earlier gradient had', async ({ page }) => {
+  test('Undo brings back the keep mark the earlier gradient had', async ({ page }) => {
     watch(page, 'a designer who unlocked a stop after a Random')
     await open(page)
-    const locks = page.locator('.grd-stop-lock')
-    await locks.first().click()
-    await expect(locks.first()).toHaveAttribute('aria-pressed', 'true')
+    await keepColour(page).click()
+    await expect(keepColour(page)).toHaveAttribute('aria-pressed', 'true')
     const before = await look(page)
+    const kept = /#[0-9A-F]{6}/i.exec(await page.locator('.grd-stop-select[aria-pressed="true"]').getAttribute('aria-label'))[0]
     await pressRandom(page)
-    await locks.first().click()
-    await expect(locks.first()).toHaveAttribute('aria-pressed', 'false')
+    // The kept colour survives Random but may move in the list, so it is found by its hex.
+    await page.getByRole('button', { name: new RegExp(`^Select stop \\d+, ${kept}`, 'i') }).click()
+    await expect(keepColour(page), 'Random left the colour kept').toHaveAttribute('aria-pressed', 'true')
+    await keepColour(page).click()
+    await expect(keepColour(page)).toHaveAttribute('aria-pressed', 'false')
     await back(page).click()
     expect(await look(page)).toEqual(before)
-    await expect(locks.first()).toHaveAttribute('aria-pressed', 'true')
+    await expect(keepColour(page)).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
@@ -181,6 +186,7 @@ test.describe('Use and Base colour on a free account', () => {
     watch(page, 'a free designer pressing Use')
     await signIn(page, { plan: 'free' })
     await open(page)
+    await openRandomSettings(page)
     await openMore(page)
     await expect(radio(page, 'Use', 'Hero'), 'a Pro chip is pressable, never disabled').not.toHaveAttribute('aria-disabled', /.*/)
     await radio(page, 'Use', 'Hero').click()
@@ -194,28 +200,29 @@ test.describe('Use and Base colour on a free account', () => {
     watch(page, 'a free designer pressing Base colour')
     await signIn(page, { plan: 'free' })
     await open(page)
+    await openRandomSettings(page)
     await openMore(page)
     const base = genOf(page).getByRole('button', { name: 'Base colour (Pro)' })
     await expect(base, 'a Pro control is pressable, never disabled').not.toHaveAttribute('aria-disabled', /.*/)
     await base.click()
     await expect(modal(page)).toBeVisible()
-    await expect(genOf(page).locator('.grd-gen-hex'), 'no base colour was set').toHaveText('None')
+    await expect(genOf(page).locator('.grd-gen-base'), 'no base colour was set').not.toContainText('#')
+    await expect(base, 'the control is still the locked one').toBeVisible()
     await ctaGoesToPlans(page)
   })
 })
 
-test.describe('the toolbar with Random narrowed and Back enabled', () => {
+test.describe('the toolbar with Random narrowed and Undo enabled', () => {
   for (const w of [320, 390, 768, 1440]) {
     test(`is one row at ${w}px`, async ({ page }) => {
       watch(page, 'a designer with a narrowed Random and a gradient to go back to')
       await page.setViewportSize({ width: w, height: w >= 768 ? 900 : 844 })
       await open(page)
-      await radio(page, 'Hue', 'Warm').click()
-      await pressRandom(page) // narrowed by Hue, and Back now has somewhere to go
-      const random = toolbar(page).getByRole('button', { name: 'Random', exact: true })
-      if (await random.isVisible().catch(() => false)) await expect(random, 'Random shows it is narrowed').toHaveClass(/is-narrowed/)
-      const back = toolbar(page).getByRole('button', { name: 'Back to the previous gradient' })
-      if (await back.isVisible().catch(() => false)) await expect(back, 'Back is enabled').not.toHaveAttribute('aria-disabled', /.*/)
+      await chooseHue(page, 'Warm')
+      await closeGradientControls(page)
+      await pressRandom(page) // narrowed by Hue, and Undo now has somewhere to go
+      await expect(toolbar(page).getByRole('button', { name: 'Random settings, on' }), 'the toolbar says Random is narrowed').toBeVisible()
+      await expect(toolbar(page).getByRole('button', { name: 'Undo', exact: true }), 'Undo is enabled').not.toHaveAttribute('aria-disabled', /.*/)
       await settle(page)
       const row = await toolbar(page).evaluate((bar) => {
         const kids = [...bar.children].filter((el) => {
