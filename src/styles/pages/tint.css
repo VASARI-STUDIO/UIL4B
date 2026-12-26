@@ -310,7 +310,6 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn.tn[data-layout="tab"]:not(.tn-large) .tn-hexrow { width: 204px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-hexrow { width: 188px; }
   .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 224px; }
-  .tn.tn[data-layout="tab"][data-many][data-picking]:not(.tn-large) .tn-hexrow { width: 224px; }
   .tn.tn[data-layout="tab"][data-many][data-picking] .tn-graph { display: none; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-c { padding-inline: 8px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-crs { margin-left: 4px; }
@@ -358,8 +357,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 }
 /* The title and Close stay put while the rest scrolls. */
 :root .pop.cpk-pop.tn-pop:is([data-pop-fixed], [data-pop-dock="side"]) .cpk-head { position: sticky; top: 0; z-index: 3; background: var(--v3-raised); }
-/* A phone on its side: the panel scrolls, so the square keeps a size that can be used. */
 :root .pop.cpk-pop.tn-pop[data-pop-dock="side"] .cpk-head { margin: 0; padding: 0 4px 0 12px; }
+/* A phone on its side: the panel scrolls, so the square keeps a size that can be used. */
 :root .pop.cpk-pop.tn-pop[data-pop-dock="side"] .cpk-pad { height: 104px; }
 :root .tn-pop input.cpk-hex { text-transform: uppercase; }
 /* On a phone the sheet sits straight under the folded scale, which stays undimmed. */
