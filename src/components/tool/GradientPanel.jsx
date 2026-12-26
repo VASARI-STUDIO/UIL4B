@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import ColorPickerPop from '../ColorPickerPop'
 import AngleWheel from './AngleWheel'
 import MenuSelect from './MenuSelect'
 import ToolIcon from './ToolIcon'
@@ -102,7 +101,7 @@ function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlen
 
 function Stops({
   stops, mesh, roleOf, ownName, targets, active, picked, multi, selecting, full, locked, onLockedPress, listRef, onListKey,
-  HexInput, onHex, onPos, onSelectRow, onHold, onHoldEnd, onRowMenu, onColour, onRemove, onAdd, onStartSelect, onEndSelect,
+  HexInput, onHex, onPos, onSelectRow, onHold, onHoldEnd, onRowMenu, onPick, onRemove, onAdd, onStartSelect, onEndSelect,
   onLock, note, points, message, tall,
 }) {
   const n = stops.length
@@ -164,9 +163,9 @@ function Stops({
                 <input type="checkbox" className="grd-ck" checked={on} aria-label={`Select ${name}`} onChange={() => {}} onClick={(e) => onSelectRow(i, e)} />
               )}
               <span className="grd-st-pick" onClick={(e) => { if (!(multi && picked.includes(i))) onSelectRow(i, e) }}>
-                <ColorPickerPop value={s.color} onChange={(v) => onColour(i, v.toUpperCase())} ariaLabel={`Pick stop ${i + 1} colour`}
-                  triggerClassName="grd-sw" triggerChildren={<span style={{ background: s.color }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>}
-                  popClassName="grd-cpk-pop" disabled={locked} onDisabledClick={onLockedPress} portal beside />
+                <button type="button" className="grd-sw" data-opens={`pick-${i}`} aria-label={`Pick stop ${i + 1} colour`} onClick={() => onPick(i)}>
+                  <span style={{ background: s.color }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>
+                </button>
               </span>
               <span className="grd-st-hex"><HexInput color={s.color} label={`Stop ${i + 1} hex`} onCommit={(v) => onHex(i, v)} /></span>
               <button type="button" className="grd-stop-select" data-stop={i} aria-pressed={on} aria-label={`Select stop ${i + 1}, ${hex}`}
@@ -257,7 +256,7 @@ export default function GradientPanel({ type, onType, shape, stops, paint, fill,
   const was = useRef(null)
   // Leaving an inner panel puts focus back on the row that opened it.
   useEffect(() => {
-    if (was.current && !drill) side.current?.querySelector(`[data-opens="${was.current}"]`)?.focus()
+    if (was.current && !drill) [...document.querySelectorAll(`.grd [data-opens="${was.current}"]`)].find((el) => el.getClientRects().length)?.focus()
     was.current = drill?.key || null
   }, [drill])
   const keys = (e) => {

@@ -1,0 +1,32 @@
+/* What opens inside the side panel: colour picker, Presets, Random settings. */
+@media (min-width: 768px) {
+  .grd .grd-drill .grd-pk { padding-top: 24px; }
+  .grd .grd-pk h3 { margin: 16px 0 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--t72); }
+  .grd .grd-sv { position: relative; height: 210px; border-radius: 12px; background: linear-gradient(transparent, #000), linear-gradient(90deg, #fff, var(--hue)); cursor: crosshair; touch-action: none; }
+  .grd .grd-sv i { position: absolute; box-sizing: border-box; width: 24px; height: 24px; margin: -12px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(18, 20, 24, .5); pointer-events: none; }
+  .grd .grd-sv:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .grd .grd-hue { appearance: none; display: block; width: 100%; height: 14px; margin: 20px 0 16px; padding: 0; border-radius: 99px; background: linear-gradient(90deg, red, #ff0, #0f0, #0ff, #00f, #f0f, red); cursor: pointer; }
+  .grd .grd-hue::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: var(--hue); box-shadow: 0 0 0 1px rgba(18, 20, 24, .5); }
+  .grd .grd-hue::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: var(--hue); box-shadow: 0 0 0 1px rgba(18, 20, 24, .5); }
+  .grd .grd-hue::-webkit-slider-runnable-track { height: 14px; background: none; box-shadow: none; border: 0; }
+  .grd .grd-hue::-webkit-slider-thumb { margin-top: -5px; }
+  .grd .grd-hue::-moz-range-track { background: none; }
+  .grd .grd-hue:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+  .grd .grd-vals { display: flex; align-items: center; gap: 8px; }
+  .grd .grd-side .grd-vals .grd-val { flex: 1; min-width: 0; width: 100%; height: 40px; min-height: 40px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--ink); font-size: 15px; }
+  .grd .grd-side .grd-vals .grd-val.is-err { border-color: var(--err); }
+  .grd .grd-side .grd-vals .grd-nota { flex: none; width: 88px; height: 40px; min-height: 40px; padding: 0 10px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); box-shadow: none; font-size: 14px; }
+  .grd .grd-side .grd-pkbtn { flex: none; display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink); cursor: pointer; }
+  .grd .grd-help { margin: 8px 0 0; font-size: 13px; color: var(--err); }
+  .grd .grd-sw9 { display: flex; flex-wrap: wrap; gap: 7px; }
+  .grd .grd-side .grd-sw9 button { flex: none; width: 24px; height: 24px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent); cursor: pointer; }
+  .grd .grd-side .grd-sw9 button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .grd .grd-side .grd-sw9 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+}
+@media (min-width: 768px) and (max-width: 1099px) {
+  .grd .grd-drill .grd-pk { display: grid; grid-template-columns: 318px minmax(0, 1fr); gap: 0 24px; align-content: start; padding-top: 0; }
+  .grd .grd-sv { height: 240px; margin-top: 4px; border-radius: 14px; }
+  .grd .grd-hue { margin-top: 24px; }
+  .grd .grd-sw9 { gap: 7px 6px; }
+  .grd .grd-side .grd-sw9 button { width: 32px; height: 32px; border-radius: 9px; }
+}

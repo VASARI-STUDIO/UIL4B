@@ -57,6 +57,8 @@ import { lazyRoute as lazy } from '../utils/lazyRoute'
 import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
 import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import GradientFillPanel from '../components/tool/GradientFillPanel'
+import { buildPickerPresets } from '../utils/pickerPresets'
+import GradientPickPanel from '../components/tool/GradientPickPanel'
 import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
@@ -685,7 +687,7 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast: siteToast }) {
   const phoneBar = useMediaQuery('(max-width: 767px)')
   // What the side panel shows in place of its controls: nothing, or the fill styles.
-  const [inner, setInner] = useState(null)
+  const [inner, setInner] = useState(null) // 'fill', or the opener of the colour picker: 'pick-2', 'pick-tag'
   const messages = useGradientMessages(siteToast, !phoneBar)
   const toast = messages.toast
   const [handlesHidden, setHandlesHidden] = useState(false)
@@ -2568,6 +2570,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const ownName = (i) => !!stops[i] && !labelFor(stops[i].color, roleDesign).custom
   const meshPoints = meshLayoutPoints(stops, fxOklch, layouts.mesh)
   const meshIndex = Math.min(activeStop, meshPoints.length - 1)
+  // What the picker in the side panel offers, beside its own recent colours.
+  const swatch = (hex) => ({ hex, label: `Use ${hex.toUpperCase()}` })
+  const pickGroups = [
+    { label: fromProject ? fromProject.name : 'In this gradient', order: 1, items: (fromProject ? rowColours.map((c) => c.hex) : stops.map((st) => st.color)).slice(0, 8).map(swatch) },
+    ...buildPickerPresets({ palette: design?.palette?.colors, states: design?.states }),
+    { label: 'Starter colours', order: 3, items: STARTER_COLOURS.map((c) => swatch(c.hex)) },
+  ]
+  const openPick = (i, key) => {
+    if (!guardEdit()) return
+    if (!(multi && picked.includes(i))) selectOnly(i)
+    setInner(key)
+  }
   const frameCap = STARTER_COLOURS.length
   const chipRow = rowColours.length > frameCap ? rowColours.slice(0, frameCap - 1) : rowColours
   const chip = (c) => <ColourChip key={c.hex} hex={c.hex} label={c.label} on={usedHexes.has(c.hex.toUpperCase())} unavailable={allLocked} onPick={pickColour} />
@@ -2598,7 +2612,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, onListKey: onStopListKey, note: pickNote,
         HexInput: StopHexInput,
         onHex: (i, v) => updateStops(targetsFor(i), { color: v }, false),
-        onColour: (i, v) => updateStops(targetsFor(i), { color: v }),
+        onPick: (i) => openPick(i, `pick-${i}`),
         onPos: (i, position) => updateStop(i, { position }),
         onSelectRow: clickStop,
         onHold: holdStart,
@@ -2651,7 +2665,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         </div>
       )}
       onCloseDrill={() => setInner(null)}
-      drill={inner === 'fill' ? {
+      drill={inner?.startsWith('pick') ? {
+        key: inner,
+        body: <GradientPickPanel title={isMesh && stops.length < 6 ? `Point ${activeStop + 1} colour` : multi ? 'Selected colours' : `${stopName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop)} colour`}
+          value={(stops[activeStop] || stops[0]).color} groups={pickGroups} onClose={() => setInner(null)}
+          onChange={(hex) => updateStops(targetsFor(activeStop), { color: hex })} />,
+      } : inner === 'fill' ? {
         key: 'fill',
         body: <GradientFillPanel strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} onClose={() => setInner(null)} />,
       } : null}
@@ -2998,7 +3017,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             onAngle={changeAngle}
             onPoint={(i, patch) => editArtwork(i, patch, 'position')}
             onSpread={(i, size) => editArtwork(i, { size }, 'size')}
-            renderTag={(i, children) => (
+            renderTag={(i, children) => (!phoneBar ? (
+              <button type="button" className="grd-stag" data-opens="pick-tag" aria-expanded={inner === 'pick-tag'}
+                aria-label={`${stopName(labelFor(stops[i].color, roleDesign), stops, i)}, ${stops[i].color.toUpperCase()} at ${Math.round(stops[i].position)}%. Change colour`}
+                onClick={() => openPick(i, 'pick-tag')}>{children}</button>
+            ) : (
               <ColorPickerPop
                 value={stops[i].color}
                 ariaLabel={`${stopName(labelFor(stops[i].color, roleDesign), stops, i)}, ${stops[i].color.toUpperCase()} at ${Math.round(stops[i].position)}%. Change colour`}
@@ -3009,7 +3032,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
                 portal
                 popClassName="grd-cpk-pop"
               />
-            )}
+            ))}
           >
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
             {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName || presetNameFor(stops), type)} />}
