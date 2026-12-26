@@ -69,7 +69,18 @@ const audit = (page) => page.evaluate(() => {
     if (r.width < 1 || r.height < 1) continue
     // A radio or checkbox drawn small inside a labelled row is not the target; its label is.
     if (el.matches('input[type=checkbox], input[type=radio]') && el.closest('label')) continue
-    if (r.width < 43.5 || r.height < 43.5) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
+    // Gradient draws some controls small over a hidden 44px target, so its ones are pressed, not measured.
+    const pressed = () => {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      const b = el.getBoundingClientRect()
+      const reach = (dx, dy) => {
+        let d = 0
+        while (d < 30 && el.contains(document.elementFromPoint(b.x + b.width / 2 + dx * (d + 0.5), b.y + b.height / 2 + dy * (d + 0.5)))) d += 0.5
+        return d
+      }
+      return reach(-1, 0) + reach(1, 0) >= 43 && reach(0, -1) + reach(0, 1) >= 43
+    }
+    if ((r.width < 43.5 || r.height < 43.5) && !(el.closest('.grd') && pressed())) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
     // A scrolling rail holds its items past the edge by design; the rail itself is held to the screen.
     if (!el.closest('.rail-overflow') && (r.right > vw + 0.5 || r.left < -0.5)) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
@@ -105,20 +116,20 @@ for (const theme of ['light', 'dark']) {
       })
     }
 
-    test("Gradient's toolbar keeps only the name, Random, Random settings and More; the Pick… chip shows its label", async ({ page }) => {
+    test("Gradient's toolbar keeps Reset and Redo in More; the Pick chip shows its label", async ({ page }) => {
       await go(page, '/create/gradient')
-      const row = await page.evaluate(() => [...document.querySelector('[data-tool-toolbar]').children].filter((c) => c.offsetWidth > 0).map((c) => c.textContent.trim() || c.getAttribute('aria-label') || c.querySelector('a,button')?.getAttribute('aria-label') || c.className))
-      expect(row.join('|')).not.toMatch(/stops|Reset|previous gradient/)
-      await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'More', exact: true }).click()
-      const sheet = page.getByRole('dialog', { name: 'More' })
-      await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
-      await expect(sheet.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
+      const bar = page.getByRole('toolbar', { name: 'Gradient' })
+      await expect(bar.getByRole('button', { name: 'Random', exact: true })).toBeVisible()
+      await expect(bar.getByRole('button', { name: /stops|Reset|Redo/ })).toHaveCount(0)
+      await bar.getByRole('button', { name: 'More', exact: true }).click()
+      const menu = page.getByRole('menu', { name: 'More' })
+      await expect(menu.getByRole('menuitem', { name: /^Redo/ })).toBeVisible()
+      await expect(menu.getByRole('menuitem', { name: /^Reset to the start/ })).toBeVisible()
       await page.keyboard.press('Escape')
-      // The Random filters live in a tray that the toolbar's "Random settings" opens.
-      await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true }).click()
-      await expect(page.getByRole('region', { name: 'Random settings' })).toBeVisible()
-      const pick = page.getByRole('radio', { name: 'Pick…', exact: true })
+      // The Random filters live in a sheet that the toolbar's "Random settings" opens.
+      await bar.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.getByRole('dialog').filter({ has: page.locator('.grd-gen') })).toBeVisible()
+      const pick = page.getByRole('radio', { name: 'Pick', exact: true })
       await expect(pick).toBeVisible()
       expect(await pick.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     })
