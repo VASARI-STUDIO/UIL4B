@@ -1653,7 +1653,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     { id: 'css', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base gradient CSS' : 'Copy CSS', done: 'CSS copied', run: () => sendExport(cssCode, { quiet: 'all' }) },
     { id: 'tailwind', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class', done: 'Class copied', run: () => sendExport(tailwindValue(css), { quiet: 'all' }) },
     ...(svgAvailable ? [{
-      id: 'svg', kind: 'download', icon: 'download', label: styledFill ? 'Download base gradient SVG' : 'Download SVG', account: true,
+      id: 'svg', kind: 'download', icon: 'download', label: styledFill ? 'Download base SVG' : 'Download SVG', account: true,
       // Signed out, the panel closes for the sign-in; the file follows it.
       run: () => { if (user) return downloadSvg(); downloadSvg(); return 'opened' },
     }] : []),
