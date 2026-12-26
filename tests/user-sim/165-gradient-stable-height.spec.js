@@ -1104,14 +1104,14 @@ test.describe('the swatches in the gradient panel have their drawn shapes', () =
         await expect.poll(() => shapes(page, face)).toEqual({ count: MAX_STOPS, kinds: [long] })
       })
 
-      test('ten palette colours, and the tints are one strip of eleven', async ({ page }) => {
+      test('nine palette dots and a count, eleven shades, and the tints are one strip', async ({ page }) => {
         watch(page, 'a designer looking at the palette colours')
         await signIn(page, { plan: 'pro' })
         await withFullPalette(page)
         await open(page)
-        await expect.poll(() => shapes(page, '.grd-chips[aria-label="Palette colours"] .grd-chip')).toEqual({ count: 10, kinds: [CHIP[screen.w]] })
-        // The shades of the colour in use: its eleven-step ramp less the colour itself.
-        await expect.poll(() => shapes(page, '.grd-shades .grd-chip')).toEqual({ count: 10, kinds: [CHIP[screen.w]] })
+        await expect.poll(() => shapes(page, '.grd-chips[aria-label="Palette colours"] .grd-chip')).toEqual({ count: 9, kinds: [CHIP[screen.w]] })
+        // Thirteen colours fill ten places: nine dots and "+4". The shades are the eleven-step ramp.
+        await expect.poll(() => shapes(page, '.grd-shades .grd-chip')).toEqual({ count: 11, kinds: [CHIP[screen.w]] })
         await page.getByRole('button', { name: 'Tints', exact: true }).click()
         const tints = await shapes(page, '.grd-tn button')
         expect(tints.count, 'eleven tints').toBe(11)
