@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useEscapeLayer } from '../escapeLayer'
 import BoardIcon from './BoardIcon'
+import { useBackOnPhone } from '../../../hooks/useCloseOnBack'
 
 const ITEMS = '[role^=menuitem]:not(:disabled)'
 
@@ -12,6 +13,8 @@ export default function BoardMenu({ label, title, items, width = 256, place, anc
   const ref = useRef(null)
   const back = () => { if (anchor?.isConnected) anchor.focus({ preventScroll: true }); onClose() }
   useEscapeLayer(true, back)
+  // On a phone the menu is a bottom sheet, and Back closes it.
+  useBackOnPhone(true, back, ref)
 
   useLayoutEffect(() => {
     const el = ref.current

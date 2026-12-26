@@ -14,23 +14,20 @@ import {
 } from '../components/tool/ToolLayout'
 import {
   adjustTrackGradientsFromStops, adjustTrackStops, applyAdjust,
-  autoTonalFromSeed, contrastRatio, generateHarmony, hctToHex,
-  hexToHct, hexToHsl, hslToHex, mixHex, simCvd, textColorForBg,
+  autoTonalFromSeed, generateHarmony, hctToHex,
+  hexToHct, hexToHsl, hslToHex, mixHex, simCvd,
 } from '../utils/colors'
 import { HISTORY_WINDOW, mulberry32, randomSeed, rollPalette } from '../utils/paletteRoll'
 // The Tint Generator's own ramp (one function, so the swatch tints and the
 // generator cannot drift): the strip is five of its steps, the popover all 11.
-import { swatchStripHexes, tintRampForHex } from '../utils/tintRamp'
-import { colourFormats } from '../utils/colourFormats'
 import { freeVariationIds, paletteVariations, scorePalette } from '../utils/paletteVariations'
 // Column titles + the community-submit dice name share one vocabulary — see
 // utils/paletteNames.js for why `colorName` is deterministic and
 // `randomPaletteName` deliberately is not.
 import { colorName, randomPaletteName } from '../utils/paletteNames'
-import { isOnLink } from '../utils/elementSignature'
 import { roleLabel } from '../utils/paletteRoles'
 import { paletteCss } from '../utils/palettePreviewRoles'
-import { barRef, colRef } from '../utils/paletteBoard'
+import { barRef } from '../utils/paletteBoard'
 import { VISION_HUES, VISION_MODES, VISION_NOTE, visionAnnouncement, visionMode } from '../utils/visionModes'
 import { BRAND_ROWS, LIBRARY_PALETTE_ROWS } from '../data/paletteLibrary'
 import { LIBRARY_TOTALS } from '../data/libraryTotals'
@@ -198,6 +195,9 @@ import '../styles/deferred/tool-shell.css'
 // `--accent-strong` and `--brand` aliases for the whole page in one place.
 import '../styles/pages/palette-builder.css'
 import '../styles/pages/palette-new.css'
+import BoardRows from '../components/palette/board/BoardRows'
+import PhoneBar from '../components/palette/board/PhoneBar'
+import { useLargeText } from '../components/home/phone/useLargeText'
 import BoardToolbar from '../components/palette/board/BoardToolbar'
 import BoardColumns from '../components/palette/board/BoardColumns'
 import BoardDock from '../components/palette/board/BoardDock'
@@ -205,7 +205,6 @@ import BoardMenu from '../components/palette/board/BoardMenu'
 import { SystemWheel, VisionStrip3 } from '../components/palette/board/MenuLeads'
 import BoardIcon from '../components/palette/board/BoardIcon'
 import { requestFeedbackDialog } from '../utils/errorReport'
-import { shownRatio } from '../utils/shownRatio'
 
 // Palette Builder — the standalone /create/palette workbench. A full-bleed
 // board so the columns are the page, not a panel floating in chrome: a
@@ -519,18 +518,7 @@ const nextPaint = () => new Promise((resolve) => {
   setTimeout(resolve, 250)
 })
 
-// WCAG level for a raw ratio (AAA ≥7, AA ≥4.5, AA18 large-text ≥3, else LOW).
-function wcagLevel(ratio) {
-  return ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'AA18' : 'LOW'
-}
 
-// Contrast of a swatch against WHITE ink and against BLACK ink — the two
-// results the contrast view shows side by side, so you can see at a glance
-// whether a colour carries light text, dark text, or both.
-function contrastPair(hex) {
-  const rate = (ink) => { const ratio = contrastRatio(hex, ink); return { level: wcagLevel(ratio), ratio } }
-  return { light: rate('#FFFFFF'), dark: rate('#000000') }
-}
 
 // `colRef` / `barRef` moved to utils/paletteBoard.js — the homepage workbench's
 // Palette mode now renders a real `.plb-board` with these same classes, and two
@@ -1027,7 +1015,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // tonal shape of the latest roll is exposed on the board for inspection.
   const rollHistory = useRef([])
   const rollRng = useRef(null)
-  const [rollTemplate, setRollTemplate] = useState('')
 
   // Toolbar popovers + board popovers (one open at a time, dismiss on
   // outside pointerdown or Escape — handled by the shared effect below).
@@ -1113,7 +1100,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const v = typeof next === 'function' ? next(cur?.kind === 'tints' ? cur.i : null) : next
     return v == null ? null : { kind: 'tints', i: v }
   }), [])
-  const setValuesIdx = useCallback((i) => setColPanel(i == null ? null : { kind: 'values', i }), [])
   // The panel's index means "that column of this palette", so anything that
   // swaps the palette or changes how many columns there are closes it; a stale
   // index would point past the end and leave an open panel nobody can see.
@@ -1209,7 +1195,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [ctxMenu, setCtxMenu] = useState(null)     // { kind: 'swatch' | 'gap', i, x, y } right-click menu
   const ctxMenuRef = useRef(null)
   const ctxTriggerRef = useRef(null)
-  const moreHiddenAtPressRef = useRef(false) // a non-mouse press landed while the More button was still faded out
   useLayoutEffect(() => {
     const el = ctxMenuRef.current
     if (!ctxMenu || !el) return
@@ -1254,11 +1239,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     wasCssSheetOpen.current = false
     const active = document.activeElement
     if (active && active !== document.body && document.contains(active)) return
-    const target = [...document.querySelectorAll('.tl-toolbar .plb-save, .tl-toolbar .tl-more-btn')].find(el => el.getClientRects().length)
+    const target = [...document.querySelectorAll('.plb-save')].find(el => el.getClientRects().length)
     target?.focus({ preventScroll: true })
   }, [cssSheetOpen])
-  // Below 720px the Adjust bar shows one slider at a time; this is the field it shows.
-  const [adjustField, setAdjustField] = useState(ADJUST_FIELDS[0].key)
   // The bar's height, published as --plb-adjust-h: on a phone the bar is pinned
   // and the board reserves this much room under the last swatch; at every width
   // toasts lift by it so they never sit over a slider (palette-builder.css).
@@ -1272,38 +1255,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     observer.observe(bar)
     return () => { observer.disconnect(); root.style.removeProperty('--plb-adjust-h') }
   }, [])
-  const adjustSlider = (f, id, className) => {
-    const v = adjust[f.key]
-    return (
-      <ToolSlider
-        key={id}
-        id={id}
-        className={`${className}${v !== 0 ? ' plb-adjust-field--edited' : ''}`}
-        label={f.label}
-        min={f.min}
-        max={f.max}
-        step={1}
-        value={v}
-        onChange={(nv) => setAdjust(prev => ({ ...prev, [f.key]: nv }))}
-        snaps={f.snaps}
-        defaultValue={0}
-        rich
-        ends={f.ends}
-        unit={f.unit}
-        resetLabel={`Reset ${f.label.toLowerCase()}`}
-        title="Double-click, or press Backspace, to reset to 0. Shift+Arrow moves 10."
-        // Degrees on Hue, a bare signed number on the others; the percentage is
-        // spoken, not printed. The degree sign hangs past the value column's
-        // right edge (.plb-deg), so every row's digits end on one line.
-        display={f.unit === '°'
-          ? <>{`${v > 0 ? '+' : ''}${v}`}<span className="plb-deg">°</span></>
-          : `${v > 0 ? '+' : ''}${v}`}
-        track={trackGradients?.[f.key] || ADJUST_TRACKS[f.key]}
-        ariaLabel={`${f.label} adjustment`}
-        ariaValueText={`${v > 0 ? '+' : ''}${v}${f.unit || ''}`}
-      />
-    )
-  }
   const [preview, setPreview] = useState(null)     // { mode, scene, compare } dialog
   // The last preview viewed this visit: closing and reopening returns to it. Not saved, so a reload starts on the default.
   const [lastScene, setLastScene] = useState(DEFAULT_SCENE)
@@ -1455,6 +1406,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [sliding, setSliding] = useState(false)
   const [allOn, setAllOn] = useState(false)
   const desk = useMediaQuery('(min-width: 1024px)')
+  const sideways = useMediaQuery('(min-width: 560px) and (max-width: 899.98px) and (max-height: 499.98px)')
+  const [adjustOpen, setAdjustOpen] = useState(false) // phone: the Adjust all panel
+  useLargeText()
   const [barMenu, setBarMenu] = useState(null) // wide screens: { kind, anchor, folded, title }
   const saveButtonRef = useRef(null)
   useEffect(() => {
@@ -1475,9 +1429,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const swapTriggerRef = useRef(null) // the open column's Swap button, where focus returns when its menu closes
   const swapPointerRef = useRef(false)
 
-  // Drag-reorder plumbing + the grow-in animation slot for inserted colours.
-  const dragFrom = useRef(null)
-  const [overIdx, setOverIdx] = useState(null)
   const [animIdx, setAnimIdx] = useState(null) // Set<number> of columns mid grow-in, or null
   const animTimer = useRef(null)
   // Accepts a single index (the everyday single-insert path) or an array of
@@ -1532,37 +1483,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (coachOn && coachBeat === 0 && shownSeed !== coachSeedRef.current) setCoachBeat(1)
   }, [coachOn, coachBeat, shownSeed])
 
-  // Beat 1 rings the seed chip. When the toolbar has moved the chip into Extra tools (a phone) it
-  // is not drawn, so the ring goes to the Extra tools button instead, the way to the chip. Decided from
-  // the laid-out toolbar, not the viewport width: the toolbar re-measures itself as the row resizes.
-  const [seedOnRow, setSeedOnRow] = useState(true)
-  useLayoutEffect(() => {
-    if (!coachOn || coachBeat !== 0) return undefined
-    const bar = document.querySelector('[data-tool-toolbar]')
-    if (!bar) return undefined
-    const check = () => {
-      const chip = bar.querySelector(':scope > [data-tl-item="seed"]')
-      setSeedOnRow(!!chip && chip.offsetParent !== null && chip.getBoundingClientRect().width > 0)
-    }
-    check()
-    const observer = new MutationObserver(check)
-    observer.observe(bar, { childList: true })
-    window.addEventListener('resize', check)
-    return () => { observer.disconnect(); window.removeEventListener('resize', check) }
-  }, [coachOn, coachBeat])
 
-  // Per-column derivations that are NOT the swatch itself. The strip was six
-  // CAM16 solves per colour (60 on a full 10-colour board, three times the cost
-  // of the whole adjust lens) redone on every frame of every slider drag; it is
-  // cheaper now but still per colour per frame, so it stays deferred. That hands
-  // React permission to drop the mini-ramps to a lower priority while the user
-  // is scrubbing: the swatch colour and hex readout still track the slider
-  // frame for frame, and the ramps catch up the moment the drag settles.
-  const deferredAdjusted = useDeferredValue(adjusted)
-  const columnMeta = useMemo(
-    () => deferredAdjusted.map(c => ({ ramp: swatchStripHexes(c), contrast: contrastPair(c) })),
-    [deferredAdjusted],
-  )
   // The column TITLE names the colour in the slot, so it is keyed on the
   // DISPLAYED palette and NOT on the deferred one: a title that lags the hex
   // beside it by a frame is the same "this label describes the colour that was
@@ -1872,7 +1793,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       return hslToHex(Math.floor(Math.random() * 360), 50 + Math.floor(Math.random() * 40), 50 + Math.floor(Math.random() * 30))
     }))
     if (!locked.has(0)) { setSeed(fresh[0]); setSeedInput(fresh[0]) }
-    setRollTemplate(rolled ? rolled.template : '')
     const rolledName = rolled?.harmony ? HARMONIES.find(h => h.id === rolled.harmony)?.label : ''
     setLiveMsg(rolledName ? `Palette randomised: ${rolledName}` : 'Palette randomised')
   }, [harmony, colors, locked, toast, resolveSystem, isPro])
@@ -2121,15 +2041,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     closeSaveColour()
   }
 
-  // Opening a column's tints or colour values from the "..." menu: the menu
-  // closes without sending focus back to "..." (closeCtxMenu would), and focus
-  // goes into the panel instead, with the panel named for a screen reader. This
-  // runs after the layout effects above, so nothing takes focus back from it.
-  const openColPanel = (kind, i) => {
-    panelOpenerRef.current = 'more'
-    setCtxMenu(null)
-    if (kind === 'tints') setTintsIdx(i); else if (kind === 'match') setColPanel({ kind: 'match', i }); else setValuesIdx(i)
-  }
   useEffect(() => {
     if (!colPanel) return
     const panel = columnRefs.current[colPanel.i]?.querySelector('.plb-tintpop')
@@ -3370,29 +3281,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     focusVisionFallback()
     changeVision('normal')
   }
-  // From the Extra tools overflow a choice also closes the panel, so that a Pro
-  // wall raised by the choice is not opened underneath it.
-  const systemSelect = (className, closePanel) => (
-    <ToolSelect
-      className={className}
-      label="System"
-      ariaLabel="Colour system"
-      value={harmony}
-      options={systemOptions}
-      onChange={(id) => { const h = HARMONIES.find(x => x.id === id); closePanel?.(); if (h) pickHarmony(h) }}
-    />
-  )
-  const visionSelect = (className, closePanel) => (
-    <ToolSelect
-      className={className}
-      label="Vision"
-      ariaLabel="Colour vision check"
-      value={activeVision}
-      options={visionOptions}
-      footnote={VISION_NOTE}
-      onChange={(v) => { closePanel?.(); changeVision(v) }}
-    />
-  )
   // `inMenu`: inside Extra tools the menu's own scroll edge cuts a panel off, so it opens over the menu.
   // On a phone it is the bottom sheet, clear of the Hue bar, which cut off its Copy button and swatches.
   const seedChip = (inMenu) => (
@@ -3456,76 +3344,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     return () => window.removeEventListener('keydown', onKey)
     // undoPalette and redoPalette close over this render's board; canUndo and canRedo change with it.
   }, [canUndo, canRedo, undoPalette, redoPalette])
-  const historyButton = (kind) => (kind === 'undo'
-    ? <ToolButton variant="square" icon="arrow-counter-clockwise" onClick={undoPalette} disabled={!canUndo} aria-label="Undo" title={`Undo the last palette change (${mod}+Z)`} className="plb-undo" />
-    : <ToolButton variant="square" icon="arrow-clockwise" onClick={redoPalette} disabled={!canRedo} aria-label="Redo" title={`Redo (${mod}+Shift+Z)`} className="plb-redo" />)
   const openPreview = () => {
     closeAllMenus()
     setPreview({ mode: siteTheme, scene: openingScene(lastScene, isPro && planKnown), compare: null })
   }
-  // Secondary actions move into Extra tools when the toolbar runs out of room.
-  // Left of the divider is what builds the board; right of it is what you do
-  // with it next. Departure order is lowest priority first, then the item
-  // furthest along the row, so on a phone only Undo, Randomise and Explore stay.
-  const toolbarItems = [
-    {
-      id: 'back', priority: 2,
-      render: () => <ToolBack />,
-      menu: (() => {
-        const dest = backDestination(location.pathname)
-        return { label: dest.label, icon: 'arrow-left', onSelect: () => navigate(dest.to, { state: dest.state }) }
-      })(),
-    },
-    { id: 'seed', priority: 4, render: () => seedChip(false), menu: () => <div className="plb-menu-seed">{seedChip(true)}</div> },
-    ...(FROM_IMAGE_LIVE ? [{
-      id: 'image', priority: 3,
-      render: () => (
-        <span className="plb-menuwrap">
-          <ToolButton icon="image" collapse onClick={() => toggleMenu(imgOpen, setImgOpen)} aria-label="Pull colours from an image" title="Pull colours from an image" aria-haspopup="dialog" aria-expanded={imgOpen}>From image</ToolButton>
-        </span>
-      ),
-      menu: { label: 'From image', icon: 'image', onSelect: () => { closeAllMenus(); setImgOpen(true) } },
-    }] : []),
-    { id: 'system', priority: 1, render: () => systemSelect(), menu: (close) => systemSelect('plb-menu-select', close) },
-    // `measure`: the trigger's width follows the mode name, so the row is measured again when it changes.
-    { id: 'vision', priority: 0, measure: activeVision, render: () => visionSelect(), menu: (close) => visionSelect('plb-menu-select', close) },
-    { id: 'div', priority: 2, divider: true },
-    { id: 'undo', priority: 5, render: () => historyButton('undo'), menu: { label: 'Undo', icon: 'arrow-counter-clockwise', disabled: !canUndo, onSelect: undoPalette } },
-    { id: 'redo', priority: 4, render: () => historyButton('redo'), menu: { label: 'Redo', icon: 'arrow-clockwise', disabled: !canRedo, onSelect: redoPalette } },
-    {
-      id: 'random', priority: 5,
-      render: () => <ToolButton icon="shuffle" iconSize={14} kbd="SPACE" onClick={randomize} className="plb-random" aria-label="Randomise" collapse>Randomise</ToolButton>,
-      menu: { label: 'Randomise', icon: 'shuffle', hint: 'SPACE', onSelect: randomize },
-    },
-    {
-      id: 'explore', priority: 5, align: 'end',
-      render: () => (
-        <span className="plb-menuwrap">
-          <ToolButton icon="swatches" collapse onClick={(e) => (galleryOpen ? closeAllMenus() : openGallery('variations', e.currentTarget, e.detail > 0))} aria-label="Explore palettes and brands" title="Explore palettes and brands" aria-haspopup="dialog" aria-expanded={galleryOpen}>Explore</ToolButton>
-        </span>
-      ),
-      menu: { label: 'Explore palettes and brands', icon: 'swatches', onSelect: () => openGallery('variations') },
-    },
-    // Preview is a labelled button on the row where there is room, but it
-    // leaves before Undo, Redo, Randomise and Suggest do (priority 3, under
-    // Redo's 4). On a phone it is an Extra tools row only: a labelled button
-    // does not fit beside those four there. `measure` makes the row measure
-    // again when the phone breakpoint is crossed.
-    {
-      id: 'preview', priority: 3, align: 'end', inline: !phone, measure: phone ? 'phone' : null,
-      render: () => (
-        <ToolButton icon="eye" className="plb-preview-btn" {...warmPreview} onClick={openPreview} aria-label="Preview" title="Preview your palette on real designs" aria-haspopup="dialog" aria-expanded={!!preview}>Preview</ToolButton>
-      ),
-      menu: { label: 'Preview', icon: 'eye', onSelect: openPreview },
-    },
-    // Overflow only — never on the row.
-    { id: 'gradient', inline: false, menu: { label: 'Open in Gradient', icon: 'arrows-left-right', onSelect: openInGradient } },
-    { id: 'contrast', inline: false, menu: { label: 'Check contrast', icon: 'check-circle', onSelect: () => openInContrast() } },
-    { id: 'history', inline: false, menu: { label: 'History', icon: 'arrow-counter-clockwise', onSelect: () => { closeAllMenus(); setHistOpen(true) } } },
-    { id: 'reset', inline: false, menu: { label: 'Reset palette', icon: 'arrow-clockwise', onSelect: resetPalette } },
-    // Not on a phone, which has no keys to press.
-    ...(phone ? [] : [{ id: 'keys', inline: false, menu: { label: 'Keyboard shortcuts', icon: 'info', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } } }]),
-  ]
 
   // At 1024px and wider the picked colour is whichever column has a tool open.
   const picked = pickerIdx ?? tintsIdx ?? valuesIdx ?? matchIdx
@@ -3538,6 +3360,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setPickerIdx(null)
     setColPanel({ kind: tab === 'near' ? 'match' : tab, i })
   }
+  const compact = phone || sideways
+  useBackOnPhone(compact && adjustOpen, () => setAdjustOpen(false))
   const back = backDestination(location.pathname)
   const barButton = (label, props, children) => (
     <button type="button" className="pal-b" aria-label={label} {...props}>{children}</button>
@@ -3547,7 +3371,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const barHistory = (label, icon, can, run, keys) => barButton(label, { className: 'pal-b pal-b--icon', disabled: !can, onClick: run, title: `${label} (${mod}+${keys})` }, <BoardIcon name={icon} />)
   const systemName = systemOptions.find(o => o.value === harmony)?.label
   const visionName = visionOptions.find(o => o.value === activeVision)?.short
-  const barParts = !desk ? null : {
+  const barParts = {
     back: (iconOnly) => barButton(back.label, { onClick: () => navigate(back.to, { state: back.state }), title: back.label }, <><BoardIcon name="arrow-left" />{!iconOnly && 'All tools'}</>),
     seed: () => <span className="pal-bar-item pal-seed">{seedChip(false)}</span>,
     system: () => barPick('system', 'System', `Colour system: ${systemName}`, systemName),
@@ -3560,7 +3384,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     preview: () => barButton('Preview', { className: 'pal-b pal-b--out pal-pv', ...warmPreview, onClick: openPreview, 'aria-haspopup': 'dialog', 'aria-expanded': !!preview }, <><span className="pal-pw"><Suspense fallback={null}><ShirtRail colors={adjusted} theme={siteTheme === 'dark' ? 'dark' : 'light'} page={230} /></Suspense></span><span>Preview</span></>),
     save: () => (
       <span className="plb-menuwrap plb-savewrap">
-        <button type="button" ref={saveButtonRef} className={`tl-btn pal-b${saveOpen ? '' : ' tl-btn--accent'}${coachOn && coachBeat === 1 ? ' is-coached' : ''}`} aria-label="Save or share" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={() => toggleMenu(saveOpen, setSaveOpen)}>Save or share</button>
+        <button type="button" ref={saveButtonRef} className={`tl-btn pal-b plb-save${saveOpen ? '' : ' tl-btn--accent'}${coachOn && coachBeat === 1 ? ' is-coached' : ''}`} aria-label="Save or share" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={() => toggleMenu(saveOpen, setSaveOpen)}>Save or share</button>
       </span>
     ),
   }
@@ -3634,7 +3458,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
     const at = ctxMenu
     return (
-      <BoardMenu key={`${i}-${at.x}-${at.y}`} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
+      <BoardMenu key={`${i}-${at.x}-${at.y}`} className="pal-menu--colour" title={phone ? `${role} · ${adjusted[i].toUpperCase()} · ${columnNames[i]}` : undefined} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
         place={({ height }) => {
           const spot = at.triggerTop != null
             ? (({ left, top }) => ({ x: left + 12, y: top + 44 }))(document.querySelectorAll('.pal-board .pal-col')[i].getBoundingClientRect())
@@ -3675,44 +3499,26 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     // board was populated won (a ?c= link, a hand-off, this device's saved
     // project, a fresh draw), and `data-board-cols` the count. Inert.
     <ToolLayout
-      className={desk ? 'plb pal-desk' : 'plb'}
+      className={['plb pal-desk', !desk && 'is-rows', phone && !sideways && 'is-ph', !desk && !phone && !sideways && 'is-tab', sideways && 'is-side'].filter(Boolean).join(' ')}
       title="Palette Generator"
       titleId="plb-page-title"
       showTitle={false}
       back={false}
       bleed
       overflowLabel="Extra tools"
-      data-coach-ring={coachOn && coachBeat === 0 && !seedOnRow ? 'more' : undefined}
-      items={desk ? [] : toolbarItems}
-      primary={desk ? null : (
-        <span className="plb-menuwrap plb-savewrap">
-          <ToolButton
-            variant="accent"
-            icon="bookmark-simple"
-            className={`plb-save${coachOn && coachBeat === 1 ? ' is-coached' : ''}`}
-            aria-label="Save or share"
-            aria-haspopup="dialog"
-            aria-expanded={saveOpen}
-            // No gate here: this menu holds Copy rows, and copying is free
-            // forever. The account is asked for at the save and at the PNG.
-            onClick={() => toggleMenu(saveOpen, setSaveOpen)}
-          >
-            Save or share
-          </ToolButton>
-        </span>
-      )}
+      items={[]}
       data-board-source={initial.source}
       data-board-cols={colors.length}
     >
       <p className="sr-only" aria-live="polite">{liveMsg}</p>
-      {desk && <BoardToolbar parts={barParts} menuFor={barMenus} moreOpen={barMenu?.kind === 'more'} onMore={(anchor, folded) => barOpen('more', anchor, { folded })} measureKey={`${harmony}|${activeVision}`} />}
-      {desk && barMenu && (
+      {<BoardToolbar phone={phone && !sideways} parts={barParts} menuFor={barMenus} moreOpen={barMenu?.kind === 'more'} onMore={(anchor, folded) => barOpen('more', anchor, { folded })} measureKey={`${harmony}|${activeVision}`} />}
+      {barMenu && (
         <BoardMenu key={barMenu.kind} label={barMenu.kind === 'system' ? 'Colour system' : barMenu.kind === 'vision' ? 'Colour vision check' : 'More tools'} title={barMenu.title}
           width={barMenu.kind === 'system' ? 396 : barMenu.kind === 'vision' ? 364 : 268} anchor={barMenu.anchor} onClose={() => setBarMenu(null)} items={barItems()}
           place={({ width }) => { const r = barMenu.anchor.getBoundingClientRect(); return { x: barMenu.kind === 'more' || barMenu.title ? r.right - width : r.left, y: r.bottom + 6 } }} />
       )}
       {/* eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render. */}
-      {desk && ctxMenu && colourMenu()}
+      {ctxMenu && colourMenu()}
       <input ref={fileRef} type="file" accept="image/*" className="plb-file" onChange={onImageFile} aria-hidden="true" tabIndex={-1} />
 
       {/* P-003: name the paid edge instead of quietly stepping around it. */}
@@ -3751,6 +3557,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         {desk ? (
           <div className={allOn ? 'pal-board-wrap all-on' : 'pal-board-wrap'}>
             <BoardColumns
+              rows={!desk}
               colors={adjusted}
               names={columnNames}
               roles={adjusted.map((_, i) => sentence(roleLabel(harmony, i)))}
@@ -3780,318 +3587,38 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             />
           </div>
         ) : (
-        <div className="plb-board" role="group" aria-labelledby="plb-page-title" data-roll-template={rollTemplate || undefined}>
-          {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
-          {adjusted.map((c, i) => {
-            // Vision check: the TOP half paints the real colour, the BOTTOM
-            // half simulates it through the chosen colour-vision deficiency.
-            const isSplit = activeVision !== 'normal'
-            const sim = isSplit ? simCvd(c, activeVision) : c
-            const ink = textColorForBg(sim)
-            const anti = ink === '#000000' ? '#FFFFFF' : '#000000'
-            const meta = columnMeta[i]
-            const ramp = meta ? meta.ramp : swatchStripHexes(c)
-            const name = columnNames[i]
-            const role = roleLabel(harmony, i)
-            const isLocked = locked.has(i)
-            const ratio = contrastRatio(c, ink)
-            const inkWord = ink === '#000000' ? 'dark text' : 'light text'
-            const colClass = [
-              'plb-col',
-              isLocked && 'plb-col--locked',
-              isSplit && 'plb-col--split',
-              animIdx?.has(i) && 'plb-col--in',
-              outIdx === i && 'plb-col--out',
-              overIdx === i && dragFrom.current != null && 'plb-col--over',
-              toolsIdx === i && 'plb-col--tools',
-            ].filter(Boolean).join(' ')
-            const actionsOpen = ctxMenu?.kind === 'swatch' && ctxMenu.i === i
-            return (
-              <div
-                role="group"
-                key={i}
-                className={colClass}
-                ref={(el) => { columnRefs.current[i] = el; colRef(c, ink, sim)(el); if (el) el.style.setProperty('--plb-anti', anti) }}
-                aria-label={`${role} ${adjusted[i]}`}
-                // Whole-swatch drag reorders; off while a tints or HCT popover
-                // is open on this column so slider drags aren't hijacked.
-                draggable={pickerIdx !== i && tintsIdx !== i && valuesIdx !== i && matchIdx !== i}
-                onDragStart={(e) => {
-                  dragFrom.current = i
-                  e.dataTransfer.effectAllowed = 'move'
-                  try { e.dataTransfer.setData('text/plain', String(i)) } catch { /* older engines */ }
-                }}
-                onDragEnd={() => { dragFrom.current = null; setOverIdx(null) }}
-                // A tap on the bare swatch opens its quick tools where there is
-                // no hover to show them. Controls and popovers handle their own
-                // presses.
-                onClick={(e) => {
-                  if (e.target.closest('button, a, input, .plb-pop')) return
-                  if (!window.matchMedia('(hover: none)').matches) return
-                  setSwapIdx(null)
-                  setToolsIdx(cur => (cur === i ? null : i))
-                }}
-                onContextMenu={(e) => {
-                  // The browser's menu stays on links, fields (paste, spellcheck),
-                  // the panels opened from the swatch, selected text, and on
-                  // Shift+right-click.
-                  if (isOnLink(e.target) || e.shiftKey) return
-                  if (e.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .plb-pop')) return
-                  if (String(window.getSelection?.() || '').trim()) return
-                  e.preventDefault()
-                  ctxTriggerRef.current = e.currentTarget.querySelector('.plb-tool--more, [data-pal=more]')
-                  setTintsIdx(null); setPickerIdx(null)
-                  setCtxMenu({ kind: 'swatch', i, x: e.clientX, y: e.clientY, anchor: ctxTriggerRef.current })
-                }}
-                onDragOver={(e) => {
-                  if (dragFrom.current == null) return
-                  e.preventDefault()
-                  e.dataTransfer.dropEffect = 'move'
-                  if (overIdx !== i) setOverIdx(i)
-                }}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  moveCol(dragFrom.current, i)
-                  dragFrom.current = null
-                  setOverIdx(null)
-                }}
-              >
-                {/* Lock, quick actions, then More share one visual and Tab
-                    order. Phones keep Lock and More; the menu holds every action. */}
-                <div className="plb-col-tools">
-                  <button
-                    type="button"
-                    className={isLocked ? 'plb-tool plb-tool--key plb-tool--on' : 'plb-tool plb-tool--key'}
-                    aria-pressed={isLocked}
-                    title={isLocked ? 'Unlock this colour' : 'Lock this colour'}
-                    aria-label={isLocked ? `Unlock ${role}` : `Lock ${role}`}
-                    onClick={() => toggleLock(i)}
-                  >
-                    <ToolIcon name={isLocked ? 'lock-simple' : 'lock-simple-open'} size={15} />
-                  </button>
-                  {/* Quick tools: the three actions people reach for most, one
-                      press from the swatch. They show on hover or keyboard focus
-                      (and on a tap of the swatch where there is no hover); each
-                      is also an item in the Colour actions menu. */}
-                  <div className="plb-col-quick">
-                    <button
-                      type="button"
-                      className={pickerIdx === i ? 'plb-tool plb-tool--quick plb-tool--on' : 'plb-tool plb-tool--quick'}
-                      title="Edit in HCT"
-                      aria-label={`Edit ${role} in HCT`}
-                      aria-haspopup="dialog"
-                      aria-expanded={pickerIdx === i}
-                      onClick={() => openHctPicker(i)}
-                    >
-                      <ToolIcon name="pencil-simple" size={15} />
-                    </button>
-                    {adjusted.length > 1 && (
-                      <span className="plb-swapwrap">
-                        <button
-                          type="button"
-                          className={swapIdx === i ? 'plb-tool plb-tool--quick plb-tool--swap plb-tool--on' : 'plb-tool plb-tool--quick plb-tool--swap'}
-                          title="Choose a swap direction"
-                          aria-label={`Choose a direction to swap ${role}`}
-                          aria-haspopup="menu"
-                          aria-expanded={swapIdx === i}
-                          ref={swapIdx === i ? swapTriggerRef : undefined}
-                          onClick={(e) => {
-                            swapPointerRef.current = e.detail > 0
-                            setTintsIdx(null); setPickerIdx(null); setCtxMenu(null)
-                            setSwapIdx(cur => (cur === i ? null : i))
-                          }}
-                        >
-                          <ToolIcon name="arrows-left-right" size={15} />
-                        </button>
-                        {swapIdx === i && (
-                          <div className="plb-pop plb-swappop" role="menu" aria-label={`Swap ${role}`}>
-                            {i > 0 && (
-                              <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'left'); setSwapIdx(null); setToolsIdx(null) }}>
-                                <IcoArrowLeft /> Swap left
-                              </button>
-                            )}
-                            {i < colors.length - 1 && (
-                              <button type="button" role="menuitem" className="plb-swapdir" onClick={() => { swapTriggerRef.current?.focus(); swapCols(i, 'right'); setSwapIdx(null); setToolsIdx(null) }}>
-                                Swap right <IcoArrowRight />
-                              </button>
-                            )}
-                          </div>
-                        )}
-                      </span>
-                    )}
-                    {adjusted.length > 2 && (
-                      <button
-                        type="button"
-                        className="plb-tool plb-tool--quick"
-                        title="Remove colour"
-                        aria-label={`Remove ${role}`}
-                        onClick={(e) => removeCol(i, e)}
-                      >
-                        <ToolIcon name="x" size={15} />
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className={actionsOpen ? 'plb-tool plb-tool--more plb-tool--on' : 'plb-tool plb-tool--more'}
-                    title="More colour actions"
-                    aria-label={`More actions for ${role}`}
-                    aria-haspopup="menu"
-                    aria-expanded={actionsOpen}
-                    // a tap on a control that is still faded out must not act
-                    onPointerDown={(e) => { moreHiddenAtPressRef.current = e.pointerType !== 'mouse' && parseFloat(getComputedStyle(e.currentTarget).opacity) < 0.5 }}
-                    onPointerCancel={() => { moreHiddenAtPressRef.current = false }}
-                    onClick={(e) => {
-                      if (e.detail !== 0 && moreHiddenAtPressRef.current) { moreHiddenAtPressRef.current = false; return }
-                      moreHiddenAtPressRef.current = false
-                      // The updater runs after this handler returns, when currentTarget is null.
-                      const btn = e.currentTarget
-                      const keyboard = e.detail === 0
-                      const r = btn.getBoundingClientRect()
-                      ctxTriggerRef.current = btn
-                      setTintsIdx(null); setPickerIdx(null)
-                      setCtxMenu(cur => (cur && cur.kind === 'swatch' && cur.i === i) ? null : { kind: 'swatch', i, x: r.left, y: r.bottom + 6, triggerTop: r.top, keyboard, anchor: btn })
-                    }}
-                  >
-                    <ToolIcon name="dots-three" size={15} />
-                  </button>
-                </div>
-
-                {/* The 5-bar tint strip (D:1022-1026): one button — it opens
-                    this colour's tints. */}
-                <button
-                  type="button"
-                  className="plb-ramp"
-                  title={`Tints of ${adjusted[i].toUpperCase()}, 100 to 900`}
-                  aria-label={`Tints of ${adjusted[i].toUpperCase()}, 100 to 900, view all tints`}
-                  onClick={() => { panelOpenerRef.current = 'ramp'; setPickerIdx(null); setCtxMenu(null); setTintsIdx(t => (t === i ? null : i)) }}
-                >
-                  {ramp.map((rc, k) => (
-                    <span key={k} className="plb-ramp-bar" ref={barRef(rc)} aria-hidden="true" />
-                  ))}
-                </button>
-                <div className="plb-col-body">
-                  <div className="plb-name" title={name}><span className="plb-name-text">{name}</span></div>
-                  {/* Canonical uppercase in the DOM: what a screen reader reads,
-                      what the copy puts on the clipboard, what a test reads. */}
-                  <div className="plb-hex-row">
-                    <button type="button" className="plb-hex" title="Copy hex" onClick={() => onCopy?.(adjusted[i].toUpperCase())}>{adjusted[i].toUpperCase()}</button>
-                    <button
-                      type="button"
-                      className={pickerIdx === i ? "plb-hex-edit plb-hex-edit--on" : "plb-hex-edit"}
-                      title="Edit this colour"
-                      aria-label={`Edit ${role} colour`}
-                      aria-haspopup="dialog"
-                      aria-expanded={pickerIdx === i}
-                      onClick={() => openHctPicker(i)}
-                    >
-                      <ToolIcon name="pencil-simple" size={12} />
-                    </button>
-                  </div>
-                  <div className="plb-role">{role}</div>
-                </div>
-                {/* THE AA CHIP (D:1032-1034): contrast is a core check, free for everyone. */}
-                <span
-                  className="plb-aa"
-                  title={`${shownRatio(ratio)}:1 with ${inkWord}`}
-                  aria-label={`${shownRatio(ratio, 1)}:1 contrast with ${inkWord}`}
-                  role="img"
-                >
-                  <ToolIcon name={ratio >= 4.5 ? 'check-circle' : 'warning-circle'} size={12} />
-                  {shownRatio(ratio, 1)}:1<span className="plb-aa-words"> with {inkWord}</span>
-                </span>
-
-                {tintsIdx === i && (
-                  <div className="plb-pop plb-tintpop" role="dialog" aria-label={`Tints of ${adjusted[i]}`}>
-                    <div className="plb-pop-head">
-                      <span className="plb-pop-title">Tints</span>
-                      <button type="button" className="plb-pop-x" aria-label="Close tints" onClick={closeColPanel}><IcoX /></button>
-                    </div>
-                    <div className="plb-tint-list">
-                      {tintRampForHex(adjusted[i]).map(({ label, hex: tc }) => (
-                        <button key={label} type="button" className="plb-tint-row" onClick={() => onCopy?.(normaliseHex(tc) || tc)}>
-                          <span className="plb-tint-chip" ref={barRef(tc)} aria-hidden="true" />
-                          <span className="plb-tint-tone">{label}</span>
-                          <span className="plb-tint-hex">{(normaliseHex(tc) || tc)}</span>
-                        </button>
-                      ))}
-                    </div>
-                    <button type="button" className="btn btn-s plb-tintopen" onClick={() => openInTint(adjusted[i])}>
-                      Open in Tint Generator
-                    </button>
-                  </div>
-                )}
-
-                {valuesIdx === i && (
-                  // Shares the tints panel's anchoring (.plb-tintpop) and its
-                  // dismissal; reached from the swatch's "..." menu, which is on
-                  // screen on a phone.
-                  <div className="plb-pop plb-tintpop plb-valpop" role="dialog" aria-label={`Colour values for ${adjusted[i]}`}>
-                    <div className="plb-pop-head">
-                      <span className="plb-pop-title">Colour values</span>
-                      <button type="button" className="plb-pop-x" aria-label="Close colour values" onClick={closeColPanel}><IcoX /></button>
-                    </div>
-                    <ul className="plb-val-list">
-                      {colourFormats(adjusted[i]).map(({ key, label, value }) => (
-                        <li key={key} className="plb-val-row">
-                          <span className="plb-val-k">{label}</span>
-                          <code className="plb-val-v">{value}</code>
-                          <button type="button" className="plb-val-copy" aria-label={`Copy ${label} ${value}`} title={`Copy ${label}`} onClick={() => onCopy?.(value)}><IcoCopy /></button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-
-                {matchIdx === i && (
-                  // The same slot, anchoring and dismissal as Tints and Colour values.
-                  <NearestMatchPanel
-                    hex={adjusted[i]}
-                    isPro={isPro}
-                    planKnown={planKnown}
-                    onCopy={(value) => onCopy?.(value)}
-                    onClose={closeColPanel}
-                    closeIcon={<IcoX />}
-                    copyIcon={<IcoCopy />}
-                  />
-                )}
-
-                {pickerIdx === i && (
-                  <HctPicker key={i} hex={colors[i]} label={role} onChange={(hex) => setColorAt(i, hex)} onClose={() => setPickerIdx(null)} />
-                )}
-
-                {i < adjusted.length - 1 && (
-                  <button
-                    type="button"
-                    className="plb-gap"
-                    aria-label={`Insert a colour between position ${i + 1} and ${i + 2}. Right-click, or open the menu key, to insert more than one`}
-                    title="Insert a colour here. Right-click for more"
-                    onClick={() => insertBetween(i)}
-                    onContextMenu={(e) => {
-                      e.preventDefault()
-                      e.stopPropagation()
-                      setTintsIdx(null); setPickerIdx(null)
-                      const synthetic = (e.clientX === 0 && e.clientY === 0) || e.detail === 0
-                      const pos = synthetic
-                        ? (() => { const r = e.currentTarget.getBoundingClientRect(); return { x: r.left, y: r.bottom, triggerTop: r.top } })()
-                        : { x: e.clientX, y: e.clientY }
-                      setCtxMenu({ kind: 'gap', i, ...pos })
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey)) return
-                      e.preventDefault()
-                      setTintsIdx(null); setPickerIdx(null)
-                      const r = e.currentTarget.getBoundingClientRect()
-                      setCtxMenu({ kind: 'gap', i, x: r.left, y: r.bottom, triggerTop: r.top })
-                    }}
-                  >
-                    <span className="plb-gap-dot"><IcoPlus size={13} /></span>
-                  </button>
-                )}
-              </div>
-            )
-          })}
-        </div>
+          <BoardRows count={adjusted.length} panel={compact && (picked != null || adjustOpen)} pickerAt={pickerIdx} picked={picked}
+            theme={siteTheme === 'dark' ? 'dark' : 'light'} colors={adjusted} onPreview={openPreview} warm={warmPreview}>
+            <BoardColumns
+              rows={!desk}
+              colors={adjusted}
+              names={columnNames}
+              roles={adjusted.map((_, i) => sentence(roleLabel(harmony, i)))}
+              sims={activeVision === 'normal' ? null : adjusted.map(c => simCvd(c, activeVision))}
+              locked={locked}
+              picked={picked}
+              menuAt={ctxMenu?.kind === 'swatch' ? ctxMenu.i : null}
+              columnRefs={columnRefs}
+              animIdx={animIdx}
+              outIdx={outIdx}
+              onPick={(i) => (picked === i ? letGo() : showTab(i, 'edit'))}
+              onEdit={(i) => showTab(i, 'edit')}
+              onTints={(i) => { showTab(i, 'tints'); panelOpenerRef.current = 'ramp' }}
+              onLock={toggleLock}
+              onMove={swapCols}
+              onDragMove={moveCol}
+              onRemove={removeCol}
+              onCopy={(hex) => onCopy?.(hex)}
+              onSay={setLiveMsg}
+              onInsert={insertBetween}
+              onGapMenu={(i, pos) => { letGo(); setCtxMenu({ kind: 'gap', i, ...pos }) }}
+              onMenu={(i, pos) => {
+                if (!pos) { setCtxMenu(null); return }
+                ctxTriggerRef.current = pos.anchor
+                setCtxMenu({ kind: 'swatch', i, ...pos })
+              }}
+            />
+          </BoardRows>
         )}
         {/* Suggest / Explore: one docked panel beside the board (a bottom dock below
             1024, a sheet on a phone). It pushes the board and never covers it.
@@ -4271,134 +3798,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           )
         })()}
         {/* The ADD rail (D:1037-1040). */}
-        <button type="button" className="plb-add" onClick={addCol} aria-label="Add a colour">
-          <ToolIcon name="plus" size={19} />
-          <span className="plb-add-label">Add</span>
-        </button>
       </div>
 
       {/* ── Colour actions / insert menus (right-click and ⋯) ── */}
-      {!desk && ctxMenu && ctxMenu.kind === 'gap' && (
-        <div className="plb-pop plb-ctx" role="menu" aria-label="Insert colours" ref={ctxMenuRef}>
-          {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
-          {(() => {
-            const ceiling = isPro ? HARD_MAX : PRO_MAX
-            const room = ceiling - colors.length
-            const hardRoom = HARD_MAX - colors.length
-            const counts = [1, 2, 3, 4].filter(n => n <= hardRoom)
-            if (counts.length === 0) {
-              return (
-                <div className="plb-ctx-item plb-ctx-item--muted" role="menuitem" aria-disabled="true">
-                  Palette is full at {HARD_MAX} colours
-                </div>
-              )
-            }
-            return counts.map(n => {
-              const gated = n > room
-              return (
-                <button
-                  key={n}
-                  type="button"
-                  role="menuitem"
-                  className="plb-ctx-item"
-                  onClick={() => {
-                    const at = ctxMenu.i
-                    setCtxMenu(null)
-                    if (gated) {
-                      openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, colors, limit: PRO_MAX, max: HARD_MAX })
-                      return
-                    }
-                    insertBetweenMany(at, n)
-                  }}
-                >
-                  <IcoPlus size={15} /> Insert {n} colour{n === 1 ? '' : 's'}
-                  {gated && <span className="plb-ctx-pro">Pro</span>}
-                </button>
-              )
-            })
-          })()}
-        </div>
-      )}
-      {/* Under 768px the colour actions are the shared bottom action sheet, the
-          same one every other phone menu uses. The row callbacks touch refs, but
-          only when a row is chosen, never during render. */}
-      {/* eslint-disable-next-line react-hooks/refs */}
-      {!desk && ctxMenu && ctxMenu.kind !== 'gap' && phone && (() => {
-        const i = ctxMenu.i
-        const stay = (fn) => () => { fn(); closeCtxMenu(i) }
-        return (
-          <Menu
-            open
-            onClose={() => setCtxMenu(null)}
-            anchor={ctxMenu.anchor}
-            viaKeyboard={!!ctxMenu.keyboard}
-            label="Colour actions"
-            items={[
-              { id: 'copy', label: 'Copy hex', icon: <IcoCopy />, onSelect: stay(() => onCopy?.(adjusted[i])) },
-              { id: 'save', label: 'Save to project', icon: <ToolIcon name="bookmark-simple" size={14} />, onSelect: () => openSaveColour(i) },
-              { id: 'seed', label: 'Use as seed', icon: <IcoShuffle />, onSelect: stay(() => setFromSeedInput(adjusted[i])) },
-              { id: 'hct', label: 'Edit in HCT', icon: <ToolIcon name="pencil-simple" size={15} />, onSelect: () => openHctPicker(i) },
-              { id: 'tints', label: 'View tints', icon: <IcoEye />, onSelect: () => openColPanel('tints', i) },
-              { id: 'values', label: 'Colour values', icon: <ToolIcon name="swatches" size={14} />, onSelect: () => openColPanel('values', i) },
-              { id: 'match', label: 'Nearest named colours', icon: <ToolIcon name="tag" size={14} />, pro: planKnown && !isPro, onSelect: () => openColPanel('match', i) },
-              { id: 'contrast', label: 'Check contrast', icon: <ToolIcon name="check-circle" size={14} />, onSelect: () => openInContrast(i) },
-              { id: 'lock', label: locked.has(i) ? 'Unlock' : 'Lock', icon: <IcoLock open={locked.has(i)} size={15} />, onSelect: stay(() => toggleLock(i)) },
-              'sep',
-              ...(i > 0 ? [{ id: 'left', label: 'Swap left', icon: <IcoArrowLeft />, onSelect: () => { swapCols(i, 'left'); closeCtxMenu(i - 1) } }] : []),
-              ...(i < colors.length - 1 ? [{ id: 'right', label: 'Swap right', icon: <IcoArrowRight />, onSelect: () => { swapCols(i, 'right'); closeCtxMenu(i + 1) } }] : []),
-              { id: 'insl', label: 'Insert left', icon: <IcoPlus size={15} />, onSelect: () => closeCtxMenu(i + (insertAt(i, midColor(colors[Math.max(0, i - 1)], colors[i])) ? 1 : 0)) },
-              { id: 'insr', label: 'Insert right', icon: <IcoPlus size={15} />, onSelect: stay(() => insertBetween(i)) },
-              ...(colors.length > 2 ? [{ id: 'remove', label: 'Remove', icon: <IcoX />, danger: true, onSelect: () => removeCol(i, null, true) }] : []),
-            ]}
-          />
-        )
-      })()}
-      {!desk && ctxMenu && ctxMenu.kind !== 'gap' && !phone && (
-        <div className="plb-pop plb-ctx" role="menu" aria-label="Colour actions" ref={ctxMenuRef} tabIndex={-1}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab') {
-              // Close without trapping: focus goes back to the trigger and this Tab carries on from it.
-              if (ctxTriggerRef.current?.isConnected) ctxTriggerRef.current.focus({ preventScroll: true })
-              setCtxMenu(null)
-              return
-            }
-            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return
-            e.preventDefault()
-            const items = [...e.currentTarget.querySelectorAll('button[role="menuitem"]')]
-            const current = items.indexOf(document.activeElement)
-            // Focus on the menu itself (no row yet): Down enters at the top, Up at the bottom.
-            const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
-              : current < 0 ? (e.key === 'ArrowDown' ? 0 : items.length - 1)
-              : (current + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-            items[next]?.focus({ preventScroll: true })
-            items[next]?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-          }}>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { onCopy?.(adjusted[ctxMenu.i]); closeCtxMenu(ctxMenu.i) }}><IcoCopy /> Copy hex</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openSaveColour(ctxMenu.i)}><ToolIcon name="bookmark-simple" size={14} /> Save to project</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { setFromSeedInput(adjusted[ctxMenu.i]); closeCtxMenu(ctxMenu.i) }}><IcoShuffle /> Use as seed</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openHctPicker(ctxMenu.i)}><ToolIcon name="pencil-simple" size={15} /> Edit in HCT</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('tints', ctxMenu.i)}><IcoEye /> View tints</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('values', ctxMenu.i)}><ToolIcon name="swatches" size={14} /> Colour values</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openColPanel('match', ctxMenu.i)}><ToolIcon name="tag" size={14} /> Nearest named colours{planKnown && !isPro && <span className="plb-ctx-pro">Pro</span>}</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => openInContrast(ctxMenu.i)}><ToolIcon name="check-circle" size={14} /> Check contrast</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { toggleLock(ctxMenu.i); closeCtxMenu(ctxMenu.i) }}>
-            <IcoLock open={locked.has(ctxMenu.i)} size={15} /> {locked.has(ctxMenu.i) ? 'Unlock' : 'Lock'}
-          </button>
-          <div className="plb-ctx-sep" aria-hidden="true" />
-          {ctxMenu.i > 0 && (
-            <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { swapCols(ctxMenu.i, 'left'); closeCtxMenu(ctxMenu.i - 1) }}><IcoArrowLeft /> Swap left</button>
-          )}
-          {ctxMenu.i < colors.length - 1 && (
-            <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { swapCols(ctxMenu.i, 'right'); closeCtxMenu(ctxMenu.i + 1) }}><IcoArrowRight /> Swap right</button>
-          )}
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { closeCtxMenu(ctxMenu.i + (insertAt(ctxMenu.i, midColor(colors[Math.max(0, ctxMenu.i - 1)], colors[ctxMenu.i])) ? 1 : 0)) }}><IcoPlus size={15} /> Insert left</button>
-          <button type="button" role="menuitem" className="plb-ctx-item" onClick={() => { insertBetween(ctxMenu.i); closeCtxMenu(ctxMenu.i) }}><IcoPlus size={15} /> Insert right</button>
-          {colors.length > 2 && (
-            <button type="button" role="menuitem" className="plb-ctx-item plb-ctx-item--danger" onClick={(e) => { removeCol(ctxMenu.i, e); setCtxMenu(null) }}><IcoX /> Remove</button>
-          )}
-        </div>
-      )}
-
       {colourSaveIdx != null && adjusted[colourSaveIdx] && (
         <SaveColourDialog
           hex={adjusted[colourSaveIdx].toUpperCase()}
@@ -4667,8 +4069,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           sliders in a row; narrower it shows a pill per field and the one slider
           the pill picks. Either way it is one row of controls and never wraps
           (see palette-builder.css). */}
-      {desk && (
+      {compact && picked == null && !adjustOpen ? (
+        // eslint-disable-next-line react-hooks/refs -- False positive: the ref is only attached, never read here.
+        <PhoneBar dirty={adjustDirty} onAdjust={() => setAdjustOpen(true)} onRoll={randomize} save={barParts.save()} />
+      ) : (
         <BoardDock
+          phone={compact}
+          onCloseAll={() => setAdjustOpen(false)}
           colors={adjusted}
           role={picked != null ? sentence(roleLabel(harmony, picked)) : ''}
           picked={picked != null && picked < adjusted.length ? picked : null}
@@ -4690,49 +4097,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onFocusAll={setAllOn}
         />
       )}
-      {!desk && <footer className="plb-adjust" role="group" aria-label="Adjust every colour">
-        <div className="plb-adjust-bar">
-          <span className="plb-adjust-cell plb-adjust-cell--ico">
-            <ToolIcon name="sliders-horizontal" size={16} className="plb-adjust-ico" />
-            <span className="plb-adjust-caption">Adjusts every colour</span>
-          </span>
-          {/* One grid for the four sliders, so every field shares one column width.
-              Below 720px only the chosen field's slider shows, so each id stays on
-              its own slider and Hue, the default, keeps #plb-h on screen. */}
-          <div className="plb-adjust-fields plb-adjust-one">
-            {ADJUST_FIELDS.map(f => adjustSlider(f, `plb-${f.key}`, f.key === adjustField ? 'plb-adjust-field is-chosen' : 'plb-adjust-field'))}
-          </div>
-          <div className="plb-adjust-pick">
-            <ToolPills
-              label="Adjustment to show"
-              shape="block"
-              value={adjustField}
-              onChange={setAdjustField}
-              options={ADJUST_FIELDS.map(f => ({
-                value: f.key,
-                ariaLabel: adjust[f.key] !== 0 ? `${f.label}, changed` : f.label,
-                label: <span className="plb-adjust-pill">{f.label}{adjust[f.key] !== 0 && <span className="plb-adjust-dot" aria-hidden="true" />}</span>,
-              }))}
-            />
-          </div>
-          {/* Always laid out, so that the first nudge of a slider does not
-              reflow the bar under the pointer; hidden until there is something
-              to reset. */}
-          <span className="plb-adjust-cell plb-adjust-cell--reset">
-            <button
-              type="button"
-              className={adjustDirty ? 'tl-btn plb-adjust-reset' : 'tl-btn plb-adjust-reset is-idle'}
-              onClick={() => setAdjust(ZERO_ADJUST)}
-              disabled={!adjustDirty}
-              aria-hidden={!adjustDirty || undefined}
-              tabIndex={adjustDirty ? undefined : -1}
-              title="Reset all four adjustments to 0"
-            >
-              Reset all
-            </button>
-          </span>
-        </div>
-      </footer>}
       {keysOpen && (
         <div
           className="plb-modal"
@@ -4782,7 +4146,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onNext={() => setCoachBeat(1)}
           onSave={coachSave}
           onDismiss={closeCoach}
-          anchorSelector=".plb-adjust"
+          anchorSelector=".pal-dock, .pal-foot"
         />
         </Suspense></ChunkBoundary>
       )}

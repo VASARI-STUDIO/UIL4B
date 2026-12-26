@@ -10,7 +10,7 @@ const vars = (map) => (el) => { if (el) Object.entries(map).forEach(([k, v]) => 
 
 export default function BoardColumns({
   colors, names, roles, sims, locked, picked, menuAt, columnRefs, animIdx, outIdx,
-  onPick, onEdit, onTints, onLock, onMove, onRemove, onCopy, onMenu, onGapMenu, onInsert, onDragMove, onSay,
+  rows, onPick, onEdit, onTints, onLock, onMove, onRemove, onCopy, onMenu, onGapMenu, onInsert, onDragMove, onSay,
 }) {
   const from = useRef(null)
   const [over, setOver] = useState(null)
@@ -50,7 +50,7 @@ export default function BoardColumns({
       onMenu(i, { x: r.left, y: r.bottom + 6, triggerTop: r.top, keyboard: true, anchor: more })
       return
     }
-    const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+    const d = e.key === (rows ? 'ArrowUp' : 'ArrowLeft') ? -1 : e.key === (rows ? 'ArrowDown' : 'ArrowRight') ? 1 : 0
     const to = i + d
     if (!d || to < 0 || to >= count || !e.target.matches('[data-pal=hit]')) return
     e.preventDefault()
@@ -156,8 +156,8 @@ export default function BoardColumns({
               <button type="button" className="pal-hex" title="Copy hex" aria-label={`Copy ${hex}`} onClick={() => copy(i, hex)}>
                 {copied === i ? <>Copied<ToolIcon name="check" size={16} /></> : <>{hex}<ToolIcon name="copy" size={16} /></>}
               </button>
-              <div className="pal-nm" title={names[i]}>{names[i]}</div>
-              <div className="pal-ct" role="img" aria-label={`${ratio}:1 contrast with ${ink === '#000000' ? 'dark' : 'light'} text`}>
+              <div className="pal-nm" title={names[i]}><span>{names[i]}</span>{rows && !sel && <ToolIcon name="sliders-horizontal" size={14} />}</div>
+              <div className="pal-ct" data-role={rows ? role : undefined} role="img" aria-label={`${ratio}:1 contrast with ${ink === '#000000' ? 'dark' : 'light'} text`}>
                 <span>{ink === '#000000' ? 'Black' : 'White'} <span className="pal-ct-w">text</span></span>
                 <span>{ratio}:1</span>
               </div>

@@ -239,7 +239,7 @@ function DockNearest({ hex, isPro, planKnown, copied, onCopy }) {
 
 export default function BoardDock({
   colors, role, picked, tab, onTab, onDone, onDrag, onColour, onCopy, onTint, isPro, planKnown,
-  adjust, fields, tracks, dirty, onAdjust, onReset, onFocusAll,
+  adjust, fields, tracks, dirty, onAdjust, onReset, onFocusAll, phone, onCloseAll,
 }) {
   const [copied, setCopied] = useState(null)
   const timer = useRef(null)
@@ -249,15 +249,19 @@ export default function BoardDock({
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setCopied(null), 1600)
   }
+  const doneButton = (label, onClick) => (
+    <button type="button" className="tl-btn pal-b pal-done" aria-label={label} onClick={onClick}>Done</button>
+  )
   if (picked == null) {
     return (
-      <footer className="pal-dock all" role="group" aria-label="Adjust every colour" data-pal-keep="" onPointerEnter={() => onFocusAll(true)} onPointerLeave={() => onFocusAll(false)}>
+      <footer className={phone ? 'pal-dock all pal-panel' : 'pal-dock all'} role="group" aria-label="Adjust every colour" data-pal-keep="" onPointerEnter={() => onFocusAll(true)} onPointerLeave={() => onFocusAll(false)}>
         <div className="pal-lead">
           <div className="pal-lead-top">
             <h2>All {colors.length} colours</h2>
             {dirty && <button type="button" className="tl-btn pal-b pal-reset" onClick={onReset}><ToolIcon name="arrow-counter-clockwise" size={15} />Reset</button>}
           </div>
           <div className="pal-line" aria-hidden="true">{colors.map((c, k) => <span key={k} ref={paint('--s', c)} />)}</div>
+          {phone && doneButton('Done, close Adjust all', onCloseAll)}
         </div>
         <div className="pal-sliders">
           {fields.map((f) => (
@@ -273,10 +277,11 @@ export default function BoardDock({
   const ramp = tab === 'tints' ? tintRampForHex(hex) : null
   const own = ramp ? ownStep(ramp, hex) : -1
   return (
-    <footer className="pal-dock one" aria-label={`Edit ${role}`} data-pal-keep="">
+    <footer className={phone ? 'pal-dock one pal-panel' : 'pal-dock one'} aria-label={`Edit ${role}`} data-pal-keep="">
       <div className="pal-lead">
         <h2>{role} only</h2>
         <HexField key={picked} hex={hex} role={role} onChange={onColour} />
+        {phone && doneButton('Done, back to all colours', onDone)}
       </div>
       <div className="pal-body">
         {tab === 'edit' && <OneSliders key={picked} hex={hex} role={role} onChange={onColour} onDrag={onDrag} />}
@@ -314,7 +319,7 @@ export default function BoardDock({
           ))}
         </div>
         <span className="pal-helpwrap">{HELP[tab] && <Help key={tab} topic={tab} />}</span>
-        <button type="button" className="tl-btn pal-b pal-done" aria-label="Done, back to all colours" onClick={onDone}>Done</button>
+        {!phone && doneButton('Done, back to all colours', onDone)}
       </div>
     </footer>
   )

@@ -28,5 +28,6 @@ export const PATHS = {
   'chat-text': '<path d="M3.75 12a8.25 8.25 0 1 1 3.4 6.67l-3.4 1.58 1.1-3.7A8.2 8.2 0 0 1 3.75 12Z" /><path d="M8.25 10.5h7.5" /><path d="M8.25 13.5h4.5" />',
   'arrow-counter-clockwise': '<path d="M7.5 9.75H3v-4.5" /><path d="M6.17 17.83a8.25 8.25 0 1 0 0-11.66L3 9.75" />',
   'check': '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  'full': '<path d="M14.5 4.5h5v5M9.5 19.5h-5v-5M19.5 4.5l-6 6M4.5 19.5l6-6"/>',
   'dots-three-wide': '<circle cx="5.25" cy="12" r="1.1" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" /><circle cx="18.75" cy="12" r="1.1" fill="currentColor" stroke="none" />',
 }
