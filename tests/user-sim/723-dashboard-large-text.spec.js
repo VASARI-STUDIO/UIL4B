@@ -119,6 +119,7 @@ test('high contrast mode keeps an edge on buttons and boxes, and a focus mark on
   await page.locator('.ws-gone button').first().click()
   await expect(page.locator('.ov-confirm')).toBeVisible()
   expect((await edge('.ov-confirm')).border).toBe('1px solid')
+  expect((await edge('.ov-dialog-field')).border).toBe('1px solid')
 })
 
 test.describe('with room for a second row of tools', () => {

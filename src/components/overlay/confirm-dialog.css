@@ -35,4 +35,4 @@
 :root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; }
 :root .ov-confirm .ov-dialog-field { border-radius: 10px; }
 /* High contrast modes drop the shadow that sets the box apart. */
-@media (forced-colors: active) { .ov-dialog.ov-confirm { border: 1px solid; } }
+@media (forced-colors: active) { .ov-dialog.ov-confirm, .ov-confirm .ov-dialog-field { border: 1px solid !important; } } /* over the shared field rule's border: 0 */
