@@ -1,7 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
 import SnapSlider from '../../SnapSlider'
 import ColorPickerPop from '../../ColorPickerPop'
-import NearestMatchPanel from '../NearestMatchPanel'
+import BoardIcon from './BoardIcon'
+import { useEscapeLayer } from '../escapeLayer'
+import { useNearestMatches } from './useNearestMatches'
+import { ownStep } from './ownStep'
+import { NEAREST_SYSTEMS } from '../../../data/nearest/index.js'
+import { BANDS, bandLabel, formatDE } from '../../../utils/nearestMatch'
+import { reportUpgradeGate } from '../../../contexts/ProModalContext'
+import { parseColor } from '../../../utils/colorFormats'
 import { ToolIcon } from '../../tool/ToolLayout'
 import { hctToHex, hexToHct, textColorForBg } from '../../../utils/colors'
 import { colourFormats } from '../../../utils/colourFormats'
@@ -13,8 +22,17 @@ const paint = (name, value) => (el) => { if (el) el.style.setProperty(name, valu
 const track = (n, at) => `linear-gradient(90deg,${Array.from({ length: n }, (_, k) => at(k / (n - 1))).join(',')})`
 
 function Slider({ name, label, children, onDrag, ...rest }) {
+  const ref = useRef(null)
+  // Enter and Escape close the typed value: the key stays here (Escape must not
+  // also close the dock) and focus goes back to the value.
+  const onKeyDown = (e) => {
+    if ((e.key !== 'Enter' && e.key !== 'Escape') || !e.target.matches('.snapv-input')) return
+    e.stopPropagation()
+    e.preventDefault()
+    requestAnimationFrame(() => ref.current?.querySelector('.snapv-value')?.focus({ preventScroll: true }))
+  }
   return (
-    <div className="pal-sl" onPointerDown={() => onDrag(true)}>
+    <div className="pal-sl" ref={ref} onKeyDown={onKeyDown} onPointerDown={() => onDrag(true)}>
       <span className="pal-sl-name" aria-hidden="true">{name}</span>
       <SnapSlider ariaLabel={label || name} {...rest} />
       {children}
@@ -63,7 +81,9 @@ function HexField({ hex, role, onChange }) {
   const [bad, setBad] = useState(false)
   const commit = () => {
     if (draft == null) return
-    const norm = normaliseHex(draft.trim())
+    const text = draft.trim()
+    // Hex with or without the #, or an rgb(), hsl() or oklch() value.
+    const norm = normaliseHex(text) || normaliseHex(parseColor(text)?.hex)
     setBad(!norm)
     if (norm) { if (norm.toUpperCase() !== hex.toUpperCase()) onChange(norm); setDraft(null) }
   }
@@ -113,11 +133,107 @@ function HexField({ hex, role, onChange }) {
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit() } }}
         />
         {'EyeDropper' in window && (
-          <button type="button" className="pal-i pal-i--drop" aria-label="Pick a colour from the screen" title="Pick a colour from the screen" onClick={drop}><ToolIcon name="eyedropper" size={16} /></button>
+          <button type="button" className="pal-i pal-i--drop" aria-label="Pick a colour from the screen" title="Pick a colour from the screen" onClick={drop}><BoardIcon name="dropper" /></button>
         )}
       </div>
-      {bad && <p className="pal-bad" role="alert">Use hex, such as #2A60E8</p>}
+      {bad && <p className="pal-bad" role="alert">Couldn’t read that. Try #1A2B3C, rgb(), hsl() or oklch().</p>}
     </>
+  )
+}
+
+const HELP = {
+  edit: ['Hue, chroma and tone', 'What are hue, chroma and tone?', 'Hue chooses the colour family, chroma controls colourfulness, and tone sets perceptual lightness from 0 (black) to 100 (white). Together they’re called HCT.'],
+  near: ['How this works', 'How this works', `Yours on the left, the match on the right. The number is the measured difference: under ${BANDS[1].min} is very close. Munsell and ISCC-NBS are measured colours shown on a screen, so check a physical swatch before you buy or specify.`],
+}
+
+function Help({ topic }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef(null)
+  const pop = useRef(null)
+  const [title, label, text] = HELP[topic]
+  const back = () => { button.current?.focus({ preventScroll: true }); setOpen(false) }
+  useEscapeLayer(open, back)
+  useLayoutEffect(() => {
+    if (!open) return
+    const r = button.current.getBoundingClientRect()
+    pop.current.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right - 10))}px`
+    pop.current.style.bottom = `${Math.round(window.innerHeight - r.top + 8)}px`
+    pop.current.focus({ preventScroll: true })
+  }, [open])
+  useEffect(() => {
+    if (!open) return undefined
+    const out = (e) => { if (!pop.current?.contains(e.target) && !button.current?.contains(e.target)) setOpen(false) }
+    const gone = () => setOpen(false)
+    document.addEventListener('pointerdown', out, true)
+    window.addEventListener('resize', gone)
+    return () => { document.removeEventListener('pointerdown', out, true); window.removeEventListener('resize', gone) }
+  }, [open])
+  return (
+    <>
+      <button ref={button} type="button" className="pal-i" aria-label={label} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((v) => !v)}><BoardIcon name="help" size={18} /></button>
+      {open && createPortal(
+        <div ref={pop} className="pal-menu pal-help" role="dialog" aria-label={title} tabIndex={-1} data-pal-keep=""
+          onKeyDown={(e) => { if (e.key === 'Tab') { e.preventDefault(); back() } }}>
+          <h3>{title}</h3>
+          <p>{text}</p>
+          {topic === 'near' && <ul>{NEAREST_SYSTEMS.map((s) => <li key={s.id}>{s.credit}</li>)}</ul>}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
+// The five closest named colours, in one row. Free sees one line and the way to Pro.
+function DockNearest({ hex, isPro, planKnown, copied, onCopy }) {
+  const { shown, state, matches, retry } = useNearestMatches(hex, isPro && planKnown)
+  if (planKnown && !isPro) {
+    return (
+      <div className="pal-lockline">
+        <p>With Pro, match {hex} to Tailwind, Material and Munsell<small>Your colour beside the closest named one in five systems, ready to copy.</small></p>
+        <Link className="tl-btn pal-b pal-done" to="/plans" onClick={() => { reportUpgradeGate('palette-nearest-match') }}>See what Pro adds</Link>
+      </div>
+    )
+  }
+  const failed = NEAREST_SYSTEMS.filter((s) => state[s.id]?.status === 'error')
+  if (failed.length === NEAREST_SYSTEMS.length) {
+    return (
+      <div className="pal-lockline">
+        <p role="status">The colour systems didn’t load<small>Check your connection and try again.</small></p>
+        <button type="button" className="tl-btn pal-b pal-done" onClick={() => retry(NEAREST_SYSTEMS.map((s) => s.id))}>Try again</button>
+      </div>
+    )
+  }
+  // Closest first, once every system has answered, so nothing moves while loading.
+  const settled = NEAREST_SYSTEMS.every((s) => matches[s.id] || state[s.id]?.status === 'error')
+  const list = settled ? [...NEAREST_SYSTEMS].sort((a, b) => (matches[a.id]?.dE ?? Infinity) - (matches[b.id]?.dE ?? Infinity)) : NEAREST_SYSTEMS
+  return (
+    <div className="pal-near" role="group" aria-label={`Nearest named colours for ${hex}`}>
+      {list.map((s) => {
+        const name = s.label.replace(/ v4$/, '')
+        const m = matches[s.id]
+        if (state[s.id]?.status === 'error') {
+          return (
+            <button key={s.id} type="button" aria-label={`Couldn’t load ${s.label}. Try again`} onClick={() => retry([s.id])}>
+              <span className="pair" />
+              <span className="n">{name}</span>
+              <span className="m">Failed. <u>Try again</u></span>
+            </button>
+          )
+        }
+        if (!m) return <div key={s.id} className="wait" role="status" aria-label={`Loading ${s.label}`}><span className="pair" /><span className="n" /><span className="m" /></div>
+        const word = bandLabel(m.band).toLowerCase()
+        const de = formatDE(m.dE)
+        return (
+          <button key={s.id} type="button" title={m.name} aria-label={`${s.label}: ${m.name}, ${word}, difference ${de}. Copy ${m.copy}`} onClick={() => onCopy(m.copy, s.id)}>
+            <span className="pair"><i ref={paint('--s', shown)} /><i ref={(el) => { paint('--s', m.hex)(el); paint('--sf', textColorForBg(m.hex))(el) }}>{de}</i></span>
+            <span className="n">{m.name}</span>
+            <span className="m">{name}, {word}</span>
+            <BoardIcon name={copied === s.id ? 'check' : 'copy'} size={14} />
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -125,7 +241,14 @@ export default function BoardDock({
   colors, role, picked, tab, onTab, onDone, onDrag, onColour, onCopy, onTint, isPro, planKnown,
   adjust, fields, tracks, dirty, onAdjust, onReset, onFocusAll,
 }) {
-  const [help, setHelp] = useState(false)
+  const [copied, setCopied] = useState(null)
+  const timer = useRef(null)
+  const copy = (value, key) => {
+    onCopy(value)
+    setCopied(key)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setCopied(null), 1600)
+  }
   if (picked == null) {
     return (
       <footer className="pal-dock all" role="group" aria-label="Adjust every colour" data-pal-keep="" onPointerEnter={() => onFocusAll(true)} onPointerLeave={() => onFocusAll(false)}>
@@ -147,7 +270,8 @@ export default function BoardDock({
     )
   }
   const hex = colors[picked].toUpperCase()
-  const helpText = tab === 'edit' ? 'Hue chooses the colour family, Chroma controls colourfulness, and Tone sets perceptual lightness from 0 (black) to 100 (white).' : null
+  const ramp = tab === 'tints' ? tintRampForHex(hex) : null
+  const own = ramp ? ownStep(ramp, hex) : -1
   return (
     <footer className="pal-dock one" aria-label={`Edit ${role}`} data-pal-keep="">
       <div className="pal-lead">
@@ -158,32 +282,29 @@ export default function BoardDock({
         {tab === 'edit' && <OneSliders key={picked} hex={hex} role={role} onChange={onColour} onDrag={onDrag} />}
         {tab === 'tints' && (
           <div className="pal-tints" role="group" aria-label={`Tints of ${hex}`}>
-            {tintRampForHex(hex).map((t) => {
+            {ramp.map((t, k) => {
               const value = normaliseHex(t.hex) || t.hex
               return (
-                <button key={t.label} type="button" className={value.toUpperCase() === hex ? 'on' : undefined} aria-label={`Copy ${t.label}, ${value}`} title={value} onClick={() => onCopy(value)}>
-                  <span ref={paint('--s', t.hex)} data-ink={textColorForBg(t.hex)} />
+                <button key={t.label} type="button" className={k === own ? 'on' : undefined} aria-label={`Copy ${t.label}, ${value}`} title={value} onClick={() => copy(value, `t${k}`)}>
+                  <span ref={(el) => { paint('--s', t.hex)(el); paint('--sf', textColorForBg(t.hex))(el) }}>{copied === `t${k}` && <BoardIcon name="check" />}</span>
                   {t.label}
                 </button>
               )
             })}
-            <button type="button" className="pal-go" onClick={() => onTint(hex)}>Open in Tint<ToolIcon name="arrow-square-out" size={16} /></button>
+            <button type="button" className="pal-go" aria-label="Open in Tint" onClick={() => onTint(hex)}><span>Open in Tint<ToolIcon name="arrow-square-out" size={16} /></span></button>
           </div>
         )}
         {tab === 'values' && (
           <div className="pal-vals">
             {colourFormats(hex).map(({ key, label, value }) => (
-              <button key={key} type="button" aria-label={`Copy ${label}, ${value}`} onClick={() => onCopy(value)}>
-                <span>{label}</span><code>{value}</code><ToolIcon name="copy" size={14} />
+              <button key={key} type="button" aria-label={`Copy ${label}, ${value}`} onClick={() => copy(value, key)}>
+                <span>{label}</span><code>{value}</code><BoardIcon name={copied === key ? 'check' : 'copy'} />
               </button>
             ))}
           </div>
         )}
         {tab === 'near' && (
-          <div className="pal-near">
-            <NearestMatchPanel hex={hex} isPro={isPro} planKnown={planKnown} onCopy={onCopy} onClose={onDone}
-              closeIcon={<ToolIcon name="x" size={14} />} copyIcon={<ToolIcon name="copy" size={14} />} />
-          </div>
+          <DockNearest hex={hex} isPro={isPro} planKnown={planKnown} copied={copied} onCopy={copy} />
         )}
       </div>
       <div className="pal-side">
@@ -192,14 +313,7 @@ export default function BoardDock({
             <button key={id} type="button" aria-pressed={tab === id} onClick={() => onTab(id)}>{label}</button>
           ))}
         </div>
-        <span className="pal-helpwrap">
-          {helpText && (
-            <>
-              <button type="button" className="pal-i" aria-label="What are hue, chroma and tone?" aria-expanded={help} onClick={() => setHelp((v) => !v)} onBlur={() => setHelp(false)}><ToolIcon name="info" size={18} /></button>
-              <span className="pal-tip" role="status">{help ? helpText : ''}</span>
-            </>
-          )}
-        </span>
+        <span className="pal-helpwrap">{HELP[tab] && <Help key={tab} topic={tab} />}</span>
         <button type="button" className="tl-btn pal-b pal-done" aria-label="Done, back to all colours" onClick={onDone}>Done</button>
       </div>
     </footer>

@@ -6,11 +6,10 @@
 // its chunk arrives. Free and signed out: a locked preview built from the index
 // only (real system names, the person's own colour, blurred placeholders); no
 // chunk is requested and nothing in the DOM is a real match.
-import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { LockGlyph, LockedTeaseCta } from '../library/LockedTease'
 import { NEAREST_SYSTEMS } from '../../data/nearest/index.js'
-import { loadSystem } from '../../utils/nearestSystems'
-import { BANDS, bandLabel, formatDE, matchSystem } from '../../utils/nearestMatch'
+import { useNearestMatches } from './board/useNearestMatches'
+import { BANDS, bandLabel, formatDE } from '../../utils/nearestMatch'
 import ToolIcon from '../tool/ToolIcon'
 
 const GROUPS = [
@@ -19,24 +18,6 @@ const GROUPS = [
 ]
 // Second line of a row: the system, then its code when it has one.
 const SYSTEM_LINE = { tailwind: 'Tailwind v4', munsell: 'Munsell 1943 renotation', material: 'Material 2014' }
-
-function useSystems(enabled) {
-  const [state, setState] = useState({})
-  const start = useCallback((id) => {
-    loadSystem(id).then(
-      (data) => setState((s) => ({ ...s, [id]: { status: 'ready', data } })),
-      () => setState((s) => ({ ...s, [id]: { status: 'error' } })),
-    )
-  }, [])
-  useEffect(() => {
-    if (enabled) NEAREST_SYSTEMS.forEach((s) => start(s.id))
-  }, [enabled, start])
-  const retry = useCallback((ids) => {
-    setState((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, { status: 'loading' }])) }))
-    ids.forEach(start)
-  }, [start])
-  return [state, retry]
-}
 
 // A code prints in <code>; a "No. 182" prints its "No." as text and only the
 // number in <code>, so the monospace does not add a second gap after the dot.
@@ -55,22 +36,10 @@ function Seam({ left, right }) {
 }
 
 export default function NearestMatchPanel({ hex, isPro, planKnown, onCopy, onClose, closeIcon, copyIcon }) {
-  // The colour the shown matches were computed for. It trails the live hex while a
-  // drag is in flight, so a row's seam, name and difference always agree.
-  const shown = useDeferredValue(String(hex || '').toUpperCase())
-  const [state, retry] = useSystems(isPro && planKnown)
+  const { shown, state, matches, retry } = useNearestMatches(hex, isPro && planKnown)
   const upper = String(hex || '').toUpperCase()
   const unlocked = planKnown && isPro
   const locked = planKnown && !isPro
-
-  const matches = useMemo(() => {
-    const out = {}
-    NEAREST_SYSTEMS.forEach((s) => {
-      const st = state[s.id]
-      out[s.id] = st && st.status === 'ready' ? matchSystem(shown, st.data) : null
-    })
-    return out
-  }, [state, shown])
 
   const failed = NEAREST_SYSTEMS.filter((s) => state[s.id]?.status === 'error')
   const allFailed = unlocked && failed.length === NEAREST_SYSTEMS.length

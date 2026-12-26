@@ -202,6 +202,7 @@ import BoardToolbar from '../components/palette/board/BoardToolbar'
 import BoardColumns from '../components/palette/board/BoardColumns'
 import BoardDock from '../components/palette/board/BoardDock'
 import BoardMenu from '../components/palette/board/BoardMenu'
+import { SystemWheel, VisionStrip3 } from '../components/palette/board/MenuLeads'
 import BoardIcon from '../components/palette/board/BoardIcon'
 import { requestFeedbackDialog } from '../utils/errorReport'
 import { shownRatio } from '../utils/shownRatio'
@@ -3352,7 +3353,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const changeVision = (id) => {
     announcedVisionRef.current = id
     setVision(id)
-    setLiveMsg(visionAnnouncement(id))
+    setLiveMsg(desk ? visionAnnouncement(id).replace('bottom half', 'top half') : visionAnnouncement(id))
     requestAnimationFrame(() => {
       const now = document.activeElement
       if (!now || now === document.body) focusVisionFallback()
@@ -3361,9 +3362,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   useEffect(() => {
     if (announcedVisionRef.current === activeVision) return
     announcedVisionRef.current = activeVision
-    const said = visionAnnouncement(activeVision)
+    const said = desk ? visionAnnouncement(activeVision).replace('bottom half', 'top half') : visionAnnouncement(activeVision)
     setLiveMsg((prev) => (prev ? `${prev} ${said}` : said))
-  }, [activeVision])
+  }, [activeVision, desk])
   // The strip's button goes with the mode, so focus moves off it first.
   const turnOffVision = () => {
     focusVisionFallback()
@@ -3566,18 +3567,18 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const reopen = (kind, title) => () => setBarMenu({ kind, anchor: barMenu.anchor, title })
   const barMenus = {
     back: { id: 'back', label: back.label, icon: 'arrow-left', onSelect: () => navigate(back.to, { state: back.state }) },
-    system: { id: 'system', label: 'System', hint: systemName, kind: 'system' },
+    system: { id: 'system', label: 'System', icon: 'wheel', hint: systemName, kind: 'system' },
     vision: { id: 'vision', label: 'Vision', icon: 'eye', hint: visionName, kind: 'vision' },
     add: { id: 'add', label: 'Add colour', icon: 'plus', onSelect: addCol },
     explore: { id: 'explore', label: 'Explore', icon: 'ramp', onSelect: () => openGallery('variations') },
   }
   const barItems = () => {
     // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
-    if (barMenu.kind === 'system') return systemOptions.flatMap((o, k) => [...(k === 2 && !isPro ? ['sep'] : []), { id: o.value, label: o.label, note: o.note, detail: o.desc, lead: o.icon, pro: !!o.mark, checked: o.value === harmony, onSelect: () => { const h = HARMONIES.find(x => x.id === o.value); if (h) pickHarmony(h) } }])
+    if (barMenu.kind === 'system') return systemOptions.flatMap((o, k) => [...(k === 2 && !isPro ? ['sep'] : []), { id: o.value, label: o.label, note: o.note, detail: o.desc, lead: <SystemWheel system={o.value} seed={adjusted[0]} />, pro: !!o.mark, checked: o.value === harmony, onSelect: () => { const h = HARMONIES.find(x => x.id === o.value); if (h) pickHarmony(h) } }])
     if (barMenu.kind === 'vision') {
       return [
         // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
-        ...visionOptions.flatMap((o, k) => [...(k === 1 ? ['sep'] : []), { id: o.value, label: o.label, detail: o.desc, lead: o.icon, checked: o.value === activeVision, onSelect: () => changeVision(o.value) }]),
+        ...visionOptions.flatMap((o, k) => [...(k === 1 ? ['sep'] : []), { id: o.value, label: o.label, detail: o.desc, lead: <VisionStrip3 colors={adjusted} mode={o.value} />, checked: o.value === activeVision, onSelect: () => changeVision(o.value) }]),
         { node: () => <p className="pal-mfoot">{VISION_NOTE}</p> },
       ]
     }
@@ -3634,9 +3635,15 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const at = ctxMenu
     return (
       <BoardMenu key={`${i}-${at.x}-${at.y}`} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
-        place={() => (at.triggerTop != null
-          ? (({ left, top }) => ({ x: left + 12, y: top + 44 }))(document.querySelectorAll('.pal-board .pal-col')[i].getBoundingClientRect())
-          : { x: at.x, y: at.y })}
+        place={({ height }) => {
+          const spot = at.triggerTop != null
+            ? (({ left, top }) => ({ x: left + 12, y: top + 44 }))(document.querySelectorAll('.pal-board .pal-col')[i].getBoundingClientRect())
+            : { x: at.x, y: at.y }
+          // It stays inside the colours, so the dock is never covered.
+          const area = document.querySelector('.pal-board').getBoundingClientRect()
+          const maxHeight = area.height - 16
+          return { x: spot.x, y: Math.max(area.top + 8, Math.min(spot.y, area.bottom - 8 - Math.min(height, maxHeight))), maxHeight }
+        }}
         items={[
           row('copy', 'Copy hex', 'copy', () => onCopy?.(adjusted[i])),
           row('edit', 'Edit colour', 'sliders-horizontal', () => showTab(i, 'edit')),

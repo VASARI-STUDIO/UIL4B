@@ -1,19 +1,12 @@
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ToolIcon } from '../../tool/ToolLayout'
 import { contrastRatio, textColorForBg } from '../../../utils/colors'
 import { shownRatio } from '../../../utils/shownRatio'
 import { tintRampForHex } from '../../../utils/tintRamp'
 import { isOnLink } from '../../../utils/elementSignature'
+import { ownStep } from './ownStep'
 
 const vars = (map) => (el) => { if (el) Object.entries(map).forEach(([k, v]) => el.style.setProperty(k, v)) }
-
-// The step of a ramp nearest to the colour itself.
-function ownStep(ramp, hex) {
-  const rgb = (h) => [1, 3, 5].map((at) => parseInt(h.slice(at, at + 2), 16))
-  const target = rgb(hex)
-  const far = (t) => rgb(t.hex).reduce((sum, v, k) => sum + (v - target[k]) ** 2, 0)
-  return ramp.reduce((best, t, k) => (far(t) < far(ramp[best]) ? k : best), 0)
-}
 
 export default function BoardColumns({
   colors, names, roles, sims, locked, picked, menuAt, columnRefs, animIdx, outIdx,
@@ -25,6 +18,22 @@ export default function BoardColumns({
   const timer = useRef(null)
   const count = colors.length
   const density = count >= 9 ? ' n10' : count >= 6 ? ' n8' : ''
+
+  // Names keep one line unless one in this palette needs two; then all keep two.
+  const board = useRef(null)
+  useLayoutEffect(() => {
+    const el = board.current
+    const measure = () => {
+      const two = [...el.querySelectorAll('.pal-nm')].some((n) => n.scrollHeight > parseFloat(getComputedStyle(n).lineHeight) * 1.5)
+      el.toggleAttribute('data-two', two)
+    }
+    measure()
+    document.fonts?.ready.then(measure)
+    if (!window.ResizeObserver) return undefined
+    const seen = new ResizeObserver(measure)
+    seen.observe(el)
+    return () => seen.disconnect()
+  })
 
   const copy = (i, hex) => {
     onCopy(hex)
@@ -53,7 +62,7 @@ export default function BoardColumns({
   }
 
   return (
-    <div className={`pal-board${density}`} role="group" aria-labelledby="plb-page-title" data-pal-keep="">
+    <div ref={board} className={`pal-board${density}`} role="group" aria-labelledby="plb-page-title" data-pal-keep="">
       {colors.map((raw, i) => {
         const hex = raw.toUpperCase()
         const sim = sims?.[i]

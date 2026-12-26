@@ -56,9 +56,10 @@
 .pal-board.n8 .pal-hex { font-size: 20px; }
 .pal-board.n10 .pal-hex { font-size: 18px; gap: 4px; }
 /* Two lines for every name, so the codes stay level. */
-.pal-nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0 8px; font-size: 15px; font-weight: 500; line-height: 20px; min-height: 40px; }
-.pal-board.n8 .pal-nm { font-size: 14px; line-height: 18px; min-height: 36px; }
-.pal-board.n10 .pal-nm { font-size: 14px; line-height: 18px; min-height: 36px; }
+.pal-nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0 8px; font-size: 15px; font-weight: 500; line-height: 20px; }
+.pal-board[data-two] .pal-nm { min-height: 40px; }
+.pal-board.n8 .pal-nm, .pal-board.n10 .pal-nm { font-size: 14px; line-height: 18px; }
+.pal-board.n8[data-two] .pal-nm, .pal-board.n10[data-two] .pal-nm { min-height: 36px; }
 .pal-col.lt .pal-nm, .pal-col.lt .pal-ct { font-weight: 460; }
 .pal-ct { display: flex; gap: 6px; padding: 2px 8px 0; font-size: 13px; line-height: 18px; white-space: nowrap; container-type: inline-size; font-variant-numeric: tabular-nums; }
 @container (max-width: 112px) { .pal-ct-w { display: none; } }
@@ -73,9 +74,11 @@
 .pal-gap span { width: 36px; height: 36px; margin: 0 -4px; display: grid; place-items: center; border-radius: 50%; background: var(--ground); color: var(--ink); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); opacity: 0; }
 .pal-gap:hover span, .pal-gap:focus-visible span { opacity: 1; }
 
-.pal-dock { flex: none; display: flex; align-items: center; gap: 24px; height: 100px; padding: 0 24px; background: var(--ground); color: var(--ink); }
+.pal-dock { position: relative; flex: none; display: flex; align-items: center; gap: 24px; height: 100px; padding: 0 24px; background: var(--ground); color: var(--ink); }
 .pal-dock h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .pal-lead { flex: none; position: relative; width: 264px; }
+.pal-dock.one { --seg-on: #FFF; }
+[data-theme="dark"] .pal-dock.one { --seg-on: rgba(239, 238, 234, .12); }
 .pal-dock.all { gap: 0; padding: 0; }
 .pal-dock.all .pal-lead { width: 20%; padding: 0 24px; }
 .pal-lead-top { display: flex; align-items: center; justify-content: space-between; height: 24px; }
@@ -83,19 +86,31 @@
 .pal-line { display: flex; height: 12px; margin-top: 6px; border-radius: 6px; overflow: hidden; }
 .pal-line span { flex: 1; background: var(--s); }
 .pal-body { flex: 1; min-width: 0; }
-.pal-sliders { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 20px; }
+.pal-sliders { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 32px; }
+.pal-dock.one .pal-sliders { gap: 20px; }
 .pal-dock.all .pal-sliders { flex: 1; gap: 0; }
 .pal-dock.all .pal-sl { margin: 0 24px; }
-.pal-sl { position: relative; min-width: 0; font-size: 14px; }
-.pal-sl-name { display: block; line-height: 24px; }
+.pal-sl { position: relative; min-width: 0; padding: 2px 0 8px; font-size: 14px; font-weight: 500; }
+.pal-sl-name { display: block; line-height: 20px; margin-bottom: 8px; }
 .pal-dock .pal-sl .snapv { display: block; width: 100%; }
-.pal-dock .pal-sl .snapv-input { width: 100%; }
-.pal-dock .pal-sl .snapv-value { position: absolute; top: 0; right: 0; width: auto; min-width: 48px; max-width: 72px; height: 24px; text-align: right; }
+.pal-dock .pal-sl .snapv input[type="range"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 14px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 99px; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .35); outline: 0; }
+.pal-dock .pal-sl .snapv input[type="range"]::-webkit-slider-runnable-track { height: 14px; background: transparent; }
+.pal-dock .pal-sl .snapv input[type="range"]::-moz-range-track { height: 14px; background: transparent; }
+.pal-dock .pal-sl .snapv input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; box-sizing: border-box; width: 24px; height: 24px; margin-top: -5px; border: 3px solid #fff; border-radius: 50%; background: var(--snapv-handle, var(--ink)); box-shadow: 0 0 0 1px rgba(18, 20, 24, .4); }
+.pal-dock .pal-sl .snapv input[type="range"]::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 3px solid #fff; border-radius: 50%; background: var(--snapv-handle, var(--ink)); box-shadow: 0 0 0 1px rgba(18, 20, 24, .4); }
+.pal-dock .pal-sl .snapv input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pal-dock .pal-sl .snapv input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pal-dock .pal-sl .snapv-value, .pal-dock .pal-sl .snapv-input { position: absolute; top: 0; right: -6px; min-height: 0; height: 24px; padding: 0 6px; border: 0; border-radius: 6px; font: 500 14px/24px var(--font); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink); }
+.pal-dock .pal-sl .snapv-value { width: auto; min-width: 0; background: none; cursor: text; }
+.pal-dock .pal-sl .snapv-input { width: 56px; background: var(--field); box-shadow: 0 0 0 1.5px var(--ink); outline: 0; }
+@media (hover: hover) { .pal-dock .pal-sl .snapv-value:hover { background: var(--row); } }
 .pal-hint, .pal-bad { position: absolute; margin: 0; font-size: 13px; line-height: 16px; }
-.pal-hint { grid-column: 1 / -1; bottom: 2px; }
-.pal-bad { top: 100%; left: 0; }
-.pal-field { display: flex; align-items: center; gap: 4px; height: 40px; margin-top: 6px; padding: 0 4px 0 7px; border: 1px solid var(--hair); border-radius: 10px; }
-.pal-field input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: 500 15px var(--font-mono, monospace); }
+.pal-hint { grid-column: 1 / -1; bottom: -6px; }
+.pal-bad { top: 100%; left: 0; color: var(--err); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.pal-field { display: flex; align-items: center; gap: 4px; height: 40px; margin-top: 6px; padding: 0 3px 0 7px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); }
+.pal-field:has([aria-invalid]) { border-color: var(--err); }
+.pal-field:focus-within { box-shadow: 0 0 0 1px var(--ink); }
+.pal-field input { flex: 1; min-width: 0; padding: 0 4px; border: 0; background: none; color: inherit; outline: 0; font: 400 15px var(--font); font-variant-numeric: tabular-nums; }
 .pal-pickwrap { flex: none; display: flex; }
 .pal-field .pal-dot { width: 26px; height: 26px; min-height: 0; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: pointer; }
 .pal-dot span { display: block; width: 100%; height: 100%; background: var(--s); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .4); }
@@ -103,44 +118,78 @@
 .pal-pick-pop { position: fixed !important; top: auto !important; right: auto !important; left: var(--pal-pick-x) !important; bottom: var(--pal-pick-b) !important; width: 280px !important; max-height: var(--pal-pick-h) !important; overflow-y: auto; }
 
 .pal-side { flex: none; display: flex; align-items: center; gap: 8px; }
-.pal-tabs { display: flex; gap: 2px; padding: 4px; border-radius: 99px; border: 1px solid var(--hair); }
-.pal-tabs button { height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
-.pal-tabs button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 10%, transparent); }
-.pal-helpwrap { position: relative; width: 36px; height: 36px; }
-.pal-tip:not(:empty) { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 12px); width: 260px; padding: 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--ground); font-size: 14px; line-height: 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+.pal-tabs { display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--quiet); }
+.pal-tabs button { height: 36px; padding: 0 16px; border: 0; border-radius: 99px; background: none; color: var(--t72); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.pal-tabs button[aria-pressed="true"] { background: var(--seg-on); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+.pal-helpwrap { width: 36px; height: 36px; }
+.pal-menu.pal-menu.pal-help { width: 300px; padding: 16px 20px 18px; }
+.pal-help h3 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+.pal-help p { margin: 0; font-size: 14px; line-height: 20px; }
+.pal-help ul { margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 17px; color: var(--t72); }
+.pal-dock .pal-b.pal-done { display: inline-flex; align-items: center; height: 36px; min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 99px; background: none; color: var(--ink); font-size: 14px; font-weight: 500; white-space: nowrap; text-decoration: none; }
 
 .pal-tints { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)) auto; gap: 4px; }
-.pal-tints button { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
-.pal-tints button span { display: block; height: 40px; margin-bottom: 4px; border-radius: 8px; background: var(--s); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .28); }
-.pal-tints button.on { font-weight: 600; }
+.pal-tints button { min-width: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--t72); font-size: 13px; line-height: 18px; text-align: center; cursor: pointer; }
+.pal-tints button span { display: grid; place-items: center; height: 40px; margin-bottom: 4px; border-radius: 8px; background: var(--s); color: var(--sf); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .28); transition: transform .15s; }
+.pal-tints button.on { color: var(--ink); font-weight: 600; }
 .pal-tints button.on span { box-shadow: 0 0 0 1.5px var(--ground), 0 0 0 3.5px var(--ink); }
-.pal-tints .pal-go { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px; white-space: nowrap; font-size: 14px; }
-.pal-vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.pal-tints button.pal-go { align-self: start; }
+.pal-tints button.pal-go span { display: flex; align-items: center; gap: 6px; margin: 0 0 0 8px; padding: 0 12px; background: var(--row); color: var(--ink); box-shadow: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+@media (hover: hover) { .pal-tints button:not(.pal-go):hover span { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .pal-tints button span { transition: none; } }
+
+.pal-vals { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px; }
 .pal-vals button { display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.pal-vals button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
-.pal-vals code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; }
-/* The nearest-names panel sits in the dock instead of floating over a colour. */
-.pal-near .plb-matchpop { position: static; width: 100%; max-width: none; max-height: 84px; padding: 0; border: 0; box-shadow: none; background: none; overflow-y: auto; }
-.pal-near .plb-pop-head { display: none; }
+.pal-vals button span { flex: none; width: 46px; color: var(--t72); }
+.pal-vals button code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; font-size: 14px; font-variant-numeric: tabular-nums; }
+.pal-vals button svg { flex: none; width: 16px; height: 16px; color: var(--t72); }
+@media (hover: hover) { .pal-vals button:hover { background: var(--row); } .pal-vals button:hover svg { color: var(--ink); } }
+
+.pal-near { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.pal-near > * { position: relative; display: block; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; text-align: left; }
+.pal-near > button { cursor: pointer; }
+.pal-near > button > svg { position: absolute; right: 0; bottom: 19px; color: var(--t72); }
+.pal-near .pair { display: flex; height: 28px; border-radius: 7px; overflow: hidden; background: var(--row); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .28); }
+.pal-near .pair i { flex: 1; display: grid; place-items: center; background: var(--s); color: var(--sf); font-size: 13px; font-style: normal; }
+.pal-near .n { display: block; margin-top: 5px; padding-right: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; line-height: 18px; }
+.pal-near .m { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t72); font-size: 13px; font-weight: 400; line-height: 17px; }
+.pal-near .wait .n, .pal-near .wait .m { height: 10px; margin-top: 8px; border-radius: 5px; background: var(--row); }
+.pal-lockline { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.pal-lockline p { margin: 0; font-size: 15px; font-weight: 500; }
+.pal-lockline small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--t72); }
+
+.pal-vstrip { display: flex; flex: none; width: 32px; height: 32px; margin-top: 4px; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .24); position: relative; }
+.pal-vstrip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .34); }
+.pal-vstrip i { flex: 1; background: var(--s); }
+.pal-wheel { flex: none; width: 32px; height: 32px; }
 
 @media (min-width: 1280px) {
   .pal-dock.all .pal-lead { padding-bottom: 10px; }
-  .pal-vals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Label and copy icon on one line, the code under them. */
+  .pal-vals button { display: grid; grid-template-columns: auto auto; justify-content: start; align-content: center; gap: 0 6px; height: 38px; }
+  .pal-vals button span { width: auto; font-size: 13px; line-height: 17px; }
+  .pal-vals button code { grid-row: 2; grid-column: 1 / -1; line-height: 19px; }
+  .pal-vals button svg { width: 14px; height: 14px; }
 }
 /* 1024 to 1279: the dock is two lines. */
 @media (max-width: 1279.98px) {
-  .pal-dock { height: 140px; }
-  .pal-dock.all { flex-direction: column; justify-content: center; align-items: stretch; gap: 12px; }
-  .pal-dock.all .pal-lead { width: auto; display: flex; align-items: center; gap: 16px; }
+  .pal-dock, .pal-dock.one { height: 140px; flex-wrap: wrap; align-content: center; gap: 8px 16px; padding: 0 24px; }
+  .pal-dock.all { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: stretch; gap: 8px; padding: 0 24px; }
+  .pal-dock.all .pal-lead { width: auto; height: 44px; padding: 0; display: flex; align-items: center; gap: 16px; }
   .pal-dock.all .pal-lead-top { flex: none; gap: 24px; }
+  .pal-dock.all .pal-reset { margin: 0; }
   .pal-dock.all .pal-line { flex: 0 1 200px; margin: 0; }
-  .pal-dock.all .pal-sliders { flex: none; }
-  .pal-dock.one { display: grid; grid-template-columns: minmax(0, 264px) 1fr; grid-template-rows: auto auto; align-content: center; gap: 4px 24px; }
-  .pal-dock.one .pal-lead { grid-row: 2; }
-  .pal-dock.one .pal-lead h2 { position: absolute; bottom: calc(100% + 8px); }
-  .pal-dock.one .pal-field { margin: 0; }
-  .pal-dock.one .pal-body { grid-column: 2; grid-row: 2; }
-  .pal-dock.one .pal-side { grid-column: 1 / -1; grid-row: 1; justify-content: flex-end; }
+  .pal-dock.all .pal-sliders { flex: none; height: 64px; align-content: center; gap: 24px; }
+  .pal-dock.all .pal-sl { margin: 0; }
+  .pal-dock.one .pal-sliders { gap: 24px; }
+  .pal-dock.one .pal-lead { flex: 1; width: auto; min-width: 0; height: 44px; display: flex; align-items: center; gap: 16px; }
+  .pal-dock.one .pal-field { width: 164px; margin: 0; }
+  .pal-dock.one .pal-body { flex: 1 0 100%; order: 3; height: 64px; display: grid; align-items: center; }
+  .pal-dock.one .pal-side { gap: 4px; }
+  .pal-dock.one:has(.pal-bad) { align-content: flex-start; row-gap: 0; padding-top: 4px; }
+  .pal-dock.one:has(.pal-bad) .pal-body { margin-top: 20px; }
+  .pal-bad { line-height: 20px; }
+  .pal-near .pair { height: 22px; }
 }
 .pal-board-wrap { flex: 1 1 auto; min-width: 0; display: flex; }
 

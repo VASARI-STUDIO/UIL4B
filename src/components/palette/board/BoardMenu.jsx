@@ -16,6 +16,7 @@ export default function BoardMenu({ label, title, items, width = 256, place, anc
   useLayoutEffect(() => {
     const el = ref.current
     const spot = place({ width: el.offsetWidth, height: el.offsetHeight })
+    if (spot.maxHeight) el.style.maxHeight = `${Math.round(spot.maxHeight)}px`
     el.style.left = `${Math.round(Math.max(8, Math.min(spot.x, window.innerWidth - el.offsetWidth - 8)))}px`
     el.style.top = `${Math.round(Math.max(8, Math.min(spot.y, window.innerHeight - el.offsetHeight - 12)))}px`
   })
