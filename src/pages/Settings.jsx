@@ -434,7 +434,8 @@ function FlairPicker({ value, displayName, email, onSave }) {
   )
 }
 
-function PasswordChange({ onSave, googleOnly, onReset }) {
+// `shown` is whether its Settings section is the open one: sections are hidden, not removed.
+function PasswordChange({ onSave, googleOnly, onReset, shown }) {
   const [open, setOpen] = useState(false)
   const [resetState, setResetState] = useState('')
   const [current, setCurrent] = useState('')
@@ -455,16 +456,38 @@ function PasswordChange({ onSave, googleOnly, onReset }) {
   const nextRef = useRef(null)
   const confirmRef = useRef(null)
   const errId = useId()
+  // Closing removes the button that was pressed, so focus goes back to Change.
+  const openRef = useRef(null)
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (!open && wasOpen.current) openRef.current?.focus()
+    wasOpen.current = open
+  }, [open])
   useEffect(() => {
     aliveRef.current = true
     return () => { aliveRef.current = false; clearTimeout(closeTimer.current) }
   }, [])
+
+  // Every way of closing starts the form again.
+  const close = () => {
+    clearTimeout(closeTimer.current)
+    setOpen(false)
+    setCurrent(''); setNext(''); setConfirm('')
+    setError(''); setSuccess(false); setResetState('')
+  }
+  // Leaving the section closes the form too. A change on its way is left to finish: it closes the
+  // form itself, or leaves an empty one that says why it failed.
+  useEffect(() => {
+    if (shown) return
+    if (busyRef.current) { setCurrent(''); setNext(''); setConfirm('') } else close()
+  }, [shown])
 
   const handleSave = async () => {
     if (busyRef.current) return
     clearTimeout(closeTimer.current)
     setError('')
     setSuccess(false)
+    if (!current) { setError('Enter your current password.'); currentRef.current?.focus(); return }
     if (next.length < 6) { setError('New password must be at least 6 characters'); nextRef.current?.focus(); return }
     if (next !== confirm) { setError('Passwords do not match'); confirmRef.current?.focus(); return }
     busyRef.current = true
@@ -474,7 +497,7 @@ function PasswordChange({ onSave, googleOnly, onReset }) {
       if (!aliveRef.current) return
       setSuccess(true)
       setCurrent(''); setNext(''); setConfirm('')
-      closeTimer.current = setTimeout(() => { setSuccess(false); setOpen(false) }, 1500)
+      closeTimer.current = setTimeout(close, 1500)
     } catch (e) {
       if (!aliveRef.current) return
       if (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential') setError('Current password is incorrect')
@@ -510,7 +533,7 @@ function PasswordChange({ onSave, googleOnly, onReset }) {
           <div className="settings-row-label">Password</div>
           <div className="settings-row-value">••••••••</div>
         </div>
-        <button className="btn btn-s" onClick={() => setOpen(true)}>Change<span className="sr-only"> password</span></button>
+        <button ref={openRef} type="button" className="btn btn-s" onClick={() => setOpen(true)}>Change<span className="sr-only"> password</span></button>
       </div>
     )
   }
@@ -529,7 +552,7 @@ function PasswordChange({ onSave, googleOnly, onReset }) {
         </div>
         <div className="settings-edit-actions">
           <button type="submit" className="btn btn-accent btn-s" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
-          <button type="button" className="btn btn-s" onClick={() => { clearTimeout(closeTimer.current); setOpen(false); setError(''); setSuccess(false) }} disabled={busy}>Cancel</button>
+          <button type="button" className="btn btn-s" onClick={close} disabled={busy}>Cancel</button>
         </div>
       </form>
       {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
@@ -1987,6 +2010,8 @@ export default function Settings({ toast }) {
                     verification={{ owed: emailVerificationOwed, onSend: sendVerificationEmail, onRefresh: refreshEmailVerified }}
                   />
                   <PasswordChange
+                    key={user.uid}
+                    shown={active === 'account' && !showOverview}
                     onSave={(current, next) => updatePassword(current, next)}
                     googleOnly={isGoogleOnlyAccount()}
                     onReset={() => resetPassword(user.email)}
