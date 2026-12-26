@@ -1,0 +1,99 @@
+/* The Save or share panel. It is portalled to <body>, so it carries its own colours. */
+.sav-root{--sav-ground:#F5F5F2;--sav-quiet:#ECEBE7;--sav-ink:#121418;--sav-on-ink:#F5F5F2;--sav-ink-hover:#23262C;--sav-t72:rgba(18,20,24,.72);--sav-hair:rgba(18,20,24,.1);--sav-line:#C0BDB0;--sav-field:#FFF;--sav-field-line:#8C897E;--sav-row:rgba(18,20,24,.06);--sav-err:#A21A1A;--sav-ok:#10622F;--sav-shadow:0 0 0 1px rgba(18,20,24,.1),0 24px 64px rgba(18,20,24,.16);--sav-scrim:rgba(18,20,24,.5);display:contents;font-family:var(--font);color:var(--sav-ink)}
+[data-theme="dark"] .sav-root{--sav-ground:#060607;--sav-quiet:#131416;--sav-ink:#EFEEEA;--sav-on-ink:#060607;--sav-ink-hover:#F7F6F2;--sav-t72:rgba(239,238,234,.72);--sav-hair:rgba(239,238,234,.08);--sav-line:#303136;--sav-field:#111215;--sav-field-line:#606166;--sav-row:rgba(239,238,234,.06);--sav-err:#F87B7B;--sav-ok:#4ADE80;--sav-shadow:0 0 0 1px rgba(239,238,234,.1),0 24px 64px rgba(0,0,0,.6);--sav-scrim:rgba(0,0,0,.64)}
+.sav-root.plb-menuwrap{display:contents}
+.sav-scrim{position:fixed;inset:0;z-index:1000;background:var(--sav-scrim)}
+.sav{position:fixed;z-index:1001;box-sizing:border-box;width:340px;max-width:calc(100vw - 16px);overflow-y:auto;overscroll-behavior:contain;padding:0 8px 8px;border-radius:20px;background:var(--sav-ground);color:var(--sav-ink);box-shadow:var(--sav-shadow);text-align:left;font-size:15px;line-height:1.45}
+.sav *,.sav *::before,.sav *::after{box-sizing:border-box}
+.sav:focus{outline:none}
+.sav :is(button,a,input):focus-visible{outline:2px solid var(--sav-ink);outline-offset:2px}
+.sav :is(.sav-mi,.sav-pj):focus-visible{outline-offset:-2px}
+:where(.sav) button{font:inherit;color:inherit;cursor:pointer}
+.sav button:disabled,.sav button[aria-disabled="true"]{cursor:default}
+.sav-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:4px;min-height:52px;margin-bottom:4px;padding-left:12px;background:var(--sav-ground)}
+.sav-head.has-back{padding-left:0}
+.sav-head h2{flex:1;margin:0;font-family:inherit;font-size:17px;font-weight:600;line-height:24px;letter-spacing:0}
+.sav-x{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:99px;background:none}
+.sav-i{flex:none;width:18px;height:18px}
+.sav-strip{display:flex;height:24px;margin:0 8px 12px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--sav-hair)}
+.sav-strip i{flex:1}
+.sav-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:36px;padding:0 16px;border:1px solid var(--sav-line);border-radius:99px;background:transparent;font-size:14px;font-weight:500}
+.sav-btn.is-fill{border-color:var(--sav-ink);background:var(--sav-ink);color:var(--sav-on-ink)!important;font-weight:600}
+.sav-go{padding:0 8px 8px}
+.sav-go .sav-btn{width:100%;min-height:44px;padding:4px 18px;font-size:15px;text-wrap:balance}
+.sav-say{margin:0;padding:0 8px 10px;font-size:14px;color:var(--sav-t72);text-wrap:balance}
+.sav-say.is-err{color:var(--sav-err)}
+.sav-say.is-warn{display:flex;gap:8px;color:var(--sav-ink);font-weight:500}
+.sav-say.is-warn .sav-i{margin-top:1px}
+.sav-say a,.sav-say button{color:inherit;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.sav-say button{padding:0;border:0;background:none}
+.sav-line{height:1px;margin:4px 0;border:0;background:var(--sav-hair)}
+.sav-rowwrap{display:flex;align-items:center;border-radius:12px}
+.sav-mi{display:flex;align-items:center;gap:12px;flex:1;width:100%;min-width:0;min-height:36px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;font-weight:500;text-decoration:none;color:inherit}
+.sav-mi>.sav-label{flex:1;min-width:0}
+.sav-mi>small{font-size:13px;font-weight:400;color:var(--sav-t72)}
+.sav-mi.is-done{color:var(--sav-ok)!important}
+.sav-mi.is-bad{color:var(--sav-err)!important}
+.sav-show{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:99px;background:none;font-size:14px;color:var(--sav-t72)!important}
+.sav-sizes{display:flex;gap:4px;padding:0 8px 6px 38px}
+.sav-sizes label{position:relative;display:inline-flex;align-items:center;min-height:32px;padding:0 10px;border-radius:99px;font-size:14px;font-weight:500;cursor:pointer}
+.sav-sizes label:has(:checked){background:var(--sav-row)}
+.sav-sizes label:has(:focus-visible){outline:2px solid var(--sav-ink);outline-offset:2px}
+.sav-sizes input{position:absolute;opacity:0;pointer-events:none}
+.sav-lab{display:block;margin:0 8px 8px;font-size:14px;font-weight:500}
+.sav-new{display:flex;gap:8px;padding:0 8px 8px}
+.sav-new input{flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--sav-field-line);border-radius:10px;background:var(--sav-field);color:var(--sav-ink);font:inherit;font-size:15px}
+.sav-new .sav-btn{min-height:40px}
+.sav-pj{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 8px;border:0;border-radius:12px;background:none;text-align:left}
+.sav-pj>.sav-pjname{flex:1;min-width:0}
+.sav-pj b{display:block;overflow:hidden;font-weight:500;font-size:15px;white-space:nowrap;text-overflow:ellipsis}
+.sav-pj small{display:block;font-size:13px;font-weight:400;color:var(--sav-t72)}
+.sav-pj em{padding-right:4px;font-style:normal;font-size:14px;font-weight:600}
+.sav-th{display:flex;flex:none;width:44px;height:32px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)}
+.sav-th i{flex:1}
+.sav-bone{display:block;width:60%;height:14px;border-radius:6px;background:var(--sav-hair)}
+div.sav-pj>.sav-th{background:var(--sav-hair);box-shadow:none}
+.sav-ask{margin:0 0 4px;padding:12px;border-radius:14px;background:var(--sav-quiet)}
+.sav-ask p{margin:0 0 12px;font-size:14px;text-wrap:balance}
+.sav-ask p b{font-weight:600}
+.sav-ask p.is-err{color:var(--sav-err)}
+.sav-ask>div{display:flex;flex-wrap:wrap;gap:8px}
+.sav-code{margin:0 8px 12px;padding:14px 16px;border-radius:14px;background:var(--sav-quiet);font:400 13px/22px ui-monospace,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.sav-code i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:4px;vertical-align:-1px;box-shadow:inset 0 0 0 1px var(--sav-hair)}
+.sav-spin{flex:none;width:18px;height:18px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:99px;animation:sav-turn .8s linear infinite}
+@keyframes sav-turn{to{transform:rotate(360deg)}}
+/* The code scrolls in its own box, so its Copy button never leaves the screen. */
+.sav.has-code{display:flex;flex-direction:column;overflow:hidden}
+.sav.has-code>*{flex:none}
+.sav.has-code>.sav-code{flex:0 1 auto;min-height:0}
+.sav-new input::placeholder{color:var(--sav-t72);opacity:1}
+@media (hover:hover){
+  .sav :is(.sav-x,.sav-mi,.sav-show,.sav-pj):hover,.sav-sizes label:hover{background:var(--sav-row)}
+  .sav .sav-btn:not(.is-fill):hover{background:var(--sav-row)}
+  .sav .sav-btn.is-fill:hover{background:var(--sav-ink-hover)}
+}
+@media (max-width:767px){
+  .sav{inset:auto 0 0 0;width:100%;max-width:none;max-height:calc(100dvh - 48px);padding:0 8px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+  .sav-x{width:44px;height:44px}
+  .sav-head h2{font-size:20px;line-height:26px}
+  .sav-go .sav-btn{min-height:48px;font-size:16px}
+  .sav-mi{min-height:44px;font-size:16px}
+  .sav-show{min-height:44px}
+  .sav-btn{min-height:44px}
+  .sav-new input,.sav .sav-new .sav-btn{height:48px;font-size:16px}
+  .sav-sizes label{min-height:44px}
+  .sav-pj{min-height:56px}
+  .sav-pj b{font-size:16px}
+}
+@media (max-width:359px){
+  .sav-mi{gap:8px;padding-inline:8px}
+  .sav-mi>small{font-size:12px}
+}
+@media (pointer:coarse){
+  .sav-mi,.sav-show,.sav-btn{min-height:44px}
+  .sav-x{width:44px;height:44px}
+}
+@media (min-width:768px) and (pointer:coarse){
+  .sav .sav-new input,.sav .sav-new .sav-btn{height:44px}
+}
+@media (prefers-reduced-motion:reduce){.sav-spin{animation:none}}

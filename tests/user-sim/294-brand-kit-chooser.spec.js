@@ -246,7 +246,7 @@ test.describe('The brand kit chooser', () => {
     await signIn(page, { plan: 'free', projects: 1 })
     await seedKit(page, { hoursAgo: 8, flag: false })
     await go(page, '/projects')
-    await page.getByRole('button', { name: 'New brand', exact: true }).first().click()
+    await page.locator('.ws [data-new]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(orientation(page)).toBeVisible()
     await expect(chooser(page)).toHaveCount(0)
@@ -353,7 +353,7 @@ test.describe('The brand kit chooser', () => {
     const OLDER = OLDER_KIT
     await startNewBesideOlder(page)
     await go(page, '/projects')
-    const row = page.locator('.db-parked')
+    const row = page.locator('.ws-parked')
     await expect(row).toContainText('1 more waiting behind it')
 
     // Discard the newest: the older one takes the row. Undo puts the newest back in front.
@@ -388,7 +388,7 @@ test.describe('The brand kit chooser', () => {
       try { if (!sessionStorage.getItem('__t24')) { sessionStorage.setItem('__t24', '1'); localStorage.setItem('vs-previous-design', JSON.stringify(slot)) } } catch { /* blocked */ }
     }, { design: { identity: { name: 5 }, palette: { colors: 'abc' } }, parkedAt: Date.now() - HOUR })
     await go(page, '/projects')
-    const row = page.locator('.db-parked')
+    const row = page.locator('.ws-parked')
     await expect(row).toContainText('Unsaved brand kit')
     await row.getByRole('button', { name: 'Discard' }).click()
     await expect(row).toHaveCount(0)
@@ -401,7 +401,7 @@ test.describe('The brand kit chooser', () => {
       try { if (!localStorage.getItem('vs-previous-design')) localStorage.setItem('vs-previous-design', JSON.stringify(slot)) } catch { /* blocked */ }
     }, { design: WORK, parkedAt: Date.now() - 2 * HOUR })
     await go(page, '/projects')
-    const row = page.locator('.db-parked')
+    const row = page.locator('.ws-parked')
     await expect(row).toContainText('Unsaved brand kit')
     await expect(row).toContainText('put aside')
 
@@ -424,7 +424,7 @@ test.describe('The brand kit chooser', () => {
       try { if (!localStorage.getItem('vs-previous-design')) localStorage.setItem('vs-previous-design', JSON.stringify(slot)) } catch { /* blocked */ }
     }, { design: WORK, parkedAt: Date.now() - 2 * HOUR })
     await go(page, '/projects')
-    const row = page.locator('.db-parked')
+    const row = page.locator('.ws-parked')
     await expect(row).toContainText('put aside')
     await expect(page.getByTestId('parked-save-refusal'), 'no refusal before the press').toHaveCount(0)
 
@@ -451,9 +451,9 @@ test.describe('The brand kit chooser', () => {
       try { if (!localStorage.getItem('vs-previous-design')) localStorage.setItem('vs-previous-design', JSON.stringify(slot)) } catch { /* blocked */ }
     }, { design: WORK, parkedAt: Date.now() - 2 * HOUR })
     await go(page, '/projects')
-    const row = page.locator('.db-parked')
+    const row = page.locator('.ws-parked')
     await expect(row).toContainText('put aside')
-    await expect(page.getByRole('alert').filter({ hasText: /Your projects didn.t load\./ })).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByRole('alert').filter({ hasText: /Your projects didn.t load/ })).toBeVisible({ timeout: 10_000 })
 
     await row.getByRole('button', { name: 'Save as project' }).click()
     const refusal = page.getByTestId('parked-save-refusal')

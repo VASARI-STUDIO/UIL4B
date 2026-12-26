@@ -12,6 +12,7 @@ import { LIVE_TOOLS, TOOL_COUNT } from '../../src/components/spectrum/spectrumFa
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { CONTRAST_TEXT, FOLDERS, GROUPS, TOOLS } from '../../src/components/home/bookmarksData.js'
 import { linePath, windowLine } from '../../src/components/home/bookmarkLines.js'
+import { playedAt, viewAt } from '../../src/components/home/useGathered.js'
 
 const VIEW = stripComments(read('src/components/home/HomeBookmarks.jsx'))
 const PICTURES = stripComments(read('src/components/home/BookmarkTool.jsx'))
@@ -72,6 +73,31 @@ test('the heading stands alone, with no sub-line under it', () => {
   // Mutation: put a line back between the heading and the stage.
   assert.match(VIEW, /Say goodbye to bookmark folders\.<\/h2>\s*<div\s+ref=\{setStage\}/)
 })
+
+// ── held still ──────────────────────────────────────────────────────────────
+
+test('the held scroll shows the names first, then their run, then the list, and leaves the list up a while', () => {
+  // Mutation: set off at once, or open the list right up to the end of the hold.
+  const at = (p) => playedAt(p, 610, 340)
+  assert.deepEqual([-1, 0, 0.05].map(at), [0, 0, 0])
+  assert.deepEqual([0.8, 1, 2].map(at), [950, 950, 950])
+  const all = [...Array(101).keys()].map((n) => at(n / 100))
+  all.forEach((ms, i) => assert.ok(i === 0 || ms >= all[i - 1], `it goes back at ${i}%`))
+  assert.deepEqual([0, 1, 609, 610, 950].map((ms) => viewAt(ms, 610)), ['names', 'going', 'going', 'app', 'app'])
+})
+
+for (const [part, sheet, last] of [['HomeBookmarks.jsx', 'home-bookmarks.css', [25 * 5 + 400, 330 + 280, 40 + 100]], ['phone/PhoneBookmarks.jsx', 'home-phone-bookmarks.css', [25 * 7 + 380, 360 + 260, 100]]]) {
+  test(`${part} plays its movements for as long as its stylesheet draws them`, () => {
+    const code = read(`src/components/home/${part}`)
+    const css = read(`src/styles/pages/${sheet}`)
+    const [run, open] = ['RUN_MS', 'OPEN_MS'].map((n) => Number(code.match(new RegExp(`${n} = (\\d+)`))[1]))
+    // Mutation: change RUN_MS or OPEN_MS without the stylesheet's delays, and a name stops short of the app.
+    assert.equal(run, Math.max(last[0], last[1]))
+    assert.ok(open >= last[2])
+    assert.ok(css.includes(` ${run}ms both paused`))
+    assert.match(css, new RegExp(`(?:bm|phb)-open ${open}ms`))
+  })
+}
 
 // ── the lines ───────────────────────────────────────────────────────────────
 

@@ -102,8 +102,28 @@ function tapTools(event) {
   tapMenu('create')
 }
 
+// With very large text on a narrow phone the four names are wider than the bar. They keep one line each and
+// take the largest size that fits (--fit, read by nav-bar.css), with 6px between them.
+function fitNames() {
+  const names = [...host.querySelectorAll('.pnav-tab>span')]
+  let fit = 1
+  const watcher = new ResizeObserver(() => {
+    const wide = names.reduce((sum, name) => sum + name.offsetWidth, 0) / fit
+    const space = getComputedStyle(host)
+    const room = host.clientWidth - parseFloat(space.paddingLeft) - parseFloat(space.paddingRight) - 6 * (names.length - 1)
+    if (!wide || room <= 0) return
+    const next = Math.floor(Math.min(1, room / wide) * 100) / 100
+    if (Math.abs(next - fit) < 0.02) return
+    fit = next
+    host.style.setProperty('--fit', fit)
+  })
+  for (const box of [host, ...names]) watcher.observe(box)
+  return () => watcher.disconnect()
+}
+
 function Bar() {
   const { owner, menuOpen, youCurrent, toolsOpen, youPage } = useSyncExternalStore(subscribe, getState, getState)
+  useLayoutEffect(fitNames, [])
   return (
     <>
       {TABS.map((tab) => {
@@ -122,8 +142,7 @@ function Bar() {
             onClick={tools ? tapTools : (event) => go(event, tab.to)}
           >
             <Glyph />
-            {/* The one name too long for the narrowest phone with large text may take two lines there; the label keeps it one word when read aloud. */}
-            <span>{tab.label === 'Dashboard' ? <>Dash<wbr />board</> : tab.label}</span>
+            <span>{tab.label}</span>
           </a>
         )
       })}

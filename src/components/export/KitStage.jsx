@@ -3,6 +3,8 @@ import useAfter from '../../hooks/useAfter'
 import { wallLayout } from '../../utils/exportWall'
 import { SLOW_AFTER_MS } from '../../utils/exportRefusal'
 import { ScaledPage } from './KitPageSheet'
+import SamplePicture from './SamplePicture'
+import DrawnFrame from './DrawnFrame'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
 import { bookWithLayout, pageCorners, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
 
@@ -30,13 +32,8 @@ function useBox(ref) {
   return box
 }
 
-/** A sample page's picture. One that can't be fetched leaves its box plain, and is tried again when the connection is back. */
-function Picture({ offline, ...img }) {
-  const [missing, setMissing] = useState(false)
-  const [was, setWas] = useState(offline)
-  if (was !== offline) { setWas(offline); if (!offline) setMissing(false) }
-  return missing ? null : <img alt="" decoding="async" onError={() => setMissing(true)} {...img} />
-}
+// What went wrong, its icon held to the first line when the words wrap.
+const wrong = (words) => <span className="xk-wrong"><Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1" size={16} /><span>{words}</span></span>
 
 const Seg = ({ label, items, value, onPick, className = '' }) => (
   <div className={`xk-seg ${className}`} role="group" aria-label={label}>
@@ -59,7 +56,7 @@ export function pagesLine({ web, canLive, signedIn, mine, one, yoursShown }) {
   return yoursShown ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours'
 }
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry, asked, held }) {
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry, asked, held, tries, onRetrySamples }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
   const stRef = useRef(null)
@@ -176,21 +173,36 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const myBox = yours ? shown.find((b) => b.n === yours) : null
 
   const slow = useAfter(drawing, SLOW_AFTER_MS)
+  // The sample pictures of this kit and shape: whether one has arrived, and whether one could not be fetched.
+  const sampleFallback = !(liveOk || drawing) || !own || !canLive
+  const pictures = (sampleFallback || !srcDoc) && !drawing
+  const setKey = `${kit.id}${shape}${tries}`
+  const [got, setGot] = useState({ key: '', ok: false, bad: false })
+  // Back online, each missing picture asks again by itself.
+  const [wasOffline, setWasOffline] = useState(offline)
+  if (wasOffline !== offline) { setWasOffline(offline); if (!offline) setGot((g) => ({ ...g, bad: false })) }
+  const now = got.key === setKey ? got : { key: setKey, ok: false, bad: false }
+  const mark = (what) => setGot((g) => { const c = g.key === setKey ? g : { key: setKey, ok: false, bad: false }; return c[what] ? c : { ...c, [what]: true } })
+  const seen = { onLoad: () => mark('ok'), onMiss: () => mark('bad') }
+  const fetching = pictures && !web && !offline && !now.ok && !now.bad
+  const late = useAfter(fetching, 1000)
+  // The button goes when it is pressed, so the keyboard moves to the pages it asked for.
+  const retrySamples = () => { onRetrySamples(); stRef.current?.querySelector('.xk-pg[tabindex="0"], #xk-one-t')?.focus({ preventScroll: true }) }
   const stageNote = (() => {
     if (offline) return <><b>You’re offline.</b> {held ? `${held} pages show when you’re back.` : 'Missing pages load when you’re back.'}</>
+    if (pictures && !web && now.bad) return <>{wrong(now.ok ? 'Some sample pages didn’t load.' : 'The sample pages didn’t load.')}<button type="button" className="xk-link" onClick={retrySamples}>Try again</button></>
+    if (late || (fetching && tries > 0)) return 'Loading the sample pages…'
     if (own && !canLive) return null
     if (wantLive && !web && live.status === 'upgrade') return 'These are samples. Pro draws them in your brand.'
-    if (stoodIn && answer.status === 'unavailable') return <><Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1" size={16} />{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={onRetry}>Try again</button>}</>
+    if (stoodIn && answer.status === 'unavailable') return <>{wrong(web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.')}{answer.retry && <button type="button" className="xk-link" onClick={onRetry}>Try again</button>}</>
     if (drawing) return slow ? 'Still drawing your pages. This can take a minute.' : 'Drawing your pages…'
     return null
   })()
 
-  const sampleFallback = !(liveOk || drawing) || !own || !canLive
   const label = drawing ? `${kit.name} pages` : `${kit.name}, ${count} pages`
 
-  const pictures = (sampleFallback || !srcDoc) && !drawing
   const frame = srcDoc && !sampleFallback && (
-    <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} aria-hidden={one ? undefined : 'true'} style={{ width: layout.frameW, height: layout.height }} />
+    <DrawnFrame title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} doc={srcDoc} aria-hidden={one ? undefined : 'true'} style={{ width: layout.frameW, height: layout.height }} />
   )
   const turn = (d) => {
     const to = d < 0 ? spread[0] - 1 : spread[spread.length - 1] + 1
@@ -228,7 +240,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
       <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="group" aria-label={`${kit.name}, ${names1}`}>
         {frame}
         {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
-          <Picture key={`${kit.id}${shape}${b.n}`} offline={offline} className="xk-pgimg" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+          <SamplePicture key={`${setKey}${b.n}`} {...seen} offline={offline} className="xk-pgimg" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
         ))}
         {myBox && myPage(myBox)}
         {!desk && !bigPage && <button type="button" className={`xk-grow ${a4 ? 'beside' : ''}`} aria-label={`See page ${one} bigger`} onClick={() => setView('page')}><span>{expand}</span></button>}
@@ -252,7 +264,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
             onFocus={() => setRove(b.n)}
             onClick={() => setOne(b.n)}
           >
-            {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
+            {pictures && b.n !== yours && <SamplePicture key={setKey} {...seen} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
             <span className="xk-l" aria-hidden="true">{b.n}&ensp;{b.n === yours ? 'Your colours' : nameOf(b.n)}</span>
           </button>
         ))}
@@ -343,7 +355,9 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
             ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
             : !doc && offline && got !== src
             ? <div className="xk-none"><b>{kit.name} website</b><span>This needs a connection.</span></div>
-            : <iframe key={doc ? 'own' : src /* a changed address inside one frame would be a step of its own for the browser's Back */} tabIndex={-1} onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+            : doc
+            ? <DrawnFrame doc={doc} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />
+            : <iframe key={src /* a changed address inside one frame would be a step of its own for the browser's Back */} tabIndex={-1} onLoad={() => { if (!offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} src={src} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
         </div>
       </div>
     </div>

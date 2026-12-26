@@ -1,0 +1,257 @@
+/* The /projects page. Faces and header heights are the app's tokens (global.css); --mat is what the
+   tool pictures sit on. */
+.ws{--r-pic:8px;--r-field:10px;--r-m:12px;--r-l:16px;--ease:cubic-bezier(.16,1,.3,1);--gutter:16px;--bar:var(--tabbar-h,64px);
+  --hvr:rgba(15,15,16,.04);--outl:rgba(15,15,16,.1);--swr:rgba(15,15,16,.12);--mat:#EBE9E2;--mat-h:#E1DED5;--w-edge:#8E8E88;
+  --pop:0 0 0 1px var(--border),0 24px 48px -16px rgba(10,10,11,.18);width:100%;min-width:0;color:var(--t0);font-size:16px;line-height:24px}
+[data-theme="dark"] .ws{--hvr:rgba(242,241,236,.065);--outl:rgba(242,241,236,.14);--swr:rgba(255,255,255,.3);--mat:#17181B;--mat-h:#202125;--w-edge:#73736D;--pop:0 0 0 1px var(--bh),0 24px 48px -12px rgba(0,0,0,.6)}
+.ws :where(*){box-sizing:border-box;margin:0}
+.ws :where(a){color:inherit;text-decoration:none}
+.ws :where(button,input){font:inherit;color:inherit}
+.ws :where(button){border:0;background:none;padding:0;cursor:pointer}
+.ws :where(ul){list-style:none;padding:0}
+.ws :where(svg){display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ws :where(a,button,input):focus-visible{outline:2px solid var(--t0);outline-offset:3px}
+.ws .ws-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ws .ws-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:0 18px;border-radius:999px;font-size:14px;font-weight:500;line-height:20px;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--w-edge);transition:transform 150ms var(--ease),background-color 120ms linear}
+.ws .ws-btn:active{transform:scale(.97)}
+.ws .ws-btn.ws-solid{background:var(--t0);color:var(--bg-0);font-weight:600;box-shadow:none}
+.ws .ws-btn svg{width:16px;height:16px;stroke-width:1.8}
+.app-page:has(> .ws){max-width:none;padding:var(--chrome-h) env(safe-area-inset-right,0px) var(--feedback-inset,0px) env(safe-area-inset-left,0px)}
+.app-page > .ws.ws{padding-top:16px}
+@media(min-width:768px){.app-page > .ws.ws{padding-top:28px}}
+/* Page. Phone: title, two rows of tools, then two covers across, above the tab bar. */
+.ws{position:relative;max-width:1744px;margin:0 auto;padding:16px var(--gutter) calc(var(--bar) + 32px)}
+.ws h1{min-height:32px;display:flex;align-items:center;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-.02em}
+.ws h2{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em}
+.ws .ws-acts{display:none}
+.ws .ws-txt{min-height:44px;font-size:14px;line-height:20px;font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w-edge)}
+.ws .ws-ph{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;min-height:44px;margin-top:28px}
+.ws .ws-heads{display:flex;flex:1;flex-wrap:wrap;align-items:baseline;column-gap:8px;min-width:0;font-size:13px;line-height:20px;color:var(--t1)}
+.ws .ws-heads h2{color:var(--t0)}
+.ws .ws-num{font-size:15px}
+.ws .ws-heads:has(.ws-num){flex-wrap:nowrap}
+.ws .ws-fold{display:inline-flex;align-items:center;gap:6px}
+.ws .ws-fold svg{width:16px;height:16px;transition:transform 150ms var(--ease)}
+.ws .ws-fold[aria-expanded=true] svg{transform:rotate(180deg)}
+.ws .ws-plan{display:flex;flex-wrap:wrap;column-gap:16px;width:100%}
+.ws .ws-heads a{display:inline-block;padding:12px 8px;margin:-12px -8px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w-edge)}
+.ws .ws-work{margin-top:12px}
+.ws .ws-work .ws-ph{margin:24px 0 12px}
+/* Tools. One picture on one mat for all 14, soft and small, where projects are large and full of colour. */
+/* Four across, and fewer when the reader's text is larger. */
+.ws .ws-tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(3.9em,62px*var(--big,1),(100% - 24px)/4),1fr));gap:12px 8px;margin-top:12px}
+.ws .ws-tile{position:relative;min-width:0}
+.ws .ws-tile>a,.ws .ws-tile>.ws-go{display:block;width:100%;text-align:left;border-radius:12px}
+.ws .ws-frame{display:block;border-radius:12px}
+.ws .ws-pic{display:grid;place-items:center;position:relative;overflow:hidden;--pic:60px;height:var(--pic);border-radius:12px;background:var(--mat);transition:background-color 120ms linear;forced-color-adjust:none}
+/* The whole 3:2 picture fits the tile's height, so no edge is cut off. */
+.ws .ws-pic .tool-art{width:min(100%,var(--pic)*1.5);transition:transform 180ms var(--ease)}
+.ws .ws-tile>:active .ws-pic .tool-art{transform:scale(.97)}
+/* Focus hugs the picture, so the outline never cuts into the name. */
+.ws .ws-tile>a:focus-visible,.ws .ws-tile>.ws-go:focus-visible,.ws .ws-cover>a:focus-visible{outline:0}
+.ws .ws-tile>:focus-visible .ws-pic,.ws .ws-cover>a:focus-visible .cover-art{outline:2px solid var(--t0);outline-offset:3px}
+.ws .ws-nm{display:flex;align-items:center;min-width:0;font-weight:500;white-space:nowrap}
+.ws .ws-tile .ws-nm{margin-top:6px;font-size:13px;line-height:18px}
+.ws .ws-nm span{overflow:hidden;text-overflow:ellipsis}
+.ws .ws-tile .ws-nm span{white-space:normal;overflow-wrap:anywhere;hyphens:auto}
+.ws .ws-pin{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:var(--btn-radius);color:var(--t1)}
+.ws .ws-pin svg{width:18px;height:18px}
+.ws .ws-pin[aria-pressed=true]{color:var(--t0)}
+.ws .ws-pin[aria-pressed=true] path:first-child{fill:currentColor}
+.ws .ws-tile .ws-pin{position:absolute;top:0;right:0}
+.ws .ws-pinning .ws-tile:not(:has([aria-pressed=true])) .tool-art{opacity:.35}
+.ws .ws-tile .ws-pin span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--card)}
+.ws .ws-tile .ws-pin[aria-pressed=true] span{background:var(--t0);color:var(--bg-0)}
+.ws .ws-tile .ws-pin svg{width:16px;height:16px}
+/* Lists: all tools on a phone, exports, the limit dialog */
+.ws .ws-row{display:flex;align-items:center}
+.ws .ws-row>a{flex:1;min-width:0;display:flex;align-items:center;gap:14px;min-height:60px;padding:6px 0;border-radius:var(--r-field)}
+.ws .ws-row .ws-pic{flex:none;width:60px;--pic:40px;border-radius:8px}
+.ws .ws-row .ws-thumb{flex:none;width:64px;border-radius:8px}
+.ws .ws-row .ws-tx{display:grid;min-width:0}
+.ws .ws-row .ws-nm{display:block;font-size:15px;line-height:20px;white-space:normal;overflow-wrap:anywhere}
+.ws .ws-row small{font-size:13px;line-height:18px;color:var(--t2)}
+.ws .ws-files .ws-row+.ws-row{border-top:1px solid var(--border)}
+.ws .ws-files .ws-tx{flex:1}
+@media(max-width:767px){
+.ws .ws-files time{display:none}
+.ws .ws-files .ws-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
+.ws .ws-files .ws-row>a{padding-block:10px}
+.ws .ws-files{margin-top:-12px}
+}
+.ws .ws-files time{font-size:13px;line-height:18px;color:var(--t2);white-space:nowrap}
+.ws .ws-files .ws-again{display:none}
+/* All tools takes the whole phone screen. */
+html.ws-sheet-open{overflow:hidden}
+.ws.ws-sheet{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;max-width:none;padding:10px var(--gutter) 0;background:var(--bg-0);animation:ws-rise 180ms var(--ease)}
+.ws .ws-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ws .ws-close{height:44px;padding:0 12px;border-radius:var(--btn-radius);font-size:14px;font-weight:500}
+.ws .ws-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 0 24px}
+@keyframes ws-rise{from{opacity:0;transform:translateY(-4px)}}
+/* Projects */
+/* Two across; one when the text is enlarged past what half a phone can hold. */
+.ws .ws-covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max((100% - 12px)/2,125px*var(--big,1))),1fr));gap:20px 12px;align-items:start}
+.ws .ws-cover{position:relative;min-width:0}
+.ws .ws-cover>a{display:block;width:100%;border-radius:12px}
+/* A cover shows the project's own colours, so its hover line is neutral. */
+.ws .ws-cover .cover-art{outline:1.5px solid transparent;outline-offset:2.5px;transition:transform 150ms var(--ease),outline-color 180ms linear}
+.ws .ws-cover>a:active .cover-art{transform:scale(.98)}
+
+.ws .ws-cap{display:block;padding:12px 40px 12px 0}
+.ws .ws-cap b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.ws .ws-cap small{display:block;text-wrap:balance;font-size:13px;line-height:18px;color:var(--t2)}
+/* The last dot ends on the cover's edge, level with the date. */
+.ws .ws-more{position:absolute;right:-14px;bottom:-2px;display:grid;place-items:center;width:44px;height:44px;border-radius:var(--btn-radius);color:var(--t1)}
+.ws .ws-more[aria-expanded=true]{color:var(--t0);background:var(--mat)}
+.ws .ws-more:focus-visible{outline-offset:-4px}
+.ws .ws-more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.ws .ws-rest{display:flex;margin:32px auto 0}
+/* On a phone the first of three spans the row. */
+.ws .ws-three>.ws-cover:first-child{grid-column:1/-1}
+.ws .ws-three>.ws-cover:first-child .cover-art,.ws .ws-three>.ws-cover:first-child .ws-slot{aspect-ratio:auto;min-height:132px}
+.ws .ws-three>.ws-cover:first-child .cover-art::before{padding-bottom:0}
+.ws .ws-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;aspect-ratio:16/10;padding:12px;border:1px solid var(--border);border-radius:12px;font-size:14px;line-height:20px;color:var(--t1);text-align:center;text-wrap:balance}
+.ws .ws-ren{padding-top:8px;scroll-margin-block:88px 24px}
+.ws .ws-ren-row{display:flex;align-items:center;justify-content:space-between}
+.ws .ws-ren input{width:100%;height:44px;padding:0 12px;border:0;border-radius:var(--r-field);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:16px;font-weight:500;outline:0}
+.ws .ws-ren small{display:block;margin-top:4px;font-size:13px;line-height:18px;color:var(--t2)}
+.ws .ws-picks{display:flex;margin-left:-6px}
+.ws .ws-picks button{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-field)}
+.ws .ws-picks i{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--r-pic);background:var(--c);color:var(--f,#fff);box-shadow:inset 0 0 0 1px var(--swr)}
+.ws .ws-picks svg{width:16px;height:16px;stroke-width:2.4}
+.ws .ws-fine a{display:inline-block;padding:12px 8px;margin:-12px -8px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.ws .ws-fine{margin-top:24px;font-size:14px;line-height:20px;color:var(--t1);text-wrap:pretty}
+.ws .ws-wait>div{aspect-ratio:16/10;border-radius:12px;background:var(--mat)}
+.ws .ws-wait>i{display:block;width:60%;height:12px;margin:12px 0 22px;border-radius:4px;background:var(--mat)}
+.ws .ws-fail{min-height:288px;padding-bottom:20px}
+.ws .ws-fail h3{margin-bottom:8px;font-size:18px;line-height:24px;font-weight:600}
+.ws .ws-fail p{margin-bottom:16px;max-width:48ch;font-size:15px;line-height:22px;color:var(--t1);text-wrap:pretty}
+/* Things that float */
+.ws .ws-menu{position:absolute;z-index:70;width:256px;padding:8px;border-radius:var(--r-l);background:var(--card);box-shadow:var(--pop);animation:ws-rise 180ms var(--ease)}
+.ws .ws-menu:focus{outline:0}
+.ws .ws-menu-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 4px 0 12px}
+.ws .ws-menu-top b{min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:20px;font-weight:600}
+.ws .ws-menu>button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:var(--r-field);text-align:left;font-size:15px}
+.ws .ws-menu>button:focus-visible,.ws .ws-menu .ws-picks button:focus-visible{outline-offset:-3px}
+.ws .ws-menu hr{margin:4px 12px;border:0;border-top:1px solid var(--border)}
+.ws .ws-menu p{padding:6px 12px 0;font-size:13px;line-height:18px;color:var(--t2)}
+.ws .ws-menu .ws-picks{margin:0 6px}
+.ws .ws-dialog{width:min(420px,calc(100vw - 32px));margin:auto;padding:24px;border:0;border-radius:var(--ov-r-modal);background:var(--card);color:var(--t0);box-shadow:var(--pop);overscroll-behavior:contain}
+.ws .ws-dialog::backdrop{background:var(--scrim)}
+.ws .ws-dialog h2{padding-right:40px;font-size:20px;line-height:26px}
+.ws .ws-dialog p{margin:8px 0 20px;color:var(--t1)}
+.ws .ws-x{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--t1)}
+.ws .ws-x svg{width:16px;height:16px}
+.ws .ws-dialog .ws-x{position:absolute;top:12px;right:12px}
+.ws .ws-does{display:grid;gap:8px}
+.ws .ws-gone{margin:0 -8px 12px}
+.ws .ws-gone .ws-row+.ws-row{border-top:1px solid var(--border)}
+.ws .ws-gone button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border-radius:var(--r-field);text-align:left}
+.ws .ws-gone button:focus-visible{outline-offset:-2px}
+.ws .ws-type{display:grid;min-width:max-content;place-items:center;font-size:12px;line-height:16px;font-weight:600;color:var(--t0);text-transform:uppercase;background:var(--card);box-shadow:inset 0 0 0 1px var(--border)}
+.ws .ws-arch{margin-top:20px}
+.ws .ws-arch .ws-covers{margin-top:12px}
+.ws .ws-parked{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;margin-top:20px;font-size:14px;line-height:20px;color:var(--t1)}
+.ws .ws-pk-t{text-wrap:balance}
+.ws .ws-pk-a{display:flex;gap:20px}
+.ws .ws-parked .ws-txt{color:var(--t0)}
+.ws .ws-parked .ws-txt:disabled{opacity:.55;cursor:default}
+.ws .ws-pk-err{width:100%;color:var(--t0)}
+.ws .ws-scrim{position:fixed;inset:0;z-index:69;background:var(--scrim);touch-action:none}
+/* Outside the hover query: a tap leaves :hover behind on a phone. */
+.ws .ws-tile>a:hover,.ws .ws-cover>a:hover{text-decoration:none}
+@media(hover:hover){
+.ws .ws-x:hover,.ws .ws-row .ws-pin:hover,.ws .ws-menu>button:hover,.ws .ws-gone button:hover,.ws .ws-btn:not(.ws-solid):hover{background:var(--hvr)}
+.ws .ws-btn.ws-solid:hover{background:color-mix(in srgb,var(--t0) 86%,var(--bg-0))}
+.ws .ws-more:hover,.ws .ws-tile .ws-pin:hover{color:var(--t0)}
+.ws .ws-cover>a:hover:not(:focus-visible) .cover-art{outline-color:color-mix(in srgb,var(--t0) 45%,transparent)}
+.ws .ws-tile>a:hover .ws-pic,.ws .ws-tile>.ws-go:hover .ws-pic,.ws .ws-row>a:hover .ws-pic{background:var(--mat-h)}
+.ws .ws-row>a:hover .ws-nm{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+}
+/* The shared chroma ring, drawn round a tool picture while the whole link is under the pointer. */
+@media(hover:hover) and (pointer:fine){
+.ws .ws-tile>a:hover .pnav-ring::before,.ws .ws-tile>.ws-go:hover .pnav-ring::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-w 360ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-angle 560ms cubic-bezier(.45,.05,.3,1) 40ms}
+}
+/* Touch has no ring on pictures; only outline buttons show one while pressed. */
+@media(hover:none){.ws .ws-frame.pnav-ring::before{display:none}}
+@media(max-width:767px){
+.ws.ws-out .ws-heads{display:contents}
+.ws.ws-out .ws-heads h2{width:100%}
+.ws.ws-out .ws-picks{width:calc(100% + 12px);justify-content:space-between;margin:8px -6px 0}
+.ws.ws-out .ws-ph>.ws-btn{width:100%;margin-bottom:8px;order:1}
+.ws .ws-menu{position:fixed;inset:auto 0 0!important;width:auto;padding:16px 8px 12px;border-radius:var(--r-l) var(--r-l) 0 0;box-shadow:none}
+.ws .ws-menu-top{min-height:44px}
+.ws .ws-menu-top b{font-size:16px}
+.ws .ws-menu>button{min-height:48px;font-size:16px}
+.ws .ws-dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:var(--ov-r-modal) var(--ov-r-modal) 0 0}
+}
+/* Three lines beside the button: it lines up with the heading, not the middle line. With large text it takes its own line. */
+@media(max-width:767px){.ws .ws-ph:has(.ws-plan a){align-items:flex-start}.ws:not(.ws-out) .ws-heads{flex-basis:9em}.ws .ws-heads.ws-heads:has(.ws-plan a){flex-basis:calc(9em*var(--big,1))}.ws .ws-heads.ws-heads:has(.ws-num){flex:1 0 auto}}
+@media(max-width:379px){.ws [data-new] .ws-w{display:none}}
+@media(max-width:767px){.ws .ws-sort{flex:0 0 100%;text-align:left;margin:-8px 0}}
+/* Two covers across a very small phone: the time alone, clear of the More button. */
+@media(max-width:359px){.ws .ws-ed{display:none}.ws .ws-cap small::first-letter{text-transform:uppercase}}
+
+/* Tablet: one row of seven, then projects three across. */
+@media(min-width:768px){
+.ws{--gutter:24px;--bar:0px;padding-top:28px;padding-bottom:48px}
+.ws h1{min-height:44px;font-size:28px;line-height:36px}
+.ws h2{font-size:20px;line-height:28px}
+/* The buttons for the open second row sit on the title's line, and under it when the text is too large for both. */
+.ws:has(.ws-acts)>h1{float:left;margin-bottom:12px}
+.ws .ws-acts{display:flex;flex-wrap:wrap;gap:8px;float:right;margin-bottom:12px}
+.ws .ws-acts+.ws-tools{clear:both;margin-top:0}
+.ws .ws-tools{--g:72px;grid-template-columns:repeat(auto-fill,minmax(max(4.3em,69px*var(--big,1),(100% - var(--g))/7),1fr));gap:20px 12px}
+.ws .ws-pic{--pic:64px}
+.ws .ws-ph{margin-top:40px}
+.ws .ws-heads{align-items:center;column-gap:12px;font-size:14px}
+.ws .ws-num{font-size:14px}
+.ws .ws-plan{width:auto}
+.ws .ws-picks{margin:0}
+/* The button stays beside the colours it opens. */
+.ws.ws-out .ws-heads{flex:none}
+.ws.ws-out .ws-ph{column-gap:24px}
+.ws .ws-work{margin-top:12px}
+.ws .ws-work .ws-ph{margin:32px 0 12px}
+.ws .ws-covers{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 16px}
+.ws .ws-three>.ws-cover:first-child{grid-column:auto}
+.ws .ws-three .cover-art::before{padding-bottom:0}
+.ws .ws-three .cover-art,.ws .ws-three .ws-slot,.ws .ws-three>.ws-cover:first-child .cover-art,.ws .ws-three>.ws-cover:first-child .ws-slot{aspect-ratio:auto;min-height:148px}
+.ws .ws-files .ws-row>a{min-height:68px}
+.ws .ws-files .ws-again{display:inline-flex;min-width:160px}
+.ws .ws-files time{min-width:96px}
+.ws .ws-files .ws-when{display:none}
+.ws .ws-does{display:flex;justify-content:flex-end}
+}
+/* The letter useTextScale.js measures. */
+.ws-letter{position:absolute;top:0;left:0;visibility:hidden;font-size:100px;line-height:1;pointer-events:none}
+/* High contrast modes drop shadows, so the edges drawn with them become borders. */
+@media(forced-colors:active){
+.ws .ws-btn,.ws .ws-dialog,.ws .ws-menu,.ws .ws-ren input{border:1px solid}
+.ws .ws-ren input:focus{outline:2px solid Highlight;outline-offset:1px}
+.ws .ws-picks i{border:1px solid CanvasText;forced-color-adjust:none}
+}
+/* The footer starts on the page's own edge here. */
+.app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:16px}
+@media(min-width:768px){.app-page:has(> .ws)~.sp-footer .sp-footer-inner{max-width:1744px;padding-inline:24px}}
+@media(min-width:1100px){.app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:32px}}
+/* The pin takes the tile's corner here, so the picture makes room. */
+@media(min-width:768px) and (max-width:999px){.ws .ws-pinning .ws-pic .tool-art{transform:translateX(-12px) scale(.85)}}
+@media(min-width:1000px){
+.ws .ws-pic{--pic:84px}
+.ws .ws-covers:not(.ws-three){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:1100px){
+.ws{--gutter:32px}
+.ws .ws-tools{--g:96px;column-gap:16px}
+.ws .ws-tile .ws-nm{margin-top:8px;font-size:14px;line-height:20px}
+}
+@media(min-width:1360px){
+.ws .ws-pic{--pic:104px}
+.ws .ws-covers{column-gap:24px}
+.ws .ws-three .cover-art,.ws .ws-three .ws-slot,.ws .ws-three>.ws-cover:first-child .cover-art,.ws .ws-three>.ws-cover:first-child .ws-slot{min-height:204px}
+}
+html[data-reduced-motion="true"] .ws *,html[data-reduced-motion="true"] .ws *::before,html[data-reduced-motion="true"] .ws *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ws *,html:not([data-reduced-motion="false"]) .ws *::before,html:not([data-reduced-motion="false"]) .ws *::after{animation:none!important;transition:none!important}}
+html[data-reduced-motion="true"] .ws a:active :is(.cover-art,.tool-art){transform:none}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ws a:active :is(.cover-art,.tool-art){transform:none}}

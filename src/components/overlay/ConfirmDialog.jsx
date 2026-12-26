@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import Dialog from './Dialog'
+import './confirm-dialog.css'
 
 // A confirm that names the thing being destroyed, and asks for its name
 // before the action arms.
@@ -12,8 +13,8 @@ import Dialog from './Dialog'
 //   error        a failed attempt: the text shows under the field and the
 //                action reads `Try again`
 //
-// No ink pill: the destructive action is a tonal pill with danger-coloured
-// text, and the secondary is outlined. The scrim does not close it. The error
+// No ink pill: both actions are outlined, the destructive one in the danger
+// colour, and a close button sits in the corner. The scrim does not close it. The error
 // slot keeps its height whether or not it holds a message, so the dialog does
 // not jump when one appears.
 function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, strip = null, error = '' }) {
@@ -25,9 +26,9 @@ function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, stri
   const submit = () => { if (armed) onConfirm() }
 
   return (
-    <Dialog open onClose={onClose} title={title} strip={strip} initialFocus=".ov-dialog-field">
+    <Dialog open onClose={onClose} title={title} strip={strip} showClose className="ov-confirm" initialFocus=".ov-dialog-field">
       <p className="ov-dialog-text">
-        Type <strong>{name}</strong> to delete it. <span className="ov-nowrap">This cannot be undone.</span>
+        Type <strong>{name}</strong> to delete it. <span style={{ display: 'inline-block' }}>This cannot be undone.</span>
       </p>
       <input
         className="ov-dialog-field"

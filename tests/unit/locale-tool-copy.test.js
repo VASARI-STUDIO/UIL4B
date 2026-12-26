@@ -310,7 +310,7 @@ test('a search row takes its category badge from the same source as its own word
     if (!cat) continue
     // Its own label is the registry's, so its badge must be too.
     assert.equal(
-      categoryPillFor(tool, cat, translated), cat.label,
+      categoryPillFor(tool, cat, translated), cat.label.replace(' Studio', ''),
       `${tool.id} keeps the registry's words but took a localised badge`,
     )
   }
@@ -322,7 +322,7 @@ test('a search row takes its category badge from the same source as its own word
   const palette = TOOL_ENTRIES.find((tool) => tool.id === 'palette')
   assert.ok(palette, 'the Palette tool should be in the index')
   assert.equal(
-    categoryPillFor(palette, colourCat, translated), 'Colour Studio',
+    categoryPillFor(palette, colourCat, translated), 'Colour',
     'the Palette row still shows a badge in a spelling its own description does not use',
   )
 

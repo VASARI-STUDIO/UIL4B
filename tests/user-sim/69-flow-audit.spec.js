@@ -54,16 +54,19 @@
 // here types a price, a cap or a route.
 import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, signIn } from './helpers.js'
+import { chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { resolvePlanLadder, formatMoney } from '../../src/config/planLadder.js'
 import { mockThemeApi } from './export-theme-mock.js'
 import { FIRST_WINS } from '../../src/utils/firstWin.js'
+import { newProjectField } from './save-panel.js'
 
 // The palette is what "Save to my projects" opens, so the other starts on /onboarding are the rest.
 const OTHER_STARTS = FIRST_WINS.filter((w) => w.id !== 'palette')
+// The first of them as its link reads on the page: the tool's own name.
+const START_LINK = /Type Scale/
 // Export is dimmed until there is a design to export, so these load a palette the way a
 // shared link does (?c=) rather than the untouched starting board.
 const WORKED_BOARD = '/create/palette?c=1F4B8E,2E7BB8,3FA9A0'
@@ -110,8 +113,8 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       await opener.focus()
       await page.keyboard.press('Enter')
 
-      // Still keyboard-only: Tab to Save inside the menu and press it.
-      const save = page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true })
+      // Still keyboard-only: Tab to "Log in to save" inside the panel and press it.
+      const save = page.locator('.sav').getByRole('button', { name: 'Log in to save' })
       await expect(save, 'the save menu did not open').toBeVisible()
       await save.focus()
       await page.keyboard.press('Enter')
@@ -135,7 +138,7 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       // get focus back. The PRINCIPLE this line tests is unchanged and is still
       // the point — focus returns to whatever raised the interruption — only the
       // control that raises it has moved.
-      await expect.poll(() => focused(page), 'closing must return focus to what opened it').toMatch(/Save/)
+      await expect.poll(() => focused(page), 'closing must return focus to what opened it').toMatch(/Log in to save/)
       // …and nothing was taken away.
       expect(await page.locator('.plb-col').count()).toBeGreaterThanOrEqual(3)
       await context.close()
@@ -154,22 +157,23 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       // A new account starts empty, with no seeded "Default Project";
       // 73-hero-headline-new-account holds the whole of it.
       await expect(page.getByText('Default Project')).toHaveCount(0)
-      await expect(page.getByRole('region', { name: 'Start your first brand kit' })).toHaveCount(1)
+      await expect(page.locator('.ws [data-new]'), 'the empty page offers the first project').toContainText('New project')
+      await expect(page.locator('.ws li[data-project]'), 'nothing is listed as a saved project').toHaveCount(0)
 
       // New project goes straight into the Palette Builder on a new, unsaved
       // project, named when it is saved.
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).focus()
+      await page.locator('.ws [data-new]').focus()
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/\/create\/palette$/)
 
       await page.getByRole('button', { name: /^Save or share/ }).click()
-      const field = page.locator('.plb-savemenu').getByLabel('Project name')
+      const field = await newProjectField(page)
       await field.fill('Brand v1')
       await page.keyboard.press('Enter')
       await expect(page.locator('.toast.show')).toContainText('Project saved')
 
       await go(page, '/projects')
-      await expect(page.getByTestId('brand-rows').getByRole('link', { name: 'Brand v1', exact: true })).toHaveCount(1)
+      await expect(projectLink(page, 'Brand v1')).toHaveCount(1)
       await context.close()
     })
   }
@@ -189,12 +193,13 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
       watch(page, `a free account at the cap (${size[0]}px)`)
       const account = await signIn(page, { plan: 'free', projects: CAP })
       await go(page, '/projects')
-      await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+      page.locator('.ws [data-new]').click()
 
-      const refusal = page.getByTestId('project-create-refusal')
+      const refusal = page.getByRole('dialog', { name: `Your ${CAP} projects are saved` })
       await expect(refusal).toBeVisible()
-      await expect(refusal).toContainText(`The Free plan saves up to ${CAP} projects. Pro saves as many as you like.`)
-      await expect(refusal.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/plans')
+      await expect(refusal).toContainText('delete one to make room')
+      await expect(refusal.getByRole('button', { name: 'Delete a project' })).toBeVisible()
+      await expect(refusal.getByRole('link', { name: 'Get Pro' })).toHaveAttribute('href', '/plans')
       // Not a success. The tick must not be drawn over a refusal.
       await expect(page.locator('.toast-success.show')).toHaveCount(0)
       // And it STAYS. The toast this replaced was gone in 1.8 seconds.
@@ -217,9 +222,9 @@ test.describe('flow 2 — the cap refuses in place, not in a vanishing toast', (
     await signIn(page, { plan: 'free', projects: CAP - 1 })
     await go(page, '/projects')
     // The title row's button: the other projects' list has a New project tile of its own while there is room.
-    await page.locator('.db-newwrap').getByRole('button', { name: 'New brand' }).click()
+    page.locator('.ws [data-new]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
-    await expect(page.getByTestId('project-create-refusal')).toHaveCount(0)
+    await expect(page.getByRole('dialog', { name: /free projects/ })).toHaveCount(0)
     await context.close()
   })
 })
@@ -675,11 +680,11 @@ test.describe('flow 6 — onboarding, by keyboard, and the stashed destination',
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Start with your brand colour')
     // The start links come after the colour field, the swatches and the pill: a bounded run of Tabs.
     let landed = ''
-    for (let i = 0; i < 40 && !new RegExp(OTHER_STARTS[0].label).test(landed); i++) {
+    for (let i = 0; i < 40 && !START_LINK.test(landed); i++) {
       await page.keyboard.press('Tab')
       landed = await focused(page)
     }
-    expect(landed, 'Tab never reached the first start').toMatch(new RegExp(OTHER_STARTS[0].label))
+    expect(landed, 'Tab never reached the first start').toMatch(START_LINK)
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(new RegExp(`${OTHER_STARTS[0].route}$`))
     expect(await page.evaluate(() => localStorage.getItem('vs-onboarded'))).toBe('1')
@@ -689,13 +694,13 @@ test.describe('flow 6 — onboarding, by keyboard, and the stashed destination',
   test('declining resumes the destination the sign-up interrupted', async ({ browser }) => {
     // The branch 58-flows-account-and-community recorded as unverified: a
     // sign-up that began somewhere specific (the Pro modal stashes /checkout)
-    // is returned there on "Not now", not to the generic home.
+    // is returned there on "Skip", not to the generic home.
     const { context, page } = await open(browser, WIDTHS[1])
     watch(page, 'a new account that signed up from the Pro modal and declined a starting point')
     await signIn(page, { plan: 'free', projects: 0, onboarded: false })
     await page.addInitScript(() => { try { sessionStorage.setItem('vs-resume-after-onboarding', '/plans') } catch { /* ignore */ } })
     await go(page, '/onboarding')
-    await page.getByRole('link', { name: /Not now/ }).click()
+    await page.getByRole('link', { name: 'Skip for now' }).click()
     await expect(page).toHaveURL(/\/plans$/)
     expect(await page.evaluate(() => sessionStorage.getItem('vs-resume-after-onboarding')), 'the stash is consumed, not left to fire again').toBeNull()
     await context.close()

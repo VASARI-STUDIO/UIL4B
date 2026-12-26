@@ -48,10 +48,9 @@ for (const tool of TOOLS) {
 
     await expect.poll(() => new URL(page.url()).pathname, { message: 'a new account goes to onboarding', timeout: 15000 }).toBe('/onboarding')
     await expect.poll(async () => (await record(page))?.openedAt).toEqual(expect.any(Number))
-    // The status line ("After this, you’ll go back to …") sits under Save on the last step;
-    // here, on the first, the header link carries the promise.
+    // The last step's button names the tool; here, on the first, the header link carries the promise.
 
-    const skip = page.getByRole('link', { name: `Not now, back to ${tool.name}` })
+    const skip = page.getByRole('link', { name: `Back to ${tool.name}` })
     await expect(skip).toHaveAttribute('href', tool.start)
     await skip.click()
     await expect.poll(() => here(page), { message: 'back in the tool the sign-up began in, not on /projects' }).toBe(tool.start)

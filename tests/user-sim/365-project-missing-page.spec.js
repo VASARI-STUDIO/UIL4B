@@ -108,7 +108,7 @@ for (const [label, size] of [['1440', { width: 1440, height: 900 }], ['390', { w
       await expect(heading(page)).toBeVisible()
       await workspace(page).click()
       await expect(page).toHaveURL(/\/projects$/)
-      await expect(page.getByRole('heading', { level: 1, name: 'Your tools' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' })).toBeVisible()
 
       await go(page, '/projects/not-a-project')
       await expect(heading(page)).toBeVisible()

@@ -1,16 +1,24 @@
-// A colour pasted into the /projects find field goes with the person into the tool they pick.
+// A colour pasted into the header search on /projects goes with the person into the tool they pick.
 //
-// MUTATION: ToolsLauncher.jsx carryColour: return { to: t.href } for a tool -> that tool's test goes red.
+// MUTATION: CommandPalette.jsx colour group: `path: to.to` -> the tool's own route, without `to.before`
+// -> that tool's test goes red.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { complete, ago, MINUTE } from './fixtures/dashboard-projects.js'
 
-const paste = async (page, value) => {
-  await expect(page.locator('#dc-q')).toBeVisible()
-  await page.locator('#dc-q').fill(value)
-  await expect(page.locator('.dc-launch li.hexrow')).toHaveCount(3)
+const search = (page) => page.getByRole('combobox')
+const openSearchBox = async (page) => {
+  await expect(page.locator('.ws-tools')).toBeVisible()
+  await page.locator('.pnav-find').click()
+  await expect(search(page)).toBeFocused()
 }
-const link = (page, id) => page.locator(`.dc-launch li.hexrow[data-id="${id}"] a.nm`)
+const group = (page, hex) => page.getByRole('group', { name: `Open ${hex} in` })
+const paste = async (page, value, hex) => {
+  await openSearchBox(page)
+  await search(page).fill(value)
+  await expect(group(page, hex).getByRole('option')).toHaveCount(4)
+}
+const pick = (page, hex, name) => group(page, hex).getByRole('option', { name: new RegExp(`^${name}`) }).click()
 const firstSwatch = (page) => page.evaluate(() => new URL(location.href).searchParams.get('c')?.split(',')[0] || null)
 
 for (const [w, h, who] of [[390, 664, 'signed out'], [1440, 900, 'signed in with a saved brand']]) {
@@ -23,9 +31,8 @@ for (const [w, h, who] of [[390, 664, 'signed out'], [1440, 900, 'signed in with
     })
 
     test('contrast opens on the pasted colour', async ({ page }) => {
-      await paste(page, '#ff0000')
-      await expect(page.locator('#dc-hint')).toHaveText('Pick a tool to open it with #FF0000.')
-      await link(page, 'contrast').click()
+      await paste(page, '#ff0000', '#FF0000')
+      await pick(page, '#FF0000', 'Contrast')
       await expect(page).toHaveURL(/\/create\/contrast\?fg=FF0000/i)
       // A phone shows the pair as two buttons; wider pages show the code in a field.
       if (w === 390) await expect(page.locator('.cc-phone-actions button').first()).toContainText('#FF0000')
@@ -33,15 +40,15 @@ for (const [w, h, who] of [[390, 664, 'signed out'], [1440, 900, 'signed in with
     })
 
     test('tint opens on the pasted colour', async ({ page }) => {
-      await paste(page, '#0a7')
-      await link(page, 'tint').click()
+      await paste(page, '#0a7', '#00AA77')
+      await pick(page, '#00AA77', 'Tint')
       await expect(page).toHaveURL(/\/create\/tint/)
       await expect(page.getByRole('button', { name: 'Copy 500 swatch #00AA77, your colour' })).toBeVisible()
     })
 
     test('palette opens with the pasted colour first', async ({ page }) => {
-      await paste(page, '#FF0000')
-      await link(page, 'palette').click()
+      await paste(page, '#FF0000', '#FF0000')
+      await pick(page, '#FF0000', 'Palette')
       await expect(page).toHaveURL(/\/create\/palette/)
       await expect(page.getByText('#FF0000', { exact: true }).first()).toBeVisible()
       expect(['FF0000', null]).toContain(await firstSwatch(page))
@@ -52,18 +59,18 @@ for (const [w, h, who] of [[390, 664, 'signed out'], [1440, 900, 'signed in with
 test('Enter opens the first match with the colour', async ({ page }) => {
   watch(page, 'a designer who types and presses Enter')
   await go(page, '/projects')
-  await paste(page, '#1F6FEB')
-  await page.locator('#dc-q').press('Enter')
-  await expect(page).toHaveURL(/\/create\/contrast\?fg=1F6FEB/i)
+  await paste(page, '#1F6FEB', '#1F6FEB')
+  await search(page).press('Enter')
+  await expect(page).toHaveURL(/\/create\/palette\?c=1F6FEB,/i)
 })
 
-test('the stage button carries the colour too, and clearing the field drops it', async ({ page }) => {
-  watch(page, 'a designer using the large button')
-  await page.setViewportSize({ width: 1440, height: 900 })
+test('clearing the search drops the colour', async ({ page }) => {
+  watch(page, 'a designer who thinks better of a colour')
   await go(page, '/projects')
-  await paste(page, '#1F6FEB')
-  const open = page.locator('.dc-stage a.dc-btn')
-  await expect(open).toHaveAttribute('href', '/create/contrast?fg=1F6FEB')
-  await page.locator('#dc-q').fill('')
-  await expect(open).toHaveAttribute('href', '/create/contrast')
+  await paste(page, '#1F6FEB', '#1F6FEB')
+  await search(page).fill('')
+  await expect(page.getByRole('group', { name: /^Open #/ })).toHaveCount(0)
+  await search(page).fill('contrast')
+  await page.getByRole('option', { name: /Contrast/ }).first().click()
+  await expect(page).toHaveURL(/\/create\/contrast$/)
 })

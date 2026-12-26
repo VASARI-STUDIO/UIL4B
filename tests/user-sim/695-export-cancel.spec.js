@@ -150,7 +150,7 @@ test('the page sheet: focus stays on Download PNG through a refusal, and its wai
     : route.fulfill({ status: wait === '0' ? 500 : 429, headers: wait === '0' ? {} : { 'Retry-After': wait }, contentType: 'application/json', body: JSON.stringify({ code: wait === '0' ? 'build_failed' : 'rate_limited' }) })))
   await go(page, '/create/palette')
   await page.getByRole('button', { name: 'Save or share' }).click()
-  await page.getByRole('dialog', { name: 'Save, share and export this palette' }).getByRole('button', { name: /Download colour page/ }).click()
+  await page.locator('.sav').getByRole('button', { name: /Download colour page/ }).click()
   const sheet = page.getByRole('dialog', { name: 'Download colour page' })
   const button = sheet.locator('.kps-btn--primary')
   await expect(button).toHaveText('Download PNG')

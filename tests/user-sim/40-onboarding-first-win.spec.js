@@ -5,7 +5,7 @@
 // beat-by-beat journeys live in v3-pro-onboarding.spec.js; this spec pins the exits and the
 // state they leave behind:
 //
-//   Save to my projects  -> /create/palette, or a stashed checkout when the account came to pay
+//   Save and open in Palette  -> /create/palette, or a stashed checkout when the account came to pay
 //   Skip                 -> /projects, or a stashed checkout
 //   Type scale / Gradient -> that tool (the palette is what Save already opens, so it has no link)
 //
@@ -28,14 +28,14 @@ const local = (page, key) => page.evaluate((k) => localStorage.getItem(k), key)
 const stash = (page, value) => page.evaluate(([k, v]) => sessionStorage.setItem(k, v), [STASH, value])
 const stashed = (page) => page.evaluate((k) => sessionStorage.getItem(k), STASH)
 
-/** Open the page, then walk to the last beat with a valid colour, so the pill reads "Save to my projects". */
+/** Open the page, then walk to the last beat with a valid colour, so the pill reads "Save and open in Palette". */
 async function toSave(page) {
   await page.locator('#onb-hex').fill('#3a6ea5')
   await page.locator('[data-go]').click()
   await expect(page.locator('[data-h1]')).toHaveText('Pick your fonts')
   await page.locator('[data-go]').click()
-  await expect(page.locator('[data-h1]')).toHaveText('Name your kit')
-  await expect(page.locator('[data-go]')).toContainText('Save to my projects')
+  await expect(page.locator('[data-h1]')).toHaveText('Name your project')
+  await expect(page.locator('[data-go]')).toContainText('Save and open in Palette')
 }
 
 test.describe('the kit builder is the first screen, and its exits go to real places', () => {
@@ -57,7 +57,7 @@ test.describe('the kit builder is the first screen, and its exits go to real pla
     await expect(page.getByRole('button', { name: /Go Pro/ })).toHaveCount(0)
 
     // Gone from the path, not hidden: the tier truth stays, with a real link.
-    await expect(page.getByRole('link', { name: 'Pro', exact: true })).toHaveAttribute('href', '/plans')
+    await expect(page.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
   })
 
   test('the heading takes focus, so the screen is announced', async ({ page }) => {
@@ -90,7 +90,7 @@ test.describe('the kit builder is the first screen, and its exits go to real pla
     })
   }
 
-  test('Save to my projects opens the palette tool and finishes onboarding', async ({ page }) => {
+  test('Save and open in Palette opens the palette tool and finishes onboarding', async ({ page }) => {
     watch(page, 'a new account saving its first kit')
     await openOnboarding(page)
     await toSave(page)

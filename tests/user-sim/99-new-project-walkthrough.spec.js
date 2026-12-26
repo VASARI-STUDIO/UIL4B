@@ -10,18 +10,21 @@ const SEEN_KEY = 'vs-uikit-guide-seen'
 async function newProject(page) {
   await go(page, '/projects')
   await expectRendered(page, '/projects')
-  await page.getByRole('button', { name: 'New brand' }).click()
+  await page.locator('.ws [data-new]').click()
   await expect(page).toHaveURL(/\/create\/palette$/)
   await expectRendered(page, '/create/palette')
 }
 
 test.describe('New project starts the walkthrough', () => {
-  test('signed out: the rail and the orientation card are up on the first step', async ({ page }) => {
-    watch(page, 'a visitor starting a project with no account')
-    await newProject(page)
-    await expect(page.getByRole('region', { name: 'Brand kit walkthrough' })).toBeVisible()
-    await expect(page.locator('.bkit-card[role="dialog"]')).toBeVisible()
-    await expect(page.locator('#ui-login-title'), 'starting a project asked for an account').toHaveCount(0)
+  test('signed out: no New project is offered, and the Palette opens without asking for an account', async ({ page }) => {
+    watch(page, 'a visitor on Projects with no account')
+    await go(page, '/projects')
+    await expectRendered(page, '/projects')
+    await expect(page.locator('.ws [data-new]'), 'there is no project to start without an account').toHaveCount(0)
+    await page.getByRole('button', { name: 'Open in Palette' }).click()
+    await expect(page).toHaveURL(/\/create\/palette/)
+    await expectRendered(page, '/create/palette')
+    await expect(page.locator('#ui-login-title'), 'opening a tool asked for an account').toHaveCount(0)
   })
 
   test('signed in, having seen the card before: it opens again for the new project', async ({ page }) => {

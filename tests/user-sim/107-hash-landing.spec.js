@@ -213,10 +213,15 @@ for (const [old, current] of [['bench', 'bookmarks'], ['specimens', 'exports'], 
     await go(page, `/home#${old}`)
     await expect(page).toHaveURL(new RegExp(`/home#${current}$`))
     const { top, heading, bar } = await homeLanding(page, current)
-    // The bookmarks land by their heading: the space above it goes under the bar, so the picture and its button fit.
+    // The bookmarks are held in the middle of the window under the bar, heading and picture together, so both are whole on arrival.
     if (current === 'bookmarks') {
+      const held = await page.locator('.bm-pin').boundingBox()
       expect(heading, 'the heading must be clear of the nav bar').toBeGreaterThanOrEqual(bar)
-      expect(heading - bar, 'the heading must be just under the nav bar').toBeLessThanOrEqual(48)
+      expect(held.y, 'the heading starts the held box').toBeLessThanOrEqual(heading)
+      const below = page.viewportSize().height - held.y - held.height
+      expect(below, 'the held box must end on the screen').toBeGreaterThanOrEqual(0)
+      // Mutation: set --rest-at to 104px in home-bookmarks.css.
+      expect(Math.abs(held.y - bar - below), 'the held box must sit in the middle').toBeLessThanOrEqual(2)
     } else expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
   })
 }

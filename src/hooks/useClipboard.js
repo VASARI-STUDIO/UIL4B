@@ -11,34 +11,36 @@ export function normalizeClipboardText(value) {
 // copy(text) writes the clipboard and says so. copy(text, { written: true }) is for a
 // tool that has already written it (with its own fallback): it only says so, so one
 // press never writes twice. { quiet: true } leaves out the success toast, for a
-// button that says "Copied" itself; a failure still toasts.
+// button that says "Copied" itself; a failure still toasts. { quiet: 'all' } says nothing at
+// all, for a row that shows both answers itself.
 export function useClipboard(toast) {
   const copy = useCallback((text, { written = false, quiet = false } = {}) => {
     const value = normalizeClipboardText(text)
+    const say = quiet === 'all' ? undefined : toast
     if (!value) {
-      toast?.('Nothing to copy', 'error')
+      say?.('Nothing to copy', 'error')
       return Promise.resolve(false)
     }
     if (written) {
-      toast?.('Copied')
+      say?.('Copied')
       return Promise.resolve(true)
     }
     if (typeof navigator === 'undefined' || typeof navigator.clipboard?.writeText !== 'function') {
-      toast?.('Clipboard is not available in this browser', 'error')
+      say?.('Clipboard is not available in this browser', 'error')
       return Promise.resolve(false)
     }
     try {
       return Promise.resolve(navigator.clipboard.writeText(value))
         .then(() => {
-          if (!quiet) toast?.('Copied')
+          if (!quiet) say?.('Copied')
           return true
         })
         .catch(() => {
-          toast?.('Failed to copy', 'error')
+          say?.('Failed to copy', 'error')
           return false
         })
     } catch {
-      toast?.('Failed to copy', 'error')
+      say?.('Failed to copy', 'error')
       return Promise.resolve(false)
     }
   }, [toast])

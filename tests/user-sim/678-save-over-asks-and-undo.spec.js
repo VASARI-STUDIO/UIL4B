@@ -29,7 +29,10 @@ const saved = async (page, id) => (await all(page)).find((p) => p.id === id).des
 const shown = (page, text) => page.locator('.toast.show').filter({ hasText: text })
 const askFor = (page, name) => page.getByRole('dialog', { name: `Save over ${name}?` })
 const openSave = (page) => page.getByRole('button', { name: /^Save/ }).filter({ visible: true }).first().click()
-const menu = (page) => page.getByRole('dialog', { name: /Save, share and export/ })
+import { toProjectStep } from './save-panel.js'
+
+// Palette has the shared two-step panel; Gradient keeps its own menu.
+const menu = (page) => page.locator('.sav, [role="dialog"][aria-label="Save, share and export this gradient"]')
 
 const TOOLS = [
   { tool: 'Palette', route: '/create/palette', part: 'palette', board: design(palette('#7A1FA2', '#FFC107', '#123456')), key: (d) => d.palette.colors[0].toLowerCase() },
@@ -43,18 +46,30 @@ for (const { tool, route, part, board, key } of TOOLS) {
       await start(page, board)
       await go(page, route)
       await openSave(page)
-      await menu(page).getByRole('button', { name: 'Harbour', exact: true }).click()
-      const ask = askFor(page, 'Harbour')
-      await expect(ask).toHaveAccessibleDescription(new RegExp(`will replace the saved .*${part}`))
+      // Palette asks in the project's own row; Gradient asks in a pop-up.
+      const shared = tool === 'Palette'
+      if (shared) await toProjectStep(page)
+      const pick = () => (shared
+        ? menu(page).locator('.sav-pj').filter({ hasText: 'Harbour' }).click()
+        : menu(page).getByRole('button', { name: 'Harbour', exact: true }).click())
+      await pick()
+      const ask = shared ? menu(page).getByRole('group', { name: 'Replace in Harbour' }) : askFor(page, 'Harbour')
+      if (shared) await expect(ask).toContainText(`Replace the ${part} in Harbour?`)
+      else await expect(ask).toHaveAccessibleDescription(new RegExp(`will replace the saved .*${part}`))
       expect(key(await saved(page, 'p1'))).toBe('#0f5c5b')
       await ask.getByRole('button', { name: 'Cancel' }).click()
+      await expect(ask).toHaveCount(0)
       await expect(menu(page), 'back in the menu').toBeVisible()
       expect(key(await saved(page, 'p1'))).toBe('#0f5c5b')
 
-      await menu(page).getByRole('button', { name: 'Harbour', exact: true }).click()
-      await ask.getByRole('button', { name: 'Replace and save' }).click()
+      await pick()
+      await ask.getByRole('button', { name: shared ? 'Replace palette' : 'Replace and save' }).click()
       await expect(shown(page, 'Saved over “Harbour”')).toBeVisible()
-      await expect(menu(page)).toHaveCount(0)
+      // The shared panel stays open on its first step; the old menu closes.
+      if (shared) {
+        await expect(menu(page)).toHaveAttribute('aria-label', 'Save or share')
+        await expect(ask).toHaveCount(0)
+      } else await expect(menu(page)).toHaveCount(0)
       expect(key(await saved(page, 'p1'))).not.toBe('#0f5c5b')
       expect((await saved(page, 'p1')).states.success, 'a part the board has none of stays').toBe(2)
       await shown(page, 'Saved over').getByRole('button', { name: 'Undo' }).click()
@@ -75,7 +90,10 @@ test('the open project comes first, saves without a question and makes no second
   await openSave(page)
   const first = menu(page).getByRole('button', { name: 'Save to Pier' })
   await expect(first).toBeFocused()
-  await expect(menu(page).getByRole('button', { name: 'Pier', exact: true })).toHaveCount(0)
+  await toProjectStep(page)
+  await expect(menu(page).locator('.sav-pj').filter({ hasText: 'Harbour' })).toBeVisible()
+  await expect(menu(page).locator('.sav-pj').filter({ hasText: 'Pier' })).toHaveCount(0)
+  await menu(page).getByRole('button', { name: 'Back' }).click()
   await first.click()
   await expect(shown(page, 'Updated: Pier')).toBeVisible()
   await expect(askFor(page, 'Pier')).toHaveCount(0)
@@ -125,8 +143,9 @@ test('a palette just drawn counts as something to save', async ({ page }) => {
   await go(page, '/create/palette')
   const first = await page.getByRole('button', { name: /^#[0-9A-F]{6}$/ }).first().textContent()
   await openSave(page)
-  await menu(page).getByRole('button', { name: 'Harbour', exact: true }).click()
-  await askFor(page, 'Harbour').getByRole('button', { name: 'Replace and save' }).click()
+  await toProjectStep(page)
+  await menu(page).locator('.sav-pj').filter({ hasText: 'Harbour' }).click()
+  await menu(page).getByRole('button', { name: 'Replace palette' }).click()
   await expect(shown(page, 'Saved over “Harbour”')).toBeVisible()
   expect((await saved(page, 'p1')).palette.colors[0].toUpperCase()).toBe(first.trim())
 })

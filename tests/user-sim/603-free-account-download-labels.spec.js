@@ -24,7 +24,7 @@ async function openAt(page, width) {
 
 async function paletteDownloadRow(page) {
   await page.getByRole('button', { name: 'Save or share' }).click()
-  const menu = page.getByRole('dialog', { name: 'Save, share and export this palette' })
+  const menu = page.locator('.sav')
   return menu.getByRole('button', { name: /Download colour page/ })
 }
 

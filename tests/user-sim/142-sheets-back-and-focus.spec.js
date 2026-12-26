@@ -24,7 +24,7 @@ const PHONE = { width: 390, height: 844 }
 const SHEETS = [
   { name: 'toolbar More sheet', open: (p) => p.locator('.tl-more-btn').first().click(), sheet: '.tl-sheet' },
   { name: 'seed colour picker', open: (p) => p.locator('.plb-seedchip').first().click(), sheet: '.cpk-pad' },
-  { name: 'Save or share', open: (p) => p.locator('[aria-label="Save or share"]').first().click(), sheet: '.plb-savemenu' },
+  { name: 'Save or share', open: (p) => p.locator('[aria-label="Save or share"]').first().click(), sheet: '.sav' },
   { name: 'Explore', open: (p) => p.getByRole('button', { name: 'Explore palettes and brands' }).first().click(), sheet: '.plb-sx' },
   { name: "a swatch's More actions", open: (p) => p.locator('[aria-label^="More actions for"]').first().click(), sheet: '.v3m--sheet' },
 ]

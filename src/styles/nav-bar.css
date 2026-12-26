@@ -90,7 +90,7 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
    the account disc are the outlined ones. */
 .pnav.pnav .pnav-actions{position:relative;gap:var(--s-1,4px);margin-left:auto}
 /* The Export popover hangs from the page margin, like the account menu. */
-.pnav.pnav .pnav-export-wrap{position:static}
+.pnav.pnav .pnav-export-wrap{position:static;max-height:44px}.pnav-export-wrap>.pnav-export{vertical-align:top}
 .pnav-act{--edge:color-mix(in srgb,var(--t0) 18%,transparent);position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:10px;min-width:44px;height:44px;margin:0;padding:0 var(--s-3,12px);border:1px solid transparent;border-radius:var(--radius-pill);background:none;color:var(--t1);font:500 var(--fs-14,14px)/20px var(--font);white-space:nowrap;cursor:pointer;transition:color var(--dur-1) linear,background-color var(--dur-1) linear,transform var(--dur-1) var(--ease-entrance)}
 .pnav-act-ico{flex:0 0 auto}
 .pnav-find .pnav-act-ico{width:18px;height:18px;stroke-width:1.9}
@@ -114,9 +114,9 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
 .pnav-you{margin-left:var(--s-1,4px);padding:0 var(--s-4,16px);border-color:var(--edge);background:var(--inp);color:var(--t0);font-weight:600;letter-spacing:0;word-spacing:.06em}
 .pnav-avatar-btn,.pnav-avatar-slot{width:44px;margin-left:0;margin-right:-6px;padding:0}
 .pnav-avatar-btn{width:auto;min-width:44px;padding:0 6px;border:0;background:none}
-/* A 32 circle that widens to hold its letters when the text is large. */
-.pnav-av{position:relative;display:grid;place-items:center;width:max-content;min-width:32px;height:32px;border:1px solid var(--edge);border-radius:var(--radius-pill);background:var(--inp);font:600 12px/1 var(--font);letter-spacing:.01em}
-span.pnav-avatar.pnav-avatar{width:max-content;min-width:30px;padding-inline:.2em;line-height:1}
+/* A 32 circle that grows to hold its letters when the text is large. */
+.pnav-av{position:relative;display:grid;place-items:center;width:max-content;min-width:32px;height:auto;min-height:32px;border:1px solid var(--edge);border-radius:var(--radius-pill);background:var(--inp);font:600 12px/1 var(--font);letter-spacing:.01em}
+span.pnav-avatar.pnav-avatar{width:max-content;min-width:30px;height:auto;min-height:30px;padding:.4em .2em;line-height:1}
 span.pnav-pop-avatar.pnav-pop-avatar{width:max-content;min-width:40px;padding-inline:.3em;line-height:1;white-space:nowrap}
 /* These share one width, so the names beside them share one edge. */
 span.pnav-pop-acct-avatar.pnav-pop-acct-avatar{width:max-content;min-width:max(32px,2.9em);padding-inline:.3em;line-height:1;white-space:nowrap}
@@ -163,14 +163,8 @@ span.pnav-pop-acct-avatar.pnav-pop-acct-avatar{width:max-content;min-width:max(3
 .pnav.pnav .pnav-all .pnav-pop{top:calc(100% + 14px);right:auto;left:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto}
 .pnav-all .pnav-pop-item[aria-current]{font-weight:600;color:var(--t0)}
 /* Equal tabs, until a name is too long for its share: then that tab takes what it needs. */
-@media(max-width:767px){.pnav-tabs .pnav-tab{min-width:min-content}.pnav-tab>span{padding-inline:4px;white-space:nowrap}.pnav-tab wbr{display:none}}
+@media(max-width:767px){.pnav-tabs .pnav-tab{min-width:min-content}.pnav-tab>span{padding-inline:4px;font-size:calc(1em*var(--fit,1));white-space:nowrap}}
 @media(max-width:374px){.pnav-tab>span{padding-inline:2px}}
-@media(max-width:359px){
-  html .pnav-tabs{height:auto;min-height:calc(64px + env(safe-area-inset-bottom,0px))}
-  html .pnav-tabs .pnav-tab{height:auto;min-height:64px}
-  .pnav-tab>span{white-space:normal;text-align:center}
-  .pnav-tab wbr{display:inline}
-}
 @media(hover:hover){.pnav-act:hover{color:var(--t0);text-decoration:none}}
 /* The field's words are a prompt: the ring answers the pointer, the words stay put. */
 @media(min-width:1024px){.pnav.pnav .pnav-find:hover{color:var(--t2)}}

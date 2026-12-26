@@ -19,6 +19,9 @@ export default function HeaderActions({
   path, menu, onToggleMenu, onCloseMenu,
   search, exporter, account, youRef, youPopRef,
 }) {
+  // Fetches the search window as the pointer or focus arrives; opening it tries again if this fails.
+  const reach = () => { search.onReach?.() }
+
   const exportOpen = menu === 'export' && !exporter.canExport
   const { triggerRef: exportRef, popRef: exportPopRef } = usePopover(exportOpen, onCloseMenu)
 
@@ -56,13 +59,15 @@ export default function HeaderActions({
         className="pnav-act pnav-find pnav-ring"
         aria-haspopup="dialog"
         aria-expanded={search.open}
-        aria-label="Search tools and guides"
+        aria-label={search.ask}
         aria-keyshortcuts={search.shortcut === 'Ctrl K' ? 'Control+K' : 'Meta+K'}
         title={`Search (${search.shortcut})`}
         onClick={search.onOpen}
+        onPointerEnter={reach}
+        onFocus={reach}
       >
         <SearchIcon />
-        <span className="pnav-find-text">Search tools and guides</span>
+        <span className="pnav-find-text">{search.ask}</span>
         <kbd className="pnav-find-kbd" aria-hidden="true">{search.shortcut}</kbd>
       </button>
 

@@ -45,7 +45,7 @@ for (const width of [390, 1440]) {
     await isPlain(page.locator('.fg-compare-tray .fg-dock-ink'))
   })
 
-  test(`the setup steps' buttons are plain, and saving does not move the label, at ${width}`, async ({ page }) => {
+  test(`the setup steps' buttons are plain, and saving does not move the button, at ${width}`, async ({ page }) => {
     watch(page, 'a new account naming its first kit')
     await page.setViewportSize({ width, height: width === 390 ? 664 : 900 })
     await signIn(page, { onboarded: false, plan: 'free' })
@@ -57,22 +57,22 @@ for (const width of [390, 1440]) {
     await main.click()
     await page.locator('#onb-name').fill('Harbour kit')
     await isPlain(main)
-    // Stand the spinner in the button exactly where saving puts it.
-    const moved = await main.evaluate((el) => {
-      const box = () => {
-        const r = document.createRange()
-        r.selectNodeContents(el.lastChild)
-        return [el.getBoundingClientRect().width, r.getBoundingClientRect().left].map(Math.round)
-      }
-      const before = box()
-      const spin = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-      spin.setAttribute('class', 'ob-spin')
-      el.prepend(spin)
-      const after = box()
-      spin.remove()
-      return { before, after }
-    })
-    expect(moved.after, 'the label and the width hold still while saving').toEqual(moved.before)
+    // Saving leaves the page at once, so the button is measured the moment its words change.
+    const { before, during, icons } = await main.evaluate((el) => new Promise((resolve) => {
+      const box = () => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height } }
+      const was = box()
+      const watcher = new MutationObserver(() => {
+        if (el.textContent !== 'Saving…') return
+        watcher.disconnect()
+        resolve({ before: was, during: box(), icons: el.querySelectorAll('svg').length })
+      })
+      watcher.observe(el, { subtree: true, childList: true, characterData: true })
+      el.click()
+    }))
+    expect(icons, 'the saving button has no icon').toBe(0)
+    // A phone's button fills the bar, so nothing about it moves; a wider one takes its words' width.
+    const held = width === 390 ? ['x', 'y', 'width', 'height'] : ['x', 'y', 'height']
+    for (const side of held) expect(Math.abs(during[side] - before[side]), `${side} holds still while saving`).toBeLessThanOrEqual(1)
   })
 }
 

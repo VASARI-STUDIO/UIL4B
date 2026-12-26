@@ -22,15 +22,14 @@
   animation: none;
 }
 
-/* Input row: 56 high. The focus ring is drawn on the row, inside it, so it is
-   never clipped by the panel's rounded corners. */
+/* Input row: 56 high, one hairline under it. Focus never leaves the field while the panel is open, so the caret is its mark. */
 :root .cp-input-wrap {
   flex: none;
   height: 56px;
   padding: 0 20px;
   gap: 4px;
-  border-bottom: 0;
-  border-radius: var(--ov-r-pop) var(--ov-r-pop) 0 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
 }
 :root .cp-input-wrap > svg { width: 16px; height: 16px; color: var(--t2); }
 :root .cp-input {
@@ -44,13 +43,9 @@
 }
 :root .cp-input::placeholder { color: var(--t3); opacity: 1; }
 :root .cp-panel .cp-input.cp-input:focus-visible { outline: none; }
-/* The global input focus paints an accent border and halo. The row ring above
-   is the only focus mark here, so the input itself stays plain. */
+/* The global input focus paints an accent border and halo. The caret
+   is the focus mark here, so the input itself stays plain. */
 :root .cp-panel .cp-input.cp-input:focus { border-color: transparent; box-shadow: none; }
-:root .cp-input-wrap:has(.cp-input:focus-visible) {
-  outline: 2px solid var(--t0);
-  outline-offset: -2px;
-}
 
 /* The esc chip: tonal, no border. */
 :root .cp-input-wrap .cp-kbd {
@@ -75,29 +70,6 @@
   cursor: default;
 }
 
-/* Try row: the same terms the nav search used to suggest. */
-:root .cp-try {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  min-height: 40px;
-  padding: 0 20px;
-}
-:root .cp-try-label { font-size: 13px; font-weight: 500; color: var(--t3); }
-:root .cp-try-btn {
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 14px;
-  color: var(--t2);
-  cursor: pointer;
-  transition: color 150ms ease;
-}
-@media (hover: hover) { :root .cp-try-btn:hover { color: var(--t0); } }
-
 /* Results */
 :root .cp-results { padding: 0 0 8px; overscroll-behavior: contain; }
 :root .cp-section-label {
@@ -121,7 +93,9 @@
   transition: background-color var(--dur-1) var(--v3-ease);
 }
 :root .cp-item:hover { background: var(--ov-tone); color: var(--t0); }
-:root .cp-item.active { background: var(--sel-wash); color: var(--t0); }
+:root .cp-item.active { background: var(--sel-wash); color: var(--t0); outline: 1px solid transparent; outline-offset: -1px; }
+/* The row Enter opens says so, so its fill is not the only sign. */
+:root .cp-item-go { order: 1; margin-left: auto; font: 500 18px/20px var(--font); color: var(--t1); }
 :root .cp-item-icon {
   width: 20px;
   height: 20px;
@@ -132,7 +106,7 @@
 }
 :root .cp-item-icon svg { width: 20px; height: 20px; }
 :root .cp-item-body { gap: 0; }
-:root .cp-item-label { font-size: 15px; line-height: 22px; font-weight: 500; }
+:root .cp-item-label { font-size: 15px; line-height: 22px; font-weight: 500; white-space: normal; overflow-wrap: break-word; }
 :root .cp-item-desc { white-space: normal; overflow: visible; font-size: 13px; line-height: 18px; color: var(--t3); }
 :root .cp-item-cat {
   padding: 0;
@@ -207,10 +181,6 @@
   :root .cp-input-wrap > svg { margin-right: 0; }
   /* The field gives way first, so Close stays on screen when text is larger. */
   :root .cp-input { min-width: 0; height: 44px; padding-right: 4px; }
-  /* The suggestion chips are touch targets here. */
-  :root .cp-try-btn { min-height: 44px; }
-  /* One line of suggestions: the fourth does not fit the narrowest phones. */
-  @media (max-width: 374px) { :root .cp-try-btn:last-of-type { display: none; } }
   /* A word, not a glyph, and drawn by CSS so the button's name stays "Close". */
   :root .cp-input-wrap .cp-kbd {
     display: inline-flex;
@@ -230,11 +200,28 @@
   :root .cp-input-wrap .cp-kbd-x { display: none; }
   :root .cp-input-wrap .cp-kbd::after { content: 'Close'; }
   /* A row too narrow for both puts its category under the words, and names wrap whole. */
-  :root .cp-item { flex-wrap: wrap; padding-block: 8px; padding-left: 44px; }
-  :root .cp-item-icon { margin-left: -32px; }
+  :root .cp-item { flex-wrap: wrap; padding-block: 8px; padding-left: 84px; }
+  :root .cp-item-icon { margin-left: -72px; }
   :root .cp-item-body { flex: 1 1 9em; }
   :root .cp-item-label { white-space: normal; overflow-wrap: break-word; }
   :root .cp-item-desc { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   /* The strip holds key hints, and a phone has no keys. */
   :root .cp-footer { display: none; }
+  :root .cp-item-go { display: none; }
+}
+/* A saved project's row shows its cover. */
+.cp-item-icon:has(.cover-art){width:60px;height:auto;padding:0;background:none;border:0}
+/* Every row keeps the same 60px column, so all the names share one edge. */
+:root .cp-item-icon{width:60px;height:auto;display:grid;grid-template-columns:100%;place-items:center}
+.cp-item-icon .tool-art{width:54px}
+/* A picture that cannot be fetched leaves a quiet tile, never a hole. */
+.cp-item-icon .tool-art[data-wait]{border-radius:8px;background:color-mix(in srgb,var(--t0) 6%,transparent)}
+.cp-item-icon .cover-art{width:100%;border-radius:8px}
+/* A tablet has no Esc key and no fine pointer: a 44px Close and taller rows. */
+@media (min-width: 768px) and (pointer: coarse) {
+  :root .cp-input-wrap .cp-kbd { min-width: 44px; height: 44px; background: none; font: 500 15px/44px var(--font); color: var(--t0); }
+  :root .cp-input-wrap .cp-kbd-key,
+  :root .cp-input-wrap .cp-kbd-x { display: none; }
+  :root .cp-input-wrap .cp-kbd::after { content: 'Close'; }
+  :root .cp-item { min-height: 48px; }
 }

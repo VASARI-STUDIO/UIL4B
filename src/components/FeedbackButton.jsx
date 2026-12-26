@@ -72,6 +72,8 @@ function ContentReportHost() {
 // where the page already IS the form.
 const NO_BUTTON = new Set([
   ...chromelessRoutes(),
+  // The dashboard has Send feedback in its footer and account menu, and no floating button.
+  '/projects',
   // '/spectrum' HAS GONE FROM THIS LIST because the route has gone. Spectrum is
   // the sales page at '/' and '/home' now, and both were already named here —
   // they are chromeless marketing surfaces that mount their own nav and their
@@ -103,7 +105,7 @@ const FORM_ROUTE = /^\/(?:login|checkout)$/
 
 // Routes whose page column reaches further right, so the button needs a wider
 // window before it can sit beside the content (widths in global.css).
-const WIDER = { '/projects': 'w1520', '/community': 'w1720' }
+const WIDER = { '/community': 'w1720' }
 
 export default function FeedbackButton() {
   const location = useLocation()

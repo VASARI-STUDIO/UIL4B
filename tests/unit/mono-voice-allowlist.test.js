@@ -329,12 +329,6 @@ const ALLOWED = {
   },
   'pages/projects.css': {
   },
-  'pages/v3-onboarding.css': {
-    '.ob-hex': 'hex',
-    '.ob-col-x': 'hex',
-    '.ob-spec-p.is-mono': 'value',
-    '.ob-rail-l': 'value',
-  },
   'pages/semantic-color.css': {
     '.stc code': 'code',
     '.sc-copy-code': 'code',

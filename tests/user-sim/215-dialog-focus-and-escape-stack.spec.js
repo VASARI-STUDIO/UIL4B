@@ -250,9 +250,9 @@ test.describe('the Palette Builder under a dialog', () => {
     const before = await colours()
 
     await page.getByRole('button', { name: 'Save or share' }).click()
-    const menu = page.locator('.plb-savemenu')
+    const menu = page.locator('.sav')
     await expect(menu, 'the save menu opens').toBeVisible()
-    await menu.getByRole('button', { name: 'Save', exact: true }).click()
+    await menu.getByRole('button', { name: 'Log in to save' }).click()
     const popup = login(page)
     await expect(popup).toBeVisible()
 
