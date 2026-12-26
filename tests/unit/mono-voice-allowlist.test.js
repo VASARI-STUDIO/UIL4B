@@ -206,6 +206,9 @@ const ALLOWED = {
     '.plb-imgslot-hex': 'hex',
     '.plb-loupe-hex': 'hex',
   },
+  'pages/gradient-panel.css': {
+    '.grd :is(.grd-side, .grd-sheet-in) .grd-code-text': 'code',
+  },
   'pages/gradient.css': {
     '.grd .grd-code-text': 'code',
     '.grd .grd-fx-cap-hexes': 'hex',

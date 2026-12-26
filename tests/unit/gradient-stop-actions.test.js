@@ -15,13 +15,13 @@ const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8').rep
 test('each stop row\'s swatch is a colour-picker trigger for that stop', () => {
   const src = read('src/pages/GradientGenerator.jsx')
   assert.match(src, /ariaLabel=\{`Pick stop \$\{i \+ 1\} colour`\}/)
-  assert.match(src, /triggerClassName="grd-stop-swatch"/)
+  assert.match(src, /triggerClassName="grd-sw"/)
   assert.match(src, /onChange=\{\(hex\) => updateStops\(targetsFor\(i\), \{ color: hex\.toUpperCase\(\) \}\)\}/)
 })
 
 test('the stop row keeps a separate control to select the stop', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /className="grd-stop-select"[\s\S]*?aria-label=\{`Select stop \$\{i \+ 1\}, /)
+  const src = read('src/components/tool/GradientPanel.jsx')
+  assert.match(src, /className="grd-stop-select"[^>]*?aria-label=\{`Select stop \$\{i \+ 1\}, /)
 })
 
 test('right-click on a stop row and on a rail handle opens the tints menu', () => {
