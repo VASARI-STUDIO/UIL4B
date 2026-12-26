@@ -214,9 +214,6 @@ const ALLOWED = {
     '.grd .grd-fx-cap-hexes': 'hex',
     '.grd .grd-gen-hex': 'hex',
     '.grd .grd-hex': 'hex',
-    '.grd .grd-spec-hex': 'hex',
-    '.grd .grd-spec-hexes': 'hex',
-    '.grd .grd-stop-hex': 'hex',
   },
   'pages/help-router.css': {
     '.hlr-seed-hex': 'hex',
