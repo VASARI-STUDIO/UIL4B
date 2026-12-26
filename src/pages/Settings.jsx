@@ -1526,8 +1526,8 @@ export default function Settings({ toast }) {
 
   // Pro, as labelled facts: one fact a line. Admin and one-off access have no
   // subscription to describe, so they keep a single note instead.
-  const noBillingNote = isAdmin && !subscription && !lifetimeEntitlement ? 'Admin account — Pro included, no billing'
-    : lifetimeEntitlement?.active && !subscription ? 'One-off Pro access — no subscription or renewal'
+  const noBillingNote = isAdmin && !subscription && !lifetimeEntitlement ? 'Admin account, Pro included, no billing'
+    : lifetimeEntitlement?.active && !subscription ? 'One-off Pro access, no subscription or renewal'
       : ''
   const longDate = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
   const trialing = subscription?.status === 'trialing' && Number.isFinite(subscription?.trialEndsAt)
