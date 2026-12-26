@@ -304,18 +304,23 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 @media (pointer: coarse) and (min-width: 48em) {
   .tn.tn:not([data-layout="phone"]) :is(.tn-entry .tn-ib, .tn-entry .tf-more, .tn-yacts .tf-b, .tn-stripmore .tf-b) { width: 44px !important; height: 44px !important; }
   .tn.tn:not([data-layout="phone"]) .menu-select-trigger.tn-pickstep { min-height: 44px; margin-block: -9px; }
-  .tn.tn:not([data-layout="phone"]) .tn-entry input { height: 44px !important; }
+  /* The site sets every field to 16px for a finger; these are already larger, so nothing zooms. */
+  .tn.tn:not([data-layout="phone"]) .tn-entry input { height: 44px !important; font-size: 22px !important; }
+  .tn.tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px !important; }
+  .tn.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 18px !important; }
+  .tn.tn[data-layout="desk"] .tn-entry input { font-size: clamp(17px, calc(100cqw / 5.2), 32px) !important; }
   .tn.tn:not([data-layout="phone"]) .tn-tabs button { min-width: 44px; height: 44px; }
   .tn.tn[data-layout="tab"] .tn-entry { height: auto; }
   .tn.tn[data-layout="tab"]:not(.tn-large) .tn-hexrow { width: 204px; }
-  .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-hexrow { width: 188px; }
+  .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-hexrow { width: 176px; }
   .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 224px; }
   .tn.tn[data-layout="tab"][data-many][data-picking] .tn-graph { display: none; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-c { padding-inline: 8px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-crs { margin-left: 4px; }
   .tn.tn[data-layout="tab"][data-many]:not([data-picking]) .tn-crs { margin-left: 4px; }
   .tn.tn[data-layout="desk"] .tn-dock { height: auto; }
-  .tn.tn[data-layout="desk"] .tn-hexrow { height: auto; min-height: 58px; }
+  /* One height in every column, so the lightness line meets on both sides of yours. */
+  .tn.tn[data-layout="desk"] .tn-hexrow { height: 92px; }
   .tn.tn[data-layout="desk"] .tn-entry { flex-wrap: wrap; justify-content: flex-end; }
   .tn.tn[data-layout="desk"] .tn-entry input { flex: 1 0 100%; }
 }
@@ -398,6 +403,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="phone"] .tn-pickstep .menu-select-text { position: relative; top: -1px; }
 .tn[data-layout="phone"] .tn-yours .tn-r2 { margin-top: auto; }
 .tn[data-layout="phone"] .tn-entry input { height: 44px; font-size: 22px !important; }
+/* The ring grows sideways only, so it never crosses the contrast line above. */
+.tn[data-layout="phone"] .tn-entry:has(input:focus-visible) { margin-inline: -6px; padding-inline: 6px; outline-offset: 0; }
 .tn[data-layout="phone"] .tn-ib { width: 44px; height: 44px; }
 .tn[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: -10px; }
 .tn[data-layout="phone"] .tn-say { padding: 4px 10px; font-size: 14px; line-height: 18px; }
@@ -407,8 +414,10 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 }
 /* Half of a narrow screen can't hold the hex and two buttons, so they move up beside the step name. */
 @media (max-width: 24.3125em) {
-  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .tn-r1 { height: 44px; }
-  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .tn-mine { display: none; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-half { --yours: 7rem; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .tn-r1 { position: relative; height: 44px; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .menu-select-trigger.tn-pickstep { margin-block: 0; padding-bottom: 18px; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-r1 .tn-mine { position: absolute; left: 0; bottom: 2px; font-size: 12px; line-height: 16px; pointer-events: none; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-hexrow { position: static; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > :is(.tn-pickwrap, .tn-ib) { position: absolute; top: 2px; right: 44px; margin: 0; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-entry > .tn-ib { right: 0; }
@@ -451,6 +460,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn.tn-large[data-layout="phone"]:not([data-panel], [data-picking]) .tn-scale { grid-template-columns: minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; }
 .tn.tn-large[data-layout="phone"] .tn-c { justify-content: flex-start; gap: 4px; padding: 8px; overflow-wrap: break-word; }
 .tn.tn-large[data-layout="phone"] .tn-r1 { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 0; height: auto; }
+/* Set by size, not px, so enlarged lines never run over each other. */
+.tn.tn-large[data-layout="phone"] .tn-c :is(span, button) { line-height: 1.2; }
 .tn.tn-large[data-layout="phone"] .tn-r2 { flex-direction: column; margin-top: 0; }
 .tn.tn-large[data-layout="phone"] .tn-entry { flex-wrap: wrap; }
 .tn.tn-large[data-layout="phone"] .tn-entry input { flex: 1 0 100%; font-size: 15px !important; }

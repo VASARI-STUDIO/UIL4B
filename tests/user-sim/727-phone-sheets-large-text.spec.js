@@ -84,7 +84,9 @@ for (const [width, height] of SIZES) {
       watch(page, 'someone with large phone text making tints')
       await go(page, '/create/tint')
       await doubleText(page)
-      expect(await cutValues(page.locator('.tn .tn-entry input'))).toEqual([])
+      // The page sees the larger text a frame later and gives the hex the screen's width.
+      await expect.poll(() => cutValues(page.locator('.tn .tn-entry input'))).toEqual([])
+      expect(await faults(page.locator('.tn-yours'))).toEqual([])
       expect(await faults(page.locator('.tn-foot'))).toEqual([])
       for (const name of ['Add a colour', 'More', 'Adjust', /Copy or save/]) {
         const box = await page.getByRole('button', { name }).first().boundingBox()
