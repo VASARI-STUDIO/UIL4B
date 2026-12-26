@@ -141,7 +141,7 @@ test('the preview, locked and showcase paths named in the audit are covered', ()
     '/locked-images/prompts/c-4.webp',
     '/locked-images/export-themes/45-uil4b-guideCover.webp',
     '/export-themes/45-uil4b-guideCover.webp',
-    '/home-showcase/01-presentation/guide-cover-l.avif',
+    '/home-showcase/uil4b-kerbside/palette-l.webp',
     '/spectrum/model-poster.webp',
   ]) assert.equal(corp(p), 'same-site', p)
 })
@@ -184,7 +184,7 @@ test('share cards, pages and the API are not noindexed by these rules', () => {
     if (p.startsWith('/api/') || p.startsWith('/p/')) continue
     assert.equal(robots(p), undefined, p)
   }
-  for (const p of ['/', '/create/palette', '/learn', '/plans', '/home-showcase/01-presentation/guide-cover-l.avif']) {
+  for (const p of ['/', '/create/palette', '/learn', '/plans', '/home-showcase/uil4b-kerbside/palette-l.webp']) {
     assert.equal(robots(p), undefined, p)
   }
 })

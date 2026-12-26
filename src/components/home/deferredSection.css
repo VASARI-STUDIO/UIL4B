@@ -20,24 +20,11 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 /* Try: 4212 + (4 x 64 - 44); tablet midpoint: (4751 + 4347 + (4 x 56 - 44)) / 2. */
 .dsh-try        { min-height: 4150px; }
 .dsh-exports    { min-height: 2725px; }
-.dsh-examples   { min-height: 1533px; }
+.dsh-examples   { min-height: 1253px; }
 .dsh-plans      { min-height: 1499px; }
-@media (max-width: 1416px) { .dsh-examples { min-height: 1512px; } }
-@media (max-width: 1361px) { .dsh-examples { min-height: 1491px; } }
-@media (max-width: 1307px) { .dsh-examples { min-height: 1470px; } }
-@media (max-width: 1252px) { .dsh-examples { min-height: 1449px; } }
-@media (max-width: 1199px) { .dsh-bookmarks { min-height: 865px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } .dsh-examples { min-height: 1390px; } }
-@media (max-width: 1186px) { .dsh-examples { min-height: 1369px; } }
-@media (max-width: 1132px) { .dsh-examples { min-height: 1348px; } }
-@media (max-width: 1077px) { .dsh-examples { min-height: 1327px; } }
-@media (max-width: 1023px) { .dsh-bookmarks { min-height: 841px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } .dsh-examples { min-height: 1354px; } }
-@media (max-width: 1003px) { .dsh-examples { min-height: 1333px; } }
-@media (max-width: 948px) { .dsh-examples { min-height: 1312px; } }
-@media (max-width: 895px) { .dsh-examples { min-height: 1372px; } }
-@media (max-width: 880px) { .dsh-examples { min-height: 1411px; } }
-@media (max-width: 875px) { .dsh-examples { min-height: 1390px; } }
+@media (max-width: 1199px) { .dsh-bookmarks { min-height: 865px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } }
+@media (max-width: 1023px) { .dsh-bookmarks { min-height: 841px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } }
 @media (max-width: 871px) { .dsh-try { min-height: 4603px; } }
-@media (max-width: 821px) { .dsh-examples { min-height: 1369px; } }
 @media (max-width: 807px) { .dsh-try { min-height: 4643px; } }
 /* The plans section: its lines wrap at their own widths, so it has its own steps. */
 @media (max-width: 1278px) { .dsh-plans { min-height: 1520px; } }
@@ -54,6 +41,10 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 @media (max-width: 804px) { .dsh-plans { min-height: 2088px; } }
 @media (max-width: 786px) { .dsh-plans { min-height: 2109px; } }
 @media (max-width: 778px) { .dsh-plans { min-height: 2130px; } }
+/* The kits section's pages grow with the window, so its height is a straight line in each layout. */
+@media (max-width: 1439px) { .dsh-examples { min-height: calc(713px + 37.5vw); } }
+@media (max-width: 1199px) { .dsh-examples { min-height: calc(690px + 37.5vw); } }
+@media (max-width: 1023px) { .dsh-examples { min-height: calc(738px + 150vw); } }
 /* Phones have their own page, so every section has its own steps below 768. */
 @media (max-width: 767px) { .dsh-bookmarks { min-height: 458px; } .dsh-try { min-height: 1194px; } .dsh-exports { min-height: 650px; } .dsh-examples { min-height: 863px; } .dsh-plans { min-height: 754px; } }
 @media (max-width: 732px) { .dsh-try { min-height: 1173px; } }

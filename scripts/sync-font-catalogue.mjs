@@ -18,7 +18,7 @@
 //
 // An unusually small or empty answer aborts without touching the committed file.
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -27,9 +27,11 @@ import {
   fontsFromMetadataList,
   parseMetadataText,
 } from '../api/_lib/fontCatalogue.js'
+import { filterGalleryListTypefaces } from '../src/utils/fontGallery.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'public', 'data', 'font-catalogue.json')
+const COUNT = path.join(ROOT, 'src', 'data', 'fontCount.js')
 // Google lists well over 1,000 families; far fewer means the answer changed shape.
 const MIN_FAMILIES = 500
 
@@ -44,6 +46,10 @@ if (fonts.length < MIN_FAMILIES) {
 const body = JSON.stringify({ fonts })
 await mkdir(path.dirname(OUT), { recursive: true })
 await writeFile(OUT, body)
+// The count beside the list, under the header the file already has.
+const listed = filterGalleryListTypefaces(fonts).length
+const count = await readFile(COUNT, 'utf8')
+await writeFile(COUNT, count.replace(/FONT_TOTAL = \d+/, `FONT_TOTAL = ${listed}`))
 
 const bytes = Buffer.byteLength(body)
 console.log(`${path.relative(ROOT, OUT)}: ${fonts.length} families, ${bytes} bytes (${gzipSync(body).length} gzip)`)

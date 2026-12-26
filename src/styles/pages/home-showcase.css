@@ -13,7 +13,8 @@
   --hsc-line-cta: rgba(var(--hm-ink-rgb), .24);
   --hsc-on-ink: var(--hm-deep);
   --hsc-ease: cubic-bezier(.23, 1, .32, 1);
-  --hsc-rail-1: 196px;
+  /* On a phone the next slide shows by about 32px, so the row reads as one to swipe. */
+  --hsc-rail-1: min(196px, calc((100vw - 60px) / 1.778));
   --hsc-rail-2: 270px;
   position: relative;
   box-sizing: border-box;
@@ -25,7 +26,7 @@
 }
 /* Follows the exports stack; the top edge matches that section's bottom edge. */
 @media (min-width: 768px) {
-  .hsc { padding-top: var(--section-y-compact); }
+  .hsc { padding-block: var(--section-y-compact); }
 }
 .hsc-inner { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; }
 .hsc button, .hsc a { font-family: inherit; }
@@ -42,21 +43,31 @@
   letter-spacing: -.04em;
   text-wrap: balance;
 }
-.hsc-h:focus { outline: none; }
+.spectrum.spectrum-home .hsc-h:is(:focus, :focus-visible) { outline: none; }
 
 /* Picker */
 .hsc-bar {
+  position: relative;
+  isolation: isolate;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
   width: max-content;
   max-width: 100%;
   margin: 48px auto 0;
   padding: 4px;
   border: 1px solid var(--hsc-line);
-  border-radius: 999px;
+  /* Half a one-row bar, so enlarged words that take two rows still sit in a tidy box. */
+  border-radius: 25px;
 }
 .hsc-tab {
   flex: none;
-  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 40px;
   padding: 0 18px;
   border: 0;
   border-radius: 999px;
@@ -65,10 +76,25 @@
   font-size:calc(15px * var(--ws-t,1));
   font-weight: 500;
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, transform 120ms var(--hsc-ease);
 }
-.hsc-tab[aria-selected="true"] { background: var(--hsc-ink); color: var(--hsc-on-ink); }
+/* The filled pill: the same six words, light on dark, over the tabs and clipped to the picked one
+   (HomeShowcase.jsx measures the window). It is laid out as the bar is, so each word lies exactly on its twin. */
+.hsc-over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 4px;
+  background: var(--hsc-ink);
+  pointer-events: none;
+  clip-path: inset(var(--pill-top, 50%) var(--pill-right, 50%) var(--pill-bottom, 50%) var(--pill-left, 50%) round 22px);
+  transition: clip-path 220ms var(--hsc-ease);
+}
+.hsc-over .hsc-tab { color: var(--hsc-on-ink); }
 @media (hover: hover) {
   .hsc-tab[aria-selected="false"]:hover { background: rgba(var(--hm-ink-rgb), .06); color: var(--hsc-ink); }
 }
@@ -82,7 +108,6 @@
   line-height: 1.5;
   color: var(--hsc-ink-2);
 }
-.hsc-hint { display: none; margin: 8px 0 0; font-size:calc(13px * var(--ws-t,1)); line-height: 1.5; color: var(--hsc-ink-3); }
 
 /* Panel: two rows of pages. Each page's flex-grow is its width over its height,
    so every page in a row is the same height and a row's height never changes. */
@@ -121,8 +146,8 @@
   pointer-events: none;
   transition: opacity 220ms var(--hsc-ease);
 }
-.hsc-open::before { z-index: -1; box-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 16px 32px -12px rgba(0, 0, 0, .8); }
-.hsc-open::after { z-index: 5; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .4); }
+.hsc-open::before { z-index: -1; box-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 16px 32px -12px rgba(0, 0, 0, .5); }
+.hsc-open::after { z-index: 5; box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .4); }
 @media (hover: hover) and (pointer: fine) {
   .hsc-open:hover { transform: translateY(-3px) scale(1.02); }
   .hsc-open:hover::before, .hsc-open:hover::after { opacity: 1; }
@@ -143,10 +168,9 @@
   inset: 0;
   z-index: 3;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / .1);
+  box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .14);
   pointer-events: none;
 }
-.hsc-page picture { display: contents; }
 .hsc-page img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 /* A pick: the new page fades in over the old one, a beat after the tile before it
    (--fade-delay is set per tile); the old page is removed once the fade is done. */
@@ -169,7 +193,8 @@
   height: 28px;
   border-radius: 999px;
   background: rgba(6, 6, 7, .72);
-  color: var(--hsc-ink);
+  /* Light in both themes: the disc under it is always dark. */
+  color: rgb(239, 238, 234);
   pointer-events: none;
 }
 @media (hover: hover) {
@@ -194,7 +219,7 @@
 .hsc-cap1 { display: block; font-size:calc(14px * var(--ws-t,1)); line-height: 1.3; }
 .hsc-name { font-weight: 500; color: var(--hsc-ink); }
 .hsc-tier { font-size:calc(13px * var(--ws-t,1)); color: var(--hsc-ink-3); }
-.hsc-tier::before { content: "\00a0\00b7\00a0"; color: var(--hsc-ink-3); }
+.hsc-tier::before { content: " \00b7\00a0"; color: var(--hsc-ink-3); }
 .hsc-tier--free { color: var(--hsc-ink); }
 .hsc-cap2 { display: block; margin-top: 2px; font-size:calc(13px * var(--ws-t,1)); line-height: 1.4; color: var(--hsc-ink-3); }
 
@@ -203,11 +228,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 32px;
-  margin-top: 56px;
-  padding-top: 28px;
-  border-top: 1px solid var(--hsc-line);
+  justify-content: center;
+  margin-top: 48px;
 }
 .hsc .hsc-cta {
   display: inline-flex;
@@ -226,43 +248,30 @@
   .hsc .hsc-cta:hover { background: transparent; border-color: var(--hsc-line-cta); color: var(--hsc-ink); }
 }
 
-/* Under 880 the eight tabs sit in a 4 x 2 grid. */
-@media (max-width: 880px) {
-  .hsc-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: auto; border-radius: 28px; }
-  .hsc-tab { padding: 0 8px; }
-}
-
-/* Tablet: the six portrait pages are about 97px wide, so the tier drops to its
-   own line and every brand name in the row reserves two lines. */
+/* Tablet: in one row a page would be too small to read, so the slides stand two by two and the A4 pages three by two. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .hsc-row--port .hsc-tier { display: block; }
-  .hsc-row--port .hsc-tier::before { content: none; }
-  .hsc-row--port .hsc-cap2 { min-height: 2.8em; text-wrap: balance; }
+  .hsc-row--port { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
+  .hsc-row--land { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  .hsc-tab { min-height: 44px; }
 }
 
-/* Phone: left-aligned header, a 4 x 2 picker of 44px cells, and each row a
+/* Phone: left-aligned header, a 3 x 2 picker of 44px cells, and each row a
    swipe rail at a fixed height so a pick moves nothing. */
 @media (max-width: 767px) {
   .hsc-head { text-align: left; }
   .hsc-h { margin: 0; max-width: none; font-size: clamp(28px, 8vw, 36px); }
   .hsc-h-line { display: block; }
-  .hsc-bar { gap: 8px; margin-top: 28px; padding: 0; border: 0; border-radius: 0; }
-  .hsc-tab { height: 44px; min-width: 44px; padding: 0 4px; border: 1px solid var(--hsc-line-ctl); font-size:calc(14px * var(--ws-t,1)); }
-  .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); }
+  .hsc-bar { width: auto; gap: 8px; margin-top: 28px; padding: 0; border: 0; border-radius: 0; }
+  /* Three across; a word too long for its third, when text is enlarged, takes the room it needs. */
+  .hsc-tab { flex: 1 0 calc((100% - 17px) / 3); min-height: 44px; padding: 0 4px; border: 1px solid var(--hsc-line-ctl); font-size:calc(14px * var(--ws-t,1)); }
+  /* The fill changes in place, together with its word: nothing slides. */
+  .hsc-over { display: none; }
+  .hsc-tab, .hsc-tab[aria-selected="true"] { transition: transform 120ms var(--hsc-ease); }
+  .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); background: var(--hsc-ink); color: var(--hsc-on-ink); }
   .hsc-note { margin: 16px 0 0; max-width: none; text-align: left; }
-  .hsc-hint { display: block; }
-  .hsc-panel { margin-top: 16px; }
+  .hsc-panel { margin-top: 24px; }
   .hsc-group + .hsc-group { margin-top: 32px; }
-  .hsc-rowlabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
+  .hsc-rowlabel { margin-bottom: 8px; }
   .hsc-row {
     gap: 12px;
     margin: 0 calc(var(--gutter-x) * -1);
@@ -277,10 +286,24 @@
   .hsc-row--port { --hsc-ph: var(--hsc-rail-2); }
   .hsc-row > li { flex: none; width: calc(var(--hsc-ph) * var(--ar)); scroll-snap-align: start; }
   .hsc-page { aspect-ratio: auto; height: var(--hsc-ph); }
-  .hsc-cap1 { font-size:calc(13px * var(--ws-t,1)); white-space: nowrap; }
-  .hsc-cap2 { font-size:calc(12px * var(--ws-t,1)); white-space: nowrap; }
-  .hsc-foot { display: block; margin-top: 40px; padding-top: 20px; }
-  .hsc .hsc-cta { display: flex; justify-content: center; height: 54px; margin-top: 20px; }
+  /* Beside the caption, so it covers nothing on the page. Still part of the button, so a tap on it opens the page. */
+  .hsc-zoom {
+    top: calc(100% + 8px);
+    right: 0;
+    bottom: auto;
+    width: 32px;
+    height: 32px;
+    box-sizing: border-box;
+    border: 1px solid var(--hsc-line-cta);
+    background: transparent;
+    color: var(--hsc-ink);
+    pointer-events: auto;
+  }
+  .hsc-cap { padding-right: 40px; min-height: 40px; }
+  .hsc-cap1 { font-size:calc(13px * var(--ws-t,1)); }
+  .hsc-cap2 { font-size:calc(12px * var(--ws-t,1)); }
+  .hsc-foot { display: block; margin-top: 40px; }
+  .hsc .hsc-cta { display: flex; justify-content: center; height: 54px; }
 }
 @media (max-width: 374px) {
   .hsc { --hsc-rail-1: 152px; --hsc-rail-2: 236px; }
@@ -295,6 +318,7 @@
    crossfade's 120ms is set here with enough weight to win, under the same two inputs
    as the backstop (the Settings choice, else the operating system's). */
 html[data-reduced-motion="true"] .hsc-tab,
+html[data-reduced-motion="true"] .hsc-over,
 html[data-reduced-motion="true"] .hsc-open,
 html[data-reduced-motion="true"] .hsc-open::before,
 html[data-reduced-motion="true"] .hsc-open::after,
@@ -310,6 +334,7 @@ html[data-reduced-motion="true"] .hsc .hsc-in {
 html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 1; transform: none; transition: none; }
 @media (prefers-reduced-motion: reduce) {
   html:not([data-reduced-motion="false"]) .hsc-tab,
+  html:not([data-reduced-motion="false"]) .hsc-over,
   html:not([data-reduced-motion="false"]) .hsc-open,
   html:not([data-reduced-motion="false"]) .hsc-open::before,
   html:not([data-reduced-motion="false"]) .hsc-open::after,
@@ -348,27 +373,30 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   padding: 24px;
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgba(6, 6, 7, .86);
+  background: rgba(6, 6, 7, .95);
   color: var(--hsv-ink);
   font-family: var(--hm-font);
   animation: hsv-fade 200ms var(--hsv-ease);
 }
 .hsv-ov.is-out { animation: hsv-fade-out 150ms ease-in forwards; }
 .hsv-ov button { font-family: inherit; }
-.hsv-ov button:focus-visible, .hsv-dlg:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
+.hsv-ov button:focus-visible { outline: 2px solid var(--hsv-ink); outline-offset: 3px; }
 
-/* The dialog is always 16:9 wide, so the controls stay put as the pages' shapes change. */
+/* The dialog is always 16:9 wide, so its controls stay put as the pages step. The page's own shape (--hsv-ar) sets the
+   height, and it is never taller than the window: when the words above take more room, the page gives it up. */
 .hsv-dlg {
   --hsv-w: min(calc(80vh * 1.778), calc(100vw - 48px));
-  --hsv-h: min(80vh, calc(var(--hsv-w) / 1.778));
+  --hsv-h: min(80vh, calc(var(--hsv-w) / var(--hsv-ar, 1.778)));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto auto;
   grid-template-areas:
     "count meta prev next close"
     "stage stage stage stage stage";
+  grid-template-rows: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
   width: var(--hsv-w);
+  max-height: 100%;
   outline: 0;
   transform-origin: 50% 50%;
   animation: hsv-pop 200ms var(--hsv-ease);
@@ -387,6 +415,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-brand { margin: 2px 0 0; font-size:calc(14px * var(--ws-t,1)); line-height: 1.4; color: var(--hsv-ink-2); }
 .hsv-kind { color: var(--hsv-ink-3); }
 .hsv-kind::before { content: "\00a0\00b7\00a0"; }
+.hsv-count .hsv-kind { display: none; }
 .hsv-count {
   grid-area: count;
   margin: 0 12px 0 0;
@@ -419,11 +448,13 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-next { grid-area: next; }
 .hsv-close { grid-area: close; }
 
-/* The page. A fixed-height stage; pages are centred in it at their own shape. */
+/* The page. The stage is as tall as its row allows; pages are centred in it at their own shape. */
 .hsv-stage {
   grid-area: stage;
   position: relative;
+  align-self: start;
   height: var(--hsv-h);
+  max-height: calc(100% - 16px);
   margin-top: 16px;
   touch-action: pan-y pinch-zoom;
 }
@@ -482,13 +513,12 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
     align-items: center;
     column-gap: 8px;
   }
-  .hsv-dlg:focus-visible { outline-offset: -3px; }
-  /* The title and brand line each stay on one line and end in an ellipsis if they do not
-     fit; the full text is in the DOM, so assistive tech reads all of it. */
   .hsv-meta { padding: 8px 0 0; }
-  .hsv-title, .hsv-brand { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .hsv-count { margin: 0; }
-  .hsv-stage { align-self: stretch; height: auto; margin: 12px 0 0; }
+  .hsv-count { margin: 0; white-space: normal; line-height: 1.3; }
+  /* The page's name goes beside the count, where it is never cut short. */
+  .hsv-brand .hsv-kind { display: none; }
+  .hsv-count .hsv-kind { display: inline; color: inherit; }
+  .hsv-stage { align-self: stretch; height: auto; max-height: none; margin: 12px 0 0; }
 }
 
 /* Reduced motion keeps the opacity fade and drops the scale and the press. The site-wide
