@@ -20,6 +20,14 @@ test.beforeEach(async ({ page }) => {
 
 const form = (page) => page.locator('main.pf')
 const alert = (page) => page.locator('#ui-login-error')
+// The message is the next thing under its field, and the field names it.
+const under = async (page, field) => {
+  await expect(field).toHaveAttribute('aria-describedby', 'ui-login-error')
+  const [a, b] = [await field.boundingBox(), await alert(page).boundingBox()]
+  const gap = b.y - (a.y + a.height)
+  expect(gap, 'the message sits under its field').toBeGreaterThanOrEqual(0)
+  expect(gap, 'the message sits beside its field').toBeLessThanOrEqual(12)
+}
 
 for (const width of [390, 1440]) {
   test.describe(`at ${width}px`, () => {
@@ -32,9 +40,11 @@ for (const width of [390, 1440]) {
       await form(page).getByRole('button', { name: 'Continue with email' }).click()
       await expect(alert(page)).toHaveText('Enter your email address.')
       await expect(email).toHaveAttribute('aria-invalid', 'true')
+      await under(page, email)
       await email.fill('someone@')
       await form(page).getByRole('button', { name: 'Continue with email' }).click()
       await expect(alert(page)).toContainText(/doesn.t look complete/)
+      await under(page, email)
     })
 
     test('a short sign-up password and an empty log-in password are named in the form', async ({ page }) => {
@@ -48,6 +58,7 @@ for (const width of [390, 1440]) {
       await form(page).getByRole('button', { name: 'Log in', exact: true }).click()
       await expect(alert(page)).toHaveText('Enter your password.')
       await expect(password).toHaveAttribute('aria-invalid', 'true')
+      await under(page, password)
       // The toggle and Change carry names that say what they act on.
       await expect(form(page).getByRole('button', { name: 'Show password' })).toBeVisible()
       await expect(form(page).getByRole('button', { name: 'Change email address' })).toBeVisible()
@@ -58,6 +69,7 @@ for (const width of [390, 1440]) {
       await form(page).getByRole('button', { name: /Create account/ }).click()
       await expect(alert(page)).toHaveText('Use at least 6 characters.')
       await expect(password).toHaveAttribute('aria-invalid', 'true')
+      await under(page, password)
       expect(await password.evaluate((el) => el.validationMessage === '' || !el.matches(':invalid') || el.form.noValidate)).toBe(true)
     })
   })

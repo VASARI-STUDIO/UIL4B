@@ -320,10 +320,27 @@ export default function AuthForm({
   const submitLabel = submitKey ? t(submitKey) : ''
   const offlineDesc = offline ? 'ui-login-offline' : undefined
 
+  // Straight after the field it is about. Anything else goes above the form, and so does a field's
+  // own error on a screen that does not show that field.
+  const underEmail = emailBad && (onEmail || mode === 'reset' || mode === 'switch')
+  const underPassword = pwBad && (onPassword || mode === 'switch')
+  const errorLine = error && (
+    <p className="auth-msg auth-msg--err" id="ui-login-error" role="alert" tabIndex={-1} ref={errRef}>
+      <MsgIcon />
+      <span>
+        {errKey === 'invalidCredential'
+          ? fill(t('auth.errors.invalidCredential'), { reset: <button type="button" className="auth-inline" onClick={resetFromError} disabled={!!busy}>{t('auth.errors.resetLink')}</button> })
+          : t('auth.errors.' + errKey, { email })}
+        {errKey === 'emailInUse' && <>{' '}<button type="button" className="auth-inline" onClick={() => go('login')}>{t('auth.errors.emailInUseAction')}</button></>}
+      </span>
+    </p>
+  )
+
   const emailField = (
     <div className="auth-field">
       <label htmlFor="ui-login-email">{t('auth.email')}</label>
       <input ref={emailRef} id="ui-login-email" type="email" name="email" maxLength={EMAIL_MAX} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('auth.emailPlaceholder')} required inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} readOnly={lockEmail} disabled={disabled} aria-invalid={emailBad || undefined} aria-describedby={emailBad ? 'ui-login-error' : undefined} />
+      {underEmail && errorLine}
     </div>
   )
 
@@ -344,7 +361,8 @@ export default function AuthForm({
         <input ref={pwRef} id="ui-login-password" type={showPw ? 'text' : 'password'} name="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} disabled={disabled} aria-invalid={pwBad || undefined} aria-describedby={pwBad ? 'ui-login-error' : mode === 'signup' ? 'ui-login-pw-help' : undefined} />
         <button type="button" className="auth-show" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? t('auth.hidePasswordName') : t('auth.showPasswordName')} aria-controls="ui-login-password" disabled={disabled}>{showPw ? t('auth.hidePassword') : t('auth.showPassword')}</button>
       </div>
-      {mode === 'signup' && <p className={'auth-help' + (weakKey ? ' auth-help--err' : '')} id="ui-login-pw-help">{t('auth.passwordHelp')}</p>}
+      {underPassword && errorLine}
+      {mode === 'signup' && !weakKey && <p className="auth-help" id="ui-login-pw-help">{t('auth.passwordHelp')}</p>}
       {mode === 'login' && errKey !== 'invalidCredential' && (
         <button type="button" className="auth-link auth-forgot" onClick={() => go('reset')} disabled={disabled}>{t('auth.forgotPassword')}</button>
       )}
@@ -367,17 +385,7 @@ export default function AuthForm({
         )}
 
         <div className="auth-body">
-          {error && (
-            <p className="auth-msg auth-msg--err" id="ui-login-error" role="alert" tabIndex={-1} ref={errRef}>
-              <MsgIcon />
-              <span>
-                {errKey === 'invalidCredential'
-                  ? fill(t('auth.errors.invalidCredential'), { reset: <button type="button" className="auth-inline" onClick={resetFromError} disabled={!!busy}>{t('auth.errors.resetLink')}</button> })
-                  : t('auth.errors.' + errKey, { email })}
-                {errKey === 'emailInUse' && <>{' '}<button type="button" className="auth-inline" onClick={() => go('login')}>{t('auth.errors.emailInUseAction')}</button></>}
-              </span>
-            </p>
-          )}
+          {!underEmail && !underPassword && errorLine}
           {offline && (
             <p className="auth-msg auth-msg--quiet" id="ui-login-offline" role="status" tabIndex={-1} ref={offlineRef}>
               <MsgIcon offline />

@@ -201,6 +201,17 @@
   .pricing .pa-pair .pa-pro-grid--mine .pa-price { grid-column: 1; margin-top: 20px; min-height: 48px; align-content: center; }
   .pricing .pa-pair .pa-pro-grid--mine > .pa-fig { grid-row: 4; }
 }
+/* The first button clears the tab bar on the smallest phones. */
+@media (max-width: 359px) { .pricing .pa-pair .pa-pro-grid--mine > .pa-act { margin-top: 8px; } }
+/* A plan set to end: the button that keeps it leads, the account button beside it, or under it on a phone. */
+.pricing .pa-ending-go { display: flex; flex-direction: column; gap: 12px; }
+.pricing.pricing .pa-ending-go :is(.pa-go, .hpl-ghost) { min-width: 0; min-height: 52px; margin-top: 0; font-family: inherit; }
+.pricing .pa-ending-err { margin: 12px 0 0; scroll-margin-block: 12px; font-size: calc(14px * var(--ws-t, 1)); line-height: 1.5; color: var(--danger, var(--err-strong)); }
+@media (min-width: 768px) {
+  .pricing .pa-ending-go { flex-flow: row wrap; }
+  .pricing.pricing .pa-ending-go .pa-go { width: auto; min-height: 48px; }
+  .pricing.pricing .pa-ending-go .hpl-ghost { min-height: 48px; }
+}
 .pricing .pa-act--none { margin-top: 8px; min-height: 0; gap: 0; }
 .pricing .pa-cta { flex: none; display: flex; align-items: center; }
 .pricing .pa-foot {
@@ -579,6 +590,8 @@ html[data-reduced-motion="true"] .pricing.pricing:has(.spnav[data-nav-hidden="1"
 
 /* ── States shared by every control ──────────────────────────────────────── */
 .pricing :is(a, button)[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+/* Its word changes to "Opening…", which has to stay readable. */
+.pricing .pa-ending-go .pa-go[aria-disabled="true"] { opacity: 1; }
 .pricing :is(a, button):focus-visible { outline: 2px solid var(--sp-ink); outline-offset: 3px; }
 .pricing .pl-seg:focus-visible { outline-offset: 2px; }
 

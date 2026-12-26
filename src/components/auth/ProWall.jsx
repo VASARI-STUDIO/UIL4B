@@ -29,7 +29,7 @@ function TileSet({ rows, copy = false }) {
         <div className={'pw-tile pw-tile--' + row.kind} key={row.id + i}>
           <Art row={row} />
           {row.kind === 'icons' && (
-            <span className="pw-cap">{capital(G.icons[row.id].group)} · {capital(G.icons[row.id].pack)} · SVG</span>
+            <span className="pw-cap"><span>{capital(G.icons[row.id].group)}</span><span>· {capital(G.icons[row.id].pack)} · SVG</span></span>
           )}
         </div>
       ))}

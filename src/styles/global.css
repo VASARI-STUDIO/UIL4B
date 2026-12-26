@@ -4204,43 +4204,54 @@ body:has(.pnav-pop--account,.mx-sheet--account) .notice-stack{z-index:40}
 .offline-banner svg{color:var(--warn);flex-shrink:0;margin-top:1px}
 .offline-banner-text{margin:0;font-size:var(--fs-13);line-height:1.55;color:var(--t1)}
 .offline-banner-text strong{color:var(--t0);font-weight:700}
-.bill-banner{position:fixed;left:max(20px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:120;display:flex;align-items:flex-start;gap:10px;width:min(360px,calc(100vw - 40px));padding:14px 12px 14px 16px;background:var(--card);border:1px solid var(--bh);border-left:3px solid var(--t3);border-radius:var(--radius);box-shadow:var(--shadow-m);animation:bill-rise var(--dur-3) var(--ease-entrance)}
-.bill-banner--urgent{border-left-color:var(--err)}
-.bill-banner-body{flex:1;min-width:0}
-.bill-banner-title{margin:0;font-size:var(--fs-13);font-weight:650;line-height:1.4;color:var(--t0)}
-.bill-banner--urgent .bill-banner-title{color:var(--err-strong)}
-.bill-banner-text{margin:4px 0 0;font-size:var(--fs-13);line-height:1.5;color:var(--t1)}
-.bill-banner-err{margin:6px 0 0;font-size:var(--fs-12);line-height:1.45;color:var(--err-strong)}
-.bill-banner-actions{display:flex;align-items:center;gap:12px;margin-top:11px;flex-wrap:wrap}
-/* The .btn-accent pair: --accent-mid under --accent-ink (5.18:1 light, 9.17:1
-   dark), --accent-text on hover (5.73 / 9.65). Bare --accent would be 4.14:1
-   at this 12.5px label, and --accent-strong is a literal a premium accent does
-   not reach. This banner tells someone their payment failed; it is the last
-   CTA in the product that should be hard to read. */
-.bill-banner-cta{padding:7px 14px;border-radius:var(--btn-radius);border:1px solid var(--accent-fill);background:var(--accent-fill);color:var(--accent-ink);font-family:var(--font);font-size:var(--fs-13);font-weight:600;cursor:pointer;transition:background var(--dur-1) var(--ease-standard),border-color var(--dur-1) var(--ease-standard),box-shadow var(--dur-1) var(--ease-standard)}
-.bill-banner-cta:hover:not(:disabled){background:var(--accent-fill-hover);border-color:var(--accent-fill-hover);color:var(--accent-ink)}
-.bill-banner-cta:disabled{opacity:.6;cursor:progress}
-.bill-banner-link{font-size:var(--fs-13);font-weight:550;color:var(--t2);text-decoration:none}
+/* One slim row in the strip: the strip's height is folded into --chrome-h, so pages and tools make room for it. */
+.bill-banner{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--dur-2) var(--ease-standard)}
+.bill-banner.is-closing{grid-template-rows:0fr}
+.notice-stack>.bill-banner:not(:first-child){border-top:1px solid var(--bh)}
+.bill-banner-row{position:relative;display:grid;grid-template-columns:minmax(0,max-content);justify-content:center;min-height:0;overflow:hidden;padding:0 16px;font-size:var(--fs-13);line-height:1.4;color:var(--t1)}
+.bill-banner-line{display:flex;align-items:center;justify-content:center;gap:4px 12px}
+.bill-banner-line>*{margin-block:8px}
+.bill-banner-letter{position:absolute;visibility:hidden}
+.bill-banner-body{min-width:0}
+.bill-banner-body p{margin:0;text-wrap:balance}
+.bill-banner-title{margin-inline-end:8px;font-weight:650;color:var(--t0)}
+.bill-banner--urgent :is(.bill-banner-title,.bill-banner-lead){color:var(--err-strong)}
+/* Its own line under the message, sharing the message's left edge without widening the row. */
+.bill-banner-err{width:0;min-width:100%;margin:4px 0 12px;text-wrap:balance;color:var(--err-strong)}
+.bill-banner .bill-banner-short{display:none}
+/* Outlined, so the page's own filled button stays the only one. */
+.bill-banner-cta{flex-shrink:0;min-height:36px;padding:0 16px;border-radius:var(--btn-radius);border:1px solid var(--v3-ink);background:transparent;color:var(--t0);font:500 var(--fs-13)/1.2 var(--font);cursor:pointer}
+.bill-banner-cta:hover:not(:disabled){background:var(--hvr)}
+.bill-banner-cta:disabled{cursor:progress}
+.bill-banner-link{flex-shrink:0;display:inline-flex;align-items:center;white-space:nowrap;min-height:36px;color:var(--t2);font-weight:550;text-decoration:none}
 .bill-banner-link:hover{color:var(--t0);text-decoration:underline}
-/* 24px minimum, measured — at padding:4px this rendered 23x23 and missed WCAG
-   2.5.8 by a pixel. Explicit box sizing rather than padding maths so it can't
-   drift back under with a font change. */
-.bill-banner-x{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:none;background:none;color:var(--t3);cursor:pointer;border-radius:var(--btn-radius);transition:background var(--dur-1) var(--ease-standard),color var(--dur-1) var(--ease-standard)}
+.bill-banner-inline{white-space:nowrap;color:var(--t0);text-decoration:underline;text-underline-offset:2px}
+.bill-banner-x{flex-shrink:0;display:grid;place-items:center;width:36px;height:36px;padding:0;border:none;background:none;color:var(--t2);cursor:pointer;border-radius:var(--btn-radius)}
 .bill-banner-x svg{width:15px;height:15px}
 .bill-banner-x:hover{background:var(--hvr);color:var(--t0)}
-@keyframes bill-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (max-width:520px){
-  .bill-banner{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(74px + env(safe-area-inset-bottom,0px));width:auto}
-}
-/* Where the phone tab bar is fixed along the bottom, the banner stacks above
-   it instead of under it. The 74px in both leaves a toast its own row below. */
+/* Where both cannot share a line, the sentence sits under its title. */
+@media (max-width:1099px){.bill-banner-title{display:block}}
+/* A phone gets the short line, with its Settings link at the end, and 44px targets. */
 @media (max-width:767px){
-  html.has-tabbar .bill-banner{bottom:calc(var(--tabbar-h) + 74px + env(safe-area-inset-bottom))}
+  .bill-banner-row{grid-template-columns:minmax(0,1fr);padding-right:4px}
+  .bill-banner-line{column-gap:4px}
+  .bill-banner-body{flex:1;margin-right:4px}
+  .bill-banner .bill-banner-full,.bill-banner-link{display:none}
+  .bill-banner .bill-banner-short{display:revert}
+  .bill-banner-inline{padding-block:13px}
+  .bill-banner-cta{min-height:44px}
+  .bill-banner-x{width:44px;height:44px}
 }
-html[data-reduced-motion="true"] .bill-banner{animation:none}
-@media (prefers-reduced-motion:reduce){
-  html:not([data-reduced-motion="false"]) .bill-banner{animation:none}
-}
+/* Very large text, or a very short phone: the strip is part of the page and scrolls away with it. The page already clears
+   the bar itself, so the bottom margin gives that room back, and the end of the page clears the tab bar. */
+html[data-bill-inpage]{--notice-h:0px!important}
+html[data-bill-inpage] .notice-stack{position:relative;top:0;margin:var(--chrome-h) 0 calc(-1 * var(--chrome-h))}
+/* A page with no top bar makes no room for the strip, so there it is part of the page too. */
+body:not(:has(.pnav)) .notice-stack:has(>.bill-banner){position:relative;top:0;margin:0}
+/* The doubled class outranks the tools that drop this padding because their own frame leaves the room. */
+@media (min-height:480px){html[data-bill-inpage].has-tabbar.has-tabbar:not(.bkit-on) body{padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom,0px))}}
+html[data-bill-large] .bill-banner-line{flex-wrap:wrap;justify-content:flex-start}
+@media (max-width:1099px){html[data-bill-large] .bill-banner-body{flex:1 1 100%}}
 
 /* ── Narrow-viewport reflow (WCAG 1.4.10) ───────────────────────────────────
    Measured at 320px: .plb-col became a single nowrap row at ≤768px, and its
@@ -4991,7 +5002,6 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
   html[data-foot-notice]{--toast-dock:calc(var(--foot-notice-h,0px) + 8px)}
   html.has-tabbar[data-foot-notice]{scroll-padding-bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 16px)}
   html[data-foot-notice] .app-shell{padding-bottom:calc(var(--foot-notice-h,0px) + 16px)}
-  html.has-tabbar[data-foot-notice] .bill-banner{bottom:calc(var(--tabbar-h) + var(--foot-notice-h,0px) + env(safe-area-inset-bottom,0px) + 82px)}
 }
 /* ONE HEIGHT IN EVERY STATE. The bar keeps the same height whatever it says
    (idle, sending, sent, failed, verified) at a given width: 62px above 520px
