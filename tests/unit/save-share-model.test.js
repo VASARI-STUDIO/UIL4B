@@ -47,3 +47,12 @@ test('a new tint set that would push out the oldest one asks first, and names it
   assert.match(replaceQuestion(plan).after, /removes the oldest, #000010/)
   assert.equal(asksFirst({ ...plan, dropped: null }), false)
 })
+
+test('placed at the screen edge it ignores the button: 8 in on computers, 16 on tablets', () => {
+  const anchor = { bottom: 100, right: 600 }
+  const at = (width) => placePanel({ anchor, width: 340, view: { width, height: 900 }, place: 'screen-edge' })
+  assert.deepEqual(at(1440), { top: 108, right: 8, maxHeight: 784 })
+  assert.equal(at(1200).right, 8)
+  assert.equal(at(1199).right, 16)
+  assert.equal(at(768).right, 16)
+})
