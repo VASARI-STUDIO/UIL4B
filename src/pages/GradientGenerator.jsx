@@ -3001,7 +3001,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             active={activeStop}
             picked={picked}
             multi={multi}
-            bare={!!preview || presetsOpen || (!!shapeMoot && !isMesh)}
+            bare={!!preview || presetsOpen || (!phoneBar && (tuneOpen || inner === 'fill')) || (!!shapeMoot && !isMesh)}
             locked={editLocked}
             phone={phoneBar}
             tablet={tabletStage}
