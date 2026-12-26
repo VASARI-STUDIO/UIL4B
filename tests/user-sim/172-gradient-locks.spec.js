@@ -1,4 +1,4 @@
-import { openRandomSettings, closeRandomSettings, openGeometry } from './gradient-controls.js'
+import { openRandomSettings, closeRandomSettings, openGeometry, pressableSize } from './gradient-controls.js'
 // /create/gradient, gradient generation v2 G2 part 2: the locks in the UI
 // (gradient generation v2 spec, 4.1 and 4.3).
 //
@@ -349,14 +349,10 @@ test.describe('the locks on a finger (390, touch)', () => {
 
   test('the lock buttons are 44px on a finger', async ({ page }) => {
     await open(page)
-    const sizeOf = async (loc) => {
-      const b = await loc.boundingBox()
-      return [Math.round(b.width), Math.round(b.height)]
-    }
     const boxes = []
-    for (const kind of ['Colour', 'Position']) boxes.push([kind, await sizeOf(stopKeep(page, kind))])
+    for (const kind of ['Colour', 'Position']) boxes.push([kind, await pressableSize(stopKeep(page, kind))])
     await openGeometry(page)
-    boxes.push(['Keep on Random', await sizeOf(keepTrigger(page))])
+    boxes.push(['Keep on Random', await pressableSize(keepTrigger(page))])
     for (const [name, [w, h]] of boxes) {
       expect.soft(w, `${name} width`).toBeGreaterThanOrEqual(44)
       expect.soft(h, `${name} height`).toBeGreaterThanOrEqual(44)

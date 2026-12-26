@@ -27,3 +27,18 @@ export async function openGeometry(page) {
   await shape.click()
   await page.locator('.grd-sheet').waitFor()
 }
+
+// The width and height a finger can really press, through the control's middle. A small drawn control
+// carries a hidden target that may grow to one side only, so each direction is walked on its own.
+export const pressableSize = (locator) => locator.evaluate((el) => {
+  el.scrollIntoView({ block: 'center', inline: 'nearest' })
+  const b = el.getBoundingClientRect()
+  const x = b.x + b.width / 2
+  const y = b.y + b.height / 2
+  const reach = (dx, dy) => {
+    let d = 0
+    while (d < 60 && el.contains(document.elementFromPoint(x + dx * (d + 0.5), y + dy * (d + 0.5)))) d += 0.5
+    return d
+  }
+  return [Math.round(reach(-1, 0) + reach(1, 0)), Math.round(reach(0, -1) + reach(0, 1))]
+})

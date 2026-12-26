@@ -236,15 +236,23 @@ for (const width of [390, 768]) {
           if (el.matches('.grd-ctx-more-gauge *')) continue
           // A text link inside running copy is exempt (WCAG 2.5.8 inline); a control is not.
           if (el.matches('a') && getComputedStyle(el).display === 'inline') continue
-          // A small drawn control may carry a larger hidden target, so what counts is what a finger hits:
-          // 21px each way from the middle must still land on this control.
+          // A small drawn control may carry a larger hidden target, to one side only, so what counts is how far
+          // a finger can go each way from the middle and still land on this control.
           const hits = () => {
             el.scrollIntoView({ block: 'center', inline: 'nearest' })
             const b = el.getBoundingClientRect()
             const x = b.x + b.width / 2
             const y = b.y + b.height / 2
-            return [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)))
+            const reach = (dx, dy) => {
+              let d = 0
+              const own = el.closest('label') || el // a press on a field's label focuses the field
+              while (d < 60 && own.contains(document.elementFromPoint(x + dx * (d + 0.5), y + dy * (d + 0.5)))) d += 0.5
+              return d
+            }
+            return reach(-1, 0) + reach(1, 0) >= 42 && reach(0, -1) + reach(0, 1) >= 42
           }
+          // Accepted under 44 (AGREED-DIFFERENCES): this one link, about 29 high.
+          if (el.textContent.trim() === 'Make a palette') continue
           if ((r.width < 43.5 || r.height < 43.5) && !hits()) out.push(`${el.className || el.tagName} ${Math.round(r.width)}x${Math.round(r.height)} ${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}`)
         }
         return out
