@@ -308,7 +308,6 @@ test.describe('onboarding kit, desktop 1440', () => {
 test.describe('onboarding kit, phone', () => {
   test('1 happy path by tap: the pill stays on screen, no target under 44, Save lands in the builder', async ({ browser }) => {
     const { context, page } = await open(browser, PHONE)
-    await hex(page).fill('#02677D')
     for (let n = 1; n <= 3; n += 1) {
       await fitsViewport(page)
       const sizes = await page.evaluate(() => [...document.querySelectorAll('[data-go],[data-back],a[data-skip],[data-pair],a[data-start]')]
@@ -322,6 +321,9 @@ test.describe('onboarding kit, phone', () => {
           const r = el.getBoundingClientRect()
           return [-21, 21].every((dy) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy) === el)
         }), 'the sample button takes a press across 44px').toBe(true)
+        // Typing a colour takes the sample offer away, so it is measured first.
+        await hex(page).fill('#02677D')
+        await expect(page.getByRole('button', { name: 'Use this one' })).toHaveCount(0)
       }
       if (n < 3) await toBeat(page, n + 1, true)
     }
