@@ -3361,7 +3361,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setColPanel({ kind: tab === 'near' ? 'match' : tab, i })
   }
   const compact = phone || sideways
-  useBackOnPhone(compact && adjustOpen, () => setAdjustOpen(false))
+  const adjustBackRef = useRef(null)
+  useBackOnPhone(compact && adjustOpen, () => setAdjustOpen(false), adjustBackRef)
   const back = backDestination(location.pathname)
   const barButton = (label, props, children) => (
     <button type="button" className="pal-b" aria-label={label} {...props}>{children}</button>
@@ -3407,16 +3408,35 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       ]
     }
     const folded = barMenu.folded.map(row => (row.kind ? { ...row, onSelect: reopen(row.kind, row.label) } : row))
+    const history = { id: 'history', label: 'History', icon: 'clock', onSelect: () => { closeAllMenus(); setHistOpen(true) } }
+    const gradient = { id: 'gradient', label: 'Open in Gradient', icon: 'gradient', onSelect: openInGradient }
+    const contrast = { id: 'contrast', label: 'Check contrast', icon: 'contrast', onSelect: () => openInContrast() }
+    const reset = { id: 'reset', label: 'Reset palette', icon: 'arrow-counter-clockwise', onSelect: resetPalette }
+    const feedback = { id: 'feedback', label: 'Send feedback', icon: 'chat-text', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } }
+    // Phone and sideways: two columns, and no keyboard list.
+    if (compact) {
+      return [
+        ...['system', 'vision'].map(id => ({ ...barMenus[id], wide: true, onSelect: reopen(id, barMenus[id].label) })),
+        ...folded.filter(row => !['back', 'system', 'vision'].includes(row.id)).map(row => ({ ...row, wide: true })),
+        'sep',
+        { id: 'preview', label: 'Preview', icon: 'image', onSelect: () => openPreview() },
+        history,
+        gradient,
+        contrast,
+        'sep',
+        { ...reset, wide: true },
+        { ...feedback, wide: true },
+      ]
+    }
     return [
       ...folded, ...(folded.length ? ['sep'] : []),
-      { id: 'gradient', label: 'Open in Gradient', icon: 'gradient', onSelect: openInGradient },
-      { id: 'contrast', label: 'Check contrast', icon: 'contrast', onSelect: () => openInContrast() },
-      { id: 'history', label: 'History', icon: 'clock', onSelect: () => { closeAllMenus(); setHistOpen(true) } },
+      gradient,
+      contrast,
+      history,
       'sep',
-      // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
-      { id: 'reset', label: 'Reset palette', icon: 'arrow-counter-clockwise', onSelect: resetPalette },
+      reset,
       { id: 'keys', label: 'Keyboard shortcuts', icon: 'keyboard', hint: '?', onSelect: () => { closeAllMenus(); setKeysOpen(true) } },
-      { id: 'feedback', label: 'Send feedback', icon: 'chat-text', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
+      feedback,
     ]
   }
   const insertMany = (at, n) => {
@@ -3426,14 +3446,24 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
     insertBetweenMany(at, n)
   }
-  // The colour menu (and the menu on a join) at 1024px and wider.
+  // Under the button pressed, else over it, else the whole screen and scrolling.
+  const underButton = (button, width, height) => {
+    const r = button.getBoundingClientRect()
+    const x = r.right - width
+    if (r.bottom + 6 + height <= window.innerHeight - 8) return { x, y: r.bottom + 6 }
+    if (r.top - 6 - height >= 8) return { x, y: r.top - 6 - height }
+    return { x, y: 8, maxHeight: window.innerHeight - 20 }
+  }
+  // The colour menu, and the menu on a join.
   const colourMenu = () => {
     const { i, anchor } = ctxMenu
     if (ctxMenu.kind === 'gap') {
       const counts = [1, 2, 3, 4].filter(n => n <= HARD_MAX - colors.length)
+      // Rows have no joins to open from, so it opens under the colour's More.
+      const from = desk ? columnRefs.current[i + 1]?.querySelector('.pal-gap') : anchor
       return (
-        <BoardMenu label="Insert colours" width={232} anchor={columnRefs.current[i + 1]?.querySelector('.pal-gap')} onClose={() => setCtxMenu(null)}
-          place={({ width }) => { const r = document.querySelectorAll('.pal-board .pal-gap')[i].getBoundingClientRect(); return { x: r.left + 14 - width / 2, y: r.top + r.height / 2 + 26 } }}
+        <BoardMenu label="Insert colours" width={232} anchor={from} onClose={() => setCtxMenu(null)}
+          place={({ width, height }) => { if (!desk) return underButton(from, width, height); const r = document.querySelectorAll('.pal-board .pal-gap')[i].getBoundingClientRect(); return { x: r.left + 14 - width / 2, y: r.top + r.height / 2 + 26 } }}
           items={[{ node: (run) => (counts.length === 0 ? <p className="pal-mfoot">Palette is full at {HARD_MAX} colours</p> : (
             <>
               <div className="pal-mh" aria-hidden="true">Add here</div>
@@ -3458,8 +3488,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
     const at = ctxMenu
     return (
-      <BoardMenu key={`${i}-${at.x}-${at.y}`} className="pal-menu--colour" title={phone ? `${role} · ${adjusted[i].toUpperCase()} · ${columnNames[i]}` : undefined} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
-        place={({ height }) => {
+      <BoardMenu key={`${i}-${at.x}-${at.y}`} className="pal-menu--colour" title={compact ? (
+          <span className="pal-mhc"><i ref={(el) => { el?.style.setProperty('--s', adjusted[i]) }} /><span>{role}, {adjusted[i].toUpperCase()}</span><small>{columnNames[i]}</small></span>
+        ) : undefined} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
+        place={({ width, height }) => {
+          if (!desk) return underButton(anchor, width, height)
           const spot = at.triggerTop != null
             ? (({ left, top }) => ({ x: left + 12, y: top + 44 }))(document.querySelectorAll('.pal-board .pal-col')[i].getBoundingClientRect())
             : { x: at.x, y: at.y }
@@ -3474,20 +3507,21 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           row('tints', 'Tints', 'ramp', () => showTab(i, 'tints')),
           row('values', 'Values', 'code', () => showTab(i, 'values')),
           row('near', 'Nearest', 'tag', () => showTab(i, 'near'), { pro: planKnown && !isPro }),
-          'sep',
+          ...(compact ? [] : ['sep']),
           row('save', 'Save to project', 'bookmark', () => openSaveColour(i)),
           row('seed', 'Start from this', 'seed', () => setFromSeedInput(adjusted[i])),
           row('contrast', 'Check contrast', 'contrast', () => openInContrast(i)),
           row('lock', locked.has(i) ? 'Unlock' : 'Lock', locked.has(i) ? 'lock-simple' : 'lock-simple-open', () => toggleLock(i)),
           'sep',
           { dir: 'Move', icon: 'arrows-left-right', buttons: [
-            { id: 'ml', label: 'Move left', icon: 'arrow-left', disabled: i === 0, onSelect: () => { swapCols(i, 'left'); ctxReturnRef.current = i - 1 } },
-            { id: 'mr', label: 'Move right', icon: 'arrow-right', disabled: i === colors.length - 1, onSelect: () => { swapCols(i, 'right'); ctxReturnRef.current = i + 1 } },
+            { id: 'ml', label: desk ? 'Move left' : 'Move up', icon: desk ? 'arrow-left' : 'arrow-up', disabled: i === 0, onSelect: () => { swapCols(i, 'left'); ctxReturnRef.current = i - 1 } },
+            { id: 'mr', label: desk ? 'Move right' : 'Move down', icon: desk ? 'arrow-right' : 'arrow-down', disabled: i === colors.length - 1, onSelect: () => { swapCols(i, 'right'); ctxReturnRef.current = i + 1 } },
           ] },
           { dir: 'Add', icon: 'plus', buttons: [
-            { id: 'al', label: 'Add a colour to the left', text: 'Left', onSelect: insert(-1) },
-            { id: 'ar', label: 'Add a colour to the right', text: 'Right', onSelect: insert(1) },
+            { id: 'al', label: desk ? 'Add a colour to the left' : 'Add a colour above', text: desk ? 'Left' : 'Above', onSelect: insert(-1) },
+            { id: 'ar', label: desk ? 'Add a colour to the right' : 'Add a colour below', text: desk ? 'Right' : 'Below', onSelect: insert(1) },
           ] },
+          ...(desk ? [] : [row('many', 'More than one', 'plus', () => setCtxMenu({ kind: 'gap', i: Math.min(i, colors.length - 2), anchor }), { wide: true })]),
           ...(colors.length > 2 ? ['sep', row('remove', 'Remove', 'trash', () => removeCol(i), { danger: true })] : []),
         ]} />
     )
@@ -3511,9 +3545,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       data-board-cols={colors.length}
     >
       <p className="sr-only" aria-live="polite">{liveMsg}</p>
-      {<BoardToolbar phone={phone && !sideways} parts={barParts} menuFor={barMenus} moreOpen={barMenu?.kind === 'more'} onMore={(anchor, folded) => barOpen('more', anchor, { folded })} measureKey={`${harmony}|${activeVision}`} />}
+      {<BoardToolbar min={desk || (phone && !sideways) ? 0 : 4} phone={phone && !sideways} parts={barParts} menuFor={barMenus} moreOpen={barMenu?.kind === 'more'} onMore={(anchor, folded) => barOpen('more', anchor, { folded })} measureKey={`${harmony}|${activeVision}`} />}
       {barMenu && (
-        <BoardMenu key={barMenu.kind} label={barMenu.kind === 'system' ? 'Colour system' : barMenu.kind === 'vision' ? 'Colour vision check' : 'More tools'} title={barMenu.title}
+        <BoardMenu key={barMenu.kind} className={barMenu.kind === 'more' ? 'pal-menu--more' : ''} label={barMenu.kind === 'system' ? 'Colour system' : barMenu.kind === 'vision' ? 'Colour vision check' : 'More tools'} title={barMenu.title}
+          // eslint-disable-next-line react-hooks/refs -- False positive: refs are read on a press, never during render.
           width={barMenu.kind === 'system' ? 396 : barMenu.kind === 'vision' ? 364 : 268} anchor={barMenu.anchor} onClose={() => setBarMenu(null)} items={barItems()}
           place={({ width }) => { const r = barMenu.anchor.getBoundingClientRect(); return { x: barMenu.kind === 'more' || barMenu.title ? r.right - width : r.left, y: r.bottom + 6 } }} />
       )}
@@ -4075,6 +4110,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       ) : (
         <BoardDock
           phone={compact}
+          narrow={!desk}
           onCloseAll={() => setAdjustOpen(false)}
           colors={adjusted}
           role={picked != null ? sentence(roleLabel(harmony, picked)) : ''}

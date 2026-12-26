@@ -8,24 +8,46 @@ export default function BoardRows({ count, panel, pickerAt, picked, theme, color
   const box = useRef(null)
   useLayoutEffect(() => {
     const el = box.current
+    const desk = el.closest('.pal-desk')
     let done = false
+    let frame = 0
     const size = () => {
       if (done) return
       const board = el.querySelector('.pal-board')
+      // Letting go of the height would send a scrolled list back to the top.
+      const at = board.scrollTop
+      board.style.height = ''
+      board.style.flex = ''
       // With large text the page grows and scrolls, so nothing is sized.
       // Sideways the rows have their own half and share it by flex.
       if (document.documentElement.hasAttribute('data-large-text') || window.matchMedia('(min-width: 560px) and (max-width: 899.98px) and (max-height: 499.98px)').matches) {
         el.removeAttribute('data-nopic')
-        board.style.height = ''
+        desk.removeAttribute('data-tight')
         return
       }
-      const fit = boardFit({ space: el.clientHeight, count, panel })
+      // The picker sheet is only there while the dot in the panel is pressed.
+      const open = !!desk.querySelector('.pal-pickwrap [aria-expanded="true"]')
+      const top = board.getBoundingClientRect().top
+      // Tablet: rows fill the space, and shrink above the picker.
+      if (window.innerWidth >= 768) {
+        const pop = open && document.querySelector('.pal-pick-pop')
+        if (pop) {
+          board.style.flex = 'none'
+          board.style.height = `${Math.max(count * 44, window.innerHeight - pop.offsetHeight - top)}px`
+        }
+        return
+      }
+      // Measured as if the buttons were their full size, so it can't flip.
+      const space = el.clientHeight - (desk.hasAttribute('data-tight') ? 8 : 0)
+      const fit = boardFit({ space, count, panel })
       el.style.setProperty('--rh', `${fit.rh}px`)
       el.toggleAttribute('data-nopic', !fit.picture && !panel)
+      desk.toggleAttribute('data-tight', !!fit.tight)
       board.style.height = `${fit.height}px`
+      board.scrollTop = at
       const row = board.children[pickerAt ?? -1]
-      if (row && window.innerWidth < 768) {
-        const p = pickerFit({ viewport: window.innerHeight, top: board.getBoundingClientRect().top, rh: fit.rh, count, picked: pickerAt })
+      if (row && open) {
+        const p = pickerFit({ viewport: window.innerHeight, top, rh: fit.rh, count, picked: pickerAt })
         board.style.height = `${p.height}px`
         board.scrollTop = p.scrollTop
         document.documentElement.style.setProperty('--pal-sheet-h', `${p.sheet}px`)
@@ -34,7 +56,14 @@ export default function BoardRows({ count, panel, pickerAt, picked, theme, color
     size()
     const seen = new ResizeObserver(size)
     seen.observe(el)
-    return () => { done = true; seen.disconnect() }
+    // The picker mounts just after its button says it is open.
+    const opened = new MutationObserver((changes) => {
+      if (!changes.some((c) => c.target.closest('.pal-pickwrap'))) return
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(size)
+    })
+    opened.observe(desk, { subtree: true, attributes: true, attributeFilter: ['aria-expanded'] })
+    return () => { done = true; cancelAnimationFrame(frame); seen.disconnect(); opened.disconnect(); desk.removeAttribute('data-tight') }
   }, [count, panel, pickerAt])
   // The picked row scrolls into view inside the list.
   useLayoutEffect(() => {

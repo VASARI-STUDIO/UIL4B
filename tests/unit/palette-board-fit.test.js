@@ -16,6 +16,10 @@ describe('boardFit', () => {
     expect(fit).toMatchObject({ rh: 44, scroll: true, picture: false })
     expect(fit.height % 44).toBe(22)
   })
+  it('tightens the bottom buttons when ten rows miss by a few pixels', () => {
+    expect(boardFit({ space: 432, count: 10 })).toMatchObject({ rh: 44, height: 440, tight: true, scroll: false })
+    expect(boardFit({ space: 420, count: 10 }).tight).toBeUndefined()
+  })
   it('keeps rows at 48 or more while editing', () => {
     expect(boardFit({ space: 200, count: 5, panel: true }).rh).toBe(48)
   })

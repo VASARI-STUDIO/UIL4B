@@ -3,14 +3,18 @@ import { createPortal } from 'react-dom'
 import { useEscapeLayer } from '../escapeLayer'
 import BoardIcon from './BoardIcon'
 import { useBackOnPhone } from '../../../hooks/useCloseOnBack'
+import useMediaQuery from '../../../hooks/useMediaQuery'
 
 const ITEMS = '[role^=menuitem]:not(:disabled)'
+// Where the menu is a floating card with its own Cancel. palette-new.css matches.
+const SHEET = '(max-width: 767px), (min-width: 560px) and (max-width: 899.98px) and (max-height: 499.98px)'
 
 // The board's wide-screen menus. `items` rows are { id, label, icon, lead, detail,
 // hint, pro, checked, danger, onSelect }, 'sep', { dir, icon, buttons } or { node }.
 // `place(size)` says where the panel goes, in viewport coordinates.
 export default function BoardMenu({ label, title, items, width = 256, place, anchor, onClose, className = '' }) {
   const ref = useRef(null)
+  const sheet = useMediaQuery(SHEET)
   const back = () => { if (anchor?.isConnected) anchor.focus({ preventScroll: true }); onClose() }
   useEscapeLayer(true, back)
   // On a phone the menu is a bottom sheet, and Back closes it.
@@ -30,7 +34,7 @@ export default function BoardMenu({ label, title, items, width = 256, place, anc
     if (!ref.current.contains(document.activeElement)) ref.current.querySelector(ITEMS)?.focus({ preventScroll: true })
     const out = (e) => {
       const { anchor: from, onClose: done } = live.current
-      if (!ref.current?.contains(e.target) && !from?.contains(e.target)) done()
+      if (!ref.current?.contains(e.target) && !from?.contains(e.target) && !e.target.closest?.('.pal-scrim')) done()
     }
     const gone = () => live.current.onClose()
     document.addEventListener('pointerdown', out, true)
@@ -51,8 +55,8 @@ export default function BoardMenu({ label, title, items, width = 256, place, anc
   // Focus goes back first, so a row that opens something else can take it.
   const run = (fn) => () => { back(); fn() }
 
-  return createPortal(
-    <div ref={ref} className={`pal-menu plb-menuwrap ${className}`} data-pal-menu="" data-pal-keep="" role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()} style={{ width }}>
+  const rows = (
+    <>
       {title && <div className="pal-mh" aria-hidden="true">{title}</div>}
       {items.map((item, k) => {
         if (item === 'sep') return <div key={k} className="pal-mln" role="separator" />
@@ -73,7 +77,7 @@ export default function BoardMenu({ label, title, items, width = 256, place, anc
         const radio = item.checked !== undefined
         return (
           <button key={item.id} type="button" tabIndex={-1} role={radio ? 'menuitemradio' : 'menuitem'} aria-checked={radio ? item.checked : undefined}
-            className={['pal-mi', item.detail && 'two', item.danger && 'danger'].filter(Boolean).join(' ')} onClick={run(item.onSelect)}>
+            className={['pal-mi', item.wide && 'pal-wide', item.detail && 'two', item.danger && 'danger'].filter(Boolean).join(' ')} onClick={run(item.onSelect)}>
             {item.lead || (item.icon && <BoardIcon name={item.icon} />)}
             <span className="pal-mi-t">{item.label}{item.note && <em> {item.note}</em>}{item.detail && <small>{item.detail}</small>}</span>
             {item.hint && <span className="pal-mi-k">{item.hint}</span>}
@@ -82,7 +86,21 @@ export default function BoardMenu({ label, title, items, width = 256, place, anc
           </button>
         )
       })}
-    </div>,
+    </>
+  )
+
+  return createPortal(
+    <>
+      {sheet && <div className="pal-scrim" data-pal-keep="" aria-hidden="true" onPointerDown={(e) => e.stopPropagation()} onClick={back} />}
+    <div ref={ref} className={`pal-menu plb-menuwrap ${sheet ? 'pal-menu--sheet' : ''} ${className}`} data-pal-menu="" data-pal-keep="" role="menu" aria-label={label} tabIndex={-1} onKeyDown={onKey} onContextMenu={(e) => e.preventDefault()} style={{ width }}>
+      {sheet ? (
+        <>
+          <div className="pal-card" role="presentation">{rows}</div>
+          <button type="button" role="menuitem" tabIndex={-1} className="pal-cancel" onClick={back}>Cancel</button>
+        </>
+      ) : rows}
+    </div>
+    </>,
     document.body,
   )
 }

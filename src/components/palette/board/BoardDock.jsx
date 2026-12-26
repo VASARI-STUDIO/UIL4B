@@ -21,7 +21,7 @@ const TABS = [['edit', 'Edit'], ['tints', 'Tints'], ['values', 'Values'], ['near
 const paint = (name, value) => (el) => { if (el) el.style.setProperty(name, value) }
 const track = (n, at) => `linear-gradient(90deg,${Array.from({ length: n }, (_, k) => at(k / (n - 1))).join(',')})`
 
-function Slider({ name, label, children, onDrag, ...rest }) {
+function Slider({ name, label, children, onDrag, plus, ...rest }) {
   const ref = useRef(null)
   // Enter and Escape close the typed value: the key stays here (Escape must not
   // also close the dock) and focus goes back to the value.
@@ -32,7 +32,7 @@ function Slider({ name, label, children, onDrag, ...rest }) {
     requestAnimationFrame(() => ref.current?.querySelector('.snapv-value')?.focus({ preventScroll: true }))
   }
   return (
-    <div className="pal-sl" ref={ref} onKeyDown={onKeyDown} onPointerDown={() => onDrag(true)}>
+    <div className="pal-sl" data-plus={plus || undefined} ref={ref} onKeyDown={onKeyDown} onPointerDown={() => onDrag(true)}>
       <span className="pal-sl-name" aria-hidden="true">{name}</span>
       <SnapSlider ariaLabel={label || name} {...rest} />
       {children}
@@ -76,7 +76,7 @@ function OneSliders({ hex, role, onChange, onDrag }) {
   )
 }
 
-function HexField({ hex, role, onChange }) {
+function HexField({ hex, role, onChange, narrow }) {
   const [draft, setDraft] = useState(null)
   const [bad, setBad] = useState(false)
   const commit = () => {
@@ -116,6 +116,9 @@ function HexField({ hex, role, onChange }) {
             value={hex}
             onChange={(v) => { setDraft(null); setBad(false); onChange(v.toUpperCase()) }}
             popClassName="pal-pick-pop"
+            title={narrow ? role : null}
+            headNote={narrow ? <span className="pal-pick-dot" ref={paint('--s', hex)} aria-hidden="true" /> : null}
+            closeX={narrow}
             ariaLabel={`Pick ${role} colour`}
             triggerClassName="pal-dot"
             triggerChildren={<span ref={paint('--s', hex)} aria-hidden="true" />}
@@ -239,7 +242,7 @@ function DockNearest({ hex, isPro, planKnown, copied, onCopy }) {
 
 export default function BoardDock({
   colors, role, picked, tab, onTab, onDone, onDrag, onColour, onCopy, onTint, isPro, planKnown,
-  adjust, fields, tracks, dirty, onAdjust, onReset, onFocusAll, phone, onCloseAll,
+  adjust, fields, tracks, dirty, onAdjust, onReset, onFocusAll, phone, onCloseAll, narrow,
 }) {
   const [copied, setCopied] = useState(null)
   const timer = useRef(null)
@@ -266,7 +269,7 @@ export default function BoardDock({
         <div className="pal-sliders">
           {fields.map((f) => (
             <Slider key={f.key} name={f.label} label={`${f.label}, every colour`} onDrag={onDrag} min={f.min} max={f.max} step={1}
-              value={adjust[f.key]} defaultValue={0} snaps={[0]} snapRadius={(f.max - f.min) * 0.012} unit={f.unit === '°' ? '°' : ''}
+              plus={adjust[f.key] > 0} value={adjust[f.key]} defaultValue={0} snaps={[0]} snapRadius={(f.max - f.min) * 0.012} unit={f.unit === '°' ? '°' : ''}
               trackGradient={tracks?.[f.key]} handleColor={colors[0]} onChange={(v) => onAdjust(f.key, Math.round(v))} />
           ))}
         </div>
@@ -280,7 +283,7 @@ export default function BoardDock({
     <footer className={phone ? 'pal-dock one pal-panel' : 'pal-dock one'} aria-label={`Edit ${role}`} data-pal-keep="">
       <div className="pal-lead">
         <h2>{role} only</h2>
-        <HexField key={picked} hex={hex} role={role} onChange={onColour} />
+        <HexField key={picked} hex={hex} role={role} onChange={onColour} narrow={narrow} />
         {phone && doneButton('Done, back to all colours', onDone)}
       </div>
       <div className="pal-body">
@@ -296,7 +299,9 @@ export default function BoardDock({
                 </button>
               )
             })}
-            <button type="button" className="pal-go" aria-label="Open in Tint" onClick={() => onTint(hex)}><span>Open in Tint<ToolIcon name="arrow-square-out" size={16} /></span></button>
+            <button type="button" className="pal-go" aria-label="Open in Tint" onClick={() => onTint(hex)}>
+              {phone ? <><span><ToolIcon name="arrow-square-out" size={16} /></span>Open Tint</> : <span>Open in Tint<ToolIcon name="arrow-square-out" size={16} /></span>}
+            </button>
           </div>
         )}
         {tab === 'values' && (

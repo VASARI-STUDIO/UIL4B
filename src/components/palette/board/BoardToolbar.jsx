@@ -6,7 +6,7 @@ const STEPS = ['vision', 'back-icon', 'add-icon', 'system', 'explore', 'add', 'b
 
 // `parts` holds each control's node; `menuFor[id]` the More row that stands in
 // for it once it has left the row. `measureKey` changes when a label does.
-export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measureKey, phone }) {
+export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measureKey, phone, min = 0 }) {
   const barRef = useRef(null)
   const [width, setWidth] = useState(0)
   const [fit, setFit] = useState({ key: '', step: 0 })
@@ -20,7 +20,7 @@ export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measure
   }, [])
 
   const key = `${width}|${measureKey}`
-  const step = fit.key === key ? fit.step : 0
+  const step = Math.max(min, fit.key === key ? fit.step : 0)
   useLayoutEffect(() => {
     if (phone) return
     const bar = barRef.current
@@ -28,8 +28,8 @@ export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measure
     // Measuring needs a render of the row first, then one step at a time.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (fit.key !== key) setFit({ key, step: 0 })
-    else if (full && fit.step < STEPS.length) setFit({ key, step: fit.step + 1 })
-  }, [key, fit, phone])
+    else if (full && step < STEPS.length) setFit({ key, step: step + 1 })
+  }, [key, fit, phone, step])
 
   // A phone has a set row: the rest is in More, and the bottom buttons hold the main actions.
   const gone = new Set(phone ? ['back', 'system', 'vision', 'add-icon'] : STEPS.slice(0, step))

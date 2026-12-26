@@ -117,9 +117,6 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 :is(.plb, .tl-sheet-layer) .plb-seedchip-sw { width: 24px; height: 24px; border-radius: 50%; background: var(--plb-rc, transparent); border: 1px solid color-mix(in srgb, var(--tl-ink) 14%, transparent); }
 :is(.plb, .tl-sheet-layer) .plb-seedchip-hex { font-family: var(--mono); font-size: 13px; color: var(--tl-ink); }
 .plb .plb-menuwrap { position: relative; display: flex; }
-.plb .plb-menu-seed { display: flex; }
-.plb .plb-menu-tray { display: flex; justify-content: center; }
-.tl-sheet-layer .plb-menu-seed .cpk-pop { left: 0; right: auto; }
 
 /* ── The board (D:1017-1043) ────────────────────────────────────────────── */
 .plb .plb-stage {
@@ -147,8 +144,6 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   color: var(--plb-ink, currentColor);
   cursor: grab;
 }
-.plb .plb-col--over { box-shadow: inset 0 0 0 3px var(--plb-ink, currentColor); }
-.plb .plb-col--in { animation: plb-col-in var(--dur-2) var(--ease-entrance); }
 @keyframes plb-col-in { from { opacity: 0; } to { opacity: 1; } }
 
 .plb .plb-col-tools {
@@ -165,27 +160,10 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   .plb .plb-col-tools { position: relative; top: auto; right: auto; align-self: flex-end; flex-shrink: 0; margin-bottom: auto; }
   .plb .plb-col > .plb-ramp { margin-top: 16px; flex-shrink: 0; }
 }
-.plb .plb-tool {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--plb-anti, #fff) 22%, transparent);
-  color: var(--plb-ink, currentColor);
-  cursor: pointer;
-  transition: opacity .14s ease, transform .14s var(--tl-ease), background .16s ease;
-}
-.plb .plb-tool:active { transform: scale(.97); }
-.plb .plb-tool--on { background: color-mix(in srgb, var(--plb-anti, #fff) 40%, transparent); }
 @media (hover: hover) and (pointer: fine) {
   .plb .plb-tool--more { opacity: .6; }
   .plb .plb-col:hover .plb-tool--more,
-  .plb .plb-col:has(:focus-visible) .plb-tool--more,
-  .plb .plb-tool--more.plb-tool--on { opacity: 1; }
-  .plb .plb-tool:hover { background: color-mix(in srgb, var(--plb-anti, #fff) 34%, transparent); }
+  .plb .plb-col:has(:focus-visible) .plb-tool--more { opacity: 1; }
 }
 
 /* Quick tools (Edit in HCT, Swap, Remove) sit between Lock and More in the
@@ -196,63 +174,22 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
    use the Colour actions menu instead. Pointer events are switched on per
    tool, only where that tool is revealed, so a transparent tool can never be
    pressed (not at rest, and not beside a revealed sibling). */
-.plb .plb-col-quick {
-  display: grid;
-  gap: 8px;
-  margin-block: 8px;
-  pointer-events: none;
-}
 /* Short screens with a mouse use More for quick actions; flow still protects
    content outside this band, including unusually long names and larger fonts.
    Touch screens keep the stack: five 44px tools need a column about 528px
    tall, which still fits above the ramp on a 700px screen, though the Adjust
    all bar then sits below the fold. */
-@media (min-width: 768px) and (max-height: 760px) and (hover: hover) and (pointer: fine) {
-  .plb .plb-col-quick { display: none; }
-}
 /* Floor for every pointer: a landscape phone is 768px or wider but only 390 to
    430px tall, and the stack would push the name, hex and ramp off screen. */
-@media (min-width: 768px) and (max-height: 600px) {
-  .plb .plb-col-quick { display: none; }
-}
-.plb .plb-tool--quick {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .14s ease, transform .14s var(--tl-ease), background .16s ease;
-}
-.plb .plb-swapwrap { position: relative; display: flex; }
 .plb .plb-swappop { top: 50%; right: calc(100% + 8px); left: auto; transform: translateY(-50%); pointer-events: auto; }
 /* A tap on the bare swatch (.plb-col--tools) or the keyboard reaching a
    control in it shows the stack. */
-.plb .plb-col--tools .plb-tool--quick,
-.plb .plb-tool--quick.plb-tool--on { opacity: 1; pointer-events: auto; }
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  /* At rest the tools are drawn quiet, not hidden: a mouse user can see they exist. */
-  .plb .plb-tool--quick { opacity: .6; pointer-events: auto; }
-  .plb .plb-col:hover .plb-tool--quick,
-  .plb .plb-tool--quick:hover { opacity: 1; pointer-events: auto; }
-}
 /* No hover, tablet width and up: the quick tools are on show from the start.
    Phones keep the Colour actions menu (the stack is not rendered there). The
    narrow-swatch container rule below hides the whole .plb-col-quick wrapper, so
    it still wins; this block only sets opacity and pointer events on the tools. */
-@media (min-width: 768px) and (hover: none), (min-width: 768px) and (pointer: coarse) {
-  .plb .plb-tool--quick { opacity: 1; pointer-events: auto; }
-}
 /* Size containment leaves flex sizing intact (basis and min-width are zero).
    Narrow swatches use More instead of exposing the quick stack. */
-@container (width < 80px) {
-  .plb .plb-col-quick { display: none; }
-}
-@media (pointer: coarse) {
-  @container (width < 90px) {
-    .plb .plb-col-quick { display: none; }
-  }
-}
-:where(html[data-reduced-motion="true"]) .plb .plb-tool--quick { transition: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-tool--quick { transition: none !important; }
-}
 
 .plb .plb-ramp {
   display: flex;
@@ -279,12 +216,10 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--plb-ink, currentColor) 22%, transparent);
 }
 /* Everything about a colour sits on the swatch's centre line. */
-.plb .plb-col-body { display: grid; justify-items: center; gap: 6px; text-align: center; }
 /* A name never breaks inside a word: it takes up to two lines and then ends in an
    ellipsis (the full name is the title). Both lines are always reserved and a short
    name sits on the hex, so the hex and the tint strips line up across the board. */
 .plb .plb-name { display: grid; align-content: end; min-height: 2.4em; min-width: 0; max-width: 100%; font-size: 17px; font-weight: 540; line-height: 1.2; text-wrap: balance; color: var(--plb-ink, currentColor); overflow-wrap: normal; word-break: normal; hyphens: none; }
-.plb .plb-name-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 @container (width < 120px) {
   .plb .plb-name { font-size: 14px; }
 }
@@ -321,7 +256,6 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 @container (width < 90px) {
   .plb .plb-name { font-size: 12px; }
   .plb .plb-hex { font-size: 12px; }
-  .plb .plb-hex-row { flex-direction: column; gap: 0; max-width: 100%; }
   .plb .plb-role { font-size: 12px; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
 }
 @media (min-width: 768px) and (max-width: 900px) {
@@ -329,63 +263,18 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 }
 /* Under 1024px the columns are too narrow for the one-line chip: icon and ratio
    only. The words stay in the chip's aria-label for screen readers. */
-@media (max-width: 1023px) {
-  .plb .plb-aa-words { display: none; }
-}
-.plb .plb-aa {
-  display: inline-flex;
-  align-self: center;
-  justify-content: center;
-  max-width: 100%;
-  text-align: center;
-  align-items: center;
-  gap: 7px;
-  margin-top: 16px;
-  padding: 5px 10px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--plb-anti, #fff) 22%, transparent);
-  color: var(--plb-ink, currentColor);
-  font: 500 12px/1.3 var(--font);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
 
 /* Insert-between: a 24px dot on the seam, shown on hover or focus. */
-.plb .plb-gap {
-  position: absolute;
-  top: 50%;
-  right: -12px;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid var(--tl-line-2);
-  border-radius: var(--radius-control);
-  background: var(--tl-card);
-  color: var(--tl-ink);
-  transform: translateY(-50%);
-  opacity: 0;
-  cursor: copy;
-}
-.plb .plb-gap-dot { display: grid; place-items: center; }
-.plb .plb-col:hover .plb-gap,
-.plb .plb-gap:focus-visible { opacity: 1; }
-@media (hover: none) { .plb .plb-gap { display: none; } }
 
 /* Focus on a user-chosen colour: a white inner ring backed by a near-black
    outer one. Every colour is far from at least one end of that pair, so one
    edge of the indicator always clears 3:1 (WCAG 1.4.11), whatever the seed. */
 /* Its own rule: a list with a selector the browser can't parse is dropped
    whole. */
-.plb .plb-col:has(:focus-visible) .plb-tool--quick { opacity: 1; pointer-events: auto; }
 @media (max-width: 767px) {
   .plb .plb-col:has(:focus-visible) { flex-wrap: wrap; }
 }
 
-.plb .plb-tool:focus-visible,
 .plb .plb-ramp:focus-visible,
 .plb .plb-hex:focus-visible {
   outline: 2px solid #fff;
@@ -411,7 +300,6 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
   cursor: pointer;
   transition: background .16s ease, color .16s ease;
 }
-.plb .plb-add-label { font: 500 var(--fs-caption)/1.3 var(--font); letter-spacing: 0; }
 @media (hover: hover) and (pointer: fine) {
   .plb .plb-add:hover { background: var(--tl-card); color: var(--tl-ink); }
 }
@@ -426,234 +314,34 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
    track full width under it. So a track always fills its column, and the label
    and value columns can't squeeze it. At 600px and below the bar is pinned to the
    foot of the screen (see the end of this block). */
-.plb .plb-adjust {
-  container: plb-adjust / inline-size;
-  padding: 12px clamp(12px, 2vw, 20px) 22px;
-  background: var(--tl-card2);
-  border-top: 1px solid var(--tl-hair);
-  --plb-sl-track: 20px;
-  --plb-sl-thumb: 22px;
-}
-.plb .plb-adjust-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "ico reset" "pick pick" "fields fields";
-  align-items: center;
-  gap: 10px 16px;
-}
-.plb .plb-adjust-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.plb .plb-adjust-cell--ico { grid-area: ico; color: var(--tl-dim); }
-.plb .plb-adjust-caption { font: 500 var(--fs-caption)/1.3 var(--font); letter-spacing: 0; color: var(--tl-dim); }
-.plb .plb-adjust-cell--reset { grid-area: reset; justify-content: flex-end; }
-.plb .plb-adjust-pick { grid-area: pick; min-width: 0; }
-.plb .plb-adjust-fields { grid-area: fields; min-width: 0; }
 /* Narrow: only the chosen field's slider shows; the rest keep their ids in the DOM. */
-.plb .plb-adjust-fields .tl-slider:not(.is-chosen) { display: none; }
-.plb .plb-adjust .tl-pills--block .tl-pill { min-width: 0; padding-inline: 6px; white-space: nowrap; }
-.plb .plb-adjust-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 /* The mark on a field that has been moved off zero: a 6px dot in the ink colour. */
-.plb .plb-adjust-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--tl-ink); }
 
 /* One field: "label  reset  value" over the track. */
-.plb .plb-adjust .tl-slider--rich {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "k r v" "t t t";
-  align-items: center;
-  gap: 2px 6px;
-}
-.plb .plb-adjust .tl-slider-k { grid-area: k; font: 500 13px/1.3 var(--font); letter-spacing: 0; color: var(--tl-dim); }
-.plb .plb-adjust .tl-slider-track { grid-area: t; position: relative; display: block; min-width: 0; }
-.plb .plb-adjust .tl-slider-reset { grid-area: r; }
-.plb .plb-adjust .tl-slider-v { grid-area: v; }
-.plb .plb-adjust .tl-slider input[type="range"] { width: 100%; display: block; touch-action: none; }
 /* The track is a 20px pill and the thumb is 22px (44px under a finger: the
    control itself is 44px tall there, tool-layout.css). */
-.plb .plb-adjust .tl-slider input[type="range"]::-webkit-slider-runnable-track { height: var(--plb-sl-track); }
-.plb .plb-adjust .tl-slider input[type="range"]::-webkit-slider-thumb {
-  box-sizing: border-box;
-  width: var(--plb-sl-thumb);
-  height: var(--plb-sl-thumb);
-  margin-top: calc((var(--plb-sl-track) - var(--plb-sl-thumb)) / 2);
-}
-.plb .plb-adjust .tl-slider input[type="range"]::-moz-range-track { height: var(--plb-sl-track); }
-.plb .plb-adjust .tl-slider input[type="range"]::-moz-range-thumb {
-  width: var(--plb-sl-thumb);
-  height: var(--plb-sl-thumb);
-  box-sizing: border-box;
-}
 /* The control is taller than the drawn track (a 24px touch target, 44px on a
    finger), so a ring on the control floats off the slider. The ring is drawn on
    the track itself instead, hugging the pill that is visibly focused. The
    track's pill radius is on its base rule in tool-layout.css. Each engine's
    track is its own rule: a selector the browser cannot parse drops the list. */
 /* The slider ring is the shared ink ring (--focus-ink) on the track: tests/user-sim/143 pins it. */
-.plb .plb-adjust .tl-slider input[type="range"]:focus { outline: none; box-shadow: none; }
-.plb .plb-adjust .tl-slider input[type="range"]:focus::-webkit-slider-runnable-track {
-  outline: 2px solid var(--focus-ink);
-  outline-offset: 2px;
-}
-.plb .plb-adjust .tl-slider input[type="range"]:focus::-moz-range-track {
-  outline: 2px solid var(--focus-ink);
-  outline-offset: 2px;
-}
 /* The centre mark at 0, drawn on the track itself so the thumb passes over it: a white
    hairline with a dark edge each side, placed with the same inset the thumb travels.
    --tl-tick is the rest value's position along the track, 0 to 1. */
-.plb .plb-adjust .tl-slider input[type="range"] {
-  --plb-tick-x: calc(var(--plb-sl-thumb) / 2 + (100% - var(--plb-sl-thumb)) * var(--tl-tick, .5));
-  --plb-tick: linear-gradient(90deg, transparent calc(var(--plb-tick-x) - 2px), rgba(0,0,0,.45) calc(var(--plb-tick-x) - 2px), rgba(0,0,0,.45) calc(var(--plb-tick-x) - 1px), rgba(255,255,255,.92) calc(var(--plb-tick-x) - 1px), rgba(255,255,255,.92) calc(var(--plb-tick-x) + 1px), rgba(0,0,0,.45) calc(var(--plb-tick-x) + 1px), rgba(0,0,0,.45) calc(var(--plb-tick-x) + 2px), transparent calc(var(--plb-tick-x) + 2px));
-}
-.plb .plb-adjust .tl-slider input[type="range"]::-webkit-slider-runnable-track { background: var(--plb-tick), var(--tl-track, var(--v3-rowhc)); }
-.plb .plb-adjust .tl-slider input[type="range"]::-moz-range-track { background: var(--plb-tick), var(--tl-track, var(--v3-rowhc)); }
 /* Cool / Warm under the ends of the Temperature track. In the bar's bottom
    padding, so the four fields keep one height. */
-.plb .plb-adjust .tl-slider-ends {
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-  display: flex;
-  justify-content: space-between;
-  font: 500 12px/14px var(--font);
-  color: var(--tl-dim);
-  pointer-events: none;
-}
 /* The readout: 13px, ink, tabular, and a button that turns into a number field. */
-.plb .plb-adjust .tl-slider-v {
-  min-width: max(3.25ch, 24px);
-  height: 24px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--btn-radius);
-  background: none;
-  font: 560 13px/22px var(--font);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  text-align: right;
-  color: var(--tl-ink);
-  box-sizing: border-box;
-}
-.plb .plb-adjust .tl-slider-v--btn { cursor: text; transition: border-color 120ms ease, background-color 120ms ease; }
-.plb .plb-adjust .tl-slider-v--input { width: 5.5ch; border-color: var(--tl-ink); background: var(--tl-card); text-align: right; -moz-appearance: textfield; appearance: textfield; }
-.plb .plb-adjust .tl-slider-v--input::-webkit-inner-spin-button { -webkit-appearance: none; }
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-adjust .tl-slider-v--btn:hover { border-color: var(--tl-hair); background: var(--tl-card); }
-}
-.plb .plb-adjust .tl-slider-v:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 1px; }
 /* The degree sign hangs outside the digit column: zero width, drawn past the
    right edge into the padding, so Hue's digits end where the other values' do. */
-.plb .plb-adjust .plb-deg { display: inline-block; width: 0; overflow: visible; }
-.plb .plb-adjust-field--edited .tl-slider-v { font-weight: 640; }
 /* Reset for one field: shown only while it is off zero, but always laid out so
    the label row never reflows under the pointer. */
-.plb .plb-adjust .tl-slider-reset {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--btn-radius);
-  background: none;
-  color: var(--tl-dim);
-  cursor: pointer;
-  transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease;
-}
-.plb .plb-adjust .tl-slider-reset:disabled { opacity: 0; pointer-events: none; }
-.plb .plb-adjust .tl-slider-reset:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 1px; }
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-adjust .tl-slider-reset:hover { color: var(--tl-ink); background: var(--tl-card); }
-}
-@media (pointer: coarse) {
-  .plb .plb-adjust .tl-slider-reset { width: 44px; height: 44px; margin-block: -10px; }
-  /* The readout is right-aligned text on no fill, so a 44px-wide box keeps the
-     digits where they were; only the track gives up the width. */
-  .plb .plb-adjust .tl-slider-v { min-width: 44px; min-height: 44px; margin-block: -10px; line-height: 42px; }
-}
 /* Laid out while idle so the bar does not reflow on the first nudge. */
-.plb .plb-adjust-reset.is-idle { visibility: hidden; }
 
 /* Pill mode: the pills already name the field, so the row is track, reset, value. Room under the track for Cool / Warm. */
-@container plb-adjust (width < 720px) {
-  .plb .plb-adjust .tl-slider--rich { grid-template-areas: "t r v"; padding-bottom: 14px; }
-  .plb .plb-adjust .tl-slider-k { display: none; }
-}
-@container plb-adjust (width >= 720px) {
-  .plb .plb-adjust-pick { display: none; }
-  .plb .plb-adjust-bar { grid-template-areas: "ico reset" "fields fields"; }
-  .plb .plb-adjust .plb-adjust-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 28px; }
-  .plb .plb-adjust .plb-adjust-fields .tl-slider:not(.is-chosen) { display: grid; }
-}
-@container plb-adjust (width >= 1040px) {
-  .plb .plb-adjust-bar {
-    grid-template-columns: 7.5rem minmax(0, 1fr) auto;
-    grid-template-areas: "ico fields reset";
-    max-width: 1560px;
-    margin-inline: auto;
-    align-items: start;
-  }
-  .plb .plb-adjust-cell--ico { flex-direction: column; align-items: flex-start; gap: 4px; }
-  .plb .plb-adjust-cell--reset { align-self: center; }
-  .plb .plb-adjust .plb-adjust-fields { gap: 20px 32px; }
-}
 
-/* Phone, 600px and below: the bar is pinned to the foot of the screen so the
-   swatches stay in view while a slider moves. It rides above the Save bar (and
-   the tab bar under it), clear of the safe area, and the board reserves its
-   height (--plb-adjust-h, measured in PaletteBuilder.jsx) so the last swatch
-   row is never underneath it. Landscape phones under 480px tall keep the bar in
-   the page: a pinned bar there would be most of the screen. */
-@media (max-width: 600px) and (min-height: 480px) {
-  html:not(.bkit-on) .plb .plb-adjust {
-    position: fixed;
-    inset-inline: 0;
-    bottom: calc(var(--tool-dock-bottom, 0px) + var(--plb-dock-h, 0px));
-    z-index: 45;
-    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
-    box-shadow: 0 -1px 0 var(--tl-hair), 0 -8px 16px -12px rgba(0, 0, 0, .25);
-  }
-  html:not(.bkit-on).has-tool-dock .plb .plb-adjust { --plb-dock-h: var(--tool-dock-h); }
-  html:not(.bkit-on):not(.has-tool-dock) .plb .plb-adjust { padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
-  /* A focused swatch action scrolls clear of the pinned bar, not just the tab bar or dock under it. */
-  html:not(.bkit-on):has(.plb .plb-adjust) { scroll-padding-bottom: calc(var(--plb-adjust-h, 0px) + var(--tool-dock-bottom, 0px) + 8px + env(safe-area-inset-bottom, 0px)); }
-  html:not(.bkit-on).has-tool-dock:has(.plb .plb-adjust) { scroll-padding-bottom: calc(var(--plb-adjust-h, 0px) + var(--tool-dock-h, 0px) + var(--tool-dock-bottom, 0px) + 8px); }
-  html:not(.bkit-on) .plb .tl-body { padding-bottom: calc(var(--plb-adjust-h, 150px) + 8px); }
-  html:not(.bkit-on).has-tool-dock .plb .tl-body { padding-bottom: calc(var(--plb-adjust-h, 150px) + var(--tl-dock-h, 0px) + var(--tool-dock-bottom, 0px) + 8px); }
-  /* Head and pills are the bar's own furniture; one row each, kept tight. */
-  .plb .plb-adjust-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "pick pick" "fields reset";
-    gap: 2px 8px;
-  }
-  /* The "Adjusts every colour" caption row goes; the bar's aria-label keeps the
-     description. Pills, then the chosen slider with its readout and Reset all. */
-  .plb .plb-adjust-cell--ico { display: none; }
-  .plb .plb-adjust-cell--reset .tl-btn { min-height: 44px; margin-block: -10px; padding-inline: 10px; font-size: 13px; white-space: nowrap; }
-  .plb .plb-adjust .tl-slider--rich { padding-bottom: 0; row-gap: 0; }
-  /* Cool / Warm sit in the free band under the track, inside the 44px touch row. */
-  .plb .plb-adjust .tl-slider-ends { top: calc(100% - 13px); line-height: 12px; }
-  .plb .plb-adjust .tl-slider-track { align-self: center; }
-  html:not(.bkit-on) .plb .plb-adjust { padding-top: 4px; }
-  html:not(.bkit-on):not(.has-tool-dock) .plb .plb-adjust { padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
-  html:not(.bkit-on).has-tool-dock .plb .plb-adjust { padding-bottom: 4px; }
-}
-/* Toasts lift by the bar at every width, so one never covers a slider. */
-html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
-@media (max-width: 600px) and (min-height: 480px) {
-  html.has-tool-dock:not(.bkit-on):has(.plb .plb-adjust) body .toast {
-    bottom: calc(var(--tool-dock-bottom) + var(--tool-dock-h) + var(--plb-adjust-h, 0px) + 12px + var(--toast-lift));
-  }
-  html:not(.has-tool-dock):not(.bkit-on):has(.plb .plb-adjust) body .toast {
-    bottom: calc(var(--plb-adjust-h, 0px) + 12px + var(--toast-lift) + env(safe-area-inset-bottom, 0px));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-adjust :is(.tl-slider-v--btn, .tl-slider-reset) { transition: none !important; }
-}
-:where(html[data-reduced-motion="true"]) .plb .plb-adjust :is(.tl-slider-v--btn, .tl-slider-reset) { transition: none !important; }
 .plb .plb-picker-evidence:empty { margin: 0; }
 /* Undo and redo: two of the toolbar's round icon buttons, held close together. */
-.plb .plb-history { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 
 /* ── Floating panels: Suggest / Explore, History, Save or share ──────────── */
 .plb .plb-float {
@@ -673,7 +361,6 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
 }
 .plb .plb-float-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .plb .plb-float-head .plb-menu-title { margin: 0; }
-.plb .plb-galpopup-head .plb-pop-x { margin-left: auto; }
 
 /* Modals sit above the fixed app header (z 120); at z 90 the Preview modal
    would slide under it in landscape. */
@@ -694,18 +381,13 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
     gap: 14px;
   }
   .plb .plb-col-tools { position: static; display: flex; gap: 8px; order: 0; }
-  .plb .plb-col-quick { display: none; }
-  .plb .plb-tool--quick { display: none; }
   .plb .plb-ramp { display: none; }
-  .plb .plb-col-body { flex: 1; min-width: 0; gap: 4px; order: 1; }
   /* Room for two lines of name, always. A two-word name that does not fit the
      narrow body wraps, and which colours are on the board is random per load, so
      without the reserve a row was 19px taller on some loads. The name sits on the
      hex, as a one-line name always did. */
   .plb .plb-name { display: grid; align-content: end; min-height: 2.4em; }
-  .plb .plb-aa { margin-top: 0; order: 2; align-self: center; white-space: nowrap; }
   .plb .plb-tool--more { opacity: 1; }
-  .plb .plb-gap { display: none; }
   .plb .plb-add {
     flex: 1 1 100%;
     min-height: 56px;
@@ -736,90 +418,31 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
 }
 
 @media (pointer: coarse) {
-  .plb .plb-tool { width: 44px; height: 44px; }
   .plb .plb-hex { min-height: 44px; margin-block: -10px; }
   /* A title never shows on touch, so the hex carries a dotted underline: the
      usual cue that a value can be tapped (here, to copy it). */
   .plb .plb-hex { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .plb .plb-float .plb-menu-item,
-  .plb .plb-float .plb-varrow-main,
   .plb .plb-float button.plb-varrow { min-height: 44px; }
-  .plb .plb-ctx-item { min-height: 44px; }
-  .plb .plb-swapdir { min-height: 44px; }
 }
 /* The on-show quick tools follow the no-hover query, so a no-hover device with
    a fine pointer gets 44px targets too. Phones keep the sizing above. */
-@media (min-width: 768px) and (hover: none), (min-width: 768px) and (pointer: coarse) {
-  .plb .plb-tool { width: 44px; height: 44px; }
-}
 
-:where(html[data-reduced-motion="true"]) .plb .plb-tool,
-:where(html[data-reduced-motion="true"]) .plb .plb-add,
-:where(html[data-reduced-motion="true"]) .plb .plb-col--in { transition: none !important; animation: none !important; }
-:where(html[data-reduced-motion="true"]) .plb .plb-tool:active { transform: none !important; }
+:where(html[data-reduced-motion="true"]) .plb .plb-add { transition: none !important; animation: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-tool,
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-add,
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-col--in { transition: none !important; animation: none !important; }
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-tool:active { transform: none !important; }
+  :where(html:not([data-reduced-motion="false"])) .plb .plb-add { transition: none !important; animation: none !important; }
 }
 @media (forced-colors: active) {
   .plb .plb-col,
   .plb .plb-ramp-bar,
   :is(.plb, .tl-sheet-layer) .plb-seedchip-sw { forced-color-adjust: none; }
-  .plb .plb-tool--on { outline: 2px solid Highlight; }
 }
 
 /* ── Colour values: the six notations of one swatch, from its "..." menu. It is
    a .plb-tintpop too, so it takes that panel's anchoring and dismissal. ───── */
-.plb .plb-valpop { width: 312px; padding: 10px 12px 12px; }
-.plb .plb-val-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-.plb .plb-val-row {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 32px;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-}
-.plb .plb-val-k {
-  font-family: var(--font);
-  font-size: var(--fs-caption);
-  letter-spacing: normal;
-  color: color-mix(in srgb, var(--tl-ink) 68%, var(--tl-card));
-}
-.plb .plb-val-v {
-  min-width: 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--tl-ink);
-  background: none;
-  padding: 0;
-  overflow-wrap: anywhere;
-}
-.plb .plb-val-copy {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--tl-soft);
-  cursor: pointer;
-}
-.plb .plb-val-copy:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 0; }
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-val-copy:hover { background: var(--tl-card2); color: var(--tl-ink); }
-}
 @media (pointer: coarse) {
-  .plb .plb-val-row { grid-template-columns: 44px minmax(0, 1fr) 44px; }
-  .plb .plb-val-copy { width: 44px; height: 44px; }
   /* The close button of this panel and of the tints panel it is built on. */
   .plb .plb-tintpop .plb-pop-x { width: 44px; height: 44px; }
-}
-@media (max-width: 767px) {
-  .plb .plb-valpop { width: calc(100% - 24px); }
 }
 
 /* ── Nearest named colours: the closest entry of each colour system for one
@@ -1044,7 +667,6 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
 /* ── Preview: a main action, quiet (hairline) but in full ink so it reads
    ahead of the other quiet buttons without a second accent fill. It is always
    labelled: on a phone it is not on the row at all (an Extra tools row). ──── */
-.plb .tl-btn.plb-preview-btn { font-weight: 600; color: var(--tl-ink); }
 
 /* ── Suggest and Explore: one docked panel beside the board ────────────────────
    Rows, not cards: a name line over a strip of equal chips, so chip n of every
@@ -1366,33 +988,6 @@ html[data-reduced-motion="true"] .plb-coach { animation-name: plb-coach-fade; }
 }
 
 /* ── Hex row: the copy button, and a small edit button that opens the colour editor ── */
-.plb .plb-hex-row { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
-.plb .plb-hex-edit {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--btn-radius);
-  background: none;
-  color: var(--plb-ink, currentColor);
-  opacity: .6;
-  cursor: pointer;
-  transition: opacity .14s ease, background-color .16s ease;
-}
-.plb .plb-hex-edit--on { opacity: 1; }
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-hex-edit:hover { opacity: 1; background: color-mix(in srgb, var(--plb-anti, #fff) 28%, transparent); }
-}
-.plb .plb-hex-edit:focus-visible { opacity: 1; outline: 2px solid #fff; outline-offset: 0; box-shadow: 0 0 0 4px rgba(10, 10, 11, .9); }
-@media (pointer: coarse) {
-  .plb .plb-hex-edit { width: 44px; height: 44px; margin-block: -10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-hex-edit { transition: none !important; }
-}
-:where(html[data-reduced-motion="true"]) .plb .plb-hex-edit { transition: none !important; }
 
 /* ── The shortcuts list ── */
 .plb .plb-keys { display: grid; gap: 0; margin: 0; padding: 0; }
