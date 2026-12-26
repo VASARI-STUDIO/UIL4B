@@ -27,7 +27,7 @@ export const KIT_FILES = [
   { id: 'web', name: 'Website', use: 'A web page and its fonts, in a zip', draw: 'M3 4.5h18v15H3zM3 9h18' },
 ]
 
-export function KitCards({ kitId, onKit, isPro, loading, offline, tries }) {
+export function KitCards({ kitId, onKit, isPro, loading, offline, tries, shape }) {
   // The kit the person has just picked: its outline turns once. The one already picked on opening stays still.
   const [fresh, setFresh] = useState('')
   if (loading) {
@@ -44,7 +44,7 @@ export function KitCards({ kitId, onKit, isPro, loading, offline, tries }) {
           <span className="xk-ring">
             <span className="xk-im">
               {[k.sample.lead, ...k.sample.three].map((n, i) => (
-                <SamplePicture key={`${n}${tries}`} box offline={offline} loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
+                <SamplePicture key={`${n}${tries}`} box offline={offline} ask={kitId + shape} loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
               ))}
             </span>
           </span>
@@ -86,7 +86,7 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
   const kits = (
     <div className="xk-kits" key="kits">
       <h3 className="xk-lb xk-lb--kit">Kit <span>shown in our brand</span></h3>
-      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} offline={offline} tries={tries} />
+      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} offline={offline} tries={tries} shape={shape} />
     </div>
   )
   const files = (

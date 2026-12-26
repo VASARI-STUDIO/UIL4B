@@ -1182,3 +1182,20 @@ for (const [width, height] of [[390, 664], [1440, 900]]) {
     await expect(panel).toHaveCount(0)
   })
 }
+
+for (const how of ['shape', 'kit']) {
+  test(`sample pages that come back after a change of ${how} fill the kit cards too`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await routeKitPage(page)
+    let fail = true
+    await page.route(SAMPLES, (route) => (fail ? route.fulfill({ status: 503, body: '' }) : route.fallback()))
+    const { panel } = await openExport(page)
+    await expect(stageNote(panel)).toContainText('The sample pages didn’t load.')
+    await expect(panel.locator('.xk-card .xk-blank').first()).toBeAttached()
+    fail = false
+    if (how === 'shape') await shapeTile(panel, 'A4').click()
+    else await kitCard(panel, 'Foundry').click()
+    await expect(stageNote(panel)).toHaveCount(0)
+    await expect(panel.locator('.xk-card .xk-blank')).toHaveCount(0)
+  })
+}
