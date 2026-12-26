@@ -59,6 +59,9 @@
   .grd.tl .grd-sheet-in .grd-stops-sec > .grd-sech { position: sticky; top: 0; z-index: 2; height: 52px; margin: 0; padding-right: 40px; background: var(--ground); }
   /* Drawn order: rows, Colours or Tints, then Keep on Random. */
   .grd.tl .grd-sheet--stops .grd-sheet-in { display: flex; flex-direction: column; }
+  /* The first stop's ring shows over the heading row; its tints sit close enough for their numbers to fit. */
+  .grd.tl .grd-sheet--stops .grd-stops-sec > .grd-sech { clip-path: inset(0 0 4px); }
+  .grd.tl .grd-sheet-in .grd-tn { margin-top: 0; }
   .grd.tl .grd-sheet-in .grd-stops-sec { display: contents; }
   .grd.tl .grd-sheet-in .grd-stops-sec .grd-keeprow, .grd.tl .grd-sheet-in .grd-stops-sec .grd-all { order: 2; flex: none; }
   .grd.tl .grd-sheet-in .grd-stops-sec .grd-sech b { font-size: 18px; }
