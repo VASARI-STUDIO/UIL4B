@@ -2,7 +2,7 @@
 // contrast in place; the other colours sit under it and the controls below.
 // Spacing and the contrast figures have their own spec (149).
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, tintCells, tintRamp, tintHexField, tintOption, tintExport } from './helpers.js'
+import { go, watch, tintCells, tintRamp, tintHexField, tintOption, tintExport } from './helpers.js'
 
 test.describe('Tint workflows', () => {
   test('a designer tunes a scale: steps, curve, lightness and saturation all move it', async ({ page }) => {

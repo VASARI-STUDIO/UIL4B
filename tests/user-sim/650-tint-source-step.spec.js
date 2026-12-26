@@ -2,7 +2,7 @@
 // "Your colour" moves it. Every place that shows the ramp must show the same
 // hexes: the cells, the copied CSS, the Preview view and Palette's tints popover.
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, tintStepButton, tintHexField, tintCells, tintYours, closeTintControls, tintExport, tintOption, tintRamp } from './helpers.js'
+import { go, watch, openTintControls, tintStepButton, tintHexField, tintCells, tintYours, closeTintControls, tintExport, tintOption } from './helpers.js'
 
 const trigger = (page) => tintStepButton(page)
 const hexInput = (page) => tintHexField(page)

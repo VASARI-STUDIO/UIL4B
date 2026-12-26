@@ -146,7 +146,7 @@ test.describe('workbench two-column threshold', () => {
   }, pane)
 
   const cases = [
-    { route: '/color/tint', grid: '.tt .tl-grid', pane: '.tt .tl-main', persona: 'a designer building a tonal ramp' },
+    { route: '/color/tint', grid: '.tn', pane: '.tn-main', persona: 'a designer building a tonal ramp' },
     // Below 1024 the panel stacks above the work and the work has the whole
     // row; from 1024 the panel takes the right-hand column. That one step is
     // the design (fonts build spec, section 3), so the pair that crosses it is
@@ -193,7 +193,7 @@ test.describe('workbench two-column threshold', () => {
   }
 
   test('/color/tint renders all 11 stops inside the panel across 981–1119px', async ({ page }) => {
-    // The page's status bar says "11 stops per scale" at every width. Between
+    // The scale names its steps at every width. Between
     // 981 and 1119 only 8–10 were on screen: the ramp is a horizontal scroller,
     // its cells have a 60px floor, and the two-column flip left it under the
     // 660px the eleven need. The scroll hint that would at least have admitted
@@ -202,7 +202,7 @@ test.describe('workbench two-column threshold', () => {
     watch(page, 'a designer reading the dark end of a tonal ramp')
     await page.setViewportSize({ width: 981, height: 900 })
     await go(page, '/color/tint')
-    await expect(page.locator('.tt-cols').first()).toBeVisible()
+    await expect(page.locator('.tn-scale')).toBeVisible()
     await settle(page)
 
     const missing = []
@@ -210,12 +210,12 @@ test.describe('workbench two-column threshold', () => {
       await page.setViewportSize({ width, height: 900 })
       await page.waitForTimeout(140)
       const hidden = await page.evaluate(() => {
-        const ramp = document.querySelector('.tt-cols')
+        const ramp = document.querySelector('.tn-scale')
         const r = ramp.getBoundingClientRect()
-        const cells = [...ramp.querySelectorAll('.tt-cell')]
+        const cells = [...ramp.querySelectorAll('.tn-c')]
         return {
           total: cells.length,
-          out: cells.filter((c) => c.getBoundingClientRect().right > r.right + 0.5).length,
+          out: cells.filter((c) => { const b = c.getBoundingClientRect(); return b.right > r.right + 0.5 || b.bottom > r.bottom + 0.5 }).length,
         }
       })
       expect(hidden.total, `the ramp should render 11 stops at ${width}px`).toBe(11)
