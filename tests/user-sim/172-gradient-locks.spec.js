@@ -27,7 +27,7 @@ import { openRandomSettings, closeRandomSettings, openGeometry, pressableSize } 
 //   .grd .grd-iconbtn { width: 44px } removed from coarse     -> "the lock buttons are 44px on a finger"
 //   a lock row given its own height (a new row)               -> "toggling every lock does not change the page height"  (also the 768 case)
 import { test, expect } from './base.js'
-import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const PALETTE = ['#2F6BFF', '#E0784E', '#3FAFA0', '#0B0C0E', '#F7F7F4']

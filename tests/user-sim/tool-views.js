@@ -3,14 +3,6 @@
 // Checker. Specs that test those features open the view first with these.
 import { expect } from './base.js'
 
-/** The page's own toolbar's More button opens a sheet on a phone; a row of buttons does not. */
-async function viaMore(page, name) {
-  await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true }).click()
-  const sheet = page.getByRole('dialog', { name: 'More' })
-  await expect(sheet).toBeVisible()
-  await sheet.getByText(name, { exact: true }).first().click()
-}
-
 /** Opens Presets on the Gradient tool (toolbar button, or More on a phone). Returns its group. */
 export async function openPresets(page) {
   const list = page.getByRole('group', { name: 'Presets', exact: true })

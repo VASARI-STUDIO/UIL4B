@@ -20,7 +20,7 @@ test('each stop row\'s swatch is a colour-picker trigger for that stop', () => {
   // Phones and computers share one picker. It opens for everyone; a gallery gradient asks for Pro at the
   // first colour change, because updateStops guards before it changes anything.
   assert.equal([...src.matchAll(/<GradientPickPanel \{\.\.\.pickProps\} \/>/g)].length, 2)
-  const open = src.match(/const openPick = \(i, key\) => \{([\s\S]*?)\n  \}\n/)
+  const open = src.match(/const openPick = \(i, key\) => \{([\s\S]*?)\n {2}\}\n/)
   assert.ok(open, 'found openPick')
   assert.doesNotMatch(open[1], /guardEdit/)
   assert.match(src, /onChange: \(hex\) => updateStops\(targetsFor\(activeStop\), \{ color: hex \}\)/)

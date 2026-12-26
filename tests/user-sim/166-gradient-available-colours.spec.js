@@ -1,4 +1,4 @@
-import { closeRandomSettings, openRandomSettings, pressableSize } from './gradient-controls.js'
+import { openRandomSettings, pressableSize } from './gradient-controls.js'
 // /create/gradient: the Colours section (`.grd-paint-sec`), in the side panel from 768 and in the Stops sheet on a phone.
 //
 // A chip press paints the highlighted stop (the "target"), then the target moves to

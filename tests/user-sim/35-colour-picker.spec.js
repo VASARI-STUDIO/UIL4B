@@ -16,7 +16,7 @@
 // tests/unit/recent-colors.test.js. What needs a browser is that the picker is
 // wired to both.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, openGradientControls, openTintControls } from './helpers.js'
+import { chooseMenuOption, go, watch } from './helpers.js'
 
 const ROUTE = '/create/tint'
 const TRIGGER = '.cpk-trigger'
@@ -24,9 +24,12 @@ const PANEL = '.cpk-pop'
 const FIELD = '.cpk-hex'
 const FORMAT = '.cpk-format'
 
+// Tint paints its colour across the scale; the button that opens the picker is a pencil.
+const scaleColours = (page) => page.locator('.tn-scale .tn-c').evaluateAll((els) => els.map((n) => getComputedStyle(n).backgroundColor))
+
 async function openPicker(page) {
   await go(page, ROUTE)
-  await openTintControls(page)
+  await page.locator('.tn-scale').waitFor()
   await page.locator(TRIGGER).first().click()
   await expect(page.locator(PANEL)).toBeVisible()
 }
@@ -89,8 +92,8 @@ test.describe('colour picker', () => {
 
   test('the notation dropdown rewrites the field without changing the colour', async ({ page }) => {
     await openPicker(page)
-    const swatch = page.locator('.cpk-trigger-chip').first()
-    const before = await swatch.evaluate(el => getComputedStyle(el).backgroundColor)
+    const before = await scaleColours(page)
+    expect(before.length, 'the scale was read').toBeGreaterThan(10)
 
     await expect(page.locator(FIELD)).toHaveValue(/^#[0-9a-f]{6}$/i)
     await chooseMenuOption(page, page.locator(FORMAT), 'rgb')
@@ -99,7 +102,7 @@ test.describe('colour picker', () => {
     await expect(page.locator(FIELD)).toHaveValue(/^hsl\(\d+ \d+% \d+%\)$/)
 
     // A lens, not a second value: the colour itself never moved.
-    expect(await swatch.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(before)
+    expect(await scaleColours(page)).toEqual(before)
   })
 
   test('typing any notation is accepted whatever the dropdown says', async ({ page }) => {
@@ -107,8 +110,7 @@ test.describe('colour picker', () => {
     // Still on hex, pasting rgb — the case of someone copying out of devtools.
     await page.locator(FIELD).fill('rgb(67 56 224)')
     await page.locator(FIELD).press('Enter')
-    await expect.poll(() => page.locator('.cpk-trigger-chip').first()
-      .evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(67, 56, 224)')
+    await expect.poll(() => scaleColours(page)).toContain('rgb(67, 56, 224)')
   })
 
   test('an unreadable value snaps back instead of destroying the colour', async ({ page }) => {
