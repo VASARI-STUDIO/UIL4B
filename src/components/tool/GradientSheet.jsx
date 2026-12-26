@@ -4,16 +4,17 @@ import ToolIcon from './ToolIcon'
 // Least picture left above a sheet, by sheet.
 const LEAST = { stops: 148, code: 148, shape: 190, random: 140, pick: 160 }
 // Where a tall sheet may end: under one of these, never through it.
-const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row'
+const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row, .grd-shuf-row, .grd-pool'
 
 function capFor(kind) {
   const h = window.innerHeight
-  const least = h < 500 ? 84 : h < 640 ? (kind === 'pick' ? 136 : 116) : LEAST[kind] || 148
-  return Math.max(160, h - 160 - least)
+  const least = h < 500 ? 84 : h < 640 ? (kind === 'pick' ? 168 : 116) : LEAST[kind] || 148
+  // The picker hides the colour bar, so it may stand that much taller.
+  return Math.max(160, h - (kind === 'pick' ? 172 : 160) - least)
 }
 
 /** The phone's one sheet. It sits under the picture and bar, which shrink and stay in view. */
-export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef, foot, children, ...rest }) {
+export default function GradientSheet({ sheetRef, kind, title, aside, onClose, bodyRef, foot, children, ...rest }) {
   const inner = useRef(null)
   const [height, setHeight] = useState(null)
   useLayoutEffect(() => {
@@ -46,6 +47,7 @@ export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef,
     <div ref={sheetRef} className={`grd-sheet grd-sheet--${kind}`} style={height ? { height } : undefined} role="dialog"
       aria-label="Gradient controls" tabIndex={-1} {...rest}>
       {title && <p className="grd-sheet-t">{title}</p>}
+      {aside}
       <button type="button" className="grd-sheet-x" aria-label="Close controls" onClick={onClose}><ToolIcon name="x" size={18} /></button>
       <div className="grd-sheet-body" ref={bodyRef}><div ref={inner} className="grd-sheet-in">{children}</div></div>
       {foot && <div className="grd-sheet-foot">{foot}</div>}

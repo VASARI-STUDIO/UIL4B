@@ -585,7 +585,7 @@ const USE_OPTIONS = [{ value: '', label: 'Any' }, { value: 'background', label: 
 // The Random section: what Random makes. Hue, Tone and Colours are free; More options
 // holds Use and Base colour (Pro, shown locked to a free account) and the old Type and
 // Stops filters. Its status line speaks the summary after a press.
-function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coarse, chips, poolColours, toast, summary, lockedType, lockedStops, panel = false, onFreeType }) {
+function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coarse, chips, poolColours, toast, summary, lockedType, lockedStops, panel = false, moreAway = false, onFreeType }) {
   const [pickOpen, setPickOpen] = useState(false)
   const live = livePool(filters.pool, poolColours)
   const set = (patch) => setFilters((f) => ({ ...f, ...patch }))
@@ -677,15 +677,16 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
         onBlocked={(o) => toast?.(o.reason, 'error')}
         onChange={(v) => { set({ source: v }); setPickOpen(v === 'picked' && live.length < 2 ? true : v === 'picked' ? !pickOpen : false) }}
       >
-        {panel && palettePoor && filters.source !== 'picked' && <p className="grd-gen-help">Make a palette with two or more colours to use Palette.</p>}
+        {panel && !moreAway && palettePoor && filters.source !== 'picked' && <p className="grd-gen-help">Make a palette with two or more colours to use Palette.</p>}
       </RadioRow>
       {pool}
+      {moreAway && filters.source === 'picked' && live.length < 2 && <p className="grd-shuf-hint">Tick two or more colours.</p>}
       {moreOpen && (
         <div id="grd-gen-more" className="grd-gen-extra">
           {panel ? <>{typeAndStops}{useAndBase}</> : <>{useAndBase}{typeAndStops}<p className="grd-shuf-hint">{hint}</p></>}
         </div>
       )}
-      {panel && more}
+      {panel && !moreAway && more}
       <div className="sr-only" role="status">{summary}</div>
     </ToolSection>
   )
@@ -974,21 +975,31 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const opener = useRef(sheetBtn)
   // Which phone sheet is open: null, 'stops', 'shape', 'random', 'code', 'fill' or 'presets'.
   const [sheet, setSheet] = useState(null)
-  const sheetOpen = !!sheet
+  // A phone shows the colour picker in the sheet, wherever it was opened from. Following `inner`
+  // keeps it open on the same stop when the phone turns.
+  const phonePick = phoneBar && !!inner?.startsWith('pick')
+  const sheetOpen = !!sheet || phonePick
   const closeSheet = useCallback(() => { setSheet(null); setInner(null) }, [])
+  // Closing a picker that was opened from Stops goes back to Stops, on the swatch it came from.
+  const backSheet = useCallback(() => {
+    if (sheet === 'stops' && inner?.startsWith('pick')) {
+      setInner(null)
+      requestAnimationFrame(() => sheetRef.current?.querySelector(`[data-opens="${inner}"]`)?.focus())
+    } else closeSheet()
+  }, [sheet, inner, closeSheet])
   // Escape in a text or number field answers the field first (revert, keep focus) and the sheet stays
   // open; the field is then "armed", so the next Escape closes the sheet. While a field is focused and
   // not armed, the sheet is not an Escape layer, so the key reaches the field instead of the layer.
   const [inField, setInField] = useState(false)
   const [escArmed, setEscArmed] = useState(false)
   const escTarget = useRef(null)
-  useEscapeLayer(sheetOpen && phoneBar && !(inField && !escArmed), closeSheet)
+  useEscapeLayer(sheetOpen && phoneBar && !(inField && !escArmed), backSheet)
   useEffect(() => { if (!sheetOpen) { setInField(false); setEscArmed(false) } }, [sheetOpen])
-  useToolSheet(sheetOpen && phoneBar, closeSheet, { ref: sheetRef, escape: false, keep: '.grd-pbar, .grd .tl-main, .grd-pmsg, .toast' })
+  useToolSheet(sheetOpen && phoneBar, backSheet, { ref: sheetRef, escape: false, keep: '.grd-pbar, .grd .tl-main, .grd-pmsg, .toast' })
   useEffect(() => {
     // Fill style and Presets have already focused their chosen tile.
     if (sheetOpen) { if (!sheetRef.current?.contains(document.activeElement)) sheetRef.current?.querySelector('button')?.focus() }
-    else if (sheetWas.current) opener.current.current?.focus()
+    else if (sheetWas.current && phoneBar) opener.current.current?.focus()
     sheetWas.current = sheetOpen
   }, [sheetOpen])
   const [drawingFill, setDrawingFill] = useState(false)
@@ -2245,6 +2256,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const openPick = (i, key) => {
     if (!guardEdit()) return
     if (!(multi && picked.includes(i))) selectOnly(i)
+    // The tag is redrawn once the sheet closes, so it is looked up when focus goes back.
+    if (phoneBar && !sheet) opener.current = { get current() { return document.querySelector('.grd .grd-stag') } }
     setInner(key)
   }
   const frameCap = STARTER_COLOURS.length
@@ -2265,7 +2278,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       summary={randomSummary}
       lockedType={lockedType}
       lockedStops={lockedStops}
-      panel={!phoneBar}
+      panel
+      moreAway={phoneBar}
       onFreeType={() => toggleGeometryLock('type')}
     />
   )
@@ -2275,7 +2289,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     setSheet(sheet === kind ? null : kind)
   }
   const stopsWord = type === 'Mesh' && stops.length < 6 ? 'Points' : 'Stops'
-  const picking = phoneBar && sheet && inner?.startsWith('pick')
+  const pickTitle = multi && !(isMesh && stops.length < 6) ? 'Selected colours' : `${panelName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop, isMesh)} colour`
+  const pickProps = {
+    title: pickTitle, value: (stops[activeStop] || stops[0]).color, groups: pickGroups, onClose: () => setInner(null),
+    onChange: (hex) => updateStops(targetsFor(activeStop), { color: hex }),
+  }
   const onType = (t) => { if (t !== type && guardEdit()) { beginEdit(false); setType(t) } }
   const shapeProps = {
         angle: Math.round(angle),
@@ -2374,9 +2392,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       )}
       drill={inner?.startsWith('pick') ? {
         key: inner,
-        body: <GradientPickPanel title={multi && !(isMesh && stops.length < 6) ? 'Selected colours' : `${panelName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop, isMesh)} colour`}
-          value={(stops[activeStop] || stops[0]).color} groups={pickGroups} onClose={() => setInner(null)}
-          onChange={(hex) => updateStops(targetsFor(activeStop), { color: hex })} />,
+        body: <GradientPickPanel {...pickProps} />,
       } : inner === 'fill' ? {
         key: 'fill',
         body: <GradientFillPanel strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} onClose={() => setInner(null)} />,
@@ -2524,7 +2540,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         <ToolMain>
           <GradientStage
             ref={stageRef}
-            handlesHidden={handlesHidden || (phoneBar && ['code', 'fill', 'presets'].includes(sheet))}
+            handlesHidden={handlesHidden || (phoneBar && ['random', 'code', 'fill', 'presets'].includes(sheet))}
             onHandlesHidden={(next) => {
               const off = typeof next === 'function' ? next(handlesHidden) : next
               setHandlesHidden(off)
@@ -2555,22 +2571,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             onAngle={changeAngle}
             onPoint={(i, patch) => editArtwork(i, patch, 'position')}
             onSpread={(i, size) => editArtwork(i, { size }, 'size')}
-            renderTag={(i, children) => (!phoneBar ? (
-              <button type="button" className="grd-stag" data-opens="pick-tag" aria-expanded={inner === 'pick-tag'}
+            renderTag={(i, children) => (
+              <button type="button" className="grd-stag" data-opens="pick-tag" aria-expanded={inner === 'pick-tag'} title="Change colour"
                 aria-label={`${stopName(labelFor(stops[i].color, roleDesign), stops, i)}, ${stops[i].color.toUpperCase()} at ${Math.round(stops[i].position)}%. Change colour`}
                 onClick={() => openPick(i, 'pick-tag')}>{children}</button>
-            ) : (
-              <ColorPickerPop
-                value={stops[i].color}
-                ariaLabel={`${stopName(labelFor(stops[i].color, roleDesign), stops, i)}, ${stops[i].color.toUpperCase()} at ${Math.round(stops[i].position)}%. Change colour`}
-                onChange={(hex) => updateStop(i, { color: hex.toUpperCase() })}
-                triggerClassName="grd-stag"
-                triggerChildren={children}
-                triggerProps={{ title: 'Change colour' }}
-                portal
-                popClassName="grd-cpk-pop"
-              />
-            ))}
+            )}
           >
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
             {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName || presetNameFor(stops), type)} />}
@@ -2610,25 +2615,23 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         {widePanel}
       </ToolGrid>
       {phoneBar && !sheetOpen && copiedNote}
-      {phoneBar && sheet && (
-        <GradientSheet key={sheet} sheetRef={sheetRef} kind={picking ? 'pick' : sheet} bodyRef={scrollCue} onClose={closeSheet}
-          title={{ shape: 'Shape', random: 'Random settings', code: 'Code', fill: 'Fill style', presets: 'Presets' }[sheet]}
-          foot={sheet === 'code' && <button type="button" className="tl-btn tl-btn--accent" onClick={copyCode}>{copied ? 'Copied' : `Copy ${fmtLabel}`}</button>}
+      {phoneBar && sheetOpen && (
+        <GradientSheet key={phonePick ? 'pick' : sheet} sheetRef={sheetRef} kind={phonePick ? 'pick' : sheet} bodyRef={scrollCue} onClose={backSheet}
+          title={phonePick ? pickTitle : { shape: 'Shape', random: 'Random settings', code: 'Code', fill: 'Fill style', presets: 'Presets' }[sheet]}
+          aside={!phonePick && sheet === 'random' && <button type="button" className="grd-textbtn grd-sheet-more" aria-expanded={moreOpen} aria-controls="grd-gen-more" onClick={toggleMore}>{moreOpen ? 'Fewer options' : 'More options'}</button>}
+          foot={!phonePick && sheet === 'code' && <button type="button" className="tl-btn tl-btn--accent" onClick={copyCode}>{copied ? 'Copied' : `Copy ${fmtLabel}`}</button>}
           onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
           onBlur={() => setInField(false)}
           onInput={() => setEscArmed(false)}
           onKeyDown={(e) => { if (e.key === 'Escape' && isEditingField(e.target)) setEscArmed(true); else onPanelKey(e) }}>
-          {sheet === 'stops' && (
+          {phonePick && <GradientPickPanel {...pickProps} />}
+          {!phonePick && sheet === 'stops' && (
             <>
-              <Stops {...stopsProps} mesh={type === 'Mesh'} tall renderSwatch={(i, children) => (
-                <ColorPickerPop value={stops[i].color} ariaLabel={`Pick stop ${i + 1} colour`}
-                  onChange={(hex) => updateStops(targetsFor(i), { color: hex.toUpperCase() })}
-                  triggerClassName="grd-sw" triggerChildren={children} portal popClassName="grd-cpk-pop" />
-              )} />
+              <Stops {...stopsProps} mesh={type === 'Mesh'} tall />
               <Paint paint={paintProps} />
             </>
           )}
-          {sheet === 'shape' && (
+          {!phonePick && sheet === 'shape' && (
             <>
               <div className="grd-tabs" role="group" aria-label="Gradient type">
                 {['Linear', 'Radial', 'Conic', 'Mesh'].map((t) => (
@@ -2639,18 +2642,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
               <ShapeRows type={type} {...shapeProps} />
             </>
           )}
-          {sheet === 'random' && <div id="grd-random-settings">{genEl}</div>}
-          {sheet === 'code' && codeEl}
-          {sheet === 'fill' && <GradientFillPanel strip strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />}
-          {sheet === 'presets' && <GradientPresetPanel strip mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} />}
+          {!phonePick && sheet === 'random' && <div id="grd-random-settings" className="grd-rs">{genEl}</div>}
+          {!phonePick && sheet === 'code' && codeEl}
+          {!phonePick && sheet === 'fill' && <GradientFillPanel strip strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />}
+          {!phonePick && sheet === 'presets' && <GradientPresetPanel strip mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} />}
         </GradientSheet>
       )}
       {phoneBar && (messages.message || keepGradients.waiting > 0) && (
-        <div className={`grd-pmsg${sheet ? ' is-over' : ''}`}>
+        <div className={`grd-pmsg${sheetOpen ? ' is-over' : ''}`}>
           <GradientMessages message={messages.message} onDismiss={messages.dismiss} older={keepGradients} />
         </div>
       )}
-      {phoneBar && !sheet && (
+      {phoneBar && !sheetOpen && (
         <GradientPhoneDock
           word={stopsWord} stopsRef={sheetBtn} shapeRef={shapeBtn} open={sheet}
           onStops={() => openSheet('stops')} onShape={() => openSheet('shape', shapeBtn)} type={type} angle={Math.round(angle)}
