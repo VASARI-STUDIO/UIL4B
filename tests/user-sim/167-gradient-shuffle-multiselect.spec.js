@@ -713,16 +713,17 @@ test.describe('selecting several stops at 1440px', () => {
     await expect(selCount(page)).toHaveCount(0)
   })
 
-  test('delete: with all five selected, Delete is off and pressing it removes nothing', async ({ page }) => {
+  test('delete: with all five selected, Delete keeps two and says so', async ({ page }) => {
     await stopSelect(page, 2).click()
     await page.keyboard.press('Control+A')
     await expect(selCount(page)).toHaveText('5 selected')
     const del = underList(page, 'Delete')
-    await expect(del).toHaveAttribute('aria-disabled', 'true')
-    await expect(del).toHaveAttribute('title', 'Needs two stops')
-    await del.evaluate((el) => el.click()) // Playwright will not click an aria-disabled control; a person can
-    await settle(page)
-    await expect(stopRows(page), 'a button that says it is off does not delete').toHaveCount(5)
+    // The live page deletes down to two as well, so the button must not look switched off.
+    await expect(del).not.toHaveAttribute('aria-disabled')
+    await expect(del).toHaveAttribute('title', 'Keeps two stops')
+    await del.click()
+    await expect(stopRows(page)).toHaveCount(2)
+    await expect.poll(() => said(page)).toContain('A gradient needs at least two stops.')
   })
 
   test('the Delete key with all five selected keeps two, with the reason announced', async ({ page }) => {
@@ -1306,7 +1307,10 @@ async function shapeOf(page) {
     // From 768 the list is as tall as its rows, so it is compared between readings with the same number of stops.
     const rows = document.querySelectorAll('.grd-st').length
     const part = on === 'random' ? { gen: h('.grd-gen') } : { paint: h('.grd-paint-sec'), [`list of ${rows}`]: h('.grd-lst') }
-    if (sheet != null && on === 'stops') Object.assign(part, { sheet, picture: h('.grd-canvas') })
+    // Selecting adds rows under the list and the sheet makes room for them, so it is compared between readings
+    // with the same rows: painting must not move it, and Done must give the height back.
+    const under = document.querySelectorAll('.grd-stops-sec .grd-all, .grd-stops-sec .grd-keeprow').length
+    if (sheet != null && on === 'stops') Object.assign(part, { [`sheet with ${under} rows under the list`]: sheet, [`picture with ${under} rows under the list`]: h('.grd-canvas') })
     return { on, whole, part }
   })
 }
@@ -1315,6 +1319,19 @@ function ledger(page) {
   return {
     async mark(step) {
       await settle(page)
+      // The phone sheet eases to its new height, so read it once it has stood still for ten frames.
+      await page.evaluate(() => new Promise((done) => {
+        let last = null
+        let still = 0
+        const look = () => {
+          const now = document.querySelector('.grd-sheet')?.getBoundingClientRect().height ?? 0
+          still = now === last ? still + 1 : 0
+          last = now
+          if (still >= 10) done()
+          else requestAnimationFrame(look)
+        }
+        look()
+      }))
       rows.push({ step, ...(await shapeOf(page)) })
     },
     get count() { return rows.length },

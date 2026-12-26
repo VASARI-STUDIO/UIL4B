@@ -1,7 +1,7 @@
 // GRADIENT ON A PHONE: SMALL FAULTS.
 //
 // 1. One Copy says "Copied" once: on the button, with one hidden status for a screen reader and no
-//    toast. A refused clipboard still toasts.
+//    toast. A refused clipboard says so once, with the way to the code.
 // 2. In the full preview on a narrow phone, the scene picker shows the scene's name.
 // 3. Opening "Random settings" on a short phone does not scroll the page.
 // 4. In the phone preview, the text check's panel leaves "More below" free to tap.
@@ -51,14 +51,19 @@ test.describe('Gradient copy on a phone', () => {
     await expect(page.locator('.toast').filter({ hasText: 'Copied' })).toHaveCount(0)
   })
 
-  test('a refused clipboard still says so', async ({ page }) => {
+  test('a refused clipboard says so once and offers the code', async ({ page }) => {
     await arrive(page, 'a designer whose browser refuses the clipboard')
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('refused')) }, configurable: true })
       document.execCommand = () => false
     })
     await page.locator('.grd-dock-copy').click()
-    await expect(page.locator('.toast').filter({ hasText: 'Failed to copy' })).toBeVisible()
+    await expect(page.locator('.grd-msg-text')).toHaveText('Couldn’t copy. Copy it from the code.')
+    await expect(page.locator('.toast.show'), 'one message, not two').toHaveCount(0)
+    await page.getByRole('button', { name: 'See the code' }).click()
+    await expect(page.locator('.grd-sheet .grd-code-text')).toBeVisible()
+    await page.locator('.grd-sheet-foot').getByRole('button', { name: /^Copy/ }).click()
+    await expect(page.locator('.grd-msg-text')).toHaveText('Couldn’t copy. Select the code.')
   })
 })
 

@@ -774,7 +774,7 @@ test.describe('the code well Copy button', () => {
     await expect(page.locator('.grd-copy-note')).toHaveText(['Copied'])
   })
 
-  test('a refused clipboard shows the error toast and does not claim it copied', async ({ page }) => {
+  test('a refused clipboard says to select the code, once, and does not claim it copied', async ({ page }) => {
     watch(page, 'designer whose clipboard is blocked')
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -784,9 +784,19 @@ test.describe('the code well Copy button', () => {
     })
     await go(page, HANDOFF)
     await copyBtn(page).click()
-    await expect(page.getByText(/Couldn’t copy|Failed to copy|Copy failed/)).toBeVisible()
+    await expect(page.locator('.grd-msg')).toHaveText('Couldn’t copy. Select the code.')
+    await expect(page.locator('.toast.show'), 'one message, not two').toHaveCount(0)
     await expect(copyBtn(page)).toHaveAccessibleName('Copy CSS')
     await expect(copyBtn(page)).not.toHaveClass(/is-copied/)
+
+    // With another panel over the code, the message offers the way to it.
+    await page.locator('.grd-fill-trigger:visible').click()
+    await expect(well(page)).toHaveCount(0)
+    await copyBtn(page).click()
+    await expect(page.locator('.grd-msg-text')).toHaveText('Couldn’t copy. Copy it from the code.')
+    await page.getByRole('button', { name: 'See the code' }).click()
+    await expect(tab(page, 'CSS')).toBeFocused()
+    await expect(page.locator('.grd-code-text')).toBeInViewport()
   })
 
   // MUTATION: see the header ("onCodeKeyDown").
@@ -823,6 +833,30 @@ test.describe('the code well Copy button', () => {
     await tab(page, 'CSS').focus()
     await page.keyboard.press('Control+c')
     await expect.poll(() => readClipboard(page)).toBe(CSS_SNIPPET)
+  })
+
+  test('Ctrl+C on the Copy button copies the snippet, but selected text wins', async ({ page }) => {
+    watch(page, 'keyboard designer on the Copy button')
+    await grantClipboard(page)
+    await go(page, HANDOFF)
+    await page.evaluate(() => navigator.clipboard.writeText('sentinel'))
+    await copyBtn(page).focus()
+    await page.keyboard.press('Control+c')
+    await expect.poll(() => readClipboard(page)).toBe(CSS_SNIPPET)
+
+    await page.evaluate(() => {
+      const range = document.createRange()
+      const text = document.createTreeWalker(document.querySelector('.grd-code-text code'), NodeFilter.SHOW_TEXT).nextNode()
+      range.setStart(text, 0)
+      range.setEnd(text, 4)
+      window.getSelection().removeAllRanges()
+      window.getSelection().addRange(range)
+    })
+    const picked = await page.evaluate(() => window.getSelection().toString())
+    expect(picked).toHaveLength(4)
+    await expect(copyBtn(page)).toBeFocused()
+    await page.keyboard.press('Control+c')
+    await expect.poll(async () => (await readClipboard(page)).trim(), 'the browser copied the selection').toBe(picked.trim())
   })
 
   test('Ctrl+C with a selection leaves the browser’s own copy alone', async ({ page }) => {
