@@ -18,7 +18,8 @@
   letter-spacing: -.02em;
   text-wrap: balance;
 }
-.hp-h:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
+/* It takes focus only when a link lands here, so no box is drawn round it. */
+.spectrum.spectrum-home .hp-h:is(:focus, :focus-visible) { outline: none; }
 /* Each figure keeps at least the width of its own number, so when text is enlarged a figure moves to the next line and
    never runs into its neighbour. Every one has its rule on the left; the list starts that much further left and the first
    rule on each line is clipped off. */
