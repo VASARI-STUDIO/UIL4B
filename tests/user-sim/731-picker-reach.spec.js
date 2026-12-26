@@ -1,7 +1,7 @@
 // The colour picker on phones: every control stays on the visible part of the
 // screen, upright, on its side, with large text and with a keyboard up.
 import { test, expect } from './base.js'
-import { go, watch, openGradientControls, openTintControls } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 import { openPaletteTools } from './palette-helpers.js'
 
 const SIZES = [[390, 664], [390, 600], [320, 568], [844, 390], [568, 320]]
@@ -32,8 +32,8 @@ const TOOLS = {
   },
   Tint: {
     url: '/create/tint',
+    // The pencil sits on your own step, so nothing is opened first.
     async open(page) {
-      await openTintControls(page)
       await trigger(page).click()
     },
   },

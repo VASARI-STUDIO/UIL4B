@@ -114,7 +114,7 @@ test('the step sheet on a phone copies the step', async ({ page, context }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(hex)
 })
 
-for (const [width, height] of [[768, 1024], [1440, 900]]) {
+for (const [width, height] of [[768, 1024], [1280, 900], [1440, 900]]) {
   test(`${width}: the picker leaves the scale uncovered and closes back to the pencil`, async ({ page }) => {
     await open(page, width, height)
     const pencil = page.getByRole('button', { name: 'Pick your colour' })
@@ -126,9 +126,23 @@ for (const [width, height] of [[768, 1024], [1440, 900]]) {
       const [a, b] = [await picker.boundingBox(), await page.locator('.tn-scale').boundingBox()]
       return Math.round(Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x))
     }).toBeLessThanOrEqual(0)
+    // Under the tool bar and inside the window.
+    const p = await picker.boundingBox()
+    const bar = await page.getByRole('group', { name: 'Tint actions' }).boundingBox()
+    expect(p.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1)
+    expect(p.y + p.height).toBeLessThanOrEqual(height)
+    expect(p.x + p.width).toBeLessThanOrEqual(width)
     await picker.getByRole('button', { name: 'Close' }).click()
     await expect(picker).toHaveCount(0)
     await expect(pencil).toBeFocused()
+  })
+}
+
+// The field has no text content, so it needs its own check that the code is not clipped.
+for (const [width, height] of [[320, 600], [390, 664]]) {
+  test(`${width}x${height}: your whole hex shows in its field`, async ({ page }) => {
+    await open(page, width, height)
+    await expect.poll(() => tintHexField(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
   })
 }
 
@@ -164,5 +178,69 @@ for (const [width, height] of [[320, 568], [390, 600]]) {
       await own.scrollIntoViewIfNeeded()
       await whole(own, 'your own step')
     }
+  })
+}
+
+for (const width of [320, 360, 390, 480, 640, 768, 900, 1024, 1280, 1440, 1920]) {
+  test(`${width}px: the tool bar is one row, on screen, with More and Copy or save`, async ({ page }) => {
+    await open(page, width, 900)
+    const bar = page.getByRole('group', { name: 'Tint actions' })
+    const row = await bar.evaluate((el) => {
+      const kids = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0)
+      const mids = kids.map((r) => r.top + r.height / 2)
+      return { spread: Math.max(...mids) - Math.min(...mids), right: Math.max(...kids.map((r) => r.right)), height: el.getBoundingClientRect().height }
+    })
+    expect(row.spread).toBeLessThanOrEqual(4)
+    expect(row.right).toBeLessThanOrEqual(width)
+    expect(row.height).toBeLessThan(72)
+    await whole(bar.getByRole('link', { name: 'Back to all tools' }), 'the way back')
+    await whole(bar.getByRole('button', { name: 'More', exact: true }), 'More')
+    // On a phone Copy or save is in the bottom bar, and only there.
+    const save = page.getByRole('button', { name: 'Copy or save' })
+    await expect(save).toHaveCount(1)
+    await whole(save, 'Copy or save')
+    await expect(bar.getByRole('button', { name: 'Copy or save' })).toHaveCount(width < 768 ? 0 : 1)
+  })
+}
+
+// Is the middle of the control what a finger would meet there?
+const onTop = (locator) => locator.evaluate((el) => {
+  const r = el.getBoundingClientRect()
+  return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+})
+
+for (const width of [390, 360]) {
+  test.describe(`the phone bottom bar at ${width}`, () => {
+    test.use({ viewport: { width, height: 780 }, hasTouch: true, isMobile: true })
+
+    test('sits above the tab bar, is 44px tall, and a toast clears it', async ({ page }) => {
+      await open(page, width, 780)
+      const save = page.getByRole('button', { name: 'Copy or save' })
+      const adjust = page.locator('#tn-adjust')
+      const tabs = page.locator('.pnav-tabs')
+      const top = (await tabs.boundingBox()).y
+      for (const button of [adjust, save]) {
+        const b = await button.boundingBox()
+        expect(b.height).toBeGreaterThanOrEqual(44)
+        expect(b.y + b.height).toBeLessThanOrEqual(top)
+        expect(await onTop(button)).toBe(true)
+      }
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail: { message: 'Copied to the clipboard', type: 'success' } })))
+      const toast = page.locator('.toast.show')
+      await expect(toast).toBeVisible()
+      await expect.poll(async () => {
+        const t = await toast.boundingBox()
+        return Math.round(t.y + t.height - (await save.boundingBox()).y)
+      }).toBeLessThanOrEqual(0)
+    })
+
+    test("the tab bar's Menu sheet covers it", async ({ page }) => {
+      await open(page, width, 780)
+      const save = page.getByRole('button', { name: 'Copy or save' })
+      expect(await onTop(save)).toBe(true)
+      await page.locator('.pnav-tabs').getByRole('button', { name: 'You', exact: true }).tap()
+      await expect(page.locator('.pnav-sheet')).toBeVisible()
+      await expect.poll(() => onTop(save)).toBe(false)
+    })
   })
 }

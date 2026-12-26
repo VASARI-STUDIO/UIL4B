@@ -20,7 +20,7 @@
 //   the swatch hit area drops under 44px on a phone           -> "on a phone"
 //   the group row sets its own width and spills the panel     -> "stays inside the panel"
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, openGradientControls } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 const PALETTE = ['#e4572e', '#17bebb', '#ffc914']
 // A Success the person chose; the untouched defaults show no Semantic group.
@@ -39,7 +39,7 @@ const TOOLS = [
   {
     name: 'Tint',
     route: '/create/tint',
-    trigger: (page) => page.getByRole('button', { name: 'Pick base colour 1', exact: true }),
+    trigger: (page) => page.getByRole('button', { name: 'Pick your colour', exact: true }),
   },
   {
     name: 'Gradient',
@@ -53,7 +53,6 @@ const open = async (page, tool, width, height, value) => {
   await page.setViewportSize({ width, height })
   await seed(page, value)
   await go(page, tool.route)
-  if (tool.route === '/create/tint') await openTintControls(page)
   if (tool.route === '/create/gradient') await openGradientControls(page)
   const trigger = tool.trigger(page)
   await trigger.click()
@@ -101,13 +100,16 @@ for (const tool of TOOLS) {
         await mine.click()
         await expect(mine).toHaveAttribute('aria-pressed', 'true')
         await expect(panel.locator('.cpk-hex')).toHaveValue('#17bebb')
-        await expect.poll(() => shownColour(trigger)).toBe('rgb(23, 190, 187)')
+        // Tint's trigger is a pencil with no swatch: the colour shows in your step's field.
+        if (tool.route === '/create/tint') await expect(page.locator('.tn .tn-entry input')).toHaveValue(/^#17bebb$/i)
+        else await expect.poll(() => shownColour(trigger)).toBe('rgb(23, 190, 187)')
 
         await success.click()
         await expect(success).toHaveAttribute('aria-pressed', 'true')
         await expect(mine).toHaveAttribute('aria-pressed', 'false')
         await expect(panel.locator('.cpk-hex')).toHaveValue('#10b981')
-        await expect.poll(() => shownColour(trigger)).toBe('rgb(16, 185, 129)')
+        if (tool.route === '/create/tint') await expect(page.locator('.tn .tn-entry input')).toHaveValue(/^#10b981$/i)
+        else await expect.poll(() => shownColour(trigger)).toBe('rgb(16, 185, 129)')
       })
 
       test('an empty palette shows no "Your palette" group', async ({ page }) => {

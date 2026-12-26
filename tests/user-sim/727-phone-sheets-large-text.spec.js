@@ -83,17 +83,18 @@ for (const [width, height] of SIZES) {
     test('Tint: the controls and the dock stay on screen', async ({ page }) => {
       watch(page, 'someone with large phone text making tints')
       await go(page, '/create/tint')
-      await page.getByRole('button', { name: 'Controls', exact: true }).click()
-      await expect(page.locator('.tt-sheet')).toBeVisible()
       await doubleText(page)
-      expect(await faults(page.locator('.tt-sheet'))).toEqual([])
-      expect(await cutValues(page.locator('.tt-hex-input'))).toEqual([])
-      expect(await faults(page.locator('.tl-dock'))).toEqual([])
-      for (const name of ['Add a colour', 'Import from palette', 'Controls', /Copy or save/]) {
+      expect(await cutValues(page.locator('.tn .tn-entry input'))).toEqual([])
+      expect(await faults(page.locator('.tn-foot'))).toEqual([])
+      for (const name of ['Add a colour', 'More', 'Adjust', /Copy or save/]) {
         const box = await page.getByRole('button', { name }).first().boundingBox()
         expect(box.x, String(name)).toBeGreaterThanOrEqual(0)
         expect(box.x + box.width, String(name)).toBeLessThanOrEqual(width)
       }
+      await page.getByRole('button', { name: 'Adjust', exact: true }).click()
+      await expect(page.locator('.tn .tf-panel')).toBeVisible()
+      await doubleText(page)
+      expect(await faults(page.locator('.tn .tf-panel'))).toEqual([])
     })
 
     test('Type Scale: the width choices, the sheet head and Done stay on screen', async ({ page }) => {

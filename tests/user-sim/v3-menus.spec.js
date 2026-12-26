@@ -240,7 +240,7 @@ test.describe('menus at 1440', () => {
 
     await trigger.click()
     await expect(menu).toBeVisible()
-    await page.mouse.click(8, 450) // the blank margin beside the page
+    await page.locator('.tn-ttl').click() // plain words in the tool bar: the scale runs to the edges and copies on a click
     await expect(menu, 'a click outside closes it').toBeHidden()
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await expect(page.locator('#ui-login-title'), 'closing must not run a row (Save to project would open sign-in)').toHaveCount(0)

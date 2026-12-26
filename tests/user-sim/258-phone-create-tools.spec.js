@@ -32,7 +32,7 @@
 //   - move the format list back into `.v3d-empty-formats`: the 3D Converter's
 //     12px floor fails.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, tintCells } from './helpers.js'
 
 const SHOTS = '.claude/scratch/phtools1'
 
@@ -59,7 +59,7 @@ const audit = (page) => page.evaluate(() => {
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   if (kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar wraps: ' + kids.map((c) => `${name(c)}@${Math.round(mid(c))}`).join(' '))
   // Semantic Colour and Contrast are one-screen frames with no .tl-body: their root is the tool area.
-  const area = document.querySelector('.tl-body, .sc, .cc')
+  const area = document.querySelector('.tl-body, .sc, .cc, .tn')
   // A closed <details> keeps its content laid out (content-visibility), so ask it directly: only the summary shows.
   const inClosedDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary')
   const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') && !inClosedDetails(el) }
@@ -187,37 +187,28 @@ for (const theme of ['light', 'dark']) {
       expect(await page.locator('.v3d-formats-list').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
     })
 
-    test('Tint swatches are 44px or more at 390, in two rows that fill the strip', async ({ page }) => {
+    test('Tint steps are 44px or more at 390 and stay on screen', async ({ page }) => {
       await go(page, '/create/tint')
-      const cells = await page.locator('.tt-cell').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, top: Math.round(r.top), left: r.left, right: r.right } }))
-      expect(cells).toHaveLength(11)
-      for (const c of cells) { expect(c.w).toBeGreaterThanOrEqual(44); expect(c.h).toBeGreaterThanOrEqual(44) }
-      expect(new Set(cells.map((c) => c.top)).size).toBe(2)
-      expect(Math.max(...cells.map((c) => c.right))).toBeLessThanOrEqual(390)
+      await expect(tintCells(page)).toHaveCount(11)
+      const cells = await tintCells(page).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, right: r.right } }))
+      for (const c of cells) { expect(c.w).toBeGreaterThanOrEqual(44); expect(c.h).toBeGreaterThanOrEqual(44); expect(c.left).toBeGreaterThanOrEqual(0); expect(c.right).toBeLessThanOrEqual(390) }
     })
   })
 
   test.describe(`Tint at 768, ${theme}`, () => {
     test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, colorScheme: theme })
 
-    test('Tint at 768 is two columns and holds the floor', async ({ page }) => {
+    test('Tint at 768 puts its controls under the scale and holds the floor', async ({ page }) => {
       watch(page, 'someone using Tint on a tablet')
       await go(page, '/create/tint')
       await expect(page.getByRole('heading', { level: 1, name: 'Tint' })).toBeAttached()
       await page.waitForTimeout(400)
       expect(await audit(page)).toEqual([])
-      const layout = await page.evaluate(() => {
-        const strip = document.querySelector('.tt-cols').getBoundingClientRect()
-        const panel = document.querySelector('.tt-panel').getBoundingClientRect()
-        return { stripRight: strip.right, panelLeft: panel.left, panelTop: panel.top, stripTop: strip.top, stripH: strip.height }
-      })
-      expect(layout.panelLeft).toBeGreaterThanOrEqual(layout.stripRight)
-      expect(Math.abs(layout.panelTop - layout.stripTop)).toBeLessThan(8)
-      // The swatches fill the left column's height down to the chart and notes, so
-      // they are neither a fixed 420px block nor a short strip over empty space.
-      // Measured at 768x1024: 396px. The band allows a few pixels of font drift.
-      expect(layout.stripH).toBeGreaterThan(372)
-      expect(layout.stripH).toBeLessThan(420)
+      const scale = await page.locator('.tn-scale').boundingBox()
+      const controls = await page.getByRole('group', { name: 'Tint controls' }).boundingBox()
+      expect(controls.y).toBeGreaterThanOrEqual(scale.y + scale.height - 1)
+      // The scale keeps most of the screen's height.
+      expect(scale.height).toBeGreaterThan(400)
       await page.screenshot({ path: `${SHOTS}/tint-768-${theme}.png` })
     })
   })

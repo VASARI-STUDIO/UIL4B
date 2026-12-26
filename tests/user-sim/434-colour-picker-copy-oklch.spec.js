@@ -25,10 +25,10 @@
 //   the project groups render after Recent                        -> "project colours come first"
 //   the tools row wraps, or Copy is under 44px on a phone         -> "the tools row"
 import { test, expect } from './base.js'
-import { go, watch, chooseMenuOption, openTintControls } from './helpers.js'
+import { go, watch, chooseMenuOption } from './helpers.js'
 
 const ROUTE = '/create/tint'
-const LABEL = 'Pick base colour 1'
+const LABEL = 'Pick your colour'
 const HINT = 'Couldn’t read that. Try #1A2B3C, rgb(), hsl() or oklch().'
 const OKLCH_SHAPE = /^oklch\(\d{1,3}(\.\d)?% \d(\.\d{1,3})? \d{1,3}(\.\d)?\)$/
 
@@ -46,8 +46,6 @@ const panelOf = (page) => page.getByRole('dialog', { name: LABEL, exact: true })
 
 async function open(page) {
   await go(page, ROUTE)
-  // On a phone the picker trigger sits in Tint's Controls sheet.
-  await openTintControls(page)
   await triggerOf(page).click()
   const panel = panelOf(page)
   await expect(panel).toBeVisible()
@@ -230,7 +228,9 @@ test.describe('colour picker: copy, OKLCH, roving grids', () => {
     const panel = panelOf(page)
     await expect(panel.locator('.cpk-pad')).toBeFocused()
 
-    // Shift+Tab from the pad leaves to the trigger.
+    // The panel's Close stands before the pad, so it takes two steps back to leave.
+    await page.keyboard.press('Shift+Tab')
+    await expect(panel.locator('.cpk-close')).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(panel).toHaveCount(0)
     await expect(trigger).toBeFocused()

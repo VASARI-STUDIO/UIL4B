@@ -1,6 +1,6 @@
 // On a phone, a sheet of controls leaves the thing it changes in sight, and never hides its own main button.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, tintCells, tintRamp } from './helpers.js'
 
 test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
 
@@ -11,23 +11,27 @@ const onTop = (locator) => locator.evaluate((el) => {
   return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
 })
 
-// Seen to fail: take `.tt-sheet-ramp` out of TintTool.jsx, or set the sheet's max-height back to 78dvh.
+// Seen to fail: let the phone's Adjust panel cover the scale.
 test('Tint: the ramp changes in view while its controls are open', async ({ page }) => {
   watch(page, 'someone adjusting tints on a phone')
   await go(page, '/create/tint')
-  await page.locator('.tt-sheet-pill').tap()
-  const ramp = page.locator('.tt-sheet-ramp')
-  await expect(ramp.locator('span')).toHaveCount(11)
+  const cells = tintCells(page)
+  await expect(cells).toHaveCount(11)
+  // The two bottom bar buttons do not touch.
+  const adjust = await box(page.locator('#tn-adjust'))
+  const next = await box(page.getByRole('button', { name: 'Copy or save' }))
+  expect(next.x - adjust.right).toBeGreaterThanOrEqual(8)
+  await page.locator('#tn-adjust').tap()
+  const panel = page.locator('.tn .tf-panel')
+  await expect(panel).toBeVisible()
   const bar = await box(page.locator('.pnav'))
-  expect((await box(page.locator('.tt-sheet'))).y, 'the sheet stays below the site bar').toBeGreaterThanOrEqual(bar.bottom)
-  const colours = () => ramp.locator('span').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor).join())
+  const top = (await box(panel)).y
+  expect(top, 'the panel stays below the site bar').toBeGreaterThanOrEqual(bar.bottom)
+  for (const cell of await cells.all()) expect((await box(cell)).bottom, 'a step runs under the panel').toBeLessThanOrEqual(top + 1)
+  const colours = async () => (await tintRamp(page)).join()
   const before = await colours()
-  await page.locator('.tt-sheet').getByRole('slider', { name: /Lightness/ }).first().press('ArrowRight')
+  await panel.getByRole('slider', { name: 'Lightness' }).press('ArrowRight')
   await expect.poll(colours).not.toBe(before)
-  // The two dock buttons do not touch.
-  const pill = await box(page.locator('.tt-sheet-pill'))
-  const next = await box(page.locator('.tl-dock').getByRole('button', { name: /Copy or save/ }))
-  expect(next.x - pill.right).toBeGreaterThanOrEqual(8)
 })
 
 // Seen to fail: show `.tsc-use` while the sheet is open, or put the sheet's least height back to 300px.
