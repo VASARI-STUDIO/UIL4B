@@ -8,7 +8,7 @@
 .sav:focus{outline:none}
 .sav :is(button,a,input):focus-visible{outline:2px solid var(--sav-ink);outline-offset:2px}
 .sav :is(.sav-mi,.sav-pj):focus-visible{outline-offset:-2px}
-.sav button{font:inherit;color:inherit;cursor:pointer}
+:where(.sav) button{font:inherit;color:inherit;cursor:pointer}
 .sav button:disabled,.sav button[aria-disabled="true"]{cursor:default}
 .sav-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:4px;height:56px;padding-left:12px;background:var(--sav-ground)}
 .sav-head.has-back{padding-left:0}

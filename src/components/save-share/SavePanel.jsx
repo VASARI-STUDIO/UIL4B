@@ -223,7 +223,8 @@ export default function Panel({
     if (signedOut) {
       return <button type="button" className="sav-btn is-fill" data-sav-focus onClick={async () => { if (await onSignIn()) goTo('pick') }}>Log in to save</button>
     }
-    if (saved) {
+    // `current` goes first when the project is deleted in another tab.
+    if (saved && current) {
       return <button type="button" className="sav-btn is-fill" data-sav-focus aria-disabled="true"><Icon name="tick" /> Saved to {current.name}</button>
     }
     if (!current) {

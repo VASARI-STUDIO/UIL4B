@@ -184,6 +184,19 @@ test.describe('saving to the open project', () => {
     await expect(primary(page)).toHaveText('Save to Fernhill Studio')
   })
 
+  test('the saved project being deleted in another tab leaves the panel open with a way to save', async ({ page }) => {
+    await openFernhill(page)
+    await primary(page).click()
+    await expect(primary(page)).toHaveText(/Saved to Fernhill Studio/)
+    await page.evaluate(() => {
+      const all = JSON.parse(localStorage.getItem('vs-projects'))
+      for (const key of Object.keys(all)) all[key] = all[key].filter((p) => p.name !== 'Fernhill Studio')
+      localStorage.setItem('vs-projects', JSON.stringify(all))
+      window.dispatchEvent(new StorageEvent('storage', { key: 'vs-projects' }))
+    })
+    await expect(primary(page)).toHaveText('Save to a project')
+  })
+
   test('the 25th tint set asks, names the oldest, and Cancel, save and Undo are exact', async ({ page }) => {
     // A kept set needs 9, 11 or 13 shades or the app ignores it.
     const ramp = (i) => ({ from: `#2A${(0x10 + i).toString(16).toUpperCase()}8F`, scale: Array(11).fill('#808080'), curve: 0 })
