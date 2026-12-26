@@ -1571,7 +1571,7 @@ export default function Settings({ toast }) {
       <span className={`sub-tier-amount${priceStatus === 'live' || priceStatus === 'loading' || priceStatus === 'retrying' ? '' : ' is-word'}`}>
         <PriceXfade value={canCheckout(priceStatus) ? offer.amountLabel : priceCopy.word} />
       </span>
-      {canCheckout(priceStatus) && <span className="sub-tier-per">a month,</span>}
+      {canCheckout(priceStatus) && <span className="sub-tier-per">a month</span>}
       <span className="sub-tier-sub">
         {canCheckout(priceStatus) ? offer.billedNote : [priceCopy.line1, priceCopy.line2].filter(Boolean).join(' ')}
       </span>
