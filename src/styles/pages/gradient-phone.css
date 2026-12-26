@@ -1,7 +1,7 @@
 /* The phone frame under 768: top row, picture, colour bar, then the bottom row or one sheet. */
 @media (max-width: 767px) {
   .rail-content:has(> .grd) { padding: 0; }
-  .grd.tl { display: flex; flex-direction: column; height: calc(100dvh - 56px - 64px); min-height: 420px; max-width: none; margin: -8px 0 0; padding: 0; overflow: hidden; }
+  .grd.tl { display: flex; flex-direction: column; height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom, 0px)); min-height: 420px; max-width: none; margin: -8px 0 0; padding: 0; overflow: hidden; }
   .grd.tl > .tl-toolbar { display: none; }
   .grd.tl > .tl-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; margin: 0; max-width: none; position: relative; }
   .grd.tl .tl-body > .tl-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; margin: 0; }
