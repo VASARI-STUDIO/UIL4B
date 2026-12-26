@@ -27,7 +27,7 @@
 .sav-say button{padding:0;border:0;background:none}
 .sav-line{height:1px;margin:6px 0;border:0;background:var(--sav-hair)}
 .sav-rowwrap{display:flex;align-items:center;border-radius:12px}
-.sav-mi{display:flex;align-items:center;gap:12px;flex:1;min-width:0;min-height:36px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;font-weight:500;text-decoration:none;color:inherit}
+.sav-mi{display:flex;align-items:center;gap:12px;flex:1;width:100%;min-width:0;min-height:36px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;font-weight:500;text-decoration:none;color:inherit}
 .sav-mi>.sav-label{flex:1;min-width:0}
 .sav-mi>small{font-size:13px;font-weight:400;color:var(--sav-t72)}
 .sav-mi.is-done{color:var(--sav-ok)!important}
@@ -59,6 +59,10 @@
 .sav-code i{display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:4px;vertical-align:-1px;box-shadow:inset 0 0 0 1px var(--sav-hair)}
 .sav-spin{flex:none;width:18px;height:18px;border:1.5px solid currentColor;border-right-color:transparent;border-radius:99px;animation:sav-turn .8s linear infinite}
 @keyframes sav-turn{to{transform:rotate(360deg)}}
+/* The code scrolls in its own box, so its Copy button never leaves the screen. */
+.sav.has-code{display:flex;flex-direction:column;overflow:hidden}
+.sav.has-code>*{flex:none}
+.sav.has-code>.sav-code{flex:0 1 auto;min-height:0}
 @media (hover:hover){
   .sav :is(.sav-x,.sav-mi,.sav-show,.sav-pj):hover,.sav-sizes label:hover{background:var(--sav-row)}
   .sav .sav-btn:not(.is-fill):hover{background:var(--sav-row)}

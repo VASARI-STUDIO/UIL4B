@@ -7,6 +7,7 @@ import { useSaveOver } from '../../contexts/SaveOverContext'
 import { clearPendingSave, stashPendingSave, takePendingSave } from '../../utils/pendingSave'
 import { isNotSavedMessage } from '../../utils/sharedStore'
 import Panel from './SavePanel'
+import { heldWords } from './saveShareModel'
 
 // The Save or share panel every tool shares: save to a project, copy, download, submit.
 //
@@ -32,7 +33,7 @@ export default function SaveShare({
 }) {
   const { user, loading: authLoading } = useAuth()
   const { requireLogin } = useLoginPrompt()
-  const { canSaveProjects, projectCountPending, saveProject } = useProject()
+  const { canSaveProjects, projectCountPending, projectsHeld, saveProject } = useProject()
   const saveOver = useSaveOver()
 
   const [name, setName] = useState('')
@@ -96,14 +97,15 @@ export default function SaveShare({
       const id = saveProject(pending, change ? { patch: change } : {})
       setName('')
       setNewError(null)
-      setNote('')
-      setSaved({ id, name: pending, sig })
+      const held = projectsHeld()
+      setNote(held ? heldWords(pending) : '')
+      setSaved(held ? null : { id, name: pending, sig })
       if (onSaved?.(pending) === true) onOpenChange(false)
       else saveOver.say('Project saved')
     } catch (err) {
       setNewError({ name: pending, message: err?.message || '' })
     }
-  }, [pending, canSaveProjects, projectCountPending, patch, saveProject, saveOver, sig, onSaved, onOpenChange])
+  }, [pending, canSaveProjects, projectCountPending, projectsHeld, patch, saveProject, saveOver, sig, onSaved, onOpenChange])
 
   // A new account is sent to onboarding, which unmounts the page; the stash lets the page
   // reopen the panel with the name when it comes back.

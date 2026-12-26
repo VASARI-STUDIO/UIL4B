@@ -23,6 +23,9 @@ export const replaceQuestion = (plan) => ({
   confirm: plan.replaced.length === 1 ? `Replace ${plan.replaced[0]}` : 'Replace and save',
 })
 
+/** This browser refused to store the save, so it is only in this tab until the account has it. */
+export const heldWords = (name) => `${name} isn’t saved in this browser yet. Keep this tab open until it reaches your account.`
+
 /**
  * Where the popover sits. `anchor` is the button's box. Under it with right edges level; against
  * the right of the screen when it would cover the middle of the work, or when the tool asks.

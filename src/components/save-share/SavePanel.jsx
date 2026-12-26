@@ -5,7 +5,7 @@ import { useSaveOver } from '../../contexts/SaveOverContext'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import useModalDialog from '../../hooks/useModalDialog'
 import useMediaQuery from '../../hooks/useMediaQuery'
-import { asksFirst, hasPart, placePanel, replaceQuestion } from './saveShareModel'
+import { asksFirst, hasPart, heldWords, placePanel, replaceQuestion } from './saveShareModel'
 import { Icon, Spinner } from './icons'
 import RowList, { CodeStep, useRowRunner } from './Rows'
 import './SaveShare.css'
@@ -33,6 +33,7 @@ export default function Panel({
   const [code, setCode] = useState(null) // the row whose code is showing
 
   const goTo = (next) => {
+    onName(name) // the same name, without its error
     setAsking(null)
     setSaid('')
     setStep(next)
@@ -46,6 +47,13 @@ export default function Panel({
   const backRef = useRef(back)
   useEffect(() => { backRef.current = back })
   useCloseOnBack(sheet, () => backRef.current())
+
+  // A new project that saved goes back to the first step, which says so.
+  const wasPending = useRef(false)
+  useEffect(() => {
+    if (wasPending.current && !pending && saved && !newError) setStep('main')
+    wasPending.current = pending
+  }, [pending, saved, newError])
 
   const panelRef = useRef(null)
   useModalDialog(() => backRef.current(), { enabled: sheet, ref: panelRef, back: false })
@@ -135,11 +143,13 @@ export default function Panel({
       setSaid(`You haven’t made any changes yet, so “${project.name}” is still as you saved it.`)
       return
     }
-    onSavedOver(project)
     setStep('main')
+    if (result.status === 'held') { onSavedOver(null); setSaid(heldWords(project.name)); return }
+    onSavedOver(project)
   }
 
   const save = (project) => {
+    onName(name)
     setSaid('')
     setFailed(null)
     const opts = optsFor(project)
@@ -332,7 +342,7 @@ export default function Panel({
       {sheet && <div className="sav-scrim" aria-hidden="true" onPointerDown={onClose} />}
       <div
         ref={panelRef}
-        className="sav"
+        className={codeRow ? 'sav has-code' : 'sav'}
         role="dialog"
         aria-label={title}
         aria-modal={sheet || undefined}
