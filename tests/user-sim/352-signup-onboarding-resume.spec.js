@@ -82,7 +82,7 @@ test('a signed-out buyer on the checkout return signs up, onboards, and is sent 
   expect(doc.email, 'the document is the new buyer\'s').toBe(EMAIL)
   expect(doc.subscription, 'a new account has no plan').toBeUndefined()
 
-  await page.getByRole('link', { name: /^Skip to (checkout|Dashboard)$/ }).click()
+  await page.getByRole('link', { name: 'Skip for now' }).click()
   await expect.poll(() => here(page), { message: 'the buyer resumes where they were headed, not on /projects' }).toBe(RETURN)
   // The return page shows only the last 8 characters of the session id, as
   // "…p_resume" under Confirmation reference; the full id is not in the page. The URL (the `here` check

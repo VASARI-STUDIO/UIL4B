@@ -697,7 +697,7 @@ test.describe('flow 6 — onboarding, by keyboard, and the stashed destination',
     await signIn(page, { plan: 'free', projects: 0, onboarded: false })
     await page.addInitScript(() => { try { sessionStorage.setItem('vs-resume-after-onboarding', '/plans') } catch { /* ignore */ } })
     await go(page, '/onboarding')
-    await page.getByRole('link', { name: 'Skip to Dashboard' }).click()
+    await page.getByRole('link', { name: 'Skip for now' }).click()
     await expect(page).toHaveURL(/\/plans$/)
     expect(await page.evaluate(() => sessionStorage.getItem('vs-resume-after-onboarding')), 'the stash is consumed, not left to fire again').toBeNull()
     await context.close()
