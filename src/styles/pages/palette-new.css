@@ -520,6 +520,7 @@ html[data-large-text] .pal-desk.is-rows .pal-panel .pal-body { height: auto; }
   .plb.pal-desk:has(.pal-ex) .pal-main { flex: 1 1 0; min-height: 0; overflow: hidden auto; }
   .plb.pal-desk .pal-ex { flex: 0 0 min(430px, 55%); width: auto; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: 0 -1px 0 var(--hair); }
   .pal-desk.is-tab .pal-extabs { align-self: flex-start; }
+  .pal-desk.is-tab .pal-expro { flex-direction: row; align-items: center; justify-content: space-between; }
   .pal-desk.is-tab .pal-ex .pal-extabs button { flex: none; padding: 0 18px; }
   .pal-desk:is(.is-tab, .is-ph) .pal-stack, .pal-desk:is(.is-tab, .is-ph) .pal-stack.lib { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
   .pal-desk .pal-exsearch input { font-size: 16px; }
