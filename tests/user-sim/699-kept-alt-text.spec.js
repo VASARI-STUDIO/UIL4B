@@ -122,7 +122,7 @@ test('Clear data empties a second tab, which does not write back', async ({ cont
   await go(settings, '/settings')
   await settings.locator('#settab-data').click()
   await settings.getByRole('button', { name: 'Clear this browser' }).click()
-  await settings.getByRole('button', { name: /confirm/i }).click()
+  await settings.locator('.settings-danger-go').click()
   await expect(page.locator('.alt-row')).toHaveCount(0)
   await addPicture(page)
   await expect.poll(() => stored(page)).toBe(1)

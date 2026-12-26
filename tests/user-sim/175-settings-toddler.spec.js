@@ -11,7 +11,7 @@
 //   · in the email edit flow Enter advances and submits, and a malformed
 //     address is turned away at Next with an inline message;
 //   · in Delete account Escape closes the panel and returns focus to the button
-//     that opened it; in Clear data Escape backs out of Confirm clear;
+//     that opened it; in Clear data Escape backs out of the clear confirmation;
 //   · `javascript:` is refused as a website, inline, and nothing is saved; a
 //     plain https address still saves;
 //   · an emoji-only display name shows the first letter of the email as the
@@ -31,9 +31,9 @@
 //   `currentRef.current?.focus()` removed from PasswordChange        -> "after a wrong current password the focus is on that field ..."
 //   the cleared-name toast text changed                              -> "clearing the display name says ..."
 //   the Escape handler on the email forms removed                    -> "Enter in the email flow ..." (Escape step)
-//   the Escape handler on the Confirm clear pair removed             -> "Escape backs out of Confirm clear"
+//   the Escape handler on the the clear confirmation pair removed             -> "Escape backs out of the clear confirmation"
 //   `checkWebsite` removed from saveWebsite                          -> "javascript: is refused ..."
-//   `initialOf` back to `(name || email || 'U')[0]` in Settings      -> "an emoji-only name ..."
+//   `initialsOf` back to `(name || email || 'U')[0]` in Settings      -> "an emoji-only name ..."
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 
@@ -193,16 +193,16 @@ test.describe('settings, keys', () => {
     await expect(section.locator('#del-confirm-pw')).toHaveValue('')
   })
 
-  test('Escape backs out of Confirm clear', async ({ page }) => {
+  test('Escape backs out of the clear confirmation', async ({ page }) => {
     watch(page, 'a keyboard user backing out of clearing their data')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
     await openSection(page, 'data')
     const section = page.locator('#set-data')
     await section.getByRole('button', { name: 'Clear this browser' }).click()
-    await expect(section.getByRole('button', { name: 'Confirm clear' })).toBeVisible()
+    await expect(section.locator('.settings-danger-go')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(section.getByRole('button', { name: 'Confirm clear' }), 'Escape left Confirm clear armed').toHaveCount(0)
+    await expect(section.locator('.settings-danger-go'), 'Escape left the clear confirmation armed').toHaveCount(0)
     await expect(section.getByRole('button', { name: 'Clear this browser' })).toBeFocused()
   })
 })
@@ -229,10 +229,10 @@ test.describe('settings, website and avatar', () => {
     await expect(row.locator('.settings-row-value')).toHaveText('https://yoursite.example')
   })
 
-  test('an emoji-only name shows the first letter of the email as the avatar initial, not half an emoji', async ({ page }) => {
+  test('an emoji-only name takes the avatar initials from the email, not half an emoji', async ({ page }) => {
     watch(page, 'a person whose name is an emoji')
     const section = await openAccount(page, { displayName: '\u{1F600}' })
     const initial = section.locator('.settings-profile-avatar span').first()
-    await expect(initial).toHaveText('F')
+    await expect(initial).toHaveText('FU')
   })
 })

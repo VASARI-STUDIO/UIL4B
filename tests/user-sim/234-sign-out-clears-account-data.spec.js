@@ -82,7 +82,7 @@ test.describe('sign-out clears the last person\'s data', () => {
     await seed(page, uid)
     await page.locator('#settab-data').click()
     await page.getByRole('button', { name: 'Clear this browser' }).click()
-    await page.getByRole('button', { name: 'Confirm clear' }).click()
+    await page.locator('#set-data .settings-danger-go').click()
     await expect.poll(async () => (await storedKeys(page)).includes('vs-accounts'), { timeout: 8_000 }).toBe(false)
   })
 })

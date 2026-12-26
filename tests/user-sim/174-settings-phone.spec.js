@@ -378,7 +378,7 @@ test.describe('settings: Data buttons stay on one line', () => {
 
       await page.getByRole('button', { name: 'Clear this browser', exact: true }).click()
       const armed = await textLines(page, '#set-data .settings-edit-actions > .btn')
-      expect(armed.map((b) => b.text)).toEqual(['Confirm clear', 'Cancel'])
+      expect(armed.map((b) => b.text)).toEqual(['Clear this browser', 'Cancel'])
       for (const b of armed) expect(b.lines, `"${b.text}" broke onto ${b.lines} lines at ${width}`).toBe(1)
     })
   }
@@ -402,7 +402,7 @@ test.describe('settings: Clear this browser hands focus to Cancel and takes it b
       await expect(cancel).toBeVisible()
       await expect(cancel, 'focus fell to the page when the confirm opened').toBeFocused()
       // Never the destructive one: Enter on it would wipe the browser's data.
-      await expect(page.getByRole('button', { name: 'Confirm clear' })).not.toBeFocused()
+      await expect(page.locator('#set-data .settings-danger-go')).not.toBeFocused()
 
       await page.keyboard.press('Enter')
       await expect(cancel).toHaveCount(0)

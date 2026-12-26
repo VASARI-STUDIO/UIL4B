@@ -97,6 +97,7 @@
 .stg.stg :is(.lang-tile-info, .lang-tile-label) { display: block; flex: 0 1 auto; margin: 0; font: inherit; color: inherit; text-align: center; }
 
 /* fields, edit blocks and messages */
+.stg.stg .settings-row.settings-row--open > .settings-row-main { flex: none; }
 .stg.stg .settings-row--open { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 18px 0 20px; }
 .stg.stg :is(input:not([type="checkbox"]), textarea) { width: 100%; max-width: 440px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--field-line); border-radius: 12px; background: var(--field-fill); color: var(--ink); font: 400 1rem/1.45 var(--font); }
 .stg.stg textarea { min-height: 112px; resize: vertical; }
@@ -137,6 +138,11 @@
   /* Capped by the screen's width so a single long word never leaves it at large text sizes. */
   .stg.stg .stg-title { font-size: min(2.25rem, 13vw); }
   .stg.stg[data-phone-view="section"] .stg-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .stg.stg :is(.stg-status, .stg-fcap) a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -6px; }
+  /* The list pushes the buttons down instead of covering Save. */
+  .stg.stg .settings-suggest { position: static; margin-top: 4px; }
+  /* A long hint stays whole in a narrow field at large text sizes. */
+  .stg.stg .settings-row--open input::placeholder { font-size: min(1em, 5vw); }
   /* Clear of the site bar and the 44px back bar under it, with room for the focus ring. */
   .stg.stg[data-phone-view="section"] .settings-content :is(a, button, input, textarea, h2) { scroll-margin-top: calc(var(--chrome-h) + 64px); }
   .stg.stg .settings-grid { display: block; margin-top: 24px; }
@@ -162,9 +168,10 @@
   .stg.stg .settings-row-main:has(> .settings-row-value) { display: block; }
   .stg.stg :is(.settings-row-main, .toggle-row-info) { flex: 1 1 9rem; }
   .stg.stg .settings-row > :is(button, .btn, a.btn), .stg.stg .toggle-switch { margin-left: auto; }
+  .stg.stg :is(#set-data, #set-support) .settings-row > :is(.btn, a.btn) { margin-left: 0; }
   .stg.stg .settings-row--open > :is(button, .btn) { margin-left: 0; }
   .stg.stg :is(.theme-seg, .lang-grid, .sub-billing-toggle) { flex: 1 1 100%; width: 100%; }
-  .stg.stg :is(.theme-seg-btn, .lang-tile, .sub-billing-toggle button) { flex: 1 1 0; min-width: min-content; min-height: 44px; padding-inline: 8px; }
+  .stg.stg :is(.theme-seg-btn, .lang-tile, .sub-billing-toggle button) { flex: 1 1 0; min-width: max-content; min-height: 44px; padding-inline: 8px; }
   .stg.stg .settings-row--open .settings-edit-actions { flex-direction: column; align-items: stretch; }
   .stg.stg .settings-edit-line { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   .stg.stg .settings-edit-line > :is(input, .settings-suggest-wrap) { flex: none; max-width: none; }

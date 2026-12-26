@@ -43,7 +43,7 @@ import { collectStorage, buildExport, keysToClear } from '../utils/dataExport'
 import { dropAltKept } from '../utils/altTextStore'
 import { dropDrafts } from '../utils/keptValues'
 import { isRememberDevice, setRememberDevice, requestDiscardOnSignOut, cancelDiscardRequest } from '../utils/signOutClear'
-import { initialOf } from '../utils/initials'
+import { initialsOf } from '../utils/initials'
 import { checkWebsite } from '../utils/websiteUrl'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../utils/firebase'
@@ -376,10 +376,8 @@ function FlairPicker({ value, displayName, email, onSave }) {
   return (
     <div ref={panelRef} className="settings-row settings-row--open" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); close() } }}>
       <div className="settings-row-label">Flair</div>
-      <p className="flairpick-hint">A small tag shown next to your name across the community.</p>
-
       <div className="flairpick-preview">
-        <span className="flairpick-preview-label">Preview</span>
+        <span className="flairpick-preview-label">Shows beside your name:</span>
         <UserName name={displayName} email={email} flair={value} bold />
       </div>
 
@@ -389,7 +387,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
           <button
             key={f.id}
             type="button"
-            className={`flair flair--${f.tone} flairpick-chip${f.id === value ? ' is-on' : ''}`}
+            className={`flair flairpick-chip${f.id === value ? ' is-on' : ''}`}
             aria-pressed={f.id === value}
             aria-disabled={busy || undefined}
             onClick={() => choose(f.id)}
@@ -405,7 +403,7 @@ function FlairPicker({ value, displayName, email, onSave }) {
           <button
             key={f.id}
             type="button"
-            className={`flair flair--${f.tone} flairpick-chip${f.id === value ? ' is-on' : ''}`}
+            className={`flair flairpick-chip${f.id === value ? ' is-on' : ''}`}
             aria-pressed={f.id === value}
             aria-disabled={busy || undefined}
             onClick={() => choose(f.id)}
@@ -416,10 +414,10 @@ function FlairPicker({ value, displayName, email, onSave }) {
       </div>
 
       <div className="flairpick-group-label">Earned</div>
-      <p className="flairpick-hint">Awarded automatically for how you show up here. You can’t choose these.</p>
+      <p className="flairpick-hint">You can’t pick these. We give them out.</p>
       <div className="flairpick-grid">
         {earned.map((f) => (
-          <span key={f.id} className={`flair flair--${f.tone} flairpick-chip is-locked`} aria-disabled="true">
+          <span key={f.id} className="flair flairpick-chip is-locked" aria-disabled="true">
             {f.label}
           </span>
         ))}
@@ -1652,7 +1650,7 @@ export default function Settings({ toast }) {
                   {isPhone && s.id === 'account' ? (
                     <>
                       <span className="settings-profile-avatar" aria-hidden="true">
-                        {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : initialOf(userProfile?.displayName, user?.email)}
+                        {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : initialsOf(userProfile?.displayName, user?.email)}
                       </span>
                       <span className="stg-ll"><span className="sr-only">Account </span>{rowValues.account}<span className="stg-lv">{user?.email}</span></span>
                       <Chevron />
@@ -1921,7 +1919,7 @@ export default function Settings({ toast }) {
                     <div className="settings-profile-avatar">
                       {userProfile?.photoURL
                         ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" />
-                        : <span aria-hidden="true">{initialOf(userProfile?.displayName, user.email)}</span>}
+                        : <span aria-hidden="true">{initialsOf(userProfile?.displayName, user.email)}</span>}
                     </div>
                     <div className="stg-photo-actions">
                       {hasCustomPhoto && (
@@ -2137,9 +2135,9 @@ export default function Settings({ toast }) {
                     {exporting ? 'Preparing…' : 'Download my data'}
                   </button>
                 </div>
-                <div className="settings-row">
+                <div className={`settings-row${confirmClear ? ' settings-row--open' : ''}`}>
                   <div className="settings-row-main">
-                    <div className="settings-row-label">This browser</div>
+                    <div className="settings-row-label">{confirmClear ? 'Clear this browser?' : 'This browser'}</div>
                     <div className="settings-row-meta">
                       {user
                         ? 'Removes what’s saved here. What’s in your account stays, and comes back when the page next loads.'
@@ -2159,7 +2157,7 @@ export default function Settings({ toast }) {
                       className="settings-edit-actions settings-edit-actions--tight"
                       onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setConfirmClear(false) } }}
                     >
-                      <button type="button" className="btn btn-s settings-danger-go" onClick={deleteAllData}>Confirm clear</button>
+                      <button type="button" className="btn btn-s settings-danger-go" onClick={deleteAllData}>Clear this browser</button>
                       <button type="button" ref={clearCancelRef} className="btn btn-s" onClick={() => setConfirmClear(false)}>Cancel</button>
                     </div>
                   ) : (

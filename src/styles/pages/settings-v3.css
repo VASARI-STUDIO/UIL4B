@@ -66,11 +66,14 @@
 /* flair */
 .stg.stg .flairpick-hint { font-size: .875rem; color: var(--sec); }
 .stg.stg :is(.flairpick-preview, .flairpick-grid) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
-.stg.stg :is(.flairpick-preview-label, .flairpick-group-label) { font: 500 .875rem var(--font); letter-spacing: normal; text-transform: none; color: var(--sec); }
-.stg.stg .flairpick-chip { font-size: .75rem; }
-.stg.stg button.flairpick-chip { min-height: 44px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
-.stg.stg .flairpick-chip.is-on { box-shadow: 0 0 0 2px var(--ink); }
-.stg.stg .flairpick-chip.is-locked { opacity: .65; }
+.stg.stg .flairpick-preview { gap: 4px 6px; padding: 0; border: 0; background: none; font-size: .9375rem; }
+.stg.stg .flairpick-preview-label { font: 400 .9375rem var(--font); letter-spacing: normal; text-transform: none; color: var(--sec); }
+.stg.stg .flairpick-group-label { margin-top: 8px; font: 500 .9375rem var(--font); letter-spacing: normal; text-transform: none; color: var(--ink); }
+.stg.stg .flairpick-preview .flair { border-color: transparent; background: var(--wash); color: var(--ink); }
+.stg.stg .flairpick-chip { max-width: 100%; white-space: normal; font: 500 .875rem/1.3 var(--font); min-height: 36px; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 999px; background: none; color: var(--ink); }
+.stg.stg button.flairpick-chip { min-height: 44px; cursor: pointer; }
+.stg.stg button.flairpick-chip.is-on { border-color: var(--ink); background: var(--ink); color: var(--raised); }
+.stg.stg .flairpick-chip.is-locked { border-color: transparent; background: var(--wash); color: var(--sec); }
 
 /* pop-ups */
 .stg.stg .stg-scrim { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, black 50%, transparent); }
