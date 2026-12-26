@@ -1,6 +1,6 @@
 // The pure half of the Save or share panel: no DOM, no React.
 import { listNames } from '../../utils/projectOverwrite.js'
-import { hasTints } from '../../utils/projectTints.js'
+import { MAX_KEPT, hasTints } from '../../utils/projectTints.js'
 import { partsPresent } from '../../utils/userHome.js'
 
 /** Does this saved design already hold the part a tool writes? */
@@ -14,14 +14,21 @@ export function hasPart(design, part) {
 /**
  * Ask before writing? The names come from the plan, never from the tool. A design opened from this
  * project and not saved anywhere else since (`own`) saves at once; the message it leaves has Undo.
+ * The one exception is a new tint set that would push out the oldest one.
  */
-export const asksFirst = (plan) => !!plan && !plan.own && plan.replaced.length > 0
+export const asksFirst = (plan) => !!plan && (plan.own ? !!plan.dropped : plan.replaced.length > 0)
 
-export const replaceQuestion = (plan) => ({
-  before: `Replace the ${listNames(plan.replaced)} in `,
-  after: '? Everything else in it stays.',
-  confirm: plan.replaced.length === 1 ? `Replace ${plan.replaced[0]}` : 'Replace and save',
-})
+export const replaceQuestion = (plan) => (plan.own
+  ? {
+    before: '',
+    after: ` is full at ${MAX_KEPT} tint sets. Saving this one removes the oldest, ${plan.dropped.from.toUpperCase()}.`,
+    confirm: 'Save and remove it',
+  }
+  : {
+    before: `Replace the ${listNames(plan.replaced)} in `,
+    after: '? Everything else in it stays.',
+    confirm: plan.replaced.length === 1 ? `Replace ${plan.replaced[0]}` : 'Replace and save',
+  })
 
 /** This browser refused to store the save, so it is only in this tab until the account has it. */
 export const heldWords = (name) => `${name} isn’t saved in this browser yet. Keep this tab open until it reaches your account.`

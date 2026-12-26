@@ -17,14 +17,26 @@ const WIDTH = 340
 export default function Panel({
   onClose, triggerRef, place, startStep, noun, part, patch, picture, projectPicture, has, rows, community,
   signedOut, authLoading, suggested, name, onName, onSaveNew, pending, nameError, newError, note,
-  saved, onSavedOver, onSignIn,
+  savedId, onSavedOver, onSignIn,
 }) {
   const {
-    design, projects, projectsLoading, projectCountKnown, canSaveProjects, atProjectLimit, retryProjects,
+    design, projects, projectsLoading, projectCountKnown, canSaveProjects, atProjectLimit, retryProjects, projectsHeld,
   } = useProject()
   const saveOver = useSaveOver()
   const sheet = useMediaQuery('(max-width: 767px)')
   const current = projects.find((p) => p.id === design?.source?.projectId) || null
+
+  // "Saved to X" is read from the stored project, never remembered: it shows only while X, as
+  // stored, is what is on screen. `savedId` says a save happened here, so a project that was
+  // only opened still offers its button.
+  const readSaved = () => {
+    if (!current || savedId !== current.id || projectsHeld()) return false
+    const plan = saveOver.plan(current, { patch: patch(current) })
+    return !!plan?.unchanged && !plan.empty
+  }
+  const [saved, setSaved] = useState(readSaved)
+  // After every render: `patch` may read what the tool's own effects keep up to date.
+  useEffect(() => { setSaved(readSaved()) })
 
   const [step, setStep] = useState(() => startStep || (suggested && !current ? 'pick' : 'main'))
   const [asking, setAsking] = useState(null) // { id, plan, failed }
@@ -51,9 +63,9 @@ export default function Panel({
   // A new project that saved goes back to the first step, which says so.
   const wasPending = useRef(false)
   useEffect(() => {
-    if (wasPending.current && !pending && saved && !newError) setStep('main')
+    if (wasPending.current && !pending && savedId && !newError) setStep('main')
     wasPending.current = pending
-  }, [pending, saved, newError])
+  }, [pending, savedId, newError])
 
   const panelRef = useRef(null)
   useModalDialog(() => backRef.current(), { enabled: sheet, ref: panelRef, back: false })
@@ -144,7 +156,8 @@ export default function Panel({
       return
     }
     setStep('main')
-    if (result.status === 'held') { onSavedOver(null); setSaid(heldWords(project.name)); return }
+    // A second press finds nothing new to write, yet this browser still hasn't stored the first.
+    if (result.status === 'held' || projectsHeld()) { onSavedOver(null); setSaid(heldWords(project.name)); return }
     onSavedOver(project)
   }
 
@@ -205,7 +218,7 @@ export default function Panel({
       return <button type="button" className="sav-btn is-fill" data-sav-focus onClick={async () => { if (await onSignIn()) goTo('pick') }}>Log in to save</button>
     }
     if (saved) {
-      return <button type="button" className="sav-btn is-fill" data-sav-focus aria-disabled="true"><Icon name="tick" /> Saved to {saved.name}</button>
+      return <button type="button" className="sav-btn is-fill" data-sav-focus aria-disabled="true"><Icon name="tick" /> Saved to {current.name}</button>
     }
     if (!current) {
       return <button type="button" className="sav-btn is-fill" data-sav-focus onClick={() => goTo('pick')}>Save to a project</button>

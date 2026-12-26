@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { droppedRamp } from '../../src/utils/projectTints.js'
 import assert from 'node:assert/strict'
 import { asksFirst, hasPart, placePanel, replaceQuestion } from '../../src/components/save-share/saveShareModel.js'
 
@@ -28,4 +29,21 @@ test('the popover sits under its button, or at the screen edge', () => {
   assert.equal(placePanel({ anchor, width: 340, view }).top, 108)
   assert.equal(placePanel({ anchor, width: 340, view, place: 'screen-edge' }).right, 8)
   assert.equal(placePanel({ anchor: { bottom: 100, right: 500 }, width: 340, view: { width: 768, height: 900 } }).right, 16)
+})
+
+test('a new tint set that would push out the oldest one asks first, and names it', () => {
+  const ramp = (from) => ({ from, scale: Array(11).fill('#808080'), curve: 0 })
+  const full = Array.from({ length: 24 }, (_, i) => ramp(`#0000${(16 + i).toString(16)}`))
+  const project = { keptTints: { ramps: full } }
+  const withNew = { keptTints: { ramps: [...full.slice(1), ramp('#ff5a36')] } }
+  assert.equal(droppedRamp(project, withNew).from, '#000010')
+  // Taking one out by hand, changing nothing, or having room asks nothing.
+  assert.equal(droppedRamp(project, { keptTints: { ramps: full.slice(1) } }), null)
+  assert.equal(droppedRamp(project, project), null)
+  assert.equal(droppedRamp({ keptTints: { ramps: full.slice(1) } }, withNew), null)
+
+  const plan = { own: true, replaced: ['kept tints'], dropped: full[0] }
+  assert.equal(asksFirst(plan), true)
+  assert.match(replaceQuestion(plan).after, /removes the oldest, #000010/)
+  assert.equal(asksFirst({ ...plan, dropped: null }), false)
 })

@@ -41,10 +41,9 @@ export default function SaveShare({
   const [newError, setNewError] = useState(null) // { name, message }
   const [note, setNote] = useState('')
   const [pending, setPending] = useState(null) // a save waiting for the account to reach ProjectContext
-  const [saved, setSaved] = useState(null) // { id, name, sig }
+  const [savedId, setSavedId] = useState(null) // the project last saved from here
   const [startStep, setStartStep] = useState(null) // where a reopened panel starts
 
-  const sig = JSON.stringify(picture ?? null)
   const mountedRef = useRef(true) // the save waits on the sign-in popup; these say what became of the panel meanwhile
   const openRef = useRef(open)
   useEffect(() => {
@@ -99,13 +98,13 @@ export default function SaveShare({
       setNewError(null)
       const held = projectsHeld()
       setNote(held ? heldWords(pending) : '')
-      setSaved(held ? null : { id, name: pending, sig })
+      setSavedId(held ? null : id)
       if (onSaved?.(pending) === true) onOpenChange(false)
       else saveOver.say('Project saved')
     } catch (err) {
       setNewError({ name: pending, message: err?.message || '' })
     }
-  }, [pending, canSaveProjects, projectCountPending, projectsHeld, patch, saveProject, saveOver, sig, onSaved, onOpenChange])
+  }, [pending, canSaveProjects, projectCountPending, projectsHeld, patch, saveProject, saveOver, onSaved, onOpenChange])
 
   // A new account is sent to onboarding, which unmounts the page; the stash lets the page
   // reopen the panel with the name when it comes back.
@@ -175,8 +174,8 @@ export default function SaveShare({
       nameError={nameError}
       newError={failedNew}
       note={note}
-      saved={saved?.sig === sig ? saved : null}
-      onSavedOver={(project) => setSaved(project && { id: project.id, name: project.name, sig })}
+      savedId={savedId}
+      onSavedOver={(project) => setSavedId(project ? project.id : null)}
       onSignIn={() => signIn('')}
     />,
     document.body,
