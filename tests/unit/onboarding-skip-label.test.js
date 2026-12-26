@@ -36,8 +36,8 @@ test('a tool target names the tool, query and hash ignored', () => {
   assert.equal(resumeToolName('/create/palette'), 'Palette')
   assert.equal(resumeToolName('/create/palette?c=14224A'), 'Palette')
   assert.equal(resumeToolName('/create/type-scale#preview'), 'Type Scale')
-  assert.equal(skipLabel('/create/palette?c=14224A'), 'Not now, back to Palette')
-  assert.equal(skipLabel('/create/type-scale'), 'Not now, back to Type Scale')
+  assert.equal(skipLabel('/create/palette?c=14224A'), 'Back to Palette')
+  assert.equal(skipLabel('/create/type-scale'), 'Back to Type Scale')
 })
 
 test('a checkout target keeps the checkout words and is never a tool', () => {

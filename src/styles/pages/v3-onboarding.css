@@ -94,10 +94,10 @@
 .ob-back:active { transform: scale(.97); }
 
 .ob-pairs { align-self: stretch; display: grid; gap: 8px; margin-top: 26px; }
-.ob-pair { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 8px 18px; border-radius: 14px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px var(--ob-line); text-align: left; }
+.ob-pair { display: flex; flex-wrap: wrap; width: 100%; align-items: center; gap: 16px; min-height: 76px; padding: 8px 18px; border-radius: 14px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px var(--ob-line); text-align: left; }
 .ob-pair[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--v3-ink); }
 .ob-pair-ag { flex: none; min-width: 52px; font-size: 1.875rem; line-height: 1; }
-.ob-pair-t { min-width: 0; overflow-wrap: anywhere; }
+.ob-pair-t { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
 .ob-pair-n { display: block; font-size: 1.125rem; line-height: 1.25; }
 .ob-pair-d { display: block; margin-top: 2px; font-size: .875rem; color: var(--ob-quiet); }
 @media (hover: hover) and (pointer: fine) { .ob-pair:hover { background: color-mix(in srgb, var(--v3-raised) 92%, var(--v3-ink)); } }
@@ -168,7 +168,7 @@
 /* ── Below two columns: one column, the preview first ──────────────────────── */
 @media (max-width: 1199px) {
   .ob-main { display: flex; flex-direction: column; align-items: stretch; max-width: 704px; margin: 0 auto; padding: 8px 32px 40px; }
-  .ob-left { padding-top: 16px; }
+  .ob-left { align-self: stretch; padding-top: 16px; }
   .ob-sheet { flex: none; min-height: 0; }
   .ob-pal--full { flex: none; min-height: 200px; }
   .ob-pal--full .ob-col-t { padding: 14px 12px; }
@@ -204,7 +204,7 @@
   .ob-hello { padding: 0; }
   .ob-h1 { font-size: 2rem; }
   .ob-left--b2 .ob-h1, .ob-left--b3 .ob-h1 { margin-top: 12px; }
-  .ob-lead { margin-top: 8px; font-size: 1rem; }
+  .ob-lead { margin-top: 8px; font-size: 1rem; line-height: 1.4; }
   .ob-left--b2 .ob-lead, .ob-left--b3 .ob-lead { margin-top: 4px; }
   .ob-fld { margin-top: 16px; }
   .ob-field { min-height: 52px; }
@@ -223,11 +223,11 @@
   .ob-limit { margin-top: 8px; }
   .ob-status.is-err { margin: 0 0 10px; max-width: none; text-align: left; }
 
-  .ob-spec { grid-template-columns: minmax(0, 1fr) max(84px, 5.25rem); min-height: 182px; border-radius: 14px; }
+  .ob-spec { grid-template-columns: minmax(0, 1fr) max(84px, min(5.25rem, 32%)); min-height: 182px; border-radius: 14px; }
   .ob-right--b3 .ob-spec { min-height: 166px; }
   .ob-spec-in { margin: 14px 14px 10px; }
-  .ob-spec-h { font-size: 1.4375rem; -webkit-line-clamp: 2; }
-  .ob-right--b3 .ob-spec-h { font-size: 1.75rem; }
+  .ob-spec-h { font-size: min(1.4375rem, 9vw); -webkit-line-clamp: 2; }
+  .ob-right--b3 .ob-spec-h { font-size: min(1.75rem, 10vw); }
   .ob-spec-b { margin-top: 6px; font-size: .875rem; line-height: 1.4; }
   .ob-spec-p { margin-top: 6px; font-size: .8125rem; }
   .ob-rail { gap: 30px 14px; height: 56px; padding: 0; }
@@ -237,7 +237,7 @@
   .ob-pal--side .ob-col-t { padding: 6px 8px 0; }
   .ob-right--b3 .ob-pal--side .ob-col-t { padding: 4px 8px 0; }
   .ob-pal--side .ob-col-h, .ob-pal--side .ob-chip { display: none; }
-  .ob-pal--side .ob-col-x { font-size: .75rem; }
+  .ob-pal--side .ob-col-x { font-size: min(.75rem, 4.4vw); }
   .ob-pal--side .ob-shade { border: 0; }
   .ob-pal--side .ob-shade i { height: 7px; }
 
