@@ -14,9 +14,12 @@ const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8').rep
 
 test('each stop row\'s swatch is a colour-picker trigger for that stop', () => {
   const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /ariaLabel=\{`Pick stop \$\{i \+ 1\} colour`\}/)
-  assert.match(src, /triggerClassName="grd-sw"/)
-  assert.match(src, /onChange=\{\(hex\) => updateStops\(targetsFor\(i\), \{ color: hex\.toUpperCase\(\) \}\)\}/)
+  const panel = read('src/components/tool/GradientPanel.jsx')
+  assert.match(panel, /className="grd-sw"[^>]*aria-label=\{`Pick stop \$\{i \+ 1\} colour`\} onClick=\{\(\) => onPick\(i\)\}/)
+  assert.match(src, /onPick: \(i\) => openPick\(i, `pick-\$\{i\}`\),/)
+  // Phones and computers share one picker, and opening it is an edit: a gallery gradient asks for Pro first.
+  assert.equal([...src.matchAll(/<GradientPickPanel \{\.\.\.pickProps\} \/>/g)].length, 2)
+  assert.match(src, /const openPick = \(i, key\) => \{\n\s+if \(!guardEdit\(\)\) return/)
 })
 
 test('the stop row keeps a separate control to select the stop', () => {
