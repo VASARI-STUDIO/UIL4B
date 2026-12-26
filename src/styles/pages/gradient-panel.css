@@ -314,5 +314,6 @@
 .grd .grd-tnl { display: grid; grid-template-columns: repeat(11, 1fr); margin-top: 4px; font-size: 12px; line-height: 18px; text-align: center; color: var(--t72); font-variant-numeric: tabular-nums; }
 .grd .grd-tn-more { display: inline-flex; align-items: center; min-height: 24px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--t72); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .grd .grd-tintpop { position: fixed; z-index: 60; width: min(328px, calc(100vw - 16px)); box-sizing: border-box; padding: 12px; border-radius: 18px; background: var(--ground); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(0, 0, 0, .16); }
-.grd .grd-tintpop-t { padding: 8px 12px 4px; font-size: 13px; font-weight: 500; color: var(--t72); }
+.grd .grd-tintpop-t { padding: 8px 12px 4px; font-size: 13px; line-height: normal; font-weight: 500; color: var(--t72); }
 .grd .grd-tintpop-b { padding: 0 8px 8px; }
+.grd .grd-tintpop .grd-tnl { line-height: normal; }
