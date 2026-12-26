@@ -1430,6 +1430,15 @@ test('an edited kit keeps its large picture, and the picked tab is the light pil
   await expect(card(panel, 'Toolbook').getByText('Edited')).toBeVisible()
   const high = async (kit) => Math.round((await card(panel, kit).locator('.xk-im').boundingBox()).height)
   expect(await high('Toolbook')).toBe(await high('Foundry'))
+  // The "Edited" tag sits over the card's pictures: it never takes a picture's place or size, at any layout of the card.
+  const lead = async (kit) => { const r = await card(panel, kit).locator('.xk-im img').first().boundingBox(); return r && [r.width, r.height].map(Math.round) }
+  for (const [width, height] of [[1440, 900], [1280, 800], [768, 1024], [390, 664]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(() => lead('Toolbook'), { message: `the picture at ${width}` }).toEqual(await lead('Foundry'))
+    const tag = await card(panel, 'Toolbook').getByText('Edited').boundingBox()
+    expect(tag.height, `the tag at ${width}`).toBeLessThan(30)
+    expect(tag.width, `the tag at ${width}`).toBeLessThan(70)
+  }
 })
 
 test.describe('the zoomed page', () => {

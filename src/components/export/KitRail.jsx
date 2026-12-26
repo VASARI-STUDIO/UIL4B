@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { KIT_MENU, samplePageUrl } from '../../config/exportKitMenu'
 import { ContentFields } from './ExportSteps'
+import SamplePicture from './SamplePicture'
 import { FREE_KIT } from '../../data/exportThemes'
 
 // The choices of the Export menu: the file, its shape, Edit content and the four kits. All of them are plain buttons that say what
@@ -26,7 +27,7 @@ export const KIT_FILES = [
   { id: 'web', name: 'Website', use: 'A web page and its fonts, in a zip', draw: 'M3 4.5h18v15H3zM3 9h18' },
 ]
 
-export function KitCards({ kitId, onKit, isPro, loading, edited = [] }) {
+export function KitCards({ kitId, onKit, isPro, loading, edited = [], offline, tries, shape }) {
   // The kit the person has just picked: its outline turns once. The one already picked on opening stays still.
   const [fresh, setFresh] = useState('')
   if (loading) {
@@ -42,10 +43,10 @@ export function KitCards({ kitId, onKit, isPro, loading, edited = [] }) {
         <button key={k.id} type="button" className="xk-card" aria-pressed={k.id === kitId} data-fresh={fresh === k.id ? '' : undefined} onClick={() => { setFresh(k.id); onKit(k.id) }}>
           <span className="xk-ring">
             <span className="xk-im">
-              {edited.includes(k.id) && <span className="xk-em xk-em-card">Edited</span>}
               {[k.sample.lead, ...k.sample.three].map((n, i) => (
-                <img key={n} alt="" decoding="async" loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
+                <SamplePicture key={`${n}${tries}`} box offline={offline} ask={kitId + shape} loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
               ))}
+              {edited.includes(k.id) && <span className="xk-em xk-em-card">Edited</span>}
             </span>
           </span>
           <span className="xk-nm">
@@ -64,7 +65,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, phone, onEdit, edit, onBack, name, project, onRenameState, onEditKit, onEditIntent, edited, note }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, phone, onEdit, edit, onBack, name, project, onRenameState, onEditKit, onEditIntent, edited, note, offline, tries }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -88,7 +89,7 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
   const kits = (
     <div className="xk-kits" key="kits">
       <h3 className="xk-lb xk-lb--kit">Kit <span>shown in our brand</span></h3>
-      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} edited={edited} />
+      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} edited={edited} offline={offline} tries={tries} shape={shape} />
     </div>
   )
   const files = (
