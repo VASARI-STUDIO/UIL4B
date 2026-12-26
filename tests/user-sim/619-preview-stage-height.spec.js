@@ -94,7 +94,7 @@ async function contrastPreview(page) {
 const PREVIEWS = [
   { name: 'Palette', file: 'components/palette/PalettePreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/palette', '.plb-preview-btn') },
   {
-    name: 'Tint', file: 'pages/TintTool.jsx', many: false,
+    name: 'Tint', file: 'components/tint/TintPreviewPane.jsx', many: false,
     open: async (page) => {
       await go(page, '/create/tint')
       await page.getByRole('button', { name: 'Preview', exact: true }).first().click()

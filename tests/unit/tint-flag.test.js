@@ -50,3 +50,17 @@ test('the dark mapping takes the mirrored step and keeps the button', () => {
   assert.equal(dark.hex.button, light.hex.button)
   assert.notEqual(dark.hex.page, light.hex.page)
 })
+
+test('the flag passes only when every text pair the page paints reaches 4.5:1', () => {
+  const pairs = [['text', 'page'], ['text', 'card'], ['head', 'page'], ['head', 'card'], ['darkInk', 'dark'], ['darkSub', 'dark'], ['buttonInk', 'button']]
+  let cardOnly = 0
+  for (let hue = 0; hue < 360; hue += 30) for (const count of [9, 11, 13]) for (const lightness of [-50, 0, 25, 50]) for (const dark of [false, true]) {
+    const r = buildRamp(hue, 0.12, count, 0, { lightness })
+    const { hex } = previewColours(r, count, dark)
+    const short = pairs.filter(([ink, on]) => contrastRatio(hex[ink], hex[on]) < 4.5)
+    assert.equal(tintFlag(r, count, dark).tone, short.length ? 'error' : 'ok', `${hue} ${count} ${lightness} ${dark}`)
+    if (short.length && !short.some(([, on]) => on === 'page')) cardOnly += 1
+  }
+  // The page alone would pass these, so the loop really reaches the card.
+  assert.ok(cardOnly > 0)
+})

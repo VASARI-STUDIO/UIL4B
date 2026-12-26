@@ -113,9 +113,8 @@ test.describe('no tool header restates the path the visitor walked', () => {
 const STRIPS = [
   {
     route: '/create/tint', cls: '.tt-status', h1: 'Tint',
-    // The step count now lives only on the control that sets it: the drawn
-    // "11 steps" pill (D:840).
-    survives: '11 steps',
+    // The step count lives only on the control that sets it: the Steps choice.
+    survives: 'Steps',
   },
   {
     route: '/create/gradient', cls: '.ggn-status', h1: 'Gradient',

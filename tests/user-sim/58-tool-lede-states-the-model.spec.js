@@ -82,9 +82,12 @@ for (const t of NO_LEDE) {
     // POSITIVE CONTROL: the tool mounted, and its h1 is the toolbar label.
     const h1 = page.locator('h1')
     await expect(h1).toHaveText(t.heading)
-    await expect(page.locator('[data-tool-toolbar] h1')).toHaveCount(1)
+    // Tint's one-screen frame keeps the h1 for screen readers, just outside its bar.
+    const bar = t.route === '/create/tint' ? '.tn .tf-bar' : '[data-tool-toolbar]'
+    await expect(page.locator(t.route === '/create/tint' ? '.tn > h1' : `${bar} h1`)).toHaveCount(1)
+    await expect(page.locator(bar)).toBeVisible()
     // No paragraph shares the toolbar with the label.
-    await expect(page.locator('[data-tool-toolbar] p')).toHaveCount(0)
+    await expect(page.locator(`${bar} p`)).toHaveCount(0)
     const body = await page.evaluate(() => document.body.innerText)
     expect(body.length, `${t.route} should have rendered real text`).toBeGreaterThan(200)
     expect(body, 'the old lede is gone').not.toContain(t.gone)

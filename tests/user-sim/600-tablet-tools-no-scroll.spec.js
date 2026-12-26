@@ -14,7 +14,7 @@ const TOOLS = [
   { route: '/create/gradient', stage: '.grd-stage' },
   { route: '/create/contrast', stage: '.cc-stage', bar: '.cc .tf-bar' },
   { route: '/create/semantic-color', stage: '.sc-board', bar: '.tf-bar' },
-  { route: '/create/tint', stage: '.tt-stage' },
+  { route: '/create/tint', stage: '.tn-scale', bar: '.tn .tf-bar' },
 ]
 const SIZES = [
   { width: 768, height: 1024 },

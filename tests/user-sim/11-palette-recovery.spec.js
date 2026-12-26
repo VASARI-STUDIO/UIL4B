@@ -383,7 +383,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
   test('Tint offers an immediate route back, at the start of its toolbar', async ({ page }) => {
     watch(page, 'designer moving between colour tools')
     await go(page, '/create/tint')
-    const back = page.locator('[data-tool-toolbar]').getByRole('link', { name: 'Back to all tools' })
+    const back = page.getByRole('group', { name: 'Tint actions' }).getByRole('link', { name: 'Back to all tools' })
     await expect(back).toBeVisible()
     await back.click()
     await expect(page).toHaveURL(/\/tools$/)

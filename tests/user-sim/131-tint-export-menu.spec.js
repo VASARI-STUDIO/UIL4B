@@ -168,9 +168,9 @@ test.describe('Tint · Copy or save menu', () => {
     watch(page, 'designer with an account')
     await signIn(page, {})
     await go(page, '/create/tint')
-    await page.getByRole('button', { name: '9 steps' }).click()
-    await expect(page.locator('.tt-cell')).toHaveCount(9)
-    const onScreen = await page.locator('.tt-cell').evaluateAll((cells) => cells.map((c) => c.style.getPropertyValue('--tt-c').trim().toLowerCase()))
+    await page.getByRole('radio', { name: '9', exact: true }).click()
+    await expect(page.locator('.tn-scale .tn-c')).toHaveCount(9)
+    const onScreen = await page.locator('.tn-scale .tn-c').evaluateAll((cells) => cells.map((c) => c.style.getPropertyValue('--c').trim().toLowerCase()))
 
     await openMenu(page)
     await row(page, 'Save to project').click()

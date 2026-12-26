@@ -15,7 +15,7 @@
 // Tap is stubbed on the browser fixture and the Iconify catalogue is served
 // from tests/user-sim/fixtures/iconify/.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, tintHexField, tintCells } from './helpers.js'
 
 // ── The composited-ink probe ────────────────────────────────────────────────
 //
@@ -158,14 +158,14 @@ test.describe('/create/tint · the swatch labels keep the contrast they were giv
 
     // #EC001A is not arbitrary: it is the ground the sRGB sweep names as the
     // worst case for a dimmed label, and the tool accepts it as typed.
-    const hex = page.getByRole('textbox', { name: 'Base colour 1 hex' })
+    const hex = tintHexField(page)
     await hex.fill('#EC001A')
     await expect(hex).toHaveValue('#EC001A')
-    await expect(page.locator('.tt-cell')).toHaveCount(11)
+    await expect(tintCells(page)).toHaveCount(11)
 
     const measured = await page.evaluate(`(() => {
       ${INK_PROBE}
-      return [...measure('.tt-cell-step')]
+      return [...measure('.tn-scale .tn-step, .tn-scale .tn-lo, .tn-scale .tn-lv')]
     })()`)
 
     // POSITIVE CONTROL. "No label failed" is true of a page that rendered no
@@ -181,9 +181,9 @@ test.describe('/create/tint · the swatch labels keep the contrast they were giv
       failing.map((m) => `${m.sel} "${m.text}" ${m.size}px at alpha ${m.alpha}: `
         + `${m.asPainted}:1 as painted (${m.undimmed}:1 undimmed)`),
       'a tint label was painted under the 4.5:1 floor for small text. Its colour '
-      + 'is var(--tt-ink), computed per swatch by textColorForBg() against the '
+      + 'is var(--k), computed per swatch by textColorForBg() against the '
       + 'colour the user chose, so anything dimming it is spending a guarantee '
-      + 'with 1% of headroom — see the note above .tt-cell-hex in tint.css',
+      + 'with 1% of headroom — see the step labels in tint.css',
     ).toEqual([])
   })
 })
