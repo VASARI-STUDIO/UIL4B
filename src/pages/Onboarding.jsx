@@ -47,7 +47,9 @@ export const resumeToolName = (target) => (
 export const skipLabel = (target) => {
   if (isCheckoutTarget(target)) return L6_CHECKOUT
   const tool = resumeToolName(target)
-  return tool ? `Back to ${tool}` : L6
+  if (tool) return `Back to ${tool}`
+  // Another page they came from, such as Plans: it goes back there, not to the Dashboard.
+  return isLocalPath(target) && !/^\/projects(?:[/?#]|$)/.test(target) ? 'Skip for now' : L6
 }
 // The last button says where saving lands.
 const saveLabel = (target) => {
@@ -185,8 +187,6 @@ export default function Onboarding() {
   const [name, setName] = useState(kept ? kept.name : DEFAULT_PROJECT_NAME)
   const [status, setStatus] = useState('')
   const [resumeTarget] = useState(stashedTarget)
-  const checkoutStashed = isCheckoutTarget(resumeTarget)
-  const resumeTool = resumeToolName(resumeTarget)
 
   const debounceRef = useRef(0)
   const clearAnswers = useCallback(() => {
@@ -914,7 +914,7 @@ export default function Onboarding() {
         {/* One screen of choices, and one way out. Skipping does the same as every other leave: onboarding is done, and the person goes on to their projects (or the checkout they came to pay for). */}
         <a
           className={`ob-skip${saving ? ' is-full' : ''}`}
-          href={checkoutStashed || resumeTool ? resumeTarget : FIRST_RUN_DESTINATION}
+          href={resumeTarget || FIRST_RUN_DESTINATION}
           data-skip="1"
           onClick={link(skipFirstWin)}
         >

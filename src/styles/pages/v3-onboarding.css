@@ -155,7 +155,7 @@
 .ob-exp-f { display: block; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--ob-line); }
 .ob-exp-f img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 100%; }
 
-.ob-main:has(.ob-right--b3) { padding-bottom: 28px; }
+@media (min-width: 1000px) { .ob-main:has(.ob-right--b3) { padding-bottom: 28px; } }
 .ob-right--b3 .ob-spec-in { margin: 32px 40px 26px; }
 
 /* Between a tablet held sideways and a full computer width: the same two columns, tighter. */

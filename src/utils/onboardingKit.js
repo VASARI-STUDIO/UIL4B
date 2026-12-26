@@ -22,8 +22,7 @@ export const DEFAULT_PROJECT_NAME = 'My brand kit'
 
 // ── Sample brand ────────────────────────────────────────────────────────────
 // UI L4B's own kit (src/components/home/uil4bKit.js), shown as a sample and labelled as one. A brand's
-// `colors` are its own, action colour first. `renders` are ids in HOME_EXPORT_IMAGES;
-// a brand with none shows no export strip.
+// `colors` are its own, action colour first.
 const brand = (id, name, colors, hf, hw, bf, bw, line, para) => ({
   id,
   name,
