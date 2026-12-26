@@ -318,8 +318,10 @@ test('Reset, Move it, Remove and Undo leave the keyboard somewhere useful', asyn
 })
 
 test('320 at 200% text: the Copy or save menu keeps its words whole', async ({ page }) => {
-  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
   await open(page, 320, 600)
+  // The page measures this line to learn that the phone has enlarged its text.
+  await page.locator('.tn-probe').evaluate((el) => el.style.setProperty('font-size', '32px', 'important'))
+  await expect(page.locator('.tn-large')).toBeVisible()
   await page.getByRole('button', { name: 'Copy or save' }).click()
   const names = page.getByRole('menu').locator('.v3m-l')
   await expect(names).toHaveCount(4)

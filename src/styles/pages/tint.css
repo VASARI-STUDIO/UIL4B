@@ -19,7 +19,7 @@
 .tn .tn-c > .tn-hit { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; background: none; cursor: copy; }
 .tn .tn-c > .tn-hit:focus-visible { outline-offset: -5px; }
 .tn-c > .tn-hit:active { background: color-mix(in srgb, var(--k) 16%, transparent); }
-.tn-c > :not(.tn-hit, .tn-here) { position: relative; }
+.tn-c > :not(.tn-hit, .tn-here, .sr-only) { position: relative; }
 .tn-c:not(.tn-yours) > :not(.tn-hit, .tn-here) { pointer-events: none; }
 .tn[data-layout="phone"] .tn-yours > :is(.tn-r1, .tn-r2, .tn-hexrow) { pointer-events: none; }
 .tn[data-layout="phone"]:not([data-panel], [data-picking]) .tn-yours :is(.tn-r1, .tn-hexrow) :is(button, input) { pointer-events: auto; }
