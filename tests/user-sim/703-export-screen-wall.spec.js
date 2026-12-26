@@ -1162,3 +1162,23 @@ test.describe('larger text on a phone, upright and on its side', () => {
     await whole(panel.locator(':focus'), 'what has the focus')
   })
 })
+
+for (const [width, height] of [[390, 664], [1440, 900]]) {
+  test(`at ${width}x${height}, redrawing the pages adds no step to Back, so one Back still closes Export`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await serveExportRoutes(page)
+    await signIn(page, { plan: 'pro' })
+    const { panel } = await openExport(page)
+    const book = panel.locator('.xk-wall iframe[title$="your brand"]')
+    const drawnBook = async () => { await expect(book).toHaveCount(1, { timeout: 20000 }); await page.waitForTimeout(800) }
+    await drawnBook()
+    const steps = await page.evaluate(() => window.history.length)
+    for (const shape of ['A4', 'Wide']) { await shapeTile(panel, shape).click(); await drawnBook() }
+    // The wall is laid out again for a new width: the same pages, drawn into a new layout.
+    await page.setViewportSize({ width: width - 40, height })
+    await drawnBook()
+    expect(await page.evaluate(() => window.history.length)).toBe(steps)
+    await page.goBack()
+    await expect(panel).toHaveCount(0)
+  })
+}
