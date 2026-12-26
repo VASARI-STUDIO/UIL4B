@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import useAfter from '../../hooks/useAfter'
 import { wallLayout } from '../../utils/exportWall'
+import { SLOW_AFTER_MS } from '../../utils/exportRefusal'
+import { ScaledPage } from './KitPageSheet'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
-import { bookWithLayout, dealPages, spreadOf, wallColumns } from './kitWall'
+import { bookWithLayout, pageCorners, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
 
-// The Export menu's dark stage: the page wall (one frame holds the whole book; real buttons lie over its pages), one page at a time,
+// The Export menu's stage, a light wall: the pages in book order (one frame holds the whole book; real buttons lie over its pages), one page at a time,
 // or the kit's website. Every plan sees the sample brand as ready-made pictures; "Your brand" is drawn by the server (useLivePage).
 
 const Icon = ({ d, size = 16, sw = 2 }) => (
@@ -27,6 +30,14 @@ function useBox(ref) {
   return box
 }
 
+/** A sample page's picture. One that can't be fetched leaves its box plain, and is tried again when the connection is back. */
+function Picture({ offline, ...img }) {
+  const [missing, setMissing] = useState(false)
+  const [was, setWas] = useState(offline)
+  if (was !== offline) { setWas(offline); if (!offline) setMissing(false) }
+  return missing ? null : <img alt="" decoding="async" onError={() => setMissing(true)} {...img} />
+}
+
 const Seg = ({ label, items, value, onPick, className = '' }) => (
   <div className={`xk-seg ${className}`} role="group" aria-label={label}>
     {items.map(([id, text, extra]) => (
@@ -35,9 +46,24 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setDevice, setOwn, phone, wide, view, setView, offline, onClose, full }) {
+// Says what the Sample switch beside it already says, so a short phone gives its line to the pages (export-kit-menu.css).
+const PLAIN_SAMPLE = 'Sample pages, in our brand'
+
+// What the pages on show are, said in one line: beside the switches from 768px, and in the foot on a phone.
+export function pagesLine({ web, canLive, signedIn, mine, one, yoursShown }) {
+  if (web) return !canLive ? 'Sample website. Pro makes it in your brand' : signedIn ? null : 'Sample website. Log in to see yours'
+  if (!canLive) return 'Sample pages. Pro makes them in your brand'
+  if (signedIn) return null
+  if (!mine) return PLAIN_SAMPLE
+  if (!one) return 'First page is yours. Log in for the rest'
+  return yoursShown ? 'Log in to see every page in your brand' : 'Sample page. Log in to see yours'
+}
+
+export default function KitStage({ kit, own, canLive, signedIn, live, site, wantLive, shape, web, one, setOne, device, setOwn, phone, desk, view, setView, offline, onClose, full, mine, colourNo, colourHtml, bigPage, onRetry, asked, held }) {
   const svRef = useRef(null)
   const { w: width, h: height } = useBox(svRef)
+  const stRef = useRef(null)
+  const { h: stage } = useBox(stRef)
   const a4 = shape === 'a4-portrait'
   const size = KIT_SHAPES[shape]
 
@@ -48,35 +74,47 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
   const book = useMemo(() => (liveOk ? bookFor(kit, live.ids) : kit.sample), [kit, liveOk, live.ids])
   const count = liveOk ? live.count : book.names.length
   const names = book.names
-  const nameOf = (n) => names[n - 1] || `Page ${n}`
+  // ", opener" tells two pages of one name apart in a list; beside the page itself its first word is enough.
+  const nameOf = (n) => (names[n - 1] || `Page ${n}`).replace(/, opener$/, '')
 
   // Typing in Edit content can shorten the book while one of its last pages is open: step back to the last one.
   useEffect(() => { if (one && liveOk && one > count) setOne(count) }, [one, liveOk, count, setOne])
 
-  const columns = wallColumns({ width, phone, a4 })
-  const pairs = a4 && wide && !phone
+  // Every page scrolls down: a computer's opening view, and the phone's "All pages". Below 1024px the opening view runs sideways.
+  // A phone or tablet with room for a whole wide page and a good part of the next runs down too, so nothing is cut to a sliver.
+  const roomy = !desk && (phone ? stage >= ((a4 ? (width - 32) * 0.66 : width - 32) * size.h) / size.w + (a4 ? 0 : 120) : height >= 360)
+  const every = !web && !one && (desk || view === 'all' || roomy)
+  const side = !web && !one && !every
+  const columns = desk ? (a4 ? 5 : 3) : wallColumns({ width, phone, a4 })
+  const pairs = a4 && desk
   const spread = one ? spreadOf(one, count, { pairs }) : null
 
-  const order = useMemo(() => dealPages(book, count, phone ? 2 : columns + 1), [book, count, phone, columns])
+  // The person's own page leads once it has arrived; until then the sample wall stands, in the same boxes.
+  const yours = colourHtml ? colourNo : 0
+  const order = useMemo(() => pageOrder(count, yours), [count, yours])
 
   const layout = useMemo(() => {
     if (!width || web) return { css: '', height: 0, boxes: [] }
     if (spread) {
       const p = spread.length
       const gap = 2
-      const fit = Math.min(width - 48, Math.max(120, (height - 64) * (size.w / size.h) * p) + (p - 1) * gap)
+      // Seen bigger, a page takes the full height and slides sideways.
+      const fit = bigPage ? height * (size.w / size.h) : Math.min(width - (desk ? 80 : 32), Math.max(120, (height - (desk || a4 ? 0 : 84)) * (size.w / size.h) * p) + (p - 1) * gap)
       const w = Math.max(120, Math.floor(fit))
       return { ...wallLayout({ count, size, columns, width: w, one: p > 1 ? spread : spread[0], gap, pad: 0, peek: 0 }), frameW: w }
     }
-    const pad = phone ? 16 : 24
-    return { ...wallLayout({ count, size, columns, width, order, lead: book.lead, gap: phone ? 8 : 12, pad, peek: phone ? 0 : 0.42 }), frameW: width }
-  }, [width, height, web, spread && spread.join(), count, size, columns, order, book, phone])
+    if (side) {
+      const run = sideLayout({ order, size, width, height, pad: phone ? 16 : 32 })
+      return { ...run, frameW: run.width }
+    }
+    const pad = phone ? 16 : desk ? 24 : 32
+    return { ...wallLayout({ count, size, columns, width, order, lead: order[0], gap: desk ? 12 : 8, pad, peek: 0 }), frameW: width }
+  }, [width, height, web, side, spread && spread.join(), count, size, columns, order, phone, desk, a4, bigPage])
 
-  const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, layout.css) : ''), [liveOk, live.html, layout.css])
+  const corner = one ? 12 : 10
+  const srcDoc = useMemo(() => (liveOk && layout.css ? bookWithLayout(live.html, `${layout.css}\n${pageCorners(layout.boxes, size, corner)}`) : ''), [liveOk, live.html, layout.css, layout.boxes, size, corner])
 
-  // Phone opening: the lead and two more; "See all" shows the rest.
-  const shown = phone && !one && view !== 'all' ? layout.boxes.slice(0, 3) : layout.boxes
-  const frameH = phone && !one && view !== 'all' ? Math.max(0, ...shown.map((b) => b.y + b.h)) + 4 : layout.height
+  const shown = layout.boxes
 
   // The arrow keys move between the pages of the wall; one tab stop.
   const [rove, setRove] = useState(0)
@@ -105,33 +143,77 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     if (to) { setRove(to.n); requestAnimationFrame(() => btns.current[to.n]?.focus()) }
   }
 
-  // One page: the left and right arrows turn the page (the pair, on a wide A4 stage).
+  // One page: the left and right arrows turn the page (the pair, on a wide A4 stage). Home and End go to the first and last.
   useEffect(() => {
-    if (!one) return undefined
+    if (!one || bigPage) return undefined
     const key = (e) => {
-      if (!/^Arrow(Left|Right)$/.test(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return
+      if (!/^(Arrow(Left|Right)|Home|End)$/.test(e.key) || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) return
       e.preventDefault()
       const sp = spreadOf(one, count, { pairs })
-      if (e.key === 'ArrowRight') { if (sp[sp.length - 1] < count) setOne(sp[sp.length - 1] + 1) } else if (sp[0] > 1) setOne(sp[0] - 1)
+      if (e.key === 'Home') setOne(1)
+      else if (e.key === 'End') setOne(count)
+      else if (e.key === 'ArrowRight') { if (sp[sp.length - 1] < count) setOne(sp[sp.length - 1] + 1) } else if (sp[0] > 1) setOne(sp[0] - 1)
     }
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
-  }, [one, count, pairs, setOne])
+  }, [one, count, pairs, setOne, bigPage])
 
   useEffect(() => { if (svRef.current) svRef.current.scrollTop = 0 }, [kit.id, own, shape, web, !!one, view])
 
+  // Whether anything on show is the person's own: the switch says what is on screen, not what was asked for.
+  const answer = web ? site : live
+  const stoodIn = wantLive && (answer.status === 'unavailable' || answer.status === 'upgrade')
+  const showsOwn = own && canLive && (signedIn ? !stoodIn : Boolean(mine) && !(one && yours && !spread.includes(yours)))
+
+  // What the pages on show are, said in one line.
+  const about = offline || phone ? null : pagesLine({ web, canLive, signedIn, mine, one, yoursShown: Boolean(one) && spread.includes(yours) })
+
+  const myPage = (b) => (
+    <div key="mine" className="xk-mine" style={{ left: b.x, top: b.y, width: b.w, height: b.h }}>
+      <ScaledPage html={colourHtml} title="Your colours" size={size} />
+    </div>
+  )
+  const myBox = yours ? shown.find((b) => b.n === yours) : null
+
+  const slow = useAfter(drawing, SLOW_AFTER_MS)
   const stageNote = (() => {
-    if (offline) return <><b>You’re offline.</b> You can still look through the pages.</>
+    if (offline) return <><b>You’re offline.</b> {held ? `${held} pages show when you’re back.` : 'Missing pages load when you’re back.'}</>
     if (own && !canLive) return null
-    if (own && canLive && !signedIn) return 'These are the sample pages. Log in to see your own brand here.'
-    if (wantLive && !web && live.status === 'upgrade') return 'Your own brand on this kit is part of Pro. These are the sample pages.'
-    if (wantLive && live.status === 'unavailable') return 'Your pages didn’t draw just now. These are the sample pages.'
-    if (drawing) return 'Drawing your pages…'
+    if (wantLive && !web && live.status === 'upgrade') return 'These are samples. Pro draws them in your brand.'
+    if (stoodIn && answer.status === 'unavailable') return <><Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7.5v5.5M12 16.4v.1" size={16} />{web ? 'Your website didn’t draw. This is a sample.' : 'Your pages didn’t draw. These are samples.'}{answer.retry && <button type="button" className="xk-link" onClick={onRetry}>Try again</button>}</>
+    if (drawing) return slow ? 'Still drawing your pages. This can take a minute.' : 'Drawing your pages…'
     return null
   })()
 
   const sampleFallback = !(liveOk || drawing) || !own || !canLive
-  const label = `${kit.name}, ${count} pages`
+  const label = drawing ? `${kit.name} pages` : `${kit.name}, ${count} pages`
+
+  const pictures = (sampleFallback || !srcDoc) && !drawing
+  const frame = srcDoc && !sampleFallback && (
+    <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} aria-hidden={one ? undefined : 'true'} style={{ width: layout.frameW, height: layout.height }} />
+  )
+  const turn = (d) => {
+    const to = d < 0 ? spread[0] - 1 : spread[spread.length - 1] + 1
+    const off = to < 1 || to > count
+    return <button type="button" className="xk-ib" aria-label={d < 0 ? 'Previous page' : 'Next page'} aria-disabled={off || undefined} onClick={() => !off && setOne(to)}><Icon d={d < 0 ? ICON.l : ICON.r} /></button>
+  }
+  // On a touch screen a sideways swipe turns the page.
+  const from = useRef(null)
+  const swipe = one && !web && !bigPage ? {
+    onTouchStart: (e) => { from.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null },
+    onTouchEnd: (e) => {
+      const a = from.current, z = e.changedTouches[0]
+      from.current = null
+      if (!a) return
+      const x = z.clientX - a.x
+      if (Math.abs(x) < 40 || Math.abs(x) < 2 * Math.abs(z.clientY - a.y)) return
+      const to = x > 0 ? spread[0] - 1 : spread[spread.length - 1] + 1
+      if (to >= 1 && to <= count) setOne(to)
+    },
+  } : null
+  const grid = <Icon d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z" size={18} />
+
+  const expand = <Icon d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" size={18} />
 
   // ── what the stage shows
   let body
@@ -139,88 +221,130 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
     const own1 = own && canLive && signedIn
     const doc = own1 && site.status === 'ok' ? site.html : ''
     const waiting = own1 && !doc && (site.status === 'loading' || site.status === 'idle')
-    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={phone ? 'desk' : device} phone={phone} box={{ w: width, h: height }} />
+    body = <WebFrame kit={kit} doc={doc} waiting={waiting} device={device} phone={phone} offline={offline} big={full} box={{ w: width, h: height }} />
   } else if (one) {
     const names1 = spread.map(nameOf).join(' and ')
     body = (
-      <div className="xk-one">
-        <div className="xk-view" style={{ height: Math.max(0, height - 64) }}>
-          <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="img" aria-label={`${kit.name}, ${names1}`}>
-            {srcDoc && !sampleFallback && <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} style={{ width: layout.frameW, height: layout.height }} />}
-            {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
-              <img key={b.n} className="xk-pgimg" alt="" decoding="async" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
-            ))}
-          </div>
-        </div>
-        <div className="xk-cap">
-          <button type="button" className="xk-ib" aria-label="Previous page" aria-disabled={spread[0] <= 1 || undefined} onClick={() => spread[0] > 1 && setOne(spread[0] - 1)}><Icon d={ICON.l} /></button>
-          <p id="xk-one-t" tabIndex={-1}><b>{names1}</b><span>, {spread.join(' and ')} of {count}</span></p>
-          <button type="button" className="xk-ib" aria-label="Next page" aria-disabled={spread[spread.length - 1] >= count || undefined} onClick={() => spread[spread.length - 1] < count && setOne(spread[spread.length - 1] + 1)}><Icon d={ICON.r} /></button>
-        </div>
+      <div className={`xk-frame ${liveOk ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="group" aria-label={`${kit.name}, ${names1}`}>
+        {frame}
+        {(sampleFallback || !srcDoc) && layout.boxes.map((b) => (
+          <Picture key={`${kit.id}${shape}${b.n}`} offline={offline} className="xk-pgimg" src={samplePageUrl(kit, shape, b.n)} style={{ left: b.x, top: b.y, width: b.w, height: b.h }} />
+        ))}
+        {myBox && myPage(myBox)}
+        {!desk && !bigPage && <button type="button" className={`xk-grow ${a4 ? 'beside' : ''}`} aria-label={`See page ${one} bigger`} onClick={() => setView('page')}><span>{expand}</span></button>}
       </div>
     )
   } else {
     body = (
-      <>
-        <div className={`xk-wall ${a4 ? 'a4' : ''} ${srcDoc && !sampleFallback ? 'is-live' : ''}`} style={{ width: layout.frameW, height: frameH }} role="group" aria-label={`${label}. Use the arrow keys to move between them.`} onKeyDown={onWallKey}>
-          {srcDoc && !sampleFallback && <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} aria-hidden="true" style={{ width: layout.frameW, height: layout.height }} />}
-          {shown.map((b, i) => (
-            <button
-              key={b.n}
-              type="button"
-              className={`xk-pg ${drawing ? 'is-wait' : ''}`}
-              data-n={b.n}
-              style={{ left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: i === 0 ? 10 : undefined }}
-              aria-label={`Open page ${b.n}, ${nameOf(b.n)}`}
-              tabIndex={(rove ? rove === b.n : i === 0) ? 0 : -1}
-              ref={(el) => { btns.current[b.n] = el }}
-              onFocus={() => setRove(b.n)}
-              onClick={() => setOne(b.n)}
-            >
-              {(sampleFallback || !srcDoc) && !drawing && <img alt="" decoding="async" loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
-              <span className="xk-l" aria-hidden="true">{b.n}&ensp;{nameOf(b.n)}</span>
-            </button>
-          ))}
-        </div>
-        {phone && view !== 'all' && <button type="button" className="xk-seeall" onClick={() => setView('all')}>See all {count} pages</button>}
-      </>
+      <div className={`xk-wall ${a4 ? 'a4' : ''} ${frame ? 'is-live' : ''}`} style={{ width: layout.frameW, height: layout.height }} role="group" aria-label={`${label}. Use the arrow keys to move between them.`} onKeyDown={onWallKey}>
+        {frame}
+        {myBox && myPage(myBox)}
+        {shown.map((b, i) => (
+          <button
+            key={b.n}
+            type="button"
+            className={`xk-pg ${drawing ? 'is-wait' : ''} ${b.n === yours ? 'is-mine' : ''}`}
+            data-n={b.n}
+            style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
+            aria-label={`Open page ${b.n}, ${nameOf(b.n)}${b.n === yours ? ', in your colours' : ''}`}
+            tabIndex={(rove ? rove === b.n : i === 0) ? 0 : -1}
+            ref={(el) => { btns.current[b.n] = el }}
+            onFocus={() => setRove(b.n)}
+            onClick={() => setOne(b.n)}
+          >
+            {pictures && b.n !== yours && <Picture key={kit.id + shape} offline={offline} loading={i < 4 ? 'eager' : 'lazy'} src={samplePageUrl(kit, shape, b.n)} />}
+            <span className="xk-l" aria-hidden="true">{b.n}&ensp;{b.n === yours ? 'Your colours' : nameOf(b.n)}</span>
+          </button>
+        ))}
+      </div>
     )
   }
 
+  const whose = (
+    <Seg label="Whose brand" value={showsOwn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', canLive ? 'Your brand' : <>Your brand<span className="x"> with Pro</span><Icon d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" size={14} /></>], ['sample', <><span className="x">{`Sample: ${kit.sampleBrand}`}</span><span aria-hidden="true">Sample</span></>]]} />
+  )
+
   return (
-    <section className="xk-st" aria-label="Preview" data-full={full ? '' : undefined}>
-      {!full && (
+    <section className="xk-st" ref={stRef} aria-label="Preview" data-full={full ? '' : undefined}>
+      {desk && (
         <div className="xk-sbar">
-          <div><Seg label="Whose brand" value={own && canLive && signedIn ? 'own' : 'sample'} onPick={(v) => setOwn(v === 'own')} items={[['own', 'Your brand'], ['sample', <><span className="x">Sample: </span>{kit.sampleBrand}</>]]} /></div>
-          {!phone && (web
-            ? <Seg label="Screen" value={device} onPick={setDevice} items={[['desk', 'Desktop'], ['mob', 'Phone']]} />
-            : <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || book.lead) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />)}
+          {whose}
+          {!web && <Seg label="View" value={one ? 'one' : 'all'} onPick={(v) => (v === 'one' ? setOne(one || yours || 1) : setOne(0))} items={[['all', 'All pages'], ['one', 'One page']]} />}
+          {about && <p className={`xk-about ${asked ? 'is-asked' : ''}`}>{about}</p>}
         </div>
       )}
-      {!full && stageNote && <p className="xk-snote">{stageNote}</p>}
-      <div className="xk-sv" ref={svRef} data-mode={web ? 'web' : one ? 'one' : 'wall'}>{body}</div>
+      <p className="xk-sr" role="status">{asked && about ? about : ''}</p>
+      <div role="status">{stageNote && <p className="xk-snote">{stageNote}</p>}</div>
+      <div className="xk-sv" ref={svRef} {...swipe} {...(bigPage ? { tabIndex: 0, role: 'group', 'aria-label': 'Page, slides sideways' } : {})} data-mode={web ? 'web' : bigPage ? 'big' : one ? 'one' : side ? 'side' : 'wall'}>{body}</div>
+      {desk && one > 0 && !web && (
+        <div className="xk-cap">
+          {turn(-1)}
+          <p id="xk-one-t" tabIndex={-1}><b>{[...new Set(spread.map(nameOf))].join(' · ')}</b><span> {spread.length > 1 ? 'Pages' : 'Page'} {spread.join(' and ')}{!drawing && ` of ${count}`}{yours > 0 && spread.includes(yours) && (spread.length > 1 ? `. Yours is ${yours}` : ', in your colours')}</span></p>
+          {turn(1)}
+        </div>
+      )}
+      {!desk && !full && (
+        <>
+          {!one && about && <p className={`xk-about ${asked ? 'is-asked' : ''}`}>{about}</p>}
+          {!phone && one > 0 && !web && !liveOk && !drawing && <p className="xk-about">{one === yours ? `Your colours. This is page ${one} of the book` : !own ? 'Sample page' : !canLive ? 'Sample page. Pro makes it in your brand' : signedIn ? 'Sample page' : 'Sample page. Log in to see yours'}</p>}
+          <div className="xk-row">
+            {whose}
+            {!web && !one && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{grid}All pages</button>}
+            {web && <button type="button" className="xk-seeall" onClick={() => setView('all')}>{expand}See it bigger</button>}
+            {one > 0 && !web && (
+              <div className="xk-pager" role="group" aria-label="Page">
+                {!phone && <button type="button" className="xk-seeall" onClick={() => setOne(0)}>{grid}All pages</button>}
+                {turn(-1)}
+                <p id="xk-one-t" tabIndex={-1} aria-live="polite">{spread.join(' and ')}{!drawing && ` of ${count}`}</p>
+                {turn(1)}
+              </div>
+            )}
+          </div>
+        </>
+      )}
       {/* Last in the page, so Tab ends here and the dialog's trap wraps to the rail; laid over the bar's right end. */}
-      {!phone && !full && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button></div>}
+      {desk && <div className="xk-rt"><button type="button" className="xk-ib" aria-label="Close" onClick={onClose}><Icon d={ICON.x} /></button></div>}
     </section>
   )
 }
 
 // The kit's website: the sample's own page as a file, or the server's page for the person's brand. Its script runs in a frame with no
-// access to the app (never allow-same-origin). Drawn 1280 wide and scaled to fit, so it shows its desktop layout; Phone is 390 wide.
-function WebFrame({ kit, doc, waiting, device, phone, box }) {
-  const scr = useRef(null)
-  const [sz, setSz] = useState({ w: 0, h: 0 })
-  const measure = useCallback(() => { const el = scr.current; if (el) setSz({ w: el.clientWidth, h: el.clientHeight }) }, [])
-  useLayoutEffect(() => { measure() }, [measure, box.w, box.h, device])
-  const fw = device === 'mob' ? 390 : 1280
-  const z = phone || !sz.w ? 1 : sz.w / fw
-  const style = phone || !sz.w ? undefined : { width: fw, height: sz.h / z, transform: `scale(${z})` }
+// access to the app (never allow-same-origin). Its first screen is drawn at a fixed size (a desktop's, or a phone's) and scaled to fit,
+// so each shows its own layout at any window size. Desktop carries the name of the file above it.
+const SCREEN = { desk: { w: 1280, h: 800 }, mob: { w: 390, h: 664 } }
+
+function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
+  const site = useRef(null)
+  const src = sampleSiteUrl(kit)
+  // The sample's file that has arrived: offline, it stays, and one that hasn't can't be asked for.
+  const [got, setGot] = useState('')
+  const [room, setRoom] = useState({ w: 0, h: 0 })
+  useLayoutEffect(() => {
+    const el = site.current
+    if (!el) return
+    const cs = getComputedStyle(el)
+    setRoom({ w: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), h: el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) })
+  }, [box.w, box.h])
+  const mob = device === 'mob'
+  const f = SCREEN[mob ? 'mob' : 'desk']
+  const bar = mob ? 0 : phone ? 28 : 36
+  const across = room.w / f.w
+  const down = Math.max(0, room.h - bar) / f.h
+  // Seen bigger, a desktop's page takes the full height of an upright screen and slides sideways, instead of staying the width it was.
+  const pan = big && !mob && down > across
+  // It starts no larger than shows the site's whole headline, about the first 740px of it, with a margin after it.
+  const z = Math.max(0, pan ? Math.min(1, down, room.w / 755) : Math.min(across, down))
   return (
-    <div className={`xk-site ${device === 'mob' ? 'mob' : ''}`}>
-      <div className="xk-scr" ref={scr}>
-        {waiting
-          ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
-          : <iframe title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src: sampleSiteUrl(kit) })} style={style} />}
+    <div ref={site} className={`xk-site ${mob ? 'mob' : ''} ${pan ? 'is-pan' : ''}`} {...(pan ? { tabIndex: 0, role: 'group', 'aria-label': 'Website, slides sideways' } : {})}>
+      <div className="xk-scr" style={{ width: f.w * z, height: f.h * z + bar }}>
+        {!mob && <p className="xk-url">index.html</p>}
+        <div className="xk-view" style={{ height: f.h * z }}>
+          {waiting
+            ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
+            : !doc && offline && got !== src
+            ? <div className="xk-none"><b>{kit.name} website</b><span>This needs a connection.</span></div>
+            : <iframe key={doc ? 'own' : src /* a changed address inside one frame would be a step of its own for the browser's Back */} tabIndex={-1} onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+        </div>
       </div>
     </div>
   )

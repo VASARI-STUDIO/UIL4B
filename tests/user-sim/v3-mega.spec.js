@@ -318,7 +318,7 @@ test.describe('desktop menus at 1440', () => {
       const tile = (el) => getComputedStyle(el.querySelector('.mx-pic')).backgroundColor
       const mark = await cur.evaluate((el) => {
         const cs = getComputedStyle(el); const name = getComputedStyle(el.querySelector('.mx-nm'))
-        return { bg: cs.backgroundColor, shadow: cs.boxShadow, borderLeft: parseFloat(cs.borderLeftWidth), line: name.textDecorationLine, weight: name.fontWeight, ring: Number(getComputedStyle(el.querySelector('.mx-pic'), '::before').opacity) }
+        return { bg: cs.backgroundColor, shadow: cs.boxShadow, borderLeft: parseFloat(cs.borderLeftWidth), line: name.textDecorationLine, weight: name.fontWeight, ring: Number(getComputedStyle(el.querySelector('.mx-ring')).opacity) }
       })
       expect(mark.weight).toBe('600')
       expect(mark.ring).toBeLessThan(0.1)
@@ -328,7 +328,7 @@ test.describe('desktop menus at 1440', () => {
       expect(mark.shadow).toBe('none')
       expect(mark.bg).toBe('rgba(0, 0, 0, 0)')
       // Nothing else is drawn as selected.
-      const others = await panel(page).locator('.mx-tool:not([aria-current="page"])').evaluateAll((els) => ({ count: els.length, marked: els.filter((e) => getComputedStyle(e.querySelector('.mx-nm')).fontWeight === '600' || Number(getComputedStyle(e.querySelector('.mx-pic'), '::before').opacity) > 0.5).length }))
+      const others = await panel(page).locator('.mx-tool:not([aria-current="page"])').evaluateAll((els) => ({ count: els.length, marked: els.filter((e) => getComputedStyle(e.querySelector('.mx-nm')).fontWeight === '600' || Number(getComputedStyle(e.querySelector('.mx-ring')).opacity) > 0.5).length }))
       expect(others.count).toBeGreaterThan(8)
       expect(others.marked).toBe(0)
       await ctx.close()

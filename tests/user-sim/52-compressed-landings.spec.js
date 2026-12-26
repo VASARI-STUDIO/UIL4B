@@ -33,6 +33,7 @@
 //   which is the same request taken one notch deeper — see the test.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { DISCOVER_GROUPS, DISCOVER_LIBRARIES } from '../../src/data/toolTree.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 
@@ -94,7 +95,7 @@ test.describe('the secondary landings stay compressed', () => {
       // Every landing keeps one line under its name. Discover's names what the libraries hold.
       await expect(head.locator('.home-hero-hint'), `${route} hint line`).toHaveCount(1)
       if (route === '/discover') {
-        await expect(head.locator('.home-hero-hint'), 'Discover says what is in it, with no count').toHaveText(/^Palettes, gradients, buttons, fonts and icons, ready to copy\.$/)
+        await expect(head.locator('.home-hero-hint'), 'Discover says what is in it, with no count').toHaveText(`Palettes, gradients, ${isHeldRoute('/discover/buttons') ? '' : 'buttons, '}fonts and icons, ready to copy.`)
       }
       await expect(
         head.locator('a, button'),

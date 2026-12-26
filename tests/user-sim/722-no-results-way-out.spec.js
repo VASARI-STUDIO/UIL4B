@@ -2,6 +2,7 @@
 // phone, above the tab bar, without scrolling.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
 // 600 high is a phone with its browser's bars showing.
@@ -14,7 +15,7 @@ const PAGES = [
   ['Community', '/community', 'Clear search'],
   ['Credits', '/credits', 'Show all credits'],
   ['Font Gallery', '/create/font-gallery', 'Clear search'],
-]
+].filter(([, route]) => !isHeldRoute(route))
 
 for (const [width, height] of SIZES) for (const [name, route, out] of PAGES) {
   // Seen to fail: on Credits with the button taken out, and on the libraries with the phone rules for

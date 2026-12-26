@@ -23,3 +23,29 @@
   .cpk-tools{gap:var(--s-2)}
   .cpk-copy{height:44px;padding:0 var(--s-3)}
 }
+/* usePickerDock sizes the panel and measures it in the same breath. Reduced
+   motion gives every element a 0.01ms transition, which would hand back the old
+   size, so these take none. */
+.cpk-pop,.cpk-pop .cpk-head,.cpk-pop .cpk-pad{transition-property:none}
+/* A phone on its side: a panel at the edge of the screen, at any width. Its
+   place and size are set by usePickerDock. The page stays undimmed, so the
+   colours being changed stay in view. */
+.pop.cpk-pop[data-pop-dock="side"]{position:fixed;z-index:var(--cpk-layer,130);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:calc(44px + var(--s-3))}
+/* One entrance: a change of above to below would play it again. */
+.pop.cpk-pop[data-pop-dock="side"]{animation-name:pop-in}
+.cpk-pop[data-pop-dock="side"]>*{flex-shrink:0}
+.pop.cpk-pop[data-pop-dock="side"] .cpk-head{height:auto;position:sticky;top:calc(-1 * var(--s-3));z-index:3;margin:calc(-1 * var(--s-3)) calc(-1 * var(--cpk-pad-right,var(--s-3))) 0 calc(-1 * var(--cpk-pad-left,var(--s-3)));padding:var(--s-3) var(--cpk-pad-right,var(--s-3)) 0 var(--cpk-pad-left,var(--s-3));background:inherit}
+/* The sheet's header covers what scrolls under it, the hue handle included. */
+@media(max-width:767px){.pop.cpk-pop[data-pop-fixed="true"] .cpk-head{z-index:3;margin-inline:calc(-1 * var(--cpk-pad-left,var(--s-3))) calc(-1 * var(--cpk-pad-right,var(--s-3)));padding-inline:var(--cpk-pad-left,var(--s-3)) var(--cpk-pad-right,var(--s-3))}}
+/* Large text: the name takes a second line before it is cut short. */
+.cpk-pop:is([data-pop-dock="side"],[data-pop-fixed="true"]) .cpk-head-name{white-space:normal;min-width:min-content}
+/* Close stays beside a long name, in a header that wraps too. */
+.cpk-pop[data-pop-dock="side"] .cpk-head-name{flex-basis:0}
+/* Large text: Copy moves to its own line before the notation is cut short. */
+.cpk-pop[data-pop-dock="side"] .cpk-tools{flex-wrap:wrap}
+.cpk-pop[data-pop-dock="side"] .cpk-format{flex:0 0 auto}
+.cpk-pop[data-pop-dock="side"] .cpk-close{flex:0 0 auto;min-width:44px;min-height:44px}
+/* Below 768 the sheet's own Close is already drawn, and a tool may draw it as an X. */
+@media(min-width:768px){.cpk-pop[data-pop-dock="side"] .cpk-close:not(.cpk-close--x){padding:0 var(--s-3);border:1px solid var(--border);border-radius:var(--btn-radius);background:var(--inp);color:var(--t0);font-family:var(--font);font-size:var(--fs-body-s);font-weight:600;letter-spacing:0;text-transform:none;cursor:pointer}}
+.cpk-pop[data-pop-tight] .cpk-head>:not(.cpk-head-name,.cpk-close){display:none!important}
+.menu-select-scrim.cpk-scrim.cpk-scrim--side{z-index:calc(var(--cpk-layer,130) - 1);background:transparent;animation:none}

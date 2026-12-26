@@ -185,9 +185,9 @@ test('search finds the guides and libraries the menus list', async ({ page }) =>
   await expect(page.getByRole('option').first()).toContainText(/modular type scales/i)
   await box.fill('community')
   await expect(page.getByRole('option', { name: /Community/ }).first().locator('.tool-art')).toHaveCount(1)
-  await box.fill('button library')
-  await page.getByRole('group', { name: 'Libraries' }).getByRole('option', { name: /Button Library/ }).click()
-  await expect(page).toHaveURL(/\/discover\/buttons$/)
+  await box.fill('palette library')
+  await page.getByRole('group', { name: 'Libraries' }).getByRole('option', { name: /Palette Library/ }).click()
+  await expect(page).toHaveURL(/\/discover\/palettes$/)
 })
 
 test('a tool that cannot be downloaded offline keeps the bar', async ({ page, context }) => {

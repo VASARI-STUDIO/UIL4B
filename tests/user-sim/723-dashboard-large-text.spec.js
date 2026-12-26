@@ -120,3 +120,28 @@ for (const width of [320, 360, 390]) {
     expect(sort.y).toBeGreaterThanOrEqual(make.y + make.height - 8)
   })
 }
+
+// MUTATION: drop the ::placeholder rule from confirm-dialog.css: the browser's own grey is under 4.5 to 1.
+for (const theme of ['light', 'dark']) {
+  test(`the example name in the delete box can be read, ${theme}`, async ({ page }) => {
+    watch(page, 'someone with low vision deleting a project')
+    await page.emulateMedia({ colorScheme: theme })
+    await signIn(page, { plan: 'free', projects: 3 })
+    await go(page, '/projects')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await page.locator('[data-new]').click()
+    await page.getByRole('button', { name: 'Delete a project' }).click()
+    await page.locator('.ws-gone button').first().click()
+    const ratio = await page.locator('.ov-dialog-field').evaluate((el) => {
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      const paint = (colours) => { ctx.clearRect(0, 0, 1, 1); for (const c of colours) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1) } return [...ctx.getImageData(0, 0, 1, 1).data] }
+      const behind = []
+      for (let n = el; n; n = n.parentElement) behind.unshift(getComputedStyle(n).backgroundColor)
+      const lum = (c) => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+      const hint = getComputedStyle(el, '::placeholder')
+      const [a, b] = [lum(paint([...behind, hint.color])), lum(paint(behind))].sort((x, y) => y - x)
+      return Number(hint.opacity) < 1 ? 0 : (a + 0.05) / (b + 0.05)
+    })
+    expect(ratio).toBeGreaterThanOrEqual(4.5)
+  })
+}

@@ -137,8 +137,8 @@ test.describe('a file needs a free account', () => {
     await expect(panel, 'the export panel never opened').toBeVisible({ timeout: 15000 })
     // The popup opens on the brand kits menu; the free kit's website is a file a visitor can build, so it has to ask for an account too.
     await chooseFormat(panel, 'guidelines-html')
-    // Signed out, the action reads "Log in to export".
-    const run = panel.getByRole('button', { name: /^(log in to )?export/i }).last()
+    // Signed out, the action is worded as for anyone; pressing it asks for the account.
+    const run = panel.getByRole('button', { name: 'Download website', exact: true })
     await expect(run, 'the export panel never rendered its own export action')
       .toBeVisible({ timeout: 15000 })
     await run.click()

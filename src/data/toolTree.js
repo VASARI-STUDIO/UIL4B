@@ -350,7 +350,7 @@ export const HOME_FAMILY_LABEL = Object.fromEntries(HOME_WORKBENCH_TABS.map((t) 
 const DISCOVER_SPEC = [
   { id: 'palette-library', icon: 'palette', label: 'Palette Library', desc: 'Curated colour systems ready to copy, save or open in Palette.', route: '/discover/palettes', soon: false },
   { id: 'gradient-gallery', icon: 'gradient-library', label: 'Gradient Library', desc: 'A curated set of production-ready CSS gradients. Copy one, or open it in the generator.', route: '/discover/gradients', soon: false },
-  { id: 'button-library', icon: 'button-library', label: 'Button Library', desc: 'Ten button designs with every state built in. Copy the HTML and CSS, or edit size, corners and colour with Pro.', route: '/discover/buttons', soon: false },
+  { id: 'button-library', icon: 'button-library', label: 'Button Library', desc: 'Ten button designs with every state built in. Copy the HTML and CSS, or edit size, corners and colour with Pro.', route: '/discover/buttons', soon: false, held: true },
   { id: 'font-gallery', icon: 'type', label: 'Font Gallery', desc: 'Browse, compare and test the Google Fonts catalogue with full live specimens.', tool: 'font-gallery' },
   // Reachable from BOTH surfaces on purpose. The page is already a Discover
   // gallery in everything but its URL — #292 put it on the shared Library
@@ -378,7 +378,12 @@ const DISCOVER_SPEC = [
  */
 export const PROMPT_LIBRARY_OPEN = false
 
-export const DISCOVER_GROUPS = DISCOVER_SPEC.map((row) => {
+// A library marked `held` is offline for now: listed nowhere, and its address goes to Discover (HELD_ROUTES
+// in legacyRoutes.js). To bring it back, delete the mark and run `npm run sync:rewrites`, `sync:sitemap`
+// and `sync:llms`.
+export const HELD_LIBRARY_ROUTES = Object.freeze(DISCOVER_SPEC.filter((row) => row.held).map((row) => row.route))
+
+export const DISCOVER_GROUPS = DISCOVER_SPEC.filter((row) => !row.held).map((row) => {
   if (!row.tool) return row
   const { tool: id, ...rest } = row
   const tool = requireTool(id, 'DISCOVER_SPEC')

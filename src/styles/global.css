@@ -564,11 +564,12 @@ a{color:var(--accent-strong);text-decoration:none}a:hover{text-decoration:underl
    plain system border. */
 @property --chroma-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
 @property --chroma-w{syntax:'<length>';inherits:false;initial-value:.5px}
+:root{--chroma-stops:hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%)}
 /* A border is cut down to whole screen pixels: 1.5px is a true 1.5px at 2x but would be 1px on an ordinary screen, no thicker than at rest.
    There it is drawn at 2px. */
 @media (max-resolution:1.49dppx){:root{--chroma-snap:1.3334}}
 :where(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)){position:relative}
-:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square))::before{content:"";position:absolute;inset:-1px;border:calc(var(--chroma-w) * var(--chroma-snap,1)) solid transparent;border-radius:inherit;background:conic-gradient(from var(--chroma-angle),hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%)) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0) border-box;-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;opacity:0;pointer-events:none;transition:opacity 280ms cubic-bezier(.25,1,.5,1),--chroma-w 0s linear 280ms,--chroma-angle 0s linear 280ms}
+:is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square))::before{content:"";position:absolute;inset:-1px;border:calc(var(--chroma-w) * var(--chroma-snap,1)) solid transparent;border-radius:inherit;background:conic-gradient(from var(--chroma-angle),var(--chroma-stops)) border-box;-webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0) border-box;-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0) border-box;opacity:0;pointer-events:none;transition:opacity 280ms cubic-bezier(.25,1,.5,1),--chroma-w 0s linear 280ms,--chroma-angle 0s linear 280ms}
 :is(.tl,.tl-sheet-layer) .tl-tray .tl-btn::before{content:none}
 @media (hover:hover) and (pointer:fine){
   :is(.btn:not(.btn-accent):not(.btn-primary):not(.btn-inverse):not(.btn-ghost),.ui-pill-out,.ui-ring,.pnav-ring,:is(.tl,.tl-sheet-layer) :is(.tl-btn--quiet,.tl-btn--square)):hover:not(:disabled):not([aria-disabled="true"])::before{opacity:.92;--chroma-w:1.5px;--chroma-angle:140deg;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-w 360ms cubic-bezier(.25,1,.5,1) 40ms,--chroma-angle 560ms cubic-bezier(.45,.05,.3,1) 40ms}
@@ -1816,80 +1817,10 @@ html[data-reduced-motion="true"] .fnote{animation:none;opacity:1;transform:none}
    Slice 2 (replaced by .cs-ctx / .cs-sw), but .cs-undo-toast below still
    animates with this keyframe, so it stays. */
 @keyframes ci-fade{from{opacity:0}to{opacity:1}}
-
-
-/* ─── Onboarding ─── */
-.onb{display:flex;align-items:center;justify-content:center;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:var(--bg-0)}
-/* The app file's panel: 18px radius over a hairline, no lift. */
-/* No outer panel at any width: the option rows are the panels, in a 560px column on the page ground. */
-.onb-card{width:100%;max-width:560px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;position:relative;overflow:visible}
-.onb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.onb-brand{font-family:var(--display);font-size:var(--fs-18);font-weight:600;letter-spacing:-.02em;color:var(--t0)}
-.onb-brand .brand-logo{display:block;height:1.1em}
-
-
-.onb-step{animation:onb-fade var(--dur-3) var(--ease-entrance)}
-@keyframes onb-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
-.onb-greeting{font-size:var(--fs-14);color:var(--t2);margin-bottom:6px}
-.onb-greeting em{font-style:normal;color:var(--t0);font-weight:600}
-/* The verification line carries an address with no break points, so it wraps
-   anywhere; a failed send is the one thing here that has to be read, so it
-   takes the normal text colour rather than the muted greeting one. */
-.onb-verify-line{overflow-wrap:anywhere}
-.onb-verify-line--failed{color:var(--t0)}
-.onb-q{font-family:var(--display);font-size:clamp(var(--fs-22),3vw,var(--fs-28));font-weight:500;letter-spacing:-.02em;line-height:1.2;margin-bottom:6px;color:var(--t0)}
-.onb-sub{font-size:var(--fs-13);color:var(--t2);margin-bottom:20px}
-/* The question is a focus TARGET, not a control: Onboarding focuses it on each
-   step so the new question is announced. Same rule as .ui-modal[tabindex="-1"]
-   further down; the options below keep their rings. */
-.onb-q[tabindex="-1"]:focus-visible{outline:none}
 /* <main> takes focus from script (Dismiss, the skip link) so focus stays on the
    page; it is a landing point, not a control, and a ring round the whole page is
    noise. The first real control inside keeps its ring. */
 main[tabindex="-1"]:focus-visible{outline:none}
-
-.onb-options{display:flex;flex-direction:column;gap:8px}
-.onb-option{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);color:var(--t0);font-family:var(--font);font-size:var(--fs-14);font-weight:500;cursor:pointer;transition:border-color var(--dur-2) var(--ease-out),background-color var(--dur-2) var(--ease-out);text-align:left}
-.onb-option:active{background:var(--hvr)}
-.onb-option-arrow{color:var(--t3);transition:color var(--dur-2) var(--ease-standard),transform var(--dur-2) var(--ease-standard)}
-@media (hover:hover){
-  .onb-option:hover{border-color:var(--bh);background:var(--hvr)}
-  .onb-option:hover .onb-option-arrow{color:var(--accent-mid);transform:translateX(3px)}
-}
-
-.onb-back{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:48px;margin-top:16px;padding:0 16px;background:none;border:1px solid var(--border);border-radius:var(--btn-radius);color:var(--t0);font-weight:500;font-size:var(--fs-14);font-family:var(--font);cursor:pointer;transition:color var(--dur-2) var(--ease-standard)}
-@media (hover:hover){
-  .onb-back:hover{color:var(--t0)}
-}
-.onb-back:disabled{opacity:.4;cursor:default}
-
-/* The first-win step, where the pricing table used to be. Three real
-   starting points; picking one ends onboarding and opens that tool. The
-   two-column tier grid and the billing toggle went with the step. */
-.onb-firstwin-step .onb-q{margin-bottom:6px}
-.onb-firstwin-options{gap:10px}
-.onb-firstwin-option{align-items:flex-start;padding:16px}
-/* From 521px the rows sit on the page ground with a hairline and no fill; the phone keeps its card fill. */
-@media(min-width:521px){.onb-firstwin-option{background:transparent}}
-.onb-firstwin-text{display:flex;flex-direction:column;gap:4px;min-width:0}
-.onb-firstwin-label{font-size:var(--fs-15);font-weight:600;color:var(--t0);letter-spacing:-.01em}
-.onb-firstwin-blurb{font-size:var(--fs-13);font-weight:400;line-height:1.5;color:var(--t2)}
-.onb-firstwin-option .onb-option-arrow{flex:none;margin-top:3px}
-/* The tier truth, kept as one line rather than a table in front of someone
-   who has not made anything yet. */
-.onb-firstwin-foot{margin:18px 0 0;font-size:var(--fs-13);color:var(--t3)}
-.onb-firstwin-foot a{color:var(--t1);text-decoration:underline;text-underline-offset:2px}
-@media (hover:hover){
-  .onb-firstwin-foot a:hover{color:var(--accent-mid)}
-}
-
-
-/* On a phone the page gutter narrows so the blurbs get the width. */
-@media(max-width:520px){
-  .onb{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
-  .onb-sub{font-size:var(--fs-14)}
-}
 
 /* ─── UI Builder: Code tabs ─── */
 
@@ -3218,7 +3149,7 @@ html.lenis{scroll-behavior:auto!important}
    ColorPickerPop's `data-more` is set. It is the scroll cue — a flat
    cut-off row reads as the end of the list. Sticky so it stays on the panel's
    edge while the content moves under it. */
-.cpk-pop[data-more]::after{content:"";position:sticky;bottom:0;flex:0 0 auto;height:28px;margin-top:-28px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-1) 0%,transparent),var(--bg-1) 85%)}
+.cpk-pop[data-more]::after{content:"";position:sticky;bottom:calc(-1 * var(--s-3));flex:0 0 auto;height:28px;margin-top:-28px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-1) 0%,transparent),var(--bg-1) 85%)}
 .pop.cpk-pop{scrollbar-width:thin;scrollbar-color:var(--t3) transparent}
 /* Touch: the value row is a row of tap targets, and 32px is under the 44px
    floor every other control on a touch screen meets. The hex field also takes
@@ -3249,7 +3180,7 @@ html.lenis{scroll-behavior:auto!important}
   .cpk-pop[data-pop-fixed="true"] .cpk-swatches{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
   /* The sheet scrolls as a whole; its header (name and Close) stays in reach. */
   /* It runs edge to edge, through the sheet's side padding, like the pad below it. */
-  .cpk-pop[data-pop-fixed="true"] .cpk-head{position:sticky;top:calc(-1 * var(--s-3));z-index:1;margin-top:calc(-1 * var(--s-3));padding-top:var(--s-3);margin-inline:calc(-1 * max(var(--s-3),env(safe-area-inset-left,0px))) calc(-1 * max(var(--s-3),env(safe-area-inset-right,0px)));padding-inline:max(var(--s-3),env(safe-area-inset-left,0px)) max(var(--s-3),env(safe-area-inset-right,0px));background:var(--bg-1)}
+  .cpk-pop[data-pop-fixed="true"] .cpk-head{position:sticky;top:calc(-1 * var(--s-3));z-index:3;margin-top:calc(-1 * var(--s-3));padding-top:var(--s-3);margin-inline:calc(-1 * max(var(--s-3),env(safe-area-inset-left,0px))) calc(-1 * max(var(--s-3),env(safe-area-inset-right,0px)));padding-inline:max(var(--s-3),env(safe-area-inset-left,0px)) max(var(--s-3),env(safe-area-inset-right,0px));background:var(--bg-1)}
   /* The refusal hint keeps its line on the sheet, so a refused value does not
      grow the sheet upward over the field it came from. The sticky head sits over
      the scroller, so focus scrolls stop below it. */
@@ -5103,7 +5034,7 @@ html[data-reduced-motion="true"] .bill-banner{animation:none}
    .ui-pill-out, which the chromatic outline above already covers.
    Doubled `.pnav.pnav` beats the older shell rules without touching them. */
 :root{--nav-h:56px}
-.pnav.pnav{background:var(--bar);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;font-family:var(--font)}
+.pnav.pnav{background:var(--bg-0);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:0;font-family:var(--font)}
 .pnav-dests{display:flex;align-items:center;gap:var(--s-1,4px);flex:0 0 auto;min-width:0}
 .pnav-dest{position:relative;display:inline-flex;align-items:center;height:44px;border-radius:var(--btn-radius);color:var(--t1);font:500 var(--fs-14,14px)/1 var(--font);white-space:nowrap;transition:color var(--dur-1) var(--ease-standard),background-color var(--dur-1) var(--ease-standard)}
 .pnav-dest-link{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:44px;padding:0 var(--s-4,16px);border:0;border-radius:var(--btn-radius);background:none;color:inherit;font:inherit;text-decoration:none;cursor:pointer}

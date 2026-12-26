@@ -13,6 +13,7 @@
   border-radius: var(--ov-r-row);
   background: var(--ov-tone);
 }
+.ov-dialog-field::placeholder { color: var(--t2); opacity: 1; }
 .ov-dialog-field:focus-visible { outline: 2px solid var(--t0); outline-offset: 2px; }
 /* The error slot keeps its height so the dialog does not jump. */
 .ov-dialog-error { min-height: 22px; margin: 12px 0 0; font-size: 13px; line-height: 22px; color: var(--danger); }

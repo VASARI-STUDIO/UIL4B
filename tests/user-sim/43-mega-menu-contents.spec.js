@@ -16,6 +16,7 @@
 //   - Give `.mx-tool` a fixed height under 44px: "every tool link is at least 44px tall" fails.
 import { test, expect } from './base.js'
 import { watch, go, signIn } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
 
 // ── DRIVEN FROM AN APP ROUTE, NOT FROM '/' ───────────────────
@@ -130,12 +131,12 @@ async function enterDark(page) {
 test.describe('the mega menu shows real contents and keeps its keyboard contract', () => {
   // ── The complaint: it read as a directory, not as this product ────────────
 
-  test('the Discover menu shows the five libraries and Community as pictures, with one way to them all', async ({ page }) => {
+  test('the Discover menu shows the libraries and Community as pictures, with one way to them all', async ({ page }) => {
     watch(page, 'a designer scanning for something worth a tab')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, 'Discover')
 
-    await expect(page.locator('#pnav-mega .mx-tool .mx-nm')).toHaveText(['Palette Library', 'Gradient Library', 'Font Gallery', 'Icon Library', 'Button Library', 'Community'])
+    await expect(page.locator('#pnav-mega .mx-tool .mx-nm')).toHaveText(['Palette Library', 'Gradient Library', 'Font Gallery', 'Icon Library', ...(isHeldRoute('/discover/buttons') ? [] : ['Button Library']), 'Community'])
     const all = page.locator('#pnav-mega a[href="/discover"]')
     await expect(all).toHaveCount(1)
     await expect(all).toHaveText('All libraries')
@@ -545,7 +546,7 @@ test.describe('the mega menu shows real contents and keeps its keyboard contract
 // ── Pictures and glyphs: each entry is told apart by sight ─────
 test.describe('layout: every tool and library has its own picture', () => {
 
-  for (const [name, least] of [['Create', 9], ['Discover', 6]]) test(`every ${name} entry has its own picture, and the picture loads`, async ({ page }) => {
+  for (const [name, least] of [['Create', 9], ['Discover', isHeldRoute('/discover/buttons') ? 5 : 6]]) test(`every ${name} entry has its own picture, and the picture loads`, async ({ page }) => {
     watch(page, 'a scanner telling the tools apart by picture')
     await go(page, MENU_ROUTE)
     await openWithPointer(page, name)
@@ -574,7 +575,7 @@ test.describe('layout: every tool and library has its own picture', () => {
       const property = await art.locator('i').evaluate((el) => getComputedStyle(el).transitionProperty)
       if (reducedMotion === 'reduce') expect(property, 'the strip still animates with motion off').toBe('none')
       else {
-        expect(property).toBe('background-position')
+        expect(property).toBe('transform')
         expect(parseFloat(duration)).toBeGreaterThan(0)
       }
       await page.mouse.move(1, 899)
@@ -670,12 +671,12 @@ test.describe('layout: the phone sheet, opened on a section, is three segments o
     expect(m.full, 'full tools visible without scrolling').toBeGreaterThanOrEqual(7)
   })
 
-  test('Discover is six pictures, two across, and Learn is a column of 44px names', async ({ page }) => {
+  test('Discover is a picture for each library and Community, two across, and Learn is a column of 44px names', async ({ page }) => {
     watch(page, 'a phone visitor scanning the other two tabs')
     await openSheet(page)
     await segs(page).filter({ hasText: 'Discover' }).click()
     const libs = page.locator('.pnav-sheet .mx-tool')
-    await expect(libs).toHaveCount(6)
+    await expect(libs).toHaveCount(isHeldRoute('/discover/buttons') ? 5 : 6)
     const tops = await libs.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)))
     expect(tops.filter((t) => t === tops[0]).length, 'two across').toBe(2)
     expect(new Set(tops).size, 'three rows').toBe(3)

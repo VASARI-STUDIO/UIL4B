@@ -1,7 +1,7 @@
 // THE BOOKMARKS SECTION FROM 768px UP: SOURCE RULES, DATA RULES AND ITS LINES.
 //
-// The opening show must be driven only by the page's one autoplay owner, have a pause button, and not
-// run at all under reduced motion. The folder and tool data the names and links depend on must stay
+// The opening show must be driven only by the page's one autoplay owner, be over within five seconds
+// (so it needs no pause button), and not run at all under reduced motion. The folder and tool data the names and links depend on must stay
 // consistent. Phones have their own section and their own tests (home-phone.test.js).
 //
 // Each test names the mutation that makes it fail.
@@ -20,16 +20,20 @@ test('the stripper still works, so every source read below can be trusted', () =
   assertStripperWorks(assert)
 })
 
-test('the opening show is driven by the autoplay owner, and nothing listens for scroll', () => {
+test('the opening show is driven by the autoplay owner, and nothing else watches the page for it', () => {
   // Mutation: delete the useAutoplaySlot call, or add an IntersectionObserver or a scroll listener.
   assert.match(VIEW, /useAutoplaySlot\('tour', stage\)/)
   assert.match(VIEW, /if \(!run \|\| !playing \|\| reduced \|\| view !== 'names'\) return undefined/)
   assert.doesNotMatch(VIEW, /IntersectionObserver|['"]scroll['"]|onScroll/)
 })
 
-test('there is a pause button, and reduced motion removes it with the show', () => {
-  // Mutation: remove the button, or its `!reduced` guard.
-  assert.match(VIEW, /\{!reduced && \(\s*<button type="button" className="bm-pause"/)
+test('the opening show is over within five seconds, so it needs no pause button', () => {
+  // Mutation: add tools to SHOW, slow STEP_MS, or let the show go round again.
+  const step = Number(VIEW.match(/STEP_MS = (\d+)/)[1])
+  const tools = VIEW.match(/SHOW = \[([^\]]+)\]/)[1].split(',').length
+  assert.ok(step * (tools - 1) + 260 < 5000)
+  assert.match(VIEW, /if \(at === SHOW\.length - 1\) setRun\(false\)/)
+  assert.equal(VIEW.match(/setRun\(true\)|<button/), null)
 })
 
 test('every folder holds as many bookmarks as it says, two to a tool', () => {

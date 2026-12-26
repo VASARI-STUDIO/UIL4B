@@ -132,19 +132,20 @@ async function askThemeExport({ theme, row, format, design, projectName, page },
  * One page of a guideline kit (a tool's PNG): the same route with a `pageId`, so the server draws just that page, with no folio. Signed out
  * is allowed (no Authorization header): the server answers the free kit with its credit, or a preview of any kit, and a 401 for the rest.
  * `preview: true` is the sheet's thumbnails and big preview (a watermarked page unless Pro); the file request never sends it.
+ * `page` is a preview's size key when it isn't 16:9.
  * Never throws. Resolves { status: 'ok', html, credit } or { status: 'error', code, line, retryAfter? } like requestThemeExport.
  */
 export const requestKitPage = (request, { loadAuth, fetchImpl, signal, timeoutMs } = {}) => (
   limited((s) => askKitPage(request, { loadAuth, fetchImpl, signal: s }), { signal, timeoutMs })
 )
 
-async function askKitPage({ theme, pageId, design, projectName, preview = false }, { loadAuth, fetchImpl, signal }) {
+async function askKitPage({ theme, pageId, page, design, projectName, preview = false }, { loadAuth, fetchImpl, signal }) {
   try {
     let user = null
     try { user = (await loadAuth?.())?.auth?.currentUser || null } catch { user = null }
     const token = user ? await user.getIdToken() : null
     const doFetch = fetchImpl || globalThis.fetch
-    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true } : {}), design: documentDesign(design) })
+    const payload = JSON.stringify({ theme, pageId, projectName, ...(preview ? { preview: true, ...(page ? { page } : {}) } : {}), design: documentDesign(design) })
     const ask = (idToken) => doFetch(EXPORT_DOCUMENT_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) }, body: payload, signal,
     })

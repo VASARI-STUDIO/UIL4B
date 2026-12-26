@@ -502,14 +502,25 @@ export default function RatioCalculator({ onCopy }) {
   useLayoutEffect(() => {
     const el = frameRef.current
     const prev = lastVis.current
-    lastVis.current = vis.w && vis.h ? vis : null
-    if (!el || !prev || !vis.w || !vis.h || (prev.w === vis.w && prev.h === vis.h)) return
+    // The size on screen, which the frame decides on a computer, and not only the ratio.
+    const box = el?.parentElement
+    const now = vis.w && vis.h && box ? { w: box.offsetWidth, h: box.offsetHeight } : null
+    lastVis.current = now
+    if (!now || !prev || !now.w || !now.h || !prev.w || !prev.h || (prev.w === now.w && prev.h === now.h)) return
     el.style.transition = 'none'
-    el.style.transform = `scale(${prev.w / vis.w}, ${prev.h / vis.h})`
+    el.style.transform = `scale(${prev.w / now.w}, ${prev.h / now.h})`
     void el.getBoundingClientRect()
     el.style.transition = ''
     el.style.transform = ''
   }, [vis])
+  // A resized window changes the size on screen too, and the next ratio grows from that.
+  useEffect(() => {
+    const box = frameRef.current?.parentElement
+    if (!box) return undefined
+    const watch = new ResizeObserver(() => { lastVis.current = { w: box.offsetWidth, h: box.offsetHeight } })
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [validRatio])
 
   // Pixel presets (device/screen/social) seed ratio + known + PPI in one click;
   // ratio presets only lock the shape and leave the user's numbers alone.
@@ -670,7 +681,7 @@ export default function RatioCalculator({ onCopy }) {
             <div className="rc-vis-stage">
               {validRatio
                 ? (
-                  <div className="rc-vis-box" ref={(el) => { if (el) { el.style.setProperty('--arc-w', `${vis.w}px`); el.style.setProperty('--arc-h', `${vis.h}px`) } }}>
+                  <div className="rc-vis-box" ref={(el) => { if (el) { el.style.setProperty('--arc-w', `${vis.w}px`); el.style.setProperty('--arc-h', `${vis.h}px`); el.style.setProperty('--arc-a', ratioW / ratioH) } }}>
                     {/* The outline and wash, drawn at the shape's real size. */}
                     <svg className="rc-vis-frame" ref={frameRef} aria-hidden="true">
                       <rect x="0" y="0" width="100%" height="100%" rx={Math.min(6, vis.w / 2, vis.h / 2)} />
@@ -732,12 +743,12 @@ export default function RatioCalculator({ onCopy }) {
                   </button>
                 )}
                 <button type="button" className="arc-stat" onClick={() => copy(`${diag.px}px`)} title="Copy diagonal in pixels">
-                  <span className="arc-stat-k">Diagonal</span>
+                  <span className="arc-stat-k">Diagonal in pixels</span>
                   <span className="arc-stat-v">{diag.px.toLocaleString()} px</span>
                 </button>
                 {diag.inches !== null && (
                   <button type="button" className="arc-stat" onClick={() => copy(`${diag.inches}"`)} title="Copy diagonal in inches">
-                    <span className="arc-stat-k">Diagonal ″</span>
+                    <span className="arc-stat-k">Diagonal in inches</span>
                     <span className="arc-stat-v">{diag.inches}″</span>
                   </button>
                 )}

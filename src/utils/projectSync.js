@@ -33,10 +33,18 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // THE MERGE RULE
 // ═══════════════════════════════════════════════════════════════════════════
-// Union by id, newest `updatedAt` wins, and a tombstone removes a project only
-// when the project was not edited after the delete. Nothing is ever discarded
-// without being reported: mergeProjects() returns what it chose and why, and the
-// caller shows it.
+// Union by id. The name, whether it is archived, and the design each have a time
+// of their own (`nameAt`, `archivedAt`, `designAt`), and for each the later one is
+// kept, so a save changes only the part that was changed. `updatedAt` is the
+// latest of the three. The icon goes by `iconAt`, and saved colours are added
+// together. A tombstone removes a project unless its design was changed after the
+// delete. What came from the other copy is reported: mergeProjects() returns it
+// and the caller shows it.
+//
+// The times come from each device's own clock. A change is always stamped later
+// than every time already on the copy it was made to (nextStamp), so a clock that
+// is wrong can't win or lose against a change it has seen. Two changes to the
+// same part that had not seen each other still go by the two clocks.
 
 /** Firestore's hard per-document ceiling. */
 export const DOC_BYTE_CEILING = 1024 * 1024
@@ -67,10 +75,13 @@ export const TOMBSTONE_TTL_MS = 180 * 24 * 60 * 60 * 1000
 
 /* ── Pure: timestamps ─────────────────────────────────────────────────────── */
 
+// The last moment of year 9999. A later date can't be moved on by a moment, so it counts as no time.
+const LAST_TIME = 253402300799999
+
 /** Date.parse that answers NaN as "no opinion" rather than as year zero. */
 function timeOf(value) {
   const t = Date.parse(value)
-  return Number.isNaN(t) ? null : t
+  return Number.isNaN(t) || t > LAST_TIME ? null : t
 }
 
 /**
@@ -91,6 +102,96 @@ export function newerSide(localAt, remoteAt) {
   if (l > r) return 'local'
   return 'equal'
 }
+
+/* ── Pure: the time of each part ──────────────────────────────────────────── */
+
+const PARTS = { name: 'nameAt', archived: 'archivedAt', design: 'designAt' }
+// Changed without counting as an edit: each has its own time and never moves `updatedAt`.
+const SIDE_PARTS = { icon: 'iconAt' }
+
+const laterStamp = (a, b) => (newerSide(a, b) === 'remote' ? b : a) || b || null
+const latestOf = (stamps) => stamps.reduce(laterStamp, null)
+
+const justAfter = (at, ms = 1) => new Date(Math.min(timeOf(at) + ms, LAST_TIME)).toISOString()
+
+/**
+ * The time to give a change made now to something last changed at `seen`. When the clock here is
+ * well behind that, it is some moment in the next second: two devices that both saw it and both
+ * change it must not land on the same time, because neither change would then be the later one.
+ * Quick edits in a row are only just behind, and stay next to the clock.
+ */
+export function nextStamp(seen, at = new Date().toISOString()) {
+  if (newerSide(seen, at) === 'remote' || timeOf(seen) === null) return at
+  const behind = timeOf(seen) - (timeOf(at) ?? timeOf(seen))
+  return justAfter(seen, behind > 1000 ? 1 + Math.floor(Math.random() * 1000) : 1)
+}
+
+// A project with no part times, or one an app version that only knows `updatedAt` has saved since,
+// goes by `updatedAt` for every part. This version always writes the latest part time as `updatedAt`,
+// so an earlier one is that older version saving with its clock behind: it had seen those part times,
+// so its save counts as just after them. Its saves keep their own order: the further behind its clock
+// says, the sooner after (a millisecond for each second, up to two hours behind).
+const BEHIND_S = 2 * 3600
+function partTimes(project) {
+  const own = Object.values(PARTS).map((key) => project?.[key])
+  const latest = latestOf(own)
+  const behind = own.every((at) => timeOf(at) !== null) && newerSide(latest, project.updatedAt) === 'local' && timeOf(project.updatedAt) !== null
+  const by = behind ? Math.floor((timeOf(latest) - timeOf(project.updatedAt)) / 1000) : 0
+  const whole = behind ? justAfter(latest, Math.max(1, BEHIND_S - by)) : project?.updatedAt || null
+  const wholeIsLater = newerSide(latest, whole) === 'remote'
+  return Object.fromEntries(Object.entries(PARTS).map(([part, key]) => [
+    part, wholeIsLater || timeOf(project?.[key]) === null ? whole : project[key],
+  ]))
+}
+const stampsFrom = (times) => ({
+  ...Object.fromEntries(Object.entries(PARTS).map(([part, key]) => [key, times[part]])),
+  updatedAt: latestOf(Object.values(times)),
+})
+
+/** When the design itself was last changed. */
+export const designTime = (project) => partTimes(project).design
+
+/** The time fields for a project whose `parts` (of name, archived, design) are being changed. */
+export function stampParts(project, parts, at) {
+  const times = partTimes(project)
+  const changed = nextStamp(latestOf(Object.values(times)), at)
+  for (const part of parts) times[part] = changed
+  return stampsFrom(times)
+}
+
+/**
+ * `fresh` with only the `fields` an edit changed taken from `value`. Its times are worked out part by
+ * part, since `updatedAt` belongs to the whole project and either copy's may be the later one.
+ */
+export function layFields(fresh, value, fields) {
+  const out = { ...fresh, ...Object.fromEntries(fields.map((key) => [key, value[key]])) }
+  const own = Object.keys(PARTS).filter((part) => fields.includes(PARTS[part]))
+  if (!own.length) return out
+  const times = partTimes(fresh)
+  const theirs = partTimes(value)
+  for (const part of own) times[part] = theirs[part]
+  return { ...out, ...stampsFrom(times) }
+}
+
+/** The later of now and just after the project's last change, for the note that it was deleted. */
+export const deleteStamp = (project, at) => nextStamp(latestOf(Object.values(partTimes(project))), at)
+
+// Every time a copy carries. Two copies that agree on all of them hold the same project.
+const stampsOf = (project) => ({
+  ...stampsFrom(partTimes(project)),
+  ...Object.fromEntries([...Object.values(SIDE_PARTS), 'colorsAt'].map((key) => [key, project?.[key] || null])),
+})
+const sameStamps = (a, b) => {
+  const mine = stampsOf(a)
+  const theirs = stampsOf(b)
+  return Object.keys(mine).every((key) => mine[key] === theirs[key])
+}
+// Saved colours are joined, not replaced, so two copies with the same times can still hold different ones.
+const coloursOf = (project) => (Array.isArray(project?.savedColors) ? project.savedColors : [])
+  .map((c) => String(c?.hex || '').toUpperCase()).sort().join()
+const heldBy = (project) => ({ ...stampsOf(project), colours: coloursOf(project) })
+// The design was changed after this delete was noted, so the project outlives it.
+const outlives = (project, deletedAt) => newerSide(deletedAt, designTime(project)) === 'remote'
 
 /* ── Pure: tombstones ─────────────────────────────────────────────────────── */
 
@@ -128,7 +229,7 @@ export function pruneTombstones(tombstones, now = Date.now()) {
 /* ── Pure: the merge ──────────────────────────────────────────────────────── */
 
 /**
- * Shallow structural compare keyed by id + updatedAt — enough to know whether a
+ * Shallow structural compare keyed by id + the times — enough to know whether a
  * merged list differs from the one already on disk and therefore needs saving.
  */
 export function projectListsEqual(a, b) {
@@ -139,10 +240,8 @@ export function projectListsEqual(a, b) {
   for (const p of b) {
     const other = aById.get(p && p.id)
     if (!other) return false
-    if ((other.updatedAt || '') !== (p.updatedAt || '')) return false
-    if ((other.iconAt || '') !== (p.iconAt || '')) return false
-    if ((other.colorsAt || '') !== (p.colorsAt || '')) return false
-    if ((other.savedColors?.length || 0) !== (p.savedColors?.length || 0)) return false
+    if (!sameStamps(other, p)) return false
+    if (coloursOf(other) !== coloursOf(p)) return false
   }
   return true
 }
@@ -162,7 +261,39 @@ function unionSavedColours(a, b) {
   }
   return list
 }
-const laterStamp = (a, b) => (newerSide(a, b) === 'remote' ? b : a) || b || null
+
+// One project from this device's copy and the account's. Each part comes from the copy that changed
+// it later, ties staying with `mine`; anything with no time of its own comes with the design.
+function mergeCopies(mine, theirs) {
+  const a = partTimes(mine)
+  const b = partTimes(theirs)
+  const fromTheirs = Object.keys(PARTS).filter((part) => newerSide(a[part], b[part]) === 'remote')
+  const base = fromTheirs.includes('design') ? theirs : mine
+  let merged = base
+  const take = (key, from) => {
+    if (merged[key] === from[key]) return
+    const { [key]: _was, ...rest } = merged
+    merged = from[key] === undefined ? rest : { ...rest, [key]: from[key] }
+  }
+  for (const part of ['name', 'archived']) take(part, fromTheirs.includes(part) ? theirs : mine)
+  for (const [key, at] of Object.entries(SIDE_PARTS)) {
+    const side = newerSide(mine[at], theirs[at])
+    const from = side === 'equal' ? base : side === 'remote' ? theirs : mine
+    take(key, from)
+    take(at, from)
+  }
+  const times = Object.fromEntries(Object.keys(PARTS).map((part) => [part, fromTheirs.includes(part) ? b[part] : a[part]]))
+  const stamps = stampsFrom(times)
+  if (!sameStamps(merged, { ...merged, ...stamps }) || (merged.updatedAt || null) !== stamps.updatedAt) merged = { ...merged, ...stamps }
+  if (mine.savedColors?.length || theirs.savedColors?.length) {
+    const savedColors = unionSavedColours(mine, theirs)
+    const colorsAt = laterStamp(mine.colorsAt, theirs.colorsAt)
+    if (coloursOf({ savedColors }) !== coloursOf(merged) || (merged.colorsAt || null) !== colorsAt) {
+      merged = { ...merged, savedColors, colorsAt }
+    }
+  }
+  return { merged, replaced: fromTheirs.length > 0 }
+}
 
 /**
  * NON-DESTRUCTIVE merge of two project lists, with deletes.
@@ -176,16 +307,16 @@ const laterStamp = (a, b) => (newerSide(a, b) === 'remote' ? b : a) || b || null
  * @returns {{ list: Array, tombstones: object,
  *             replaced: Array<{id,name}>, removed: Array<{id,name}> }}
  *
- *   `replaced` — projects where BOTH devices had a copy and the remote one was
- *                newer, so this device now shows the other device's version.
+ *   `replaced` — projects where BOTH devices had a copy and the name, archive or
+ *                design of the remote one was newer, so this device now shows it.
  *                This is the sentence the user gets on a conflict: nothing was
  *                lost, but what is on screen changed under them and saying so
  *                is the difference between sync and a haunting.
  *   `removed`  — projects deleted on another device and now gone from here.
  *
- * A project edited AFTER it was deleted elsewhere SURVIVES and its tombstone is
- * dropped: an edit is a deliberate act on a project the user still had in front
- * of them, and resurrecting work beats destroying it.
+ * A project whose design was edited AFTER it was deleted elsewhere SURVIVES and
+ * its tombstone is dropped: resurrecting work beats destroying it. A new name,
+ * icon, colour or archive is not work that would be lost, so none of those does.
  */
 export function mergeProjects(localList, remoteList, opts = {}) {
   const local = Array.isArray(localList) ? localList : []
@@ -206,24 +337,9 @@ export function mergeProjects(localList, remoteList, opts = {}) {
       byId.set(r.id, r)
       continue
     }
-    const side = newerSide(existing.updatedAt, r.updatedAt)
-    let winner = existing
-    if (side === 'remote') {
-      winner = r
-      replaced.push({ id: r.id, name: r.name || existing.name || 'Untitled' })
-    } else if (side === 'equal' && newerSide(existing.iconAt, r.iconAt) === 'remote') {
-      // Same edit time, but the icon was chosen later on the other device. An icon choice does
-      // not move `updatedAt`, so it carries its own stamp.
-      winner = r
-    }
-    if (existing.savedColors?.length || r.savedColors?.length) {
-      const savedColors = unionSavedColours(existing, r)
-      const colorsAt = laterStamp(existing.colorsAt, r.colorsAt)
-      if (savedColors.length !== (winner.savedColors?.length || 0) || (winner.colorsAt || null) !== colorsAt) {
-        winner = { ...winner, savedColors, colorsAt }
-      }
-    }
-    byId.set(r.id, winner)
+    const copy = mergeCopies(existing, r)
+    if (copy.replaced) replaced.push({ id: r.id, name: copy.merged.name || 'Untitled' })
+    byId.set(r.id, copy.merged)
   }
 
   let tombstones = mergeTombstones(opts.localTombstones, opts.remoteTombstones)
@@ -234,7 +350,7 @@ export function mergeProjects(localList, remoteList, opts = {}) {
     if (!project) continue
     // Edited after the delete? The edit wins, and the tombstone goes with it —
     // otherwise the project would be deleted again on the next device to sync.
-    if (newerSide(deletedAt, project.updatedAt) === 'remote') {
+    if (outlives(project, deletedAt)) {
       const { [id]: _dropped, ...rest } = tombstones
       tombstones = rest
       continue
@@ -358,7 +474,7 @@ function projectsCollection(fs, uid) {
  * rollout would be the same data loss by a different route.
  *
  * `stored` (v2 only) is what each per-project document holds right now,
- * `id -> { updatedAt, deletedAt }`. Handing it back to writeRemoteProjects()
+ * `id -> { …its times, colours, deletedAt }`. Handing it back to writeRemoteProjects()
  * is what limits a push to the projects this device actually changed.
  *
  * `needsMigration` (v2 only) is true while the v1 document still carries a
@@ -385,9 +501,7 @@ export async function readRemoteProjects(fs, uid, opts = {}) {
   docs.forEach((d) => {
     const data = d.data() || {}
     stored.set(d.id, {
-      updatedAt: data.project?.updatedAt ?? data.updatedAt ?? null,
-      iconAt: data.project?.iconAt ?? null,
-      colorsAt: data.project?.colorsAt ?? null,
+      ...heldBy(data.project || { updatedAt: data.updatedAt }),
       deletedAt: data.deletedAt || null,
     })
     if (data.deletedAt) { perTombstones[d.id] = data.deletedAt; return }
@@ -438,9 +552,10 @@ export async function pullRemoteProjects(fs, uid, opts = {}) {
  * moment, by the rules a pull merges by. In a transaction, so an edit from
  * another device can't land between the check and the write.
  *
- * @returns {{ wrote: boolean, holds: object }} `holds` is what the document has now
+ * @returns {{ wrote: boolean, holds: object, project: object|null }} what the document has now:
+ *   `holds` its times and colours, `project` the project itself, null when it is deleted
  */
-async function settleUnread(fs, uid, id, { project = null, deletedAt = null, now }) {
+async function settleOne(fs, uid, id, { project = null, deletedAt = null, now }) {
   const ref = projectRef(fs, uid, id)
   return fs.runTransaction(fs.db, async (tx) => {
     const snap = await tx.get(ref)
@@ -453,16 +568,11 @@ async function settleUnread(fs, uid, id, { project = null, deletedAt = null, now
     })
     const keep = merged.list[0] || null
     const gone = keep ? null : merged.tombstones[id] || there.deletedAt || null
-    const holds = {
-      updatedAt: keep?.updatedAt || null,
-      iconAt: keep?.iconAt || null,
-      colorsAt: keep?.colorsAt || null,
-      deletedAt: gone,
-    }
+    const holds = { ...heldBy(keep), deletedAt: gone }
     const same = keep ? !!theirs && projectListsEqual([keep], [theirs]) : gone === (there.deletedAt || null)
-    if (same) return { wrote: false, holds }
-    tx.set(ref, { project: keep, updatedAt: holds.updatedAt, deletedAt: gone, _updatedAt: now })
-    return { wrote: true, holds }
+    if (same) return { wrote: false, holds, project: keep }
+    tx.set(ref, { project: keep, updatedAt: keep?.updatedAt || null, deletedAt: gone, _updatedAt: now })
+    return { wrote: true, holds, project: keep }
   })
 }
 
@@ -473,12 +583,15 @@ async function settleUnread(fs, uid, id, { project = null, deletedAt = null, now
  * so the caller can put it on screen. `{ ok: false, reason }` is the whole
  * reason this function exists as something other than a setDoc call.
  *
- * `opts.unread: true` is for an account whose list could not be read. Each
- * project is then checked against its own document as it is written (see
- * settleUnread), and nothing is said about the projects this device cannot see.
+ * Each project and each delete is merged with its own document as it is written
+ * (see settleOne), so nothing saved by another device since the last read is lost.
+ * `settled` is what those documents hold afterwards, for the caller to show.
+ *
+ * `opts.unread: true` is for an account whose list could not be read: nothing is
+ * then said about the projects this device cannot see.
  *
  * @returns {{ ok: boolean, reason?: string, bytes?: number, written?: number,
- *             error?: Error }}
+ *             stored?: Map, settled?: { list: Array, tombstones: object }, error?: Error }}
  */
 export async function writeRemoteProjects(fs, uid, opts = {}) {
   const unread = !!opts.unread
@@ -491,11 +604,17 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
   // v2 — one document per project, plus a small index.
   //
   // `stored` is what the account held at the last pull or push. A project whose
-  // document already carries this `updatedAt` is not written again. That is a
-  // cost saving, and it is also what keeps this device from overwriting a
-  // project another device edited since: an untouched project is never sent.
+  // document already carries these times is not sent again.
   const stored = opts.stored instanceof Map ? new Map(opts.stored) : new Map()
+  const settled = { list: [], tombstones: {} }
   let written = 0
+  const settle = async (id, mine) => {
+    const held = await settleOne(fs, uid, id, { ...mine, now })
+    if (held.wrote) written += 1
+    if (held.project) settled.list.push(held.project)
+    else if (held.holds.deletedAt) settled.tombstones[id] = held.holds.deletedAt
+    return held
+  }
   try {
     for (const project of list) {
       if (!project || project.id == null) continue
@@ -504,61 +623,40 @@ export async function writeRemoteProjects(fs, uid, opts = {}) {
         return { ok: false, reason: 'too-large', bytes, projectId: project.id }
       }
       const there = stored.get(project.id)
-      const updatedAt = project.updatedAt || null
-      const iconAt = project.iconAt || null
-      const colorsAt = project.colorsAt || null
-      if (there && !there.deletedAt && there.updatedAt === updatedAt && (there.iconAt || null) === iconAt
-        && (there.colorsAt || null) === colorsAt) continue
-      if (unread) {
-        const settled = await settleUnread(fs, uid, project.id, { project, deletedAt: tombstones[project.id], now })
-        stored.set(project.id, settled.holds)
-        if (settled.wrote) written += 1
-        continue
-      }
-      await fs.setDoc(
-        projectRef(fs, uid, project.id),
-        { project, updatedAt, deletedAt: null, _updatedAt: now },
-        { merge: false },
-      )
-      stored.set(project.id, { updatedAt, iconAt, colorsAt, deletedAt: null })
-      written += 1
+      const deletedAt = tombstones[project.id]
+      if (there && !there.deletedAt && sameStamps(there, project) && there.colours === coloursOf(project) && (!deletedAt || outlives(project, deletedAt))) continue
+      stored.set(project.id, (await settle(project.id, { project, deletedAt })).holds)
     }
     for (const [id, deletedAt] of Object.entries(tombstones)) {
       if (stored.get(id)?.deletedAt === deletedAt) continue
-      if (unread) {
-        // Still in the list, so settled above by the same rules.
-        if (list.some((p) => p?.id === id)) continue
-        const settled = await settleUnread(fs, uid, id, { deletedAt, now })
-        // A newer edit there outlives this delete. Noted as answered, so it is not asked again.
-        stored.set(id, settled.wrote ? settled.holds : { ...settled.holds, deletedAt })
-        if (settled.wrote) written += 1
-        continue
-      }
-      await fs.setDoc(
-        projectRef(fs, uid, id),
-        { project: null, updatedAt: null, deletedAt, _updatedAt: now },
-        { merge: false },
-      )
-      stored.set(id, { updatedAt: null, deletedAt })
-      written += 1
+      // Still in the list, so settled above by the same rules.
+      if (list.some((p) => p?.id === id)) continue
+      const { wrote, holds } = await settle(id, { deletedAt })
+      // A newer edit there outlives this delete. Noted as answered, so it is not asked again.
+      stored.set(id, wrote ? holds : { ...holds, deletedAt })
     }
     if (unread) {
       // The shared document is only touched. Its index and version describe the whole account, and
       // a version set here would stop an unread older list from being moved across.
       await fs.setDoc(legacyRef(fs, uid), { _updatedAt: now }, { merge: true })
-      return { ok: true, written, stored }
+      return { ok: true, written, stored, settled }
     }
+    // A delete the project outlived is not one any more. An empty map would replace the account's
+    // own notes instead of adding to them, so it is left out.
+    const living = new Set([...list, ...settled.list].map((p) => p?.id))
+    const deleted = Object.fromEntries(Object.entries({ ...tombstones, ...settled.tombstones })
+      .filter(([id]) => settled.tombstones[id] || !living.has(id)))
     await fs.setDoc(
       legacyRef(fs, uid),
       {
         index: list.map((p) => ({ id: p.id, updatedAt: p.updatedAt || null })),
-        deleted: tombstones,
+        ...(Object.keys(deleted).length ? { deleted } : null),
         v: SYNC_SCHEMA_VERSION_PER_PROJECT,
         _updatedAt: now,
       },
       { merge: true },
     )
-    return { ok: true, written, stored }
+    return { ok: true, written, stored, settled }
   } catch (error) {
     return { ok: false, reason: classifyError(error), error }
   }
@@ -608,6 +706,7 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
     already.set(d.id, {
       deleted: !!v.deletedAt,
       updatedAt: v.project?.updatedAt ?? v.updatedAt ?? null,
+      designAt: v.project ? designTime(v.project) : null,
     })
   })
 
@@ -626,7 +725,7 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
       }
       // Settled, not written: this can still be running after the pull gave up on it, and an edit or a
       // delete sent since then is newer than what was read above.
-      const settled = await settleUnread(fs, uid, project.id, { project, now })
+      const settled = await settleOne(fs, uid, project.id, { project, now })
       if (settled.wrote) migrated += 1
       else skipped += 1
     }
@@ -634,11 +733,11 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
       const there = already.get(id)
       // Already a tombstone, or a live copy edited after this delete: the edit
       // wins, the same rule mergeProjects() applies.
-      if (there?.deleted || (there && newerSide(deletedAt, there.updatedAt) === 'remote')) {
+      if (there?.deleted || (there && newerSide(deletedAt, there.designAt) === 'remote')) {
         skipped += 1
         continue
       }
-      const settled = await settleUnread(fs, uid, id, { deletedAt, now })
+      const settled = await settleOne(fs, uid, id, { deletedAt, now })
       if (settled.wrote) migrated += 1
       else skipped += 1
     }
@@ -648,7 +747,7 @@ export async function migrateToPerProject(fs, uid, opts = {}) {
         index: list
           .filter((p) => p && p.id != null && !tombstones[p.id])
           .map((p) => ({ id: p.id, updatedAt: p.updatedAt || null })),
-        deleted: tombstones,
+        ...(Object.keys(tombstones).length ? { deleted: tombstones } : null),
         v: SYNC_SCHEMA_VERSION_PER_PROJECT,
         migratedAt: now,
       },

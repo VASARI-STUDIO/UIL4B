@@ -653,3 +653,15 @@
 @media (max-width: 767px) {
   .v3d .v3d-out:has(input[value="glb-meshopt"]) { grid-column: span 2; }
 }
+
+/* A long file name with no spaces breaks instead of running off. */
+.v3d .v3d-error-text { overflow-wrap: anywhere; }
+
+/* Large phone text. */
+@media (max-width: 767px) {
+  .v3d .v3d-outs { container-type: inline-size; }
+  @container (max-width: 15em) {
+    .v3d .v3d-outgrid { grid-template-columns: minmax(0, 1fr); }
+    .v3d .v3d-out:has(input[value="glb-meshopt"]) { grid-column: auto; }
+  }
+}

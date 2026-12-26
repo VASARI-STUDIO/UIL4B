@@ -20,6 +20,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { ROUTES, PROJECT_ROUTES } from './site-routes.js'
 
 // Routes the router has that this crawl does not walk, and why.
@@ -131,12 +132,12 @@ for (const persona of PERSONAS) {
   }
 }
 
-test('every route in App.jsx is crawled or named as skipped', () => {
+test('every route in App.jsx is crawled, held back or named as skipped', () => {
   const source = fs.readFileSync(path.join(process.cwd(), 'src', 'App.jsx'), 'utf8')
   const declared = new Set([...source.matchAll(/<Route[^>]*\spath="([^"]+)"/g)].map((m) => m[1]))
   for (const m of source.matchAll(/pathname(?:\.toLowerCase\(\)\.replace\([^)]*\))?\s*===\s*'(\/[^']*)'/g)) declared.add(m[1])
   expect(declared.size, 'the route table was read').toBeGreaterThan(25)
   const walked = new Set([...ROUTES, ...PROJECT_ROUTES])
-  expect([...declared].filter((p) => !walked.has(p) && !(p in SKIPPED)), 'routes in App.jsx the crawl neither walks nor skips by name').toEqual([])
+  expect([...declared].filter((p) => !walked.has(p) && !(p in SKIPPED) && !isHeldRoute(p)), 'routes in App.jsx the crawl neither walks nor skips by name').toEqual([])
   expect(Object.keys(SKIPPED).filter((p) => !declared.has(p)), 'SKIPPED names a route App.jsx no longer has').toEqual([])
 })
