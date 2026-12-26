@@ -487,3 +487,12 @@ export function panelName(role, stops, i, mesh) {
 export function stopName(role, stops, i) {
   return `${role && !role.custom ? role.label : placeName(stops, i)}, stop ${i + 1}`
 }
+
+/** The ink for a number that sits on a colour: white where it reads, else near black. */
+export const inkOn = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05) > 4.5 ? '#fff' : '#121418'
+}

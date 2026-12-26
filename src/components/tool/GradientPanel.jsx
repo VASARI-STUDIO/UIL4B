@@ -5,6 +5,7 @@ import MenuSelect from './MenuSelect'
 import ToolIcon from './ToolIcon'
 import { TintsMore } from './GradientTints'
 import { GradientMenu } from './GradientToolbar'
+import { inkOn } from '../../utils/gradientStage'
 
 const BLENDS = [
   { value: 'oklch', label: 'Perceived', desc: 'Perceived (OKLCH)' },
@@ -173,9 +174,9 @@ export function Stops({
                 <input type="checkbox" className="grd-ck" checked={on} aria-label={`Select ${name}`} onChange={() => {}} onClick={(e) => onSelectRow(i, e)} />
               )}
               <span className="grd-st-pick" onClick={(e) => { if (!(multi && picked.includes(i))) onSelectRow(i, e) }}>
-                {renderSwatch ? renderSwatch(i, <span style={{ background: s.color }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>) : (
+                {renderSwatch ? renderSwatch(i, <span style={{ background: s.color, '--k': inkOn(s.color) }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>) : (
                 <button type="button" className="grd-sw" data-opens={`pick-${i}`} aria-label={`Pick stop ${i + 1} colour`} onClick={() => onPick(i)}>
-                  <span style={{ background: s.color }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>
+                  <span style={{ background: s.color, '--k': inkOn(s.color) }} aria-hidden="true">{mesh && n < 6 ? i + 1 : ''}</span>
                 </button>
                 )}
               </span>

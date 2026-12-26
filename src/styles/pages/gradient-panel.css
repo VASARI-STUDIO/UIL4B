@@ -234,15 +234,14 @@
   .grd .grd-msgs { position: sticky; bottom: 0; z-index: 6; margin-top: auto; flex: none; background: var(--ground); }
   .grd .grd-pcol--b .grd-msgs:has(.grd-msg) { padding-bottom: 8px; }
   .grd .grd-msg { display: flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 8px; padding: 6px 6px 6px 14px; border: 0; border-radius: 12px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent); background: var(--ground); font-size: 14px; line-height: 1.4; }
+  .grd .grd-side .grd-msg-ok { display: none; }
   .grd .grd-msg-text { flex: 1; min-width: 0; padding: 6px 0; }
   .grd .grd-msg button { flex: none; min-width: 36px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-weight: 600; }
   .grd .grd-msgs .grd-keep { margin: 8px 0 0; }
 
   .grd .grd-tune-tray { position: absolute; top: 52px; right: 0; bottom: 0; width: 356px; z-index: 20; overflow-y: auto; margin: 0; padding: 16px 32px 16px 20px; box-sizing: border-box; border-radius: 0; background: var(--ground); }
 
-@media (min-width: 768px) {
-  [data-theme="dark"] .grd .grd-tabs button.is-on { background: color-mix(in srgb, var(--ink) 20%, var(--ground)); }
-}
+[data-theme="dark"] .grd .grd-tabs button.is-on { background: color-mix(in srgb, var(--ink) 20%, var(--ground)); }
 
 @media (hover: hover) and (min-width: 768px) {
   .grd .grd-st:not(.is-on):hover { background: var(--row); }

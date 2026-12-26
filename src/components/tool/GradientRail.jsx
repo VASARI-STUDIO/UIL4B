@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import ToolIcon from './ToolIcon'
 import { Kept } from './GradientStage'
+import { inkOn } from '../../utils/gradientStage'
 
 /**
  * The colour bar under the picture: always straight and the same length, so it is the place for exact
@@ -22,7 +23,7 @@ export default function GradientRail({
             const on = multi ? picked.includes(i) : active === i
             const colour = stops[i].color
             return (
-              <button key={i} type="button" className={on ? 'is-on' : ''} style={{ '--c': colour }} aria-label={`Point ${k + 1}, ${colour.toUpperCase()}`} aria-pressed={on} onClick={(e) => onPress(i, e)} onContextMenu={(e) => onTints(e, i)}>
+              <button key={i} type="button" className={on ? 'is-on' : ''} style={{ '--c': colour, '--k': inkOn(colour) }} aria-label={`Point ${k + 1}, ${colour.toUpperCase()}`} aria-pressed={on} onClick={(e) => onPress(i, e)} onContextMenu={(e) => onTints(e, i)}>
                 <span>{k + 1}</span>
               </button>
             )

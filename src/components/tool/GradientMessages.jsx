@@ -45,6 +45,7 @@ function Message({ message, onDismiss }) {
   return (
     <div className={`grd-msg grd-msg--${kind}`}>
       {kind === 'error' && <ToolIcon name="warning-circle" size={16} />}
+      {kind === 'success' && <ToolIcon name="check-circle" size={18} className="grd-msg-ok" />}
       <span className="grd-msg-text">{text}</span>
       {action && <button type="button" className="grd-msg-act" onClick={() => { onDismiss(); action.onAction() }}>{action.label}</button>}
       {(!action || kind === 'error') && (

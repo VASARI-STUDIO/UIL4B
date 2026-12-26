@@ -29,9 +29,9 @@ export default function GradientSheet({ sheetRef, kind, title, onClose, bodyRef,
         let fit = 0
         for (const row of box.querySelectorAll(ROWS)) {
           const bottom = row.getBoundingClientRect().bottom - top
-          if (head + bottom + 8 <= cap) fit = Math.max(fit, bottom)
+          if (head + bottom <= cap) fit = Math.max(fit, bottom)
         }
-        next = fit ? head + Math.round(fit) + 8 : cap
+        next = fit ? Math.min(cap, head + Math.round(fit) + 8) : cap
       }
       setHeight(next)
     }
