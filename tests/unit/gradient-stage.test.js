@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { layoutStage, percentFromPointer, pressOnLine, settleOrder, stageGeometry, turnedAngle } from '../../src/utils/gradientStage.js'
+import { layoutStage, percentFromPointer, pressOnLine, settleOrder, stageGeometry, stopName, turnedAngle } from '../../src/utils/gradientStage.js'
 
 const P = [0,7,25,50,60,93,100]
 // Places taken from the design's own drawing, in picture pixels.
@@ -77,4 +77,11 @@ describe('gradient stage geometry', () => {
     assert.deepEqual(settleOrder(stops, 0), { stops: [stops[1], stops[0]], active: 1 })
     assert.equal(settleOrder([stops[1], stops[0]], 0), null)
   })
+})
+
+it('a stop is named by its palette role, or by its place when it has none', () => {
+  const stops = [0, 40, 70, 100].map((position) => ({ color: '#111111', position }))
+  assert.equal(stopName({ label: 'Custom', custom: true }, stops, 0), 'Start, stop 1')
+  assert.equal(stopName({ label: 'Custom', custom: true }, stops, 2), 'Mid 2, stop 3')
+  assert.equal(stopName({ label: 'Primary 500', custom: false }, stops, 1), 'Primary 500, stop 2')
 })

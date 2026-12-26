@@ -27,7 +27,8 @@ test('the stop row keeps a separate control to select the stop', () => {
 test('right-click on a stop row and on a rail handle opens the tints menu', () => {
   const src = read('src/pages/GradientGenerator.jsx')
   assert.match(src, /openTintMenu\(e, i, e\.currentTarget\.querySelector\('\.grd-stop-select'\)\)/)
-  assert.match(src, /onContextMenu=\{\(e\) => openTintMenu\(e, s\.i\)\}/)
+  assert.match(src, /onTints=\{openTintMenu\}/)
+  assert.match(read('src/components/tool/GradientRail.jsx'), /onContextMenu=\{\(e\) => onTints\(e, i\)\}/)
 })
 
 test('a right-button press on a handle is not the start of a drag', () => {

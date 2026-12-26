@@ -475,5 +475,5 @@ export function settleOrder(stops, active) {
 export function stopName(role, stops, i) {
   const rank = stops.filter((s, j) => s.position < stops[i].position || (s.position === stops[i].position && j < i)).length
   const place = rank === 0 ? 'Start' : rank === stops.length - 1 ? 'End' : stops.length === 3 ? 'Mid' : `Mid ${rank}`
-  return `${role || place}, stop ${i + 1}`
+  return `${role && !role.custom ? role.label : place}, stop ${i + 1}`
 }
