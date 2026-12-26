@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { reportUpgradeGate } from '../../../contexts/ProModalContext'
 import BoardIcon from './BoardIcon'
 
 // The Explore panel: suggestions made from the user's palette, the palette
@@ -70,8 +69,8 @@ function Roving({ children }) {
   return <div ref={ref} onFocus={onFocus} onKeyDown={onKeyDown}>{children}</div>
 }
 
-function PlansLink({ gate, onNavigate }) {
-  return <Link className="pal-exbtn" to="/plans" onClick={() => { reportUpgradeGate(gate); onNavigate() }}>See what Pro adds</Link>
+function ProButton({ onOpen }) {
+  return <button type="button" className="pal-exbtn" onClick={onOpen}>See what Pro adds</button>
 }
 
 function State({ title, body, children }) {
@@ -93,6 +92,7 @@ export default function BoardExplore({
   brands, lockedBrands, lockedBrandCount,
   importedId, brandId, onPalette, onBrand,
   library, pending,
+  onProVariations, onProPalettes, onProBrand,
 }) {
   const [help, setHelp] = useState(false)
   const suggested = tab === 'variations'
@@ -179,7 +179,7 @@ export default function BoardExplore({
         {rest.length > 0 && (
           <div className="pal-expro">
             <p><b>{rest.length} more {rest.length === 1 ? 'way' : 'ways'} to shift it</b>{restBody}</p>
-            <PlansLink gate="palette-variation-apply" onNavigate={onNavigate} />
+            <ProButton onOpen={onProVariations} />
           </div>
         )}
       </>
@@ -220,9 +220,9 @@ export default function BoardExplore({
                 : <Tile key={r.id} id={`pal-${r.id}`} name={r.name} colors={r.colors} applied={importedId === r.id} onPress={() => onPalette(r.colors, r.name, r.id)} />
               ))}
               {locked.map((p) => (
-                <Link key={p.id} className="pal-exlocked" to="/plans" aria-label={`${p.label}, comes with Pro`} onClick={() => { reportUpgradeGate('palette-builder-brand-lock'); onNavigate() }}>
+                <button type="button" key={p.id} className="pal-exlocked" aria-label={`${p.label}, comes with Pro`} onClick={() => onProBrand(p.label)}>
                   <span>{p.label}</span><span className="pal-expill"><BoardIcon name="lock-simple" />Pro</span>
-                </Link>
+                </button>
               ))}
             </div>
           </Roving>
@@ -231,14 +231,14 @@ export default function BoardExplore({
           <div className="pal-exmore">
             <h3 className="pal-grp">{lockedBrandCount} more {lockedBrandCount === 1 ? 'brand' : 'brands'} with Pro</h3>
             <p>{lockedBrands.slice(0, 8).map((p) => p.label).join(', ')} and more.</p>
-            <PlansLink gate="palette-builder-brand-lock" onNavigate={onNavigate} />
+            <ProButton onOpen={() => onProBrand()} />
           </div>
         )}
         {!q && !pending && !brand && lockedPaletteCount > 0 && (
           <div className="pal-exmore">
             <h3 className="pal-grp">{lockedPaletteCount} more {lockedPaletteCount === 1 ? 'palette' : 'palettes'} with Pro</h3>
             <p>Free covers {palettes.length} of the {paletteTotal} curated palettes.</p>
-            <PlansLink gate="palette-builder-community-lock" onNavigate={onNavigate} />
+            <ProButton onOpen={onProPalettes} />
           </div>
         )}
         <Link className="pal-exlink" to="/discover" onClick={onNavigate}>Browse the full library in Discover <BoardIcon name="arrow-right" /></Link>

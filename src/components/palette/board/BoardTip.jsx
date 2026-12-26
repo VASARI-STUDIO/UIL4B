@@ -8,8 +8,8 @@ const TIPS = [
 
 // The two first-visit tips, beside the button each one is about. A region, not a
 // dialog: it takes no focus, and steps aside while anything else is open. When it
-// shows and what Save does are the page's decisions.
-export default function BoardTip({ beat, onNext, onSave, onDismiss }) {
+// shows is the page's decision.
+export default function BoardTip({ beat, onNext, onDismiss }) {
   const ref = useRef(null)
   const titleId = useId()
   const tip = TIPS[beat] || TIPS[0]
@@ -58,7 +58,7 @@ export default function BoardTip({ beat, onNext, onSave, onDismiss }) {
         <button type="button" className="plb-coach-hide" onClick={onDismiss}>Hide tips</button>
         {beat === 0
           ? <button type="button" className="btn plb-coach-go" onClick={onNext}>Next</button>
-          : <button type="button" className="btn btn-accent plb-coach-go" onClick={onSave}>Save palette</button>}
+          : <button type="button" className="btn plb-coach-go" onClick={onDismiss}>Got it</button>}
       </div>
     </section>
   )

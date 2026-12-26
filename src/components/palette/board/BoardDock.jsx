@@ -246,8 +246,8 @@ export default function BoardDock({
 }) {
   const [copied, setCopied] = useState(null)
   const timer = useRef(null)
-  const copy = (value, key) => {
-    onCopy(value)
+  const copy = async (value, key) => {
+    if (await onCopy(value) === false) return
     setCopied(key)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setCopied(null), 1600)

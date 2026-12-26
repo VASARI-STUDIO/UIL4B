@@ -56,7 +56,8 @@ export const SHELL_COPY = {
   '/create/gradient': row('Gradient', 'label', 1312),
   '/create/icons': row('Icon Library', 'heading', 1312, 'Recolour, resize and restyle any icon: adjust the stroke, set the colour, then copy clean SVG or export in a click.'),
   '/create/icons/groups': row('Icon Groups', 'heading', 1312, 'Sets of icons from multiple packs that follow a similar style and fit a theme or task.'),
-  '/create/palette': row('Palette Generator', 'heading', 1312),
+  // `lead`: the page's own first screen, five colour blocks (rows below 1024).
+  '/create/palette': { ...row('Palette Generator', 'heading', 1312), lead: '<style>.boot-pal{display:flex;gap:1px;height:calc(100vh - 240px);margin-top:52px}.boot-pal i{flex:1;background:rgba(127,127,127,.14)}@media(max-width:1023px){.boot-pal{flex-direction:column}}</style><div class="boot-pal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' },
   '/create/semantic-color': row('Semantic Colour', 'label', 1312),
   '/create/tint': row('Tint', 'label', 1312),
   '/create/type-scale': row('Type Scale', 'heading', 1312),

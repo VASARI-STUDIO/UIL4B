@@ -189,7 +189,7 @@ import BoardMenu from '../components/palette/board/BoardMenu'
 import { SystemWheel, VisionStrip3 } from '../components/palette/board/MenuLeads'
 import BoardIcon from '../components/palette/board/BoardIcon'
 import BoardTip from '../components/palette/board/BoardTip'
-import { useBoardMotion, useMessageSpot } from '../components/palette/board/boardMotion'
+import { useBoardMotion, useMessageSpot, useSliderTravel } from '../components/palette/board/boardMotion'
 import { requestFeedbackDialog } from '../utils/errorReport'
 
 // Palette Builder — the standalone /create/palette workbench. A full-bleed
@@ -228,18 +228,33 @@ const FREE_SYSTEMS = ['auto', 'monochromatic']
 // Shown in the shortcut hints: the Command key on Apple platforms, Ctrl elsewhere.
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
 
-// The shortcuts list (the ? key, or Extra tools > Keyboard shortcuts). `mod` is the modifier key's name.
-const shortcutRows = (mod) => [
-  ['Space', 'New palette (when no menu or text field is open)'],
-  [`${mod}+Z`, 'Undo'],
-  [`${mod}+Shift+Z or Ctrl+Y`, 'Redo'],
-  ['Left, Right', 'Adjust slider by 1'],
-  ['Shift+Left, Shift+Right', 'Adjust slider by 10'],
-  ['Page Up, Page Down', 'Adjust slider by a tenth of its range'],
-  ['Home, End', 'Slider to its minimum, maximum'],
-  ['Backspace, Delete or 0', 'Reset the focused slider to 0'],
-  ['?', 'This list'],
-]
+// The shortcuts list (the ? key, or Extra tools > Keyboard shortcuts). `mod` is the
+// modifier key's name; colours sit in rows below 1024, so their arrows turn.
+// Each line of a row is one way to press it.
+const shortcutGroups = (mod, desk) => {
+  const [back, on] = desk ? ['←', '→'] : ['↑', '↓']
+  return [
+    [['Palette', [
+      ['New palette', ['Space']],
+      ['Undo', [mod, 'Z']],
+      ['Redo', ['Ctrl', 'Y'], [mod, 'Shift', 'Z']],
+      ['Close what’s open', ['Esc']],
+      ['This list', ['?']],
+    ]]],
+    [['On a colour', [
+      ['Next colour', [back, on]],
+      ['Move this colour', ['Shift', back, on]],
+      ['Edit it', ['Enter']],
+      ['Its menu', ['Shift', 'F10']],
+    ]], ['On a slider', [
+      ['Move by 1', ['←', '→']],
+      ['Move by 10', ['Shift', '←', '→']],
+      ['Move by a tenth', ['PgUp', 'PgDn']],
+      ['Lowest or highest', ['Home', 'End']],
+      ['Back to the start', ['Backspace', 'Del', '0']],
+    ]]],
+  ]
+}
 
 // Global adjust lens — identical field spec to the studio ({h,s,b,temp}).
 // snapRadius is absolute (track units): the hue track is ±180 so the default
@@ -658,7 +673,7 @@ const focusVisionFallback = () => {
   const target = bar?.querySelector('[data-tl-item="vision"] .menu-select-trigger') || bar?.querySelector('.tl-more-btn')
   target?.focus({ preventScroll: true })
 }
-const VisionStrip = ({ mode, onTurnOff }) => {
+const VisionStrip = ({ mode, desk, phone, onTurnOff }) => {
   const ref = useRef(null)
   // A layout cleanup on unmount runs before React takes the node out, so focus is still readable.
   // The move waits a frame: the toolbar measures its row again in the same commit
@@ -673,20 +688,13 @@ const VisionStrip = ({ mode, onTurnOff }) => {
   }, [])
   const m = visionMode(mode)
   return (
-    <div className="plb-vision" ref={ref}>
-      <VisionIcon mode={mode} size={20} className="plb-vision-ico plb-vision-ico--lg" />
-      <VisionIcon mode={mode} size={16} className="plb-vision-ico plb-vision-ico--sm" />
-      <span className="plb-vision-text">
-        <b className="plb-vision-name">
-          <span className="plb-vision-long">{m.name}.</span>
-          <span className="plb-vision-short">{m.short}.</span>
-        </b>
-        <span className="plb-vision-rest">
-          <span className="plb-vision-long">Top half: your colour. Bottom half: how it looks.</span>
-          <span className="plb-vision-short">Bottom half: how it looks.</span>
-        </span>
+    <div className="plb-vision pal-strip" ref={ref}>
+      <BoardIcon name="eye" />
+      <span className="pal-strip-text">
+        <b>{m.short}</b>
+        {phone ? ', right side of each colour' : `. The ${desk ? 'top half' : 'right side'} of each colour is how it looks.${desk ? ` ${m.hint}.` : ''}`}
       </span>
-      <button type="button" className="tl-btn tl-btn--quiet plb-vision-off" aria-label="Turn off the colour vision check" onClick={onTurnOff}>Turn off</button>
+      <button type="button" className="pal-strip-off" aria-label="Turn off the colour vision check" onClick={onTurnOff}>Turn off</button>
     </div>
   )
 }
@@ -1245,7 +1253,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // The last preview viewed this visit: closing and reopening returns to it. Not saved, so a reload starts on the default.
   const [lastScene, setLastScene] = useState(DEFAULT_SCENE)
   const [saveName, setSaveName] = useState('')
-  // ── The first-palette coach (components/PaletteCoach.jsx) ───────────────
+  // ── The first-palette coach (board/BoardTip.jsx) ───────────────
   // Asked for by router state, once per arrival; not shown to someone who has
   // dismissed it (on any device: the flag syncs with the account) or who is
   // part-way through the brand-kit walkthrough, which has its own panel.
@@ -1399,6 +1407,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   const [rollTick, setRollTick] = useState(0)
   const undoRef = useRef(null)
+  // Goes up on Undo and Reset, so the slider thumbs travel back.
+  const [travelTick, setTravelTick] = useState(0)
+  const travel = () => setTravelTick((n) => n + 1)
   const unlockAllRef = useRef(null)
   const [animIdx, setAnimIdx] = useState(null) // Set<number> of columns mid grow-in, or null
   const animTimer = useRef(null)
@@ -2743,6 +2754,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setTrialSnap(null)
     closeAllMenus()
     setLiveMsg('Settings reset to the default system, with a new random palette')
+    travel()
     toast?.('Palette reset', 'success', { action: { label: 'Undo', onAction: () => undoRef.current?.() } })
   }
 
@@ -2787,6 +2799,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   }
   const canRedo = redoStack.length > 0
   const undoPalette = () => {
+    travel()
     setColPanel(null)
     const leaving = boardNow()
     setRedoStack((stack) => [...stack, leaving])
@@ -2950,9 +2963,10 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colors, JSON.stringify(adjust), importedGalleryId])
+  const openBrandGate = (name) => openProModal({ gate: 'palette-brand-system', eyebrow: 'Pro colour tools', title: name ? `Load ${name}’s colours` : 'Load brand colours', subtitle: `Pro opens all ${LIBRARY_TOTALS.brandPalettes} brand palettes, each with its whole colour system.`, name })
   const pickBrand = (b) => {
     if (!b.free && !isPro) {
-      openProModal({ gate: 'palette-brand-system', eyebrow: 'Pro colour tools', title: `Load ${b.name}’s colours`, subtitle: `Pro opens all ${LIBRARY_TOTALS.brandPalettes} brand palettes, each with its whole colour system.`, name: b.name })
+      openBrandGate(b.name)
       return
     }
     // Selecting a brand applies its WHOLE system. Pro users keep the brand's
@@ -3196,6 +3210,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     unlockAllRef.current = () => setLocked(new Set())
   })
   useBoardMotion({ colors: adjusted, locked, roll: rollTick, quiet: Boolean(sliding), rows: !desk })
+  useSliderTravel(travelTick)
   useMessageSpot()
   const openGallery = (tab, anchor = null, pointer = false) => {
     galleryOpenerRef.current = { el: anchor, pointer }
@@ -3529,7 +3544,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
       {/* A colour-vision check is on: say so above the board and give a way out. */}
       {activeVision !== 'normal' && (
-        <VisionStrip mode={activeVision} onTurnOff={turnOffVision} />
+        <VisionStrip desk={desk} phone={phone && !sideways} mode={activeVision} onTurnOff={turnOffVision} />
       )}
 
       {/* THE BOARD (D:1017-1043). The set is the named unit (role=group,
@@ -3557,7 +3572,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               onMove={swapCols}
               onDragMove={moveCol}
               onRemove={removeCol}
-              onCopy={(hex) => onCopy?.(hex)}
+              onCopy={(hex, options) => onCopy?.(hex, options)}
               onSay={setLiveMsg}
               onInsert={insertBetween}
               onGapMenu={(i, pos) => { letGo(); setCtxMenu({ kind: 'gap', i, ...pos }) }}
@@ -3590,7 +3605,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               onMove={swapCols}
               onDragMove={moveCol}
               onRemove={removeCol}
-              onCopy={(hex) => onCopy?.(hex)}
+              onCopy={(hex, options) => onCopy?.(hex, options)}
               onSay={setLiveMsg}
               onInsert={insertBetween}
               onGapMenu={(i, pos) => { letGo(); setCtxMenu({ kind: 'gap', i, ...pos }) }}
@@ -3612,6 +3627,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             onTab={setGalleryTab}
             onClose={closeAllMenus}
             onNavigate={() => setGalleryOpen(false)}
+            onProVariations={openVariationGate}
+            onProPalettes={() => openProModal({ gate: 'palette-builder-community-lock' })}
+            onProBrand={openBrandGate}
             docked={wideDock}
             phone={phone && !sideways}
             isPro={isPro}
@@ -3661,11 +3679,15 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         <div className="plb-menuwrap plb-float">
           <div className="plb-menu plb-histmenu" role="menu" aria-label="Palette history" data-lenis-prevent>
             <div className="plb-float-head">
-              <div className="plb-menu-title">History{history.length > 0 && <small>Press one to bring it back. Last {HISTORY_MAX}, on this device.</small>}</div>
+              <div className="plb-menu-title">History{history.some((h) => h.colors.join().toUpperCase() !== adjusted.join().toUpperCase()) && <small>Press one to bring it back. Last {HISTORY_MAX}, on this device.</small>}</div>
               <button type="button" className="plb-pop-x" aria-label="Close" onClick={closeAllMenus}><IcoX /></button>
             </div>
-            {history.length === 0 ? (
-              <div className="pal-empty"><h3>Nothing here yet</h3><p>Every palette you make shows up here.</p></div>
+            {!history.some((h) => h.colors.join().toUpperCase() !== adjusted.join().toUpperCase()) ? (
+              <div className="pal-empty">
+                <h3>Nothing here yet</h3>
+                <p>Every palette you make shows up here, so you can go back to one.</p>
+                <button type="button" role="menuitem" className="pal-empty-go" onClick={() => { closeAllMenus(); randomize() }}>Randomise</button>
+              </div>
             ) : (
               <>
                 <div className="plb-scrolllist">
@@ -3693,7 +3715,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   className="plb-menu-item plb-histclear"
                   onClick={() => { setHistory([]); try { localStorage.removeItem(HISTORY_KEY) } catch { /* disabled */ } }}
                 >
-                  Clear history
+                  <BoardIcon name="trash" />Clear history
                 </button>
               </>
             )}
@@ -3936,7 +3958,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           tracks={trackGradients}
           dirty={adjustDirty}
           onAdjust={(key, v) => setAdjust(prev => ({ ...prev, [key]: v }))}
-          onReset={() => setAdjust(ZERO_ADJUST)}
+          onReset={() => { travel(); setAdjust(ZERO_ADJUST) }}
           onFocusAll={setAllOn}
         />
       )}
@@ -3955,14 +3977,29 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               <span className="plb-pop-title">Keyboard shortcuts</span>
               <button type="button" className="plb-pop-x" aria-label="Close" onClick={closeKeys}><IcoX /></button>
             </div>
-            <dl className="plb-keys">
-              {shortcutRows(mod).map(([keys, what]) => (
-                <div className="plb-keys-row" key={keys}>
-                  <dt>{what}</dt>
-                  <dd><kbd>{keys}</kbd></dd>
+            <div className="plb-keys">
+              {shortcutGroups(mod, desk).map((column) => (
+                <div key={column[0][0]}>
+                  {column.map(([heading, rows]) => (
+                    <section key={heading} aria-label={heading}>
+                      <h3>{heading}</h3>
+                      <dl>
+                        {rows.map(([what, ...ways]) => (
+                          <div className="plb-keys-row" key={what}>
+                            <dt>{what}</dt>
+                            <dd>
+                              {ways.map((keys, w) => (
+                                <span key={keys.join()}>{keys.map((k) => <kbd key={k}>{k}</kbd>)}{w < ways.length - 1 && ' or'}</span>
+                              ))}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </section>
+                  ))}
                 </div>
               ))}
-            </dl>
+            </div>
           </div>
         </div>
       )}
@@ -3987,7 +4024,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         <BoardTip
           beat={coachBeat}
           onNext={() => setCoachBeat(1)}
-          onSave={coachSave}
           onDismiss={closeCoach}
         />
       )}

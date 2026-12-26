@@ -51,6 +51,43 @@ export function useBoardMotion({ colors, locked, roll, quiet, rows }) {
   })
 }
 
+// On Undo and Reset (`tick` goes up) each slider thumb travels from where it was
+// to where it now is, one after the other. The numbers change at once.
+export function useSliderTravel(tick) {
+  const was = useRef({ tick, values: [] })
+  const stop = useRef(null)
+  useLayoutEffect(() => {
+    stop.current?.()
+    const inputs = [...document.querySelectorAll('.pal-desk .pal-dock input[type="range"]')]
+    const to = inputs.map((el) => el.value)
+    const from = was.current.values
+    const moved = was.current.tick !== tick
+    was.current = { tick, values: to }
+    if (!moved || still()) return
+    const ease = (x) => 1 - (1 - x) ** 4
+    let start = 0
+    let frame = 0
+    const step = (now) => {
+      start ||= now
+      let going = false
+      inputs.forEach((el, k) => {
+        const a = Number(from[k] ?? from[from.length - 1] ?? to[k])
+        const b = Number(to[k])
+        const at = Math.min(1, Math.max(0, (now - start - k * 20) / 300))
+        if (at < 1) going = true
+        el.value = at < 1 ? a + (b - a) * ease(at) : b
+      })
+      if (going) frame = requestAnimationFrame(step)
+    }
+    step(performance.now())
+    stop.current = () => {
+      cancelAnimationFrame(frame)
+      inputs.forEach((el, k) => { el.value = to[k] })
+    }
+  })
+  useEffect(() => () => stop.current?.(), [])
+}
+
 // Where messages sit: just above the role line on computers, above the buttons
 // or panel elsewhere. palette-new.css reads the variable.
 export function useMessageSpot() {

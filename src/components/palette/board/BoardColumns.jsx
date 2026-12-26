@@ -35,8 +35,11 @@ export default function BoardColumns({
     return () => seen.disconnect()
   })
 
-  const copy = (i, hex) => {
-    onCopy(hex)
+  // The code says "Copied" itself, so there is no success message; a refused
+  // copy shows the page's failure message and the code stays.
+  const copy = async (i, hex) => {
+    if (await onCopy(hex, { quiet: true }) === false) return
+    onSay(`Copied ${hex}`)
     setCopied(i)
     clearTimeout(timer.current)
     timer.current = setTimeout(() => setCopied(null), 1600)
