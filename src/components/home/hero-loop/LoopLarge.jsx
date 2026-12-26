@@ -220,7 +220,7 @@ export default function LoopLarge({ active }) {
           </span>
         </div>
       </div>
-      <div aria-hidden="true">
+      <div aria-hidden="true" className="lp-picture">
         {/* Palette */}
         <div
           className="lp-scene"
@@ -1571,7 +1571,7 @@ export default function LoopLarge({ active }) {
           </div>
         </div>
         <svg
-          aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+          aria-hidden="true" className="lp-cursor" width="22" height="22" viewBox="0 0 24 24"
           style={{
             position: 'absolute', zIndex: 6, left: `${v.cx}px`, top: `${v.cy}px`, opacity: v.cOp,
             transform: `scale(${v.cScale})`, transformOrigin: '2px 2px',

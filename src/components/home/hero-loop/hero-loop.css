@@ -208,3 +208,14 @@
 .hh-slot:not([data-size="tablet"]) .lp-root[data-big] .lp-next { position: absolute; left: 485px; }
 .hh-slot[data-size="large"] .lp-root[data-big] .lp-next { left: 565px; }
 .hh-slot[data-size="tablet"] .lp-root[data-big] .lp-next { left: 470px !important; }
+
+/* Under the toolbar the panel is a moving picture of the app: hidden from screen readers, nothing in it to press. Its
+   type is sized in pixels to its frames and, like words in a photo, does not follow a device's text size. Page zoom
+   still enlarges all of it. */
+.lp-picture {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* The drawn pointer rests on real buttons: a press goes through it. */
+.lp-cursor { pointer-events: none; }

@@ -336,3 +336,43 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900
     await expect(page.locator('.lp-next')).toHaveAccessibleName(/next/i)
   })
 }
+
+for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+  test(`Next takes a press through the demo's resting pointer at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await go(page, '/home')
+    const next = page.locator('.lp-next')
+    await next.scrollIntoViewIfNeeded()
+    // Pause the demo the moment its pointer has come to rest on the middle of Next.
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.lp-next').getBoundingClientRect()
+      const tip = document.querySelector('.lp-cursor').getBoundingClientRect()
+      const [x, y] = [button.left + button.width / 2, button.top + button.height / 2]
+      if (Math.abs(tip.left - x) > 6 || Math.abs(tip.top - y) > 6) return false
+      document.querySelector('.lp-pause').click()
+      return true
+    }, null, { polling: 30, timeout: 25_000 })
+    const step = () => page.locator('.lp-seg').evaluateAll((all) => all.findIndex((el) => ![null, 'false'].includes(el.getAttribute('aria-current'))))
+    const from = await step()
+    // Under the arrow's body, and still inside the button.
+    const spot = await page.evaluate(() => {
+      const tip = document.querySelector('.lp-cursor').getBoundingClientRect()
+      return [tip.left + tip.width * 0.4, tip.top + tip.height * 0.4]
+    })
+    await page.mouse.click(...spot)
+    await expect.poll(step).toBe(from + 1)
+  })
+}
+
+test("the demo's picture opts out of a device's text size, and its toolbar does not", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await go(page, '/home')
+  const adjust = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).textSizeAdjust)
+  expect(await adjust('.lp-picture')).toBe('100%')
+  expect(await adjust('.lp-seg-l')).toBe('auto')
+  // Pixels only: the browser's own font size changes nothing in the picture.
+  const sizes = () => page.locator('.lp-picture').evaluate((el) => [...el.querySelectorAll('span')].map((s) => getComputedStyle(s).fontSize).join())
+  const before = await sizes()
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px' })
+  expect(await sizes()).toBe(before)
+})
