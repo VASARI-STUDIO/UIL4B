@@ -767,6 +767,10 @@ test.describe('the presets', () => {
         return { count: els.length, rows: tops.size, cols: els.length / tops.size, cut: names.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent) }
       })
       expect(s, `${width}px`).toMatchObject({ count: 12, cols, rows, cut: [] })
+      // Close the list and let its Back step come off first: a load in the same moment is cancelled by it.
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.grd-ps')).toHaveCount(0)
+      await page.waitForFunction(() => !(window.history.state?.__overlays || []).length)
     }
   })
 
