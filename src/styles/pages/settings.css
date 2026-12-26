@@ -7,7 +7,7 @@
   --ink: var(--v3-ink); --ink-rgb: var(--v3-ink-rgb); --raised: var(--v3-raised); --ground: var(--v3-ground);
   --sec: rgba(var(--ink-rgb), .74); --hair: rgba(var(--ink-rgb), .1); --wash: rgba(var(--ink-rgb), .06); --wash-h: rgba(var(--ink-rgb), .11);
   --lift: 0 1px 2px rgba(15, 15, 16, .12);
-  width: min(1060px, 100% - 32px); max-width: none; margin: 0 auto; padding: 56px 0 64px;
+  width: min(1060px, 100%); max-width: none; margin: 0 auto; padding: 56px 0 64px;
   color: var(--ink); font-family: var(--font); font-size: 1rem; line-height: 1.45;
 }
 .stg.stg :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -65,6 +65,10 @@
 .stg.stg .settings-row-empty { font-weight: 400; font-style: normal; color: var(--sec); }
 .stg.stg :is(.settings-row-meta, .toggle-row-meta) { display: block; margin-top: 2px; font-size: .875rem; line-height: 1.45; color: var(--sec); }
 .stg.stg .toggle-row-info { display: block; min-width: 0; margin: 0; }
+/* Words beside one control: the control drops under them when the two no longer fit. */
+.stg.stg :is(.toggle-row, .settings-row:not(:has(.settings-row-value)):not(.settings-row--open)) { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.stg.stg :is(.toggle-row > .toggle-row-info, .settings-row:not(:has(.settings-row-value)) > .settings-row-main) { flex: 1 1 12rem; }
+.stg.stg :is(.toggle-row, .settings-row:not(:has(.settings-row-value))) > :is(button, .btn, a.btn, .theme-seg, .lang-grid) { margin-left: auto; }
 
 /* buttons and links */
 .stg.stg .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; height: auto; max-width: 100%; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--wash); box-shadow: none; color: var(--ink); font: 500 .9375rem/1.3 var(--font); letter-spacing: normal; text-align: center; text-decoration: none; white-space: normal; cursor: pointer; }
@@ -72,11 +76,11 @@
 .stg.stg :is(.settings-danger, .danger-zone-open) { background: var(--wash); color: var(--danger); }
 .stg.stg :is(.settings-danger-go, .danger-confirm-go) { background: var(--danger); color: var(--raised); font-weight: 600; }
 .stg.stg .btn:is(:disabled, [aria-disabled="true"]) { opacity: .55; cursor: default; }
-.stg.stg :is(.settings-linkbtn, .sub-active-cancel.btn, .danger-confirm-link, .settings-avatar-remove) { display: inline-flex; align-items: center; justify-content: flex-start; min-height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ink); font: 500 .9375rem/1.3 var(--font); text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.stg.stg :is(.settings-linkbtn, .sub-active-cancel.btn, .danger-confirm-link, .settings-avatar-remove) { display: inline-flex; align-items: center; justify-content: flex-start; min-height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ink); font: 500 .9375rem/1.3 var(--font); text-align: left; text-decoration: underline !important; text-underline-offset: 3px; cursor: pointer; }
 
 /* switch and segmented controls */
 .stg.stg .toggle-switch { position: relative; flex: none; justify-self: end; width: 48px; height: 28px; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: rgba(var(--ink-rgb), .48); }
-.stg.stg .toggle-switch::before { content: ''; position: absolute; inset: -8px -2px; }
+.stg.stg .toggle-switch::before { content: ''; position: absolute; inset: -8px 0; }
 .stg.stg .toggle-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--raised); box-shadow: var(--lift); }
 .stg.stg .toggle-switch.on { background: var(--ink); }
 .stg.stg .toggle-switch.on::after { transform: translateX(20px); }
@@ -122,23 +126,25 @@
 /* phone: the sections are a list, opened one at a time */
 @media (max-width: 767.98px) {
   .stg.stg { padding-top: 32px; }
-  .stg.stg .stg-title { font-size: 2.25rem; }
+  /* Capped by the screen's width so a single long word never leaves it at large text sizes. */
+  .stg.stg .stg-title { font-size: min(2.25rem, 13vw); }
   .stg.stg[data-phone-view="section"] .stg-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stg.stg .settings-grid { display: block; margin-top: 24px; }
   .stg.stg[data-phone-view="section"] .settings-grid { margin-top: 4px; }
   .stg.stg .settings-nav { position: static; gap: 12px; padding: 0; background: none; border-radius: 0; }
   .stg.stg .stg-lgroup { display: block; margin: 0; padding: 0; border: 0; border-radius: 16px; background: var(--raised); overflow: hidden; }
-  .stg.stg .settings-nav-item { flex-wrap: nowrap; justify-content: flex-start; min-height: 50px; padding: 10px 16px; border-radius: 0; border-top: 1px solid var(--hair); font-weight: 400; }
+  .stg.stg .settings-nav-item { position: relative; justify-content: flex-start; min-height: 50px; padding: 10px 44px 10px 16px; border-radius: 0; border-top: 1px solid var(--hair); font-weight: 400; }
   .stg.stg .settings-nav-item:first-child { border-top: 0; }
   .stg.stg .settings-nav-item.active { background: none; box-shadow: none; }
   .stg.stg .settings-nav-item:focus-visible { outline-offset: -2px; }
-  .stg.stg .stg-ll { flex: 1 1 auto; min-width: 0; }
+  .stg.stg .stg-ll { flex: 1 1 auto; }
   .stg.stg .stg-lv { min-width: 0; font-size: .9375rem; text-align: right; }
-  .stg.stg .stg-chev { flex: none; }
-  .stg.stg .stg-person { min-height: 96px; gap: 16px; }
+  .stg.stg .settings-nav-item > .stg-chev { position: absolute; top: calc(50% - 8px); right: 16px; }
+  .stg.stg .stg-person { min-height: 96px; gap: 12px 16px; }
+  .stg.stg .stg-person > .stg-ll { flex: 1 1 8rem; min-width: 0; }
   .stg.stg .stg-person .stg-ll { display: block; font-weight: 500; }
   .stg.stg .stg-person .stg-lv { display: block; text-align: left; font-size: .875rem; overflow-wrap: anywhere; }
-  .stg.stg .settings-section-h h2 { font-size: 2.25rem; line-height: 1.15; letter-spacing: -.02em; }
+  .stg.stg .settings-section-h h2 { margin: 4px 0 8px; font-size: min(2.25rem, 12vw); line-height: 1.15; letter-spacing: -.02em; }
   .stg.stg .settings-card { padding: 4px 16px; }
   /* A row's button drops under its words only when the two no longer fit. */
   .stg.stg :is(.settings-row, .toggle-row) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 64px; }

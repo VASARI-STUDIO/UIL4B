@@ -9,11 +9,11 @@
 .stg.stg .sub-tier-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 16px 0 0; }
 .stg.stg .sub-tier-amount { font: 600 1.75rem/1.2 var(--font); color: var(--ink); font-variant-numeric: tabular-nums; }
 .stg.stg .sub-tier-amount.is-word { font-size: 1.25rem; }
-.stg.stg :is(.sub-tier-per, .sub-tier-sub) { margin: 0; font-size: 1rem; color: var(--sec); }
+.stg.stg :is(.sub-tier-per, .sub-tier-sub) { margin: 0; font-size: 1rem; font-weight: 400; color: var(--sec); }
 .stg.stg .sub-tier-btn { margin: 16px 0 0; }
-.stg.stg .stg-plan .sub-tier-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; margin: 18px 0 0; padding: 0; list-style: none; }
+.stg.stg .stg-plan .sub-tier-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12rem, 40%)), 1fr)); gap: 10px 28px; margin: 18px 0 0; padding: 0; list-style: none; }
 .stg.stg .stg-plan .sub-tier-list li { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0; border: 0; font-size: .9375rem; line-height: 1.45; color: var(--ink); }
-.stg.stg .sub-check { flex: none; margin-top: .2em; color: var(--ink); }
+.stg.stg .sub-check { flex: none; margin-top: .2em; padding: 0; background: none; color: var(--ink); }
 .stg.stg .stg-facts-list { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 16px 0 0; }
 .stg.stg .stg-facts-list .settings-row { display: block; min-height: 0; padding: 0; border: 0; }
 .stg.stg .stg-facts-list .settings-row-label { font-size: .875rem; }
