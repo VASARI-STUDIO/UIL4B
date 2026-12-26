@@ -34,7 +34,7 @@
 .xk .xk-card:focus-visible{outline:none}.xk .xk-card:focus-visible .xk-ring{outline:2px dashed var(--v3-ink);outline-offset:6px}
 .xk-ring{position:relative;display:block;border-radius:12px}
 .xk-im{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;border-radius:12px;overflow:hidden;background:var(--wall);box-shadow:0 0 0 1px var(--v3-hair)}
-.xk-im>*{width:100%;aspect-ratio:16/9;object-fit:cover}.xk-im>:first-child{grid-column:1 / -1}.xk-blank{display:block;background:var(--v3-wash)}
+.xk-im>:not(.xk-em){width:100%;aspect-ratio:16/9;object-fit:cover}.xk-im>:first-child{grid-column:1 / -1}.xk-blank{display:block;background:var(--v3-wash)}
 /* the chroma outline: still on the picked kit, on any other while pointed at */
 .xk-ring::before{content:"";position:absolute;inset:-4px;padding:2px;border-radius:16px;--chroma-angle:140deg;background:conic-gradient(from var(--chroma-angle),hsl(8 58% 56%),hsl(22 60% 57%),hsl(36 62% 58%),hsl(48 58% 56%),hsl(62 44% 52%),hsl(84 34% 48%),hsl(104 30% 45%),hsl(134 28% 44%),hsl(160 30% 44%),hsl(182 32% 45%),hsl(200 38% 50%),hsl(216 40% 55%),hsl(238 32% 56%),hsl(262 28% 54%),hsl(288 26% 52%),hsl(312 32% 54%),hsl(332 40% 56%),hsl(350 48% 56%),hsl(8 58% 56%));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;pointer-events:none;transition:opacity 280ms var(--v3-ease)}
 .xk-card[aria-pressed="true"] .xk-ring::before{opacity:1}
@@ -66,6 +66,10 @@
 .xk-wide{display:inline}.xk-slim{display:none}
 .xk-two{display:flex;align-items:center;justify-content:space-between;gap:var(--s-2);margin-top:12px}
 .xk-link{display:inline-flex;align-items:center;min-height:36px;padding:0;border:0;background:none;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;white-space:nowrap}
+/* the two ways into editing, side by side on one line */
+.xk-edits{display:flex;gap:8px;margin-top:8px}
+.xk .xk-edits .xk-edit{flex:1 1 auto;justify-content:center;padding:0 10px}
+@media (max-width:374px),(min-width:640px) and (max-width:799px) and (max-height:520px){.xk-edits .xk-edit svg{display:none}}
 /* ui-pill-out draws the chroma outline (global.css) */
 .xk-edit{display:inline-flex;align-items:center;gap:var(--s-2);height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--v3-raised);box-shadow:inset 0 0 0 1px var(--v3-hl20);font-weight:600;white-space:nowrap}
 .xk-back{display:flex;align-items:center;gap:12px}.xk .xk-back h3{margin:0;font-size:16px;line-height:24px;font-weight:600}.xk-back h3:focus{outline:none}
@@ -175,7 +179,7 @@ body:has(.xd--kit) .toast{visibility:hidden}
 .xk .xk-tcap{flex:none;margin:0;padding:12px 24px 16px;text-align:center;font-size:13px;color:var(--v3-sec);font-variant-numeric:tabular-nums}
 /* computer: the window's own size and its top and side spacing */
 @media (min-width:1024px){.xd.xd--kit{padding:24px 32px}.xk{height:min(836px,calc(100dvh - 48px))}.xk-hd{padding:12px 24px 0}.xk-pk{padding-top:16px}.xk-opt{gap:28px}.xk-sbar{min-height:68px}.xk-rt{top:14px;right:14px}.xk-tv:has(.xk-css){padding-bottom:24px}}
-@media (min-width:1024px) and (max-height:859px){.xk-im>*+*{display:none}.xk-grid{gap:12px}.xk-opt{gap:12px}.xk-tile{height:64px;gap:4px}.xk-sk .xk-im{aspect-ratio:16/9}.xk-ft{padding-bottom:20px}}
+@media (min-width:1024px) and (max-height:859px){.xk-im>*+:not(.xk-em){display:none}.xk-grid{gap:12px}.xk-opt{gap:12px}.xk-tile{height:64px;gap:4px}.xk-sk .xk-im{aspect-ratio:16/9}.xk-ft{padding-bottom:20px}}
 @media (min-width:1024px) and (max-height:859px){.xk-pk{padding-top:12px}.xk-opt{gap:20px}}
 @media (min-width:1024px) and (max-height:719px){.xk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.xk-nm{flex-direction:column;align-items:flex-start;gap:0}}
 
@@ -205,7 +209,7 @@ body:has(.xd--kit) .toast{visibility:hidden}
   .xk-opt{gap:8px}
   .xk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 10px}
   .xk-ring,.xk-im{border-radius:8px}.xk-ring::before{border-radius:12px}
-  .xk-im{display:block;aspect-ratio:16/9}.xk-im>*+*{display:none}
+  .xk-im{display:block;aspect-ratio:16/9}.xk-im>*+:not(.xk-em){display:none}
   .xk-card{gap:6px}.xk-nm{flex-direction:column;align-items:flex-start;gap:0}
   .xk-two{margin-top:4px}.xk-two .xk-seg button{height:40px;padding:0 12px}
   .xk-ft{gap:4px;padding:4px 16px calc(8px + env(safe-area-inset-bottom))}

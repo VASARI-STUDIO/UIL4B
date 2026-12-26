@@ -500,6 +500,8 @@ test('All pages keeps the focus it was pressed with, and an A4 pair says which p
   await expect(mine(panel)).toHaveCount(1)
   await panel.getByRole('button', { name: 'One page', exact: true }).click()
   await expect(panel.locator('.xk-cap')).toContainText(/Pages \d+ and \d+ of \d+\. Yours is \d+/)
+  // Opening one page moves the focus to its caption a frame later, so wait for that before moving it on.
+  await expect(panel.locator('#xk-one-t')).toBeFocused()
   const all = panel.getByRole('button', { name: 'All pages', exact: true })
   await all.focus()
   await page.keyboard.press('Enter')

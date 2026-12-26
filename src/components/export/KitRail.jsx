@@ -27,7 +27,7 @@ export const KIT_FILES = [
   { id: 'web', name: 'Website', use: 'A web page and its fonts, in a zip', draw: 'M3 4.5h18v15H3zM3 9h18' },
 ]
 
-export function KitCards({ kitId, onKit, isPro, loading, offline, tries, shape }) {
+export function KitCards({ kitId, onKit, isPro, loading, edited = [], offline, tries, shape }) {
   // The kit the person has just picked: its outline turns once. The one already picked on opening stays still.
   const [fresh, setFresh] = useState('')
   if (loading) {
@@ -46,6 +46,7 @@ export function KitCards({ kitId, onKit, isPro, loading, offline, tries, shape }
               {[k.sample.lead, ...k.sample.three].map((n, i) => (
                 <SamplePicture key={`${n}${tries}`} box offline={offline} ask={kitId + shape} loading={i ? 'lazy' : 'eager'} src={samplePageUrl(k, '16x9', n)} />
               ))}
+              {edited.includes(k.id) && <span className="xk-em xk-em-card">Edited</span>}
             </span>
           </span>
           <span className="xk-nm">
@@ -64,7 +65,7 @@ const Seg = ({ label, items, value, onPick, className = '' }) => (
   </div>
 )
 
-export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, phone, onEdit, edit, onBack, name, project, onRenameState, note, offline, tries }) {
+export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape, file, setFile, device, setDevice, desk, phone, onEdit, edit, onBack, name, project, onRenameState, onEditKit, onEditIntent, edited, note, offline, tries }) {
   if (edit) {
     return (
       <div className="xk-opt xk-ed">
@@ -75,6 +76,8 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
           </div>
         )}
         <div className="xk-fields">
+          {/* A phone has one Edit button, so the kit's own words and pages open from here. */}
+          {phone && !loading && <button type="button" className="xk-edit xk-edit-kit ui-pill-out" onClick={onEditKit} onPointerEnter={onEditIntent} onFocus={onEditIntent}><Icon d={PEN} />Edit words and pages</button>}
           <ContentFields name={name} project={project} onRenameState={onRenameState} note={note} />
           <p className="xd-note">Pages you haven’t filled in are left out.</p>
         </div>
@@ -86,7 +89,7 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
   const kits = (
     <div className="xk-kits" key="kits">
       <h3 className="xk-lb xk-lb--kit">Kit <span>shown in our brand</span></h3>
-      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} offline={offline} tries={tries} shape={shape} />
+      <KitCards kitId={kitId} onKit={onKit} isPro={isPro} loading={loading} edited={edited} offline={offline} tries={tries} shape={shape} />
     </div>
   )
   const files = (
@@ -105,8 +108,13 @@ export default function KitRail({ kitId, onKit, isPro, loading, shape, setShape,
         {web
           ? <Seg label="Screen" value={device} onPick={setDevice} items={[['desk', 'Desktop'], ['mob', 'Phone']]} />
           : <Seg label="Shape" value={shape} onPick={setShape} items={[['16x9', <><i aria-hidden="true" />Wide</>], ['a4-portrait', <><i className="tall" aria-hidden="true" />A4</>]]} />}
-        {!phone && !loading && <button type="button" className="xk-edit ui-pill-out" onClick={onEdit}><Icon d={PEN} />Edit content</button>}
       </div>
+      {!phone && !loading && (
+        <div className="xk-edits">
+          <button type="button" className="xk-edit ui-pill-out" onClick={onEdit}><Icon d={PEN} />Edit content</button>
+          <button type="button" className="xk-edit xk-edit-kit ui-pill-out" onClick={onEditKit} onPointerEnter={onEditIntent} onFocus={onEditIntent}><Icon d={PEN} />Edit words and pages</button>
+        </div>
+      )}
     </div>
   )
   // The reading order matches the screen.
