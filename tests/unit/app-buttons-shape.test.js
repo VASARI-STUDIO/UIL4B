@@ -40,6 +40,8 @@ function blocksFor(sel, source = css) {
 
 // Classes on button elements that are not drawn as buttons, by what they are.
 const KEEP = {
+  // All tools on the dashboard is a picture tile in the tool row, the same shape as the tools beside it.
+  dashboardTile: ['ws-go'],
   // the header's destination links draw the current page as a square-cornered 2px bar under the label (a mark, not a button shape)
   activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the

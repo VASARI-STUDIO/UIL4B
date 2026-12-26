@@ -120,18 +120,18 @@ test.describe('the dashboard and the coach', () => {
       await signIn(page, { plan: 'free', ...signInOpts })
       await go(page, '/projects')
       await expectRendered(page, '/projects')
-      await expect(page.getByRole('heading', { level: 1, name: 'Your tools' }), 'the page has to have rendered, or "no card" proves nothing').toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'Your workspace' }), 'the page has to have rendered, or "no card" proves nothing').toBeVisible()
       await expect(page.getByTestId('first-palette-card')).toHaveCount(0)
       await expect(page.getByRole('link', { name: 'Make your first palette' })).toHaveCount(0)
     })
   }
 
-  test('the empty dashboard’s own link to the Palette Builder opens the builder without the coach', async ({ page }) => {
+  test('the empty dashboard’s own Palette tile opens the builder without the coach', async ({ page }) => {
     watch(page, 'a new account using the empty dashboard’s palette link')
     await signIn(page, { plan: 'free', projects: 0 })
     await go(page, '/projects')
     await expectRendered(page, '/projects')
-    await page.getByRole('link', { name: 'Open in Palette Builder' }).first().click()
+    await page.locator('.ws-tools li[data-tool="palette"] a').first().click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expect(toolbar(page)).not.toHaveClass(/is-measuring/)
     await expect(coach(page), 'the dashboard link sends no firstPalette state').toHaveCount(0)
@@ -152,7 +152,7 @@ test.describe('the first-palette coach', () => {
     expect(await stored(page), 'a render wrote the dismissal').toBeNull()
   })
 
-  test('Save to my projects on the onboarding kit opens the builder with no coach', async ({ page }) => {
+  test('saving the onboarding kit opens the builder with no coach', async ({ page }) => {
     // The kit is the first palette now: it is saved by the time the builder opens, so there is nothing
     // left for the tips to ask. Nothing is written to storage either.
     watch(page, 'a new account saving its kit on onboarding')
@@ -161,7 +161,7 @@ test.describe('the first-palette coach', () => {
     await page.locator('#onb-hex').fill('#3a6ea5')
     await page.locator('[data-go]').click()
     await page.locator('[data-go]').click()
-    await expect(page.locator('[data-go]')).toContainText('Save to my projects')
+    await expect(page.locator('[data-go]')).toContainText('Save and open in Palette')
     await page.locator('[data-go]').click()
     await expect(page).toHaveURL(/\/create\/palette$/)
     await expectRendered(page, '/create/palette')
