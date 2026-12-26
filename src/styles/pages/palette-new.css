@@ -1,0 +1,135 @@
+/* Palette at 1024px and wider: toolbar, columns, dock. */
+.pal-desk .tl-toolbar { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pal-desk .tl-toolbar *:not(h1):not(:has(h1)) { display: none; }
+.pal-desk .plb-add { display: none; }
+
+.pal-bar { flex: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; height: 52px; padding: 0 16px 0 12px; overflow: hidden; background: var(--ground); }
+.pal-bar > * { flex: none; }
+.pal-bar .pal-bar-gap { flex: 1 0 0; }
+.pal-bar .pal-b { white-space: nowrap; }
+.pal-bar .pal-b--icon { width: 36px; padding: 0; justify-content: center; }
+.pal-bar .is-on { background: color-mix(in srgb, currentColor 10%, transparent); }
+
+.pal-desk .plb-stage { flex: 1 1 auto; min-height: 0; }
+.pal-board { flex: 1 1 auto; min-width: 0; display: flex; align-items: stretch; position: relative; }
+.pal-col { --pad: 24px; flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; background: var(--c); color: var(--fg); }
+.pal-col.sim { background: linear-gradient(var(--c) 50%, var(--sim) 50%); }
+.pal-col.over { box-shadow: inset 4px 0 0 var(--fg); }
+.pal-board.n8 .pal-col { --pad: 16px; }
+.pal-board.n10 .pal-col { --pad: 14px; }
+.pal-col .pal-hit { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; }
+.pal-col .pal-hit:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+.pal-col .pal-hit:focus-visible { outline: 2px solid var(--fg); outline-offset: -6px; }
+.pal-col :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.pal-top { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-height: 46px; padding: 10px 46px 0 calc(var(--pad) - 10px); pointer-events: none; color: var(--fgt); }
+.pal-i { width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
+.pal-i:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.pal-i:disabled { opacity: .35; cursor: default; }
+.pal-top .pal-i.is-locked { background: var(--fgt); color: var(--ct); }
+.pal-top .pal-i--more { position: absolute; right: 10px; top: 10px; }
+.pal-board.n10 .pal-top { padding-right: 40px; }
+.pal-board.n10 .pal-top .pal-i--more { right: 4px; }
+.pal-hov { display: contents; }
+.pal-hov .pal-i { opacity: 0; pointer-events: none; }
+.pal-hov .pal-i:last-child { margin-left: 8px; }
+.pal-col:hover .pal-hov .pal-i, .pal-col:focus-within .pal-hov .pal-i { opacity: 1; pointer-events: auto; }
+.pal-col:hover .pal-hov .pal-i:disabled, .pal-col:focus-within .pal-hov .pal-i:disabled { opacity: .35; }
+
+.pal-id { position: relative; margin-top: auto; min-width: 0; padding: 0 8px 16px calc(var(--pad) - 8px); pointer-events: none; }
+.pal-role { width: fit-content; max-width: 100%; margin: 0 0 2px -2px; padding: 3px 10px; border-radius: 99px; font-size: 14px; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-col.sel .pal-role, .all-on .pal-role { background: var(--fg); color: var(--c); }
+.pal-col .pal-hex { display: flex; align-items: center; gap: 8px; max-width: 100%; height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: inherit; font-size: 32px; font-weight: 500; letter-spacing: -.025em; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.pal-hex:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.pal-hex svg { flex: none; }
+.pal-board.n8 .pal-hex { font-size: 20px; }
+.pal-board.n10 .pal-hex { font-size: 18px; gap: 4px; }
+/* Two lines for every name, so the codes stay level. */
+.pal-nm { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0 8px; font-size: 15px; font-weight: 500; line-height: 20px; min-height: 40px; }
+.pal-board.n8 .pal-nm { font-size: 14px; line-height: 18px; min-height: 36px; }
+.pal-board.n10 .pal-nm { font-size: 14px; line-height: 18px; min-height: 36px; }
+.pal-col.lt .pal-nm, .pal-col.lt .pal-ct { font-weight: 460; }
+.pal-ct { display: flex; gap: 6px; padding: 2px 8px 0; font-size: 13px; line-height: 18px; white-space: nowrap; container-type: inline-size; font-variant-numeric: tabular-nums; }
+@container (max-width: 112px) { .pal-ct-w { display: none; } }
+
+.pal-ramp { position: relative; flex: none; display: flex; width: 100%; height: 44px; padding: 0; border: 0; border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent); background: none; cursor: pointer; }
+.pal-ramp span { flex: 1; height: 100%; background: var(--s); }
+.pal-ramp span.on { box-shadow: inset 0 0 0 2px var(--sf); }
+.pal-board.n8 .pal-ramp span:nth-child(even):not(.on), .pal-board.n10 .pal-ramp span:nth-child(even):not(.on) { display: none; }
+.pal-ramp:focus-visible { outline-offset: -3px; }
+
+.pal-gap { position: absolute; z-index: 2; top: 0; bottom: 44px; left: -14px; width: 28px; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.pal-gap span { width: 36px; height: 36px; margin: 0 -4px; display: grid; place-items: center; border-radius: 50%; background: var(--ground); color: var(--ink); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); opacity: 0; }
+.pal-gap:hover span, .pal-gap:focus-visible span { opacity: 1; }
+
+.pal-dock { flex: none; display: flex; align-items: center; gap: 24px; height: 100px; padding: 0 24px; background: var(--ground); color: var(--ink); }
+.pal-dock h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
+.pal-lead { flex: none; position: relative; width: 264px; }
+.pal-dock.all { gap: 0; padding: 0; }
+.pal-dock.all .pal-lead { width: 20%; padding: 0 24px; }
+.pal-lead-top { display: flex; align-items: center; justify-content: space-between; height: 24px; }
+.pal-reset { height: 32px; margin-right: -12px; }
+.pal-line { display: flex; height: 12px; margin-top: 6px; border-radius: 6px; overflow: hidden; }
+.pal-line span { flex: 1; background: var(--s); }
+.pal-body { flex: 1; min-width: 0; }
+.pal-sliders { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 20px; }
+.pal-dock.all .pal-sliders { flex: 1; gap: 0; }
+.pal-dock.all .pal-sl { margin: 0 24px; }
+.pal-sl { position: relative; min-width: 0; font-size: 14px; }
+.pal-sl-name { display: block; line-height: 24px; }
+.pal-dock .pal-sl .snapv { display: block; width: 100%; }
+.pal-dock .pal-sl .snapv-input { width: 100%; }
+.pal-dock .pal-sl .snapv-value { position: absolute; top: 0; right: 0; width: auto; min-width: 48px; max-width: 72px; height: 24px; text-align: right; }
+.pal-hint, .pal-bad { position: absolute; margin: 0; font-size: 13px; line-height: 16px; }
+.pal-hint { grid-column: 1 / -1; bottom: 2px; }
+.pal-bad { top: 100%; left: 0; }
+.pal-field { display: flex; align-items: center; gap: 4px; height: 40px; margin-top: 6px; padding: 0 4px 0 7px; border: 1px solid var(--hair); border-radius: 10px; }
+.pal-field input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: 500 15px var(--font-mono, monospace); }
+.pal-pickwrap { flex: none; display: flex; }
+.pal-field .pal-dot { width: 26px; height: 26px; min-height: 0; padding: 0; border: 0; border-radius: 6px; overflow: hidden; cursor: pointer; }
+.pal-dot span { display: block; width: 100%; height: 100%; background: var(--s); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .4); }
+.pal-field .pal-i { width: 32px; height: 32px; }
+.pal-pick-pop { position: fixed !important; top: auto !important; right: auto !important; left: var(--pal-pick-x) !important; bottom: var(--pal-pick-b) !important; width: 280px !important; max-height: var(--pal-pick-h) !important; overflow-y: auto; }
+
+.pal-side { flex: none; display: flex; align-items: center; gap: 8px; }
+.pal-tabs { display: flex; gap: 2px; padding: 4px; border-radius: 99px; border: 1px solid var(--hair); }
+.pal-tabs button { height: 34px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.pal-tabs button[aria-pressed="true"] { background: color-mix(in srgb, currentColor 10%, transparent); }
+.pal-helpwrap { position: relative; width: 36px; height: 36px; }
+.pal-tip:not(:empty) { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 12px); width: 260px; padding: 12px; border-radius: 10px; border: 1px solid var(--hair); background: var(--ground); font-size: 14px; line-height: 20px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); }
+
+.pal-tints { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)) auto; gap: 4px; }
+.pal-tints button { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font-size: 13px; line-height: 18px; cursor: pointer; }
+.pal-tints button span { display: block; height: 40px; margin-bottom: 4px; border-radius: 8px; background: var(--s); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .28); }
+.pal-tints button.on { font-weight: 600; }
+.pal-tints button.on span { box-shadow: 0 0 0 1.5px var(--ground), 0 0 0 3.5px var(--ink); }
+.pal-tints .pal-go { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 8px; white-space: nowrap; font-size: 14px; }
+.pal-vals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.pal-vals button { display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.pal-vals button:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.pal-vals code { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; }
+/* The nearest-names panel sits in the dock instead of floating over a colour. */
+.pal-near .plb-matchpop { position: static; width: 100%; max-width: none; max-height: 84px; padding: 0; border: 0; box-shadow: none; background: none; overflow-y: auto; }
+.pal-near .plb-pop-head { display: none; }
+
+@media (min-width: 1280px) {
+  .pal-dock.all .pal-lead { padding-bottom: 10px; }
+  .pal-vals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* 1024 to 1279: the dock is two lines. */
+@media (max-width: 1279.98px) {
+  .pal-dock { height: 140px; }
+  .pal-dock.all { flex-direction: column; justify-content: center; align-items: stretch; gap: 12px; }
+  .pal-dock.all .pal-lead { width: auto; display: flex; align-items: center; gap: 16px; }
+  .pal-dock.all .pal-lead-top { flex: none; gap: 24px; }
+  .pal-dock.all .pal-line { flex: 0 1 200px; margin: 0; }
+  .pal-dock.all .pal-sliders { flex: none; }
+  .pal-dock.one { display: grid; grid-template-columns: minmax(0, 264px) 1fr; grid-template-rows: auto auto; align-content: center; gap: 4px 24px; }
+  .pal-dock.one .pal-lead { grid-row: 2; }
+  .pal-dock.one .pal-lead h2 { position: absolute; bottom: calc(100% + 8px); }
+  .pal-dock.one .pal-field { margin: 0; }
+  .pal-dock.one .pal-body { grid-column: 2; grid-row: 2; }
+  .pal-dock.one .pal-side { grid-column: 1 / -1; grid-row: 1; justify-content: flex-end; }
+}
+.pal-board-wrap { flex: 1 1 auto; min-width: 0; display: flex; }
+.pal-col.sim.sel .pal-role { color: var(--sim); }
