@@ -11,8 +11,9 @@
 /* While a tool's code is on its way the page is still the page colour, so the bar waits with it. */
 body:has(.page-loading) .pnav.pnav.is-card{--ground:var(--bg-0)}
 /* The colour that shows is a layer: ::before for the page, ::after for a tool. Swapping them is instant, so the bar
-   turns in the same frame as the tool under it, and on a theme switch the layer turns with the page. */
-.pnav.pnav::before,.pnav.pnav.is-card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--bg-0)}
+   turns in the same frame as the tool under it, and on a theme switch the layer turns with the page. They sit below the shape
+   behind the current page's name, which is at -1. */
+.pnav.pnav::before,.pnav.pnav.is-card::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--bg-0)}
 .pnav.pnav.is-card::after{background:var(--card)}
 .pnav.pnav.is-card::before,body:has(.page-loading) .pnav.pnav.is-card::after{content:none}
 body:has(.page-loading) .pnav.pnav.is-card::before{content:""}

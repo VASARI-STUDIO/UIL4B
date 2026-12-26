@@ -93,6 +93,43 @@ test('the current page keeps one stone shape, at the top and scrolled, and hands
   expect(await mark()).toEqual([{ ...top[0], name: 'Tools' }])
 })
 
+// MUTATION: in nav-bar.css put z-index:-1 on the bar's ::before/::after layers: the tool page lines go red.
+test('the shape behind the current page and an open menu is really drawn, on pages and on tools', async ({ page }) => {
+  watch(page, 'someone checking where they are, on a tool')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const theme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+    for (const path of ['/learn', '/create/contrast', '/create/palette', '/create/type-scale']) {
+      await go(page, path)
+      await expect(page.locator('.page-loading')).toHaveCount(0)
+      // The drawn colour inside the shape, left of the word, against the bar's own beside the logo.
+      const drawn = async (sel) => {
+        const box = await page.locator(sel).boundingBox()
+        const shot = (await page.screenshot({ clip: { x: box.x + 6, y: box.y + box.height / 2, width: 2, height: 2 } })).toString('base64')
+        const bar = (await page.screenshot({ clip: { x: 4, y: 28, width: 2, height: 2 } })).toString('base64')
+        return page.evaluate(async (both) => {
+          const read = async (data) => {
+            const img = new Image()
+            img.src = `data:image/png;base64,${data}`
+            await img.decode()
+            const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d')
+            ctx.drawImage(img, 0, 0)
+            return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)
+          }
+          const [a, b] = [await read(both[0]), await read(both[1])]
+          return Math.max(...a.map((v, i) => Math.abs(v - b[i])))
+        }, [shot, bar])
+      }
+      await expect.poll(() => drawn('.pnav-dest.is-active'), `current page, ${path}, ${theme}`).toBeGreaterThanOrEqual(8)
+      const other = path === '/learn' ? 'Tools' : 'Discover'
+      await page.getByRole('button', { name: `${other} menu` }).click()
+      await expect(page.locator('.pnav-dest.is-open')).toHaveCount(1)
+      await expect.poll(() => drawn('.pnav-dest.is-open'), `open menu, ${path}, ${theme}`).toBeGreaterThanOrEqual(8)
+      await page.keyboard.press('Escape')
+    }
+  }
+})
+
 // MUTATION: in nav-bar.css drop the .page-loading rule: the bar turns to the tool's colour while the page is still the old one.
 for (const theme of ['light', 'dark']) {
   test(`the bar waits for a tool that is still loading, and an address with no tool keeps the page colour, ${theme}`, async ({ page }) => {
