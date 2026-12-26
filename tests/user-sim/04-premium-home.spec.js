@@ -1,7 +1,7 @@
 // Premium-home regression coverage: the public promise, interactive proof and
 // responsive information hierarchy must remain usable without animation.
 import { test, expect } from './base.js'
-import { go, goRaw, homeSectionsLoaded, ready, watch, pastPageSearch } from './helpers.js'
+import { bookmarksAt, go, goRaw, homeSectionsLoaded, ready, watch, pastPageSearch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
@@ -211,7 +211,7 @@ test.describe('premium homepage', () => {
     await homeSectionsLoaded(page)
     const bench = page.locator('#bookmarks')
     await bench.scrollIntoViewIfNeeded()
-    await page.evaluate(() => window.scrollBy({ top: document.querySelector('#bm-h').getBoundingClientRect().bottom - 60, behavior: 'instant' }))
+    await bookmarksAt(page, 0.9)
     await expect(bench.getByRole('listitem').getByRole('link'), 'one link per tool').toHaveCount(BOOKMARK_ROWS.length)
     for (const [name, href] of [
       ['Palette', '/create/palette'],
