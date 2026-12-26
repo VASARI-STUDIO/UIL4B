@@ -34,8 +34,7 @@ import { LIBRARY_TOTALS } from '../data/libraryTotals'
 import { numberWord } from '../config/planFacts'
 import { LIBRARY_RULES } from '../utils/libraryRules'
 import { useProLibrary } from '../hooks/useProLibrary'
-import ProLibraryStatus from '../components/library/ProLibraryStatus'
-import { IcoSearchSm, ProBlock, RovingRows, RowSkeletons, SwatchRow, YourPaletteRow } from '../components/palette/SwatchRows'
+import BoardExplore from '../components/palette/board/BoardExplore'
 // The preview dialog: the scene list and the role legend. Its own chunk, loaded
 // when Preview is first pointed at or opened (previewLoader.js).
 import { DEFAULT_SCENE, PREVIEW_SCENES, openingScene } from '../data/palettePreviewScenes'
@@ -66,7 +65,6 @@ import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, r
 // The adjust lens contract — see utils/paletteAdjust.js for why the base
 // colours and the slider values are persisted separately.
 import useModalDialog from '../hooks/useModalDialog'
-import scrollCue from '../utils/scrollCue'
 import useToolSheet from '../hooks/useToolSheet'
 import useMediaQuery from '../hooks/useMediaQuery'
 import Menu from '../components/menu/Menu'
@@ -99,13 +97,6 @@ const PalettePreviewDialog = lazy(() => loadPreviewDialog())
 // clicks open stays lazy: the preview dialog, warmed on hover and focus.
 const warm = () => { loadPreviewDialog().catch(() => {}) }
 const warmPreview = { onPointerEnter: warm, onFocus: warm }
-
-// Explore's tabs, in order. It opens on the first.
-const EXPLORE_TABS = [
-  { id: 'variations', label: 'Suggested' },
-  { id: 'community', label: 'Palettes' },
-  { id: 'brands', label: 'Brands' },
-]
 
 // Pointer-opened menus must not leave a keyboard reveal latched on Escape.
 function returnMenuFocus(el, pointer) {
@@ -1358,30 +1349,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // button that opened it, or Extra tools, when it closes with focus nowhere.
   const galleryOpenerRef = useRef({ el: null, pointer: false })
   const wasGalleryOpen = useRef(false)
-  // The search field's text (cleared when the panel or its tab changes), and the
-  // phone sheet's height: Peek or Full. Suggest and Brands open at Peek, Explore's
-  // Palettes at Full, because browsing needs height. At 1024 and up the panel docks
-  // beside the board as a complementary region; below that it is a non-modal dialog.
+  // The search field's text, cleared when the panel or its tab changes. At 1024
+  // and up the panel docks beside the board as a complementary region; below
+  // that it is a non-modal dialog.
   const [exQuery, setExQuery] = useState('')
-  const [sheetFull, setSheetFull] = useState(false)
   const wideDock = useWideDock()
-  useEffect(() => { setExQuery(''); setSheetFull(galleryTab === 'community') }, [galleryOpen, galleryTab])
-  // Below 1024 the panel is a dock that sits directly on top of the adjust bar and
-  // never below it, so the bar's distance from the viewport bottom is measured.
-  // A phone sheet covers the bar and ignores it (bottom: 0 in the CSS).
-  useLayoutEffect(() => {
-    const wrap = galleryRef.current
-    if (!galleryOpen || !wrap) return undefined
-    const bar = document.querySelector('.plb .plb-adjust')
-    const place = () => {
-      const top = bar ? bar.getBoundingClientRect().top : window.innerHeight
-      wrap.style.setProperty('--plb-dock-b', `${Math.max(0, Math.round(window.innerHeight - top))}px`)
-    }
-    place()
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, { passive: true })
-    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place) }
-  }, [galleryOpen, wideDock])
+  useEffect(() => { setExQuery('') }, [galleryOpen, galleryTab])
   useEffect(() => {
     if (galleryOpen) { wasGalleryOpen.current = true; return }
     if (!wasGalleryOpen.current) return
@@ -1512,12 +1485,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const variations = useMemo(() => (varBase ? paletteVariations(varBase) : []), [varBase])
   // Free is the three best-scoring variations, wherever they sit in their groups.
   const freeVarIds = useMemo(() => freeVariationIds(variations), [variations])
-  const variationGroups = useMemo(() => variations.reduce((out, v) => {
-    const last = out[out.length - 1]
-    if (last && last.label === v.group) last.items.push(v)
-    else out.push({ label: v.group, items: [v] })
-    return out
-  }, []), [variations])
   // Focus moves into the panel on open. These read `variations`, so they sit below
   // that memo: a const read before its declaration throws.
   const hasRows = galleryTab !== 'variations' || variations.length > 0
@@ -1547,25 +1514,13 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       close.focus({ preventScroll: true })
     }
   }, [galleryOpen, hasRows])
-  // On a phone, applying a row (a variation, a palette or a brand) drops the sheet
-  // from Full to Peek so the board shows the change, then brings the applied row
-  // into view. The scroll waits for the Peek layout: at Peek most of the sheet is
-  // below the screen and the list's bottom padding makes up for it, so scrolling
-  // before the snap changes would measure against the Full layout.
-  const scrollAppliedRef = useRef(false)
+  // Below 1024 a try adds the "Before" strip above the tiles, so the tried one
+  // is brought back into view.
   useEffect(() => {
-    if (!panelApplied || !galleryOpen || wideDock) return
-    scrollAppliedRef.current = true
-    setSheetFull(false)
-  // Keyed on the apply alone: reopening a panel with a row already applied must
-  // keep that panel's own opening height (Explore Palettes opens at Full).
+    if (panelApplied && galleryOpen && !wideDock) galleryRef.current?.querySelector('.plb-sw-row[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
+  // Keyed on the apply alone: reopening the panel must not move its list.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panelApplied])
-  useEffect(() => {
-    if (!scrollAppliedRef.current || sheetFull) return
-    scrollAppliedRef.current = false
-    galleryRef.current?.querySelector('.plb-sw-row[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [panelApplied, sheetFull])
 
   // Any genuine change to the palette (manual edit, randomise, harmony change,
   // brand pick) invalidates the frozen variation snapshot so the list rebuilds.
@@ -3307,20 +3262,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       />
     </span>
   )
-  // Arrow keys, Home and End move between Explore's three tabs (focus follows).
-  const onExploreTabKey = (e) => {
-    const tabs = EXPLORE_TABS.map(t => t.id)
-    const at = tabs.indexOf(galleryTab)
-    let to = -1
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = (at + 1) % tabs.length
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = (at + tabs.length - 1) % tabs.length
-    else if (e.key === 'Home') to = 0
-    else if (e.key === 'End') to = tabs.length - 1
-    if (to < 0) return
-    e.preventDefault()
-    setGalleryTab(tabs[to])
-    document.getElementById(`plb-ex-tab-${tabs[to]}`)?.focus({ preventScroll: true })
-  }
   // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl+Y redo, and ? lists the keys.
   // A text field keeps its own undo and its own ?, and an open dialog owns the keyboard.
   const [keysOpen, setKeysOpen] = useState(false)
@@ -3661,183 +3602,44 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             />
           </BoardRows>
         )}
-        {/* Suggest / Explore: one docked panel beside the board (a bottom dock below
-            1024, a sheet on a phone). It pushes the board and never covers it.
-            `.plb-menuwrap` keeps the page's dismiss layer from closing it on a press
-            inside it. */}
-        {/* eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render. */}
-        {galleryOpen && (() => {
-          const suggested = galleryTab === 'variations'
-          const mineColors = trialSnap?.mine || adjusted
-          const q = exQuery.trim().toLowerCase()
-          const match = (n) => !q || String(n).toLowerCase().includes(q)
-          const searchable = galleryTab === 'brands' || communityRows.length > 12
-          const shownPalettes = communityRows.filter(r => match(r.name))
-          const shownBrands = openBrands.filter(b => match(b.name))
-          const shownLocked = lockedBrands.filter(p => match(p.label))
-          const noun = galleryTab === 'brands' ? 'brands' : 'palettes'
-          const noMatch = Boolean(q) && (galleryTab === 'brands' ? shownBrands.length + shownLocked.length : shownPalettes.length) === 0
-          const rowLabel = (name, detail, on) => (on ? `${name}, on your board. Press again to go back to your palette.` : detail ? `${name}: ${detail}` : name)
-          const clearSearch = () => { setExQuery(''); document.getElementById('plb-sx-search')?.focus() }
-          return (
-            <div
-              className="plb-menuwrap plb-sx"
-              ref={galleryRef}
-              data-snap={sheetFull ? 'full' : 'peek'}
-              role={wideDock ? 'complementary' : 'dialog'}
-              aria-modal={wideDock ? undefined : 'false'}
-              aria-label="Explore palettes and brands"
-              data-lenis-prevent
-            >
-              <button type="button" className="plb-sx-handle" aria-label={sheetFull ? 'Collapse' : 'Expand'} onClick={() => setSheetFull(f => !f)}><span aria-hidden="true" /></button>
-              <div className="plb-sx-head">
-                <div className="plb-menu-title">Explore</div>
-                <SlidePills className="tl-pills plb-sg-tabs" role="tablist" aria-label="Explore sections" onKeyDown={onExploreTabKey} value={galleryTab}>
-                  {EXPLORE_TABS.map(({ id: tab, label }) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      role="tab"
-                      id={`plb-ex-tab-${tab}`}
-                      aria-selected={galleryTab === tab}
-                      aria-controls={galleryTab === tab ? `plb-ex-panel-${tab}` : undefined}
-                      tabIndex={galleryTab === tab ? 0 : -1}
-                      className={galleryTab === tab ? 'tl-pill is-on' : 'tl-pill'}
-                      onClick={() => setGalleryTab(tab)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </SlidePills>
-                <button type="button" className="plb-pop-x" aria-label="Close" onClick={closeAllMenus}><IcoX /></button>
-              </div>
-              <YourPaletteRow
-                colors={mineColors}
-                detail={suggested ? `Balance ${trialSnap?.before ?? paletteScore}` : null}
-                help={suggested ? 'It scores tone range, evenness, chroma profile and distinctness.' : null}
-                onCompare={panelApplied?.compare ? () => { setGalleryOpen(false); setPreview({ mode: siteTheme, scene: DEFAULT_SCENE, compare: panelApplied.compare }) } : null}
-                compareLabel={`Compare ${panelApplied?.name || 'the applied option'} with your palette`}
-              />
-              <div className="plb-sx-body" ref={scrollCue} role="tabpanel" id={`plb-ex-panel-${galleryTab}`} aria-labelledby={`plb-ex-tab-${galleryTab}`}>
-                {suggested && (variations.length === 0 ? (
-                  <p className="plb-sx-intro">Variations need at least two colours. Add another colour to the board to see them.</p>
-                ) : (
-                  <>
-                    <p className="plb-sx-intro plb-sx-intro--sg">Try one, press again to go back.</p>
-                    <RovingRows>
-                      {variationGroups.map(group => (
-                        <section key={group.label} aria-label={group.label}>
-                          <h3 className="plb-sx-group">{group.label}</h3>
-                          <ul className="plb-sw-list" role="list">
-                            {group.items.map(v => {
-                              const gated = !isPro && !freeVarIds.has(v.id)
-                              const active = panelApplied?.kind === 'variation' && panelApplied.id === v.id
-                              return (
-                                <SwatchRow
-                                  key={v.id}
-                                  id={`var-${v.id}`}
-                                  variant={gated ? 'gate' : 'press'}
-                                  name={v.label}
-                                  detail={v.desc}
-                                  meta={v.score}
-                                  colors={gated ? undefined : v.colors}
-                                  slots={v.colors.length}
-                                  applied={active}
-                                  mine={mineColors}
-                                  ariaLabel={gated ? `${v.label}, comes with Pro. Opens Pro plans.` : rowLabel(v.label, v.desc, active)}
-                                  // eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render.
-                                  onPress={() => pickVariation(v, gated)}
-                                />
-                              )
-                            })}
-                          </ul>
-                        </section>
-                      ))}
-                    </RovingRows>
-                    {!isPro && variations.length > freeVarIds.size && (
-                      <ProBlock
-                        heading={`${variations.length - freeVarIds.size} more ${variations.length - freeVarIds.size === 1 ? 'variation' : 'variations'} with Pro`}
-                        body={`The ${freeVarIds.size} best-balanced ones are yours free.`}
-                        gate="palette-variation-apply"
-                        onNavigate={() => setGalleryOpen(false)}
-                      />
-                    )}
-                  </>
-                ))}
-
-                {!suggested && (
-                  <>
-                    <p className="plb-sx-intro">{galleryTab === 'brands'
-                      ? 'Loads a brand’s published colours and its colour system. Click it again to go back.'
-                      : 'Loads a palette in place of yours. Click it again to go back.'}</p>
-                    {searchable && (
-                      <div className="plb-sx-search">
-                        <IcoSearchSm />
-                        <label className="sr-only" htmlFor="plb-sx-search">{`Search ${noun}`}</label>
-                        <input
-                          id="plb-sx-search"
-                          type="search"
-                          enterKeyHint="search"
-                          autoComplete="off"
-                          placeholder={`Search ${noun}`}
-                          value={exQuery}
-                          onFocus={() => { if (!wideDock && window.matchMedia?.('(max-width: 640px)').matches) setSheetFull(true) }}
-                          onChange={(e) => setExQuery(e.target.value)}
-                        />
-                      </div>
-                    )}
-                    {noMatch ? (
-                      <p className="plb-sx-note">No {noun} match &ldquo;{exQuery.trim()}&rdquo;. <button type="button" className="plb-sx-link" onClick={clearSearch}>Clear search</button></p>
-                    ) : (
-                      <RovingRows>
-                        <ul className="plb-sw-list" role="list">
-                          {galleryTab === 'community' && shownPalettes.map(p => {
-                            const on = importedGalleryId === p.id
-                            return (
-                              <SwatchRow key={p.id} id={`pal-${p.id}`} name={p.name} colors={p.colors} applied={on} mine={mineColors}
-                                // eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render.
-                                ariaLabel={rowLabel(p.name, '', on)} onPress={() => importGalleryPalette(p.colors, p.name, p.id)} />
-                            )
-                          })}
-                          {galleryTab === 'brands' && shownBrands.map(b => {
-                            const on = importedGalleryId === brandTickId(b)
-                            return (
-                              <SwatchRow key={b.id} id={`brand-${b.id}`} name={b.name} colors={b.colors} applied={on} mine={mineColors}
-                                // eslint-disable-next-line react-hooks/refs -- False positive: runs on a press, never during render.
-                                ariaLabel={rowLabel(b.name, '', on)} onPress={() => pickBrand(b)} />
-                            )
-                          })}
-                          {galleryTab === 'brands' && !proPending && shownLocked.map(p => (
-                            <SwatchRow key={p.id} id={`lock-${p.id}`} variant="static" name={p.label} slots={p.slots} />
-                          ))}
-                        </ul>
-                      </RovingRows>
-                    )}
-                    {proPending && <RowSkeletons />}
-                    {proPending && <ProLibraryStatus library={proLib} noun={galleryTab === 'brands' ? 'brand library' : 'palette library'} />}
-                    {!proPending && galleryTab === 'community' && communityLocked > 0 && (
-                      <ProBlock
-                        gate="palette-builder-community-lock"
-                        heading={`Another ${communityLocked} ${communityLocked === 1 ? 'palette' : 'palettes'} with Pro`}
-                        body={`Free covers ${communityRows.length} of the ${LIBRARY_TOTALS.curatedPalettes} curated palettes.`}
-                      />
-                    )}
-                    {!proPending && galleryTab === 'brands' && lockedBrandCount > 0 && (
-                      <ProBlock
-                        gate="palette-builder-brand-lock"
-                        heading={`Another ${lockedBrandCount} brand ${lockedBrandCount === 1 ? 'system' : 'systems'} with Pro`}
-                        body="Each brand loads its whole colour system, not only its swatches."
-                      />
-                    )}
-                    {galleryTab === 'community' && (
-                      <div className="plb-sx-foot">Browse the full set in <Link to="/discover" onClick={() => setGalleryOpen(false)}>Discover</Link></div>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          )
-        })()}
+        {/* Explore: one panel beside the board, or under its rows below 1024. It
+            pushes the board and never covers it. */}
+        {/* eslint-disable-next-line react-hooks/refs -- False positive: the handlers run on a press, never during render. */}
+        {galleryOpen && (
+          <BoardExplore
+            panelRef={galleryRef}
+            tab={galleryTab}
+            onTab={setGalleryTab}
+            onClose={closeAllMenus}
+            onNavigate={() => setGalleryOpen(false)}
+            docked={wideDock}
+            phone={phone && !sideways}
+            isPro={isPro}
+            mine={trialSnap?.mine || adjusted}
+            balance={trialSnap?.before ?? paletteScore}
+            after={trialSnap && (panelApplied || importedGalleryId) ? paletteScore : null}
+            onCompare={panelApplied?.compare ? () => { setGalleryOpen(false); setPreview({ mode: siteTheme, scene: DEFAULT_SCENE, compare: panelApplied.compare }) } : null}
+            compareLabel={`Compare ${panelApplied?.name || 'the applied option'} with your palette`}
+            variations={variations}
+            freeIds={freeVarIds}
+            appliedVariation={panelApplied?.kind === 'variation' ? panelApplied.id : null}
+            onVariation={pickVariation}
+            query={exQuery}
+            onQuery={setExQuery}
+            palettes={communityRows}
+            paletteTotal={LIBRARY_TOTALS.curatedPalettes}
+            lockedPaletteCount={communityLocked}
+            brands={openBrands}
+            lockedBrands={lockedBrands}
+            lockedBrandCount={lockedBrandCount}
+            importedId={importedGalleryId}
+            brandId={brandTickId}
+            onPalette={importGalleryPalette}
+            onBrand={pickBrand}
+            library={proLib}
+            pending={proPending}
+          />
+        )}
         {/* The ADD rail (D:1037-1040). */}
       </div>
 
