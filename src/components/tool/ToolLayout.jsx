@@ -289,7 +289,9 @@ export function ToolToolbar({
       const el = row.querySelector(`:scope > [data-tl-item="${CSS.escape(String(it.id))}"]`)
       const width = el ? w(el) : (widths.current.get(it.id) || 0)
       widths.current.set(it.id, width)
-      return { id: it.id, idx, width, priority: it.priority || 0, divider: !!it.divider, menu: !!it.menu }
+      // Taking an item off the row unmounts it, and a colour picker open from it would go too.
+      const held = !!el?.querySelector('.cpk-trigger[aria-expanded="true"]')
+      return { id: it.id, idx, width, held, priority: it.priority || 0, divider: !!it.divider, menu: !!it.menu }
     })
     const total = (arr, extra) => {
       const n = arr.length + fixedCount + extra
@@ -299,8 +301,8 @@ export function ToolToolbar({
     let inline = list.slice()
     const fits = alwaysMore ? total(inline, 1) + moreW <= avail + 0.5 : total(inline, 0) <= avail + 0.5
     if (!fits) {
-      // Order of departure: lowest priority first, then the rightmost.
-      const order = list.slice().sort((a, b) => (a.priority - b.priority) || (b.idx - a.idx))
+      // Order of departure: lowest priority first, then the rightmost. An open colour picker goes last.
+      const order = list.slice().sort((a, b) => (a.held - b.held) || (a.priority - b.priority) || (b.idx - a.idx))
       for (const it of order) {
         if (total(inline, 1) + moreW <= avail + 0.5) break
         next.add(it.id)
