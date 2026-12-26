@@ -332,6 +332,11 @@
       "source": "/compare/guideit",
       "destination": "/tools",
       "permanent": false
+    },
+    {
+      "source": "/discover/buttons",
+      "destination": "/discover",
+      "permanent": false
     }
   ],
   "rewrites": [
@@ -458,10 +463,6 @@
     {
       "source": "/discover",
       "destination": "/discover/index.html"
-    },
-    {
-      "source": "/discover/buttons",
-      "destination": "/discover/buttons/index.html"
     },
     {
       "source": "/discover/gradients",
@@ -669,7 +670,7 @@
       ]
     },
     {
-      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|tool-art)/(.*)\\.(webp|avif|png|jpe?g|gif)",
+      "source": "/(locked-images|locked-previews|scene-stills|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|tool-art)/(.*)\\.(webp|avif|png|jpe?g|gif)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -765,6 +766,19 @@
       ]
     },
     {
+      "source": "/scene-stills/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "sandbox allow-scripts"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/(locked-images|export-themes)/(.*)",
       "headers": [
         {
@@ -783,7 +797,7 @@
       ]
     },
     {
-      "source": "/(locked-images|locked-previews|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|tool-art|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
+      "source": "/(locked-images|locked-previews|scene-stills|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|tool-art|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
       "headers": [
         {
           "key": "Cross-Origin-Resource-Policy",

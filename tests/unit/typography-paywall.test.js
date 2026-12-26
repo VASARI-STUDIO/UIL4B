@@ -73,8 +73,10 @@ import { transformWithOxc } from 'vite'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { projectSnapshot } from '../../src/utils/designPatch.js'
+import { clearAtSignOut, signOutMark } from '../../src/utils/signOutClear.js'
 import { createUnsentTracker } from '../../src/utils/unsentTracker.js'
 import * as projectSync from '../../src/utils/projectSync.js'
+import * as syncStatus from '../../src/utils/syncStatus.js'
 import { countUnknownError } from '../../src/utils/projectCount.js'
 import { sharedStore, deleteWithTombstone, changeExisting, notSavedError } from '../../src/utils/sharedStore.js'
 import { stripCss } from '../helpers/strip-comments.js'
@@ -256,14 +258,17 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     loadFirestore: notModelled('loadFirestore'),
     mergeProjects: notModelled('mergeProjects'),
     projectListsEqual: notModelled('projectListsEqual'),
-    mergeTombstones: notModelled('mergeTombstones'),
+    stampParts: notModelled('stampParts'),
+    nextStamp: notModelled('nextStamp'),
+    deleteStamp: notModelled('deleteStamp'),
+    designTime: projectSync.designTime,
     pruneTombstones: (t) => t,
     readRemoteProjects: notModelled('readRemoteProjects'),
     pullRemoteProjects: notModelled('pullRemoteProjects'),
     writeRemoteProjects: notModelled('writeRemoteProjects'),
     syncFailureMessage: notModelled('syncFailureMessage'),
     classifyError: notModelled('classifyError'),
-    reportSyncFailure() {}, reportSyncNotice() {}, reportSyncOk() {},
+    reportSyncFailure() {}, reportSyncNotice() {}, reportSyncOk() {}, clearSyncEntry() {},
     useAuth: () => ({ user: auth.user }),
     useSubscription: () => ({ plan }),
     DEFAULT_DESIGN,
@@ -275,22 +280,28 @@ function loadProjectContext({ user = ALICE, plan = FREE, saved = [], read = true
     // The real store (DOM-free), reading this harness's storage.
     sharedStore: (key, _storage, options) => sharedStore(key, () => sandbox.localStorage, options),
     deleteWithTombstone, changeExisting, notSavedError,
+    signOutMark: () => signOutMark(sandbox.localStorage),
   }
   if (live) {
     Object.assign(sandbox, {
       // The merge and the failure wording are the real ones; only the network read is the test's.
       mergeProjects: projectSync.mergeProjects,
       projectListsEqual: projectSync.projectListsEqual,
-      mergeTombstones: projectSync.mergeTombstones,
+      stampParts: projectSync.stampParts,
+      nextStamp: projectSync.nextStamp,
+      deleteStamp: projectSync.deleteStamp,
+      designTime: projectSync.designTime,
       pruneTombstones: projectSync.pruneTombstones,
       syncFailureMessage: projectSync.syncFailureMessage,
       classifyError: projectSync.classifyError,
       loadFirestore: async () => ({}),
       pullRemoteProjects: (_fs, uid, opts) => opts.step(live.pull(uid)),
-      writeRemoteProjects: async (_fs, _uid, { list }) => { written.push(list); return { ok: true } },
+      writeRemoteProjects: async (_fs, uid, { list }) => { written.push(list); return live.write ? live.write(uid, list) : { ok: true } },
       reportSyncFailure: (channel, message, retry) => reports.failures.push({ channel, message, retry }),
       reportSyncOk: () => { reports.ok += 1 },
       reportSyncNotice: (channel, message) => reports.notices.push({ channel, message }),
+      // `status: true` shows messages by the real rules (utils/syncStatus).
+      ...(live.status ? syncStatus : null),
       onAccountApplied: () => () => {},
       window: {
         addEventListener: (type, fn) => listeners.set(type, (listeners.get(type) || new Set()).add(fn)),
@@ -885,5 +896,166 @@ test('8g · a refused save still reads as the cap for one project and for more t
     try { render().saveProject('One more') } catch (error) { message = error.message }
     assert.ok(message.startsWith(words), message)
     assert.equal(message.match(reads)?.[1], String(held), 'the replace option would not show')
+  }
+})
+
+// ── What the answer to a save does here ──
+const sayNow = () => syncStatus.getSyncState().first
+const PUSHED_MS = 1500
+/** The provider with one project, read and level with the account; `answer` is what the next saves say. */
+async function withSaves(answer, body) {
+  syncStatus.resetSyncStatus()
+  const live = { status: true, pull: async () => account(projects(1)), write: async () => ({ ok: true }) }
+  await withMounted({ live, saved: projects(1) }, async (m) => {
+    const pass = async (ms) => { mock.timers.tick(ms); await m.settle(); await m.settle() }
+    await pass(1300)
+    await pass(PUSHED_MS)
+    live.write = answer
+    await body({ ...m, pass, live })
+  })
+  syncStatus.resetSyncStatus()
+}
+const gone = { list: [], tombstones: { p1: '2099-01-01T00:00:00.000Z' } }
+
+test('13a · a project deleted elsewhere while this device was offline is named once the save gets through', async () => {
+  await withSaves(async () => ({ ok: false, reason: 'offline' }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    assert.equal(sayNow()?.level, 'error')
+    m.live.write = async () => ({ ok: true, settled: gone })
+    await m.fire('online', {})
+    await m.pass(10)
+    assert.deepEqual(names(m.ctx().projects), [])
+    assert.equal(sayNow()?.level, 'notice')
+    assert.match(sayNow().message, /Wharf/)
+  })
+})
+
+for (const [device, saved] of [['with', projects(1)], ['without', null]]) {
+  test(`12f · a read keeps its answer only for the visit that asked, on a device ${device} saved projects`, async () => {
+    const answers = []
+    const pull = () => new Promise((resolve) => { answers.push(() => resolve(account(projects(2)))) })
+    await withMounted({ live: { pull }, saved: saved || [] }, async (m) => {
+      const local = { getItem: (k) => m.store.get(k) ?? null, setItem: (k, v) => m.store.set(k, v), removeItem: (k) => m.store.delete(k) }
+      if (!saved) m.store.delete('vs-projects')
+      clearAtSignOut({ local, uid: ALICE.uid, workIsSafeToLose: true })
+      answers[0]()
+      await m.settle()
+      assert.doesNotMatch(m.store.get('vs-projects') || '', /p1|p2/)
+      await m.setUser(null)
+      mock.timers.tick(5000)
+      await m.settle()
+      assert.equal(answers.length, 1, 'a signed-out tab read the account again')
+      assert.doesNotMatch(m.store.get('vs-projects') || '', /p1|p2/)
+    })
+  })
+}
+
+test('12g · a tab that is still signed in reads its projects again', async () => {
+  const answers = []
+  const pull = () => new Promise((resolve) => { answers.push(() => resolve(account(projects(2)))) })
+  await withMounted({ live: { pull }, saved: [] }, async (m) => {
+    m.store.set('vs-signed-out', 'x')
+    answers[0]()
+    await m.settle()
+    assert.equal(m.ctx().projectsLoading, true)
+    mock.timers.tick(3000)
+    await m.settle()
+    assert.equal(answers.length, 2)
+    answers[1]()
+    await m.settle()
+    assert.deepEqual(names(m.ctx().projects), ['Project 1', 'Project 2'])
+    assert.equal(m.ctx().projectsLoading, false)
+  })
+})
+
+test('12h · a read begun after the visit ended keeps nothing', async () => {
+  let reads = 0
+  const pull = () => { reads += 1; return reads === 1 ? offline() : Promise.resolve(account(projects(2))) }
+  await withMounted({ live: { pull }, saved: [] }, async (m) => {
+    m.store.set('vs-signed-out', 'x')
+    m.store.delete('vs-projects')
+    await m.fire('online', {})
+    await m.settle()
+    assert.equal(reads, 2)
+    assert.doesNotMatch(m.store.get('vs-projects') || '', /p1|p2/)
+  })
+})
+
+test('12i · an edit made while a tab waits to read again is kept and sent', async () => {
+  const answers = []
+  const pull = () => new Promise((resolve) => { answers.push(() => resolve(account(projects(1)))) })
+  await withMounted({ live: { pull }, saved: projects(1) }, async (m) => {
+    m.store.set('vs-signed-out', 'x')
+    answers[0]()
+    await m.settle()
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    mock.timers.tick(3000)
+    await m.settle()
+    for (const answer of answers.slice(1)) answer()
+    await m.settle()
+    mock.timers.tick(5000)
+    await m.settle()
+    assert.equal(m.ctx().projects[0].name, 'Wharf')
+    assert.equal(m.written.at(-1)?.[0].name, 'Wharf')
+  })
+})
+
+test('13b · a save answered after another tab signed out puts nothing back in this browser', async () => {
+  let answer
+  await withSaves((_uid, list) => new Promise((resolve) => { answer = () => resolve({ ok: true, settled: { list, tombstones: {} } }) }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    for (const key of ['vs-projects', 'vs-project-tombstones']) {
+      m.store.delete(key)
+      await m.fire('storage', { key, newValue: null })
+    }
+    answer()
+    await m.pass(10)
+    assert.doesNotMatch(m.store.get('vs-projects') || '', /Wharf|p1/)
+  })
+})
+
+test('13c · deleting a project whose own save is still on its way is not news from another device', async () => {
+  let answer
+  await withSaves((_uid, list) => new Promise((resolve) => { answer = () => resolve({ ok: true, settled: { list, tombstones: {} } }) }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    m.ctx().deleteProject('p1')
+    await m.settle()
+    answer()
+    await m.pass(10)
+    assert.deepEqual(names(m.ctx().projects), [])
+    assert.equal(sayNow(), null)
+  })
+})
+
+test('13d · a message naming a project leaves with the account it is about', async () => {
+  await withSaves(async () => ({ ok: true, settled: gone }), async (m) => {
+    m.ctx().renameProject('p1', 'Wharf')
+    await m.settle()
+    await m.pass(PUSHED_MS)
+    assert.match(sayNow()?.message || '', /Wharf/)
+    await m.setUser(null)
+    assert.equal(sayNow(), null)
+  })
+})
+
+test('13e · news waits behind a failure and shows when that clears or is dismissed', () => {
+  const { reportSyncNotice, reportSyncFailure, reportSyncOk, dismissSyncEntry, resetSyncStatus } = syncStatus
+  for (const clear of [reportSyncOk, dismissSyncEntry]) {
+    for (const order of [['news', 'failure'], ['failure', 'news']]) {
+      resetSyncStatus()
+      for (const what of order) (what === 'news' ? reportSyncNotice : reportSyncFailure)('projects', what)
+      assert.equal(sayNow().message, 'failure')
+      clear('projects')
+      assert.deepEqual([sayNow().level, sayNow().message], ['notice', 'news'])
+      dismissSyncEntry('projects')
+      assert.equal(sayNow(), null)
+    }
   }
 })

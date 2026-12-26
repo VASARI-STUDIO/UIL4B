@@ -7,6 +7,8 @@
 //   3  in useProScene.js return 'locked' for a failed load: "a failed load" fails
 //   4  in ProScene.jsx drop `useEffect(send, [message])`: "Pro opens the scene" fails at the theme change
 //   6  in ProScene.jsx drop `!noPiece` from `piece`: "without the piece" fails
+//   7  in ProScene.jsx paint the row's ground with `deep` always: "the row's small picture" fails
+//   8  in ProScene.jsx leave `calm` out of the frame's message: "the scene is told" fails
 //   5  in pro-scene.css drop `max-width:none` from .psc-still: "a free account" fails (the still stops short)
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,6 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
+import { contrastRatio } from '../../src/utils/colors.js'
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/pro-scene')
 const PAGE = fs.readFileSync(path.join(FIX, 'sample.html'), 'utf8')
@@ -193,9 +196,10 @@ test('Escape inside the scene closes the preview, and the same message from else
 // The offer with its piece: the page that draws it is public, and the price comes from the price service.
 const PIECE = { piece: '/scene-stills/sample-piece.html', title: 'Want better sample pages?', line: 'Get them all with Pro, in your colours.' }
 const PRICES = { monthly: { usd: 9 }, yearly: { usd: 48 }, currencyAvailability: { monthly: { usd: true }, yearly: { usd: true } }, source: { monthly: 'live', yearly: 'live' } }
-async function setupPiece(page, { piece = 200, prices = true, as = 'free', mockups } = {}) {
+async function setupPiece(page, { piece = 200, prices = true, as = 'free', mockups, broken = false } = {}) {
   await setup(page, { as, row: mockups ? { ...PIECE, mockups } : PIECE })
-  await page.route('**/scene-stills/sample-piece.html', (r) => r.fulfill(piece === 200 ? { contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(FIX, 'sample-piece.html'), 'utf8') } : { status: piece, body: 'no' }))
+  const cannotDraw = "<!doctype html><script>addEventListener('message', () => parent.postMessage({ source: 'uil4b-piece', type: 'failed' }, '*'))</script>"
+  await page.route('**/scene-stills/sample-piece.html', (r) => r.fulfill(broken ? { contentType: 'text/html', body: cannotDraw } : piece === 200 ? { contentType: 'text/html; charset=utf-8', body: fs.readFileSync(path.join(FIX, 'sample-piece.html'), 'utf8') } : { status: piece, body: 'no' }))
   await page.route('**/api/get-prices*', (r) => (prices ? r.fulfill({ json: PRICES }) : r.fulfill({ status: 503, json: {} })))
   await page.reload()
   const dialog = await openPreview(page)
@@ -420,3 +424,76 @@ for (const [size, width, height] of [SIZES[0], SIZES[2]]) {
     })
   }
 }
+
+for (const [name, palette] of [['near blacks', ['#1B1426', '#2D2140', '#40304F', '#0E0A14', '#050308']], ['pastels', ['#F7C6D0', '#CFE8E0', '#FBE7B2', '#FFFFFF', '#D9D3EE']]]) {
+  test(`the row's small picture keeps its shape in ${name}`, async ({ page }) => {
+    await page.addInitScript((c) => localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: c[0], harmony: 'auto', extraColors: [], activeIdx: 0, colors: c, baseColors: c, globalAdjust: { h: 0, s: 0, b: 0, temp: 0 }, locked: [] } })), palette)
+    await setup(page, {})
+    const dialog = await openPreview(page)
+    const [ground, shape, mark] = await dialog.locator('.ps-key-pro path').evaluateAll((els) => els.slice(0, 3).map((el) => el.getAttribute('fill')))
+    expect(shape).toBe(palette[0])
+    expect(contrastRatio(ground, shape)).toBeGreaterThanOrEqual(1.6)
+    expect(contrastRatio(mark, shape)).toBeGreaterThanOrEqual(1.6)
+  })
+}
+
+test("the scene is told about the app's own Reduce motion setting, and when it changes", async ({ page }) => {
+  await setup(page, { as: 'pro' })
+  const dialog = await openPreview(page)
+  await pickSample(dialog)
+  const body = page.frameLocator('iframe.psc-frame').locator('body')
+  const set = (v) => page.evaluate((x) => document.documentElement.setAttribute('data-reduced-motion', x), v)
+  await set('false')
+  await expect(body).toHaveAttribute('data-calm', 'false')
+  await set('true')
+  await expect(body).toHaveAttribute('data-calm', 'true')
+})
+
+for (const [width, height] of [[844, 390], [430, 740]]) {
+  test(`a Pro scene is as wide as a ${width}x${height} phone`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await setup(page, { as: 'pro' })
+    const dialog = await openPreview(page)
+    await pickSample(dialog)
+    const frame = dialog.locator('iframe.psc-frame')
+    await expect(frame).toBeVisible()
+    expect((await frame.boundingBox()).width).toBeGreaterThanOrEqual(width - 1)
+  })
+}
+
+for (const [width, height] of [[390, 600], [320, 568]]) {
+  test(`with text at 200% the price and Not now are in view at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const dialog = await setupPiece(page)
+    await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+    await dialog.locator('.psc-words').evaluate((el) => {
+      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+    })
+    const card = await dialog.locator('.psc-offer').boundingBox()
+    for (const sel of ['.psc-terms', '.psc-no']) {
+      const box = await dialog.locator(sel).boundingBox()
+      expect(box.y + box.height, sel).toBeLessThanOrEqual(card.y + card.height)
+    }
+  })
+}
+
+for (const [width, height] of [[360, 640], [360, 800]]) {
+  test(`turning a ${width}x${height} phone with a Pro scene open leaves nothing over or under it`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await setup(page, { as: 'pro' })
+    const dialog = await openPreview(page)
+    await pickSample(dialog)
+    await expect(dialog.locator('iframe.psc-frame')).toBeVisible()
+    await page.setViewportSize({ width: height, height: width })
+    await expect(dialog.locator('.tp-more')).toHaveCount(0)
+    await expect.poll(() => dialog.locator('.tp-stage').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+    const [frame, stage] = await Promise.all(['iframe.psc-frame', '.tp-stage'].map((s) => dialog.locator(s).boundingBox()))
+    expect(Math.abs(frame.height - stage.height)).toBeLessThanOrEqual(1)
+  })
+}
+
+test('a browser that cannot draw the piece shows the palette in its place at once', async ({ page }) => {
+  const dialog = await setupPiece(page, { broken: true })
+  await expect(dialog.locator('.psc-piece-palette i')).toHaveCount(5)
+  await expect(dialog.locator('.psc-offer .psc-no')).toBeVisible()
+})

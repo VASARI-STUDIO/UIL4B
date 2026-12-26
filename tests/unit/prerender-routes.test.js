@@ -33,6 +33,7 @@ import {
   unadvertised,
 } from '../../scripts/route-matrix.mjs'
 import { ORIGIN, advertisedRoutes, buildSitemap, lastmodFor } from '../../scripts/sync-sitemap.mjs'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaMap.js'
 import { CREATE_GROUPS, resolveTool } from '../../src/data/toolTree.js'
 import { LEARN_ARTICLE_ROUTES } from '../../src/data/learnIndex.js'
@@ -422,13 +423,13 @@ test('every shell says og:locale en_AU, once, and a guide says it is written in 
   assert.equal(guide.inLanguage, 'en-AU')
 })
 
-test('the four routes that unfurled as the logo card each get a section card', () => {
+test('the routes that unfurled as the logo card each get a section card', () => {
   for (const [route, id] of [
     ['/create/icons/groups', 'icons'],
     ['/discover/buttons', 'discover'],
     ['/learn/help', 'learn'],
     ['/learn/principles', 'learn'],
-  ]) {
+  ].filter(([r]) => !isHeldRoute(r))) {
     const card = cardFor(route)
     assert.equal(card.id, id, `${route} unfurls as ${card.id}`)
     assert.notEqual(card.id, DEFAULT_CARD.id)

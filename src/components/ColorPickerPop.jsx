@@ -13,6 +13,7 @@ import { lockScroll } from '../utils/scrollLock'
 import '../styles/deferred/colour-picker.css'
 import ToolIcon from './tool/ToolIcon'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
+import { KEYBOARD_MIN, chooseDock, usePickerDock } from '../hooks/usePickerDock'
 
 // ── ColorPickerPop ────────────────────────────────────────────────────────────
 // THE colour input for this app. Not "a shared component available to surfaces
@@ -294,16 +295,38 @@ export default function ColorPickerPop({
   // away would leave it clamped under the nav; it closes instead. A sheet stays
   // put on purpose, so it is exempt.
   const phone = useMediaQuery(SHEET_QUERY)
-  const sheet = portal && phone
-  // At phone width an open picker owns one history entry, so Back closes it instead of leaving the page.
-  useCloseOnBack(open && phone, close)
+  // Chosen as the picker opens and kept until the width changes: a keyboard
+  // shortens the screen, and moving the panel then would drop its focus.
+  const [held, setHeld] = useState({ dock: 'inline', width: 0, host: null })
+  const dock = open ? held.dock : 'inline'
+  const sheet = dock === 'sheet'
+  const side = dock === 'side'
+  const portalled = dock !== 'inline'
+  const portalRef = useRef(portal)
+  useEffect(() => { portalRef.current = portal }, [portal])
+  useEffect(() => {
+    if (!open) return undefined
+    let timer = 0
+    const rotate = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const width = window.innerWidth
+        setHeld((was) => (was.width === width ? was : { ...was, dock: chooseDock(portalRef.current, SHEET_QUERY), width }))
+      }, 50)
+    }
+    window.addEventListener('resize', rotate)
+    return () => { window.clearTimeout(timer); window.removeEventListener('resize', rotate) }
+  }, [open])
+  useCloseOnBack(open && (phone || side), close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
-    initialFocus: '.cpk-pad', portalled: portal, closeWhenAnchorLeaves: portal && !sheet, rovingTab: true, openAtTop: true,
+    initialFocus: '.cpk-pad', portalled, closeWhenAnchorLeaves: dock === 'float', rovingTab: true, openAtTop: true,
   })
+  const restRef = useRef('')
+  const fitRef = usePickerDock({ open, dock, panelRef: popRef, triggerRef, restRef })
 
   useLayoutEffect(() => {
-    if (!open || !portal) return
+    if (!open || !portalled) return
     // A portalled picker must clear every stacking context around its trigger.
     let layer = 130
     for (let node = triggerRef.current; node; node = node.parentElement) {
@@ -312,14 +335,14 @@ export default function ColorPickerPop({
     popRef.current?.style.setProperty('--cpk-layer', String(layer))
     // The scrim sits one layer under the panel, so it carries the same number.
     scrimRef.current?.style.setProperty('--cpk-layer', String(layer))
-  }, [open, portal, popRef, triggerRef, sheet])
+  }, [open, portalled, popRef, triggerRef, dock])
 
   // A sheet is modal in effect: it dims the page and a tap outside closes it, so
   // the page behind must not scroll under a finger that misses the panel.
   useEffect(() => {
-    if (!open || !sheet) return undefined
+    if (!open || (!sheet && !side)) return undefined
     return lockScroll()
-  }, [open, sheet])
+  }, [open, sheet, side])
 
   // A panel that is shorter than its content scrolls, and a scrolling panel that
   // looks complete is the bug: a half-visible preset row reads as the end of the
@@ -340,7 +363,7 @@ export default function ColorPickerPop({
       panel.removeEventListener('scroll', update)
       observer?.disconnect()
     }
-  }, [open, popRef, recents.length, projectGroups.length, sheet])
+  }, [open, popRef, recents.length, projectGroups.length, dock])
 
   // The sheet is pinned to the bottom edge, and a trigger that happens to sit in
   // the lower half of the page would be under it. Lift the page by just enough to
@@ -352,7 +375,11 @@ export default function ColorPickerPop({
     const panel = popRef.current
     const trigger = triggerRef.current
     if (!open || !sheet || !panel || !trigger) return undefined
-    panel.style.maxHeight = ''
+    // With a keyboard up the sheet rests on it, and the page stays where it is.
+    const view = window.visualViewport
+    if (view && window.innerHeight - view.offsetTop - view.height > KEYBOARD_MIN) return undefined
+    restRef.current = ''
+    fitRef.current?.()
     let second = 0
     const bottomOf = () => Number.parseFloat(getComputedStyle(panel).bottom) || 0
     const frame = requestAnimationFrame(() => {
@@ -369,13 +396,14 @@ export default function ColorPickerPop({
       }
       second = requestAnimationFrame(() => {
         const room = window.innerHeight - bottomOf() - (trigger.getBoundingClientRect().bottom + 12)
-        if (room < panel.offsetHeight) panel.style.maxHeight = `${Math.max(SHEET_MIN_H, Math.floor(room))}px`
+        if (room < panel.offsetHeight) restRef.current = `${Math.max(SHEET_MIN_H, Math.floor(room))}px`
+        fitRef.current?.()
       })
     })
-    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(second); panel.style.maxHeight = '' }
-  }, [open, sheet, popRef, triggerRef, recents.length, projectGroups.length])
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(second) }
+  }, [open, sheet, popRef, triggerRef, fitRef, recents.length, projectGroups.length])
 
-  const renderPopover = panel => portal ? createPortal(panel, document.body) : panel
+  const renderPopover = panel => portalled ? createPortal(panel, held.host || document.body) : panel
 
   // Re-seed the working state each time the popover opens (or the outside value
   // changes while closed) so it always starts from the live colour.
@@ -620,7 +648,7 @@ export default function ColorPickerPop({
         aria-disabled={disabled}
         data-pop-open={open ? '' : undefined}
         {...triggerProps}
-        onClick={() => {
+        onClick={(e) => {
           // Stay a real (not natively disabled) button when locked so a click
           // still reaches onDisabledClick — the Pro gate wants to raise its modal.
           if (disabled) { onDisabledClick?.(); return }
@@ -632,6 +660,9 @@ export default function ColorPickerPop({
             const notation = readNotation()
             setFormat(notation)
             setHexText(formatColor(current, notation))
+            // A picker drawn inline inside a modal stays inside it when it moves aside.
+            const host = portal ? null : e.currentTarget.closest('[aria-modal="true"]')
+            setHeld({ dock: chooseDock(portal, SHEET_QUERY), width: window.innerWidth, host })
           }
           setOpen((o) => !o)
         }}
@@ -647,11 +678,12 @@ export default function ColorPickerPop({
             sheet draws. usePopover skips presses on `data-pop-scrim` that matches the
             panel id, so the press reaches this click handler instead of closing the
             sheet on pointer-down and letting the tap fall through to the page. */}
-        {sheet && (
-          <div ref={scrimRef} className="menu-select-scrim cpk-scrim" aria-hidden="true" data-pop-scrim={`${ids}-pop`}
+        {(sheet || side) && (
+          <div ref={scrimRef} className={`menu-select-scrim cpk-scrim${side ? ' cpk-scrim--side' : ''}`} aria-hidden="true" data-pop-scrim={`${ids}-pop`}
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); close() }} />
         )}
-        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={portal || undefined}
+        <div id={`${ids}-pop`} className={`pop cpk-pop${popClassName ? ` ${popClassName}` : ''}`} data-pop-fixed={sheet || dock === 'float' || undefined}
+          data-pop-dock={side ? 'side' : undefined}
           data-pop-beside={beside ? 'true' : undefined} data-pop-trigger={triggerProps?.id || `${ids}-trigger`} ref={popRef} role="dialog" aria-label={ariaLabel} tabIndex={-1}
           onPointerDownCapture={notePress} onMouseDownCapture={notePress}>
           {/* The panel says which colour it is editing, in the shared .pop-head
@@ -666,7 +698,7 @@ export default function ColorPickerPop({
             <span className="cpk-chip" style={{ '--cpk-chip-color': liveHex }} aria-hidden="true" />
             {/* The sheet has no trigger in reach and no Escape key, so it carries
                 its own way out, and puts focus back on the trigger like Escape does. */}
-            {(sheet || closeX) && (
+            {(sheet || side || closeX) && (
               <button type="button" className={`cpk-close${closeX ? ' cpk-close--x' : ''}`} aria-label={closeX ? 'Close' : undefined}
                 onClick={() => { triggerRef.current?.focus({ preventScroll: true }); close() }}>
                 {closeX ? <ToolIcon name="x" size={18} /> : 'Close'}

@@ -11,6 +11,7 @@
 // header, the bar or the bar's own backing, never page content.
 import { test, expect } from './base.js'
 import { go, watch, wheelToRest } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 const CASES = [
   { route: '/discover/palettes', width: 1440, height: 900 },
@@ -19,7 +20,7 @@ const CASES = [
   { route: '/discover/buttons', width: 1440, height: 900 },
   { route: '/create/emoji', width: 1440, height: 900 },
   { route: '/discover/gradients', width: 390, height: 844 },
-]
+].filter((c) => !isHeldRoute(c.route))
 
 for (const { route, width, height } of CASES) {
   test(`${route} at ${width}: nothing shows through between the header and the sticky bar`, async ({ browser }) => {

@@ -14,13 +14,14 @@
 // and the back link and maker links are reported.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
 
 const piece = SHOWCASE_PIECES[0]
 const ROUTES = [
   '/community', `/community/${piece.id}`, `/u/${piece.maker}`, '/credits',
   '/discover', '/discover/palettes', '/discover/gradients', '/discover/buttons',
-]
+].filter((route) => !isHeldRoute(route))
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
 

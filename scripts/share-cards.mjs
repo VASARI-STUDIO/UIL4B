@@ -62,6 +62,7 @@
 // inventing a "Legal" card for them would be drawing seven images to say
 // nothing. /seo is a real tool with no section of its own — flagged rather than
 // forced into a category it does not belong to.
+import { isHeldRoute } from '../src/data/legacyRoutes.js'
 import { CREATE_GROUPS, isListedTool } from '../src/data/toolTree.js'
 import { ICON_PACK_COUNTS } from '../src/data/iconPackCounts.generated.js'
 import { iconsOpenTo } from '../src/utils/iconEndBand.js'
@@ -168,7 +169,7 @@ export const SECTIONS = Object.freeze([
     hue: 'component',
     group: null,
     tools: Object.freeze(['Palette Library', 'Gradient Library']),
-    routes: Object.freeze(['/discover', '/discover/palettes', '/discover/gradients', '/discover/buttons']),
+    routes: Object.freeze(['/discover', '/discover/palettes', '/discover/gradients', '/discover/buttons'].filter((r) => !isHeldRoute(r))),
   }),
   Object.freeze({
     id: 'plans',
