@@ -22,8 +22,8 @@ export async function closeRandomSettings(page) {
 export async function openGeometry(page) {
   await closeRandomSettings(page)
   const shape = page.getByRole('button', { name: /^Shape, / })
-  if (!await shape.isVisible()) return
   await closeGradientControls(page)
+  if (!await shape.isVisible()) return
   await shape.click()
   await page.locator('.grd-sheet').waitFor()
 }
