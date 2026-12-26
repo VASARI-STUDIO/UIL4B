@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ColorPickerPop from '../ColorPickerPop'
 import AngleWheel from './AngleWheel'
@@ -252,9 +252,23 @@ function Paint({ paint }) {
 }
 
 /** The side panel from 768 up: two columns on a tablet, one on a computer. */
-export default function GradientPanel({ type, onType, shape, stops, paint, fill, code, messages, onKeyDown }) {
+export default function GradientPanel({ type, onType, shape, stops, paint, fill, code, messages, onKeyDown, drill, onCloseDrill }) {
+  const side = useRef(null)
+  const was = useRef(null)
+  // Leaving an inner panel puts focus back on the row that opened it.
+  useEffect(() => {
+    if (was.current && !drill) side.current?.querySelector(`[data-opens="${was.current}"]`)?.focus()
+    was.current = drill?.key || null
+  }, [drill])
+  const keys = (e) => {
+    if (drill && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onCloseDrill(); return }
+    onKeyDown?.(e)
+  }
   return (
-    <aside className="grd-side" aria-label="Gradient controls" onKeyDown={onKeyDown}>
+    <aside ref={side} className={`grd-side${drill ? ' is-drill' : ''}`} aria-label="Gradient controls" onKeyDown={keys}>
+      {drill?.body}
+      {drill && messages}
+      {!drill && <>
       <div className="grd-pcol grd-pcol--a">
         <div className="grd-tabs" role="group" aria-label="Gradient type">
           {['Linear', 'Radial', 'Conic', 'Mesh'].map((t) => (
@@ -270,6 +284,7 @@ export default function GradientPanel({ type, onType, shape, stops, paint, fill,
         {code}
         {messages}
       </div>
+      </>}
     </aside>
   )
 }

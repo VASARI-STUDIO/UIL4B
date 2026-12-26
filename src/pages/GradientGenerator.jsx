@@ -56,6 +56,7 @@ import { useTheme } from '../contexts/ThemeContext'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
 import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
+import GradientFillPanel from '../components/tool/GradientFillPanel'
 import FillStylePicker from '../components/tool/FillStylePicker'
 import LegacyGradientsPrompt from '../components/LegacyGradientsPrompt'
 import CommunitySubmitDialog from '../components/tool/CommunitySubmitDialog'
@@ -680,6 +681,8 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast: siteToast }) {
   const phoneBar = useMediaQuery('(max-width: 767px)')
+  // What the side panel shows in place of its controls: nothing, or the fill styles.
+  const [inner, setInner] = useState(null)
   const messages = useGradientMessages(siteToast, !phoneBar)
   const toast = messages.toast
   const [handlesHidden, setHandlesHidden] = useState(false)
@@ -2632,7 +2635,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       }}
       fill={(
         <div className="grd-fillrow">
-          {/* The picker's own button lies over this row, unseen, and opens it. */}
           <span className="grd-fillrow-face" aria-hidden="true">
             <span className="grd-fillrow-thumb" style={{ background: paintCss }}>
               {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name="" />}
@@ -2640,9 +2642,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             <span className="grd-fillrow-words"><b>Fill style</b><small>{styledFill ? `${previewAsLabel.label}, ${strength}%` : 'Plain'}</small></span>
             <ToolIcon name="caret-right" size={16} />
           </span>
-          <FillStylePicker strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />
+          {/* This button lies over the row, unseen, and opens the panel. */}
+          <button type="button" className="grd-fill-trigger" data-opens="fill" aria-label={`Fill style: ${styledFill ? previewAsLabel.label : 'Plain'}`} onClick={() => setInner('fill')} />
         </div>
       )}
+      onCloseDrill={() => setInner(null)}
+      drill={inner === 'fill' ? {
+        key: 'fill',
+        body: <GradientFillPanel strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} onClose={() => setInner(null)} />,
+      } : null}
       code={codeEl}
       messages={<GradientMessages message={messages.message} onDismiss={messages.dismiss} older={keepGradients} />}
     />
