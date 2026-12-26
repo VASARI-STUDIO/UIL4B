@@ -74,7 +74,7 @@ export function GradientPhoneTop({
 
 /** The phone's bottom row: Stops, the shape, Fill style, Save, Copy CSS. */
 export function GradientPhoneDock({
-  word, stopsRef, open, onStops, shapeRef, onShape, type, angle, fill, saveRef, saveOpen, onSave, copied, copyLabel, onCopy,
+  word, stopsRef, open, onStops, shapeRef, onShape, type, angle, fill, saveRef, saveOpen, onSave, copied, copyLabel, onCopy, onCopyKey,
 }) {
   const turns = type === 'Linear' || type === 'Conic'
   return (
@@ -92,7 +92,7 @@ export function GradientPhoneDock({
       <button ref={saveRef} type="button" className="grd-m grd-dock-save" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={onSave} aria-label="Save or share">
         <ToolIcon name="bookmark-simple" size={22} /><span>Save</span>
       </button>
-      <button type="button" className="tl-btn tl-btn--accent grd-dock-copy" onClick={onCopy}>{copied ? 'Copied' : `Copy ${copyLabel}`}</button>
+      <button type="button" className="tl-btn tl-btn--accent grd-dock-copy" onClick={onCopy} onKeyDown={onCopyKey}>{copied ? 'Copied' : `Copy ${copyLabel}`}</button>
     </div>
   )
 }

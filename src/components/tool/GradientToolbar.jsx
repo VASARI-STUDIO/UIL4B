@@ -65,7 +65,7 @@ export function GradientMenu({ label, tip, buttonClass, button, items, align = '
 export default function GradientToolbar({
   tablet, randomTitle, narrowed, onRandom, tuneOpen, tuneRef, onTune, presetsOpen, onPresets, onReverse,
   canBack, canForward, onBack, onForward, saveRef, saveOpen, onSave, onReset, handlesHidden, onToggleHandles,
-  previewOpen, previewProps, onPreview, copied, copyLabel, onCopy,
+  previewOpen, previewProps, onPreview, copied, copyLabel, onCopy, onCopyKey,
 }) {
   const navigate = useNavigate()
   const more = [
@@ -104,7 +104,7 @@ export default function GradientToolbar({
       <GradientMenu label="More" buttonClass="tl-btn tl-btn--square grd-bar-more" button={<ToolIcon name="dots-three" size={18} />} items={more} />
       <button type="button" className="tl-btn grd-bar-preview ui-ring" {...previewProps} onClick={onPreview}
         aria-haspopup="dialog" aria-expanded={previewOpen}>Preview</button>
-      <button type="button" className={`tl-btn tl-btn--accent grd-bar-copy${copied ? ' is-copied' : ''}`} onClick={onCopy}>
+      <button type="button" className={`tl-btn tl-btn--accent grd-bar-copy${copied ? ' is-copied' : ''}`} onClick={onCopy} onKeyDown={onCopyKey}>
         {copied ? 'Copied' : `Copy ${copyLabel}`}
       </button>
     </div>

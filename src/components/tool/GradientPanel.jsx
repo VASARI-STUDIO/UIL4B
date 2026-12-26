@@ -225,7 +225,7 @@ export function Stops({
             <span>{targets.length} selected</span>
             <span className="grd-grow" />
             <button type="button" className="grd-tg" onClick={onEndSelect}>Clear</button>
-            <button type="button" className="grd-tg" aria-disabled={n - targets.length < 2 || undefined} title={n - targets.length < 2 ? 'Needs two stops' : undefined}
+            <button type="button" className="grd-tg" aria-disabled={n <= 2 || undefined} title={n <= 2 ? 'Needs two stops' : n - targets.length < 2 ? 'Keeps two stops' : undefined}
               onClick={(e) => onRemove(targets[0], e)}>Delete</button>
             <button type="button" className="grd-tg is-on" onClick={onEndSelect}>Done</button>
           </div>

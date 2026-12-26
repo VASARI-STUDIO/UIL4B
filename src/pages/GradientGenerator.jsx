@@ -685,7 +685,8 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
         {panel && !moreAway && palettePoor && filters.source !== 'picked' && <p className="grd-gen-help">Make a palette with two or more colours to use Palette.</p>}
       </RadioRow>
       {pool}
-      {moreAway && filters.source === 'picked' && live.length < 2 && <p className="grd-shuf-hint">Tick two or more colours.</p>}
+      {/* The count above is off screen on a phone and speaks this. Its line stays, so nothing moves on the second tick. */}
+      {moreAway && filters.source === 'picked' && <p className="grd-shuf-hint" aria-hidden="true">{live.length < 2 ? 'Tick two or more colours.' : `${live.length} picked. Random uses these.`}</p>}
       {moreOpen && (
         <div id="grd-gen-more" className="grd-gen-extra">
           {panel ? <>{typeAndStops}{useAndBase}</> : <>{useAndBase}{typeAndStops}<p className="grd-shuf-hint">{hint}</p></>}
@@ -1569,15 +1570,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // path as the menu rows, so activation counting is unchanged. It does not go
   // through copyExport: that hands focus back to the Save button, which would
   // pull a keyboard user out of the well. Only a refused clipboard (false) skips
-  // the "Copied" swap; the toast carries that error. `quiet`: the button says
-  // "Copied", so no success toast repeats it; `copiedNote` speaks it instead.
+  // the "Copied" swap. Quiet, because the page says both answers itself: the button
+  // reads "Copied" and `copiedNote` speaks it, and a refusal is the message below.
+  const showCode = useRef(null)
   const copyCode = useCallback(async () => {
-    const ok = await sendExport(exportCode, { quiet: true })
+    const ok = await sendExport(exportCode, { quiet: 'all' })
     if (ok === false) {
-      // On a phone the code is a sheet away, so the message offers it.
-      if (window.matchMedia?.('(max-width: 767px)').matches) {
-        messages.toast('Couldn’t copy. Copy it from the code.', 'error', { label: 'See the code', onAction: () => { opener.current = moreBtn.current; setInner(null); setSheet('code') } })
-      }
+      // With the code on screen, say to select it. Behind a phone's sheet or another panel, offer it.
+      if (document.querySelector('.grd .grd-code')) messages.toast('Couldn’t copy. Select the code.', 'error')
+      else messages.toast('Couldn’t copy. Copy it from the code.', 'error', { action: { label: 'See the code', onAction: () => showCode.current() } })
       return
     }
     clearTimeout(copiedTimer.current)
@@ -2061,6 +2062,16 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     const trigger = tuneTrigger.current || document.querySelector('.grd [data-tl-more] button')
     trigger?.focus()
   }
+  // Brings the code into view: its sheet on a phone, or the panel under whatever covers it.
+  useEffect(() => {
+    showCode.current = () => {
+      setInner(null)
+      if (phoneBar) { opener.current = moreBtn.current; setSheet('code'); return }
+      setPresetsOpen(false)
+      if (tuneOpen) toggleTune()
+      requestAnimationFrame(() => document.querySelector('.grd .grd-code [role="tab"][aria-selected="true"]')?.focus())
+    }
+  })
   const [moreChoice, setMoreChoice] = useState(() => readSession('vs-gradient-gen-more'))
   // Closed until asked for, unless something inside it is already set.
   const [moreSet] = useState(() => !filters.types.includes(ANY) || !filters.counts.includes(ANY) || !!(isPro && (filters.use || filters.base)))
@@ -2371,7 +2382,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           onPreview={openPreview}
           copied={copied}
           copyLabel={fmtLabel}
-          onCopy={copyCode}
+          onCopy={copyCode} onCopyKey={onCodeKeyDown}
         />
       )}
       <SaveShare
@@ -2539,7 +2550,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
                 aria-label={`Fill style: ${styledFill ? previewAsLabel.label : 'Plain'}`} onClick={() => openSheet('fill', fillBtn)} />
             </span>
           )}
-          saveRef={saveTriggerRef} saveOpen={saveOpen} onSave={toggleSave} copied={copied} copyLabel={fmtLabel} onCopy={copyCode}
+          saveRef={saveTriggerRef} saveOpen={saveOpen} onSave={toggleSave} copied={copied} copyLabel={fmtLabel} onCopy={copyCode} onCopyKey={onCodeKeyDown}
         />
       )}
 
