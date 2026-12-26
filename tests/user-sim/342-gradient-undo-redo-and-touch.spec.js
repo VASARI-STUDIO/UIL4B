@@ -22,6 +22,7 @@
 //   a coarse control drops under 44px                      -> "every control is at least 44px ..."
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
+import { openGeometry } from './gradient-controls.js'
 
 const ROUTE = '/create/gradient'
 const CITRUS = {
@@ -40,12 +41,13 @@ async function open(page) {
   await go(page, ROUTE)
   await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
+  const controls = page.getByRole('complementary', { name: 'Gradient controls' }).or(page.getByRole('dialog', { name: 'Gradient controls' }))
+  await expect(controls).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
-const back = (page) => page.locator('[data-tool-toolbar]').first().getByRole('button', { name: 'Back to the previous gradient' })
-const redo = (page) => page.locator('[data-tool-toolbar]').first().getByRole('button', { name: 'Redo', exact: true })
+const back = (page) => page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Undo', exact: true })
+const redo = (page) => page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Redo', exact: true })
 const hexField = (page, n = 1) => page.getByRole('textbox', { name: `Stop ${n} hex` })
 const angleInput = (page) => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
 const wheel = (page) => page.getByRole('slider', { name: 'Gradient angle' })
@@ -62,8 +64,8 @@ const settle = (page) => page.waitForTimeout(PAUSE)
 /** Press and drag the handle of stop `n` (1-based, in list order) by `dx` pixels. */
 async function dragHandle(page, n, dx) {
   const rail = await page.locator('.grd-rail').boundingBox()
-  const pos = await stopButtons(page).nth(n - 1).locator('.grd-stop-pos').innerText()
-  const x = rail.x + (rail.width * parseFloat(pos)) / 100
+  const pos = await page.locator('.grd-rail').getByRole('slider', { name: new RegExp(`, stop ${n}, #`) }).getAttribute('aria-valuenow')
+  const x = rail.x + (rail.width * Number(pos)) / 100
   const y = rail.y + rail.height / 2
   await page.mouse.move(x, y)
   await page.mouse.down()
@@ -154,7 +156,9 @@ test.describe('Back and Redo for every edit, at 1440', () => {
     watch(page, 'a designer switching type and interpolation')
     await open(page)
     const start = await look(page)
-    await page.getByRole('button', { name: 'Standard (sRGB)', exact: true }).click()
+    const blend = page.getByRole('button', { name: /^Colour blend/ }).or(page.getByRole('combobox', { name: /^Colour blend/ }))
+    await blend.click()
+    await page.getByRole('option', { name: /Standard/ }).click()
     const afterSpace = await look(page)
     await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Radial' }).click()
     const afterType = await look(page)
@@ -163,7 +167,7 @@ test.describe('Back and Redo for every edit, at 1440', () => {
     expect(await look(page)).toEqual(afterSpace)
     await back(page).click()
     expect(await look(page)).toEqual(start)
-    await expect(page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(blend).toContainText('Perceived')
   })
 
   test('Redo is emptied by a new edit, and Ctrl+Z and Shift+Ctrl+Z work off a field', async ({ page }) => {
@@ -232,7 +236,16 @@ for (const width of [390, 768]) {
           if (el.matches('.grd-ctx-more-gauge *')) continue
           // A text link inside running copy is exempt (WCAG 2.5.8 inline); a control is not.
           if (el.matches('a') && getComputedStyle(el).display === 'inline') continue
-          if (r.width < 43.5 || r.height < 43.5) out.push(`${el.className || el.tagName} ${Math.round(r.width)}x${Math.round(r.height)} ${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}`)
+          // A small drawn control may carry a larger hidden target, so what counts is what a finger hits:
+          // 21px each way from the middle must still land on this control.
+          const hits = () => {
+            el.scrollIntoView({ block: 'center', inline: 'nearest' })
+            const b = el.getBoundingClientRect()
+            const x = b.x + b.width / 2
+            const y = b.y + b.height / 2
+            return [[-21, 0], [21, 0], [0, -21], [0, 21]].every(([dx, dy]) => el.contains(document.elementFromPoint(x + dx, y + dy)))
+          }
+          if ((r.width < 43.5 || r.height < 43.5) && !hits()) out.push(`${el.className || el.tagName} ${Math.round(r.width)}x${Math.round(r.height)} ${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}`)
         }
         return out
       })
@@ -246,8 +259,10 @@ for (const width of [390, 768]) {
       const actions = await page.evaluate(() => ({
         rail: getComputedStyle(document.querySelector('.grd-rail')).touchAction,
         handles: [...document.querySelectorAll('.grd-handle')].map((el) => getComputedStyle(el).touchAction),
-        wheel: getComputedStyle(document.querySelector('.grd-wheel')).touchAction,
       }))
+      // On a phone the wheel lives in the Shape sheet.
+      await openGeometry(page)
+      actions.wheel = await page.locator('.grd-wheel').evaluate((el) => getComputedStyle(el).touchAction)
       expect(actions.rail).toBe('none')
       expect(actions.handles.length).toBeGreaterThanOrEqual(2)
       for (const a of actions.handles) expect(a).toBe('none')
@@ -269,10 +284,11 @@ for (const width of [390, 768]) {
       watch(page, 'someone with a home indicator')
       await open(page)
       if (width >= 768) return
-      const dock = page.locator('[data-tl-dock]')
+      await closeGradientControls(page)
+      const dock = page.locator('.grd-modes')
       await expect(dock).toBeVisible()
-      const pad = await dock.evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
-      expect(pad, 'room under the primary, at least the 12px floor the inset raises').toBeGreaterThanOrEqual(12)
+      const primary = await dock.getByRole('button', { name: /^Copy / }).boundingBox()
+      expect(844 - (primary.y + primary.height), 'room under the primary, at least the 12px floor').toBeGreaterThanOrEqual(12)
       const box = await dock.boundingBox()
       expect(Math.round(box.y + box.height), 'the bar sits on the bottom of the screen').toBeLessThanOrEqual(844)
     })
@@ -281,12 +297,12 @@ for (const width of [390, 768]) {
       watch(page, 'someone undoing a drag with a finger')
       await open(page)
       const start = await look(page)
-      const pos = parseFloat(await stopButtons(page).nth(1).locator('.grd-stop-pos').innerText().catch(() => '60'))
+      const pos = Number(await page.locator('.grd-rail').getByRole('slider', { name: /, stop 2, #/ }).getAttribute('aria-valuenow'))
       // The rail and the toolbar are inert behind the open Controls sheet (phones): close it for the drag and the Back press.
       await closeGradientControls(page)
       const rail = await page.locator('.grd-rail').boundingBox()
       const lookWithSheet = async () => { await openGradientControls(page); const r = await look(page); await closeGradientControls(page); return r }
-      const x = rail.x + (rail.width * (Number.isFinite(pos) ? pos : 60)) / 100
+      const x = rail.x + (rail.width * pos) / 100
       const y = rail.y + rail.height / 2
       const cdp = await page.context().newCDPSession(page)
       const touch = (type, px) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y }] })
@@ -297,15 +313,8 @@ for (const width of [390, 768]) {
       expect(moved.paint, 'a finger drag moved the stop').not.toBe(start.paint)
       const scrollY = await page.evaluate(() => window.scrollY)
       expect(scrollY, 'the page did not scroll with the drag').toBe(0)
-      const b = back(page)
-      if (await b.isVisible().catch(() => false)) {
-        await b.click()
-        expect(await lookWithSheet()).toEqual(start)
-      } else {
-        await page.locator('.tl-more-btn').click()
-        await page.getByRole('button', { name: /^Back/ }).click()
-        expect(await lookWithSheet()).toEqual(start)
-      }
+      await back(page).click()
+      expect(await lookWithSheet()).toEqual(start)
     })
   })
 }
