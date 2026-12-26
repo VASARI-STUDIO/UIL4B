@@ -87,7 +87,7 @@ test.describe('a Pro account is never asked to upgrade', () => {
     await signIn(page, { plan: 'pro' })
     await go(page, '/settings')
     await page.getByRole('tab', { name: 'Plan and billing' }).click()
-    await expect(page.locator('#set-support').getByText('You’re on UI L4B Pro')).toBeVisible()
+    await expect(page.locator('.stg-status').getByText(/You.re on Pro\b/)).toBeVisible()
     expect(await visibleCtas(page), 'calls to action beside the plan card').toEqual([])
   })
 })
@@ -128,7 +128,7 @@ test.describe('a lapsed account is asked to upgrade where Free is', () => {
     const upgrade = page.locator('#set-support').getByRole('link', { name: 'Start 7-day free trial' })
     await expect(upgrade, 'the plan card offers Pro again').toBeVisible()
     await expect(upgrade).toHaveAttribute('href', /^\/plans\?billing=/)
-    await expect(page.locator('#set-support').getByText('You’re on UI L4B Pro'), 'no Pro wording for a lapsed account').toHaveCount(0)
+    await expect(page.locator('.stg-status').getByText(/You.re on Pro\b/), 'no Pro wording for a lapsed account').toHaveCount(0)
   })
 
   test('the scan sees the words on a lapsed account (control for the Pro walk)', async ({ page }) => {

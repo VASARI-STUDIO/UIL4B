@@ -216,12 +216,14 @@ test('the five sibling colour tools still name their regions by their own headin
   // complementary landmark ("<Tool> controls") and keep a region only where
   // the drawn screen has a titled section. Entries are `role:name`.
   const expected = {
-    '/create/tint': ['complementary:Tint controls'],
     // The presets and the library entry are in the Presets dialog now: checked once it is open, below.
     '/create/gradient': ['complementary:Gradient controls'],
     // A titled section for each status colour and one for the drawn sample.
     '/create/semantic-color': ['region:Error', 'region:Warning', 'region:Success', 'region:Information', 'region:Light orders example'],
   }
+  // Tint has no side card: its controls are a named group under the scale.
+  await go(page, '/create/tint')
+  await expect(page.getByRole('group', { name: 'Tint controls' })).toBeVisible()
   for (const [route, names] of Object.entries(expected)) {
     await go(page, route)
     await expect(page.locator('h1')).toBeVisible()

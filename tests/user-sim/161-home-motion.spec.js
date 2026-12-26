@@ -313,7 +313,7 @@ async function exercise(page) {
   await scrollThrough(page)
   await page.locator('#bookmarks').scrollIntoViewIfNeeded()
   await switchTools(page)
-  // A phone draws no community band.
+  // A phone draws no figures bar.
   if (await page.locator('#proof').isVisible()) await page.locator('#proof').scrollIntoViewIfNeeded()
 }
 
@@ -323,15 +323,14 @@ const REDUCED = {
 }
 for (const [label, opts] of Object.entries(REDUCED)) {
   for (const view of [1440, 390]) {
-    test(`T3 ${label} swaps the entrance for a fade and stops the bookmark motion at ${view}px, and the community band prints no figure and stays still`, async ({ browser }) => {
+    test(`T3 ${label} swaps the entrance for a fade and stops the bookmark motion at ${view}px, and the figures bar prints its counts as they are`, async ({ browser }) => {
       const { ctx, page } = await open(browser, view, opts)
       await exercise(page)
-      // The band prints no count: its heading reads the same the moment it is in view and a second later.
+      // Nothing counts up: the bar reads the same the moment it is in view and a second later.
       const band = () => page.locator('#proof').innerText()
       const first = await band()
-      expect(first.replace(/UI L4B/g, ''), 'the community band prints a figure').not.toMatch(/\d/)
       await page.waitForTimeout(1000)
-      expect(await band(), 'the community band changed by itself').toBe(first)
+      expect(await band(), 'the figures bar changed by itself').toBe(first)
 
       const anims = await hm(page, () => window.__hm.anims)
       expect(anims.filter((a) => a.name === 'hh-panel-in').map((a) => a.cls), `with ${label}, the rising entrance still ran`).toEqual([])
@@ -515,14 +514,14 @@ for (const view of [1440, 768, 390]) {
 }
 
 for (const view of [1440, 768]) {
-  test(`T5 the community band prints no figure, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
+  test(`T5 the figures bar prints its counts at once, and keeps its text and its box, at ${view}px`, async ({ browser }) => {
     const { ctx, page } = await open(browser, view)
     await go(page, '/')
     await homeSectionsLoaded(page)
     await page.waitForTimeout(1500)
     await page.evaluate(() => {
       window.__fig = []
-      const els = [...document.querySelectorAll('#proof .hp-way, #proof .hp-share-h')]
+      const els = [...document.querySelectorAll('#proof .hp-l li')]
       const tick = () => {
         window.__fig.push({ f: els.map((e) => { const r = e.getBoundingClientRect(); return { text: e.textContent, x: r.x + window.scrollX, w: r.width } }) })
         requestAnimationFrame(tick)
@@ -534,7 +533,6 @@ for (const view of [1440, 768]) {
     const samples = await page.evaluate(() => window.__fig)
     expect(samples.length, 'the sampler never ran, so there is nothing to compare').toBeGreaterThan(5)
     expect(samples[0].f.length, 'the sampler found no band content, so it proves nothing').toBe(4)
-    expect(samples[0].f.map((f) => f.text).join(' '), 'a figure is printed in the band').not.toMatch(/\d/)
     samples[0].f.forEach((_, k) => {
       expect(new Set(samples.map((s) => s.f[k].text)).size, `band item ${k} changed its text`).toBe(1)
       expect(new Set(samples.map((s) => s.f[k].x.toFixed(1))).size, `band item ${k} moved sideways`).toBe(1)

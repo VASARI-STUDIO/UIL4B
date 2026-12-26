@@ -27,7 +27,7 @@ test('the current page is a stone shape behind the word, not a mark under it', (
 
 test('the bar knows which pages open on the card colour', () => {
   for (const path of ['/create/palette', '/create/type-scale', '/create/font-gallery', '/seo']) assert.equal(opensOnCard(path), true, path)
-  for (const path of ['/', '/plans', '/projects', '/tools', '/create/contrast', '/create/icons', '/create/icons/groups', '/create/semantic-color', '/create/emoji', '/create/nothing-here']) assert.equal(opensOnCard(path), false, path)
+  for (const path of ['/', '/plans', '/projects', '/tools', '/create/contrast', '/create/tint', '/create/icons', '/create/icons/groups', '/create/semantic-color', '/create/emoji', '/create/nothing-here']) assert.equal(opensOnCard(path), false, path)
 })
 
 test('the shared ring is on search, Log in and the account disc, never a menu item', () => {

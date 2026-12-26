@@ -249,7 +249,7 @@ test('/checkout and Settings print no cadence suffix and no trial band beside an
   assert.match(checkout, /const amount = chosenOption\?\.available/, 'Checkout builds the bill without a live amount')
   const settings = stripComments(read('src/pages/Settings.jsx'))
   assert.match(settings, /\{canCheckout\(priceStatus\) \? offer\.amountLabel : priceCopy\.word\}/, 'Settings does not print the shared word when the price is not live')
-  assert.match(settings, /\{canCheckout\(priceStatus\) && <span className="sub-tier-per">per month<\/span>\}/, 'Settings prints "per month" beside a price that is not live')
+  assert.match(settings, /\{canCheckout\(priceStatus\) && <span className="sub-tier-per">a month<\/span>\}/, 'Settings prints "a month" beside a price that is not live')
 })
 
 test('the three price surfaces keep none of the shared outage sentences as literals', () => {

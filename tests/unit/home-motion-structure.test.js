@@ -232,7 +232,7 @@ test('U4: the proof band neither listens to scroll nor animates', () => {
   // The band is static: no observer, timer or frame loop drives it.
   assert.ok(!/IntersectionObserver|requestAnimationFrame|setInterval|setTimeout|useEffect/.test(PROOF),
     'HomeProof.jsx runs an observer, timer or effect; the band is static')
-  assert.ok(PROOF.includes('WAYS.map') && PROOF.includes('hp-share'), 'the community band no longer prints its ways in and share card')
+  assert.ok(PROOF.includes('PROOF_ROWS.map'), 'the bar no longer prints its four figures')
 })
 
 // ── U5 ──────────────────────────────────────────────────────────────────────

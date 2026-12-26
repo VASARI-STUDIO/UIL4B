@@ -356,29 +356,15 @@ test('the book\'s page opens in the viewer on the page in view, and Esc brings f
     await bookPage(page).click()
     await expect(viewer(page)).toBeVisible()
     await expect(viewer(page)).toHaveAccessibleName(/^UI L4B visual guidelines, Pro/)
-    await expect(viewer(page).locator('.hsv-count')).toHaveText('10 of 25')
-    await expect(viewer(page).locator('.hsv-kind')).toHaveText('Page 10 of 25, palette')
+    await expect(viewer(page).locator('.hsv-count')).toHaveText(/^10 of 25/)
+    await expect(viewer(page).locator('.hsv-brand .hsv-kind')).toHaveText('Palette')
     expect(await page.evaluate(() => document.documentElement.style.overflow), 'the page behind is locked').toBe('hidden')
     await page.keyboard.press('ArrowRight')
-    await expect(viewer(page).locator('.hsv-count')).toHaveText('11 of 25')
+    await expect(viewer(page).locator('.hsv-count')).toHaveText(/^11 of 25/)
     await page.keyboard.press('Escape')
     await expect(viewer(page)).toHaveCount(0)
     await expect(bookPage(page), 'focus is back on the page that opened it').toBeFocused()
     expect(await page.evaluate(() => document.documentElement.style.overflow), 'the lock is released').toBe('')
-  } finally {
-    await ctx.close()
-  }
-})
-
-test('the showcase\'s contact sheet says it holds every page of one kit, with no plan named', async ({ browser }) => {
-  const { ctx, page } = await open(browser)
-  try {
-    const sheet = page.locator('#examples .kb-sheet')
-    // Red if the sheet's heading or sub goes back to naming a plan, or the page count stops following the kit.
-    await expect(sheet.locator('.kb-sheet-h')).toHaveText('Every page of one kit.')
-    await expect(sheet.locator('.kb-sheet-sub')).toHaveText("Foundry kit, made with UI L4B's own brand. All 25 pages.")
-    await expect(sheet.locator('.kb-tile')).toHaveCount(25)
-    await expect(page.locator('#examples').getByRole('group', { name: /^Plan/ }), 'no plan switch in the showcase').toHaveCount(0)
   } finally {
     await ctx.close()
   }

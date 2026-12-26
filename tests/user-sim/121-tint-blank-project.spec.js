@@ -19,15 +19,15 @@ test.describe('Tint tool and the project tints part', () => {
   test('a blank project: opening, and changing the example curve and colour, writes no ramp, the palette is untouched', async ({ page }) => {
     watch(page, 'designer with a blank project')
     await go(page, '/create/tint')
-    await expect(page.locator('.tt-cell')).toHaveCount(11)
+    await expect(page.locator('.tn-scale .tn-c')).toHaveCount(11)
 
     expect((await working(page))?.tints?.scale ?? []).toHaveLength(0)
 
-    await page.getByRole('button', { name: 'High contrast' }).click()
-    await expect(page.getByRole('button', { name: 'High contrast' })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('radio', { name: 'High contrast' }).click()
+    await expect(page.getByRole('radio', { name: 'High contrast' })).toHaveAttribute('aria-checked', 'true')
     // The curve is display-only; the colour is what a kept ramp is made from, so
     // change that too: this is the edit that writes for a project with colours.
-    const source = page.getByRole('textbox', { name: 'Base colour 1 hex', exact: true })
+    const source = page.getByRole('textbox', { name: /^Your colour, step \d+$/ })
     await source.fill('#22C55E')
     await expect(source).toHaveValue('#22C55E')
     // Past the tool's own write delay, so a write that is going to happen has.
@@ -40,7 +40,7 @@ test.describe('Tint tool and the project tints part', () => {
 
     // Still nothing after a reload, and the page still renders its eleven columns.
     await page.reload()
-    await expect(page.locator('.tt-cell')).toHaveCount(11)
+    await expect(page.locator('.tn-scale .tn-c')).toHaveCount(11)
     await page.waitForTimeout(600)
     expect((await working(page))?.tints?.scale ?? []).toHaveLength(0)
   })
@@ -53,7 +53,7 @@ test.describe('Tint tool and the project tints part', () => {
       } catch { /* private mode */ }
     }, PALETTE)
     await go(page, '/create/tint')
-    await expect(page.locator('.tt-cell')).toHaveCount(11)
+    await expect(page.locator('.tn-scale .tn-c')).toHaveCount(11)
 
     await expect.poll(async () => (await working(page))?.tints?.scale?.length ?? 0).toBe(11)
     const kept = await working(page)
@@ -75,7 +75,7 @@ test.describe('Tint tool and the project tints part', () => {
     await go(page, '/create/tint')
     await expect.poll(async () => (await working(page))?.tints?.from?.toUpperCase()).toBe(PALETTE[1])
 
-    const source = page.getByRole('textbox', { name: 'Base colour 1 hex', exact: true })
+    const source = page.getByRole('textbox', { name: /^Your colour, step \d+$/ })
     await source.fill('#22C55E')
     await expect.poll(async () => (await working(page))?.tints?.from?.toUpperCase()).toBe('#22C55E')
     const kept = await working(page)
@@ -92,7 +92,7 @@ test.describe('Tint tool and the project tints part', () => {
       } catch { /* private mode */ }
     }, colors)
     await go(page, '/create/tint')
-    await expect(page.locator('.tt-cell')).toHaveCount(11)
+    await expect(page.locator('.tn-scale .tn-c')).toHaveCount(11)
     // Index 1 of the real colours is the second hex, not the second entry.
     await expect.poll(async () => (await working(page))?.tints?.from?.toUpperCase()).toBe(PALETTE[1])
   })

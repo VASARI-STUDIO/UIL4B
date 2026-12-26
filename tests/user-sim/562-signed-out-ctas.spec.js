@@ -45,7 +45,6 @@ const GROUPS = [
       { id: 'phone exports: format and copy', sel: '.pho-exports button', kind: 'free', at: 'touch' },
       { id: 'phone plans: Use it free', sel: '.pho-plans .pho-act a.ui-pill-out', kind: 'free', at: 'touch' },
       { id: 'export strip: Copy file', sel: 'button.hx-pill', kind: 'free', at: 'desktop' },
-      { id: 'community: Share your work', sel: 'a.hp-pill', kind: 'free', at: 'desktop' },
       { id: 'closing sections: Open the toolkit', sel: 'a.hsc-cta, a.hm-close-cta, a.hpl-ghost', kind: 'free' },
     ],
   },

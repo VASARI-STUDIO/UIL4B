@@ -17,7 +17,7 @@
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
 import { toProjectStep } from './save-panel.js'
-import { go, watch, signIn, openTintControls, openGradientControls, closeGradientControls } from './helpers.js'
+import { go, watch, signIn, openGradientControls, closeGradientControls } from './helpers.js'
 import { openGeometry } from './gradient-controls.js'
 import { openPresets } from './tool-views.js'
 import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
@@ -497,7 +497,6 @@ test('the colour picker’s hue slider is a 24px target on /create/tint', async 
     const { ctx, page } = await at(browser, 390)
     watch(page, 'someone dragging the hue slider with a thumb')
     await go(page, route)
-    if (route === '/create/tint') await openTintControls(page)
     await page.locator('.cpk-trigger').first().click()
     const hue = page.locator('.cpk-hue')
     await expect(hue).toBeVisible()
@@ -576,7 +575,7 @@ for (const theme of ['light', 'dark']) {
     const failures = []
     for (const [route, sel] of [
       ['/create/type-scale', '.tsc-copy-primary'],
-      ['/create/tint', '.tt .tl-primary .tl-btn, .tt [data-tl-dock] .tl-btn'],
+      ['/create/tint', '.tn .tf-bar .tl-export-btn'],
       ['/create/font-pair', '.fpr-copy-primary'],
     ]) {
       const { ctx, page } = await at(browser, 1440, theme)

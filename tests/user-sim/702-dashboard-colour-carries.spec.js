@@ -3,7 +3,7 @@
 // MUTATION: CommandPalette.jsx colour group: `path: to.to` -> the tool's own route, without `to.before`
 // -> that tool's test goes red.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { go, watch, signIn, tintHexField, tintYours } from './helpers.js'
 import { complete, ago, MINUTE } from './fixtures/dashboard-projects.js'
 
 const search = (page) => page.getByRole('combobox')
@@ -43,7 +43,8 @@ for (const [w, h, who] of [[390, 664, 'signed out'], [1440, 900, 'signed in with
       await paste(page, '#0a7', '#00AA77')
       await pick(page, '#00AA77', 'Tint')
       await expect(page).toHaveURL(/\/create\/tint/)
-      await expect(page.getByRole('button', { name: 'Copy 500 swatch #00AA77, your colour' })).toBeVisible()
+      await expect(tintHexField(page)).toHaveValue('#00AA77')
+      await expect(tintYours(page)).toHaveAttribute('data-step', '500')
     })
 
     test('palette opens with the pasted colour first', async ({ page }) => {

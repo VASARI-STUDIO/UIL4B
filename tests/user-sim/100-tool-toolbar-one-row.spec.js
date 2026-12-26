@@ -53,9 +53,7 @@ const TOOLS = [
     selects: ['Colour system', 'Colour vision check'],
     menuOnly: ['Open in Gradient', 'History', 'Reset palette'],
   },
-  // Under 768 the Preview button is its own toolbar item and stays on the row at every width (icon-only at 320),
-  // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
-  { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
+  // Tint is a one-screen tool frame with its own bar: 737 holds its one-row check.
   // Studio tools. The converter's and the Brand Starter's run actions live
   // with their inputs (the action bar, the brief), so their toolbars have no
   // primary; /seo's three tools are tabs under the toolbar, so its row is the

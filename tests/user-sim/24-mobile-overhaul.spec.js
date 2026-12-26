@@ -608,7 +608,7 @@ for (const [w, h] of [[360, 560], [320, 568]]) {
 // items already fit on one line. Found by mutation, not by inspection.
 const SETTINGS_VIEWPORTS = [[320, 568], [360, 560], [390, 640], [390, 844], [430, 932], [560, 800], [640, 800], [768, 1024], [844, 390]]
 
-test('S8 · all five Settings sections are reachable without swiping', async ({ browser }) => {
+test('S8 · every Settings menu item is reachable without swiping', async ({ browser }) => {
   const damage = []
   for (const [w, h] of SETTINGS_VIEWPORTS) {
     const { ctx, page } = await openTouch(browser, w, h, '/settings', w >= 700, '.settings-nav')
@@ -622,6 +622,7 @@ test('S8 · all five Settings sections are reachable without swiping', async ({ 
       }).map((i) => i.textContent.trim())
       return {
         count: items.length,
+        last: items.at(-1)?.querySelector('.stg-ll')?.textContent.trim(),
         offscreen,
         scrolls: nav.scrollWidth > nav.clientWidth + 1,
         under24: items.filter((i) => {
@@ -631,7 +632,9 @@ test('S8 · all five Settings sections are reachable without swiping', async ({ 
       }
     })
     await ctx.close()
-    expect(r.count, `${w}x${h}: expected 5 section items`).toBe(5)
+    // The phone list adds a log-in item under the five sections.
+    expect(r.count, `${w}x${h}: section menu items`).toBe(w < 768 ? 6 : 5)
+    if (w < 768) expect(r.last, `${w}x${h}: the sixth item`).toBe('Log in or sign up')
     if (r.offscreen.length) damage.push(`${w}x${h}: ${r.offscreen.length} section(s) outside the nav: ${r.offscreen.join(', ')}`)
     if (r.scrolls) damage.push(`${w}x${h}: the section nav is a horizontal scroller again`)
     if (r.under24) damage.push(`${w}x${h}: ${r.under24} section target(s) under 24px`)

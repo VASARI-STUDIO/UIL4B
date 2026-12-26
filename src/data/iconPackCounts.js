@@ -9,3 +9,5 @@
 export const ICON_PACK_TOTAL = 51
 /** The packs the free plan opens. */
 export const ICON_PACK_FREE = 32
+/** Every icon in the packs whose icons are counted (iconPackCounts.generated.js). */
+export const ICON_TOTAL = 140849

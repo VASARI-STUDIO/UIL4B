@@ -31,7 +31,7 @@
 //   · drop the `body .toast` rule under `html.has-tool-dock`: "a toast clears
 //     the dock" fails.
 import { test, expect } from './base.js'
-import { go, watch, openTintControls } from './helpers.js'
+import { go, watch } from './helpers.js'
 
 const PHONES = [
   { width: 390, height: 844 },
@@ -43,7 +43,7 @@ const PHONES = [
 // sheet its dock's scale button opens); `sheet` opens the tool's own sheet where it has one.
 const TOOLS = [
   { route: '/create/palette', title: 'Palette Generator', primary: /^Save or share/, sheet: 'Extra tools' },
-  { route: '/create/tint', title: 'Tint', primary: /^Copy or save/, open: openTintControls, field: (page) => page.getByRole('textbox', { name: 'Base colour 1 hex' }) },
+  // Tint has no layout dock: its phone bottom bar is checked in 737.
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
   { route: '/create/alt-text', title: 'Alt Text', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
   { route: '/create/type-scale', title: 'Type Scale', primary: /^Copy CSS/, dockControls: [/Scale, families and fine tuning/, /^Save to a project/, /^Copy CSS/], open: (page) => page.getByRole('button', { name: /Scale, families and fine tuning/ }).tap(), field: (page) => page.locator('#tsc-sample') },
@@ -353,7 +353,7 @@ test.describe('the keyboard, measured the other ways', () => {
   test('a smaller visual viewport that is only browser chrome sliding away keeps the dock', async ({ page }) => {
     watch(page, 'someone scrolling a tool while the address bar slides away')
     await fakeVisualViewport(page)
-    await go(page, '/create/tint')
+    await go(page, '/create/aspect-ratio')
     await expect(dock(page)).toBeVisible()
     await page.evaluate(() => window.__keyboard(90))
     await page.waitForTimeout(150)
@@ -363,11 +363,10 @@ test.describe('the keyboard, measured the other ways', () => {
   test('with no visual viewport, focus in a text field puts the dock away and leaving it brings it back', async ({ page }) => {
     watch(page, 'someone on a browser with no visual viewport')
     await page.addInitScript(() => { Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => undefined }) })
-    await go(page, '/create/tint')
-    await openTintControls(page)
+    await go(page, '/create/aspect-ratio')
     expect(await page.evaluate(() => window.visualViewport), 'the browser has no visual viewport').toBeUndefined()
     await expect(dock(page)).toBeVisible()
-    const field = page.getByRole('textbox', { name: 'Base colour 1 hex' })
+    const field = page.getByRole('spinbutton', { name: 'Known width in pixels' })
     await field.scrollIntoViewIfNeeded()
     await field.tap()
     await expect(field).toBeFocused()
@@ -379,7 +378,7 @@ test.describe('the keyboard, measured the other ways', () => {
   test('focus in a button leaves the dock alone when there is no visual viewport', async ({ page }) => {
     watch(page, 'someone on a browser with no visual viewport pressing a button')
     await page.addInitScript(() => { Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => undefined }) })
-    await go(page, '/create/tint')
+    await go(page, '/create/aspect-ratio')
     await dockButton(page).focus()
     await page.waitForTimeout(150)
     await expect(dock(page)).toBeVisible()
@@ -387,7 +386,7 @@ test.describe('the keyboard, measured the other ways', () => {
 
   test('with no tab bar the dock rests on the foot of the screen with room for the home indicator', async ({ page }) => {
     watch(page, 'someone on a phone with no tab bar')
-    await go(page, '/create/tint')
+    await go(page, '/create/aspect-ratio')
     await expect(dock(page)).toBeVisible()
     await page.evaluate(() => document.documentElement.classList.remove('has-tabbar'))
     await expect.poll(async () => { const b = await box(dock(page)); return Math.round(b.y + b.height) }, { message: 'the dock is not on the bottom edge' }).toBe(844)
