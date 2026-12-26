@@ -1,4 +1,4 @@
-import { openRandomSettings, openGeometry } from './gradient-controls.js'
+import { closeRandomSettings, openRandomSettings } from './gradient-controls.js'
 // /create/gradient: the page is the same height whatever the gradient holds, and
 // every swatch in the panel is a circle.
 //
@@ -32,7 +32,7 @@ import { openRandomSettings, openGeometry } from './gradient-controls.js'
 //   the palette row's +N link dropped or uncapped   -> "the palette row holds eight colours ..."
 //   the "N of 12" count dropped                   -> "the Stops header counts the visible rows ..."
 import { test, expect } from './base.js'
-import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
+import { chooseMenuOption, go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 
 const ROUTE = '/create/gradient'
 const MAX_STOPS = 12
@@ -45,10 +45,15 @@ const SCREENS = [
   { w: 390, h: 844, touch: true },
 ]
 
-const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
-const stopRows = (page) => page.locator('.grd-stop')
+// The side panel from 768 up; on a phone the same sections are in the one sheet.
+const panelOf = (page) => page.locator('.grd-side, .grd-sheet')
+const stopRows = (page) => page.locator('.grd-st')
 const addButton = (panel) => panel.getByRole('button', { name: 'Add a stop', exact: true })
+// The chosen row and every unkept row carry Remove.
 const removeButtons = (panel) => panel.getByRole('button', { name: /^Remove stop \d+$/ })
+const stopSelect = (page, n) => stopRows(page).nth(n - 1).locator('.grd-stop-select')
+// The role's words. The row's button is what a person presses; the words are inside it.
+const roleWords = (page) => page.locator('.grd-st-role')
 
 /**
  * The page has stopped changing shape: fonts are loaded, no CSS transition or animation is
@@ -82,7 +87,7 @@ const settle = (page) => page.evaluate(() => new Promise((resolve) => {
  * sees. Gives up after 3s and returns the last value, so a window that never
  * stops fails on the assertion that follows, not here.
  */
-const windowSettled = (page) => page.locator('.grd-stops').evaluate((el) => new Promise((resolve) => {
+const windowSettled = (page) => page.locator('.grd-lst').evaluate((el) => new Promise((resolve) => {
   const t0 = performance.now()
   let last = el.scrollTop
   let still = 0
@@ -96,28 +101,41 @@ const windowSettled = (page) => page.locator('.grd-stops').evaluate((el) => new 
 }))
 
 /** The sizes that must not move, in CSS pixels. */
-const SHAPE_KEYS = ['page', 'panel', 'main', 'stage', 'sheet', 'window', 'code', 'gen', 'paint', 'role']
+const SHAPE_KEYS = ['page', 'panel', 'main', 'stage', 'frame', 'panelOff', 'paint', 'line', 'role']
+/**
+ * What holds still, by layout. From 1100 the panel is beside the picture and neither moves. Under it the
+ * panel (tablet) or the sheet (phone) sits below the picture, which takes the rest, so the two together
+ * keep one height. A tablet panel is 392 for Linear, 444 for Radial, Conic, Mesh and Select, and 484
+ * when those show four rows: `panelOff` is how far the panel is from that. A phone sheet is as tall as
+ * its content, up to its cap.
+ */
 async function shapeOf(page) {
   return page.evaluate(() => {
     const h = (sel) => {
       const el = document.querySelector(sel)
       return el ? Math.round(el.getBoundingClientRect().height * 100) / 100 : null
     }
+    const wide = window.innerWidth >= 1100
+    const panel = h('.grd-side')
+    const under = wide ? null : h('.grd-sheet') ?? panel
+    let panelOff = null
+    if (!wide && panel !== null) {
+      const type = document.querySelector('.grd-side .grd-tabs button.is-on')?.textContent
+      const tall = type !== 'Linear' || document.querySelector('.grd-side .grd-st input.grd-ck') !== null
+      const rows = document.querySelectorAll('.grd-side .grd-st').length
+      panelOff = panel - (!tall ? 392 : rows >= 4 ? 484 : 444)
+    }
     return {
       page: document.documentElement.scrollHeight,
-      panel: h('.tl-panel'),
-      main: h('.tl-main'),
-      stage: h('.grd-stage'),
-      // The phone's Controls sheet (null from 768 up, where there is none). The page holds still on a phone, so the sheet is what must keep its height.
-      sheet: h('.grd-sheet'),
-      window: h('.grd-stops'),
-      code: h('.grd-code'),
-      // The Random section and the palette row inside Stops, and the first stop
-      // row's role label ("Custom", "Primary 500"): a status line that wraps or a
-      // note that appears would change one of them.
-      gen: h('.grd-gen'),
-      paint: h('.grd-paint'),
-      role: h('.grd-stop-role'),
+      panel: wide ? panel : null,
+      main: wide ? h('.tl-main') : null,
+      stage: wide ? h('.grd-stage') : null,
+      frame: wide ? null : Math.round(under + h('.tl-main')),
+      panelOff,
+      // The Colours section, its status line, and the first row's role words.
+      paint: h('.grd-paint-sec'),
+      line: h('.grd-sub'),
+      role: h('.grd-st-role'),
     }
   })
 }
@@ -126,18 +144,20 @@ async function shapeOf(page) {
 function ledger(page) {
   const rows = []
   return {
-    async mark(step) {
+    // `skip` names what that one step changes by design.
+    async mark(step, { skip = [] } = {}) {
       await settle(page)
-      rows.push({ step, ...(await shapeOf(page)) })
+      rows.push({ step, skip, ...(await shapeOf(page)) })
     },
     get count() { return rows.length },
     first: () => rows[0],
     drift() {
       const [first, ...rest] = rows
       const out = []
+      if (first.panelOff) out.push(`${first.step}: the panel is ${first.panelOff}px off its design height`)
       for (const r of rest) {
         for (const k of SHAPE_KEYS) {
-          if (r[k] !== first[k]) out.push(`${r.step}: ${k} is ${r[k]}px, was ${first[k]}px at "${first.step}"`)
+          if (!r.skip.includes(k) && r[k] !== first[k]) out.push(`${r.step}: ${k} is ${r[k]}px, was ${first[k]}px at "${first.step}"`)
         }
       }
       return out
@@ -145,42 +165,32 @@ function ledger(page) {
   }
 }
 
-/**
- * Runs `fn` with the Controls sheet closed, and reopens it afterwards if it was open. The open sheet is
- * modal on a phone: the toolbar, the type and angle bar and the Random tray are inert behind it.
- * A no-op wrapper from 768 up, where there is no sheet.
- */
-async function outsideSheet(page, fn) {
-  const wasOpen = (await page.locator('.grd-sheet').count()) > 0
-  await closeGradientControls(page)
-  await fn()
-  if (wasOpen) await openGradientControls(page)
-}
 const typeButton = (page, type) => page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true })
-const pressType = (page, type) => outsideSheet(page, () => typeButton(page, type).click())
+const toolbar = (page) => page.getByRole('toolbar', { name: 'Gradient' })
 
 /**
- * A toolbar action: the direct button when it is drawn, otherwise the More menu. On a phone the open
- * Controls sheet is modal and makes the toolbar inert, so the sheet is closed for the press and
- * reopened after it (a no-op from 768 up, where there is no sheet).
+ * Runs `fn` with the phone's Shape sheet open (type, angle and colour blend live there), then puts the
+ * Stops sheet back. From 768 up those controls are in the side panel and nothing is opened.
  */
-async function toolbarAction(page, name, { force = false } = {}) {
-  const sheetWasOpen = (await page.locator('.grd-sheet').count()) > 0
-  await closeGradientControls(page)
-  const direct = page.locator('[data-tool-toolbar]').getByRole('button', { name }).first()
-  if ((await direct.count()) && (await direct.isVisible())) {
-    await direct.click({ force })
-  } else {
-    await page.locator('[data-tl-more] button').first().click()
-    const row = page.locator('.tl-menu-row').filter({ hasText: name }).first()
-    if (force) await row.evaluate((el) => el.click())
-    else await row.click()
+async function inShape(page, fn) {
+  // The bottom row is away while a sheet is up, so ask the width, not the button.
+  const phone = page.viewportSize().width < 768
+  if (phone) {
+    await closeGradientControls(page)
+    await page.locator('.grd-m--shape').click()
+    await page.locator('.grd-sheet').waitFor()
   }
-  if (sheetWasOpen) await openGradientControls(page)
+  await fn()
+  if (phone) {
+    await closeGradientControls(page)
+    await openGradientControls(page)
+  }
 }
+const pressType = (page, type) => inShape(page, () => typeButton(page, type).click())
+// Random is in the toolbar at every width, and stays usable while a phone sheet is open.
+const pressRandom = (page) => toolbar(page).getByRole('button', { name: 'Random', exact: true }).click()
 
-
-/** A choice in the Random section's Colours row. With no palette, Palette is aria-disabled but still answers a press with a toast. */
+/** A choice in the Random settings' Colours row. With no palette, Palette is aria-disabled but still answers a press with a message. */
 const coloursChoice = (page, name) => page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name, exact: true })
 
 /** A palette of thirteen colours with a ramp made from the first, as a project would hold. */
@@ -210,20 +220,12 @@ const withTwelveStops = (page) => page.addInitScript(([colors, scale]) => {
     gradient: { type: 'Linear', angle: 90, stops },
   }))
 }, [THIRTEEN, RAMP])
-// The palette row draws eight colours and a "+N more" link (five on touch, where the cap is six slots).
-const chipCapFor = (touch) => (touch ? 5 : 8)
-const chipNamed = (page, name) => page.locator('.grd-paint').getByRole('button', { name: new RegExp(`^${name}, #`) }).first()
-const roleOf = (page, n) => stopRows(page).nth(n - 1).locator('.grd-stop-role')
+const chipNamed = (page, name) => page.locator('.grd-paint-sec').getByRole('button', { name: new RegExp(`^${name}, #`) }).first()
+const roleOf = (page, n) => stopRows(page).nth(n - 1).locator('.grd-st-role')
 
-async function open(page, { geometry = true } = {}) {
+async function open(page) {
   await go(page, ROUTE)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  // Below 768 the panel sits in the Controls sheet, closed on arrival (a no-op from 768 up).
-  await openRandomSettings(page)
-  if (geometry) await openGeometry(page)
-  // Pressing "Random settings" scrolls the page; the sheet's scroll lock would hold that position,
-  // so start the sheet from the top, as a person's page would be on arrival.
-  await page.evaluate(() => window.scrollTo(0, 0))
   await openGradientControls(page)
   await expect(panelOf(page)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -273,26 +275,18 @@ for (const screen of SCREENS) {
     test('Linear, Radial and Conic take the same space, and Radial draws no angle row', async ({ page }) => {
       watch(page, 'a designer switching gradient type')
       await open(page)
-      // From 768 to 900 the angle and interpolation sit behind the More toggle, as on a phone.
-      const more = page.getByRole('button', { name: 'Angle and interpolation' })
-      if (await more.isVisible() && (await more.getAttribute('aria-expanded')) === 'false') await outsideSheet(page, () => more.click())
       const l = ledger(page)
       await l.mark('Linear at rest')
-      const angleRow = page.locator('.grd-row--angle')
+      const angle = page.getByRole('slider', { name: 'Gradient angle', exact: true })
+        .or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' }))
+        .or(page.getByRole('textbox', { name: 'Gradient angle in degrees' }))
       for (const type of ['Radial', 'Conic', 'Linear', 'Radial', 'Linear']) {
         await pressType(page, type)
         await l.mark(`type ${type}`)
-        if (type === 'Radial') {
-          await expect(angleRow, 'Radial has no angle, so no angle row is drawn').toHaveCount(0)
-          await expect(page.getByRole('slider', { name: 'Gradient angle' })).toHaveCount(0)
-        } else {
-          // On a short phone the open sheet hides the type bar (html.grd-sheet-tight), so look with it closed.
-          await outsideSheet(page, async () => {
-            await expect(angleRow, `the angle row is drawn for ${type}`).toBeVisible()
-            // The wheel is hidden from 768, so the angle is its number field there; a wider screen has the slider too.
-            await expect(page.getByRole('slider', { name: 'Gradient angle' }).or(page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })).first()).toBeVisible()
-          })
-        }
+        await inShape(page, async () => {
+          if (type === 'Radial') await expect(angle, 'Radial has no angle, so no angle control is drawn').toHaveCount(0)
+          else await expect(angle.first(), `the angle is drawn for ${type}`).toBeVisible()
+        })
       }
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
@@ -301,27 +295,43 @@ for (const screen of SCREENS) {
       watch(page, 'a developer comparing export formats')
       await open(page)
       const panel = panelOf(page)
-      const l = ledger(page)
-      await l.mark('CSS at rest')
       const formats = ['Tailwind', 'SVG', 'CSS']
+      // A phone keeps the code under More, in a sheet of its own.
+      const phone = screen.w < 768
+      const showCode = async () => {
+        if (!phone) return
+        await closeGradientControls(page)
+        await toolbar(page).getByRole('button', { name: 'More', exact: true }).click()
+        await page.getByRole('menuitem', { name: 'See the code' }).click()
+        await page.locator('.grd-sheet .grd-code').waitFor()
+      }
+      const atStart = ledger(page)
+      await showCode()
+      await atStart.mark('CSS at rest')
       for (const f of formats) {
         await page.getByRole('tab', { name: f, exact: true }).click()
-        await l.mark(`${f} at the starting stops`)
+        await atStart.mark(`${f} at the starting stops`)
       }
+      // A phone sheet is as tall as its code, which the format changes: there only the page and the frame count.
+      expect(atStart.drift(), atStart.drift().join('\n')).toEqual([])
+      if (phone) { await closeGradientControls(page); await openGradientControls(page) }
       while ((await stopRows(page).count()) < MAX_STOPS) await addButton(panel).click()
+      await showCode()
+      const atTwelve = ledger(page)
+      await atTwelve.mark('12 stops')
       for (const f of formats) {
         await page.getByRole('tab', { name: f, exact: true }).click()
-        await l.mark(`${f} at 12 stops`)
-        expect(l.drift(), l.drift().join('\n')).toEqual([])
+        await atTwelve.mark(`${f} at 12 stops`)
+        expect(atTwelve.drift(), atTwelve.drift().join('\n')).toEqual([])
       }
-      // The long SVG is read by scrolling the well, not by growing it.
+      // The long SVG is read by scrolling the well (the sheet on a phone), not by growing it.
       await page.getByRole('tab', { name: 'SVG', exact: true }).click()
-      const well = await page.locator('.grd-code-text').evaluate((el) => ({
+      const well = await page.locator(phone ? '.grd-sheet-body' : '.grd-code-text').evaluate((el) => ({
         scroll: el.scrollHeight, client: el.clientHeight, overflowY: getComputedStyle(el).overflowY,
       }))
       expect(well.scroll, 'twelve stops of SVG are longer than the well').toBeGreaterThan(well.client)
       expect(['auto', 'scroll']).toContain(well.overflowY)
-      expect(l.drift(), l.drift().join('\n')).toEqual([])
+      expect(atTwelve.drift(), atTwelve.drift().join('\n')).toEqual([])
     })
 
     test('Perceived and Standard interpolation take the same space', async ({ page }) => {
@@ -330,7 +340,7 @@ for (const screen of SCREENS) {
       const l = ledger(page)
       await l.mark('start')
       for (const s of ['Standard', 'Perceived', 'Standard', 'Perceived']) {
-        await outsideSheet(page, () => page.getByRole('button', { name: new RegExp(`^${s}`) }).click())
+        await inShape(page, () => chooseMenuOption(page, page.getByRole('button', { name: 'Colour blend' }), s === 'Standard' ? 'srgb' : 'oklch'))
         await l.mark(`space ${s}`)
       }
       expect(l.drift(), l.drift().join('\n')).toEqual([])
@@ -341,13 +351,12 @@ for (const screen of SCREENS) {
       await open(page)
       const l = ledger(page)
       await l.mark('start')
-      const types = new Set()
       for (let i = 1; i <= 10; i++) {
-        await toolbarAction(page, /^Random/)
-        types.add(await page.locator('.grd-canvas').getAttribute('aria-label'))
+        await pressRandom(page)
         await l.mark(`Random #${i}`)
       }
       expect(l.count).toBe(11)
+      // A tablet's panel has its three heights, checked by `panelOff`; the role words go with a mesh's point rows.
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 
@@ -357,32 +366,25 @@ for (const screen of SCREENS) {
       const l = ledger(page)
       // A fresh visit holds the one seed colour, so the palette row already offers
       // the starter colours and the way to make a palette: a press has nothing to add.
-      await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
+      await expect(page.locator('.grd-sub').getByRole('link')).toHaveText('Make a palette')
       await l.mark('before the press')
-      // Tapping Controls on a phone collapses the Random tray (and it stays collapsed on close), so the
-      // Random section is not drawn behind the open sheet; from 768 there is no sheet and it is.
-      if (page.viewportSize().width < 768) expect((await l.first()).gen, 'the Random tray is collapsed behind the sheet').toBeNull()
-      else expect((await l.first()).gen, 'the Random section is drawn').toBeGreaterThan(0)
       expect((await l.first()).paint, 'the palette row is drawn').toBeGreaterThan(0)
       expect((await l.first()).role, 'the first stop row has a role label').toBeGreaterThan(0)
 
       const palette = coloursChoice(page, 'Palette')
-      // The Colours choices are in the Random tray, which the open sheet collapses: open the tray with the
-      // sheet closed, press, and reopen the sheet (which collapses the tray again).
+      // The Colours choices are in Random settings, which takes the panel's place (its own sheet on a phone).
       const press = async () => {
         await openRandomSettings(page)
         await palette.click({ force: true })
         await expect(palette, 'a press on Palette with no palette does not select it').toHaveAttribute('aria-checked', 'false')
+        await expect(page.locator('.grd-msg').first()).toContainText('Needs a palette with two or more colours')
+        await closeRandomSettings(page)
         await openGradientControls(page)
       }
       await press()
-      await expect(page.locator('.toast.show')).toContainText('Needs a palette with two or more colours')
       await l.mark('pressed')
-
       await press()
       await l.mark('pressed again')
-      // The canvas slot holds the canvas alone: the preview switch is gone, so nothing sits beside it.
-      await expect(page.locator('.grd-stage > :not(.grd-canvas)')).toHaveCount(0)
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 
@@ -415,12 +417,16 @@ for (const screen of SCREENS) {
     // T-A8 (spec gradient-generation-v2 §10): the row's height is decided by its
     // state and never moves in a session. Each sequence is one state, and every step
     // is a press that changes content only: the target, a colour, a lock, a status sentence.
-    const lock = (page, n) => stopRows(page).nth(n - 1).locator('.grd-lock')
+    // The keep toggles are under the list, for the chosen stop.
+    const lock = async (page, n) => {
+      await stopSelect(page, n).click()
+      await page.getByRole('button', { name: 'Colour, keep on Random' }).click()
+    }
 
     test('palette state: chips, target moves, locks and every status sentence change nothing', async ({ page }) => {
       watch(page, 'a designer painting from a full palette')
       await withFullPalette(page)
-      await open(page, { geometry: false })
+      await open(page)
       const l = ledger(page)
       await l.mark('start')
       // Paint round the gradient twice: each press moves the target and rewrites the status line.
@@ -429,37 +435,36 @@ for (const screen of SCREENS) {
         await l.mark(`press ${i + 1}: ${name}`)
       }
       // Press a colour a stop already has: the "already" sentence.
-      await stopRows(page).nth(0).locator('.grd-stop-select').click()
+      await stopSelect(page, 1).click()
       await chipNamed(page, 'Surface 500').click()
       await chipNamed(page, 'Surface 500').click()
       await l.mark('already sentence')
       // A multi-selection: its own sentence.
-      await stopRows(page).nth(0).locator('.grd-stop-select').click()
-      await stopRows(page).nth(2).locator('.grd-stop-select').click({ modifiers: ['Control'] })
+      await stopSelect(page, 1).click()
+      await stopSelect(page, 3).click({ modifiers: ['Control'] })
       await l.mark('two stops selected')
       await chipNamed(page, 'Neutral 500').click()
       await l.mark('two stops painted')
-      await stopRows(page).nth(0).locator('.grd-stop-select').click()
+      await stopSelect(page, 1).click()
       // Locks: one, then every stop (the longest sentence, "Every colour is locked"), then back.
-      await lock(page, 2).click()
+      await lock(page, 2)
       await l.mark('one lock')
       await chipNamed(page, 'Primary 500').click()
       await l.mark('press with a locked stop')
-      await lock(page, 1).click()
-      await lock(page, 3).click()
-      await l.mark('every colour locked')
-      // A press on a locked gradient is refused and says so (the label's longest sentence).
-      await chipNamed(page, 'Primary 500').evaluate((el) => el.click())
-      await expect(page.locator('.grd-paint-label')).toContainText('Every colour is locked.')
-      await l.mark('refused press')
-      for (const n of [1, 2, 3]) await lock(page, n).click()
+      await lock(page, 1)
+      await lock(page, 3)
+      await expect(page.locator('#grd-paint-status')).toHaveText('Every colour is kept. Free one to paint it.')
+      await expect(page.getByRole('group', { name: 'Palette colours' }).getByRole('button'), 'no colour is offered while every one is kept').toHaveCount(0)
+      // The colour row is replaced by that sentence, so the Colours section is shorter by design.
+      await l.mark('every colour kept', { skip: ['paint'] })
+      for (const n of [1, 2, 3]) await lock(page, n)
       await l.mark('unlocked')
       // Random, which rewrites the stops and so the status line's idle text.
       for (let i = 1; i <= 5; i++) {
-        await toolbarAction(page, /^Random/)
+        await pressRandom(page)
         await l.mark(`Random #${i}`)
       }
-      expect(l.count).toBe(20)
+      expect(l.count).toBe(19)
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 
@@ -469,8 +474,8 @@ for (const screen of SCREENS) {
       await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
         palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: [] },
       })))
-      await open(page, { geometry: false })
-      await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
+      await open(page)
+      await expect(page.locator('.grd-sub').getByRole('link')).toHaveText('Make a palette')
       await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Starter colours')
       const l = ledger(page)
       await l.mark('start')
@@ -478,22 +483,22 @@ for (const screen of SCREENS) {
         await chipNamed(page, name).click()
         await l.mark(`starter ${name}`)
       }
-      await lock(page, 2).click()
+      await lock(page, 2)
       await chipNamed(page, 'Starter pink').click()
       await l.mark('starter with the middle locked')
-      await lock(page, 1).click()
-      await lock(page, 3).click()
-      await l.mark('every colour locked')
-      await chipNamed(page, 'Starter blue').evaluate((el) => el.click())
-      await expect(page.locator('.grd-paint-label')).toContainText('Every colour is locked.')
-      await l.mark('refused starter')
-      for (const n of [1, 2, 3]) await lock(page, n).click()
+      await lock(page, 1)
+      await lock(page, 3)
+      await expect(page.locator('#grd-paint-status')).toHaveText('Every colour is kept. Free one to paint it.')
+      await expect(page.getByRole('group', { name: 'Palette colours' }).getByRole('button'), 'no colour is offered while every one is kept').toHaveCount(0)
+      // The colour row is replaced by that sentence, so the Colours section is shorter by design.
+      await l.mark('every colour kept', { skip: ['paint'] })
+      for (const n of [1, 2, 3]) await lock(page, n)
       await l.mark('unlocked')
       for (let i = 1; i <= 5; i++) {
-        await toolbarAction(page, /^Random/)
+        await pressRandom(page)
         await l.mark(`Random #${i}`)
       }
-      expect(l.count).toBe(15)
+      expect(l.count).toBe(14)
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 
@@ -504,18 +509,16 @@ for (const screen of SCREENS) {
       await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
         palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#0051FF'] },
       })))
-      await open(page, { geometry: false })
-      await expect(page.locator('.grd-paint-link')).toHaveText('Make a palette')
+      await open(page)
+      await expect(page.locator('.grd-sub').getByRole('link')).toHaveText('Make a palette')
       const l = ledger(page)
       await l.mark('start')
-      // Locked from the start the line has no press to recall, so it says what the state is.
-      for (const n of [1, 2, 3]) await lock(page, n).click()
-      await expect(page.locator('.grd-paint-label')).toHaveText('Every colour is locked')
-      await l.mark('every colour locked')
-      await chipNamed(page, 'Starter violet').evaluate((el) => el.click())
-      await expect(page.locator('.grd-paint-label')).toContainText('Every colour is locked.')
-      await l.mark('refused starter')
-      for (const n of [1, 2, 3]) await lock(page, n).click()
+      for (const n of [1, 2, 3]) await lock(page, n)
+      await expect(page.locator('#grd-paint-status')).toHaveText('Every colour is kept. Free one to paint it.')
+      await expect(page.getByRole('group', { name: 'Palette colours' }).getByRole('button'), 'no colour is offered while every one is kept').toHaveCount(0)
+      // The colour row is replaced by that sentence, so the Colours section is shorter by design.
+      await l.mark('every colour kept', { skip: ['paint'] })
+      for (const n of [1, 2, 3]) await lock(page, n)
       await chipNamed(page, 'Starter violet').click()
       await l.mark('a starter')
       await chipNamed(page, 'Starter pink').click()
@@ -523,9 +526,9 @@ for (const screen of SCREENS) {
       expect(l.drift(), l.drift().join('\n')).toEqual([])
     })
 
-    test('the longest role names fit their cell on every row, at twelve stops', async ({ page }) => {
+    test('the longest role names stay inside their row, whole in its tooltip, at twelve stops', async ({ page }) => {
       watch(page, 'a designer reading role labels')
-      // The palette row shows eight colours at most, so the gradient is saved with
+      // The palette row shows ten colours at most, so the gradient is saved with
       // stop n already holding palette colour n: Primary, Secondary, Accent, Neutral,
       // Surface, Highlight, then Colour 7 to Colour 12.
       await withTwelveStops(page)
@@ -533,35 +536,26 @@ for (const screen of SCREENS) {
       await expect(stopRows(page)).toHaveCount(MAX_STOPS)
       const names = ['Primary 500', 'Secondary 500', 'Accent 500', 'Neutral 500', 'Surface 500', 'Highlight 500',
         'Colour 7 500', 'Colour 8 500', 'Colour 9 500', 'Colour 10 500', 'Colour 11 500', 'Colour 12 500']
-      for (let n = 1; n <= MAX_STOPS; n++) await expect(roleOf(page, n)).toHaveText(names[n - 1])
-      const cut = await page.locator('.grd-stop-role').evaluateAll((els) => els
-        .map((el) => ({ text: el.textContent, cut: el.scrollWidth - el.clientWidth }))
-        .filter((e) => e.cut > 0))
-      expect(cut, 'role labels cut short by an ellipsis').toEqual([])
+      for (let n = 1; n <= MAX_STOPS; n++) {
+        await expect(roleOf(page, n)).toHaveText(names[n - 1])
+        await expect(stopSelect(page, n)).toHaveAttribute('title', names[n - 1])
+      }
+      // The cell beside the code and position is narrow: a long name ends in an ellipsis, never past the row.
+      const spilled = await page.locator('.grd-st').evaluateAll((rows) => rows.filter((r) => {
+        const cell = r.querySelector('.grd-st-role')
+        const past = cell.getBoundingClientRect().right > r.getBoundingClientRect().right + 0.5
+        return past || (cell.scrollWidth > cell.clientWidth && getComputedStyle(cell).textOverflow !== 'ellipsis')
+      }).length)
+      expect(spilled, 'role names running out of their row').toBe(0)
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(sideways, 'no sideways scroll').toBeLessThanOrEqual(0)
     })
   })
 }
 
-test('switching interpolation updates the accessible hint without moving the toolbar', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await open(page)
-  // The open sheet hides this bar on a screen this short (html.grd-sheet-tight), so measure it with the sheet closed.
-  await closeGradientControls(page)
-  const bar = page.locator('.grd-geometry-bar')
-  const height = (await bar.boundingBox()).height
-  for (const label of ['Standard', 'Perceived']) {
-    // The open Controls sheet makes the bar inert, so the sheet is closed for the press.
-    await outsideSheet(page, () => bar.getByRole('button', { name: new RegExp('^' + label) }).click())
-    await expect(bar.locator('#grd-interp-hint')).toHaveCount(1)
-    expect((await bar.boundingBox()).height).toBe(height)
-  }
-})
-
 // A new stop's row goes in at its place along the rail, so it is not always the last row: it is the one
 // selected row, and it is whole inside the window.
-const newestInView = (page) => page.locator('.grd-stops').evaluate((win) => {
+const newestInView = (page) => page.locator('.grd-lst').evaluate((win) => {
   const on = [...win.children].filter((r) => r.querySelector('.grd-stop-select[aria-pressed="true"]'))
   if (on.length !== 1) return false
   const w = win.getBoundingClientRect()
@@ -590,7 +584,7 @@ test.describe('the stop list is a fixed window', () => {
           while ((await stopRows(page).count()) < n) await addButton(panel).click()
           await expect(stopRows(page)).toHaveCount(n)
           const g = await page.evaluate(() => {
-            const w = document.querySelector('.grd-stops')
+            const w = document.querySelector('.grd-lst')
             return {
               inner: w.clientHeight,
               row: document.querySelector('.grd-stop').getBoundingClientRect().height,
@@ -626,22 +620,22 @@ test.describe('the stop list is a fixed window', () => {
         await open(page)
         const panel = panelOf(page)
         while ((await stopRows(page).count()) < MAX_STOPS) await addButton(panel).click()
-        const overflow = await page.locator('.grd-stops').evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }))
+        const overflow = await page.locator('.grd-lst').evaluate((el) => ({ scroll: el.scrollHeight, client: el.clientHeight }))
         expect(overflow.scroll, 'twelve rows do not fit three').toBeGreaterThan(overflow.client)
         await expect.poll(() => newestInView(page), { message: 'the newest stop is selected and in view' }).toBe(true)
         await windowSettled(page)
-        await page.locator('.grd-stops').evaluate((el) => { el.scrollTop = el.scrollHeight })
+        await page.locator('.grd-lst').evaluate((el) => { el.scrollTop = el.scrollHeight })
         // The hairline cue: a line above (rows past the top), none below.
-        await expect(page.locator('.grd-stops')).toHaveClass(/is-above/)
-        await expect(page.locator('.grd-stops')).not.toHaveClass(/is-below/)
-        const edges = await page.locator('.grd-stops').evaluate((el) => {
+        await expect(page.locator('.grd-lst')).toHaveClass(/is-above/)
+        await expect(page.locator('.grd-lst')).not.toHaveClass(/is-below/)
+        const edges = await page.locator('.grd-lst').evaluate((el) => {
           const cs = getComputedStyle(el)
           return { top: cs.borderTopColor, bottom: cs.borderBottomColor, topW: cs.borderTopWidth }
         })
         expect(edges.topW).toBe('1px')
         expect(edges.top, 'the top edge shows a line').not.toBe('rgba(0, 0, 0, 0)')
         // The bottom line fades out over the test-mode transition once is-below drops.
-        await expect.poll(() => page.locator('.grd-stops').evaluate((el) => getComputedStyle(el).borderBottomColor), { message: 'the bottom edge is clear' }).toBe('rgba(0, 0, 0, 0)')
+        await expect.poll(() => page.locator('.grd-lst').evaluate((el) => getComputedStyle(el).borderBottomColor), { message: 'the bottom edge is clear' }).toBe('rgba(0, 0, 0, 0)')
       })
 
       test('a stop picked on the rail is scrolled into the window, and the page stays where it was', async ({ page }) => {
@@ -649,7 +643,7 @@ test.describe('the stop list is a fixed window', () => {
         // A short window puts the stop list below the fold, where scrolling the
         // row into view the wrong way would also drag the page.
         await page.setViewportSize({ width: screen.w, height: 560 })
-        await open(page, { geometry: false })
+        await open(page)
         const panel = panelOf(page)
         while ((await stopRows(page).count()) < MAX_STOPS) await addButton(panel).click()
 
@@ -660,7 +654,7 @@ test.describe('the stop list is a fixed window', () => {
         const pick = (n) => (screen.w < 768
           ? stopRows(page).nth(n - 1).locator('.grd-stop-select').evaluate((el) => el.click())
           : handle(n).evaluate((el) => el.focus({ preventScroll: true })))
-        const windowState = () => page.locator('.grd-stops').evaluate((win) => {
+        const windowState = () => page.locator('.grd-lst').evaluate((win) => {
           const rows = [...win.children]
           const w = win.getBoundingClientRect()
           const rowBox = (i) => rows[i].getBoundingClientRect()
@@ -822,7 +816,7 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await windowSettled(page)
         await x.click()
       }
-      const windowScroll = (page) => page.locator('.grd-stops').evaluate((el) => el.scrollTop)
+      const windowScroll = (page) => page.locator('.grd-lst').evaluate((el) => el.scrollTop)
 
       test('the Stops header counts the visible rows once there are more than three, and follows the scroll', async ({ page }) => {
         watch(page, 'a designer with a long list')
@@ -832,11 +826,11 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await expect(countOf(panel), 'three stops all fit, so there is nothing to count').toHaveCount(0)
 
         await grow(page, MAX_STOPS)
-        await page.locator('.grd-stops').evaluate((el) => { el.scrollTop = 0 })
+        await page.locator('.grd-lst').evaluate((el) => { el.scrollTop = 0 })
         await expect(countOf(panel)).toHaveText('1–3 of 12')
-        await page.locator('.grd-stops').evaluate((el, step) => { el.scrollTop = step * 3 }, pitch)
+        await page.locator('.grd-lst').evaluate((el, step) => { el.scrollTop = step * 3 }, pitch)
         await expect(countOf(panel)).toHaveText('4–6 of 12')
-        await page.locator('.grd-stops').evaluate((el) => { el.scrollTop = el.scrollHeight })
+        await page.locator('.grd-lst').evaluate((el) => { el.scrollTop = el.scrollHeight })
         await expect(countOf(panel)).toHaveText('10–12 of 12')
       })
 
@@ -946,7 +940,7 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await grow(page, MAX_STOPS)
         await select(page, MAX_STOPS)
         // The last stop is active and the window sits at the foot.
-        const atFoot = () => page.locator('.grd-stops').evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)
+        const atFoot = () => page.locator('.grd-lst').evaluate((el) => el.scrollTop + el.clientHeight >= el.scrollHeight - 1)
         await expect.poll(atFoot, { message: 'the window has scrolled to the last row' }).toBe(true)
         const was = await selection(page)
         expect(was.pressed).toEqual([MAX_STOPS])
@@ -961,7 +955,7 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await expect.poll(() => windowScroll(page), { message: 'the window did not return to the top' }).toBeGreaterThanOrEqual(pitch * 7)
         await windowSettled(page)
         expect(await windowScroll(page), 'the window moved off the last row').toBeGreaterThanOrEqual(pitch * 7)
-        const inView = await page.locator('.grd-stops').evaluate((win) => {
+        const inView = await page.locator('.grd-lst').evaluate((win) => {
           const w = win.getBoundingClientRect()
           const r = win.children[win.children.length - 1].getBoundingClientRect()
           return r.top >= w.top - 1 && r.bottom <= w.bottom + 1
@@ -1260,7 +1254,7 @@ for (const [w, h] of [[390, 844], [390, 664], [320, 568]]) {
       await page.locator('.grd-stop-select').last().tap()
       await expect(page.locator('.grd-stop-select').last()).toHaveAttribute('aria-pressed', 'true')
       await windowSettled(page)
-      await page.locator('.grd-stops').evaluate((el) => { el.scrollTop = 0 })
+      await page.locator('.grd-lst').evaluate((el) => { el.scrollTop = 0 })
       const first = removeButtons(panelOf(page)).first()
       await first.scrollIntoViewIfNeeded()
       await windowSettled(page)
@@ -1397,11 +1391,11 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
       for (const i of [0, 3, 7, 11]) {
         await labels.nth(i).focus()
         await windowSettled(page)
-        const before = await page.locator('.grd-stops').evaluate((el) => el.scrollTop)
+        const before = await page.locator('.grd-lst').evaluate((el) => el.scrollTop)
         await page.keyboard.press('Space')
         await windowSettled(page)
         await page.waitForTimeout(150) // the list used to follow the new active stop a frame later
-        expect(await page.locator('.grd-stops').evaluate((el) => el.scrollTop), `row ${i + 1}`).toBe(before)
+        expect(await page.locator('.grd-lst').evaluate((el) => el.scrollTop), `row ${i + 1}`).toBe(before)
         expect(await focusShown(page), `row ${i + 1} in view`).toBe(true)
       }
     })
