@@ -47,12 +47,11 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
       let next = head + box.offsetHeight
       if (next > cap) {
         const top = box.getBoundingClientRect().top
-        let fit = 0
-        for (const row of box.querySelectorAll(ROWS)) {
-          const bottom = row.getBoundingClientRect().bottom - top
-          if (head + bottom <= cap) fit = Math.max(fit, bottom)
-        }
-        next = fit ? Math.min(cap, head + Math.round(fit) + 8) : cap
+        const rows = [...box.querySelectorAll(ROWS)].map((row) => row.getBoundingClientRect()).filter((r) => r.height)
+        const fit = Math.max(0, ...rows.map((r) => r.bottom - top).filter((bottom) => head + bottom <= cap))
+        // A little air under the last row, but never the top edge of the next one.
+        const after = Math.min(...rows.map((r) => r.top - top).filter((start) => start >= fit - 1), fit + 8)
+        next = fit ? Math.min(cap, head + Math.floor(after)) : cap
       }
       setHeight(next)
     }
