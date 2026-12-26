@@ -520,9 +520,12 @@ function PasswordChange({ onSave, googleOnly, onReset }) {
       <div className="settings-row-label">Change password</div>
       <form noValidate onSubmit={(e) => { e.preventDefault(); handleSave() }}>
         <div className="settings-edit-stack">
-          <input ref={currentRef} type="password" placeholder="Current password" aria-label="Current password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} autoFocus />
-          <input ref={nextRef} type="password" placeholder="New password (min. 6 characters)" aria-label="New password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
-          <input ref={confirmRef} type="password" placeholder="Confirm new password" aria-label="Confirm new password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
+          <label htmlFor={`${errId}-current`}>Current password</label>
+          <input id={`${errId}-current`} ref={currentRef} type="password" placeholder="Current password" autoComplete="current-password" value={current} onChange={e => setCurrent(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} autoFocus />
+          <label htmlFor={`${errId}-next`}>New password</label>
+          <input id={`${errId}-next`} ref={nextRef} type="password" placeholder="New password (min. 6 characters)" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
+          <label htmlFor={`${errId}-confirm`}>Confirm new password</label>
+          <input id={`${errId}-confirm`} ref={confirmRef} type="password" placeholder="Confirm new password" autoComplete="new-password" value={confirm} onChange={e => setConfirm(e.target.value)} readOnly={busy} aria-disabled={busy || undefined} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
         </div>
         <div className="settings-edit-actions">
           <button type="submit" className="btn btn-accent btn-s" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>

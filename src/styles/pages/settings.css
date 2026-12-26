@@ -104,7 +104,10 @@
 .stg.stg textarea { min-height: 112px; resize: vertical; }
 .stg.stg .settings-edit-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
 .stg.stg .settings-edit-line > :is(input, .settings-suggest-wrap) { flex: 1 1 15rem; min-width: 0; max-width: 440px; }
-.stg.stg .settings-edit-stack { display: flex; flex-direction: column; align-items: stretch; gap: 10px; max-width: 440px; }
+.stg.stg .settings-edit-stack { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 440px; }
+.stg.stg .settings-edit-stack label { margin: 0; font: 500 .9375rem/1.4 var(--font); color: var(--ink); }
+.stg.stg .settings-edit-stack input + label { margin-top: 10px; }
+.stg.stg .settings-row--open:has(.settings-edit-stack label) > .settings-row-label { margin-bottom: 4px; font-size: 1.0625rem; font-weight: 600; }
 .stg.stg .settings-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .stg.stg .settings-suggest-wrap { position: relative; }
 .stg.stg .settings-suggest { position: absolute; z-index: 5; top: calc(100% + 4px); left: 0; right: 0; max-height: 16rem; overflow: auto; padding: 4px; list-style: none; border: 1px solid var(--hair); border-radius: 12px; background: var(--raised); box-shadow: 0 8px 24px color-mix(in srgb, black 16%, transparent); }
@@ -129,8 +132,8 @@
 }
 /* The longest hint stays whole in the narrowest field. */
 @media (max-width: 399.98px) {
-  .stg.stg .settings-row--open input { padding-inline: 12px; }
-  .stg.stg .settings-row--open input::placeholder { font-size: min(1em, 4.1vw); }
+  .stg.stg .settings-row--open input { padding-inline: 10px; }
+  .stg.stg .settings-row--open input::placeholder { font-size: min(1em, 3.9vw); }
 }
 /* A choice too wide to sit beside its label starts under it. */
 @media (min-width: 768px) and (max-width: 899.98px) {
