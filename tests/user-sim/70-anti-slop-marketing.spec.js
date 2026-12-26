@@ -35,6 +35,7 @@ import { SURFACE_LINE, line } from '../../src/data/positioning.js'
 import { AI_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { CREATE_GROUPS, DISCOVER_LIBRARIES, createTools } from '../../src/data/toolTree.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { SECTIONS } from '../../scripts/share-cards.mjs'
 import { sectionEyebrow } from '../../scripts/og-cards.mjs'
 
@@ -144,7 +145,7 @@ test.describe('the Discover landing', () => {
     await expect(hero.locator('.home-hero-sub'), 'a lede is back under the h1').toHaveCount(0)
     // The hero hint names what the libraries hold (palettes, gradients, buttons, fonts, icons),
     // so a visitor can tell them apart before the daily picks. The line carries no numbers, so it cannot go stale.
-    await expect(hero.locator('.home-hero-hint')).toHaveText('Palettes, gradients, buttons, fonts and icons, ready to copy.')
+    await expect(hero.locator('.home-hero-hint')).toHaveText(`Palettes, gradients, ${isHeldRoute('/discover/buttons') ? '' : 'buttons, '}fonts and icons, ready to copy.`)
     // And it is one line, not two, at this width.
     const lines = await hero.locator('.home-hero-hint').evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
     expect(lines, 'the hint wraps onto a second line').toBe(1)

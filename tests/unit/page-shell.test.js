@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LEARN_ARTICLES } from '../../src/data/learnIndex.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { PAGE_HEADINGS } from '../../src/data/pageHeadings.js'
 import { SHOWCASE_PIECES } from '../../src/data/communityShowcase.js'
 import { PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaGated.js'
@@ -50,7 +51,7 @@ const WORD_PAGES = {
   '/community': 'Every piece here is a sample',
   '/credits': 'icon sets',
   '/discover': 'Picked for today',
-  '/discover/buttons': 'Ten buttons for the jobs a button does',
+  ...(isHeldRoute('/discover/buttons') ? {} : { '/discover/buttons': 'Ten buttons for the jobs a button does' }),
   '/discover/gradients': 'Open the Gradient Generator',
   '/discover/palettes': 'named for the job they do',
   '/feedback': 'Feature request',

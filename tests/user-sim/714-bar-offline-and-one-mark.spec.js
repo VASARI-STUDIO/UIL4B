@@ -181,9 +181,9 @@ test('search finds the guides and libraries the menus list', async ({ page }) =>
   // Its exact name puts it first, above a tool that shares its words.
   await box.fill('modular type scales')
   await expect(page.getByRole('option').first()).toContainText(/modular type scales/i)
-  await box.fill('button library')
-  await page.getByRole('group', { name: 'Libraries' }).getByRole('option', { name: /Button Library/ }).click()
-  await expect(page).toHaveURL(/\/discover\/buttons$/)
+  await box.fill('palette library')
+  await page.getByRole('group', { name: 'Libraries' }).getByRole('option', { name: /Palette Library/ }).click()
+  await expect(page).toHaveURL(/\/discover\/palettes$/)
 })
 
 test('a tool that cannot be downloaded offline keeps the bar', async ({ page, context }) => {

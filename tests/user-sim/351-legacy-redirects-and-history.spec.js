@@ -33,6 +33,7 @@ const CASES = [
   { retired: '/compare/coolors', lands: '/tools', note: 'a held page' },
   { retired: '/compare/guideit', lands: '/tools', note: 'a held page' },
   { retired: '/auto-builder', lands: '/tools', note: 'a held page' },
+  { retired: '/discover/buttons', lands: '/discover', note: 'a held library' },
   { retired: '/help', lands: '/learn/help' },
   { retired: '/about', lands: '/learn/help#about', note: 'a fragment on the destination is kept' },
   { retired: '/dashboard', lands: '/projects', signedIn: true, note: 'a signed-in route behind the retired name' },
