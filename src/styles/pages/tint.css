@@ -227,7 +227,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"][data-picking] .tn-c { padding: 0 16px; }
 .tn[data-layout="tab"][data-picking] .tn-r1 { width: 58px; }
 .tn[data-layout="tab"][data-picking] .tn-hexrow { width: 146px; }
-.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 20px; }
+.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 17px; }
 .tn[data-layout="tab"][data-picking] .tn-entry :is(.tn-ib, .tf-more) { width: 28px; height: 36px; }
 .tn[data-layout="tab"][data-picking] .tn-graph { flex: none; width: 40px; margin-left: 4px; }
 .tn[data-layout="tab"][data-picking] .tn-track { display: none; }
@@ -237,7 +237,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"][data-picking] :is(.tn-who, .tn-use strong) { width: auto; }
 .tn[data-layout="tab"][data-picking] .tn-lo { display: block; line-height: 16px; }
 .tn[data-layout="tab"][data-picking][data-many] .tn-hexrow { width: 164px; }
-.tn[data-layout="tab"][data-picking][data-many] .tn-entry input { font-size: 18px; }
+.tn[data-layout="tab"][data-picking][data-many] .tn-entry input { font-size: 16px; }
 .tn[data-layout="tab"][data-picking][data-many] .tn-entry :is(.tn-ib, .tf-more) { width: 26px; height: 30px; }
 .tn[data-layout="tab"][data-picking] .tn-say { left: 74px; }
 
@@ -307,7 +307,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   /* The site sets every field to 16px for a finger; these are already larger, so nothing zooms. */
   .tn.tn:not([data-layout="phone"]) .tn-entry input { height: 44px !important; font-size: 22px !important; }
   .tn.tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px !important; }
-  .tn.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 18px !important; }
+  .tn.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 17px !important; }
   .tn.tn[data-layout="desk"] .tn-entry input { font-size: clamp(17px, calc(100cqw / 5.2), 32px) !important; }
   .tn.tn:not([data-layout="phone"]) .tn-tabs button { min-width: 44px; height: 44px; }
   .tn.tn[data-layout="tab"] .tn-entry { height: auto; }
