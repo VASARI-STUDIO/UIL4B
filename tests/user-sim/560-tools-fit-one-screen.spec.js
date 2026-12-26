@@ -110,3 +110,58 @@ test.describe('Gradient: the Presets panel', () => {
     await ctx.close()
   })
 })
+
+test.describe('Semantic Colour: Text pairs and About this page', () => {
+  // From 768 the table prints Light and Dark side by side, so only the phone list marks the one in use.
+  test('the pairs are not on the page until asked for, and on a phone choosing Dark makes Dark the column in use', async ({ page }) => {
+    watch(page, 'a designer reading the contrast table')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await go(page, '/create/semantic-color')
+    await expect(page.locator('.stc-pairs'), 'no table on the page until asked for').toHaveCount(0)
+    const dialog = await openPairs(page)
+    await expect(dialog.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
+    await expect(dialog.locator('[data-pair]').first()).toBeVisible()
+    await expect(dialog.locator('th.is-now')).toHaveText('Light')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await button(page, 'Dark').click()
+    await openPairs(page)
+    await expect(dialog.locator('th.is-now')).toHaveText('Dark')
+  })
+
+  test('keyboard: the Text pairs button takes Enter, and Escape closes the window and returns to it', async ({ page }) => {
+    watch(page, 'a keyboard designer')
+    await go(page, '/create/semantic-color')
+    const btn = button(page, 'Text pairs')
+    await btn.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Text pairs' })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(btn).toBeFocused()
+  })
+
+  test('on a phone the table opens from the action row, and a role group opens and shuts', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+    const page = await ctx.newPage()
+    watch(page, 'a designer on a phone')
+    await go(page, '/create/semantic-color')
+    const dialog = await openPairs(page)
+    const toggle = dialog.locator('button.stc-pt-toggle').first()
+    const before = await toggle.getAttribute('aria-expanded')
+    await toggle.click()
+    await expect(toggle, 'a role group opens and shuts').not.toHaveAttribute('aria-expanded', before)
+    await ctx.close()
+  })
+
+  test('the intro line is in About this page, under More', async ({ page }) => {
+    watch(page, 'a designer who wants to know what the page is')
+    await go(page, '/create/semantic-color')
+    const intro = 'Pick your error, warning, success and information colours'
+    await expect(page.locator('.sc'), 'no intro line on the page').not.toContainText(intro)
+    await menu(page, 'More', 'About this page')
+    await expect(page.getByRole('dialog', { name: 'About this page' })).toContainText(intro)
+  })
+})
+
