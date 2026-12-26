@@ -86,7 +86,7 @@ export default function BoardColumns({
             role="group"
             aria-label={`${role} ${raw}`}
             className={['pal-col', ink === '#FFFFFF' && 'lt', sel && 'sel', sim && 'sim', over === i && 'over', animIdx?.has(i) && 'in', outIdx === i && 'out'].filter(Boolean).join(' ')}
-            ref={(el) => { columnRefs.current[i] = el; vars({ '--c': raw, '--fg': ink, '--fgt': topInk, '--ct': sim || raw, '--sim': sim || raw })(el) }}
+            ref={(el) => { columnRefs.current[i] = el; vars({ '--c': raw, '--pal-fg': ink, '--pal-fgt': topInk, '--pal-ct': sim || raw, '--pal-sim': sim || raw })(el) }}
             draggable
             onDragStart={(e) => {
               from.current = i
@@ -167,7 +167,7 @@ export default function BoardColumns({
             </div>
             <button type="button" className="pal-ramp" data-pal="ramp" aria-label={`Tints of ${hex}, view all tints`} onClick={() => onTints(i)}>
               {ramp.map((t, k) => (
-                <span key={k} className={k === own ? 'on' : undefined} ref={vars({ '--s': t.hex, '--sf': textColorForBg(t.hex) })} aria-hidden="true" />
+                <span key={k} className={k === own ? 'on' : undefined} ref={vars({ '--pal-s': t.hex, '--pal-sf': textColorForBg(t.hex) })} aria-hidden="true" />
               ))}
             </button>
           </div>

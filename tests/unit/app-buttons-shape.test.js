@@ -160,7 +160,11 @@ const KEEP = {
   // A rule that also names a real button class is still checked through that class.
   state: ['is-current'],
   // a full-width list row in the preview frame's scene list: a row, not a pill
-  listRow: ['ps-tab'],
+  // and the Palette page's menu rows, which light up as a row inside the menu's 16px corner
+  listRow: ['ps-tab', 'pal-mi'],
+  // the Palette board: a column's colour code is large text with a faint 10px hover box, an Explore tile is a
+  // picture of a palette over its name, and Cancel under a phone menu is a second card at the menu's own 16px corner
+  paletteBoard: ['pal-hex', 'pal-tile', 'pal-cancel'],
 }
 const KEEP_SET = new Set(Object.values(KEEP).flat())
 // Menu rows that reuse the filter-chip class inside a filter menu, and the Learn index's Clear search:

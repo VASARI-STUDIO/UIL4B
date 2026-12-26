@@ -3451,7 +3451,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const at = ctxMenu
     return (
       <BoardMenu key={`${i}-${at.x}-${at.y}`} className="pal-menu--colour" title={compact ? (
-          <span className="pal-mhc"><i ref={(el) => { el?.style.setProperty('--s', adjusted[i]) }} /><span>{role}, {adjusted[i].toUpperCase()}</span><small>{columnNames[i]}</small></span>
+          <span className="pal-mhc"><i ref={(el) => { el?.style.setProperty('--pal-s', adjusted[i]) }} /><span>{role}, {adjusted[i].toUpperCase()}</span><small>{columnNames[i]}</small></span>
         ) : undefined} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
         place={({ width, height }) => {
           if (!desk) return underButton(anchor, width, height)

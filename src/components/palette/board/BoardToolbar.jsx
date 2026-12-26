@@ -15,8 +15,11 @@ export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measure
     const bar = barRef.current
     const observer = new ResizeObserver(() => setWidth(bar.clientWidth))
     observer.observe(bar)
-    document.fonts?.ready.then(() => setFit({ key: '', step: 0 }))
-    return () => observer.disconnect()
+    // The row is measured again once the real letters are in: they are narrower.
+    const again = () => setFit({ key: '', step: 0 })
+    document.fonts?.ready.then(again)
+    document.fonts?.addEventListener?.('loadingdone', again)
+    return () => { observer.disconnect(); document.fonts?.removeEventListener?.('loadingdone', again) }
   }, [])
 
   const key = `${width}|${measureKey}`

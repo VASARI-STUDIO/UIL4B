@@ -91,12 +91,16 @@ const RUNTIME_FAMILIES = [
 //   ContrastFigures  --lcc-bc   (a Learn contrast demo field's border colour, ContrastFigures.jsx)
 //   SystemProofs     --cx-ink --th-ink   (a Principles contrast cell's ink and a theme panel's second ink, SystemProofs.jsx)
 //   GradientFx       --scale --offset   (a Fresnel lens band's background size and position, with --ring and --radius; GradientFx.jsx)
+//   Palette board    --pal-fg --pal-fgt --pal-ct --pal-sim   (a column's ink, its top icons' ink, its lower and simulated colour, BoardColumns.jsx)
+//                    --pal-s --pal-sf --pal-was   (a swatch and its ink; the colour a swatch slides from, boardMotion.js)
+//                    --pal-pick-x --pal-pick-b --pal-pick-h   (where the colour picker sits, BoardDock.jsx)
 //   GradientGenerator --pass-paint   (the boarding-pass preview's paint, GradientGenerator.jsx)
 const RUNTIME_EXACT = new Set(['--i', '--c','--grd-tick', '--grd-wheel-angle', '--ct-bg', '--ct-fg', '--ts-px', '--peek-left', '--peek-w',
   '--g', '--dx', '--dy', '--px', '--chars', '--pos', '--pos-phone', '--w-px', '--w-k', '--w-pxp', '--proj',
   '--hpl-c', '--hpl-c-phone', '--hpl-phone-order', '--ar', '--k', '--ci', '--si', '--fs', '--fp', '--pitch',
   '--ob-hs', '--ob-hs-m', '--lcc-bc', '--cx-ink', '--th-ink',
-  '--scale', '--offset', '--pass-paint', '--mark', '--mark-light'])
+  '--scale', '--offset', '--pass-paint', '--mark', '--mark-light',
+  '--pal-fg', '--pal-fgt', '--pal-ct', '--pal-sim', '--pal-s', '--pal-sf', '--pal-was', '--pal-pick-x', '--pal-pick-b', '--pal-pick-h'])
 
 test('no stylesheet token is used without being defined or set at runtime', () => {
   const defined = definedTokens()

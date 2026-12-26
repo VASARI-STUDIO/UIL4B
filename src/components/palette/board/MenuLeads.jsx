@@ -1,7 +1,7 @@
 // What leads a row in the System and Vision menus.
 import { HARMONY_OFFSETS, hctToHex, hexToHct, simCvd } from '../../../utils/colors'
 
-const paint = (value) => (el) => { if (el) el.style.setProperty('--s', value) }
+const paint = (value) => (el) => { if (el) el.style.setProperty('--pal-s', value) }
 
 // The first three colours as that kind of vision sees them.
 export function VisionStrip3({ colors, mode }) {

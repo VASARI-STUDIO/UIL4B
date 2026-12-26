@@ -105,7 +105,7 @@ function HexField({ hex, role, onChange }) {
     const root = document.documentElement.style
     root.setProperty('--pal-pick-x', `${Math.round(col.left >= 288 ? col.left - 288 : col.right + 8)}px`)
     root.setProperty('--pal-pick-b', `${Math.round(window.innerHeight - end)}px`)
-    root.setProperty('--pal-pick-h', `${Math.round(end - 60)}px`)
+    root.setProperty('--pal-pick-h', `${Math.round(end - 112)}px`)
   }
   return (
     <>
@@ -117,11 +117,11 @@ function HexField({ hex, role, onChange }) {
             onChange={(v) => { setDraft(null); setBad(false); onChange(v.toUpperCase()) }}
             popClassName="pal-pick-pop"
             title={role}
-            headNote={<span className="pal-pick-dot" ref={paint('--s', hex)} aria-hidden="true" />}
+            headNote={<span className="pal-pick-dot" ref={paint('--pal-s', hex)} aria-hidden="true" />}
             closeX
             ariaLabel={`Pick ${role} colour`}
             triggerClassName="pal-dot"
-            triggerChildren={<span ref={paint('--s', hex)} aria-hidden="true" />}
+            triggerChildren={<span ref={paint('--pal-s', hex)} aria-hidden="true" />}
           />
         </span>
         <input
@@ -229,7 +229,7 @@ function DockNearest({ hex, isPro, planKnown, copied, onCopy }) {
         const de = formatDE(m.dE)
         return (
           <button key={s.id} type="button" title={m.name} aria-label={`${s.label}: ${m.name}, ${word}, difference ${de}. Copy ${m.copy}`} onClick={() => onCopy(m.copy, s.id)}>
-            <span className="pair"><i ref={paint('--s', shown)} /><i ref={(el) => { paint('--s', m.hex)(el); paint('--sf', textColorForBg(m.hex))(el) }}>{de}</i></span>
+            <span className="pair"><i ref={paint('--pal-s', shown)} /><i ref={(el) => { paint('--pal-s', m.hex)(el); paint('--pal-sf', textColorForBg(m.hex))(el) }}>{de}</i></span>
             <span className="n">{m.name}</span>
             <span className="m">{name}, {word}</span>
             <BoardIcon name={copied === s.id ? 'check' : 'copy'} size={14} />
@@ -263,7 +263,7 @@ export default function BoardDock({
             <h2>All {colors.length} colours</h2>
             {dirty && <button type="button" className="tl-btn pal-b pal-reset" onClick={onReset}><ToolIcon name="arrow-counter-clockwise" size={15} />Reset</button>}
           </div>
-          <div className="pal-line" aria-hidden="true">{colors.map((c, k) => <span key={k} ref={paint('--s', c)} />)}</div>
+          <div className="pal-line" aria-hidden="true">{colors.map((c, k) => <span key={k} ref={paint('--pal-s', c)} />)}</div>
           {phone && doneButton('Done, close Adjust all', onCloseAll)}
         </div>
         <div className="pal-sliders">
@@ -294,7 +294,7 @@ export default function BoardDock({
               const value = normaliseHex(t.hex) || t.hex
               return (
                 <button key={t.label} type="button" className={k === own ? 'on' : undefined} aria-label={`Copy ${t.label}, ${value}`} title={value} onClick={() => copy(value, `t${k}`)}>
-                  <span ref={(el) => { paint('--s', t.hex)(el); paint('--sf', textColorForBg(t.hex))(el) }}>{copied === `t${k}` && <BoardIcon name="check" />}</span>
+                  <span ref={(el) => { paint('--pal-s', t.hex)(el); paint('--pal-sf', textColorForBg(t.hex))(el) }}>{copied === `t${k}` && <BoardIcon name="check" />}</span>
                   {t.label}
                 </button>
               )

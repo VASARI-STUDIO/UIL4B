@@ -20,7 +20,7 @@ export function boardFit({ space, count, panel = false }) {
 // The picker sheet leaves the picked row in sight: how many rows stay above it,
 // and which row the list scrolls to.
 export function pickerFit({ viewport, top, rh, count, picked }) {
-  const rows = Math.max(1, Math.min(count, Math.floor((viewport - top - 420) / rh)))
+  const rows = Math.max(1, Math.min(count, Math.floor((viewport - top - 540) / rh)))
   const scrollTop = Math.max(0, (picked - rows + 1) * rh)
   return { height: rows * rh, scrollTop, sheet: Math.round(viewport - top - rows * rh) }
 }

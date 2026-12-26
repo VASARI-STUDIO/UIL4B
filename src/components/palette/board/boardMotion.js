@@ -31,7 +31,7 @@ export function useBoardMotion({ colors, locked, roll, quiet, rows }) {
           const ghost = document.createElement('span')
           ghost.className = 'pal-ghost'
           ghost.setAttribute('aria-hidden', 'true')
-          ghost.style.setProperty('--was', from.colour)
+          ghost.style.setProperty('--pal-was', from.colour)
           el.prepend(ghost)
           const end = rows ? 'inset(0 0 0 100%)' : 'inset(0 0 100% 0)'
           const run = ghost.animate([{ clipPath: 'inset(0 0 0 0)' }, { clipPath: end }], { duration: 340, delay: k * step, easing: WIPE, fill: 'both' })
