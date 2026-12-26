@@ -440,6 +440,8 @@ test.describe('menus at 390', () => {
     watch(page, 'a Pro designer tinting a stop on a phone')
     await openGradientTool(page)
     const before = await stopHex(page, 1).inputValue()
+    // The strip paints the chosen stop.
+    await stopButton(page, 1).tap()
     await page.getByRole('button', { name: 'Tints', exact: true }).tap()
 
     const strip = tintStrip(page)
