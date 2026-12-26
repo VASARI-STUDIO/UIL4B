@@ -110,6 +110,10 @@ async function reachPlanStep(page) {
   await layer.locator('#ui-login-password').fill(PASSWORD)
   await layer.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(layer).toHaveAttribute('data-step', '3')
+  // The step shows as soon as the account exists; its history entry follows a few milliseconds later.
+  // Wait for that entry and for the page to settle on it, or Back and Escape act on the step before.
+  await expect(page).toHaveURL(/[?&]up=3/)
+  await page.evaluate(() => new Promise((done) => requestIdleCallback(() => requestAnimationFrame(done))))
   return { layer, cta }
 }
 
