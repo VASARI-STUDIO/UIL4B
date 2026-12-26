@@ -241,8 +241,6 @@
   .grd .grd-msg button { flex: none; min-width: 36px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-weight: 600; }
   .grd .grd-msgs .grd-keep { margin: 8px 0 0; }
 
-  .grd .grd-tune-tray { position: absolute; top: 52px; right: 0; bottom: 0; width: 356px; z-index: 20; overflow-y: auto; margin: 0; padding: 16px 32px 16px 20px; box-sizing: border-box; border-radius: 0; background: var(--ground); }
-
 [data-theme="dark"] .grd .grd-tabs button.is-on { background: color-mix(in srgb, var(--ink) 20%, var(--ground)); }
 
 @media (hover: hover) and (min-width: 768px) {
@@ -302,7 +300,6 @@
   .grd .grd-side .grd-code-text { max-height: 80px; }
   .grd .grd-side .grd-chips { grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 2px 0; }
   .grd .grd-side .grd-chips .grd-chip { width: 100%; height: 36px; border-radius: 10px; }
-  .grd .grd-tune-tray { top: auto; height: 392px; width: 50%; }
 }
 
 /* The name on a filled picture sits top left, clear of the bar under it. */

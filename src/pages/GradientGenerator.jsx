@@ -6,7 +6,6 @@ import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
 import ColorPickerPop from '../components/ColorPickerPop'
-import AngleWheel from '../components/tool/AngleWheel'
 import { TintPop, TintStrip } from '../components/tool/GradientTints'
 import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import {
@@ -803,6 +802,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const [picked, setPicked] = useState([])
   const [selMode, setSelMode] = useState(false)
   const anchorRef = useRef(0)
+  const revealRef = useRef(null)
   const stopListRef = useRef(null) // the stop list's scrolling window (see syncStopScroll)
   // Scrolls the list's own window just far enough to show row `at`.
   const showStopRow = useCallback((at, smooth) => {
@@ -1895,16 +1895,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       setPicked(run.length >= 2 ? run : [])
       if (run.length >= 2) {
         say(`${run.length} stops selected`)
-        // The window shows three rows: bring the run's first row into it, so a
-        // Shift-click from the rail does not select rows the list never shows.
-        const list = stopListRef.current
-        const row = list?.querySelector(`.grd-stop-select[data-stop="${Math.min(...run)}"]`)?.closest('.grd-stop')
-        if (list && row) {
-          const l = list.getBoundingClientRect()
-          const r = row.getBoundingClientRect()
-          if (r.top < l.top) list.scrollTop += r.top - l.top
-          else if (r.bottom > l.bottom) list.scrollTop += r.bottom - l.bottom
-        }
+        // The list brings the run's first row into view, not the row just clicked.
+        revealRef.current = { first: Math.min(...run), at: i }
       }
       return
     }
@@ -2314,7 +2306,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   }
   const stopsProps = {
         stops, points: isMesh && stops.length < 6 ? meshPoints : null, message: !!messages.message, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
-        locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, onListKey: onStopListKey, note: pickNote,
+        locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, reveal: revealRef, onListKey: onStopListKey, note: pickNote,
         HexInput: StopHexInput,
         onHex: (i, v) => updateStops(targetsFor(i), { color: v }, false),
         onPick: (i) => openPick(i, `pick-${i}`),

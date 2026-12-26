@@ -102,7 +102,7 @@ export function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend,
 }
 
 export function Stops({
-  stops, mesh, roleOf, ownName, targets, active, picked, multi, selecting, full, locked, onLockedPress, listRef, onListKey,
+  stops, mesh, roleOf, ownName, targets, active, picked, multi, selecting, full, locked, onLockedPress, listRef, reveal, onListKey,
   HexInput, onHex, onPos, onSelectRow, onHold, onHoldEnd, onRowMenu, onPick, onRemove, onAdd, onStartSelect, onEndSelect,
   onLock, note, points, message, tall, renderSwatch,
 }) {
@@ -121,7 +121,9 @@ export function Stops({
   useEffect(() => {
     const show = () => {
       const list = listRef.current
-      const row = list?.querySelector(`.grd-stop-select[data-stop="${active}"]`)?.closest('.grd-st')
+      const run = reveal?.current
+      const target = run && multi && run.at === active && picked.includes(run.first) ? run.first : active
+      const row = list?.querySelector(`.grd-stop-select[data-stop="${target}"]`)?.closest('.grd-st')
       if (!row) return
       // On a phone the sheet scrolls, not the list, under its 52 px header.
       const box = list.closest('.grd-sheet-body')
@@ -140,7 +142,7 @@ export function Stops({
     // Again after the frame: scroll snapping can put the old row back when the list resizes.
     const frame = requestAnimationFrame(show)
     return () => cancelAnimationFrame(frame)
-  }, [active, n, message, selecting, multi, listRef])
+  }, [active, n, message, selecting, multi, picked, listRef, reveal])
   const word = mesh && n < 6 ? 'Points' : 'Stops'
   const hidden = view.fit < n
   return (
