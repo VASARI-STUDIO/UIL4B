@@ -216,7 +216,7 @@ export default function Panel({
   const unchecked = (
     <>
       <p className="sav-say is-err" role="alert">Your projects couldn’t be checked, so you can’t save yet.</p>
-      <div className="sav-go"><button type="button" className="sav-btn" data-sav-focus onClick={() => retryProjects?.()}>Try again</button></div>
+      <div className="sav-go"><button type="button" className="sav-btn is-fill" data-sav-focus onClick={() => retryProjects?.()}>Try again</button></div>
     </>
   )
 

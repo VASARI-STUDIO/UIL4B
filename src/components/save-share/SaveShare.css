@@ -51,7 +51,8 @@
 .sav-pj em{padding-right:4px;font-style:normal;font-size:14px;font-weight:600}
 .sav-th{display:flex;flex:none;width:44px;height:32px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)}
 .sav-th i{flex:1}
-.sav-bone{display:block;width:60%;height:14px;border-radius:6px;background:var(--sav-row)}
+.sav-bone{display:block;width:60%;height:14px;border-radius:6px;background:var(--sav-hair)}
+div.sav-pj>.sav-th{background:var(--sav-hair);box-shadow:none}
 .sav-ask{margin:0 0 4px;padding:12px;border-radius:14px;background:var(--sav-quiet)}
 .sav-ask p{margin:0 0 12px;font-size:14px;text-wrap:balance}
 .sav-ask p b{font-weight:600}
@@ -91,5 +92,8 @@
 @media (pointer:coarse){
   .sav-mi,.sav-show,.sav-btn{min-height:44px}
   .sav-x{width:44px;height:44px}
+}
+@media (min-width:768px) and (pointer:coarse){
+  .sav .sav-new input,.sav .sav-new .sav-btn{height:44px}
 }
 @media (prefers-reduced-motion:reduce){.sav-spin{animation:none}}
