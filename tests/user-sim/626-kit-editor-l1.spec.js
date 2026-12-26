@@ -2016,3 +2016,20 @@ test('signed out with the editor open, the colours say to log in', async ({ page
   await expect(panel.getByText('Log in to change your colours.')).toBeVisible()
   await expect(panel.getByText(/once the page with them is drawn/)).toHaveCount(0)
 })
+
+for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1440, 900]]) {
+  test(`at ${width}x${height}, one Back leaves the editor for Export after an edit`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const { panel } = await setup(page, { label: 'a person who goes Back from the editor' })
+    const words = panel.getByRole('tab', { name: /^Words/ })
+    const steps = () => page.evaluate(() => window.history.length)
+    const before = await steps()
+    await panel.getByLabel(PAGE_COLOUR).fill('Zebrawood')
+    await expect(shown(page)).toHaveText('Zebrawood', { timeout: 20_000 })
+    await page.waitForTimeout(1500)
+    expect(await steps()).toBe(before)
+    await page.goBack()
+    await expect(words).toHaveCount(0)
+    await expect(panel).toBeVisible()
+  })
+}

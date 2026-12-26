@@ -3,6 +3,7 @@ import useAfter from '../../hooks/useAfter'
 import { wallLayout } from '../../utils/exportWall'
 import { SLOW_AFTER_MS } from '../../utils/exportRefusal'
 import { ScaledPage } from './KitPageSheet'
+import DrawnFrame from './DrawnFrame'
 import { BOOK_FRAME_SANDBOX, KIT_SHAPES, SITE_FRAME_SANDBOX, bookFor, samplePageUrl, sampleSiteUrl } from '../../config/exportKitMenu'
 import { bookWithLayout, pageCorners, pageOrder, sideLayout, spreadOf, wallColumns } from './kitWall'
 
@@ -190,7 +191,7 @@ export default function KitStage({ kit, own, canLive, signedIn, live, site, want
 
   const pictures = (sampleFallback || !srcDoc) && !drawing
   const frame = srcDoc && !sampleFallback && (
-    <iframe title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} srcDoc={srcDoc} tabIndex={-1} aria-hidden={one ? undefined : 'true'} style={{ width: layout.frameW, height: layout.height }} />
+    <DrawnFrame title={`${kit.name} pages, your brand`} sandbox={BOOK_FRAME_SANDBOX} doc={srcDoc} aria-hidden={one ? undefined : 'true'} style={{ width: layout.frameW, height: layout.height }} />
   )
   const turn = (d) => {
     const to = d < 0 ? spread[0] - 1 : spread[spread.length - 1] + 1
@@ -343,7 +344,9 @@ function WebFrame({ kit, doc, waiting, device, phone, offline, big, box }) {
             ? <div className="xk-none"><b>{kit.name} website</b><span>Drawing your website…</span></div>
             : !doc && offline && got !== src
             ? <div className="xk-none"><b>{kit.name} website</b><span>This needs a connection.</span></div>
-            : <iframe key={doc ? 'own' : src /* a changed address inside one frame would be a step of its own for the browser's Back */} tabIndex={-1} onLoad={() => { if (!doc && !offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} {...(doc ? { srcDoc: doc } : { src })} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
+            : doc
+            ? <DrawnFrame doc={doc} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />
+            : <iframe key={src /* a changed address inside one frame would be a step of its own for the browser's Back */} tabIndex={-1} onLoad={() => { if (!offline) setGot(src) }} title={`${kit.name} website`} sandbox={SITE_FRAME_SANDBOX} src={src} style={{ width: f.w, height: f.h, transform: `scale(${z})` }} />}
         </div>
       </div>
     </div>
