@@ -7,6 +7,7 @@
   --app: clamp(188px, 188px + (100vw - 768px) * .46, 400px);
   --art: calc(var(--app) * .5);
   --drop: 56px;
+  --head: 61px;
   box-sizing: border-box;
   padding: var(--section-y-join) var(--gutter-x) var(--section-y);
   color: var(--hm-ink);
@@ -14,14 +15,22 @@
 }
 .bm *, .bm *::before { box-sizing: border-box; }
 .bm-h { max-width: calc(1336px * var(--ws, 1)); margin: 0 auto; font-size: 60px; font-weight: 600; line-height: 1.02; letter-spacing: -.04em; text-align: center; text-wrap: balance; }
-/* A link to this section lands the heading 24px under the header, whatever the header's height, so the names
-   fit below it. The page adds 104px of its own to every landing (home-tokens.css), taken off here. */
-.spectrum.spectrum-home .bm.bm { scroll-margin-top: calc(var(--nav-clear) + 16px - 104px - var(--section-y-join)); }
+/* A link to this section lands it where it is held, with the heading clear of the header and the names below
+   it. The page adds 104px of its own to every landing (home-tokens.css), taken off here. */
+.spectrum.spectrum-home .bm.bm { scroll-margin-top: calc(var(--rest-at) - 104px - var(--section-y-join)); }
+
+/* ── held still while the names run in (useGathered.js) ──
+   The heading and the stage are one sticky box in the middle of the window under the bar, and the track
+   under it is --bm-travel longer (deferredSection.css, which is 0 wherever the box doesn't fit). */
+.bm { --whole: calc((var(--row) * 14 + 20px + var(--drop) + var(--head)) * var(--ws, 1)); --rest-at: max(var(--chrome-h) + 24px, (100vh + var(--chrome-h) - var(--whole)) / 2); }
+@supports (height: 1svh) { .bm { --rest-at: max(var(--chrome-h) + 24px, (100svh + var(--chrome-h) - var(--whole)) / 2); } }
+.bm-pin { position: sticky; top: var(--rest-at); }
+.bm-track::after { content: ""; display: block; height: var(--bm-travel, 0px); }
 
 .bm-stage { position: relative; isolation: isolate; max-width: 1336px; height: calc(var(--row) * 14 + 20px); margin: var(--drop) auto 0; }
 /* On a very wide screen the stage grows with the rest of the page; --hm-zoom is applied in home-tokens.css. */
 @media (min-width: 1920px) { .bm-stage { --hm-zoom: var(--ws, 1); } .bm-h { font-size: calc(60px * var(--ws, 1)); } }
-@media (max-width: 1023px) { .bm { --drop: 48px; } .bm-h { font-size: 44px; } }
+@media (max-width: 1023px) { .bm { --drop: 48px; --head: 45px; } .bm-h { font-size: 44px; } }
 /* Near the narrowest width the lines need the room more than the margins do. */
 @media (max-width: 899px) { .bm { --art: calc(var(--app) * .64); padding-inline: calc(24px + (100vw - 768px) * .12); } }
 /* A short screen keeps the heading and the whole picture together. */
@@ -90,15 +99,29 @@
 .bm .bm-tool:focus-visible { outline-offset: -4px; }
 
 /* ── the names run into the app ── */
-.bm-stage[data-view="going"] .bm-name.bm-name.bm-name { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); transition: transform 400ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 5ms), opacity 120ms linear calc(var(--k) * 5ms + 280ms); }
+.bm-stage[data-view="going"]:not([data-pinned]) .bm-name.bm-name.bm-name { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); transition: transform 400ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 5ms), opacity 120ms linear calc(var(--k) * 5ms + 280ms); }
 /* The lines go first, so none is left lying across a name on its way in. */
-.bm-stage[data-view="going"] .bm-lines { opacity: 0; transition: opacity 80ms linear; }
-.bm-stage[data-view="going"] .bm-app { animation: bm-gulp 280ms var(--ease) 330ms; }
+.bm-stage[data-view="going"]:not([data-pinned]) .bm-lines { opacity: 0; transition: opacity 80ms linear; }
+.bm-stage[data-view="going"]:not([data-pinned]) .bm-app { animation: bm-gulp 280ms var(--ease) 330ms; }
 @keyframes bm-gulp { 45% { transform: translate(-50%, -50%) scale(1.03); } }
 .bm-stage[data-view="app"] .bm-names { visibility: hidden; }
 /* The list comes up over the app while the app fades, so the two are never seen side by side. */
-.bm-stage[data-view="app"] .bm-app { opacity: 0; visibility: hidden; transition: opacity 100ms linear 40ms, visibility 0s 140ms; }
+.bm-stage[data-view="app"]:not([data-pinned]) .bm-app { opacity: 0; visibility: hidden; transition: opacity 100ms linear 40ms, visibility 0s 140ms; }
 .bm-stage[data-view="app"] .bm-lines { -webkit-mask-image: linear-gradient(90deg, transparent 2%, #000 16%, #000 84%, transparent 98%); mask-image: linear-gradient(90deg, transparent 2%, #000 16%, #000 84%, transparent 98%); }
+
+/* Held still, the same movements are paused and the scroll sets how much of them has run (useGathered.js): the
+   610ms the names take and then the 340ms of the list opening. */
+.bm-stage[data-pinned][data-view="going"] .bm-name.bm-name { transition: none; animation: bm-run 400ms cubic-bezier(.5, 0, .75, .4) calc(var(--k) * 5ms) both paused, bm-gone 120ms linear calc(var(--k) * 5ms + 280ms) both paused; }
+.bm-stage[data-pinned][data-view="going"] .bm-lines { animation: bm-gone 80ms linear both paused; }
+.bm-stage[data-pinned][data-view="going"] .bm-app { animation: bm-gulp 280ms var(--ease) 330ms both paused; }
+/* The page can stop anywhere, so the list is solid from its first frame and the app is gone in the same one:
+   the two are never seen through each other. */
+.bm-stage[data-pinned][data-view="app"] .bm-app { visibility: hidden; }
+.bm-stage[data-pinned][data-view="app"] .bm-win { animation: bm-grow 340ms var(--ease) 610ms both paused; }
+.bm-stage[data-pinned][data-view="app"] .bm-lines { animation: bm-in 340ms linear 610ms both paused; }
+@keyframes bm-run { to { transform: translate(var(--dx), var(--dy)) scale(.3); } }
+@keyframes bm-gone { to { opacity: 0; } }
+@keyframes bm-grow { from { transform: translate(-50%, -50%) scale(.95); } }
 
 /* ── open: every tool a link ── */
 .bm-win { width: 780px; padding: 0 28px 12px; animation: bm-open 340ms var(--ease); }
