@@ -1580,10 +1580,8 @@ export default function Settings({ toast }) {
 
   return (
     <div className="sec stg" data-phone-view={isPhone ? phoneView : undefined}>
-      {/* THE APP'S PAGE HEAD: a bar over a hairline, with the title at --fs-h2 so it
-          stays the largest heading on the page (at 15px it sat under the
-          section h2). The 40px "Make it yours." and its lede stay gone. On a
-          phone, inside a section, the bar carries the way back to the list. */}
+      {/* The page head. On a phone, inside a section, it carries the way back to the
+          list; the h1 stays in the page for screen readers. */}
       <div className="stg-bar">
         {isPhone && phoneView === 'section' && (
           <button type="button" className="stg-back" onClick={closeSection}>
@@ -1656,7 +1654,7 @@ export default function Settings({ toast }) {
                       <span className="settings-profile-avatar" aria-hidden="true">
                         {userProfile?.photoURL ? <img src={userProfile.photoURL} alt="" referrerPolicy="no-referrer" /> : initialOf(userProfile?.displayName, user?.email)}
                       </span>
-                      <span className="stg-ll">{rowValues.account}<span className="stg-lv">{user?.email}</span></span>
+                      <span className="stg-ll"><span className="sr-only">Account </span>{rowValues.account}<span className="stg-lv">{user?.email}</span></span>
                       <Chevron />
                     </>
                   ) : (
