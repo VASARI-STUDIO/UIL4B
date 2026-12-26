@@ -109,13 +109,59 @@ for (const theme of ['light', 'dark']) {
     release()
     await expect(page.locator('.page-loading')).toHaveCount(0)
     await expect.poll(async () => apart(await strip(page, 53, 1440), await strip(page, 57, 1440))).toBeLessThanOrEqual(3)
-    // With reduced motion the site gives every colour a moment's transition; the bar must not take it, or it lags a frame behind the tool.
-    expect(await page.locator('.pnav').evaluate((el) => getComputedStyle(el).transitionProperty), 'no transition on the bar').toBe('none')
     await go(page, '/create/nothing-here')
     await expect(page.locator('main h1').first()).toBeVisible()
     await expect.poll(async () => apart(await strip(page, 53, 1440), await strip(page, 57, 1440)), 'no such tool').toBeLessThanOrEqual(3)
   })
 }
+
+// With reduced motion the site gives every colour a moment's transition. The bar must not turn a frame after a tool
+// arrives, nor a frame before the page when the theme is switched.
+// MUTATION: in nav-bar.css drop the ::before/::after layers: the tool lines go red. Put transition:none!important on
+// .pnav instead: the theme line goes red.
+test('with reduced motion the bar turns in the same frame as what is under it', async ({ page }) => {
+  watch(page, 'someone who asks for less motion')
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/tools')
+  // Counts the frames where the bar's drawn colour is not the one wanted in that frame.
+  const record = (kind) => page.evaluate((what) => {
+    const seen = window.barFrames = { frames: 0, late: 0, colours: [] }
+    const probe = document.createElement('i')
+    probe.style.cssText = 'position:fixed;visibility:hidden;transition:none!important'
+    probe.style.setProperty('transition', 'none', 'important')
+    document.body.append(probe)
+    const tick = () => {
+      if (window.barFrames !== seen) return probe.remove()
+      const bar = document.querySelector('.pnav')
+      const layer = ['::after', '::before'].map((p) => getComputedStyle(bar, p)).find((s) => s.content !== 'none' && s.content !== 'normal')
+      const drawn = (layer || getComputedStyle(bar)).backgroundColor
+      const card = bar.classList.contains('is-card') && !document.querySelector('.page-loading')
+      probe.style.background = card ? 'var(--card)' : 'var(--bg-0)'
+      const wanted = what === 'theme' ? getComputedStyle(document.body).backgroundColor : getComputedStyle(probe).backgroundColor
+      seen.frames += 1
+      if (drawn !== wanted) seen.late += 1
+      if (!seen.colours.includes(drawn)) seen.colours.push(drawn)
+      requestAnimationFrame(tick)
+    }
+    tick()
+  }, kind)
+  const result = async (name) => {
+    await expect.poll(() => page.evaluate(() => window.barFrames.colours.length), { message: `${name}: the bar turned` }).toBeGreaterThan(1)
+    const { late } = await page.evaluate(() => { const r = window.barFrames; window.barFrames = null; return r })
+    expect(late, name).toBe(0)
+  }
+  await record('tool')
+  await page.locator('main a[href="/create/type-scale"]').first().click()
+  await result('a tool arrives')
+  await expect(page.locator('.page-loading')).toHaveCount(0)
+  await record('tool')
+  await page.goBack()
+  await result('back to a page')
+  await record('theme')
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark' })
+  await result('the theme is switched')
+})
 
 // MUTATION: in nav-bar.css drop the prefers-contrast rule: the dark line goes to 3.08.
 test('the current page and an open menu stay easy to read when more contrast is asked for', async ({ page }) => {

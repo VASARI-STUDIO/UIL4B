@@ -17,6 +17,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { BUTTON_ITEMS, BUTTON_ROLES } from '../../src/data/buttonLibrary.js'
 
 const FIRST_GRADIENT = GALLERY_GRADIENTS[0].name
@@ -82,6 +83,7 @@ test.describe('gradient library, phone', () => {
 })
 
 test.describe('button library', () => {
+  test.skip(isHeldRoute('/discover/buttons'), 'The Button Library is held back; these run again when it returns.')
   test.use({ viewport: { width: 1440, height: 900 } })
 
   test('every button is open signed out, a role narrows the grid, and an unmatched search can be cleared', async ({ page }) => {
@@ -155,6 +157,7 @@ test.describe('button library', () => {
 })
 
 test.describe('button library, phone', () => {
+  test.skip(isHeldRoute('/discover/buttons'), 'The Button Library is held back; these run again when it returns.')
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test('the role chips share one row and meet the 44px target', async ({ page }) => {

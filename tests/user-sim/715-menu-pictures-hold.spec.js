@@ -4,6 +4,10 @@
 // reduced-motion rules in menu-stage.css: the matching test goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
+
+// Pictures in the Discover menu: its libraries and Community.
+const IN_DISCOVER = isHeldRoute('/discover/buttons') ? 5 : 6
 
 const arrow = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name} menu"]`)
 const names = (scope) => scope.locator('.mx-tool').evaluateAll((els) => Object.fromEntries(els.map((el) => [el.dataset.rowId, el.querySelector('.mx-nm').textContent])))
@@ -126,7 +130,8 @@ test('the menus keep one picture size and one edge', async ({ page }) => {
       if (at.kit) expect(Math.abs(at.left - at.kit), `${name} at ${width}: button`).toBeLessThanOrEqual(1)
       expect(Math.round(at.lines), `${name} at ${width}: a name wraps`).toBe(1)
     }
-    expect(size.Discover / size.Tools, `${width}`).toBeLessThan(1.4)
+    // 1.4 with six to a row. Fewer share the same row, so each is wider in proportion.
+    expect(size.Discover / size.Tools, `${width}`).toBeLessThan(1.4 * 6 / IN_DISCOVER)
   }
 })
 
@@ -136,7 +141,7 @@ test('the menus are whole when first opened after the connection drops', async (
   const asked = new Set()
   page.on('requestfinished', (r) => { if (/tool-art\/.*-rest\.webp/.test(r.url())) asked.add(r.url()) })
   await go(page, '/learn')
-  await expect.poll(() => asked.size, { timeout: 15_000 }).toBeGreaterThanOrEqual(18)
+  await expect.poll(() => asked.size, { timeout: 15_000 }).toBeGreaterThanOrEqual(12 + IN_DISCOVER)
   await context.setOffline(true)
   await arrow(page, 'Tools').click()
   await expect.poll(() => page.locator('#pnav-mega .tool-art img').evaluateAll((els) => els.filter((el) => el.naturalWidth > 0).length)).toBe(14)

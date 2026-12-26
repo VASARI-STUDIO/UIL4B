@@ -62,6 +62,7 @@
 // confident fact about a page that was not there.
 import { test, expect } from './base.js'
 import { go, proLibraryArrived, watch, signIn } from './helpers.js'
+import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 
 const LANDMARKS = new Set([
   'region', 'banner', 'complementary', 'contentinfo', 'form', 'main', 'navigation', 'search',
@@ -121,12 +122,13 @@ test.describe('the Discover surfaces say what they are made of', () => {
   test('/discover fills the last row when only one door remains', async ({ page }) => {
     watch(page, 'the site owner browsing the Discover doors')
     await signIn(page, { admin: true })
+    const three = !isHeldRoute('/discover/buttons')
     for (const width of [768, 1440]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/discover')
       await arrived(page, 'Discover')
       const row = page.locator('.srf .srf-row2')
-      await expect(row.locator(':scope > .srf-door')).toHaveCount(3)
+      await expect(row.locator(':scope > .srf-door')).toHaveCount(three ? 3 : 2)
       const edges = await row.evaluate(async (el) => {
         await document.fonts.ready
         const doors = [...el.children].map((door) => door.getBoundingClientRect())
@@ -138,7 +140,8 @@ test.describe('the Discover surfaces say what they are made of', () => {
         }
       })
       // At 768 the Icon door is the lone one on the second line; at 1440 all three share a line.
-      expect(edges.rowCount, `${width}px: doors on the last line`).toBe(width === 768 ? 1 : 3)
+      // With the Button Library held back, the two left share a line at both.
+      expect(edges.rowCount, `${width}px: doors on the last line`).toBe(three ? (width === 768 ? 1 : 3) : 2)
       expect(edges.lastRight, `${width}px: the last door must reach the row's right edge`)
         .toBeCloseTo(edges.rowRight, 0)
       const collections = page.locator('.srf .srf-also--2')

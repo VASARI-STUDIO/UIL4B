@@ -6,10 +6,16 @@
 
 
 
-.pnav.pnav{--ground:var(--bg-0);background:var(--ground);border-bottom:0;transition:none!important}
+.pnav.pnav{--ground:var(--bg-0);background:var(--ground);border-bottom:0}
 .pnav.pnav.is-card{--ground:var(--card)}
 /* While a tool's code is on its way the page is still the page colour, so the bar waits with it. */
 body:has(.page-loading) .pnav.pnav.is-card{--ground:var(--bg-0)}
+/* The colour that shows is a layer: ::before for the page, ::after for a tool. Swapping them is instant, so the bar
+   turns in the same frame as the tool under it, and on a theme switch the layer turns with the page. */
+.pnav.pnav::before,.pnav.pnav.is-card::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--bg-0)}
+.pnav.pnav.is-card::after{background:var(--card)}
+.pnav.pnav.is-card::before,body:has(.page-loading) .pnav.pnav.is-card::after{content:none}
+body:has(.page-loading) .pnav.pnav.is-card::before{content:""}
 
 /* Edges: 32 at 1100 and up, 24 at 768-1099, centred inside 1680; 16 below 768. */
 /* The live build links global.css after this file, so an equal rule there would win. The third class
