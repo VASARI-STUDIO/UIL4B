@@ -75,6 +75,7 @@
 //
 // Every mutated file was restored from git and re-hashed (SHA-256); the tally
 // and the restores are in the PR body.
+import { savePanel, toProjectStep, newProjectField } from './save-panel.js'
 import { test, expect } from './base.js'
 import { go, watch, signIn, expectRendered, openProjectFromDashboard } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
@@ -100,8 +101,8 @@ const sheetOf = async (page, name) => {
  *  menu — where a project is saved since New project goes straight into the
  *  builder. */
 async function saveFromBuilder(page, name) {
-  await page.getByRole('button', { name: /^Save or share/ }).click()
-  await page.locator('.plb-savemenu').getByLabel('Project name').fill(name)
+  if (!(await savePanel(page).count())) await page.getByRole('button', { name: /^Save or share/ }).click()
+  await (await newProjectField(page)).fill(name)
   await page.keyboard.press('Enter')
 }
 
@@ -529,15 +530,16 @@ test.describe(`a new account gets all ${CAP} free slots`, () => {
       for (let i = 1; i <= CAP; i += 1) {
         await saveFromBuilder(page, `Project ${i}`)
         await expect.poll(kept, { message: `save ${i} of ${CAP} was refused — the account did not start with ${CAP} slots` }).toBe(i)
-        await expect(page.locator('[data-testid="palette-save-refusal"]')).toHaveCount(0)
+        await expect(savePanel(page).locator('.sav-go button'), 'the panel is back on its first step').toHaveText(`Saved to Project ${i}`)
+        await expect(savePanel(page).getByRole('alert')).toHaveCount(0)
       }
 
-      // And the next one is refused where it was asked for, in ProjectContext's
-      // words, with a way forward — SaveRefusal.
-      await saveFromBuilder(page, `Project ${CAP + 1}`)
-      const builderRefusal = page.locator('[data-testid="palette-save-refusal"]')
-      await expect(builderRefusal).toBeVisible()
-      await expect(builderRefusal).toContainText(`Your ${CAP} projects are saved.`)
+      // And the next one is refused where it was asked for, with a way forward:
+      // at the cap the panel offers no name field, and says why.
+      await toProjectStep(page)
+      await expect(savePanel(page).getByLabel('New project')).toHaveCount(0)
+      await expect(savePanel(page)).toContainText(`Your ${CAP} projects are saved.`)
+      await expect(savePanel(page).getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
       expect(await kept(), `the ${CAP + 1}th save must be refused, not made`).toBe(CAP)
 
       // The workspace says so, off the same array: the slot meter is full, the

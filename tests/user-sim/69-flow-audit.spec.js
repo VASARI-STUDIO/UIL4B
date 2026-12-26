@@ -61,6 +61,7 @@ import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { resolvePlanLadder, formatMoney } from '../../src/config/planLadder.js'
 import { mockThemeApi } from './export-theme-mock.js'
 import { FIRST_WINS } from '../../src/utils/firstWin.js'
+import { newProjectField } from './save-panel.js'
 
 // The palette is what "Save to my projects" opens, so the other starts on /onboarding are the rest.
 const OTHER_STARTS = FIRST_WINS.filter((w) => w.id !== 'palette')
@@ -110,8 +111,8 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       await opener.focus()
       await page.keyboard.press('Enter')
 
-      // Still keyboard-only: Tab to Save inside the menu and press it.
-      const save = page.locator('.plb-savemenu').getByRole('button', { name: 'Save', exact: true })
+      // Still keyboard-only: Tab to "Log in to save" inside the panel and press it.
+      const save = page.locator('.sav').getByRole('button', { name: 'Log in to save' })
       await expect(save, 'the save menu did not open').toBeVisible()
       await save.focus()
       await page.keyboard.press('Enter')
@@ -135,7 +136,7 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       // get focus back. The PRINCIPLE this line tests is unchanged and is still
       // the point — focus returns to whatever raised the interruption — only the
       // control that raises it has moved.
-      await expect.poll(() => focused(page), 'closing must return focus to what opened it').toMatch(/Save/)
+      await expect.poll(() => focused(page), 'closing must return focus to what opened it').toMatch(/Log in to save/)
       // …and nothing was taken away.
       expect(await page.locator('.plb-col').count()).toBeGreaterThanOrEqual(3)
       await context.close()
@@ -163,7 +164,7 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       await expect(page).toHaveURL(/\/create\/palette$/)
 
       await page.getByRole('button', { name: /^Save or share/ }).click()
-      const field = page.locator('.plb-savemenu').getByLabel('Project name')
+      const field = await newProjectField(page)
       await field.fill('Brand v1')
       await page.keyboard.press('Enter')
       await expect(page.locator('.toast.show')).toContainText('Project saved')
