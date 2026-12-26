@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import AngleWheel from './AngleWheel'
 import MenuSelect from './MenuSelect'
 import ToolIcon from './ToolIcon'
+import { TintsMore } from './GradientTints'
 import { GradientMenu } from './GradientToolbar'
 
 const BLENDS = [
@@ -223,29 +224,34 @@ function Stops({
 }
 
 function Paint({ paint }) {
-  const { line, isPro, onTints, tintsOpen, source, sourceOptions, onSource, makePalette, chips, hidden, shades, rootRef, roving } = paint
+  const { line, isPro, tab, onTab, tints, source, sourceOptions, onSource, makePalette, chips, hidden, shades, rootRef, roving } = paint
+  const onTints = tab === 'tints'
   return (
-    <section className="grd-sec grd-paint-sec" aria-label="Colours" ref={rootRef} {...roving}>
+    <section className="grd-sec grd-paint-sec" aria-label="Colours" ref={rootRef} {...(onTints ? {} : roving)}>
       <div className="grd-sech">
         <span className="grd-ptabs">
-          <span className="is-on">Colours</span>
-          <button type="button" onClick={onTints} aria-haspopup="menu" aria-expanded={tintsOpen} aria-label={isPro ? 'Tints' : 'Tints (Pro)'}>
+          <button type="button" className={onTints ? '' : 'is-on'} aria-pressed={!onTints} onClick={() => onTab('colours')}>Colours</button>
+          <button type="button" className={onTints ? 'is-on' : ''} aria-pressed={onTints} onClick={() => onTab('tints')} aria-label={isPro ? 'Tints' : 'Tints (Pro)'}>
             Tints{!isPro && <span className="grd-pro">Pro</span>}
           </button>
         </span>
         <span className="grd-grow" />
-        <MenuSelect className="grd-paint-src" ariaLabel="Colour source" value={source} options={sourceOptions} onChange={onSource} />
+        {!onTints && <MenuSelect className="grd-paint-src" ariaLabel="Colour source" value={source} options={sourceOptions} onChange={onSource} />}
       </div>
       <div className="grd-sub">
         <span id="grd-paint-status" role="status">{line}</span>
         <span className="grd-grow" />
-        {makePalette && <Link to="/create/palette">Make a palette</Link>}
+        {onTints ? !isPro && <TintsMore /> : makePalette && <Link to="/create/palette">Make a palette</Link>}
       </div>
-      <div className="grd-chips" role="group" aria-label="Palette colours">
-        {chips}
-        {hidden > 0 && <Link to="/create/palette" className="grd-chips-more">+{hidden}<span className="sr-only"> more colours in Palette</span></Link>}
-      </div>
-      {shades}
+      {onTints ? tints : (
+        <>
+          <div className="grd-chips" role="group" aria-label="Palette colours">
+            {chips}
+            {hidden > 0 && <Link to="/create/palette" className="grd-chips-more">+{hidden}<span className="sr-only"> more colours in Palette</span></Link>}
+          </div>
+          {shades}
+        </>
+      )}
     </section>
   )
 }

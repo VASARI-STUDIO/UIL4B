@@ -37,11 +37,11 @@ test('a right-button press on a handle is not the start of a drag', () => {
 })
 
 test('the tints menu locks for a free account and gates on press', () => {
-  const menu = read('src/components/tool/StopTintMenu.jsx')
-  // A free account sees every tint as a locked Pro row; pressing one gates, never applies.
-  assert.match(menu, /pro: !isPro,/)
-  assert.match(menu, /value: isPro \? t\.hex\.toUpperCase\(\) : LOCKED_HEX,/)
-  assert.match(menu, /onSelect: \(\) => \{ if \(isPro\) onApply\(t\.hex\.toUpperCase\(\), t\.label\); else onGate\(\) \}/)
+  const strip = read('src/components/tool/GradientTints.jsx')
+  // A free account sees the strip; no label carries a tint's code, and a press gates, never applies.
+  assert.match(strip, /isPro \? `Apply tint \$\{t\.label\}, \$\{t\.hex\.toUpperCase\(\)\}` : `Tint \$\{t\.label\} \(Pro\)`/)
+  assert.doesNotMatch(strip, /title=\{[^}]*t\.hex/)
+  assert.match(strip, /onClick=\{\(\) => \{ if \(isPro\) onApply\(t\.hex\.toUpperCase\(\), t\.label, tints\[5\]\.hex\); else onGate\(\) \}\}/)
   const page = read('src/pages/GradientGenerator.jsx')
   assert.match(page, /gate: 'gradient-stop-tints'/)
   assert.match(page, /onGate=\{gateTints\}/)

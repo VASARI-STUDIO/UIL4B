@@ -7,7 +7,7 @@ import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
 import ColorPickerPop from '../components/ColorPickerPop'
 import AngleWheel from '../components/tool/AngleWheel'
-import StopTintMenu from '../components/tool/StopTintMenu'
+import { TintPop, TintStrip } from '../components/tool/GradientTints'
 import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon, SlidePills,
@@ -1407,6 +1407,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // handle), the menu key, or the Tints button. Applying a tint is a Pro tool; a
   // free account sees the ramp locked and the Pro modal on a press.
   const [tintMenu, setTintMenu] = useState(null)
+  const [paintTab, setPaintTab] = useState('colours')
+  // The last applied tint: the colour its ramp was built from, and where it went.
+  const [tinted, setTinted] = useState(null)
   const closeTintMenu = useCallback(() => setTintMenu(null), [])
   const openTintMenu = useCallback((e, idx, returnTo, fromButton = false) => {
     e.preventDefault()
@@ -1426,9 +1429,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       returnTo: returnTo || e.currentTarget,
     })
   }, [selectOnly])
-  const applyTint = useCallback((hex, label) => {
+  const applyTint = useCallback((hex, label, base) => {
     if (!tintMenu) return
     updateStop(tintMenu.idx, { color: hex }, false)
+    setTinted({ base, hex, label, idx: tintMenu.idx })
     toast?.(`Tint ${label} applied to stop ${tintMenu.idx + 1}`)
   }, [tintMenu, updateStop, toast])
   const gateTints = useCallback(() => {
@@ -1499,7 +1503,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // The Random pool lives in the Random section (filters.pool). The colours on offer
   // there are the palette's, or the ten starter colours while there is no palette.
   // The pool counts from two colours up: one tick is just a mark.
-  const poolColours = useMemo(() => (chips.length ? chips : STARTER_COLOURS.map((c) => ({ hex: c.hex, label: c.name }))), [chips])
+  const poolColours = useMemo(() => (chips.length >= 2 ? chips : STARTER_COLOURS.map((c) => ({ hex: c.hex, label: c.name }))), [chips])
   const livePicks = useMemo(() => livePool(filters.pool, poolColours), [filters.pool, poolColours])
   // Colours: Palette draws from the whole palette, Picked from the ticked colours (two or
   // more). Any ignores both and rolls fresh colours.
@@ -2234,7 +2238,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     trigger?.focus()
   }
   const [moreChoice, setMoreChoice] = useState(() => readSession('vs-gradient-gen-more'))
-  const moreOpen = moreChoice ? moreChoice === '1' : !phoneBar
+  // Closed until asked for, unless something inside it is already set.
+  const [moreSet] = useState(() => !filters.types.includes(ANY) || !filters.counts.includes(ANY) || !!(isPro && (filters.use || filters.base)))
+  const moreOpen = moreChoice ? moreChoice === '1' : moreSet
   const toggleMore = () => { const next = moreOpen ? '0' : '1'; writeSession('vs-gradient-gen-more', next); setMoreChoice(next) }
   // The rail reads the stops left to right, so it is always a 90deg ramp in the
   // chosen space whatever the gradient's type — the design paints the gradient
@@ -2677,13 +2683,26 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         onLock: toggleStopLock,
       }}
       paint={{
-        line: noteNow ? noteNow.text + (noteNow.n % 2 ? '\u200b' : '') : allLocked ? 'Every colour is kept. Free one to paint it.' : multi ? `Paints ${targets.length} selected` : `Paints ${roleOf(activeStop) || 'Mid'}`,
+        line: paintTab === 'tints'
+          ? tinted && tinted.idx === activeStop && tinted.hex === (stops[activeStop] || stops[0]).color.toUpperCase()
+            ? `${roleOf(activeStop)} set to tint ${tinted.label}`
+            : multi ? `Paints ${targets.length} selected` : `Paints ${roleOf(activeStop)}`
+          : noteNow ? noteNow.text + (noteNow.n % 2 ? '\u200b' : '') : allLocked ? 'Every colour is kept. Free one to paint it.' : multi ? `Paints ${targets.length} selected` : `Paints ${roleOf(activeStop) || 'Mid'}`,
         isPro,
-        tintsOpen: !!tintMenu?.fromButton,
-        onTints: (e) => {
-          if (tintMenu?.fromButton) { closeTintMenu(); return }
-          openTintMenu(e, activeStop, e.currentTarget, true)
-        },
+        tab: paintTab,
+        onTab: setPaintTab,
+        tints: paintTab === 'tints' && (
+          <TintStrip
+            color={(stops[activeStop] || stops[0]).color}
+            base={tinted?.base}
+            isPro={isPro}
+            onApply={(hex, label, base) => {
+              updateStops(targetsFor(activeStop), { color: hex }, false)
+              setTinted({ base, hex, label, idx: activeStop })
+            }}
+            onGate={gateTints}
+          />
+        ),
         source: srcKey,
         sourceOptions,
         onSource: setPaintSrc,
@@ -3206,12 +3225,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       )}
 
       {tintMenu && stops[tintMenu.idx] && (
-        <StopTintMenu
+        <TintPop
+          title={`Tints of ${roleOf(tintMenu.idx)}`}
           color={stops[tintMenu.idx].color}
-          stopNumber={tintMenu.idx + 1}
+          base={tinted?.base}
+          isPro={isPro}
           x={tintMenu.x}
           y={tintMenu.y}
-          isPro={isPro}
           focusFirst={tintMenu.focusFirst}
           returnTo={tintMenu.returnTo}
           ignoreDownOn={tintMenu.fromButton ? tintMenu.returnTo : null}
