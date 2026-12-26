@@ -94,6 +94,8 @@ for (const b of BANDS) {
       for (const type of ['Radial', 'Conic', 'Linear']) {
         await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true }).click()
         await expect(page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: type, exact: true })).toHaveAttribute('aria-pressed', 'true')
+        // The new height lands on the frame after the click.
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
         const now = await measure()
         if (beside) expect(now, `after ${type}`).toEqual(start)
         else {
