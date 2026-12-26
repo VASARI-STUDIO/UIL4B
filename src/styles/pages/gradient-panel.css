@@ -166,7 +166,7 @@
   .grd .grd-st.is-on .grd-st-role { color: var(--ink); }
   .grd .grd-st-pos { flex: none; width: 52px; }
   .grd .grd-st-pos .grd-num { height: 32px; padding: 0 6px; border: 0; border-radius: 7px; background: none; text-align: right; }
-  .grd .grd-num:focus { background: var(--field); }
+  .grd .grd-num:focus, .grd .grd-st-hex .grd-hex:focus { background: var(--field); }
   .grd .grd-st-end { display: grid; place-items: center; flex: none; width: 28px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--t72); }
   .grd .grd-st-kept { color: var(--ink); }
   .grd button.grd-st-end { opacity: 0; }

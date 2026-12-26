@@ -57,5 +57,5 @@
 }
 @media (pointer: coarse) and (max-width: 359.98px) {
   /* Narrower hex field, so the row's own press area keeps 44. */
-  .grd.tl .grd-sheet-in .grd-st .grd-st-hex, .grd.tl .grd-sheet-in .grd-st .grd-st-hex input { width: 76px; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-hex, .grd.tl .grd-sheet-in .grd-st .grd-st-hex input { width: 76px; padding-right: 0; }
 }
