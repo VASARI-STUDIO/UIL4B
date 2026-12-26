@@ -10,6 +10,7 @@
 // allowance makes saveProject throw, which is the one way a save fails on the page.
 import { test, expect } from './base.js'
 import { go, signIn } from './helpers.js'
+import { refuseSaves } from './fixtures/refuse-saves.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { BRANDS } from '../../src/utils/onboardingKit.js'
 
@@ -40,7 +41,6 @@ const press = (page, mobile) => (mobile ? go1(page).tap() : go1(page).click())
 const isFocused = (page, selector) => page.evaluate((s) => document.activeElement === document.querySelector(s), selector)
 
 /** An un-onboarded free account that already holds the whole project allowance. */
-const AT_CAP = { projects: FREE_SAVE_LIMITS.projects }
 
 const BEATS = ['Start with your brand colour', 'Pick your fonts', 'Name your project']
 
@@ -271,7 +271,8 @@ test.describe('onboarding kit, desktop 1440', () => {
   })
 
   test('10 failed save: the alert names the fix and keeps the kit', async ({ browser }) => {
-    const { context, page } = await open(browser, DESKTOP, {}, AT_CAP)
+    const { context, page } = await open(browser, DESKTOP)
+    await refuseSaves(page)
     await hex(page).fill('#02677D')
     await toBeat(page, 3)
     await nameField(page).fill('Northside Bakery')
@@ -394,7 +395,8 @@ test.describe('onboarding kit, phone', () => {
 
   test('7 failed save at 390 and 320: role=alert, kit kept, nothing clipped', async ({ browser }) => {
     for (const size of [PHONE, NARROW]) {
-      const { context, page } = await open(browser, size, {}, AT_CAP)
+      const { context, page } = await open(browser, size)
+      await refuseSaves(page)
       await hex(page).fill('#02677D')
       await toBeat(page, 3, true)
       await nameField(page).fill('Northside Bakery')

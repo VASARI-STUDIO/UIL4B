@@ -117,6 +117,10 @@
 .ob-nx { min-height: 44px; }
 .ob-free { margin-top: 2px; font-size: .875rem; color: var(--ob-quiet); }
 .ob-free a { min-height: 28px; }
+.ob-status a { position: relative; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* A full target for a finger without stretching the line it sits in. */
+.ob-status a::after { content: ''; position: absolute; inset: -12px 0; }
+@media (hover: hover) { :is(.ob-nx, .ob-free a, .ob-use, .ob-pick, .ob-status a):hover { text-decoration-thickness: 2px; } }
 
 /* ── The preview ───────────────────────────────────────────────────────────── */
 .ob-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; min-height: 32px; flex: none; font-size: .875rem; color: var(--ob-quiet); align-content: flex-start; }
@@ -236,6 +240,11 @@
 
   .ob-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; margin: 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--v3-ground); border-top: 1px solid var(--ob-line); text-align: center; }
   .ob-pill { width: 100%; }
+  .ob[data-foot-in-page] .ob-foot { position: static; margin: 24px -16px 0; }
+  .ob[data-foot-in-page] .ob-main { padding-bottom: 24px; }
+  /* A control reached with Tab scrolls clear of the fixed button bar, with room for its focus ring. */
+  .ob :is(.ob-left, .ob-cap) :is(a, button, input) { scroll-margin-bottom: calc(var(--ob-foot-h, 96px) + 12px); }
+  .ob .ob-foot :is(a, button) { scroll-margin-bottom: 0; }
   .ob-limit { margin-top: 8px; }
   .ob-status.is-err { margin: 0 0 10px; max-width: none; text-align: left; }
 

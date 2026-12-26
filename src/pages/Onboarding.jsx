@@ -152,7 +152,7 @@ function BackButton({ onBack }) {
 
 export default function Onboarding() {
   const { user, userProfile, profileLoaded, updateProfile, loading, signupVerification, emailVerificationOwed } = useAuth()
-  const { saveProject } = useProject()
+  const { saveProject, atProjectLimit } = useProject()
   const { isPro } = useSubscription()
   const navigate = useNavigate()
   const location = useLocation()
@@ -202,6 +202,9 @@ export default function Onboarding() {
     setName(DEFAULT_PROJECT_NAME)
   }, [])
   const moveRef = useRef(0)
+  // True for a moment after moving on, so a double tap on the main button does not also press the next step's.
+  const [settling, setSettling] = useState(false)
+  const settleRef = useRef(0)
   const focusRef = useRef('[data-h1]')
   const pairToken = useRef(0)
 
@@ -223,7 +226,7 @@ export default function Onboarding() {
   useEffect(() => {
     if (!gated) (headingRef.current || document.querySelector('[data-h1]'))?.focus()
   }, [gated])
-  useEffect(() => () => { clearTimeout(debounceRef.current); clearTimeout(moveRef.current) }, [])
+  useEffect(() => () => { clearTimeout(debounceRef.current); clearTimeout(moveRef.current); clearTimeout(settleRef.current) }, [])
 
   // A profile that never answers (hard offline) gets a calm line and a retry
   // after a while, rather than a shell that waits forever.
@@ -242,6 +245,9 @@ export default function Onboarding() {
     setExiting(false)
     setRepaint(false)
     setStatus('')
+    clearTimeout(settleRef.current)
+    setSettling(!back)
+    if (!back) settleRef.current = setTimeout(() => setSettling(false), 400)
   }
 
   // Each step after the first is its own history entry, so the browser's Back
@@ -333,13 +339,24 @@ export default function Onboarding() {
     }
   }, [])
 
-  // The phone's button bar is fixed, so the page leaves its height free at the bottom.
+  // The phone's button bar is fixed, so the page leaves its height free at the bottom. With very large
+  // text it can fill much of the screen; past two fifths it joins the page instead.
   useEffect(() => {
-    const foot = rootRef.current?.querySelector('.ob-foot')
+    const root = rootRef.current
+    const foot = root?.querySelector('.ob-foot')
     if (!foot || typeof ResizeObserver === 'undefined') return undefined
-    const watcher = new ResizeObserver(() => rootRef.current?.style.setProperty('--ob-foot-h', `${foot.offsetHeight}px`))
+    const measure = () => {
+      root.style.setProperty('--ob-foot-h', `${foot.offsetHeight}px`)
+      const tall = foot.offsetHeight > window.innerHeight * 0.4
+      const joined = tall && !root.hasAttribute('data-foot-in-page')
+      root.toggleAttribute('data-foot-in-page', tall)
+      // The message that made it grow stays in view.
+      if (joined && foot.querySelector('.is-err')) foot.scrollIntoView({ block: 'end' })
+    }
+    const watcher = new ResizeObserver(measure)
     watcher.observe(foot)
-    return () => watcher.disconnect()
+    window.addEventListener('resize', measure)
+    return () => { watcher.disconnect(); window.removeEventListener('resize', measure) }
   }, [beat, gated])
 
   // The "check your inbox" line is announced by a status region that is already
@@ -563,7 +580,7 @@ export default function Onboarding() {
     try {
       saveProject(projectName, { identityName: projectName, patch: kitPatch(cols, shownPair) })
     } catch {
-      setStatus('error')
+      setStatus(atProjectLimit ? 'full' : 'error')
       return
     }
     setLeaving(true)
@@ -595,6 +612,9 @@ export default function Onboarding() {
     if (beat === 2) { forward(3); return }
     save()
   }
+
+  // A key press has no click count, and is never a double tap.
+  const pressButton = (event) => { if (!settling || event.detail === 0) press() }
 
   // Pressing the button must not take focus from the field first: the layout would move under the press.
   const keepField = (event) => { if (document.activeElement?.matches?.('.ob-hex')) event.preventDefault() }
@@ -676,10 +696,9 @@ export default function Onboarding() {
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                maxLength={7}
                 aria-invalid={bad}
                 aria-describedby="onb-help"
-                onChange={(e) => setHex(e.target.value)}
+                onChange={(e) => setHex(e.target.value.trim().slice(0, 7))}
                 onBlur={() => { if (text.trim()) setTouched(true) }}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); press() } }}
               />
@@ -743,7 +762,7 @@ export default function Onboarding() {
             </div>
           </div>
           <div className="ob-foot">
-            <button type="button" className="ob-pill" data-go="1" onMouseDown={keepField} onClick={press}>
+            <button type="button" className="ob-pill" data-go="1" aria-disabled={settling || undefined} onMouseDown={keepField} onClick={pressButton}>
               {pill}
             </button>
           </div>
@@ -803,7 +822,7 @@ export default function Onboarding() {
           </div>
           <p className={`ob-pair-help${fontFailed ? ' is-failed' : ''}`} role="status">{pairHelp}</p>
           <div className="ob-foot ob-a" style={{ '--d': '350ms' }}>
-            <button type="button" className="ob-pill" data-go="1" onClick={press}>
+            <button type="button" className="ob-pill" data-go="1" aria-disabled={settling || undefined} onClick={pressButton}>
               {pill}
             </button>
           </div>
@@ -836,8 +855,13 @@ export default function Onboarding() {
           </div>
           <div className="ob-foot">
             {errored && <p className="ob-status is-err" role="alert">Your project didn’t save. Check your connection and try again. Your choices are still here.</p>}
+            {status === 'full' && (
+              <p className="ob-status is-err" role="alert">
+                Your free account is full. <Link to="/plans">See Pro</Link> for as many projects as you like, or skip and delete one.
+              </p>
+            )}
             <p className="ob-sr" role="status">{saving ? 'Saving…' : ''}</p>
-            <button type="button" className="ob-pill" data-go="1" aria-busy={saving} onMouseDown={keepField} onClick={press}>
+            <button type="button" className="ob-pill" data-go="1" aria-busy={saving} aria-disabled={settling || undefined} onMouseDown={keepField} onClick={pressButton}>
               {pill}
             </button>
             {!isPro && <p className="ob-limit" id="onb-limit" data-testid="onboarding-free-limit">A free account keeps {FREE_SAVE_LIMITS.projects} projects.</p>}
@@ -868,9 +892,9 @@ export default function Onboarding() {
             style={{ backgroundColor: cover ? action : ground, color: cover ? fgFor(action) : ink }}
           >
             <div className="ob-spec-in">
-              <h2 className="ob-spec-h ob-a" style={{ '--d': '160ms', fontFamily: stack(shownPair.heading), fontWeight: shownPair.heading.weight }}>
+              <p className="ob-spec-h ob-a" style={{ '--d': '160ms', fontFamily: stack(shownPair.heading), fontWeight: shownPair.heading.weight }}>
                 {cover ? projectName : (sample ? sample.line : 'Headings look like this')}
-              </h2>
+              </p>
               {!cover && (
                 <p className="ob-spec-b ob-a" style={{ '--d': '220ms', fontFamily: stack(shownPair.body), fontWeight: shownPair.body.weight }}>
                   {sample ? sample.para : 'Body text looks like this, at 16 pixels. Most of your pages will use this size.'}

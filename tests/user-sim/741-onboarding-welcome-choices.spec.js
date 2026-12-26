@@ -4,6 +4,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
+import { refuseSaves } from './fixtures/refuse-saves.js'
 
 const PHONE = { width: 390, height: 664 }
 const RESUME_KEY = 'vs-resume-after-onboarding'
@@ -91,7 +92,8 @@ for (const { stash, words, lands } of [
 
 test('a save that fails says so, keeps the choices, and works when tried again', async ({ page }) => {
   watch(page, 'saving a first kit while the save is refused')
-  await open(page, { projects: FREE_SAVE_LIMITS.projects })
+  await open(page)
+  await refuseSaves(page)
   await swatch(page, '#6B3FD4').click()
   await main(page).click()
   await page.locator('[data-pair=p2]').click()
@@ -102,17 +104,89 @@ test('a save that fails says so, keeps the choices, and works when tried again',
   await expect(main(page)).toHaveText('Try again')
   await expect(page).toHaveURL(/\/onboarding$/)
   await expect(page.locator('#onb-name')).toHaveValue('Harbour kit')
-  // Make room for one more project, which is what stood in the way.
-  await page.evaluate(() => {
-    const all = JSON.parse(localStorage.getItem('vs-projects'))
-    for (const key of Object.keys(all)) all[key] = all[key].slice(1)
-    localStorage.setItem('vs-projects', JSON.stringify(all))
-  })
+  await refuseSaves(page, false)
   await main(page).click()
   await expect(page).toHaveURL(/\/create\/palette$/)
   const saved = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vs-projects'))).flat().find((p) => p.name === 'Harbour kit'))
   expect(saved?.design.palette.base).toBe('#6B3FD4')
   expect(saved?.design.fonts.heading.family).toBe('Playfair Display')
+})
+
+test('a full free account is told so, with a way to Pro and a way out, not to check its connection', async ({ page }) => {
+  watch(page, 'naming a project with no room left on the free plan')
+  await open(page, { projects: FREE_SAVE_LIMITS.projects })
+  await toLastStep(page)
+  await main(page).click()
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('Your free account is full.')
+  await expect(alert).not.toContainText('connection')
+  await expect(alert.getByRole('link', { name: 'See Pro' })).toHaveAttribute('href', '/plans')
+  await expect(main(page)).toHaveText('Save and open in Palette')
+  await expect(page.getByRole('link', { name: 'Skip to Dashboard' })).toBeVisible()
+})
+
+test('a pasted code with spaces around it is taken', async ({ page }) => {
+  watch(page, 'pasting a colour code copied with a space')
+  await open(page)
+  await field(page).fill(' #0a7f5e ')
+  await expect(field(page)).toHaveValue('#0a7f5e')
+  await expect(codes(page).first()).toHaveText('#0A7F5E')
+})
+
+for (const [width, height] of [[320, 568], [390, 600], [390, 664]]) {
+  test(`at ${width}x${height} every control reached with Tab is clear of the button bar`, async ({ page }) => {
+    watch(page, 'going through the first step with a keyboard on a small screen')
+    await page.setViewportSize({ width, height })
+    await open(page)
+    await title(page).focus()
+    const seen = []
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab')
+      const at = await page.evaluate(() => {
+        const el = document.activeElement
+        if (!el.closest('.ob-left')) return null
+        const r = el.getBoundingClientRect()
+        const bar = document.querySelector('.ob-foot')
+        return { name: el.id || el.textContent.trim() || el.getAttribute('aria-label'), hidden: !bar.contains(el) && Math.round(r.bottom - bar.getBoundingClientRect().top) }
+      })
+      if (!at) break
+      seen.push(at)
+    }
+    expect(seen.map((s) => s.name)).toContain('See what Pro adds')
+    expect(seen.filter((s) => s.hidden > 0)).toEqual([])
+  })
+}
+
+test('a double tap on the main button moves one step, not two', async ({ page }) => {
+  watch(page, 'tapping twice on Next')
+  await page.setViewportSize(PHONE)
+  await open(page)
+  await main(page).click()
+  await expect(title(page)).toHaveText('Pick your fonts')
+  const at = await main(page).boundingBox()
+  await expect(main(page)).toBeEnabled()
+  const x = at.x + at.width / 2
+  const y = at.y + 8
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(150)
+  await page.mouse.click(x, y)
+  await expect(title(page)).toHaveText('Name your project')
+  await expect(main(page)).toBeEnabled()
+  await expect(page).toHaveURL(/\/onboarding$/)
+  await expect(title(page)).toHaveText('Name your project')
+})
+
+test('at 320 with very large text a failed save puts the button bar into the page, message in view', async ({ page }) => {
+  watch(page, 'a failed save with very large text')
+  await page.setViewportSize({ width: 320, height: 664 })
+  await open(page)
+  await toLastStep(page)
+  await page.addStyleTag({ content: 'html{font-size:200%!important}' })
+  await refuseSaves(page)
+  await main(page).click()
+  await expect(page.locator('.ob-foot')).toHaveCSS('position', 'static')
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await expect(main(page)).toBeInViewport({ ratio: 1 })
 })
 
 /** Colour codes on screen that are cut off by their own box, their column or the window. */
