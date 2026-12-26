@@ -176,6 +176,8 @@
 }
 
 @media (max-width: 767px) and (max-height: 479px) {
+  /* On its side the page scrolls, so its end clears the tab bar. */
+  .grd.tl { margin-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
   .grd.tl { height: calc(100dvh - 56px); }
 }
 
