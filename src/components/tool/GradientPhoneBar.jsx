@@ -86,7 +86,7 @@ export function GradientPhoneDock({
       <button ref={shapeRef} type="button" className="grd-m grd-m--shape" aria-haspopup="dialog" aria-expanded={open === 'shape'} onClick={onShape}
         aria-label={`Shape, ${type}${turns ? ` ${angle} degrees` : ''}`}>
         <span className="grd-m-ic"><TypeIcon type={type} angle={angle} /><ToolIcon name="caret-down" size={11} /></span>
-        <span>{type}{turns ? ` ${angle}°` : ''}</span>
+        <span>{type}{turns && <span className="grd-m-deg"> {angle}°</span>}</span>
       </button>
       {fill}
       <button ref={saveRef} type="button" className="grd-m grd-dock-save" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={onSave} aria-label="Save or share">
