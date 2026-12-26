@@ -120,9 +120,11 @@
 @media (min-width: 768px) {
   .stg.stg #set-account > .settings-section-h { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stg.stg .stg-xf-in { animation: stg-xf-in .15s ease; }
-  .stg.stg .stg-xf-out { animation: stg-xf-out .15s ease forwards; }
+.stg.stg .stg-xf-in { animation: stg-xf-in .15s ease; }
+.stg.stg .stg-xf-out { animation: stg-xf-out .15s ease forwards; }
+html[data-reduced-motion="true"] .stg.stg .stg-xf-in, html[data-reduced-motion="true"] .stg.stg .stg-xf-out { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .stg.stg .stg-xf-in, html:not([data-reduced-motion="false"]) .stg.stg .stg-xf-out { animation: none; }
 }
 @keyframes stg-xf-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes stg-xf-out { from { opacity: 1; } to { opacity: 0; } }

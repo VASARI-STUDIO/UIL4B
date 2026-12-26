@@ -170,7 +170,9 @@
   .stg.stg .settings-edit-line > :is(input, .settings-suggest-wrap) { flex: none; max-width: none; }
   .stg.stg .settings-row--open :is(input:not([type="checkbox"]), textarea) { max-width: none; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .stg.stg :is(.settings-nav-item, .btn, .toggle-switch) { transition: background-color .15s ease, color .15s ease; }
-  .stg.stg .toggle-switch::after { transition: transform .15s ease; }
+.stg.stg :is(.settings-nav-item, .btn, .toggle-switch) { transition: background-color .15s ease, color .15s ease; }
+.stg.stg .toggle-switch::after { transition: transform .15s ease; }
+html[data-reduced-motion="true"] .stg.stg :is(.settings-nav-item, .btn, .toggle-switch), html[data-reduced-motion="true"] .stg.stg .toggle-switch::after { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-reduced-motion="false"]) .stg.stg :is(.settings-nav-item, .btn, .toggle-switch), html:not([data-reduced-motion="false"]) .stg.stg .toggle-switch::after { transition: none; }
 }
