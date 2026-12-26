@@ -203,10 +203,12 @@ test('with text at 200% in a short window every kit still opens whole on the scr
   for (let i = 0; i < SHOWCASE_SLOTS.length; i += 1) {
     await page.locator(`#hsc-tile-${i}`).click()
     await expect(page.locator('.hsv-top')).toBeVisible()
-    const box = await page.evaluate(() => {
+    const box = await page.evaluate(async () => {
       const all = [...document.querySelectorAll('.hsv-dlg *')]
       const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
       all.forEach((el, at) => { el.style.fontSize = `${sizes[at] * 2}px` })
+      // Sizes change through a transition, however short.
+      await new Promise((done) => { setTimeout(done, 100) })
       const parts = ['.hsv-meta', '.hsv-close', '.hsv-top'].map((s) => document.querySelector(s).getBoundingClientRect())
       return { top: Math.min(...parts.map((r) => r.top)), bottom: Math.max(...parts.map((r) => r.bottom)), page: parts[2].height, gap: parts[2].top - parts[0].bottom }
     })

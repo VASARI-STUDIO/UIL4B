@@ -392,7 +392,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   grid-template-areas:
     "count meta prev next close"
     "stage stage stage stage stage";
-  grid-template-rows: auto minmax(0, calc(var(--hsv-h) + 16px));
+  grid-template-rows: auto minmax(0, 1fr);
   align-items: center;
   column-gap: 8px;
   width: var(--hsv-w);
@@ -448,11 +448,13 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
 .hsv-next { grid-area: next; }
 .hsv-close { grid-area: close; }
 
-/* The page. The stage is its row's height; pages are centred in it at their own shape. */
+/* The page. The stage is as tall as its row allows; pages are centred in it at their own shape. */
 .hsv-stage {
   grid-area: stage;
   position: relative;
-  align-self: stretch;
+  align-self: start;
+  height: var(--hsv-h);
+  max-height: calc(100% - 16px);
   margin-top: 16px;
   touch-action: pan-y pinch-zoom;
 }
@@ -516,7 +518,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   /* The page's name goes beside the count, where it is never cut short. */
   .hsv-brand .hsv-kind { display: none; }
   .hsv-count .hsv-kind { display: inline; color: inherit; }
-  .hsv-stage { margin: 12px 0 0; }
+  .hsv-stage { align-self: stretch; height: auto; max-height: none; margin: 12px 0 0; }
 }
 
 /* Reduced motion keeps the opacity fade and drops the scale and the press. The site-wide
