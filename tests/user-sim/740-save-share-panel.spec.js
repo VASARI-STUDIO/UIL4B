@@ -195,6 +195,7 @@ test.describe('saving to the open project', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: 'vs-projects' }))
     })
     await expect(primary(page)).toHaveText('Save to a project')
+    await expect(panel(page).getByRole('status')).toContainText('Fernhill Studio was deleted somewhere else. Your palette is still here.')
   })
 
   test('the 25th tint set asks, names the oldest, and Cancel, save and Undo are exact', async ({ page }) => {
@@ -389,6 +390,18 @@ test.describe('the way out', () => {
     await expect(panel(page)).toHaveAttribute('aria-label', 'Save or share')
     await page.keyboard.press('Escape')
     await expect(panel(page)).toHaveCount(0)
+    await expect(saveButton(page)).toBeFocused()
+  })
+
+  test('on a computer Tab goes round inside the panel, both ways', async ({ page }) => {
+    await open(page)
+    const stops = panel(page).locator('button:not(:disabled), a[href], input')
+    await stops.last().focus()
+    await page.keyboard.press('Tab')
+    await expect(stops.first()).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(stops.last()).toBeFocused()
+    await page.keyboard.press('Escape')
     await expect(saveButton(page)).toBeFocused()
   })
 

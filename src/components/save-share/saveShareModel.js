@@ -33,6 +33,9 @@ export const replaceQuestion = (plan) => (plan.own
 /** This browser refused to store the save, so it is only in this tab until the account has it. */
 export const heldWords = (name) => `${name} isn’t saved in this browser yet. Keep this tab open until it reaches your account.`
 
+/** The project on offer, or being asked about, was deleted in another tab or on another device. */
+export const goneWords = (name, noun) => `${name} was deleted somewhere else. Your ${noun} is still here. Save it to a new project.`
+
 /**
  * Where the popover sits. `anchor` is the button's box. Under it with right edges level; against
  * the right of the screen when it would cover the middle of the work, or when the tool asks.

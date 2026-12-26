@@ -5,7 +5,7 @@ import { useSaveOver } from '../../contexts/SaveOverContext'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import useModalDialog from '../../hooks/useModalDialog'
 import useMediaQuery from '../../hooks/useMediaQuery'
-import { asksFirst, hasPart, heldWords, placePanel, replaceQuestion } from './saveShareModel'
+import { asksFirst, goneWords, hasPart, heldWords, placePanel, replaceQuestion } from './saveShareModel'
 import { Icon, Spinner } from './icons'
 import RowList, { CodeStep, useRowRunner } from './Rows'
 import './SaveShare.css'
@@ -48,6 +48,17 @@ export default function Panel({
   const [said, setSaid] = useState(null) // { text, warn }: why nothing was saved, or not stored yet
   const [code, setCode] = useState(null) // the row whose code is showing
 
+  // Say so when the project on offer, or the one being asked about, is deleted somewhere else.
+  const watched = projects.find((p) => p.id === asking?.id) || current
+  const watchedRef = useRef(null)
+  useEffect(() => {
+    const before = watchedRef.current
+    watchedRef.current = watched && { id: watched.id, name: watched.name }
+    if (!before || !canSaveProjects || projectsLoading || projects.some((p) => p.id === before.id)) return
+    setAsking((a) => (a?.id === before.id ? null : a))
+    setSaid({ text: goneWords(before.name, noun), warn: true })
+  }, [watched, projects, projectsLoading, canSaveProjects, noun])
+
   const goTo = (next) => {
     onName(name) // the same name, without its error
     setAsking(null)
@@ -78,6 +89,16 @@ export default function Panel({
   useEffect(() => {
     if (sheet) return undefined
     const onKey = (e) => {
+      // Tab goes round inside the panel: it sits at the end of the page, so the next stop is the top.
+      if (e.key === 'Tab' && panelRef.current?.contains(e.target)) {
+        const stops = [...panelRef.current.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]')]
+          .filter((el) => el.offsetParent !== null)
+        const first = stops[0]
+        const last = stops[stops.length - 1]
+        const to = e.shiftKey ? (e.target === first || e.target === panelRef.current) && last : e.target === last && first
+        if (to) { e.preventDefault(); to.focus() }
+        return
+      }
       if (e.key !== 'Escape' || e.defaultPrevented) return
       // A dialog on top, such as sign-in, takes Escape first.
       if (e.target instanceof Element && e.target.closest('[aria-modal="true"]')) return
@@ -272,7 +293,11 @@ export default function Panel({
     <>
       {unknown && unchecked}
       {atProjectLimit
-        ? <p className="sav-say">Your {projects.length} {projects.length === 1 ? 'project is' : 'projects are'} saved. Choose one to save to.</p>
+        ? (
+          <p className="sav-say">
+            {!note?.warn && `Your ${projects.length} ${projects.length === 1 ? 'project is' : 'projects are'} saved. `}Choose one to save to.
+          </p>
+        )
         : (
           <>
             <label className="sav-lab" htmlFor="sav-name">New project</label>
