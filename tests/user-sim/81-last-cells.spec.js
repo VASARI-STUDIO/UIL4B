@@ -247,13 +247,12 @@ test.describe('/feedback carries a return address, or says there is none', () =>
 // ─────────────────────────────────────────────────────────────────────────────
 
 test.describe('the gradient stop hex reads as a field', () => {
-  // The rebuilt screen edits the SELECTED stop in one hex field
-  // under the SELECTED STOP swatches, drawn as the design's own input: a wash
-  // ground (ink 4.5%, the header search field's, D:108) inside a hairline.
+  // Each stop row carries its own hex field. The design draws it unboxed at
+  // rest (the row is its ground) and boxes it, ground plus ring, once it has
+  // focus. Height, padding and an unclipped value hold for every row's field.
   //
-  // MUTATION: in src/styles/pages/gradient.css set `.grd .grd-hex` to
-  // `background:transparent;border:none` — every width below goes red, in
-  // both themes.
+  // MUTATION: in gradient-panel.css give `.grd .grd-st-hex .grd-hex`
+  // `padding:0` - every width below goes red, in both themes.
   for (const width of WIDTHS) {
     for (const theme of ['light', 'dark']) {
       test(`it paints a box at ${width} in ${theme}`, async ({ browser }) => {
@@ -263,33 +262,50 @@ test.describe('the gradient stop hex reads as a field', () => {
         await openGradientControls(page)
         await settled(page)
 
-        // POSITIVE CONTROL: the selected stop's field exists, so a page that
+        // POSITIVE CONTROL: one field per default stop, so a page that
         // rendered no editor cannot pass vacuously.
         const fields = page.locator('input.grd-hex')
-        await expect(fields).toHaveCount(1)
+        await expect(fields).toHaveCount(3)
 
-        const b = await fields.first().evaluate((el) => {
+        const read = (el) => {
           const cs = getComputedStyle(el)
-          const r = el.getBoundingClientRect()
           return {
             name: el.getAttribute('aria-label'),
+            padX: parseFloat(cs.paddingLeft),
+            h: +el.getBoundingClientRect().height.toFixed(1),
+            clipped: el.scrollWidth > el.clientWidth,
+            ring: cs.outlineStyle === 'none' ? 0 : parseFloat(cs.outlineWidth),
             border: parseFloat(cs.borderTopWidth),
             ground: cs.backgroundColor,
-            padX: parseFloat(cs.paddingLeft),
-            h: +r.height.toFixed(1),
-            clipped: el.scrollWidth > el.clientWidth,
           }
-        })
-        expect(b.border, `${width}/${theme}: ${b.name} has no border`).toBeGreaterThanOrEqual(1)
-        expect(b.ground, `${width}/${theme}: ${b.name} has no ground`).not.toBe('rgba(0, 0, 0, 0)')
-        expect(b.padX, `${width}/${theme}: ${b.name} has no inline padding`).toBeGreaterThan(0)
-        expect(b.h, `${width}/${theme}: ${b.name} is ${b.h}px tall`).toBeGreaterThanOrEqual(MIN_TARGET)
-        expect(b.clipped, `${width}/${theme}: ${b.name} clips its own value`).toBe(false)
+        }
+        for (const field of await fields.all()) {
+          const b = await field.evaluate(read)
+          expect(b.padX, `${width}/${theme}: ${b.name} has no inline padding`).toBeGreaterThan(0)
+          expect(b.h, `${width}/${theme}: ${b.name} is ${b.h}px tall`).toBeGreaterThanOrEqual(MIN_TARGET)
+          expect(b.clipped, `${width}/${theme}: ${b.name} clips its own value`).toBe(false)
+        }
+        await fields.first().focus()
+        await expect.poll(async () => {
+          const b = await fields.first().evaluate(read)
+          return Math.max(b.ring, b.border) >= 1
+        }, { message: `${width}/${theme}: a focused hex field paints no box` }).toBe(true)
 
         await ctx.close()
       })
     }
   }
+
+  test('a focused hex field sits on the field ground', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 390)
+    watch(page, 'designer typing a hex on a phone')
+    await go(page, '/create/gradient')
+    await openGradientControls(page)
+    const field = page.locator('input.grd-hex').first()
+    await field.focus()
+    await expect(field).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await ctx.close()
+  })
 
   // MUTATION: give `.grd .grd-hex-field` `flex: 0 0 60px` in gradient.css —
   // the field no longer holds the widest hex at 320 and this goes red.
@@ -300,8 +316,7 @@ test.describe('the gradient stop hex reads as a field', () => {
     await openGradientControls(page)
     await settled(page)
 
-    const m = await page.evaluate(() => {
-      const el = document.querySelector('input.grd-hex')
+    const all = await page.evaluate(() => [...document.querySelectorAll('input.grd-hex')].map((el) => {
       const cs = getComputedStyle(el)
       const probe = document.createElement('span')
       probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`
@@ -313,9 +328,12 @@ test.describe('the gradient stop hex reads as a field', () => {
         content: el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight),
         need: +need.toFixed(1),
       }
-    })
+    }))
+    expect(all).toHaveLength(3)
+    for (const m of all) {
     expect(m.need, 'the probe measured nothing').toBeGreaterThan(20)
     expect(m.content, `the widest hex needs ${m.need}px and the box gives ${m.content}px`).toBeGreaterThan(m.need)
+    }
     await ctx.close()
   })
 })

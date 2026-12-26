@@ -412,11 +412,10 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
     await openGradientControls(page)
     await settled(page)
 
-    // POSITIVE CONTROL: the rebuilt screen edits the SELECTED
-    // stop in one field under the swatches; a page that rendered no stop
-    // editor cannot pass.
+    // POSITIVE CONTROL: each of the three default stop rows has its own hex
+    // field; a page that rendered no stop editor cannot pass.
     const fields = page.locator('input.grd-hex')
-    await expect(fields).toHaveCount(1)
+    await expect(fields).toHaveCount(3)
     await expect(fields.first()).toBeVisible()
 
     const boxes = await page.evaluate(() => [...document.querySelectorAll('input.grd-hex')].map((el) => {
