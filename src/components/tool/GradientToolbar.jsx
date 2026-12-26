@@ -36,7 +36,7 @@ export function GradientMenu({ label, tip, buttonClass, button, items, align = '
         <span className={`grd-menu-pop grd-menu-pop--${align}`} role="menu" aria-label={label}>
           {items.map((it) => (
             <button key={it.label} type="button" tabIndex={-1} className="grd-menu-item"
-              role={it.checked == null ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.checked ?? undefined}
+              role={it.checked == null ? 'menuitem' : 'menuitemcheckbox'} aria-checked={it.checked ?? undefined} aria-keyshortcuts={it.keys}
               onClick={() => { if (it.checked == null) close(); it.onSelect() }}>
               {it.icon && <ToolIcon name={it.icon} size={16} />}
               <span>{it.label}</span>
@@ -57,8 +57,8 @@ export default function GradientToolbar({
   const navigate = useNavigate()
   const more = [
     ...(tablet ? [{ label: 'Reverse', icon: 'arrows-left-right', onSelect: onReverse }] : []),
-    { label: 'Reset', icon: 'arrow-counter-clockwise', onSelect: onReset },
-    { label: handlesHidden ? 'Show handles' : 'Hide handles', icon: 'eye', onSelect: onToggleHandles },
+    { label: handlesHidden ? 'Show handles' : 'Hide handles', icon: 'eye', keys: 'H', onSelect: onToggleHandles },
+    { label: 'Reset to the start', icon: 'arrow-counter-clockwise', onSelect: onReset },
     // No dialog mounted to answer means the feedback page takes over.
     { label: 'Send feedback', icon: 'chat-text', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
   ]
