@@ -87,7 +87,10 @@ const stopRows = (page) => page.locator('.grd-st')
 const handle = (page, n) => page.locator('.grd-rail').getByRole('slider', { name: new RegExp(`, stop ${n}, #`) })
 const chips = (page) => page.getByRole('group', { name: 'Palette colours' }).getByRole('button')
 const selCount = (page) => page.getByText(/^\d+ selected$/)
-const clearBtn = (page) => panelOf(page).or(page.getByRole('dialog', { name: 'Gradient controls' })).getByRole('button', { name: /^(Clear|Done)$/ })
+// Clear and Done sit together under the stop list while selecting.
+const underList = (page, name) => page.locator('.grd-keeprow').getByRole('button', { name, exact: true })
+const clearBtn = (page) => underList(page, 'Clear')
+const doneBtn = (page) => underList(page, 'Done')
 const randomBtn = (page) => page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Random', exact: true })
 
 // Random settings takes the panel's place (a sheet on a phone), so the stop rows are not there while it is open:
@@ -103,9 +106,15 @@ async function open(page) {
 /** The stop numbers (1-based) whose Select button is pressed. */
 const pressed = (page) => page.evaluate(() => [...document.querySelectorAll('.grd-stop-select')]
   .map((b, i) => (b.getAttribute('aria-pressed') === 'true' ? i + 1 : 0)).filter(Boolean))
-/** Each stop's hex, in list order. */
-const hexes = (page) => page.evaluate(() => [...document.querySelectorAll('.grd-stop-select')]
-  .map((b) => /#[0-9A-Fa-f]{6}/.exec(b.getAttribute('aria-label'))[0].toUpperCase()))
+/** Each stop's hex, in list order. The list is not on screen while Random settings is, so it is closed first. */
+async function hexes(page) {
+  await closeRandomSettings(page)
+  await openGradientControls(page)
+  const all = await page.evaluate(() => [...document.querySelectorAll('.grd-stop-select')]
+    .map((b) => /#[0-9A-Fa-f]{6}/.exec(b.getAttribute('aria-label'))[0].toUpperCase()))
+  expect(all.length, 'the stop list was read').toBeGreaterThanOrEqual(2) // an empty list would pass every "each colour is" check
+  return all
+}
 /** Everything the page's live regions say right now. */
 const said = (page) => page.evaluate(() => [...document.querySelectorAll('[role="status"]')].map((e) => e.textContent.trim()).filter(Boolean).join(' | '))
 
@@ -116,7 +125,13 @@ const genOf = (page) => page.locator('.grd-gen')
 /** Closes Random settings, then presses the toolbar's Random. */
 async function pressRandom(page) {
   await closeRandomSettings(page)
+  await closeGradientControls(page)
   await randomBtn(page).click()
+}
+
+async function openRandom(page) {
+  await open(page)
+  await openRandomSettings(page)
 }
 
 /** Sets the Colours row to Palette, so Random draws from the palette. */
@@ -137,7 +152,7 @@ const radio = (page, groupName, name) => radios(page, groupName).getByRole('radi
  */
 async function openSettings(page) {
   await openRandomSettings(page)
-  const toggle = genOf(page).getByRole('button', { name: /^(More|Fewer) options$/ })
+  const toggle = page.getByRole('button', { name: /^(More|Fewer) options$/ })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
   const extra = genOf(page).locator('#grd-gen-more')
   await expect(extra).toBeVisible()
@@ -266,12 +281,12 @@ test.describe('Random filters at 1440px', () => {
     expect(moved, 'with the angle lock off, twenty Randoms never moved the angle').toBe(true)
   })
 
-  test('the locks sit beside the controls they keep: a colour lock per stop row, plus one each for the selected stop position, type, angle and interpolation', async ({ page }) => {
+  test('the locks sit beside what they keep: colour and position for the chosen stop, and a menu for type, angle and blend', async ({ page }) => {
     await open(page)
-    await expect(page.locator('.grd-row--angle .grd-lock')).toHaveCount(1)
-    // + the selected stop's position, Type, Angle, Interpolation (Random draws it, so it can be kept).
-    await expect(page.locator('.grd-lock')).toHaveCount((await stopRows(page).count()) + 4)
-    await expect(page.getByRole('button', { name: /the interpolation/i }), 'one interpolation lock').toHaveCount(1)
+    await stopSelect(page, 3).click()
+    for (const name of ['Colour, keep on Random', 'Position, keep on Random']) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(1)
+    await page.getByRole('button', { name: /^Keep on Random/ }).click()
+    await expect(page.getByRole('menuitemcheckbox')).toHaveText(['Type', 'Angle', 'Colour blend'])
   })
 })
 
@@ -436,7 +451,7 @@ test.describe('Hue and Tone radio groups at 1440px', () => {
   for (const [name, labels, next] of GROUPS) {
     test(`${name}: the chosen radio is the one Tab stop, and arrows, Home and End move and choose`, async ({ page }) => {
       await seed(page, { gradient: null })
-      await open(page)
+      await openRandom(page)
       await expect(radios(page, name).getByRole('radio')).toHaveText(labels)
       const at = (n) => labels.map((_, i) => [i === n ? 0 : -1, i === n ? 'true' : 'false'])
       expect(await state(page, name), 'Any is chosen and the only Tab stop').toEqual(at(0))
@@ -464,11 +479,11 @@ test.describe('Hue and Tone radio groups at 1440px', () => {
 
     test(`${name}: Tab enters on the chosen radio and leaves for the next group`, async ({ page }) => {
       await seed(page, { gradient: null })
-      await open(page)
+      await openRandom(page)
       await radio(page, name, labels[2]).click()
       await expect(radio(page, name, labels[2])).toHaveAttribute('aria-checked', 'true')
-      // The Tab stop before Hue is the More options button in the section head; before Tone it is Hue's chosen radio (Any).
-      const before = name === 'Hue' ? genOf(page).getByRole('button', { name: /^(More|Fewer) options$/ }) : radio(page, 'Hue', 'Any')
+      // The Tab stop before Hue is the Done button at the top of Random settings; before Tone it is Hue's chosen radio (Any).
+      const before = name === 'Hue' ? page.getByRole('group', { name: 'Random settings', exact: true }).getByRole('button', { name: 'Done', exact: true }) : radio(page, 'Hue', 'Any')
       await before.focus()
       await page.keyboard.press('Tab')
       await expect(radio(page, name, labels[2]), 'Tab lands on the chosen radio, not the first').toBeFocused()
@@ -480,7 +495,7 @@ test.describe('Hue and Tone radio groups at 1440px', () => {
 
     test(`${name}: Space and Enter choose the focused radio`, async ({ page }) => {
       await seed(page, { gradient: null })
-      await open(page)
+      await openRandom(page)
       await radio(page, name, labels[1]).focus()
       await expect(radio(page, name, labels[1]), 'focus alone chooses nothing').toHaveAttribute('aria-checked', 'false')
       await page.keyboard.press('Space')
@@ -501,7 +516,7 @@ for (const w of [390, 360]) {
     test.beforeEach(async ({ page }) => { watch(page, 'a phone user narrowing what Random makes') })
 
     test('the Random section is in the panel, and More options holds Type and Stops with the tap hint', async ({ page }) => {
-      await open(page, { sheet: false })
+      await openRandom(page)
       await expect(genOf(page)).toBeVisible()
       for (const g of ['Hue', 'Tone', 'Colours']) await expect(radios(page, g)).toBeVisible()
       await expect(genOf(page).locator('#grd-gen-more'), 'closed until asked').toHaveCount(0)
@@ -514,13 +529,16 @@ for (const w of [390, 360]) {
     test('the angle lock in Shape is a 44px touch target', async ({ page }) => {
       await open(page)
       await openGeometry(page)
-      const box = await page.getByRole('button', { name: /^Keep the angle \(\d+°\) when you press Random$/ }).boundingBox()
-      expect(box.height, 'the angle lock is 44px tall').toBeGreaterThanOrEqual(44)
-      expect(box.width, 'the angle lock is 44px wide').toBeGreaterThanOrEqual(44)
+      const keep = page.getByRole('button', { name: /^Keep on Random/ })
+      const box = await keep.boundingBox()
+      expect(Math.round(box.height), 'the angle lock is 44px tall').toBeGreaterThanOrEqual(44)
+      expect(Math.round(box.width), 'the angle lock is 44px wide').toBeGreaterThanOrEqual(44)
+      await keep.click()
+      await expect(page.getByRole('menuitemcheckbox', { name: 'Angle' })).toHaveAttribute('aria-checked', 'false')
     })
 
     test('the Hue, Tone, Colours, Type and Stops options are 44px tall targets', async ({ page }) => {
-      await open(page, { sheet: false })
+      await openRandom(page)
       await openSettings(page)
       const pills = await genOf(page).locator('.tl-pill').all()
       expect(pills.length, 'Hue 4 + Tone 5 + Colours 3 + Use 5 + Type 5 + Stops 5').toBe(27)
@@ -532,7 +550,7 @@ for (const w of [390, 360]) {
 
     test('a tap adds or removes (no Shift on a phone), and Type = Radial then governs Random', async ({ page }) => {
       await seed(page, { gradient: null })
-      await open(page, { sheet: false })
+      await openRandom(page)
       const scope = await openSettings(page)
       const o = (n) => option(scope, 'Type', n)
       await o('Radial').tap()
@@ -573,11 +591,12 @@ test.describe('selecting several stops at 1440px', () => {
     await stopSelect(page, 2).click({ modifiers: ['Shift'] })
     expect(await pressed(page), 'rail 0%, 30%, 60% are stops 1, 4, 2').toEqual([1, 2, 4])
     await expect(selCount(page)).toHaveText('3 selected')
-    await expect(clearBtn(page)).toHaveText('Clear')
+    await expect(clearBtn(page)).toBeVisible()
+    await expect(doneBtn(page)).toBeVisible()
     await expect.poll(() => said(page)).toContain('3 stops selected')
     // The same three are lit on the rail, and the other two are not.
-    for (const n of [1, 2, 4]) await expect(handle(page, n)).toHaveAttribute('aria-pressed', 'true')
-    for (const n of [3, 5]) await expect(handle(page, n)).toHaveAttribute('aria-pressed', 'false')
+    for (const n of [1, 2, 4]) await expect(handle(page, n)).toHaveAccessibleName(/, selected/)
+    for (const n of [3, 5]) await expect(handle(page, n)).not.toHaveAccessibleName(/, selected/)
   })
 
   test('Shift from the rail handles ranges the same way', async ({ page }) => {
@@ -616,11 +635,15 @@ test.describe('selecting several stops at 1440px', () => {
     await expect.poll(() => said(page)).toContain('Selection cleared')
   })
 
-  test('Clear in the head row clears it too', async ({ page }) => {
+  test('Clear under the list clears it too, and so does Done', async ({ page }) => {
     await stopSelect(page, 1).click()
     await stopSelect(page, 2).click({ modifiers: ['Shift'] })
     await expect(selCount(page)).toHaveText('3 selected')
     await clearBtn(page).click()
+    await expect(selCount(page)).toHaveCount(0)
+    expect((await pressed(page)).length).toBe(1)
+    await stopSelect(page, 2).click({ modifiers: ['Shift'] })
+    await doneBtn(page).click()
     await expect(selCount(page)).toHaveCount(0)
     expect((await pressed(page)).length).toBe(1)
   })
@@ -647,16 +670,33 @@ test.describe('selecting several stops at 1440px', () => {
     await expect(selCount(page)).toHaveText('3 selected')
   })
 
-  test('the lock on a selected row locks every selected stop', async ({ page }) => {
+  test('Keep under the list keeps every selected stop, and frees them when all are kept', async ({ page }) => {
+    const toggle = (kind) => page.getByRole('button', { name: `${kind}, keep on Random`, exact: true })
+    /** Which stops keep their colour and position, read one chosen stop at a time. */
+    const kept = async () => {
+      const out = []
+      for (let n = 1; n <= 5; n++) {
+        await stopSelect(page, n).click()
+        out.push([await toggle('Colour').getAttribute('aria-pressed'), await toggle('Position').getAttribute('aria-pressed')].join(' '))
+      }
+      return out
+    }
+    const pickTwo = async () => {
+      await stopSelect(page, 1).click()
+      await stopSelect(page, 3).click({ modifiers: ['Control'] })
+    }
+    // Stop 1 is kept already: one press keeps the other selected stop too, and frees nothing.
     await stopSelect(page, 1).click()
-    await stopSelect(page, 3).click({ modifiers: ['Control'] })
-    const locks = page.locator('.grd-stop-lock')
-    await expect(locks.nth(0)).toHaveAttribute('aria-label', "Keep the 2 selected stops' colours when you press Random")
-    await locks.nth(0).click()
-    const state = () => locks.evaluateAll((els) => els.map((e) => e.getAttribute('aria-pressed')))
-    expect(await state()).toEqual(['true', 'false', 'true', 'false', 'false'])
-    await locks.nth(2).click()
-    expect(await state(), 'pressing it again unlocks both').toEqual(['false', 'false', 'false', 'false', 'false'])
+    await toggle('Colour').click()
+    await pickTwo()
+    await page.getByRole('button', { name: "Keep the 2 selected stops' colours when you press Random", exact: true }).click()
+    await clearBtn(page).click()
+    expect(await kept()).toEqual(['true false', 'false false', 'true false', 'false false', 'false false'])
+    await pickTwo()
+    await page.getByRole('button', { name: "Keep the 2 selected stops' positions when you press Random", exact: true }).click()
+    await page.getByRole('button', { name: "The 2 selected stops' colours are kept. Press to let Random change them.", exact: true }).click()
+    await clearBtn(page).click()
+    expect(await kept(), 'pressing Colour again frees both, and leaves the positions kept').toEqual(['false true', 'false false', 'false true', 'false false', 'false false'])
   })
 
   test('delete: three of five go together, and nothing is announced about a floor', async ({ page }) => {
@@ -672,11 +712,23 @@ test.describe('selecting several stops at 1440px', () => {
     await expect(selCount(page)).toHaveCount(0)
   })
 
-  test('delete: selecting all five keeps two, with the reason announced', async ({ page }) => {
+  test('delete: with all five selected, Delete is off and pressing it removes nothing', async ({ page }) => {
     await stopSelect(page, 2).click()
     await page.keyboard.press('Control+A')
     await expect(selCount(page)).toHaveText('5 selected')
-    await page.getByRole('button', { name: 'Delete', exact: true }).click()
+    const del = underList(page, 'Delete')
+    await expect(del).toHaveAttribute('aria-disabled', 'true')
+    await expect(del).toHaveAttribute('title', 'Needs two stops')
+    await del.evaluate((el) => el.click()) // Playwright will not click an aria-disabled control; a person can
+    await settle(page)
+    await expect(stopRows(page), 'a button that says it is off does not delete').toHaveCount(5)
+  })
+
+  test('the Delete key with all five selected keeps two, with the reason announced', async ({ page }) => {
+    await stopSelect(page, 2).click()
+    await page.keyboard.press('Control+A')
+    await expect(selCount(page)).toHaveText('5 selected')
+    await page.keyboard.press('Delete')
     await expect(stopRows(page), 'the floor is two stops').toHaveCount(2)
     // The first three in list order go; stops 4 and 5 stay.
     expect(await hexes(page)).toEqual(['#C6F36B', '#E0788C'])
@@ -696,7 +748,7 @@ test.describe('selecting several stops at 1440px', () => {
     await stopSelect(page, 4).click() // 30%
     await stopSelect(page, 2).click({ modifiers: ['Control'] }) // 60%
     await handle(page, 2).focus()
-    const at = async (n) => Number(/at (\d+)%/.exec(await handle(page, n).getAttribute('aria-label'))[1])
+    const at = async (n) => Number(await handle(page, n).getAttribute('aria-valuenow'))
     await page.keyboard.press('Shift+ArrowRight') // +10
     expect([await at(4), await at(2)]).toEqual([40, 70])
     await page.keyboard.press('ArrowLeft') // -1
@@ -747,44 +799,42 @@ test.describe('selecting several stops at 1440px', () => {
     expect((await pressed(page)).length).toBe(1)
   })
 
-  test('Escape inside the open colour picker closes the picker first and keeps the selection', async ({ page }) => {
+  // The picker takes the panel's place, so the stop list is back only when it closes.
+  const pickerOf = (page) => panelOf(page).getByRole('group', { name: 'Selected colours', exact: true })
+  const openPicker = async (page) => {
     await selectThree(page)
-    const trigger = page.getByRole('button', { name: 'Pick stop 1 colour' })
-    const picker = page.getByRole('dialog', { name: 'Pick stop 1 colour' })
-    await trigger.click()
-    await expect(picker).toBeVisible()
-    // The picker takes focus onto its pad; the key is pressed from inside it.
-    await expect.poll(() => picker.evaluate((el) => el.contains(document.activeElement))).toBe(true)
-    await page.keyboard.press('Escape')
-    await expect(picker).toBeHidden()
-    await expect(selCount(page), 'the first Escape only closed the picker').toHaveText('3 selected')
+    await page.getByRole('button', { name: 'Pick stop 1 colour' }).click()
+    await expect(pickerOf(page)).toBeVisible()
+    // The picker takes focus onto its pad.
+    await expect.poll(() => pickerOf(page).evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+  const stillThree = async (page) => {
+    await expect(pickerOf(page)).toHaveCount(0)
+    await expect(selCount(page), 'closing the picker kept the selection').toHaveText('3 selected')
     expect(await pressed(page)).toEqual([1, 2, 4])
+  }
+
+  test('Escape inside the open colour picker closes the picker first and keeps the selection', async ({ page }) => {
+    await openPicker(page)
+    await page.keyboard.press('Escape')
+    await stillThree(page)
     // With nothing in front of it, the next Escape is the selection's.
-    await expect(trigger).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Pick stop 1 colour' })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(selCount(page)).toHaveCount(0)
   })
 
-  test('Escape with the picker button focused and the picker open keeps the selection too', async ({ page }) => {
-    await selectThree(page)
-    const trigger = page.getByRole('button', { name: 'Pick stop 1 colour' })
-    await trigger.click()
-    await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await trigger.focus()
+  test("Escape on the picker's Done button closes the picker only", async ({ page }) => {
+    await openPicker(page)
+    await pickerOf(page).getByRole('button', { name: 'Done', exact: true }).focus()
     await page.keyboard.press('Escape')
-    await expect(selCount(page)).toHaveText('3 selected')
+    await stillThree(page)
   })
 
-  test('Escape on the row swatch picker (a portal) does not clear a selection either', async ({ page }) => {
-    await selectThree(page)
-    const swatch = page.getByRole('button', { name: 'Pick stop 1 colour' })
-    const picker = page.getByRole('dialog', { name: 'Pick stop 1 colour' })
-    await swatch.click()
-    await expect(picker).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(picker).toBeHidden()
-    await expect(selCount(page)).toHaveText('3 selected')
-    expect(await pressed(page)).toEqual([1, 2, 4])
+  test('Done closes the picker and keeps the selection', async ({ page }) => {
+    await openPicker(page)
+    await pickerOf(page).getByRole('button', { name: 'Done', exact: true }).click()
+    await stillThree(page)
   })
 
   // Shift-click ranges from the anchor. A delete moves the stops under it, so
@@ -826,7 +876,7 @@ test.describe('selecting several stops by touch at 390px', () => {
   test('a 450ms press and hold starts selecting; every tap after it adds or removes; Done ends it', async ({ page }) => {
     await longPress(page, stopSelect(page, 2))
     await expect(selCount(page)).toHaveText('1 selected')
-    await expect(clearBtn(page)).toHaveText('Done')
+    await expect(doneBtn(page)).toBeVisible()
     await expect.poll(() => said(page)).toContain('Selecting stops. Tap a stop to add or remove it.')
     await stopSelect(page, 4).tap()
     await expect(selCount(page)).toHaveText('2 selected')
@@ -834,7 +884,7 @@ test.describe('selecting several stops by touch at 390px', () => {
     expect(await pressed(page)).toEqual([2, 4, 5])
     await stopSelect(page, 4).tap()
     expect(await pressed(page)).toEqual([2, 5])
-    await clearBtn(page).tap()
+    await doneBtn(page).tap()
     await expect(selCount(page)).toHaveCount(0)
     // Out of selection mode a tap is a plain select again.
     await stopSelect(page, 3).tap()
@@ -859,14 +909,14 @@ test.describe('selecting several stops by touch at 390px', () => {
     }
     expect(await coarse(), 'the pointer reads fine').toBe(false)
     await expect(selCount(page), 'and the mode is still on').toHaveText('1 selected')
-    await expect(clearBtn(page)).toHaveText('Done')
+    await expect(doneBtn(page)).toBeVisible()
     await stopSelect(page, 4).tap()
     await expect(selCount(page)).toHaveText('2 selected')
     await stopSelect(page, 5).tap()
     expect(await pressed(page)).toEqual([2, 4, 5])
     await stopSelect(page, 4).tap()
     expect(await pressed(page)).toEqual([2, 5])
-    await clearBtn(page).tap()
+    await doneBtn(page).tap()
     await expect(selCount(page)).toHaveCount(0)
     await stopSelect(page, 3).tap()
     expect(await pressed(page), 'out of the mode a tap selects one again').toEqual([3])
@@ -903,14 +953,19 @@ const FILTER_KEY = 'vs-gradient-shuffle-filters'
 const NEEDS = 'Needs a palette with two or more colours'
 const anyRadio = (page) => radio(page, 'Colours', 'Any')
 const paletteRadio = (page) => radio(page, 'Colours', 'Palette')
-const pickRadio = (page) => radios(page, 'Colours').getByRole('radio', { name: /^(Pick…|\d+ picked)$/ })
+const pickRadio = (page) => radio(page, 'Colours', 'Pick')
 const checklist = (page) => genOf(page).getByRole('group', { name: 'Colours to shuffle from' })
+const poolLine = (page) => checklist(page).locator('.grd-pool-count')
+const FEW = 'Tick two or more colours.'
+const uses = (n) => `${n} picked. Random uses these.`
 const tick = (page, name) => checklist(page).getByRole('checkbox', { name })
 const ticked = (page) => checklist(page).getByRole('checkbox').evaluateAll((els) => els.filter((e) => e.checked).length)
 const storedPool = (page) => page.evaluate((k) => JSON.parse(sessionStorage.getItem(k) || 'null')?.pool ?? [], FILTER_KEY)
 const checked = (loc) => expect(loc).toHaveAttribute('aria-checked', 'true')
 const unchecked = (loc) => expect(loc).toHaveAttribute('aria-checked', 'false')
-const isNarrowed = (page) => randomBtn(page).evaluate((el) => el.classList.contains('is-narrowed'))
+// A narrowed Random is named and dotted on the settings button beside it.
+const narrowedDot = (page) => page.locator('[aria-label="Random settings, on"] .grd-bar-dot')
+const isNarrowed = async (page) => (await page.locator('[aria-label="Random settings, on"]').count()) > 0
 
 test.describe('chips and the Colours row at 1440px', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
@@ -934,11 +989,11 @@ test.describe('Colours: Pick… at 1440px', () => {
   test.beforeEach(async ({ page }) => {
     watch(page, 'a designer rolling from a few chosen colours')
     await seed(page, { gradient: null })
-    await open(page)
+    await openRandom(page)
   })
 
-  test('the row offers Any (chosen), Palette and Pick…, and no checklist until Pick… is pressed', async ({ page }) => {
-    await expect(radios(page, 'Colours').getByRole('radio')).toHaveText(['Any', 'Palette', 'Pick…'])
+  test('the row offers Any (chosen), Palette and Pick, and no checklist until Pick is pressed', async ({ page }) => {
+    await expect(radios(page, 'Colours').getByRole('radio')).toHaveText(['Any', 'Palette', 'Pick'])
     await checked(anyRadio(page))
     await unchecked(paletteRadio(page))
     await unchecked(pickRadio(page))
@@ -948,21 +1003,22 @@ test.describe('Colours: Pick… at 1440px', () => {
     await expect(checklist(page)).toBeVisible()
     await expect(checklist(page).getByRole('checkbox')).toHaveCount(13)
     expect(await ticked(page), 'nothing is ticked yet').toBe(0)
-    await expect(checklist(page)).toContainText('Tick two or more colours.')
+    await expect(checklist(page)).toContainText(FEW)
   })
 
   test('ticking three colours makes Random use only those, and says so', async ({ page }) => {
     // With no gradient of its own the page starts from the palette's first four colours (76d8b6b28),
     // which include A, so "a tick is not a press" now means the stops stay as they were.
     const before = await hexes(page)
+    await openRandomSettings(page)
     await pickRadio(page).click()
     await tick(page, 'Neutral 500').check()
-    await expect(checklist(page)).toContainText('Tick two or more colours.')
-    await expect(pickRadio(page), 'one tick is a mark, not yet a pool').toHaveText('Pick…')
+    await expect(checklist(page)).toContainText(FEW)
+    await expect(poolLine(page), 'one tick is a mark, not yet a pool').toHaveText(FEW)
     await tick(page, 'Colour 8 500').check()
     await tick(page, 'Colour 11 500').check()
-    await expect(checklist(page)).toContainText('Random uses 3 colours.')
-    await expect(pickRadio(page)).toHaveText('3 picked')
+    await expect(checklist(page)).toContainText(uses(3))
+    await expect(poolLine(page)).toHaveText(uses(3))
     expect(await storedPool(page)).toEqual([A, B, C])
     // A tick is not a press: no stop took a colour.
     expect(await hexes(page)).toEqual(before)
@@ -973,7 +1029,7 @@ test.describe('Colours: Pick… at 1440px', () => {
       for (const h of await hexes(page)) { seen.add(h); expect([A, B, C], `Random ${i + 1}`).toContain(h) }
     }
     expect(seen.size, 'it really draws from the three, not one of them').toBeGreaterThan(1)
-    await expect(page.locator('.toast.show')).toContainText('Random gradient from 3 picked colours')
+    await expect(page.locator('.grd-msg')).toContainText('Random gradient from 3 picked colours')
   })
 
   test('Random reads narrowed once a colour source is chosen, and not while Colours is Any', async ({ page }) => {
@@ -988,23 +1044,21 @@ test.describe('Colours: Pick… at 1440px', () => {
     expect(await isNarrowed(page), 'two ticks').toBe(true)
   })
 
-  test('Pick… with one ticked colour shows no narrowed dot, and with two it does', async ({ page }) => {
-    // The dot is the Random icon's ::after: drawn (content "") only on `.is-narrowed`.
-    const dot = () => randomBtn(page).evaluate((el) => getComputedStyle(el, '::after').content)
-    expect(await dot(), 'POSITIVE CONTROL: nothing narrows yet, so no dot').not.toBe('""')
+  test('Pick with one ticked colour shows no narrowed dot, and with two it does', async ({ page }) => {
+    await expect(narrowedDot(page), 'POSITIVE CONTROL: nothing narrows yet, so no dot').toHaveCount(0)
     await pickRadio(page).click()
     await tick(page, 'Neutral 500').check()
-    await expect(pickRadio(page), 'one tick is a mark, not a pool').toHaveText('Pick…')
+    await expect(poolLine(page), 'one tick is a mark, not a pool').toHaveText(FEW)
     expect(await isNarrowed(page), 'one tick').toBe(false)
-    expect(await dot(), 'one tick: no dot').not.toBe('""')
+    await expect(narrowedDot(page), 'one tick: no dot').toHaveCount(0)
     await tick(page, 'Colour 8 500').check()
-    await expect(pickRadio(page)).toHaveText('2 picked')
+    await expect(poolLine(page)).toHaveText(uses(2))
     expect(await isNarrowed(page), 'two ticks').toBe(true)
-    expect(await dot(), 'two ticks: the dot is drawn').toBe('""')
+    await expect(narrowedDot(page), 'two ticks: the dot is drawn').toBeVisible()
     await tick(page, 'Colour 8 500').uncheck()
-    await expect(pickRadio(page)).toHaveText('Pick…')
+    await expect(poolLine(page)).toHaveText(FEW)
     expect(await isNarrowed(page), 'back to one tick').toBe(false)
-    expect(await dot(), 'back to one tick: the dot goes').not.toBe('""')
+    await expect(narrowedDot(page), 'back to one tick: the dot goes').toHaveCount(0)
   })
 
   test('Colours: Palette draws every colour from the palette', async ({ page }) => {
@@ -1017,7 +1071,7 @@ test.describe('Colours: Pick… at 1440px', () => {
       for (const h of await hexes(page)) { seen.add(h); expect(THIRTEEN, `Random ${i + 1}`).toContain(h) }
     }
     expect(seen.size, 'it uses more than a couple of the thirteen').toBeGreaterThan(3)
-    await expect(page.locator('.toast.show')).toContainText('Random gradient from your palette')
+    await expect(page.locator('.grd-msg')).toContainText('Random gradient from your palette')
   })
 
   test('Colours: Any rolls fresh colours again, and closes the checklist', async ({ page }) => {
@@ -1041,8 +1095,8 @@ test.describe('Colours: Pick… at 1440px', () => {
     await tick(page, 'Neutral 500').check()
     await tick(page, 'Colour 8 500').check()
     await tick(page, 'Colour 8 500').uncheck()
-    await expect(checklist(page)).toContainText('Tick two or more colours.')
-    await expect(pickRadio(page)).toHaveText('Pick…')
+    await expect(checklist(page)).toContainText(FEW)
+    await expect(poolLine(page)).toHaveText(FEW)
     expect(await storedPool(page)).toEqual([A])
     const outside = []
     for (let i = 0; i < 10; i++) {
@@ -1052,16 +1106,18 @@ test.describe('Colours: Pick… at 1440px', () => {
     expect(outside.length, 'one tick is not a pool').toBeGreaterThan(0)
   })
 
-  test('pressing the "N picked" radio again closes the checklist, and pressing it once more opens it with the ticks kept', async ({ page }) => {
+  test('pressing Pick again leaves the checklist open, and coming back from Any keeps the ticks', async ({ page }) => {
     await pickRadio(page).click()
     await tick(page, 'Neutral 500').check()
     await tick(page, 'Colour 8 500').check()
     await pickRadio(page).click()
+    await expect(checklist(page)).toBeVisible()
+    await anyRadio(page).click()
     await expect(checklist(page)).toHaveCount(0)
     await pickRadio(page).click()
-    await expect(checklist(page)).toBeVisible()
     await expect(tick(page, 'Neutral 500')).toBeChecked()
     await expect(tick(page, 'Colour 8 500')).toBeChecked()
+    expect(await storedPool(page)).toEqual([A, B])
   })
 
   test('the pool survives a reload', async ({ page }) => {
@@ -1070,10 +1126,10 @@ test.describe('Colours: Pick… at 1440px', () => {
     await tick(page, 'Colour 8 500').check()
     await page.reload()
     await expect(panelOf(page)).toBeVisible()
-    await expect(pickRadio(page)).toHaveText('2 picked')
+    await openRandomSettings(page)
+    await expect(poolLine(page)).toHaveText(uses(2))
     await checked(pickRadio(page))
     expect(await isNarrowed(page)).toBe(true)
-    await pickRadio(page).click()
     await expect(tick(page, 'Neutral 500')).toBeChecked()
     await expect(tick(page, 'Colour 8 500')).toBeChecked()
     await expect(tick(page, 'Primary 500')).not.toBeChecked()
@@ -1091,7 +1147,7 @@ for (const [label, use] of [
     test('the checklist sits inside the Random section, in view, with every palette colour on offer', async ({ page }) => {
       watch(page, 'someone choosing the colours Random draws from')
       await seed(page, { gradient: null })
-      await open(page, { sheet: false })
+      await openRandom(page)
       await expect(checklist(page)).toHaveCount(0)
       await pickRadio(page).click()
       await expect(checklist(page)).toBeVisible()
@@ -1114,12 +1170,13 @@ test.describe('Colours: Pick… · picks the palette no longer holds', () => {
     await open(page)
     // POSITIVE CONTROL: the stored pool still has both before anything is touched.
     expect(await storedPool(page)).toEqual([A, GONE])
-    await expect(pickRadio(page), 'one live pick is not yet a pool').toHaveText('Pick…')
-    await pickRadio(page).click()
+    await openRandomSettings(page)
+    await checked(pickRadio(page))
+    await expect(poolLine(page), 'one live pick is not yet a pool').toHaveText(FEW)
     await expect(checklist(page)).toBeVisible()
     await tick(page, 'Colour 8 500').check()
     expect(await storedPool(page), 'the stale pick is still stored beside the new one').toEqual([A, GONE, B])
-    await expect(pickRadio(page)).toHaveText('2 picked')
+    await expect(poolLine(page)).toHaveText(uses(2))
     await tick(page, 'Colour 8 500').uncheck()
     expect(await storedPool(page), 'unticking takes out only the colour unticked').toEqual([A, GONE])
   })
@@ -1134,10 +1191,14 @@ test.describe('a filters entry saved by an earlier version', () => {
       if (!sessionStorage.getItem(k)) sessionStorage.setItem(k, JSON.stringify({ types: ['Radial'], counts: ['Any'], keepAngle: true }))
     }, FILTER_KEY)
     await seed(page, { gradient: null })
-    await open(page)
+    await openRandom(page)
     await checked(anyRadio(page))
-    await expect(pickRadio(page)).toHaveText('Pick…')
-    await expect(page.getByRole('button', { name: /^The angle \(\d+°\) is kept/ }), 'keepAngle: true became the angle lock').toHaveAttribute('aria-pressed', 'true')
+    await pickRadio(page).click()
+    await expect(poolLine(page)).toHaveText(FEW)
+    expect(await ticked(page), 'the pool is empty').toBe(0)
+    await anyRadio(page).click()
+    await closeRandomSettings(page)
+    await expect(page.getByRole('button', { name: /^Keep on Random: angle/ }), 'keepAngle: true became the angle lock').toBeVisible()
     const scope = await openSettings(page)
     await on(option(scope, 'Type', 'Radial'))
     expect(await isNarrowed(page), 'narrowed by its type, not by a pool').toBe(true)
@@ -1150,7 +1211,7 @@ test.describe('a filters entry saved by an earlier version', () => {
       if (!sessionStorage.getItem(k)) sessionStorage.setItem(k, JSON.stringify({ types: ['Any'], counts: ['Any'], pool: ['#123456', 'red', 42, '#2f6bff'] }))
     }, FILTER_KEY)
     await seed(page, { gradient: null })
-    await open(page)
+    await openRandom(page)
     // '#2f6bff' is lower case, so it is dropped as unusable; '#123456' is valid but not in the palette.
     // Nothing narrows, and nothing is ticked when the checklist opens.
     expect(await isNarrowed(page)).toBe(false)
@@ -1168,15 +1229,15 @@ test.describe('Colours without a full palette', () => {
   test('with no palette the ten starter colours stand in, Palette is unavailable, and two ticks make Random use them', async ({ page }) => {
     watch(page, 'someone with no palette rolling from starter colours')
     await seed(page, { palette: [], gradient: null })
-    await open(page)
+    await openRandom(page)
     await expect(paletteRadio(page)).toHaveAttribute('aria-disabled', 'true')
     await expect(paletteRadio(page)).toHaveAccessibleDescription(NEEDS)
     await pickRadio(page).click()
     await expect(checklist(page).getByRole('checkbox')).toHaveCount(10)
     await tick(page, 'Starter blue').check()
     await tick(page, 'Starter paper').check()
-    await expect(checklist(page)).toContainText('Random uses 2 colours.')
-    await expect(pickRadio(page)).toHaveText('2 picked')
+    await expect(checklist(page)).toContainText(uses(2))
+    await expect(poolLine(page)).toHaveText(uses(2))
     const STARTERS = ['#2F6BFF', '#F7F7F4']
     for (let i = 0; i < 8; i++) {
       await pressRandom(page)
@@ -1187,12 +1248,12 @@ test.describe('Colours without a full palette', () => {
   test('with one palette colour, Palette is unavailable and says why', async ({ page }) => {
     watch(page, 'someone with a one-colour palette')
     await seed(page, { palette: [THIRTEEN[0]], gradient: null })
-    await open(page)
+    await openRandom(page)
     await expect(paletteRadio(page)).toHaveAttribute('aria-disabled', 'true')
     await expect(paletteRadio(page)).toHaveAccessibleDescription(NEEDS)
     // Playwright will not click an aria-disabled control, so the press is made in the page.
     await paletteRadio(page).evaluate((el) => el.click())
-    await expect(page.locator('.toast.show')).toContainText(NEEDS)
+    await expect(page.locator('.grd-msg')).toContainText(NEEDS)
     await unchecked(paletteRadio(page))
     await checked(anyRadio(page))
     expect(await isNarrowed(page)).toBe(false)
@@ -1205,19 +1266,21 @@ test.describe('Colours: Pick… by touch at 390px', () => {
   test('ticks make the pool; rows are 44px; the chips only paint', async ({ page }) => {
     watch(page, 'a phone user picking colours for Random')
     await seed(page, { gradient: null })
-    await open(page, { sheet: false })
+    await openRandom(page)
     await pickRadio(page).tap()
     await tick(page, 'Neutral 500').check()
     await tick(page, 'Colour 8 500').check()
-    await expect(checklist(page)).toContainText('Random uses 2 colours.')
+    await expect(checklist(page)).toContainText(uses(2))
     const rows = await checklist(page).locator('.grd-pool-opt').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
     expect(Math.min(...rows), 'tick rows are at least 44px').toBeGreaterThanOrEqual(44)
     expect(await storedPool(page)).toEqual([A, B])
-    // The chips are in the Controls sheet, which makes the Random tray inert, so it opens after the ticks.
+    // The chips are in the Stops sheet, so Random settings closes first.
+    await closeRandomSettings(page)
     await openGradientControls(page)
     // A long press on a chip marks nothing for Random; a tap sets the stop.
-    // Touch draws five of the thirteen as chips, with a "+8 more" link after them.
-    await expect(chips(page)).toHaveCount(5)
+    // Nine of the thirteen are chips, with a "+4" cell to Palette after them.
+    await expect(chips(page)).toHaveCount(9)
+    await expect(page.locator('.grd-chips-more')).toHaveText('+4 more colours in Palette')
     await longPress(page, chips(page).nth(4))
     await expect(chips(page).nth(4)).not.toHaveAttribute('aria-label', /picked for shuffle/)
     await chips(page).nth(4).tap()
@@ -1231,31 +1294,33 @@ test.describe('Colours: Pick… by touch at 390px', () => {
 // them is the person asking the section to grow, and everything after that must
 // leave every height where it was.
 
-const SHAPE = ['page', 'panel', 'main', 'gen', 'paint', 'window']
+// The heights that must not move. Random settings and the stop list take turns in the same place (two sheets
+// on a phone), so each is compared with itself; the page, and from 768 the panel and picture, with every reading.
 async function shapeOf(page) {
   return page.evaluate(() => {
     const h = (sel) => { const e = document.querySelector(sel); return e ? Math.round(e.getBoundingClientRect().height * 100) / 100 : null }
-    return { page: document.documentElement.scrollHeight, panel: h('.tl-panel'), main: h('.tl-main'), gen: h('.grd-gen'), paint: h('.grd-paint'), window: h('.grd-stops') }
+    const sheet = h('.grd-sheet')
+    const on = document.querySelector('.grd-gen') ? 'random' : 'stops'
+    const whole = { page: document.documentElement.scrollHeight, ...(sheet == null ? { panel: h('.grd-side'), picture: h('.grd-canvas') } : {}) }
+    const part = on === 'random' ? { gen: h('.grd-gen') } : { paint: h('.grd-paint-sec'), list: h('.grd-lst') }
+    if (sheet != null && on === 'stops') Object.assign(part, { sheet, picture: h('.grd-canvas') })
+    return { on, whole, part }
   })
 }
 function ledger(page) {
   const rows = []
   return {
-    // Measured with the Controls sheet open (the panel and the stop window live in it on a phone), then left as found.
     async mark(step) {
-      const wasOpen = (await page.locator('.grd-sheet').count()) > 0
-      // Opening the sheet collapses the Random tray on a phone, so put it back as it was after the reading.
-      const trayWas = await page.locator('.grd-tune-tray').isVisible()
-      await openGradientControls(page)
       await settle(page)
       rows.push({ step, ...(await shapeOf(page)) })
-      if (!wasOpen) await closeGradientControls(page)
-      if (!wasOpen && trayWas) await openRandomSettings(page)
     },
     get count() { return rows.length },
     drift() {
-      const [first, ...rest] = rows
-      return rest.flatMap((r) => SHAPE.filter((k) => r[k] !== first[k]).map((k) => `${r.step}: ${k} is ${r[k]}px, was ${first[k]}px at "${first.step}"`))
+      const first = {}
+      return rows.flatMap((r) => [...Object.entries(r.whole), ...Object.entries(r.part).map(([k, v]) => [`${r.on} ${k}`, v])].flatMap(([k, v]) => {
+        if (!first[k]) { first[k] = { v, step: r.step }; return [] }
+        return first[k].v === v ? [] : [`${r.step}: ${k} is ${v}px, was ${first[k].v}px at "${first[k].step}"`]
+      }))
     },
   }
 }
@@ -1266,7 +1331,7 @@ test.describe('the page does not move at 1440px', () => {
   test('filters, selecting, bulk edits, picks and Random change every height by 0px', async ({ page }) => {
     watch(page, 'a designer using every new control')
     await seed(page)
-    await open(page)
+    await openRandom(page)
     const scope = await openSettings(page)
     await pickRadio(page).click()
     await expect(checklist(page)).toBeVisible()
@@ -1278,25 +1343,24 @@ test.describe('the page does not move at 1440px', () => {
     await radio(page, 'Hue', 'Warm').click(); await l.mark('Hue = Warm')
     await radio(page, 'Tone', 'Vivid').click(); await l.mark('Tone = Vivid')
     await radio(page, 'Hue', 'Any').click(); await radio(page, 'Tone', 'Any').click(); await l.mark('Hue and Tone back to Any')
-    await page.getByRole('button', { name: /^Keep the angle \(\d+°\) when you press Random$/ }).evaluate((el) => el.click()); await l.mark('angle lock on')
 
+    await closeRandomSettings(page); await l.mark('the stop list')
+    await keepAngle(page); await l.mark('angle kept')
     await stopSelect(page, 1).click()
-    await stopSelect(page, 2).click({ modifiers: ['Shift'] }); await l.mark('3 stops selected (head row shows N selected)')
+    await stopSelect(page, 2).click({ modifiers: ['Shift'] }); await l.mark('3 stops selected')
     await chips(page).nth(1).click(); await l.mark('bulk colour')
-    // A stop lock adds a line to the Stops filter ("Locked stops keep the count at 5.") while it is on, so the
-    // section is measured again once the lock is off: the lock and the unlock together leave every height as it was.
-    await page.locator('.grd-stop-lock').first().click()
-    await expect(page.locator('.grd-stop-lock').first()).toHaveAttribute('aria-pressed', 'true')
-    await page.locator('.grd-stop-lock').first().click(); await l.mark('bulk lock, then unlock')
+    await page.getByRole('button', { name: "Keep the 3 selected stops' colours when you press Random", exact: true }).click(); await l.mark('bulk keep')
+    await page.getByRole('button', { name: /^The 3 selected stops' colours are kept/ }).click(); await l.mark('bulk free')
     await page.keyboard.press('Control+A'); await l.mark('all selected')
     await page.keyboard.press('Escape'); await l.mark('selection cleared')
 
+    await openRandomSettings(page); await l.mark('back in Random settings')
     await tick(page, 'Neutral 500').check(); await l.mark('one tick')
-    await tick(page, 'Colour 8 500').check(); await l.mark('two ticks (the row reads 2 picked)')
+    await tick(page, 'Colour 8 500').check(); await l.mark('two ticks')
     await pressRandom(page); await l.mark('Random from 2 picks')
     await stopSelect(page, 1).click(); await page.keyboard.press('Control+A')
-    await page.getByRole('button', { name: 'Delete', exact: true }).click(); await l.mark('bulk delete down to the floor')
-    expect(l.count).toBe(16)
+    await page.keyboard.press('Delete'); await expect(stopRows(page)).toHaveCount(2); await l.mark('bulk delete down to the floor')
+    expect(l.count).toBe(19)
     expect(l.drift(), l.drift().join('\n')).toEqual([])
   })
 })
@@ -1307,7 +1371,7 @@ test.describe('the page does not move at 390px (touch)', () => {
   test('filters, a long-press selection, chip picks and ticks change every height by 0px', async ({ page }) => {
     watch(page, 'a phone user using every new control')
     await seed(page)
-    await open(page, { sheet: false })
+    await openRandom(page)
     const scope = await openSettings(page)
     await pickRadio(page).tap()
     await expect(checklist(page)).toBeVisible()
@@ -1319,23 +1383,19 @@ test.describe('the page does not move at 390px (touch)', () => {
     await radio(page, 'Hue', 'Warm').tap(); await l.mark('Hue = Warm')
     await radio(page, 'Tone', 'Vivid').tap(); await l.mark('Tone = Vivid')
 
-    // The stop rows and chips are in the Controls sheet; the tray is inert while it is open.
-    await openGradientControls(page)
-    await longPress(page, stopSelect(page, 2)); await l.mark('selection mode (Done in the head row)')
+    await closeRandomSettings(page)
+    await openGradientControls(page); await l.mark('the Stops sheet')
+    await longPress(page, stopSelect(page, 2)); await expect(selCount(page)).toHaveText('1 selected'); await l.mark('selection mode')
     await stopSelect(page, 4).tap(); await l.mark('two selected')
     await chips(page).nth(1).tap(); await l.mark('bulk colour')
-    await clearBtn(page).tap(); await l.mark('Done')
-    await closeGradientControls(page)
-    // Opening the sheet collapsed the Random tray (it stays collapsed on close); open it for the ticks.
-    await openRandomSettings(page)
-    if (!(await checklist(page).isVisible())) await pickRadio(page).tap()
-    await expect(checklist(page)).toBeVisible()
+    await doneBtn(page).tap(); await l.mark('Done')
 
+    await openRandomSettings(page)
+    await expect(checklist(page)).toBeVisible()
+    await l.mark('back in Random settings')
     await tick(page, 'Neutral 500').check(); await l.mark('one tick')
-    // The reading above opened the sheet, which collapsed the tray and its checklist; bring them back.
-    if (!(await checklist(page).isVisible())) await pickRadio(page).tap()
     await tick(page, 'Colour 8 500').check(); await l.mark('two ticks')
-    expect(l.count).toBe(11)
+    expect(l.count).toBe(13)
     expect(l.drift(), l.drift().join('\n')).toEqual([])
   })
 })
