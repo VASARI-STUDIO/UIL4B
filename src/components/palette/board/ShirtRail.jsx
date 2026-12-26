@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { drawRail, loadRail, makeRail } from './shirtRail'
+import { drawRail, loadRail, makeRail } from './railDrawing'
 
 // The campaign's shirt rail in the board's colours. It fills whatever box it is
 // given; `page` is how wide the scene is inside that box. Pictures load after

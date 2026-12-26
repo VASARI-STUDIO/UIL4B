@@ -3608,7 +3608,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       const counts = [1, 2, 3, 4].filter(n => n <= HARD_MAX - colors.length)
       return (
         <BoardMenu label="Insert colours" width={232} anchor={columnRefs.current[i + 1]?.querySelector('.pal-gap')} onClose={() => setCtxMenu(null)}
-          place={({ width }) => { const r = columnRefs.current[i + 1].querySelector('.pal-gap').getBoundingClientRect(); return { x: r.left + 14 - width / 2, y: r.top + r.height / 2 + 26 } }}
+          place={({ width }) => { const r = document.querySelectorAll('.pal-board .pal-gap')[i].getBoundingClientRect(); return { x: r.left + 14 - width / 2, y: r.top + r.height / 2 + 26 } }}
           items={[{ node: (run) => (counts.length === 0 ? <p className="pal-mfoot">Palette is full at {HARD_MAX} colours</p> : (
             <>
               <div className="pal-mh" aria-hidden="true">Add here</div>
@@ -3635,7 +3635,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     return (
       <BoardMenu key={`${i}-${at.x}-${at.y}`} label={`${role}, ${adjusted[i].toUpperCase()}`} width={256} anchor={anchor} onClose={() => setCtxMenu(null)}
         place={() => (at.triggerTop != null
-          ? { x: (columnRefs.current[i]?.getBoundingClientRect().left ?? at.x) + 12, y: (columnRefs.current[i]?.getBoundingClientRect().top ?? 0) + 44 }
+          ? (({ left, top }) => ({ x: left + 12, y: top + 44 }))(document.querySelectorAll('.pal-board .pal-col')[i].getBoundingClientRect())
           : { x: at.x, y: at.y })}
         items={[
           row('copy', 'Copy hex', 'copy', () => onCopy?.(adjusted[i])),
