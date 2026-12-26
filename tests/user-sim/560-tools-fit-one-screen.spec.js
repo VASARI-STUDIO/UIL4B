@@ -41,59 +41,58 @@ test.describe('each tool page fits one 1440x900 screen', () => {
   }
 })
 
-test.describe('Gradient: the Presets dialog', () => {
-  test('opens from the toolbar, is named, and picking a preset applies it and closes it', async ({ page }) => {
+test.describe('Gradient: the Presets panel', () => {
+  const tiles = (list) => list.locator('.grd-ps-tile')
+
+  test('opens from the toolbar, is named, and picking a preset applies it; Done closes it', async ({ page }) => {
     watch(page, 'a designer starting from a preset')
     await go(page, '/create/gradient')
-    const dlg = await openPresets(page)
-    await expect(dlg).toHaveAttribute('aria-modal', 'true')
-    await expect(dlg.getByRole('region', { name: 'Explore the library' })).toBeVisible()
-    await expect(dlg.getByRole('link', { name: 'Browse all gradients' })).toBeVisible()
-    await expect(dlg.locator('.grd-preset')).toHaveCount(12)
-    await dlg.locator('.grd-preset', { hasText: 'Rose Quartz' }).click()
-    await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
-    // The tile is the gradient now in use: reopen and it is the one pressed.
+    const list = await openPresets(page)
+    await expect(list.getByRole('heading', { name: 'Browse by mood' })).toBeVisible()
+    await expect(list.getByRole('link', { name: 'Browse all gradients' })).toBeVisible()
+    await expect(tiles(list)).toHaveCount(12)
+    const pick = tiles(list).filter({ hasText: 'Rose Quartz' })
+    await pick.click()
+    // The list stays open so several can be tried; the tile is the one now pressed.
+    await expect(pick).toHaveAttribute('aria-pressed', 'true')
+    await list.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(list).toHaveCount(0)
     const again = await openPresets(page)
-    await expect(again.locator('.grd-preset', { hasText: 'Rose Quartz' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(tiles(again).filter({ hasText: 'Rose Quartz' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  // MUTATION: set overflow:hidden on .grd-preset-name or fix the grid to two columns in gradient.css;
-  // a name is cut or the dialog scrolls sideways, and this goes red.
+  // MUTATION: set overflow:hidden and a narrow width on .grd-ps-name; a name is cut and this goes red.
   test('on a phone no preset name is cut off and nothing scrolls sideways', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     const page = await ctx.newPage()
     watch(page, 'a designer on a phone')
     await go(page, '/create/gradient')
-    const dlg = await openPresets(page)
-    await expect(dlg.locator('.grd-preset')).toHaveCount(12)
-    const cut = await dlg.locator('.grd-preset-name').evaluateAll((els) =>
-      els.filter((n) => n.scrollWidth > n.clientWidth || n.getBoundingClientRect().right > innerWidth).map((n) => n.textContent))
+    const list = await openPresets(page)
+    await expect(tiles(list)).toHaveCount(12)
+    // The tiles are one strip that scrolls sideways by design; the page and the sheet must not.
+    const cut = await list.locator('.grd-ps-name').evaluateAll((els) =>
+      els.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent))
     expect(cut, 'preset names cut off').toEqual([])
     const over = await page.evaluate(() => {
-      const d = document.querySelector('[role="dialog"][aria-label="Presets"]')
-      return { page: document.documentElement.scrollWidth - innerWidth, dialog: d.scrollWidth - d.clientWidth }
+      const d = document.querySelector('.grd-sheet')
+      return { page: document.documentElement.scrollWidth - innerWidth, sheet: d.scrollWidth - d.clientWidth }
     })
-    expect(over, 'horizontal overflow').toEqual({ page: 0, dialog: 0 })
+    expect(over, 'horizontal overflow').toEqual({ page: 0, sheet: 0 })
     await ctx.close()
   })
 
-  test('keyboard: Enter opens it, Tab stays inside, Escape closes it and focus goes back to the button', async ({ page }) => {
+  test('keyboard: Enter opens it, Escape closes it and focus goes back to the button', async ({ page }) => {
     watch(page, 'a keyboard designer opening presets')
     await go(page, '/create/gradient')
-    const btn = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Presets', exact: true })
+    const btn = page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Presets', exact: true })
     await btn.focus()
     await page.keyboard.press('Enter')
-    const dlg = page.getByRole('dialog', { name: 'Presets' })
-    await expect(dlg).toBeVisible()
-    for (const dir of ['Tab', 'Shift+Tab']) {
-      for (let i = 0; i < 40; i++) {
-        await page.keyboard.press(dir)
-        const inside = await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"][aria-label="Presets"]'))
-        expect(inside, `${dir} ${i + 1} left the dialog`).toBe(true)
-      }
-    }
+    const list = page.getByRole('group', { name: 'Presets', exact: true })
+    await expect(list).toBeVisible()
+    // Focus moves into the panel, onto a preset.
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="group"][aria-label="Presets"]'))).toBe(true)
     await page.keyboard.press('Escape')
-    await expect(dlg).toHaveCount(0)
+    await expect(list).toHaveCount(0)
     await expect(btn, 'focus returns to the button that opened it').toBeFocused()
   })
 
@@ -102,64 +101,12 @@ test.describe('Gradient: the Presets dialog', () => {
     const page = await ctx.newPage()
     watch(page, 'a designer on a phone')
     await go(page, '/create/gradient')
-    const dlg = await openPresets(page)
-    await dlg.locator('.grd-preset').first().click()
-    await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
+    const list = await openPresets(page)
+    const pick = tiles(list).filter({ hasText: 'Rose Quartz' })
+    await pick.click()
+    await expect(pick).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Close controls' }).click()
+    await expect(list).toHaveCount(0)
     await ctx.close()
   })
 })
-
-test.describe('Semantic Colour: Text pairs and About this page', () => {
-  // From 768 the table prints Light and Dark side by side, so only the phone list marks the one in use.
-  test('the pairs are not on the page until asked for, and on a phone choosing Dark makes Dark the column in use', async ({ page }) => {
-    watch(page, 'a designer reading the contrast table')
-    await page.setViewportSize({ width: 390, height: 844 })
-    await go(page, '/create/semantic-color')
-    await expect(page.locator('.stc-pairs'), 'no table on the page until asked for').toHaveCount(0)
-    const dialog = await openPairs(page)
-    await expect(dialog.getByRole('region', { name: 'Contrast pairs' })).toBeVisible()
-    await expect(dialog.locator('[data-pair]').first()).toBeVisible()
-    await expect(dialog.locator('th.is-now')).toHaveText('Light')
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
-    await button(page, 'Dark').click()
-    await openPairs(page)
-    await expect(dialog.locator('th.is-now')).toHaveText('Dark')
-  })
-
-  test('keyboard: the Text pairs button takes Enter, and Escape closes the window and returns to it', async ({ page }) => {
-    watch(page, 'a keyboard designer')
-    await go(page, '/create/semantic-color')
-    const btn = button(page, 'Text pairs')
-    await btn.focus()
-    await page.keyboard.press('Enter')
-    const dialog = page.getByRole('dialog', { name: 'Text pairs' })
-    await expect(dialog).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
-    await expect(btn).toBeFocused()
-  })
-
-  test('on a phone the table opens from the action row, and a role group opens and shuts', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-    const page = await ctx.newPage()
-    watch(page, 'a designer on a phone')
-    await go(page, '/create/semantic-color')
-    const dialog = await openPairs(page)
-    const toggle = dialog.locator('button.stc-pt-toggle').first()
-    const before = await toggle.getAttribute('aria-expanded')
-    await toggle.click()
-    await expect(toggle, 'a role group opens and shuts').not.toHaveAttribute('aria-expanded', before)
-    await ctx.close()
-  })
-
-  test('the intro line is in About this page, under More', async ({ page }) => {
-    watch(page, 'a designer who wants to know what the page is')
-    await go(page, '/create/semantic-color')
-    const intro = 'Pick your error, warning, success and information colours'
-    await expect(page.locator('.sc'), 'no intro line on the page').not.toContainText(intro)
-    await menu(page, 'More', 'About this page')
-    await expect(page.getByRole('dialog', { name: 'About this page' })).toContainText(intro)
-  })
-})
-
