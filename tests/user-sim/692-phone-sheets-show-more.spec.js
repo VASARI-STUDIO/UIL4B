@@ -25,12 +25,15 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
   test.describe(`phone sheets at ${width}x${height}`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('Gradient controls: the sheet meets the bottom of the screen and fades while there is more', async ({ page }) => {
+    test('Gradient controls: the sheet meets the tab bar and fades while there is more', async ({ page }) => {
       watch(page, 'a designer editing a gradient on a phone')
       await go(page, '/create/gradient')
       await openGradientControls(page)
       const sheet = await page.locator('.grd-sheet').boundingBox()
-      expect(Math.abs(sheet.y + sheet.height - height), 'the sheet stands on the bottom of the screen').toBeLessThanOrEqual(1)
+      // The tab bar stays in view under the tool's sheets, as drawn.
+      const tabs = await page.getByRole('navigation').filter({ has: page.getByRole('link', { name: 'Tools', exact: true }).or(page.getByRole('button', { name: 'Tools', exact: true })) }).last().boundingBox()
+      expect(tabs.y + tabs.height, 'the tab bar is at the bottom of the screen').toBeGreaterThanOrEqual(height - 1)
+      expect(Math.abs(sheet.y + sheet.height - tabs.y), 'the sheet stands on the tab bar').toBeLessThanOrEqual(1)
       const body = page.locator('.grd-sheet-body')
       if (width === 390) {
         const rows = await page.locator('.grd-sheet .grd-stop-select').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().bottom))

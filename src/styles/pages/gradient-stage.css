@@ -102,6 +102,9 @@ html[data-large-text] .grd .grd-pct { display: flex; align-items: center; height
 .grd .grd-bubble span { display: grid; gap: 2px; }
 
 .grd .grd-tag { position: absolute; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; white-space: nowrap; }
+/* Its own width, or the space left to the picture's edge squeezes the arrow away. */
+.grd .grd-tag:not(.is-step) { width: max-content; }
+.grd .grd-tag .grd-stag svg { flex: none; }
 html[data-large-text] .grd .grd-tag:not(.is-step) .grd-stag { height: 44px; }
 .grd .grd-tag .grd-stag {
   position: relative; height: 30px; min-height: 0; width: auto; padding: 0 11px; border: 0; border-radius: var(--btn-radius);

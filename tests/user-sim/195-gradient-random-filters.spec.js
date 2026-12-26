@@ -140,6 +140,7 @@ test.describe('Undo', () => {
       expect(await look(page), `Undo to look ${i}`).toEqual(looks[i])
     }
     await expect(back(page), 'nothing left to go back to').toHaveAttribute('aria-disabled', 'true')
+    await expect(page.locator('.grd-msg')).toContainText('Back to the previous gradient')
   })
 
   test('Undo brings back the keep mark the earlier gradient had', async ({ page }) => {
