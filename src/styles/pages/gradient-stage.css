@@ -87,6 +87,7 @@
   background: var(--grd-label); color: var(--grd-label-text); font-size: 13px; font-weight: 500; line-height: 20px;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+html[data-large-text] .grd .grd-pct { display: flex; align-items: center; height: 32px; line-height: 1; }
 .grd .grd-ghost {
   position: absolute; width: 26px; height: 26px; margin: -13px; box-sizing: border-box; border-radius: 50%;
   border: 2px dashed var(--grd-on-white); background: rgba(18, 20, 24, .35); color: var(--grd-on-white);
@@ -101,6 +102,7 @@
 .grd .grd-bubble span { display: grid; gap: 2px; }
 
 .grd .grd-tag { position: absolute; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; white-space: nowrap; }
+html[data-large-text] .grd .grd-tag:not(.is-step) .grd-stag { height: 44px; }
 .grd .grd-tag .grd-stag {
   position: relative; height: 30px; min-height: 0; width: auto; padding: 0 11px; border: 0; border-radius: var(--btn-radius);
   display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--grd-on-white); color: #4A4A45;

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import ToolIcon from './ToolIcon'
 import { isTextEntry } from '../../utils/gradientHistory'
 import {
@@ -26,6 +26,14 @@ const TurnIcon = () => (
     <path fill="currentColor" strokeWidth="1" d="M1.2 9.2 8.3 11.7 2.6 16.7zM22.8 9.2 15.7 11.7l5.7 5z" />
   </svg>
 )
+// useLargeText sets this once the phone draws text well above its size.
+const readLarge = () => document.documentElement.hasAttribute('data-large-text')
+const watchLarge = (changed) => {
+  const watch = new MutationObserver(changed)
+  watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-large-text'] })
+  return () => watch.disconnect()
+}
+
 const SpreadIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" />
@@ -47,6 +55,7 @@ export default function GradientStage({
   ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, bare, locked, phone, tablet, handlesHidden, onHandlesHidden,
   railDrag, nameOf, onStopDown, onStopKey, onRelease, onSelect, onAdd, onStop, onCentre, onAngle, onPoint, onSpread, renderTag,
 }) {
+  const large = useSyncExternalStore(watchLarge, readLarge, () => false)
   const own = useRef(null)
   const [size, setSize] = useState(null)
   const [drag, setDrag] = useState(null)
@@ -92,7 +101,7 @@ export default function GradientStage({
   const chosen = Math.max(0, order.indexOf(active))
   const show = size && size.width > 0 && !bare && !locked && !hidden
   const view = show ? layoutStage({
-    type, ...size, angle, centre, phone, tablet, points, stops: shown, active: chosen, multi,
+    type, ...size, angle, centre, phone, large, tablet, points, stops: shown, active: chosen, multi,
     dragging: !!drag || railDrag, fromRail: railDrag, heldRing,
   }) : null
 

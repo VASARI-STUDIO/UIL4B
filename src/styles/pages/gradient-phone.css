@@ -126,6 +126,46 @@
   .grd .grd-pmsg .grd-msg-ok { color: var(--ok); }
 }
 
+/* The hidden letter useLargeText measures. It hangs off the body, so it can't sit under .grd. */
+.phone-text-probe { position: absolute; top: 0; left: 0; display: block; visibility: hidden; pointer-events: none; font: 400 16px/1 sans-serif; }
+
+/* Large text on a phone: four outlined pills over Copy CSS, no colour bar, Random as its icon.
+   Sizes of type are left to the phone; only the boxes change. */
+@media (max-width: 767px) {
+  html[data-large-text] .grd.tl .tl-grid > .tl-main { grid-template-rows: minmax(0, 1fr); }
+  html[data-large-text] .grd.tl .tl-main > .grd-rail-wrap { display: none; }
+  html[data-large-text] .grd .grd-pbar-duo .grd-random { width: 44px; padding: 0; }
+  html[data-large-text] .grd .grd-pbar-duo .grd-random > :first-child { display: block; }
+  html[data-large-text] .grd .grd-pbar-duo .grd-random > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-large-text] .grd .grd-modes { flex-wrap: wrap; gap: 8px 6px; height: auto; padding: 12px 16px 16px; }
+  html[data-large-text] .grd .grd-m { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; gap: 4px; height: 44px; min-height: 44px; padding: 0 6px; border-radius: var(--btn-radius); box-shadow: inset 0 0 0 1px var(--field-line); }
+  html[data-large-text] .grd .grd-m > :is(svg, .tl-ico, .grd-fill-thumb), html[data-large-text] .grd .grd-m-ic > :first-child, html[data-large-text] .grd .grd-m-deg { display: none; }
+  html[data-large-text] .grd .grd-m-long { display: none; }
+  html[data-large-text] .grd .grd-m--shape { flex-direction: row-reverse; }
+  html[data-large-text] .grd .grd-modes .grd-dock-copy { flex: 1 0 100%; margin: 0; }
+
+  /* In the sheets: a second line where one no longer holds. */
+  html[data-large-text] .grd .grd-sheet-more { position: static; flex: none; align-self: flex-start; margin: 0 20px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-st { flex-wrap: wrap; gap: 4px 6px; height: auto; margin-bottom: 12px; padding-block: 6px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex { flex: 1; width: auto; min-width: 0; margin-left: -8px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex input { width: 100%; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-st-pos { width: 88px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex input { padding-inline: 2px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-paint-src, html[data-large-text] .grd.tl .grd-sheet-in .grd-paint-src * { height: auto; overflow: visible; white-space: normal; text-overflow: clip; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-stop-select { order: 9; flex: 1 0 100%; height: auto; min-height: 0; padding-left: 52px; }
+  html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-ptabs, .grd-paint-sec > div) { flex-wrap: wrap; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-code-ln span { white-space: normal; overflow-wrap: anywhere; }
+  html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-tile, .grd-ps-tile) { width: 164px; }
+  html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-name, .grd-ps-name, .grd-ps-tile small) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-vals { flex-wrap: wrap; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-vals .grd-val { flex: 1 0 100%; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-vals .grd-nota { width: 140px; }
+}
+@media (max-width: 379px) {
+  html[data-large-text] .grd .grd-pbar-back .tl-btn { width: 44px; }
+  html[data-large-text] .grd .grd-pbar-back .tl-btn span { display: none; }
+}
+
 @media (max-width: 767px) and (max-height: 479px) {
   .grd.tl { height: calc(100dvh - 56px); }
 }

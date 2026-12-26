@@ -42,6 +42,7 @@ import CssLines from '../components/tool/GradientCssLines'
 import { allColoursLocked, nextPaintTarget } from '../utils/gradientPaint'
 import { NO_GEOMETRY_LOCKS, normaliseStop, normaliseStops, clearStopLocks, hasStopLock, setStopLock, parseGeometryLocks, lockedRollOptions } from '../utils/gradientLocks'
 import MenuSelect from '../components/tool/MenuSelect'
+import { useLargeText } from '../components/home/phone/useLargeText'
 import { gradientCss, gradientToolUrl, decodeGradientParams, meshLayoutFromParams } from '../data/gradientGallery'
 import { LIBRARY_GRADIENT_ROWS } from '../data/gradientLibrary'
 import { galleryTier } from '../utils/lockedPreview'
@@ -1996,6 +1997,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     beginStopDrag(idx)
   }, [addStopAt, beginStopDrag])
 
+  useLargeText()
   const tabletStage = useMediaQuery('(min-width: 768px) and (max-width: 1099px)')
   const changeAngle = useCallback((v) => {
     if (v === lookRef.current?.angle || !guardEdit()) return
@@ -2654,7 +2656,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
               <span className="grd-fill-thumb" style={{ background: paintCss }} aria-hidden="true">
                 {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name="" />}
               </span>
-              <span aria-hidden="true">Fill style</span>
+              <span aria-hidden="true">Fill<span className="grd-m-long"> style</span></span>
               <button ref={fillBtn} type="button" className="grd-fill-trigger" data-opens="fill" aria-haspopup="dialog"
                 aria-label={`Fill style: ${styledFill ? previewAsLabel.label : 'Plain'}`} onClick={() => openSheet('fill', fillBtn)} />
             </span>
