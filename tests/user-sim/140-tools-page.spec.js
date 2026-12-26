@@ -11,6 +11,7 @@
 import { test, expect } from './base.js'
 import { go, homeSectionsLoaded, watch } from './helpers.js'
 import { createTools } from '../../src/data/toolTree.js'
+import { shortToolName } from '../../src/components/nav/menuModel.js'
 import { TOOL_COUNT, numberWord } from '../../src/components/spectrum/spectrumFacts.js'
 
 // Hand-checked from the tool tree: live (not soon), public (not hidden).
@@ -161,11 +162,13 @@ test.describe('search, chips and the empty state', () => {
     // Mutation: match /tools on the label and description only, as before: "color" loses tools.
     test(`"${word}" finds on /tools the tools it finds on Home`, async ({ page }) => {
       await go(page, '/')
-      await page.locator('input.hcmd-input').fill(word)
-      await expect(page.locator('.hcmd-row').first()).toBeVisible()
-      const names = new Set(LIVE.map((t) => t.label))
-      const onHome = (await page.locator('.hcmd-row').allInnerTexts())
-        .map((s) => s.split('\n')[0].trim()).filter((s) => names.has(s)).sort()
+      await page.locator('.pnav-find').click()
+      await page.locator('.cp-input').fill(word)
+      await expect(page.locator('.cp-item').first()).toBeVisible()
+      // The top bar's search shows some tools by a shorter name.
+      const names = new Map(LIVE.map((t) => [shortToolName(t), t.label]))
+      const onHome = (await page.locator('.cp-item-label').allInnerTexts())
+        .map((s) => names.get(s.trim())).filter(Boolean).sort()
       expect(onHome.length).toBeGreaterThan(1)
       await go(page, `/tools?q=${word}`)
       await expect.poll(async () => (await texts(page.locator('.tm-row .tm-name'))).sort()).toEqual(onHome)

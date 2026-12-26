@@ -11,12 +11,12 @@
 //   chapters   [{ name, first, end }]  beat names (or indices): `first` is where
 //              a jump lands, `end` the finished frame. Listed in timeline order.
 //   extraSteps [{ name, beat }]  Next stops that are not chapters.
-//   settle     index of the chapter shown finished under reduced motion.
+//   settle     the beat (name or index) shown at rest under reduced motion; default the last chapter's end.
 //   moveK      scales cursor-travel time (a size's travel differs); default 1.
 //   flat       true: beat length is the row's ms as written (no cursor travel).
 
 export function buildLoopModel(config) {
-  const { timeline: TL, chapters, extraSteps = [], settle = chapters.length - 1, moveK = 1, flat = false } = config
+  const { timeline: TL, chapters, extraSteps = [], settle = chapters[chapters.length - 1].end, moveK = 1, flat = false } = config
   const LAST = TL.length - 1
   const IDX = Object.fromEntries(TL.map((t, k) => [t[1], k]))
   const at = (v) => (typeof v === 'number' ? v : IDX[v])
@@ -40,5 +40,5 @@ export function buildLoopModel(config) {
   })
   const CH_LEN = chapters.map((c, i) => DUR.reduce((s, d, k) => s + (k !== LAST && CHAP_OF[k] === i ? d : 0), 0))
   const CUM = DUR.map((d, k) => (k === LAST ? 0 : DUR.slice(0, k).reduce((s, v, j) => s + (CHAP_OF[j] === CHAP_OF[k] ? v : 0), 0)))
-  return { TL, LAST, IDX, FIRST, END, CHAP_OF, chapters, nextStep, travel, moveMs, DUR, CH_LEN, CUM, settleK: END[settle] }
+  return { TL, LAST, IDX, FIRST, END, CHAP_OF, chapters, nextStep, travel, moveMs, DUR, CH_LEN, CUM, settleK: at(settle) }
 }

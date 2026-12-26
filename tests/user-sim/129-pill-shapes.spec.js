@@ -30,16 +30,14 @@
 // Height, hairline and fill: every search bar is --search-h (44px) tall on
 // every page, carries the same 1px hairline in the same colour, and the same
 // fill. The header search is the exception: a 44px outlined pill from 1200 that
-// collapses to a 44px circle (44 by 44) below. The home command bar is the one hero exception: it shares the 1px
-// hairline but not the height or the colour.
+// collapses to a 44px circle (44 by 44) below.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-// Painted search bars and pill toolbars, by route. The home page is the one
-// route that carries no PillNav (it has its own command bar), so the nav's
-// search field is measured on the library pages, which all mount it.
+// Painted search bars and pill toolbars, by route. The header search is measured
+// on the home page and one library page.
 const SURFACES = [
-  ['/', ['.hcmd-bar']],
+  ['/', ['.pnav-find']],
   ['/discover/palettes', ['.pnav-find', '.lbry-search', '.lbry-toolbar']],
   ['/discover/gradients', ['.lbry-search', '.lbry-toolbar']],
   ['/create/emoji', ['.lbry-search', '.lbry-toolbar', '.lib-switch-btn']],
@@ -51,10 +49,9 @@ const SURFACES = [
 ]
 
 // The bordered search fields: one hairline width and style.
-const SEARCH = new Set(['.hcmd-bar', '.lbry-search', '.pl-search input'])
-// The search bars proper: one height, one border colour, one fill. .hcmd-bar is
-// the hero input and is left out on purpose. The V3 header search
-// (.pnav-find) is left out too: it is a 44px outlined pill from 1200 and a
+const SEARCH = new Set(['.lbry-search', '.pl-search input'])
+// The search bars proper: one height, one border colour, one fill. The V3 header
+// search (.pnav-find) is left out: it is a 44px outlined pill from 1200 and a
 // 44px circle below, measured on its own below.
 const FAMILY = new Set(['.lbry-search', '.pl-search input'])
 const HEADER_SEARCH = '.pnav-find'
@@ -126,12 +123,9 @@ for (const width of [1440, 390]) {
     const familyFills = new Map()
 
     for (const [route, listed] of SURFACES) {
-      // The one header's search is the same control on the sales pages: a pill from 1200, an icon below.
-      // The homepage's own phone layout has no search bar in the page.
-      const selectors = route !== '/' ? listed : width === 390 ? [HEADER_SEARCH] : [...listed, HEADER_SEARCH]
       await go(page, route)
-      for (const selector of selectors) {
-        if (route === '/' && selector === HEADER_SEARCH) {
+      for (const selector of listed) {
+        if (route === '/') {
           await expect(page.locator(selector)).toBeVisible()
         }
         await page.locator(selector).first().waitFor({ state: 'attached', timeout: APPEAR_MS }).catch(() => {})

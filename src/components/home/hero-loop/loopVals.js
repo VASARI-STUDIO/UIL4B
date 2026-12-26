@@ -1,6 +1,6 @@
 import {
-  ADDED, ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, EXPORT_FILE, EXPORT_KIT_ROWS, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
-  PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, ROLES, SEARCH_KEYS, TONES,
+  ALT_KEYS, ALT_TEXT, ALT_WORDS, ALL_TILES, EXPORT_FILE, EXPORT_KIT_ROWS, PICKED_ICON, DISPLAY_TILES, EASE, FIELD_KEYS, FONTS, GRID, NAMES, PALS,
+  PICK, PK_FROM, PK_HUE, PK_TO, RATIOS, RESULTS, SEARCH_KEYS, TONES,
   fgFor, hsvHex, lerp3, tone,
 } from './loopData.js'
 import { BLUE, HOME_PAGE_LABEL, INK as KIT_INK, TYPE } from '../uil4bKit.js'
@@ -51,29 +51,26 @@ export function deriveVals(loop, model, geo) {
 
   // Palette
   const pal = P0('pR2') ? PALS[2] : P0('pR1') ? PALS[1] : PALS[0]
-  const added = P0('pAdd')
   const locked = P0('pLock')
   const tintsOpen = s === 0 && P0('pStrip')
   const lockHover = P0('goLock') && !P0('pLock')
-  const columns = [...pal, ADDED].map((c, i) => {
-    const on = i < 3 || added
+  const columns = pal.map((c, i) => {
     const fg = fgFor(c)
     const r = [30, 45, 60, 75, 90].map((l) => tone(c, l))
     const isLock = i === 0
-    const delay = isLock && locked ? 0 : i * 80
-    const opDelay = on && i === 3 ? '250ms' : '0ms'
+    const delay = isLock ? 0 : i * 80
     return {
-      bg: c, fg, hex: c, role: (pal === PALS[2] && NAMES[c]) || ROLES[i], grow: on ? 1 : 0, op: on ? 1 : 0,
-      ty: '0%', delay: `${delay}ms`,
+      bg: c, fg, hex: c, name: NAMES[c], delay: `${delay}ms`,
+      // A new name waits for its colour. The locked one never changes, and the opening five are there from the first paint.
+      swap: P0('pR1') && !isLock ? `lp-swap 600ms ease ${delay}ms backwards` : 'none',
       r0: r[0], r1: r[1], r2: r[2], r3: r[3], r4: r[4],
       lockOp: isLock && (locked || lockHover) ? 1 : 0, lockBg: fg === KIT_INK ? 'rgba(15,15,16,.1)' : 'rgba(255,255,255,.16)',
       lockScale: pressed('pLock') && isLock ? 0.97 : 1, openOp: isLock && locked ? 0 : 1, shutOp: isLock && locked ? 1 : 0,
       stripRing: i === 0 && P0('goStrip') && s === 0 ? `0 0 0 2px ${fg}` : 'none', stripScale: i === 0 && pressed('pStrip') ? 0.97 : 1,
-      tr: `background 600ms ${EASE} ${delay}ms, color 600ms ease ${delay}ms, opacity 400ms ease ${opDelay}`,
-      growTr: `flex-grow 500ms ${EASE}`,
+      tr: `background 600ms ${EASE} ${delay}ms, color 600ms ease ${delay}ms`,
     }
   })
-  const tints = TONES.map((t, i) => ({ tone: `T${t}`, c: tone(pal[0], t), hl: s === 0 && at('h5') && i === 2 ? dim('.1') : 'transparent' }))
+  const tints = TONES.map((t, i) => ({ tone: `T${t}`, c: tone(pal[0], t), hl: s === 0 && at('h5') && i === 2 ? dim('.1') : 'transparent', hd: at('h5') ? hd : '0ms' }))
 
   // Font pair
   const headName = P('pFr') ? TYPE.family : 'Bricolage Grotesque'
@@ -92,8 +89,9 @@ export function deriveVals(loop, model, geo) {
     return { n, bg: on ? INK : 'transparent', c: on ? ON_INK : dim('.72'), sc: pressed('pDisp') && i === 3 ? 0.97 : 1 }
   })
   const textAt = (prefix, keys) => keys.reduce((t, [txt], i) => (P(prefix + i) ? txt : t), '')
-  const typed = s === 1 ? textAt('k', FIELD_KEYS) : ''
-  const focused = s === 1 && P('pField')
+  // Kept past the chapter, so nothing in the view changes back while it fades out.
+  const typed = textAt('k', FIELD_KEYS)
+  const focused = P('pField')
 
   // Type scale
   const ratio = P('pPick') ? 1.618 : 1.25
@@ -116,7 +114,7 @@ export function deriveVals(loop, model, geo) {
   }
   const pk = !P('dh0') ? PK_FROM : !P('dp0') ? stepOf('dh', 2, PK_FROM, PK_HUE) : stepOf('dp', 3, PK_HUE, PK_TO)
   // The picked colour is data, so it stays a real hex in both themes (it is also read out as text).
-  const pkHex = P('dh0') ? hsvHex(pk) : '#EFEEEA'
+  const pkHex = hsvHex(pk)
   const pkHexText = pkHex
   const dragStep = /^d[ph](\d)$/.exec(beat)
   const dragN = dragStep ? (beat[1] === 'p' ? 3 : 2) : 0
@@ -180,7 +178,7 @@ export function deriveVals(loop, model, geo) {
     toolLabels: TOOLS.map(([n, name]) => ({ name, op: layer(n), tr: sceneTr(n), hid: s === n ? 'false' : 'true' })),
     // Past Palette the dot is the kit's primary, L4B Blue. At the seam the bar changes with the scene, not before it.
     toolDot: s === 0 ? pal[0] : BLUE, dotDelay: rewound ? '300ms' : '0ms', actionDelay: rewound ? '300ms' : '0ms',
-    actionName: s === 1 ? 'Shuffle' : 'Randomise', actionOp: s === 0 || s === 1 ? 1 : 0, kbdOp: s === 0 ? 1 : 0,
+    actionName: s === 1 || s === 2 ? 'Shuffle' : 'Randomise', actionOp: s === 0 || s === 1 ? 1 : 0, kbdOp: s === 0 ? 1 : 0,
     actionBg: press === 1 && cy < 60 && cx < 360 ? dim('.14') : 'transparent',
     actionScale: press === 1 && cy < 60 && cx < 360 ? 0.97 : 1,
     exportBg: pressed('pExp') ? dim('.14') : 'transparent', exportScale: pressed('pExp') ? 0.97 : 1,
@@ -189,7 +187,7 @@ export function deriveVals(loop, model, geo) {
 
     tr0: sceneTr(0), tr1: sceneTr(1), tr2: sceneTr(2), tr3: sceneTr(3), tr4: sceneTr(4), tr6: sceneTr(6),
     kitTr: sg ? 'opacity 90ms ease-out' : `opacity 220ms ${EASE} 100ms`, sgTr: sg ? `opacity 220ms ${EASE} 100ms` : 'opacity 90ms ease-out',
-    op0: layer(0), op4: layer(4), columns, addBg: pressed('pAdd') ? dim('.08') : 'transparent', addScale: pressed('pAdd') ? 0.97 : 1,
+    op0: layer(0), op4: layer(4), columns,
     tintOp: tintsOpen ? 1 : 0, tintScale: tintsOpen ? 1 : 0.96, tintBase: pal[0], tints,
 
     op1: layer(1),
@@ -197,7 +195,7 @@ export function deriveVals(loop, model, geo) {
     headBorder: at('goHead', 'pHead') ? dim('.5') : dim('.16'), headScale: pressed('pHead') ? 0.97 : 1,
     specimen: typed || 'Typography that carries the whole page',
     fieldText: typed || (focused ? '' : 'Your own words…'), fieldC: typed ? INK : dim('.6'),
-    fieldBorder: focused ? INK : dim('.16'), caretOp: focused ? 1 : 0, caretClass: focused && !/^k\d/.test(beat) ? 'blink' : '',
+    fieldBorder: focused ? INK : dim('.16'), caretOp: focused ? 1 : 0, caretClass: s === 1 && focused && !/^k\d/.test(beat) ? 'blink' : '',
     dlgScrim: dlg ? 0.6 : 0, dlgOp: dlg ? 1 : 0, dlgScale: dlg ? 1 : 0.96, chips, tiles,
 
     op2: layer(2),
@@ -217,7 +215,7 @@ export function deriveVals(loop, model, geo) {
     searchText: searchTyped || (searching ? '' : 'Search icons…'), searchC: searchTyped ? INK : dim('.6'),
     searchBorder: searching ? INK : dim('.16'), searchCaret: searching ? 1 : 0, searchCaretClass: searching && !/^sd/.test(beat) ? 'blink' : '',
     icons, hintOp: picked ? 0 : 1, custOp: picked ? 1 : 0, custX: picked ? 0 : 24,
-    cupPath: PICKED_ICON, custColour: P('pColour') && P('dh0') ? pkHex : SVG_INK,
+    cupPath: PICKED_ICON, custColour: P('pColour') ? pkHex : SVG_INK,
     pkOp: s === 3 && P('pColour') && !P('pShut') ? 1 : 0, pkScale: s === 3 && P('pColour') && !P('pShut') ? 1 : 0.96,
     pkHex, pkHexText, pkHue: `hsl(${pk[0].toFixed(1)} 100% 50%)`, pkMs: dragStep ? TL[k][2] : 300, dEase,
     pdX: (padPos[0] - picker.box[0]).toFixed(1), pdY: (padPos[1] - picker.box[1]).toFixed(1), hX: (huePos[0] - picker.box[0]).toFixed(1),
@@ -244,7 +242,8 @@ export function deriveVals(loop, model, geo) {
     guideTr: opened ? `opacity 260ms ${EASE}, transform 420ms ${EASE}` : 'opacity 90ms ease-out, transform 0ms linear 90ms',
     gOp: opened ? 1 : 0, gY: opened ? '0px' : '10px', gD0: opened ? '180ms' : '0ms', gD1: opened ? '260ms' : '0ms', gD2: opened ? '340ms' : '0ms',
     goOp: exported ? 0 : 1, goScale: pressed('pGo') ? 0.97 : 1,
-    prog: exporting ? 1 : 0, progMs: exporting ? 700 : 0, goLabel: exporting ? 'Exporting…' : `Export ${FORMATS[0][0]}`,
+    // Kept once saved, so the button fades out still full.
+    prog: exporting || exported ? 1 : 0, progMs: exporting ? 700 : 0, goLabel: exporting || exported ? 'Exporting…' : `Export ${FORMATS[0][0]}`,
     swOp: sg ? 1 : 0, swY: sg ? 0 : -6,
     doneOp: exported ? 1 : 0, doneY: exported ? '0px' : '6px',
 
@@ -252,7 +251,7 @@ export function deriveVals(loop, model, geo) {
 
     op6: layer(6),
     ctxText: HOME_PAGE_LABEL,
-    genLabel: at('gen') ? 'Generating…' : 'Generate (1)', genScale: pressed('pGen') ? 0.97 : 1,
+    genLabel: at('gen') || /^w\d/.test(beat) ? 'Generating…' : 'Generate (1)', genScale: pressed('pGen') ? 0.97 : 1,
     shimOp: at('gen') ? 1 : 0, resOp: P('w0') ? 1 : 0, resBorder: at('gen') || /^w\d/.test(beat) ? dim('.4') : dim('.14'),
     resWords: ALT_WORDS.filter((w, i) => P(`w${i}`)).map((w, i, all) => {
       const stem = w.replace(/[,.]$/, '')

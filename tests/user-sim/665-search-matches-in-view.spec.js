@@ -4,9 +4,18 @@ import { go } from './helpers.js'
 
 const SHORT = { hasTouch: true, isMobile: true }
 
+// The homepage searches from the top bar: a phone on its side.
+test('/: a match in the top bar search is in view at 844x340', async ({ browser }) => {
+  const context = await browser.newContext({ ...SHORT, viewport: { width: 844, height: 340 } })
+  const page = await context.newPage()
+  await go(page, '/')
+  await page.locator('.pnav-find').click()
+  await page.locator('.cp-input').fill('tint')
+  await expect(page.locator('.cp-item').first()).toBeInViewport({ ratio: 0.9 })
+  await context.close()
+})
+
 for (const [path, input, hit, term, width = 390] of [
-  // The homepage's search is on wider screens only: a phone on its side.
-  ['/', 'input.hcmd-input', '.hcmd-row', 'tint', 844],
   ['/tools', '#tm-q', '.tm-row', 'tint'],
   ['/learn/help', '#hlf-q', '.hlr-hit', 'export'],
 ]) {
@@ -24,8 +33,8 @@ for (const [path, input, hit, term, width = 390] of [
     await page.keyboard.type(term[0])
     await twoFrames()
     const lifted = await scrollY()
-    // Mutation: lift to the header alone, ignoring the page's scroll padding: on the home page the
-    // second letter then scrolls again.
+    // Mutation: lift to the header alone, ignoring the page's scroll padding: the second letter
+    // then scrolls again.
     for (const letter of term.slice(1)) {
       await page.keyboard.type(letter)
       await twoFrames()

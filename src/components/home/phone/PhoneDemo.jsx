@@ -4,7 +4,7 @@ import PhIcon from '../../spectrum/PhIcon'
 import { ratio } from '../../spectrum/spectrumKit'
 import { prefersReducedMotion } from '../../spectrum/reducedMotion'
 import { KIT_MENU, samplePageUrl } from '../../../config/exportKitMenu'
-import { COLOUR_NAMES, FONT_SAMPLE, KIT_ICONS, PALETTE_SAMPLE, SAMPLE_PAGE } from '../uil4bKit'
+import { COLOUR_NAMES, FONT_SAMPLE, KIT_ICONS, LOOP_NAMES, LOOP_PALETTES, PALETTE_SAMPLE, SAMPLE_PAGE } from '../uil4bKit'
 import { ROLES, build, mix } from '../try/paletteLogic'
 import { UIL4B_BODIES } from '../try/uil4bIcons'
 import { PAUSE, TABS } from './demoStill.js'
@@ -19,13 +19,14 @@ import '../../../styles/pages/home-phone-large.css'
 
 const BEATS = 3
 const BEAT_MS = 1700
-// The hues the palette shows between returns to the kit's own five colours.
-const HUES = [null, 24, 158]
+// One hue a beat; null is the kit's own five colours. The first, with blue locked, builds the five
+// the palette opens on (LOOP_PALETTES[0]), so nothing jumps when the loop comes round.
+const HUES = [158, 24, null]
 // Those hues' colours, named in one short word each: a column is 50px wide on the smallest phone.
 const NAMES = {
-  ...COLOUR_NAMES,
+  ...LOOP_NAMES, ...COLOUR_NAMES,
   '#9F4C49': 'Brick', '#CF7A3D': 'Amber', '#FC98D4': 'Pink', '#FFE5DE': 'Blush', '#351C1A': 'Cocoa',
-  '#1E7C50': 'Fern', '#1BA79F': 'Teal', '#B5CA4E': 'Lime', '#D9F2E7': 'Mint', '#112A1C': 'Pine',
+  '#1E7C50': 'Fern',
 }
 const ICONS = KIT_ICONS.slice(0, 12)
 const FACES = [
@@ -37,7 +38,7 @@ const inkOn = (hex) => (ratio('#FFFFFF', hex) >= 4.5 ? '#FFFFFF' : '#0F0F10')
 
 function Palette({ beat }) {
   const [locked, setLocked] = useState([true, false, false, false, false])
-  const [colours, setColours] = useState(PALETTE_SAMPLE)
+  const [colours, setColours] = useState(LOOP_PALETTES[0])
   const [seen, setSeen] = useState(beat)
   if (seen !== beat) {
     setSeen(beat)

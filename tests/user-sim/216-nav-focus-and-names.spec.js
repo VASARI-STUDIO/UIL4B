@@ -18,7 +18,7 @@
 // The footer rows hold hand-checked values (11px mono, 700, margin 0 0 3px,
 // line-height 1.65 x 11px), not values read back from the stylesheet.
 import { test, expect } from './base.js'
-import { go, signIn, watch, pastPageSearch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 
 const SIZES = [
   { name: '390 touch', width: 390, height: 844, touch: true },
@@ -117,8 +117,6 @@ for (const size of SIZES) {
         // focus into it, so the press is released off the control: the press
         // focuses it (as a pointer does) and no click follows.
         const search = page.locator('.pnav-find')
-        // On Home it shows once the page's own search has scrolled away.
-        if (await page.locator('.hcmd').count()) await pastPageSearch(page)
         await expect(search).toBeVisible()
         const box = await search.boundingBox()
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)

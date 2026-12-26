@@ -154,27 +154,26 @@ test.describe('the keyboard shortcuts', () => {
   })
 
   test('"/" typed into a field is text, not a shortcut', async ({ page }) => {
-    await go(page, '/home')
-    await page.locator('.hcmd-input').fill('')
-    await page.locator('.hcmd-input').focus()
+    await go(page, '/tools')
+    await page.locator('#tm-q').fill('')
+    await page.locator('#tm-q').focus()
     await page.keyboard.type('a/b')
-    await expect(page.locator('.hcmd-input')).toHaveValue('a/b')
+    await expect(page.locator('#tm-q')).toHaveValue('a/b')
     await expect(page.locator('.cp-panel')).toHaveCount(0)
   })
 
-  test('Control+K focuses the hero command bar and does not open the nav search', async ({ page }) => {
+  test('Control+K opens the nav search on the homepage', async ({ page }) => {
     await go(page, '/home')
-    await expect(page.locator('.hcmd-input')).not.toBeFocused()
+    await expect(page.locator('.cp-panel')).toHaveCount(0)
     await page.keyboard.press('Control+k')
-    await expect(page.locator('.hcmd-input'), 'the chord did not reach the hero command bar').toBeFocused()
-    await expect(page.locator('.cp-panel'), 'the chord opened the nav search over the hero bar').toHaveCount(0)
+    await expect(page.locator('.cp-panel')).toBeVisible()
+    await expect(page.locator('.cp-input')).toBeFocused()
   })
 
   // The header advertises Control+K (aria-keyshortcuts on .pnav-find), so its key handler
-  // binds the chord too, standing down where a hero command bar owns it.
-  test('Control+K opens the nav search on a page that has no hero command bar', async ({ page }) => {
+  // binds the chord too.
+  test('Control+K opens the nav search on a tool page', async ({ page }) => {
     await go(page, '/mobile')
-    await expect(page.locator('.hcmd-input')).toHaveCount(0)
     await page.keyboard.press('Control+k')
     await expect(page.locator('.cp-panel')).toBeVisible()
   })

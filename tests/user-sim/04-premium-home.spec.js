@@ -1,7 +1,7 @@
 // Premium-home regression coverage: the public promise, interactive proof and
 // responsive information hierarchy must remain usable without animation.
 import { test, expect } from './base.js'
-import { bookmarksAt, go, goRaw, homeSectionsLoaded, ready, watch, pastPageSearch } from './helpers.js'
+import { bookmarksAt, go, goRaw, homeSectionsLoaded, ready, watch } from './helpers.js'
 import { SPECTRUM_HERO } from '../../src/components/spectrum/spectrumHero.js'
 import { BOOKMARK_COUNT } from '../../src/components/home/bookmarkFolders.js'
 import { TOOLS as BOOKMARK_ROWS } from '../../src/components/home/bookmarksData.js'
@@ -258,27 +258,20 @@ test.describe('premium homepage', () => {
 
     // A keycap drawn on a control that does not answer the key is a lie the
     // user only discovers by pressing it.
-    // The bar's search waits until the page's own has scrolled away.
     const keycap = page.locator('.pnav-find-kbd')
-    await pastPageSearch(page)
     await expect(keycap).toBeVisible()
-    const label = (await keycap.innerText()).trim()
-    await page.evaluate(() => window.scrollTo(0, 0))
-    expect(label, 'the nav keycap no longer names a key').toMatch(/K$/i)
+    expect((await keycap.innerText()).trim(), 'the nav keycap no longer names a key').toMatch(/K$/i)
 
-    // The hero's command bar owns the chord while it is on the page: the nav
-    // palette stands down, and the bar takes focus. Control+K on this platform;
-    // the page accepts either modifier.
-    const heroInput = page.locator('#top .hcmd-input')
+    // Control+K on this platform; the page accepts either modifier.
     const palette = page.getByRole('dialog', { name: /search/i })
-    await expect(heroInput, 'the hero no longer mounts its command bar').toBeVisible()
-    await expect(heroInput).not.toBeFocused()
+    await expect(palette).toHaveCount(0)
     await page.keyboard.press('Control+k')
-    await expect(heroInput, 'the keycap chord did not focus the hero command bar').toBeFocused()
-    await expect(palette, 'the chord opened the nav palette as well as focusing the hero bar').toHaveCount(0)
+    await expect(palette, 'the keycap chord did not open the search').toBeVisible()
+    await expect(palette.getByRole('combobox')).toBeFocused()
 
-    // "/" is still the nav palette's key, from anywhere that is not a text field.
-    await heroInput.evaluate((el) => el.blur())
+    // "/" is the search's other key, from anywhere that is not a text field.
+    await page.keyboard.press('Escape')
+    await expect(palette).toHaveCount(0)
     await page.keyboard.press('/')
     await expect(palette, 'the slash key did not open the search').toBeVisible()
     await expect(palette.getByRole('combobox')).toBeFocused()
@@ -307,4 +300,79 @@ test.describe('premium homepage', () => {
       expect(overflow, `the front door scrolls sideways at ${width}px`).toBeLessThanOrEqual(1)
     }
   })
+})
+
+for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900 }, { width: 1440, height: 1100 }]) {
+  test(`with text at 200% the demo's toolbar keeps its words apart at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await go(page, '/home')
+    const pause = page.getByRole('button', { name: /^pause/i }).first()
+    await expect(pause).toBeVisible()
+    await page.locator('.lp-root').evaluate((root) => {
+      const all = [...root.querySelectorAll('*')]
+      const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
+      all.forEach((el, at) => el.style.setProperty('font-size', `${sizes[at] * 2}px`, 'important'))
+    })
+    // Every word shown in the bar, on each step, against every other.
+    const clashes = () => page.locator('.lp-root').evaluate((root) => {
+      const words = [...root.querySelectorAll('.lp-tool, .lp-act, .lp-kbd, .lp-pause-l, .lp-seg-l, .lp-next-l, .lp-next svg')]
+        .filter((el) => el.getClientRects().length && getComputedStyle(el).opacity > 0.05 && getComputedStyle(el.parentElement).opacity > 0.05)
+        .map((el) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return [el.textContent || 'arrow', el.matches('.lp-kbd, svg, .lp-act, .lp-tool') ? el.getBoundingClientRect() : range.getBoundingClientRect(), el]
+        })
+      return words.flatMap(([a, p, one], at) => words.slice(at + 1)
+        .filter(([, q, two]) => !one.contains(two) && p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom)
+        .map(([b]) => `${a} / ${b}`))
+    })
+    for (const step of await page.locator('.lp-seg').all()) {
+      await step.click()
+      await page.waitForTimeout(500)
+      expect(await clashes()).toEqual([])
+    }
+    // Their words are hidden, never their names.
+    await expect(page.getByRole('button', { name: /^pause/i }).first()).toBeVisible()
+    await expect(page.locator('.lp-next')).toHaveAccessibleName(/next/i)
+  })
+}
+
+for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+  test(`Next takes a press through the demo's resting pointer at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await go(page, '/home')
+    const next = page.locator('.lp-next')
+    await next.scrollIntoViewIfNeeded()
+    // Pause the demo the moment its pointer has come to rest on the middle of Next.
+    await page.waitForFunction(() => {
+      const button = document.querySelector('.lp-next').getBoundingClientRect()
+      const tip = document.querySelector('.lp-cursor').getBoundingClientRect()
+      const [x, y] = [button.left + button.width / 2, button.top + button.height / 2]
+      if (Math.abs(tip.left - x) > 6 || Math.abs(tip.top - y) > 6) return false
+      document.querySelector('.lp-pause').click()
+      return true
+    }, null, { polling: 30, timeout: 25_000 })
+    const step = () => page.locator('.lp-seg').evaluateAll((all) => all.findIndex((el) => ![null, 'false'].includes(el.getAttribute('aria-current'))))
+    const from = await step()
+    // Under the arrow's body, and still inside the button.
+    const spot = await page.evaluate(() => {
+      const tip = document.querySelector('.lp-cursor').getBoundingClientRect()
+      return [tip.left + tip.width * 0.4, tip.top + tip.height * 0.4]
+    })
+    await page.mouse.click(...spot)
+    await expect.poll(step).toBe(from + 1)
+  })
+}
+
+test("the demo's picture opts out of a device's text size, and its toolbar does not", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await go(page, '/home')
+  const adjust = (selector) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).textSizeAdjust)
+  expect(await adjust('.lp-picture')).toBe('100%')
+  expect(await adjust('.lp-seg-l')).toBe('auto')
+  // Pixels only: the browser's own font size changes nothing in the picture.
+  const sizes = () => page.locator('.lp-picture').evaluate((el) => [...el.querySelectorAll('span')].map((s) => getComputedStyle(s).fontSize).join())
+  const before = await sizes()
+  await page.evaluate(() => { document.documentElement.style.fontSize = '32px' })
+  expect(await sizes()).toBe(before)
 })

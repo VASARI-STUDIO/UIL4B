@@ -1,8 +1,8 @@
 import { Fragment } from 'react'
 import { buildLoopModel, useLoop } from './useLoop'
-import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
+import { EXPORT_FILE, EXPORT_TITLE, EXPORT_SWITCH, CHAPTERS, EXTRA_STEPS, SETTLE, PANEL_LABEL, RESULTS, PK_FROM, PK_HUE, PK_TO, FIELD_KEYS, SEARCH_KEYS, ALT_WORDS, LOOP_PHOTO, SEARCH, dragSteps, keyBeats, pickerPlacers } from './loopData'
 import { deriveVals, splitRows } from './loopVals'
-import { ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton } from './LoopParts'
+import { ExportBook, ChapterButtons, ExportRows, LoopImage, NextButton, PauseButton, TextRuler } from './LoopParts'
 import { PHOTO_META } from './photoMeta'
 import { BLUE, BRAND, INK as KIT_INK, SAMPLE_PAGE, TYPE } from '../uil4bKit'
 import './hero-loop.css'
@@ -15,16 +15,16 @@ const PAD0 = padAt(PK_HUE).map(Math.round)
 const PAD1 = padAt(PK_TO).map(Math.round)
 const DISPLAY_X = 264 // the centre of the Display chip while the font dialog is open (measured)
 const NEXT_XY = [502, 28] // the Next button in the top bar
+const STRIP_Y = 500 // the first column's tone strip
 
 // [scene, beat, ms, cursorX, cursorY, press]. Scenes: 0 palette, 1 font pair, 2 type scale, 3 icons, 4 export, 6 alt text.
 const TL = [
-  // Palette: randomise, lock the accent, randomise again (the lock holds), add a colour, open its tints.
-  [0, 'p0', 800, 400, 379, 0],
-  [0, 'goR1', 0, 280, 28, 0], [0, 'pR1', 200, 280, 28, 1], [0, 'h1', 650, 284, 31, 0],
-  [0, 'goLock', 0, 189, 139, 0], [0, 'pLock', 200, 189, 139, 1], [0, 'h2', 450, 194, 144, 0],
-  [0, 'goR2', 0, 280, 28, 0], [0, 'pR2', 200, 280, 28, 1], [0, 'h3', 600, 300, 150, 0],
-  [0, 'goAdd', 0, 680, 364, 0], [0, 'pAdd', 200, 680, 364, 1], [0, 'h4', 450, 632, 406, 0],
-  [0, 'goStrip', 0, 82, 529, 0], [0, 'pStrip', 200, 82, 529, 1], [0, 'h5', 900, 248, 235, 0],
+  // Palette: hold the opening five, lock blue, randomise twice (the lock holds), open its tints.
+  [0, 'p0', 1500, 400, 379, 0],
+  [0, 'goLock', 0, 101, 139, 0], [0, 'pLock', 200, 101, 139, 1], [0, 'h2', 350, 106, 144, 0],
+  [0, 'goR1', 0, 280, 28, 0], [0, 'pR1', 200, 280, 28, 1], [0, 'h1', 1200, 284, 31, 0],
+  [0, 'goR2', 0, 280, 28, 0], [0, 'pR2', 200, 280, 28, 1], [0, 'h3', 1000, 300, 150, 0],
+  [0, 'goStrip', 0, 66, STRIP_Y, 0], [0, 'pStrip', 200, 66, STRIP_Y, 1], [0, 'h5', 900, 232, 235, 0],
   [0, 'goN0', 0, ...NEXT_XY, 0], [0, 'pN0', 200, ...NEXT_XY, 1],
 
   // Icons: type the search, pick, recolour with the picker, flip, copy. The results filter a beat after the last key (q).
@@ -85,11 +85,12 @@ const GEO = {
   picker: { box: PK_BOX, padAt, hueAt },
   next: NEXT_XY,
   tileW: 166,
-  icons: { count: 32, shown: 15, browse: 18, perRow: 3 },
+  icons: { count: 32, shown: RESULTS.length, browse: 18, perRow: 3 },
   rows: splitRows({ row: 26, x: 336 }),
   bars: { base: 180, size: 216 },
 }
 const EXPORT_ROW = { width: 318, height: 26, padX: 14, gap: 10, font: 13, dot: 14, dotIn: 6, tagH: 18, tagPadX: 8, tagFont: 12 }
+const BOOK = { cover: 440, coverTop: 46, page: 418, gap: 12, top: 52 }
 
 export default function LoopTablet({ active }) {
   const loop = useLoop(MODEL, { active })
@@ -111,6 +112,7 @@ export default function LoopTablet({ active }) {
       >
         {v.say}
       </span>
+      <TextRuler />
       <div
         style={{
           position: 'absolute', left: 0, right: 0, top: 0, height: 108,
@@ -119,6 +121,7 @@ export default function LoopTablet({ active }) {
       >
         <span
           aria-hidden="true"
+          className="lp-back"
           style={{
             position: 'absolute', left: 12, top: 10, width: 36, height: 36, borderRadius: 999,
             border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'grid', placeItems: 'center',
@@ -132,6 +135,7 @@ export default function LoopTablet({ active }) {
           </svg>
         </span>
         <span
+          className="lp-tool"
           style={{
             position: 'absolute', left: 56, top: 10, height: 36, padding: '0 16px', borderRadius: 999,
             border: '1px solid rgba(var(--hl-ink-rgb),.14)', display: 'flex', alignItems: 'center', gap: 8,
@@ -152,6 +156,7 @@ export default function LoopTablet({ active }) {
         </span>
         <span
           aria-hidden="true"
+          className="lp-act"
           style={{
             position: 'absolute', left: 204, top: 10, width: 152, height: 36, boxSizing: 'border-box',
             padding: '0 14px', borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.14)',
@@ -162,6 +167,7 @@ export default function LoopTablet({ active }) {
         >
           {v.actionName}
           <kbd
+            className="lp-kbd"
             style={{
               fontFamily: "'Geist Mono', monospace", fontSize: 12, letterSpacing: '.06em',
               color: 'rgba(var(--hl-ink-rgb),.6)', opacity: v.kbdOp,
@@ -178,21 +184,24 @@ export default function LoopTablet({ active }) {
           }}
         />
         <div
-          role="group" aria-label="Animation controls"
+          role="group" aria-label="Animation controls" className="lp-ctl"
           style={{ position: 'absolute', left: 12, top: 60, height: 44, display: 'flex', alignItems: 'center' }}
         >
           <PauseButton loop={loop} v={v} box={{ width: 84, height: 44 }} />
-          <span
-            aria-hidden="true"
-            style={{
-              flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
-            }}
-          />
+          {!loop.reduced && (
+            <span
+              aria-hidden="true"
+              style={{
+                flex: 'none', width: 1, height: 20, margin: '0 6px 0 4px', background: 'rgba(var(--hl-ink-rgb),.16)',
+              }}
+            />
+          )}
           <ChapterButtons loop={loop} v={v} box={{ width: 112, height: 44, marginLeft: 4 }} />
         </div>
         <div style={{ position: 'absolute', right: 12, top: 10, display: 'flex', gap: 8 }}>
           <span
             aria-hidden="true"
+            className="lp-exp"
             style={{
               position: 'relative', width: 100, height: 36, boxSizing: 'border-box', borderRadius: 999,
               border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: v.exportBg, display: 'flex',
@@ -211,7 +220,7 @@ export default function LoopTablet({ active }) {
           </span>
         </div>
       </div>
-      <div aria-hidden="true">
+      <div aria-hidden="true" className="lp-picture">
         {/* Palette */}
         <div
           className="lp-scene"
@@ -223,14 +232,13 @@ export default function LoopTablet({ active }) {
             {v.columns.map((c, idx) => (
                 <div key={idx}
                   style={{
-                    flex: `${c.grow} 1 0`, minWidth: 0, position: 'relative', overflow: 'hidden',
-                    transition: c.growTr,
+                    flex: '1 1 0', minWidth: 0, position: 'relative', overflow: 'hidden',
                   }}
                 >
                   <div
                     style={{
                       position: 'absolute', inset: 0, background: c.bg, color: c.fg,
-                      transform: `translateY(${c.ty})`, opacity: c.op, transition: c.tr, display: 'flex',
+                      transition: c.tr, display: 'flex',
                       flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', gap: 4,
                       paddingBottom: 24,
                     }}
@@ -298,8 +306,8 @@ export default function LoopTablet({ active }) {
                         }}
                       />
                     </span>
-                    <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 14, whiteSpace: 'nowrap' }}>{c.hex}</span>
-                    <span style={{ fontSize: 12.5, opacity: 0.92, whiteSpace: 'nowrap' }}>{c.role}</span>
+                    <span key={c.name} style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-.01em', whiteSpace: 'nowrap', animation: c.swap }}>{c.name}</span>
+                    <span key={c.hex} style={{ fontFamily: "'Geist Mono', monospace", fontSize: 13, whiteSpace: 'nowrap', animation: c.swap }}>{c.hex}</span>
                   </div>
                 </div>
             ))}
@@ -308,15 +316,13 @@ export default function LoopTablet({ active }) {
             style={{
               position: 'absolute', right: 0, top: 0, bottom: 0, width: 44,
               borderLeft: '1px solid rgba(var(--hl-ink-rgb),.08)', display: 'flex', flexDirection: 'column',
-              alignItems: 'center', justifyContent: 'center', gap: 8, background: v.addBg,
-              transition: 'background 150ms ease-out',
+              alignItems: 'center', justifyContent: 'center', gap: 8,
             }}
           >
             <span
               style={{
                 width: 30, height: 30, borderRadius: 999, border: '1px solid rgba(var(--hl-ink-rgb),.2)',
-                display: 'grid', placeItems: 'center', transform: `scale(${v.addScale})`,
-                transition: 'transform 120ms cubic-bezier(.23,1,.32,1)',
+                display: 'grid', placeItems: 'center',
               }}
             >
               <svg
@@ -330,7 +336,7 @@ export default function LoopTablet({ active }) {
           </div>
           <div
             style={{
-              position: 'absolute', left: 140, top: 16, width: 232, boxSizing: 'border-box', padding: 8,
+              position: 'absolute', left: 124, top: 16, width: 232, boxSizing: 'border-box', padding: 8,
               borderRadius: 20, border: '1px solid rgba(var(--hl-ink-rgb),.14)', background: 'var(--hl-raise)',
               boxShadow: '0 18px 48px rgba(0,0,0,.45)', opacity: v.tintOp, transform: `scale(${v.tintScale})`,
               transformOrigin: '0 100%',
@@ -358,7 +364,7 @@ export default function LoopTablet({ active }) {
                   style={{
                     height: 25, padding: '0 6px 0 10px', borderRadius: 999, display: 'flex',
                     alignItems: 'center', gap: 10, fontSize: 12, background: t.hl,
-                    transition: `background 150ms ease ${v.hd}`,
+                    transition: `background 150ms ease ${t.hd}`,
                   }}
                 >
                   <span
@@ -606,7 +612,7 @@ export default function LoopTablet({ active }) {
                         <span style={{ fontSize: 12, lineHeight: 1.2, color: 'var(--hl-ink)', whiteSpace: 'nowrap' }}>
                           {ti.name}
                         </span>
-                        <span style={{ fontSize: 12, lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.55)' }}>{ti.meta}</span>
+                        <span style={{ fontSize: 12, lineHeight: 1.2, color: 'rgba(var(--hl-ink-rgb),.6)' }}>{ti.meta}</span>
                       </span>
                       <span
                         aria-hidden="true"
@@ -777,7 +783,7 @@ export default function LoopTablet({ active }) {
               <p
                 style={{
                   margin: 0, fontFamily: TYPE.stack, fontSize: `${v.bodyPx}px`,
-                  lineHeight: 1.55, color: '#6B6A66', transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
+                  lineHeight: 1.55, color: '#6B6A66', textWrap: 'balance', transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
                 {SAMPLE_PAGE.lead}
@@ -785,20 +791,11 @@ export default function LoopTablet({ active }) {
               <p
                 style={{
                   margin: '6px 0 0', fontFamily: TYPE.stack, fontWeight: TYPE.headingWeight,
-                  fontSize: `${v.h4Px}px`, color: KIT_INK,
+                  fontSize: `${v.h4Px}px`, color: KIT_INK, textWrap: 'balance',
                   transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
                 }}
               >
                 {SAMPLE_PAGE.tagline}
-              </p>
-              <p
-                style={{
-                  margin: 0, maxWidth: 330, fontFamily: TYPE.stack,
-                  fontSize: `${v.bodyPx}px`, lineHeight: 1.55, color: '#6B6A66',
-                  transition: 'font-size 300ms cubic-bezier(.23,1,.32,1)',
-                }}
-              >
-                Set the heading face, then read it at the size people will see it.
               </p>
             </div>
           </div>
@@ -926,7 +923,7 @@ export default function LoopTablet({ active }) {
             style={{
               position: 'absolute', left: 240, right: 16, top: 72, bottom: 16, boxSizing: 'border-box',
               margin: 0, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: 13,
-              color: 'rgba(var(--hl-ink-rgb),.5)', opacity: v.hintOp, transition: 'opacity 200ms ease',
+              color: 'rgba(var(--hl-ink-rgb),.6)', opacity: v.hintOp, transition: 'opacity 200ms ease',
             }}
           >
             Pick an icon to customise it
@@ -1023,7 +1020,7 @@ export default function LoopTablet({ active }) {
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
                   background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
-                  transform: `translateX(${v.sizeX}px) scale(${v.sizeThumb})`,
+                  transform: `translateX(${v.sizeX}px)`,
                   transition: `transform ${v.sizeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
               />
@@ -1083,7 +1080,7 @@ export default function LoopTablet({ active }) {
                 style={{
                   position: 'absolute', top: -8, left: -10, width: 20, height: 20, borderRadius: 999,
                   background: 'var(--hl-ink)', boxShadow: '0 1px 4px rgba(0,0,0,.4)',
-                  transform: `translateX(${v.strokeX}px) scale(${v.strokeThumb})`,
+                  transform: `translateX(${v.strokeX}px)`,
                   transition: `transform ${v.strokeMs}ms cubic-bezier(.45,.05,.2,1)`,
                 }}
               />
@@ -1274,7 +1271,7 @@ export default function LoopTablet({ active }) {
           <p
             style={{
               position: 'absolute', left: 24, top: 16, width: 654, margin: 0, fontSize: 12, lineHeight: 1.45,
-              color: 'rgba(var(--hl-ink-rgb),.55)', textWrap: 'pretty',
+              color: 'rgba(var(--hl-ink-rgb),.6)', textWrap: 'pretty',
             }}
           >
             Images you upload here are sent to Google Gemini to generate the text, and Google may use them to improve its products.
@@ -1344,8 +1341,8 @@ export default function LoopTablet({ active }) {
                 }}
               >
                 <span style={{ flex: 1, fontSize: 12, color: 'rgba(var(--hl-ink-rgb),.6)' }}>
-                  <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12 }}>{v.charCount}</span>
-                  chars
+                  <span style={{ fontFamily: "'Geist Mono', monospace", fontSize: 12 }}>{v.charCount}</span>{' '}
+                  characters
                 </span>
                 <span
                   style={{
@@ -1531,72 +1528,27 @@ export default function LoopTablet({ active }) {
               background: '#1B1C20', overflow: 'hidden',
             }}
           >
-            {/* The format previews, both built by the app's own exporters for this kit: a kit sample before a pick, and the chosen kit's cover */}
+            {/* Before a pick, a kit sample. After it, the chosen kit's cover, then the saved book opened from its file chip. */}
             <div style={{ position: 'absolute', inset: 0, opacity: v.kitOp, transition: v.kitTr }}>
               <LoopImage
-                name="kit" width="606" height="280"
+                name="kit" width="520" height="240"
                 style={{
-                  position: 'absolute', left: 24, top: 46, width: 606, height: 258, objectFit: 'cover',
-                  objectPosition: 'top', display: 'block', borderRadius: '10px 10px 0 0',
+                  position: 'absolute', left: 67, top: 50, width: 520, height: 240, display: 'block', borderRadius: 10,
                 }}
               />
             </div>
-            <div style={{ position: 'absolute', inset: 0, opacity: v.sgOp, transition: v.sgTr }}>
-              <LoopImage
-                name="guide-1" width="300" height="424"
-                style={{
-                  position: 'absolute', left: '50%', top: 44, width: 300, height: 424, marginLeft: -150,
-                  display: 'block', background: '#FFFFFF', boxShadow: '0 8px 24px rgba(0,0,0,.35)',
-                  transform: `translateY(${v.sgY})`,
-                  transition: 'transform 420ms cubic-bezier(.23,1,.32,1) 100ms',
-                }}
-              />
-            </div>
-            {/* The saved book, opened from its file chip: its first three pages, rendered by the app's own exporter for this kit */}
-            <div
-              style={{
-                position: 'absolute', inset: 0, background: '#F4F4F6', opacity: v.guideOp,
-                transform: `scale(${v.guideSc})`, transformOrigin: '84% 8%', transition: v.guideTr,
-              }}
-            >
-              <div style={{ position: 'absolute', left: 12, top: 46, display: 'flex', gap: 12 }}>
-                <LoopImage
-                  name="guide-1" width="300" height="424"
-                  style={{
-                    display: 'block', flex: 'none', width: 300, height: 424, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD0}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD0}`,
-                  }}
-                />
-                <LoopImage
-                  name="guide-2" width="300" height="424"
-                  style={{
-                    display: 'block', flex: 'none', width: 300, height: 424, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD1}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD1}`,
-                  }}
-                />
-                <LoopImage
-                  name="guide-3" width="300" height="424"
-                  style={{
-                    display: 'block', flex: 'none', width: 300, height: 424, background: '#FFFFFF',
-                    boxShadow: '0 1px 7px rgba(16,16,20,.12)', opacity: v.gOp, transform: `translateY(${v.gY})`,
-                    transition: `opacity 300ms cubic-bezier(.23,1,.32,1) ${v.gD2}, transform 420ms cubic-bezier(.23,1,.32,1) ${v.gD2}`,
-                  }}
-                />
-              </div>
-            </div>
+            <ExportBook v={v} m={BOOK} />
             <span
               style={{
                 position: 'absolute', right: 14, top: 14, height: 28, padding: '0 12px', borderRadius: 999,
-                background: v.chipBg, boxShadow: v.chipRing, color: 'var(--hl-ink)', display: 'flex',
+                background: v.chipBg, boxShadow: v.chipRing, color: '#EFEEEA', display: 'flex',
                 alignItems: 'center', gap: 6, fontFamily: "'Geist Mono', monospace", fontSize: 12,
                 transform: `scale(${v.chipScale})`,
                 transition: 'background-color 120ms cubic-bezier(.23,1,.32,1), box-shadow 120ms cubic-bezier(.23,1,.32,1), transform 120ms cubic-bezier(.23,1,.32,1)',
               }}
             >
               <svg
-                aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--hl-ink)"
+                aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="2.4" strokeLinecap="round"
                 style={{
                   flex: 'none', width: `${v.tickW}px`, marginRight: `${v.tickM}px`, opacity: v.fileTick,
@@ -1610,7 +1562,7 @@ export default function LoopTablet({ active }) {
           </div>
         </div>
         <svg
-          aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"
+          aria-hidden="true" className="lp-cursor" width="22" height="22" viewBox="0 0 24 24"
           style={{
             position: 'absolute', zIndex: 6, left: `${v.cx}px`, top: `${v.cy}px`, opacity: v.cOp,
             transform: `scale(${v.cScale})`, transformOrigin: '2px 2px',

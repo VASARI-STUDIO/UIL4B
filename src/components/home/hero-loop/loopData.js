@@ -2,11 +2,14 @@
 // depends on a panel's pixel geometry lives in that size's config instead.
 
 import {
-  BLUE, BRAND, COLOUR_NAMES, ICON_SEARCH, INK, LOOP_PALETTES, TYPE, WHITE, hexToHsv,
+  BLUE, BRAND, ICON_SEARCH, INK, LOOP_NAMES, LOOP_PALETTES, TYPE, WHITE, hexToHsv,
 } from '../uil4bKit.js';
 import { KIT_MENU, KIT_SHAPES } from '../../../config/exportKitMenu.js';
 import { FREE_KIT } from '../../../data/exportThemes.js';
 import { formatFileName } from '../../../utils/exportFileName.js';
+
+// A panel text size that never draws under 12px: a short window scales the whole panel down (--hm-zoom, home-hero.css).
+export const fs = (px) => `max(${px}px, calc(12px / var(--hm-zoom, 1)))`;
 
 // The Export step's rows are the live Export dialog's kits, in its order: the free kit untagged, the rest Pro.
 export const EXPORT_KIT_ROWS = KIT_MENU.map((k) => [k.name, k.id === FREE_KIT ? '' : 'Pro']);
@@ -54,7 +57,7 @@ export const dragSteps = (scene, prefix, from, to, ms, n, place, press = 2) => A
 });
 // The icon colour picker: the hue drag lands on blue, then the pad drag lifts
 // saturation and brightness to L4B Blue. Values are [hue, sat, value].
-export const PK_FROM = [40, 0.021, 0.937];
+export const PK_FROM = [40, 0.62, 0.85];
 const [PK_H, PK_S, PK_V] = hexToHsv(BLUE);
 export const PK_HUE = [PK_H, PK_FROM[1], PK_FROM[2]];
 export const PK_TO = [PK_H, PK_S, PK_V];
@@ -65,11 +68,9 @@ export const pickerPlacers = ({ box, padW, padH, hueY, inset = 12, padTop = 40 }
   hueAt: ([h]) => [box[0] + inset + h / 360 * padW, box[1] + hueY],
 });
 
-// The last palette is the kit's. Its first colour, L4B Blue, is the one that gets locked, so it matches the one before.
+// The first colour, L4B Blue, is locked before the first roll, so every palette keeps it.
 export const PALS = LOOP_PALETTES;
-export const ADDED = WHITE;
-export const ROLES = ['Primary', 'Secondary', 'Accent', 'Subtle'];
-export const NAMES = COLOUR_NAMES;
+export const NAMES = LOOP_NAMES;
 export const TONES = [95, 90, 80, 70, 60, 50, 40, 30, 20, 10];
 export const GRID = [
   'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4', 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
@@ -130,32 +131,34 @@ export const hsvHex = ([h, sat, val]) => {
 export const relLum = (hex) => { const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export const contrast = (a, b) => { const [hi, lo] = [relLum(a), relLum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 export const fgFor = (hex) => (contrast(hex, INK) >= contrast(hex, WHITE) ? INK : WHITE);
-// A tone is the colour's hue and saturation at a set lightness, as the Tints popover lists them.
+// A tone is the colour's hue at a set lightness, as the Tints popover lists them. Saturation is
+// held down for near-whites and near-blacks, whose own is high but does not show.
 export const tone = (hex, l) => {
   let [r, g, b] = rgb(hex).map((v) => v / 255);
   const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
   let h = 0; const s0 = d === 0 ? 0 : d / (1 - Math.abs(max + min - 1));
   if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  h *= 60; const L = l / 100, s = Math.min(s0, 0.7), c = (1 - Math.abs(2 * L - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = L - c / 2;
+  h = (h * 60 + 360) % 360; const L = l / 100, s = Math.min(s0, 0.7, 0.15 + d * 1.5), c = (1 - Math.abs(2 * L - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = L - c / 2;
   const [a, bb, cc] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
   return '#' + [a, bb, cc].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
 };
 
 // The panel accessible name: what the loop shows, in words.
 export const PANEL_LABEL =
-  "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: colours are randomised, one is locked, another is added and its tints opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened, showing its first three pages: the cover, the palette with its contrast checks, and the type scale."
+  "UI L4B in use, building UI L4B's own brand kit in five chapters. Palette: five named colours, blue is locked, the other four are randomised twice and blue's tints are opened. Icons: a search for palette is typed, and the palette icon is recoloured and flipped. Type: a display heading font is picked and previewed with the name UI L4B, then a type scale is chosen. Alt text: a description of a photo is generated and its keywords marked. Export: the four export kits are listed, Toolbook free and Foundry, Fieldwork and Daybook on Pro, and Toolbook is exported and opened, showing three of its pages: the colours by how much they are used, the cover and the typefaces."
 // The panel pictures, in the widths the asset set holds (public/hero-loop).
 export const IMAGES = {
   kit: { path: '/hero-loop/ui-kit', widths: [870, 1740] },
-  'guide-1': { path: '/hero-loop/guide-1', widths: [400, 800] },
-  'guide-2': { path: '/hero-loop/guide-2', widths: [400, 800] },
-  'guide-3': { path: '/hero-loop/guide-3', widths: [400, 800] },
+  // The free kit's 16:9 pages, drawn by the export engine in the colours and faces the loop ends on (scripts/render-home-kit-pages.mjs).
+  'book-cover': { path: '/hero-loop/book-cover', widths: [560, 1120] },
+  'book-colours': { path: '/hero-loop/book-colours', widths: [560, 1120] },
+  'book-type': { path: '/hero-loop/book-type', widths: [560, 1120] },
   hallway: { path: '/hero-loop/hallway', widths: [400, 800] },
 }
 
 // The loop's chapters and Next stops, the same on every size: each names the
-// timeline beats it starts and ends on. SETTLE is the chapter shown finished
-// under reduced motion.
+// timeline beats it starts and ends on. SETTLE is the beat shown at rest under
+// reduced motion: the opening palette, its five colours named.
 export const CHAPTERS = [
   { name: 'Palette', first: 'p0', end: 'h5' },
   { name: 'Icons', first: 'enter3', end: 'h16' },
@@ -164,4 +167,4 @@ export const CHAPTERS = [
   { name: 'Export', first: 'pExp', end: 'guide' },
 ];
 export const EXTRA_STEPS = [{ name: 'Type scale', beat: 'enter2' }];
-export const SETTLE = 4;
+export const SETTLE = 'p0';
