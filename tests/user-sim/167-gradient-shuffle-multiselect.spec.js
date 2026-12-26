@@ -84,7 +84,8 @@ const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient cont
 const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #`) })
 const stopRows = (page) => page.locator('.grd-st')
-const handle = (page, n) => page.locator('.grd-rail').getByRole('slider', { name: new RegExp(`, stop ${n}, #`) })
+// The rail numbers its stops along the rail, so list stop n is found by its seeded colour.
+const handle = (page, n) => page.locator('.grd-rail').getByRole('slider', { name: new RegExp(`, ${SEED.stops[n - 1].color}(,|$)`) })
 const chips = (page) => page.getByRole('group', { name: 'Palette colours' }).getByRole('button')
 const selCount = (page) => page.getByText(/^\d+ selected$/)
 // Clear and Done sit together under the stop list while selecting.
