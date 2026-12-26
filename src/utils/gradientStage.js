@@ -472,8 +472,18 @@ export function settleOrder(stops, active) {
 }
 
 /** What the screen calls a stop: its palette role where it has one, else its place in the run. */
-export function stopName(role, stops, i) {
+export function placeName(stops, i) {
   const rank = stops.filter((s, j) => s.position < stops[i].position || (s.position === stops[i].position && j < i)).length
-  const place = rank === 0 ? 'Start' : rank === stops.length - 1 ? 'End' : stops.length === 3 ? 'Mid' : `Mid ${rank}`
-  return `${role && !role.custom ? role.label : place}, stop ${i + 1}`
+  return rank === 0 ? 'Start' : rank === stops.length - 1 ? 'End' : stops.length === 3 ? 'Mid' : `Mid ${rank}`
+}
+
+// The one name the panel and its messages use: a mesh point by its number, then the
+// stop's palette role, then its place along the line.
+export function panelName(role, stops, i, mesh) {
+  if (mesh && stops.length < 6) return `Point ${i + 1}`
+  return role && !role.custom ? role.label : placeName(stops, i)
+}
+
+export function stopName(role, stops, i) {
+  return `${role && !role.custom ? role.label : placeName(stops, i)}, stop ${i + 1}`
 }

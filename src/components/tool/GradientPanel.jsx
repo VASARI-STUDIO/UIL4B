@@ -71,9 +71,9 @@ function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlen
     )
     return (
       <>
-        {sampled && <p className="grd-moot">Five points sample your {sampled} stops. This is point {index + 1}.</p>}
+        {sampled > 0 && <p className="grd-moot">Five points sample your {sampled} stops. This is point {index + 1}.</p>}
         <div className="grd-shape">{field('Across', 'x', -10, 110)}{field('Down', 'y', -10, 110)}{field('Spread', 'size', 20, 160)}<span className="grd-grow" />{keep}</div>
-        <div className="grd-shape">{blendSel}</div>
+        <div className="grd-shape grd-shape--blend">{blendSel}</div>
       </>
     )
   }
@@ -93,8 +93,8 @@ function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlen
   if (type === 'Linear') return <><div className="grd-shape">{angleField}{blendSel}{keep}</div>{line}</>
   return (
     <>
-      <div className="grd-shape">{type === 'Conic' && angleField}{xy}<span className="grd-grow" />{keep}</div>
-      <div className="grd-shape">{blendSel}</div>
+      <div className={`grd-shape${type === 'Conic' ? ' grd-shape--conic' : ''}`}>{type === 'Conic' && angleField}{xy}<span className="grd-grow" />{keep}</div>
+      <div className="grd-shape grd-shape--blend">{blendSel}</div>
       {line}
     </>
   )
@@ -103,7 +103,7 @@ function ShapeRows({ type, angle, onAngle, centre, onCentre, mesh, blend, onBlen
 function Stops({
   stops, mesh, roleOf, ownName, targets, active, picked, multi, selecting, full, locked, onLockedPress, listRef, onListKey,
   HexInput, onHex, onPos, onSelectRow, onHold, onHoldEnd, onRowMenu, onColour, onRemove, onAdd, onStartSelect, onEndSelect,
-  onLock, note,
+  onLock, note, points, message, tall,
 }) {
   const n = stops.length
   const chosen = stops[active] || stops[0]
@@ -116,14 +116,28 @@ function Stops({
     setView((v) => (v.first === next.first && v.fit === next.fit ? v : next))
   }
   useEffect(sync)
-  useEffect(() => { listRef.current?.querySelector(`.grd-stop-select[data-stop="${active}"]`)?.closest('.grd-st')?.scrollIntoView?.({ block: 'nearest' }) }, [active, n, listRef])
+  // The chosen row stays in view. Only the list scrolls, never the panel around it.
+  useEffect(() => {
+    const show = () => {
+      const list = listRef.current
+      const row = list?.querySelector(`.grd-stop-select[data-stop="${active}"]`)?.closest('.grd-st')
+      if (!row) return
+      const top = row.offsetTop - list.offsetTop
+      if (top < list.scrollTop) list.scrollTop = top
+      else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight
+    }
+    show()
+    // Again after the frame: scroll snapping can put the old row back when the list resizes.
+    const frame = requestAnimationFrame(show)
+    return () => cancelAnimationFrame(frame)
+  }, [active, n, message, selecting, multi, listRef])
   const word = mesh && n < 6 ? 'Points' : 'Stops'
   const hidden = view.fit < n
   return (
     <section className="grd-sec grd-stops-sec" aria-label={word}>
       <div className="grd-sech">
         <b>{word}</b>
-        <span className="grd-ct">{hidden ? `${view.first}-${Math.min(n, view.first + view.fit - 1)} of ${n}` : n}</span>
+        <span className="grd-ct">{hidden ? `${view.first}–${Math.min(n, view.first + view.fit - 1)} of ${n}` : n}</span>
         <span className="grd-grow" />
         {!multi && !selecting && <button type="button" className="grd-textbtn" onClick={onStartSelect} aria-label="Select stops">Select</button>}
         <button type="button" className="grd-textbtn grd-textbtn--icon grd-add" onClick={onAdd} aria-label="Add a stop"
@@ -132,10 +146,11 @@ function Stops({
         </button>
       </div>
       <div className="sr-only" role="status">{note}</div>
-      <div ref={listRef} className="grd-lst" role="group" aria-label="Stop list" onScroll={sync} onKeyDown={onListKey}>
+      <div ref={listRef} className={`grd-lst${n >= 6 ? ' grd-lst--six' : ''}${tall || multi || selecting ? ' grd-lst--tall' : ''}`} role="group" aria-label="Stop list" onScroll={sync} onKeyDown={onListKey}>
         {stops.map((s, i) => {
           const on = multi ? picked.includes(i) : active === i
           const name = roleOf(i)
+          const point = points?.[i]
           const kept = s.lockColour || s.lockPosition
           const hex = s.color.toUpperCase()
           return (
@@ -157,16 +172,18 @@ function Stops({
               <button type="button" className="grd-stop-select" data-stop={i} aria-pressed={on} aria-label={`Select stop ${i + 1}, ${hex}`}
                 title={name} onClick={(e) => onSelectRow(i, e)} onPointerDown={(e) => onHold(i, e)}
                 onPointerUp={onHoldEnd} onPointerCancel={onHoldEnd} onPointerLeave={onHoldEnd}>
-                <span className="grd-st-role">{mesh && n < 6 ? '' : name}</span>
+                <span className="grd-st-role">{point ? `${Math.round(point.x)} across, ${Math.round(point.y)} down` : mesh && n < 6 ? '' : name}</span>
               </button>
-              <span className="grd-st-pos" onFocus={(e) => { if (!on) onSelectRow(i, e) }}>
-                <NumField label={`Stop ${i + 1} position`} value={s.position} min={0} max={100} onCommit={(v) => onPos(i, v)} locked={locked} onLockedPress={onLockedPress} />
-              </span>
-              {!multi && kept && !on ? (
+              {!point && (
+                <span className="grd-st-pos" onFocus={(e) => { if (!on) onSelectRow(i, e) }}>
+                  <NumField label={`Stop ${i + 1} position`} value={s.position} min={0} max={100} onCommit={(v) => onPos(i, v)} locked={locked} onLockedPress={onLockedPress} />
+                </span>
+              )}
+              {multi || selecting ? null : kept && !on ? (
                 <span className="grd-st-end grd-st-kept" role="img" title="Kept on Random" aria-label="Kept on Random"><ToolIcon name="lock-simple" size={16} /></span>
               ) : (
                 <button type="button" className="grd-st-end grd-stop-x" onClick={(e) => onRemove(i, e)} aria-disabled={n <= 2 || undefined}
-                  aria-label={multi && on ? `Remove the ${picked.length} selected stops` : `Remove stop ${i + 1}`}
+                  aria-label={`Remove stop ${i + 1}`}
                   title={n <= 2 ? 'Needs two stops' : mesh ? 'Remove point' : 'Remove'}>
                   <ToolIcon name="x" size={16} />
                 </button>
@@ -179,7 +196,7 @@ function Stops({
         <>
           <div className="grd-all">
             <HexInput color={targets.every((i) => stops[i].color === stops[targets[0]].color) ? chosen.color : ''}
-              label="Colour for every selected stop" onCommit={(v) => onHex(targets[0], v)} />
+              label="Colour for every selected stop" placeholder="Mixed colours" onCommit={(v) => onHex(targets[0], v)} />
           </div>
           <div className="grd-keeprow">
             <span>{targets.length} selected</span>
@@ -192,7 +209,7 @@ function Stops({
         </>
       ) : (
         <div className="grd-keeprow">
-          <span className="grd-keep-words">Keep {ownName(active) || mesh ? 'this' : roleOf(active)}<br /> on Random</span>
+          <span className="grd-keep-words">Keep {ownName(active) && !points ? 'this' : roleOf(active)}<br /> on Random</span>
           <span className="grd-grow" />
           {[['colour', 'Colour', chosen.lockColour], ['position', 'Position', chosen.lockPosition]].map(([kind, label, kept]) => (
             <button key={kind} type="button" className={`grd-tg${kept ? ' is-on' : ''}`} aria-pressed={!!kept} aria-label={`${label}, keep on Random`}
@@ -245,7 +262,7 @@ export default function GradientPanel({ type, onType, shape, stops, paint, fill,
           ))}
         </div>
         <ShapeRows type={type} {...shape} />
-        <Stops {...stops} mesh={type === 'Mesh'} />
+        <Stops {...stops} mesh={type === 'Mesh'} tall={type !== 'Linear'} />
       </div>
       <div className="grd-pcol grd-pcol--b">
         <Paint paint={paint} />

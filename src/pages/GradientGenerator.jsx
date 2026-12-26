@@ -21,7 +21,7 @@ import GradientRail from '../components/tool/GradientRail'
 import GradientToolbar from '../components/tool/GradientToolbar'
 import GradientPanel from '../components/tool/GradientPanel'
 import GradientMessages, { useGradientMessages } from '../components/tool/GradientMessages'
-import { settleOrder, stopName } from '../utils/gradientStage'
+import { settleOrder, stopName, panelName } from '../utils/gradientStage'
 import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
 import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
@@ -409,12 +409,13 @@ function isEditingField(el) {
   return el.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(el.type)
 }
 
-function StopHexInput({ color, label, onCommit }) {
+function StopHexInput({ color, label, onCommit, placeholder }) {
   const [draft, setDraft] = useState(color.toUpperCase())
   // Enter and Escape blur the field themselves; the blur that follows has nothing left to do.
   const handled = useRef(false)
   useEffect(() => { setDraft(color.toUpperCase()) }, [color])
-  const valid = normaliseHex(draft) !== null
+  // An empty shared field (mixed colours) is not a mistake until something is typed.
+  const valid = normaliseHex(draft) !== null || (!!placeholder && draft === '')
   const revert = () => setDraft(color.toUpperCase())
   const commit = (hex) => { setDraft(hex); onCommit(hex) }
   return (
@@ -453,6 +454,7 @@ function StopHexInput({ color, label, onCommit }) {
           else revert()
         }}
         aria-label={label}
+        placeholder={placeholder}
         aria-invalid={!valid}
         spellCheck="false"
         autoComplete="off"
@@ -1294,7 +1296,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const addStopAt = useCallback((pct) => {
     if (!guardEdit()) return null
     if (stops.length >= MAX_STOPS) {
-      toast?.(`A gradient can contain up to ${MAX_STOPS} stops`, 'error')
+      toast?.(phoneBar ? `A gradient can contain up to ${MAX_STOPS} stops` : `${MAX_STOPS} stops is the most.`, 'error')
       return null
     }
     // The new row goes where its position puts it, so the list reads in the rail's order. Once stops
@@ -1311,7 +1313,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     selectOnly(idx)
     focusStopRef.current = idx
     return idx
-  }, [stops, space, guardEdit, toast, selectOnly, beginEdit])
+  }, [stops, space, guardEdit, toast, selectOnly, beginEdit, phoneBar])
 
   const addStop = useCallback(() => {
     const sorted = [...stops].sort((a, b) => a.position - b.position)
@@ -1520,12 +1522,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     if (!same) { beginEdit(false); setStops(painted) }
     const next = multi ? activeStop : nextPaintTarget(painted, activeStop)
     if (next !== activeStop) { setActiveStop(next); anchorRef.current = next }
+    // The panel names stops as its list does; phones keep the numbers.
+    const who = (i) => (phoneBar ? `Stop ${i + 1}` : panelName(labelFor(painted[i].color, roleDesign), painted, i, type === 'Mesh'))
+    const then = (i) => (phoneBar ? `stop ${i + 1}` : who(i))
     let text
     if (multi) text = `${targets.length} selected stops ${same ? 'are already' : 'set to'} ${name}.`
-    else if (same) text = `Stop ${activeStop + 1} is already ${name}.`
-    else text = `Stop ${activeStop + 1} set to ${name}.${next !== activeStop ? ` Next: stop ${next + 1}.` : ''}`
+    else if (same) text = `${who(activeStop)} is already ${name}.`
+    else text = `${who(activeStop)} set to ${name}.${next !== activeStop ? ` Next: ${then(next)}.` : ''}`
     setPaintNote({ text, key: paintKey(multi ? targets : [next], painted), n: ++paintCount.current })
-  }, [guardEdit, targets, stops, multi, activeStop, beginEdit])
+  }, [guardEdit, targets, stops, multi, activeStop, beginEdit, phoneBar, roleDesign, type])
 
 
   // Reset clears every lock: the stops are replaced and the geometry locks go too.
@@ -2552,10 +2557,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     </button>
   )
 
-  const roleOf = (i) => {
-    const role = labelFor(stops[i].color, roleDesign)
-    return !role.custom ? role.label : i === sortedForBar[0].i ? 'Start' : i === sortedForBar.at(-1).i ? 'End' : 'Mid'
-  }
+  const roleOf = (i) => panelName(labelFor(stops[i].color, roleDesign), stops, i, isMesh)
   const ownName = (i) => !!stops[i] && !labelFor(stops[i].color, roleDesign).custom
   const meshPoints = meshLayoutPoints(stops, fxOklch, layouts.mesh)
   const meshIndex = Math.min(activeStop, meshPoints.length - 1)
@@ -2585,7 +2587,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         moot: shapeMoot,
       }}
       stops={{
-        stops, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
+        stops, points: isMesh && stops.length < 6 ? meshPoints : null, message: !!messages.message, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
         locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, onListKey: onStopListKey, note: pickNote,
         HexInput: StopHexInput,
         onHex: (i, v) => updateStops(targetsFor(i), { color: v }, false),
