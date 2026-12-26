@@ -52,7 +52,8 @@ function Level({ step, prev, first }) {
 export default function TintStep({ step, prev, first, yours, copied, onCopy, onPut, onOpen, sel, place }) {
   const notes = contrastNotes(step.hex)
   const best = notes[0].ratio >= notes[1].ratio ? notes[0] : notes[1]
-  const name = `${step.label}, ${step.hex}. ${[...notes].sort((a, b) => b.ratio - a.ratio).map((n) => `${n.label} ${n.text}, ${GRADE_WORDS[n.grade]}`).join('. ')}. Lightness ${pct(step.L)}%`
+  const about = `${[...notes].sort((a, b) => b.ratio - a.ratio).map((n) => `${n.label} ${n.text}, ${GRADE_WORDS[n.grade]}`).join('. ')}. Lightness ${pct(step.L)}%`
+  const name = `${step.label}, ${step.hex}. ${about}`
   const phoneLine = (
     <span className="tn-r2" aria-hidden="true">
       <span>{best.label} {best.text.slice(0, -2)}</span><span>{SHORT[best.grade]}</span>
@@ -78,8 +79,10 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
     )
   }
   return (
-    <div className="tn-c tn-yours" style={inks(step.hex)} data-step={step.label}>
-      <span className="tn-r1" onPointerDownCapture={markList} onKeyDownCapture={markList}>
+    <div className="tn-c tn-yours" style={inks(step.hex)} data-step={step.label} data-sel={sel === step.label ? '' : undefined}>
+      {/* On a phone your tile opens its details like the others; its own controls sit above this. */}
+      {onOpen && <button id={`tn-step-${step.label}`} type="button" className="tn-hit" onClick={() => onOpen(step.label)} aria-label={`Step ${name}`} />}
+      <span className="tn-r1" inert={sel !== undefined || place.folded || undefined} onPointerDownCapture={markList} onKeyDownCapture={markList}>
         <MenuSelect
           className="tn-pickstep"
           ariaLabel={`Your colour is step ${step.label}. Change step`}
@@ -106,6 +109,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
             spellCheck="false"
             autoComplete="off"
             aria-label={`Your colour, step ${step.label}`}
+            aria-describedby="tn-yours-about"
             aria-invalid={place.bad || undefined}
             onChange={(e) => place.onInput(e.target.value)}
             onBlur={place.onBlur}
@@ -118,6 +122,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
           {place.inline && place.more}
         </span>
       </span>
+      <span id="tn-yours-about" className="sr-only">{about}</span>
       <span className="sr-only" role="status">{copied ? 'Copied' : ''}</span>
     </div>
   )

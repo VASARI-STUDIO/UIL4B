@@ -233,6 +233,10 @@ export default function TintTool({ onCopy, toast }) {
     setSources([...sources, next])
     setSelectedId(next.id)
   }
+  // Some presses take their own button away. The keyboard then carries on from your colour's step.
+  const keepFocus = (always) => setTimeout(() => {
+    if (always || document.activeElement === document.body) document.getElementById('tn-pickstep')?.focus({ preventScroll: true })
+  }, 60)
   const removeSource = (id) => {
     if (sources.length <= 1) return
     const index = sources.findIndex((s) => s.id === id)
@@ -244,7 +248,9 @@ export default function TintTool({ onCopy, toast }) {
     const undo = () => {
       setSources((prev) => (prev.length >= MAX_SOURCES || prev.some((s) => s.id === id) ? prev : [...prev.slice(0, index), gone, ...prev.slice(index)]))
       setSelectedId(selectedId)
+      keepFocus(true)
     }
+    keepFocus()
     toast?.(`Removed ${gone.hex}`, 'success', { action: { label: 'Undo', onAction: undo } })
   }
 
@@ -378,6 +384,7 @@ export default function TintTool({ onCopy, toast }) {
     picker: <TintPicker value={selected.hex} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} />,
     more: multi && layout !== 'phone' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
     inline: layout === 'tab',
+    folded: phone && adjusting,
     messages: (bad || (cramped && spread !== at)) && (
       <span className="tn-say" role={bad ? 'alert' : undefined} data-err={bad ? '' : undefined}>
         {bad
@@ -385,7 +392,7 @@ export default function TintTool({ onCopy, toast }) {
           : (
             <>
               Too {cramped} for step {at}.{' '}
-              <button type="button" onClick={() => setSourceStep(spread)}>Move it to {spread}</button>
+              <button type="button" onClick={() => { setSourceStep(spread); keepFocus(true) }}>Move it to {spread}</button>
             </>
           )}
       </span>
@@ -440,7 +447,7 @@ export default function TintTool({ onCopy, toast }) {
         )}
       </FrameWork>
       {!phone && <FrameStrip label="Tint controls" className="tn-dock">{controls}</FrameStrip>}
-      {open && <TintStepSheet step={open} copied={copiedHex} onCopy={copyHex} onPut={setSourceStep} onClose={() => setSheetStep('')} />}
+      {open && <TintStepSheet step={open} yours={open.label === at} copied={copiedHex} onCopy={copyHex} onPut={setSourceStep} onClose={() => setSheetStep('')} />}
       {phone && !open && (adjusting ? (
         <FramePanel title="Adjust" returnTo="tn-adjust" scroll onClose={() => setAdjusting(false)}>
           {/* The shared panel's Done is drawn here as a cross, so it is read out as Close */}

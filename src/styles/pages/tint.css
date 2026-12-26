@@ -21,6 +21,8 @@
 .tn-c > .tn-hit:active { background: color-mix(in srgb, var(--k) 16%, transparent); }
 .tn-c > :not(.tn-hit, .tn-here) { position: relative; }
 .tn-c:not(.tn-yours) > :not(.tn-hit, .tn-here) { pointer-events: none; }
+.tn[data-layout="phone"] .tn-yours > :is(.tn-r1, .tn-r2, .tn-hexrow) { pointer-events: none; }
+.tn[data-layout="phone"]:not([data-panel], [data-picking]) .tn-yours :is(.tn-r1, .tn-hexrow) :is(button, input) { pointer-events: auto; }
 .tn-step { font-size: 20px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tn-hexp, .tn-r2, .tn-lvw, .tn-mine--row { display: none; }
 .tn-hex { display: inline-flex; align-items: center; gap: 6px; font: 500 14px/20px var(--mono); white-space: nowrap; border-radius: 6px; }
@@ -436,7 +438,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 }
 /* Half of a narrow screen can't hold the hex and two buttons, so they move up beside the step name. */
 @media (max-width: 24.3125em) {
-  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-half { --yours: 7rem; --say: 2.25rem; }
+  .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-half { --yours: 8rem; --say: 1.25rem; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .tn-r1 { position: relative; height: 44px; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-yours .menu-select-trigger.tn-pickstep { margin-block: 0; padding-bottom: 18px; }
   .tn[data-layout="phone"]:not(.tn-large, [data-panel], [data-picking]) .tn-r1 .tn-mine { position: absolute; left: 0; bottom: 2px; font-size: 12px; line-height: 16px; pointer-events: none; }
@@ -494,7 +496,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn.tn-large[data-layout="phone"] .tn-c :is(span, button) { line-height: 1.2; }
 .tn.tn-large[data-layout="phone"] .tn-r2 { flex-direction: column; margin-top: 0; }
 .tn.tn-large[data-layout="phone"] .tn-entry { flex-wrap: wrap; }
-.tn.tn-large[data-layout="phone"] .tn-entry input { flex: 1 0 100%; font-size: 15px !important; }
+.tn.tn-large[data-layout="phone"] .tn-entry input { flex: 1 0 100%; height: auto; min-height: 44px; font-size: min(1.375rem, 44px) !important; line-height: 1.2; }
 .tn.tn-large[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: 0; }
 .tn.tn-large[data-layout="phone"] .tn-say { font-size: 13px; }
 @media (max-width: 23.4375em) {
@@ -531,6 +533,13 @@ html.has-tabbar:has(.tn.tn-large[data-layout="phone"]) .pnav-tabs .pnav-tab { fl
 /* A folded column is too narrow for a name, so it goes, and the sheets wrap their rows. */
 .tn.tn-large[data-layout="phone"]:is([data-panel], [data-picking]) .tn-r1 { visibility: hidden; }
 .tn.tn-large .tn-two { display: flex; flex-direction: column; }
+/* The menus and the tints page open over this one: their names take a second line instead of being cut. */
+html:has(.tn.tn-large) .v3m-sheet .v3m-i { height: auto; flex-wrap: wrap; line-height: 1.2; }
+html:has(.tn.tn-large) .v3m-sheet .v3m-i:has(.v3m-ic) .v3m-tr { flex: 1 0 100%; justify-content: flex-start; margin: 0; padding-left: 28px; }
+html:has(.tn.tn-large) .v3m-sheet .v3m-tx { flex: 1 1 auto; max-width: calc(100% - 40px); }
+html:has(.tn.tn-large) .v3m-sheet .v3m-i :is(.v3m-l, .v3m-hint) { overflow: visible; white-space: normal; text-overflow: clip; line-height: 1.2; }
+html:has(.tn.tn-large) .kps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html:has(.tn.tn-large) :is(.kps-look-name, .kps-label, .kps-cap, .kps-tag, .kps-note) { overflow: visible; white-space: normal; line-height: 1.2; }
 .tn.tn-large .tn-one dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .tn.tn-large .tn-adj .tn-tabs, .tn.tn-large .tn-adj .tn-gl { flex-wrap: wrap; }
 .tn.tn-large .tn-adj .tn-tabs { border-radius: 22px; }
@@ -845,3 +854,7 @@ html[data-reduced-motion="true"] .tn[data-layout="desk"] .tn-scale { transition:
 /* The preview's chosen theme is a quiet choice, like the ones under it: Copy or save is the one filled button. */
 .tn .tt .ps-seg button[aria-pressed="true"] { background: var(--v3-raised); color: var(--v3-ink); box-shadow: 0 1px 2px color-mix(in srgb, var(--v3-ink) 8%, transparent); }
 [data-theme="dark"] .tn .tt .ps-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--v3-ink) 12%, transparent); }
+@media (pointer: coarse) {
+  /* The words stay where they are; the press area round them grows. */
+  .tn[data-layout="desk"] .tn-here { top: 31px; min-height: 44px; padding-block: 13px; }
+}

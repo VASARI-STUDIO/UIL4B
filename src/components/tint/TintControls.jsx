@@ -8,7 +8,7 @@ function Slider({ name, min, max, value, start, shown, track, thumb, text, onCha
     <div className="tn-g tn-sl">
       <div className="tn-top">
         <label htmlFor={id}>{name}</label>
-        {value !== start && <button type="button" className="tn-rst" onClick={() => onChange(start)} aria-label={`Reset ${name.toLowerCase()}`}>Reset</button>}
+        {value !== start && <button type="button" className="tn-rst" onClick={() => { onChange(start); document.getElementById(id)?.focus() }} aria-label={`Reset ${name.toLowerCase()}`}>Reset</button>}
         <span>{shown}</span>
       </div>
       <div className="tf-slide tn-trk" style={{ '--tf-track': track, '--tf-thumb': thumb }}>

@@ -279,3 +279,54 @@ for (const [width, height] of [[768, 1024], [1440, 900]]) {
     expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
   })
 }
+
+for (const [width, height] of [[320, 600], [390, 664]]) {
+  test(`${width}: pressing your own step shows both contrast figures`, async ({ page }) => {
+    await open(page, width, height)
+    // Pressed on its contrast line, clear of the controls that sit in the tile.
+    const line = await tintYours(page).locator('.tn-r2').boundingBox()
+    await page.mouse.click(line.x + line.width / 2, line.y + line.height / 2)
+    const details = page.locator('.tn-one')
+    await expect(details).toContainText('White text')
+    await expect(details).toContainText('Black text')
+    await expect(details.getByRole('button', { name: 'Put yours here' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#tn-step-500')).toBeFocused()
+  })
+}
+
+test('your colour field is read out with both contrast figures', async ({ page }) => {
+  await open(page, 1440, 900)
+  await expect(tintHexField(page)).toHaveAccessibleDescription(/White text [\d.]+:1.*Black text [\d.]+:1/)
+})
+
+test('Reset, Move it, Remove and Undo leave the keyboard somewhere useful', async ({ page }) => {
+  await open(page, 1440, 900)
+  const press = async (button) => { await button.focus(); await page.keyboard.press('Enter') }
+  await page.getByRole('slider', { name: 'Lightness' }).press('ArrowRight')
+  await press(page.getByRole('button', { name: 'Reset lightness' }))
+  await expect(page.getByRole('slider', { name: 'Lightness' })).toBeFocused()
+  await tintHexField(page).fill('#FEFEFE')
+  await press(page.getByRole('button', { name: 'Move it to 50' }))
+  await expect(page.locator('#tn-pickstep')).toBeFocused()
+  await page.getByRole('button', { name: 'Add a colour' }).click()
+  await press(page.locator('.tn-stripmore').getByRole('button'))
+  await press(page.getByRole('menuitem', { name: 'Remove this colour' }))
+  await expect(page.locator('#tn-pickstep')).toBeFocused()
+  await press(page.getByRole('button', { name: 'Undo' }))
+  await expect(page.locator('#tn-pickstep')).toBeFocused()
+})
+
+test('320 at 200% text: the Copy or save menu keeps its words whole', async ({ page }) => {
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%' }))
+  await open(page, 320, 600)
+  await page.getByRole('button', { name: 'Copy or save' }).click()
+  const names = page.getByRole('menu').locator('.v3m-l')
+  await expect(names).toHaveCount(4)
+  // The menu's own sizes are in px, so they are doubled here as a phone's text setting would.
+  const cut = await names.evaluateAll((els) => {
+    els.forEach((el) => el.style.setProperty('font-size', '34px', 'important'))
+    return els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent)
+  })
+  expect(cut).toEqual([])
+})
