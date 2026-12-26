@@ -50,7 +50,7 @@ export function GradientPhoneTop({
     { label: 'Send feedback', glyph: 'chat', line: true, onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } },
   ]
   return (
-    <div className="grd-pbar" role="toolbar" aria-label="Gradient">
+    <div className="grd-pbar" data-tool-toolbar="" role="toolbar" aria-label="Gradient">
       <span className="grd-pbar-back"><ToolBack text="Gradient" label="All tools" /></span>
       <h1 id="grd-title" className="sr-only">Gradient</h1>
       <span className="grd-pbar-gap" />
