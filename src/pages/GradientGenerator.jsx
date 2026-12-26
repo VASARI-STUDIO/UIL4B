@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
-import { useSaveOver } from '../contexts/SaveOverContext'
 import { fileName } from '../utils/exportFileName'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useProModal } from '../contexts/ProModalContext'
@@ -9,11 +8,11 @@ import ColorPickerPop from '../components/ColorPickerPop'
 import { TintPop, TintStrip } from '../components/tool/GradientTints'
 import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import {
-  ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolPills, ToolSlider, ToolIcon, SlidePills,
+  ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolSlider, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
 import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
-import { DEFAULT_CENTRE, cleanCentre, isDefaultCentre } from '../utils/gradientCentre'
+import { DEFAULT_CENTRE, cleanCentre } from '../utils/gradientCentre'
 import { CentreFields } from '../components/tool/GradientCentre'
 import GradientStage from '../components/tool/GradientStage'
 import GradientRail from '../components/tool/GradientRail'
@@ -22,7 +21,8 @@ import GradientPanel, { ShapeRows, Stops, Paint } from '../components/tool/Gradi
 import GradientMessages, { useGradientMessages } from '../components/tool/GradientMessages'
 import { settleOrder, stopName, panelName } from '../utils/gradientStage'
 import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
-import SaveShareMenu, { SaveShareItem } from '../components/tool/SaveShareMenu'
+import SaveShare from '../components/save-share/SaveShare'
+import { savedGradient } from '../utils/gradientSaved'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
 import useShiftSelect from '../hooks/useShiftSelect'
@@ -50,7 +50,6 @@ import { openGradientRows } from '../utils/gradientMoods'
 import { consumeGradientDraft, readGradientDraft } from '../utils/colorHandoff'
 import { isOnLink } from '../utils/elementSignature'
 import { useAuth } from '../contexts/AuthContext'
-import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import useExportGate from '../hooks/useExportGate'
 import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigration'
 import GradientFx from '../components/tool/GradientFx'
@@ -71,7 +70,6 @@ import { buildQueueRecord } from '../utils/communityQueue'
 import { loadCommunityQueue } from '../utils/loadCommunityQueue'
 import { isPostLimit } from '../utils/communityLimits'
 import { getOwnerHandle } from '../utils/constants'
-import { stashPendingSave, clearPendingSave, takePendingSave } from '../utils/pendingSave'
 // This page's own sheet. Every rule is scoped under `.grd`, the page root, so
 // nothing depends on import order.
 // tool-shell.css is the shared tool shell the other tool pages load too.
@@ -294,6 +292,12 @@ function CopyFace({ icon, className, children }) {
 
 // Turn a CSS gradient value into a Tailwind arbitrary value. Tailwind reads
 // underscores as spaces inside arbitrary values, so every space becomes `_`.
+// A saved project's gradient as one CSS background, for the Save or share panel.
+function savedPicture(g) {
+  if (!g?.stops?.length) return null
+  const space = supportsOklchGradients && g.space === 'oklch' ? 'oklch' : 'srgb'
+  return gradientCss(g.type, g.angle, g.stops, g.artwork?.mesh || [], space, g.artwork?.centre)
+}
 const tailwindValue = (css) => `bg-[${css.replace(/ /g, '_')}]`
 
 // INTERPOLATION — the design's GEOMETRY "Interpolation: OKLCH | sRGB" control
@@ -718,12 +722,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const messages = useGradientMessages(siteToast, true)
   const toast = messages.toast
   const [handlesHidden, setHandlesHidden] = useState(false)
-  const { design, setGradient, projects, saveProject, canSaveProjects, projectCountPending, sayProjectKept } = useProject()
-  const saveOver = useSaveOver()
+  const { design, setGradient, projects } = useProject()
   // The project the design was opened from, offered first when saving.
-  const openProject = (projects || []).find((p) => p.id === design?.source?.projectId) || null
   const { user, loading: authLoading } = useAuth()
-  const { requireLogin } = useLoginPrompt()
   // Gradients an earlier visit queued in this browser: a signed-in person is
   // asked whether to keep them with the account (never moved unasked).
   const keepGradients = useGradientSubmissionMigration({ toast })
@@ -859,23 +860,14 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     setSelMode(false)
     if (announce) say('Selection cleared')
   }, [say])
-  // The Save or share menu (SaveShareMenu). `pendingSave` is a save waiting for the
-  // account to reach ProjectContext — see doSave.
-  const [saveOpen, setSaveOpen] = useState(false)
-  const [saveName, setSaveName] = useState('')
-  const [saveNameError, setSaveNameError] = useState('')
-  const [saveError, setSaveError] = useState('')
-  const [pendingSave, setPendingSave] = useState(null)
-  const [saveNote, setSaveNote] = useState('')
-  const saveTriggerRef = useRef(null)
-  // doSave waits on the sign-in popup; these say what became of the tool meanwhile.
   const mountedRef = useRef(true)
-  const saveOpenRef = useRef(false)
   useEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
   }, [])
-  useEffect(() => { saveOpenRef.current = saveOpen }, [saveOpen])
+  // The Save or share panel.
+  const [saveOpen, setSaveOpen] = useState(false)
+  const saveTriggerRef = useRef(null)
   const [fmt, setFmt] = useState('css')
   // The code well's Copy button swaps to "Copied" for a beat after a press.
   const [copied, setCopied] = useState(false)
@@ -1006,7 +998,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   }, [sheetOpen])
   const [drawingFill, setDrawingFill] = useState(false)
   const [fillShape, setFillShape] = useState('wide')
-  const fillSize = fillPngSize(fillShape)
   // The one scene the stage draws: the place, or on Fill the fill style.
   const previewAs = previewId('fill', fillStyle)
   const styledFill = fillStyle !== 'plain'
@@ -1029,14 +1020,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   useLayoutEffect(() => {
     // The stop locks travel with the design so they survive a trip to another tool;
     // the export and share paths drop them again (documentDesign, the gallery sanitiser).
-    const hasCentre = caps.centre && !isDefaultCentre(layouts.centre)
-    const artwork = layouts.mesh.length || hasCentre
-      ? { ...(layouts.mesh.length && { mesh: layouts.mesh }), ...(hasCentre && { centre: layouts.centre }) }
-      : null
-    setGradient({
-      stops: stops.map(s => ({ color: s.color, position: s.position, lockColour: !!s.lockColour, lockPosition: !!s.lockPosition })),
-      angle, type, space, artwork, source: fromLibrary ? 'gallery' : 'own',
-    })
+    setGradient(savedGradient({ stops, angle, type, space, layouts, fromLibrary }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stops, angle, type, space, fromLibrary, layouts])
 
@@ -1573,48 +1557,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // stands in; the naming step swaps this one line.
   const defaultSaveName = `${type} gradient`
 
-  const closeSave = useCallback((reason) => {
-    setSaveOpen(false)
-    setSaveNote('')
-    setSaveNameError('')
-    setPendingSave(null)
-    // A closed menu has nothing to reopen on a remount.
-    clearPendingSave()
-    // Keyboard and the row actions hand focus back to the button; a press outside
-    // is already somewhere else.
-    if (reason !== 'outside') saveTriggerRef.current?.focus()
-  }, [])
-  const toggleSave = () => {
-    if (saveOpen) { closeSave('button'); return }
-    setSaveName(defaultSaveName)
-    setSaveNameError('')
-    setSaveError('')
-    setSaveNote('')
-    setSaveOpen(true)
-  }
-  // Back from onboarding after signing up to save: reopen the menu with the name
-  // typed before, and let the person press Save. Decided once per mount, when
-  // the account is first known.
-  const restoreCheckedRef = useRef(false)
-  useEffect(() => {
-    if (authLoading || restoreCheckedRef.current) return
-    restoreCheckedRef.current = true
-    if (!user) return
-    const stashed = takePendingSave('gradient')
-    if (stashed == null) return
-    setSaveName(stashed || defaultSaveName)
-    setSaveNote('You’re signed in. Press Save to finish.')
-    setSaveOpen(true)
-  }, [authLoading, user, defaultSaveName])
+  const toggleSave = () => setSaveOpen((v) => !v)
 
   // Copy CSS and Copy Tailwind class go through onExport so the activation count
   // is unchanged; it writes the clipboard and toasts.
   // The one export call: every copy and download path runs through it.
   const sendExport = useCallback((value, options) => onExport?.(value, options), [onExport])
-  const copyExport = useCallback((value) => {
-    closeSave('item')
-    return sendExport(value)
-  }, [sendExport, closeSave])
 
   // The code well's Copy button and Ctrl/Cmd+C. Straight to onExport, the same
   // path as the menu rows, so activation counting is unchanged. It does not go
@@ -1647,16 +1595,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // Free, no account. Written to the clipboard here rather than through onExport:
   // a link is not an export.
   const copyLink = async () => {
-    closeSave('item')
     // No name yet (it comes with the generated name), so `gn` is left off. A
     // gradient of the person's own carries src=link so it opens editable; one still
     // sourced from the library stays a library hand-off and opens locked.
     const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, centre: caps.centre ? layouts.centre : undefined, sp: isMesh && layouts.mesh.length ? JSON.stringify(layouts.mesh) : undefined, src: fromLibrary ? undefined : 'link' })}`
     try {
       await navigator.clipboard.writeText(url)
-      toast?.('Link copied')
+      return true
     } catch {
-      toast?.('Couldn’t copy the link', 'error')
+      return false
     }
   }
 
@@ -1664,7 +1611,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const downloadSvg = async () => {
     if (!svgAvailable) return
     if (!(await requireExportAccount('download this gradient as an SVG'))) return
-    closeSave('item')
     const blob = new Blob([gradientSvg(type, angle, stops, space, layouts.centre)], { type: 'image/svg+xml' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -1672,75 +1618,52 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     a.download = fileName(design?.name, 'gradient', 'svg')
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 4000)
+    return true
   }
 
+  // Returns what the panel's row shows: true, false, 'opened', or nothing while one is drawing.
   const downloadFill = async () => {
     if (drawingFill) return
-    if (!isPro) {
-      openProModal({
-        gate: 'gradient-fill-image',
-        title: 'Save it as a PNG with Pro',
-        subtitle: 'Ready for layouts, slides or print. Copying the code is free.',
-      })
-      return
-    }
     const artwork = stageRef.current?.querySelector('.grd-fx') ||
       stageRef.current?.querySelector('.grd-canvas')
-    if (!artwork) return
+    if (!artwork) return false
     setDrawingFill(true)
     try {
       const { saveFillPng } = await import('../utils/gradientFillImage')
       const exportStyle = isMesh && fillStyle === 'plain' ? 'mesh' : fillStyle
       await saveFillPng(artwork, exportStyle, fileName(savedName || design?.name, `gradient-${exportStyle}`, 'png'), fillShape)
-      closeSave('item')
+      return true
     } catch {
-      toast?.('Couldn’t create the fill image. Try the download again.', 'error')
+      return false
     } finally {
       setDrawingFill(false)
     }
   }
-
-  // The account is asked for BEFORE the name, as on the palette: a signed-out
-  // visitor pressing Save with an empty name meets the sign-in, not a refusal
-  // about the name.
-  const doSave = async () => {
-    if (!canSaveProjects) {
-      // A new account is sent to onboarding, which unmounts this page; the stash
-      // lets the page reopen the menu with the name when it comes back.
-      stashPendingSave('gradient', saveName.trim())
-      const signedIn = await requireLogin('save this gradient to your account', { free: true, signup: true })
-      // Unmounted: a new account was sent to onboarding. The stash stays for the
-      // remount to find. It is cleared only once the save has run, or when the
-      // sign-in is cancelled or the menu closed (closeSave).
-      if (!mountedRef.current) return
-      if (!signedIn) { clearPendingSave(); setPendingSave(null); return }
-      // Closed while the sign-in was open: nothing to finish.
-      if (!saveOpenRef.current) { clearPendingSave(); return }
-    }
-    const name = saveName.trim()
-    // Refused here with the page still open: nothing is waiting to be reopened.
-    if (!name) { clearPendingSave(); setSaveNameError('Name the project to save it.'); return }
-    // The save runs in the effect below. Right after the sign-in resolves this
-    // closure still holds the signed-out `saveProject`, which throws "Sign in to
-    // save projects"; the effect re-runs with the fresh one once the account has
-    // reached ProjectContext.
-    setPendingSave(name)
+  const askProForPng = () => {
+    openProModal({
+      gate: 'gradient-fill-image',
+      title: 'Save it as a PNG with Pro',
+      subtitle: 'Ready for layouts, slides or print. Copying the code is free.',
+    })
+    return 'opened'
   }
-  useEffect(() => {
-    if (pendingSave == null || !canSaveProjects || projectCountPending) return
-    setPendingSave(null)
-    // The save is being attempted, so a remount has nothing left to reopen.
-    clearPendingSave()
-    try {
-      saveProject(pendingSave)
-      closeSave('item')
-      sayProjectKept(toast, 'Project saved')
-    } catch (err) {
-      // The free cap's refusal stays under the field, with the way forward as a link.
-      setSaveError(err?.message || 'Couldn’t save')
-    }
-  }, [pendingSave, canSaveProjects, projectCountPending, saveProject, closeSave, toast, sayProjectKept])
-  const overwriteWith = (project) => saveOver(project, { onDone: (result) => { if (result !== 'undone') closeSave('item') } })
+
+  const saveRows = [
+    { id: 'link', kind: 'copy', icon: 'link', label: 'Copy link', done: 'Link copied', run: copyLink },
+    { id: 'css', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base gradient CSS' : 'Copy CSS', done: 'CSS copied', run: () => sendExport(cssCode, { quiet: 'all' }) },
+    { id: 'tailwind', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class', done: 'Class copied', run: () => sendExport(tailwindValue(css), { quiet: 'all' }) },
+    ...(svgAvailable ? [{
+      id: 'svg', kind: 'download', icon: 'download', label: styledFill ? 'Download base gradient SVG' : 'Download SVG', account: true,
+      // Signed out, the panel closes for the sign-in; the file follows it.
+      run: () => { if (user) return downloadSvg(); downloadSvg(); return 'opened' },
+    }] : []),
+    {
+      id: 'png', kind: 'download', icon: 'download', label: 'Download PNG', pro: !isPro,
+      choices: FILL_SHAPES.map((o) => { const size = fillPngSize(o.value); return { id: o.value, label: o.label, detail: `${size.width} × ${size.height}` } }),
+      choice: fillShape, onChoice: setFillShape,
+      run: () => (isPro ? downloadFill() : askProForPng()),
+    },
+  ]
 
   // ── Submit to the community ──
   // The one write is the account's review queue (communityQueueApi.publishToQueue,
@@ -1760,12 +1683,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // Stable, because useModalDialog re-focuses the dialog whenever onClose changes.
   const closeSubmit = useCallback(() => setSubmitOpen(false), [])
   const openSubmitForm = useCallback(() => {
-    if (saveOpenRef.current) closeSave('item')
+    setSaveOpen(false)
     setSubmitErr('')
     setSubmitDone(false)
     setSubmitName(n => n.trim() || defaultSaveName)
     setSubmitOpen(true)
-  }, [closeSave, defaultSaveName])
+  }, [defaultSaveName])
   const submitGate = useCommunitySubmitGate({ surface: 'gradient', what: 'gradient', onOpen: openSubmitForm })
 
   const submitToCommunity = async (author) => {
@@ -2450,67 +2373,20 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           onCopy={copyCode}
         />
       )}
-      {saveOpen && (
-        <SaveShareMenu
-          label="Save, share and export this gradient"
-          name={saveName}
-          onNameChange={(v) => { setSaveName(v); setSaveNameError('') }}
-          onSave={doSave}
-          busy={authLoading}
-          nameError={saveNameError}
-          note={saveNote}
-          sheetBelow={768}
-          saveError={saveError}
-          refusalTestId="gradient-save-refusal"
-          projects={projects}
-          current={openProject}
-          onOverwrite={overwriteWith}
-          onClose={closeSave}
-          dismiss
-          triggerRef={saveTriggerRef}
-          focusOnOpen={!openProject}
-          selectOnFocus
-          share={(
-            <SaveShareItem onClick={copyLink}>Copy link to this gradient</SaveShareItem>
-          )}
-          exports={(
-            <>
-              <div className="grd-shape-row">
-                <span aria-hidden="true">Shape</span>
-                <ToolPills label="PNG shape" options={FILL_SHAPES} value={fillShape} onChange={setFillShape} />
-              </div>
-              <SaveShareItem icon="download" onClick={downloadFill} disabled={drawingFill} busy={drawingFill} hint={isPro ? `${fillSize.width} × ${fillSize.height}` : 'Pro'}>
-                {drawingFill ? 'Rendering fill…' : `Download ${isMesh && fillStyle === 'plain' ? 'Mesh' : previewAsLabel.label} PNG`}
-              </SaveShareItem>
-              <SaveShareItem onClick={() => copyExport(cssCode)}>{styledFill ? 'Copy base gradient CSS' : 'Copy CSS'}</SaveShareItem>
-              <SaveShareItem onClick={() => copyExport(tailwindValue(css))}>{styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class'}</SaveShareItem>
-              {svgAvailable && (
-                <SaveShareItem
-                  icon="download"
-                  onClick={downloadSvg}
-                  hint={user || authLoading ? undefined : 'Free account'}
-                >
-                  {styledFill ? 'Download base gradient SVG' : 'Download SVG'}
-                </SaveShareItem>
-              )}
-            </>
-          )}
-          after={(
-            <>
-              <div className="plb-menu-sub">Community</div>
-              <SaveShareItem
-                icon="users"
-                onClick={submitGate.request}
-                disabled={authLoading}
-                busy={authLoading}
-                title={authLoading ? 'Checking your account…' : undefined}
-              >
-                Submit to the community…
-              </SaveShareItem>
-            </>
-          )}
-        />
-      )}
+      <SaveShare
+        open={saveOpen}
+        onOpenChange={setSaveOpen}
+        triggerRef={saveTriggerRef}
+        tool="gradient"
+        noun="gradient"
+        part="gradient"
+        place="screen-edge"
+        patch={() => ({ gradient: savedGradient({ stops, angle, type, space, layouts, fromLibrary }) })}
+        picture={paintCss}
+        projectPicture={(project) => savedPicture(project.design?.gradient)}
+        rows={saveRows}
+        community={{ run: () => { if (!authLoading) submitGate.request() } }}
+      />
       {submitOpen && user?.uid && (
         <CommunitySubmitDialog
           noun="gradient"

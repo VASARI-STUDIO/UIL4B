@@ -925,10 +925,3 @@
   .grd.tl--docked .tl-body { padding-bottom: 0; }
 }
 
-/* The PNG's shape, above its download row in the Save or share menu. */
-.grd .grd-shape-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 4px 4px 4px 10px;
-  font-size: 13px; font-weight: 500;
-}
-.grd .grd-shape-row .tl-pills { flex-wrap: nowrap; }
