@@ -195,13 +195,19 @@ for (const theme of ['light', 'dark']) {
 test.describe('on a 320px touch phone', () => {
   test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true })
 
-  test('each password hint is shown whole', async ({ page }) => {
+  test('each password box is named once, and the length hint is shown whole', async ({ page }) => {
     watch(page, 'someone changing their password on a small phone')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings?section=account')
     await page.getByRole('button', { name: 'Change password' }).click()
     const fields = page.locator('#set-account input[type="password"]')
     await expect(fields).toHaveCount(3)
+    for (const name of ['Current password', 'New password', 'Confirm new password']) {
+      const box = page.locator('#set-account').getByRole('textbox', { name, exact: true })
+      await expect(box).toHaveAttribute('type', 'password')
+      await expect(page.locator('#set-account label', { hasText: new RegExp(`^${name}$`) })).toBeVisible()
+    }
+    expect(await fields.evaluateAll((els) => els.map((el) => el.placeholder)), 'a hint repeats the label above it').toEqual(['', 'Min. 6 characters', ''])
     await page.evaluate(() => document.fonts.ready)
     const cut = await fields.evaluateAll((els) => els.map((el) => {
       const box = getComputedStyle(el)
