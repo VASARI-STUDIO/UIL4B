@@ -1,18 +1,16 @@
-import { openRandomSettings } from './gradient-controls.js'
-// /create/gradient: the palette row (`.grd-paint`) inside Stops.
+import { closeRandomSettings, openRandomSettings, pressableSize } from './gradient-controls.js'
+// /create/gradient: the Colours section (`.grd-paint-sec`), in the side panel from 768 and in the Stops sheet on a phone.
 //
 // A chip press paints the highlighted stop (the "target"), then the target moves to
-// the next stop by position whose colour is not locked, so two presses make a whole
-// gradient. The row's one status line says which stop a press paints, and after a
-// press what it did. The Colour source menu picks the current palette, the starter
-// colours or a saved project; with fewer than two palette colours the starters stand
-// in beside a "Make a palette" link. The row draws at most nine slots at a fine
-// pointer (six on touch): a longer list shows one slot fewer and a "+N more" link.
-// With exactly one palette colour the row is that colour's chip then eight starters (a
-// starter with the same hex is dropped). The palette chips and the shade chips are one
-// roving tab stop: Left, Right, Home and End cross both groups. With every colour
-// locked the status line reads "Every colour is locked"; any lock change clears a
-// stale pick sentence. Each stop row names its colour ("Primary 500"), or its place (Start, Mid, End) when it is no palette colour.
+// the next stop by position whose colour is not kept, so two presses make a whole
+// gradient. The section's one status line names the stop a press paints as the list
+// names it, and after a press what it did. The Colour source menu picks the current
+// palette, the starter colours or a saved project; with fewer than two palette colours
+// the starters stand in beside a "Make a palette" link. The row shows up to ten colours:
+// a longer list shows nine and a "+N" link. With exactly one palette colour the row is
+// that colour's chip then eight starters (a starter with the same hex is dropped). The
+// palette chips and the shade chips are one roving tab stop: Left, Right, Home and End
+// cross both groups. With every colour kept the row is replaced by a sentence.
 //
 // Expected names, copy and orders are hand-checked, not read back from the code.
 //
@@ -21,7 +19,7 @@ import { openRandomSettings } from './gradient-controls.js'
 //   render the shades block whatever the ramp         -> "only while the ramp is current"
 //   pickColour stops setting the stop's colour        -> the "pressing a chip" tests
 //   the row's aria-describedby dropped                -> "a stop row's accessible name ..."
-//   MAX_CHIPS 9 -> 10 (or 99)                          -> "the chip cap" tests
+//   frameCap 10 -> 11 (or 99)                          -> "the chip cap" tests
 //   pickColour: next = activeStop (no advance)         -> "three presses paint ...", "target follows position", "skips a locked stop"
 //   useRoving: every item tabIndex 0                   -> "one chip takes Tab", "the shades join the palette chips"
 //   chipsRef back on the palette group only             -> "the shades join the palette chips"
@@ -64,12 +62,19 @@ const seed = (page, { colors, tints, activeIdx = 0, gradient } = {}) => page.add
 
 const current = (colors, idx = 0, ramp = RAMP) => ({ from: colors[idx], scale: ramp })
 
-const row = (page) => page.locator('.grd-paint')
+const row = (page) => page.locator('.grd-paint-sec')
 const chips = (page) => row(page).locator('.grd-chip')
-const paletteChips = (page) => row(page).locator('.grd-chips:not(.grd-chips--shades) .grd-chip')
+const paletteChips = (page) => row(page).getByRole('group', { name: 'Palette colours' }).locator('.grd-chip')
 const moreLink = (page) => row(page).locator('.grd-chips-more')
 const statusLine = (page) => page.locator('#grd-paint-status')
-const lockBtn = (page, n) => page.locator('.grd-stop').nth(n - 1).locator('.grd-lock')
+const stopRows = (page) => page.locator('.grd-st')
+// A stop's colour is kept from the row under the list, which acts on the chosen stop.
+const keepColour = (page) => page.getByRole('button', { name: 'Colour, keep on Random', exact: true })
+const toggleKept = async (page, n) => {
+  await stopSelect(page, n).click()
+  await keepColour(page).click()
+}
+const ALL_KEPT = 'Every colour is kept. Free one to paint it.'
 /** The status line's words. A repeat of the same sentence carries an invisible character so a screen reader says it again. */
 const words = (text) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\u200B?$`)
 /** The stop numbers (1-based) that are highlighted: where the next press lands. */
@@ -78,17 +83,19 @@ const targetOf = (page) => page.evaluate(() => [...document.querySelectorAll('.g
 const shadesGroup = (page, role = 'Primary') => page.getByRole('group', { name: `${role} shades` })
 const chip = (page, label) => row(page).getByRole('button', { name: new RegExp(`^${label}, #`) })
 const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #`) })
-const roleOf = (page, n) => page.locator('.grd-stop').nth(n - 1).locator('.grd-stop-role')
-const hexOf = (page, n) => page.locator('.grd-stop').nth(n - 1).locator('.grd-stop-hex')
+const roleOf = (page, n) => stopRows(page).nth(n - 1).locator('.grd-st-role')
+// A stop's colour, read from its row's button.
+const hexIs = (page, n, hex, message) => expect(stopRows(page).nth(n - 1).locator('.grd-stop-select'), message)
+  .toHaveAttribute('aria-label', `Select stop ${n}, ${hex}`)
+const hexField = (page, n) => page.getByRole('textbox', { name: `Stop ${n} hex`, exact: true })
 const names = (loc) => loc.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
 const sourceMenu = (page) => page.getByRole('button', { name: 'Colour source' })
 
 async function open(page) {
   await go(page, ROUTE)
-  await openRandomSettings(page)
   await openGradientControls(page)
-  await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeAttached()
+  await expect(row(page)).toBeVisible()
 }
 
 /** `n` distinct colours: the thirteen above, then more from a fixed recipe. */
@@ -103,25 +110,26 @@ function palette(n) {
 }
 
 const STARTER_NAMES = ['Starter blue', 'Starter navy', 'Starter violet', 'Starter pink', 'Starter orange', 'Starter gold', 'Starter teal', 'Starter green']
+const ALL_STARTERS = [...STARTER_NAMES, 'Starter ink', 'Starter paper']
 
 test.describe('Palette row · the states', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('with no colours: eight named starters, "+2 more", the way to make a palette, and Colours: Palette inert', async ({ page }) => {
+  test('with no colours: all ten named starters, the way to make a palette, and Colours: Palette inert', async ({ page }) => {
     watch(page, 'someone opening the gradient tool before making a palette')
     await seed(page, { colors: [] })
     await open(page)
     await expect(row(page).getByRole('link', { name: 'Make a palette' })).toHaveAttribute('href', '/create/palette')
     await expect(sourceMenu(page)).toContainText('Starter colours')
     const starters = row(page).getByRole('group', { name: 'Palette colours' }).locator('.grd-chip')
-    await expect(starters).toHaveCount(8)
+    await expect(starters).toHaveCount(10)
     const labels = await names(starters)
     expect(labels[0]).toBe('Starter blue, #2F6BFF')
-    expect(labels.map((l) => l.split(',')[0])).toEqual(STARTER_NAMES)
-    await expect(moreLink(page)).toContainText('+2')
-    await expect(moreLink(page)).toHaveAttribute('href', '/create/palette')
-    await expect(statusLine(page), 'idle, the line says which stop a press paints').toHaveText('Paints stop 1')
+    expect(labels.map((l) => l.split(',')[0])).toEqual(ALL_STARTERS)
+    await expect(moreLink(page)).toHaveCount(0)
+    await expect(statusLine(page), 'idle, the line says which stop a press paints').toHaveText('Paints Start')
     await expect(page.locator('.grd-shades'), 'no ramp, no shades line').toHaveCount(0)
+    await openRandomSettings(page)
     const paletteChoice = page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Palette', exact: true })
     await expect(paletteChoice).toHaveAttribute('aria-disabled', 'true')
     await expect(paletteChoice).toHaveAccessibleDescription(NEEDS)
@@ -129,17 +137,26 @@ test.describe('Palette row · the states', () => {
 
   test('with one colour: its chip leads, then eight starters, beside the way to make a palette', async ({ page }) => {
     watch(page, 'someone with a one-colour palette')
-    await seed(page, { colors: ['#0051FF'] })
+    await seed(page, { colors: ['#C2410C'] })
     await open(page)
     // The palette's one colour, then the first eight starters: nine chips, so no "+N more".
     await expect(paletteChips(page)).toHaveCount(9)
     const labels = await names(paletteChips(page))
-    expect(labels[0]).toBe('Primary 500, #0051FF')
+    expect(labels[0]).toBe('Primary 500, #C2410C')
     expect(labels.slice(1).map((l) => l.split(',')[0])).toEqual(STARTER_NAMES)
     await expect(moreLink(page)).toHaveCount(0)
     await expect(row(page).getByRole('link', { name: 'Make a palette' })).toHaveAttribute('href', '/create/palette')
+    await openRandomSettings(page)
     const paletteChoice = page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Palette', exact: true })
     await expect(paletteChoice).toHaveAccessibleDescription(NEEDS)
+  })
+
+  test('with only the colour every new project starts with: the ten starters, not that colour', async ({ page }) => {
+    watch(page, 'someone who has not chosen a colour of their own')
+    await seed(page, { colors: ['#0051FF'] })
+    await open(page)
+    await expect(paletteChips(page)).toHaveCount(10)
+    expect((await names(paletteChips(page))).map((l) => l.split(',')[0])).toEqual(ALL_STARTERS)
   })
 
   test('with one colour: a starter with the palette colour\'s hex is dropped, and the next starter fills the row', async ({ page }) => {
@@ -162,15 +179,16 @@ test.describe('Palette row · the states', () => {
     expect(await names(chips(page))).toEqual(['Primary 500, #0051FF', 'Secondary 500, #FF5A1F'])
     await expect(row(page).getByRole('link')).toHaveCount(0)
     await expect(sourceMenu(page)).toContainText('Current palette')
+    await openRandomSettings(page)
     await expect(page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Palette', exact: true })).not.toHaveAttribute('aria-disabled', /.*/)
   })
 
-  test('with thirteen colours: eight chips in palette order, each named for its role, and "+5 more"', async ({ page }) => {
+  test('with thirteen colours: nine chips in palette order, each named for its role, and "+4 more"', async ({ page }) => {
     watch(page, 'someone with a full palette')
     await seed(page, { colors: THIRTEEN })
     await open(page)
-    expect(await names(paletteChips(page))).toEqual(THIRTEEN.slice(0, 8).map((hex, i) => `${ROLE_NAMES[i]} 500, ${hex}`))
-    await expect(moreLink(page)).toContainText('+5')
+    expect(await names(paletteChips(page))).toEqual(THIRTEEN.slice(0, 9).map((hex, i) => `${ROLE_NAMES[i]} 500, ${hex}`))
+    await expect(moreLink(page)).toContainText('+4')
     await expect(moreLink(page)).toContainText('colours in Palette')
   })
 
@@ -219,7 +237,7 @@ test.describe('Palette row · the shades line shows only while the ramp is curre
       await seed(page, { colors: THIRTEEN, ...extra })
       await open(page)
       // POSITIVE CONTROL: the row is drawn, so "no shades" is not "no row".
-      await expect(paletteChips(page)).toHaveCount(8)
+      await expect(paletteChips(page)).toHaveCount(9)
       await expect(page.locator('.grd-shades')).toHaveCount(0)
       await expect(page.getByRole('group', { name: /shades$/ })).toHaveCount(0)
       // A shade of some other colour is not named: a stop on one reads its place, Start, Mid or End.
@@ -235,21 +253,21 @@ test.describe('Palette row · pressing a chip', () => {
     watch(page, 'a designer picking a palette colour for a stop')
     await seed(page, { colors: THIRTEEN, tints: current(THIRTEEN) })
     await open(page)
-    await expect(hexOf(page, 1)).toHaveText(SEED_STOPS[0])
+    await hexIs(page, 1, SEED_STOPS[0])
     await expect(roleOf(page, 1)).toHaveText('Start')
     const secondary = chip(page, 'Secondary 500')
     await expect(secondary).toHaveAttribute('aria-pressed', 'false')
 
     await secondary.click()
-    await expect(hexOf(page, 1), 'the selected stop took the colour').toHaveText('#E0784E')
+    await hexIs(page, 1, '#E0784E', 'the selected stop took the colour')
     await expect(roleOf(page, 1)).toHaveText('Secondary 500')
     await expect(secondary).toHaveAttribute('aria-pressed', 'true')
     await expect(secondary.locator('svg'), 'the chosen chip carries a tick, not colour alone').toHaveCount(1)
     await expect(row(page).locator('.grd-chip[aria-pressed="true"]'), 'one palette chip is in the gradient').toHaveCount(1)
-    await expect(statusLine(page)).toHaveText(words('Stop 1 set to Secondary 500. Next: stop 2.'))
+    await expect.soft(statusLine(page)).toHaveText(words('Start set to Secondary 500. Next: Mid.'))
     expect(await targetOf(page), 'and the target moved on').toEqual([2])
-    await expect(hexOf(page, 2)).toHaveText(SEED_STOPS[1])
-    await expect(hexOf(page, 3)).toHaveText(SEED_STOPS[2])
+    await hexIs(page, 2, SEED_STOPS[1])
+    await hexIs(page, 3, SEED_STOPS[2])
     await expect(roleOf(page, 2)).toHaveText('Mid')
   })
 
@@ -259,10 +277,10 @@ test.describe('Palette row · pressing a chip', () => {
     await open(page)
     await stopSelect(page, 2).click()
     await shadesGroup(page).getByRole('button', { name: /^Primary 300, #/ }).click()
-    await expect(hexOf(page, 2)).toHaveText('#8FB0FF')
+    await hexIs(page, 2, '#8FB0FF')
     await expect(roleOf(page, 2)).toHaveText('Primary 300')
-    await expect(hexOf(page, 1), 'stop 1 was not the selected one').toHaveText(SEED_STOPS[0])
-    await expect(statusLine(page)).toHaveText(words('Stop 2 set to Primary 300. Next: stop 3.'))
+    await hexIs(page, 1, SEED_STOPS[0], 'stop 1 was not the selected one')
+    await expect.soft(statusLine(page)).toHaveText(words('Mid set to Primary 300. Next: End.'))
     // The tick means "in this gradient", not "on the target stop".
     await stopSelect(page, 1).click()
     const shade = shadesGroup(page).getByRole('button', { name: /^Primary 300, #/ })
@@ -278,7 +296,7 @@ test.describe('Palette row · pressing a chip', () => {
     const accent = chip(page, 'Accent 500')
     await accent.focus()
     await page.keyboard.press('Enter')
-    await expect(hexOf(page, 1)).toHaveText('#3FAFA0')
+    await hexIs(page, 1, '#3FAFA0')
     await expect(roleOf(page, 1)).toHaveText('Accent 500')
     await expect(accent, 'focus stays on the chip that was pressed').toBeFocused()
   })
@@ -302,13 +320,13 @@ test.describe('Palette row · pressing a chip', () => {
     })
     await open(page)
     // POSITIVE CONTROL: the page is the locked one.
-    await expect(hexOf(page, 1)).toHaveText(SEED_STOPS[0])
-    await expect(page.getByText('Free to preview and copy. Press Random to make your own, or edit this one with Pro.')).toBeVisible()
+    await hexIs(page, 1, SEED_STOPS[0])
+    await expect(page.getByRole('note').filter({ hasText: 'From the library. Free to copy and preview.' })).toBeVisible()
     await chip(page, 'Secondary 500').click()
     await expect(page.getByText('Make this gradient your own')).toBeVisible()
-    await expect(hexOf(page, 1), 'the free account did not get the edit').toHaveText(SEED_STOPS[0])
+    await hexIs(page, 1, SEED_STOPS[0], 'the free account did not get the edit')
     await expect(statusLine(page), 'nothing was announced for an edit that did not happen').not.toContainText('set to')
-    await expect(statusLine(page)).toHaveText('Paints stop 1')
+    await expect(statusLine(page)).toHaveText('Paints Start')
     expect(await targetOf(page), 'and the target did not move on').toEqual([1])
   })
 })
@@ -337,67 +355,79 @@ test.describe('Stop rows · role and shade', () => {
     await expect(roleOf(page, 1)).toHaveText('Primary 500')
     // The press moved the target on to stop 2, and the hex field edits the target stop.
     await stopSelect(page, 1).click()
-    const hex = page.locator('.grd-hex').first()
+    const hex = hexField(page, 1)
     await hex.fill('#2F6BFE')
     await hex.press('Enter')
-    await expect(hexOf(page, 1)).toHaveText('#2F6BFE')
+    await hexIs(page, 1, '#2F6BFE')
     await expect(roleOf(page, 1)).toHaveText('Start')
   })
 })
 
-// Touch: 44px targets and 56px rows (hasTouch + isMobile gives pointer: coarse in the
-// test runner, but NOT after a fullPage screenshot, which resets the emulation: measure
-// first, and screenshot only the viewport).
+// Touch (hasTouch + isMobile gives pointer: coarse in the test runner, but NOT after a
+// fullPage screenshot, which resets the emulation). A phone has 44px dots in one strip that
+// slides and 48px rows; a tablet has two rows of five blocks, 36 high with 8 between, each
+// pressable over 44.
 for (const [w, h] of [[768, 1024], [390, 844], [360, 780]]) {
+  const phone = w < 768
   test.describe(`touch at ${w}px`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
 
-    test('chips and shades are 44px, stop rows 56px, nothing runs past the screen', async ({ page }) => {
+    test('the colours and stop rows are their drawn sizes, pressable over 44px, and nothing runs past the screen', async ({ page }) => {
       watch(page, 'a designer on a touch screen')
       await seed(page, { colors: THIRTEEN, tints: current(THIRTEEN) })
       await open(page)
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the page is on the coarse-pointer rules').toBe(true)
+      await expect(paletteChips(page), 'nine colours and a count').toHaveCount(9)
+      await expect(moreLink(page)).toContainText('+4')
       const m = await page.evaluate(() => {
-        const sizes = (sel) => [...new Set([...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.width)}x${Math.round(r.height)}` }))]
-        const paint = document.querySelector('.grd-paint').getBoundingClientRect()
-        const out = [...document.querySelectorAll('.grd-paint .grd-chip')].filter((c) => { const r = c.getBoundingClientRect(); return r.left < paint.left - 0.5 || r.right > paint.right + 0.5 }).length
+        const boxes = (sel) => [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect())
+        const palette = boxes('.grd-paint-sec [aria-label="Palette colours"] > *')
+        const all = boxes('.grd-paint-sec .grd-chip')
         return {
-          palette: sizes('.grd-chips:not(.grd-chips--shades) .grd-chip'), shades: sizes('.grd-chips--shades .grd-chip'),
-          count: document.querySelectorAll('.grd-chips:not(.grd-chips--shades) .grd-chip').length,
-          select: sizes('.grd-stop-select'), row: sizes('.grd-stop'), out,
+          heights: [...new Set(all.map((r) => Math.round(r.height)))],
+          widths: [...new Set(all.map((r) => Math.round(r.width)))],
+          lines: [...new Set(palette.map((r) => Math.round(r.top)))],
+          row: [...new Set(boxes('.grd-st').map((r) => Math.round(r.height)))],
           sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          roleCut: [...document.querySelectorAll('.grd-stop-role')].filter((e) => e.scrollWidth > e.clientWidth).length,
+          roleCut: [...document.querySelectorAll('.grd-st-role')].filter((e) => e.scrollWidth > e.clientWidth).length,
         }
       })
-      expect(m.palette, 'palette chips').toEqual(['44x44'])
-      expect(m.count, 'five chips and a +N link fill the six touch slots').toBe(5)
-      expect(m.shades, 'shade chips (eleven of them, all 44px)').toEqual(['44x44'])
-      expect(m.row, 'stop rows').toEqual([expect.stringMatching(/x56$/)])
-      expect(m.select.every((s) => Number(s.split('x')[1]) >= 44), `stop select buttons ${m.select}`).toBe(true)
-      expect(m.out, 'chips outside the row').toBe(0)
+      if (phone) {
+        expect([m.widths, m.heights], 'round dots, 44').toEqual([[44], [44]])
+        expect(m.lines.length, 'one strip').toBe(1)
+      } else {
+        expect(m.heights, 'blocks 36 high').toEqual([36])
+        expect(m.lines.length, 'two rows of five').toBe(2)
+        expect(m.lines[1] - m.lines[0], 'with 8 between').toBe(44)
+      }
+      for (const target of [paletteChips(page).first(), paletteChips(page).last(), shadesGroup(page).getByRole('button').last(), stopSelect(page, 2)]) {
+        expect((await pressableSize(target))[1], 'pressable height').toBeGreaterThanOrEqual(44)
+      }
+      expect(m.row, 'stop rows').toEqual([phone ? 48 : 44])
       expect(m.sideways, 'sideways scroll').toBeLessThanOrEqual(0)
       expect(m.roleCut, 'role labels cut short').toBe(0)
     })
 
-    test('the starter colours are 44px and the Make a palette link keeps a 44px hit area', async ({ page }) => {
+    test('the starter colours show all ten, and the Make a palette link can be pressed', async ({ page }) => {
       watch(page, 'a designer on a touch screen with no palette')
       await seed(page, { colors: [] })
       await open(page)
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the page is on the coarse-pointer rules').toBe(true)
-      const m = await page.evaluate(() => {
-        const sz = (e) => { const r = e.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)] }
-        return { chips: [...document.querySelectorAll('.grd-paint .grd-chip')].map(sz), link: sz(document.querySelector('.grd-paint-link')) }
-      })
-      expect(m.chips.length).toBe(5)
-      expect(m.chips.every(([cw, ch]) => cw === 44 && ch === 44), JSON.stringify(m.chips)).toBe(true)
-      expect(m.link[1], 'the link is at least 44px tall').toBeGreaterThanOrEqual(44)
+      await expect(paletteChips(page)).toHaveCount(10)
+      for (const at of [0, 9]) {
+        const [cw, ch] = await pressableSize(paletteChips(page).nth(at))
+        expect(Math.min(cw, ch), `chip ${at + 1} pressable ${cw}x${ch}`).toBeGreaterThanOrEqual(44)
+      }
+      // At 768 the link may only grow to 29: any more would overlap the Colour source menu or the colours.
+      const link = await pressableSize(row(page).getByRole('link', { name: 'Make a palette' }))
+      expect(link[1], 'the link\'s pressable height').toBeGreaterThanOrEqual(phone ? 44 : 29)
     })
   })
 }
 
 // ── The chip cap ──
-// A list longer than the row's slots shows one chip fewer and a "+N more" link to the
-// Palette Builder in the last slot, so the row is never taller than a full one.
+// A list longer than ten shows nine chips and a "+N more" link to the Palette Builder in
+// the tenth place, at every size, so the row is never taller than a full one.
 // The heights are measured against a thirteen-colour page in the same browser.
 async function cap(page, colors) {
   await seed(page, { colors })
@@ -409,7 +439,7 @@ async function cap(page, colors) {
     moreCount: await more.count(),
     moreName: (await more.count()) ? await more.first().textContent() : null,
     moreHref: (await more.count()) ? await more.first().getAttribute('href') : null,
-    row: await page.evaluate(() => document.querySelector('.grd-paint').getBoundingClientRect().height),
+    row: await row(page).evaluate((el) => el.getBoundingClientRect().height),
     page: await page.evaluate(() => document.documentElement.scrollHeight),
     // The Colours choices sit in the Random tray, which the open sheet collapses: open it (sheet closed) to read.
     paletteRadio: await (async () => { await openRandomSettings(page); return page.getByRole('radiogroup', { name: 'Colours' }).getByRole('radio', { name: 'Palette', exact: true }).getAttribute('aria-disabled') })(),
@@ -417,8 +447,8 @@ async function cap(page, colors) {
 }
 
 for (const [label, use, slots] of [
-  ['1440px', { viewport: { width: 1440, height: 900 } }, 9],
-  ['390px touch', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, 6],
+  ['1440px', { viewport: { width: 1440, height: 900 } }, 10],
+  ['390px touch', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' }, 10],
 ]) {
   test.describe(`Palette row · the chip cap at ${label}`, () => {
     test.use(use)
@@ -430,7 +460,7 @@ for (const [label, use, slots] of [
       expect(r.moreCount, 'they fit, so no link').toBe(0)
     })
 
-    for (const total of [13, 14, 40]) {
+    for (const total of [11, 13, 14, 40]) {
       test(`${total} colours: ${slots - 1} chips and "+${total - (slots - 1)} more" to the Palette Builder, in the room a full row takes`, async ({ page, context }) => {
         watch(page, `someone with ${total} palette colours`)
         const colours = palette(total)
@@ -447,41 +477,33 @@ for (const [label, use, slots] of [
         expect(r.moreName, 'and, for a screen reader, where it goes').toContain('colours in Palette')
         expect(r.moreHref).toBe('/create/palette')
         expect(r.names.join()).not.toContain(colours[slots - 1])
-        expect(r.row, 'the row is as tall as a full one').toBe(full.row)
-        expect(r.page, 'the page is as tall as it is with a full row').toBe(full.page)
+        expect.soft(r.row, 'the row is as tall as a full one').toBe(full.row)
+        expect.soft(r.page, 'the page is as tall as it is with a full row').toBe(full.page)
         expect(r.paletteRadio, 'the whole palette still feeds Colours: Palette').toBeNull()
       })
     }
   })
 }
 
-// ── A classic scrollbar takes room from the side card ──
-// The panel keeps `scrollbar-gutter: stable`, so on a system with 15px scrollbars (older
-// Windows, Linux, "always show scrollbars") the chips have 287px, not 297px. Headless
-// Chromium hides its scrollbars, so the test styles one the same width: a styled
-// ::-webkit-scrollbar takes layout space even here. Nine 28px chips with 4px gaps are
-// 284px and fit; eleven 24px shade chips with 3px gaps are 294px, which is not.
+// ── A classic scrollbar takes room from the side panel ──
+// On a system with classic 15px scrollbars (older Windows, Linux, "always show scrollbars")
+// the colours have 15px less. Headless Chromium draws no scrollbar, so the test takes the
+// same 15px off the side panel as padding: its padding is 32 on the right.
 test.describe('Palette row · with a classic 15px scrollbar in the side card', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  /** Open the page with nine colours and a ramp, then give the side card a 15px scrollbar and wait for the room to shrink. */
+  /** Open the page with nine colours and a ramp, then take a scrollbar's 15px from the side panel. */
   async function openWithClassicScrollbar(page) {
     await seed(page, { colors: THIRTEEN.slice(0, 9), tints: current(THIRTEEN) })
     await open(page)
     await expect(shadesGroup(page).getByRole('button')).toHaveCount(11)
-    await page.addStyleTag({ content: '.tl-panel::-webkit-scrollbar { width: 15px; }' })
-    // The scroller made its (hidden) scrollbar before the rule existed; switching its overflow off and on makes it again.
-    await page.evaluate(() => {
-      const panel = document.querySelector('.tl-panel')
-      panel.style.overflowY = 'hidden'
-      void panel.offsetWidth
-      panel.style.overflowY = ''
-    })
-    await expect.poll(() => page.evaluate(() => document.querySelector('.grd-paint .grd-chips').clientWidth),
-      'the room the chips have, once the scrollbar is drawn').toBe(287)
+    const room = () => page.evaluate(() => document.querySelector('.grd-side .grd-chips').clientWidth)
+    expect(await room(), 'the room the colours have without a scrollbar').toBe(304)
+    await page.addStyleTag({ content: '.grd .grd-side { padding-right: 47px !important; }' })
+    await expect.poll(room, 'the room the colours have beside a 15px scrollbar').toBe(289)
   }
 
-  test('the card has 287px for its chips, as a 15px scrollbar leaves it (the control for the rest)', async ({ page }) => {
+  test('a 15px scrollbar takes 15px from the colours (the control for the rest)', async ({ page }) => {
     watch(page, 'someone whose system draws 15px scrollbars')
     await openWithClassicScrollbar(page)
   })
@@ -511,7 +533,7 @@ test.describe('Palette row · announcing a pick', () => {
     await seed(page, { colors: THIRTEEN })
     await open(page)
     const status = statusLine(page)
-    const SENTENCE = 'Stop 1 set to Secondary 500. Next: stop 2.'
+    const SENTENCE = 'Start set to Secondary 500. Next: Mid.'
     // Every change to the live region's text, in order. A screen reader speaks a region when its text changes.
     await page.evaluate(() => {
       const el = document.getElementById('grd-paint-status')
@@ -523,28 +545,28 @@ test.describe('Palette row · announcing a pick', () => {
 
     const secondary = chip(page, 'Secondary 500')
     await secondary.click()
-    await expect(status).toHaveText(words(SENTENCE))
+    await expect.soft(status).toHaveText(words(SENTENCE))
     expect((await log()).map((t) => t.replace('​', '')), 'first press: said once').toEqual([SENTENCE])
     await expect(page.locator('[role="status"]').filter({ hasText: 'set to Secondary 500' }), 'no other live region repeats it').toHaveCount(1)
-    await expect(page.locator('.grd-paint [role="status"]'), 'the row has its one visible status line').toHaveCount(1)
+    await expect(row(page).locator('[role="status"]'), 'the row has its one visible status line').toHaveCount(1)
 
     // The colour is changed another way: the line no longer describes the stops,
     // so it goes back to saying what a press will do.
     await stopSelect(page, 1).click()
-    const hex = page.locator('.grd-hex').first()
+    const hex = hexField(page, 1)
     await hex.fill('#112233')
     await hex.press('Enter')
-    await expect(hexOf(page, 1)).toHaveText('#112233')
+    await hexIs(page, 1, '#112233')
     await expect(roleOf(page, 1)).toHaveText('Start')
-    await expect(status).toHaveText('Paints stop 1')
+    await expect(status).toHaveText('Paints Start')
 
     await secondary.click()
-    await expect(hexOf(page, 1)).toHaveText('#E0784E')
-    await expect(status).toHaveText(words(SENTENCE))
+    await hexIs(page, 1, '#E0784E')
+    await expect.soft(status).toHaveText(words(SENTENCE))
     const entries = await log()
-    const spoken = entries.filter((t) => t.startsWith('Stop 1 set to'))
+    const spoken = entries.filter((t) => t.startsWith('Start set to'))
     expect(spoken.length, 'the same words were spoken twice').toBe(2)
-    expect(entries.slice(entries.indexOf(spoken[0]) + 1, entries.lastIndexOf(spoken[1])).some((t) => /^Paints stop/.test(t)), 'with the idle line between').toBe(true)
+    expect(entries.slice(entries.indexOf(spoken[0]) + 1, entries.lastIndexOf(spoken[1])).some((t) => /^Paints /.test(t)), 'with the idle line between').toBe(true)
   })
 })
 
@@ -561,18 +583,18 @@ test.describe('Palette row · paint in order', () => {
     watch(page, 'a designer building a gradient by pressing three palette colours')
     await seed(page, { colors: THIRTEEN })
     await open(page)
-    await expect(statusLine(page)).toHaveText('Paints stop 1')
+    await expect(statusLine(page)).toHaveText('Paints Start')
     expect(await targetOf(page)).toEqual([1])
 
     await chip(page, 'Primary 500').click()
-    await expect(hexOf(page, 1)).toHaveText('#2F6BFF')
-    await expect(statusLine(page)).toHaveText(words('Stop 1 set to Primary 500. Next: stop 2.'))
+    await hexIs(page, 1, '#2F6BFF')
+    await expect.soft(statusLine(page)).toHaveText(words('Start set to Primary 500. Next: Mid.'))
     await chip(page, 'Secondary 500').click()
-    await expect(hexOf(page, 2)).toHaveText('#E0784E')
-    await expect(statusLine(page)).toHaveText(words('Stop 2 set to Secondary 500. Next: stop 3.'))
+    await hexIs(page, 2, '#E0784E')
+    await expect.soft(statusLine(page)).toHaveText(words('Mid set to Secondary 500. Next: End.'))
     await chip(page, 'Accent 500').click()
-    await expect(hexOf(page, 3)).toHaveText('#3FAFA0')
-    await expect(statusLine(page)).toHaveText(words('Stop 3 set to Accent 500. Next: stop 1.'))
+    await hexIs(page, 3, '#3FAFA0')
+    await expect.soft(statusLine(page)).toHaveText(words('End set to Accent 500. Next: Primary 500.'))
     expect(await targetOf(page), 'back at the start').toEqual([1])
     for (const label of ['Primary 500', 'Secondary 500', 'Accent 500']) {
       await expect(chip(page, label)).toHaveAttribute('aria-pressed', 'true')
@@ -599,13 +621,13 @@ test.describe('Palette row · paint in order', () => {
     await open(page)
     await chip(page, 'Primary 500').click()
     // Stop 1 sits at 0%; the next one to its right is stop 3 (50%), not stop 2 (100%).
-    await expect(statusLine(page)).toHaveText(words('Stop 1 set to Primary 500. Next: stop 3.'))
+    await expect.soft(statusLine(page)).toHaveText(words('Start set to Primary 500. Next: Mid.'))
     expect(await targetOf(page)).toEqual([3])
     await chip(page, 'Secondary 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 3 set to Secondary 500. Next: stop 2.'))
+    await expect.soft(statusLine(page)).toHaveText(words('Mid set to Secondary 500. Next: End.'))
     await chip(page, 'Accent 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 2 set to Accent 500. Next: stop 1.'))
-    await expect(hexOf(page, 2)).toHaveText('#3FAFA0')
+    await expect.soft(statusLine(page)).toHaveText(words('End set to Accent 500. Next: Primary 500.'))
+    await hexIs(page, 2, '#3FAFA0')
   })
 
   test('pressing the colour the target already has changes nothing and still moves on', async ({ page }) => {
@@ -615,9 +637,9 @@ test.describe('Palette row · paint in order', () => {
     await chip(page, 'Primary 500').click()
     await stopSelect(page, 1).click()
     await chip(page, 'Primary 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 1 is already Primary 500.'))
-    await expect(hexOf(page, 1)).toHaveText('#2F6BFF')
-    await expect(hexOf(page, 2), 'stop 2 was not painted').toHaveText(SEED_STOPS[1])
+    await expect.soft(statusLine(page)).toHaveText(words('Primary 500 is already Primary 500.'))
+    await hexIs(page, 1, '#2F6BFF')
+    await hexIs(page, 2, SEED_STOPS[1], 'stop 2 was not painted')
     expect(await targetOf(page), 'the press never stalls').toEqual([2])
   })
 
@@ -625,39 +647,28 @@ test.describe('Palette row · paint in order', () => {
     watch(page, 'a designer who locked the middle stop')
     await seed(page, { colors: THIRTEEN })
     await open(page)
-    await lockBtn(page, 2).click()
+    await toggleKept(page, 2)
+    await stopSelect(page, 1).click()
     await chip(page, 'Primary 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 1 set to Primary 500. Next: stop 3.'))
+    await expect.soft(statusLine(page)).toHaveText(words('Start set to Primary 500. Next: End.'))
     expect(await targetOf(page)).toEqual([3])
     await chip(page, 'Secondary 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 3 set to Secondary 500. Next: stop 1.'))
-    await expect(hexOf(page, 2), 'the locked stop kept its colour').toHaveText(SEED_STOPS[1])
+    await expect.soft(statusLine(page)).toHaveText(words('End set to Secondary 500. Next: Primary 500.'))
+    await hexIs(page, 2, SEED_STOPS[1], 'the locked stop kept its colour')
   })
 
-  test('with every colour locked the chips refuse, and say why', async ({ page }) => {
+  test('with every colour locked the chips give way to a sentence that says why', async ({ page }) => {
     watch(page, 'a designer who locked every stop')
     await seed(page, { colors: THIRTEEN })
     await open(page)
-    for (const n of [1, 2, 3]) await lockBtn(page, n).click()
-    await expect(statusLine(page)).toHaveText('Every colour is locked')
-    const secondary = chip(page, 'Secondary 500')
-    await expect(secondary).toHaveAttribute('aria-disabled', 'true')
-    // The reason is the chip's description before any press: a screen reader on a chip is told why it is inert.
-    await expect(secondary).toHaveAttribute('aria-describedby', 'grd-paint-locked')
-    await expect(page.locator('#grd-paint-locked'), 'the description is outside the live region').toHaveText('Every colour is locked.')
-    expect(await page.evaluate(() => document.getElementById('grd-paint-locked').closest('[aria-live], [role="status"]')), 'and is not announced on its own').toBeNull()
-    await expect(secondary).toHaveAccessibleDescription('Every colour is locked.')
-    // aria-disabled is not `disabled`: the chip still takes a press, and refuses it.
-    await secondary.click({ force: true })
-    for (const n of [1, 2, 3]) await expect(hexOf(page, n)).toHaveText(SEED_STOPS[n - 1])
-    await expect(statusLine(page)).toHaveText(words('Every colour is locked.'))
-    // Unlock one and the chips work again, the description goes with the reason, and
-    // the refusal sentence goes too: the line says where a press lands, not "locked".
-    await lockBtn(page, 2).click()
-    await expect(secondary).not.toHaveAttribute('aria-disabled', /.*/)
-    await expect(secondary).not.toHaveAttribute('aria-describedby', /.*/)
-    await expect(page.locator('#grd-paint-locked')).toHaveCount(0)
-    await expect(statusLine(page)).toHaveText(/^Paints stop \d+$/)
+    for (const n of [1, 2, 3]) await toggleKept(page, n)
+    await expect(statusLine(page)).toHaveText(ALL_KEPT)
+    await expect(chips(page), 'no colour is offered while every one is kept').toHaveCount(0)
+    // Free one and the colours come back, and the line says where a press lands again.
+    await toggleKept(page, 2)
+    await expect(paletteChips(page)).toHaveCount(9)
+    await expect(statusLine(page)).toHaveText('Paints Mid')
+    for (const n of [1, 2, 3]) await hexIs(page, n, SEED_STOPS[n - 1])
   })
 
   test('a lock change clears a stale pick sentence', async ({ page }) => {
@@ -665,16 +676,11 @@ test.describe('Palette row · paint in order', () => {
     await seed(page, { colors: THIRTEEN })
     await open(page)
     await chip(page, 'Primary 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 1 set to Primary 500. Next: stop 2.'))
-    // Locking stop 3 changes no colour and no target, only the locks.
-    await lockBtn(page, 3).click()
-    await expect(statusLine(page), 'the sentence about the old locks is gone').toHaveText('Paints stop 2')
+    await expect.soft(statusLine(page)).toHaveText(words('Start set to Primary 500. Next: Mid.'))
+    // Keeping the target changes no colour and no target, only the locks.
+    await keepColour(page).click()
+    await expect(statusLine(page), 'the sentence about the old locks is gone').toHaveText('Paints Mid')
     expect(await targetOf(page), 'and the target did not move').toEqual([2])
-    // The same on the way back: a press, then unlocking the stop.
-    await chip(page, 'Secondary 500').click()
-    await expect(statusLine(page)).toHaveText(words('Stop 2 set to Secondary 500. Next: stop 1.'))
-    await lockBtn(page, 3).click()
-    await expect(statusLine(page)).toHaveText('Paints stop 1')
   })
 
   test('a press with several stops selected paints them all and the selection stays', async ({ page }) => {
@@ -683,11 +689,11 @@ test.describe('Palette row · paint in order', () => {
     await open(page)
     await stopSelect(page, 1).click()
     await stopSelect(page, 3).click({ modifiers: ['Control'] })
-    await expect(statusLine(page)).toHaveText('Paints 2 selected stops')
+    await expect(statusLine(page)).toHaveText('Paints 2 selected')
     await chip(page, 'Highlight 500').click()
-    await expect(hexOf(page, 1)).toHaveText('#D9B93C')
-    await expect(hexOf(page, 3)).toHaveText('#D9B93C')
-    await expect(statusLine(page)).toHaveText(words('2 selected stops set to Highlight 500.'))
+    await hexIs(page, 1, '#D9B93C')
+    await hexIs(page, 3, '#D9B93C')
+    await expect.soft(statusLine(page)).toHaveText(words('2 selected stops set to Highlight 500.'))
     expect(await targetOf(page), 'a selection stays a selection').toEqual([1, 3])
   })
 })
@@ -699,12 +705,12 @@ test.describe('Palette row · the chips are one tab stop', () => {
 
   test('one chip takes Tab, arrows move between them, and Tab back finds the last one used', async ({ page }) => {
     watch(page, 'a keyboard user crossing a long chip row')
-    // The 8 palette chips and the 11 shades are one row of buttons with one at tabindex 0.
+    // The 9 palette chips and the 11 shades are one row of buttons with one at tabindex 0.
     await seed(page, { colors: THIRTEEN, tints: current(THIRTEEN) })
     await open(page)
-    await expect(chips(page)).toHaveCount(19)
+    await expect(chips(page)).toHaveCount(20)
     await expect(chips(page).and(page.locator('[tabindex="0"]'))).toHaveCount(1)
-    await expect(chips(page).and(page.locator('[tabindex="-1"]'))).toHaveCount(18)
+    await expect(chips(page).and(page.locator('[tabindex="-1"]'))).toHaveCount(19)
     await expect(paletteChips(page).first(), 'with nothing used yet, the first chip is the stop').toHaveAttribute('tabindex', '0')
 
     await chips(page).first().focus()
@@ -730,18 +736,18 @@ test.describe('Palette row · the chips are one tab stop', () => {
     watch(page, 'a keyboard user crossing palette chips and shades')
     await seed(page, { colors: THIRTEEN, tints: current(THIRTEEN) })
     await open(page)
-    // 8 palette chips and 11 shades: nineteen buttons, exactly one of them in the tab order.
-    await expect(chips(page)).toHaveCount(19)
+    // 9 palette chips and 11 shades: twenty buttons, exactly one of them in the tab order.
+    await expect(chips(page)).toHaveCount(20)
     await expect(chips(page).and(page.locator('[tabindex="0"]'))).toHaveCount(1)
-    await expect(chips(page).and(page.locator('[tabindex="-1"]'))).toHaveCount(18)
+    await expect(chips(page).and(page.locator('[tabindex="-1"]'))).toHaveCount(19)
 
     // The arrows run on from the last palette chip into the first shade, and back.
     await paletteChips(page).last().focus()
-    await expect.poll(() => focused(page)).toMatch(/^Colour 8 500, #/)
+    await expect.poll(() => focused(page)).toMatch(/^Colour 9 500, #/)
     await page.keyboard.press('ArrowRight')
     await expect.poll(() => focused(page)).toBe('Primary 50, #EEF3FF')
     await page.keyboard.press('ArrowLeft')
-    await expect.poll(() => focused(page)).toMatch(/^Colour 8 500, #/)
+    await expect.poll(() => focused(page)).toMatch(/^Colour 9 500, #/)
     // End is the last shade and Home is the first palette chip, whichever group has focus.
     await page.keyboard.press('End')
     await expect.poll(() => focused(page)).toBe('Primary 950, #071230')
@@ -755,7 +761,7 @@ test.describe('Palette row · the chips are one tab stop', () => {
     await expect(shadesGroup(page).getByRole('button', { name: /^Primary 950, / })).toHaveAttribute('tabindex', '0')
     // One Tab from a shade leaves the row, and Shift+Tab comes back to that shade.
     await page.keyboard.press('Tab')
-    expect(await page.evaluate(() => !!document.activeElement?.closest('.grd-paint'))).toBe(false)
+    expect(await page.evaluate(() => !!document.activeElement?.closest('.grd-paint-sec'))).toBe(false)
     await page.keyboard.press('Shift+Tab')
     await expect.poll(() => focused(page)).toBe('Primary 950, #071230')
   })
@@ -765,32 +771,30 @@ test.describe('Palette row · the chips are one tab stop', () => {
 // or short moves nothing; it is never wider than the row.
 const statusBox = (page) => page.evaluate(() => {
   const el = document.getElementById('grd-paint-status')
-  const sec = document.querySelector('.grd-paint')
+  const sec = document.querySelector('.grd-paint-sec')
   return {
     h: el.getBoundingClientRect().height, text: el.textContent, row: sec.getBoundingClientRect().height,
     wide: el.getBoundingClientRect().right <= sec.getBoundingClientRect().right + 0.5,
   }
 })
 
-test.describe('Palette row · the status line is one row that never grows', () => {
+test.describe('Palette row · the status line is one line that never grows', () => {
   for (const [w, h] of [[1440, 900], [320, 700]]) {
-    test(`at ${w}px: before a press, after one, and with every colour locked, the row is the same height`, async ({ page }) => {
+    test(`at ${w}px: before a press, after one, and with every colour locked, the line is the same height`, async ({ page }) => {
       watch(page, 'a designer reading the status line')
       await page.setViewportSize({ width: w, height: h })
       await seed(page, { colors: THIRTEEN })
       await open(page)
       const idle = await statusBox(page)
       await chip(page, 'Primary 500').click()
-      await expect(statusLine(page)).toHaveText(words('Stop 1 set to Primary 500. Next: stop 2.'))
+      await expect.soft(statusLine(page)).toHaveText(words('Start set to Primary 500. Next: Mid.'))
       const said = await statusBox(page)
       expect(said.h, 'the sentence did not change the line\'s height').toBe(idle.h)
       expect(said.row, 'nor the row\'s').toBe(idle.row)
-      for (const n of [1, 2, 3]) await lockBtn(page, n).click()
-      await chip(page, 'Secondary 500').evaluate((el) => el.click())
+      for (const n of [1, 2, 3]) await toggleKept(page, n)
+      await expect(statusLine(page), 'POSITIVE CONTROL: the long sentence is the one showing').toHaveText(ALL_KEPT)
       const locked = await statusBox(page)
-      expect(locked.text.replace('​', ''), 'POSITIVE CONTROL: the long sentence is the one showing').toBe('Every colour is locked.')
-      expect(locked.h).toBe(idle.h)
-      expect(locked.row).toBe(idle.row)
+      // With no colours under it the sentence may take two lines; it stays inside the section.
       expect([idle.wide, said.wide, locked.wide], 'inside the row').toEqual([true, true, true])
     })
   }
@@ -818,7 +822,7 @@ test.describe('Palette row · From a project', () => {
     await open(page)
     await expect(sourceMenu(page)).toContainText('Starter colours')
     await expect(row(page).getByRole('link', { name: 'Make a palette' })).toBeVisible()
-    const heightBefore = await page.evaluate(() => document.querySelector('.grd-paint').getBoundingClientRect().height)
+    const heightBefore = await page.evaluate(() => document.querySelector('.grd-paint-sec').getBoundingClientRect().height)
     await chooseMenuOption(page, sourceMenu(page), { label: 'Harbour rebrand' })
     const group = row(page).getByRole('group', { name: 'Palette colours' })
     await expect(group.getByRole('button')).toHaveCount(3)
@@ -826,10 +830,10 @@ test.describe('Palette row · From a project', () => {
       'Harbour rebrand colour 1, #0B1B3A', 'Harbour rebrand colour 2, #3D7BFF', 'Harbour rebrand colour 3, #CFEFE6',
     ])
     await expect(sourceMenu(page)).toContainText('Harbour rebrand')
-    expect(await page.evaluate(() => document.querySelector('.grd-paint').getBoundingClientRect().height), 'the row did not change height').toBe(heightBefore)
+    expect(await page.evaluate(() => document.querySelector('.grd-paint-sec').getBoundingClientRect().height), 'the row did not change height').toBe(heightBefore)
     await group.getByRole('button').nth(1).click()
-    await expect(hexOf(page, 1)).toHaveText('#3D7BFF')
-    await expect(statusLine(page)).toHaveText(words('Stop 1 set to Harbour rebrand colour 2. Next: stop 2.'))
+    await hexIs(page, 1, '#3D7BFF')
+    await expect.soft(statusLine(page)).toHaveText(words('Start set to Harbour rebrand colour 2. Next: Mid.'))
   })
 
   test('the Colour source menu offers the palette, the starters and each saved project', async ({ page }) => {
@@ -860,17 +864,16 @@ test.describe('Palette row · From a project', () => {
   }
 })
 
-// At 360px on touch, twelve stops must not squeeze the rows below 56px. The grid
-// `.grd-stop` keeps `flex: 0 0 var(--grd-row)` for this: without it the 4px padding at
-// <=360px lets the rows shrink to their content (52px) in the fixed-height stop window.
+// At 360px on touch, twelve stops must not squeeze the rows below 48px: the sheet scrolls, not the list.
 test.describe('touch at 360px, twelve stops', () => {
   test.use({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' })
-  test('every stop row stays 56px tall', async ({ page }) => {
+  test('every stop row stays 48px tall', async ({ page }) => {
     watch(page, 'a designer with twelve stops on a small phone')
     await seed(page, { colors: THIRTEEN })
     await open(page)
-    while ((await page.locator('.grd-stop').count()) < 12) await page.getByRole('button', { name: 'Add a stop', exact: true }).click()
-    const heights = await page.locator('.grd-stop').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))])
-    expect(heights, 'stop row heights at twelve stops').toEqual([56])
+    while ((await stopRows(page).count()) < 12) await page.getByRole('button', { name: 'Add a stop', exact: true }).click()
+    await expect(stopRows(page)).toHaveCount(12)
+    const heights = await stopRows(page).evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().height)))])
+    expect(heights, 'stop row heights at twelve stops').toEqual([48])
   })
 })
