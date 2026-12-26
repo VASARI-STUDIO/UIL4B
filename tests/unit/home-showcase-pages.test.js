@@ -46,6 +46,10 @@ test('no page of a kit appears twice under one pill, bar the cover and the free 
     // Mutation: file the kit's colour opener under Typography.
     assert.equal(p.pages.type, 'type', p.id)
   }
+  // Their rows sit one above the other and both start at the left, so the same page must not lead both.
+  const place = (wide) => SHOWCASE_SLOTS.filter((s) => s.ratio > 1 === wide).findIndex((s) => s.tier === 'free')
+  // Mutation: put Two Shores first in the tall row.
+  assert.ok(Math.abs(place(true) - place(false)) > 1, 'the two type pages meet')
 })
 
 test('all four kits on sale are shown, in both shapes, and only the free one says Free', () => {

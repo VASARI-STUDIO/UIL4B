@@ -38,10 +38,10 @@ export const SHOWCASE_SLOTS = Object.freeze([
   slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'tints', 'faces', 'imagery', 'social']),
   slot('42-fieldwork', 'shallow-end', 'Shallow End', 'swim school', '16x9', ['cover', 'mark', 'proportion', 'faces', 'imagery', 'social']),
   slot('43-daybook', 'saltbush', 'Saltbush', 'grocer', '16x9', ['cover', 'mark', 'palette', 'type', 'stamp', 'bags']),
-  slot('45-uil4b', 'two-shores', 'Two Shores', 'river ferry', 'a4-portrait', ['cover', 'mark-grounds', 'colour-roles', 'type', 'device', 'slides']),
   slot('38-foundry', 'encore', 'Encore', 'gig tickets', 'a4-portrait', ['cover', 'open-logo', 'palette', 'weights', 'device', 'digital']),
   slot('42-fieldwork', 'long-room', 'Long Room', 'art space', 'a4-portrait', ['cover', 'space', 'tints', 'open-type', 'device', 'assets']),
   slot('43-daybook', 'plumbline', 'Plumbline', 'builder', 'a4-portrait', ['cover', 'space', 'tone-scale', 'type-roles', 'who', 'merch']),
+  slot('45-uil4b', 'two-shores', 'Two Shores', 'river ferry', 'a4-portrait', ['cover', 'mark-grounds', 'colour-roles', 'type', 'device', 'slides']),
   slot('38-foundry', 'margin', 'Margin', 'publisher', 'a4-portrait', ['cover', 'versions', 'pairs', 'scale', 'grid', 'assets']),
   slot('43-daybook', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'misuse', 'pairs', 'price-board', 'boxes', 'job-sheet']),
 ])
