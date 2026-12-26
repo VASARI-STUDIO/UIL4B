@@ -255,11 +255,14 @@
 /* Under 1024px: rows, bottom buttons and the panel. */
 .pal-main { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .pal-desk.is-rows.tl { display: flex; flex-direction: column; height: calc(100dvh - var(--chrome-h, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 0; }
+/* The letter that measures enlarged text is never seen. */
+.phone-text-probe { position: absolute; top: 0; left: 0; display: block; visibility: hidden; pointer-events: none; font: 400 16px/1 sans-serif; }
 .rail-content:has(.pal-desk.is-rows) { padding-bottom: 0; }
 @media (max-width: 767px) {
   html.has-tabbar .pal-desk.is-rows.tl { height: calc(100dvh - var(--chrome-h, 0px) - var(--tabbar-h, 0px) - env(safe-area-inset-bottom, 0px)); }
   html.has-tabbar .pal-desk.is-rows.tl:has(.pal-panel) { height: calc(100dvh - var(--chrome-h, 0px)); }
-  html.has-tabbar:has(.pal-panel) body { padding-bottom: 0; }
+  html.has-tabbar:not([data-large-text]):has(.pal-desk.is-rows) body { padding-bottom: 0; }
+  .pal-pick-pop { bottom: 0 !important; }
 }
 .pal-desk.is-rows .tl-body, .pal-desk.is-rows .plb-stage { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
 .pal-desk.is-rows .pal-board { flex: none; flex-direction: column; overflow: hidden auto; scrollbar-width: none; }
