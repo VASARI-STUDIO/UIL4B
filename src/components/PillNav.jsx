@@ -27,6 +27,7 @@ import { useWarmSearch } from './nav/searchLoader'
 import { useShortcutHint } from '../hooks/useShortcutHint'
 import { AccountSwitcher, OfflineNote, SignOutRows } from './nav/AccountSwitcher'
 import useOfflineGate from './nav/useOfflineGate'
+import { opensOnCard } from './nav/barGround'
 import useBarFit from '../hooks/useBarFit'
 import '../styles/menu-stage.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for an overlay
@@ -222,7 +223,6 @@ function ThemeSeg() {
 }
 
 // The current page's tab flares into the page on two small feet.
-const FEET = <><span className="pnav-foot pnav-foot--l" aria-hidden="true" /><span className="pnav-foot pnav-foot--r" aria-hidden="true" /></>
 
 function initials(profile, user) {
   return initialsOf(profile?.displayName, user?.email)
@@ -289,18 +289,6 @@ function AppHeader() {
   // The pick the dialog opens on, fixed when it opens so a re-render of the
   // header cannot move it.
   const [exportPreset, setExportPreset] = useState(null)
-  // Content under the bar closes the current page's tab.
-  const [under, setUnder] = useState(false)
-  useEffect(() => {
-    // The page's first 4px, watched rather than measured on every scroll.
-    const top = document.createElement('div')
-    top.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:4px;pointer-events:none'
-    top.setAttribute('aria-hidden', 'true')
-    document.body.append(top)
-    const seen = new IntersectionObserver(([entry]) => setUnder(!entry.isIntersecting))
-    seen.observe(top)
-    return () => { seen.disconnect(); top.remove() }
-  }, [])
   const navRef = useRef(null)
   useBarFit(navRef)
   const menuRef = useRef(null)
@@ -828,7 +816,7 @@ function AppHeader() {
     <>
       <nav
         ref={navRef}
-        className={'pnav' + (open || menu ? ' is-expanded' : '') + (under ? ' is-under' : '') + (path.startsWith('/create/') ? ' is-tool' : '')}
+        className={'pnav' + (open || menu ? ' is-expanded' : '') + (opensOnCard(path) ? ' is-card' : '')}
         aria-label="Primary"
         onMouseLeave={hoverLeave}
         onPointerEnter={warmMenuArt}
@@ -897,7 +885,6 @@ function AppHeader() {
                   >
                     <Chevron />
                   </button>
-                  {FEET}
                 </div>
               )
             })}
@@ -906,14 +893,12 @@ function AppHeader() {
               <Link className="pnav-dest-link" to="/plans" data-label="Plans" aria-current={owner?.id === 'plans' ? owner.current : undefined} onClick={closeAll}>
                 <span className="pnav-label" data-copy="Plans"><span>Plans</span></span>
               </Link>
-              {FEET}
             </div>
 
             <div className={owner?.id === 'dashboard' ? 'pnav-dest is-active' : 'pnav-dest'}>
               <Link className="pnav-dest-link" to={DASHBOARD_DESTINATION.to} data-label={DASHBOARD_DESTINATION.label} aria-current={owner?.id === 'dashboard' ? owner.current : undefined} onClick={closeAll}>
                 <span className="pnav-label" data-copy={DASHBOARD_DESTINATION.label}><span>{DASHBOARD_DESTINATION.label}</span></span>
               </Link>
-              {FEET}
             </div>
 
           </div>

@@ -1,13 +1,22 @@
-/* THE HEADER BAR: a stone ground, the current page as a tab in the page's own
-   colour, search, Export, then you. Loaded by main.jsx right after global.css;
+/* THE HEADER BAR: the page's own colour, solid so words scrolled under it never
+   show through, the current page on a soft stone shape, search, Export, then you. Loaded by main.jsx right after global.css;
    the doubled `.pnav.pnav` wins over the older shell rules. Tokens only. The
    chroma ring is global.css's own (`.pnav-ring`): search, Log in and the
    account disc, never a menu item. */
 
 
 
-.pnav.pnav{--join:var(--bg-0);background:var(--bar);border-bottom:0}
-.pnav.pnav.is-tool{--join:var(--card)}
+.pnav.pnav{--ground:var(--bg-0);background:var(--ground);border-bottom:0}
+.pnav.pnav.is-card{--ground:var(--card)}
+/* While a tool's code is on its way the page is still the page colour, so the bar waits with it. */
+body:has(.page-loading) .pnav.pnav.is-card{--ground:var(--bg-0)}
+/* The colour that shows is a layer: ::before for the page, ::after for a tool. Swapping them is instant, so the bar
+   turns in the same frame as the tool under it, and on a theme switch the layer turns with the page. They sit below the shape
+   behind the current page's name, which is at -1. */
+.pnav.pnav::before,.pnav.pnav.is-card::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:var(--bg-0)}
+.pnav.pnav.is-card::after{background:var(--card)}
+.pnav.pnav.is-card::before,body:has(.page-loading) .pnav.pnav.is-card::after{content:none}
+body:has(.page-loading) .pnav.pnav.is-card::before{content:""}
 
 /* Edges: 32 at 1100 and up, 24 at 768-1099, centred inside 1680; 16 below 768. */
 /* The live build links global.css after this file, so an equal rule there would win. The third class
@@ -53,22 +62,14 @@
 /* The current phone tab has its ink and heavier word; a tap never leaves an underline behind. */
 .pnav-tabs .pnav-tab,.pnav-tabs .pnav-tab:hover{text-decoration:none}
 
-/* THE TAB: 50 tall, 6 from the top, down to the page, with two feet flaring into
-   it, each lapping the tab by 1 so no seam shows. An open menu's tab takes the panel's colour. */
-.pnav-dest.is-active::after,.pnav-dest.is-open::after{content:"";position:absolute;z-index:-1;inset:0 0 -6px;border-radius:12px 12px 0 0;background:var(--join)}
-.pnav-dest.is-open::after{background:var(--card)}
-.pnav-foot{display:none;position:absolute;bottom:-6px;width:11px;height:10px;background:var(--join);pointer-events:none}
-.pnav-foot--l{left:-10px;clip-path:path('M10 0H11V10H0A10 10 0 0 0 10 0Z')}
-.pnav-foot--r{right:-10px;clip-path:path('M1 0H0V10H11A10 10 0 0 1 1 0Z')}
-.pnav-dest.is-active:not(.is-open) .pnav-foot{display:block}
-/* An open menu's tab flares into its panel the same way, scrolled or not. */
-.pnav.pnav .pnav-dest.is-open .pnav-foot{display:block;background:var(--card)}
-/* One tab at a time: while another menu is open the current page keeps only its heavier word. */
-.pnav-dests:has(.pnav-dest.is-open) .pnav-dest.is-active:not(.is-open)::after{background:transparent}
-.pnav-dests:has(.pnav-dest.is-open) .pnav-dest.is-active:not(.is-open) .pnav-foot{display:none}
-/* With content scrolled under the bar there is no page to open into: the tab closes. */
-.pnav.is-under .pnav-dest.is-active:not(.is-open)::after{inset:4px 0;border-radius:12px}
-.pnav.is-under .pnav-dest.is-active .pnav-foot{display:none}
+/* THE CURRENT PAGE, OR THE OPEN MENU: a 44 tall stone shape behind the word. It holds its place while the page scrolls. */
+.pnav-dest.is-active::after,.pnav-dest.is-open::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:12px;background:var(--bar)}
+/* On black the stone needs one step more to be seen. */
+[data-theme="dark"] :is(.pnav-dest.is-active,.pnav-dest.is-open)::after{background:var(--bh)}
+/* Asked for more contrast, the shape gains an edge. In dark the line colours turn pale, too pale to read a white word on, so it keeps a dark fill. */
+@media(prefers-contrast:more){.pnav-dest.is-active::after,.pnav-dest.is-open::after{box-shadow:inset 0 0 0 1px var(--border)}[data-theme="dark"] :is(.pnav-dest.is-active,.pnav-dest.is-open)::after{background:var(--bg-4)}}
+/* One mark at a time: while another menu is open the current page keeps only its heavier word. */
+.pnav-dests:has(.pnav-dest.is-open) .pnav-dest.is-active:not(.is-open)::after{background:transparent;box-shadow:none}
 @media(forced-colors:active){.pnav-dest.is-active{outline:2px solid CanvasText;outline-offset:-4px}}
 html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){transition:none}
 
@@ -81,7 +82,7 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
 @media(pointer:coarse){.pnav-dest-arrow:focus-visible{--mark-x:12px}}
 .pnav-dest-arrow:focus-visible::after{content:"";position:absolute;left:var(--mark-x,5px);top:8px;width:18px;height:28px;border:2px solid var(--t0);border-radius:var(--btn-radius)}
 
-/* The open menu hangs from the bar, so its tab runs straight into it. */
+/* The open menu hangs straight from the bar. */
 .pnav-menu.mx-panel{top:calc(var(--nav-top) + var(--nav-h));border-top:0;border-radius:0 0 var(--radius-2xl) var(--radius-2xl)}
 
 /* THE RIGHT SIDE (HeaderActions): search, Export, then you. Every control is a

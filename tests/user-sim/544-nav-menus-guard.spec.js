@@ -113,7 +113,7 @@ for (const width of WIDTHS) {
       await context.close()
     })
 
-    test('the current page is a tab that opens into the page on /tools, and /home has none', async ({ page }) => {
+    test('the current page sits on a soft shape on /tools, and /home has none', async ({ page }) => {
       watch(page, `current tab at ${width}`)
       const tab = () => page.evaluate(() => {
         const item = document.querySelector('.pnav-dest.is-active')
@@ -126,20 +126,22 @@ for (const width of WIDTHS) {
           colour: cs.backgroundColor,
           page: getComputedStyle(document.body).backgroundColor,
           bar: getComputedStyle(document.querySelector('.pnav')).backgroundColor,
+          height: box.height - parseFloat(cs.top) - parseFloat(cs.bottom),
           bottom: box.bottom - parseFloat(cs.bottom),
           barBottom: document.querySelector('.pnav').getBoundingClientRect().bottom,
         }
       })
       await ready(page, '/tools')
       const here = await tab()
-      expect(here, 'a tab on /tools').not.toBeNull()
+      expect(here, 'a shape on /tools').not.toBeNull()
       expect(here.word).toBe('Tools')
       expect(here.drawn).toBe(true)
-      expect(here.colour, 'the tab takes the page colour').toBe(here.page)
-      expect(here.colour, 'and stands out from the bar').not.toBe(here.bar)
-      expect(Math.abs(here.bottom - here.barBottom), `tab bottom ${here.bottom} vs bar bottom ${here.barBottom}`).toBeLessThanOrEqual(1)
+      expect(here.bar, 'the bar takes the page colour').toBe(here.page)
+      expect(here.colour, 'and the shape stands out from it').not.toBe(here.bar)
+      expect(Math.round(here.height), 'the shape is 44 tall').toBe(44)
+      expect(here.bottom, `shape bottom ${here.bottom} sits inside the bar, ${here.barBottom}`).toBeLessThan(here.barBottom)
       await ready(page, '/home')
-      expect(await tab(), 'no tab on /home').toBeNull()
+      expect(await tab(), 'no shape on /home').toBeNull()
     })
   })
 }
