@@ -260,6 +260,9 @@
 
 @media (min-width: 768px) and (max-width: 1099px) {
   .grd.tl .tl-body > .tl-grid { grid-template: minmax(0, 1fr) 392px / minmax(0, 1fr); }
+  /* Radial, Conic, Mesh and Select need more room; four rows a little more. */
+  .grd.tl .tl-body > .tl-grid:has(.grd-side .grd-lst--tall) { grid-template-rows: minmax(0, 1fr) 444px; }
+  .grd.tl .tl-body > .tl-grid:has(.grd-side .grd-lst--tall .grd-st:nth-of-type(4)) { grid-template-rows: minmax(0, 1fr) 484px; }
   .grd .grd-bar { gap: 2px; padding-left: 12px; padding-right: 24px; }
   .grd .grd-bar .tl-btn { padding-inline: 12px; }
   .grd .grd-bar .tl-btn--square { padding-inline: 0; }

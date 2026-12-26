@@ -17,6 +17,17 @@ export default function GradientFillPanel({ styles, value, onChange, stops, pain
     on?.focus({ preventScroll: true })
     if (strip) centreIn(on)
   }, [strip])
+  // Arrows move between the tiles; Enter or Space picks one.
+  const onKeyDown = (e) => {
+    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    const tiles = [...root.current.querySelectorAll('.grd-fill-tile')]
+    const at = tiles.indexOf(e.target)
+    if (at < 0 || !(by || e.key === 'Home' || e.key === 'End')) return
+    e.preventDefault()
+    const next = tiles[by ? (at + by + tiles.length) % tiles.length : e.key === 'Home' ? 0 : tiles.length - 1]
+    next.focus({ preventScroll: Boolean(strip) })
+    if (strip) centreIn(next)
+  }
   const plain = value === 'plain'
   const tile = (id) => {
     const style = styles.find((s) => s.id === id)
@@ -41,7 +52,7 @@ export default function GradientFillPanel({ styles, value, onChange, stops, pain
     </label>
   )
   if (strip) return (
-    <div className="grd-drill grd-fstrip" role="group" aria-label="Fill style" ref={root}>
+    <div className="grd-drill grd-fstrip" role="group" aria-label="Fill style" ref={root} onKeyDown={onKeyDown}>
       <div className="grd-strip">
         <div className="grd-gp">
           <p className="grd-gh" aria-hidden="true">&nbsp;</p>
@@ -58,7 +69,7 @@ export default function GradientFillPanel({ styles, value, onChange, stops, pain
     </div>
   )
   return (
-    <div className="grd-drill" role="group" aria-label="Fill style" ref={root}>
+    <div className="grd-drill" role="group" aria-label="Fill style" ref={root} onKeyDown={onKeyDown}>
       <div className="grd-dh">
         <h2>Fill style</h2>
         <button type="button" className="grd-textbtn" onClick={onClose}>Done</button>
