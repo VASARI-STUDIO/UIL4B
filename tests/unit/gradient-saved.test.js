@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { savedGradient } from '../../src/utils/gradientSaved.js'
+import { hasSavedGradient, savedGradient } from '../../src/utils/gradientSaved.js'
+import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 import { applyDesignPatch, projectSnapshot } from '../../src/utils/designPatch.js'
 
 const stop = (color, position, extra) => ({ color, position, ...extra })
@@ -38,5 +39,17 @@ describe('the saved gradient', () => {
       const design = applyDesignPatch({ gradient: { older: 1 }, source: { projectId: 'p' } }, { gradient })
       assert.deepEqual(projectSnapshot(design, { patch: { gradient } }), projectSnapshot(design))
     }
+  })
+})
+
+describe('a project that never had a gradient', () => {
+  it('holds the default gradient, which has no colours, so it does not count as one', () => {
+    assert.equal(hasSavedGradient(DEFAULT_DESIGN.gradient), false)
+    assert.equal(hasSavedGradient(null), false)
+    assert.equal(hasSavedGradient(undefined), false)
+    assert.equal(hasSavedGradient({ stops: [] }), false)
+  })
+  it('counts once its stops have colours, old saves included', () => {
+    assert.equal(hasSavedGradient({ stops: two, angle: 135, type: 'Linear' }), true)
   })
 })

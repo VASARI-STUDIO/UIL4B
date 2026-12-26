@@ -22,7 +22,7 @@ import GradientMessages, { useGradientMessages } from '../components/tool/Gradie
 import { settleOrder, stopName, panelName } from '../utils/gradientStage'
 import { FILL_SHAPES, fillPngSize } from '../utils/gradientFillShapes'
 import SaveShare from '../components/save-share/SaveShare'
-import { savedGradient } from '../utils/gradientSaved'
+import { hasSavedGradient, savedGradient } from '../utils/gradientSaved'
 import { GRAD_TYPES, rollGradient, parseMoodFilters, moodFor, moodWords, poolMatching } from '../utils/gradientRandom'
 import { pushRecent } from '../utils/gradientScore'
 import useShiftSelect from '../hooks/useShiftSelect'
@@ -294,7 +294,7 @@ function CopyFace({ icon, className, children }) {
 // underscores as spaces inside arbitrary values, so every space becomes `_`.
 // A saved project's gradient as one CSS background, for the Save or share panel.
 function savedPicture(g) {
-  if (!g?.stops?.length) return null
+  if (!hasSavedGradient(g)) return null
   const space = supportsOklchGradients && g.space === 'oklch' ? 'oklch' : 'srgb'
   return gradientCss(g.type, g.angle, g.stops, g.artwork?.mesh || [], space, g.artwork?.centre)
 }
@@ -2383,6 +2383,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         place="screen-edge"
         patch={() => ({ gradient: savedGradient({ stops, angle, type, space, layouts, fromLibrary }) })}
         picture={paintCss}
+        has={(project) => hasSavedGradient(project.design?.gradient)}
         projectPicture={(project) => savedPicture(project.design?.gradient)}
         rows={saveRows}
         community={{ run: () => { if (!authLoading) submitGate.request() } }}

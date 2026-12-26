@@ -27,7 +27,7 @@
   /* The list starts just under these, so they grow upwards. */
   .grd .grd-side .grd-sech .grd-textbtn::before { inset: -8px min(0px, calc(50% - 22px)) 0; }
   .grd .grd-sub a { position: relative; }
-  .grd .grd-sub a::before { content: ""; position: absolute; inset: 0 0 -5px; }
+  .grd .grd-sub a::before { content: ""; position: absolute; inset: -3px 0 0; }
   /* Make a palette is below it, so Colour source grows upwards. */
   .grd .grd-paint-sec .menu-select-trigger::before { inset: -8px 0 0; }
   /* Under the list, so these grow downwards. */
@@ -36,6 +36,13 @@
   /* The shared pill puts its own touch area on ::after, which is this tab's underline. */
   .grd.tl .grd-side .grd-fmt-btn { min-width: 0; }
   .grd.tl .grd-side .grd-fmt-btn.is-on::after { inset: auto 0 4px; width: auto; min-width: 0; height: 2px; min-height: 0; transform: none; }
+  .grd.tl .grd-side .grd-fmt-btn:first-child::before { inset: -4px -15px -4px 0; }
+  /* The colour blocks are 36 with 8 between, so each takes the 8 under it. */
+  .grd .grd-side .grd-chips > button { position: relative; }
+  .grd .grd-side .grd-chips > button::before { content: ""; position: absolute; inset: 0 0 -8px; border: 0; background: none; box-shadow: none; }
+  /* Undo sits 1 from Presets, which is wide enough to give it the room. */
+  .grd .grd-bar-history { position: relative; z-index: 3; }
+  .grd .tl-btn[aria-label="More"]:not(:focus-visible)::after { inset: -5px -2px -5px -7px; z-index: 2; }
   /* The second row while picking isn't drawn: it takes its own height. */
   .grd .grd-keeprow ~ .grd-keeprow { margin-top: 6px; }
   .grd .grd-hue::before { content: ""; position: absolute; inset: -17px 0; }
