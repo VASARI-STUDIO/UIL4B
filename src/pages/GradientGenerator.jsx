@@ -251,6 +251,9 @@ const isValidHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '')
 // visit and Reset both read it (Reset applies PRESETS[0]), so they cannot drift.
 const OPENING_GRADIENT = PRESETS[0]
 const DEFAULT_ANGLE = OPENING_GRADIENT.angle
+// The name of the preset these stops still are, for the label on the picture.
+const presetNameFor = (stops) => PRESETS.find((p) => p.stops.length === stops.length
+  && p.stops.every((s, i) => s.color.toUpperCase() === stops[i].color.toUpperCase() && s.position === stops[i].position))?.n
 const DEFAULT_STOPS = () => OPENING_GRADIENT.stops.map(s => ({ ...s }))
 const MAX_STOPS = 12
 const MIN_STOPS = 2
@@ -748,8 +751,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     return hasOwn ? (saved?.angle ?? DEFAULT_ANGLE) : DEFAULT_ANGLE
   })
   // True only when the stops below are the stock opening gradient: nothing saved, carried or drafted.
-  const openedOnDefault = useRef(false)
-  const [stops, setStops] = useState(() => {
+  const [opening] = useState(() => {
     if (carriedPalette) return normaliseStops(stopsFromColors(carriedPalette.colors))
     const saved = design?.gradient?.stops
     if (Array.isArray(saved) && saved.some(s => s.color)) {
@@ -760,11 +762,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     // navy-to-indigo (up to four colours, so the ramp stays readable).
     const own = (design?.palette?.colors || []).filter(isValidHex).slice(0, 4)
     if (own.length >= 2) return normaliseStops(stopsFromColors(own))
-    openedOnDefault.current = true
-    return normaliseStops(DEFAULT_STOPS())
+    const stock = normaliseStops(DEFAULT_STOPS())
+    stock.stock = true
+    return stock
   })
+  const [stops, setStops] = useState(opening)
   // The opening gradient starts on its middle stop; a carried or saved one on its first.
-  const [activeStop, setActiveStop] = useState(() => (openedOnDefault.current ? 1 : 0))
+  const [activeStop, setActiveStop] = useState(() => (opening.stock ? 1 : 0))
   // Stops selected together (indices). Fewer than two is not a multi-selection:
   // the active stop alone is. `selMode` is the touch way in, where a long press
   // starts selecting and every tap after it adds or removes a stop.
@@ -3008,7 +3012,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             )}
           >
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
-            {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName, type)} />}
+            {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName || presetNameFor(stops), type)} />}
           </GradientStage>
           {!phoneBar && editLocked && (
             <div className="grd-libnote" role="note">

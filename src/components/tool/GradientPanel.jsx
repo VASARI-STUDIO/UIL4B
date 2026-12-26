@@ -122,7 +122,7 @@ function Stops({
       const list = listRef.current
       const row = list?.querySelector(`.grd-stop-select[data-stop="${active}"]`)?.closest('.grd-st')
       if (!row) return
-      const top = row.offsetTop - list.offsetTop
+      const top = row.offsetTop
       if (top < list.scrollTop) list.scrollTop = top
       else if (top + row.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = top + row.offsetHeight - list.clientHeight
     }
