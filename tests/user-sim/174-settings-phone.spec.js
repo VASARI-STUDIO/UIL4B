@@ -14,17 +14,16 @@
 //     third entry), the bar returns to the list, and Back leaves /settings;
 //   · the verified-link toast's Sign in, tapped after leaving Settings, leaves the
 //     URL where the person went;
-//   · at 1440 the Reduced motion switch flips once on Space and once on Enter;
+//   · at 1440 the Reduce motion switch flips once on Space and once on Enter;
 //   · focus is on the section's heading after opening, and on the row that was
 //     opened after coming back; the page keeps an h1 inside a section;
-//   · at 390 the Pro block comes before Free, the toggle sits over its price (only the
-//     colour field between) and the Pro button is inside the first screen; the tiers stack,
-//     Pro over Free, up to 899; from 900 they sit side by side, Pro on the left (7 to 5 at 1440);
+//   · the Pro block comes before Free in one column at every width, the toggle sits over
+//     its price and at 390 the Pro button is inside the first screen;
 //   · the "All settings" bar stays under the site header after a scroll;
-//   · Data: Export JSON, Clear data and the Confirm pair are one line each at 768
-//     and 390, and the Clear data confirm takes focus (on Cancel) and gives it
+//   · Data: Download my data, Clear this browser and the Confirm pair are one line each at 768
+//     and 390, and the Clear this browser confirm takes focus (on Cancel) and gives it
 //     back to the trigger;
-//   · Accessibility on touch: Reduced motion is a switch (role, aria-checked), its
+//   · Accessibility on touch: Reduce motion is a switch (role, aria-checked), its
 //     tap target is 44 high, its words flip it, the theme segments are 44 tall;
 //   · Account on touch at 390: an open edit row has the field full width and Save /
 //     Cancel sharing a line; the Delete account sheet stacks Permanently delete over
@@ -45,7 +44,7 @@
 //   `state: user ? { section: 'account' } ...` dropped         -> "a verified link lands on Account in its section view at 390"
 //   PillNav's `replace={isPro && onSettings}` dropped          -> "the account menu from inside a section replaces the entry ..." (history grows by one; Back lands on the first section)
 //   the `mountedRef.current && window.location.pathname === here.pathname` gate dropped from the toast's sign-in -> "the sign-in on the verified-link toast does nothing ..."
-//   an onKeyDown toggling the Reduced motion switch beside its onClick, or the <button> made a <div role="switch"> -> "the Reduced motion switch flips once on Space and once on Enter"
+//   an onKeyDown toggling the Reduce motion switch beside its onClick, or the <button> made a <div role="switch"> -> "the Reduce motion switch flips once on Space and once on Enter"
 //   the focus effect removed, or the h2 loses tabIndex={-1}    -> "opening a section moves focus to its heading"
 //   `.stg-back + .stg-title` back to display: none             -> "inside a section the page still has its h1"
 //   tiersStacked always false                                  -> "at 390 Pro comes first ..."
@@ -57,10 +56,10 @@
 //   `settings-row-main` back to a bare <div> on Export or Clear  -> "at 768 Export JSON, Clear data ..." (the text block takes the row and the button breaks)
 //   `white-space: nowrap` / `flex: none` dropped from the `.settings-row > .btn` rule -> the same test, at 768
 //   clearCancelRef.current?.focus() removed                    -> "the confirm opens on Cancel ..."
-//   clearTriggerRef.current?.focus() removed                   -> "... and Cancel returns focus to Clear data"
-//   `role="switch"` removed (back to aria-pressed)             -> "Reduced motion is a switch ..." and spec 41 "/settings offers the theme beside reduced motion"
-//   the <label htmlFor="set-reduced-motion"> back to a <div>   -> "Reduced motion is a switch ..." (the tap on the words does not flip it)
-//   `.stg .toggle-switch::before` (the 44px reach) removed     -> "Reduced motion is a switch ..." (target 24 high)
+//   clearTriggerRef.current?.focus() removed                   -> "... and Cancel returns focus to Clear this browser"
+//   `role="switch"` removed (back to aria-pressed)             -> "Reduce motion is a switch ..." and spec 41 "/settings offers the theme beside reduced motion"
+//   the <label htmlFor="set-reduced-motion"> back to a <div>   -> "Reduce motion is a switch ..." (the tap on the words does not flip it)
+//   `.stg .toggle-switch::before` (the 44px reach) removed     -> "Reduce motion is a switch ..." (target 24 high)
 //   `.stg .toggle-row .theme-seg-btn { height: 44px }` removed -> "the theme segments are 44px tall on touch"
 //   the 520 `.settings-edit-line > input { flex: 1 1 100% }` or `> .btn { flex: 1 1 0 }` removed -> "Account edit rows ..."
 //   the sheet's `flex-direction: column-reverse` or `.btn { width: 100% }` removed (max-width 719px) -> "the Delete account sheet stacks ..."
@@ -294,7 +293,7 @@ test.describe('settings on a phone: Subscription order', () => {
     await stubPrices(page)
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
-    if (width <= 720) await page.locator('#settab-support').click()
+    if (width < 768) await page.locator('#settab-support').click()
     else await page.getByRole('tab', { name: 'Plan and billing' }).click()
     await expect(page.locator('#set-support .sub-tier-pro')).toBeVisible()
     // A live price, so the button is the real link and not the disabled stand-in.
@@ -313,7 +312,6 @@ test.describe('settings on a phone: Subscription order', () => {
       pro: doc(q('#set-support .sub-tier-pro')),
       free: doc(q('#set-support .sub-tier-free')),
       amount: doc(q('#set-support .sub-tier-pro .sub-tier-amount')),
-      field: q('#set-support .stg-field') ? doc(q('#set-support .stg-field')) : null,
       cta: doc(q('#set-support .sub-tier-btn')),
       tabbarTop: q('.pnav-tabs') ? q('.pnav-tabs').getBoundingClientRect().top : null,
       proFirstInDom: !!(q('#set-support .sub-tier-pro').compareDocumentPosition(q('#set-support .sub-tier-free')) & Node.DOCUMENT_POSITION_FOLLOWING),
@@ -326,30 +324,21 @@ test.describe('settings on a phone: Subscription order', () => {
     const b = await boxes(page)
 
     expect(b.proFirstInDom, 'Pro is not before Free in the page order').toBe(true)
-    expect(b.toggle.bottom, 'the cadence toggle is not above the Pro block').toBeLessThanOrEqual(b.pro.top + 1)
     expect(b.free.top, 'Free is not below Pro').toBeGreaterThanOrEqual(b.pro.bottom - 1)
-    // The toggle controls the price under it, with only the project-colour field between them.
-    expect(b.field, 'POSITIVE CONTROL: the colour field is on the Pro block').not.toBeNull()
-    expect(b.field.top, 'the colour field is not under the toggle').toBeGreaterThanOrEqual(b.toggle.bottom)
-    expect(b.field.bottom, 'the colour field is not above the price').toBeLessThanOrEqual(b.amount.top)
-    expect(b.amount.top - b.field.bottom, 'the price is far below the colour field').toBeLessThan(120)
+    // The toggle controls the price under it.
+    expect(b.toggle.bottom, 'the cadence toggle is not above the price').toBeLessThanOrEqual(b.amount.top)
+    expect(b.amount.top - b.toggle.bottom, 'the price is far below the toggle').toBeLessThan(120)
     // Inside the first 844px, and above the tab bar that covers the foot of it.
     expect(b.cta.bottom, 'the Pro button is below the first screen').toBeLessThanOrEqual(844)
     expect(b.tabbarTop, 'POSITIVE CONTROL: the tab bar is on the page').not.toBeNull()
     expect(b.cta.bottom, 'the Pro button is under the tab bar').toBeLessThanOrEqual(b.tabbarTop)
-    // The hairline between the two blocks moved with the order.
-    const borders = await page.evaluate(() => ({
-      pro: getComputedStyle(document.querySelector('.sub-tier-pro')).borderTopWidth,
-      free: getComputedStyle(document.querySelector('.sub-tier-free')).borderTopWidth,
-    }))
-    expect(borders).toEqual({ pro: '0px', free: '1px' })
   })
 
-  for (const width of [641, 700, 899]) {
+  for (const width of [641, 700, 899, 900, 1440]) {
     test(`at ${width} the tiers stack, Pro over Free, each the full column`, async ({ page }) => {
-      // Wherever the CSS stacks the tiers (to 899) Pro is first in the page order too, so a
-      // keyboard or screen reader meets the same order the eye does.
-      watch(page, 'a free account on a large phone or small tablet')
+      // Pro is first in the page order too, so a keyboard or screen reader meets the same
+      // order the eye does.
+      watch(page, 'a free account choosing between the two plans')
       await openSubscription(page, width, 900)
       const b = await boxes(page)
       expect(b.proFirstInDom, `at ${width} the tiers stack, so Pro should be first in the page order`).toBe(true)
@@ -358,28 +347,6 @@ test.describe('settings on a phone: Subscription order', () => {
       expect(Math.abs(b.free.right - b.pro.right), 'the tiers should be the same width').toBeLessThan(2)
     })
   }
-
-  test('at 900 the tiers sit side by side, Pro on the left', async ({ page }) => {
-    watch(page, 'a free account on a small laptop')
-    await openSubscription(page, 900, 900)
-    const b = await boxes(page)
-    expect(b.pro.left, 'Pro should be the left column').toBeLessThan(b.free.left)
-    expect(Math.abs(b.free.top - b.pro.top), 'the tiers should share a row').toBeLessThan(2)
-    expect(Math.abs((b.pro.right - b.pro.left) - (b.free.right - b.free.left)), 'under 1344 the two columns are equal').toBeLessThan(2)
-  })
-
-  test('at 1440 Pro is on the left at 7 parts and Free on the right at 5', async ({ page }) => {
-    watch(page, 'a free account on a desktop')
-    await openSubscription(page, 1440, 900)
-    const b = await boxes(page)
-    expect(b.pro.left, 'Pro should be the left column').toBeLessThan(b.free.left)
-    expect(Math.abs(b.free.top - b.pro.top)).toBeLessThan(2)
-    const proW = b.pro.right - b.pro.left
-    const freeW = b.free.right - b.free.left
-    expect(proW / freeW, `Pro ${proW}px to Free ${freeW}px is not 7 to 5`).toBeCloseTo(7 / 5, 1)
-    // The toggle is above both.
-    expect(b.toggle.bottom).toBeLessThanOrEqual(Math.min(b.free.top, b.pro.top) + 1)
-  })
 })
 
 // ── Part B: Data, Accessibility, Account, Language ─────────────────────────────
@@ -395,7 +362,7 @@ const textLines = (page, selector) => page.evaluate((sel) => [...document.queryS
 
 test.describe('settings: Data buttons stay on one line', () => {
   for (const width of [768, 390]) {
-    test(`at ${width} Export JSON, Clear data, Read the privacy policy and the Confirm pair are one line each`, async ({ page }) => {
+    test(`at ${width} Download my data, Clear this browser, Privacy policy and the Confirm pair are one line each`, async ({ page }) => {
       watch(page, `a person on a ${width}px screen opening Your data`)
       await page.setViewportSize({ width, height: 900 })
       await signIn(page, { plan: 'free' })
@@ -406,10 +373,10 @@ test.describe('settings: Data buttons stay on one line', () => {
 
       const rest = await textLines(page, '#set-data .settings-row > .btn, #set-data .settings-card-h > .btn')
       // POSITIVE CONTROL: the three buttons were found, so "all one line" is not vacuous.
-      expect(rest.map((b) => b.text).sort()).toEqual(['Clear data', 'Export JSON', 'Read the privacy policy'])
+      expect(rest.map((b) => b.text).sort()).toEqual(['Clear this browser', 'Download my data', 'Privacy policy'])
       for (const b of rest) expect(b.lines, `"${b.text}" broke onto ${b.lines} lines at ${width}`).toBe(1)
 
-      await page.getByRole('button', { name: 'Clear data', exact: true }).click()
+      await page.getByRole('button', { name: 'Clear this browser', exact: true }).click()
       const armed = await textLines(page, '#set-data .settings-edit-actions > .btn')
       expect(armed.map((b) => b.text)).toEqual(['Confirm clear', 'Cancel'])
       for (const b of armed) expect(b.lines, `"${b.text}" broke onto ${b.lines} lines at ${width}`).toBe(1)
@@ -417,7 +384,7 @@ test.describe('settings: Data buttons stay on one line', () => {
   }
 })
 
-test.describe('settings: Clear data hands focus to Cancel and takes it back', () => {
+test.describe('settings: Clear this browser hands focus to Cancel and takes it back', () => {
   for (const width of [390, 1440]) {
     test(`at ${width} the confirm opens on Cancel, and Cancel returns focus to Clear data`, async ({ page }) => {
       watch(page, `a keyboard user clearing local data at ${width}px`)
@@ -427,7 +394,7 @@ test.describe('settings: Clear data hands focus to Cancel and takes it back', ()
       await page.locator('#settab-data').click()
       await expect(page.locator('#set-data')).toBeVisible()
 
-      const clear = page.getByRole('button', { name: 'Clear data', exact: true })
+      const clear = page.getByRole('button', { name: 'Clear this browser', exact: true })
       const cancel = page.locator('#set-data').getByRole('button', { name: 'Cancel', exact: true })
       await expect(clear, 'opening the section must not put focus on the button').not.toBeFocused()
 
@@ -439,7 +406,7 @@ test.describe('settings: Clear data hands focus to Cancel and takes it back', ()
 
       await page.keyboard.press('Enter')
       await expect(cancel).toHaveCount(0)
-      await expect(clear, 'focus did not return to Clear data').toBeFocused()
+      await expect(clear, 'focus did not return to Clear this browser').toBeFocused()
     })
   }
 })
@@ -465,18 +432,18 @@ test.describe('settings on a touch phone: Accessibility and Account', () => {
     return { drawnH: r.height, w: run(-1, 0) + run(1, 0) + 1, h: run(0, -1) + run(0, 1) + 1, cx, top: r.top }
   })
 
-  test('Reduced motion is a switch with a 44px target, and its words flip it', async ({ page }) => {
+  test('Reduce motion is a switch with a 44px target, and its words flip it', async ({ page }) => {
     watch(page, 'a person turning on reduced motion with a thumb')
     await open(page, 'accessibility')
-    const sw = page.getByRole('switch', { name: 'Reduced motion' })
-    await expect(sw, 'no switch named Reduced motion').toBeVisible()
+    const sw = page.getByRole('switch', { name: 'Reduce motion' })
+    await expect(sw, 'no switch named Reduce motion').toBeVisible()
     await expect(sw).toBeInViewport()
     await expect(sw).toHaveAttribute('aria-checked', /^(true|false)$/)
     const start = await sw.getAttribute('aria-checked')
     const other = start === 'true' ? 'false' : 'true'
 
     const box = await reach(sw)
-    expect(box.drawnH, 'the drawn track should keep its 24px').toBeLessThan(30)
+    expect(box.drawnH, 'the drawn track should keep its 28px').toBeLessThan(30)
     expect(box.h, `the target is ${box.h}px tall`).toBeGreaterThanOrEqual(44)
     expect(box.w, `the target is ${box.w}px wide`).toBeGreaterThanOrEqual(44)
 
@@ -513,32 +480,34 @@ test.describe('settings on a touch phone: Accessibility and Account', () => {
       fieldWidth: Math.round(field.getBoundingClientRect().width),
       lineWidth: Math.round(box.width),
       heights: buttons.map((b) => Math.round(b.getBoundingClientRect().height)),
+      widths: buttons.map((b) => Math.round(b.getBoundingClientRect().width)),
       spill: buttons.some((b) => b.getBoundingClientRect().right > box.right + 1),
     }
   })
 
-  test('Account edit rows: the field is full width and no button is alone on a line', async ({ page }) => {
+  test('Account edit rows: the field is full width and the buttons stack, each the full width', async ({ page }) => {
     watch(page, 'a person editing their profile on a phone')
     await open(page, 'account')
 
+    // A filled row says Edit and an empty one says Add.
     const cases = [
-      { label: 'Display name', buttons: ['Save', 'Cancel'] },
-      { label: 'Location', buttons: ['Save', 'Cancel'] },
-      { label: 'Email address', buttons: ['Next', 'Cancel'] },
+      { label: 'Display name', open: 'Edit display name', buttons: ['Save name', 'Cancel'] },
+      { label: 'Location', open: 'Add location', buttons: ['Save location', 'Cancel'] },
+      { label: 'Email', open: 'Edit email', buttons: ['Next', 'Cancel'] },
     ]
-    for (const { label, buttons } of cases) {
-      const row = page.locator('.settings-row', { hasText: label })
-      await row.getByRole('button', { name: 'Edit' }).tap()
+    for (const { label, open: opener, buttons } of cases) {
+      const row = page.locator('#set-account .settings-row', { has: page.locator('.settings-row-label', { hasText: new RegExp(`^${label}$`) }) })
+      await row.getByRole('button', { name: opener }).tap()
       await expect(row.locator('.settings-edit-line'), `${label}: the edit row did not open`).toBeVisible()
       const m = await editLine(row)
       expect(m.shared.flat(), `${label}: the buttons were not found`).toEqual(buttons)
-      for (const line of m.shared) expect(line.length, `${label}: ${line.join('')} sits alone on a line`).toBeGreaterThanOrEqual(2)
-      expect(m.shared.length, `${label}: the buttons are on ${m.shared.length} lines`).toBe(1)
+      expect(m.shared.length, `${label}: the buttons are not stacked`).toBe(2)
+      for (const w of m.widths) expect(w, `${label}: a button is ${w}px of ${m.lineWidth}`).toBeGreaterThanOrEqual(m.lineWidth - 1)
       expect(m.fieldWidth, `${label}: the field is ${m.fieldWidth}px of ${m.lineWidth}`).toBeGreaterThanOrEqual(m.lineWidth - 1)
       expect(m.spill, `${label}: a button runs past the row`).toBe(false)
       for (const h of m.heights) expect(h, `${label}: a button is ${h}px tall`).toBeGreaterThanOrEqual(44)
 
-      if (label === 'Email address') {
+      if (label === 'Email') {
         // Step 2 of the email change: Save and Back.
         await row.locator('input').fill('new.person@uil4b.example')
         await row.getByRole('button', { name: 'Next' }).tap()
@@ -547,7 +516,8 @@ test.describe('settings on a touch phone: Accessibility and Account', () => {
         await expect(open2.getByRole('button', { name: 'Save' })).toBeVisible()
         const second = await editLine(open2)
         expect(second.shared.flat()).toEqual(['Save', 'Back'])
-        expect(second.shared.length, 'Email step 2: Save and Back are not on one line').toBe(1)
+        expect(second.shared.length, 'Email step 2: Save and Back are not stacked').toBe(2)
+        for (const w of second.widths) expect(w, 'Email step 2: a button is not full width').toBeGreaterThanOrEqual(second.lineWidth - 1)
         expect(second.fieldWidth).toBeGreaterThanOrEqual(second.lineWidth - 1)
         await open2.getByRole('button', { name: 'Back' }).tap()
       }
@@ -588,24 +558,19 @@ test.describe('settings on a touch phone: Accessibility and Account', () => {
     expect(m.clipped, 'a button label is cut off').toBe(false)
   })
 
-  test('the avatar shows it can be tapped: the camera band is drawn without a hover', async ({ page }) => {
+  test('the photo can be changed without a hover: a Change button of 44px', async ({ page }) => {
     watch(page, 'a person who has never hovered a phone screen')
     await open(page, 'account')
-    const edit = page.locator('.settings-avatar-edit')
-    await expect.poll(() => edit.evaluate((el) => getComputedStyle(el).opacity), { message: 'the change-photo cue is hidden on touch' }).toBe('1')
-    const m = await page.evaluate(() => {
-      const avatar = document.querySelector('.settings-profile-avatar').getBoundingClientRect()
-      const band = document.querySelector('.settings-avatar-edit').getBoundingClientRect()
-      return { avatarH: avatar.height, bandH: band.height, bandBottom: band.bottom - avatar.bottom, bandTop: band.top - avatar.top }
-    })
-    expect(m.bandH, 'the cue should be a band, not the whole avatar').toBeLessThan(m.avatarH * 0.5)
-    expect(m.bandH).toBeGreaterThan(12)
-    expect(m.bandBottom).toBeLessThanOrEqual(1)
-    expect(m.bandTop).toBeGreaterThan(m.avatarH * 0.5)
+    const change = page.getByRole('button', { name: 'Change profile photo' })
+    await expect(change, 'there is no visible way to change the photo').toBeVisible()
+    await expect(change).toHaveText('Change')
+    const box = await reach(change)
+    expect(box.h, `the target is ${box.h}px tall`).toBeGreaterThanOrEqual(44)
+    expect(box.w, `the target is ${box.w}px wide`).toBeGreaterThanOrEqual(44)
   })
 })
 
-test.describe('settings: Language is rows on a phone, tiles on a desktop', () => {
+test.describe('settings: Language is a two-way switch', () => {
   const tiles = (page) => page.evaluate(() => [...document.querySelectorAll('#set-language .lang-tile')].map((t) => {
     const cs = getComputedStyle(t)
     const r = t.getBoundingClientRect()
@@ -630,7 +595,7 @@ test.describe('settings: Language is rows on a phone, tiles on a desktop', () =>
     await restingScrollY(page, 'Language')
   }
 
-  test('at 390 the card is one column of borderless 56px rows: no ring, no repeated line, the chosen row filled and ticked', async ({ page }) => {
+  test('at 390 the two spellings share one row of borderless 44px halves: no repeated line, the chosen one filled and raised', async ({ page }) => {
     watch(page, 'a person choosing a language on a phone')
     await openLanguage(page, 390)
     const rows = await tiles(page)
@@ -638,20 +603,17 @@ test.describe('settings: Language is rows on a phone, tiles on a desktop', () =>
     rows.forEach((row, i) => {
       expect(row.sides, `row ${i} has a bordered edge`).toEqual([0, 0, 0])
       expect(row.foot, `row ${i} has a border under it`).toBe(0)
-      expect(row.ring, `row ${i} has a ring`).toBe('none')
-      expect(row.height, `row ${i} is under 52px`).toBeGreaterThanOrEqual(52)
-      expect(Math.abs(row.left - rows[0].left), `row ${i} is not in the same column`).toBeLessThan(1)
-      if (i > 0) expect(Math.abs(row.top - rows[i - 1].bottom), `row ${i} has a gap above it`).toBeLessThan(1)
+      expect(row.height, `half ${i} is under 44px`).toBeGreaterThanOrEqual(44)
+      expect(Math.abs(row.top - rows[0].top), `half ${i} is not on the same row`).toBeLessThan(1)
       expect(new Set(row.lines).size, `row ${i} prints a line twice: ${row.lines.join(' / ')}`).toBe(row.lines.length)
-      // Only the chosen row is filled.
+      // Only the chosen half is filled, and it is raised, so colour is not the only mark.
+      if (row.active) expect(row.ring, 'the chosen half is not raised').not.toBe('none')
+      else expect(row.ring, `half ${i} is raised but not chosen`).toBe('none')
       if (row.active) expect(row.fill, 'the chosen row has no fill').not.toBe('rgba(0, 0, 0, 0)')
       else expect(row.fill, `row ${i} is filled but not chosen`).toBe('rgba(0, 0, 0, 0)')
     })
     expect(rows.filter((r) => r.active).length).toBe(1)
-    // The chosen row is marked by a tick, not by colour alone.
-    await expect(page.locator('#set-language .lang-tile.active .lang-tile-check')).toHaveCount(1)
-    const body = await page.locator('#set-language .settings-card-body--grid').evaluate((el) => getComputedStyle(el).padding)
-    expect(body, 'the card still pads a panel inside itself').toBe('0px')
+    await expect(page.locator('#set-language .lang-tile.active')).toHaveAttribute('aria-pressed', 'true')
   })
 
   test('at 1440 the tiles are two columns, borderless, rounded, and print one name where both are the same', async ({ page }) => {
@@ -670,7 +632,7 @@ test.describe('settings: Language is rows on a phone, tiles on a desktop', () =>
 test.describe('settings with a mouse at 1440: Accessibility and Account are as they were', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('the switch has no extra reach, the segments are 36px, and the camera cue waits for hover', async ({ page }) => {
+  test('the switch reaches only its 44px target, and the segments are 36px', async ({ page }) => {
     watch(page, 'a person on a desktop')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
@@ -678,7 +640,7 @@ test.describe('settings with a mouse at 1440: Accessibility and Account are as t
     await expect(page.locator('#set-accessibility')).toBeVisible()
     await restingScrollY(page, 'Accessibility')
 
-    const sw = page.getByRole('switch', { name: 'Reduced motion' })
+    const sw = page.getByRole('switch', { name: 'Reduce motion' })
     await expect(sw).toBeVisible()
     const box = await sw.evaluate((el) => {
       const r = el.getBoundingClientRect()
@@ -688,25 +650,22 @@ test.describe('settings with a mouse at 1440: Accessibility and Account are as t
       while (up < 40) { const hit = document.elementFromPoint(cx, cy - up - 1); if (!hit || !el.contains(hit)) break; up++ }
       return { w: Math.round(r.width), h: Math.round(r.height), up }
     })
-    expect({ w: box.w, h: box.h }, 'the mouse switch changed size').toEqual({ w: 44, h: 24 })
-    expect(box.up, 'the mouse switch grew a hidden margin').toBeLessThanOrEqual(13)
+    expect({ w: box.w, h: box.h }, 'the mouse switch changed size').toEqual({ w: 48, h: 28 })
+    // 28px drawn, with 8px of reach above and below.
+    expect(box.up, 'the mouse switch reaches past its 44px target').toBeLessThanOrEqual(23)
 
     const heights = await page.locator('#set-accessibility .theme-seg-btn').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)))
     expect(heights, 'the mouse segments changed height').toEqual([36, 36, 36])
-
-    await page.locator('#settab-account').click()
-    await expect(page.locator('#set-account')).toBeVisible()
-    await expect.poll(() => page.locator('.settings-avatar-edit').evaluate((el) => getComputedStyle(el).opacity)).toBe('0')
   })
 
-  test('the Reduced motion switch flips once on Space and once on Enter', async ({ page }) => {
+  test('the Reduce motion switch flips once on Space and once on Enter', async ({ page }) => {
     watch(page, 'a keyboard user turning reduced motion on and off')
     await signIn(page, { plan: 'free' })
     await go(page, '/settings')
     await page.locator('#settab-accessibility').click()
     await expect(page.locator('#set-accessibility')).toBeVisible()
 
-    const sw = page.getByRole('switch', { name: 'Reduced motion' })
+    const sw = page.getByRole('switch', { name: 'Reduce motion' })
     await sw.focus()
     await expect(sw).toBeFocused()
     const start = await sw.getAttribute('aria-checked')
