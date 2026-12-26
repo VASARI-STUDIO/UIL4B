@@ -54,13 +54,8 @@
   margin-bottom: 10px;
 }
 
-/* Phone: two by two, with a rule between the rows. The last row's space below is the section's own padding. */
-@media (max-width: 767px) {
-  .hp-l { margin-top: 32px; margin-bottom: -24px; }
-}
-@media (max-width: 359px) {
-  .hp-l strong { font-size: calc(34px * var(--ws-t, 1)); }
-}
+/* The phone page has no proof bar. */
+@media (max-width: 767px) { .spectrum-home .hp { display: none; } }
 
 /* Tablet: the heading sits above and the four figures run the full width. */
 @media (min-width: 768px) {

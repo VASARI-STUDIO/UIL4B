@@ -143,9 +143,9 @@ test('with reduced motion the pill does not slide and the pages do not rise', as
   await ctx.close()
 })
 
-for (const width of [390, 1440]) {
+for (const width of [768, 1440]) {
   test(`at ${width} a link to the figures focuses their heading and draws no box round it`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 390 ? 664 : 900 })
+    await page.setViewportSize({ width, height: 900 })
     await go(page, '/#proof')
     await expect(page.locator('#proof-h')).toBeFocused({ timeout: 15000 })
     // Mutation: drop the .hp-h:is(:focus, :focus-visible) rule from home-proof.css.
