@@ -34,7 +34,7 @@ function slot(kitId, brandId, brand, business, page, ids) {
 }
 
 export const SHOWCASE_SLOTS = Object.freeze([
-  slot('45-uil4b', 'kerbside', 'Kerbside', 'bike courier', '16x9', ['cover', 'mark', 'palette', 'open-colour', 'open-expression', 'social']),
+  slot('45-uil4b', 'kerbside', 'Kerbside', 'bike courier', '16x9', ['cover', 'mark', 'palette', 'type', 'open-expression', 'social']),
   slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'tints', 'faces', 'imagery', 'social']),
   slot('42-fieldwork', 'shallow-end', 'Shallow End', 'swim school', '16x9', ['cover', 'mark', 'proportion', 'faces', 'imagery', 'social']),
   slot('43-daybook', 'saltbush', 'Saltbush', 'grocer', '16x9', ['cover', 'mark', 'palette', 'type', 'stamp', 'bags']),

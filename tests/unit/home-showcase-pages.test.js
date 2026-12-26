@@ -34,11 +34,17 @@ test('no file is shipped that the picker cannot show', () => {
   assert.equal(files.length, used.size)
 })
 
-test('no page of a kit appears twice under one pill, bar the cover', () => {
+test('no page of a kit appears twice under one pill, bar the cover and the free kit\'s one type page', () => {
   for (const { id } of SHOWCASE_KINDS.filter((k) => k.id !== 'cover')) {
     const shown = SHOWCASE_SLOTS.map((p) => `${p.kit}/${p.pages[id]}`)
+    // The free kit has a single page about type, so both of its brands show it, each in its own typeface.
+    const again = id === 'type' ? 1 : 0
     // Mutation: give both Toolbook brands the palette page.
-    assert.equal(new Set(shown).size, shown.length, `${id}: ${shown.join(' ')}`)
+    assert.equal(new Set(shown).size, shown.length - again, `${id}: ${shown.join(' ')}`)
+  }
+  for (const p of SHOWCASE_SLOTS.filter((s) => s.tier === 'free')) {
+    // Mutation: file the kit's colour opener under Typography.
+    assert.equal(p.pages.type, 'type', p.id)
   }
 })
 
