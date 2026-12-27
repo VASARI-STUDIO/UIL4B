@@ -265,13 +265,3 @@
 @media (max-width: 767px) and (min-height: 640px) {
   .grd.tl .grd-sheet-in .grd-sv { height: 98px; }
 }
-
-/* A phone turned on its side is wide enough for the tablet screen but too short to stack it. */
-@media (min-width: 768px) and (max-height: 479px) and (pointer: coarse) {
-  .grd.tl .tl-body > .tl-grid { grid-template: calc(100dvh - 108px) / minmax(0, 1fr) 360px; flex: none; }
-  .grd.tl .tl-grid > .tl-main, .grd.tl .grd-side { height: 100%; min-height: 0; max-height: none; }
-  .grd.tl .tl-grid > .tl-main { grid-area: 1 / 1; }
-  .grd.tl .tl-grid > .grd-side { grid-area: 1 / 2; }
-  .grd .grd-side { display: flex; flex-direction: column; padding: 0; overflow-y: auto; border-top: 0; border-left: 1px solid var(--hair); }
-  .grd .grd-side > * { flex: none; }
-}

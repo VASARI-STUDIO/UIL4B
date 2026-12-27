@@ -1397,3 +1397,29 @@ for (const [w, h] of [[390, 664], [390, 568], [320, 568]]) {
     })
   })
 }
+
+test.describe('the picture keeps its size in a short, wide window', () => {
+  // The panel used to stay under the picture there, which left a strip 12 to 100 high.
+  for (const [width, height, touch] of [[768, 600, true], [844, 390, true], [961, 540, true], [1024, 600, false], [1024, 759, false], [1024, 768, false], [768, 1024, true]]) {
+    test(`${width}x${height}${touch ? ' by touch' : ''}`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
+      const page = await context.newPage()
+      await go(page, '/create/gradient')
+      const stage = await page.locator('.grd-stage').boundingBox()
+      expect(stage.height, 'the picture is at least half the room under the toolbars, or 200 high').toBeGreaterThanOrEqual(Math.min(200, (height - 108) / 2))
+      expect(stage.width).toBeGreaterThanOrEqual(400)
+      const side = await page.locator('.grd-side').boundingBox()
+      expect(side.x + side.width, 'the panel is on the screen').toBeLessThanOrEqual(width + 1)
+      expect(side.x >= stage.x + stage.width - 1 || side.y >= stage.y + stage.height - 1, 'the panel never covers the picture').toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+
+      await page.getByRole('button', { name: 'Pick stop 1 colour' }).click()
+      const last = page.getByRole('region', { name: 'Preset colours' }).getByRole('button').last()
+      await last.scrollIntoViewIfNeeded()
+      const box = await last.boundingBox()
+      expect(box.x + box.width, 'the last preset colour is inside the panel').toBeLessThanOrEqual(side.x + side.width)
+      if (touch) expect(box.width, 'colours stay big on touch').toBeGreaterThanOrEqual(32)
+      await context.close()
+    })
+  }
+})
