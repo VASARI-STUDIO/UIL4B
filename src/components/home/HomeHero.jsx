@@ -1,4 +1,5 @@
 import LoopStill from './LoopStill'
+import HeroMesh from './HeroMesh'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { Link } from 'react-router-dom'
@@ -47,6 +48,7 @@ export default function HomeHero() {
   return (
     <section id="top" className="hh-hero">
       <div className="hh-glow" aria-hidden="true"><span /></div>
+      {size !== 'phone' && <HeroMesh frame={frameEl} />}
 
       <div className="hh-copy">
         <h1 className="hh-h1">
