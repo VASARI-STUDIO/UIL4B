@@ -166,7 +166,7 @@ export function v2BrandFrom(brand, design) {
   // colours past the limit are not listed: their share is spread over the ones that are, not given to the largest
   const whole = usable.length > listed.length ? listed.reduce((a, c) => a + c.share, 0) : 1
   const shares = wholePercents(listed.map((c) => c.share / whole))
-  const colours = uniqueNames(listed.map((c, i) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: shares[i] })))
+  const colours = uniqueNames(listed.map((c, i) => ({ name: c.name, hex: c.hex.toUpperCase(), role: jobOfRole(c.role), share: shares[i], ...(/^(action|primary)$/i.test(c.role) ? { main: true } : {}) })))
   const own = new Set(brand.ownCopy || [])
   const info = faceInfoFor(faces, files)
   return {

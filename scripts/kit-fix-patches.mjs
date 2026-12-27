@@ -12,6 +12,12 @@ const P14 = `${T45}/pages14.js`
 const exported = (find) => [P14, find, `export ${find}`]
 
 export const FIX_PATCHES = [
+  // A customer's main colour stays the main colour: marked by v2BrandFrom, carried by the adapter, kept by normalise, worn by Toolbook's fields
+  ["08_v2_book/lib/brand/adapter.js", "role: k.role, share: k.share }))", "role: k.role, share: k.share, ...(k.main ? { main: true } : {}) }))"],
+  ["08_v2_book/lib/brand/palette.js", "const pale = all.filter((c) => c.o.l >= 0.82), dark = all.filter((c) => c.o.l <= 0.42);", "// the colour marked main (a customer's own) is the accent, whatever its chroma: it is the ground or the ink only when nothing else can be\n  const main = all.find((c) => c.main) || null, not = (list) => (list.length > 1 ? list.filter((c) => c !== main) : list);\n  const pale = not(all.filter((c) => c.o.l >= 0.82)), dark = not(all.filter((c) => c.o.l <= 0.42));"],
+  ["08_v2_book/lib/brand/palette.js", "const accent = (usable[0] || chromatic[0]) || ink;", "const accent = (main && main !== ground && main !== ink ? main : usable[0] || chromatic[0]) || ink;"],
+  ["03_themes/45_uil4b/pages12.js", "field = their action colour when it holds 3:1 against the ground, else their ink.", "field = their main colour, always; the mark and words on it are whichever of their ground and ink reads better."],
+  ["03_themes/45_uil4b/pages12.js", "const field = kind === 'ink' ? C.ink : contrast(C.accent, C.bone) >= 3 ? C.accent : C.ink, mark = C.bone;", "const field = kind === 'ink' ? C.ink : C.accent, mark = contrast(C.bone, field) >= 3 ? C.bone : contrast(C.ink, field) >= contrast(C.bone, field) ? C.ink : C.bone;"],
   // Toolbook palette page: drawn in pages19.js, which takes its chrome helpers from pages14.js
   ownPage(`${T45}/pages19.js`),
   // Toolbook's tool-only pages (status colours), in no book list; drawn with pages19.js's helpers
