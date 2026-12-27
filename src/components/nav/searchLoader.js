@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { quietLoad } from '../../utils/quietLoad'
-import { warmMenuArt } from './menuModel'
+import { warmMenu } from './menuModel'
 
 // What the build calls the window's own files.
 const FILES = 'CommandPalette'
@@ -28,7 +28,7 @@ export function warmSearch() {
 export function useWarmSearch() {
   useEffect(() => {
     let idle
-    const warm = () => { warmSearch(); warmMenuArt() }
+    const warm = () => { warmSearch(); warmMenu() }
     const start = () => {
       idle = window.requestIdleCallback ? window.requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 2000)
     }

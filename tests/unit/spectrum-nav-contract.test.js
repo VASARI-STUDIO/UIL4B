@@ -133,16 +133,15 @@ test('Beta is not a second Soon, in the app header', () => {
   // One is "not yet", the other is "yes, with a stated limit". They share the
   // badge SHAPE and differ in colour, and a Soon tool can never also be Beta
   // because a tool the tree marks Soon is not mounted.
-  // In the picture shelf a Beta tool keeps its picture and carries a quiet word under its name; a Soon tool has
-  // no picture, sits in its own row and is dimmed. A screen reader hears which is which.
+  // Each row says its state in a word beside its name, and in the link's own name for a screen reader. A Soon
+  // tool is dimmed; a Beta tool is not.
   const src = stripJs(read('src/components/nav/MenuIndex.jsx'))
-  assert.match(src, /row\.beta && <small className="mx-tag">Beta<\/small>\}/)
-  assert.match(src, /className="mx-soon"[^>]*data-soon=""[^>]*aria-label=\{rowLabel\(row\)\}/)
-  assert.match(src, /row\.soon \? `\$\{row\.label\} \(coming soon\)` : row\.beta \? `\$\{row\.label\} \(beta\)` : row\.label/)
+  assert.match(src, /row\.soon \? 'Coming soon' : row\.beta \? 'Beta' : ''/)
+  assert.match(src, /data-soon=\{row\.soon \? '' : undefined\}/)
+  assert.match(src, /aria-label=\{tag \? `\$\{row\.label\} \(\$\{tag\.toLowerCase\(\)\}\)` : row\.label\}/)
   const css = stripCss(read('src/styles/menu-stage.css'))
-  assert.match(css, /\.mx-tool \.mx-tag\{[^}]*13px[^}]*color:var\(--t2\)/)
-  assert.match(css, /\.mx-soon\{[^}]*color:var\(--t2\)/)
-  assert.doesNotMatch(css, /\.mx-tool\{[^}]*color:var\(--t2\)/)
+  assert.match(css, /\.mx-row\[data-soon\] \.mx-nm\{color:var\(--t2\)\}/)
+  assert.doesNotMatch(css, /\.mx-row\{[^}]*color:var\(--t2\)/)
 })
 
 test('the header reads its destinations from data/navigation.js, not its own list', () => {

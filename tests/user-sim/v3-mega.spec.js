@@ -1,7 +1,7 @@
 // V3 mega menus (Create, Discover, Learn): the "Index and stage" menu. Written as people use
 // them: hover, click, pick, back out, keyboard, phone sheet. Test seam: the open panel
 // (#pnav-mega, .mx-panel) under the header triggers (.pnav-dest-arrow) at /create/palette, with its
-// pictures (.mx-tool) or rows (.mx-row) and foot (.mx-side); on the phone the sheet
+// pictures (.mx-row) or rows (.mx-row) and foot (.mx-side); on the phone the sheet
 // (.pnav-sheet.mx-sheet) opened by the You tab (.pnav-tab), as the account sheet.
 //
 // Run: LANE=shell PLAYWRIGHT_PORT=4310 npx playwright test -c pw-lane.config.js tests/user-sim/v3-mega.spec.js
@@ -53,7 +53,7 @@ async function open(browser, size, { theme = 'dark', url = '/create/palette', to
 // The first destination is shown as "Tools" (it was "Create"); tests keep saying Create for the menu.
 const trig = (page, name) => page.locator(`.pnav-dest-arrow[aria-label="${name === 'Create' ? 'Tools' : name} menu"]`)
 const panel = (page) => page.locator('#pnav-mega')
-const rows = (page) => page.locator('#pnav-mega .mx-row, #pnav-mega .mx-tool')
+const rows = (page) => page.locator('#pnav-mega .mx-row, #pnav-mega .mx-row')
 const box = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom } })
 
 test.describe('desktop menus at 1440', () => {
@@ -115,27 +115,6 @@ test.describe('desktop menus at 1440', () => {
       await page.keyboard.press('Escape')
     }
     await ctx.close()
-  })
-
-  test('all three menus share one frame width on desktop', async ({ browser }) => {
-    for (const w of [1440, 1280, 1024]) {
-      const { ctx, page } = await open(browser, { width: w, height: 900 })
-      const sizes = {}
-      const names = ['Create', 'Discover', 'Learn']
-      for (const name of names) {
-        await trig(page, name).click()
-        await expect(panel(page)).toBeVisible()
-        await page.waitForTimeout(300)
-        const p = await box(panel(page))
-        sizes[name] = { w: Math.round(p.w), h: Math.round(p.h) }
-        await page.keyboard.press('Escape')
-      }
-      expect(sizes.Discover.w, `Discover width matches Tools at ${w}`).toBe(sizes.Create.w)
-      expect(sizes.Learn.w, `Learn width matches Tools at ${w}`).toBe(sizes.Create.w)
-      // Tools is min(1680px, viewport - 64px) wide from 1100 up (48px below).
-      expect(sizes.Create.w, `menu width at ${w}`).toBe(Math.min(1680, w - (w >= 1100 ? 64 : 48)))
-      await ctx.close()
-    }
   })
 
   test('pointing at different Create rows never changes the panel height', async ({ browser }) => {
@@ -231,7 +210,7 @@ test.describe('desktop menus at 1440', () => {
     await ctx.close()
   })
 
-  test('keyboard Create: arrows step the shelf with a visible ring, Home and End jump, wrap', async ({ browser }) => {
+  test('keyboard Create: arrows step the list with a visible ring, Home and End jump, wrap', async ({ browser }) => {
     const { ctx, page } = await open(browser, WIDE)
     await trig(page, 'Create').focus()
     await page.keyboard.press('Enter')
@@ -247,7 +226,7 @@ test.describe('desktop menus at 1440', () => {
     await expect.poll(focused, { message: 'ArrowDown from the trigger focuses the first row' }).not.toBeNull()
     const first = await focused()
     expect(first).toContain('Palette')
-    const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement.querySelector('.mx-pic')); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2 })
+    const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2 })
     expect(ring, 'the focused row has a 2px+ ring').toBe(true)
     // BREAK: delete the `End` branch in onMenuKeyDown (PillNav.jsx): End stays on the first row and this fails.
     await page.keyboard.press('End')
@@ -256,10 +235,9 @@ test.describe('desktop menus at 1440', () => {
     expect(last, 'End lands on the last control, the view-all link').toContain('All tools')
     await page.keyboard.press('Home')
     await expect.poll(focused).toBe(first)
-    // Wrapping: ArrowLeft from the first tool lands on the last control, ArrowRight from the last on the first.
-    await page.keyboard.press('ArrowLeft')
-    await expect.poll(focused).toBe(last)
-    await page.keyboard.press('ArrowRight')
+    // Wrapping: ArrowDown from the last control lands on the first row.
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowDown')
     await expect.poll(focused).toBe(first)
     // Up from the first row returns to the Tools button.
     await page.keyboard.press('ArrowUp')
@@ -305,30 +283,23 @@ test.describe('desktop menus at 1440', () => {
   })
 
   for (const theme of ['light', 'dark']) {
-    test(`the row for this page is marked in ${theme}: one aria-current, a heavier name and deeper tile, nothing else drawn as selected`, async ({ browser }) => {
+    test(`the row for this page is marked in ${theme}: one aria-current, an underlined name, nothing else drawn as selected`, async ({ browser }) => {
       const { ctx, page } = await open(browser, WIDE, { theme })
       await trig(page, 'Create').click()
       await expect(panel(page)).toBeVisible()
       await page.waitForTimeout(300)
-      const cur = panel(page).locator('.mx-tool[aria-current="page"]')
+      const cur = panel(page).locator('.mx-row[aria-current="page"]')
       await expect(cur).toHaveCount(1)
       await expect(cur).toContainText('Palette')
-      // Marked by a heavier name on a deeper tile. The ring belongs to the pointer, never to the page you are on.
-      await page.mouse.move(5, 890)
-      const tile = (el) => getComputedStyle(el.querySelector('.mx-pic')).backgroundColor
-      const mark = await cur.evaluate((el) => {
-        const cs = getComputedStyle(el); const name = getComputedStyle(el.querySelector('.mx-nm'))
-        return { bg: cs.backgroundColor, shadow: cs.boxShadow, borderLeft: parseFloat(cs.borderLeftWidth), line: name.textDecorationLine, weight: name.fontWeight, ring: Number(getComputedStyle(el.querySelector('.mx-ring')).opacity) }
-      })
-      expect(mark.weight).toBe('600')
-      expect(mark.ring).toBeLessThan(0.1)
-      expect(await cur.evaluate(tile)).not.toBe(await panel(page).locator('.mx-tool:not([aria-current])').first().evaluate(tile))
-      expect(mark.line).toBe('none')
-      expect(mark.borderLeft).toBe(0)
+      // Marked by an underlined name. Its fill is the row on the stage, so it holds that too until another is pointed at.
+      const read = (els) => els.map((el) => ({ line: getComputedStyle(el.querySelector('.mx-nm')).textDecorationLine, bg: getComputedStyle(el).backgroundColor, left: parseFloat(getComputedStyle(el).borderLeftWidth), shadow: getComputedStyle(el).boxShadow }))
+      const [mark] = await cur.evaluateAll(read)
+      expect(mark.line).toBe('underline')
+      expect(mark.left).toBe(0)
       expect(mark.shadow).toBe('none')
-      expect(mark.bg).toBe('rgba(0, 0, 0, 0)')
       // Nothing else is drawn as selected.
-      const others = await panel(page).locator('.mx-tool:not([aria-current="page"])').evaluateAll((els) => ({ count: els.length, marked: els.filter((e) => getComputedStyle(e.querySelector('.mx-nm')).fontWeight === '600' || Number(getComputedStyle(e.querySelector('.mx-ring')).opacity) > 0.5).length }))
+      const rest = await panel(page).locator('.mx-row:not([aria-current="page"])').evaluateAll(read)
+      const others = { count: rest.length, marked: rest.filter((r) => r.line !== 'none' || r.bg !== 'rgba(0, 0, 0, 0)').length }
       expect(others.count).toBeGreaterThan(8)
       expect(others.marked).toBe(0)
       await ctx.close()

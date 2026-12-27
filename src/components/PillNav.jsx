@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { Link, matchPath, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { takeExportReturn } from '../utils/exportReturn'
 import { NAV_SECTIONS } from '../data/toolTree'
-import { warmMenuArt } from './nav/menuModel'
+import { warmMenu } from './nav/menuModel'
 import { DRIFT, LEAVING, driftingDown, makeTrail, turnedDown } from './nav/menuAim'
 import { SEARCH_KEY } from '../config/shortcuts'
 import { DASHBOARD_DESTINATION, NAV_DESTINATIONS, resolveNavOwner } from '../data/navigation'
@@ -345,16 +345,17 @@ function AppHeader() {
     stateRef.current.sheet = sheet
   }, [open, menu, sheet])
 
-  // Every section shares a centred frame, placed after render and again on resize.
+  // Each panel hangs under its own name, moved in only as far as the window needs, after render and on resize.
   useLayoutEffect(() => {
     if (!open) return undefined
     const place = () => {
       const panel = menuRef.current
       if (!panel) return
-      const vw = window.innerWidth
+      const name = triggerRefs.current[open]?.closest('.pnav-dest')?.getBoundingClientRect().left ?? 0
       // clientWidth leaves out the scrollbar, as the bar's own centring does.
-      panel.style.left = `${Math.max(vw >= 1100 ? 32 : 24, (document.documentElement.clientWidth - 1680) / 2)}px`
-      panel.style.transformOrigin = '50% 0'
+      const room = document.documentElement.clientWidth - panel.offsetWidth - 16
+      panel.style.left = `${Math.round(Math.max(16, Math.min(name, room)))}px`
+      panel.style.transformOrigin = '0 0'
       placeBridge(panel)
     }
     // The bridge covers the strip between the names and the panel, across the panel's width, so the pointer
@@ -724,33 +725,25 @@ function AppHeader() {
       }
       return
     }
-    // Tools and Discover are grids of pictures, so left and right step along it and up and down change row.
-    const grid = open === 'create' || open === 'discover'
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End', ...(grid ? ['ArrowLeft', 'ArrowRight'] : [])].includes(event.key)) return
+    // Up and down walk the list. Left and right step to the row beside it, in the other column.
+    const across = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
+    if (!across && !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
     const items = megaItems()
     if (!items.length) return
     event.preventDefault()
     const current = items.indexOf(document.activeElement)
-    if (grid && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && current >= 0) {
-      const from = items[current].getBoundingClientRect()
-      const mid = from.left + from.width / 2
-      const down = event.key === 'ArrowDown'
-      const beyond = items.map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => (down ? box.top >= from.bottom - 6 : box.bottom <= from.top + 6))
-      // Stay among the pictures (or the links beside them) while there is a row left to go to.
-      const shelf = items[current].closest('.mx-shelf')
-      const near = beyond.filter(({ el }) => el.closest('.mx-shelf') === shelf)
-      const boxes = near.length ? near : beyond
-      if (boxes.length) {
-        const edge = down ? Math.min(...boxes.map(({ box }) => box.top)) : Math.max(...boxes.map(({ box }) => box.top))
-        const away = ({ box }) => Math.abs(box.left + box.width / 2 - mid)
-        boxes.filter(({ box }) => Math.abs(box.top - edge) < 12).sort((a, b) => away(a) - away(b))[0].el.focus()
-      } else if (!down) triggerRefs.current[open]?.focus()
+    if (across) {
+      const from = items[current]?.getBoundingClientRect()
+      if (!from) return
+      const beside = items.map((el) => ({ el, box: el.getBoundingClientRect() })).filter(({ box }) => (event.key === 'ArrowRight' ? box.left >= from.right - 1 : box.right <= from.left + 1))
+      beside.sort((a, b) => Math.abs(a.box.top - from.top) - Math.abs(b.box.top - from.top))[0]?.el.focus()
       return
     }
+    if (event.key === 'ArrowUp' && current === 0) { triggerRefs.current[open]?.focus(); return }
     if (event.key === 'Home') items[0].focus()
     else if (event.key === 'End') items[items.length - 1].focus()
     else {
-      const delta = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
+      const delta = event.key === 'ArrowDown' ? 1 : -1
       items[(current + delta + items.length) % items.length].focus()
     }
   }
@@ -827,8 +820,8 @@ function AppHeader() {
         className={'pnav' + (open || menu ? ' is-expanded' : '') + (opensOnCard(path) ? ' is-card' : '')}
         aria-label="Primary"
         onMouseLeave={hoverLeave}
-        onPointerEnter={warmMenuArt}
-        onFocus={warmMenuArt}
+        onPointerEnter={warmMenu}
+        onFocus={warmMenu}
       >
         <div className="pnav-inner">
           {/* The logo lockup, sized from .pnav-word's font-size. It goes to the
@@ -982,7 +975,6 @@ function AppHeader() {
         </div>
       </nav>
 
-      {activeSection && <div className="mx-shade" data-closing={!open || undefined} aria-hidden="true" />}
       {activeSection && (
         <div ref={bridgeRef} className="pnav-bridge" aria-hidden="true" onMouseOver={clearClose} onMouseLeave={hoverLeave} />
       )}

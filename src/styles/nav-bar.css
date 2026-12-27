@@ -83,7 +83,6 @@ html[data-reduced-motion="true"] :is(.pnav-dest,.pnav-dest-arrow .pnav-chev){tra
 .pnav-dest-arrow:focus-visible::after{content:"";position:absolute;left:var(--mark-x,5px);top:8px;width:18px;height:28px;border:2px solid var(--t0);border-radius:var(--btn-radius)}
 
 /* The open menu hangs straight from the bar. */
-.pnav-menu.mx-panel{top:calc(var(--nav-top) + var(--nav-h));border-top:0;border-radius:0 0 var(--radius-2xl) var(--radius-2xl)}
 
 /* THE RIGHT SIDE (HeaderActions): search, Export, then you. Every control is a
    44 box. Export is a word like the menu items; search (from 1024), Log in and
