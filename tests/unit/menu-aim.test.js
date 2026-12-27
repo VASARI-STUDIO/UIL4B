@@ -1,8 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { DRIFT, LEAVING, driftingDown, makeTrail, turnedDown } from '../../src/components/nav/menuAim.js'
-import { stillOf, stripOf } from '../../src/utils/toolArt.js'
 
 const headingAlong = (...points) => {
   const trail = makeTrail()
@@ -52,23 +50,4 @@ test('a slow shallow line down is told from moving along the names', () => {
 test('too little travel is no heading', () => {
   assert.equal(headingAlong([10, 10], [12, 11]), null)
   assert.equal(turnedDown(null, { dx: 0, dy: 20 }), false)
-})
-
-test('a menu picture is fetched at the size it is shown', () => {
-  assert.match(stripOf('palette', 1), /-256\.avif$/)
-  assert.match(stripOf('palette', 1.25), /-256\.avif$/)
-  assert.match(stripOf('palette', 1.5), /-480\.avif$/)
-  assert.match(stripOf('palette', 3), /-480\.avif$/)
-  const files = new Set(readdirSync('public/tool-art'))
-  const ids = [...files].filter((f) => f.endsWith('-256.avif')).map((f) => f.slice(0, -9))
-  assert.equal(ids.length, 19)
-  for (const id of ids) {
-    const still = stillOf(id)
-    const wanted = [stripOf(id, 1), stripOf(id, 2), still.src, ...still.srcSet.split(', ').map((s) => s.split(' ')[0])]
-    for (const url of wanted) assert.ok(files.has(url.replace('/tool-art/', '')), `${url} is missing`)
-    assert.ok(statSync(`public/tool-art/${id}-256.avif`).size < 200_000, `${id}: the small strip is heavy`)
-    // The width and height of the still, from the WebP header.
-    const head = readFileSync(`public/tool-art/${id}-256-rest.webp`).subarray(0, 30)
-    assert.equal(head.toString('latin1', 8, 12), 'WEBP')
-  }
 })

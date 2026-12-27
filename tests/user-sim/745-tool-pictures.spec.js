@@ -1,0 +1,88 @@
+// THE SMALL PICTURE OF EACH TOOL: on the dashboard, in its phone list and in search.
+//
+// MUTATIONS: drop one entry from PICTURES in ToolArt.jsx: "every tool has its own picture" fails.
+// Drop one `.ta-more{display:none}` or widen a compact size in tool-art.css: "nothing in a picture is cut off" fails.
+// Drop the doubled class from `.tool-art.tool-art .ta-fill svg`: "a picture fills its place in search" fails.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+
+const all = (page) => page.locator('.ws-go[data-all]')
+const arts = (scope) => scope.locator('.tool-art').evaluateAll((els) => els.map((el) => {
+  const box = el.getBoundingClientRect()
+  const seen = (e) => { const s = getComputedStyle(e); return s.display !== 'none' && parseFloat(s.fontSize) > 0 && e.getClientRects().length > 0 }
+  const words = []
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+  while (walk.nextNode()) {
+    if (!walk.currentNode.textContent.trim() || !seen(walk.currentNode.parentElement)) continue
+    const range = document.createRange(); range.selectNodeContents(walk.currentNode)
+    for (const r of range.getClientRects()) words.push({ text: walk.currentNode.textContent, over: Math.max(box.left - r.left, r.right - box.right) })
+  }
+  const fill = el.querySelector('.ta-fill svg')?.getBoundingClientRect()
+  return { id: el.dataset.art, drawn: Boolean(el.querySelector(':scope > span')), w: Math.round(box.width), h: Math.round(box.height), cut: words.filter((w) => w.over > -2), short: fill ? Math.round(box.width - fill.width) : 0 }
+}))
+
+for (const width of [320, 390, 768, 1024, 1440]) {
+  test(`at ${width} every tool has its own picture, and nothing in a picture is cut off`, async ({ page }) => {
+    watch(page, 'someone looking for a tool')
+    const old = []
+    page.on('request', (r) => { if (r.url().includes('/tool-art/')) old.push(r.url()) })
+    await page.setViewportSize({ width, height: 800 })
+    await go(page, '/projects')
+    const first = await arts(page.locator('.ws-tools'))
+    expect(first.at(-1).id).toBe('all')
+    await all(page).click()
+    const scope = width < 768 ? page.getByRole('dialog', { name: 'All tools' }) : page.locator('.ws-tools')
+    await expect(scope.locator('.tool-art')).toHaveCount(14)
+    await page.evaluate(() => document.fonts.ready)
+    for (const art of [...first, ...await arts(scope)]) {
+      expect(art.drawn, `${art.id} has a picture`).toBe(true)
+      expect(art.cut, `${art.id} at ${art.w} x ${art.h}`).toEqual([])
+    }
+    expect(old).toEqual([])
+  })
+}
+
+for (const [width, open] of [[390, (page) => page.locator('.pnav-find').click()], [1440, (page) => page.keyboard.press('Control+k')]]) {
+  test(`a picture fills its place in search at ${width}`, async ({ page }) => {
+    watch(page, 'someone searching for a tool')
+    await page.setViewportSize({ width, height: 664 })
+    await go(page, '/projects')
+    await open(page)
+    const list = page.getByRole('group', { name: 'All tools' })
+    await expect(list.locator('.tool-art').first()).toBeVisible()
+    const seen = await arts(list)
+    expect(seen.length).toBeGreaterThanOrEqual(14)
+    for (const art of seen) {
+      expect(art.drawn, `${art.id} has a picture`).toBe(true)
+      expect([art.w, art.h], art.id).toEqual([60, 40])
+      expect(art.short, `${art.id} leaves bare tile`).toBe(0)
+      expect(art.cut, art.id).toEqual([])
+    }
+  })
+}
+
+test('a picture is still: pointing at a tool moves nothing inside its tile', async ({ page }) => {
+  watch(page, 'someone moving across the tools')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/projects')
+  const tile = page.locator('.ws-tile[data-tool="contrast"]')
+  await tile.hover()
+  await page.waitForTimeout(400)
+  expect(await tile.locator('.tool-art').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+for (const [width, height] of [[1440, 900], [1280, 720], [1024, 700]]) {
+  test(`the homepage's dashboard shows the same pictures, whole, at ${width}`, async ({ page }) => {
+    watch(page, 'a first visitor scrolling down')
+    await page.setViewportSize({ width, height })
+    await go(page, '/')
+    const tiles = page.locator('.mv-tiles')
+    await expect(tiles.locator('.tool-art')).toHaveCount(7)
+    await tiles.scrollIntoViewIfNeeded()
+    await page.evaluate(() => document.fonts.ready)
+    for (const art of await arts(tiles)) {
+      expect(art.drawn, `${art.id} has a picture`).toBe(true)
+      expect(art.cut, `${art.id} at ${art.w} x ${art.h}`).toEqual([])
+    }
+  })
+}

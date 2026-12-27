@@ -1,0 +1,6 @@
+/* The faces the small tool pictures are set in (MenuScene.jsx, ToolArt.jsx). Fetched only once one is on screen. */
+@font-face{font-family:'MS Fraunces';font-weight:400 700;font-display:swap;src:url('/fonts/fraunces/fraunces-400-700.woff2') format('woff2')}
+@font-face{font-family:'MS Outfit';font-weight:100 900;font-display:swap;src:url('/fonts/outfit-latin.woff2') format('woff2')}
+@font-face{font-family:'MS Manrope';font-weight:200 800;font-display:swap;src:url('/fonts/manrope-latin.woff2') format('woff2')}
+@font-face{font-family:'MS Young Serif';font-weight:400;font-display:swap;src:url('/fonts/young-serif/young-serif-400.woff2') format('woff2')}
+@font-face{font-family:'MS Big Shoulders';font-weight:100 900;font-display:swap;src:url('/fonts/big-shoulders-display-latin.woff2') format('woff2')}
