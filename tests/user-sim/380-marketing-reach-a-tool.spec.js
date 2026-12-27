@@ -1,7 +1,7 @@
 // The marketing pages' main job: a signed-out visitor gets from the page they
 // landed on to a working tool without making an account.
 //
-//   · home: the hero search finds a tool and Enter opens it; the nav's Tools
+//   · home: the top bar's search finds a tool and Enter opens it; the nav's Tools
 //     link scrolls to the page's try-the-tools section
 //   · /tools: a row in the map opens its tool, and the tool renders for a signed-out
 //     visitor (no login wall, no 404)
@@ -19,13 +19,14 @@ const onToolPage = async (page, route) => {
 }
 
 test.describe('from the home page', () => {
-  test('typing a tool name in the hero search and pressing Enter opens that tool', async ({ page }) => {
+  test('typing a tool name in the top bar search and pressing Enter opens that tool', async ({ page }) => {
     watch(page, PERSONA)
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/')
-    const input = page.locator('.hh-search input.hcmd-input')
+    await page.locator('.pnav-find').click()
+    const input = page.locator('.cp-input')
     await input.fill('contrast')
-    await expect(page.locator('.hh-search .hcmd-row').first()).toContainText(/contrast/i)
+    await expect(page.locator('.cp-item').first()).toContainText(/contrast/i)
     await input.press('Enter')
     await onToolPage(page, '/create/contrast')
   })

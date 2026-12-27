@@ -252,7 +252,7 @@ test('T1 on a phone the served page already shows the palette, and the demo land
     await page.evaluate(() => document.fonts.ready)
     served = await page.evaluate(frame)
   })
-  expect(served.words, 'the served frame is empty').toEqual(['Palette', 'Icons', 'Type', 'Export', 'L4B Blue', 'Ink', 'Ivory', 'White', 'Blue 700'])
+  expect(served.words, 'the served frame is empty').toEqual(['Palette', 'Icons', 'Type', 'Export', 'L4B Blue', 'Teal', 'Lime', 'Mint', 'Pine'])
   await settled(page)
   await page.evaluate(() => document.fonts.ready)
   const now = await page.evaluate(frame)

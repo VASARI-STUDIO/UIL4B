@@ -92,7 +92,7 @@
 // `prefers-reduced-motion` is untouched: those two rules in global.css already
 // say `animation:none`, and none of this restates them.
 // The hero's words: one module feeds both the hydrated hero and this shell.
-import { SPECTRUM_HERO, SPECTRUM_HERO_SUB, SPECTRUM_SEARCH_PHRASES } from '../src/components/spectrum/spectrumHero.js'
+import { SPECTRUM_HERO, SPECTRUM_HERO_SUB } from '../src/components/spectrum/spectrumHero.js'
 // The phone demo's first frame. home-hero.css hides it from 768px, where the demo sits lower down.
 import { DEMO_STILL } from '../src/components/home/phone/demoStill.js'
 import { NAV_DESTINATIONS } from '../src/data/navigation.js'
@@ -240,22 +240,8 @@ function shellNav() {
 
 /** The hero's two buttons: real links, so they work before React arrives. */
 const SHELL_CTA = `<div class="hh-cta">
-              <a class="hh-go" href="/projects">Open the toolkit<span class="hh-go-disc" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M8 7h9v9"></path></svg></span></a>
+              <a class="hh-go" href="/projects">Open the toolkit</a>
               <a class="hh-ghost ui-pill-out" href="/plans">View plans</a>
-            </div>`
-
-/** The search frame, same chain as SpectrumSearch, inert until the real one mounts. */
-/**
- * The input carries a `placeholder` for one reason: spectrum.css hides the ghost
- * phrase whenever the field is `:not(:placeholder-shown)`, and an input with no
- * placeholder attribute never matches `:placeholder-shown`. Without it the
- * served ghost was `display:none` and the phrase popped in at mount. The sheet
- * paints the placeholder transparent, so it never shows; the visible words are
- * the ghost's, the first of SpectrumSearch's phrases, which is also what the
- * live search shows on its first frame before it starts to type.
- */
-const SHELL_SEARCH = `<div class="hh-search" aria-hidden="true" inert>
-              <div class="sp-search"><div class="hcmd"><div class="hcmd-bar"><span class="hcmd-prompt">&gt;</span><input class="hcmd-input" type="text" tabindex="-1" readonly value="" placeholder="Search every tool"><span class="hcmd-kbd"><kbd>Ctrl K</kbd></span></div></div><span class="sp-search-ghost">Search for<span class="sp-search-rot">${text(SPECTRUM_SEARCH_PHRASES[0])}</span></span></div>
             </div>`
 
 export function homeShellRoot() {
@@ -272,7 +258,6 @@ export function homeShellRoot() {
             ${heroH1()}
             <p class="hh-sub">${text(SPECTRUM_HERO_SUB)}</p>
             ${SHELL_CTA}
-            ${SHELL_SEARCH}
           </div>
           <figure class="hh-fig" aria-hidden="true"><div class="hh-slot" data-size="phone"><div class="hh-loop"><div class="hh-still">${DEMO_STILL}</div></div></div></figure>
         </section>

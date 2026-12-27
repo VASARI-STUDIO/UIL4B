@@ -256,9 +256,3 @@ test('/principles keeps every call to action at 24px or more', async ({ page }) 
 //    .ic-bp-ruler (--bg-3 #E4E2DA) instead. Measured against the ground they
 //    actually sit on, --t2 #5F5F59 on #E4E2DA is 4.95:1, which clears AA for
 //    9px text. Nothing to fix.
-//
-// 2. The homepage command input (.hcmd-input) reports no outline and no
-//    box-shadow on focus. Its focus indicator is on the wrapper —
-//    `.hcmd-bar:focus-within{border-color:var(--accent)}` — which is a visible
-//    indicator under WCAG 2.4.7. A checker that only reads the focused element
-//    will keep calling this one.

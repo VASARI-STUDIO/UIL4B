@@ -3,7 +3,7 @@
   python scripts/shrink-home-kit-pages.py <png folder> <public folder>
 
 Kit pages: <png>/<kit>/pNN.png (1920x1080) -> public/home-exports/v2/<kit>/pNN-{s,m,l}.webp at 120x68, 480x270 and 1920x1080.
-Hero loop: <png>/guide/gN.png -> public/hero-loop/guide-N-{400,800}.{webp,avif}; <png>/kit/ui-kit.png -> ui-kit-{870,1740}.{webp,avif}.
+Hero loop: <png>/guide/gN.png -> public/hero-loop/book-{cover,colours,type}-{560,1120}.{webp,avif}; <png>/kit/ui-kit.png -> ui-kit-{870,1740}.{webp,avif}.
 Each file takes the highest quality that stays inside LIMIT bytes (the file it replaces, when `--limits <json>` names one) and not
 below FLOOR (55 for a 1920 page, so it stays sharp); one that cannot is printed as OVER.
 """
@@ -48,11 +48,13 @@ for kit in kits:
             out = img if tag == 'l' else img.resize((w, h), Image.LANCZOS)
             save(out, os.path.join(public, 'home-exports/v2', kit, f'{stem}-{tag}.webp'), 'WEBP', 55 if tag == 'l' else 40)
 
-for n in (1, 2, 3):
+for n, name in enumerate(('cover', 'colours', 'type'), 1):
     img = Image.open(os.path.join(png, 'guide', f'g{n}.png')).convert('RGB')
-    for w in (400, 800):
+    for w in (560, 1120):
         for ext, fmt in (('webp', 'WEBP'), ('avif', 'AVIF')):
-            save(resized(img, w), os.path.join(public, 'hero-loop', f'guide-{n}-{w}.{ext}'), fmt)
+            save(resized(img, w), os.path.join(public, 'hero-loop', f'book-{name}-{w}.{ext}'), fmt)
+if not os.path.isdir(os.path.join(png, 'kit')):
+    sys.exit(0)
 img = Image.open(os.path.join(png, 'kit', 'ui-kit.png')).convert('RGB')
 for w in (870, 1740):
     for ext, fmt in (('webp', 'WEBP'), ('avif', 'AVIF')):
