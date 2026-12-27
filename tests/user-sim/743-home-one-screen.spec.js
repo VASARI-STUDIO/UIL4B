@@ -192,7 +192,10 @@ test('a swipe on the font list moves the page', async ({ browser }) => {
   const from = await page.evaluate(() => scrollY)
   const cdp = await ctx.newCDPSession(page)
   // Mutation: keep `overscroll-behavior: contain` on the list while it cannot scroll itself.
-  await cdp.send('Input.synthesizeScrollGesture', { x: box.x + 200, y: box.y + 200, yDistance: -300, gestureSourceType: 'touch' })
+  const finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: box.x + 200, y }] })
+  await finger('touchStart', box.y + 330)
+  for (let i = 1; i <= 15; i++) { await finger('touchMove', box.y + 330 - i * 20); await page.waitForTimeout(16) }
+  await finger('touchEnd')
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 100)
   await ctx.close()
 })
