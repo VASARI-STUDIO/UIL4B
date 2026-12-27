@@ -5,7 +5,7 @@
 .mv-pin { position: sticky; top: var(--chrome-h); display: flex; flex-direction: column; justify-content: center; height: calc(100vh - var(--chrome-h)); }
 @supports (height: 1svh) { .mv-pin { height: calc(100svh - var(--chrome-h)); } }
 .mv-track { position: relative; }
-.mv-track::after { content: ""; display: block; height: calc(4200px * var(--ws, 1)); }
+.mv-track::after { content: ""; display: block; height: calc(3880px * var(--ws, 1)); }
 .mv-pin .bm-h { flex: none; width: 100%; }
 .mv-stage { flex: none; width: 100%; max-width: 1336px; margin-inline: auto; }
 @media (min-width: 1920px) { .mv-stage { max-width: calc(1336px * var(--ws, 1)); } }
@@ -104,6 +104,8 @@
 }
 @media (max-width: 1023px) and (max-height: 1010px) { .mv-words .mv-next { display: none; } }
 
+/* A short window: a tighter dashboard, before it is drawn any smaller. */
+@media (min-width: 1024px) and (max-height: 800px) { .mv-dash { padding: 20px 28px; } .mv-pic { height: 64px; } .mv-pic .tool-art { width: min(100%, 92px); } .mv-dh2 { margin-top: 16px; } }
 @media (forced-colors: active) { .mv-screen::after { border-color: CanvasText; } }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.mv, .mv *) { animation: none !important; transition: none !important; } }
 html[data-reduced-motion="true"] :is(.mv, .mv *) { animation: none !important; transition: none !important; }

@@ -1,7 +1,7 @@
 // The one move from the bookmarks to the dashboard to the tools (src/components/home/move/moveModel.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DASH_AT, frameAt, places, settled, toolAt, travelFor } from '../../src/components/home/move/moveModel.js'
+import { DASH_AT, frameAt, places, settled, toolAt, towards, travelFor } from '../../src/components/home/move/moveModel.js'
 
 const COUNT = 4
 const WINDOWS = [
@@ -55,7 +55,8 @@ test('with reduced motion every scroll position is a whole rest, in order', () =
   const rests = new Set()
   let last = -1
   for (let y = 0; y <= END; y += 4) {
-    const s = settled(y, COUNT)
+    const run = settled(y, COUNT)
+    const s = run < DASH_AT ? 0 : run // reduced motion draws the names' run at its start
     assert.ok(s >= last, `the steps go backwards at ${y}px`)
     last = s
     rests.add(s)
@@ -63,4 +64,19 @@ test('with reduced motion every scroll position is a whole rest, in order', () =
     assert.ok(f.turns.every((t) => t === 0 || t === 1) && [0, 1].includes(f.slide) && [0, 1].includes(f.grow), `half a move at ${y}px`)
   }
   assert.deepEqual([...rests], [0, DASH_AT, toolAt(0), toolAt(1), toolAt(2), toolAt(3)])
+})
+
+test('a change between rests always plays to its end, both ways, however far the scroll went', () => {
+  const rests = [0, DASH_AT, ...Array.from({ length: COUNT }, (_, i) => toolAt(i))]
+  for (const from of rests) for (const goal of rests) {
+    let y = from
+    let ms = 0
+    while (y !== goal && ms < 3000) {
+      const next = towards(y, goal, 16, COUNT)
+      assert.ok(goal > from ? next > y : next < y, `it stops at ${y} between ${from} and ${goal}`)
+      y = next
+      ms += 16
+    }
+    assert.ok(ms < 1700, `${from} to ${goal} takes ${ms}ms`)
+  }
 })

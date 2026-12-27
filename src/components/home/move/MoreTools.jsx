@@ -7,11 +7,12 @@ import { TOOL_LINES } from '../../../data/toolLines.js'
 export default function MoreTools({ exclude, total }) {
   const tools = toolGroups({ exclude, includeBeta: true }).flatMap((g) => g.tools)
   const live = tools.filter((t) => !t.beta).length
+  const beta = tools.length - live
   return (
     <section className="mv-more" id="try-index" aria-labelledby="mv-more-h">
       <div className="mv-more-in">
         <div className="mv-more-h">
-          <h3 id="mv-more-h">{`${numberWord(live, { capital: true })} more in the same app.`}</h3>
+          <h3 id="mv-more-h">{`${numberWord(live, { capital: true })} more in the same app${beta ? `, and ${numberWord(beta)} in beta` : ''}.`}</h3>
           <Link to="/tools">{`See all ${total} tools`}</Link>
         </div>
         <ul role="list" className="mv-row">

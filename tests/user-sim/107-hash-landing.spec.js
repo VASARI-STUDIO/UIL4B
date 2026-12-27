@@ -296,6 +296,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
       // Without these the loop could pass by visiting a handful of controls at the top.
       expect(stops.length, 'the Tab walk visited almost nothing').toBeGreaterThan(25)
+      // The tools share one screen from 768px up, and Tab opens each in turn. Mutation: leave the hidden ones out of the walk.
+      if (viewport.width >= 768) for (const part of ['a[href="/tools"] "All tools"', 'button#ht-n-0', 'button#ht-n-3', 'input "Search icons"']) expect(stops.some((s) => s.name.includes(part)), `Tab never reached ${part}`).toBe(true)
       expect(stops.some((s) => s.inFooter), 'the Tab walk never reached the footer').toBe(true)
       expect(stops.some((s) => !s.inNav && s.navShown), 'the nav bar was never showing while a page control had focus').toBe(true)
       expect(stops.filter((s) => !s.onScreen).map((s) => s.name), 'focus moved to a control that is off screen').toEqual([])

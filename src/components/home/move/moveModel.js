@@ -1,16 +1,17 @@
 // THE ONE SCREEN'S MOVEMENT, as plain sums: where it stands for a given amount of scroll. No React and
 // no DOM, so it can be tested on its own (tests/unit/home-move.test.js). useMove.js applies it.
 //
-// The scroll plays five parts, in px: the bookmark names run into the app card, the card grows into the
-// dashboard, the dashboard rests, the screen slides aside while its Palette tile opens, and then each of
-// the other tools comes up over the last one, with a rest after each.
+// Five parts, in px: the bookmark names run into the app card, the card grows into the dashboard, the
+// dashboard rests, the screen slides aside while its Palette tile opens, and then each of the other tools
+// comes up over the last one, with a rest after each. The scroll carries the names itself. Past them it
+// picks a rest, and the change between two rests is played through in time, so no stop is a half-way one.
 
 export const HEAD = 52 // the screen's own bar
 export const TOOL_H = 600 // a tool's frame (home-try.css)
 const RUN = 480
 const GROW = [440, 940]
 const SLIDE = [1240, 1800]
-const FIRST_REST = 420
+const FIRST_REST = 100
 const TURN = 260
 const REST = 400
 
@@ -25,20 +26,34 @@ const turnAt = (i) => SLIDE[1] + FIRST_REST + (i - 1) * (TURN + REST)
 export const toolAt = (i) => (i ? turnAt(i) + TURN + 80 : SLIDE[1] + 80)
 export const travelFor = (count) => turnAt(count - 1) + TURN + REST
 
-/** With reduced motion the scroll steps from one rest to the next and nothing is seen moving. */
+/** The rest a scroll position stands for. Under the first one it is the names' own run. */
 export function settled(y, count) {
-  if (y < GROW[0]) return 0
-  if (y < SLIDE[0] + 200) return DASH_AT
+  if (y < GROW[0]) return Math.max(0, y)
+  if (y < SLIDE[0]) return DASH_AT
   let i = 0
   while (i + 1 < count && y >= turnAt(i + 1) + TURN / 2) i++
   return toolAt(i)
 }
 
+// The changes between the rests: where each starts and ends, and how long it takes.
+const changes = (count) => [[...GROW, 620], [...SLIDE, 820], ...Array.from({ length: count - 1 }, (_, i) => [turnAt(i + 1), turnAt(i + 1) + TURN, 440])]
+
+/** Where the move stands `ms` after it stood at `y`, on its way to `goal`. Several changes at once go quicker. */
+export function towards(y, goal, ms, count) {
+  const on = goal > y
+  const ahead = changes(count).filter(([from, to]) => (on ? to > y && from < goal : from < y && to > goal))
+  if (!ahead.length) return goal
+  const [from, to, time] = on ? ahead[0] : ahead.at(-1)
+  const pace = (to - from) / time * (1 + (ahead.length - 1) * 1.5) * ms
+  const next = on ? Math.max(y, from) + pace : Math.min(y, to) - pace
+  if (on ? next < to : next > from) return next
+  return ahead.length > 1 ? (on ? to : from) : goal
+}
+
 /** The three places the screen stands, in the stage's own px. `card` is the app card's size, `top` the
  *  stage's distance below the top of the held box, `room` that box's height. */
-export function places({ width, room, top, card, stageH, dashH = Infinity, wide }) {
+export function places({ width, room, top, card, stageH, dashH = Infinity, wide, above = 124 }) {
   const start = { x: (width - card.w) / 2, y: (stageH - card.h) / 2, w: card.w, h: card.h }
-  const above = 124
   const dw = Math.min(1180, width)
   const dh = Math.min(dashH + HEAD, room - above - 24)
   const dash = { x: (width - dw) / 2, y: above - top + Math.max(0, (room - above - 24 - dh) / 2), w: dw, h: dh }
@@ -97,7 +112,7 @@ export function frameAt(y, { start, dash, tool, k }, tile, count) {
     // The heading goes across above the screen, then down beside it once the way is clear.
     across: ease(clamp(slide / 0.55)),
     down: ease(clamp((slide - 0.6) / 0.4)),
-    side: clamp((slide - 0.72) / 0.28),
+    side: clamp((slide - 0.86) / 0.14),
     pane,
     turns,
     at,

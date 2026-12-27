@@ -50,25 +50,50 @@ function Dashboard() {
   )
 }
 
+const STOPS = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]'
+/** What Tab stops at in a part, in order. */
+const stops = (box) => [...box.querySelectorAll(STOPS)].filter((el) => el.tabIndex >= 0 && el.getClientRects().length)
+
 function Move() {
   const reduced = useReducedMotion()
   const [track, setTrack] = useState(null)
   const count = TRY_TOOLS.length
-  const { phase, at, view, part, scrollTo, toTool, toNames } = useMove({ track, reduced, count })
+  const { phase, at, view, part, scrollTo, toTool, jumpTo, toNames } = useMove({ track, reduced, count })
   const shows = (e) => e.target.matches(':focus-visible')
 
   // The tool picked takes focus once it is the one that shows: until then it is inert.
   const wanted = useRef(null)
-  const pick = (i) => { wanted.current = i; toTool(i); if (phase === 'tools' && at === i) land(i) }
-  const land = (i) => { wanted.current = null; document.getElementById(`ht-s-${i}`)?.focus({ preventScroll: true }) }
-  useEffect(() => { if (phase === 'tools' && wanted.current === at) land(at) }, [phase, at])
+  const here = phase === 'tools' ? `ht-s-${at}` : phase === 'dash' ? 'mv-dash' : ''
+  const land = (id, end) => {
+    wanted.current = null
+    const box = document.getElementById(id)
+    const to = end === undefined ? box : stops(box).at(end)
+    to?.focus({ preventScroll: true })
+  }
+  const pick = (i) => { wanted.current = `ht-s-${i}`; toTool(i); if (wanted.current === here) land(here) }
+  useEffect(() => { if (here && wanted.current === here) land(here) }, [here])
+
+  // Tab reads the section in the order it is seen: the app, the dashboard, then each name and its tool.
+  const go = (e, run) => { e.preventDefault(); run() }
+  const tab = (e, end) => e.key === 'Tab' && !e.altKey && !e.ctrlKey && (end === undefined || stops(e.currentTarget).at(e.shiftKey ? 0 : -1) === e.target)
+  const cardKey = (e) => { if (tab(e, true) && !e.shiftKey) go(e, () => { jumpTo(-1); land('mv-dash', 0) }) }
+  const nameKey = (e, i) => {
+    if (!tab(e)) return
+    if (!e.shiftKey) go(e, () => { jumpTo(i); land(`ht-s-${i}`, 0) })
+    else if (i === 0) go(e, () => { jumpTo(-1); land('mv-dash', -1) })
+  }
+  const toolKey = (e, i) => {
+    if (e.key === 'Escape') go(e, () => document.getElementById(`ht-n-${i}`)?.focus())
+    else if (tab(e) && e.shiftKey && e.target === e.currentTarget) go(e, () => document.getElementById(`ht-n-${i}`)?.focus())
+    else if (tab(e, true)) go(e, () => (e.shiftKey ? document.getElementById(`ht-n-${i}`) : document.getElementById(`ht-n-${i + 1}`) || document.querySelector('#try-index a'))?.focus())
+  }
 
   const screen = ({ card, take }) => (
     <>
       <h2 id="try-h" ref={part('hello')} className="mv-hello" tabIndex={-1}>Say hello to UI L4B.</h2>
       <div ref={part('screen')} className="mv-screen">
-        <div ref={part('dash')} className="mv-dash" inert={phase !== 'dash'} role="group" aria-label="The dashboard"><Dashboard /></div>
-        <div ref={part('card')} className="mv-card" inert={phase !== 'names'} onPointerEnter={take} onFocus={(e) => { take(); if (shows(e)) toNames() }}>{card}</div>
+        <div ref={part('dash')} id="mv-dash" className="mv-dash" inert={phase !== 'dash'} role="group" aria-label="The dashboard"><Dashboard /></div>
+        <div ref={part('card')} className="mv-card" inert={phase !== 'names'} onPointerEnter={take} onKeyDown={cardKey} onFocus={(e) => { take(); if (shows(e)) toNames() }}>{card}</div>
         <div ref={part('pane')} className="mv-pane ht">
           {TRY_TOOLS.map((t, i) => (
             <article
@@ -81,7 +106,7 @@ function Move() {
               aria-keyshortcuts="Escape"
               tabIndex={-1}
               inert={phase !== 'tools' || at !== i}
-              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); document.getElementById(`ht-n-${i}`)?.focus() } }}
+              onKeyDown={(e) => toolKey(e, i)}
             >
               <div className="ht-fr">{t.body}</div>
             </article>
@@ -104,7 +129,8 @@ function Move() {
                 aria-current={at === i ? 'true' : undefined}
                 aria-controls={`ht-s-${i}`}
                 onClick={() => pick(i)}
-                onFocus={(e) => { if (shows(e) && phase !== 'tools') toTool(i, true) }}
+                onKeyDown={(e) => nameKey(e, i)}
+                onFocus={(e) => { if (shows(e) && here !== `ht-s-${i}`) jumpTo(i) }}
               >
                 {t.name}
               </button>
