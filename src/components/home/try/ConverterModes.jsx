@@ -5,8 +5,8 @@
 
 import { SCREENS } from './converterScreens'
 
-const PHOTO = '/home-try/riders-640.webp'
-const PHOTO_SET = '/home-try/riders-640.webp 640w, /home-try/riders-1280.webp 1280w'
+const PHOTO = '/home-try/white-wall-640.webp'
+const PHOTO_SET = '/home-try/white-wall-640.webp 640w, /home-try/white-wall-1280.webp 1280w'
 const ENGINE_NOTE = 'The video tools download a converter engine, about 9 MB, the first time.'
 
 const clock = (s) => `0:${String(Math.round(s)).padStart(2, '0')}`

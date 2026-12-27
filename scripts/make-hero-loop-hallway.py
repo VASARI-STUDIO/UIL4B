@@ -11,7 +11,7 @@ import sys
 from PIL import Image
 
 public = sys.argv[1]
-LIMIT = {400: 18_000, 800: 50_000}  # the riders files these replace were 17.8 KB and 49.7 KB (WebP)
+LIMIT = {400: 18_000, 800: 50_000}  # bytes for the WebP at each width
 FLOOR, CEIL = 40, 84
 
 img = Image.open(os.path.join(public, 'samples', 'from-image', 'interior.webp')).convert('RGB')

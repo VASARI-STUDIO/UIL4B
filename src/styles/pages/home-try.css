@@ -419,6 +419,8 @@
 .ht-cv-thumb { position: relative; min-height: 0; border-radius: 12px; overflow: hidden; background: var(--l2); }
 .ht-cv-thumb picture { display: contents; }
 .ht-cv-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 12px; object-fit: cover; object-position: center 55%; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px; }
+/* The sample's blue band is low in the frame, so a wide crop keeps the lower part. A chosen photo stays centred. */
+:is(picture, .ht-cv-view) > .ht-cv-photo { object-position: center 88%; }
 /* Until a chosen photo has opened, neither it nor the browser's broken-picture mark is drawn. */
 .ht-cv-photo[data-wait] { visibility: hidden; }
 .ht-cv-info { min-width: 0; display: flex; flex-direction: column; }
@@ -449,7 +451,7 @@
 .ht-cv-view { position: relative; flex: 1 1 0; min-height: 0; border-radius: 12px; overflow: hidden; background: var(--l2); }
 .ht-cv-chip, .ht-cv-n {
   position: absolute; padding: 0 8px; border-radius: 8px; background: rgba(6, 6, 7, .72);
-  font-family: var(--mono); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--hm-ink); white-space: nowrap;
+  font-family: var(--mono); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; color: #F5F5F2; white-space: nowrap;
 }
 .ht-cv-chip { top: 8px; left: 8px; }
 .ht-cv-n { left: 4px; bottom: 4px; padding: 0 6px; line-height: 16px; }
@@ -460,8 +462,8 @@
 .ht-cv-cap [data-s] { display: none; }
 .ht-cv-strip, .ht-cv-grid { flex: none; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .ht-cv-strip li, .ht-cv-grid li, .ht-cv-scrub i {
-  position: relative; border-radius: 8px; background-color: var(--l2); background-image: url("/home-try/riders-640.webp");
-  background-size: 300% auto; background-position: var(--x, 0%) 55%; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px;
+  position: relative; border-radius: 8px; background-color: var(--l2); background-image: url("/home-try/white-wall-640.webp");
+  background-size: 300% auto; background-position: var(--x, 0%) 88%; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px;
 }
 .ht-cv-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .ht-cv-strip li { aspect-ratio: 4 / 3; }

@@ -99,10 +99,10 @@ export const CONVERTER_FILE = 'ui-l4b-sample-photo.png'
 export const HOME_PAGE_LABEL = 'UI L4B homepage'
 
 // The sample photo the alt-text and converter demos use. File names, alt text
-// and the files in public/hero-loop and public/home-try change together.
+// and the files in public/home-bookmarks and public/home-try change together.
 export const PHOTO = {
-  key: 'riders',
-  file: 'riders.jpg',
-  alt: 'Two riders waiting at a city intersection, one in an orange jacket',
-  altKeys: ['riders', 'intersection', 'orange', 'jacket'],
+  key: 'white-wall',
+  file: 'white-wall.jpg',
+  alt: 'A street lamp’s shadow on a white and blue wall with black shutters',
+  altKeys: ['shadow', 'white', 'blue', 'shutters'],
 }

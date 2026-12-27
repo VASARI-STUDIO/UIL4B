@@ -245,7 +245,7 @@ test('a photo that won’t open leaves the sample in place and says what to try'
   await expect(panel.locator('.pho-res')).toContainText('That file won’t open')
   await expect(panel.locator('.pho-res')).toContainText('too large or damaged')
   // Mutation: draw the picked photo whether or not it opened.
-  await expect(panel.locator('img.pho-photo')).toHaveAttribute('alt', /riders/)
+  await expect(panel.locator('img.pho-photo')).toHaveAttribute('alt', /white and blue wall/)
   expect(await panel.locator('img.pho-photo').evaluate((el) => el.naturalWidth), 'a broken picture is on show').toBeGreaterThan(0)
   await panel.locator('input[type="file"]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('notes') })
   await expect(panel.locator('.pho-res')).toContainText('Try a JPG, PNG or WebP')
