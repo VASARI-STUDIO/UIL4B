@@ -10118,7 +10118,7 @@
   },
   "stamp.text13": {
    "type": "text",
-   "default": "2.48 No",
+   "default": "2.48 Soft edge",
    "size": 13,
    "lines": 1,
    "width": 148,
@@ -10259,11 +10259,11 @@
   },
   "stamp.text9": {
    "type": "text",
-   "default": "The tag sits on ground or the light panel or the ink, never on the mid tone.",
+   "default": "The tag stands out on ground or the light panel or the ink.",
    "size": 16,
    "lines": 1,
    "width": 440,
-   "limit": 76,
+   "limit": 59,
    "pages": [
     "stamp"
    ],

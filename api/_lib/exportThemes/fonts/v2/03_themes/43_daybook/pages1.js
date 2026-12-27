@@ -1,7 +1,7 @@
 // Daybook, batch 1 (CP3 fix round): cover, palette, tone-scale, statusPage. Each page branches on theme.source: a customer's book prints its own name, colours and mark,
 // and neutral slots in place of Marlow Studio's sample. Geometry: tag at y footY - 48; live area ends 24 px above it.
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
-import { t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour, accents } from './tokens.js';
+import { stampOn, t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour, accents } from './tokens.js';
 import { normalise, infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, measure, widestWord, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
@@ -54,7 +54,7 @@ export const PRODUCT_ICONS = [];   // the status page draws no product icons: th
 // The poster tag: the page's tag as an object. Flat fills, no blur. Lit from the left, so the left face is light and the slot's top wall is dark.
 // Words in Instrument Sans 600 caps, the time alone in mono; the stamp ends at least 96 px short of the page edge.
 function tagObject(P, { x, y, s, fs, d, lines }) {
-  const W0 = TAG_W * s, H0 = tagH(lines) * s, front = contrast(C.flare, P.ground) >= 3 ? C.flare : C.iron, ink = front === C.flare ? C.chalk : P.ground;
+  const W0 = TAG_W * s, H0 = tagH(lines) * s, [front, ink] = stampOn(P.ground);
   const sx0 = d + 14 * s, sx1 = d + 30 * s, sy0 = (H0 / s / 2 - 8) * s, sy1 = (H0 / s / 2 + 8) * s, F = d;
   const poly = (pts, fill) => `<path d="M${pts.map((p) => p.join(' ')).join('L')}Z" fill="${fill}"/>`;
   const sans = `font-family:${P.theme.fonts.body};font-size:${fs}px;font-weight:600;letter-spacing:.03em;`, mono = `font-family:${P.theme.fonts.mono};font-size:${fs}px;font-weight:400;`;

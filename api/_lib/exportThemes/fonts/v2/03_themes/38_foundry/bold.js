@@ -11,8 +11,8 @@ import { chrome } from './pages.js';
 
 const up = (h) => h.toUpperCase();
 export const accents = (theme) => {
-  const K = tk(theme), seen = new Set();
-  return theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(K.ink) && h !== up(K.paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+  const K = tk(theme), seen = new Set(), main = theme.colours.find((c) => c.main)?.hex.toUpperCase();   // a customer's main colour leads, however grey or dark
+  return theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(K.ink) && h !== up(K.paper) && (h === main || oklch(h).c >= 0.04) && !seen.has(h) && seen.add(h)).sort((a, b) => (b === main) - (a === main));
 };
 export const firstColour = (theme) => accents(theme)[0] ?? tk(theme).ink;
 

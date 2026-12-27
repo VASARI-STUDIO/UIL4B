@@ -54,8 +54,10 @@ test('a chosen status colour is listed at its own step', async () => {
 const wordsOf = async (design, pageId) => (await renderThemeKitPage({ theme: '38-foundry', pageId, design, projectName: 'Probe', free: false }, E)).html
 
 test('a step in the token table has the name its row has on the scales page', async () => {
-  // The first colour is scaled and the accent is another one, so the scales page titles that row Tints.
-  const design = designOf(['#D1495B', '#1D4E89', '#7C3AED']), t = await themeOf(design)
+  // The tints belong to the third colour and the accent is the first (the main colour), so the scales page titles that row Tints.
+  const design = designOf(['#2F6B4F', '#C8553D', '#E9C46A'])
+  design.palette.activeIdx = 2
+  const t = await themeOf(design)
   assert.equal(t.rules.accentRow, 'Tints')
   assert.ok(Object.values(t.rules.roles.dark).some((step) => /^Accent \d+$/.test(step)), 'a token is on that scale')
   const html = await wordsOf(design, 'system')
