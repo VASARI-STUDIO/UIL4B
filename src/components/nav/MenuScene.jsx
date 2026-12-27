@@ -98,10 +98,10 @@ const TypeScale = () => (
 )
 
 // The sizes of the three files this site serves for the same photo.
-const FILES = [['JPG', 104, 100], ['WebP', 62, 60], ['AVIF', 52, 50]]
+const FILES = [['JPG', 99, 100], ['WebP', 59, 59], ['AVIF', 36, 36]]
 const Converter = () => (
   <div className="ms-card ms-files">
-    <img src="/home-bookmarks/riders-644.webp" width="644" height="392" alt="" decoding="async" />
+    <img src="/home-bookmarks/white-wall-644.webp" width="644" height="392" alt="" decoding="async" />
     <ul>{FILES.map(([kind, kb, share]) => <li key={kind}><b>{kind}</b><i><u style={{ width: `${share}%` }} /></i><span>{kb} KB</span></li>)}</ul>
   </div>
 )

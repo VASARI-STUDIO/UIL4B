@@ -9,10 +9,11 @@
       "measuredIn": "Chromium 158.0.8127.18"
     },
     {
-      "id": "riders",
-      "file": "riders.png",
-      "was": 3101928,
-      "now": 367780
+      "id": "white-wall",
+      "file": "white-wall.png",
+      "was": 2663112,
+      "now": 193328,
+      "measuredIn": "Chromium 158.0.8127.18"
     },
     {
       "id": "busstop",
@@ -22,10 +23,11 @@
       "measuredIn": "Chromium 158.0.8127.18"
     },
     {
-      "id": "riders-jacket",
-      "file": "riders-jacket.png",
-      "was": 341632,
-      "now": 40756
+      "id": "white-wall-lamp",
+      "file": "white-wall-lamp.png",
+      "was": 254248,
+      "now": 13856,
+      "measuredIn": "Chromium 158.0.8127.18"
     },
     {
       "id": "busstop-poster",
