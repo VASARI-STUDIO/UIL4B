@@ -49,7 +49,13 @@ async function bringUnderPointer(page, button) {
     const start = (el.closest('section') || el).getBoundingClientRect().top + window.scrollY - 400
     for (let y = Math.max(0, start); !clear() && y < document.documentElement.scrollHeight; y += 120) {
       window.scrollTo({ top: y, behavior: 'instant' })
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      // A scroll can start a change that plays on: read the button once it has stood still.
+      for (let still = 0, was = '', t = 0; still < 4 && t < 240; t++) {
+        await new Promise((r) => requestAnimationFrame(r))
+        const now = JSON.stringify(middle())
+        still = now === was ? still + 1 : 0
+        was = now
+      }
     }
     return middle()
   })

@@ -298,6 +298,16 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
       expect(stops.length, 'the Tab walk visited almost nothing').toBeGreaterThan(25)
       // The tools share one screen from 768px up, and Tab opens each in turn. Mutation: leave the hidden ones out of the walk.
       if (viewport.width >= 768) for (const part of ['a[href="/tools"] "All tools"', 'button#ht-n-0', 'button#ht-n-3', 'input "Search icons"']) expect(stops.some((s) => s.name.includes(part)), `Tab never reached ${part}`).toBe(true)
+      if (viewport.width >= 768) {
+        // Shift+Tab goes back through the tools too. Mutation: let a name's Shift+Tab go to the name before it.
+        await page.locator('#try-index a').first().focus()
+        const back = []
+        for (let i = 0; i < 90 && back.at(-1) !== 'mv-card'; i++) {
+          await page.keyboard.press('Shift+Tab')
+          back.push(await page.evaluate(() => { const el = document.activeElement; return el.id.startsWith('ht-n-') ? el.id : el.closest('.mv-tool, #mv-dash, #mv-card')?.id }))
+        }
+        expect(back.filter((id, i) => id !== back[i - 1])).toEqual(['ht-s-3', 'ht-n-3', 'ht-s-2', 'ht-n-2', 'ht-s-1', 'ht-n-1', 'ht-s-0', 'ht-n-0', 'mv-dash', 'mv-card'])
+      }
       expect(stops.some((s) => s.inFooter), 'the Tab walk never reached the footer').toBe(true)
       expect(stops.some((s) => !s.inNav && s.navShown), 'the nav bar was never showing while a page control had focus').toBe(true)
       expect(stops.filter((s) => !s.onScreen).map((s) => s.name), 'focus moved to a control that is off screen').toEqual([])

@@ -2,7 +2,7 @@
 // no DOM, so it can be tested on its own (tests/unit/home-move.test.js). useMove.js applies it.
 //
 // Five parts, in px: the bookmark names run into the app card, the card grows into the dashboard, the
-// dashboard rests, the screen slides aside while its Palette tile opens, and then each of the other tools
+// dashboard rests, the screen slides aside as Palette opens over it, and then each of the other tools
 // comes up over the last one, with a rest after each. The scroll carries the names itself. Past them it
 // picks a rest, and the change between two rests is played through in time, so no stop is a half-way one.
 
@@ -71,28 +71,18 @@ export function places({ width, room, top, card, stageH, dashH = Infinity, wide,
 
 const between = (a, b, t) => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t) })
 
-/** Everything that moves, `y` px into the scroll. `tile` is the Palette tile's place in the dashboard. */
-export function frameAt(y, { start, dash, tool, k }, tile, count) {
+/** Everything that moves, `y` px into the scroll. */
+export function frameAt(y, { start, dash, tool, k }, count) {
   const grow = ease(part(y, GROW))
   const slide = ease(part(y, SLIDE))
   // It goes aside first and rises after, so the heading beside it is never covered.
   const rise = ease(clamp((slide - 0.6) / 0.4))
   const box = slide > 0 ? { ...between(dash, tool, slide), y: mix(dash.y, tool.y, rise), h: mix(dash.h, tool.h, rise) } : between(start, dash, grow)
   const s = box.w / dash.w
-  // The tile opens into the whole screen a little ahead of the slide.
-  const open = ease(clamp(slide / 0.85))
+  // The dashboard's content goes, then Palette comes up over the whole screen: never one seen through the other.
   const bar = HEAD * mix(1, k, slide)
-  const wide = mix(tile.w * s, box.w, open)
-  const scale = wide / (tool.w / k)
-  const pane = {
-    x: mix(tile.x * s, 0, open),
-    y: mix(bar + tile.y * s, bar, open),
-    scale,
-    w: tool.w / k,
-    h: mix(tile.h * s, box.h - bar, open) / scale,
-    r: mix(12, 0, open) / scale,
-    show: clamp(slide / 0.08),
-  }
+  const scale = box.w / (tool.w / k)
+  const pane = { y: bar, scale, w: tool.w / k, h: (box.h - bar) / scale, show: clamp((slide - 0.1) / 0.14) }
   const turns = Array.from({ length: count }, (_, i) => (i ? ease(part(y, [turnAt(i), turnAt(i) + TURN])) : 1))
   let at = 0
   turns.forEach((t, i) => { if (t >= 0.5) at = i })
@@ -106,7 +96,7 @@ export function frameAt(y, { start, dash, tool, k }, tile, count) {
     dashScale: s,
     // One is gone before the other comes, so the two are never seen through each other.
     card: 1 - clamp(grow / 0.12),
-    dash: clamp((grow - 0.12) / 0.2),
+    dash: Math.min(clamp((grow - 0.12) / 0.2), 1 - clamp(slide / 0.1)),
     bye: 1 - clamp((grow - 0.05) / 0.35),
     hello: clamp((grow - 0.45) / 0.4),
     // The heading goes across above the screen, then down beside it once the way is clear.

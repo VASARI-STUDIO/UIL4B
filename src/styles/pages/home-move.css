@@ -32,11 +32,11 @@
 .mv-dash { position: absolute; z-index: 1; left: 0; top: 52px; padding: 28px 32px; overflow: hidden; background: var(--hm-ground); transform-origin: 0 0; --mat: rgba(var(--hm-ink-rgb), .06); }
 .mv-dh { margin: 0; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -.02em; }
 .mv-dh2 { margin-top: 28px; font-size: 18px; line-height: 24px; letter-spacing: -.01em; }
-.mv-dh2 span { margin-left: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
+.mv-dh2 span { margin-left: 8px; font-size: max(13px, var(--small, 13px)); font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
 .mv-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
 .mv-pic { display: grid; place-items: center; height: 88px; margin-bottom: 8px; border-radius: 12px; background: rgba(var(--hm-ink-rgb), .06); overflow: hidden; }
 .mv-pic .tool-art { width: min(100%, 124px); }
-.mv .mv-tiles a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; }
+.mv .mv-tiles a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: max(14px, var(--small, 14px)); font-weight: 500; line-height: 20px; text-decoration: none; }
 .mv-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
 @media (hover: hover) { .mv-tiles a:hover .mv-pic { background: rgba(var(--hm-ink-rgb), .1); } }
 
@@ -60,7 +60,7 @@
 .mv-side ol::before, .mv-side ol::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; border-radius: 1px; background: rgba(var(--hm-ink-rgb), .14); }
 .mv-side ol::after { height: var(--open); background: var(--hm-ink); transform: translateY(calc(var(--at) * var(--row))); transition: transform 320ms var(--ease); }
 .mv-side li { position: absolute; left: 28px; right: 0; top: 0; transform: translateY(calc(var(--i) * var(--row) + var(--past) * (var(--open) - var(--row)))); transition: transform 320ms var(--ease); }
-.mv-side button { display: block; height: 80px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: rgba(var(--hm-ink-rgb), .66); font: 600 clamp(40px, 40px + (100vw - 1024px) * .04, 56px)/80px var(--hm-font); letter-spacing: -.035em; white-space: nowrap; cursor: pointer; transform: scale(.5); transform-origin: 0 24px; margin-top: -12px; transition: transform 320ms var(--ease), color 200ms; }
+.mv-side button { display: block; height: 80px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: rgba(var(--hm-ink-rgb), .66); font: 600 clamp(40px, 40px + (100vw - 1024px) * .02, 48px)/80px var(--hm-font); letter-spacing: -.035em; white-space: nowrap; cursor: pointer; transform: scale(.5); transform-origin: 0 24px; margin-top: -12px; transition: transform 320ms var(--ease), color 200ms; }
 .mv-side li[data-on] button { color: var(--hm-ink); transform: translateY(4px); }
 .mv-side button:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -8px; }
 .mv-words { position: absolute; left: 0; right: 0; top: 80px; opacity: 0; transition: opacity 120ms; pointer-events: none; }
@@ -71,7 +71,7 @@
 @media (hover: hover) { .mv-side button:hover { color: var(--hm-ink); } }
 
 /* The page's scroll plays the move, so a list inside a tool takes the wheel only while it is in use. */
-.mv-tool:not(:has(.ht-fr :focus)) .ht-fn-list { overflow-y: hidden; }
+.mv-tool:not(:has(.ht-fr :focus)) .ht-fn-list { overflow-y: hidden; overscroll-behavior: auto; }
 
 /* ── the other tools: their names, quietly ── */
 .mv-more { box-sizing: border-box; padding: 8px var(--gutter-x) 0; margin-bottom: calc(var(--section-y) * -.35); color: var(--hm-ink); font-family: var(--hm-font); }
@@ -82,7 +82,7 @@
 .mv-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 24px; margin: 20px 0 0; padding: 0; list-style: none; }
 .spectrum .mv-row.mv-row a { display: block; margin-left: -12px; padding: 8px 12px; border-radius: 12px; color: rgba(var(--hm-ink-rgb), .72); font-size: 14px; line-height: 20px; text-decoration: none; }
 .mv-row b { display: block; color: var(--hm-ink); font-size: 18px; font-weight: 600; line-height: 26px; letter-spacing: -.01em; }
-.mv-row small { margin-left: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
+.mv-row small { margin-left: 8px; font-size: max(13px, var(--small, 13px)); font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
 @media (hover: hover) { .spectrum .mv-row.mv-row a:hover { background: rgba(var(--hm-ink-rgb), .06); } }
 @media (max-width: 1439px) { .mv-row { column-gap: 16px; } .mv-row b { font-size: 16px; } }
 @media (max-width: 1023px) { .mv-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mv-row b { font-size: 18px; } }

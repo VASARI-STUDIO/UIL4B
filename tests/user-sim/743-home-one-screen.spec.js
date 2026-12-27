@@ -7,8 +7,8 @@ import { go, watch, homeSectionsLoaded, toTry } from './helpers.js'
 const SIZES = [[1440, 900], [1366, 657], [1024, 768], [2560, 1300], [768, 1024]]
 const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
 
-async function arrive(browser, { width = 1440, height = 900, reduced = false, url = '/' } = {}) {
-  const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference' })
+async function arrive(browser, { width = 1440, height = 900, reduced = false, url = '/', hasTouch = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch, reducedMotion: reduced ? 'reduce' : 'no-preference' })
   const page = await ctx.newPage()
   watch(page, 'a first-time visitor scrolling the homepage')
   await go(page, url)
@@ -172,5 +172,19 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)
   await page.locator('.mv-dash a', { hasText: 'Contrast' }).click()
   await expect(page).toHaveURL(/contrast/)
+  await ctx.close()
+})
+
+test('a swipe on the font list moves the page', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser, { width: 768, height: 1024, url: '/home#try', hasTouch: true })
+  await page.locator('#ht-n-2').click()
+  await expect(page.locator('#ht-s-2')).toHaveCSS('transform', 'none')
+  await page.evaluate(() => document.activeElement.blur())
+  const box = await page.locator('#ht-s-2 .ht-fn-list').boundingBox()
+  const from = await page.evaluate(() => scrollY)
+  const cdp = await ctx.newCDPSession(page)
+  // Mutation: keep `overscroll-behavior: contain` on the list while it cannot scroll itself.
+  await cdp.send('Input.synthesizeScrollGesture', { x: box.x + 200, y: box.y + 200, yDistance: -300, gestureSourceType: 'touch' })
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 100)
   await ctx.close()
 })

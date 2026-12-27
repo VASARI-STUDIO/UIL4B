@@ -16,7 +16,7 @@ import '../../../styles/pages/home-move.css'
 // BOOKMARKS TO DASHBOARD TO TOOLS, AS ONE MOVE (#bookmarks and #try, from 768px up).
 //
 // There is one screen from start to end. The bookmark names run into it as a small app card, it grows into
-// the dashboard, then slides aside while its Palette tile opens, and it opens each of the four tools in
+// the dashboard, then slides aside as Palette opens over it, and it opens each of the four tools in
 // turn beside one short list. The scroll plays it, both ways (moveModel.js, useMove.js). The tools are the
 // real ones, so whichever shows can be used.
 //
@@ -40,7 +40,7 @@ function Dashboard() {
       <h3 className="mv-dh">Your workspace</h3>
       <ul role="list" className="mv-tiles">
         {TILES.map((id) => (
-          <li key={id}><Link to={route(id)}><span className="mv-pic" data-opens={id === 'palette' || undefined}><ToolArt id={id} /></span>{LIVE_TOOLS.find((t) => t.id === id).label}</Link></li>
+          <li key={id}><Link to={route(id)}><span className="mv-pic"><ToolArt id={id} /></span>{LIVE_TOOLS.find((t) => t.id === id).label}</Link></li>
         ))}
         <li><Link to="/tools"><span className="mv-pic"><ToolArt id="all" /></span>All tools</Link></li>
       </ul>
@@ -77,10 +77,12 @@ function Move() {
   const go = (e, run) => { e.preventDefault(); run() }
   const tab = (e, end) => e.key === 'Tab' && !e.altKey && !e.ctrlKey && (end === undefined || stops(e.currentTarget).at(e.shiftKey ? 0 : -1) === e.target)
   const cardKey = (e) => { if (tab(e, true) && !e.shiftKey) go(e, () => { jumpTo(-1); land('mv-dash', 0) }) }
+  const dashKey = (e) => { if (tab(e, true) && e.shiftKey) go(e, () => { jumpTo(-2); land('mv-card', -1) }) }
+  const back = (e, i) => go(e, () => { jumpTo(i); land(i < 0 ? 'mv-dash' : `ht-s-${i}`, -1) })
   const nameKey = (e, i) => {
     if (!tab(e)) return
     if (!e.shiftKey) go(e, () => { jumpTo(i); land(`ht-s-${i}`, 0) })
-    else if (i === 0) go(e, () => { jumpTo(-1); land('mv-dash', -1) })
+    else back(e, i - 1)
   }
   const toolKey = (e, i) => {
     if (e.key === 'Escape') go(e, () => document.getElementById(`ht-n-${i}`)?.focus())
@@ -88,12 +90,21 @@ function Move() {
     else if (tab(e, true)) go(e, () => (e.shiftKey ? document.getElementById(`ht-n-${i}`) : document.getElementById(`ht-n-${i + 1}`) || document.querySelector('#try-index a'))?.focus())
   }
 
+  // The first link after the section steps back into the last tool.
+  const fromBelow = useRef(null)
+  useEffect(() => { fromBelow.current = (e) => { if (tab(e) && e.shiftKey && e.target === document.querySelector('#try-index a')) back(e, count - 1) } })
+  useEffect(() => {
+    const on = (e) => fromBelow.current(e)
+    document.addEventListener('keydown', on)
+    return () => document.removeEventListener('keydown', on)
+  }, [])
+
   const screen = ({ card, take }) => (
     <>
       <h2 id="try-h" ref={part('hello')} className="mv-hello" tabIndex={-1}>Say hello to UI L4B.</h2>
       <div ref={part('screen')} className="mv-screen">
-        <div ref={part('dash')} id="mv-dash" className="mv-dash" inert={phase !== 'dash'} role="group" aria-label="The dashboard"><Dashboard /></div>
-        <div ref={part('card')} className="mv-card" inert={phase !== 'names'} onPointerEnter={take} onKeyDown={cardKey} onFocus={(e) => { take(); if (shows(e)) toNames() }}>{card}</div>
+        <div ref={part('dash')} id="mv-dash" className="mv-dash" inert={phase !== 'dash'} onKeyDown={dashKey} role="group" aria-label="The dashboard"><Dashboard /></div>
+        <div ref={part('card')} id="mv-card" className="mv-card" inert={phase !== 'names'} onPointerEnter={take} onKeyDown={cardKey} onFocus={(e) => { take(); if (shows(e)) toNames() }}>{card}</div>
         <div ref={part('pane')} className="mv-pane ht">
           {TRY_TOOLS.map((t, i) => (
             <article

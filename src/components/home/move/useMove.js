@@ -27,7 +27,7 @@ export function useMove({ track, reduced, count }) {
   const draw = useCallback(() => {
     const p = parts.current
     if (!plan.current || !track) return
-    const { at: spots, tile, zoom, hello, fit } = plan.current
+    const { at: spots, zoom, hello, fit } = plan.current
     const goal = settled(scrolled() / zoom, count)
     const r = run.current
     cancelAnimationFrame(r.id)
@@ -43,7 +43,7 @@ export function useMove({ track, reduced, count }) {
     if (y !== goal && !reduced) r.id = requestAnimationFrame(() => play.current())
     if (y === last.current) return
     last.current = y
-    const f = frameAt(y, spots, tile, count)
+    const f = frameAt(y, spots, count)
     const { box, pane } = f
     p.screen.style.cssText = `transform:translate(${box.x}px,${box.y}px);width:${box.w}px;height:${box.h}px`
     p.bar.style.transform = `scale(${f.bar})`
@@ -52,8 +52,8 @@ export function useMove({ track, reduced, count }) {
     p.card.style.visibility = f.card ? 'visible' : 'hidden'
     p.dash.style.transform = `scale(${f.dashScale * fit})`
     p.dash.style.opacity = f.dash
-    p.dash.style.visibility = f.slide < 1 ? 'visible' : 'hidden'
-    p.pane.style.cssText = `transform:translate(${pane.x}px,${pane.y}px) scale(${pane.scale});width:${pane.w}px;height:${pane.h}px;border-radius:${pane.r}px;opacity:${pane.show};visibility:${pane.show ? 'visible' : 'hidden'}`
+    p.dash.style.visibility = pane.show ? 'hidden' : 'visible'
+    p.pane.style.cssText = `transform:translateY(${pane.y}px) scale(${pane.scale});width:${pane.w}px;height:${pane.h}px;opacity:${pane.show};visibility:${pane.show ? 'visible' : 'hidden'}`
     f.turns.forEach((t, i) => {
       const el = p.tools[i]
       const next = f.turns[i + 1] ?? 0
@@ -95,24 +95,21 @@ export function useMove({ track, reduced, count }) {
       let fit = 1
       for (; fit > 0.6; fit -= 0.04) {
         p.dash.style.width = `${dw / fit}px`
+        p.dash.style.setProperty('--small', `${Math.ceil(12 / fit * 2) / 2}px`)
         if (p.dash.offsetHeight * fit <= room - above - 24 - HEAD) break
       }
       const at = places({ width, room, top, above, card: { w: p.card.offsetWidth, h: p.card.offsetHeight }, stageH: stage.offsetHeight, dashH: p.dash.offsetHeight * fit, wide })
-      const pic = p.dash.querySelector('[data-opens]')
-      let x = 0
-      let y = 0
-      for (let el = pic; el && el !== p.dash; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop }
       const hw = p.hello.offsetWidth
       const from = { x: (width - hw) / 2, y: (at.above - p.hello.offsetHeight) / 2 + 4 - top }
       // Beside the tools the heading steps back and the tool on show is the large line.
-      const scale = wide ? .6 : 1
+      const scale = wide ? .75 : 1
       const hh = p.hello.offsetHeight * scale
       const to = wide ? { x: 0, y: at.tool.y + Math.max(8, (at.tool.h - hh - 32 - p.side.offsetHeight) / 2) } : { x: from.x, y: 24 - top }
       // Upright, the words stand midway between the bar and the screen.
       if (!wide) to.y += Math.max(0, (at.tool.y - to.y - hh - 16 - p.side.offsetHeight - 24) * .35)
       const sideY = to.y + hh + (wide ? 32 : 16)
       p.side.style.top = `${sideY}px`
-      plan.current = { at, tile: { x: x * fit, y: y * fit, w: pic.offsetWidth * fit, h: pic.offsetHeight * fit }, zoom, fit, hello: { from, to, scale } }
+      plan.current = { at, zoom, fit, hello: { from, to, scale } }
       last.current = null
       run.current.snap = true
       draw()
@@ -156,5 +153,5 @@ export function useMove({ track, reduced, count }) {
   }, [])
 
   useEffect(() => { if (track) draw() }, [track, draw])
-  return { ...state, part, scrollTo, toTool: (i) => scrollTo(toolAt(i)), jumpTo: (i) => jump(i < 0 ? DASH_AT : toolAt(i)), toNames: () => scrollTo(0, true) }
+  return { ...state, part, scrollTo, toTool: (i) => scrollTo(toolAt(i)), jumpTo: (i) => jump(i < -1 ? 0 : i < 0 ? DASH_AT : toolAt(i)), toNames: () => scrollTo(0, true) }
 }

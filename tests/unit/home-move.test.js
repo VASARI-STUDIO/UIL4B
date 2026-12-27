@@ -8,13 +8,12 @@ const WINDOWS = [
   { width: 1376, room: 780, top: 90, card: { w: 360, h: 420 }, stageH: 640, dashH: 640, wide: true },
   { width: 704, room: 900, top: 90, card: { w: 360, h: 420 }, stageH: 700, dashH: 640, wide: false },
 ]
-const TILE = { x: 40, y: 120, w: 150, h: 110 }
 const END = travelFor(COUNT)
 const inside = (box, w) => box.x >= -0.5 && box.x + box.w <= w.width + 0.5 && box.y + w.top >= -0.5 && box.y + w.top + box.h <= w.room + 0.5
 
 for (const w of WINDOWS) {
   const spots = places(w)
-  const at = (y) => frameAt(y, spots, TILE, COUNT)
+  const at = (y) => frameAt(y, spots, COUNT)
 
   test(`${w.width} wide: the screen never jumps, leaves the window or goes blank`, () => {
     let last = at(0)
@@ -36,7 +35,7 @@ for (const w of WINDOWS) {
       assert.equal(f.at, i)
       assert.deepEqual(f.turns, Array.from({ length: COUNT }, (_, j) => (j <= i ? 1 : 0)))
       assert.equal(f.side, 1)
-      assert.deepEqual([f.pane.x, f.pane.r], [0, 0])
+      assert.deepEqual([f.pane.show, f.dash], [1, 0])
     }
     const seen = []
     for (let y = 0; y <= END; y += 4) { const f = at(y); if (f.phase === 'tools' && seen.at(-1) !== f.at) seen.push(f.at) }
@@ -60,7 +59,7 @@ test('with reduced motion every scroll position is a whole rest, in order', () =
     assert.ok(s >= last, `the steps go backwards at ${y}px`)
     last = s
     rests.add(s)
-    const f = frameAt(s, spots, TILE, COUNT)
+    const f = frameAt(s, spots, COUNT)
     assert.ok(f.turns.every((t) => t === 0 || t === 1) && [0, 1].includes(f.slide) && [0, 1].includes(f.grow), `half a move at ${y}px`)
   }
   assert.deepEqual([...rests], [0, DASH_AT, toolAt(0), toolAt(1), toolAt(2), toolAt(3)])
