@@ -25,7 +25,8 @@ for (const w of WINDOWS) {
       assert.ok(!(f.card > 0 && f.dash > 0), `the card and the dashboard show through each other at ${y}px`)
       // Mutation: open Palette before the dashboard has reached its place.
       if (f.slide > 0 && f.slide < 1) assert.deepEqual([f.dash, f.pane.show], [1, 0], `the dashboard does not travel whole at ${y}px`)
-      assert.ok(!(f.dash > 0 && f.pane.show > 0), `the dashboard and Palette show through each other at ${y}px`)
+      // Mutation: bring Palette in after the dashboard has gone, or the two in together.
+      if (f.slide === 1) assert.ok(f.dash + f.pane.show > 0.2 && f.dash * f.pane.show < 0.1, `the screen is empty or doubled at ${y}px: ${f.dash} ${f.pane.show}`)
       assert.ok(f.side === 0 || f.bye === 0, `both headings' words are up at ${y}px`)
       last = f
     }

@@ -84,12 +84,12 @@ export function frameAt(y, { start, dash, tool, k }, count) {
     const h = Math.min(mix(dash.h, tool.h, slide), HEAD * mix(1, k, slide) + (dash.h - HEAD) * w / dash.w)
     // It goes aside first and moves down after, so the heading beside it is never covered.
     const down = ease(clamp((slide - 0.6) / 0.4))
-    const tall = ease(clamp((open - 0.1) / 0.5))
+    const tall = ease(clamp(open / 0.52))
     Object.assign(box, { x: mix(dash.x, tool.x, slide), y: mix(dash.y, mix(tool.y + (tool.h - h) / 2, tool.y, tall), down), w, h: mix(h, tool.h, tall) })
   }
   const s = box.w / dash.w
-  // Palette is laid out once, at its last size, and shows when the screen has that size.
-  const pane = { y: HEAD * k, scale: k, w: tool.w / k, h: TOOL_H, show: clamp((open - 0.55) / 0.3) }
+  // Palette is laid out once, at its last size, and comes up as the last of the dashboard goes, so the screen is never empty.
+  const pane = { y: HEAD * k, scale: k, w: tool.w / k, h: TOOL_H, show: clamp((open - 0.4) / 0.34) }
   const turns = Array.from({ length: count }, (_, i) => (i ? ease(part(y, [turnAt(i), turnAt(i) + TURN])) : 1))
   let at = 0
   turns.forEach((t, i) => { if (t >= 0.5) at = i })
@@ -103,7 +103,7 @@ export function frameAt(y, { start, dash, tool, k }, count) {
     dashScale: s,
     // One is gone before the other comes, so the two are never seen through each other.
     card: 1 - clamp(grow / 0.12),
-    dash: Math.min(clamp((grow - 0.12) / 0.2), 1 - clamp(open / 0.35)),
+    dash: Math.min(clamp((grow - 0.12) / 0.2), 1 - clamp((open - 0.14) / 0.42)),
     bye: 1 - clamp((grow - 0.05) / 0.35),
     hello: clamp((grow - 0.45) / 0.4),
     // The heading goes across above the screen, then down beside it once the way is clear.
