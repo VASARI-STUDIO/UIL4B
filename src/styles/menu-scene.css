@@ -1,0 +1,160 @@
+/* The pictures beside the header's menu rows (MenuScene.jsx). Loaded with them, never before first paint.
+   Sizes are in cqi, a hundredth of the stage's width, so a piece keeps its shape from a small laptop to a wide screen. */
+@font-face{font-family:'MS Fraunces';font-weight:400 700;font-display:swap;src:url('/fonts/fraunces/fraunces-400-700.woff2') format('woff2')}
+@font-face{font-family:'MS Outfit';font-weight:100 900;font-display:swap;src:url('/fonts/outfit-latin.woff2') format('woff2')}
+@font-face{font-family:'MS Manrope';font-weight:200 800;font-display:swap;src:url('/fonts/manrope-latin.woff2') format('woff2')}
+@font-face{font-family:'MS Young Serif';font-weight:400;font-display:swap;src:url('/fonts/young-serif/young-serif-400.woff2') format('woff2')}
+@font-face{font-family:'MS Big Shoulders';font-weight:100 900;font-display:swap;src:url('/fonts/big-shoulders-display-latin.woff2') format('woff2')}
+.mx-stage{container:ms/inline-size}
+/* The new picture fades in over the last whole one, which stays beneath it (data-under). Two half-faded pictures
+   would let the ground through and flash. */
+.ms{position:absolute;inset:0;display:grid;align-items:center;padding:24px;background:var(--ms-ground);opacity:0;visibility:hidden;font:400 14px/20px var(--font);color:var(--t0)}
+.ms[data-under]{opacity:1;visibility:visible}
+.ms[data-on]{z-index:1;opacity:1;visibility:visible}
+.ms[data-fading]{animation:ms-in 150ms cubic-bezier(.4,0,.2,1) both}
+@keyframes ms-in{from{opacity:0}}
+.ms :is(ul,dl,figure,p,h4,dd){margin:0;padding:0;list-style:none}
+.ms code{font:400 13px/18px var(--mono)}
+.ms b{font-weight:600}
+.ms i{font-style:normal}
+.ms svg{display:block;flex:none}
+.ms img{display:block;width:100%;object-fit:cover}
+/* A white sheet of the tool's own page, standing on the stage. */
+.ms-card,.ms-pick,.ms-scale,.ms-semantic,.ms-ratio,.ms-model{background:var(--card);border-radius:14px;box-shadow:0 0 0 1px color-mix(in srgb,var(--t0) 8%,transparent),0 6px 20px rgba(15,15,16,.06);overflow:hidden}
+[data-theme="dark"] .mx-stage :is(.ms-card,.ms-pick,.ms-scale,.ms-semantic,.ms-ratio,.ms-model){background:color-mix(in srgb,var(--t0) 5%,var(--card));box-shadow:0 0 0 1px color-mix(in srgb,var(--t0) 10%,transparent)}
+/* Palette and Tint fill the stage, as they fill their pages. */
+.ms:is([data-scene="palette"],[data-scene="tint"]){padding:0;align-items:stretch}
+.ms-bands{display:grid;grid-auto-rows:1fr}
+.ms-bands>div{display:grid;grid-template-columns:1fr auto;align-content:center;padding:0 24px}
+.ms-bands b{font-size:17px;line-height:22px}
+.ms-bands code{grid-column:1}
+.ms-bands span{grid-area:1/2/3/3;align-self:center;font-variant-numeric:tabular-nums;font-weight:500}
+.ms-tint{display:grid;grid-template-columns:repeat(5,1fr) 2.7fr repeat(5,1fr)}
+.ms-tint>div{position:relative;padding:14px 0;text-align:center;font-size:12px}
+.ms-tint>div>b{font-size:12px;letter-spacing:-.01em}
+@container ms (max-width:379px){.ms-tint>div>b{font-size:11px;letter-spacing:-.03em}.ms-tint{grid-template-columns:repeat(5,1fr) 2.2fr repeat(5,1fr)}}
+.ms-tint>div>i{position:absolute;inset-inline:0;height:1.5px;background:currentColor;opacity:.9}
+.ms-tint>[data-yours]>b{font-size:20px;letter-spacing:0}
+.ms-tint span{position:absolute;inset:auto 0 18px;font-size:13px;font-weight:500}
+.ms-tint span code{display:block;font-size:16px;line-height:24px}
+@container ms (max-width:379px){.ms-tint span{font-size:12px}.ms-tint span code{font-size:12px;line-height:18px}}
+.ms-gradient .ms-fill{height:46cqi}
+.ms-files img{height:50cqi}
+.ms-track{position:relative;height:12px;margin:22px 26px 8px;border-radius:9px}
+.ms-track i{position:absolute;top:50%;width:22px;height:22px;translate:-50% -50%;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(15,15,16,.24),0 1px 4px rgba(15,15,16,.2)}
+.ms-gradient ul{padding:8px 20px 14px}
+.ms-gradient li{display:flex;align-items:center;gap:12px;min-height:34px}
+.ms-gradient li i{width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t0) 14%,transparent)}
+.ms-gradient li span{margin-left:auto;color:var(--t2);font-variant-numeric:tabular-nums}
+.ms-contrast>div{background:#F4F1EA;color:#2F6F5E;padding:18px 24px 20px}
+.ms-contrast strong{display:block;font-size:34cqi;line-height:1;font-weight:700;letter-spacing:-.05em}
+.ms-contrast small{font-size:.42em;letter-spacing:-.02em}
+.ms-contrast p{font-size:18px;line-height:24px;margin-top:8px}
+.ms-contrast ul{padding:8px 24px}
+.ms-contrast li{display:grid;grid-template-columns:1fr auto 58px;align-items:center;gap:16px;min-height:38px}
+.ms-contrast li b{font-weight:500}
+.ms-contrast li span{color:var(--t2)}
+.ms-contrast em{display:flex;align-items:center;gap:6px;font-style:normal;font-weight:500;color:var(--t2)}
+.ms-contrast em[data-ok]{color:var(--t0)}
+.ms-states{display:grid;grid-template-columns:1fr 1fr}
+.ms-states>div{padding:14px 18px 12px;min-height:24cqi;display:flex;flex-direction:column;justify-content:space-between;color:#000}
+.ms-states b{font-size:16px}
+.ms-states span{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.ms-semantic p{display:flex;gap:12px;margin:12px;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--tone) 14%,transparent)}
+.ms-semantic p+p{margin-top:-4px}
+.ms-semantic p[data-tone=good]{--tone:#22C55E}
+.ms-semantic p[data-tone=bad]{--tone:#EF4444}
+.ms-semantic p b{display:block}
+.ms-pick{display:flex;flex-direction:column;padding:16px}
+.ms-search{display:flex;align-items:center;gap:10px;height:38px;padding:0 14px;border-radius:99px;background:color-mix(in srgb,var(--t0) 5%,transparent);color:var(--t2)}
+.ms-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0}
+.ms-grid i{display:grid;place-items:center;height:clamp(50px,14.5cqi,64px);border-radius:12px}
+.ms-grid i[data-on]{box-shadow:0 0 0 2px var(--t0)}
+.ms-emoji .ms-grid i{font-size:27px;line-height:1}
+.ms-bar{display:flex;align-items:center;gap:8px;padding-left:4px}
+.ms-bar b{margin-right:auto}
+.ms-bar code{color:var(--t2);margin-right:8px}
+.ms-emoji .ms-bar b{margin-right:0}.ms-emoji .ms-bar code{margin-right:auto}
+.ms-bar span{display:flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:99px;font-weight:500;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t0) 24%,transparent)}
+.ms-faces{align-self:center}
+.ms-faces li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 4px;border-top:1px solid color-mix(in srgb,var(--t0) 10%,transparent)}
+.ms-faces li:first-child{border-top:0}
+.ms-faces b{font-size:clamp(34px,10.4cqi,46px);line-height:1.2;letter-spacing:-.015em;white-space:nowrap}
+.ms-faces span{color:var(--t2);font-size:13px;white-space:nowrap}
+.ms-pair{padding:28px 26px 18px}
+.ms-pair h4{font:600 clamp(40px,12.4cqi,56px)/1.06 'MS Fraunces',serif;letter-spacing:-.02em;text-wrap:balance}
+.ms-pair p{margin:18px 0 20px;font:500 clamp(15px,3.7cqi,17px)/1.55 'MS Manrope',sans-serif}
+.ms-pair dl{display:grid;grid-template-columns:1fr 1fr;padding-top:14px;border-top:1px solid color-mix(in srgb,var(--t0) 10%,transparent)}
+.ms-pair dt{font-size:13px;color:var(--t2)}
+.ms-pair dd{font-size:18px;line-height:26px}
+/* These two fill the height they are given. */
+.ms:is([data-scene="font-pair"],[data-scene="type-scale"]){align-items:stretch}
+.ms:is([data-scene="font-pair"],[data-scene="type-scale"])>*{display:flex;flex-direction:column}
+.ms-pair dl{margin-top:auto}
+.ms-scale ul{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding-top:10px}
+.ms-scale{padding:18px 22px 20px}
+.ms-scale p{display:flex;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid color-mix(in srgb,var(--t0) 10%,transparent)}
+.ms-scale p span{color:var(--t2);font-variant-numeric:tabular-nums}
+.ms-scale li{display:grid;grid-template-columns:44px 1fr;align-items:baseline;margin-top:10px}
+.ms-scale code{color:var(--t2)}
+.ms-scale li b{line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
+.ms-files ul{padding:12px 20px 14px}
+.ms-files li{display:grid;grid-template-columns:44px 1fr 52px;align-items:center;gap:12px;min-height:34px}
+.ms-files li>i{height:8px;border-radius:9px;background:color-mix(in srgb,var(--t0) 8%,transparent)}
+.ms-files u{display:block;height:100%;border-radius:inherit;background:var(--t0)}
+.ms-files span{text-align:right;font-variant-numeric:tabular-nums}
+.ms-crop{position:relative;margin:16px 16px 0;border-radius:8px;overflow:hidden}
+.ms-crop i{position:absolute;inset:50% 0 auto;aspect-ratio:16/9;transform:translateY(-50%);outline:200px solid rgba(12,12,14,.58);box-shadow:inset 0 0 0 1.5px #fff}
+.ms-ratio p{display:flex;align-items:baseline;justify-content:space-between;padding:14px 18px 0}
+.ms-ratio strong{font-size:26px;line-height:32px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ms-ratio p span{color:var(--t2)}
+.ms-ratio ul{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:10px 12px 14px}
+.ms-ratio li{display:grid;grid-template-rows:30px auto;place-items:center;gap:6px;padding:9px 0 6px;border-radius:10px;font-size:13px;font-weight:500}
+.ms-ratio li i{border:1.5px solid currentColor;border-radius:3px}
+.ms-ratio li[data-on]{background:color-mix(in srgb,var(--t0) 8%,transparent)}
+.ms-model svg{width:auto;height:58cqi;margin:16px auto 4px}
+.ms-model p{display:flex;justify-content:space-between;padding:10px 20px 0}
+.ms-model p span{color:var(--t2)}
+.ms-model ul{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 20px 20px}
+.ms-model li{height:36px;display:grid;place-items:center;border-radius:99px;font-weight:500;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t0) 22%,transparent)}
+.ms-model li[data-on]{box-shadow:inset 0 0 0 2px var(--t0)}
+.ms-alt img{height:54cqi}
+.ms-alt>div{padding:16px 20px 18px}
+.ms-alt p{margin:4px 0 8px;font-size:16px;line-height:24px}
+.ms-alt span{color:var(--t2);font-size:13px}
+.ms-sets{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ms-sets figure>div{display:grid;height:clamp(116px,33cqi,150px);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t0) 10%,transparent)}
+.ms-sets figcaption{margin-top:8px;font-weight:500}
+.ms-made{grid-template-columns:1fr 1fr}
+.ms-made img{aspect-ratio:16/9;border-radius:10px;height:auto}
+.ms-made figure:first-child{grid-column:1/-1}
+/* The Tools panel is one height at every width, so its pictures are too: each fills the stage, whatever its width. */
+.mx-panel[data-menu="create"] .ms-gradient .ms-fill{height:265px}
+.mx-panel[data-menu="create"] .ms-files img{height:285px}
+.mx-panel[data-menu="create"] .ms-contrast>div{padding-block:48px 40px}
+.mx-panel[data-menu="create"] .ms-contrast strong{font-size:min(38cqi,148px)}
+.mx-panel[data-menu="create"] .ms-contrast li{min-height:46px}
+.mx-panel[data-menu="create"] .ms-states>div{min-height:130px}
+.mx-panel[data-menu="create"] .ms-alt img{height:262px}
+.mx-panel[data-menu="create"] .ms-model svg{height:290px}
+.mx-panel[data-menu="create"] .ms-crop img{height:246px}
+.mx-panel[data-menu="create"] .ms-pick .ms-grid i{height:66px}
+.mx-panel[data-menu="create"] .ms-faces li{min-height:80px}
+/* Discover's list is five rows, so its pictures are cut to a wider, lower stage. */
+[data-menu="discover"] .ms{padding-block:18px}
+[data-menu="discover"] .ms-sets figure>div{height:clamp(96px,23cqi,106px)}
+[data-menu="discover"] .ms-sets{gap:14px 16px}
+[data-menu="discover"] .ms-sets figcaption{margin-top:6px}
+[data-menu="discover"] .ms-faces li:last-child{display:none}
+[data-menu="discover"] .ms-pick{padding:14px}
+[data-menu="discover"] .ms-grid{margin:8px 0}
+[data-menu="discover"] .ms-grid i{height:46px}
+[data-menu="discover"] .ms-grid i:nth-child(n+13){display:none}
+[data-menu="discover"] .ms-made figure+figure{display:none}
+[data-menu="discover"] .ms-made figcaption{margin-top:10px}
+html[data-reduced-motion="true"] .ms[data-fading]{animation:none}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .ms[data-fading]{animation:none}}
+@media(forced-colors:active){.ms{forced-color-adjust:none}}
+/* With motion off the app gives everything a hair of a transition, and visibility then steps in one level a frame:
+   the stage would blank and fill in pieces. A picture here is shown whole or not at all. */
+.ms.ms,.ms.ms *{transition-property:none!important}

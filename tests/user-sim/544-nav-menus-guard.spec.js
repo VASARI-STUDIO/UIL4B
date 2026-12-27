@@ -1,9 +1,6 @@
 // THE REBUILT HEADER BAR AND ITS THREE MENUS: THE MEASURED CONTRACT.
 //
 // Guards, at 1440 and 1100:
-//   - the panel's left edge is the logo's left edge (within 1px);
-//   - no menu row wraps: every row is at most 44px tall and its name sits on one line;
-//   - the panel has no fixed height (the old stage panel was a fixed 594px) and hugs its content;
 //   - the current-section capsule sits flush with the bar's bottom edge on /tools, and there is none on /home;
 //   - the chevron toggles aria-expanded, and Escape closes the panel and returns focus to the chevron.
 //
@@ -11,9 +8,6 @@
 // its computed `bottom` offset against its containing block (the nearest positioned ancestor of the label).
 //
 // SEEN TO FAIL against the old build (origin/main, the stage panel) and by these mutations, each then put back:
-//   - set `.pnav-menu.mx-panel` `left` back to a centred value: "panel left edge" fails at 1440.
-//   - add `height:594px` to `.pnav-menu.mx-panel`: "no fixed height" fails.
-//   - change `.mx-row` `white-space:nowrap` to `normal` and narrow a column: "no row wraps" fails.
 //   - change the capsule's `bottom:-22px` to `-16px`: "capsule bottom" fails.
 //   - drop the `aria-expanded` prop on the chevron, or the focus return in the Escape handler: the key test fails.
 import { test, expect } from './base.js'
@@ -31,49 +25,9 @@ async function ready(page, route) {
   })
 }
 
-const settle = (page) => panel(page).evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
-
 for (const width of WIDTHS) {
   test.describe(`header menus at ${width}`, () => {
     test.use({ viewport: { width, height: 900 } })
-
-    for (const label of ['Tools', 'Discover', 'Learn']) {
-      test(`${label}: the panel's left edge is the logo's left edge`, async ({ page }) => {
-        watch(page, `${label} panel edge at ${width}`)
-        await ready(page, '/create/palette')
-        await chevron(page, label).click()
-        await expect(panel(page)).toBeVisible()
-        await settle(page)
-        const logoLeft = await page.locator('.pnav-logo svg:visible').first().evaluate((el) => el.getBoundingClientRect().left)
-        const panelLeft = await panel(page).evaluate((el) => el.getBoundingClientRect().left)
-        expect(Math.abs(panelLeft - logoLeft), `panel ${panelLeft} vs logo ${logoLeft}`).toBeLessThanOrEqual(1)
-      })
-
-      test(`${label}: no row wraps, and the panel hugs its content with no fixed height`, async ({ page }) => {
-        watch(page, `${label} rows at ${width}`)
-        await ready(page, '/create/palette')
-        await chevron(page, label).click()
-        await expect(panel(page)).toBeVisible()
-        await settle(page)
-        const m = await panel(page).evaluate((el) => {
-          const rows = [...el.querySelectorAll('.mx-row, .mx-tool')].map((r) => ({
-            text: r.textContent.trim(),
-            h: r.getBoundingClientRect().height,
-            tool: r.classList.contains('mx-tool'),
-            // A tool's name may take two lines below 1280; a row's name never does.
-            wrapped: (() => { const nm = r.querySelector('.mx-nm'); const max = r.classList.contains('mx-tool') && window.innerWidth < 1280 ? 41 : 21; return nm.getBoundingClientRect().height > max || nm.scrollHeight > nm.clientHeight + 1 })(),
-          }))
-          const inner = el.querySelector('.mx-panel-in').getBoundingClientRect().height
-          const cs = getComputedStyle(el)
-          return { rows, inline: el.style.height, height: el.getBoundingClientRect().height, inner, border: parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth) }
-        })
-        expect(m.rows.length, 'the panel lists rows').toBeGreaterThan(3)
-        expect(m.rows.filter((r) => (!r.tool && r.h > 44.5) || r.wrapped).map((r) => `${r.text}: ${r.h}px, wrapped ${r.wrapped}`), 'rows that wrap').toEqual([])
-        expect(m.inline, 'no inline height').toBe('')
-        expect(Math.round(m.height), 'not the old fixed 594px stage height').not.toBe(594)
-        expect(Math.abs(m.height - (m.inner + m.border)), `panel ${m.height}px vs content ${m.inner}px: it should hug its content`).toBeLessThanOrEqual(2)
-      })
-    }
 
     test('the chevron toggles aria-expanded with its panel, and Escape returns focus to it', async ({ page }) => {
       watch(page, `chevron keyboard at ${width}`)

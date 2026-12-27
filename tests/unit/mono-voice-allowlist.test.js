@@ -88,6 +88,9 @@ const ALLOWED = {
     '.uis-role-map dd': 'token',
     '.uis-seed-hex': 'hex',
   },
+  'menu-scene.css': {
+    '.ms code': 'hex',
+  },
   'nav-bar.css': {
     '.pnav-find-kbd': 'kbd',
     '.sw-shut kbd': 'kbd',

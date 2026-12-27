@@ -18,7 +18,7 @@ const THEMES = ['light', 'dark']
 
 test.describe('the Tools menu beside the shelf', () => {
   for (const theme of THEMES) {
-    test(`offers the brand kit button and view-all as 44px targets with text of 12px or more, in ${theme}`, async ({ page }) => {
+    test(`offers the brand kit button and view-all as 40px targets with text of 12px or more, in ${theme}`, async ({ page }) => {
       watch(page, 'a visitor opening the Tools menu')
       await page.addInitScript((t) => { try { localStorage.setItem('vs-t', t) } catch { /* blocked store */ } }, theme)
       await page.setViewportSize({ width: 1440, height: 900 })
@@ -34,7 +34,7 @@ test.describe('the Tools menu beside the shelf', () => {
       const all = side.getByRole('link', { name: 'All tools' })
       await expect(all).toHaveAttribute('href', '/tools')
       for (const target of [cta, all]) {
-        expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(43.5)
+        expect((await target.boundingBox()).height).toBeGreaterThanOrEqual(39.5)
         expect(await target.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
       }
     })

@@ -71,7 +71,7 @@ test('Create opened with ArrowDown then Tab at once: rows once each, then the pr
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done)))))
 
   // Keep tabbing from wherever focus is now. The late callback must not have moved it.
-  const rowIds = await page.locator('#pnav-mega .mx-tool[data-row-id]').evaluateAll((els) => els.map((el) => `row:${el.getAttribute('data-row-id')}`))
+  const rowIds = await page.locator('#pnav-mega .mx-row[data-row-id]').evaluateAll((els) => els.map((el) => `row:${el.getAttribute('data-row-id')}`))
   const footLabels = await page.locator('#pnav-mega .mx-side a').evaluateAll((els) => els.map((el) => `foot:${(el.textContent || '').trim()}`))
   expect(rowIds.length, 'the Tools shelf lists its tools').toBeGreaterThan(8)
   expect(footLabels.length, 'the view-all link is beside the shelf').toBeGreaterThan(0)

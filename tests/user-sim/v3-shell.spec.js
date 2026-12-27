@@ -88,7 +88,7 @@ test.describe('desktop bar at 1440', () => {
       await trigger.click()
       await expect(trigger).toHaveAttribute('aria-expanded', 'true')
       await expect(page.locator('#pnav-mega')).toBeVisible()
-      expect(await page.locator('#pnav-mega .mx-row, #pnav-mega .mx-tool').count()).toBeGreaterThan(2)
+      expect(await page.locator('#pnav-mega .mx-row, #pnav-mega .mx-row').count()).toBeGreaterThan(2)
       await page.keyboard.press('Escape')
       await expect(page.locator('#pnav-mega')).toBeHidden()
       await expect(trigger).toBeFocused()
