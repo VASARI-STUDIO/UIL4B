@@ -14,9 +14,9 @@
 :is(.mx-panel,.mx-sheet) .mx-col{width:236px;min-width:0}
 [data-menu="discover"] .mx-col{width:288px}
 [data-menu="learn"] .mx-cols{flex-direction:column}
-[data-menu="learn"] .mx-fam ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4px}
+[data-menu="learn"] .mx-fam ul{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);column-gap:4px}
 [data-menu="learn"] .mx-fam[data-fam="Guides"] ul{grid-auto-flow:column;grid-template-rows:repeat(4,auto)}
-[data-menu="learn"] .mx-col{width:min(672px,calc(100vw - 50px))}
+[data-menu="learn"] .mx-col{width:min(700px,calc(100vw - 50px))}
 :is(.mx-panel,.mx-sheet) .mx-fam ul{list-style:none;margin:0;padding:0}
 :is(.mx-panel,.mx-sheet) .mx-fam h3{margin:0;padding:6px 14px 4px;letter-spacing:0;text-transform:none;font:500 13px/18px var(--font);color:var(--t2)}
 .mx-fam+.mx-fam h3{padding-top:12px}
