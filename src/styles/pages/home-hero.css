@@ -52,7 +52,7 @@
 .hh-mesh { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 600ms; pointer-events: none; }
 .hh-mesh[data-drawn] { opacity: .94; transition: opacity 600ms 300ms; }
 [data-theme="dark"] .hh-mesh[data-drawn] { opacity: .8; }
-.hh-glow:has(+ .hh-mesh[data-drawn]) { opacity: 0; visibility: hidden; transition: opacity 600ms 300ms, visibility 0s 900ms; }
+.hh-glow:has(+ .hh-mesh[data-drawn]) > span { opacity: 0; visibility: hidden; transition: opacity 600ms 300ms, visibility 0s 900ms; }
 @media (max-width: 767px) { .hh-mesh { display: none; } }
 
 /* ── copy ─────────────────────────────────────────────────────────────────── */

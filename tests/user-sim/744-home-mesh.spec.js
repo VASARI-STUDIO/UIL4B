@@ -50,7 +50,7 @@ test('the colour waits for the demo, over the plain glow', async ({ page }) => {
   await page.waitForTimeout(800)
   // Mutation: take `ready` out of data-drawn in HeroMesh.jsx.
   await expect(mesh(page)).not.toHaveAttribute('data-drawn', 'true')
-  await expect(page.locator('.hh-glow')).toBeVisible()
+  await expect(page.locator('.hh-glow > span')).toBeVisible()
   release()
   await expect(mesh(page)).toHaveAttribute('data-drawn', 'true')
 })
