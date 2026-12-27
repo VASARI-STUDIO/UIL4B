@@ -3,13 +3,21 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-/** Counts what the shader draws. `slow` makes reading a frame back cost `slow` ms. */
+/**
+ * Counts what the shader draws. Reading a frame back is how the page times the card, so it costs nothing
+ * here unless `slow` says how many ms: a test machine with no graphics card would count as a slow one.
+ */
 const countDraws = (page, slow = 0) => page.addInitScript((ms) => {
   window.__draws = 0
   const gl = WebGLRenderingContext.prototype
   const { drawArrays, readPixels } = gl
   gl.drawArrays = function draw(...a) { window.__draws += 1; return drawArrays.apply(this, a) }
-  gl.readPixels = function read(...a) { const t = performance.now(); while (performance.now() - t < ms); return readPixels.apply(this, a) }
+  gl.readPixels = function read(...a) {
+    if (!ms) return undefined
+    const t = performance.now()
+    while (performance.now() - t < ms);
+    return readPixels.apply(this, a)
+  }
 }, slow)
 const drawsIn = async (page, ms) => {
   const from = await page.evaluate(() => window.__draws)
