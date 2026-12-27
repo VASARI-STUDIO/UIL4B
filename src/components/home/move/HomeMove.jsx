@@ -94,10 +94,9 @@ function Move() {
         </div>
       </div>
       <nav ref={part('side')} className="mv-side" aria-label="Tools in this section" data-off={phase !== 'tools' || undefined}>
-        <p className="mv-lead">One screen for the whole job.</p>
-        <ol role="list">
+        <ol role="list" style={{ '--at': at }}>
           {TRY_TOOLS.map((t, i) => (
-            <li key={t.id} data-on={at === i || undefined}>
+            <li key={t.id} data-on={at === i || undefined} style={{ '--i': i, '--past': i > at ? 1 : 0 }}>
               <button
                 type="button"
                 id={`ht-n-${i}`}
@@ -109,15 +108,10 @@ function Move() {
               >
                 {t.name}
               </button>
+              <div className="mv-words" aria-hidden={at !== i || undefined}><p id={`mv-d-${i}`}>{t.lead}</p><p className="mv-next">{t.next}</p></div>
             </li>
           ))}
         </ol>
-        {/* One place for the words, so no name moves as the tools change. */}
-        <div className="mv-slot">
-          {TRY_TOOLS.map((t, i) => (
-            <div key={t.id} className="mv-words" data-on={at === i || undefined} aria-hidden={at !== i || undefined}><p id={`mv-d-${i}`}>{t.lead}</p><p className="mv-next">{t.next}</p></div>
-          ))}
-        </div>
       </nav>
     </>
   )

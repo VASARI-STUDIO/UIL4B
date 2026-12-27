@@ -173,6 +173,7 @@ export default function ConverterTool() {
                 ) : (
                   <>
                     <div className="ht-cv-fig" data-load={loading ? 'true' : 'false'} data-tone={tone}>{figure}</div>
+                    <div className="ht-cv-bars" aria-hidden="true"><i /><i style={{ '--w': loading || !before ? 0 : Math.min(1, outSize / before) }} /></div>
                     <p className="ht-cv-bytes">{loading ? ' ' : `${formatBytes(before)} to ${formatBytes(outSize)}`}</p>
                     {/* Built from the encode itself: the format and quality on screen and the output's pixel size. */}
                     <p className="ht-cv-out ht-cv-line">

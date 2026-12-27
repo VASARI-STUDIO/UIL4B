@@ -44,7 +44,7 @@ export function places({ width, room, top, card, stageH, dashH = Infinity, wide 
   const dash = { x: (width - dw) / 2, y: above - top + Math.max(0, (room - above - 24 - dh) / 2), w: dw, h: dh }
   const full = HEAD + TOOL_H
   const k = Math.min(1, (room - 32) / full)
-  const tw = wide ? width / 2 : Math.min(688, width)
+  const tw = wide ? width * .55 : Math.min(688, width)
   const tool = {
     x: wide ? width - tw : (width - tw) / 2,
     y: (wide ? (room - full * k) / 2 : room - 24 - full * k) - top,

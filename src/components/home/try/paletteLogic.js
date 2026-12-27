@@ -14,7 +14,7 @@ const sign = (v) => (v > 0 ? `+${v}` : String(v))
 export const ADJ = [
   { k: 'h', label: 'Hue', min: -50, max: 50, snaps: [[0, 4]], fmt: (v) => `${v}°`, text: (v) => `Hue ${v} degrees`, note: (v) => (v ? `Hue ${v} degrees.` : 'Hue as built.') },
   { k: 's', label: 'Saturation', min: -100, max: 100, snaps: [[0, 8]], fmt: (v) => `${sign(v)}%`, text: (v) => `Saturation ${v > 0 ? 'plus ' : v < 0 ? 'minus ' : ''}${Math.abs(v)} percent`, note: (v) => (v ? `Saturation ${sign(v)}%.` : 'Saturation as built.') },
-  { k: 'b', label: 'Tone', min: -100, max: 100, snaps: [[0, 8]], fmt: (v) => `${sign(v)}%`, text: (v) => `Tone ${v > 0 ? 'plus ' : v < 0 ? 'minus ' : ''}${Math.abs(v)} percent`, note: (v) => (v ? `Tone ${sign(v)}%.` : 'Tone as built.') },
+  { k: 'b', label: 'Lightness', min: -100, max: 100, snaps: [[0, 8]], fmt: (v) => `${sign(v)}%`, text: (v) => `Lightness ${v > 0 ? 'plus ' : v < 0 ? 'minus ' : ''}${Math.abs(v)} percent`, note: (v) => (v ? `Lightness ${sign(v)}%.` : 'Lightness as built.') },
   { k: 'temp', label: 'Temperature', min: -100, max: 100, snaps: [[-50, 6], [0, 12], [50, 6]], fmt: sign, text: (v) => (v > 0 ? `${v} warmer` : v < 0 ? `${-v} cooler` : '0, as built'), note: (v) => (v > 0 ? `All five, ${v} warmer.` : v < 0 ? `All five, ${-v} cooler.` : 'No change.') },
 ]
 export const TEMP = ADJ[3]

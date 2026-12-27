@@ -36,9 +36,9 @@
 .mv-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
 .mv-pic { display: grid; place-items: center; height: 88px; margin-bottom: 8px; border-radius: 12px; background: rgba(var(--hm-ink-rgb), .06); overflow: hidden; }
 .mv-pic .tool-art { width: min(100%, 124px); }
-.mv .mv-tiles a, .spectrum .mv-row.mv-row a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; }
+.mv .mv-tiles a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; }
 .mv-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
-@media (hover: hover) { .mv-tiles a:hover .mv-pic, .mv-row a:hover .mv-pic { background: rgba(var(--hm-ink-rgb), .1); } }
+@media (hover: hover) { .mv-tiles a:hover .mv-pic { background: rgba(var(--hm-ink-rgb), .1); } }
 
 /* ── the tools ── */
 .mv-pane.ht { position: absolute; z-index: 3; left: 0; top: 0; padding: 0; overflow: hidden; background: var(--hm-frame); transform-origin: 0 0; }
@@ -52,54 +52,57 @@
 .mv-pin .bm-h, .mv-hello { pointer-events: none; }
 .mv-hello { position: absolute; z-index: 1; left: 0; top: 0; width: max-content; margin: 0; font-size: clamp(38px, 38px + (100vw - 1024px) * .0385, 54px); font-weight: 600; line-height: 1.04; letter-spacing: -.04em; white-space: nowrap; }
 .mv-hello:focus, .mv .bm-h:focus { outline: none; }
-.mv-side { position: absolute; z-index: 1; left: 0; width: calc(50% - 72px); max-width: 460px; }
+.mv-hello { transform-origin: 0 0; }
+.mv-side { --row: 48px; --open: 216px; position: absolute; z-index: 1; left: 0; width: calc(45% - 56px); }
 .mv-side[data-off] { pointer-events: none; }
-.mv-lead { margin: 0 0 32px; font-size: 20px; line-height: 28px; color: rgba(var(--hm-ink-rgb), .72); }
-.mv-side ol { position: relative; margin: 0; padding: 0 0 0 28px; list-style: none; }
+/* Every row has its place and only slides to it, so the tool on show can be large and nothing is laid out again. */
+.mv-side ol { position: relative; height: calc(var(--row) * 3 + var(--open)); margin: 0; padding: 0; list-style: none; }
 .mv-side ol::before, .mv-side ol::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; border-radius: 1px; background: rgba(var(--hm-ink-rgb), .14); }
-.mv-side ol::after { background: var(--hm-ink); transform-origin: 0 0; transform: scaleY(calc(.25 + .75 * var(--gone, 0))); }
-.mv-side button { justify-self: start; height: 44px; padding: 0; border: 0; background: none; color: rgba(var(--hm-ink-rgb), .66); font: 500 22px/28px var(--hm-font); letter-spacing: -.015em; cursor: pointer; transition: color 160ms; }
-/* The width of the name once it is bold, so picking one moves nothing. */
-.mv-side button { border-radius: 6px; display: inline-grid; align-content: center; text-align: left; }
-.mv-side button::after { content: attr(data-name); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; }
-.mv-side li[data-on] button { color: var(--hm-ink); font-weight: 600; }
-.mv-slot { display: grid; margin-top: 28px; }
-.mv-words { grid-area: 1 / 1; opacity: 0; transition: opacity 200ms; }
-.mv-words p { margin: 0; font-size: 16px; line-height: 24px; color: rgba(var(--hm-ink-rgb), .8); text-wrap: pretty; }
-.mv-words .mv-next { margin-top: 8px; font-size: 14px; line-height: 21px; color: rgba(var(--hm-ink-rgb), .68); }
-.mv-words[data-on] { opacity: 1; }
-.mv-side button:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; }
+.mv-side ol::after { height: var(--open); background: var(--hm-ink); transform: translateY(calc(var(--at) * var(--row))); transition: transform 320ms var(--ease); }
+.mv-side li { position: absolute; left: 28px; right: 0; top: 0; transform: translateY(calc(var(--i) * var(--row) + var(--past) * (var(--open) - var(--row)))); transition: transform 320ms var(--ease); }
+.mv-side button { display: block; height: 80px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: rgba(var(--hm-ink-rgb), .66); font: 600 clamp(40px, 40px + (100vw - 1024px) * .04, 56px)/80px var(--hm-font); letter-spacing: -.035em; white-space: nowrap; cursor: pointer; transform: scale(.5); transform-origin: 0 24px; margin-top: -12px; transition: transform 320ms var(--ease), color 200ms; }
+.mv-side li[data-on] button { color: var(--hm-ink); transform: translateY(4px); }
+.mv-side button:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -8px; }
+.mv-words { position: absolute; left: 0; right: 0; top: 80px; opacity: 0; transition: opacity 120ms; pointer-events: none; }
+.mv-side li[data-on] .mv-words { opacity: 1; transition: opacity 240ms 120ms; }
+.mv-words p { margin: 0; max-width: 30em; font-size: 20px; line-height: 28px; color: var(--hm-ink); text-wrap: pretty; }
+.mv-words .mv-next { margin-top: 10px; font-size: 16px; line-height: 24px; color: rgba(var(--hm-ink-rgb), .72); }
+@media (max-width: 1199px) { .mv-words p { font-size: 18px; line-height: 26px; } .mv-words .mv-next { font-size: 15px; line-height: 22px; } .mv-words { top: 70px; } .mv-side { --open: 236px; } }
 @media (hover: hover) { .mv-side button:hover { color: var(--hm-ink); } }
 
 /* The page's scroll plays the move, so a list inside a tool takes the wheel only while it is in use. */
 .mv-tool:not(:has(.ht-fr :focus)) .ht-fn-list { overflow-y: hidden; }
 
-/* ── the other tools ── */
-.mv-more { box-sizing: border-box; padding: 32px var(--gutter-x) var(--section-y); color: var(--hm-ink); font-family: var(--hm-font); }
-.mv-more > * { max-width: calc(1336px * var(--ws, 1)); margin-inline: auto; }
-.mv-more-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
-.mv-more-h h3 { margin: 0; font-size: 28px; font-weight: 600; line-height: 36px; letter-spacing: -.02em; }
-.spectrum .mv-more-h.mv-more-h a, .spectrum .mv-beta.mv-beta a { color: var(--hm-ink); text-underline-offset: 4px; }
-.mv-more-h a { padding: 10px 0; font-size: 15px; font-weight: 500; }
-.mv-row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 24px 14px; margin-top: 20px; padding: 0; list-style: none; }
-.mv-beta { margin-top: 20px; font-size: 14px; line-height: 20px; color: rgba(var(--hm-ink-rgb), .72); }
-@media (max-width: 1199px) { .mv-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* ── the other tools: their names, quietly ── */
+.mv-more { box-sizing: border-box; padding: 8px var(--gutter-x) 0; margin-bottom: calc(var(--section-y) * -.35); color: var(--hm-ink); font-family: var(--hm-font); }
+.mv-more-in { max-width: calc(1336px * var(--ws, 1)); margin-inline: auto; padding-top: 40px; border-top: 1px solid rgba(var(--hm-ink-rgb), .14); }
+.mv-more-h { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
+.mv-more-h h3 { margin: 0; font-size: 28px; font-weight: 600; line-height: 34px; letter-spacing: -.02em; text-wrap: balance; }
+.spectrum .mv-more-h.mv-more-h a { padding: 10px 0; color: var(--hm-ink); font-size: 16px; font-weight: 500; text-underline-offset: 4px; }
+.mv-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 24px; margin: 20px 0 0; padding: 0; list-style: none; }
+.spectrum .mv-row.mv-row a { display: block; margin-left: -12px; padding: 8px 12px; border-radius: 12px; color: rgba(var(--hm-ink-rgb), .72); font-size: 14px; line-height: 20px; text-decoration: none; }
+.mv-row b { display: block; color: var(--hm-ink); font-size: 18px; font-weight: 600; line-height: 26px; letter-spacing: -.01em; }
+.mv-row small { margin-left: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
+@media (hover: hover) { .spectrum .mv-row.mv-row a:hover { background: rgba(var(--hm-ink-rgb), .06); } }
+@media (max-width: 1439px) { .mv-row { column-gap: 16px; } .mv-row b { font-size: 16px; } }
+@media (max-width: 1023px) { .mv-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mv-row b { font-size: 18px; } }
 
 /* ── upright tablets: the list is a row above the screen ── */
 @media (max-width: 1023px) {
   .mv-hello { font-size: 44px; }
   .mv-dash { padding: 24px; }
   .mv-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .mv-side { left: 50%; width: 100%; max-width: 688px; margin-left: min(-50%, 0px); }
-  .mv-lead { display: none; }
-  .mv-side ol { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 12px 0 0; }
-  .mv-side ol::before, .mv-side ol::after { width: 100%; height: 2px; }
-  .mv-side ol::after { transform: scaleX(calc(.25 + .75 * var(--gone, 0))); }
-  .mv-side button { font-size: 17px; }
-  .mv-slot { margin-top: 8px; }
+  .mv-side { --row: 0px; --open: 116px; left: 50%; width: min(688px, 100%); margin-left: calc(min(688px, 100%) / -2); }
+  .mv-side ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: auto; padding: 8px 0 0; }
+  .mv-side ol::before { width: 100%; height: 2px; }
+  .mv-side ol::after { width: 25%; height: 2px; transform: translateX(calc(var(--at) * 100%)); }
+  .mv-side li { position: static; transform: none; }
+  .mv-side button, .mv-side li[data-on] button { height: 48px; margin: 0; font-size: 22px; line-height: 48px; letter-spacing: -.02em; transform: none; transition: color 200ms; }
+  .mv-words { top: 60px; }
+  .mv-words p { max-width: none; font-size: 19px; line-height: 26px; }
+  .mv-words .mv-next { margin-top: 4px; }
 }
-@media (max-width: 1023px) and (max-height: 979px) { .mv-words .mv-next { display: none; }
-}
+@media (max-width: 1023px) and (max-height: 1010px) { .mv-words .mv-next { display: none; } }
 
 @media (forced-colors: active) { .mv-screen::after { border-color: CanvasText; } }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.mv, .mv *) { animation: none !important; transition: none !important; } }

@@ -11,6 +11,7 @@ import FontTool from './try/FontTool'
 import ConverterTool from './try/ConverterTool'
 import HomeToolIndex from './HomeToolIndex'
 import '../../styles/pages/home-try.css'
+import '../../styles/pages/home-try-tools.css'
 
 // TRY THE TRY_TOOLS. Four tools, each in a fixed 600px frame, so nothing shifts as
 // they load. From 1024px the names column is pinned and the tools scroll past on

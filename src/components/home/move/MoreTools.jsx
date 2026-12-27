@@ -1,29 +1,23 @@
 import { Link } from 'react-router-dom'
 import { numberWord, route } from '../../spectrum/spectrumFacts.js'
-import { createTools } from '../../../data/toolTree.js'
 import { toolGroups } from '../../../data/toolGroups.js'
-import ToolArt from '../../ToolArt.jsx'
+import { TOOL_LINES } from '../../../data/toolLines.js'
 
-// The tools the one screen did not open, as one row of the dashboard's own tiles. Derived, never typed.
-const BETA = createTools().filter((t) => t.beta && !t.soon)
-
+// The tools the one screen did not open: their names, and what each does. Derived, never typed.
 export default function MoreTools({ exclude, total }) {
-  const tools = toolGroups({ exclude }).flatMap((g) => g.tools)
+  const tools = toolGroups({ exclude, includeBeta: true }).flatMap((g) => g.tools)
+  const live = tools.filter((t) => !t.beta).length
   return (
     <section className="mv-more" id="try-index" aria-labelledby="mv-more-h">
-      <div className="mv-more-h">
-        <h3 id="mv-more-h">{`${numberWord(tools.length, { capital: true })} more in the same app.`}</h3>
-        <Link to="/tools">{`See all ${total} tools`}</Link>
+      <div className="mv-more-in">
+        <div className="mv-more-h">
+          <h3 id="mv-more-h">{`${numberWord(live, { capital: true })} more in the same app.`}</h3>
+          <Link to="/tools">{`See all ${total} tools`}</Link>
+        </div>
+        <ul role="list" className="mv-row">
+          {tools.map((t) => <li key={t.id}><Link to={route(t.id)}><b>{t.label}{t.beta && <small>Beta</small>}</b>{TOOL_LINES[t.id]}</Link></li>)}
+        </ul>
       </div>
-      <ul role="list" className="mv-row">
-        {tools.map((t) => <li key={t.id}><Link to={route(t.id)}><span className="mv-pic"><ToolArt id={t.id} /></span>{t.label}</Link></li>)}
-      </ul>
-      {BETA.length > 0 && (
-        <p className="mv-beta">
-          {BETA.map((t, i) => <span key={t.id}>{i > 0 ? ' and ' : ''}<Link to={route(t.id)}>{t.label}</Link></span>)}
-          {BETA.length > 1 ? ' are in beta.' : ' is in beta.'}
-        </p>
-      )}
     </section>
   )
 }

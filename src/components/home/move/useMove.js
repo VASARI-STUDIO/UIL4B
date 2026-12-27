@@ -38,6 +38,7 @@ export function useMove({ track, reduced, count }) {
     p.card.style.visibility = f.card ? 'visible' : 'hidden'
     p.dash.style.transform = `scale(${f.dashScale})`
     p.dash.style.opacity = f.dash
+    p.dash.style.visibility = f.dash && f.slide < 1 ? 'visible' : 'hidden'
     p.pane.style.cssText = `transform:translate(${pane.x}px,${pane.y}px) scale(${pane.scale});width:${pane.w}px;height:${pane.h}px;border-radius:${pane.r}px;opacity:${pane.show};visibility:${pane.show ? 'visible' : 'hidden'}`
     f.turns.forEach((t, i) => {
       const el = p.tools[i]
@@ -48,7 +49,7 @@ export function useMove({ track, reduced, count }) {
     })
     p.bye.style.opacity = f.bye
     p.hello.style.opacity = f.hello
-    p.hello.style.transform = `translate(${hello.from.x + (hello.to.x - hello.from.x) * f.across}px,${hello.from.y + (hello.to.y - hello.from.y) * f.down}px)`
+    p.hello.style.transform = `translate(${hello.from.x + (hello.to.x - hello.from.x) * f.across}px,${hello.from.y + (hello.to.y - hello.from.y) * f.down}px) scale(${1 + (hello.scale - 1) * f.down})`
     p.side.style.opacity = f.side
     p.side.style.transform = `translateY(${(1 - f.side) * 24}px)`
     p.side.style.setProperty('--gone', Math.min(1, Math.max(0, (y - toolAt(0)) / (toolAt(count - 1) - toolAt(0)))))
@@ -77,10 +78,13 @@ export function useMove({ track, reduced, count }) {
       for (let el = pic; el && el !== p.dash; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop }
       const hw = p.hello.offsetWidth
       const from = { x: (width - hw) / 2, y: (at.above - p.hello.offsetHeight) / 2 + 4 - top }
-      const to = wide ? { x: 0, y: at.tool.y + Math.max(8, (at.tool.h - p.hello.offsetHeight - 28 - p.side.offsetHeight) / 2) } : { x: from.x, y: 24 - top }
-      const sideY = to.y + p.hello.offsetHeight + (wide ? 28 : 16)
+      // Beside the tools the heading steps back and the tool on show is the large line.
+      const scale = wide ? .5 : 1
+      const hh = p.hello.offsetHeight * scale
+      const to = wide ? { x: 0, y: at.tool.y + Math.max(8, (at.tool.h - hh - 32 - p.side.offsetHeight) / 2) } : { x: from.x, y: 24 - top }
+      const sideY = to.y + hh + (wide ? 32 : 16)
       p.side.style.top = `${sideY}px`
-      plan.current = { at, tile: { x, y, w: pic.offsetWidth, h: pic.offsetHeight }, zoom, hello: { from, to } }
+      plan.current = { at, tile: { x, y, w: pic.offsetWidth, h: pic.offsetHeight }, zoom, hello: { from, to, scale } }
       last.current = null
       draw()
     }

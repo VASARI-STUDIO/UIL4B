@@ -97,6 +97,9 @@ function keepFocus(f) {
   }
 }
 
+// The letters that tell one face from another.
+const TELL = ['a', 'g', 'R', '&', '1', 'l', 'I', '0', 'O']
+
 export default function FontTool() {
   const root = useRef(null)
   const dead = useRef(false)
@@ -202,6 +205,7 @@ export default function FontTool() {
                     <span className="ht-sr">{`${f}. `}</span>
                     <span className="ht-fn-spec" style={style}>{typed || f}</span>
                     <span className="ht-fn-skel" aria-hidden="true" />
+                    <span className="ht-fn-tell" aria-hidden="true" style={style}>{TELL.map((c) => <i key={c}>{c}</i>)}</span>
                     <span className="ht-fn-meta">
                       {state === 'fail' ? `${f} didn’t load.` : `${kit ? 'In the UI L4B kit · ' : ''}${kind || CATS[c]} · ${n} ${n === 1 ? 'weight' : 'weights'}`}
                       <PhIcon body={CARET} className="ht-fn-caret" />
