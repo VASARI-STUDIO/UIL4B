@@ -30,6 +30,13 @@ const walk = (page, steps = 60) => page.evaluate(async (n) => {
   for (let i = 0; i <= n; i++) {
     scrollTo({ top: from + (run * i) / n, behavior: 'instant' })
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    // Every fourth stop waits for the change under way to finish; the others look at it part-way.
+    const where = () => [...document.querySelectorAll('.mv-screen, .mv-tool')].map((el) => el.style.cssText).join()
+    for (let still = 0, was = where(), t = 0; i % 4 === 0 && still < 4 && t < 240; t++) {
+      await new Promise((r) => requestAnimationFrame(r))
+      still = where() === was ? still + 1 : 0
+      was = where()
+    }
     const now = document.querySelectorAll('.mv-screen')
     const b = now[0].getBoundingClientRect()
     let seen = 1
