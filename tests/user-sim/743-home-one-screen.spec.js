@@ -1,0 +1,155 @@
+import { test, expect } from './base.js'
+import { go, watch, homeSectionsLoaded, toTry } from './helpers.js'
+
+// The homepage's one screen (src/components/home/move): the bookmarks run into it, it grows into the
+// dashboard, moves aside and opens the tools. One element from start to end, played by the page's scroll.
+
+const SIZES = [[1440, 900], [1366, 657], [1024, 768], [2560, 1300], [768, 1024]]
+const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
+
+async function arrive(browser, { width = 1440, height = 900, reduced = false, url = '/' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference' })
+  const page = await ctx.newPage()
+  watch(page, 'a first-time visitor scrolling the homepage')
+  await go(page, url)
+  await homeSectionsLoaded(page)
+  return { ctx, page }
+}
+
+/** Walks the whole held scroll in steps and reads the screen at each. */
+const walk = (page, steps = 60) => page.evaluate(async (n) => {
+  const track = document.querySelector('.mv-track')
+  const pin = document.querySelector('.mv-pin')
+  const screen = document.querySelector('.mv-screen')
+  screen.dataset.same = 'yes'
+  const from = track.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(pin).top)
+  const run = track.offsetHeight - pin.offsetHeight
+  const out = []
+  for (let i = 0; i <= n; i++) {
+    scrollTo({ top: from + (run * i) / n, behavior: 'instant' })
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    const now = document.querySelectorAll('.mv-screen')
+    const b = now[0].getBoundingClientRect()
+    let seen = 1
+    for (let el = now[0]; el; el = el.parentElement) seen = Math.min(seen, Number(getComputedStyle(el).opacity))
+    const inner = ['.mv-card', '.mv-dash', '.mv-pane'].map((s) => { const c = getComputedStyle(document.querySelector(s)); return c.visibility === 'visible' ? Number(c.opacity) : 0 })
+    out.push({
+      i, count: now.length, same: now[0].dataset.same, seen, inner: Math.max(...inner),
+      box: [b.left, b.top, b.right, b.bottom], wide: document.documentElement.scrollWidth - innerWidth,
+      current: [...document.querySelectorAll('.mv-side button')].findIndex((el) => el.getAttribute('aria-current')),
+      live: [...document.querySelectorAll('.mv-tool')].filter((el) => !el.inert).map((el) => el.getAttribute('aria-label')),
+    })
+  }
+  return out
+}, steps)
+
+for (const [width, height] of SIZES) {
+  test(`one screen carries the whole scroll, always whole and never swapped, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height })
+    const bar = await page.locator('.pnav').evaluate((el) => el.getBoundingClientRect().bottom)
+    const seen = await walk(page)
+    // Mutation: fade the screen between the dashboard and the tools, or draw a second one.
+    for (const s of seen) {
+      expect([s.count, s.same, s.seen], `at step ${s.i}`).toEqual([1, 'yes', 1])
+      expect(s.box[0], `cut on the left at step ${s.i}`).toBeGreaterThanOrEqual(0)
+      expect(s.box[1], `under the bar at step ${s.i}`).toBeGreaterThanOrEqual(bar - 1)
+      expect(s.box[2], `cut on the right at step ${s.i}`).toBeLessThanOrEqual(width + 0.5)
+      expect(s.box[3], `cut at the foot at step ${s.i}`).toBeLessThanOrEqual(height + 0.5)
+      expect(s.wide, `the page scrolls sideways at step ${s.i}`).toBeLessThanOrEqual(0)
+      expect(s.live.length, `two tools can be used at step ${s.i}`).toBeLessThanOrEqual(1)
+    }
+    const tools = seen.flatMap((s) => s.live).filter((n, i, all) => n !== all[i - 1])
+    expect(tools).toEqual(NAMES)
+    // On a wide window the tools stand in the right half.
+    if (width >= 1024) expect(seen.at(-1).box[0]).toBeGreaterThanOrEqual(width / 2 - 1)
+    await ctx.close()
+  })
+}
+
+test('the wheel carries the page through and out the other side', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  await page.locator('#bm-h').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.mouse.move(1000, 500)
+  let last = await page.evaluate(() => scrollY)
+  // Mutation: stop the wheel's default anywhere inside the section.
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(350)
+    const y = await page.evaluate(() => scrollY)
+    expect(y, `the page stuck at wheel ${i}`).toBeGreaterThan(last)
+    last = y
+  }
+  expect(await page.locator('.mv-track').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(900)
+  await ctx.close()
+})
+
+for (const reduced of [false, true]) {
+  test(`each name opens its tool by keyboard and Escape goes back to it${reduced ? ', with reduced motion' : ''}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { reduced })
+    await toTry(page)
+    for (const [i, name] of NAMES.entries()) {
+      const button = page.locator(`#ht-n-${i}`)
+      await button.focus()
+      await page.keyboard.press('Enter')
+      await expect(button).toHaveAttribute('aria-current', 'true')
+      const tool = page.getByRole('article', { name, exact: true })
+      await expect(tool).toBeFocused()
+      await expect(tool).toBeInViewport({ ratio: 0.95 })
+      // Every tool keeps its own way into the app.
+      await expect(tool.locator('.ht-go')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(button).toBeFocused()
+    }
+    await ctx.close()
+  })
+}
+
+test('with reduced motion the screen only ever stands at a rest', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser, { reduced: true })
+  const boxes = new Set((await walk(page, 90)).map((s) => s.box.map(Math.round).join()))
+  // The names' card, the dashboard and the tools' place. Mutation: drop `settled` in useMove.js.
+  expect(boxes.size).toBe(3)
+  await ctx.close()
+})
+
+for (const [width, height] of SIZES) {
+  test(`a link to the tools lands with the first one open and its words whole, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height, url: '/home#try' })
+    await expect(page.locator('#ht-n-0')).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('#ht-s-0 .ht-go')).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('#try-h')).toBeInViewport({ ratio: 1 })
+    for (let i = 0; i < NAMES.length; i++) {
+      await page.locator(`#ht-n-${i}`).click()
+      await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
+      await page.waitForTimeout(500)
+      // The words fit between the list and the screen, and the list ends on the window.
+      const fit = await page.evaluate((n) => {
+        const words = document.querySelector(`#mv-d-${n}`).parentElement
+        const w = words.getBoundingClientRect(); const s = document.querySelector('.mv-screen').getBoundingClientRect()
+        const list = document.querySelector('.mv-side').getBoundingClientRect()
+        return { cut: words.scrollHeight - words.clientHeight, over: w.right > s.left + 1 && w.bottom > s.top + 1, foot: innerHeight - Math.max(list.bottom, w.bottom) }
+      }, i)
+      expect(fit.cut, `${NAMES[i]}'s words are cut`).toBeLessThanOrEqual(1)
+      expect(fit.over, `${NAMES[i]}'s words run under the screen`).toBe(false)
+      expect(fit.foot, `${NAMES[i]}'s list runs off the window`).toBeGreaterThanOrEqual(0)
+    }
+    await ctx.close()
+  })
+}
+
+test('the dashboard opens its tools, and the row under it holds the rest', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  const routes = (sel) => page.locator(sel).evaluateAll((els) => els.map((a) => new URL(a.href).pathname))
+  const open = await routes('.mv-tool .ht-go')
+  const rest = await routes('#try-index .hti-row')
+  expect(open).toHaveLength(4)
+  expect(rest).toHaveLength(9)
+  expect(new Set([...open, ...rest]).size, 'a tool is linked twice or not at all').toBe(13)
+  await expect(page.locator('#try-index .hti-all')).toHaveAttribute('href', '/tools')
+  // At the dashboard's rest its tiles can be pressed.
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 1060, behavior: 'instant' }))
+  await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)
+  await page.locator('.mv-dash a', { hasText: 'Contrast' }).click()
+  await expect(page).toHaveURL(/contrast/)
+  await ctx.close()
+})

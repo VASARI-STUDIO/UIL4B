@@ -18,19 +18,19 @@
 //   - make a converter tab render the Image card in ConverterTool.jsx -> the tabs test
 //   - change an entry of MODE_IDS in ConverterTool.jsx -> the link test
 import { test, expect } from './base.js'
-import { go, watch, wheelToRest, restingScrollY, homeSectionsLoaded } from './helpers.js'
+import { go, watch, wheelToRest, restingScrollY, homeSectionsLoaded, toTry } from './helpers.js'
 
 const PERSONA = 'a visitor scrolling the home page to try the tools'
 const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
 
 async function openTool(page, i) {
-  await page.locator('#try').scrollIntoViewIfNeeded()
+  await toTry(page)
   await page.locator(`#ht-n-${i}`).click()
   await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
   await expect(page.locator(`#ht-s-${i}`)).toBeInViewport()
 }
 
-for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024]]) {
+for (const [width, height] of [[1440, 636], [1024, 636], [768, 890]]) {
   test.describe(`home try section at ${width}`, () => {
     test.use({ viewport: { width, height } })
 
@@ -54,7 +54,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024]]) {
       watch(page, PERSONA)
       await go(page, '/')
       await homeSectionsLoaded(page)
-      await page.locator('#try').scrollIntoViewIfNeeded()
+      await toTry(page)
       const gaps = await page.locator('.ht-stage').evaluateAll((els) => els.slice(1).map((el, i) => el.getBoundingClientRect().top - els[i].getBoundingClientRect().bottom))
       expect(gaps).toHaveLength(3)
       // The values the stylesheet sets (96 from 1024, 80 on a tablet).
@@ -87,7 +87,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024]]) {
 // The section's one scroll listener does three jobs: keep the names in step with the
 // tool in view, settle a tool onto its spot when the wheel stops, and leave a name click
 // to scroll to its tool. Each is read here at a desktop and a phone width.
-for (const [width, height] of [[1440, 900], [768, 1024]]) {
+for (const [width, height] of [[1440, 636], [768, 890]]) {
   test.describe(`home try section follows the scroll at ${width}`, () => {
     test.use({ viewport: { width, height } })
     const wide = width >= 1024
@@ -136,7 +136,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
       watch(page, PERSONA)
       await go(page, '/')
       await homeSectionsLoaded(page)
-      await page.locator('#try').scrollIntoViewIfNeeded()
+      await toTry(page)
       // From the click on, every frame notes which name is current.
       await page.evaluate(() => {
         window.__seen = new Set()
@@ -195,7 +195,7 @@ const unmoving = (page, ms) => page.evaluate((hold) => new Promise((resolve) => 
   requestAnimationFrame(tick)
 }), ms)
 
-for (const [width, height] of [[1440, 900], [768, 1024]]) {
+for (const [width, height] of [[1440, 636], [768, 890]]) {
   test.describe(`home try settle at ${width}`, () => {
     test.use({ viewport: { width, height } })
     const wide = width >= 1024
@@ -456,7 +456,7 @@ for (const [width, height] of [[1440, 900], [768, 1024]]) {
 // The same settle with the OS asking for reduced motion: the smooth scroll is never started, the
 // page scrolls natively, and nothing moves it after the wheel stops.
 test.describe('home try settle with reduced motion asked for by the system', () => {
-  test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  test.use({ viewport: { width: 1440, height: 636 }, reducedMotion: 'reduce' })
 
   test('the page is left where the wheel stopped, within reach of a tool or not', async ({ page }) => {
     watch(page, PERSONA)

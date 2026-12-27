@@ -24,7 +24,7 @@
 //   - drop onGridBlur -> test 4.
 //   - remove `.ht.ht .ht-ic-t:focus-visible { outline-offset: -2px }` in home-try.css -> test 5.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, toTry } from './helpers.js'
 
 const TABBABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 const CELLS = '#ht-s-1 .ht-ic-grid [role="option"]'
@@ -64,7 +64,7 @@ const where = (page) => page.evaluate(() => {
 
 async function openIcons(page) {
   await go(page, '/')
-  await page.locator('#try').scrollIntoViewIfNeeded()
+  await toTry(page)
   await page.locator('#ht-n-1').click()
   await expect(page.locator('#ht-s-1')).toBeVisible()
   await expect(page.locator(CELLS).first()).toBeVisible({ timeout: 15000 })

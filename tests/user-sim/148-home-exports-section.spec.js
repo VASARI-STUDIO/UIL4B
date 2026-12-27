@@ -36,7 +36,7 @@ async function sectionsLoaded(page) {
     return page.locator('[data-deferred-hold]').count()
   }, { message: 'the below-fold sections never mounted', timeout: 20_000, intervals: [500] }).toBe(0)
   for (const id of HOME_LAZY_SECTIONS) {
-    await expect(page.locator(`#${id} h2`), `the ${id} section never loaded`).toBeAttached({ timeout: 20_000 })
+    await expect(page.locator(`#${id} h2, #${id}-h`).first(), `the ${id} section never loaded`).toBeAttached({ timeout: 20_000 })
   }
 }
 
@@ -73,9 +73,9 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
     await expect(pieces(page)).toHaveCount(4)
     // Red if PIECES loses or reorders a piece, or pickPiece stops swapping the view.
     const expected = [
+      { name: /^Images/, file: 'uil4b-images-webp.zip', view: 'images', count: 2 },
       { name: /^Palette/, file: 'uil4b-palette.css', view: 'palette', count: 10 },
       { name: /^Type scale/, file: 'uil4b-type-scale.css', view: 'type', count: 6 },
-      { name: /^Compressed images/, file: 'uil4b-images-webp.zip', view: 'images', count: 5 },
       { name: /^Icons/, file: 'uil4b-icons-svg.zip', view: 'icons', count: 24 },
     ]
     for (const [i, e] of expected.entries()) {
@@ -98,6 +98,7 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
 test('card 1 palette ramp runs 50 to 900 with L4B Blue as the one primary', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
+    await pieces(page).nth(1).click()
     const rows = card(page, 0).locator('[data-view="palette"] .hx-rrow')
     await expect(rows.first().locator('.hx-step')).toHaveText('50')
     await expect(rows.last().locator('.hx-step')).toHaveText('900')
@@ -114,6 +115,7 @@ test('card 1 palette ramp runs 50 to 900 with L4B Blue as the one primary', asyn
 test('card 1 format segments rename the file, and a new piece starts on its first format', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
+    await pieces(page).nth(1).click()
     await expect(formats(page)).toHaveText(['CSS', 'Tailwind', 'JSON'])
     // Red if TOKEN_FORMATS changes its labels or extensions, or the segments stop driving the file name.
     for (const [label, file] of [['Tailwind', 'uil4b-palette.js'], ['JSON', 'uil4b-palette.json'], ['CSS', 'uil4b-palette.css']]) {
@@ -123,11 +125,11 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
       await expect(fileName(page)).toHaveText(file)
     }
     await formats(page).nth(2).click()
-    await pieces(page).nth(1).click()
+    await pieces(page).nth(2).click()
     // Red if pickPiece stops resetting the format (the type scale would stay on JSON).
     await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
     // Images and icons make one kind of file each.
-    await pieces(page).nth(2).click()
+    await pieces(page).nth(0).click()
     await expect(formats(page)).toHaveText(['WebP'])
     await expect(card(page, 0).locator('.hx-fsize')).toHaveText('921 KB')
     await pieces(page).nth(3).click()
@@ -142,6 +144,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
 test('Copy file puts the chosen format on the clipboard and then says Copied', async ({ browser }) => {
   const { ctx, page } = await open(browser, { permissions: ['clipboard-read', 'clipboard-write'] })
   try {
+    await pieces(page).nth(1).click()
     await expect(copyPill(page)).toHaveText('Copy file')
     await copyPill(page).click()
     await expect(copyPill(page)).toHaveText('Copied')
@@ -372,54 +375,29 @@ test('the book\'s page opens in the viewer on the page in view, and Esc brings f
 
 // ── card 3 ─────────────────────────────────────────────────────────────────────
 
-const PILL = { 1440: '3 of 3 projects on Free', 768: '3 of 3 projects on Free' }
-
-for (const [width, text] of Object.entries(PILL)) {
-  test(`card 3 pill reads "${text}" at ${width}`, async ({ browser }) => {
-    const w = Number(width)
-    const { ctx, page } = await open(browser, { width: w, height: w < 500 ? 844 : 900, touch: w < 500 })
+for (const [width, height] of [[1440, 900], [768, 1024]]) {
+  test(`picking a project at ${width} puts its pages behind the words`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height })
     try {
-      // Red if the pill count stops coming from FREE_SAVE_LIMITS, or the CSS shows both tails or neither at this width.
-      const pill = card(page, 2).locator('.hx-count')
-      await expect(pill).toBeVisible()
-      expect(squash(await pill.evaluate((el) => el.innerText))).toBe(text)
-    } finally {
-      await ctx.close()
-    }
-  })
-}
-
-test('picking a project at 1440 selects its tile and nothing else', async ({ browser }) => {
-  const { ctx, page } = await open(browser)
-  try {
-    await expect(projectRows(page)).toHaveCount(3)
-    const tiles = card(page, 2).locator('.hx-tile')
-    const selected = () => tiles.evaluateAll((els) => els.map((el) => el.dataset.selected))
-    expect(await selected()).toEqual(['true', 'false', 'false'])
-    // Red if setProj stops reaching the tiles' data-selected, or the rows' aria-pressed.
-    await projectRows(page).nth(2).click()
-    await expect(projectRows(page).nth(2)).toHaveAttribute('aria-pressed', 'true')
-    expect(await selected()).toEqual(['false', 'false', 'true'])
-    await expect(card(page, 2).locator('.hx-tname').nth(2)).toHaveText('UI L4B icon set')
-    await expect(card(page, 2).locator('.hx-tname')).toHaveText(['UI L4B brand kit', 'UI L4B style guide', 'UI L4B icon set'])
-  } finally {
-    await ctx.close()
-  }
-})
-
-for (const width of [768]) {
-  test(`at ${width} the picked project's tile slides fully onto the screen`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, { width, height: 844, touch: true })
-    try {
-      await card(page, 2).scrollIntoViewIfNeeded()
-      // Red if the strip stops following --proj (the third tile would stay off to the right).
+      await expect(card(page, 2).locator('.hx-note')).toHaveText('Three projects on Free, unlimited on Pro.')
+      await expect(projectRows(page)).toHaveCount(3)
+      const front = () => card(page, 2).locator('.hx-page').last().getAttribute('src')
+      const seen = [await front()]
+      // Red if setProj stops reaching the pages, or the rows' aria-pressed.
       for (const i of [1, 2]) {
         await projectRows(page).nth(i).click()
-        await expect.poll(() => card(page, 2).locator('.hx-tile').nth(i).evaluate((el) => {
-          const r = el.getBoundingClientRect()
-          return r.left >= 0 && r.right <= window.innerWidth
-        }), { timeout: 3000 }).toBe(true)
+        await expect(projectRows(page).nth(i)).toHaveAttribute('aria-pressed', 'true')
+        await expect(card(page, 2).locator('.hx-row[aria-pressed="true"]')).toHaveCount(1)
+        seen.push(await front())
       }
+      expect(new Set(seen).size).toBe(3)
+      // No page covers the words or the rows. Red if the pages move left without the words.
+      const clear = await card(page, 2).evaluate((el) => [...el.querySelectorAll('h3, .hx-say p, .hx-row')].every((t) => {
+        const r = t.getBoundingClientRect()
+        const hit = document.elementFromPoint(r.left + 8, r.top + r.height / 2)
+        return !hit || !hit.closest('.hx-page')
+      }))
+      expect(clear).toBe(true)
     } finally {
       await ctx.close()
     }
@@ -751,8 +729,8 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
           ink: (() => { const p = document.createElement('span'); p.style.color = 'var(--hm-ink)'; el.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })(),
         }
       }))
-      if (n === 1) {
-        // The second stop is the Type scale piece; Enter picks it from the keyboard.
+      if (n === 2) {
+        // The third stop is the Type scale piece; Enter picks it from the keyboard.
         await page.keyboard.press('Enter')
         await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
       }
@@ -761,7 +739,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
     // page (one stop) and the thumbnail strip (one stop, on the current page). There is no plan switch.
     // Card 3 is its three rows.
     expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '2', '2', '2'])
-    expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Palette CSS,', 'Type scale C', 'Compressed i', 'Icons SVG'])
+    expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Images WebP ', 'Palette CSS,', 'Type scale C', 'Icons SVG'])
     expect(stops.slice(8, 11).map((s) => s.label)).toEqual([
       'Brand guideli',
       'Enlarge page 10 of 25, palette', 'Page 10 of 25, palette',

@@ -129,7 +129,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 // The header is the one fixed .pnav bar and never hides; its height is read off
 // the bar itself so a change to --nav-h moves the check with it.
 async function homeLanding(page, id) {
-  await expect(page.locator(`#${id} h2`)).toBeAttached({ timeout: 20000 })
+  await expect(page.locator(`#${id} h2`).first()).toBeAttached({ timeout: 20000 })
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBeGreaterThan(0)
   // Wait for the jump to stop moving before reading where it landed.
   await expect.poll(async () => {
@@ -215,7 +215,7 @@ for (const [old, current] of [['bench', 'bookmarks'], ['specimens', 'exports'], 
     const { top, heading, bar } = await homeLanding(page, current)
     // The bookmarks are held in the middle of the window under the bar, heading and picture together, so both are whole on arrival.
     if (current === 'bookmarks') {
-      const held = await page.locator('.bm-pin').boundingBox()
+      const held = await page.locator(':is(.bm-pin, .mv-pin)').boundingBox()
       expect(heading, 'the heading must be clear of the nav bar').toBeGreaterThanOrEqual(bar)
       expect(held.y, 'the heading starts the held box').toBeLessThanOrEqual(heading)
       const below = page.viewportSize().height - held.y - held.height

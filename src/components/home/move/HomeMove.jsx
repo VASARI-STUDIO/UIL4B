@@ -59,7 +59,7 @@ function Move() {
 
   const pick = (i) => {
     toTool(i)
-    document.getElementById(`mv-t-${i}`)?.focus({ preventScroll: true })
+    document.getElementById(`ht-s-${i}`)?.focus({ preventScroll: true })
   }
 
   const screen = ({ card, take }) => (
@@ -72,7 +72,7 @@ function Move() {
           {TRY_TOOLS.map((t, i) => (
             <article
               key={t.id}
-              id={`mv-t-${i}`}
+              id={`ht-s-${i}`}
               ref={part('tools', i)}
               className="mv-tool"
               aria-label={t.name}
@@ -80,7 +80,7 @@ function Move() {
               aria-keyshortcuts="Escape"
               tabIndex={-1}
               inert={phase !== 'tools' || at !== i}
-              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); document.getElementById(`mv-n-${i}`)?.focus() } }}
+              onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); document.getElementById(`ht-n-${i}`)?.focus() } }}
             >
               <div className="ht-fr">{t.body}</div>
             </article>
@@ -99,15 +99,15 @@ function Move() {
             <li key={t.id} data-on={at === i || undefined}>
               <button
                 type="button"
-                id={`mv-n-${i}`}
+                id={`ht-n-${i}`}
                 aria-current={at === i ? 'true' : undefined}
-                aria-controls={`mv-t-${i}`}
+                aria-controls={`ht-s-${i}`}
                 onClick={() => pick(i)}
                 onFocus={(e) => { if (shows(e) && phase !== 'tools') toTool(i, true) }}
               >
                 {t.name}
               </button>
-              <p id={`mv-d-${i}`}>{t.lead}</p>
+              <div className="mv-words"><p id={`mv-d-${i}`}>{t.lead}</p><p className="mv-next">{t.next}</p></div>
             </li>
           ))}
         </ol>
@@ -124,7 +124,7 @@ function Move() {
             <HomeBookmarks scene={{ view, screen, onNames: (e) => { if (shows(e)) scrollTo(0, true) } }} />
           </div>
         </div>
-        <div id="try" className="mv-try" aria-labelledby="try-h" role="region" />
+        <div id="try" className="mv-try" data-heading="try-h" />
       </div>
     </section>
   )
