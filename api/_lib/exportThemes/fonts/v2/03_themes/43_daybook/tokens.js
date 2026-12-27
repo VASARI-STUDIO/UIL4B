@@ -12,7 +12,7 @@ export const usePalette = (theme) => {
   if (!theme.source) return C;
   const p = normalise(theme.colours), g = p.ground.hex, ik = p.ink.hex;
   // a pale or dark palette has no colour of enough chroma, so normalise falls back to the ink as the accent (black and grey pages): take the palette's own most chromatic colour instead
-  const own = p.all.filter((c) => c !== p.ground && c !== p.ink).sort((a, b) => b.o.c - a.o.c)[0], acc = p.accent !== p.ink ? p.accent : own || p.ink, ac = acc.hex, hl = (p.all.find((c) => c.main) || p.highlight || acc).hex;   // the stamp wears the customer's main colour
+  const own = p.all.filter((c) => c !== p.ground && c !== p.ink).sort((a, b) => b.o.c - a.o.c)[0], acc = p.accent !== p.ink ? p.accent : own || p.ink, ac = acc.hex, hl = (p.all.some((c) => c.main) ? p.lead : p.highlight || acc).hex;   // the stamp wears the customer's main colour
   const chalk = mix(g, '#FFFFFF', 0.55); let straw = mix(ac, g, 0.45); for (let k = 0.1; contrast(ik, straw) < 4.5 && k <= 1.001; k += 0.1) straw = mix(mix(ac, g, 0.45), chalk, k);  // straw carries ink text (the counter front): lightened until the ink reads on it
   const rust = mix(ac, ik, 0.5);
   Object.assign(C, { iron: ik, fog: g, chalk, straw, rust, flare: hl, straw100: mix(straw, chalk, 0.45), straw200: mix(straw, chalk, 0.22), rust400: mix(rust, straw, 0.4), iron6: mix(ik, g, 0.25), fog4: mix(g, ik, 0.2), fresh: ensureContrast('#2F6B4F', chalk, 4.5), low: ensureContrast('#8A5F00', chalk, 4.5), sold: ensureContrast(mix(ik, g, 0.35), chalk, 4.5) });

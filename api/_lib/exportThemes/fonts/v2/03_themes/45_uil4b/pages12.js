@@ -206,7 +206,7 @@ function wholeBox(th, w, h, hmax = Infinity) {   // html for a w x h box (positi
 
 // ---- colours of a field, read after usePalette has refilled C. field = their main colour, always; the mark and words on it are whichever of their ground and ink reads better.
 function fieldColours(kind) {
-  const field = kind === 'ink' ? C.ink : C.accent, mark = contrast(C.bone, field) >= 3 ? C.bone : contrast(C.ink, field) >= contrast(C.bone, field) ? C.ink : C.bone;
+  const field = kind === 'ink' ? C.ink : C.accent, mark = contrast(C.bone, field) >= 4.5 ? C.bone : contrast(C.ink, field) >= contrast(C.bone, field) ? C.ink : C.bone;
   if (contrast(mark, field) < 3) throw new Error(`pages12: the mark on the field is ${contrast(mark, field).toFixed(2)}:1, under 3:1`);
   const text = contrast(C.bone, field) >= 4.5 ? C.bone : contrast(C.ink, field) >= 4.5 ? C.ink : contrast('#000000', field) >= contrast('#FFFFFF', field) ? '#000000' : '#FFFFFF';
   const hi = C.hi && contrast(C.hi, field) >= 3 ? C.hi : mark;   // Hi (when the brand has one) frames the locator, once a page
