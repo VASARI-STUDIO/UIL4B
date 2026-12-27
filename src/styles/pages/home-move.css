@@ -1,0 +1,97 @@
+/* Bookmarks to dashboard to tools, as one move (components/home/move). The held box is the window under the
+   bar; everything in the stage is placed by useMove.js, in the stage's own px. */
+.bm.mv { --drop: 44px; padding-bottom: 0; }
+.spectrum.spectrum-home .bm.mv { scroll-margin-top: calc(var(--chrome-h) - 104px - var(--section-y-join)); }
+.mv-pin { position: sticky; top: var(--chrome-h); display: flex; flex-direction: column; justify-content: center; height: calc(100vh - var(--chrome-h)); }
+@supports (height: 1svh) { .mv-pin { height: calc(100svh - var(--chrome-h)); } }
+.mv-track { position: relative; }
+.mv-track::after { content: ""; display: block; height: calc(4200px * var(--ws, 1)); }
+.mv-pin .bm-h { flex: none; width: 100%; }
+.mv-stage { flex: none; width: 100%; max-width: 1336px; margin-inline: auto; }
+@media (min-width: 1920px) { .mv-stage { max-width: calc(1336px * var(--ws, 1)); } }
+/* A link to the tools lands with the screen aside and its first tool open. */
+.mv-try { position: absolute; top: calc(1880px * var(--ws, 1)); left: 0; width: 1px; height: 1px; pointer-events: none; }
+.spectrum.spectrum-home .mv-try { scroll-margin-top: calc(var(--chrome-h) - 104px); }
+
+/* The names have gone in, and stay in the tab order. */
+.mv .bm-stage[data-view="app"] .bm-names { visibility: visible; opacity: 0; pointer-events: none; }
+
+/* ── the screen ── */
+.mv-screen { position: absolute; z-index: 2; left: 0; top: 0; overflow: hidden; contain: strict; border-radius: 24px; background: var(--hm-ground); }
+.mv-screen::after { content: ""; position: absolute; z-index: 5; inset: 0; border: 1px solid rgba(var(--hm-ink-rgb), .14); border-radius: 24px; pointer-events: none; }
+.mv-bar { position: absolute; z-index: 4; left: 0; top: 0; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px; background: var(--hm-frame); font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; transform-origin: 0 0; box-shadow: inset 0 -1px rgba(var(--hm-ink-rgb), .1); }
+.mv-name { animation: bm-in 200ms var(--ease); }
+.mv-nav { display: flex; gap: 28px; margin-left: 20px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 160ms; }
+.mv-nav[data-on] { opacity: 1; }
+.mv-nav i { font-style: normal; color: rgba(var(--hm-ink-rgb), .72); }
+.mv-nav i:last-child { color: var(--hm-ink); }
+
+.mv-card { position: absolute; z-index: 2; left: 0; top: 0; width: var(--app); padding-top: 52px; background: var(--hm-frame); }
+
+/* ── the dashboard ── */
+.mv-dash { position: absolute; z-index: 1; left: 0; top: 52px; padding: 28px 32px; overflow: hidden; background: var(--hm-ground); transform-origin: 0 0; --mat: rgba(var(--hm-ink-rgb), .06); }
+.mv-dh { margin: 0; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -.02em; }
+.mv-dh2 { margin-top: 28px; font-size: 18px; line-height: 24px; letter-spacing: -.01em; }
+.mv-dh2 span { margin-left: 8px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
+.mv-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
+.mv-pic { display: grid; place-items: center; height: 88px; margin-bottom: 8px; border-radius: 12px; background: rgba(var(--hm-ink-rgb), .06); overflow: hidden; }
+.mv-pic .tool-art { width: min(100%, 124px); }
+.mv .mv-tiles a, .spectrum .mv-row.mv-row a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: 14px; font-weight: 500; line-height: 20px; text-decoration: none; }
+.mv-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+@media (hover: hover) { .mv-tiles a:hover .mv-pic, .mv-row a:hover .mv-pic { background: rgba(var(--hm-ink-rgb), .1); } }
+
+/* ── the tools ── */
+.mv-pane.ht { position: absolute; z-index: 3; left: 0; top: 0; padding: 0; overflow: hidden; background: var(--hm-frame); transform-origin: 0 0; }
+.mv-tool { position: absolute; inset: 0 0 auto; height: 600px; background: var(--hm-frame); }
+.mv-tool .ht-fr { border-radius: 0; }
+.mv-tool .ht-fr::after { display: none; }
+.ht.mv-pane .mv-tool:focus { outline: none; }
+.ht.mv-pane .mv-tool:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -4px; }
+
+/* ── the words beside it: one heading, one list, one line down its side ── */
+.mv-hello { position: absolute; z-index: 1; left: 0; top: 0; width: max-content; margin: 0; font-size: clamp(38px, 38px + (100vw - 1024px) * .0385, 54px); font-weight: 600; line-height: 1.04; letter-spacing: -.04em; white-space: nowrap; }
+.mv-hello:focus, .mv .bm-h:focus { outline: none; }
+.mv-side { position: absolute; z-index: 1; left: 0; width: calc(50% - 72px); max-width: 460px; }
+.mv-side[data-off] { pointer-events: none; }
+.mv-lead { margin: 0 0 32px; font-size: 20px; line-height: 28px; color: rgba(var(--hm-ink-rgb), .72); }
+.mv-side ol { position: relative; margin: 0; padding: 0 0 0 28px; list-style: none; }
+.mv-side ol::before, .mv-side ol::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; border-radius: 1px; background: rgba(var(--hm-ink-rgb), .14); }
+.mv-side ol::after { background: var(--hm-ink); transform-origin: 0 0; transform: scaleY(calc(.25 + .75 * var(--gone, 0))); }
+.mv-side li { display: grid; grid-template-rows: 44px 0fr; transition: grid-template-rows 280ms var(--ease); }
+.mv-side li[data-on] { grid-template-rows: 44px 1fr; }
+.mv-side button { justify-self: start; height: 44px; padding: 0; border: 0; background: none; color: rgba(var(--hm-ink-rgb), .66); font: 500 22px/28px var(--hm-font); letter-spacing: -.015em; cursor: pointer; transition: color 160ms; }
+.mv-side li[data-on] button { color: var(--hm-ink); font-weight: 600; }
+.mv-side li p { min-height: 0; margin: 0; overflow: hidden; font-size: 16px; line-height: 24px; color: rgba(var(--hm-ink-rgb), .72); opacity: 0; transition: opacity 200ms; }
+.mv-side li[data-on] p { padding-bottom: 12px; opacity: 1; }
+.mv-side button:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 2px; border-radius: 6px; }
+@media (hover: hover) { .mv-side button:hover { color: var(--hm-ink); } }
+
+/* ── the other tools ── */
+.mv-more { box-sizing: border-box; padding: 32px var(--gutter-x) var(--section-y); color: var(--hm-ink); font-family: var(--hm-font); }
+.mv-more > * { max-width: calc(1336px * var(--ws, 1)); margin-inline: auto; }
+.mv-more-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.mv-more-h h3 { margin: 0; font-size: 28px; font-weight: 600; line-height: 36px; letter-spacing: -.02em; }
+.spectrum .mv-more-h.mv-more-h a, .spectrum .mv-beta.mv-beta a { color: var(--hm-ink); text-underline-offset: 4px; }
+.mv-more-h a { padding: 10px 0; font-size: 15px; font-weight: 500; }
+.mv-row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 24px 14px; margin-top: 20px; padding: 0; list-style: none; }
+.mv-beta { margin-top: 20px; font-size: 14px; line-height: 20px; color: rgba(var(--hm-ink-rgb), .72); }
+@media (max-width: 1199px) { .mv-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* ── upright tablets: the list is a row above the screen ── */
+@media (max-width: 1023px) {
+  .mv-hello { font-size: 44px; }
+  .mv-dash { padding: 24px; }
+  .mv-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mv-side { left: 50%; width: 100%; max-width: 688px; margin-left: min(-50%, 0px); }
+  .mv-lead { display: none; }
+  .mv-side ol { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 12px 0 0; }
+  .mv-side ol::before, .mv-side ol::after { width: 100%; height: 2px; }
+  .mv-side ol::after { transform: scaleX(calc(.25 + .75 * var(--gone, 0))); }
+  .mv-side li, .mv-side li[data-on] { display: block; }
+  .mv-side button { font-size: 17px; }
+  .mv-side li p { position: absolute; left: 0; top: 60px; width: 100%; }
+}
+
+@media (forced-colors: active) { .mv-screen::after { border-color: CanvasText; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.mv, .mv *) { animation: none !important; transition: none !important; } }
+html[data-reduced-motion="true"] :is(.mv, .mv *) { animation: none !important; transition: none !important; }

@@ -19,6 +19,7 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 .dsh-bookmarks  { box-sizing: content-box; padding-bottom: var(--bm-travel, 0px); }
 /* Try: 4212 + (4 x 64 - 44); tablet midpoint: (4751 + 4347 + (4 x 56 - 44)) / 2. */
 .dsh-try        { min-height: 4150px; }
+.dsh-move       { min-height: 5400px; }
 .dsh-exports    { min-height: 2725px; }
 .dsh-examples   { min-height: 1253px; }
 .dsh-plans      { min-height: 1499px; }

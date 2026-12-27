@@ -16,8 +16,8 @@ const once = (load) => {
     return pending
   }
 }
-export const loadBookmarks = once(() => import('./HomeBookmarks'))
-export const loadTry = once(() => import('./HomeTry'))
+// The bookmarks and the tools are one move from 768px up.
+export const loadMove = once(() => import('./move/HomeMove'))
 export const loadExports = once(() => import('./HomeExports'))
 export const loadShowcase = once(() => import('./HomeShowcase'))
 export const loadPlans = once(() => import('./HomePlans'))
@@ -31,7 +31,7 @@ export const loadPhoneKits = once(() => import('./phone/PhoneKits'))
 export const loadPhonePlans = once(() => import('./phone/PhonePlans'))
 
 // In the order a visitor reaches them.
-const WIDE_LOADERS = [loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans]
+const WIDE_LOADERS = [loadMove, loadExports, loadShowcase, loadPlans]
 const PHONE_LOADERS = [loadPhoneBookmarks, loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans]
 
 // A pause after the load event before the first chunk, so the first screen's

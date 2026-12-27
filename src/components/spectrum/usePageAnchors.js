@@ -129,7 +129,7 @@ export function jumpToSection(id, { immediate = false } = {}) {
   }
   // The main landmark (the skip link's target) takes focus itself, so the next
   // Tab reaches the first control in it, not the first heading on the page.
-  const heading = el.tagName === 'MAIN' ? el : (el.querySelector('h2') || el)
+  const heading = el.tagName === 'MAIN' ? el : (el.querySelector('h2') || document.getElementById(el.getAttribute('aria-labelledby')) || el)
   if (!heading.hasAttribute('tabindex') && heading.tabIndex < 0) heading.setAttribute('tabindex', '-1')
   heading.focus({ preventScroll: true })
   return true
