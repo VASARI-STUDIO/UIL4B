@@ -70,19 +70,10 @@ const FIELDS = [
     // what this spec must prove about it is unchanged in kind — that the class
     // wins over `input[type="text"]` — and changed in value.
     route: '/create/gradient', sel: '.grd-hex', name: 'gradient stop hex field',
-    // 10px, not 6px: the colour-tools pass moved this field off a literal onto
-    // `--radius-s`, which is what "tokens only" asks for and what the rest of
-    // the sheet now uses. The CONTRACT this spec exists for is unchanged and
-    // still proved — 10px is not the reset's 12px, so the component class is
-    // still winning over `input[type="text"]`. Only the number moved, and
-    // `wasWrongly` below is what keeps that a real assertion rather than a
-    // value copied out of whatever the page happens to render today.
-    // On the design's drawn screen the field is the
-    // design's 36px hairline control (r12, 0 12px). r12 happens to equal the
-    // reset's radius, so radius is no longer evidence either way; padding and
-    // the mono face still are, and they are what this asserts.
-    want: { fontFamily: MONO, padding: '0px 12px', borderRadius: '12px' },
-    wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px' },
+    // On the design's drawn screen the code is set in the site face (Switzer) in an unboxed 0 6px field; the
+    // padding and the radius are still not the reset's 9px 14px, which is what this asserts.
+    want: { fontFamily: /Switzer/, padding: '0px 6px' },
+    wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px', borderRadius: '12px' },
   },
 ]
 

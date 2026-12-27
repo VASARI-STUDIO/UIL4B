@@ -205,17 +205,18 @@ test.describe('Gradient Generator · adding and fine-tuning a stop', () => {
     await expect(dragged).toHaveCount(1)
     await expect(dragged).toBeVisible()
 
-    // The live position readout is on screen while dragging, so the adjustment
-    // is read rather than guessed.
-    const readout = dragged.locator('.grd-handle-val')
+    // The live position readout (the tag on the picture) is on screen while
+    // dragging, so the adjustment is read rather than guessed.
+    const readout = page.getByRole('button', { name: /Change colour$/ })
     await expect(readout).toBeVisible()
-    const atPress = await readout.textContent()
+    const percent = async () => Number(/(\d+)%/.exec(await readout.innerText())?.[1])
+    const atPress = await percent()
 
     // Fine-tune within the same gesture.
     await page.mouse.move(box.x + box.width * 0.72, y, { steps: 12 })
     await expect(readout).toBeVisible()
-    await expect.poll(async () => readout.textContent()).not.toBe(atPress)
-    const atEnd = Number((await readout.textContent()).replace('%', ''))
+    await expect.poll(percent).not.toBe(atPress)
+    const atEnd = await percent()
     expect(atEnd).toBeGreaterThan(60)
     expect(atEnd).toBeLessThanOrEqual(100)
 
@@ -224,7 +225,7 @@ test.describe('Gradient Generator · adding and fine-tuning a stop', () => {
     await expect(page.locator('.grd-handle.is-dragging')).toHaveCount(0)
 
     // Releasing must NOT add a second stop — the old click-to-add path is gone.
-    await expect(page.locator('.grd-count')).toHaveText(`${before + 1} stops`)
+    await expect(page.getByRole('button', { name: /^Select stop \d+, #/ })).toHaveCount(before + 1)
   })
 
   test('a newly added stop takes focus so the arrow keys nudge it straight away', async ({ page }) => {
@@ -241,18 +242,18 @@ test.describe('Gradient Generator · adding and fine-tuning a stop', () => {
     const focused = await page.evaluate(() => document.activeElement?.className || '')
     expect(focused, 'the new handle owns focus').toContain('grd-handle')
 
-    const label = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '')
-    const start = Number(/at (\d+)%/.exec(await label())?.[1])
+    const at = () => page.evaluate(() => Number(document.activeElement?.getAttribute('aria-valuenow')))
+    const start = await at()
 
     await page.keyboard.press('ArrowRight')
-    expect(Number(/at (\d+)%/.exec(await label())?.[1])).toBe(start + 1)
+    expect(await at()).toBe(start + 1)
     await page.keyboard.press('Shift+ArrowRight')
-    expect(Number(/at (\d+)%/.exec(await label())?.[1])).toBe(start + 11)
+    expect(await at()).toBe(start + 11)
     await page.keyboard.press('ArrowLeft')
-    expect(Number(/at (\d+)%/.exec(await label())?.[1])).toBe(start + 10)
+    expect(await at()).toBe(start + 10)
 
     // The keyboard user gets the same readout the dragger does.
-    await expect(page.locator('.grd-handle:focus-visible .grd-handle-val')).toBeVisible()
+    await expect(page.getByRole('button', { name: /Change colour$/ })).toContainText(`${start + 10}%`)
   })
 
   test('a touch drag moves the stop instead of scrolling the page away', async ({ page }) => {
@@ -307,9 +308,12 @@ test.describe('Gradient Generator · stop swatches and right-click', () => {
     for (let i = 0; i < 3; i++) before.push(await selectBtn(page, i + 1).getAttribute('aria-label'))
 
     await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
-    await expect(page.locator('.cpk-pop')).toBeVisible()
-    await page.locator('.cpk-hex').fill('#FF0000')
-    await page.locator('.cpk-hex').press('Enter')
+    const picker = page.getByRole('group', { name: /colour$/ }).filter({ has: page.getByRole('textbox', { name: 'Colour value' }) })
+    await expect(picker).toBeVisible()
+    await picker.getByRole('textbox', { name: 'Colour value' }).fill('#FF0000')
+    await picker.getByRole('textbox', { name: 'Colour value' }).press('Enter')
+    // The picker takes the panel's place; Done brings the stop list back.
+    await picker.getByRole('button', { name: 'Done' }).click()
 
     await expect(selectBtn(page, 2)).toHaveAccessibleName('Select stop 2, #FF0000')
     expect(await selectBtn(page, 1).getAttribute('aria-label'), 'stop 1 untouched').toBe(before[0])
@@ -323,14 +327,14 @@ test.describe('Gradient Generator · stop swatches and right-click', () => {
     await go(page, '/create/gradient')
     const handles = page.locator('.grd-handle')
     await expect(handles).toHaveCount(3)
-    const handle = page.getByRole('button', { name: /^Gradient stop 2 at \d+%/ })
-    const labelBefore = await handle.getAttribute('aria-label')
+    const handle = page.locator('.grd-rail').getByRole('slider', { name: /, stop 2, #/ })
+    const atBefore = await handle.getAttribute('aria-valuenow')
     await handle.scrollIntoViewIfNeeded()
 
     await handle.click({ button: 'right' })
-    await expect(page.getByRole('menu', { name: /^Tints of stop 2,/ })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /^Tints of / })).toBeVisible()
     await expect(handles, 'a right-click is not an add-a-stop press').toHaveCount(3)
-    await expect(handle, 'a right-click is not a drag').toHaveAttribute('aria-label', labelBefore)
-    await expect(page.locator('.grd-count')).toHaveText('3 stops')
+    await expect(handle, 'a right-click is not a drag').toHaveAttribute('aria-valuenow', atBefore)
+    await expect(page.getByRole('button', { name: /^Select stop \d+, #/ })).toHaveCount(3)
   })
 })

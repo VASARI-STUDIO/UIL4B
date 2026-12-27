@@ -41,7 +41,7 @@ test('a Pro row keeps its shapes pressable and shows the lock where the size wou
   const html = draw([{ ...png, pro: true }])
   assert.equal(html.match(/type="radio"/g).length, 2)
   assert.doesNotMatch(html, /disabled/)
-  assert.match(html, /<small><svg[\s\S]*?<\/svg> Pro<\/small>/)
+  assert.match(html, /<small class="sav-pro"><svg[\s\S]*?<\/svg>Pro<\/small>/)
   assert.doesNotMatch(html, /1152 × 2048/)
 })
 

@@ -174,15 +174,16 @@ test.describe('activation fires from the export, not from its neighbours', () =>
     // THE DISCRIMINATION. The toolbar primary is Save or share now. Opening it
     // and copying a link is not an export: the counter must stay unset.
     await page.getByRole('button', { name: 'Save or share' }).click()
-    await page.getByRole('button', { name: 'Copy link to this gradient' }).click()
+    await page.getByRole('button', { name: /^Copy link/ }).click()
     await clipboard(page).toMatch(/\/create\/gradient\?gs=/)
     expect(
       (await usage(page))['activation:gradient:export'],
       'copying a link is not a finished piece of work',
     ).toBe(undefined)
 
-    // THE EXPORT. The code well's Copy button writes the CSS.
-    const copy = page.locator('.grd-copy')
+    await page.keyboard.press('Escape')
+    // THE EXPORT. The toolbar's Copy CSS button writes the CSS.
+    const copy = page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: /^Copy CSS/ })
     await expect(copy, 'the export control is on the page').toBeVisible()
     await copy.click()
     await clipboard(page).toMatch(/^background: .*gradient/i)

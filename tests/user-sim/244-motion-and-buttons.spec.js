@@ -42,9 +42,9 @@ test.describe('360px', () => {
     await signIn(page, { plan: 'free' })
     await go(page, '/create/gradient')
     await openGradientControls(page)
-    const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
+    const button = page.getByRole('button', { name: 'Tints (Pro)', exact: true })
     await expect(button).toBeVisible()
-    await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('Pro')
+    await expect(button.getByText('Pro', { exact: true })).toBeVisible()
   })
 })
 

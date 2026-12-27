@@ -24,7 +24,8 @@ import { go, homeSectionsLoaded, restingScrollY, watch } from './helpers.js'
 
 const TOOL = '/create/gradient/'
 const ROWS = '[data-tool-row]'
-const back = (page) => page.getByRole('link', { name: /^Back to /i }).first()
+// Named "All tools" when there is nowhere else to go back to, "Back to <place>" otherwise.
+const back = (page) => page.getByRole('link', { name: /^(Back to |All tools$)/ }).first()
 const scrollY = (page) => page.evaluate(() => Math.max(window.scrollY, document.querySelector('.main')?.scrollTop || 0))
 const pathAndSearch = (page) => { const u = new URL(page.url()); return u.pathname.replace(/\/$/, '') + u.search }
 
@@ -124,7 +125,7 @@ for (const width of [390, 768, 1440]) {
     test('a tool opened directly: "Back to all tools" goes to /tools', async ({ page }) => {
       watch(page, 'a visitor following a shared tool link')
       await go(page, TOOL)
-      await expect(back(page)).toHaveAccessibleName('Back to all tools')
+      await expect(back(page)).toHaveAccessibleName('All tools')
       await back(page).click()
       await expect.poll(() => pathAndSearch(page)).toBe('/tools')
     })
@@ -202,7 +203,7 @@ test.describe('a tampered origin falls back to /tools', () => {
       const offsite = []
       page.on('request', (r) => { if (/evil\.example/.test(r.url())) offsite.push(r.url()) })
       await reloadWith(page, JSON.stringify({ path, search: '', hash: '' }))
-      await expect(back(page)).toHaveAccessibleName('Back to all tools')
+      await expect(back(page)).toHaveAccessibleName('All tools')
       await expect(back(page)).toHaveAttribute('href', '/tools')
       await back(page).click()
       await expect.poll(() => new URL(page.url()).pathname.replace(/\/$/, '')).toBe('/tools')
