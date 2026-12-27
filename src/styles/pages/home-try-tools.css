@@ -94,8 +94,8 @@
 .ht-fn-tell i { width: 20px; font-style: normal; text-align: center; }
 .ht .ht-fn-row[data-load="true"] .ht-fn-tell { display: none; }
 /* The letters stand where the words leave room for them. */
-@container (min-width: 700px) { .ht .ht-fn-row .ht-fn-spec { max-width: calc(100% - 192px); } }
-@container (max-width: 699px) { .ht-fn-tell { display: none; } }
+@container (min-width: 736px) { .ht .ht-fn-row .ht-fn-spec { max-width: calc(100% - 192px); } }
+@container (max-width: 735px) { .ht-fn-tell { display: none; } }
 .ht .ht-fn-pick { background: var(--track); }
 .ht .ht-fn-pick[aria-pressed="true"] { background: var(--hm-ink); box-shadow: none; color: var(--hm-on-fill); }
 .ht .ht-fn-tray { margin: 0; height: 56px; padding: 0 16px; }

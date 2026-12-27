@@ -44,10 +44,10 @@ for (const w of WINDOWS) {
   })
 }
 
-test('on a wide window the tools stand in the right half', () => {
+test('on a wide window the tools stand on the right, a little over half', () => {
   const { tool } = places(WINDOWS[0])
-  assert.equal(tool.x, 688)
-  assert.equal(tool.x + tool.w, 1376)
+  assert.equal(Math.round(tool.w), Math.round(1376 * .55))
+  assert.equal(Math.round(tool.x + tool.w), 1376)
 })
 
 test('with reduced motion every scroll position is a whole rest, in order', () => {

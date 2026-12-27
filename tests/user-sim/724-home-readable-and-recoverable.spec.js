@@ -185,7 +185,7 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   })))
   expect(lines.length).toBeGreaterThan(2)
   expect(lines.filter((l) => l.cut || l.height > 36), 'a wider letter cuts a line').toEqual([])
-  expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([53])
+  expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([60])
 })
 
 test('a damaged photo in the File Converter leaves the sample on show and says so', async ({ page }) => {

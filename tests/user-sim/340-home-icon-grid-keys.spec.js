@@ -66,6 +66,8 @@ async function openIcons(page) {
   await go(page, '/')
   await toTry(page)
   await page.locator('#ht-n-1').click()
+  // The page scrolls to the tool; it takes the keyboard once it is the one on show.
+  await expect(page.locator('#ht-n-1')).toHaveAttribute('aria-current', 'true')
   await expect(page.locator('#ht-s-1')).toBeVisible()
   await expect(page.locator(CELLS).first()).toBeVisible({ timeout: 15000 })
 }
