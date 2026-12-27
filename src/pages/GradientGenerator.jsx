@@ -58,7 +58,7 @@ import { lazyRoute as lazy } from '../utils/lazyRoute'
 import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
 import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import GradientFillPanel from '../components/tool/GradientFillPanel'
-import { buildPickerPresets } from '../utils/pickerPresets'
+import { buildPickerPresets, STOCK_GROUP_LABEL, STOCK_SWATCHES } from '../utils/pickerPresets'
 import GradientPickPanel from '../components/tool/GradientPickPanel'
 import GradientPresetPanel from '../components/tool/GradientPresetPanel'
 import GradientRandomPanel from '../components/tool/GradientRandomPanel'
@@ -966,6 +966,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const shapeBtn = useRef(null)
   const fillBtn = useRef(null)
   // More stays mounted; what it opens hands focus back to it.
+  const tuneBtn = useRef({ get current() { return document.querySelector('.grd .grd-pbar-tune') } })
   const moreBtn = useRef({ get current() { return document.querySelector('.grd .grd-pbar-more') } })
   const opener = useRef(sheetBtn)
   // Which phone sheet is open: null, 'stops', 'shape', 'random', 'code', 'fill' or 'presets'.
@@ -2182,6 +2183,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     { label: fromProject ? fromProject.name : 'In this gradient', order: 1, items: (fromProject ? rowColours.map((c) => c.hex) : stops.map((st) => st.color)).slice(0, 8).map(swatch) },
     ...buildPickerPresets({ palette: design?.palette?.colors, states: design?.states }),
     { label: 'Starter colours', order: 3, items: STARTER_COLOURS.map((c) => swatch(c.hex)) },
+    { label: STOCK_GROUP_LABEL, order: 4, items: STOCK_SWATCHES.map(swatch) },
   ]
   const openPick = (i, key) => {
     if (!(multi && picked.includes(i))) selectOnly(i)
@@ -2348,7 +2350,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       {phoneBar && (
         <GradientPhoneTop
           randomTitle={randomTitle} narrowed={narrowed} onRandom={pressRandom}
-          settingsOpen={sheet === 'random'} onSettings={() => openSheet('random')}
+          settingsOpen={sheet === 'random'} onSettings={() => openSheet('random', tuneBtn.current)}
           canBack={canBack} onBack={goBack} canForward={canForward} onForward={goForward}
           previewOpen={!!preview} previewProps={warmPreview} onPreview={openPreview}
           onPresets={() => openSheet('presets', moreBtn.current)} onReverse={flip} onCode={() => openSheet('code', moreBtn.current)}

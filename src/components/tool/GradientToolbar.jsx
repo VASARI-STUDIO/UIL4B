@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { ToolBack, ToolButton } from './ToolLayout'
 import ToolIcon from './ToolIcon'
 import GradientMenuIcon from './GradientMenuIcons'
+import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { requestFeedbackDialog } from '../../utils/errorReport'
 
 // A small drop-down of actions or ticks, for More and Keep on Random.
@@ -18,6 +19,8 @@ export function GradientMenu({ label, tip, buttonClass, button, items, align = '
     return () => document.removeEventListener('pointerdown', away, true)
   }, [open])
   const close = () => { setOpen(false); btnRef.current?.focus() }
+  // On a phone the menu is a sheet, so Back closes it.
+  useCloseOnBack(open && cancel, close)
   const onKeyDown = (e) => {
     if (!open) return
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return }

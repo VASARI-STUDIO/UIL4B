@@ -9,6 +9,13 @@ import { SEMANTIC_LABELS, SEMANTIC_ROLES, SEMANTIC_STEPS, semanticShades } from 
 import { normalizeHex } from './colorFormats.js'
 import { DEFAULT_DESIGN } from '../data/designDefaults.js'
 
+// The picker's own set: the app's neutral ramp, then a few muted hues.
+export const STOCK_SWATCHES = [
+  '#0f0f10', '#50504a', '#8c897e', '#dad8cf', '#f2f1ec',
+  '#b3261e', '#c2570c', '#ca8a04', '#16a34a', '#7a4bc2',
+]
+export const STOCK_GROUP_LABEL = 'Preset colours'
+
 export const PALETTE_GROUP_LABEL = 'Your palette'
 export const SEMANTIC_GROUP_LABEL = 'Semantic'
 

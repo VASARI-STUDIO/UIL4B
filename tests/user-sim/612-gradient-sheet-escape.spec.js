@@ -72,6 +72,54 @@ test.describe('Escape in the Gradient Controls sheet at 390px', () => {
     await expect(fill, 'focus goes to the button that opened it').toBeFocused()
   })
 
+  test('Back closes the More menu and stays on Gradient; a sheet opened from the menu closes on Back too', async ({ page }) => {
+    watch(page, 'someone pressing Back with the More menu open on a phone')
+    await go(page, '/tools')
+    await page.locator('main a[href="/create/gradient"]').filter({ visible: true }).first().click()
+    const more = page.getByRole('button', { name: 'More', exact: true })
+    const menu = page.getByRole('menu', { name: 'More' })
+    await more.click()
+    await expect(menu).toBeVisible()
+    await page.goBack()
+    await expect(menu, 'Back closes the menu').toHaveCount(0)
+    await expect(page, 'and stays on the tool').toHaveURL(/\/create\/gradient/)
+    await expect(more, 'focus goes to the button that opened it').toBeFocused()
+
+    await more.click()
+    await menu.getByRole('menuitem', { name: 'Presets' }).click()
+    await expect(sheet(page)).toBeVisible()
+    await page.goBack()
+    await expect(sheet(page), 'Back closes the sheet').toHaveCount(0)
+    await expect(page).toHaveURL(/\/create\/gradient/)
+
+    await page.goBack()
+    await expect(page, 'with nothing open, Back leaves the tool').toHaveURL(/\/tools$/)
+  })
+
+  test('closing Random settings gives focus back to the button that opened it', async ({ page }) => {
+    watch(page, 'someone closing Random settings on a phone')
+    await go(page, '/create/gradient')
+    const tune = page.getByRole('button', { name: /^Random settings/ })
+    for (const close of [() => page.keyboard.press('Escape'), () => page.getByRole('button', { name: 'Close controls' }).click()]) {
+      await tune.click()
+      await expect(sheet(page)).toBeVisible()
+      await close()
+      await expect(sheet(page)).toHaveCount(0)
+      await expect(tune).toBeFocused()
+    }
+  })
+
+  test('the colour picker offers the ten preset colours, and one press uses one', async ({ page }) => {
+    watch(page, 'someone wanting a plain red without mixing it')
+    await go(page, '/create/gradient')
+    await openGradientControls(page)
+    await page.getByRole('button', { name: 'Pick stop 1 colour' }).click()
+    const presets = page.getByRole('region', { name: 'Preset colours' })
+    await expect(presets.getByRole('button')).toHaveCount(10)
+    await presets.getByRole('button', { name: 'Use #B3261E' }).click()
+    await expect(page.getByRole('textbox', { name: 'Colour value' })).toHaveValue('#B3261E')
+  })
+
   test('Escape on the close button closes the sheet', async ({ page }) => {
     watch(page, 'a designer pressing Escape on the sheet close button')
     await go(page, '/create/gradient')
