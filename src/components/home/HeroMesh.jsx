@@ -14,7 +14,7 @@ const VERTEX = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'
 const FRAGMENT = `precision highp float;uniform vec2 S;uniform vec4 D;uniform float T,W,R;
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 mesh(vec2 u){vec3 s=vec3(0.);float w=0.;
- vec2 c0=vec2(.10+.05*sin(T*.5),.62+.10*cos(T*.4)),c1=vec2(.34+.08*cos(T*.37),.96),c2=vec2(.66+.08*sin(T*.31),.90+.05*cos(T*.5)),c3=vec2(.93+.04*cos(T*.43),.58+.12*sin(T*.36)),c4=vec2(.80,.22),c5=vec2(.16,.20);
+ vec2 c0=vec2(.10+.05*sin(T*.5),.56+.24*cos(T*.5)),c1=vec2(.32+.20*cos(T*.42),.92+.06*sin(T*.5)),c2=vec2(.68+.20*sin(T*.38),.88+.08*cos(T*.5)),c3=vec2(.93+.04*cos(T*.43),.54+.24*sin(T*.46)),c4=vec2(.82+.06*sin(T*.4),.30+.20*cos(T*.52)),c5=vec2(.15+.06*cos(T*.36),.30+.20*sin(T*.44));
  #define B(c,col,r) {float q=exp(-dot((u-c)*vec2(1.5,1.),(u-c)*vec2(1.5,1.))/(r*r));s+=q*lin(col);w+=q;}
  B(c0,vec3(.165,.376,.91),.30) B(c1,vec3(.46,.36,.93),.27) B(c2,vec3(.98,.44,.40),.28) B(c3,vec3(1.,.70,.32),.27) B(c4,vec3(.99,.55,.62),.24) B(c5,vec3(.36,.72,.93),.24)
  return s/max(w,1e-4);}
@@ -100,7 +100,7 @@ export default function HeroMesh({ frame }) {
     const tick = (now) => {
       raf = requestAnimationFrame(tick)
       if (now - last < FRAME_MS - 2) return
-      time += Math.min(now - last, 100) / 1000 * .35
+      time += Math.min(now - last, 100) / 1000 * .6
       last = now
       // The first few frames are timed; three slow ones and the picture rests where it is.
       if (timed < 12) {
