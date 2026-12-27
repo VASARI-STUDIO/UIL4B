@@ -101,6 +101,7 @@ function Move() {
               <button
                 type="button"
                 id={`ht-n-${i}`}
+                data-name={t.name}
                 aria-current={at === i ? 'true' : undefined}
                 aria-controls={`ht-s-${i}`}
                 onClick={() => pick(i)}

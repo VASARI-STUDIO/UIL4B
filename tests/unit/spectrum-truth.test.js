@@ -52,7 +52,7 @@ const PAGE = stripComments(read('src/pages/Spectrum.jsx'))
 // The page with each mounted homepage section (`<HomeX />`) replaced by its own
 // source, so copy a section renders itself is read as part of the landing.
 const MOUNTED = PAGE.replace(/<(Home[A-Z]\w*)[^>]*\/>/g, (tag, name) => {
-  const file = `src/components/home/${name}.jsx`
+  const file = `src/components/home/${name === 'HomeMove' ? 'move/' : ''}${name}.jsx`
   return fs.existsSync(file) ? stripComments(read(file)) : tag
 })
 const HERO = stripComments(read('src/components/home/HomeHero.jsx'))
