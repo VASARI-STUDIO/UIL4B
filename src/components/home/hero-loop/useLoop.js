@@ -16,9 +16,9 @@ const initial = (model, reduced) => (reduced
 
 /**
  * @param {ReturnType<typeof buildLoopModel>} model
- * @param {{active:boolean, speed?:number}} opts  active: from useAutoplaySlot('hero', el)
+ * @param {{active:boolean, speed?:number, onPaused?:(paused:boolean)=>void}} opts  active: from useAutoplaySlot('hero', el)
  */
-export function useLoop(model, { active, speed = 1 }) {
+export function useLoop(model, { active, speed = 1, onPaused }) {
   const { TL, LAST, IDX, FIRST, END, CHAP_OF, chapters, nextStep, DUR, CH_LEN, CUM } = model
   const [reduced] = useState(() => prefersReducedMotion())
   const [s, setS] = useState(() => initial(model, reduced))
@@ -29,6 +29,8 @@ export function useLoop(model, { active, speed = 1 }) {
   const beat = useRef({ k: -1, end: 0 })
   const remain = useRef(null)
   const held = !active
+
+  useEffect(() => { onPaused?.(!s.playing) }, [onPaused, s.playing])
 
   // One frame at zero progress, so the first chapter's bar fills instead of appearing full.
   useEffect(() => {

@@ -1,5 +1,5 @@
 // The moving colour behind the homepage demo (src/components/home/HeroMesh.jsx) gives way: it stops off
-// screen, holds still with reduced motion or on a slow graphics card, and is not on phones at all.
+// screen, rests with the demo's Pause, holds still with reduced motion or on a slow graphics card, and is not on phones at all.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -26,6 +26,33 @@ test('the colour rests while it is off screen', async ({ page }) => {
   await page.evaluate(() => window.scrollTo(0, 3000))
   // Mutation: leave `near` out of run() in HeroMesh.jsx.
   await expect.poll(() => drawsIn(page, 500)).toBe(0)
+})
+
+test("the demo's Pause rests the colour too, and Play sets it off again", async ({ page }) => {
+  watch(page, 'a visitor who wants the opening to hold still')
+  await countDraws(page)
+  await go(page, '/')
+  await expect(mesh(page)).toHaveAttribute('data-drawn', 'true')
+  await page.getByRole('button', { name: 'Pause the animation' }).click()
+  // Mutation: leave `paused` out of HeroMesh.jsx.
+  await expect.poll(() => drawsIn(page, 500)).toBe(0)
+  await page.getByRole('button', { name: 'Play the animation' }).click()
+  await expect.poll(() => drawsIn(page, 500)).toBeGreaterThan(0)
+})
+
+test('the colour waits for the demo, over the plain glow', async ({ page }) => {
+  watch(page, 'a visitor on a slow line')
+  let release
+  const held = new Promise((r) => { release = r })
+  await page.route(/Loop(Large|Standard|Tablet)-[^/]+\.js/, async (route) => { await held; await route.continue() })
+  await go(page, '/')
+  await expect(mesh(page)).toHaveCount(1)
+  await page.waitForTimeout(800)
+  // Mutation: take `ready` out of data-drawn in HeroMesh.jsx.
+  await expect(mesh(page)).not.toHaveAttribute('data-drawn', 'true')
+  await expect(page.locator('.hh-glow')).toBeVisible()
+  release()
+  await expect(mesh(page)).toHaveAttribute('data-drawn', 'true')
 })
 
 test('with reduced motion it is one still picture', async ({ page }) => {

@@ -27,7 +27,7 @@ function LoopReady({ onReady }) {
   return null
 }
 
-export default function HeroLoop({ size, playing, onReady }) {
+export default function HeroLoop({ size, playing, onReady, onPaused }) {
   const Panel = PANELS[size]
 
   // The Font Pair scene sets the sample brand's heading and its alternatives in
@@ -57,7 +57,7 @@ export default function HeroLoop({ size, playing, onReady }) {
     <div className="hh-loop" data-size={size} style={loopFrame(size)} aria-hidden={Panel ? undefined : 'true'}>
       {Panel && (
         <Suspense fallback={<LoopStill size={size} />}>
-          <Panel active={playing} />
+          <Panel active={playing} onPaused={onPaused} />
           {onReady && <LoopReady onReady={onReady} />}
         </Suspense>
       )}

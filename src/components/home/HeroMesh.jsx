@@ -4,7 +4,8 @@ import { useReducedMotion } from './useReducedMotion'
 // THE COLOUR BEHIND THE HOMEPAGE DEMO: a slow mesh of six colours, cut into rings that follow the demo's
 // round corners. One small shader, drawn on tablets and computers only. It is decoration, so it gives way:
 // no WebGL and the stylesheet's still glow stays; a slow graphics card, or reduced motion, and one still
-// picture is drawn; off screen or in a hidden tab nothing runs.
+// picture is drawn; off screen, in a hidden tab or with the demo paused nothing moves. It shows once the
+// demo it frames has arrived (`ready`), so the rings are never seen around an empty space.
 
 const FRAME_MS = 1000 / 24
 const SLOW_MS = 14 // a frame dearer than this is not worth drawing again
@@ -21,6 +22,8 @@ vec3 mesh(vec2 u){vec3 s=vec3(0.);float w=0.;
 void main(){vec2 p=vec2(gl_FragCoord.x,S.y*R-gl_FragCoord.y)/R;
  float C=150.;vec2 q=vec2(abs(p.x-(D.x+D.z)*.5)-(D.z-D.x)*.5+C-24.,p.y-D.w+C-24.);float d=length(max(q,0.))+min(max(q.x,q.y),0.)-C;
  float f=d/mix(52.,74.,W),b=floor(f),e=fract(f);
+ // A ring's last pixel and a half runs into the next ring, so its edge is smooth.
+ float t=smoothstep(1.-1.5/(R*mix(52.,74.,W)),1.,e);b+=t;e*=1.-t;
  vec2 u=p/S;u+=vec2(.055,-.035)*(b-1.)*vec2(clamp((S.x*.5-p.x)/(S.x*.22),-1.,1.),1.);u+=(e-.5)*.05;
  vec3 col=mesh(u);float lift=mix(.16,-.05,smoothstep(0.,1.,e));col=mix(col,vec3(1.),max(lift,0.));col*=1.+min(lift,0.);col=pow(col,vec3(1./2.2));
  float side=smoothstep(mix(.20,.24,W),.43,abs(p.x/S.x-.5));
@@ -46,10 +49,13 @@ function program(gl) {
   return p
 }
 
-export default function HeroMesh({ frame }) {
+export default function HeroMesh({ frame, ready, paused }) {
   const canvas = useRef(null)
   const [drawn, setDrawn] = useState(false)
   const reduced = useReducedMotion()
+  // Read by the drawing loop, so pausing never rebuilds the canvas.
+  const rest = useRef(true)
+  const rerun = useRef(null)
 
   useEffect(() => {
     const el = canvas.current
@@ -110,12 +116,13 @@ export default function HeroMesh({ frame }) {
       } else paint()
     }
     const run = () => {
-      const on = near && !document.hidden && !reduced && !lost && slow < 3
+      const on = near && !document.hidden && !reduced && !rest.current && !lost && slow < 3
       if (on && !raf) { last = performance.now(); raf = requestAnimationFrame(tick) }
       if (!on && raf) { cancelAnimationFrame(raf); raf = 0 }
     }
     const onLost = () => { lost = true; setDrawn(false); run() }
 
+    rerun.current = run
     size()
     const sizes = new ResizeObserver(size)
     sizes.observe(el)
@@ -125,6 +132,7 @@ export default function HeroMesh({ frame }) {
     document.addEventListener('visibilitychange', run)
     el.addEventListener('webglcontextlost', onLost)
     return () => {
+      rerun.current = null
       cancelAnimationFrame(raf)
       sizes.disconnect()
       seen.disconnect()
@@ -133,5 +141,10 @@ export default function HeroMesh({ frame }) {
     }
   }, [frame, reduced])
 
-  return <canvas ref={canvas} className="hh-mesh" data-drawn={drawn || undefined} aria-hidden="true" />
+  useEffect(() => {
+    rest.current = paused || !ready
+    rerun.current?.()
+  }, [paused, ready])
+
+  return <canvas ref={canvas} className="hh-mesh" data-drawn={(drawn && ready) || undefined} aria-hidden="true" />
 }
