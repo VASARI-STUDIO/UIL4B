@@ -52,7 +52,7 @@ export function useMove({ track, reduced, count }) {
     p.card.style.visibility = f.card ? 'visible' : 'hidden'
     p.dash.style.transform = `scale(${f.dashScale * fit})`
     p.dash.style.opacity = f.dash
-    p.dash.style.visibility = f.dash ? 'visible' : 'hidden'
+    p.dash.style.visibility = pane.show && !f.dash ? 'hidden' : 'visible'
     p.pane.style.cssText = `transform:translateY(${pane.y}px) scale(${pane.scale});width:${pane.w}px;height:${pane.h}px;opacity:${pane.show};visibility:${pane.show ? 'visible' : 'hidden'}`
     f.turns.forEach((t, i) => {
       const el = p.tools[i]
