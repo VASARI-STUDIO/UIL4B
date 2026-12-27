@@ -28,7 +28,7 @@ for (const width of [390, 1440]) {
     const { ctx, page } = await open(browser, { width, height: 900 })
     await go(page, '/')
     await homeSectionsLoaded(page)
-    const ids = await page.locator('section[id]').evaluateAll((els, wanted) => els.map((el) => el.id).filter((id) => wanted.includes(id)), SECTION_ORDER)
+    const ids = await page.locator('section[id], #try').evaluateAll((els, wanted) => els.map((el) => el.id).filter((id) => wanted.includes(id)), SECTION_ORDER)
     expect(ids, `section order in the DOM is ${ids.join(', ')}`).toEqual(SECTION_ORDER)
     // Drawn in the same order: each section starts below the one before it. A phone draws no
     // proof bar.

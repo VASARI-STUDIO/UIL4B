@@ -203,8 +203,8 @@ test.describe('premium homepage', () => {
     await expect(page.locator('.htools-facts'), 'the figure strip is back').toHaveCount(0)
     await expect(page.locator('.home-proof-item')).toHaveCount(0)
 
-    // The bookmarks section is the proof. Opened, the app has one link per tool
-    // (counted, never typed), each to that tool's route.
+    // The bookmarks section is the proof: the app they run into is the dashboard, with a link to
+    // each of its tools. With the four tools and the list below, every bookmarked tool has a link.
     // #bookmarks is an empty stand-in until the section's chunk arrives, and the
     // stand-in is replaced while the scroll below is under way, so wait for the
     // real sections first.
@@ -212,14 +212,16 @@ test.describe('premium homepage', () => {
     const bench = page.locator('#bookmarks')
     await bench.scrollIntoViewIfNeeded()
     await bookmarksAt(page, 0.9)
-    await expect(bench.getByRole('listitem').getByRole('link'), 'one link per tool').toHaveCount(BOOKMARK_ROWS.length)
+    const links = await page.locator('#bookmarks a, #try-index a').evaluateAll((els) => els.map((a) => new URL(a.href).pathname))
+    // Mutation: drop a tool from MoreTools.jsx.
+    for (const row of BOOKMARK_ROWS) expect(links, `a link to ${row.name}`).toContain(row.href)
     for (const [name, href] of [
       ['Palette', '/create/palette'],
       ['Icon Library', '/create/icons'],
-      ['Font Gallery', '/create/font-gallery'],
+      ['Font Pair', '/create/font-pair'],
       ['File Converter', '/create/file-converter'],
     ]) {
-      await expect(bench.getByRole('link', { name, exact: true }), `the "${name}" tool link`).toHaveAttribute('href', href)
+      await expect(bench.locator('#mv-dash a').filter({ hasText: name }), `the "${name}" tool link`).toHaveAttribute('href', href)
     }
 
     const overflow = await page.evaluate(

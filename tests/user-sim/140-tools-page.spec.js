@@ -121,6 +121,8 @@ test.describe('/tools content', () => {
     await page.keyboard.press('Escape')
     await go(page, '/')
     await homeSectionsLoaded(page)
+    // The grouped index is the one a short window has (HomeMove.jsx).
+    await page.setViewportSize({ width: 1440, height: 636 })
     await page.locator('#try-index').scrollIntoViewIfNeeded()
     const home = await texts(page.locator('#try-index .hti-gl'))
     expect(home.length).toBeGreaterThan(1)

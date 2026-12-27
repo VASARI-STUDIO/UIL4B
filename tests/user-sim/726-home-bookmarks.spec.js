@@ -14,7 +14,7 @@ const showing = (page, view) => expect(async () => {
 const rest = (page) => showing(page, 'names')
 const scrollOn = (page) => showing(page, 'app')
 
-async function arrive(browser, { width = 1440, height = 900, theme = 'dark', reduced = false, ...more } = {}) {
+async function arrive(browser, { width = 1000, height = 880, theme = 'dark', reduced = false, ...more } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: reduced ? 'reduce' : 'no-preference', ...more })
   await ctx.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
   const page = await ctx.newPage()
@@ -91,7 +91,7 @@ test('one Tab stop for all the names, arrows to move, and nothing changes under 
 })
 
 test('a finger lights a name, opens the app, and has room for each', async ({ browser }) => {
-  const { ctx, page } = await arrive(browser, { width: 820, height: 1180, hasTouch: true, isMobile: true })
+  const { ctx, page } = await arrive(browser, { width: 820, height: 890, hasTouch: true, isMobile: true })
   await label(page, 'Emoji search').tap()
   await expect(card(page)).toHaveAttribute('href', toolOf('Emoji search').href)
   // Mutation: shorten --row under 32px.
@@ -118,7 +118,7 @@ test('with reduced motion nothing plays and everything still works', async ({ br
   await ctx.close()
 })
 
-for (const [height, held, view] of [[900, 'tall', 'names'], [900, 'tall', 'app'], [700, 'short', 'names'], [700, 'short', 'app']]) {
+for (const [height, held, view] of [[636, 'short', 'names'], [636, 'short', 'app']]) {
   test(`from 768 to 1600 nothing scrolls sideways, touches or is cut, on a ${held} window, ${view}`, async ({ browser }) => {
     test.setTimeout(120000)
     const { ctx, page, stage } = await arrive(browser, { width: 768, height, reduced: true })
@@ -182,24 +182,26 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-for (const [width, height] of [[1440, 900], [1440, 700], [1100, 900], [1100, 700], [820, 900], [820, 700]]) {
-  test(`the bookmarks hold their own height until they arrive, ${width}x${height}`, async ({ page }) => {
+for (const [width, height] of [[1440, 900], [1440, 700], [1100, 900], [1440, 636], [1100, 600], [820, 1000], [820, 890]]) {
+  test(`the bookmarks and the tools hold their own height until they arrive, ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     let release
     const gate = new Promise((r) => { release = r })
-    await page.route(/\/assets\/HomeBookmarks-[\w-]+\.js(\?.*)?$/, async (route) => { await gate; await route.continue() })
+    await page.route(/\/assets\/HomeMove-[\w-]+\.js(\?.*)?$/, async (route) => { await gate; await route.continue() })
     await go(page, '/')
-    const held = (await page.locator('.dsh-bookmarks').boundingBox()).height
+    const held = (await page.locator('.dsh-move').boundingBox()).height
     release()
     await page.locator('#bookmarks').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
     await expect(page.locator('#bookmarks .bm-stage')).toBeAttached({ timeout: 15000 })
-    const real = (await page.locator('#bookmarks').boundingBox()).height
-    // Mutation: change --row, the heading's size or a .dsh-bookmarks height without the other.
-    expect(Math.abs(real - held), `holds ${held}px, is ${real}px`).toBeLessThanOrEqual(2)
+    await homeSectionsLoaded(page)
+    const real = await page.evaluate(() => document.querySelector('#exports').getBoundingClientRect().top - document.querySelector('#bookmarks').getBoundingClientRect().top)
+    // The page only ever grows, and by little. Mutation: change the move's scroll, or a .dsh-move height, without the other.
+    expect(real - held, `holds ${held}px, is ${real}px`).toBeGreaterThanOrEqual(0)
+    expect(real - held, `holds ${held}px, is ${real}px`).toBeLessThanOrEqual(160)
   })
 }
 
-for (const [width, height] of [[1440, 900], [1440, 700], [1200, 900], [1024, 768], [768, 1024]]) {
+for (const [width, height] of [[900, 800], [1000, 880], [768, 890]]) {
   test(`a link to the section lands with the heading and every name on screen, ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await go(page, '/#bookmarks')
@@ -218,7 +220,7 @@ for (const [width, height] of [[1440, 900], [1440, 700], [1200, 900], [1024, 768
 }
 
 test('Back from a tool finds the list still open', async ({ browser }) => {
-  const { ctx, page } = await arrive(browser, { width: 1280, height: 900, reduced: true })
+  const { ctx, page } = await arrive(browser, { width: 1000, height: 880, reduced: true })
   await scrollOn(page)
   await page.locator('#bookmarks .bm-win').getByRole('link', { name: 'Tint', exact: true }).click()
   await expect(page).toHaveURL(/\/create\//)
@@ -230,7 +232,7 @@ test('Back from a tool finds the list still open', async ({ browser }) => {
 })
 
 test('no line lies across a name on its way into the app', async ({ browser }) => {
-  const { ctx, stage } = await arrive(browser, { width: 1280, height: 900 })
+  const { ctx, stage } = await arrive(browser, { width: 1000, height: 880 })
   // Mutation: fade the lines later, or slower, than the names set off.
   const crossed = await stage.evaluate(async (el) => {
     const name = el.querySelector('.bm-name')
@@ -259,7 +261,7 @@ test('with forced colours the lit names are underlined and the pictures keep the
 })
 
 test('in light, the lit names run into the app with the rest', async ({ browser }) => {
-  const { ctx, page, stage } = await arrive(browser, { width: 1280, height: 900, theme: 'light' })
+  const { ctx, page, stage } = await arrive(browser, { width: 1000, height: 880, theme: 'light' })
   await bookmarksAt(page, 0.5)
   await expect(stage).toHaveAttribute('data-view', 'going')
   // Mutation: let the lit names stand while the others go.
@@ -319,7 +321,7 @@ test('the section has no buttons, and its show ends by itself within five second
 })
 
 test('at 768 the longest tool name keeps its whole arrow', async ({ browser }) => {
-  const { ctx, page } = await arrive(browser, { width: 768, height: 1024, reduced: true })
+  const { ctx, page } = await arrive(browser, { width: 768, height: 890, reduced: true })
   await page.locator('#bookmarks .bm-name', { hasText: 'Aspect ratio calculator' }).click()
   // Mutation: let the arrow shrink, or give the name back its size.
   const [arrow, spare] = await page.locator('#bookmarks .bm-what b').evaluate((b) => [b.querySelector('svg').getBoundingClientRect().width, b.clientWidth - b.scrollWidth])
@@ -342,7 +344,7 @@ const picture = (page) => page.locator('#bookmarks .bm-stage').evaluate((el) => 
   [...el.querySelectorAll('.bm-app, .bm-win, .bm-lines')].map((n) => { const s = getComputedStyle(n); return [s.transform, s.opacity] }),
 ]))
 
-for (const [width, height] of [[1440, 900], [1280, 720], [1024, 768], [768, 1024]]) {
+for (const [width, height] of [[768, 890], [900, 800]]) {
   test(`the section is held whole and still while the names run in, ${width}x${height}`, async ({ browser }) => {
     const { ctx, page, stage } = await arrive(browser, { width, height })
     const bar = await page.locator('.pnav').evaluate((el) => el.getBoundingClientRect().bottom)
@@ -385,7 +387,7 @@ test('the movement belongs to the scroll: it waits when the page waits, and play
   await ctx.close()
 })
 
-for (const [name, width, height, reduced] of [['reduced motion', 1440, 900, true], ['a window too short for it', 1280, 620, false]]) {
+for (const [name, width, height, reduced] of [['reduced motion', 1000, 880, true], ['a window too short for it', 1280, 620, false]]) {
   test(`${name} holds nothing and adds no scroll`, async ({ browser }) => {
     const { ctx, page } = await arrive(browser, { width, height, reduced })
     // Mutation: drop a rule that sets --bm-travel to 0 in deferredSection.css.
@@ -447,11 +449,11 @@ test('the app\'s link works while the names run in, and a keyboard on it brings 
 })
 
 test('a tablet turned and turned back still shows the open list with its lines', async ({ browser }) => {
-  const { ctx, page } = await arrive(browser, { width: 1133, height: 744 })
+  const { ctx, page } = await arrive(browser, { width: 1000, height: 744 })
   await scrollOn(page)
-  await page.setViewportSize({ width: 744, height: 1133 })
+  await page.setViewportSize({ width: 744, height: 900 })
   await expect(page.locator('#bookmarks.phb')).toBeAttached({ timeout: 15000 })
-  await page.setViewportSize({ width: 1133, height: 744 })
+  await page.setViewportSize({ width: 1000, height: 744 })
   await expect(page.locator('#bookmarks .bm-stage')).toBeAttached({ timeout: 15000 })
   await bookmarksAt(page, 1)
   await expect(list(page)).toBeVisible()

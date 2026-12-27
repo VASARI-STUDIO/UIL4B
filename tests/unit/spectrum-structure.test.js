@@ -35,7 +35,7 @@ const PAGE = stripComments(read('src/pages/Spectrum.jsx'))
 // The page with each mounted homepage section (`<HomeX />`) replaced by its own
 // source, so ids that a section renders itself are read in page order.
 const MOUNTED = PAGE.replace(/<(Home[A-Z]\w*)\b[^>]*\/>/g, (tag, name) => {
-  const file = `src/components/home/${name}.jsx`
+  const file = `src/components/home/${name === 'HomeMove' ? 'move/' : ''}${name}.jsx`
   return fs.existsSync(file) ? stripComments(read(file)) : tag
 })
 const FOOTER = stripComments(read('src/components/spectrum/SpectrumFooter.jsx'))
@@ -269,6 +269,8 @@ test('the landing frame: anchors in order, one banner, one main, one footer, no 
   // bookmarks, try, exports, examples, proof, plans and the final call. Each
   // section's own content is asserted by the test for that section.
   const ids = [...MOUNTED.matchAll(/<(?:section|div)\s+id="([a-z]+)"/g)].map((m) => m[1])
+    // The bookmarks and the tools are one move, or two sections in a window too small for it: #try is written once in each.
+    .filter((id, i, all) => id !== all[i - 1])
   assert.deepEqual(ids, ['top', 'bookmarks', 'try', 'exports', 'examples', 'proof', 'plans', 'start'],
     'the landing sections are no longer top, bookmarks, try, exports, examples, (proof), plans, start in that order')
   // Every section below the hero names its heading, so each anchor lands on

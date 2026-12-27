@@ -20,7 +20,7 @@ test.use({ locale: 'en-AU' })
 
 const FILLED = [
   ['/', '.ht-go[data-fill="true"]', 'the filled tool link'],
-  ['/', '.hti-all', 'See all tools'],
+  ['/', '#try-index .mv-more-h a', 'See all tools'],
   ['/', '.hx-pill', 'the exports pill'],
   ['/plans#compare', '.pl-pill', 'the plans page pill'],
 ]
@@ -49,7 +49,13 @@ async function bringUnderPointer(page, button) {
     const start = (el.closest('section') || el).getBoundingClientRect().top + window.scrollY - 400
     for (let y = Math.max(0, start); !clear() && y < document.documentElement.scrollHeight; y += 120) {
       window.scrollTo({ top: y, behavior: 'instant' })
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      // A scroll can start a change that plays on: read the button once it has stood still.
+      for (let still = 0, was = '', t = 0; still < 4 && t < 240; t++) {
+        await new Promise((r) => requestAnimationFrame(r))
+        const now = JSON.stringify(middle())
+        still = now === was ? still + 1 : 0
+        was = now
+      }
     }
     return middle()
   })
@@ -163,7 +169,7 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 })
   await go(page, '/#try')
   await mountAll(page)
-  await page.locator('#ht-s-2').scrollIntoViewIfNeeded()
+  await page.locator('#ht-n-2').click()
   await expect(page.locator('#ht-s-2 .ht-fn-row:not([data-load="true"]) .ht-fn-spec').nth(1)).toBeVisible()
   const cut = []
   for (let width = 768; width <= 1440; width += 16) {
@@ -185,7 +191,7 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   })))
   expect(lines.length).toBeGreaterThan(2)
   expect(lines.filter((l) => l.cut || l.height > 36), 'a wider letter cuts a line').toEqual([])
-  expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([53])
+  expect([...new Set(lines.map((l) => l.foot))], 'a wrapped line makes its bar taller').toEqual([60])
 })
 
 test('a damaged photo in the File Converter leaves the sample on show and says so', async ({ page }) => {
@@ -205,8 +211,8 @@ test('three picked fonts are named in full from 768 to 1440', async ({ page }) =
   await page.setViewportSize({ width: 1024, height: 900 })
   await go(page, '/#try')
   await mountAll(page)
+  await page.locator('#ht-n-2').click()
   const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
-  await third.scrollIntoViewIfNeeded()
   await third.click()
   const line = page.locator('.ht-fn-tray .ht-fn-trn')
   await expect(line).toHaveText(/, .+ and /)

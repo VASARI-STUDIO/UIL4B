@@ -20,14 +20,14 @@
 //   - drop aria-pressed from the chip in FontTool.jsx -> test 6.
 //   - render every phone control at once in IconTool.jsx's Well (drop the `mode ===` guards) -> test 7.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, toTry } from './helpers.js'
 import { refuseIconify } from './iconify-stub.js'
 
 const HEXES = /^\/create\/palette\?c=([0-9A-F]{6},){4}[0-9A-F]{6}$/
 
 /** Bring the section's tool `i` to the middle of the window through its name, as a visitor does. */
 async function openTool(page, i) {
-  await page.locator('#try').scrollIntoViewIfNeeded()
+  await toTry(page)
   await page.locator(`#ht-n-${i}`).click()
   await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
   await expect(page.locator(`#ht-s-${i}`)).toBeVisible()
@@ -139,7 +139,7 @@ const column = (page) => page.evaluate(() => {
 
 for (const [width, row] of [[1024, 56], [1440, 64]]) {
   test.describe(`home Try the tools pinned column at ${width}`, () => {
-    test.use({ viewport: { width, height: 900 } })
+    test.use({ viewport: { width, height: 636 } })
 
     test('the names are fixed rows and never move when another tool opens', async ({ page }) => {
       watch(page, 'visitor')
@@ -175,7 +175,7 @@ for (const [width, row] of [[1024, 56], [1440, 64]]) {
 
 for (const [how, media] of [['the OS preference', 'reduce'], ['the Settings choice', 'no-preference']]) {
   test(`with ${how} the description slot and the names drop their transitions`, async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: media })
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 636 }, reducedMotion: media })
     if (media === 'no-preference') {
       await ctx.addInitScript(() => localStorage.setItem('vs-appearance', JSON.stringify({ rounding: 'default', density: 'cozy', reducedMotion: true })))
     }

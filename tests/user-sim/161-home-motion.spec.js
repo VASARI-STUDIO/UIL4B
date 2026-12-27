@@ -144,7 +144,7 @@ async function switchTools(page) {
   // The names are out as the section comes to rest.
   await bookmarksAt(page, 0)
   await expect(page.locator('#bookmarks :is(.phb-strip:not([inert]), .bm-stage[data-view="names"])')).toBeAttached()
-  const slider = page.locator('#bookmarks input[type="range"]')
+  const slider = page.locator('#bookmarks.phb input[type="range"]')
   if (await slider.count()) {
     await slider.focus()
     for (const [key, name] of [['End', /^Image description writer/], ['ArrowLeft', /./], ['Home', /^Palette generator/], ['ArrowRight', /./]]) {
@@ -506,8 +506,8 @@ for (const view of [1440, 768, 390]) {
       await switchTools(page)
       expect(await top(), 'the Exports heading moved as the names lit').toBe(start)
       await scrollOn(page)
-      await expect(page.locator('#bookmarks .bm-win a')).toHaveCount(13)
-      expect(await top(), 'the Exports heading moved as the names ran into the app').toBe(start)
+      await expect(page.locator('#ht-n-3')).toHaveAttribute('aria-current', 'true')
+      expect(await top(), 'the Exports heading moved as the screen opened the tools').toBe(start)
     }
     await ctx.close()
   })

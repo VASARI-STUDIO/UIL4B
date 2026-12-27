@@ -19,6 +19,13 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 .dsh-bookmarks  { box-sizing: content-box; padding-bottom: var(--bm-travel, 0px); }
 /* Try: 4212 + (4 x 64 - 44); tablet midpoint: (4751 + 4347 + (4 x 56 - 44)) / 2. */
 .dsh-try        { min-height: 4150px; }
+/* The bookmarks and the tools as one move (home-move.css): its scroll, one window and the row under it.
+   A window too small for it holds the two sections instead (ROOM in HomeMove.jsx). */
+.dsh-move       { min-height: 4990px; }
+@media (max-width: 1199px) { .dsh-move { min-height: 5090px; } }
+@media (max-width: 1023px) { .dsh-move { min-height: 5980px; } }
+@media (min-width: 1024px) and (min-height: 640px) { .dsh-move { min-height: calc(3880px * var(--ws, 1) + 100svh + 270px); } }
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) { .dsh-move { min-height: calc(3880px + 100svh + 470px); } }
 .dsh-exports    { min-height: 2725px; }
 .dsh-examples   { min-height: 1253px; }
 .dsh-plans      { min-height: 1499px; }
