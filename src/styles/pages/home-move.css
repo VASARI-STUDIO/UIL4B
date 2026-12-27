@@ -1,5 +1,9 @@
 /* Bookmarks to dashboard to tools, as one move (components/home/move). The held box is the window under the
    bar; everything in the stage is placed by useMove.js, in the stage's own px. */
+
+/* The sample projects' faces, from our own files: the homepage asks Google Fonts for nothing (Geist is in global.css). */
+@font-face { font-family: 'Outfit'; font-weight: 600; font-display: swap; src: url('/fonts/outfit/outfit-600.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 400 700; font-display: swap; src: url('/fonts/fraunces/fraunces-400-700.woff2') format('woff2'); }
 .bm.mv { --drop: 44px; padding-bottom: 0; }
 .spectrum.spectrum-home .bm.mv { scroll-margin-top: calc(var(--chrome-h) - 104px - var(--section-y-join)); }
 .mv-pin { position: sticky; top: var(--chrome-h); display: flex; flex-direction: column; justify-content: center; height: calc(100vh - var(--chrome-h)); }

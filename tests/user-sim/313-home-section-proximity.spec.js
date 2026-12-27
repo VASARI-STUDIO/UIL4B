@@ -24,6 +24,8 @@
 import { test, expect } from './base.js'
 import { go, watch, HOME_LAZY_SECTIONS } from './helpers.js'
 
+// The bookmarks and the tools are one section, so they mount together.
+const SECTIONS = HOME_LAZY_SECTIONS.filter((id) => id !== 'try')
 const NEAR = 600
 // A margin either side of the 600px line, so a section that is a pixel off it is not judged.
 const SLACK = 150
@@ -35,7 +37,7 @@ const readSections = (page) => page.evaluate((ids) => ids.map((id) => {
   const el = document.getElementById(id)
   const r = el.getBoundingClientRect()
   return { id, top: Math.round(r.top), mounted: !!el.querySelector('h2') }
-}), HOME_LAZY_SECTIONS)
+}), SECTIONS)
 
 /** Two frames, then a quarter of a second: an observer's report and the render it causes have both landed. */
 const settle = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -116,8 +118,8 @@ test.describe('homepage sections load by proximity', () => {
     const before = await readSections(page)
     expect(before.some((s) => !s.mounted), 'POSITIVE CONTROL: a section is still a stand-in before the scroll').toBe(true)
     await page.evaluate(() => window.scrollTo(0, 1))
-    for (const id of HOME_LAZY_SECTIONS) {
-      await expect(page.locator(`#${id} h2`), `#${id} did not mount on the first scroll`).toBeAttached({ timeout: 20000 })
+    for (const id of SECTIONS) {
+      await expect(page.locator(`#${id} h2`).first(), `#${id} did not mount on the first scroll`).toBeAttached({ timeout: 20000 })
     }
   })
 })

@@ -45,7 +45,7 @@ function Dashboard() {
         <li><Link to="/tools"><span className="mv-pic"><ToolArt id="all" /></span>All tools</Link></li>
       </ul>
       <p className="mv-dh mv-dh2">Projects <span>Three samples</span></p>
-      <div className="mv-covers" aria-hidden="true">{COVERS.map((view) => <Cover key={view.id} view={view} />)}</div>
+      <div className="mv-covers" aria-hidden="true">{COVERS.map((view) => <Cover key={view.id} view={view} ownFaces />)}</div>
     </>
   )
 }

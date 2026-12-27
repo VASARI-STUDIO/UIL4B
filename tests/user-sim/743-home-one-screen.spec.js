@@ -180,6 +180,14 @@ test('a swipe on the font list moves the page', async ({ browser }) => {
   await page.locator('#ht-n-2').click()
   await expect(page.locator('#ht-s-2')).toHaveCSS('transform', 'none')
   await page.evaluate(() => document.activeElement.blur())
+  // The page glides to the tool: measure it once it has stood still.
+  await page.evaluate(async () => {
+    for (let still = 0, was = -1; still < 15;) {
+      await new Promise((r) => requestAnimationFrame(r))
+      still = scrollY === was ? still + 1 : 0
+      was = scrollY
+    }
+  })
   const box = await page.locator('#ht-s-2 .ht-fn-list').boundingBox()
   const from = await page.evaluate(() => scrollY)
   const cdp = await ctx.newCDPSession(page)
@@ -187,4 +195,20 @@ test('a swipe on the font list moves the page', async ({ browser }) => {
   await cdp.send('Input.synthesizeScrollGesture', { x: box.x + 200, y: box.y + 200, yDistance: -300, gestureSourceType: 'touch' })
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 100)
   await ctx.close()
+})
+
+test('scrolling the whole page asks Google Fonts for nothing, and the sample projects have their faces', async ({ page }) => {
+  watch(page, 'a visitor reading the homepage to the end')
+  const asked = []
+  page.on('request', (r) => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) asked.push(r.url()) })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 700) {
+    await page.evaluate((to) => window.scrollTo(0, to), y)
+    await page.waitForTimeout(120)
+  }
+  // Mutation: drop `ownFaces` from the covers in HomeMove.jsx.
+  expect(asked).toEqual([])
+  const faces = () => page.evaluate(() => ['Outfit', 'Fraunces', 'Geist'].filter((f) => [...document.fonts].some((x) => x.family.replace(/["']/g, '') === f && x.status === 'loaded')))
+  await expect.poll(faces).toEqual(['Outfit', 'Fraunces', 'Geist'])
 })
