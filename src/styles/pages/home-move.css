@@ -78,7 +78,7 @@
 .mv-more-in { max-width: calc(1336px * var(--ws, 1)); margin-inline: auto; padding-top: 40px; border-top: 1px solid rgba(var(--hm-ink-rgb), .14); }
 .mv-more-h { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
 .mv-more-h h3 { margin: 0; font-size: 28px; font-weight: 600; line-height: 34px; letter-spacing: -.02em; text-wrap: balance; }
-.spectrum .mv-more-h.mv-more-h a { padding: 10px 0; color: var(--hm-ink); font-size: 16px; font-weight: 500; text-underline-offset: 4px; }
+.spectrum .mv-more-h.mv-more-h a { flex: none; padding: 10px 0; white-space: nowrap; color: var(--hm-ink); font-size: 16px; font-weight: 500; text-underline-offset: 4px; }
 .mv-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 24px; margin: 20px 0 0; padding: 0; list-style: none; }
 .spectrum .mv-row.mv-row a { display: block; margin-left: -12px; padding: 8px 12px; border-radius: 12px; color: rgba(var(--hm-ink-rgb), .72); font-size: 14px; line-height: 20px; text-decoration: none; }
 .mv-row b { display: block; color: var(--hm-ink); font-size: 18px; font-weight: 600; line-height: 26px; letter-spacing: -.01em; }
