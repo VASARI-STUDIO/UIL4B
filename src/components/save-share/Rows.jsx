@@ -54,7 +54,7 @@ function Row({ row, run, signedOut, onShow }) {
         >
           {state === 'working' ? <Spinner /> : <Icon name={state === 'done' ? 'tick' : row.icon} />}
           <span className="sav-label" aria-live="polite">{words(row, state)}</span>
-          {row.pro ? <small><Icon name="lock" /> Pro</small>
+          {row.pro ? <small className="sav-pro"><Icon name="lock" />Pro</small>
             : picked?.detail ? <small>{picked.detail}</small>
               : row.account && signedOut ? <small>Free account</small> : null}
         </button>

@@ -1,26 +1,27 @@
 // The words the projects page uses for each tool, finding by what was typed, and which tools open with a colour.
 
 import { setTintDraft } from '../../utils/colorHandoff'
+import { TOOL_LINES } from '../../data/toolLines'
 import { TOOLS } from '../dashboard/tools'
 import { shortToolName } from '../nav/menuModel'
 import { grow, toHex } from './coverArt'
 
 // [line under the name, other words people type]
 const WORDS = {
-  palette: ['A full palette from one colour', 'swatch scheme harmony brand colour color generator'],
-  semantic: ['Success, warning and error', 'state status danger info tokens color'],
-  tint: ['Light and dark steps of a colour', 'tints shades ramp lighten darken colour color'],
-  gradient: ['Linear, radial, conic and mesh', 'css background blend colour color'],
-  contrast: ['Can people read this pair?', 'wcag aa aaa accessibility a11y ratio legibility readable colour color'],
-  icons: ['Search, then copy SVG or JSX', 'svg jsx symbol glyph pictogram'],
-  emoji: ['Find an emoji and copy it', 'emoticon smiley unicode'],
-  'font-gallery': ['Browse and test Google Fonts', 'typeface specimen typography'],
-  'font-pair': ['Fonts that work together', 'pairing heading body google typography'],
-  'type-scale': ['Text sizes that fit together', 'font size modular ratio rhythm typography'],
-  'file-converter': ['Convert and compress media', 'image video compress resize webp gif mp4 png jpeg jpg avif frames'],
-  ratio: ['Work out sizes and ratios', '16:9 4:3 crop ppi dimensions screen size instagram'],
-  '3d-converter': ['Open and convert 3D files', 'mesh cad blender stl obj glb print'],
-  'alt-text': ['Describe images with AI', 'accessibility a11y image description batch'],
+  palette: [TOOL_LINES.palette, 'swatch scheme harmony brand colour color generator'],
+  semantic: [TOOL_LINES.semantic, 'state status danger info tokens color'],
+  tint: [TOOL_LINES.tint, 'tints shades ramp lighten darken colour color'],
+  gradient: [TOOL_LINES.gradient, 'css background blend colour color'],
+  contrast: [TOOL_LINES.contrast, 'wcag aa aaa accessibility a11y ratio legibility readable colour color'],
+  icons: [TOOL_LINES.icons, 'svg jsx symbol glyph pictogram'],
+  emoji: [TOOL_LINES.emoji, 'emoticon smiley unicode'],
+  'font-gallery': [TOOL_LINES['font-gallery'], 'typeface specimen typography'],
+  'font-pair': [TOOL_LINES['font-pair'], 'pairing heading body google typography'],
+  'type-scale': [TOOL_LINES['type-scale'], 'font size modular ratio rhythm typography'],
+  'file-converter': [TOOL_LINES['file-converter'], 'image video compress resize webp gif mp4 png jpeg jpg avif frames'],
+  ratio: [TOOL_LINES.ratio, '16:9 4:3 crop ppi dimensions screen size instagram'],
+  '3d-converter': [TOOL_LINES['3d-converter'], 'mesh cad blender stl obj glb print'],
+  'alt-text': [TOOL_LINES['alt-text'], 'accessibility a11y image description batch'],
 }
 
 const bare = (hex) => hex.slice(1)

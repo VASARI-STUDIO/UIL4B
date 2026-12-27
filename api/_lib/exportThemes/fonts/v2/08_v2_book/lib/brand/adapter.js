@@ -165,7 +165,7 @@ export function applyBrand(theme, brandIn) {
     ...theme,
     brandId: b.id || slug(b.name), edition: b.edition || 'showcase', dir: KITS, pal,
     fonts, type: { ...theme.type, displayWeight: b.fonts.displayWeight ?? theme.type.displayWeight, wordmarkStyle: b.fonts.wordmarkStyle },
-    colours: pal.all.map((k) => ({ name: k.name, hex: k.hex, role: k.role, share: k.share })),
+    colours: pal.all.map((k) => ({ name: k.name, hex: k.hex, role: k.role, share: k.share, ...(k.main ? { main: true } : {}) })),
     roles, faceInfo: info, weightNames: wn.length ? wn : theme.weightNames, chars: theme.chars,
     logo: b.logo ? (b.logo.image ? { type: b.logo.type, svg: null, image: b.logo.image, mono: false } : { type: b.logo.type, svg: cleanSvg(b.logo.svg), mono: b.logo.mono !== false && paintCount(b.logo.svg) < 2 }) : { type: null, svg: null },
     brand: themeBrand(b, pal, lp, markerStyle), source: b,

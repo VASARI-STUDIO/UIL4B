@@ -1,0 +1,92 @@
+/* Touch: at least 44 by 44 to press, with nothing drawn any larger. A hidden
+   pseudo-element carries the extra area, sized so neighbours never overlap. */
+@media (pointer: coarse) {
+  /* :where() so a control that is already positioned keeps its own position. */
+  :where(.grd) :where(.tl-btn, .tl-pill, .grd-wheel, .grd-round, .grd-pbtn, .grd-textbtn, .grd-angle, .grd-angle-num,
+    .grd-sw, .grd-st-end, .grd-tg, .grd-ptabs button, .menu-select-trigger, .grd-chipb, .grd-pkbtn, .grd-hue, .grd-val) { position: relative; }
+
+  .grd :is(.tl-pill, .grd-wheel, .grd-round, .grd-textbtn, .grd-sw, .grd-st-end, .grd-ptabs button,
+    .menu-select-trigger, .grd-chipb, .grd-pkbtn, .grd-angle-num)::before {
+    content: ""; position: absolute; inset: min(0px, calc(50% - 22px));
+  }
+
+  /* The split arrow by Random grows away from Random. */
+  .grd .grd-pbtn[aria-label="Random settings"]::after { content: ""; position: absolute; inset: 0 0 0 -4px; z-index: 1; }
+  /* The sheet close button sits to the right, so Add grows leftwards. */
+  .grd .grd-sheet-in .grd-sech .grd-textbtn[aria-label="Add a stop"]::before { inset: 0 0 0 -9px; z-index: 1; }
+  /* The bar buttons use ::before for their ring, so the area goes on ::after. That is
+     the tooltip elsewhere, which touch does not need; a keyboard still gets it. */
+  .grd .tl-btn:not(:focus-visible)::after { all: unset; content: ""; position: absolute; inset: min(0px, calc(50% - 22px)); z-index: 1; }
+  .grd .tl-btn[aria-label="Undo"]:not(:focus-visible)::after { inset: -5px -1px -5px -9px; }
+  .grd .tl-btn[aria-label="Redo"]:not(:focus-visible)::after { inset: -5px -9px -5px -1px; }
+  .grd .tl-btn[aria-label="Undo"]:not(:focus-visible)::after { z-index: 2; }
+  .grd .tl-btn[aria-label="Random settings"]:not(:focus-visible)::after { inset: -5px -9px -5px -1px; }
+  /* The type buttons sit in a track that is already 44 high. */
+  .grd .grd-tabs button { position: relative; }
+  .grd .grd-tabs button::before { content: ""; position: absolute; inset: -4px 0; }
+  /* The list starts just under these, so they grow upwards. */
+  .grd .grd-side .grd-sech .grd-textbtn::before { inset: -8px min(0px, calc(50% - 22px)) 0; }
+  .grd .grd-sub a { position: relative; }
+  .grd .grd-sub a::before { content: ""; position: absolute; inset: -3px 0 -2px; }
+  /* Make a palette is below it, so Colour source grows upwards. */
+  .grd .grd-paint-sec .menu-select-trigger::before { inset: -8px 0 0; }
+  /* On the phone sheet a list row sits right above, so it grows both ways and the link keeps its own height. */
+  .grd.tl .grd-sheet-in .grd-paint-sec .menu-select-trigger::before { inset: -4px 0; }
+  .grd.tl .grd-sheet-in .grd-sub a::before { inset: 0 0 -6px; }
+  /* Under the list, so these grow downwards. */
+  .grd .grd-keeprow .grd-tg::before { content: ""; position: absolute; inset: -3px 0 -11px; }
+  .grd .grd-keeprow .grd-textbtn::before { inset: min(0px, calc(50% - 22px)) 0; }
+  /* The shared pill puts its own touch area on ::after, which is this tab's underline. */
+  .grd.tl .grd-side .grd-fmt-btn { min-width: 0; }
+  .grd.tl .grd-side .grd-fmt-btn.is-on::after { inset: auto 0 4px; width: auto; min-width: 0; height: 2px; min-height: 0; transform: none; }
+  .grd.tl .grd-side .grd-fmt-btn:first-child::before { inset: -4px -15px -4px 0; }
+  /* The colour blocks are 36 with 8 between, so each takes the 8 under it. */
+  .grd .grd-side .grd-chips > button { position: relative; }
+  .grd .grd-side .grd-chips > button::before { content: ""; position: absolute; inset: 0 0 -8px; border: 0; background: none; box-shadow: none; }
+  /* Undo sits 1 from Presets, which is wide enough to give it the room. */
+  .grd .grd-bar-history { position: relative; z-index: 3; }
+  .grd .tl-btn[aria-label="More"]:not(:focus-visible)::after { inset: -5px -2px -5px -7px; z-index: 2; }
+  /* The second row while picking isn't drawn: it takes its own height. */
+  .grd .grd-keeprow ~ .grd-keeprow { margin-top: 6px; }
+  .grd .grd-hue::before { content: ""; position: absolute; inset: -17px 0; }
+  .grd .grd-val::before { content: ""; position: absolute; inset: -1px 0 -5px; }
+  /* Fields have no pseudo-elements: the box grows and its paint stays put. */
+  .grd :is(.grd-side, .grd-sheet-in) .grd-st :is(.grd-hex, .grd-num) {
+    height: 44px; margin-block: -6px; padding-block: 6px; background-clip: content-box;
+  }
+}
+@media (pointer: coarse) and (max-width: 359.98px) {
+  /* The position gives up its spare room, so the row's own press area keeps 44. */
+  .grd.tl .grd-sheet-in .grd-st .grd-st-pos { width: 45px; margin-right: -5px; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-pos .grd-num { padding-inline: 2px 0; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-end { margin-right: -6px; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-hex, .grd.tl .grd-sheet-in .grd-st .grd-st-hex input { width: 93px; }
+}
+
+/* The line above the colours is 44 high on touch, so its link is a full target. */
+@media (min-width: 768px) and (max-width: 1099px) and (pointer: coarse), (max-width: 767px) {
+  .grd .grd-paint-sec .grd-sub, .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { min-height: 44px; margin-top: 0; }
+  .grd .grd-paint-sec .grd-sub :is(a, .grd-tn-more), .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub :is(a, .grd-tn-more) { display: inline-flex; align-items: center; min-height: 44px; }
+  .grd .grd-paint-sec .grd-sub a::before, .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub a::before { content: none; }
+  .grd .grd-paint-sec .grd-chips, .grd.tl .grd-sheet-in .grd-paint-sec .grd-chips { margin-top: 0; }
+}
+@media (max-width: 767px) {
+  .grd.tl .grd-sheet-in .grd-paint-sec .grd-sub { margin-top: 4px; }
+}
+@media (max-width: 767px) and (min-height: 640px) {
+  /* Air under the colours and tints before the next row, so the sheet can stop there. */
+  .grd.tl .grd-sheet--stops .grd-paint-sec :is(.grd-chips, .grd-tnl) { margin-bottom: 7px; }
+}
+@media (max-width: 767px) and (max-height: 639px) {
+  .grd.tl .grd-sheet-in .grd-stops-sec > .grd-sech { height: 44px; }
+  .grd .grd-sheet--stops .grd-sheet-x { top: 0; }
+  .grd.tl .grd-sheet--stops .grd-sheet-in .grd-st { height: 46px; min-height: 46px; }
+}
+
+/* A short tablet has the panel beside the picture; its colours stay as big as on a tall one. */
+@media (min-width: 768px) and (max-width: 1099px) and (max-height: 759px) and (pointer: coarse) {
+  .grd .grd-side .grd-chips { grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .grd .grd-side .grd-chips .grd-chip { width: 100%; height: 36px; border-radius: 10px; }
+  .grd .grd-side .grd-sw9 { gap: 8px; }
+  .grd .grd-side .grd-sw9 button { width: 32px; height: 32px; border-radius: 9px; }
+}

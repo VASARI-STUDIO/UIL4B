@@ -156,7 +156,26 @@ const ADDED_SELECTORS = {
     '.sc-error-detail', '.sc-order-extra', '.sc-order-low', '.sc-order-last', '.sc-order-side', '.sc-stock', '.sc-meter',
     '.sc-quantity', '.sc-sample-field', '.sc-shipment', '.sc-shipment-note', '.sc-progress', '.sc-pickup',
   ],
-  '/create/gradient': ['.tl-dock'],
+  // Gradient: the picture, the colour bar, the panel or the phone's rows, and its toolbar, as they open. State
+  // classes (`.is-*`) and the hidden "Copied" line are left out.
+  '/create/gradient': [
+    '.grd', '.grd-add', '.grd-ang', '.grd-angle', '.grd-angle-input', '.grd-angle-num', '.grd-angle-unit', '.grd-back', '.grd-bar',
+    '.grd-bar-back', '.grd-bar-copy', '.grd-bar-duo', '.grd-bar-history', '.grd-bar-long', '.grd-bar-more', '.grd-bar-name',
+    '.grd-bar-presets', '.grd-bar-preview', '.grd-bar-save', '.grd-bar-tune', '.grd-blend', '.grd-blend-sel', '.grd-canvas', '.grd-chip',
+    '.grd-chips', '.grd-code', '.grd-code-ln', '.grd-code-text', '.grd-code-text--wrap', '.grd-ct', '.grd-disc', '.grd-dock-copy',
+    '.grd-dock-save', '.grd-fill-thumb', '.grd-fill-trigger', '.grd-fillrow', '.grd-fillrow-face', '.grd-fillrow-thumb',
+    '.grd-fillrow-words', '.grd-fmt', '.grd-fmt-btn', '.grd-fmt-tabs', '.grd-handle', '.grd-handle-dot', '.grd-hex', '.grd-hex-field',
+    '.grd-keep-words', '.grd-keeprow', '.grd-knob', '.grd-kp', '.grd-lab', '.grd-lines', '.grd-ln', '.grd-ln-ink', '.grd-lst', '.grd-m',
+    '.grd-m--fill', '.grd-m--shape', '.grd-m-deg', '.grd-m-ic', '.grd-m-long', '.grd-menu', '.grd-modes', '.grd-num', '.grd-over',
+    '.grd-paint-sec', '.grd-paint-src', '.grd-pbar', '.grd-pbar-back', '.grd-pbar-duo', '.grd-pbar-more', '.grd-pbar-tune', '.grd-pbtn',
+    '.grd-pbtn--sq', '.grd-pcol', '.grd-pcol--a', '.grd-pcol--b', '.grd-pct', '.grd-preview-btn', '.grd-pro', '.grd-ptabs', '.grd-rail',
+    '.grd-rail-track', '.grd-rail-wrap', '.grd-random', '.grd-redo', '.grd-round', '.grd-sec', '.grd-sech', '.grd-shape', '.grd-sheet-pill',
+    '.grd-side', '.grd-st', '.grd-st-end', '.grd-st-hex', '.grd-st-pick', '.grd-st-pos', '.grd-st-role', '.grd-stag', '.grd-stage',
+    '.grd-stop-select', '.grd-stop-x', '.grd-stops-sec', '.grd-sub', '.grd-sw', '.grd-tabs', '.grd-tag', '.grd-textbtn',
+    '.grd-textbtn--icon', '.grd-tg', '.grd-turn', '.grd-wheel', '.grd-wheel-hand', '.grd-wheel-knob', '.tl', '.tl-body', '.tl-btn',
+    '.tl-btn--accent', '.tl-btn--back', '.tl-btn--quiet', '.tl-btn--square', '.tl-btn-ico', '.tl-btn-label', '.tl-grid', '.tl-ico',
+    '.tl-main', '.tl-pill',
+  ],
   // Tint: the scale, its controls and the shared tool frame. State classes and the hidden text probe are left out.
   '/create/tint': ['.tf', '.tf-b', '.tf-b--icon', '.tf-b--out', '.tf-b--plain', '.tf-bar', '.tf-more', '.tf-space', '.tf-work', '.tn', '.tn-add', '.tn-c', '.tn-entry', '.tn-fit', '.tn-foot', '.tn-half', '.tn-hexp', '.tn-hexrow', '.tn-hit', '.tn-ib', '.tn-main', '.tn-mine', '.tn-pickstep', '.tn-pickwrap', '.tn-r1', '.tn-r2', '.tn-scale', '.tn-stage', '.tn-step', '.tn-ttl', '.tn-yours', '.tf-slide', '.tf-strip', '.tn-crs', '.tn-cv', '.tn-dock', '.tn-g', '.tn-gl', '.tn-graph', '.tn-here', '.tn-hex', '.tn-lo', '.tn-lv', '.tn-lvl', '.tn-lvw', '.tn-ris', '.tn-sl', '.tn-tabs', '.tn-top', '.tn-track', '.tn-trk', '.tn-use', '.tn-who'],
   // Contrast: the one-screen frame (`.tf-*`), its own parts (`.cc-*`) and the page nav, on the opening pair. State

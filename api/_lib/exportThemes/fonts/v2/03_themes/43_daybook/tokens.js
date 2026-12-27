@@ -12,13 +12,18 @@ export const usePalette = (theme) => {
   if (!theme.source) return C;
   const p = normalise(theme.colours), g = p.ground.hex, ik = p.ink.hex;
   // a pale or dark palette has no colour of enough chroma, so normalise falls back to the ink as the accent (black and grey pages): take the palette's own most chromatic colour instead
-  const own = p.all.filter((c) => c !== p.ground && c !== p.ink).sort((a, b) => b.o.c - a.o.c)[0], acc = p.accent !== p.ink ? p.accent : own || p.ink, ac = acc.hex, hl = (p.highlight || acc).hex;
+  const own = p.all.filter((c) => c !== p.ground && c !== p.ink).sort((a, b) => b.o.c - a.o.c)[0], acc = p.accent !== p.ink ? p.accent : own || p.ink, ac = acc.hex, hl = (p.all.some((c) => c.main) ? p.lead : p.highlight || acc).hex;   // the stamp wears the customer's main colour
   const chalk = mix(g, '#FFFFFF', 0.55); let straw = mix(ac, g, 0.45); for (let k = 0.1; contrast(ik, straw) < 4.5 && k <= 1.001; k += 0.1) straw = mix(mix(ac, g, 0.45), chalk, k);  // straw carries ink text (the counter front): lightened until the ink reads on it
   const rust = mix(ac, ik, 0.5);
   Object.assign(C, { iron: ik, fog: g, chalk, straw, rust, flare: hl, straw100: mix(straw, chalk, 0.45), straw200: mix(straw, chalk, 0.22), rust400: mix(rust, straw, 0.4), iron6: mix(ik, g, 0.25), fog4: mix(g, ik, 0.2), fresh: ensureContrast('#2F6B4F', chalk, 4.5), low: ensureContrast('#8A5F00', chalk, 4.5), sold: ensureContrast(mix(ik, g, 0.35), chalk, 4.5) });
   return C;
 };
 
+// The stamp's fill and its words on a ground. A customer's stamp is always their main colour, except on that same colour, where it takes the ink; the words are whichever of chalk and ink reads better.
+export const stampOn = (ground) => {
+  const on = customerBook ? contrast(C.flare, ground) >= 1.02 : contrast(C.flare, ground) >= 3, fill = on ? C.flare : C.iron, first = on ? C.chalk : ground;
+  return [fill, contrast(first, fill) >= 4.5 ? first : contrast(C.chalk, fill) >= contrast(C.iron, fill) ? C.chalk : C.iron];
+};
 // A text block. A string that holds a sheet sentence is set inside <span data-rule="key"> (so check 7 sees it as the sheet's own text).
 const PHRASES = new WeakMap();
 function phrasesOf(rules) {
@@ -79,7 +84,7 @@ export const stampOf = (theme, secN) => {
 export const tagH = (lines) => (lines.length > 1 ? 48 : 32);
 export function tag(P, { x, y, s = 1, lines, role = true, cls = '' }) {
   const [l1, l2] = lines || stampOf(P.theme, P.ctx.secN), H = tagH(l2 ? [l1, l2] : [l1]), w = TAG_W * s, h = H * s;
-  const on = contrast(C.flare, P.ground) >= 3, fill = on ? C.flare : C.iron; let ink = on ? C.chalk : P.ground; if (contrast(ink, fill) < 4.5) ink = contrast(C.chalk, fill) >= contrast(C.iron, fill) ? C.chalk : C.iron;   // the stamp always reads (4.5:1) on its fill
+  const [fill, ink] = stampOn(P.ground);   // the stamp always reads (4.5:1) on its fill
   // The stamp is drawn in the tag's own svg (the tag is an object, scaled with s). Words in Instrument Sans 600 caps; only the time is mono (mono is for literal values).
   const split = (l) => { const m = l.match(/^(.*?)\s*(\d{2}:\d{2})$/); return m ? [m[1], m[2]] : [l, '']; };
   // FX1a2: the stamp is a true 13 px, drawn with no scale transform. The slot is 8 x 16 at x 10; the words start 12 px after it (x 30); the time ends 12 px short of the right edge (FX2b: 12 px right pad, 176 wide keeps BEST BEFORE and its time 8 px or more apart).
@@ -131,8 +136,8 @@ export const onGround = (P, ground) => ({ ...P, ground, T: tones(ground, C.iron,
 export const inkOn = (ground) => tones(ground, C.iron, C.chalk).ink;
 // The brand's colours that are neither grey, paper nor ink, in palette order. First colour = accents(theme)[0], second = [1]; none left: ink.
 export const accents = (theme) => {
-  const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.iron, C.chalk, C.fog].map(up));
-  const list = (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+  const up = (h) => h.toUpperCase(), seen = new Set(), skip = new Set([C.iron, C.chalk, C.fog].map(up)), main = (theme.colours || []).find((c) => c.main)?.hex.toUpperCase();
+  const list = (theme.colours || []).map((c) => up(c.hex)).filter((h) => !skip.has(h) && (h === main || oklch(h).c >= 0.04) && !seen.has(h) && seen.add(h)).sort((a, b) => (b === main) - (a === main));
   return list;
 };
 // A pale or dark palette has no colour of enough chroma, so the pages that sit on "the first colour" took the ink (a black page). The customer's own colours, most chromatic first, stand in.

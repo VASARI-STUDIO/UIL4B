@@ -88,6 +88,9 @@ const ALLOWED = {
     '.uis-role-map dd': 'token',
     '.uis-seed-hex': 'hex',
   },
+  'menu-scene.css': {
+    '.ms code': 'hex',
+  },
   'nav-bar.css': {
     '.pnav-find-kbd': 'kbd',
     '.sw-shut kbd': 'kbd',
@@ -206,14 +209,14 @@ const ALLOWED = {
     '.plb-imgslot-hex': 'hex',
     '.plb-loupe-hex': 'hex',
   },
+  'pages/gradient-panel.css': {
+    '.grd :is(.grd-side, .grd-sheet-in) .grd-code-text': 'code',
+  },
   'pages/gradient.css': {
     '.grd .grd-code-text': 'code',
     '.grd .grd-fx-cap-hexes': 'hex',
     '.grd .grd-gen-hex': 'hex',
     '.grd .grd-hex': 'hex',
-    '.grd .grd-spec-hex': 'hex',
-    '.grd .grd-spec-hexes': 'hex',
-    '.grd .grd-stop-hex': 'hex',
   },
   'pages/help-router.css': {
     '.hlr-seed-hex': 'hex',

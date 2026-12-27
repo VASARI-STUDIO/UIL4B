@@ -83,7 +83,8 @@ for (const t of NO_LEDE) {
     const h1 = page.locator('h1')
     await expect(h1).toHaveText(t.heading)
     // Tint's one-screen frame keeps the h1 for screen readers, just outside its bar.
-    const bar = t.route === '/create/tint' ? '.tn .tf-bar' : '[data-tool-toolbar]'
+    const OWN = { '/create/tint': '.tn .tf-bar', '/create/gradient': '.grd-bar' }
+    const bar = OWN[t.route] || '[data-tool-toolbar]'
     await expect(page.locator(t.route === '/create/tint' ? '.tn > h1' : `${bar} h1`)).toHaveCount(1)
     await expect(page.locator(bar)).toBeVisible()
     // No paragraph shares the toolbar with the label.

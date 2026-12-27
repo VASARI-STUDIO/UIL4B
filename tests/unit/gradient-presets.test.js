@@ -134,31 +134,40 @@ test('the page applies a preset\'s interpolation space and paints its tile in it
 })
 
 test('the first-visit gradient and Reset come from the first preset, not a fixed type', () => {
-  assert.match(src, /design\?\.gradient\?\.type \|\| PRESETS\[0\]\.type/)
+  assert.match(src, /const OPENING_GRADIENT = PRESETS\[0\]/)
+  assert.match(src, /design\?\.gradient\?\.type \|\| OPENING_GRADIENT\.type/)
   // Reset also clears the geometry locks now, so the body is a block; the preset still comes first.
-  assert.match(src, /const reset = useCallback\(\(\) => \{ applyPreset\(PRESETS\[0\]\);/)
+  assert.match(src, /const reset = useCallback\(\(\) => \{ applyPreset\(OPENING_GRADIENT\);/)
 })
 
-test('the starter grid steps 2, 4, 6 columns, which all divide twelve, and holds only the starters', () => {
-  const css = read('src/styles/pages/gradient.css')
-  assert.doesNotMatch(css, /grd-preset-grid\s*\{[^}]*auto-fill/)
-  assert.match(css, /\.grd \.grd-preset-grid,\s*\.grd \.grd-mine-grid \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/)
-  assert.match(css, /min-width: 720px\)[\s\S]*?repeat\(4, minmax\(0, 1fr\)\)/)
-  assert.match(css, /min-width: 1200px\)[\s\S]*?repeat\(6, minmax\(0, 1fr\)\)/)
-  // The user's own palettes render into a different grid than PRESETS.
-  assert.match(src, /<div className="grd-mine-grid">\{palettePresets\.map/)
-  assert.match(src, /<div className="grd-preset-grid">\{PRESETS\.map/)
+test('the starter grid has 2 columns on computers and 4 on tablets, which both divide twelve, and holds only the starters', () => {
+  const css = read('src/styles/pages/gradient-drill.css')
+  assert.doesNotMatch(css, /grd-ps-grid[^{}]*\{[^}]*auto-fill/)
+  const columns = [...css.matchAll(/\.grd \.grd-ps-grid \{[^}]*repeat\((\d+), minmax\(0, 1fr\)\)/g)].map((m) => Number(m[1]))
+  assert.deepEqual(columns, [2, 4])
+  assert.match(css, /@media \(min-width: 768px\) and \(max-width: 1099px\) and \(min-height: 760px\) \{[\s\S]*?\.grd \.grd-ps-grid \{ grid-template-columns: repeat\(4,/)
+  // The user's own palettes render into a different grid than the starters.
+  const panel = read('src/components/tool/GradientPresetPanel.jsx')
+  assert.match(panel, /grd-ps-mine">\{mine\.map/)
+  assert.match(panel, /grd-ps-starters">\{starters\.map/)
+  assert.match(src, /starters=\{PRESETS\}/)
 })
 
-test('preset text is 12px or more, and the presets do not transition background-color', () => {
-  const css = read('src/styles/pages/gradient.css')
-  assert.match(css, /\.grd-preset-meta \{ font-size: 12px;/)
-  assert.doesNotMatch(css.match(/\.grd \.grd-preset \{[^}]*\}/)[0], /background-color/)
-})
-
-test('the presets section is not a card, so there is no panel inside a panel', () => {
-  const css = read('src/styles/pages/gradient.css')
-  const rule = css.match(/\.grd \.grd-presets \{[^}]*\}/)[0]
-  assert.doesNotMatch(rule, /border|background/)
+test('preset text is 12px or more, and nothing in the presets uses transition: all', () => {
+  const css = read('src/styles/pages/gradient-drill.css')
+  const sizes = [...css.matchAll(/\.grd-ps-tile[^{}]*\{[^}]*?font(?:-size)?:[^;}]*?(\d+)px/g)].map((m) => Number(m[1]))
+  assert.ok(sizes.length >= 2, `found ${sizes.length} preset text sizes`)
+  for (const size of sizes) assert.ok(size >= 12, `${size}px preset text`)
   assert.doesNotMatch(css, /transition:\s*all/)
+})
+
+test('the presets are not a card, so there is no panel inside a panel', () => {
+  const css = read('src/styles/pages/gradient-drill.css')
+  // Every rule that ends on the presets' own box or its scrolling body.
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter((m) => m[1].split(',').some((one) => /\.(?:grd-ps|grd-drill|grd-drill-body)$/.test(one.trim())))
+    .map((m) => m[2])
+  assert.ok(rules.length > 0, 'found no rule for the presets box, so this test is guarding nothing')
+  for (const rule of rules) assert.doesNotMatch(rule, /border|background|box-shadow/)
+  assert.doesNotMatch(read('src/styles/pages/gradient.css'), /transition:\s*all/)
 })

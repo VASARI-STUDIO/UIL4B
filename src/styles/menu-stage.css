@@ -5,127 +5,63 @@
   --mx-ease-out:cubic-bezier(.23,1,.32,1);--mx-ease-in:cubic-bezier(.4,0,1,1);--mx-t-exit:150ms;--mx-t-swap:120ms;
   color:var(--mx-ink);font-family:var(--font);
 }
-/* THE DESKTOP PANELS (Tools, Discover, Learn): one width for all three. Tools and Discover are pictures, Learn is names.
-   The left edge is the logo edge (PillNav sets `left`), 8px under the bar; the height hugs the content. */
-.pnav-menu.mx-panel{position:fixed;top:calc(var(--chrome-h) + 8px);width:min(1680px,calc(100vw - 48px));max-width:none;max-height:calc(100dvh - var(--chrome-h) - 24px);padding:0;border:1px solid var(--border);border-radius:var(--radius-2xl);background:var(--card);box-shadow:var(--shadow-l);isolation:isolate;z-index:60;overflow-y:auto;overscroll-behavior:contain;animation:mx-panel-in 180ms var(--mx-ease-out);transform:none}
-@media(min-width:1100px){.pnav-menu.mx-panel{width:min(1680px,calc(100vw - 64px))}}
-/* One style of group label, in every panel and in the phone sheet. */
-.mx-fam h3{margin:0;min-height:20px;letter-spacing:0;text-transform:none;font:500 13px/20px var(--font);color:var(--t2);padding-left:12px}
-.mx-arr{flex:none}
+/* THE DESKTOP PANELS (Tools, Discover, Learn): a list, and beside it one quiet stage with a piece of the tool you are on.
+   PillNav lines the left edge up with the menu's own name. Moving down the list changes two things together, the
+   row's fill and the picture, in 150ms; leaving a row plays nothing. */
+.pnav-menu.mx-panel{position:fixed;top:calc(var(--nav-top) + var(--nav-h));margin-top:6px;width:max-content;max-width:calc(100vw - 32px);max-height:calc(100dvh - var(--chrome-h) - 24px);display:flex;flex-direction:row;gap:8px;padding:8px;border:1px solid var(--border);border-radius:20px;background:var(--card);box-shadow:0 2px 6px rgba(15,15,16,.05),0 28px 60px -14px rgba(15,15,16,.24);isolation:isolate;z-index:60;overflow-y:auto;overscroll-behavior:contain;animation:mx-panel-in 150ms cubic-bezier(0,0,.2,1);transform:none}
+.mx-list{display:flex;flex-direction:column;flex:none;min-width:0}
+:is(.mx-panel,.mx-sheet) .mx-cols{display:flex;gap:4px}
+:is(.mx-panel,.mx-sheet) .mx-col{width:236px;min-width:0}
+[data-menu="discover"] .mx-col{width:288px}
+[data-menu="learn"] .mx-cols{flex-direction:column}
+[data-menu="learn"] .mx-fam ul{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);column-gap:4px}
+[data-menu="learn"] .mx-fam[data-fam="Guides"] ul{grid-auto-flow:column;grid-template-rows:repeat(4,auto)}
+[data-menu="learn"] .mx-col{width:min(700px,calc(100vw - 50px))}
+:is(.mx-panel,.mx-sheet) .mx-fam ul{list-style:none;margin:0;padding:0}
+:is(.mx-panel,.mx-sheet) .mx-fam h3{margin:0;padding:6px 14px 4px;letter-spacing:0;text-transform:none;font:500 13px/18px var(--font);color:var(--t2)}
+.mx-fam+.mx-fam h3{padding-top:12px}
+:is(.mx-panel,.mx-sheet) .mx-arr{flex:none}
+:is(.mx-panel,.mx-sheet) .mx-row{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:5px 14px;border-radius:12px;color:var(--t0);text-decoration:none;transition:background-color 150ms cubic-bezier(.4,0,.2,1)}
+:is(.mx-panel,.mx-sheet) .mx-row:hover{text-decoration:none}
+:is(.mx-panel,.mx-sheet) .mx-nm{display:flex;align-items:baseline;gap:8px;font:600 14px/20px var(--font)}
+:is(.mx-panel,.mx-sheet) .mx-ln{font:400 13px/18px var(--font);color:var(--t2)}
+:is(.mx-panel,.mx-sheet) .mx-tag{font:500 13px/18px var(--font);color:var(--t2)}
+:is(.mx-panel,.mx-sheet) .mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+:is(.mx-panel,.mx-sheet) .mx-row[data-soon] .mx-nm{color:var(--t2)}
+:is(.mx-panel,.mx-sheet) .mx-row[data-on]{background:color-mix(in srgb,var(--t0) 6%,transparent)}
+:is(.mx-panel,.mx-sheet) .mx-row:active{background:color-mix(in srgb,var(--t0) 11%,transparent)}
+@media(hover:hover){[data-menu="learn"] .mx-row:hover{background:color-mix(in srgb,var(--t0) 6%,transparent)}}
+@media(forced-colors:active){.mx-panel .mx-row[data-on]{outline:1px solid;outline-offset:-1px}.mx-stage{border:1px solid}}
+.mx-side{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;margin-top:auto;padding:12px 6px 4px 14px}
+.mx-side .mx-promo-cta.mx-promo-cta{border-color:color-mix(in srgb,var(--t0) 32%,transparent);height:40px;padding:0 16px;font-size:14px;font-weight:500;white-space:nowrap}
+.mx-side .mx-foot-link{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding-inline:8px;border-radius:12px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none;white-space:nowrap}
+.mx-side .mx-foot-link:only-child{margin-left:-8px}
+@media(hover:hover){.mx-side .mx-foot-link:hover{text-decoration:underline;text-underline-offset:4px}}
+.mx-stage{position:relative;flex:none;width:clamp(320px,34vw,460px);min-height:420px;border-radius:12px;overflow:hidden;cursor:pointer;--ms-ground:color-mix(in srgb,var(--t0) 5%,var(--card));background:var(--ms-ground)}
+[data-theme="dark"] .mx-panel{border-color:var(--bh);box-shadow:0 28px 60px -14px #000}
+[data-menu="discover"] .mx-stage{min-height:340px}
+.mx-panel[data-menu="discover"] .mx-row{min-height:56px}
+[data-theme="light"] .mx-stage{--ms-ground:var(--bg-0)}
+/* Too narrow for a picture that can be read: the list alone. */
+@media(max-width:899px){.mx-stage{display:none}}
 
-/* LEARN: names in three columns, the guides in the first two. */
-.mx-names{display:grid;grid-template-columns:2fr 1fr;padding:20px 24px 8px 20px}
-.mx-names ul{list-style:none;margin:4px 0 0;padding:0}
-.mx-names .mx-fam[data-fam="Guides"] ul{display:grid;grid-auto-flow:column;grid-template:repeat(4,auto)/repeat(2,minmax(0,1fr))}
-.mx-row{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:var(--radius-s);font:500 15px/20px var(--font);color:var(--t0);text-decoration:none}
-.mx-row[aria-current=page] .mx-nm{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
-@media(hover:hover){.mx-panel .mx-row:hover{background:color-mix(in srgb,var(--t0) 6%,transparent);text-decoration:none}}
-:is(.mx-panel,.mx-sheet) .mx-row:active{background:color-mix(in srgb,var(--t0) 12%,transparent)}
-/* Below 1280 the longest title takes the room it needs, so it stays on one line where a browser draws the letters wider. */
-@media(max-width:1279px){.mx-names{grid-template-columns:auto auto}.mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:auto auto}}
-@media(max-width:1099px){.mx-fam h3{padding-left:8px}.mx-row{padding:0 8px;font-size:14px}}
+/* THE PHONE SHEET: the same rows. Tools are names, two across, so all of them are on one screen. */
+.mx-rows{margin:4px -8px 0}
+.mx-sheet .mx-fam h3{padding:8px 8px 0;line-height:16px}
+.mx-sheet .mx-row{min-height:48px;padding:6px 8px}
+.mx-sheet .mx-nm{font-size:16px;line-height:22px;font-weight:500;flex-wrap:wrap;column-gap:8px;overflow-wrap:anywhere;hyphens:manual}
+.mx-sheet .mx-ln{font-size:14px;line-height:20px}
+.mx-rows[data-rows="create"] ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(9.3em,40%)),1fr));font-size:16px}
+.mx-rows[data-rows="create"] .mx-row{min-height:44px}
+/* A name with a tag takes the whole line, so the two stay beside each other. */
+.mx-rows[data-rows="create"] li:has(.mx-tag){grid-column:1/-1}
 
-/* TOOLS AND DISCOVER: pictures. Tools is seven to a row, and a group is as many sevenths wide as it has tools. Discover is one row, shared evenly by however many it has. */
-.mx-panel .mx-shelf{min-width:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:16px;padding:20px 24px 8px 20px}
-.mx-panel .mx-shelf[data-shelf="discover"]{grid-template-columns:minmax(0,1fr)}
-.mx-panel .mx-shelf[data-shelf="discover"] .mx-pic{max-width:none}
-.mx-panel .mx-shelf .mx-fam{grid-column:span var(--mx-n);min-width:0;margin:0;position:relative}
-.mx-panel .mx-shelf[data-shelf="discover"] .mx-fam{grid-column:auto}
-.mx-shelf .mx-fam{--mx-n:1}
-.mx-shelf ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--mx-n),minmax(0,1fr))}
-.mx-tool{display:block;height:100%;padding:4px 12px 8px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none}
-:is(.mx-panel,.mx-sheet) .mx-tool:hover{text-decoration:none}
-/* Every picture stands on a tile, so it lines up with its name. The page you are on has the deeper tile. */
-/* The tile colour is solid, mixed with what it stands on, because the ring's middle is filled with it (below). */
-.mx-panel{--mx-under:var(--card)}
-.mx-sheet{--mx-under:var(--v3-ground)}
-.mx-pic{--tile:color-mix(in srgb,var(--t0) 5%,var(--mx-under));display:block;position:relative;border-radius:12px}
-.mx-pic,.mx-ring::after{background-color:var(--tile);transition:background-color 120ms linear}
-.mx-tool[aria-current="page"] .mx-pic{--tile:color-mix(in srgb,var(--t0) 15%,var(--mx-under))}
-@media(hover:hover) and (pointer:fine){.mx-tool:not([aria-current]):hover .mx-pic{--tile:color-mix(in srgb,var(--t0) 8%,var(--mx-under))}}
-/* On the white panel the tiles take the bar's stone, as the dashboard's do. */
-[data-theme="light"] .mx-panel .mx-pic{--tile:color-mix(in srgb,var(--bar) 55%,var(--card))}
-[data-theme="light"] .mx-panel .mx-tool[aria-current="page"] .mx-pic{--tile:var(--bg-4)}
-@media(hover:hover) and (pointer:fine){[data-theme="light"] .mx-panel .mx-tool:not([aria-current]):hover .mx-pic{--tile:var(--bar)}}
-.mx-tool .mx-nm{display:block;margin-top:4px}
-.mx-tool .mx-tag{display:block;font:500 13px/18px var(--font);color:var(--t2)}
-:is(.mx-panel,.mx-sheet) .mx-tool:focus-visible{outline:0}
-:is(.mx-panel,.mx-sheet) .mx-tool:focus-visible .mx-pic{outline:2px solid var(--mx-ink);outline-offset:3px}
-.mx-tool:active .tool-art{transform:scale(.97)}
-/* Chroma: the ring draws around the picture you point at, and nowhere else. It is the site's ring (global.css) made for
-   many tiles at once: a finished colour wheel with the tile's own colour over its middle, so it only turns and fades and
-   nothing is redrawn. No mask: cutting one out again on every frame costs more than the ring. */
-.mx-ring{position:absolute;inset:-1px;overflow:hidden;border-radius:inherit;opacity:0;pointer-events:none;transition:opacity 280ms cubic-bezier(.25,1,.5,1)}
-.mx-ring::after{content:"";position:absolute;inset:1px;border-radius:11px}
-/* The ring is as thick here as everywhere else: 1px on a sharp screen, 2px on an ordinary one. */
-@media(max-resolution:1.49dppx){.mx-ring::after{inset:2px;border-radius:10px}}
-.mx-ring i{position:absolute;left:50%;top:50%;width:150%;aspect-ratio:1;translate:-50% -50%;background:conic-gradient(var(--chroma-stops));transition:transform 0s linear 280ms}
-.mx-tool[aria-current="page"] .mx-nm{font-weight:600}
-@media(hover:hover) and (pointer:fine){
-  .mx-tool:hover .mx-ring{opacity:.92;transition:opacity 320ms cubic-bezier(.25,1,.5,1) 40ms}
-  .mx-tool:hover .mx-ring i{transform:rotate(140deg);transition:transform 560ms cubic-bezier(.45,.05,.3,1) 40ms}
-}
-@media(hover:none){.mx-tool:active .mx-ring{opacity:.92;transition:none}.mx-tool:active .mx-ring i{transform:rotate(140deg);transition:none}}
-html[data-reduced-motion="true"] .mx-ring{transition:opacity 120ms linear}
-html[data-reduced-motion="true"] .mx-ring i{transform:rotate(140deg);transition:none}
-@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .mx-ring{transition:opacity 120ms linear}html:not([data-reduced-motion="false"]) .mx-ring i{transform:rotate(140deg);transition:none}}
-@media(forced-colors:active){.mx-ring{display:none}.mx-tool:hover .mx-pic{outline:2px solid Highlight}}
-.mx-side{display:flex;align-items:center;justify-content:space-between;gap:8px 24px;padding:0 36px 16px 32px}
-.mx-side .mx-promo-cta.mx-promo-cta{border-color:color-mix(in srgb,var(--t0) 32%,transparent);height:44px;padding:0 16px;font-size:14px;font-weight:500;white-space:nowrap}
-.mx-side .mx-foot-link{margin-left:auto;margin-right:-8px;padding-inline:8px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;min-height:44px;font:500 14px/20px var(--font);color:var(--t0);text-decoration:none;white-space:nowrap}
-.mx-fam.mx-fam-soon{grid-column:1/-1}.mx-fam-soon ul{display:flex;flex-wrap:wrap;gap:0 20px;padding-left:12px}
-.mx-soon{display:inline-flex;align-items:center;min-height:44px;font:400 14px/20px var(--font);color:var(--t2);text-decoration:none}
-@media(hover:hover){.mx-side .mx-foot-link:hover,.mx-soon:hover{text-decoration:underline;text-underline-offset:4px}}
-/* Under 900 guide names wrap with a clear gap between columns. */
-@media(max-width:899px){
-  .mx-panel .mx-tool{padding-inline:6px;font-size:13px;line-height:18px}
-  .mx-panel .mx-shelf .mx-fam h3{padding-left:6px}
-  /* Two columns of guides, with the starting points under them, so no name wraps. */
-  .mx-panel .mx-names{grid-template-columns:minmax(0,1fr);row-gap:12px}
-  .mx-panel .mx-names .mx-fam[data-fam="Guides"] ul{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
-  .mx-panel .mx-names .mx-fam:not([data-fam="Guides"]) ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
-  .mx-panel .mx-row{padding-block:4px}
-}
-@media(max-width:1099px){.mx-tool{padding-inline:8px}.mx-side{padding:0 32px 16px 28px}}
-@media(max-width:899px){.mx-side{padding:0 30px 16px 26px}}
-/* The same shelf in the phone sheet, five across. */
-.mx-sheet .mx-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px 0;margin:12px -8px 0}
-.mx-sheet .mx-shelf .mx-fam{grid-column:span var(--mx-n);margin:0;min-width:0}
-/* Discover in the sheet: two across, filling the width. An odd last picture takes the whole row, at the same height. */
-.mx-sheet .mx-shelf[data-shelf="discover"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.mx-sheet .mx-shelf[data-shelf="discover"] .mx-fam{--mx-n:2!important;grid-column:1/-1}
-.mx-sheet .mx-shelf[data-shelf="discover"] ul{row-gap:12px}
-.mx-sheet .mx-shelf[data-shelf="discover"] li:last-child:nth-child(odd){grid-column:1/-1}
-.mx-sheet .mx-shelf[data-shelf="discover"] li:last-child:nth-child(odd) .tool-art{width:calc(50% - 8px);margin-inline:auto}
-.mx-sheet .mx-fam h3{min-height:28px;display:flex;align-items:center;padding-left:8px}
-.mx-sheet .mx-names{display:block;padding:0;margin:12px -8px 0}
-.mx-sheet .mx-names .mx-fam+.mx-fam{margin-top:12px}
-.mx-sheet .mx-names .mx-fam ul{display:block;margin:0}
-.mx-sheet .mx-row{min-height:44px;padding:8px;font-size:16px}
-.mx-sheet .mx-tool{padding:2px 4px 6px;font-size:13px;line-height:18px}
-/* Text set larger by the phone: fewer to a row, so a name keeps its column. */
-.mx-sheet .mx-shelf[data-shelf="create"] ul{font-size:13px;grid-template-columns:repeat(auto-fill,minmax(min(100%,max(100%/var(--mx-n) - 1px,4.8em)),1fr))}
-.mx-sheet .mx-nm{overflow-wrap:anywhere;hyphens:auto}
-.mx-sheet .mx-row .mx-nm{hyphens:manual;overflow-wrap:break-word}
-/* Room for the longest name whole with large text on the narrowest phones. */
-@media(max-width:359px){.mx-sheet .mx-shelf[data-shelf="discover"] .mx-nm{margin-right:-8px;letter-spacing:-.02em}.mx-sheet .mx-shelf[data-shelf="discover"] li:nth-child(even) .mx-nm{margin-right:-14px}}
-.mx-sheet .mx-shelf[data-shelf="create"] h3{padding-left:4px}
-/* Tools: tall tiles with so the pictures fill the sheet. */
-/* A group keeps its fifths of the row until large text needs more, so a lone tool gets a whole tile. */
-.mx-sheet .mx-shelf[data-shelf="create"]{display:flex;flex-wrap:wrap;margin-inline:-4px}
-.mx-sheet .mx-shelf[data-shelf="create"] .mx-fam{flex:0 1 auto;width:calc(var(--mx-n)*20%);min-width:min(100%,4.8em);font-size:13px}
-.mx-sheet .mx-shelf[data-shelf="create"] .mx-pic{display:grid;align-items:center;aspect-ratio:1/1;max-width:112px}
-.mx-sheet .mx-shelf[data-shelf="create"] .tool-art{scale:1.03}
-.mx-sheet .mx-shelf[data-shelf="discover"] .mx-tool{padding-inline:8px;font-size:14px;line-height:20px}
-.mx-sheet .mx-shelf[data-shelf="discover"] .mx-pic{max-width:none}
-@media(max-height:619px){.mx-sheet .mx-shelf[data-shelf="create"] .mx-pic{aspect-ratio:7/6}}
-@media(max-width:359px){.mx-sheet .mx-shelf[data-shelf="create"] .mx-fam{--mx-n:3!important;width:100%}}
-@media(min-width:360px) and (max-width:379px){.mx-sheet .mx-shelf[data-shelf="create"] .mx-tool{padding-inline:2px}.mx-sheet .mx-shelf[data-shelf="create"] h3{padding-left:2px}}
 .mx-sh-foot.mx-sh-foot a,.mx-sh-foot.mx-sh-foot button{text-decoration:none}
 
 .mx-sh-foot :is(a,button){border-radius:12px;color:var(--mx-ink);min-height:44px;display:inline-flex;align-items:center;font:inherit;font-weight:500;text-underline-offset:3px;text-decoration:none}
 .mx-sh-foot button{height:44px;padding:0 16px;border:1px solid color-mix(in srgb,var(--t0) 32%,transparent);border-radius:99px;background:none;cursor:pointer}
 .mx-sh-foot a:not(.mx-start){gap:8px}
+.mx-sh-foot.mx-sh-foot a:not([class]){color:var(--mx-ink)}
 :is(.mx-panel,.mx-sheet) :is(a,button):focus-visible{outline:2px solid var(--mx-ink);outline-offset:2px}
 @keyframes mx-stage-in{from{opacity:0}to{opacity:1}}
 @keyframes mx-panel-in{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
@@ -144,11 +80,7 @@ html[data-reduced-motion="true"] .mx-ring i{transform:rotate(140deg);transition:
 @media(max-width:383px){.mx-sh-foot{column-gap:8px}.mx-sh-foot button{padding:0 8px}.mx-sh-foot .mx-start.mx-start{padding:0 10px}}
 @media(max-height:700px){.mx-sh-lab{margin-top:12px}.mx-sh-pins{padding-top:8px}}
 /* The page steps back while a menu is open, so its own buttons do not read as part of the panel. */
-.mx-shade{position:fixed;inset:calc(var(--nav-top) + var(--nav-h)) 0 0;z-index:49;background:rgba(15,15,16,.32);pointer-events:none;animation:mx-stage-in 180ms ease-out}
-[data-theme="dark"] .mx-shade{background:rgba(3,3,4,.6)}
-.mx-shade[data-closing]{animation:mx-panel-out 150ms ease-in forwards}
-body:has(.mx-shade:not([data-closing])) .global-feedback-btn{visibility:hidden}
-@media(max-width:767px){.mx-shade{display:none}}
+body:has(.mx-panel:not([data-closing])) .global-feedback-btn{visibility:hidden}
 .mx-sheet .pnav-sheet-toyou{display:none}
 @media(max-height:479px){.mx-sheet .pnav-sheet-toyou{display:flex;width:100%;border:0;background:none;text-align:left}}
 .mx-scrim{position:fixed;inset:0;background:rgba(15,15,16,.32);z-index:69}

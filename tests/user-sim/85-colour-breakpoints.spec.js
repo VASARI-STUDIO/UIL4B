@@ -28,6 +28,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
+import { openGeometry, pressableSize } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -408,59 +409,52 @@ test.describe('the palette board across the width matrix', () => {
 })
 
 test.describe('the gradient stop row under a thumb', () => {
+  const under44 = async (targets) => {
+    const small = []
+    for (const [what, locator] of targets) {
+      const [w, h] = await pressableSize(locator)
+      if (w < 44 || h < 44) small.push(`${what} ${w}x${h}`)
+    }
+    return small
+  }
+
   test('every stop control is 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/gradient')
-    // The stop rows are in the Controls sheet on a phone (a no-op from 768 up).
+    // The stop rows are in the Stops sheet on a phone (a no-op from 768 up).
     await openGradientControls(page)
-    await expect(page.locator('.grd-stop')).toHaveCount(3)
-    const read = await page.evaluate(() => ({
-      coarse: matchMedia('(pointer: coarse)').matches,
-      boxes: [...document.querySelectorAll('.grd-stop-lock, .grd-stop-x, .grd-stop-swatch')]
-        .map((el) => { const b = el.getBoundingClientRect(); return { cls: String(el.className), w: Math.round(b.width), h: Math.round(b.height) } }),
-    }))
-    expect(read.coarse, 'the context must present a coarse pointer').toBe(true)
-    expect(read.boxes.length, 'three stops x three controls').toBe(9)
-    expect(read.boxes.filter((b) => b.w < 44 || b.h < 44), 'stop controls under 44px').toEqual([])
+    await expect(page.locator('.grd-st')).toHaveCount(3)
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context must present a coarse pointer').toBe(true)
+    // Swatch and remove on each row, and the two Keep toggles under the list.
+    const swatches = await page.locator('.grd-st .grd-sw').all()
+    const removes = await page.locator('.grd-st .grd-stop-x').all()
+    const keeps = await page.locator('.grd-sheet .grd-tg').all()
+    expect([swatches.length, removes.length, keeps.length]).toEqual([3, 3, 2])
+    expect(await under44([...swatches.map((l) => ['swatch', l]), ...removes.map((l) => ['remove', l]), ...keeps.map((l) => ['keep', l])]), 'stop controls under 44px').toEqual([])
     await ctx.close()
   })
 
-  // The angle wheel, its number field, the Tints button and the Explore button
-  // are new targets on the same page: each takes a real 44px under a coarse
-  // pointer, and the field is 16px so iOS does not zoom when it is focused.
-  test('the angle wheel, angle field, Tints button and Explore button are 44px on a phone', async ({ browser }) => {
+  // The shape's angle controls, the Tints tab and the library links: each takes a
+  // real 44px under a coarse pointer, and the field is 16px so iOS does not zoom.
+  test('the angle scale, angle field, Tints tab and library link are 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/gradient')
-    await openGradientControls(page)
-    await expect(page.locator('.grd-stop')).toHaveCount(3)
-    // The angle disclosure and the presets menu are outside the sheet, so it closes for them.
+    expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context must present a coarse pointer').toBe(true)
+    await openGeometry(page)
+    const scale = page.locator('.grd-sheet .grd-scale')
+    const field = page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
+    await expect(scale).toBeVisible()
+    await expect(field).toBeVisible()
+    // The field's label wraps it and is what a finger presses.
+    expect(await under44([['angle scale', scale], ['angle field', page.locator('.grd-sheet label').filter({ has: field })]]), 'targets under 44px').toEqual([])
+    expect(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), 'the angle field must be 16px or more').toBeGreaterThanOrEqual(16)
     await closeGradientControls(page)
-    // On a phone the wheel and its field sit behind "Angle and interpolation".
-    const disclosure = page.getByRole('button', { name: 'Angle and interpolation' })
-    await expect(disclosure).toHaveAttribute('aria-expanded', 'false')
-    await disclosure.click()
-    await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('.grd-wheel')).toBeVisible()
-    // The Tints button is in the Controls sheet on a phone, the Explore button in the Presets dialog, and each
-    // modal makes the other inert: read the wheel, the field and Tints with the sheet open, then Explore.
-    const measure = (sels) => page.evaluate((list) => ({
-      coarse: matchMedia('(pointer: coarse)').matches,
-      boxes: list.map((sel) => {
-        const el = document.querySelector(sel)
-        const b = el?.getBoundingClientRect()
-        return { sel, found: !!el, w: Math.round(b?.width ?? 0), h: Math.round(b?.height ?? 0), font: el ? parseFloat(getComputedStyle(el).fontSize) : 0 }
-      }),
-    }), sels)
     await openGradientControls(page)
-    const inSheet = await measure(['.grd-wheel', '.grd-angle-input', '.grd-tints-btn'])
+    const tints = page.locator('.grd-sheet').getByRole('button', { name: /^Tints/ })
+    expect(await under44([['Tints', tints]]), 'targets under 44px').toEqual([])
     await closeGradientControls(page)
-    await openPresets(page)
-    const inPresets = await measure(['.grd-explore-cta'])
-    const read = { coarse: inSheet.coarse && inPresets.coarse, boxes: [...inSheet.boxes, ...inPresets.boxes] }
-    expect(read.coarse, 'the context must present a coarse pointer').toBe(true)
-    expect(read.boxes.filter((b) => !b.found), 'every target must exist on the page').toEqual([])
-    expect(read.boxes.filter((b) => b.w < 44 || b.h < 44), 'targets under 44px').toEqual([])
-    expect(read.boxes.find((b) => b.sel === '.grd-angle-input').font, 'the angle field must be 16px or more').toBeGreaterThanOrEqual(16)
+    const list = await openPresets(page)
+    expect(await under44([['All gradients', list.getByRole('link', { name: 'Browse all gradients' })]]), 'targets under 44px').toEqual([])
     await ctx.close()
   })
 })

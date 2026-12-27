@@ -1,8 +1,7 @@
 // GRADIENT ON A PHONE: THE PAGE FITS ONE SCREEN.
 //
-// Below 768 the controls panel and the code well live in a bottom sheet (the Controls pill), and the
-// stage takes the room between the toolbar and the dock, so the page itself has nothing to scroll.
-// Before that, the stacked page ran about 1500px at 390x844.
+// Below 768 the stops, shape, fill, code and random settings each open in one bottom sheet, and the picture
+// takes the room between the toolbar and the bottom row, so the page itself has nothing to scroll.
 //
 // At 390x844 and 360x740, sheet closed and sheet open: the document is no taller than the window
 // (1px of rounding allowed), nothing scrolls sideways, and the controls are not in the page flow.
@@ -23,7 +22,7 @@ for (const [w, h] of SCREENS) {
       docH: document.documentElement.scrollHeight,
       winH: window.innerHeight,
       sideways: document.documentElement.scrollWidth - window.innerWidth,
-      panelInPage: !!document.querySelector('.grd-panel') && !document.querySelector('.grd-sheet .grd-panel'),
+      panelInPage: !!document.querySelector('.grd-side') || [...document.querySelectorAll('.grd-st')].some((e) => !e.closest('.grd-sheet')),
     }))
 
     const arrive = async (page) => {
@@ -45,7 +44,7 @@ for (const [w, h] of SCREENS) {
     test('the page does not scroll with the sheet open either, and the panel is inside the sheet', async ({ page }) => {
       await arrive(page)
       await openGradientControls(page)
-      await expect(page.locator('.grd-sheet .grd-panel')).toBeVisible()
+      await expect(page.locator('.grd-sheet .grd-st').first()).toBeVisible()
       const m = await measure(page)
       expect(m.docH, `the page is ${m.docH - m.winH}px taller than the window`).toBeLessThanOrEqual(m.winH + 1)
       expect(m.sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0)
@@ -53,23 +52,18 @@ for (const [w, h] of SCREENS) {
   })
 }
 
-// THE OPEN SHEET LEAVES THE STAGE ROOM, AND THE DOCK BEHIND IT IS INERT.
+// THE OPEN SHEET LEAVES THE PICTURE ROOM.
 //
-// The sheet has no 340px floor: with it open at least 96px of the stage show above it (72px at 340 and
-// narrower), and its body scrolls inside. On the short screens the type bar and preview bar step aside while
-// it is open (html.grd-sheet-tight) and are back, with the stage at its closed height, once it closes.
-// Hand-checked from measurements: 320x568 sheet 333 / stage 104; 360x740 336/150; 390x560 333/96; 390x844 440/150.
-//
-// BREAK: put `--grd-sheet-max` back on its old floor in GradientGenerator.jsx (a 340px minimum instead of
-// `Math.min(sheetMax, avail - stageMin)`); the stage-room test goes red at 320x568 and 390x560. Drop the
-// `dock.setAttribute('inert', '')` line from the sheet-open layout effect; the dock test goes red.
-const FIT = [[320, 568, 72], [360, 740, 96], [390, 560, 96], [390, 844, 96]]
+// With a sheet open the picture shrinks above it and the sheet's body scrolls inside. The bottom row steps
+// aside while a sheet is open and is back, with the picture at its closed height, once it closes.
+// The design keeps at least 52 of picture above a sheet on screens under 640 high, with the tab bar in view.
+const FIT = [[320, 568, 72], [360, 740, 96], [390, 560, 52], [390, 844, 96]]
 
 for (const [w, h, floor] of FIT) {
   test.describe(`Gradient sheet room at ${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
 
-    test(`the open sheet leaves at least ${floor}px of stage, the page does not scroll, and closing restores the bars and the stage`, async ({ page }) => {
+    test(`the open sheet leaves at least ${floor}px of stage, the page does not scroll, and closing restores the bottom row and the stage`, async ({ page }) => {
       watch(page, `a designer on a ${w}x${h} phone opening the controls`)
       await go(page, '/create/gradient')
       await expect(page.locator('.grd-sheet-pill')).toBeVisible()
@@ -81,7 +75,7 @@ for (const [w, h, floor] of FIT) {
         return {
           stageH: Math.round(st.height), stageTop: st.top, stageBottom: st.bottom,
           sheetTop: sh ? sh.getBoundingClientRect().top : null,
-          type: vis('.grd-geometry-bar'), preview: vis('.grd-preview-bar'),
+          row: vis('.grd-modes'),
           docH: document.documentElement.scrollHeight, winH: window.innerHeight,
         }
       })
@@ -95,59 +89,47 @@ for (const [w, h, floor] of FIT) {
       await page.keyboard.press('Escape')
       await expect(page.locator('.grd-sheet')).toHaveCount(0)
       const after = await state()
-      expect(after.type, 'the type bar is back').toBe(before.type)
-      expect(after.preview, 'the preview bar is back').toBe(before.preview)
+      expect(before.row, 'the bottom row is there with the sheet closed').toBe(true)
+      expect(after.row, 'the bottom row is back').toBe(true)
       expect(Math.abs(after.stageH - before.stageH), `closed stage ${before.stageH}px before, ${after.stageH}px after`).toBeLessThanOrEqual(1)
     })
   })
 }
 
-test.describe('Gradient dock behind the open sheet', () => {
+test.describe('Gradient bottom row behind the open sheet', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the dock is inert while the sheet is open, the sheet covers it, and it is live again after close', async ({ page }) => {
-    watch(page, 'a designer tapping the dock behind the open sheet')
+  test('a tap where Copy CSS was meets the sheet, and the button is live again after close', async ({ page }) => {
+    watch(page, 'a designer tapping where Copy CSS was, with a sheet open')
     await go(page, '/create/gradient')
     await expect(page.locator('.grd-sheet-pill')).toBeVisible()
-    const dock = page.locator('.tl-dock')
-    await expect(dock, 'the dock is live before').not.toHaveAttribute('inert', /.*/)
+    const copy = page.getByRole('button', { name: 'Copy CSS', exact: true })
+    const at = await copy.boundingBox()
     await openGradientControls(page)
-    await expect(dock).toHaveAttribute('inert', '')
-    await expect(dock).toHaveAttribute('aria-hidden', 'true')
-    // The sheet stands over the dock, so a finger where Copy was meets the sheet, never Copy.
-    const met = await dock.locator('button', { hasText: /^Copy/ }).first().evaluate((el) => {
-      const b = el.getBoundingClientRect()
-      return !!document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.closest('.grd-sheet')
-    })
-    expect(met, 'the sheet covers the dock').toBe(true)
+    await expect(copy, 'no Copy CSS behind the sheet').toHaveCount(0)
+    const met = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.grd-sheet'), [at.x + at.width / 2, at.y + at.height / 2])
+    expect(met, 'the sheet covers where Copy CSS was').toBe(true)
     await page.locator('.grd-sheet-x').tap()
     await expect(page.locator('.grd-sheet')).toHaveCount(0)
-    await expect(dock).not.toHaveAttribute('inert', /.*/)
-    await expect(dock).not.toHaveAttribute('aria-hidden', /.*/)
-    await expect(page.locator('.grd-sheet-pill'), 'focus is on the pill').toBeFocused()
-    await expect(dock.getByRole('button', { name: /^Copy/ }).first(), 'the dock is live again').toBeEnabled()
+    await expect(page.locator('.grd-sheet-pill'), 'focus is on the Stops button').toBeFocused()
+    await expect(copy, 'Copy CSS is back').toBeEnabled()
   })
 })
 
-// TAPPING CONTROLS WITH THE RANDOM TRAY OPEN COLLAPSES THE TRAY AND KEEPS THE STAGE.
-//
-// BREAK: drop the tray collapse from the Controls tap in GradientGenerator.jsx; the tray count stays 1 and the
-// sheet fits the stage badly at this height, so both assertions go red.
-test.describe('Gradient Controls with the Random tray open at 390x560', () => {
+// RANDOM SETTINGS ARE A SHEET TOO, AND LEAVE THE PICTURE THE SAME ROOM.
+test.describe('Gradient Random settings sheet at 390x560', () => {
   test.use({ viewport: { width: 390, height: 560 }, hasTouch: true, isMobile: true })
 
-  test('tapping Controls collapses the tray and keeps at least 96px of stage above the sheet', async ({ page }) => {
-    watch(page, 'a designer with the Random tray open tapping Controls on a short phone')
+  test('the Random settings sheet leaves at least 52px of stage above it', async ({ page }) => {
+    watch(page, 'a designer opening Random settings on a short phone')
     await go(page, '/create/gradient')
     await openRandomSettings(page)
-    await expect(page.locator('.grd-tune-tray'), 'the tray is open first').toBeVisible()
-    await openGradientControls(page)
-    await expect(page.locator('.grd-tune-tray'), 'the tray is collapsed').toHaveCount(0)
+    await expect(page.locator('.grd-sheet .grd-gen'), 'the settings are in the sheet').toBeVisible()
     const visible = await page.evaluate(() => {
       const st = document.querySelector('.grd-stage').getBoundingClientRect()
       const sh = document.querySelector('.grd-sheet').getBoundingClientRect()
       return Math.min(st.bottom, sh.top) - Math.max(st.top, 0)
     })
-    expect(visible, `stage visible above the sheet (${Math.round(visible)}px)`).toBeGreaterThanOrEqual(96)
+    expect(visible, `stage visible above the sheet (${Math.round(visible)}px)`).toBeGreaterThanOrEqual(52)
   })
 })

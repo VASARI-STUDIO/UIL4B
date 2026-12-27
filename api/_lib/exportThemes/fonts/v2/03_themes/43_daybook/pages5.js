@@ -3,7 +3,7 @@
 // Mono only on a literal value (a time, a size, a hex or a ratio); every word beside it is Instrument Sans. Four layout families, none shared with earlier pages:
 // tag is the stamp enlarged with its anatomy pinned to it, bags are three elevations standing on one line, boxes are a flat dieline with a folded elevation,
 // trays are a job sheet with a job card clipped to it. The one Flare on tag is the stamp itself, enlarged (the page draws no second one).
-import { t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab, mix, onGround, inkOn, firstColour } from './tokens.js';
+import { stampOn, t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab, mix, onGround, inkOn, firstColour } from './tokens.js';
 import { cpMark } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, fitName, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
@@ -57,7 +57,7 @@ function openDay(P, th, x, y, w, br) {
 }
 
 function grounds(P, th, x, y, w, br) {
-  const p = br ? pal(th) : null, fillC = contrast(C.flare, P.ground) >= 3 ? C.flare : C.iron, fn = br ? 'The tag' : 'Flare';
+  const p = br ? pal(th) : null, [fillC] = stampOn(P.ground), fn = br ? 'The tag' : 'Flare';
   const list = br ? [['ground', C.fog], ['the light panel', C.chalk], ['the ink', C.iron], ['the mid tone', C.straw]] : [['Fog', C.fog], ['Chalk', C.chalk], ['Iron', C.iron], ['Straw', C.straw]];
   void p;
   let s = rule(P, x, y, w);
@@ -65,16 +65,16 @@ function grounds(P, th, x, y, w, br) {
   // A customer's sentence follows the measured verdicts, so the words never contradict the ticks.
   const okOf = (hex) => contrast(fillC, hex) >= 3, or = (a) => a.map(([nm]) => nm).join(' or ');
   const yes = list.filter(([, h]) => okOf(h)), no = list.filter(([, h]) => !okOf(h));
-  const brSay = yes.length ? `The tag sits on ${or(yes)}${no.length ? `, never on ${or(no)}` : ''}.` : 'Check the tag colour: it reads on none of these.';
+  const brSay = yes.length ? `The tag stands out on ${or(yes)}.` : 'Its edge is soft on all of these. Its words still read.';
   s += t(P, { id: 'text', x, y: y + 36, w, size: 16, line: 24, c: C.iron, h: br ? brSay : th.rules.say.tagGround });
   const gap = 16, cw = Math.floor((w - 3 * gap) / 4), sy = y + 72;
   let sw = '';
   list.forEach(([nm, hex], i) => {
     const r = contrast(fillC, hex), ok = r >= 3, x0 = x + i * (cw + gap), ink = contrast(C.iron, hex) > contrast(C.chalk, hex) ? C.iron : C.chalk;
     sw += rect(P, { x: x0, y: sy, w: cw, h: 48, bg: hex, bd: C.iron });
-    sw += svgBox(P, x0 + cw - 28, sy + 12, 16, 24, `<path d="${ok ? 'M1 13l5 5L15 5' : 'M2 7l12 12M14 7L2 19'}" stroke="${ink}" stroke-width="2" fill="none"/>`);
+    sw += svgBox(P, x0 + cw - 28, sy + 12, 16, 24, `<path d="${ok ? 'M1 13l5 5L15 5' : br ? 'M2 13h12' : 'M2 7l12 12M14 7L2 19'}" stroke="${ink}" stroke-width="2" fill="none"/>`);
     sw += lab(P, { id: 'label', x: x0, y: sy + 56, w: cw, c: C.iron, h: br ? `On ${nm}` : `${fn} on ${nm}` });
-    sw += lab(P, { fixed: true, x: x0, y: sy + 73, w: cw, c: C.iron6, wt: 400, html: `${num(P, r.toFixed(2))} ${ok ? 'Yes' : 'No'}` });
+    sw += lab(P, { fixed: true, x: x0, y: sy + 73, w: cw, c: C.iron6, wt: 400, html: `${num(P, r.toFixed(2))} ${ok ? 'Yes' : br ? 'Soft edge' : 'No'}` });
   });
   return s + demo('swatch', sw);
 }
@@ -91,7 +91,7 @@ export const tagPage = page((P, g, ctx, th) => {
   pins.forEach(([px, n]) => { s += rect(P, { x: px, y: py + 24, w: 1, h: 16, bg: C.iron, cls: 'hl' }) + pin(P, px - 12, py, n); });
   let tagIn = '';
   if (br) {
-    const face = faceFor(th, 'body', 600), sc = tw / TAG_W, onFlare = contrast(C.flare, P.ground) >= 3, fill = onFlare ? C.flare : C.iron, ink = onFlare ? C.chalk : P.ground;
+    const face = faceFor(th, 'body', 600), sc = tw / TAG_W, [fill, ink] = stampOn(P.ground);
     stampOf(th, ctx.secN).forEach((l, i) => {
       const cy = ty + (16 + 16 * i) * sc, x1 = tx + (30 + measure(l, face, 13, -0.03) / 1.02 + (l.split(' ').length - 1) * 1.3) * sc, bx = tx + tw - 12 - 24;
       tagIn += rect(P, { x: Math.round(x1 + 8), y: Math.round(cy), w: Math.round(bx - x1 - 8), h: 1, bg: ink, cls: 'hl' });

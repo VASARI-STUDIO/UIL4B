@@ -118,9 +118,9 @@ const STRIPS = [
   },
   {
     route: '/create/gradient', cls: '.ggn-status', h1: 'Gradient',
-    // The stop count now lives where the design draws it: beside Copy CSS in
-    // the tool toolbar ("3 stops", D:616). It is the one statement of it.
-    survives: '3 stops',
+    // The stop count is beside the "Stops" heading. It is the one statement of it.
+    survives: 'Stops',
+    beside: { region: 'Stops', count: '3' },
   },
   {
     // The header strip's `.stc-status` is retired with the rebuild. The class lives on in the role
@@ -149,6 +149,7 @@ test.describe('no tool header counts what the page already shows', () => {
       // PRESENT.
       await expect(page.getByRole('heading', { level: 1 })).toContainText(s.h1)
       await expect(page.getByText(s.survives, { exact: false }).first()).toBeVisible()
+      if (s.beside) await expect(page.getByRole('region', { name: s.beside.region, exact: true }).getByText(s.beside.count, { exact: true }).first()).toBeVisible()
 
       // ABSENT.
       await expect(page.locator(s.cls)).toHaveCount(0)

@@ -305,12 +305,12 @@ test.describe('/create/gradient · the chosen gradient type reaches the tree', (
     expect(`${group[0].role}("${group[0].name}")`).toBe('group("Gradient type")')
 
     for (const want of ['Radial', 'Conic', 'Mesh', 'Linear']) {
-      await page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: want }).click()
+      await page.locator('[aria-label="Gradient type"] button', { hasText: want }).click()
 
-      const painted = await page.locator('[aria-label="Gradient type"] .tl-pill.is-on').innerText()
+      const painted = await page.locator('[aria-label="Gradient type"] button.is-on').innerText()
       expect(painted.trim(), 'the click did not move the painted state').toBe(want)
 
-      const rows = await axRows(page, '[aria-label="Gradient type"] .tl-pill')
+      const rows = await axRows(page, '[aria-label="Gradient type"] button')
       // POSITIVE CONTROL: four buttons, or the loop below is asserting over
       // an empty list and passing for it.
       expect(rows, 'the gradient type group did not render four buttons').toHaveLength(4)

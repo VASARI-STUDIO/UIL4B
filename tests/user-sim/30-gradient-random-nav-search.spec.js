@@ -42,7 +42,7 @@ test.describe('gradient randomiser weighting', () => {
     for (let i = 0; i < 20; i++) {
       await random.click()
       const type = await page.evaluate(() => {
-        const on = document.querySelector('[aria-label="Gradient type"] .tl-pill.is-on')
+        const on = document.querySelector('[aria-label="Gradient type"] button[aria-pressed="true"]')
         return on?.textContent?.trim() || null
       })
       if (type && type in seen) seen[type]++

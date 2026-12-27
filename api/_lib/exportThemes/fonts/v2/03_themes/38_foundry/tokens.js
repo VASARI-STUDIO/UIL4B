@@ -195,7 +195,7 @@ function rolesAt(named, roles, colours) {
 // The accent gets a scale of its own, named for the brand's accent colour, and takes the place of the Marigold row on the scales page.
 export function brandRules(R, theme, pal) {
   const L = theme.roles.light;
-  const ink = pal.ink.hex, ground = pal.ground.hex, hl = (pal.highlight || pal.accent).hex;
+  const ink = pal.ink.hex, ground = pal.ground.hex, hl = pal.lead.hex;
   const steps = (name, hexes, at = AT) => hexes.map((hex, i) => ({ name: `${name} ${at[i]}`, hex, of: name }));
   const mine = theme.source?.tintRamps?.find((r) => r.mine), scaled = mine ? mine.of : pal.accent.hex, accSteps = ownRamp(scaled, theme.source).steps;
   const hexOf = (hex) => ramp(hex).steps.map((s) => s.hex);

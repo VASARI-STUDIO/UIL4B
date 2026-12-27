@@ -13,7 +13,7 @@ const ring = (loc) => loc.evaluate((el) => {
 })
 
 const BUTTONS = [
-  ['/create/gradient', 'Copy CSS', (p) => p.locator('.grd-copy')],
+  ['/create/gradient', 'Preview', (p) => p.locator('.grd-bar-preview')],
   ['/create/font-gallery', 'Show more families', (p) => p.locator('.fg-more-btn')],
   ['/create/font-gallery', 'Copy CSS on a card', (p) => p.locator('.fg-card-copy')],
   ['/discover/buttons', 'Open', (p) => p.locator('.blib-act--open')],

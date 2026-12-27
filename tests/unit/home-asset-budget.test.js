@@ -219,7 +219,7 @@ test('the deferred stylesheets exist, are substantial, and are imported by lazy 
   const sheets = fs.readdirSync(dir).filter((f) => f.endsWith('.css'))
   assert.ok(sheets.length >= 5, `expected the deferred families, found ${sheets.length}`)
   const pages = fs.readdirSync(path.join(ROOT, 'src', 'pages')).filter((f) => f.endsWith('.jsx'))
-  // Components live in sub-folders too (components/tool/SaveShareMenu.jsx owns
+  // Components live in sub-folders too (components/tool/CommunitySubmitDialog.jsx imports
   // its own sheet), so walk the whole tree rather than only the top level.
   const componentFiles = []
   const walkComponents = (rel) => {
@@ -237,7 +237,7 @@ test('the deferred stylesheets exist, are substantial, and are imported by lazy 
   // The default floor guards a family being emptied back into global.css. A
   // sheet that is small on purpose (one component's own rules, not a page
   // family) names its own, still real, floor here instead of lowering everyone's.
-  const FLOOR = { 'save-share-menu.css': 2000, 'font-uses.css': 1500, 'colour-picker.css': 1200, 'learn-faq.css': 800, 'tool-about.css': 1000, 'studio.css': 4000 }
+  const FLOOR = { 'font-uses.css': 1500, 'colour-picker.css': 1200, 'learn-faq.css': 800, 'tool-about.css': 1000, 'studio.css': 4000 }
   for (const sheet of sheets) {
     const bytes = fs.statSync(path.join(dir, sheet)).size
     const floor = FLOOR[sheet] ?? 5000

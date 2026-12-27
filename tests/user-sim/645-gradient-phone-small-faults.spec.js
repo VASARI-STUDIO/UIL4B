@@ -1,21 +1,21 @@
 // GRADIENT ON A PHONE: SMALL FAULTS.
 //
 // 1. One Copy says "Copied" once: on the button, with one hidden status for a screen reader and no
-//    toast. A refused clipboard still toasts.
+//    toast. A refused clipboard says so once, with the way to the code.
 // 2. In the full preview on a narrow phone, the scene picker shows the scene's name.
 // 3. Opening "Random settings" on a short phone does not scroll the page.
 // 4. In the phone preview, the text check's panel leaves "More below" free to tap.
 // 5. A stop added with + takes its place in the list, and Start and End name the outer stops.
 //
 // 6. The page's own gradient passes the text check, seen whole, with nothing drawn over the headline.
-// 7. The stop rail stays above the dock, and Random settings and Controls carry different icons.
+// 7. The stop rail stays above the bottom row, and Random settings and Stops carry different icons.
 //
 // BREAK: pass no `quiet` from copyCode (test 1 sees a toast); drop the narrow-dock rule in
 // gradient-preview-dialog.css (test 2); drop preventScroll on the tray's focus (test 3); set MORE_BAND to 0
 // in GradientPreviewDialog.jsx (test 4); append the new stop in addStopAt (test 5);
 // drop `flex: 1 0 auto` from .gp-hero (test 6); put the phone stage's floor back to 160 (test 7).
 import { test, expect } from './base.js'
-import { go, watch, openGradientControls } from './helpers.js'
+import { go, watch } from './helpers.js'
 import { openRandomSettings } from './gradient-controls.js'
 
 // White text cannot read anywhere on this one.
@@ -40,23 +40,30 @@ test.describe('Gradient copy on a phone', () => {
     await expect(page.locator('.toast').filter({ hasText: 'Copied' })).toHaveCount(0)
   })
 
-  test('with the sheet open, only the sheet button says Copied', async ({ page }) => {
-    await arrive(page, 'a designer copying CSS from the controls sheet')
-    await openGradientControls(page)
-    await page.locator('.grd-sheet .grd-code').getByRole('button', { name: /^Copy/ }).first().click()
+  test('with the code sheet open, only the sheet button says Copied', async ({ page }) => {
+    await arrive(page, 'a designer copying CSS from the code sheet')
+    await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'See the code' }).click()
+    await page.locator('.grd-sheet-foot').getByRole('button', { name: /^Copy/ }).click()
     await expect(page.locator('.grd-copy-note')).toHaveText('Copied')
-    await expect(page.locator('.grd-dock-copy')).not.toHaveText('Copied')
+    await expect(page.locator('.grd-sheet-foot').getByRole('button')).toHaveText('Copied')
+    await expect(page.locator('.grd-dock-copy'), 'the bottom row is away while the sheet is up').toHaveCount(0)
     await expect(page.locator('.toast').filter({ hasText: 'Copied' })).toHaveCount(0)
   })
 
-  test('a refused clipboard still says so', async ({ page }) => {
+  test('a refused clipboard says so once and offers the code', async ({ page }) => {
     await arrive(page, 'a designer whose browser refuses the clipboard')
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('refused')) }, configurable: true })
       document.execCommand = () => false
     })
     await page.locator('.grd-dock-copy').click()
-    await expect(page.locator('.toast').filter({ hasText: 'Failed to copy' })).toBeVisible()
+    await expect(page.locator('.grd-msg-text')).toHaveText('Couldn’t copy. Copy it from the code.')
+    await expect(page.locator('.toast.show'), 'one message, not two').toHaveCount(0)
+    await page.getByRole('button', { name: 'See the code' }).click()
+    await expect(page.locator('.grd-sheet .grd-code-text')).toBeVisible()
+    await page.locator('.grd-sheet-foot').getByRole('button', { name: /^Copy/ }).click()
+    await expect(page.locator('.grd-msg-text')).toHaveText('Couldn’t copy. Select the code.')
   })
 })
 
@@ -109,13 +116,13 @@ test.describe('Gradient stop list', () => {
 
   test('a new stop is listed where it sits, between Start and End', async ({ page }) => {
     await arrive(page, 'a designer adding a stop')
-    const at = () => page.locator('.grd-stop-pos').allTextContents().then((all) => all.map(parseFloat))
+    const at = () => page.locator('.grd-side').getByRole('textbox', { name: /^Stop \d+ position$/ }).evaluateAll((all) => all.map((el) => parseFloat(el.value)))
     const before = await at()
-    await page.locator('.grd-panel').getByRole('button', { name: /^Add/ }).first().click()
+    await page.locator('.grd-side').getByRole('button', { name: 'Add a stop' }).first().click()
     await expect.poll(async () => (await at()).length).toBe(before.length + 1)
     const now = await at()
     expect(now).toEqual([...now].sort((a, b) => a - b))
-    const names = await page.locator('.grd-stop-role').allTextContents()
+    const names = await page.locator('.grd-side .grd-st-role').allTextContents()
     expect(names.indexOf('End') === -1 || names.indexOf('End') === names.length - 1, `End is last: ${names}`).toBe(true)
   })
 })
@@ -143,7 +150,8 @@ test.describe('Gradient Random settings at 390x560', () => {
   test('opening it does not scroll the page', async ({ page }) => {
     await arrive(page, 'a designer opening Random settings on a short phone')
     await openRandomSettings(page)
-    await expect(page.locator('.grd-tune-tray')).toBeFocused()
+    await expect(page.locator('.grd-sheet .grd-rs')).toBeVisible()
+    expect(await page.evaluate(() => Boolean(document.activeElement.closest('.grd-sheet'))), 'focus is in the sheet').toBe(true)
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 })
@@ -158,14 +166,16 @@ for (const [w, h, touch] of [[320, 568, true], [360, 640, true], [390, 664, true
       const dialog = page.getByRole('dialog', { name: 'Gradient preview' })
       await expect(dialog.locator('.ps-flag.is-ok').first()).toContainText('Hero text')
       await expect(dialog.getByRole('button', { name: 'Fix text' })).toHaveCount(0)
-      const left = await dialog.evaluate((el) => {
+      // The stage is fitted a frame or two after the text check first reports.
+      const measure = () => dialog.evaluate((el) => {
         const hero = el.querySelector('.gp-hero').getBoundingClientRect()
         const stage = el.querySelector('.tp-fitted').getBoundingClientRect()
         const h1 = el.querySelector('.gp-hero h1').getBoundingClientRect()
         const tag = el.querySelector('.gpv-tag')?.getBoundingClientRect()
         return { gap: stage.bottom - hero.bottom, covered: Boolean(tag && tag.top < h1.bottom && tag.bottom > h1.top) }
       })
-      expect(left.gap, 'blank space under the hero').toBeLessThan(2)
+      await expect.poll(async () => (await measure()).gap, { message: 'blank space under the hero' }).toBeLessThan(2)
+      const left = await measure()
       expect(left.covered, 'the result covers the headline').toBe(false)
     })
   })
@@ -175,13 +185,13 @@ for (const [w, h] of [[320, 568], [360, 560], [390, 600]]) {
   test.describe(`Gradient first view at ${w}x${h}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true })
 
-    test('the stop rail is clear of the dock and the page does not scroll', async ({ page }) => {
+    test('the stop rail is clear of the bottom row and the page does not scroll', async ({ page }) => {
       await arrive(page, 'a designer on a short phone')
       const gap = () => page.evaluate(() => {
         const rail = [...document.querySelectorAll('.grd-stage ~ *')].map((n) => n.getBoundingClientRect()).filter((r) => r.height)
-        return document.querySelector('.tl-dock').getBoundingClientRect().top - Math.max(...rail.map((r) => r.bottom))
+        return document.querySelector('.grd-modes').getBoundingClientRect().top - Math.max(...rail.map((r) => r.bottom))
       })
-      await expect.poll(gap, { message: 'room between the rail and the dock' }).toBeGreaterThanOrEqual(0)
+      await expect.poll(gap, { message: 'room between the rail and the bottom row' }).toBeGreaterThanOrEqual(0)
       expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(1)
     })
   })
@@ -190,9 +200,9 @@ for (const [w, h] of [[320, 568], [360, 560], [390, 600]]) {
 test.describe('Gradient toolbar icons on a phone', () => {
   test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
 
-  test('Random settings and Controls do not share an icon', async ({ page }) => {
+  test('Random settings and Stops do not share an icon', async ({ page }) => {
     await arrive(page, 'a designer telling two buttons apart')
-    const art = (name) => page.getByRole('button', { name, exact: true }).first().locator('svg').first().innerHTML()
-    expect(await art('Random settings')).not.toBe(await art('Controls'))
+    const art = (name) => page.locator(name).locator('svg').first().innerHTML()
+    expect(await art('.grd-pbar-tune')).not.toBe(await art('.grd-sheet-pill'))
   })
 })

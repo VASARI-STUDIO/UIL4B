@@ -25,7 +25,7 @@ const SAYS_SAVED = [
   'src/components/discover/PaletteGalleryGrid.jsx',
   'src/hooks/useSaveTypeSystem.js',
   'src/hooks/useParkedKit.js',
-  'src/pages/GradientGenerator.jsx',
+  'src/contexts/SaveOverContext.jsx',
   'src/pages/PaletteBuilder.jsx',
   'src/pages/TintTool.jsx',
   'src/pages/ProjectDetail.jsx',
@@ -38,4 +38,8 @@ test('no save, duplicate or rename toasts its success past that check', () => {
     assert.doesNotMatch(source, direct, file)
     assert.match(source, /sayProjectKept\(/, file)
   }
+  // Gradient saves only through the shared panel, which speaks through SaveOverContext above.
+  const gradient = readFileSync(new URL('../../src/pages/GradientGenerator.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(gradient, direct, 'GradientGenerator.jsx')
+  assert.match(gradient, /<SaveShare\s/)
 })

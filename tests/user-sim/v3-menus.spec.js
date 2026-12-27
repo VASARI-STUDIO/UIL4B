@@ -25,6 +25,7 @@
 // Each was made, seen to fail, and put back.
 import { test, expect } from './base.js'
 import { go, watch, signIn, openProjectFromDashboard, openGradientControls } from './helpers.js'
+import { pressableSize } from './gradient-controls.js'
 
 const NAME = 'Seeded Project 1'
 const DESKTOP = { width: 1440, height: 900 }
@@ -37,8 +38,14 @@ const row = (menu, name) => menu.getByRole('menuitem', { name, exact: true })
 const actionsTrigger = (page) => page.getByRole('button', { name: `Actions for ${NAME}` })
 const actionsMenu = (page) => page.getByRole('menu', { name: `Actions for ${NAME}` })
 const stopButton = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #[0-9A-F]{6}$`) })
-const tintsButton = (page) => page.getByRole('button', { name: 'Tints of stop 1', exact: true })
-const tintsMenu = (page, n = 1) => page.getByRole('menu', { name: new RegExp(`^Tints of stop ${n},`) })
+// Gradient's tints are one strip of eleven: a tab beside Colours, and a small pop-up at a stop on right-click.
+const tintsPop = (page) => page.getByRole('dialog', { name: /^Tints of / })
+const tintStrip = (scope) => scope.getByRole('group', { name: 'Tints', exact: true })
+const stopHex = (page, n) => page.getByRole('textbox', { name: `Stop ${n} hex` })
+const fillOf = (hex) => {
+  const n = Number.parseInt(hex.slice(1), 16)
+  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`
+}
 const toastEl = (page) => page.locator('.toast.show')
 const anyMenu = (page) => page.getByRole('menu')
 
@@ -295,60 +302,63 @@ test.describe('menus at 1440', () => {
     await expect(toastEl(page)).toContainText(`"${NAME}" archived`)
   })
 
-  // BREAK: in StopTintMenu.jsx change `chip: t.hex` to `chip: color`: every swatch shows the stop's own colour, not its tint.
-  test('the tints menu: each swatch is its tint, typing a step jumps to it, Enter puts it on the stop', async ({ page }) => {
+  // BREAK: in GradientTints.jsx change `background: t.hex` to `background: color`: every block shows the stop's own colour.
+  test('the tints pop-up: each block is its tint, the arrows walk the strip, Enter puts it on the stop', async ({ page }) => {
     watch(page, 'a Pro designer tinting a gradient stop with the keyboard')
     await openGradientTool(page)
-    const before = (await stopButton(page, 2).innerText()).match(/#[0-9A-F]{6}/)[0]
+    const before = await stopHex(page, 2).inputValue()
 
     await stopButton(page, 2).click({ button: 'right' })
-    const menu = tintsMenu(page, 2)
-    await expect(menu).toBeVisible()
-    await expect(menu.getByRole('menuitem')).toHaveCount(11)
-    await expect(menu, 'a right-click opens on the panel').toBeFocused()
+    const pop = tintsPop(page)
+    await expect(pop).toBeVisible()
+    const blocks = tintStrip(pop).getByRole('button')
+    await expect(blocks).toHaveCount(11)
 
-    const rows = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => {
-      const hex = el.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0]
-      const n = Number.parseInt(hex.slice(1), 16)
-      const swatch = getComputedStyle(el.querySelector('.v3m-sw')).backgroundColor
-      return { hex, swatch, expected: `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` }
-    }))
-    expect(rows.length).toBe(11)
-    for (const r of rows) expect(r.swatch, `the swatch for ${r.hex}`).toBe(r.expected)
+    const rows = await blocks.evaluateAll((els) => els.map((el) => ({
+      hex: el.getAttribute('aria-label').match(/#[0-9A-F]{6}/)[0],
+      fill: getComputedStyle(el).backgroundColor,
+    })))
+    for (const r of rows) expect(r.fill, `the block for ${r.hex}`).toBe(fillOf(r.hex))
     expect(new Set(rows.map((r) => r.hex)).size, 'eleven different tints').toBe(11)
 
-    await page.keyboard.press('ArrowDown')
-    await expect(menu.locator('[data-tint="50"]'), 'ArrowDown from the panel lands on the first tint').toBeFocused()
+    await pop.locator('[data-tint="50"]').focus()
+    await page.keyboard.type('300')
+    await expect(pop.locator('[data-tint="300"]'), 'typing a tint\'s number goes to it').toBeFocused()
+    await expect(pop.locator('[data-tint="300"]'), 'its code can be read before it is used').toHaveAttribute('title', /^300, #[0-9A-F]{6}$/)
+    await pop.locator('[data-tint="50"]').focus()
     await page.keyboard.press('End')
-    await expect(menu.locator('[data-tint="950"]')).toBeFocused()
+    await expect(pop.locator('[data-tint="950"]')).toBeFocused()
     await page.keyboard.press('Home')
-    await page.keyboard.press('9')
-    await expect(menu.locator('[data-tint="900"]'), '9 jumps to 900').toBeFocused()
+    await expect(pop.locator('[data-tint="50"]')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(pop.locator('[data-tint="900"]'), 'the arrows go round the strip').toBeFocused()
 
-    const want = rows.find((_, i) => i === 9).hex
+    const want = rows[9].hex
     await page.keyboard.press('Enter')
-    await expect(menu).toBeHidden()
-    await expect(stopButton(page, 2), 'the stop took the 900 tint').toContainText(want)
+    await expect(pop).toBeHidden()
+    await expect(stopHex(page, 2), 'the stop took the 900 tint').toHaveValue(want)
+    // The tool says this in its own message line, not the site toast.
+    await expect(page.getByRole('status').filter({ hasText: 'Tint 900 applied to stop 2' })).toBeVisible()
     expect(want, 'a different colour to the one it had').not.toBe(before)
   })
 
-  // BREAK: in Menu.jsx closeToTrigger (first one, line ~94) change `if (target?.isConnected)` to `if (false)`: Escape closes and focus is lost.
-  test('the tints menu: Escape closes it and focus goes back to the Tints button, which says it is expanded while open', async ({ page }) => {
-    watch(page, 'a Pro designer opening and leaving the tints menu')
+  // BREAK: in GradientTints.jsx delete `back()` from the Escape handler: focus is lost.
+  test('the tints pop-up: a key open lands on a tint, Escape closes it and focus goes back to the stop', async ({ page }) => {
+    watch(page, 'a Pro designer opening and leaving the tints pop-up')
     await openGradientTool(page)
-    const button = tintsButton(page)
-    const menu = tintsMenu(page)
+    const button = stopButton(page, 1)
+    const pop = tintsPop(page)
 
     await button.focus()
-    await page.keyboard.press('Enter')
-    await expect(menu).toBeVisible()
-    await expect(button).toHaveAttribute('aria-expanded', 'true')
-    await expect(menu.locator('[data-tint="50"]'), 'a key open lands on the first tint').toBeFocused()
+    // What Shift+F10 and the menu key send: a contextmenu with no pointer position. Headless does not make it from the keys.
+    await button.dispatchEvent('contextmenu')
+    await expect(pop).toBeVisible()
+    await expect(pop.locator('[data-tint]:focus'), 'a key open lands on a tint').toHaveCount(1)
 
     await page.keyboard.press('Escape')
-    await expect(menu).toBeHidden()
+    await expect(pop).toBeHidden()
     await expect(button).toBeFocused()
-    await expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 })
 
@@ -430,33 +440,28 @@ test.describe('menus at 390', () => {
   })
 
   // BREAK: in v3-menus.css change `.v3m--sheet .v3m-i--compact{min-height:44px}` to 30px.
-  test('the tints sheet: eleven swatched rows of 44 or more fit the screen, and a tap puts the tint on the stop', async ({ page }) => {
+  test('the Tints tab: eleven tints fit the screen at 44 or more high, and a tap puts one on the stop', async ({ page }) => {
     watch(page, 'a Pro designer tinting a stop on a phone')
     await openGradientTool(page)
-    const before = (await stopButton(page, 1).innerText()).match(/#[0-9A-F]{6}/)[0]
-    await tintsButton(page).tap()
+    const before = await stopHex(page, 1).inputValue()
+    // The strip paints the chosen stop.
+    await stopButton(page, 1).tap()
+    await page.getByRole('button', { name: 'Tints', exact: true }).tap()
 
-    const menu = tintsMenu(page)
-    await expect(menu).toBeVisible()
-    await expect(page.locator('.v3m--sheet.v3m--tints'), 'the tint menu becomes a sheet too').toBeVisible()
-    await expect(menu.getByRole('menuitem')).toHaveCount(11)
-    await expect(menu.locator('.v3m-sw'), 'a swatch on every row').toHaveCount(11)
-
-    const m = await box(menu)
-    const vh = await page.evaluate(() => window.innerHeight)
+    const strip = tintStrip(page)
+    await expect(strip.getByRole('button')).toHaveCount(11)
+    await expect.poll(async () => (await box(strip)).bottom, { message: 'the strip is inside the bottom edge' }).toBeLessThanOrEqual(PHONE.height)
+    const m = await box(strip)
     expect(m.x).toBeGreaterThanOrEqual(0)
     expect(m.right).toBeLessThanOrEqual(390)
-    expect(m.y, 'the sheet is inside the top edge').toBeGreaterThanOrEqual(0)
-    expect(m.bottom, 'the sheet is inside the bottom edge').toBeLessThanOrEqual(vh)
-    const heights = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)))
-    expect(heights.filter((h) => h < 44), 'tint rows under 44px').toEqual([])
+    expect(m.y).toBeGreaterThanOrEqual(0)
+    const heights = []
+    for (const b of await strip.getByRole('button').all()) heights.push((await pressableSize(b))[1])
+    expect.soft(heights.filter((h) => h < 44), 'tints under 44px').toEqual([])
 
-    await menu.locator('[data-tint="900"]').scrollIntoViewIfNeeded()
-    await menu.locator('[data-tint="900"]').tap()
-    await expect(anyMenu(page)).toHaveCount(0)
-    const after = (await stopButton(page, 1).innerText()).match(/#[0-9A-F]{6}/)[0]
-    expect(after, 'the stop took the tint').not.toBe(before)
-    await expect(toastEl(page)).toContainText('Tint 900 applied to stop 1')
+    await strip.locator('[data-tint="900"]').tap()
+    await expect(page.locator('#grd-paint-status')).toContainText('set to tint 900')
+    expect(await stopHex(page, 1).inputValue(), 'the stop took the tint').not.toBe(before)
   })
 
   // BREAK: in ProjectActions.jsx change the Archive row's onSelect to `() => {}`: the sheet closes and no toast comes.
@@ -509,10 +514,11 @@ test.describe('menus at 390', () => {
     await go(page, '/create/gradient')
     await openGradientControls(page)
     await expect(stopButton(page, 1)).toBeVisible({ timeout: 15000 })
-    await tintsButton(page).tap()
-    await fits(tintsMenu(page), 'the tints menu')
-    await page.keyboard.press('Escape')
-    await expect(anyMenu(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Tints', exact: true }).tap()
+    const tints = await box(tintStrip(page))
+    expect(await noSideways(page), 'the tints scroll the page sideways at 320').toBe(true)
+    expect(tints.x, 'the tints run off the left edge').toBeGreaterThanOrEqual(0)
+    expect(tints.right, 'the tints run off the right edge').toBeLessThanOrEqual(320)
 
     await go(page, '/projects')
     await openProjectFromDashboard(page, NAME)
