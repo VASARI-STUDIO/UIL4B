@@ -3,8 +3,8 @@
 //
 // Groups covered (each at 1440 and 390 where the group is on screen at that
 // width): Type Scale (preview width, the Scale / Page switch at 1024, the Code drawer's export format at 1440, the settings sheet tabs and fine-tuning join mode), Aspect
-// Ratio (preset list, "I know the"), Alt Text (length), Gradient (the random
-// filters), Palette Explore tabs, the File Converter's segmented choices, and
+// Ratio (preset list, "I know the"), Alt Text (length), Palette Explore tabs,
+// the File Converter's segmented choices, and
 // the library's tab switch.
 //
 // A group "slides" when, after a click, the pill drawn on its ::before passes
@@ -32,6 +32,7 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
 import { openGroup } from './converter-rail-helpers.js'
+import { openRandomSettings } from './gradient-controls.js'
 import { showTypeScaleCode } from './type-scale-view.js'
 
 // Serve the full font catalogue so the bundled-list notice (which the test server would otherwise show
@@ -50,8 +51,8 @@ const UNSELECTED = ':is([aria-pressed="false"],[aria-checked="false"],[aria-sele
 // Gradient's Random filters sit in a tray the toolbar's "Random settings"
 // opens, and the extra rows (the type pills among them) behind "More options".
 async function openRandomFilters(page) {
-  await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true }).click()
-  await page.getByRole('region', { name: 'Random settings' }).getByRole('button', { name: 'More options' }).click()
+  await openRandomSettings(page)
+  await page.getByRole('button', { name: 'More options' }).click()
 }
 
 async function pillAt(group) {
@@ -201,14 +202,6 @@ const CASES = [
     open: async (page) => { await go(page, '/create/alt-text'); return page.locator('.alt-seg') },
   },
   {
-    id: 'gradient-filters', name: 'Gradient: random filters', widths: WIDTHS,
-    open: async (page) => {
-      await go(page, '/create/gradient')
-      await openRandomFilters(page)
-      return page.locator('.grd-shuf-row .tl-pills').first()
-    },
-  },
-  {
     id: 'palette-explore', name: 'Palette: Explore tabs', widths: WIDTHS,
     open: async (page) => {
       await go(page, '/create/palette')
@@ -273,25 +266,29 @@ for (const c of CASES) {
   })
 }
 
-test.describe('a multi-select group draws one pill only while exactly one option is on', () => {
-  test('Gradient filters: a lone choice has a pill, a shift-added second removes it', async ({ page }) => {
-    watch(page, 'designer picking more than one gradient type')
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await go(page, '/create/gradient')
-    await openRandomFilters(page)
-    const type = page.locator('.grd-shuf-row .tl-pills').first()
-    await expect(type).toHaveAttribute('data-slide', 'ready')
-    const options = type.locator('button')
-    await options.nth(1).click()
-    await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true')
-    await expect(type).toHaveAttribute('data-slide', 'ready')
-    await options.nth(2).click({ modifiers: ['Shift'] })
-    await expect(type.locator('[aria-pressed="true"]')).toHaveCount(2)
-    // Two selected: no single pill can stand for both, so each paints its own look.
-    await expect(type, 'a pill is still drawn behind two selected options').not.toHaveAttribute('data-slide', /.+/)
-    const looks = await type.locator('[aria-pressed="true"]').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
-    expect(looks.every((bg) => bg !== 'rgba(0, 0, 0, 0)'), 'a selected option lost its own look').toBe(true)
-  })
+// Gradient's Random filters have no sliding highlight: every chosen chip is filled itself, one or several.
+test.describe('the Gradient filter chips paint their own chosen state', () => {
+  for (const width of WIDTHS) {
+    test(`a lone choice and a shift-added second are both filled at ${width}px`, async ({ page }) => {
+      watch(page, 'designer picking more than one gradient type')
+      await page.setViewportSize({ width, height: heightFor(width) })
+      await go(page, '/create/gradient')
+      await openRandomFilters(page)
+      const type = page.locator('.grd-shuf-row .tl-pills').first()
+      const options = type.locator('button')
+      const clear = 'rgba(0, 0, 0, 0)'
+      await options.nth(1).click()
+      await expect(options.nth(1)).toHaveAttribute('aria-pressed', 'true')
+      await expect(options.nth(1)).not.toHaveCSS('background-color', clear)
+      await expect(options.nth(2)).toHaveCSS('background-color', clear)
+      await options.nth(2).click({ modifiers: ['Shift'] })
+      await expect(type.locator('[aria-pressed="true"]')).toHaveCount(2)
+      for (const n of [1, 2]) await expect(options.nth(n)).not.toHaveCSS('background-color', clear)
+      await expect(options.nth(0)).toHaveCSS('background-color', clear)
+      // No leftover highlight sits behind a chip that is not chosen.
+      expect(await type.evaluate((el) => getComputedStyle(el, '::before').display)).toBe('none')
+    })
+  }
 })
 
 test.describe('keyboard behaviour is unchanged on the adopted groups', () => {
