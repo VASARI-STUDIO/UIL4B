@@ -28,6 +28,8 @@ async function openTool(page, i) {
   await page.locator(`#ht-n-${i}`).click()
   await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
   await expect(page.locator(`#ht-s-${i}`)).toBeInViewport()
+  // The page glides to the tool. A click made on the way has Playwright scroll the page off it again.
+  await expect(page.locator(`#ht-s-${i}`)).toHaveCSS('transform', 'none')
 }
 
 for (const [width, height] of [[1440, 636], [1024, 636], [768, 890]]) {
