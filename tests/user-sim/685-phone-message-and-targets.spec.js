@@ -15,7 +15,7 @@
 //     preview tabs take a 44px tap" fails.
 
 import { test, expect } from './base.js'
-import { go, homeSectionsLoaded, restingScrollY } from './helpers.js'
+import { go, homeSectionsLoaded, restingScrollY, toTry } from './helpers.js'
 
 const raise = (page, message, type = 'success') => page.evaluate(
   (detail) => window.dispatchEvent(new CustomEvent('uil4b:toast', { detail })),
@@ -103,7 +103,9 @@ test.describe('tap targets on a touch tablet', () => {
     // its own position for a while and would carry the tab off screen again.
     await homeSectionsLoaded(page)
     const tab = page.locator('.ht-tabs [role="tab"]').first()
-    await tab.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await toTry(page)
+    await page.locator('#ht-n-3').click()
+    await expect(page.locator('#ht-n-3')).toHaveAttribute('aria-current', 'true')
     await restingScrollY(page, 'the page, with the tab centred')
     await expect.poll(() => tab.evaluate((el) => {
       const r = el.getBoundingClientRect()

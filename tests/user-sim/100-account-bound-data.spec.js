@@ -142,7 +142,7 @@ test.describe('account-bound data', () => {
       await page.getByRole('button', { name: 'All settings' }).click().catch(() => {})
       await page.locator('#settab-account').click()
     }
-    await page.locator('#set-account').getByRole('button', { name: 'Sign out' }).click()
+    await page.locator('#set-account').getByRole('button', { name: 'Log out' }).click()
 
     // Sent first (the flush), then released.
     await expect.poll(async () => (await syncDoc(page, uid, 'data'))?.['vs-t'], { timeout: 10_000 }).toBe('dark')

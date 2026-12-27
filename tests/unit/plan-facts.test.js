@@ -236,8 +236,8 @@ test('/plans, the homepage and Settings all name the export line “Made with UI
   assert.ok(proValue().find((g) => g.group === 'Exports').rows.some((r) => r.label.startsWith('“Made with UI L4B” line')))
   // Settings prints Free's line and Pro's points from planFacts, with no wording of its own.
   const settings = code(SURFACES.settings)
-  assert.match(settings, /\{FREE_EXCLUSION\}/)
-  assert.match(settings, /PRO_POINTS\.map/)
+  assert.match(settings, /checkList\(FREE_POINTS, \{ minus: FREE_EXCLUSION \}\)/)
+  assert.equal(settings.match(/checkList\(PRO_POINTS\b/g)?.length, 2, 'the Pro card and the Pro plan both list the shared points')
   assert.ok(!/Small mark|UI L4B line/.test(settings), 'Settings words the export line itself')
   // The /plans page and the homepage plan lists read the same constants.
   assert.match(code('src/pages/Pricing.jsx'), /\$\{MADE_WITH_LINE\}/)

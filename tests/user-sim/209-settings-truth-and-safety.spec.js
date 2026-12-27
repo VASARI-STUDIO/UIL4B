@@ -83,10 +83,10 @@ for (const vp of VIEWPORTS) {
         await openSection(page, 'account')
         const section = page.locator('#set-account')
         const row = section.locator('.settings-row', { has: page.locator('.settings-row-label', { hasText: new RegExp(`^${field.label}$`) }) })
-        await row.getByRole('button', { name: `Edit ${field.label.toLowerCase()}` }).click()
+        await row.getByRole('button', { name: `Add ${field.label.toLowerCase()}` }).click()
         const input = row.locator('input, textarea').first()
         await input.fill(field.fill)
-        await row.getByRole('button', { name: 'Save' }).click()
+        await row.getByRole('button', { name: `Save ${field.label.toLowerCase()}` }).click()
         await expect(row.getByRole('alert')).toContainText(`Your ${field.what} could not be saved`)
         await expect(row.getByRole('alert')).toContainText('Nothing was changed')
         await expect(input, 'the field stays open').toBeVisible()
@@ -200,9 +200,9 @@ for (const vp of VIEWPORTS) {
       await openSection(page, 'account')
       const section = page.locator('#set-account')
       const row = section.locator('.settings-row', { has: page.locator('.settings-row-label', { hasText: /^Location$/ }) })
-      await row.getByRole('button', { name: 'Edit location' }).click()
+      await row.getByRole('button', { name: 'Add location' }).click()
       await row.locator('input, textarea').first().fill('Perth, Australia')
-      await row.getByRole('button', { name: 'Save' }).click()
+      await row.getByRole('button', { name: 'Save location' }).click()
 
       // Another account takes over before the save has been answered.
       await page.evaluate((o) => window.__UIL4B_TEST_AUTH__.switchTo(o), other)
@@ -233,9 +233,9 @@ for (const vp of VIEWPORTS) {
       await go(page, '/settings')
       await openSection(page, 'data')
       const section = page.locator('#set-data')
-      const row = section.locator('.settings-row', { has: page.locator('.settings-row-label', { hasText: 'Clear local data' }) })
+      const row = section.locator('.settings-row', { has: page.locator('.settings-row-label', { hasText: /^(This browser|Clear this browser\?)$/ }) })
       await expect(row).toContainText('only copy')
-      await row.getByRole('button', { name: 'Clear data' }).click()
+      await row.getByRole('button', { name: 'Clear this browser' }).click()
       await expect(row.getByRole('status')).toContainText('for good')
       await expect(row.getByRole('button', { name: 'Cancel' })).toBeFocused()
     })
@@ -245,8 +245,8 @@ for (const vp of VIEWPORTS) {
       await signIn(page, { plan: 'free' })
       await go(page, '/settings')
       await openSection(page, 'data')
-      const row = page.locator('#set-data .settings-row', { has: page.locator('.settings-row-label', { hasText: 'Clear local data' }) })
-      await row.getByRole('button', { name: 'Clear data' }).click()
+      const row = page.locator('#set-data .settings-row', { has: page.locator('.settings-row-label', { hasText: /^(This browser|Clear this browser\?)$/ }) })
+      await row.getByRole('button', { name: 'Clear this browser' }).click()
       await expect(row.getByRole('status')).toContainText('Your account copy is not affected')
       await expect(row.getByRole('status')).not.toContainText('for good')
     })
@@ -258,7 +258,7 @@ for (const vp of VIEWPORTS) {
       await openSection(page, 'data')
       const section = page.locator('#set-data')
       const download = page.waitForEvent('download')
-      await section.getByRole('button', { name: 'Export JSON' }).click()
+      await section.getByRole('button', { name: 'Download my data' }).click()
       await download
       await expect(section.getByRole('status').filter({ hasText: 'could not be read' })).toContainText('projects could not be read')
     })
@@ -274,7 +274,7 @@ for (const vp of VIEWPORTS) {
       await expect(section.getByRole('link', { name: 'Read the Terms' })).toHaveAttribute('href', '/terms#terms-s8')
     })
 
-    test('with unsynced changes, Sign out warns and stays signed in; Sign out anyway signs out', async ({ page }) => {
+    test('with unsynced changes, Log out warns and stays signed in; Log out anyway signs out', async ({ page }) => {
       watch(page, 'a person signing out while their preferences cannot reach the account')
       await signIn(page, { plan: 'free', deny: [{ path: 'sync/data', ops: ['set'] }] })
       await go(page, '/settings')
@@ -284,16 +284,16 @@ for (const vp of VIEWPORTS) {
 
       await openSection(page, 'account')
       const section = page.locator('#set-account')
-      // Sign out sits in the Sign-in and security card, and only there.
-      await expect(section.getByRole('button', { name: 'Sign out', exact: true })).toHaveCount(1)
-      await section.getByRole('group', { name: 'Sign-in and security' }).getByRole('button', { name: 'Sign out', exact: true }).click()
+      // Log out sits in the Login and security card, and only there.
+      await expect(section.getByRole('button', { name: 'Log out', exact: true })).toHaveCount(1)
+      await section.getByRole('group', { name: 'Login and security' }).getByRole('button', { name: 'Log out', exact: true }).click()
       const alert = section.getByRole('alert').filter({ hasText: 'haven’t reached your account' })
       await expect(alert).toBeVisible()
       await expect(section.getByRole('button', { name: 'Try again' })).toBeVisible()
       // Still signed in: the account details are still on the page.
       await expect(section).toContainText('free.user@uil4b.test')
 
-      await alert.getByRole('button', { name: 'Sign out anyway' }).click()
+      await alert.getByRole('button', { name: 'Log out anyway' }).click()
       await expect(page.locator('#set-account')).toHaveCount(0)
     })
   })

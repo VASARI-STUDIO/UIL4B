@@ -1,0 +1,217 @@
+import { test, expect } from './base.js'
+import { go, watch, homeSectionsLoaded, toTry } from './helpers.js'
+
+// The homepage's one screen (src/components/home/move): the bookmarks run into it, it grows into the
+// dashboard, moves aside and opens the tools. One element from start to end, played by the page's scroll.
+
+const SIZES = [[1440, 900], [1366, 657], [1024, 768], [2560, 1300], [768, 1024]]
+const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
+
+async function arrive(browser, { width = 1440, height = 900, reduced = false, url = '/', hasTouch = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch, reducedMotion: reduced ? 'reduce' : 'no-preference' })
+  const page = await ctx.newPage()
+  watch(page, 'a first-time visitor scrolling the homepage')
+  await go(page, url)
+  // A key press is a visitor taking over, which cancels an arriving link's landing.
+  if (url.includes('#')) await expect(page.locator('#exports-h')).toBeAttached({ timeout: 20000 })
+  else await homeSectionsLoaded(page)
+  return { ctx, page }
+}
+
+/** Walks the whole held scroll in steps and reads the screen at each. */
+const walk = (page, steps = 60) => page.evaluate(async (n) => {
+  const track = document.querySelector('.mv-track')
+  const pin = document.querySelector('.mv-pin')
+  const screen = document.querySelector('.mv-screen')
+  screen.dataset.same = 'yes'
+  const from = track.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(pin).top)
+  const run = track.offsetHeight - pin.offsetHeight
+  const out = []
+  for (let i = 0; i <= n; i++) {
+    scrollTo({ top: from + (run * i) / n, behavior: 'instant' })
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+    // Every fourth stop waits for the change under way to finish; the others look at it part-way.
+    const where = () => [...document.querySelectorAll('.mv-screen, .mv-tool')].map((el) => el.style.cssText).join()
+    for (let still = 0, was = where(), t = 0; i % 4 === 0 && still < 4 && t < 240; t++) {
+      await new Promise((r) => requestAnimationFrame(r))
+      still = where() === was ? still + 1 : 0
+      was = where()
+    }
+    const now = document.querySelectorAll('.mv-screen')
+    const b = now[0].getBoundingClientRect()
+    let seen = 1
+    for (let el = now[0]; el; el = el.parentElement) seen = Math.min(seen, Number(getComputedStyle(el).opacity))
+    const inner = ['.mv-card', '.mv-dash', '.mv-pane'].map((s) => { const c = getComputedStyle(document.querySelector(s)); return c.visibility === 'visible' ? Number(c.opacity) : 0 })
+    const words = [...document.querySelectorAll('#bm-h, #try-h')].filter((el) => Number(getComputedStyle(el).opacity) > 0.05).map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() })
+    out.push({
+      covered: words.some((r) => r.right > b.left + 1 && r.left < b.right - 1 && r.bottom > b.top + 1 && r.top < b.bottom - 1),
+      i, count: now.length, same: now[0].dataset.same, seen, inner: Math.max(...inner),
+      box: [b.left, b.top, b.right, b.bottom], wide: document.documentElement.scrollWidth - innerWidth,
+      current: [...document.querySelectorAll('.mv-side button')].findIndex((el) => el.getAttribute('aria-current')),
+      live: [...document.querySelectorAll('.mv-tool')].filter((el) => !el.inert).map((el) => el.getAttribute('aria-label')),
+    })
+  }
+  return out
+}, steps)
+
+for (const [width, height] of SIZES) {
+  test(`one screen carries the whole scroll, always whole and never swapped, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height })
+    const bar = await page.locator('.pnav').evaluate((el) => el.getBoundingClientRect().bottom)
+    const seen = await walk(page)
+    // Mutation: fade the screen between the dashboard and the tools, or draw a second one.
+    for (const s of seen) {
+      expect([s.count, s.same, s.seen], `at step ${s.i}`).toEqual([1, 'yes', 1])
+      // Mutation: let the screen rise as it goes aside (moveModel.js).
+      expect(s.covered, `the screen covers a heading at step ${s.i}`).toBe(false)
+      expect(s.box[0], `cut on the left at step ${s.i}`).toBeGreaterThanOrEqual(0)
+      expect(s.box[1], `under the bar at step ${s.i}`).toBeGreaterThanOrEqual(bar - 1)
+      expect(s.box[2], `cut on the right at step ${s.i}`).toBeLessThanOrEqual(width + 0.5)
+      expect(s.box[3], `cut at the foot at step ${s.i}`).toBeLessThanOrEqual(height + 0.5)
+      expect(s.wide, `the page scrolls sideways at step ${s.i}`).toBeLessThanOrEqual(0)
+      expect(s.live.length, `two tools can be used at step ${s.i}`).toBeLessThanOrEqual(1)
+    }
+    const tools = seen.flatMap((s) => s.live).filter((n, i, all) => n !== all[i - 1])
+    expect(tools).toEqual(NAMES)
+    // On a wide window the tools stand in the right half.
+    if (width >= 1024) expect(seen.at(-1).box[0]).toBeGreaterThanOrEqual(width * .44)
+    await ctx.close()
+  })
+}
+
+test('the wheel carries the page through and out the other side', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  await page.locator('#bm-h').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  // The pointer stands on the tools, the font list among them.
+  await page.mouse.move(1000, 500)
+  let last = await page.evaluate(() => scrollY)
+  // Mutation: stop the wheel's default anywhere inside the section.
+  for (let i = 0; i < 16; i++) {
+    await page.mouse.wheel(0, 400)
+    await page.waitForTimeout(350)
+    const y = await page.evaluate(() => scrollY)
+    expect(y, `the page stuck at wheel ${i}`).toBeGreaterThan(last)
+    last = y
+  }
+  expect(await page.locator('.mv-track').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(900)
+  await ctx.close()
+})
+
+for (const reduced of [false, true]) {
+  test(`each name opens its tool by keyboard and Escape goes back to it${reduced ? ', with reduced motion' : ''}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { reduced })
+    await toTry(page)
+    for (const [i, name] of NAMES.entries()) {
+      const button = page.locator(`#ht-n-${i}`)
+      await button.focus()
+      await page.keyboard.press('Enter')
+      await expect(button).toHaveAttribute('aria-current', 'true')
+      const tool = page.getByRole('article', { name, exact: true })
+      await expect(tool).toBeFocused()
+      await expect(tool).toBeInViewport({ ratio: 0.95 })
+      // Every tool keeps its own way into the app.
+      await expect(tool.locator('.ht-go')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(button).toBeFocused()
+    }
+    await ctx.close()
+  })
+}
+
+test('with reduced motion the screen only ever stands at a rest', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser, { reduced: true })
+  const boxes = new Set((await walk(page, 90)).map((s) => s.box.map(Math.round).join()))
+  // The names' card, the dashboard and the tools' place. Mutation: drop `settled` in useMove.js.
+  expect(boxes.size).toBe(3)
+  await ctx.close()
+})
+
+for (const [width, height] of SIZES) {
+  test(`a link to the tools lands with the first one open and its words whole, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height, url: '/home#try' })
+    await expect(page.locator('#ht-n-0')).toHaveAttribute('aria-current', 'true')
+    await expect(page.locator('#ht-s-0 .ht-go')).toBeInViewport({ ratio: .99 })
+    await expect(page.locator('#try-h')).toBeInViewport({ ratio: .99 })
+    for (let i = 0; i < NAMES.length; i++) {
+      await page.locator(`#ht-n-${i}`).click()
+      await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
+      await page.waitForTimeout(500)
+      // The words fit between the list and the screen, and the list ends on the window.
+      const fit = await page.evaluate((n) => {
+        const words = document.querySelector(`#mv-d-${n}`).parentElement
+        const w = words.getBoundingClientRect(); const s = document.querySelector('.mv-screen').getBoundingClientRect()
+        const list = document.querySelector('.mv-side').getBoundingClientRect()
+        return { cut: words.scrollHeight - words.clientHeight, over: w.right > s.left + 1 && w.bottom > s.top + 1, foot: innerHeight - Math.max(list.bottom, w.bottom) }
+      }, i)
+      expect(fit.cut, `${NAMES[i]}'s words are cut`).toBeLessThanOrEqual(1)
+      expect(fit.over, `${NAMES[i]}'s words run under the screen`).toBe(false)
+      expect(fit.foot, `${NAMES[i]}'s list runs off the window`).toBeGreaterThanOrEqual(0)
+    }
+    await ctx.close()
+  })
+}
+
+test('the dashboard opens its tools, and the row under it holds the rest', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  const routes = (sel) => page.locator(sel).evaluateAll((els) => els.map((a) => new URL(a.href).pathname))
+  const open = await routes('.mv-tool .ht-go')
+  const rest = await routes('#try-index .mv-row a')
+  expect(open).toHaveLength(4)
+  expect(rest).toHaveLength(10)
+  expect(new Set([...open, ...rest]).size, 'a tool is linked twice or not at all').toBe(14)
+  await expect(page.locator('#try-index .mv-more-h a')).toHaveAttribute('href', '/tools')
+  // A tool's own link works from the screen.
+  await toTry(page)
+  await page.locator('#ht-n-1').click()
+  await page.locator('#ht-s-1 .ht-go').click()
+  await expect(page).toHaveURL(/icon/)
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  // At the dashboard's rest its tiles can be pressed.
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 1060, behavior: 'instant' }))
+  await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)
+  await page.locator('.mv-dash a', { hasText: 'Contrast' }).click()
+  await expect(page).toHaveURL(/contrast/)
+  await ctx.close()
+})
+
+test('a swipe on the font list moves the page', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser, { width: 768, height: 1024, url: '/home#try', hasTouch: true })
+  await page.locator('#ht-n-2').click()
+  await expect(page.locator('#ht-s-2')).toHaveCSS('transform', 'none')
+  await page.evaluate(() => document.activeElement.blur())
+  // The page glides to the tool: measure it once it has stood still.
+  await page.evaluate(async () => {
+    for (let still = 0, was = -1; still < 15;) {
+      await new Promise((r) => requestAnimationFrame(r))
+      still = scrollY === was ? still + 1 : 0
+      was = scrollY
+    }
+  })
+  const box = await page.locator('#ht-s-2 .ht-fn-list').boundingBox()
+  const from = await page.evaluate(() => scrollY)
+  const cdp = await ctx.newCDPSession(page)
+  // Mutation: keep `overscroll-behavior: contain` on the list while it cannot scroll itself.
+  const finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: box.x + 200, y }] })
+  await finger('touchStart', box.y + 330)
+  for (let i = 1; i <= 15; i++) { await finger('touchMove', box.y + 330 - i * 20); await page.waitForTimeout(16) }
+  await finger('touchEnd')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(from + 100)
+  await ctx.close()
+})
+
+test('scrolling the whole page asks Google Fonts for nothing, and the sample projects have their faces', async ({ page }) => {
+  watch(page, 'a visitor reading the homepage to the end')
+  const asked = []
+  page.on('request', (r) => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) asked.push(r.url()) })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  for (let y = 0; y < await page.evaluate(() => document.documentElement.scrollHeight); y += 700) {
+    await page.evaluate((to) => window.scrollTo(0, to), y)
+    await page.waitForTimeout(120)
+  }
+  // Mutation: drop `ownFaces` from the covers in HomeMove.jsx.
+  expect(asked).toEqual([])
+  const faces = () => page.evaluate(() => ['Outfit', 'Fraunces', 'Geist'].filter((f) => [...document.fonts].some((x) => x.family.replace(/["']/g, '') === f && x.status === 'loaded')))
+  await expect.poll(faces).toEqual(['Outfit', 'Fraunces', 'Geist'])
+})

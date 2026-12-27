@@ -8,15 +8,12 @@
 // returns whichever of black and white wins on that ground and therefore has a
 // different — and slightly larger — worst case.
 //
-// WHAT THE TWO LABELS ARE. TintTool.jsx writes `--tt-ink` on every swatch and
-// every preview role sample (`el.style.setProperty('--tt-ink',
-// textColorForBg(color))`), and tint.css paints `color:var(--tt-ink)` on
-// `.tt-cell` and `.tt-role-sample`. Two CHILD rules then used to dim it:
+// WHAT THE LABELS ARE. Each step of the scale sets `--k` from
+// textColorForBg() against its own colour, and every word on the step (its
+// name, hex, lightness, ratios and grades) is painted in it, so none of them
+// may be dimmed with opacity.
 //
-//   .tt-cell-hex          opacity .84   the hex printed under every swatch
-//   .tt-role-sample span  opacity .8    the role name on every preview sample
-//
-// Both are 9px, so the floor they have to clear is 4.5:1, not 3:1.
+// The floor they have to clear is 4.5:1, not 3:1.
 //
 // WHAT THE DIMMING COST, swept below over all 2,097,152 grounds of a 2-step
 // sRGB grid — the same sweep the rule's comment in tint.css quotes:
@@ -31,12 +28,8 @@
 // carried by size (11px against 9px) and weight (750 against 400), which cost
 // nothing.
 //
-// WHY A UNIT TEST WHEN A RENDERED ONE EXISTS. tests/user-sim/90-create-tool-
-// state.spec.js drives the real tool to a base colour that reproduces the
-// failure and measures composited pixels, which is the stronger proof and the
-// slower one. This reads the declarations in milliseconds and covers the case
-// the rendered sweep cannot: it is exhaustive over the colour space, and the
-// rendered one can only ever visit the ramp that one base hex generates.
+// The arithmetic is exhaustive over the colour space, which no rendered test
+// can be: it only ever visits the ramp one base hex generates.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ALL_STYLESHEETS } from './appStylesheets.js'
@@ -151,12 +144,11 @@ function rulesFor(sel) {
   return out
 }
 
-// The two label families on /create/tint whose ink is computed, not chosen.
-// Adding a selector here is how a new computed-ink label joins the guarantee.
-const COMPUTED_INK_LABELS = [
-  // The screen prints the step label on every column (.tt-cell-step).
-  { sel: '.tt-cell-step', what: 'the step label printed on every tint column' },
-]
+// The words printed on a step. Adding a selector here is how a new computed-ink
+// label joins the guarantee. ("Put yours here" is left out: it is hidden until
+// hover or focus, which is not dimming.)
+const COMPUTED_INK_LABELS = ['.tn-step', '.tn-hex', '.tn-hexp', '.tn-lv', '.tn-use', '.tn-lo', '.tn-r2', '.tn-mine']
+  .map((sel) => ({ sel, what: 'words printed on a tint step' }))
 
 test('no tint swatch label dims its computed ink', () => {
   for (const { sel, what } of COMPUTED_INK_LABELS) {
@@ -176,15 +168,15 @@ test('no tint swatch label dims its computed ink', () => {
       const cost = Number.isFinite(alpha) && alpha < 1 ? sweep(alpha) : null
       assert.fail(
         `${file} — \`${selector}\` sets opacity:${found[1].trim()} on ${sel} (${what}). `
-        + 'Its colour is var(--tt-ink), which TintTool.jsx computes with '
-        + 'textColorForBg() against the swatch the USER chose, so the opacity is '
+        + 'Its colour is var(--k), which the step computes with '
+        + 'textColorForBg() against the colour the USER chose, so the opacity is '
         + 'spending a contrast guarantee that has almost no headroom: the '
         + `undimmed worst case over the whole sRGB cube is 4.583:1.${cost
           ? ` At ${alpha} the label falls under 4.5:1 on ${cost.under.toLocaleString()} `
             + `of ${cost.total.toLocaleString()} grounds (${cost.pct.toFixed(2)}%), `
             + `worst ${cost.worst.toFixed(3)}:1 on ${hexOf(cost.worstGround)}.`
           : ''} Use size, weight or tracking for hierarchy instead — see the note `
-          + 'above .tt-cell-hex in src/styles/pages/tint.css.',
+          + 'at the top of this file.',
       )
     }
   }

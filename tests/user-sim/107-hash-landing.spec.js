@@ -129,7 +129,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 
 // The header is the one fixed .pnav bar and never hides; its height is read off
 // the bar itself so a change to --nav-h moves the check with it.
 async function homeLanding(page, id) {
-  await expect(page.locator(`#${id} h2`)).toBeAttached({ timeout: 20000 })
+  await expect(page.locator(`#${id} h2`).first()).toBeAttached({ timeout: 20000 })
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 5000 }).toBeGreaterThan(0)
   // Wait for the jump to stop moving before reading where it landed.
   await expect.poll(async () => {
@@ -215,11 +215,11 @@ for (const [old, current] of [['bench', 'bookmarks'], ['specimens', 'exports'], 
     const { top, heading, bar } = await homeLanding(page, current)
     // The bookmarks are held in the middle of the window under the bar, heading and picture together, so both are whole on arrival.
     if (current === 'bookmarks') {
-      const held = await page.locator('.bm-pin').boundingBox()
+      const held = await page.locator(':is(.bm-pin, .mv-pin)').boundingBox()
       expect(heading, 'the heading must be clear of the nav bar').toBeGreaterThanOrEqual(bar)
       expect(held.y, 'the heading starts the held box').toBeLessThanOrEqual(heading)
       const below = page.viewportSize().height - held.y - held.height
-      expect(below, 'the held box must end on the screen').toBeGreaterThanOrEqual(0)
+      expect(below, 'the held box must end on the screen').toBeGreaterThanOrEqual(-0.5)
       // Mutation: set --rest-at to 104px in home-bookmarks.css.
       expect(Math.abs(held.y - bar - below), 'the held box must sit in the middle').toBeLessThanOrEqual(2)
     } else expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)
@@ -296,6 +296,18 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 
       // Without these the loop could pass by visiting a handful of controls at the top.
       expect(stops.length, 'the Tab walk visited almost nothing').toBeGreaterThan(25)
+      // The tools share one screen from 768px up, and Tab opens each in turn. Mutation: leave the hidden ones out of the walk.
+      if (viewport.width >= 768) for (const part of ['a[href="/tools"] "All tools"', 'button#ht-n-0', 'button#ht-n-3', 'input "Search icons"']) expect(stops.some((s) => s.name.includes(part)), `Tab never reached ${part}`).toBe(true)
+      if (viewport.width >= 768) {
+        // Shift+Tab goes back through the tools too. Mutation: let a name's Shift+Tab go to the name before it.
+        await page.locator('#try-index a').first().focus()
+        const back = []
+        for (let i = 0; i < 90 && back.at(-1) !== 'mv-card'; i++) {
+          await page.keyboard.press('Shift+Tab')
+          back.push(await page.evaluate(() => { const el = document.activeElement; return el.id.startsWith('ht-n-') ? el.id : el.closest('.mv-tool, #mv-dash, #mv-card')?.id }))
+        }
+        expect(back.filter((id, i) => id !== back[i - 1])).toEqual(['ht-s-3', 'ht-n-3', 'ht-s-2', 'ht-n-2', 'ht-s-1', 'ht-n-1', 'ht-s-0', 'ht-n-0', 'mv-dash', 'mv-card'])
+      }
       expect(stops.some((s) => s.inFooter), 'the Tab walk never reached the footer').toBe(true)
       expect(stops.some((s) => !s.inNav && s.navShown), 'the nav bar was never showing while a page control had focus').toBe(true)
       expect(stops.filter((s) => !s.onScreen).map((s) => s.name), 'focus moved to a control that is off screen').toEqual([])

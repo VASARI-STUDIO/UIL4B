@@ -61,7 +61,7 @@ test('the plans table types no limit and no price', () => {
 test('a phone loads its own sections, under the same ids and headings', () => {
   // Mutation: mount a wide section on a phone, or rename a heading.
   for (const name of ['PhoneBookmarks', 'PhoneTools', 'PhoneExports', 'PhoneKits', 'PhonePlans']) {
-    assert.match(PAGE, new RegExp(`phone \\? <${name} />`), name)
+    assert.match(PAGE, new RegExp(`phone (\\?|&& \\([\\s\\S]{0,240}?) ?<${name} />`), name)
   }
   const has = (file, id) => assert.match(stripComments(read(`${PHONE}${file}.jsx`)), new RegExp(`<h2[^>]*id="${id}"[^>]*tabIndex=\\{-1\\}`), `${file} lost #${id}`)
   has('PhoneBookmarks', 'bm-h'); has('PhoneTools', 'try-h'); has('PhoneExports', 'exports-h'); has('PhoneKits', 'examples-h'); has('PhonePlans', 'plans-h')

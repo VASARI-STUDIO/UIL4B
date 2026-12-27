@@ -1,4 +1,5 @@
 import { openRandomSettings } from './gradient-controls.js'
+import { savePanel, newProjectField, toProjectStep } from './save-panel.js'
 // /create/gradient as a signed-in Pro account, and with saved projects.
 //
 // What this file pins:
@@ -28,12 +29,11 @@ const ROUTE = '/create/gradient'
 const HANDOFF = `${ROUTE}?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb`
 const HANDOFF_AMBER = `${ROUTE}?gs=C1440E-0_F2C078-100&gt=linear&ga=90&gi=srgb`
 const NAME = 'Harbour dusk'
-
-const MENU_NAME = 'Save, share and export this gradient'
 const saveButton = (page) => page.getByRole('button', { name: 'Save or share' })
-const menuOf = (page) => page.getByRole('dialog', { name: MENU_NAME })
+const menuOf = (page) => savePanel(page)
 const toastOf = (page) => page.locator('.toast.show')
-const panelOf = (page) => page.getByRole('complementary', { name: 'Gradient controls' })
+// The side panel from 768; on a phone the same controls are in the Stops sheet.
+const panelOf = (page) => page.locator('.grd-side, .grd-sheet')
 const genOf = (page) => page.locator('.grd-gen')
 // The Spec card lives in the Preview dialog, a modal: read its heading, then close the dialog again.
 const sourceMenu = (page) => page.getByRole('button', { name: 'Colour source' })
@@ -60,9 +60,6 @@ async function open(page, url = HANDOFF) {
   await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
   await expect(panelOf(page)).toBeVisible()
-  await openRandomSettings(page)
-  // Back to the sheet: the Tints button and the stop fields live in it on a phone.
-  await openGradientControls(page)
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
 }
@@ -71,7 +68,8 @@ async function openMore(page) {
   // The Random settings tray is in the page, which the phone's Controls sheet makes inert while it is open,
   // and opening the sheet collapses the tray on a phone: close the sheet, then open the tray again.
   await openRandomSettings(page)
-  const toggle = genOf(page).getByRole('button', { name: /^(More|Fewer) options$/ })
+  // On a phone the toggle is in the sheet's header, outside the settings.
+  const toggle = page.getByRole('button', { name: /^(More|Fewer) options$/ })
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click()
   await expect(genOf(page).locator('#grd-gen-more')).toBeVisible()
 }
@@ -88,9 +86,17 @@ async function expectSpecName(page, text, message) {
 
 async function saveAs(page, name) {
   await saveButton(page).click()
-  await menuOf(page).getByLabel('Project name').fill(name)
+  await (await newProjectField(page)).fill(name)
   await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
   await expect(toastOf(page)).toContainText('Project saved')
+  // The shared panel stays open and says where it saved.
+  await expect(menuOf(page).getByRole('button', { name: `Saved to ${name}` })).toBeVisible()
+  await closePanel(page)
+}
+
+// Escape goes back a step first, so the second step takes two presses.
+async function closePanel(page, presses = 1) {
+  for (let i = 0; i < presses; i += 1) await page.keyboard.press('Escape')
   await expect(menuOf(page)).toHaveCount(0)
 }
 
@@ -132,9 +138,9 @@ for (const screen of SCREENS) {
       await open(page)
       expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(screen.touch)
 
-      await expect(page.getByRole('button', { name: 'Tints of stop 1', exact: true })).toBeVisible()
-      await expect(page.getByRole('button', { name: /Tints of stop \d+ \(Pro\)/ })).toHaveCount(0)
-      await expect(page.locator('.grd-pro-tag')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Tints', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Tints (Pro)', exact: true })).toHaveCount(0)
+      await expect(page.locator('.grd-pro')).toHaveCount(0)
 
       await openMore(page)
       await expect(genOf(page).locator('.grd-gen-pro')).toHaveCount(0)
@@ -146,7 +152,8 @@ for (const screen of SCREENS) {
       await expect(hero).not.toHaveAttribute('aria-disabled', 'true')
       await hero.click()
       await expect(hero, 'a Pro press chooses the chip').toHaveAttribute('aria-checked', 'true')
-      await expect(page.getByRole('dialog'), 'a Pro press opens no upsell').toHaveCount(0)
+      // The phone's settings sheet is itself a dialog.
+      await expect(page.getByRole('dialog').filter({ hasNot: page.locator('.grd-gen') }), 'a Pro press opens no upsell').toHaveCount(0)
 
       const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       expect(sideways, 'the page scrolls sideways by this many px').toBe(0)
@@ -157,7 +164,8 @@ for (const screen of SCREENS) {
       watch(page, `Free designer opening the gradient tool at ${screen.w}px`)
       await signIn(page, { plan: 'free' })
       await open(page)
-      await expect(page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Tints (Pro)', exact: true })).toBeVisible()
+      await expect(page.locator('.grd-pro:visible')).toHaveText('Pro')
       await openMore(page)
       await expect(genOf(page).locator('.grd-gen-pro')).toHaveCount(2)
       await expect(genOf(page).getByRole('button', { name: 'Base colour (Pro)' })).not.toHaveAttribute('aria-disabled', /.*/)
@@ -182,7 +190,7 @@ test.describe('saved gradient projects for a Pro member', () => {
     await saveButton(page).click()
     // The project the design came from is offered first, by name.
     await expect(menuOf(page).getByRole('button', { name: `Save to ${NAME}` })).toBeVisible()
-    await expect(menuOf(page).locator('.plb-scrolllist')).toHaveCount(0)
+    await expect(menuOf(page).locator('.sav-pj')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(menuOf(page)).toHaveCount(0)
   })
@@ -212,7 +220,6 @@ test.describe('saved gradient projects for a Pro member', () => {
     await menuOf(page).getByRole('button', { name: `Save to ${NAME}` }).click()
 
     await expect(toastOf(page)).toContainText(`Updated: ${NAME}`)
-    await expect(menuOf(page)).toHaveCount(0)
     const after = await storedProjects(page)
     expect(after, 'overwriting must not add a project').toHaveLength(1)
     expect(after[0].id).toBe(before.id)
@@ -246,13 +253,13 @@ test.describe('the project cap', () => {
     await signIn(page, { plan: 'free', projects: 3 })
     await open(page)
     await saveButton(page).click()
-    await menuOf(page).getByLabel('Project name').fill('One too many')
-    await menuOf(page).getByRole('button', { name: 'Save', exact: true }).click()
-
-    const refusal = page.getByTestId('gradient-save-refusal')
-    await expect(refusal).toContainText('Your 3 projects are saved.')
-    await expect(refusal.getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
+    // At the cap the panel says so before anything is typed, and offers no new name.
+    await toProjectStep(page)
+    await expect(menuOf(page)).toContainText('Your 3 projects are saved. Choose one to save to.')
+    await expect(menuOf(page).getByLabel('New project')).toHaveCount(0)
+    await expect(menuOf(page).getByRole('link', { name: 'See what Pro adds' })).toHaveAttribute('href', '/plans')
     await expect(toastOf(page)).toHaveCount(0)
+    await closePanel(page, 2)
     expect(await storedProjects(page)).toHaveLength(3)
     await expectSpecName(page, 'Linear gradient', 'the refused save leaves the default heading')
   })
@@ -262,7 +269,6 @@ test.describe('the project cap', () => {
     await signIn(page, { plan: 'pro', projects: 3 })
     await open(page)
     await saveAs(page, 'Fourth one')
-    await expect(page.getByTestId('gradient-save-refusal')).toHaveCount(0)
     const saved = await storedProjects(page)
     expect(saved).toHaveLength(4)
     expect(saved.map((p) => p.name)).toContain('Fourth one')

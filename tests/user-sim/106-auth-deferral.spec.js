@@ -152,7 +152,7 @@ const GRADIENT = '/create/gradient?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=sr
 
 async function openGradientForm(page) {
   await page.getByRole('button', { name: 'Save or share' }).click()
-  await page.getByRole('dialog', { name: /Save, share/ }).getByRole('button', { name: 'Submit to the community…' }).click()
+  await page.getByRole('dialog', { name: 'Save or share', exact: true }).getByRole('button', { name: /^Submit to the community/ }).click()
   const form = page.getByRole('dialog', { name: 'Submit gradient to the community' })
   await expect(form).toBeVisible()
   await form.getByLabel('Gradient name for the community').fill('Harbour fade')
@@ -227,7 +227,7 @@ test('pressing Keep on browser-held gradients with the queue chunk blocked says 
   const ask = page.locator('.grd-keep').getByRole('group', { name: 'Gradients from this browser' })
   await expect(ask).toBeVisible({ timeout: 10000 })
   await ask.getByRole('button', { name: 'Keep' }).click()
-  await expect(page.locator('.toast.show')).toContainText('Couldn’t keep all of them. Try again.')
+  await expect(page.locator('.grd-msgs').getByRole('alert')).toContainText('Couldn’t keep all of them. Try again.')
   expect(await page.evaluate(() => window.__noReload), 'the page reloaded').toBe(true)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vs-gradient-submissions')).length), 'the browser copy must survive a failed keep').toBe(1)
   expect(await page.evaluate(() => window.__UIL4B_TEST_STORE__.list('community-submissions').length)).toBe(0)

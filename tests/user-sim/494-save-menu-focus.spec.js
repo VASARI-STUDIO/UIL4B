@@ -1,15 +1,13 @@
 // The Save or share menu, by keyboard, in both tools that open it:
 //
-//   1. Enter on "Save or share" puts focus in the menu: the project name on Gradient, the
-//      first step's save button on Palette (the name is one press further on).
+//   1. Enter on "Save or share" puts focus on the first step's save button (the name is
+//      one press further on).
 //   2. Escape closes it and gives focus back to "Save or share".
-//   3. After a save, focus ends up back on "Save or share": Gradient closes itself, the
-//      Palette panel stays open on its first step until Escape.
+//   3. After a save the panel stays open on its first step, and Escape gives focus back
+//      to "Save or share".
 //   4. At the Free cap the refusal names both ways out, and its link is underlined.
 //
 // MUTATIONS (each seen red, then restored):
-//   - SaveShareMenu.jsx: gate the focus-in on `focusOnOpen` again  -> 1 goes red.
-//   - SaveShareMenu.jsx: drop the effect's cleanup  -> 2 and 3 go red.
 //   - SaveRefusal.jsx: ignore `replaceBelow`  -> 4 goes red.
 import { test, expect } from './base.js'
 import { toProjectStep } from './save-panel.js'
@@ -38,15 +36,9 @@ for (const [tool, url] of TOOLS) {
     await go(page, url)
     await trigger(page).focus()
     await page.keyboard.press('Enter')
-    if (tool === 'Gradient') {
-      await expect(page.getByRole('textbox', { name: 'Project name' })).toBeVisible()
-      await expect.poll(() => focused(page)).toMatchObject({ tag: 'INPUT', label: 'Project name' })
-    } else {
-      await expect.poll(() => focused(page)).toMatchObject({ tag: 'BUTTON', label: 'Save to a project' })
-    }
+    await expect.poll(() => focused(page)).toMatchObject({ tag: 'BUTTON', label: 'Save to a project' })
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveCount(0)
-    await expect(page.locator('.sav, .plb-savemenu')).toHaveCount(0)
+    await expect(page.locator('.sav')).toHaveCount(0)
     await expect.poll(() => focused(page)).toMatchObject({ label: 'Save or share' })
   })
 
@@ -56,20 +48,15 @@ for (const [tool, url] of TOOLS) {
     await go(page, url)
     await trigger(page).focus()
     await page.keyboard.press('Enter')
-    const shared = tool !== 'Gradient'
-    if (shared) {
-      await expect.poll(() => focused(page)).toMatchObject({ label: 'Save to a project' })
-      await page.keyboard.press('Enter')
-    }
-    const name = page.getByRole('textbox', { name: shared ? 'New project' : 'Project name' })
+    await expect.poll(() => focused(page)).toMatchObject({ label: 'Save to a project' })
+    await page.keyboard.press('Enter')
+    const name = page.getByRole('textbox', { name: 'New project' })
     await expect.poll(() => focused(page)).toMatchObject({ tag: 'INPUT' })
     await name.fill('Harbour')
     await page.keyboard.press('Enter')
     await expect(name).toHaveCount(0)
-    if (shared) {
-      await expect.poll(() => focused(page)).toMatchObject({ label: 'Saved to Harbour' })
-      await page.keyboard.press('Escape')
-    }
+    await expect.poll(() => focused(page)).toMatchObject({ label: 'Saved to Harbour' })
+    await page.keyboard.press('Escape')
     await expect.poll(() => focused(page)).toMatchObject({ label: 'Save or share' })
   })
 }

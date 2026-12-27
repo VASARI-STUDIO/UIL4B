@@ -22,7 +22,7 @@ test.describe('settings — account', () => {
     await go(page, '/settings')
     await openSection(page, 'account')
     const section = page.locator('#set-account')
-    await section.getByRole('button', { name: 'Edit email address' }).click()
+    await section.getByRole('button', { name: 'Edit email' }).click()
     await section.getByPlaceholder('Enter new email').fill('new.address@uil4b.test')
     await section.getByRole('button', { name: 'Next' }).click()
     await section.getByPlaceholder('Enter your password to confirm').fill('hunter22')
@@ -31,6 +31,8 @@ test.describe('settings — account', () => {
     await expect(section.getByRole('alert')).toContainText('could not be changed')
     await expect(page.getByText(/Confirmation link sent/)).toHaveCount(0)
     // Nothing changed, and the page still says the old address.
+    await section.getByRole('button', { name: 'Back' }).click()
+    await section.getByRole('button', { name: 'Cancel' }).click()
     await expect(section).toContainText('free.user@uil4b.test')
   })
 
@@ -40,7 +42,7 @@ test.describe('settings — account', () => {
     await go(page, '/settings')
     await openSection(page, 'account')
     const section = page.locator('#set-account')
-    await section.getByRole('button', { name: 'Edit email address' }).click()
+    await section.getByRole('button', { name: 'Edit email' }).click()
     await section.getByPlaceholder('Enter new email').fill('new.address@uil4b.test')
     await section.getByRole('button', { name: 'Next' }).click()
     await section.getByPlaceholder('Enter your password to confirm').fill('hunter22')
@@ -50,7 +52,7 @@ test.describe('settings — account', () => {
     // The link went to the NEW inbox, and the account still has the old address.
     const mail = await page.evaluate(() => window.__UIL4B_TEST_AUTH__.mail)
     expect(mail).toEqual([{ kind: 'change-email', to: 'new.address@uil4b.test' }])
-    const emailRow = section.locator('.settings-row', { has: page.getByText('Email address', { exact: true }) })
+    const emailRow = section.locator('.settings-row', { has: page.getByText('Email', { exact: true }) })
     await expect(emailRow.locator('.settings-row-value')).toHaveText('free.user@uil4b.test')
   })
 

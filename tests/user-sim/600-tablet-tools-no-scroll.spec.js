@@ -11,10 +11,11 @@ import { go, watch } from './helpers.js'
 const TOOLS = [
   { route: '/create/font-pair', stage: '.ps-pane-stage' },
   { route: '/create/type-scale', stage: '#tsc-view-panel' },
-  { route: '/create/gradient', stage: '.grd-stage' },
+  // The design's picture is 204px high at 1024x768, so Gradient has its own floor there.
+  { route: '/create/gradient', stage: '.grd-stage', bar: '[role="toolbar"][aria-label="Gradient"]', floors: { 1024: 200 } },
   { route: '/create/contrast', stage: '.cc-stage', bar: '.cc .tf-bar' },
   { route: '/create/semantic-color', stage: '.sc-board', bar: '.tf-bar' },
-  { route: '/create/tint', stage: '.tt-stage' },
+  { route: '/create/tint', stage: '.tn-scale', bar: '.tn .tf-bar' },
 ]
 const SIZES = [
   { width: 768, height: 1024 },
@@ -25,13 +26,14 @@ const SIZES = [
 // Overridable so the mutation run can use a short screen without editing the table.
 const HEIGHT = process.env.TABLET_TEST_HEIGHT ? Number(process.env.TABLET_TEST_HEIGHT) : 0
 
-for (const { route, stage, bar: toolbar = '.tl-toolbar' } of TOOLS) {
+for (const { route, stage, bar: toolbar = '.tl-toolbar', floors = {} } of TOOLS) {
   for (const { width, height: h, hasTouch = false } of SIZES) {
     const height = HEIGHT || h
+    const floor = floors[width] || 280
     test.describe(`${route} at ${width}x${height}`, () => {
       test.use({ viewport: { width, height }, hasTouch })
 
-      test('the page does not scroll, the stage is at least 280px tall and the toolbar is one row', async ({ page }) => {
+      test(`the page does not scroll, the stage is at least ${floor}px tall and the toolbar is one row`, async ({ page }) => {
         watch(page, 'someone opening a tool on a tablet')
         await go(page, route)
         const box = page.locator(stage).first()
@@ -43,7 +45,7 @@ for (const { route, stage, bar: toolbar = '.tl-toolbar' } of TOOLS) {
           return el.scrollHeight - el.clientHeight
         })
         await expect.poll(pageOver, { message: 'the page scrolls' }).toBeLessThanOrEqual(0)
-        await expect.poll(async () => (await box.boundingBox()).height, { message: 'the stage is under 280px tall' }).toBeGreaterThanOrEqual(280)
+        await expect.poll(async () => (await box.boundingBox()).height, { message: `the stage is under ${floor}px tall` }).toBeGreaterThanOrEqual(floor)
 
         const centres = await page.locator(toolbar).first().evaluate((bar) =>
           [...bar.children]

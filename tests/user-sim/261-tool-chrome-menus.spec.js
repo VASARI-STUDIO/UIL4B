@@ -18,6 +18,8 @@ import { go, watch } from './helpers.js'
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 const SYSTEM = 'button[aria-label^="Colour system"]'
 const BAR = '[data-tool-toolbar]'
+/** Gradient draws its own bar, named for the tool, and its back pill reads "All tools". */
+const gradientBar = (page) => page.getByRole('toolbar', { name: 'Gradient' })
 
 /** A context at an exact width: touch metrics on a phone, a mouse above it. */
 async function at(browser, width, { path = '/create/palette', theme = null } = {}) {
@@ -71,7 +73,9 @@ test.describe('The back arrow goes to the tools index', () => {
   for (const path of ['/create/palette', '/create/gradient', '/create/type-scale']) {
     test(`${path} (1440)`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 1440, { path })
-      const back = page.locator(BAR).getByRole('link', { name: 'Back to all tools', exact: true })
+      const back = path === '/create/gradient'
+        ? gradientBar(page).getByRole('link', { name: 'All tools', exact: true })
+        : page.locator(BAR).getByRole('link', { name: 'Back to all tools', exact: true })
       await expect(back).toBeVisible()
       await expect(back).toHaveAttribute('href', '/tools')
       await back.click()
@@ -101,14 +105,16 @@ for (const width of [1440, 390]) {
     for (const path of ['/create/palette', '/create/gradient', '/create/type-scale']) {
       test(`${path}`, async ({ browser }) => {
         const { ctx, page } = await at(browser, width, { path })
-        await expect(page.locator(BAR)).toBeVisible()
-        const controls = await page.locator(BAR).evaluate((bar) => Array.from(bar.querySelectorAll('.tl-btn, .tl-select'))
+        const own = path === '/create/gradient'
+        const row = own ? gradientBar(page) : page.locator(BAR)
+        await expect(row).toBeVisible()
+        const controls = await row.evaluate((bar, sel) => Array.from(bar.querySelectorAll(sel))
           .filter((el) => el.offsetHeight > 0 && el.offsetWidth > 0)
           .map((el) => ({
             name: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 24),
             h: el.offsetHeight,
             radius: getComputedStyle(el).borderTopLeftRadius,
-          })))
+          })), own ? 'a, button' : '.tl-btn, .tl-select')
         // Type Scale on a phone keeps Reset scale in More, so its row is Back and More;
         // every other row here has a third control.
         const rowMin = width < 700 && path === '/create/type-scale' ? 2 : 3
@@ -213,7 +219,7 @@ test.describe('Right-click on a link keeps the browser menu', () => {
   // MUTATION: in GradientGenerator.jsx delete `if (isOnLink(e.target)) return` from the stop row's onContextMenu.
   test('a link inside a gradient stop row is left alone; the row opens the tints menu (1440)', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440, { path: '/create/gradient' })
-    const stop = page.locator('.grd-stop').first()
+    const stop = page.locator('.grd-st').first()
     await expect(stop).toBeVisible()
     const link = await stop.evaluateHandle((node) => {
       const a = document.createElement('a')
@@ -225,7 +231,7 @@ test.describe('Right-click on a link keeps the browser menu', () => {
     expect(await rightClickPrevented(link.asElement()), 'the link keeps the native menu').toBe(false)
     await link.evaluate((a) => a.remove())
     expect(await rightClickPrevented(stop), 'the row opens the tints menu').toBe(true)
-    await expect(page.getByRole('menu', { name: /^Tints of stop/ })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: /^Tints of / })).toBeVisible()
     await ctx.close()
   })
 

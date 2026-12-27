@@ -3,23 +3,20 @@
 // Checker. Specs that test those features open the view first with these.
 import { expect } from './base.js'
 
-/** The page's own toolbar's More button opens a sheet on a phone; a row of buttons does not. */
-async function viaMore(page, name) {
-  await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'More', exact: true }).click()
-  const sheet = page.getByRole('dialog', { name: 'More' })
-  await expect(sheet).toBeVisible()
-  await sheet.getByText(name, { exact: true }).first().click()
-}
-
-/** Opens the Presets dialog on the Gradient tool (toolbar button, or More on a phone). Returns it. */
+/** Opens Presets on the Gradient tool (toolbar button, or More on a phone). Returns its group. */
 export async function openPresets(page) {
-  const dlg = page.getByRole('dialog', { name: 'Presets', exact: true })
-  if (await dlg.isVisible()) return dlg
-  const btn = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Presets', exact: true })
+  const list = page.getByRole('group', { name: 'Presets', exact: true })
+  if (await list.isVisible()) return list
+  const bar = page.getByRole('toolbar', { name: 'Gradient' })
+  await expect(bar).toBeVisible()
+  const btn = bar.getByRole('button', { name: 'Presets', exact: true })
   if (await btn.isVisible()) await btn.click()
-  else await viaMore(page, 'Presets')
-  await expect(dlg).toBeVisible()
-  return dlg
+  else {
+    await bar.getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Presets' }).click()
+  }
+  await expect(list).toBeVisible()
+  return list
 }
 
 /** On a phone, open the Contrast Checker's Details sheet (WCAG list, explainer, nearest colours). A no-op from 901px, where they are on the page. */

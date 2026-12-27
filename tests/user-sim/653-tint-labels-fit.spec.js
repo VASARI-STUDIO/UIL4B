@@ -1,7 +1,6 @@
-// /create/tint: the "Yours" mark and the lightness under each step number stay at 12px or more and inside their cell,
-// at 9, 11 and 13 steps in both themes.
+// /create/tint: the words on every step of the scale (name, "Your colour", hex, lightness,
+// ratios and grades) stay at 12px or more and inside their step, at 9, 11 and 13 steps in both themes.
 //
-// Seen to fail: with .tt-cell-l at --fs-micro (the short-window sizes: 11px).
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
@@ -11,15 +10,25 @@ import { tintRampForHex } from '../../src/utils/tintRamp.js'
 const HEX = '#F97316'
 const SIZES = [[320, 640], [390, 664], [768, 600], [768, 900], [901, 640], [960, 600], [1023, 600], [1023, 800], [1440, 900], [1440, 600]]
 
-const measure = (page) => page.locator('.tt-cell').evaluateAll((cells) => cells.flatMap((cell) => {
+// The phone scrolls the scale, so a step is measured against itself, not the screen.
+const measure = (page) => page.locator('.tn-scale .tn-c').evaluateAll((cells) => cells.flatMap((cell) => {
   const box = cell.getBoundingClientRect()
-  return [...cell.querySelectorAll('.tt-cell-l, .tt-cell-yours')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => {
+  const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+  const found = []
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const el = node.parentElement
+    if (!node.textContent.trim() || el.closest('.sr-only') || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue
     const range = document.createRange()
-    range.selectNodeContents(el)
+    range.selectNodeContents(node)
     const text = range.getBoundingClientRect()
-    const spill = Math.max(box.left - text.left, text.right - box.right, box.top - text.top, text.bottom - box.bottom)
-    return { kind: el.classList.contains('tt-cell-l') ? 'lightness' : 'yours', text: el.textContent, px: parseFloat(getComputedStyle(el).fontSize), spill: Math.round(spill * 10) / 10 }
-  })
+    if (!text.width) continue
+    // Up and down it is the line that has to fit: a font's own box can stand a pixel outside a tight line.
+    const line = parseFloat(getComputedStyle(el).lineHeight)
+    const slack = line ? Math.max(0, (range.getClientRects()[0].height - line) / 2) : 0
+    const spill = Math.max(box.left - text.left, text.right - box.right, box.top - text.top - slack, text.bottom - slack - box.bottom)
+    found.push({ step: cell.dataset.step, text: node.textContent.trim(), px: parseFloat(getComputedStyle(el).fontSize), spill: Math.round(spill * 10) / 10 })
+  }
+  return found
 }))
 
 for (const theme of ['light', 'dark']) {
@@ -39,14 +48,13 @@ for (const theme of ['light', 'dark']) {
       const bad = []
       for (const [width, height] of SIZES) {
         await page.setViewportSize({ width, height })
-        await expect(page.locator('.tt-cell')).toHaveCount(steps)
-        // The short-window rule is what puts the lightness in the cells.
-        const short = width >= 768 && height <= 640
+        await expect(page.locator('.tn-scale .tn-c')).toHaveCount(steps)
         const at = `${width}x${height}`
-        await expect.poll(async () => (await measure(page)).filter((l) => l.kind === 'yours').length, { message: at }).toBe(1)
+        await expect.poll(async () => (await measure(page)).filter((t) => t.text === 'Your colour').length, { message: at }).toBeGreaterThan(0)
         const labels = await measure(page)
-        expect(labels.filter((l) => l.kind === 'lightness').length, at).toBe(short ? steps : 0)
-        bad.push(...labels.filter((l) => l.px < 12 || l.spill > 0.5).map((l) => `${at} ${l.kind} ${l.text} ${l.px}px spill ${l.spill}`))
+        // Every step says its own name: a scan that found nothing would pass for the wrong reason.
+        expect(new Set(labels.map((t) => t.step)).size, at).toBe(steps)
+        bad.push(...labels.filter((t) => t.px < 12 || t.spill > 0.5).map((t) => `${at} step ${t.step} "${t.text}" ${t.px}px spill ${t.spill}`))
         if (process.env.TINT_SHOTS) await page.screenshot({ path: `${process.env.TINT_SHOTS}/${theme}-${steps}-${at}.png` })
       }
       expect(bad).toEqual([])

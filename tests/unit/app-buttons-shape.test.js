@@ -42,6 +42,8 @@ function blocksFor(sel, source = css) {
 const KEEP = {
   // All tools on the dashboard is a picture tile in the tool row, the same shape as the tools beside it.
   dashboardTile: ['ws-go'],
+  // The project rows in the last homepage export card: a list inside one rounded panel, at the panel's corner less its padding.
+  homeProjects: ['hx-row'],
   // the header's destination links draw the current page as a square-cornered 2px bar under the label (a mark, not a button shape)
   activeBar: ['pnav-dest-link'],
   // colour swatches and swatch triggers: the sample is the control (a Contrast Checker swatch is the
@@ -163,6 +165,10 @@ const KEEP = {
   state: ['is-current'],
   // a full-width list row in the preview frame's scene list: a row, not a pill
   listRow: ['ps-tab'],
+  // the Gradient tool's drawn shapes: picture tiles that are the sample itself, colour swatches, full-width
+  // menu and settings rows, the cross inside a stop row, the right half of the split Random button, and the
+  // phone's bottom-row cells (an icon over its label, like fc-rail-tab)
+  gradient: ['grd-ps-tile', 'grd-fill-tile', 'grd-sw', 'grd-chip', 'grd-menu-item', 'grd-gen-lockbtn', 'grd-st-end', 'grd-bar-tune', 'grd-m'],
 }
 const KEEP_SET = new Set(Object.values(KEEP).flat())
 // Menu rows that reuse the filter-chip class inside a filter menu, and the Learn index's Clear search:

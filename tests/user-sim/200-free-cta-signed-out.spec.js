@@ -35,7 +35,7 @@ async function assertOpened(page, tool, how) {
 
 async function pressPrimary(page, tool) {
   // A one-screen tool's primary action is the filled button in its own frame.
-  const primary = page.locator('.tl-primary, [data-tl-dock]').getByRole('button').or(page.locator('.tf .tf-b--fill')).first()
+  const primary = page.locator('.tl-primary, [data-tl-dock]').getByRole('button').or(page.locator('.tf .tf-b--fill, .tf .tl-export-btn, .grd-bar-copy, .grd-dock-copy')).filter({ visible: true }).first()
   if (!(await primary.count())) return false
   await expect(primary, `${tool.label}'s primary action is not usable`).toBeEnabled()
   page.once('filechooser', () => {})
@@ -85,7 +85,7 @@ test.describe('the Tools menu opens each free tool', () => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, '/learn/help')
       await page.getByRole('button', { name: 'Tools menu', exact: true }).click()
-      const link = page.locator(`#pnav-mega a.mx-tool[href="${tool.route}"]`)
+      const link = page.locator(`#pnav-mega a.mx-row[href="${tool.route}"]`)
       await expect(link, `${tool.label} is not in the Tools menu`).toBeVisible()
       await link.click()
       await assertOpened(page, tool, 'the Tools menu')

@@ -1,7 +1,7 @@
 // THE TOOLS SHEET ON NARROW PHONES AND WITH LARGE TEXT: nothing in it leaves the screen.
 //
 // MUTATION: in menu-stage.css give .mx-sh-foot `gap:24px` again in its last rule, drop its wrap,
-// or drop the 360 to 379 padding on .mx-tool: the matching test goes red.
+// or drop overflow-wrap from .mx-nm: the matching test goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -11,7 +11,7 @@ const openSheet = async (page, width) => {
   await page.setViewportSize({ width, height: 664 })
   await go(page, '/create/palette')
   await page.locator('.pnav-tab', { hasText: 'Tools' }).click()
-  await expect(page.locator('.mx-sheet .mx-tool')).toHaveCount(14)
+  await expect(page.locator('.mx-sheet .mx-row')).toHaveCount(14)
   // Measured at rest, not while it slides in.
   await page.locator('.mx-sheet').evaluate((el) => Promise.all(el.getAnimations().map((move) => move.finished)))
 }
@@ -21,8 +21,9 @@ const footEdges = (page) => page.locator('.mx-sh-foot').evaluate((foot) => [...f
 }))
 const linesOf = (page) => page.locator('.mx-sheet .mx-nm').evaluateAll((els) => els.map((el) => {
   const range = document.createRange()
-  range.selectNodeContents(el)
-  return { text: el.textContent, words: el.textContent.split(' ').length, lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size }
+  // The name itself, without the tag beside it.
+  range.selectNode(el.firstChild)
+  return { text: el.firstChild.textContent, words: el.firstChild.textContent.split(' ').length, lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size }
 }))
 
 for (const width of [320, 360, 375, 383, 390]) {
@@ -48,7 +49,7 @@ for (const width of [320, 390]) {
       const sizes = [...sheet.querySelectorAll('*')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
       for (const [el, size] of sizes) { el.style.fontSize = `${size * 2}px`; el.style.lineHeight = '1.3' }
     })
-    const out = await page.locator('.mx-sh-foot > *, .mx-sheet .pnav-acc-trigger, .mx-sheet .mx-tool').evaluateAll((els) => els.filter((el) => el.offsetWidth).flatMap((el) => {
+    const out = await page.locator('.mx-sh-foot > *, .mx-sheet .pnav-acc-trigger, .mx-sheet .mx-row').evaluateAll((els) => els.filter((el) => el.offsetWidth).flatMap((el) => {
       const box = el.getBoundingClientRect()
       return box.left < 0 || box.right > innerWidth + 0.5 || el.scrollWidth > el.clientWidth + 1 ? [`${el.textContent} ${Math.round(box.left)} to ${Math.round(box.right)}, needs ${el.scrollWidth} of ${el.clientWidth}`] : []
     }))
@@ -65,28 +66,10 @@ const double = (page, sel) => page.locator(sel).evaluate((root) => {
   }
 })
 
-// MUTATION: in menu-stage.css take the h3's 2px padding out of the 360 to 379 rule.
-for (const width of [320, 360, 390]) {
-  test(`at ${width} each heading starts where the pictures under it start`, async ({ page }) => {
-    watch(page, 'a visitor scanning the tools on a phone')
-    await openSheet(page, width)
-    const steps = await page.locator('.mx-sheet .mx-fam').evaluateAll((fams) => fams.map((fam) => {
-      const words = document.createRange()
-      words.selectNodeContents(fam.querySelector('h3'))
-      return Math.abs(words.getBoundingClientRect().left - fam.querySelector('.mx-pic').getBoundingClientRect().left)
-    }))
-    for (const step of steps) expect(step).toBeLessThanOrEqual(1)
-  })
-}
-
-// MUTATION: drop `min-width` from the group in the create shelf, or put `hyphens:auto` back on the Learn rows.
+// MUTATION: put `hyphens:auto` back on the sheet's names.
 for (const width of [360, 390]) {
-  test(`text at double size at ${width}: every picture is one size and guides break between words`, async ({ page }) => {
+  test(`text at double size at ${width}: guides break between words`, async ({ page }) => {
     watch(page, 'someone who reads with large text')
-    await openSheet(page, width)
-    await double(page, '.mx-sheet')
-    const sizes = await page.locator('.mx-sheet .mx-pic').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)))
-    expect(Math.max(...sizes) - Math.min(...sizes), sizes.join(', ')).toBeLessThanOrEqual(2)
     await openSheet(page, width)
     await page.locator('.mx-sheet .pnav-acc-trigger', { hasText: 'Learn' }).click()
     await expect(page.locator('.mx-sheet .mx-row').first()).toBeVisible()
@@ -110,25 +93,11 @@ test.describe('on a computer', () => {
       const gaps = await page.locator('.mx-panel .mx-fam').evaluateAll((fams) => fams.map((fam) => {
         const words = document.createRange()
         words.selectNodeContents(fam.querySelector('h3'))
-        const next = fam.querySelector('.mx-pic, .mx-nm')
+        const next = fam.querySelector('.mx-nm')
         return next.getBoundingClientRect().top - words.getBoundingClientRect().bottom
       }))
       for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(0)
     })
   }
 
-  // MUTATION: make `grid` in PillNav.jsx true for the tools alone.
-  test('Discover is a row of pictures, so Left and Right step along it and Down leaves the row', async ({ page }) => {
-    watch(page, 'someone using the keyboard')
-    await go(page, '/create/palette')
-    await page.locator('.pnav-dest-arrow[aria-label="Discover menu"]').press('ArrowDown')
-    const pics = page.locator('.mx-panel .mx-tool')
-    await expect(pics.first()).toBeFocused()
-    await page.keyboard.press('ArrowRight')
-    await expect(pics.nth(1)).toBeFocused()
-    await page.keyboard.press('ArrowLeft')
-    await expect(pics.first()).toBeFocused()
-    await page.keyboard.press('ArrowDown')
-    await expect(page.locator('.mx-panel .mx-side :focus')).toHaveCount(1)
-  })
 })

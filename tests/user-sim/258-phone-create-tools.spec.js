@@ -32,7 +32,7 @@
 //   - move the format list back into `.v3d-empty-formats`: the 3D Converter's
 //     12px floor fails.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, watch, tintCells } from './helpers.js'
 
 const SHOTS = '.claude/scratch/phtools1'
 
@@ -59,7 +59,7 @@ const audit = (page) => page.evaluate(() => {
   const mid = (c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 }
   if (kids.length && Math.max(...kids.map(mid)) - Math.min(...kids.map(mid)) > 4) bad.push('toolbar wraps: ' + kids.map((c) => `${name(c)}@${Math.round(mid(c))}`).join(' '))
   // Semantic Colour and Contrast are one-screen frames with no .tl-body: their root is the tool area.
-  const area = document.querySelector('.tl-body, .sc, .cc')
+  const area = document.querySelector('.tl-body, .sc, .cc, .tn')
   // A closed <details> keeps its content laid out (content-visibility), so ask it directly: only the summary shows.
   const inClosedDetails = (el) => !!el.closest('details:not([open])') && !el.closest('summary')
   const shown = (el) => { const cs = getComputedStyle(el); return el.getClientRects().length > 0 && cs.visibility === 'visible' && !el.closest('.sr-only, [hidden]') && !inClosedDetails(el) }
@@ -69,7 +69,18 @@ const audit = (page) => page.evaluate(() => {
     if (r.width < 1 || r.height < 1) continue
     // A radio or checkbox drawn small inside a labelled row is not the target; its label is.
     if (el.matches('input[type=checkbox], input[type=radio]') && el.closest('label')) continue
-    if (r.width < 43.5 || r.height < 43.5) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
+    // Gradient draws some controls small over a hidden 44px target, so its ones are pressed, not measured.
+    const pressed = () => {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      const b = el.getBoundingClientRect()
+      const reach = (dx, dy) => {
+        let d = 0
+        while (d < 30 && el.contains(document.elementFromPoint(b.x + b.width / 2 + dx * (d + 0.5), b.y + b.height / 2 + dy * (d + 0.5)))) d += 0.5
+        return d
+      }
+      return reach(-1, 0) + reach(1, 0) >= 43 && reach(0, -1) + reach(0, 1) >= 43
+    }
+    if ((r.width < 43.5 || r.height < 43.5) && !(el.closest('.grd') && pressed())) bad.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: ${name(el)} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 20)}"`)
     // A scrolling rail holds its items past the edge by design; the rail itself is held to the screen.
     if (!el.closest('.rail-overflow') && (r.right > vw + 0.5 || r.left < -0.5)) bad.push(`control past the edge: ${name(el)} ${Math.round(r.left)}-${Math.round(r.right)}`)
     if (el.tagName === 'BUTTON' && el.scrollWidth > el.clientWidth + 1) bad.push(`label cut: ${name(el)} "${el.textContent.trim().slice(0, 20)}"`)
@@ -105,20 +116,20 @@ for (const theme of ['light', 'dark']) {
       })
     }
 
-    test("Gradient's toolbar keeps only the name, Random, Random settings and More; the Pick… chip shows its label", async ({ page }) => {
+    test("Gradient's toolbar keeps Reset and Redo in More; the Pick chip shows its label", async ({ page }) => {
       await go(page, '/create/gradient')
-      const row = await page.evaluate(() => [...document.querySelector('[data-tool-toolbar]').children].filter((c) => c.offsetWidth > 0).map((c) => c.textContent.trim() || c.getAttribute('aria-label') || c.querySelector('a,button')?.getAttribute('aria-label') || c.className))
-      expect(row.join('|')).not.toMatch(/stops|Reset|previous gradient/)
-      await expect(page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true })).toBeVisible()
-      await page.getByRole('button', { name: 'More', exact: true }).click()
-      const sheet = page.getByRole('dialog', { name: 'More' })
-      await expect(sheet.getByRole('button', { name: 'Back', exact: true })).toBeVisible()
-      await expect(sheet.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
+      const bar = page.getByRole('toolbar', { name: 'Gradient' })
+      await expect(bar.getByRole('button', { name: 'Random', exact: true })).toBeVisible()
+      await expect(bar.getByRole('button', { name: /stops|Reset|Redo/ })).toHaveCount(0)
+      await bar.getByRole('button', { name: 'More', exact: true }).click()
+      const menu = page.getByRole('menu', { name: 'More' })
+      await expect(menu.getByRole('menuitem', { name: /^Redo/ })).toBeVisible()
+      await expect(menu.getByRole('menuitem', { name: /^Reset to the start/ })).toBeVisible()
       await page.keyboard.press('Escape')
-      // The Random filters live in a tray that the toolbar's "Random settings" opens.
-      await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true }).click()
-      await expect(page.getByRole('region', { name: 'Random settings' })).toBeVisible()
-      const pick = page.getByRole('radio', { name: 'Pick…', exact: true })
+      // The Random filters live in a sheet that the toolbar's "Random settings" opens.
+      await bar.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.getByRole('dialog').filter({ has: page.locator('.grd-gen') })).toBeVisible()
+      const pick = page.getByRole('radio', { name: 'Pick', exact: true })
       await expect(pick).toBeVisible()
       expect(await pick.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
     })
@@ -187,37 +198,28 @@ for (const theme of ['light', 'dark']) {
       expect(await page.locator('.v3d-formats-list').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12)
     })
 
-    test('Tint swatches are 44px or more at 390, in two rows that fill the strip', async ({ page }) => {
+    test('Tint steps are 44px or more at 390 and stay on screen', async ({ page }) => {
       await go(page, '/create/tint')
-      const cells = await page.locator('.tt-cell').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, top: Math.round(r.top), left: r.left, right: r.right } }))
-      expect(cells).toHaveLength(11)
-      for (const c of cells) { expect(c.w).toBeGreaterThanOrEqual(44); expect(c.h).toBeGreaterThanOrEqual(44) }
-      expect(new Set(cells.map((c) => c.top)).size).toBe(2)
-      expect(Math.max(...cells.map((c) => c.right))).toBeLessThanOrEqual(390)
+      await expect(tintCells(page)).toHaveCount(11)
+      const cells = await tintCells(page).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, left: r.left, right: r.right } }))
+      for (const c of cells) { expect(c.w).toBeGreaterThanOrEqual(44); expect(c.h).toBeGreaterThanOrEqual(44); expect(c.left).toBeGreaterThanOrEqual(0); expect(c.right).toBeLessThanOrEqual(390) }
     })
   })
 
   test.describe(`Tint at 768, ${theme}`, () => {
     test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, colorScheme: theme })
 
-    test('Tint at 768 is two columns and holds the floor', async ({ page }) => {
+    test('Tint at 768 puts its controls under the scale and holds the floor', async ({ page }) => {
       watch(page, 'someone using Tint on a tablet')
       await go(page, '/create/tint')
       await expect(page.getByRole('heading', { level: 1, name: 'Tint' })).toBeAttached()
       await page.waitForTimeout(400)
       expect(await audit(page)).toEqual([])
-      const layout = await page.evaluate(() => {
-        const strip = document.querySelector('.tt-cols').getBoundingClientRect()
-        const panel = document.querySelector('.tt-panel').getBoundingClientRect()
-        return { stripRight: strip.right, panelLeft: panel.left, panelTop: panel.top, stripTop: strip.top, stripH: strip.height }
-      })
-      expect(layout.panelLeft).toBeGreaterThanOrEqual(layout.stripRight)
-      expect(Math.abs(layout.panelTop - layout.stripTop)).toBeLessThan(8)
-      // The swatches fill the left column's height down to the chart and notes, so
-      // they are neither a fixed 420px block nor a short strip over empty space.
-      // Measured at 768x1024: 396px. The band allows a few pixels of font drift.
-      expect(layout.stripH).toBeGreaterThan(372)
-      expect(layout.stripH).toBeLessThan(420)
+      const scale = await page.locator('.tn-scale').boundingBox()
+      const controls = await page.getByRole('group', { name: 'Tint controls' }).boundingBox()
+      expect(controls.y).toBeGreaterThanOrEqual(scale.y + scale.height - 1)
+      // The scale keeps most of the screen's height.
+      expect(scale.height).toBeGreaterThan(400)
       await page.screenshot({ path: `${SHOTS}/tint-768-${theme}.png` })
     })
   })

@@ -53,16 +53,28 @@ export function ratioFloor(a, b) {
   return `${(Math.floor(contrastRatio(a, b) * 10) / 10).toFixed(1)}:1`
 }
 
+// Every text pair the sample page paints. Its headings are 20px or smaller, so they need the same
+// ratio as body text.
+const PAIRS = [
+  ['Text', 'text', 'page', 'the page'],
+  ['Text', 'text', 'card', 'the card'],
+  ['Headings', 'head', 'page', 'the page'],
+  ['Headings', 'head', 'card', 'the card'],
+  ['Footer heading', 'darkInk', 'dark', 'the footer'],
+  ['Footer text', 'darkSub', 'dark', 'the footer'],
+]
+
 /**
- * The footer result for the sample page: the first failing pair (text on the
- * page, then headings, then the button label), else ok. Worked out from the same
- * colours the page is painted with.
+ * The footer result for the sample page: the first failing pair (text, headings,
+ * the footer, then the button label), else ok. Worked out from the same colours
+ * the page is painted with.
  */
 export function tintFlag(ramp, count, dark = false) {
   const { steps, hex } = previewColours(ramp, count, dark)
-  if (!hex.page || !hex.text || !hex.head || !hex.button) return null
-  if (contrastRatio(hex.text, hex.page) < 4.5) return { tone: 'error', text: `Text step ${steps.text} is ${ratioFloor(hex.text, hex.page)} on the page, needs 4.5:1` }
-  if (contrastRatio(hex.head, hex.page) < 3) return { tone: 'error', text: `Headings step ${steps.head} is ${ratioFloor(hex.head, hex.page)} on the page, needs 3:1` }
+  if (!hex.button || PAIRS.some(([, ink, on]) => !hex[ink] || !hex[on])) return null
+  for (const [name, ink, on, where] of PAIRS) {
+    if (contrastRatio(hex[ink], hex[on]) < 4.5) return { tone: 'error', text: `${name} step ${steps[ink]} is ${ratioFloor(hex[ink], hex[on])} on ${where}, needs 4.5:1` }
+  }
   if (contrastRatio(hex.buttonInk, hex.button) < 4.5) return { tone: 'error', text: `Button label is ${ratioFloor(hex.buttonInk, hex.button)} on step ${steps.button}, needs 4.5:1` }
   return { tone: 'ok', text: 'Text, headings and the button label pass' }
 }

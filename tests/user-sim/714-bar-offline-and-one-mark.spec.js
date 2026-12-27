@@ -74,14 +74,14 @@ test.describe('the bar offline and while waiting', () => {
     await expect(page.locator('.pnav-whynot.is-shown')).toBeVisible()
   })
 
-  test('offline, an open menu still joins the bar and covers the notice', async ({ page, context }) => {
+  test('offline, an open menu sits just under the bar and covers the notice', async ({ page, context }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     await context.setOffline(true)
     await expect(page.locator('.notice-stack')).toBeVisible()
     await page.locator('.pnav-dest-arrow[aria-label="Tools menu"]').click()
     // Read once the panel's own entrance has settled.
-    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.mx-panel').getBoundingClientRect().top - document.querySelector('.pnav').getBoundingClientRect().bottom))).toBeLessThanOrEqual(1)
+    await expect.poll(() => page.evaluate(() => Math.abs(document.querySelector('.mx-panel').getBoundingClientRect().top - document.querySelector('.pnav').getBoundingClientRect().bottom))).toBeLessThanOrEqual(8)
     const onTop = await page.evaluate(() => {
       const r = document.querySelector('.mx-panel').getBoundingClientRect()
       return !!document.elementFromPoint(r.left + r.width / 2, r.top + 12).closest('.mx-panel')

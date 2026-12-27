@@ -216,20 +216,22 @@ test('the five sibling colour tools still name their regions by their own headin
   // complementary landmark ("<Tool> controls") and keep a region only where
   // the drawn screen has a titled section. Entries are `role:name`.
   const expected = {
-    '/create/tint': ['complementary:Tint controls'],
-    // The presets and the library entry are in the Presets dialog now: checked once it is open, below.
+    // The presets and the library entry are in the Presets panel: checked once it is open, below.
     '/create/gradient': ['complementary:Gradient controls'],
     // A titled section for each status colour and one for the drawn sample.
     '/create/semantic-color': ['region:Error', 'region:Warning', 'region:Success', 'region:Information', 'region:Light orders example'],
   }
+  // Tint has no side card: its controls are a named group under the scale.
+  await go(page, '/create/tint')
+  await expect(page.getByRole('group', { name: 'Tint controls' })).toBeVisible()
   for (const [route, names] of Object.entries(expected)) {
     await go(page, route)
     await expect(page.locator('h1')).toBeVisible()
     if (route === '/create/gradient') {
-      await openPresets(page)
-      const open = (await axNodes(page)).filter((n) => n.role === 'region').map((n) => n.name.toLowerCase())
-      for (const want of ['start from a preset', 'explore the library']) expect(open, `${route} dialog exposes "${want}"`).toContain(want)
-      await page.keyboard.press('Escape')
+      const presets = await openPresets(page)
+      for (const name of ['Presets', 'Browse by mood']) await expect(presets.getByRole('heading', { name, exact: true })).toBeVisible()
+      await expect(presets.getByRole('link', { name: 'Browse all gradients' })).toBeVisible()
+      await presets.getByRole('button', { name: 'Done', exact: true }).click()
     }
     const nodes = await axNodes(page)
     // Lower-cased: the drawn section labels are 9.5px mono CAPS, and Chrome

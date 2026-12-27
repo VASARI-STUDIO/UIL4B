@@ -1,5 +1,5 @@
-import { openGeometry } from './gradient-controls.js'
-// /create/gradient: the angle wheel, the stop tints menu, the Explore panel and
+import { openGeometry, pressableSize } from './gradient-controls.js'
+// /create/gradient: the angle wheel, the stop tints, the ways into the library and
 // the OKLCH presets.
 //
 // Each block drives the page the way a person would and reads the RESULT: the
@@ -10,10 +10,10 @@ import { openGeometry } from './gradient-controls.js'
 // gradient-stop-actions.test.js cannot see any of that.
 //
 // MUTATION (angle): in src/utils/angleWheel.js make ArrowRight subtract; the
-// keyboard test goes red. MUTATION (tints): in StopTintMenu.jsx apply the tint
+// keyboard test goes red. MUTATION (tints): in GradientTints.jsx apply the tint
 // for a free account too; "a free account sees the ramp" goes red.
 import { test, expect } from './base.js'
-import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
+import { go, signIn, watch, openGradientControls, closeGradientControls, chooseMenuOption } from './helpers.js'
 import { openPresets } from './tool-views.js'
 import { GALLERY_GRADIENTS } from '../../api/_lib/library/gradientGallery.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
@@ -32,7 +32,16 @@ const FIRST_ANGLE = 160
 const wheelOf = (page) => page.getByRole('slider', { name: 'Gradient angle' })
 const fieldOf = (page) => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
 const codeOf = (page) => page.locator('.grd-code-text')
-const stopHex = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #[0-9A-F]{6}$`) })
+const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #[0-9A-F]{6}$`) })
+/** The colour a stop holds, read from its row's accessible name. */
+const hexOf = async (page, n) => (await stopSelect(page, n).getAttribute('aria-label')).match(/#[0-9A-F]{6}/)[0]
+const tintStrip = (page) => page.getByRole('group', { name: 'Tints', exact: true })
+const tintPop = (page) => page.getByRole('dialog', { name: /^Tints of / })
+/** What the menu key and Shift+F10 send. Headless Chromium raises no event from the key press itself. */
+const menuKey = async (row) => { await row.focus(); await row.dispatchEvent('contextmenu') }
+const tintsTab = (page) => page.getByRole('button', { name: /^Tints( \(Pro\))?$/ })
+/** The words the pop-up uses for a stop: the role the line above the colours names. */
+const paintsOf = async (page) => (await page.locator('#grd-paint-status').innerText()).replace(/^Paints /, '')
 
 /** The angle the copied CSS carries. Null when the CSS has no linear angle. */
 async function cssAngle(page) {
@@ -172,88 +181,82 @@ test.describe('the angle wheel', () => {
   })
 })
 
-test.describe('the stop tints menu', () => {
+test.describe('the stop tints', () => {
   test('right-click on a stop opens eleven tints; Pro applies one and focus returns', async ({ page }) => {
     watch(page, 'a Pro designer tinting a stop')
     await signIn(page, { plan: 'pro' })
     await open(page)
-    const before = (await stopHex(page, 2).innerText()).trim()
+    const before = await hexOf(page, 2)
+    const real = tintRampForHex(before, 11)
 
-    await stopHex(page, 2).click({ button: 'right' })
-    const menu = page.getByRole('menu', { name: /^Tints of stop 2, #[0-9A-F]{6}$/ })
-    await expect(menu).toBeVisible()
-    const items = menu.getByRole('menuitem')
+    await stopSelect(page, 2).click({ button: 'right' })
+    const pop = tintPop(page)
+    await expect(pop).toBeVisible()
+    const items = pop.getByRole('group', { name: 'Tints' }).getByRole('button')
     await expect(items).toHaveCount(11)
-    await expect(items.first()).toHaveAccessibleName(/^Apply tint 50, #[0-9A-F]{6}$/)
+    await expect(items.first()).toHaveAccessibleName(`Apply tint 50, ${real[0].hex.toUpperCase()}`)
 
     await items.nth(8).click() // 800
-    await expect(menu).toBeHidden()
-    const after = (await stopHex(page, 2).innerText()).trim()
-    expect(after, 'the stop took the tint').not.toBe(before)
-    expect(after).toMatch(/#[0-9A-F]{6}/)
-    await expect.poll(() => codeOf(page).innerText()).toContain(after.match(/#[0-9A-F]{6}/)[0])
+    await expect(pop).toBeHidden()
+    const after = await hexOf(page, 2)
+    expect(after, 'the stop took the tint').toBe(real[8].hex.toUpperCase())
+    expect(after).not.toBe(before)
+    await expect.poll(() => codeOf(page).innerText()).toContain(after)
   })
 
-  test('the Tints button opens the same menu on the keyboard, lands on the first tint and Escape returns focus', async ({ page }) => {
+  test('the menu key on a stop opens the same strip for the keyboard, the arrows and End move along it and Escape returns focus', async ({ page }) => {
     watch(page, 'a Pro designer using the keyboard')
     await signIn(page, { plan: 'pro' })
     await open(page)
 
-    const button = page.getByRole('button', { name: 'Tints of stop 1', exact: true })
-    await button.focus()
-    await page.keyboard.press('Enter')
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu).toBeVisible()
-    await expect(menu.getByRole('menuitem').first()).toBeFocused()
+    const row = stopSelect(page, 1)
+    await menuKey(row)
+    const pop = tintPop(page)
+    await expect(pop).toBeVisible()
+    const items = pop.getByRole('group', { name: 'Tints' }).getByRole('button')
+    const start = await items.evaluateAll((els) => els.findIndex((el) => el === document.activeElement))
+    expect(start, 'focus lands on a tint').toBeGreaterThanOrEqual(0)
 
-    await page.keyboard.press('ArrowDown')
-    await expect(menu.getByRole('menuitem').nth(1)).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect(items.first()).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(items.nth(1)).toBeFocused()
     await page.keyboard.press('End')
-    await expect(menu.getByRole('menuitem').last()).toBeFocused()
+    await expect(items.last()).toBeFocused()
 
     await page.keyboard.press('Escape')
-    await expect(menu).toBeHidden()
-    await expect(button).toBeFocused()
+    await expect(pop).toBeHidden()
+    await expect(row).toBeFocused()
   })
 
-  test('the Tints button has a visible label, and pressing it again closes the menu it opened', async ({ page }) => {
-    watch(page, 'a Pro designer opening and closing tints with the mouse')
-    // At the suite's 1440x900 the 406px menu does not fit under the Tints button, so
-    // it opens beside it. It must never cover its own opener, or the second press
-    // would land on a tint row instead of closing the menu.
+  test('the Tints tab is labelled, shows the strip on the keyboard and Colours puts the colours back', async ({ page }) => {
+    watch(page, 'a Pro designer opening and closing tints')
     await signIn(page, { plan: 'pro' })
     await open(page)
 
-    const button = page.getByRole('button', { name: 'Tints of stop 1', exact: true })
-    await expect(button).toContainText('Tints')
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-
-    await button.click()
-    await expect(menu).toBeVisible()
-    const [m, b] = await Promise.all([menu.boundingBox(), button.boundingBox()])
-    const overlaps = m.x < b.x + b.width && b.x < m.x + m.width && m.y < b.y + b.height && b.y < m.y + m.height
-    expect(overlaps, `the menu ${JSON.stringify(m)} covers its button ${JSON.stringify(b)}`).toBe(false)
-    await button.click() // used to close on pointerdown and reopen on click
-    await expect(menu).toBeHidden()
-    await expect(button).toHaveAttribute('aria-expanded', 'false')
-    await button.click()
-    await expect(menu).toBeVisible()
-  })
-
-  test('Tab leaves the menu with focus back on the Tints button, not lost off the page', async ({ page }) => {
-    watch(page, 'a Pro designer tabbing out of the tints menu')
-    await signIn(page, { plan: 'pro' })
-    await open(page)
-
-    const button = page.getByRole('button', { name: 'Tints of stop 1', exact: true })
-    await button.focus()
+    const tab = tintsTab(page)
+    await expect(tab).toHaveText('Tints')
+    await expect(tab).toHaveAttribute('aria-pressed', 'false')
+    await expect(tintStrip(page)).toHaveCount(0)
+    await tab.focus()
     await page.keyboard.press('Enter')
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu.getByRole('menuitem').first()).toBeFocused()
+    await expect(tab).toHaveAttribute('aria-pressed', 'true')
+    await expect(tintStrip(page).getByRole('button')).toHaveCount(11)
+    await page.getByRole('button', { name: 'Colours', exact: true }).click()
+    await expect(tintStrip(page)).toHaveCount(0)
+    await expect(tab).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  test('Tab leaves the pop-up and closes it, with focus on a real control and not lost off the page', async ({ page }) => {
+    watch(page, 'a Pro designer tabbing out of the tints')
+    await signIn(page, { plan: 'pro' })
+    await open(page)
+
+    await menuKey(stopSelect(page, 1))
+    await expect(tintPop(page)).toBeVisible()
 
     await page.keyboard.press('Tab')
-    await expect(menu).toBeHidden()
-    // Focus carried on from the opener into the page: it is on a real control, not <body>.
+    await expect(tintPop(page)).toBeHidden()
     const tag = await page.evaluate(() => document.activeElement?.tagName)
     expect(tag, 'focus fell off the page').not.toBe('BODY')
   })
@@ -262,99 +265,81 @@ test.describe('the stop tints menu', () => {
     watch(page, 'a free designer meeting the Tints gate')
     await signIn(page, { plan: 'free' })
     await open(page)
-    const before = (await stopHex(page, 1).innerText()).trim()
+    const before = await hexOf(page, 1)
 
-    const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
-    await button.click()
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu).toBeVisible()
-    await expect(menu.getByText(/^Tints of #[0-9A-F]{6}, with Pro$/)).toBeVisible()
-    const items = menu.getByRole('menuitem')
-    // Eleven tint rows, then the one See what Pro adds row under them.
-    await expect(items).toHaveCount(12)
-    await expect(items.last()).toHaveAccessibleName('See what Pro adds')
-    // A locked row is still pressable (it raises the gate) and says so with a lock glyph.
-    await expect(items.first().locator('.v3m-tr svg'), 'a lock on a locked row').toHaveCount(1)
-    await expect(items.first()).toHaveAccessibleName(/\(Pro\)$/)
+    const tab = tintsTab(page)
+    await expect(tab).toHaveAccessibleName('Tints (Pro)')
+    await expect(tab).toContainText('Pro')
+    await tab.click()
+    const items = tintStrip(page).getByRole('button')
+    await expect(items).toHaveCount(11)
+    await expect(items.first()).toHaveAccessibleName(/^Tint 50 \(Pro\)/)
+    await expect(page.getByRole('button', { name: 'See what Pro adds', exact: true })).toBeVisible()
 
-    // aria-disabled rows still take a press (it raises the gate); reach one by keyboard.
     await items.nth(4).focus()
     await page.keyboard.press('Enter')
     const modal = page.getByRole('dialog', { name: 'Use this tint in your gradient' })
     await expect(modal).toBeVisible()
     await expect(modal, 'the modal leads with tints').toContainText('Eleven tints')
     await expect(modal, 'and drops the unrelated bullets').not.toContainText('Unlimited saved projects')
-    await expect(menu).toBeHidden()
-    expect((await stopHex(page, 1).innerText()).trim(), 'a free account does not get the tint').toBe(before)
+    expect(await hexOf(page, 1), 'a free account does not get the tint').toBe(before)
   })
 
-  // The ramp's hexes are the Pro value. MUTATION: in StopTintMenu.jsx print
-  // t.hex in the locked row (or put it back in the aria-label); the free test goes red.
-  test('a free account\'s tint menu holds none of the real tint hexes, in text or names, and the stand-in is blurred', async ({ page }) => {
+  // The ramp's codes are the Pro value. MUTATION: in GradientTints.jsx give a free
+  // account the title or the Pro name; this goes red.
+  test('a free account\'s tint strip and pop-up hold none of the real tint codes, in text, names or markup', async ({ page }) => {
     watch(page, 'a free designer reading the locked tints')
     await signIn(page, { plan: 'free' })
     await open(page)
-    const stop = (await stopHex(page, 1).innerText()).match(/#[0-9A-F]{6}/)[0]
+    await stopSelect(page, 1).click()
+    const stop = await hexOf(page, 1)
     const real = tintRampForHex(stop, 11).map((t) => t.hex.toUpperCase())
     expect(new Set(real).size, 'POSITIVE CONTROL: eleven distinct real tints to look for').toBe(11)
 
-    await page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true }).click()
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu.getByRole('menuitem'), 'eleven tints and one See what Pro adds row').toHaveCount(12)
-
-    const read = await menu.evaluate((el) => ({
-      // The header names the stop's own colour, which is already on screen; everything under it is the ramp.
-      title: el.querySelector('.v3m-h').textContent.trim(),
-      html: [...el.children].filter((c) => !c.matches('.v3m-h')).map((c) => c.outerHTML).join('').toUpperCase(),
-      text: [...el.children].filter((c) => !c.matches('.v3m-h')).map((c) => c.textContent).join('').toUpperCase(),
-      names: [...el.querySelectorAll('[role="menuitem"]:not(.pnav-upgrade)')].map((i) => i.getAttribute('aria-label')),
-      slots: [...el.querySelectorAll('.v3m-val')].map((s) => {
-        const cs = getComputedStyle(s)
-        return { hidden: s.getAttribute('aria-hidden'), filter: cs.filter, select: cs.userSelect || cs.webkitUserSelect, text: s.textContent }
-      }),
-    }))
-    expect(read.title).toBe(`Tints of ${stop}, with Pro`)
-    for (const hex of real) {
-      // The chip paints its colour as rgb(), so its hex never reaches the markup either.
-      expect(read.html, `${hex} is in the locked menu markup`).not.toContain(hex)
-      expect(read.text, `${hex} is readable in the locked menu`).not.toContain(hex)
-      expect(read.names.join('|').toUpperCase(), `${hex} is in an accessible name`).not.toContain(hex)
+    const check = async (box, where) => {
+      const read = await box.evaluate((el) => ({ html: el.outerHTML.toUpperCase(), text: el.textContent.toUpperCase() }))
+      for (const hex of real) {
+        // The chip paints its colour as rgb(), so its code never reaches the markup either.
+        expect(read.html, `${hex} is in the locked ${where} markup`).not.toContain(hex)
+        expect(read.text, `${hex} is readable in the locked ${where}`).not.toContain(hex)
+      }
+      const names = await box.locator('.grd-tn button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+      expect(names, `eleven tints in the ${where}`).toHaveLength(11)
+      expect(names.every((n) => /^Tint \d+ \(Pro\)(, in use)?$/.test(n)), `names: ${names}`).toBe(true)
     }
-    expect(read.names.every((n) => /^Tint \d+ \(Pro\)$/.test(n)), `names: ${read.names}`).toBe(true)
-    expect(read.slots, 'a hex slot on every row').toHaveLength(11)
-    for (const s of read.slots) {
-      expect(s.hidden, 'the stand-in is hidden from a screen reader').toBe('true')
-      expect(s.filter, 'the stand-in is blurred').toMatch(/blur\(/)
-      expect(s.select, 'and cannot be selected').toBe('none')
-      expect(s.text).not.toMatch(/[0-9A-F]{6}/i)
-    }
+    await stopSelect(page, 1).click({ button: 'right' })
+    await check(tintPop(page), 'pop-up')
+    await page.keyboard.press('Escape')
+    await tintsTab(page).click()
+    await check(page.locator('.grd-paint-sec'), 'tab')
   })
 
-  test('a Pro account sees the real tint hexes in the same menu', async ({ page }) => {
+  test('a Pro account reads the real tint codes on the same strip', async ({ page }) => {
     watch(page, 'a Pro designer reading the tints')
     await signIn(page, { plan: 'pro' })
     await open(page)
-    const stop = (await stopHex(page, 1).innerText()).match(/#[0-9A-F]{6}/)[0]
-    const real = tintRampForHex(stop, 11).map((t) => t.hex.toUpperCase())
+    await stopSelect(page, 1).click()
+    const real = tintRampForHex(await hexOf(page, 1), 11)
 
-    await page.getByRole('button', { name: 'Tints of stop 1', exact: true }).click()
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu.getByRole('menuitem')).toHaveCount(11)
-    const shown = await menu.locator('.v3m-val').allInnerTexts()
-    expect(shown.map((t) => t.trim()), 'the hex column is the real ramp').toEqual(real)
-    await expect(menu.locator('.v3m-val.bl'), 'no blurred stand-in on a Pro account').toHaveCount(0)
+    await tintsTab(page).click()
+    const items = tintStrip(page).getByRole('button')
+    await expect(items).toHaveCount(11)
+    expect(await items.evaluateAll((els) => els.map((el) => el.title)), 'each tint is titled with its number and code').toEqual(real.map((t) => `${t.label}, ${t.hex.toUpperCase()}`))
+    await expect(page.getByRole('button', { name: 'See what Pro adds' }), 'no upsell on a Pro account').toHaveCount(0)
   })
 
   test('right-click on a free account also shows the locked ramp, and a press outside closes it', async ({ page }) => {
     watch(page, 'a free designer right-clicking a stop')
     await signIn(page, { plan: 'free' })
     await open(page)
-    await stopHex(page, 3).click({ button: 'right' })
-    const menu = page.getByRole('menu', { name: /^Tints of stop 3,/ })
-    await expect(menu).toBeVisible()
-    await expect(menu.getByText(/^Tints of #[0-9A-F]{6}, with Pro$/)).toBeVisible()
+    await stopSelect(page, 3).click()
+    const name = await paintsOf(page)
+    await stopSelect(page, 3).click({ button: 'right' })
+    const pop = page.getByRole('dialog', { name: `Tints of ${name}`, exact: true })
+    await expect(pop).toBeVisible()
+    await expect(pop.getByRole('button', { name: 'See what Pro adds', exact: true })).toBeVisible()
     await page.mouse.click(5, 300)
-    await expect(menu).toBeHidden()
+    await expect(pop).toBeHidden()
   })
 })
 
@@ -366,51 +351,38 @@ const ANON_MOODS = EXPLORE_MOODS.filter((m) => ANON_ROWS.some((g) => g.tags.incl
 const OPEN_HEX = new Set(ANON_ROWS.flatMap((g) => g.stops.map((st) => st.color.toUpperCase())))
 const WITHHELD_HEX = GALLERY_GRADIENTS.slice(GALLERY_TIER_LIMITS.anonymous).flatMap((g) => g.stops.map((st) => st.color.toUpperCase())).find((h) => /^#[0-9A-F]{6}$/.test(h) && !OPEN_HEX.has(h))
 
-test.describe('the Explore the library panel', () => {
-  test('it is a named region under the presets, its button opens the library and a signed-out visitor sees a chip for each mood they can open', async ({ page }) => {
+test.describe('the ways into the library under the presets', () => {
+  const moodChips = (list) => list.getByRole('link', { name: / gradients in the library$/ })
+  const cap = (m) => `${m[0].toUpperCase()}${m.slice(1)}`
+
+  test('the presets end with Browse by mood: a signed-out visitor sees a chip for each mood they can open, and All gradients opens the library', async ({ page }) => {
     watch(page, 'a designer looking for more gradients')
     await go(page, ROUTE)
     await openGradientControls(page)
-    await openPresets(page)
-    const presets = page.getByRole('region', { name: 'Start from a preset' })
-    const explore = page.getByRole('region', { name: 'Explore the library' })
-    await expect(explore).toBeVisible()
-    const above = await Promise.all([presets, explore].map((l) => l.evaluate((el) => el.getBoundingClientRect().top)))
-    expect(above[0], 'the presets sit above the Explore panel').toBeLessThan(above[1])
-
-    // One way in from the presets: the header carries no second link to the library.
-    await expect(presets.getByRole('link', { name: /Gradient Library/ })).toHaveCount(0)
-    expect(await explore.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('h2')).fontSize)), 'the panel heading is no bigger than the presets heading').toBeLessThanOrEqual(
-      await presets.evaluate((el) => parseFloat(getComputedStyle(el.querySelector('h2')).fontSize)))
+    const list = await openPresets(page)
+    const mood = list.getByRole('heading', { name: 'Browse by mood' })
+    await expect(mood).toBeVisible()
+    const tileTop = await list.locator('.grd-ps-tile').first().evaluate((el) => el.getBoundingClientRect().top)
+    expect(tileTop, 'the presets sit above the moods').toBeLessThan(await mood.evaluate((el) => el.getBoundingClientRect().top))
+    expect(await mood.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), 'the moods heading is no bigger than the presets heading').toBeLessThanOrEqual(
+      await list.getByRole('heading', { name: 'Presets' }).evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
 
     // Signed out, the library opens only its first GALLERY_TIER_LIMITS.anonymous
     // rows, so only the moods those rows carry get a chip, in the page's mood order.
     // The expected chips are read off that data, not typed.
-    const chips = explore.getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
-    await expect(chips).toHaveCount(ANON_MOODS.length)
-    await expect(chips.locator('.grd-explore-mood')).toHaveText(ANON_MOODS)
+    const chips = moodChips(list)
+    await expect(chips).toHaveText(ANON_MOODS.map(cap))
     const hrefs = await chips.evaluateAll((els) => els.map((el) => el.getAttribute('href')))
     expect(hrefs).toEqual(ANON_MOODS.map((m) => `/discover/gradients?mood=${m}`))
-    // No withheld row's colours reach the page: a stop that only a withheld row
-    // carries must not be painted.
-    const swatchStyles = (await explore.locator('.grd-explore-swatch').evaluateAll((els) => els.map((el) => el.getAttribute('style') || ''))).join(' ').toLowerCase()
-    expect(swatchStyles, 'the chips are painted').toContain('gradient')
+    // The chips are words only: no withheld row's colour reaches them.
     expect(WITHHELD_HEX, 'a withheld row carries a colour no open row has, so the next check is not vacuous').toBeTruthy()
-    expect(swatchStyles).not.toContain(WITHHELD_HEX.toLowerCase())
-    // And the other way round: every colour in the chips is a stop of a row the
-    // visitor can open (the first GALLERY_TIER_LIMITS.anonymous rows), whichever
-    // withheld row a change might reach for.
-    const toHex = (n) => Number(n).toString(16).padStart(2, '0')
-    const found = [
-      ...[...swatchStyles.matchAll(/#([0-9a-f]{6})(?![0-9a-f])/gi)].map((m) => m[1].toUpperCase()),
-      ...[...swatchStyles.matchAll(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/g)].map((m) => (toHex(m[1]) + toHex(m[2]) + toHex(m[3])).toUpperCase()),
-    ]
-    const openHexes = new Set(GALLERY_GRADIENTS.slice(0, GALLERY_TIER_LIMITS.anonymous).flatMap((g) => g.stops.map((st) => st.color.replace('#', '').toUpperCase())))
-    expect(found.length, 'the chips carry colours to check').toBeGreaterThan(0)
-    expect(found.filter((h) => !openHexes.has(h)), 'a chip colour from a row a signed-out visitor cannot open').toEqual([])
+    const markup = (await chips.evaluateAll((els) => els.map((el) => el.outerHTML).join(''))).toUpperCase()
+    expect(markup).not.toContain(WITHHELD_HEX.toUpperCase())
+    expect(markup, 'no painted swatch in a chip').not.toMatch(/GRADIENT\(|RGB\(/)
 
-    const link = explore.getByRole('link', { name: 'Browse all gradients' })
+    const link = list.getByRole('link', { name: 'Browse all gradients' })
     await expect(link).toHaveAttribute('href', '/discover/gradients')
+    await expect(link).toHaveText('All gradients')
     await link.click()
     await expect(page).toHaveURL(/\/discover\/gradients$/)
   })
@@ -441,14 +413,12 @@ test.describe('the Explore the library panel', () => {
   // exploreTaste; the chip-list check here and the chip count above go red.
   test('every chip a signed-out visitor is shown lands on a grid with gradients in it', async ({ page }) => {
     watch(page, 'a signed-out designer trying every mood chip')
-    const chipsOf = (p) => p.getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
     await go(page, ROUTE)
     await openGradientControls(page)
-    await openPresets(page)
-    const names = await chipsOf(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+    const names = await moodChips(await openPresets(page)).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
     // POSITIVE CONTROL: one chip per mood the open rows carry, so the loop below is not vacuous.
     expect(names.length).toBeGreaterThan(1)
-    expect(names).toEqual(ANON_MOODS.map((m) => `${m[0].toUpperCase()}${m.slice(1)} gradients in the library`))
+    expect(names).toEqual(ANON_MOODS.map((m) => `${cap(m)} gradients in the library`))
     for (const label of names) {
       const mood = label.split(' ')[0]
       await go(page, ROUTE)
@@ -462,37 +432,25 @@ test.describe('the Explore the library panel', () => {
   })
 
   test('a Pro account sees all six chips, and so does a free one', async ({ page }) => {
-    watch(page, 'a signed-in designer opening Explore')
+    watch(page, 'a signed-in designer browsing by mood')
     for (const plan of ['pro', 'free']) {
       await signIn(page, { plan })
       await go(page, ROUTE)
       await openGradientControls(page)
-      await openPresets(page)
-      const chips = page.getByRole('region', { name: 'Explore the library' }).getByRole('list', { name: 'Browse the library by mood' }).getByRole('link')
       // Auth and the plan resolve after the page paints, so the count settles.
-      await expect(chips, plan).toHaveCount(6)
-      await expect(chips.locator('.grd-explore-mood')).toHaveText(['warm', 'cool', 'dark', 'light', 'pastel', 'vivid'])
+      await expect(moodChips(await openPresets(page)), plan).toHaveText(['Warm', 'Cool', 'Dark', 'Light', 'Pastel', 'Vivid'])
     }
   })
 
-  test('the Browse all gradients caret follows the label', async ({ page }) => {
-    watch(page, 'a designer reading the Browse button')
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      await go(page, ROUTE)
-      await openPresets(page)
-      const cta = page.getByRole('link', { name: 'Browse all gradients' })
-      await expect(cta).toBeVisible()
-      const at = await cta.evaluate((el) => {
-        const ico = el.querySelector('.tl-btn-ico')
-        const label = el.querySelector('.tl-btn-label')
-        if (!ico || !label) return null
-        return { labelRight: label.getBoundingClientRect().right, iconLeft: ico.getBoundingClientRect().left }
-      })
-      // POSITIVE CONTROL: both the icon and the label text were found.
-      expect(at, `${width}px: icon and label found`).not.toBeNull()
-      expect(at.iconLeft, `${width}px: the caret sits right of the label`).toBeGreaterThanOrEqual(at.labelRight - 0.5)
-    }
+  for (const width of [390, 1440]) test(`at ${width}px All gradients is on screen with its words whole`, async ({ page }) => {
+    watch(page, 'a designer reading the Browse link')
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, ROUTE)
+    await openPresets(page)
+    const link = page.getByRole('link', { name: 'Browse all gradients' })
+    await expect(link).toBeInViewport({ ratio: 1 })
+    await expect(link).toHaveText('All gradients')
+    expect(await link.evaluate((el) => el.scrollWidth - el.clientWidth), 'the words are cut').toBeLessThanOrEqual(0)
   })
 })
 
@@ -511,7 +469,7 @@ test.describe('the generator layout', () => {
     '#2556D1', '#1B41A3', '#142F78', '#0D1E4F', '#071230',
   ]
   for (const width of [390, 768, 1440]) {
-    test(`at ${width}px thirteen palette colours show eight chips and "+5 more", the eleven shades stay inside the panel, and the page does not scroll sideways`, async ({ page }) => {
+    test(`at ${width}px thirteen palette colours show nine chips and "+4", the eleven shades stay inside the panel, and the page does not scroll sideways`, async ({ page }) => {
       watch(page, 'a designer with a full palette')
       await page.addInitScript(([colors, scale]) => {
         localStorage.setItem('vs-current-design', JSON.stringify({
@@ -522,21 +480,20 @@ test.describe('the generator layout', () => {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
       await openGradientControls(page)
-      const paint = page.locator('.grd-paint')
-      await expect(paint.locator('.grd-chips:not(.grd-chips--shades) .grd-chip'), 'nine slots: eight palette chips and the +N link').toHaveCount(8)
-      await expect(paint.locator('.grd-chips--shades .grd-chip'), 'eleven shades').toHaveCount(11)
-      // On a fine pointer the count is visible, with its word: "+5 more", not a bare "+5".
-      const more = paint.getByRole('link', { name: /^\+5 .*colours in Palette$/ })
+      const paint = page.locator('.grd-paint-sec')
+      await expect(paint.locator('[aria-label="Palette colours"] .grd-chip'), 'ten slots: nine palette chips and the +N link').toHaveCount(9)
+      await expect(paint.locator('.grd-shades .grd-chip'), 'eleven shades').toHaveCount(11)
+      const more = paint.getByRole('link', { name: '+4 more colours in Palette' })
       await expect(more).toBeVisible()
       await expect(more).toHaveAttribute('href', '/create/palette')
-      await expect(more).toContainText('+5 more')
+      await expect(more).toContainText('+4')
       const geo = await page.evaluate(() => {
-        const panel = document.querySelector('.grd-paint').getBoundingClientRect()
+        const panel = document.querySelector('.grd-paint-sec').getBoundingClientRect()
         const mark = (el, kind) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: Math.round(r.top), kind } }
         const all = [
-          ...[...document.querySelectorAll('.grd-paint .grd-chips:not(.grd-chips--shades) .grd-chip')].map((el) => mark(el, 'palette')),
-          ...[...document.querySelectorAll('.grd-paint .grd-chips-more')].map((el) => mark(el, 'palette')),
-          ...[...document.querySelectorAll('.grd-paint .grd-chips--shades .grd-chip')].map((el) => mark(el, 'shade')),
+          ...[...document.querySelectorAll('.grd-paint-sec [aria-label="Palette colours"] .grd-chip')].map((el) => mark(el, 'palette')),
+          ...[...document.querySelectorAll('.grd-paint-sec .grd-chips-more')].map((el) => mark(el, 'palette')),
+          ...[...document.querySelectorAll('.grd-paint-sec .grd-shades .grd-chip')].map((el) => mark(el, 'shade')),
         ]
         const rowsOf = (list) => {
           const rows = new Map()
@@ -550,47 +507,49 @@ test.describe('the generator layout', () => {
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }
       })
-      expect(geo.outside, `${width}px: chips outside the palette row`).toBe(0)
+      if (width >= 768) expect(geo.outside, `${width}px: chips outside the palette row`).toBe(0)
+      else {
+        // The phone's sheet keeps each set on one line that slides sideways, so the +N link is reached by sliding.
+        expect(geo.paletteRows, 'one line of colours').toEqual([10])
+        expect(geo.shadeRows, 'one line of shades').toEqual([11])
+        await more.scrollIntoViewIfNeeded()
+        await expect(more).toBeInViewport({ ratio: 1 })
+      }
       expect(geo.overflow, `${width}px: no sideways scroll`).toBeLessThanOrEqual(0)
-      // Hand-checked from the design (7.2): 304px of chips, 28px chips with a 6px gap fit
-      // nine to a row (9 x 28 + 8 x 6 = 300), so eight chips and the link make one row;
-      // the 24px shade chips with a 3px gap fit all eleven on one row (294 of 304).
+      // The drawing: a ten-column grid for the colours, and the eleven shades on one row.
       if (width === 1440) {
-        expect(geo.paletteRows, 'palette slots per row').toEqual([9])
+        expect(geo.paletteRows, 'palette slots per row').toEqual([10])
         expect(geo.shadeRows, 'shade chips per row').toEqual([11])
       }
     })
   }
 
-  // MUTATION: delete the `@media (min-width: 901px)` block in gradient.css that
-  // grows the preview; the code box floats above a blank block and the gap is
+  // MUTATION: in gradient-panel.css stop the code box growing; the gap under it is
   // well over 48px.
-  test('at 1440 nothing sits under the code box: the presets are in their dialog, not on the page', async ({ page }) => {
+  test('at 1440 nothing sits under the code box: the presets are not on the page until asked for', async ({ page }) => {
     watch(page, 'a designer looking below the code')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, ROUTE)
     await openGradientControls(page)
     await expect(page.locator('.grd-code')).toBeVisible()
-    await expect(page.locator('.grd-presets'), 'closed, the presets are not in the page').toHaveCount(0)
+    await expect(page.getByRole('group', { name: 'Presets', exact: true }), 'closed, the presets are not in the page').toHaveCount(0)
     const below = await page.evaluate(() => document.documentElement.scrollHeight - document.querySelector('.grd-code').getBoundingClientRect().bottom - scrollY)
     expect(below, 'px of page left under the code box').toBeLessThan(48)
   })
 })
 
 test.describe('the live position over a dragged stop', () => {
-  // 12px type on a 3px-padded scrim sits above the handle, whole, and on screen,
-  // for the middle stop and for the two at the ends of the rail.
+  // While a stop is dragged, the label on the picture (a bubble on a phone) reads its colour and position,
+  // whole and on screen, for the middle stop and for the two at the ends of the rail.
   for (const width of [390, 1440]) test(`at ${width}px the position label is readable and clear of the handle while a stop is dragged`, async ({ page }) => {
     watch(page, 'a designer dragging a stop')
     await page.setViewportSize({ width, height: 900 })
     await go(page, ROUTE)
-    // The rail is inert behind the open Controls sheet, so the sheet stays closed for the drag.
+    // The rail is inert behind an open phone sheet, so none is opened for the drag.
     for (const [n, toPct] of [[2, 40], [1, 0], [3, 100]]) {
-      const handle = page.getByRole('button', { name: new RegExp(`^Gradient stop ${n} at`) })
+      const handle = page.locator('.grd-rail .grd-handle').nth(n - 1)
       const rail = page.locator('.grd-rail')
       await expect(handle).toBeVisible()
-      // The stops row can sit below the fold at 1440x900; a press aimed at an
-      // off-screen box lands on nothing. Scroll it in, then read the boxes.
       await handle.scrollIntoViewIfNeeded()
       const hb = await handle.boundingBox()
       const rb = await rail.boundingBox()
@@ -598,17 +557,16 @@ test.describe('the live position over a dragged stop', () => {
       await page.mouse.down()
       await page.mouse.move(rb.x + (rb.width * toPct) / 100, hb.y + hb.height / 2, { steps: 6 })
       await expect(handle, `stop ${n} is being dragged`).toHaveClass(/is-dragging/)
-      const val = handle.locator('.grd-handle-val')
-      await expect(val).toHaveCSS('visibility', 'visible')
-      await expect.poll(() => val.evaluate((el) => getComputedStyle(el).opacity)).toBe('1')
+      const val = page.locator('.grd-bubble, .grd-tag .grd-stag')
+      await expect(val).toBeVisible()
+      await expect(val, `stop ${n}: it reads the live position`).toHaveText(new RegExp(`^#[0-9A-F]{6}${toPct}%$`))
       const m = await val.evaluate((el) => {
         const r = el.getBoundingClientRect()
-        const h = el.parentElement.getBoundingClientRect()
-        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, handleTop: h.top, font: parseFloat(getComputedStyle(el).fontSize), clipped: el.scrollWidth > el.clientWidth, text: el.textContent, vw: innerWidth }
+        return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, font: parseFloat(getComputedStyle(el).fontSize), clipped: el.scrollWidth > el.clientWidth, vw: innerWidth }
       })
-      expect(m.font, `stop ${n}: the label is 12px`).toBe(12)
-      expect(m.text, `stop ${n}: it reads the live position`).toBe(`${toPct}%`)
-      expect(m.bottom, `stop ${n}: the label ends above the handle`).toBeLessThanOrEqual(m.handleTop)
+      const h = await handle.boundingBox()
+      expect(m.font, `stop ${n}: the label is at least 12px`).toBeGreaterThanOrEqual(12)
+      expect(m.bottom, `stop ${n}: the label ends above the handle`).toBeLessThanOrEqual(h.y)
       expect(m.top, `stop ${n}: the label is on screen`).toBeGreaterThanOrEqual(0)
       expect(m.left, `stop ${n}: inside the left edge`).toBeGreaterThanOrEqual(0)
       expect(m.right, `stop ${n}: inside the right edge`).toBeLessThanOrEqual(m.vw)
@@ -773,65 +731,56 @@ test.describe('the library when the signed-out cap empties a mood', () => {
 })
 
 test.describe('the presets', () => {
+  const tilesOf = (list) => list.locator('.grd-ps-tile')
+
   test('there are exactly 12, and a preset switches the interpolation to OKLCH even after sRGB was chosen', async ({ page }) => {
     watch(page, 'a designer picking a preset')
     await go(page, ROUTE)
     await openGradientControls(page)
-    await openPresets(page)
-    const tiles = page.locator('.grd-preset')
-    const count = await tiles.count()
-    expect(count, 'twelve fills 6x2, 4x3 and 2x6 with no short row').toBe(12)
+    await expect(tilesOf(await openPresets(page)), 'twelve fills 6x2 and 4x3 with no short row').toHaveCount(12)
     await page.keyboard.press('Escape')
 
-    const oklch = page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })
-    const srgb = page.getByRole('button', { name: 'Standard (sRGB)', exact: true })
-    await srgb.click()
+    const blend = page.getByRole('button', { name: /^Colour blend/ })
+    await chooseMenuOption(page, blend, 'srgb')
     await expect(codeOf(page)).not.toContainText('in oklch')
-    await expect(srgb).toHaveAttribute('aria-pressed', 'true')
+    await expect(blend).toContainText('Standard')
 
-    await openPresets(page)
-    const rose = page.getByRole('button', { name: /^Rose Quartz/ })
+    const rose = (await openPresets(page)).getByRole('button', { name: /^Rose Quartz/ })
     await rose.click()
-    await openPresets(page)
-    await expect(rose).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press('Escape')
-    await expect(oklch).toHaveAttribute('aria-pressed', 'true')
+    await expect(rose, 'a pick leaves the list open').toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(blend).toContainText('Perceived')
     await expect(codeOf(page)).toContainText('in oklch')
-    await expect(stopHex(page, 1)).toContainText('#FFE3EC')
+    expect(await hexOf(page, 1)).toBe('#FFE3EC')
     expect(await cssAngle(page), 'the preset brings its own angle').toBe(135)
   })
 
-  // MUTATION: set the 1200px column count in gradient.css to 5; this goes red at
-  // 1440 and 1280 (and the 1440 rail test in spec 36 does too). Set
-  // .grd-preset-meta back to 10.5px; the text-size check goes red.
-  test('the grid is 2 columns by 6 rows, 4 by 3, then 6 by 2, and no preset name is cut short', async ({ page }) => {
+  // MUTATION: change a column count in gradient-drill.css, or let a name be cut; this goes red.
+  test('the list is one sideways strip on a phone, 4 by 3 on a tablet and 2 by 6 on a computer, and no preset name is cut short', async ({ page }) => {
     watch(page, 'a designer at three widths')
-    const shape = () => page.locator('.grd-preset-grid .grd-preset').evaluateAll((els) => {
-      const rows = new Set(els.map((el) => Math.round(el.getBoundingClientRect().top)))
-      const names = els.map((el) => el.querySelector('.grd-preset-name'))
-      return {
-        count: els.length,
-        rows: rows.size,
-        cols: els.length / rows.size,
-        cut: names.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent),
-      }
-    })
-    for (const [width, cols, rows] of [[390, 2, 6], [768, 4, 3], [1200, 6, 2], [1280, 6, 2], [1440, 6, 2]]) {
+    for (const [width, cols, rows] of [[390, 12, 1], [768, 4, 3], [1099, 4, 3], [1100, 2, 6], [1440, 2, 6]]) {
       await page.setViewportSize({ width, height: 900 })
       await go(page, ROUTE)
-      await openPresets(page)
-      const s = await shape()
+      const s = await tilesOf(await openPresets(page)).evaluateAll((els) => {
+        const tops = new Set(els.map((el) => Math.round(el.getBoundingClientRect().top)))
+        const names = els.map((el) => el.querySelector('.grd-ps-name'))
+        return { count: els.length, rows: tops.size, cols: els.length / tops.size, cut: names.filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent) }
+      })
       expect(s, `${width}px`).toMatchObject({ count: 12, cols, rows, cut: [] })
+      // Close the list and let its Back step come off first: a load in the same moment is cancelled by it.
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.grd-ps')).toHaveCount(0)
+      await page.waitForFunction(() => !(window.history.state?.__overlays || []).length)
     }
   })
 
-  test('no text in the presets or the Explore panel is under 12px', async ({ page }) => {
+  test('no text in the presets or the mood links is under 12px', async ({ page }) => {
     watch(page, 'a designer reading the small print')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, ROUTE)
     await openGradientControls(page)
     await openPresets(page)
-    const small = await page.locator('.grd-preset, .grd-explore').evaluateAll((roots) => {
+    const small = await page.locator('.grd-ps').evaluateAll((roots) => {
       const out = []
       for (const root of roots) {
         for (const el of [root, ...root.querySelectorAll('*')]) {
@@ -842,6 +791,7 @@ test.describe('the presets', () => {
       }
       return out
     })
+    await expect(page.locator('.grd-ps'), 'POSITIVE CONTROL: the list was read').toHaveCount(1)
     expect(small).toEqual([])
   })
 
@@ -851,7 +801,9 @@ test.describe('the presets', () => {
     await openGradientControls(page)
     await openPresets(page)
     await page.getByRole('button', { name: /^Lilac Halo/ }).click()
+    await page.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(codeOf(page)).toContainText('radial-gradient(in oklch')
+    await expect(page.getByRole('button', { name: /^Colour blend/ }), 'POSITIVE CONTROL: the shape controls are back').toBeVisible()
     await expect(wheelOf(page)).toHaveCount(0)
   })
 })
@@ -859,64 +811,58 @@ test.describe('the presets', () => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
-  test('the wheel, angle field, stop swatches, Tints button and Explore button are all 44px, and the page does not scroll sideways', async ({ page }) => {
+  test('the angle scale and field, stop swatches, Tints tab and All gradients are all 44px, and the page does not scroll sideways', async ({ page }) => {
     watch(page, 'a designer on a phone')
     await signIn(page, { plan: 'pro' })
-    await open(page)
+    await go(page, ROUTE)
+    await openGeometry(page)
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context must present a coarse pointer').toBe(true)
+    await expect(wheelOf(page), 'a phone has the scale, not the wheel').toHaveCount(0)
 
-    const measure = (sels) => page.evaluate((list) => {
-      const size = (sel) => [...document.querySelectorAll(sel)].map((el) => {
-        const b = el.getBoundingClientRect()
-        return { sel, w: Math.round(b.width), h: Math.round(b.height), font: parseFloat(getComputedStyle(el).fontSize) }
-      })
-      return list.flatMap(size)
-    }, sels)
-    // The Controls sheet and the Presets dialog are not both reachable: read the sheet's targets, then close it for the dialog's.
-    // The angle bar is open and the sheet closed after open(); the swatches and the Tints button are in the sheet.
+    const field = fieldOf(page)
+    await expect(field).toHaveValue(String(FIRST_ANGLE))
+    // The angle's box is its label: a press anywhere on it goes into the field.
+    for (const [name, target] of [['angle scale', page.locator('.grd-scale')], ['angle field', page.locator('.grd-angle-num')]]) {
+      const [w, h] = await pressableSize(target)
+      expect(Math.min(w, h), `${name} ${w}x${h}`).toBeGreaterThanOrEqual(44)
+    }
+    expect(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), 'iOS zooms a field under 16px').toBeGreaterThanOrEqual(16)
+
+    await closeGradientControls(page)
     await openGradientControls(page)
-    const inSheet = await measure(['.grd-wheel', '.grd-angle-input', '.grd-stop-swatch', '.grd-tints-btn'])
+    const swatches = page.locator('.grd-st .grd-sw')
+    await expect(swatches).toHaveCount(3)
+    for (const target of [...await swatches.all(), tintsTab(page)]) {
+      const [w, h] = await pressableSize(target)
+      expect(Math.min(w, h), `${await target.getAttribute('aria-label') || 'Tints'} ${w}x${h}`).toBeGreaterThanOrEqual(44)
+    }
+
     await closeGradientControls(page)
     await openPresets(page)
-    const sizes = [...inSheet, ...(await measure(['.grd-explore-cta']))]
-    // POSITIVE CONTROL: every kind of target was found (3 stop swatches).
-    for (const sel of ['.grd-wheel', '.grd-angle-input', '.grd-tints-btn', '.grd-explore-cta']) {
-      expect(sizes.filter((s) => s.sel === sel).length, `${sel} found`).toBe(1)
-    }
-    expect(sizes.filter((s) => s.sel === '.grd-stop-swatch').length).toBe(3)
-    expect(sizes.filter((s) => s.w < 44 || s.h < 44), 'targets under 44px').toEqual([])
-    expect(sizes.find((s) => s.sel === '.grd-angle-input').font, 'iOS zooms a field under 16px').toBeGreaterThanOrEqual(16)
+    const [w, h] = await pressableSize(page.getByRole('link', { name: 'Browse all gradients' }))
+    expect(Math.min(w, h), `All gradients ${w}x${h}`).toBeGreaterThanOrEqual(44)
 
     const overflow = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }))
     expect(overflow.scroll, 'no horizontal overflow at 390').toBeLessThanOrEqual(overflow.client)
   })
 
-  test('the tints menu fits the screen, its rows are 44px, and the page still does not scroll sideways', async ({ page }) => {
+  test('the tints strip fits the screen, its tints are 48 high, and the page still does not scroll sideways', async ({ page }) => {
     watch(page, 'a designer opening tints on a phone')
     await signIn(page, { plan: 'pro' })
-    await open(page)
+    await go(page, ROUTE)
     await openGradientControls(page)
-    await page.getByRole('button', { name: 'Tints of stop 1', exact: true }).tap()
-    const menu = page.getByRole('menu', { name: /^Tints of stop 1,/ })
-    await expect(menu).toBeVisible()
-    // Measured straight away, with the entrance animation still running: the menu
-    // fades in but never scales, so a 44px row reads 44px from the first frame.
+    await tintsTab(page).tap()
+    await expect(tintStrip(page).getByRole('button')).toHaveCount(11)
 
-    const read = await page.evaluate(() => {
-      const m = document.querySelector('.v3m--tints')
-      const b = m.getBoundingClientRect()
-      return {
-        left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom),
-        vw: innerWidth, vh: innerHeight,
-        short: [...m.querySelectorAll('[role="menuitem"]')].map((i) => Math.round(i.getBoundingClientRect().height)).filter((h) => h < 44),
-        scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth,
-      }
+    await expect.poll(() => tintStrip(page).getByRole('button').evaluateAll((els) => [...new Set(els.map((el) => Math.round(el.getBoundingClientRect().height)))])).toEqual([48])
+    const read = await tintStrip(page).evaluate((el) => {
+      const b = el.getBoundingClientRect()
+      return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, vw: innerWidth, vh: innerHeight, scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }
     })
     expect(read.left, 'inside the left edge').toBeGreaterThanOrEqual(0)
     expect(read.right, 'inside the right edge').toBeLessThanOrEqual(read.vw)
     expect(read.top).toBeGreaterThanOrEqual(0)
     expect(read.bottom, 'inside the bottom edge').toBeLessThanOrEqual(read.vh)
-    expect(read.short, 'menu rows under 44px').toEqual([])
     expect(read.scroll).toBeLessThanOrEqual(read.client)
   })
 })
@@ -933,7 +879,8 @@ test.describe('one starting gradient, one focus ring', () => {
     await wheelOf(page).focus()
     await page.keyboard.press('Shift+ArrowRight')
     await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE + 15))
-    await page.getByRole('button', { name: 'Reset', exact: true }).click()
+    await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'More', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Reset to the start' }).click()
     await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE))
     expect(await codeOf(page).innerText(), 'Reset matches the first visit').toBe(first)
   })
@@ -1023,31 +970,25 @@ test.describe('a saved gradient keeps its angle', () => {
   })
 })
 
-// At 360px and under the word "Tints" goes so the hex field keeps its width, and the
-// Pro cue stays visible: a free account sees "Pro" on the button, not only in its
-// aria-label. MUTATION: hide `.grd-pro-tag` again in the `max-width: 360px` block of
-// gradient.css and the free tests go red; show `.grd-tints-label` and the label test does.
+// At 360px and under the tab keeps its Pro cue on screen for a free account, not only
+// in its accessible name. MUTATION: hide `.grd-pro` under 360 and the free tests go red.
 for (const [width, touch] of [[360, true], [320, true], [360, false], [320, false]]) {
   test.describe(`Tints at ${width}px${touch ? ' on a finger' : ''}`, () => {
     test.use({ viewport: { width, height: 844 }, hasTouch: touch, isMobile: touch })
 
-    test('a free account sees the word Pro on the button, and not the word Tints', async ({ page }) => {
+    test('a free account sees the word Pro on the Tints tab', async ({ page }) => {
       watch(page, `a free designer at ${width}px`)
       await signIn(page, { plan: 'free' })
       await go(page, ROUTE)
       await openGradientControls(page)
-      const button = page.getByRole('button', { name: 'Tints of stop 1 (Pro)', exact: true })
-      await expect(button).toBeVisible()
-      // innerText leaves out what is display:none, so this is the text a person can read.
-      await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('Pro')
-      await expect(button.locator('.grd-tints-label')).toBeHidden()
-      // It fits: inside the screen, clear of the hex field, and 44px on a finger.
-      const [b, hex] = await Promise.all([button.boundingBox(), page.getByRole('textbox', { name: 'Stop 1 hex' }).boundingBox()])
-      expect(b.x + b.width, 'the button runs past the screen').toBeLessThanOrEqual(width)
-      expect(hex.x + hex.width, 'the hex field runs under the button').toBeLessThanOrEqual(b.x + 0.5)
+      const tab = page.getByRole('button', { name: 'Tints (Pro)', exact: true })
+      await expect(tab).toBeInViewport({ ratio: 1 })
+      await expect(tab.locator('.grd-pro')).toBeVisible()
+      await expect.poll(() => tab.evaluate((el) => el.innerText.replace(/\s+/g, ' ').trim())).toMatch(/^Tints ?Pro$/i)
       if (touch) {
-        expect(b.height, 'button height').toBeGreaterThanOrEqual(44)
-        expect(b.width, 'button width').toBeGreaterThanOrEqual(44)
+        const [w, h] = await pressableSize(tab)
+        expect(h, 'tab height').toBeGreaterThanOrEqual(44)
+        expect(w, 'tab width').toBeGreaterThanOrEqual(44)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways').toBeLessThanOrEqual(width)
     })
@@ -1057,9 +998,9 @@ for (const [width, touch] of [[360, true], [320, true], [360, false], [320, fals
       await signIn(page, { plan: 'pro' })
       await go(page, ROUTE)
       await openGradientControls(page)
-      const button = page.getByRole('button', { name: 'Tints of stop 1', exact: true })
-      await expect(button).toBeVisible()
-      await expect.poll(() => button.evaluate((el) => el.innerText.trim())).toBe('')
+      const tab = page.getByRole('button', { name: 'Tints', exact: true })
+      await expect(tab).toBeVisible()
+      await expect.poll(() => tab.evaluate((el) => el.innerText.trim())).toBe('Tints')
     })
   })
 }

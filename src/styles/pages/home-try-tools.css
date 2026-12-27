@@ -1,0 +1,130 @@
+/* The four working tools of the homepage, drawn like the full tools: the work runs edge to edge, the
+   choices sit in a soft track with the chosen one raised, and the sliders show the colours they lead to.
+   Loaded after home-try.css, which holds the frames, the states and the touch sizes. */
+
+.ht .ht-fr { padding: 0; }
+.ht .ht-tool { margin: 0; }
+.ht { --track: rgba(var(--ink), .07); --raised: var(--hm-frame); --lift: 0 0 0 1px rgba(var(--ink), .05), 0 1px 3px rgba(0, 0, 0, .12); }
+[data-theme="dark"] .ht { --track: rgba(var(--ink), .08); --raised: rgba(var(--ink), .18); --lift: none; }
+
+/* ── the controls ── */
+.ht .ht-tb { box-sizing: border-box; height: 60px; padding: 0 16px; }
+.ht .ht-tb .ht-seg { align-self: center; }
+.ht .ht-btn, .ht .ht-go, .ht .ht-msel { font-size: 14px; }
+.ht .ht-stroke { flex: none; width: 16px; height: 16px; margin-right: 8px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ht .ht-seg, .ht .ht-tabs { height: 40px; padding: 3px; border: 0; background: var(--track); }
+.ht .ht-seg button, .ht .ht-tabs button { height: 34px; font-size: 14px; }
+.ht .ht-seg button[aria-checked="true"]:not(:disabled), .ht .ht-tabs button[aria-selected="true"] { background: var(--raised); box-shadow: var(--lift); color: var(--hm-ink); }
+.ht .ht-input { height: 40px; background: var(--track); border-color: transparent; }
+.ht .ht-input:focus { background: transparent; border-color: rgba(var(--ink), .5); }
+.ht .ht-tb .ht-field svg { top: 12px; }
+.ht .ht-step { height: 40px; background: var(--track); }
+.ht .ht-step button { height: 40px; }
+.ht .ht-msel { border-color: transparent; padding-left: 12px; }
+.ht .ht-msel .tl-select-k, .ht .ht-msel .tl-select-v { font-size: 14px; }
+.ht .ht-ft { height: 60px; margin: 0; padding: 0 16px; border-top: 1px solid var(--hair); }
+.ht .ht-go { height: 40px; padding: 0 14px 0 18px; }
+@media (pointer: coarse) {
+  .ht .ht-seg, .ht .ht-tabs { height: 44px; padding: 2px; }
+  .ht .ht-seg button, .ht .ht-tabs button { height: 40px; }
+  .ht .ht-input, .ht .ht-step, .ht .ht-step button, .ht .ht-go { height: 44px; }
+  .ht .ht-tb .ht-field svg { top: 14px; }
+}
+
+/* ── Palette: the five colours fill the screen ── */
+.ht .ht-pal-tb { justify-content: space-between; }
+.ht .ht-pal-cols { margin: 0; border-radius: 0; border-top: 1px solid var(--hair); }
+/* The colour runs the whole height under the lower half, so no seam shows where they meet. */
+.ht .ht-pal-gr--t { height: 100%; }
+.ht .ht-pal-col { align-items: stretch; padding: 0; text-align: left; }
+.ht .ht-lock { margin: 8px 0 0 6px; }
+.ht .ht-lk { opacity: 1; }
+.ht .ht-lk svg { width: 17px; height: 17px; }
+.ht .ht-pal-bot { align-items: flex-start; padding: 0 8px 14px 14px; }
+.ht .ht-pal-role { margin: 0; font-size: 13px; font-weight: 600; }
+.ht .ht-pal-hex { height: 32px; margin: 0; padding: 4px 0; font-family: var(--hm-font); font-size: 22px; font-weight: 500; line-height: 24px; letter-spacing: -.02em; }
+.ht .ht-pal-swap > span { justify-self: start; }
+.ht .ht-pal-nm { display: block; min-height: 0; margin: 0; font-size: 13px; font-weight: 400; line-height: 18px; white-space: nowrap; text-overflow: ellipsis; }
+.ht-pal-cr { font-size: 13px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ht .ht-pal-ramp { flex: none; gap: 0; width: 100%; height: 36px; }
+.ht .ht-pal-ramp i { flex: 1; width: auto; height: 36px; border-radius: 0; }
+.ht .ht-pal-ramp i[data-own] { box-shadow: inset 0 0 0 2px currentColor; }
+
+/* The sliders' tracks are the colours each end leads to; the thumb is the first colour as it stands. */
+.ht .ht-adj { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 20px; margin: 0; padding: 16px 16px 12px; }
+.ht .ht-adj-l { height: 18px; margin: 0; line-height: 18px; color: var(--hm-ink); }
+.ht .ht-adj-l .ht-val { font-family: var(--hm-font); font-size: 13px; color: inherit; }
+.ht .ht-rng::-webkit-slider-runnable-track { height: 12px; background: var(--track-c, rgba(var(--ink), .14)); }
+.ht .ht-rng::-moz-range-track { height: 12px; background: var(--track-c, rgba(var(--ink), .14)); }
+.ht .ht-rng::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -5px; border: 3px solid #fff; background: var(--thumb, var(--hm-ink)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .3); }
+.ht .ht-rng::-moz-range-thumb { box-sizing: border-box; width: 22px; height: 22px; border: 3px solid #fff; background: var(--thumb, var(--hm-ink)); box-shadow: 0 0 0 1px rgba(0, 0, 0, .16), 0 1px 4px rgba(0, 0, 0, .3); }
+@container (max-width: 599px) {
+  .ht .ht-pal-bot { padding-inline: 9px 4px; }
+  .ht-pal-cr span { display: none; }
+  .ht .ht-lock { margin-left: 2px; }
+  .ht .ht-pal-hex { font-size: 17px; }
+  .ht .ht-pal-role, .ht .ht-pal-nm, .ht-pal-cr { font-size: 12px; }
+  .ht .ht-adj { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+}
+
+/* ── Icon Library: a loose grid, and the picked icon on its drawing grid ── */
+.ht .ht-ic { margin: 0; gap: 0; }
+.ht .ht-ic-res { padding: 4px 8px 0 12px; }
+.ht .ht-ic-grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); grid-template-rows: repeat(8, 56px); gap: 0; height: 448px; }
+.ht .ht-ic-t { height: 56px; border-radius: 14px; color: var(--hm-ink); }
+.ht .ht-ic-t[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--hm-ink); }
+.ht .ht-ic-g { width: 26px; height: 26px; }
+.ht .ht-ic-pv { width: 42%; max-width: 296px; padding: 0 16px 16px 0; }
+.ht .ht-ic-stage { position: relative; width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; overflow: hidden; }
+.ht .ht-ic-stage::before {
+  content: ""; position: absolute; inset: 14%; border-radius: 6px; opacity: .12; border: 1px solid #808080;
+  background: repeating-linear-gradient(90deg, #808080 0 1px, transparent 1px calc(100% / 12)), repeating-linear-gradient(#808080 0 1px, transparent 1px calc(100% / 12));
+}
+.ht .ht-ic-big { position: relative; width: 60%; height: 60%; }
+.ht .ht-ic-name { margin-top: 16px; font-size: 20px; line-height: 26px; letter-spacing: -.01em; }
+.ht .ht-ic-cols { margin-top: 14px; }
+.ht .ht-ic-sw { margin-top: 12px; }
+.ht .ht-icn .ht-msg, .ht .ht-icn .ht-ic-res > .ht-btn { margin: 12px 0 8px 4px; }
+
+/* ── Font Gallery: the faces themselves, large ── */
+.ht .ht-fn-cat { margin: 0; padding: 0 16px; }
+.ht .ht-fn-list { margin: 8px 0 0; padding: 0 16px 48px; }
+.ht .ht-fn-top { position: relative; }
+.ht-fn-tell { position: absolute; right: 8px; top: 50%; display: flex; gap: 0; font-size: 18px; line-height: 24px; transform: translateY(-50%); }
+.ht-fn-tell i { width: 20px; font-style: normal; text-align: center; }
+.ht .ht-fn-row[data-load="true"] .ht-fn-tell { display: none; }
+/* The letters stand where the words leave room for them. */
+@container (min-width: 736px) { .ht .ht-fn-row .ht-fn-spec { max-width: calc(100% - 192px); } }
+@container (max-width: 735px) { .ht-fn-tell { display: none; } }
+.ht .ht-fn-pick { background: var(--track); }
+.ht .ht-fn-pick[aria-pressed="true"] { background: var(--hm-ink); box-shadow: none; color: var(--hm-on-fill); }
+.ht .ht-fn-tray { margin: 0; height: 56px; padding: 0 16px; }
+.ht .ht-fn-cmp { margin-top: 20px; padding: 0 16px; }
+
+/* ── File Converter: the photo leads, the saving is measured ── */
+.ht .ht-tabs { margin: 10px 16px; }
+.ht .ht-cv-card { display: flex; flex-direction: column; gap: 0; }
+.ht .ht-cv-thumb { flex: 1 1 0; border-radius: 0; }
+.ht .ht-cv-thumb .ht-cv-photo { border-radius: 0; outline: 0; object-position: center 24%; }
+.ht .ht-cv-info { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; column-gap: 24px; padding: 16px 16px 0; }
+.ht .ht-cv-res { grid-column: 1; grid-row: 1 / 4; margin: 0; }
+.ht .ht-cv-name, .ht .ht-cv-meta { grid-column: 2; max-width: 240px; text-align: right; }
+.ht .ht-cv-pick { grid-column: 2; margin: 10px 0 0; justify-self: end; align-self: start; }
+.ht .ht-cv-priv { grid-column: 1 / -1; margin-top: 6px; }
+.ht-cv-bars { display: grid; gap: 4px; max-width: 280px; margin: 8px 0; }
+.ht-cv-bars i { display: block; height: 6px; border-radius: 3px; background: rgba(var(--ink), .18); }
+.ht-cv-bars i + i { background: var(--hm-ink); transform: scaleX(var(--w)); transform-origin: 0 0; transition: transform 300ms var(--ease); border-radius: 0 3px 3px 0; }
+.ht .ht-cv-set { display: grid; grid-template-columns: 4fr 4.2fr 5fr; gap: 12px; margin: 0; padding: 14px 16px 16px; }
+.ht .ht-cv-row { position: relative; height: auto; flex-direction: column; align-items: stretch; gap: 6px; }
+.ht .ht-cv-lbl { width: auto; color: var(--hm-ink); }
+.ht .ht-cv-row .ht-cv-seg { align-self: stretch; width: auto; max-width: none; grid-auto-columns: auto; justify-content: stretch; }
+.ht .ht-cv-row .ht-seg button { padding: 0 6px; }
+.ht .ht-cv-qn { position: absolute; right: 0; top: 0; }
+.ht .ht-cv-scr { padding: 0 16px; }
+@container (max-width: 599px) {
+  .ht .ht-cv-set { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding-block: 10px 12px; }
+  .ht .ht-cv-row:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+  .ht .ht-cv-row:last-child:nth-child(odd) .ht-seg { flex: 1; }
+}
+html[data-reduced-motion="true"] .ht-cv-bars i { transition: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .ht-cv-bars i { transition: none; } }

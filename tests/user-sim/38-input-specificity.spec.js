@@ -23,7 +23,7 @@
 // adds a new bare `input[type=...]` rule beside it, these fail. The source-side
 // guard against that is tests/unit/input-specificity.test.js.
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, openGradientControls } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 
 // The product's mono face, by name, because this asserts the COMPUTED stack and
 // a computed value cannot be compared to `var(--mono)`. Geist Mono since the
@@ -42,10 +42,10 @@ const FIELDS = [
     wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px' },
   },
   {
-    route: '/create/tint', sel: '.tt-hex-input', name: 'tint tool hex field',
-    // The source row's field on the rebuilt screen: 0 10px, 12px.
-    want: { fontFamily: MONO, padding: '0px 10px', fontSize: '12px' },
-    wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px', fontSize: '13px' },
+    route: '/create/tint', sel: '.tn .tn-entry input', name: 'tint tool hex field',
+    // Your colour's field sits bare on its step: no padding and no radius.
+    want: { fontFamily: MONO, padding: '0px', borderRadius: '0px' },
+    wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px', borderRadius: '12px' },
   },
   // Not listed: 'palette builder hex field'. The drawn palette toolbar
   // has no seed text field (D:949-957): the seed is a chip that opens the
@@ -70,19 +70,10 @@ const FIELDS = [
     // what this spec must prove about it is unchanged in kind — that the class
     // wins over `input[type="text"]` — and changed in value.
     route: '/create/gradient', sel: '.grd-hex', name: 'gradient stop hex field',
-    // 10px, not 6px: the colour-tools pass moved this field off a literal onto
-    // `--radius-s`, which is what "tokens only" asks for and what the rest of
-    // the sheet now uses. The CONTRACT this spec exists for is unchanged and
-    // still proved — 10px is not the reset's 12px, so the component class is
-    // still winning over `input[type="text"]`. Only the number moved, and
-    // `wasWrongly` below is what keeps that a real assertion rather than a
-    // value copied out of whatever the page happens to render today.
-    // On the design's drawn screen the field is the
-    // design's 36px hairline control (r12, 0 12px). r12 happens to equal the
-    // reset's radius, so radius is no longer evidence either way; padding and
-    // the mono face still are, and they are what this asserts.
-    want: { fontFamily: MONO, padding: '0px 12px', borderRadius: '12px' },
-    wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px' },
+    // On the design's drawn screen the code is set in the site face (Switzer) in an unboxed 0 6px field; the
+    // padding and the radius are still not the reset's 9px 14px, which is what this asserts.
+    want: { fontFamily: /Switzer/, padding: '0px 6px' },
+    wasWrongly: { fontFamily: 'Manrope', padding: '9px 14px', borderRadius: '12px' },
   },
 ]
 
@@ -157,18 +148,16 @@ test.describe('component input classes outrank the type reset', () => {
     for (const [route, field] of [
       ['/create/contrast', '.cc-hex-input'],
       ['/create/gradient', '.grd-hex'],
-      ['/create/tint', '.tt-hex-input'],
+      ['/create/tint', '.tn .tn-entry input'],
     ]) {
       await go(page, route)
-      // Tint's fields sit in the Controls sheet on a phone.
-      if (route === '/create/tint') await openTintControls(page)
       if (route === '/create/contrast') await page.locator('#cc-pick-text').click()
       // Gradient's stop fields sit in the Controls sheet on a phone.
       if (route === '/create/gradient') await openGradientControls(page)
       // Wait for the surface to hydrate — an empty list would pass vacuously.
       await expect(page.locator(field).first()).toBeVisible()
       const sizes = await page.evaluate(() => [...document.querySelectorAll(
-        'input[type="text"],input[type="number"],input[type="email"],input[type="password"]')]
+        'input:not([type]),input[type="text"],input[type="number"],input[type="email"],input[type="password"]')]
         .filter(el => el.getBoundingClientRect().width > 0)
         .map(el => ({ cls: el.className, fs: parseFloat(getComputedStyle(el).fontSize) })))
       expect(sizes.length, `${route} has text inputs`).toBeGreaterThan(0)

@@ -25,7 +25,7 @@ import { openGeometry } from './gradient-controls.js'
 //   presetOn ignores the interpolation space            -> "the preset tile drops ..."
 //   presetOn ignores the type                           -> "the preset tile drops ..."
 import { test, expect } from './base.js'
-import { go, watch, openGradientControls, outsideGradientControls } from './helpers.js'
+import { go, watch, openGradientControls, closeGradientControls, outsideGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
 
 const ROUTE = '/create/gradient'
@@ -40,28 +40,43 @@ const seed = (page, gradient) => page.addInitScript((g) => {
 
 async function open(page) {
   await go(page, ROUTE)
-  await openGeometry(page)
   await openGradientControls(page)
   await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Gradient controls' })).toBeVisible()
+  await expect(stopSelect(page, 1)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
 const hexField = (page, n = 1) => page.getByRole('textbox', { name: `Stop ${n} hex` })
 const stopSelect = (page, n) => page.getByRole('button', { name: new RegExp(`^Select stop ${n}, #`) })
-// The presets live in a dialog, so a tile's pressed state is read by opening it and closing it again.
-// The open Controls sheet (phones) makes the toolbar inert, so it is closed for the look and reopened.
+// The presets take the panel's place, so a tile's pressed state is read by opening them and closing them again.
+// On a phone the Stops sheet is closed for the look and reopened.
+const tile = (page, name) => page.locator('.grd-ps-tile', { hasText: name })
+const closePresets = async (page) => {
+  const list = page.getByRole('group', { name: 'Presets', exact: true })
+  await page.keyboard.press('Escape')
+  await expect(list).toBeHidden()
+}
 const tilePressed = (page, name, want, message) => outsideGradientControls(page, async () => {
   await openPresets(page)
-  await expect(page.locator('.grd-preset', { hasText: name }), message).toHaveAttribute('aria-pressed', want)
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
+  await expect(tile(page, name), message).toHaveAttribute('aria-pressed', want)
+  await closePresets(page)
 })
-// Presses in the type and angle bar, which the open sheet makes inert.
-const inBar = (page, fn) => outsideGradientControls(page, fn)
-const perceived = (page) => page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })
-const standard = (page) => page.getByRole('button', { name: 'Standard (sRGB)', exact: true })
-const angleInput = (page) => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
+// Type, angle and colour blend are in the panel, or in the Shape sheet on a phone.
+const inShape = async (page, fn) => {
+  const stops = (await page.locator('.grd-sheet').count()) > 0
+  await openGeometry(page)
+  await fn()
+  await closeGradientControls(page)
+  if (stops) await openGradientControls(page)
+}
+const blend = (page) => page.getByRole('button', { name: /^Colour blend/ })
+const chooseBlend = (page, name) => inShape(page, async () => {
+  await blend(page).click()
+  await page.getByRole('option', { name }).click()
+  await expect(blend(page)).toContainText(name)
+})
+const chooseType = (page, name) => inShape(page, () => page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name, exact: true }).click())
+const setAngle = (page, value) => inShape(page, () => page.getByRole('spinbutton', { name: 'Gradient angle in degrees' }).fill(value))
 
 /** The hex of stop `n` as the stop list names it. */
 const stopHex = async (page, n) => /#[0-9A-Fa-f]{6}/.exec(await stopSelect(page, n).getAttribute('aria-label'))[0].toUpperCase()
@@ -153,7 +168,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
     test('a stop added in Perceived takes the OKLCH ramp\'s colour, not the sRGB blend', async ({ page }) => {
       await seed(page, CITRUS)
       await open(page)
-      await expect(perceived(page)).toHaveAttribute('aria-pressed', 'true')
+      await inShape(page, () => expect(blend(page)).toContainText('Perceived'))
 
       const control = await browserMid(page, 'srgb', '#FFD84D', '#F0436A')
       expect(within(control, [248, 142, 92], 1), `the helper reads the browser's sRGB mid (${control})`).toBe(true)
@@ -170,8 +185,7 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
     test('a stop added in Standard takes the sRGB blend', async ({ page }) => {
       await seed(page, CITRUS)
       await open(page)
-      await inBar(page, () => standard(page).click())
-      await expect(standard(page)).toHaveAttribute('aria-pressed', 'true')
+      await chooseBlend(page, 'Standard')
       await page.getByRole('button', { name: 'Add a stop' }).click()
       await expect(stopSelect(page, 3)).toBeVisible()
       const srgbMid = await browserMid(page, 'srgb', '#FFD84D', '#F0436A')
@@ -184,14 +198,14 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
       await open(page)
       await tilePressed(page, 'House Signal', 'true', 'the first-visit gradient is House Signal')
 
-      await inBar(page, () => angleInput(page).fill('161'))
+      await setAngle(page, '161')
       await tilePressed(page, 'House Signal', 'false', 'a different angle')
-      await inBar(page, () => angleInput(page).fill('160'))
+      await setAngle(page, '160')
       await tilePressed(page, 'House Signal', 'true', 'back at 160')
 
-      await inBar(page, () => standard(page).click())
+      await chooseBlend(page, 'Standard')
       await tilePressed(page, 'House Signal', 'false', 'a different interpolation')
-      await inBar(page, () => perceived(page).click())
+      await chooseBlend(page, 'Perceived')
       await tilePressed(page, 'House Signal', 'true', 'back in Perceived')
 
       await page.getByRole('button', { name: 'Add a stop' }).click()
@@ -202,9 +216,9 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
       await open(page)
       await tilePressed(page, 'House Signal', 'true')
 
-      await inBar(page, () => page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: 'Radial' }).click())
+      await chooseType(page, 'Radial')
       await tilePressed(page, 'House Signal', 'false', 'a different type')
-      await inBar(page, () => page.locator('[aria-label="Gradient type"] .tl-pill', { hasText: 'Linear' }).click())
+      await chooseType(page, 'Linear')
       await tilePressed(page, 'House Signal', 'true', 'Linear again, same angle')
 
       await hexField(page).fill('#0F0F11')
@@ -217,18 +231,16 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
       await open(page)
       await outsideGradientControls(page, async () => {
         await openPresets(page)
-        await page.locator('.grd-preset', { hasText: 'Rose Quartz' }).click()
-        // A preset press leaves the dialog open; close it so the sheet's pill can be pressed again.
-        if (await page.getByRole('dialog', { name: 'Presets' }).count()) await page.keyboard.press('Escape')
-        await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
+        await tile(page, 'Rose Quartz').click()
+        await expect(tile(page, 'Rose Quartz')).toHaveAttribute('aria-pressed', 'true')
+        await closePresets(page)
       })
       await tilePressed(page, 'Rose Quartz', 'true')
       await tilePressed(page, 'House Signal', 'false')
       await outsideGradientControls(page, async () => {
         await openPresets(page)
-        expect(await page.locator('.grd-preset[aria-pressed="true"]').count()).toBe(1)
-        await page.keyboard.press('Escape')
-        await expect(page.getByRole('dialog', { name: 'Presets' })).toHaveCount(0)
+        await expect(page.locator('.grd-ps-tile[aria-pressed="true"]')).toHaveCount(1)
+        await closePresets(page)
       })
     })
   })
@@ -241,11 +253,16 @@ test.describe('adding a stop leaves the canvas as it was, at 1440px', () => {
   test('no pixel of the canvas moves by more than 8 levels in a channel', async ({ page }) => {
     await seed(page, CITRUS)
     await open(page)
-    const canvas = page.locator('.grd-canvas')
-    const before = await canvas.screenshot({ animations: 'disabled' })
+    const canvas = page.locator('.grd-stage .grd-canvas')
+    // The stop discs and the line are drawn on the picture and do move, so only the picture is shot.
+    const picture = () => canvas.screenshot({
+      animations: 'disabled',
+      style: '.grd-stage * { visibility: hidden !important } .grd-stage .grd-canvas { visibility: visible !important }',
+    })
+    const before = await picture()
     await page.getByRole('button', { name: 'Add a stop' }).click()
     await expect(stopSelect(page, 3)).toBeVisible()
-    const after = await canvas.screenshot({ animations: 'disabled' })
+    const after = await picture()
     const largest = await page.evaluate(async ([a, b]) => {
       const read = async (b64) => {
         const bmp = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob())

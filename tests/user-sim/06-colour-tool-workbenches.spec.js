@@ -3,6 +3,7 @@
 // adjustments, and narrow screens so the workbenches fail safely under pressure.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openRandomSettings, closeRandomSettings } from './gradient-controls.js'
 import { openPresets } from './tool-views.js'
 import * as sem from './semantic-page.js'
 import { normalizeClipboardText } from '../../src/hooks/useClipboard.js'
@@ -13,21 +14,18 @@ test.describe('Gradient Generator workbench resilience', () => {
     await go(page, '/create/gradient')
 
     // The tool opens on its toolbar label, and its controls are one
-    // named side panel (the drawn STOPS / STOP N card). The shape controls sit
-    // in the bar above it, and the Random filters open from "Random settings".
+    // named side panel: the type and angle, the stops and the colours. The Random
+    // filters open from "Random settings" and take the panel's place.
     await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
     const panel = page.getByRole('complementary', { name: 'Gradient controls' })
     await expect(panel).toBeVisible()
-    // The selected stop's section is named for it ("Stop 1").
-    for (const name of ['Stops', 'Stop 1']) {
-      await expect(panel.getByRole('group', { name, exact: true })).toBeVisible()
+    for (const name of ['Stops', 'Colours']) {
+      await expect(panel.getByRole('region', { name, exact: true })).toBeVisible()
     }
-    await expect(page.getByRole('group', { name: 'Shape', exact: true })).toBeVisible()
-    await page.getByRole('button', { name: 'Random settings' }).click()
-    const tray = page.getByRole('region', { name: 'Random settings' })
-    await expect(tray.getByRole('group', { name: 'Random', exact: true })).toBeVisible()
-    await tray.getByRole('button', { name: 'Done' }).click()
-    await expect(tray).toHaveCount(0)
+    await expect(panel.getByRole('group', { name: 'Gradient type', exact: true })).toBeVisible()
+    await openRandomSettings(page)
+    await expect(page.locator('.grd-gen')).toBeVisible()
+    await closeRandomSettings(page)
 
     // The first-visit gradient is the first curated preset, House Signal.
     const FIRST_STOP = '#0F0F10'
@@ -39,13 +37,14 @@ test.describe('Gradient Generator workbench resilience', () => {
     await firstHex.press('Enter')
     await expect(firstHex).toHaveValue(FIRST_STOP)
 
-    const position = page.getByRole('slider', { name: 'Stop position' })
-    await expect(position).toHaveValue('0')
+    const position = page.getByRole('textbox', { name: 'Stop 1 position' })
+    await expect(position).toHaveValue('0%')
 
-    const handle = page.getByRole('button', { name: /Gradient stop 1 at 0%/ })
+    // The bar under the picture; the picture's own disc carries the same name.
+    const handle = page.locator('.grd-handle').and(page.getByRole('slider', { name: /^Start, stop 1, / }))
     await handle.focus()
     await page.keyboard.press('Shift+ArrowRight')
-    await expect(position).toHaveValue('10')
+    await expect(position).toHaveValue('10%')
 
     await page.screenshot({
       path: test.info().outputPath('gradient-workbench-desktop.png'),
@@ -58,32 +57,31 @@ test.describe('Gradient Generator workbench resilience', () => {
     await go(page, '/create/gradient')
 
     await page.getByRole('textbox', { name: 'Stop 1 hex' }).fill('#123456')
-    const firstLock = page.getByRole('group', { name: 'Stop list' }).getByRole('button', { name: /Keep stop 1's colour/ })
+    await page.getByRole('button', { name: /^Select stop 1,/ }).click()
+    const firstLock = page.getByRole('button', { name: 'Colour, keep on Random', exact: true })
     await firstLock.click()
-    await expect(page.getByRole('group', { name: 'Stop list' }).getByRole('button', { name: /Stop 1's colour is kept/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(firstLock).toHaveAttribute('aria-pressed', 'true')
 
     const random = page.getByRole('button', { name: /^Random$/ })
     await random.click()
     await random.click()
     await random.click()
-    // The hex field follows the SELECTED stop; stop 1 is re-selected first.
-    await page.getByRole('button', { name: /^Select stop 1,/ }).click()
     await expect(page.getByRole('textbox', { name: 'Stop 1 hex' })).toHaveValue('#123456')
 
     const add = page.getByRole('button', { name: 'Add a stop' })
-    while (await page.locator('.grd-stop').count() < 12) await add.click()
-    await expect(page.locator('.grd-stop')).toHaveCount(12)
+    while (await page.locator('.grd-st').count() < 12) await add.click()
+    await expect(page.locator('.grd-st')).toHaveCount(12)
     // At the ceiling the button stays drawn, so the panel does not change
     // height; it is aria-disabled and its title says why. (Its accessible name
     // stays "Add a stop": the aria-label wins over the title.)
     await expect(add).toHaveCount(1)
     await expect(add).toHaveAttribute('aria-disabled', 'true')
-    await expect(add).toHaveAttribute('data-tip', '12 stops is the most')
+    await expect(add).toHaveAttribute('title', '12 stops is the most')
     await expect(add).toBeDisabled()
     // Pressing it still does not add a 13th stop. force: Playwright treats an
     // aria-disabled button as not actionable, and a real press is the point.
     await add.click({ force: true })
-    await expect(page.locator('.grd-stop')).toHaveCount(12)
+    await expect(page.locator('.grd-st')).toHaveCount(12)
   })
 
   test('clipboard denial is recoverable and the mobile canvas stays contained', async ({ page }) => {
@@ -97,10 +95,15 @@ test.describe('Gradient Generator workbench resilience', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/gradient')
 
-    // On a phone the toolbar's Copy CSS and the dock's both exist; the dock is the one a thumb reaches.
-    await page.locator('[data-tl-dock]').getByRole('button', { name: 'Copy CSS', exact: true }).click()
-    await expect(page.getByText(/Failed to copy|Copy failed/)).toBeVisible()
-    await expect(page.locator('[data-tl-dock]').getByRole('button', { name: 'Copy CSS', exact: true })).toBeVisible()
+    // On a phone Copy CSS is in the tool's own bottom row, and the code is not on screen.
+    const copy = page.getByRole('button', { name: 'Copy CSS', exact: true })
+    await copy.click()
+    const message = page.locator('.grd-msgs').getByRole('alert')
+    await expect(message).toContainText('Couldn’t copy. Copy it from the code.')
+    await expect(copy).toBeVisible()
+    // The way out is offered and works: the code opens, selectable.
+    await message.getByRole('button', { name: 'See the code' }).click()
+    await expect(page.getByLabel('CSS code')).toContainText('gradient(')
     const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(hasOverflow, 'Gradient Generator should not create page-level horizontal overflow').toBe(false)
   })
@@ -124,7 +127,8 @@ test.describe('Gradient Generator workbench resilience', () => {
     expect(normalized).toEqual(['#ABCDEF', '42', '', ''])
 
     await page.getByRole('button', { name: 'Copy CSS', exact: true }).click()
-    await expect(page.getByText('Clipboard is not available in this browser')).toBeVisible()
+    await expect(page.locator('.grd-msgs').getByRole('alert')).toContainText('Couldn’t copy. Select the code.')
+    await expect(page.getByLabel('CSS code')).toContainText('gradient(')
   })
 
   // The page used to carry numbered steps ("01 · Canvas", "02 · Inspector") and
@@ -138,14 +142,10 @@ test.describe('Gradient Generator workbench resilience', () => {
     await go(page, '/create/gradient')
 
     await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeVisible()
-    await openPresets(page)
-    const start = page.getByRole('region', { name: 'Start from a preset' })
-    await expect(start).toBeVisible()
-    await expect(start.locator('.grd-preset').first()).toBeVisible()
+    const start = await openPresets(page)
     // Twelve curated presets (the unit test holds the set at exactly 12); no saved palette here.
-    await expect(start.locator('.grd-preset')).toHaveCount(12)
-    // The way into the library is the Explore panel below, not a second link up here.
-    await expect(start.getByRole('link', { name: /Gradient Library/ })).toHaveCount(0)
+    await expect(start.locator('.grd-ps-starters > *')).toHaveCount(12)
+    await expect(start.locator('.grd-ps-starters > *').first()).toBeVisible()
 
     const numbered = await page.locator('.grd').first().evaluate((root) =>
       [...root.querySelectorAll('*')].filter((el) => el.children.length === 0 && /^0\d\s*·/.test(el.textContent.trim())).length)
@@ -320,11 +320,16 @@ test.describe('Gradient interpolation space', () => {
     watch(page, 'front-end developer choosing an interpolation space')
     await go(page, '/create/gradient')
     const code = page.locator('.grd-code-text code')
-    const oklch = page.getByRole('button', { name: 'Perceived (OKLCH)', exact: true })
-    const srgb = page.getByRole('button', { name: 'Standard (sRGB)', exact: true })
+    // Colour blend is a menu; choosing closes it.
+    const blend = page.getByRole('button', { name: /^Colour blend/ })
+    const choose = async (name) => {
+      await blend.click()
+      await page.getByRole('option', { name }).click()
+      await expect(blend).toContainText(name)
+    }
 
-    await oklch.click()
-    await expect(oklch).toHaveAttribute('aria-pressed', 'true')
+    await choose('Standard')
+    await choose('Perceived')
     await expect(code).toContainText('in oklch')
     const painted = await page.locator('.grd-canvas').evaluate((el) => getComputedStyle(el).backgroundImage)
     expect(painted, 'the canvas paints the OKLCH gradient').toContain('oklch')
@@ -336,35 +341,23 @@ test.describe('Gradient interpolation space', () => {
     expect((svg.match(/<stop /g) || []).length, 'the OKLCH path was sampled into sRGB stops').toBeGreaterThan(3)
 
     await page.getByRole('tab', { name: 'CSS' }).click()
-    await srgb.click()
-    await expect(srgb).toHaveAttribute('aria-pressed', 'true')
+    await choose('Standard')
     await expect(code).not.toContainText('in oklch')
     await expect(code).toContainText('gradient(')
   })
 
-  // The pills say Perceived / Standard and keep the real space name on demand:
-  // in the button's accessible name, its hover text, and a visible line (for
-  // touch and keyboard) that follows the chosen option.
+  // The menu says Perceived / Standard and keeps the real space name on each row.
   //
-  // MUTATION: put 'OKLCH' / 'sRGB' back as the SPACES labels in
-  // GradientGenerator.jsx (or drop `real` from the hint) — this goes red.
-  test('the pills read Perceived and Standard, and the real space name is one step away', async ({ page }) => {
+  // MUTATION: drop `desc` from BLENDS in GradientPanel.jsx — this goes red.
+  test('the choices read Perceived and Standard, and the real space name is one step away', async ({ page }) => {
     watch(page, 'designer reading the interpolation control')
     await go(page, '/create/gradient')
-    const group = page.getByRole('group', { name: 'Interpolation' })
-    await expect(group.getByRole('button')).toHaveText(['Perceived', 'Standard'])
-    await expect(group.getByRole('button', { name: 'Perceived (OKLCH)' })).toHaveAttribute('title', /OKLCH/)
-    await expect(group.getByRole('button', { name: 'Standard (sRGB)' })).toHaveAttribute('title', /sRGB/)
-
-    const hint = page.locator('#grd-interp-hint')
-    await expect(group).toHaveAttribute('aria-describedby', 'grd-interp-hint')
-    await group.getByRole('button', { name: 'Perceived (OKLCH)' }).click()
-    await expect(hint).toBeVisible()
-    await expect(hint).toContainText('OKLCH')
-    await group.getByRole('button', { name: 'Standard (sRGB)' }).click()
-    await expect(hint).toContainText('sRGB')
-    await expect(hint).not.toContainText('OKLCH')
+    await page.getByRole('button', { name: /^Colour blend/ }).click()
+    const options = page.getByRole('listbox').getByRole('option')
+    await expect(options).toHaveCount(2)
+    await expect(options.nth(0)).toContainText('Perceived (OKLCH)')
+    await expect(options.nth(1)).toContainText('Standard (sRGB)')
     // sRGB here is the gamma-encoded default, so it must not claim to be linear.
-    await expect(group).not.toContainText(/linear/i)
+    await expect(page.getByRole('listbox')).not.toContainText(/linear/i)
   })
 })

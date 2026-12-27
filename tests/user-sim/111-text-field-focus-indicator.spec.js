@@ -106,8 +106,16 @@ for (const scheme of THEMES) {
       expectOneIndicator('alt-text context', await focusedLook(page, field))
     })
 
-    test('the colour picker hex field', async ({ page }) => {
+    test('the gradient stop picker colour field', async ({ page }) => {
       await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'Pick stop 1 colour', exact: true }).click()
+      const value = page.getByRole('textbox', { name: 'Colour value' })
+      await expect(value).toBeVisible()
+      expectOneIndicator('gradient picker value', await focusedLook(page, value))
+    })
+
+    test('the colour picker hex field', async ({ page }) => {
+      await go(page, '/create/contrast')
       await page.locator('.cpk-trigger').first().click()
       await expect(page.locator('.cpk-pop')).toBeVisible()
       expectOneIndicator('picker hex', await focusedLook(page, page.locator('.cpk-hex')))

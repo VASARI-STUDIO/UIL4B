@@ -7,7 +7,6 @@ import {
   FACES_URL,
   ICONS,
   PIECES,
-  PHOTO_SIZES,
   PROJECTS,
   TOKEN_FORMATS,
   artCaption,
@@ -26,6 +25,7 @@ import SIZES from './homeExportsSizes.json'
 import KitBook, { KitBar } from './HomeKitBook'
 import { FEATURED_KIT } from './homeKits'
 import '../../styles/pages/home-exports.css'
+import '../../styles/pages/home-cards.css'
 
 // The homepage's exports section: three stacked cards, each showing the thing it
 // makes. One DOM serves every width; home-exports.css decides which parts show.
@@ -49,6 +49,11 @@ const OBJECTS = [
   { key: 'bk', art: 'brand-book', image: 'book-screen', alt: "UI L4B's HTML brand book, open at its first screen: the headline 'Build the kit once' beside the L4B Blue, Blue 700, Ink and White swatches", sizes: '(max-width: 767px) 240px, (max-width: 1439px) 400px, 500px' },
   { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: "UI L4B's kit website at its In use section: the logo and the line 'Build the kit once' on blue, ink and white panels", sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
 ]
+
+// The photo leads, so the card opens on a picture.
+const PIECE_ORDER = [2, 0, 1, 3]
+// What stands behind each project in the last card: the pages it was saved with.
+const PAGES = [['book-screen', 'kit-screen-light'], ['uil4b-style-guide', 'uil4b-icon-set'], ['uil4b-icon-set', 'uil4b-style-guide']]
 
 // A token row's rem value without trailing zeros: "1.000rem" is "1rem".
 const trimRem = (rem) => rem.replace(/\.?0+rem$/, 'rem')
@@ -125,30 +130,16 @@ function TypeView({ steps }) {
   )
 }
 
+// One photo from the folder fills the card; the folder's other files are in the list "Copy file" copies.
 function FilesView({ cells }) {
+  const cell = cells.find((c) => c.id === 'blue-jacket') ?? cells[0]
   return (
-    <div className="hx-files" data-view="images">
-      {cells.map((cell) => (
-        <span key={cell.id} className={`hx-cell hx-cell--${cell.index}`}>
-          <Picture
-            id={cell.id}
-            sizes={PHOTO_SIZES[cell.id]}
-            alt={cell.alt}
-            className="hx-fimg"
-            style={{ objectPosition: cell.pos }}
-          />
-          <span className="hx-chip hx-chip--name">
-            <span className="hx-mono">{cell.name}</span>
-          </span>
-          <span className="hx-chip hx-chip--size">
-            <span className="hx-mono hx-dim hx-was">{cell.was}</span>
-            <span className="hx-mono">
-              {cell.now}
-              <span className="hx-webp"> WebP</span>
-            </span>
-          </span>
-        </span>
-      ))}
+    <div className="hx-photo" data-view="images">
+      <Picture id={cell.id} sizes="(max-width: 1023px) 664px, 1336px" alt={cell.alt} className="hx-full" />
+      <span className="hx-onpic">
+        <span className="hx-mono">{cell.name}</span>
+        <span className="hx-mono">{cell.was} to {cell.now} WebP</span>
+      </span>
     </div>
   )
 }
@@ -175,7 +166,7 @@ export default function HomeExports() {
   const trackRefs = useRef([])
   const copyTimer = useRef(null)
   const [near, setNear] = useState(false)
-  const [piece, setPiece] = useState(0)
+  const [piece, setPiece] = useState(PIECE_ORDER[0])
   const [fmt, setFmt] = useState(0)
   const [doc, setDoc] = useState(0)
   const [proj, setProj] = useState(0)
@@ -315,7 +306,7 @@ export default function HomeExports() {
   const tracker = (i) => <span className="hx-track" data-track={i} ref={(el) => { trackRefs.current[i] = el }} aria-hidden="true" />
 
   const card1 = (
-    <div className="hx-card" data-card="0" ref={(el) => { cardRefs.current[0] = el }}>
+    <div className="hx-card" data-card="0" data-piece={PIECES[piece].id} ref={(el) => { cardRefs.current[0] = el }}>
       <div className="hx-grid">
         <div className="hx-say">
           <h3>From small jobs.</h3>
@@ -323,7 +314,7 @@ export default function HomeExports() {
           {/* ships with the export themes */}
           <p className="hx-note">Shown with the UI L4B kit. Photos from Unsplash.</p>
           <div className="hx-list hx-list--pieces" role="group" aria-label="What to export">
-            {PIECES.map((p, i) => (
+            {PIECE_ORDER.map((i) => [PIECES[i], i]).map(([p, i]) => (
               <button key={p.id} type="button" className="hx-row hx-pc" aria-pressed={i === piece} onClick={() => pickPiece(i)}>
                 <Dot />
                 <span className="hx-name">
@@ -445,55 +436,10 @@ export default function HomeExports() {
             ))}
           </div>
         </div>
-        <div className="hx-art hx-art--proj">
-          <div className="hx-ws" aria-hidden="true">
-            <div className="hx-wshead">
-              <svg width="24" height="15" viewBox="0 0 323.61 200" fill="currentColor">
-                <path d="M0 0H100V123.61A123.61 123.61 0 0 0 126.43 200H76.39A76.39 76.39 0 0 1 0 123.61Z" />
-                <path d="M125 0H177.79A47.21 47.21 0 0 1 225 47.21V125H276.39A47.21 47.21 0 0 1 323.61 172.21V200H201.39A76.39 76.39 0 0 1 125 123.61Z" />
-              </svg>
-              <span className="hx-wstitle">Your workspace</span>
-              <span className="hx-count">
-                {limit.pill}
-                <span className="hx-count-long">{limit.pillLong}</span>
-                <span className="hx-count-mid">{limit.pillLong.replace(' projects', '')}</span>
-              </span>
-            </div>
-            <div className="hx-tiles" style={{ '--proj': proj }}>
-              {PROJECTS.map((p, i) => (
-                <span key={p.name} className="hx-tile" data-selected={i === proj}>
-                  <span className="hx-ph">
-                    <Picture id={p.photo} sizes={p.sizes} className="hx-tphoto" style={{ '--pos': p.pos, '--pos-phone': p.posPhone }} />
-                    <span className="hx-scrim">
-                      <span
-                        className="hx-word"
-                        style={{
-                          fontFamily: p.word.family,
-                          fontWeight: p.word.weight,
-                          fontStretch: p.word.stretch,
-                          letterSpacing: p.word.track,
-                          wordSpacing: p.word.space,
-                          '--w-px': p.word.px,
-                          '--w-pxp': p.word.pxPhone,
-                          '--w-k': p.word.k,
-                        }}
-                      >
-                        {p.word.text}
-                      </span>
-                      <span className="hx-pal">
-                        {p.pal.map((c) => <span key={c} style={{ background: c }} />)}
-                      </span>
-                    </span>
-                    <span className="hx-open">Open</span>
-                  </span>
-                  <span className="hx-tmeta">
-                    <span className="hx-tname">{p.name}</span>
-                    <span className="hx-twhen">{p.when}</span>
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
+        <div className="hx-art hx-art--proj" aria-hidden="true">
+          {PAGES[proj].map((id) => (
+            <Picture key={id} id={id} sizes="(max-width: 1023px) 420px, 780px" className={`hx-page${id.startsWith('uil4b') ? ' hx-page--tall' : ''}`} />
+          ))}
         </div>
       </div>
     </div>

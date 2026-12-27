@@ -13,7 +13,7 @@
 // invisible ring around a control whose painted size is part of the design —
 // and rejects a box that only looks bigger.
 import { test, expect } from './base.js'
-import { go, watch, signIn, homeSectionsLoaded, openTintControls } from './helpers.js'
+import { go, watch, signIn, homeSectionsLoaded } from './helpers.js'
 
 async function hitArea(page, selector) {
   return page.evaluate((sel) => {
@@ -54,7 +54,7 @@ const CASES = [
   // control a finger lands on is 44px tall, not a 20px box inside a label.
   { route: '/create/3d-converter', sels: ['.v3d-out input'] },
   // The controls sit in the Controls sheet on a phone: open it, then measure.
-  { route: '/create/tint', open: openTintControls, sels: ['.tt-iconbtn', '.tt-picker', '.tt-hex-input'] },
+  { route: '/create/tint', sels: ['.tn .tn-ib', '.tn .tn-entry input'] },
   // The /login page: the Google button, Continue and the way back to the plans.
   { route: '/login', sels: ['.auth-google-btn', '.auth-continue', '.pf-back'] },
   // The sign-in dialog's close control, opened from the header's Menu.

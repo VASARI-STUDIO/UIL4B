@@ -34,6 +34,7 @@
 // is exactly how the pill's scrim shipped under AA with a green suite.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { ALL_STYLESHEETS } from './appStylesheets.js'
 
 /** Every declaration block whose selector list mentions `cls`, with its file. */
@@ -103,39 +104,31 @@ const contrast = (a, b) => {
 // The design's drawn gradient screen puts no label on the canvas. The one label that still sits over a user-chosen
 // gradient is the stop handle's live position readout, `.grd-handle-val`, so
 // the same arithmetic now guards it.
-test('the gradient handle readout stays legible on the brightest gradient possible', () => {
-  const rules = rulesFor('.grd-handle-val').filter((r) => /background\s*:/.test(r.body))
+test('the gradient place labels stay legible on the brightest gradient possible', () => {
+  const css = readFileSync('src/styles/pages/gradient-stage.css', 'utf8')
+  const rules = rulesFor('.grd-pct').filter((r) => /background\s*:/.test(r.body))
   assert.ok(rules.length > 0,
-    'no .grd-handle-val rule with a background was found, so this test is guarding nothing.')
+    'no .grd-pct rule with a background was found, so this test is guarding nothing.')
+  for (const { file, body } of rules) {
+    assert.match(body, /background\s*:\s*var\(--grd-label\)/, `${file}: the label no longer sits on --grd-label`)
+    assert.match(body, /(?:^|[;\s])color\s*:\s*var\(--grd-label-text\)/, `${file}: the label no longer uses --grd-label-text`)
+  }
 
-  for (const { file, selector, body } of rules) {
-    const ink = /(?:^|;)\s*color\s*:\s*([^;]+)/.exec(body)
-    assert.ok(ink, `${file} — \`${selector}\` has no colour to measure.`)
-    assert.equal(ink[1].trim(), '#fff',
-      `${file} — \`${selector}\` no longer paints white. The arithmetic below `
-      + 'assumes white ink; update it with the new colour.')
+  const scrims = [...css.matchAll(/--grd-label:\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/g)]
+  const inks = [...css.matchAll(/--grd-label-text:\s*#([0-9a-f]{6})\b/gi)]
+  assert.ok(scrims.length > 0 && inks.length > 0, 'the label tokens are no longer an rgba() scrim and a hex ink')
+  assert.equal(scrims.length, [...css.matchAll(/--grd-label:/g)].length, 'a --grd-label value is not an rgba() this test can measure')
+  assert.equal(inks.length, [...css.matchAll(/--grd-label-text:/g)].length, 'a --grd-label-text value is not a hex this test can measure')
 
-    const scrim = /background\s*:\s*rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)/.exec(body)
-    assert.ok(scrim,
-      `${file} — \`${selector}\` no longer uses an rgba() scrim, so its legibility `
-      + 'over a user-chosen gradient is no longer something this test can compute.')
-
-    const rgb = [Number(scrim[1]), Number(scrim[2]), Number(scrim[3])]
-    const alpha = Number(scrim[4])
-
-    // THE WORST GROUND A GRADIENT CAN PRESENT IS PURE WHITE, so that is the only
-    // case worth asserting: clear it and every stop the user can pick is clear
-    // too. backdrop-filter does not enter this — a blur averages the
-    // neighbourhood and cannot return anything brighter than its brightest
-    // pixel, so white stays the bound with or without it.
-    const composited = rgb.map((c) => c * alpha + 255 * (1 - alpha))
-    const ratio = contrast([255, 255, 255], composited)
-
-    assert.ok(ratio >= 4.5,
-      `${file} — \`${selector}\` paints white on rgba(${rgb.join(',')},${alpha}) `
-      + `over a gradient. On a white stop that composites to ${ratio.toFixed(2)}:1, `
-      + 'under the 4.5:1 floor for 11px text. The scrim has to assume the '
-      + 'brightest colour the user can choose: 0.56 is the floor and 0.62 is what '
-      + 'ships, for margin.')
+  // THE WORST GROUND A GRADIENT CAN PRESENT IS PURE WHITE: clear it and every
+  // stop the user can pick is clear too.
+  for (const m of scrims) {
+    const alpha = Number(m[4])
+    const ground = [m[1], m[2], m[3]].map((c) => Number(c) * alpha + 255 * (1 - alpha))
+    for (const k of inks) {
+      const ink = [0, 2, 4].map((n) => parseInt(k[1].slice(n, n + 2), 16))
+      const ratio = contrast(ink, ground)
+      assert.ok(ratio >= 4.5, `#${k[1]} on ${m[0]} over a white stop is ${ratio.toFixed(2)}:1, under the 4.5:1 floor`)
+    }
   }
 })

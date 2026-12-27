@@ -20,7 +20,7 @@
 //   the swatch hit area drops under 44px on a phone           -> "on a phone"
 //   the group row sets its own width and spills the panel     -> "stays inside the panel"
 import { test, expect } from './base.js'
-import { go, watch, openTintControls, openGradientControls } from './helpers.js'
+import { go, watch } from './helpers.js'
 
 const PALETTE = ['#e4572e', '#17bebb', '#ffc914']
 // A Success the person chose; the untouched defaults show no Semantic group.
@@ -39,12 +39,14 @@ const TOOLS = [
   {
     name: 'Tint',
     route: '/create/tint',
-    trigger: (page) => page.getByRole('button', { name: 'Pick base colour 1', exact: true }),
+    trigger: (page) => page.getByRole('button', { name: 'Pick your colour', exact: true }),
   },
   {
-    name: 'Gradient',
-    route: '/create/gradient',
-    trigger: (page) => page.locator('.cpk-trigger').first(),
+    name: 'Contrast',
+    route: '/create/contrast',
+    // The checker edits one side at a time, so the background side is chosen first.
+    prepare: (page) => page.getByRole('button', { name: /^Background/ }).click(),
+    trigger: (page) => page.getByRole('button', { name: 'Pick background colour', exact: true }),
   },
 ]
 const WIDTHS = [[390, 844], [1440, 900]]
@@ -53,8 +55,7 @@ const open = async (page, tool, width, height, value) => {
   await page.setViewportSize({ width, height })
   await seed(page, value)
   await go(page, tool.route)
-  if (tool.route === '/create/tint') await openTintControls(page)
-  if (tool.route === '/create/gradient') await openGradientControls(page)
+  await tool.prepare?.(page)
   const trigger = tool.trigger(page)
   await trigger.click()
   const panel = page.locator('.cpk-pop')
@@ -101,13 +102,16 @@ for (const tool of TOOLS) {
         await mine.click()
         await expect(mine).toHaveAttribute('aria-pressed', 'true')
         await expect(panel.locator('.cpk-hex')).toHaveValue('#17bebb')
-        await expect.poll(() => shownColour(trigger)).toBe('rgb(23, 190, 187)')
+        // Tint's trigger is a pencil with no swatch: the colour shows in your step's field.
+        if (tool.route === '/create/tint') await expect(page.locator('.tn .tn-entry input')).toHaveValue(/^#17bebb$/i)
+        else await expect.poll(() => shownColour(trigger)).toBe('rgb(23, 190, 187)')
 
         await success.click()
         await expect(success).toHaveAttribute('aria-pressed', 'true')
         await expect(mine).toHaveAttribute('aria-pressed', 'false')
         await expect(panel.locator('.cpk-hex')).toHaveValue('#10b981')
-        await expect.poll(() => shownColour(trigger)).toBe('rgb(16, 185, 129)')
+        if (tool.route === '/create/tint') await expect(page.locator('.tn .tn-entry input')).toHaveValue(/^#10b981$/i)
+        else await expect.poll(() => shownColour(trigger)).toBe('rgb(16, 185, 129)')
       })
 
       test('an empty palette shows no "Your palette" group', async ({ page }) => {
@@ -161,3 +165,21 @@ for (const tool of TOOLS) {
     }
   })
 }
+
+// Gradient has its own picker, in the side panel; it offers the same two lists.
+test('the Gradient stop picker lists palette and semantic colours, and a press applies one', async ({ page }) => {
+  watch(page, 'someone choosing a colour from their project')
+  await seed(page, design())
+  await go(page, '/create/gradient')
+  await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
+  const palette = page.getByRole('region', { name: 'Your palette' })
+  await expect(palette.getByRole('button')).toHaveCount(3)
+  const semantic = page.getByRole('region', { name: 'Semantic' })
+  await expect(semantic.getByRole('button')).toHaveCount(4)
+  const mine = palette.getByRole('button', { name: 'Use #17BEBB from your palette', exact: true })
+  await mine.click()
+  await expect(mine).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('textbox', { name: 'Colour value' })).toHaveValue('#17BEBB')
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(page.getByRole('button', { name: /^Select stop 2, #17BEBB/i })).toBeVisible()
+})

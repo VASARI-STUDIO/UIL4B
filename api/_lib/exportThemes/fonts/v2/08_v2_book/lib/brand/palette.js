@@ -37,7 +37,9 @@ export function normalise(colours) {
   if (!Array.isArray(colours) || colours.length < 3 || colours.length > 12) throw new Error(`palette needs 3 to 12 colours, got ${colours?.length}`);
   const all = annotate(colours), synth = {};
   const pick = (list, score) => list.slice().sort((a, b) => score(a) - score(b))[0];
-  const pale = all.filter((c) => c.o.l >= 0.82), dark = all.filter((c) => c.o.l <= 0.42);
+  // the colour marked main (a customer's own) is the accent, whatever its chroma: it is the ground or the ink only when nothing else can be
+  const main = all.find((c) => c.main) || null, not = (list) => (list.length > 1 ? list.filter((c) => c !== main) : list);
+  const pale = not(all.filter((c) => c.o.l >= 0.82)), dark = not(all.filter((c) => c.o.l <= 0.42));
   let ground = pale.length ? pick(pale, (c) => -c.o.l + 3 * c.o.c) : null;
   let ink = dark.length ? pick(dark, (c) => c.o.l + 1.5 * c.o.c) : null;
   const hue0 = (pick(all, (c) => -c.o.c) || all[0]).o.h;
@@ -48,15 +50,17 @@ export function normalise(colours) {
   const neutrals = all.filter((c) => c.o.c < NEUTRAL_C);
   // accent: highest chroma among colours with a usable lightness (not near-white, not near-black) when there is a choice
   const usable = chromatic.filter((c) => c.o.l > 0.3 && c.o.l < 0.85);
-  const accent = (usable[0] || chromatic[0]) || ink;
+  const accent = (main && main !== ground && main !== ink ? main : usable[0] || chromatic[0]) || ink;
   const secondPool = rest.filter((c) => c !== accent && c.o.l <= 0.5 && c.lum < ink.lum + 0.3);
   const second = secondPool.length ? pick(secondPool, (c) => c.o.l) : ink;
   const hl = chromatic.filter((c) => c !== accent && c.o.l >= 0.7).sort((a, b) => b.o.l - a.o.l)[0] || null;
+  // lead: the one loud colour (a highlight, a stamp). The main colour, unless it cannot be told from the ground
+  const lead = main && contrast(main.hex, ground.hex) >= 1.05 ? main : hl || (main ? usable.find((c) => c !== main) : null) || accent;
   const supports = chromatic.filter((c) => c !== accent && c !== hl);
   const role = { ground, ink, second, accent };
   const shares = fillShares(all, role);
   all.forEach((c, k) => { c.share = shares[k]; });
-  return { all, ground, ink, second, accent, highlight: hl, supports, neutrals, chromatic, synth };
+  return { all, ground, ink, second, accent, highlight: hl, lead, supports, neutrals, chromatic, synth };
 }
 
 // Ranked foreground/ground pairs for the contrast page: every ordered pair of distinct colours with a readable result.

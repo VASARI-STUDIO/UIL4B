@@ -1,8 +1,6 @@
-// THE MENUS UNDER A MOVING POINTER: the right one opens, its pictures are there in the first frame, and
-// moving along them costs little.
+// THE MENUS UNDER A MOVING POINTER: the right one opens, and stays while the hand travels to it.
 //
-// MUTATION: drop the turnedDown() check in PillNav's triggerLeave, decoding="sync" from ToolArt's still,
-// or point stripOf at a larger file: the matching test goes red.
+// MUTATION: drop the turnedDown() check in PillNav's triggerLeave: the first test goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -40,9 +38,9 @@ const PATHS = [
   ['Learn open, a short stop on Tools, then down', 'Tools', async (h) => { await h.rest(h.L, 'Learn'); await h.to(h.T, 160); await sleep(60); await h.to([h.T[0], 160], 90) }],
   ['Learn open, back to Discover and straight down', 'Discover', async (h) => { await h.rest(h.L, 'Learn'); await h.to(h.D, 90); await h.to([h.D[0] + 10, 200], 90) }],
   ['Tools open, across to Learn and straight down', 'Learn', async (h) => { await h.rest(h.T, 'Tools'); await h.to(h.L, 160); await h.to([h.L[0] + 10, 200], 90) }],
-  ['Tools open, diagonal to a far picture over the other names', 'Tools', async (h) => { await h.rest(h.T, 'Tools'); await h.to([900, 240], 260) }],
-  ['Tools open, a slow diagonal to a far picture', 'Tools', async (h) => { await h.rest(h.T, 'Tools'); await h.to([1200, 260], 700) }],
-  ['Discover open, diagonal back under Tools', 'Discover', async (h) => { await h.rest(h.D, 'Discover'); await h.to([140, 230], 220) }],
+  ['Tools open, diagonal to a far row over the other names', 'Tools', async (h) => { await h.rest(h.T, 'Tools'); await h.to([900, 240], 260) }],
+  ['Tools open, a slow diagonal to a far row', 'Tools', async (h) => { await h.rest(h.T, 'Tools'); await h.to([1200, 260], 700) }],
+  ['Discover open, diagonal down and back to its first rows', 'Discover', async (h) => { await h.rest(h.D, 'Discover'); await h.to([h.D[0] - 20, 330], 220) }],
   ['back and forth quickly, resting on Discover', 'Discover', async (h) => { await h.rest(h.T, 'Tools'); for (const p of [h.L, h.T, h.L, h.T, h.D]) await h.to(p, 90) }],
   ['back and forth slowly, resting on Learn', 'Learn', async (h) => { await h.rest(h.T, 'Tools'); for (const p of [h.D, h.L, h.D, h.T, h.D, h.L]) await h.to(p, 260) }],
   ['off the panel and straight back', 'Tools', async (h) => { await h.rest(h.T, 'Tools'); await h.to([300, 300], 150); await h.to([20, 500], 60); await h.to([300, 300], 50) }],
@@ -98,12 +96,12 @@ test.describe('a mouse on the bar at 1920', () => {
     expect(covered).toBe(0)
   })
 
-  test('a slow line to a far picture keeps the menu, and stopping on a name still swaps it', async ({ page }) => {
+  test('a slow line to a far row keeps the menu, and stopping on a name still swaps it', async ({ page }) => {
     watch(page, 'a slow hand')
     await go(page, '/tools')
     const h = await hand(page)
     await h.rest(h.T, 'Tools')
-    await h.to([1280, 150], 2600, 220)
+    await h.to([h.T[0] + 760, 150], 2600, 220)
     expect(await h.shown()).toBe('Tools')
     await h.to([h.T[0], h.T[1]], 300)
     await h.to([h.D[0], h.D[1]], 500)
@@ -136,25 +134,6 @@ test.describe('a mouse on the bar at 1920', () => {
     expect(await h.shown()).toBe('none')
   })
 
-  test('a tile always has its still or its strip drawn', async ({ page }) => {
-    watch(page, 'someone moving along the pictures')
-    await go(page, '/tools')
-    const h = await hand(page)
-    await h.rest(h.T, 'Tools')
-    await page.evaluate(() => {
-      window.__bare = 0
-      const seen = (img) => img?.complete && img.naturalWidth > 0 && getComputedStyle(img).visibility !== 'hidden'
-      const look = () => {
-        for (const art of document.querySelectorAll('#pnav-mega .tool-art')) if (![...art.querySelectorAll('img')].some(seen)) window.__bare += 1
-        requestAnimationFrame(look)
-      }
-      look()
-    })
-    const boxes = await page.locator('#pnav-mega .mx-pic').evaluateAll((els) => els.slice(0, 7).map((el) => { const b = el.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] }))
-    for (const box of boxes) { await h.to(box, 60); await sleep(180) }
-    expect(await page.evaluate(() => window.__bare)).toBe(0)
-  })
-
   test('coming back to a name while a menu is closing always opens one', async ({ page }) => {
     test.setTimeout(60_000)
     watch(page, 'someone who left a menu and changed their mind')
@@ -176,71 +155,4 @@ test.describe('a mouse on the bar at 1920', () => {
     expect(missed, 'arrivals at a name that opened nothing').toBe(0)
   })
 
-  test('going back to a menu already seen, its pictures are there from the first frame', async ({ page }) => {
-    watch(page, 'someone going back and forth between two menus')
-    await page.setViewportSize({ width: 1440, height: 620 })
-    await page.emulateMedia({ colorScheme: 'light' })
-    await go(page, '/tools')
-    const h = await hand(page)
-    await h.rest(h.T, 'Tools')
-    await expect.poll(() => page.locator('#pnav-mega .tool-art img').evaluateAll((els) => els.filter((el) => el.naturalWidth > 0).length)).toBe(14)
-    await sleep(300)
-    // Drawn with the panel, not whenever the browser gets to it. The frames below show it, but only a busy browser shows the fault.
-    expect(await page.locator('#pnav-mega .tool-art > img').evaluateAll((els) => els.filter((el) => el.decoding !== 'sync').length), 'stills left to arrive late').toBe(0)
-    const tiles = await page.locator('#pnav-mega .mx-pic').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.x + 20, r.y + 12, r.width - 40, r.height - 24] }))
-    await h.to(h.D, 60)
-    await expect.poll(h.shown).toBe('Discover')
-    await sleep(500)
-    const cdp = await page.context().newCDPSession(page)
-    const frames = []
-    cdp.on('Page.screencastFrame', ({ data, sessionId }) => { frames.push(data); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 60, everyNthFrame: 1 })
-    await h.to(h.T, 60)
-    await sleep(700)
-    await cdp.send('Page.stopScreencast')
-    // How much each tile varies in tone: a bare tile is one flat colour.
-    const tones = await page.evaluate(async ({ frames, tiles }) => {
-      const canvas = document.createElement('canvas')
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
-      const out = []
-      for (const data of frames) {
-        const image = new Image()
-        image.src = `data:image/jpeg;base64,${data}`
-        await image.decode()
-        canvas.width = image.width; canvas.height = image.height
-        ctx.drawImage(image, 0, 0)
-        const k = image.width / window.innerWidth
-        out.push(tiles.map(([x, y, w, h]) => {
-          const px = ctx.getImageData(x * k, y * k, w * k, h * k).data
-          let sum = 0; let square = 0; let n = 0
-          for (let i = 0; i < px.length; i += 16) { sum += px[i + 1]; square += px[i + 1] ** 2; n += 1 }
-          return Math.sqrt(square / n - (sum / n) ** 2)
-        }))
-      }
-      return out
-    }, { frames, tiles })
-    expect(tones.length).toBeGreaterThan(3)
-    const bare = tones.map((row, i) => [i, row.filter((tone) => tone < 6).length]).filter(([, n]) => n > 0)
-    expect(bare, 'frames with bare tiles, as [frame, tiles]').toEqual([])
-  })
-
-  test('a tile unpacks its moving picture only while it is pointed at, at the size it is shown', async ({ page }) => {
-    watch(page, 'someone running along the pictures')
-    await go(page, '/tools')
-    const h = await hand(page)
-    await h.rest(h.T, 'Tools')
-    const tiles = page.locator('#pnav-mega .mx-tool')
-    const strips = page.locator('#pnav-mega .tool-art i')
-    await tiles.nth(1).hover()
-    const art = tiles.nth(1).locator('.tool-art')
-    await expect(art).toHaveAttribute('data-on', 'true')
-    const strip = await art.locator('i img').evaluate((el) => ({ pixels: el.naturalWidth * el.naturalHeight, frame: el.naturalWidth / 24, shown: el.closest('.tool-art').offsetWidth }))
-    expect(strip.pixels, 'a strip is unpacked whole').toBeLessThan(1_500_000)
-    expect(strip.frame, 'and is as wide as its tile').toBeGreaterThanOrEqual(strip.shown)
-    await tiles.nth(3).hover()
-    await expect(tiles.nth(3).locator('.tool-art')).toHaveAttribute('data-on', 'true')
-    await expect(strips, 'the one left behind is let go').toHaveCount(1)
-    const ring = await tiles.nth(3).locator('.mx-ring').evaluate((el) => ({ mask: getComputedStyle(el).maskImage, moves: getComputedStyle(el.querySelector('i')).transitionProperty }))
-    expect(ring, 'the ring is a finished picture that turns').toEqual({ mask: 'none', moves: 'transform' })
-  })
 })

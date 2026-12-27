@@ -34,7 +34,7 @@ function Scene({ id, stops, oklch, name }) {
   switch (id) {
     case 'fresnel':
       return (<><div className="grd-lens-ground" />{Array.from({ length: 10 }, (_, ring) => (
-        <div key={ring} className="grd-lens-band" style={{ '--ring': ring, '--scale': `${135 + ring * 13}%`, '--radius': `${98 - ring * 9}%`, '--offset': `${ring * 14}%` }} />
+        <div key={ring} className="grd-lens-band" style={{ '--ring': ring, '--scale': `${135 + ring * 13}%`, '--radius': `${98 - ring * 9}%`, '--offset': `${Math.min(100, ring * 14)}%` }} />
       ))}</>)
     case 'riso':
       return (<><div className="grd-press-sheet" /><div className="grd-press-ink" /><div className="grd-fx-grain" /></>)

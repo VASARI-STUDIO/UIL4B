@@ -26,7 +26,7 @@ async function reach(page) {
 }
 
 test.describe('home tool index on a desktop with a mouse', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
+  test.use({ viewport: { width: 1440, height: 636 } })
 
   test('nine rows, each a link to its own Create route', async ({ page }) => {
     watch(page, 'visitor')
@@ -37,7 +37,7 @@ test.describe('home tool index on a desktop with a mouse', () => {
     for (const h of hrefs) expect(h, 'a row links to a Create tool').toMatch(/^\/create\/[a-z0-9-]+/)
     expect(new Set(hrefs).size, 'no tool appears twice').toBe(NINE)
     // None of the four tools the showcase above already demos.
-    const showcase = await page.locator('#try .ht-go').evaluateAll((els) => els.map((a) => new URL(a.href).pathname))
+    const showcase = await page.locator('.ht-go').evaluateAll((els) => els.map((a) => new URL(a.href).pathname))
     for (const p of showcase) expect(hrefs, `${p} is in the showcase and not repeated`).not.toContain(p)
     expect(await page.locator(`${INDEX} .hti-group`).count(), 'the rows sit under group labels').toBeGreaterThan(1)
   })

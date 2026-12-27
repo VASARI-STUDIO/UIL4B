@@ -27,8 +27,8 @@ const measure = (words, face) => {
   return Math.max(1, ...words.map((word) => ruler.measureText(word).width / 100))
 }
 
-/** `view` is coverView(project) or a sample. */
-export default function Cover({ view, className = '' }) {
+/** `view` is coverView(project) or a sample. `ownFaces`: the page serves the sample's face itself, so Google Fonts is not asked. */
+export default function Cover({ view, className = '', ownFaces = false }) {
   const { name, long, full, layout, font, pair, field, ink, blocks } = coverPlan(view)
   const face = `${font ? headingWeight(font) : 600} 100px ${font ? `'${font}',` : ''}Switzer,sans-serif`
   const [measured, setMeasured] = useState(null)
@@ -36,12 +36,12 @@ export default function Cover({ view, className = '' }) {
     let live = true
     // A face that never arrives leaves the fallback in place, and the fallback is what gets measured.
     const arrive = async () => {
-      try { if (font) await loadFont(font, [headingWeight(font)]); await document.fonts.load(face, name || 'a') } catch { /* measured as it stands */ }
+      try { if (font && !ownFaces) await loadFont(font, [headingWeight(font)]); await document.fonts.load(face, name || 'a') } catch { /* measured as it stands */ }
       if (live) setMeasured({ face, name, width: measure(wholeWords(name), face) })
     }
     arrive()
     return () => { live = false }
-  }, [font, face, name])
+  }, [font, face, name, ownFaces])
 
   const wide = measured?.face === face && measured.name === name ? measured.width : guess(wholeWords(name))
   const set = font ? { fontFamily: `'${font}',Switzer,sans-serif`, fontWeight: headingWeight(font) } : undefined

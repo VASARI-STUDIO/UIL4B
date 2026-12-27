@@ -221,7 +221,7 @@ test.describe('the back gesture and the sheet', () => {
     const tab = page.locator('nav.pnav-tabs').getByRole('link', { name: 'Tools', exact: true })
     await tab.click()
     const sheet = page.locator('.mx-sheet:not([data-closing])')
-    await expect(sheet.locator('.mx-tool')).toHaveCount(14)
+    await expect(sheet.locator('.mx-row')).toHaveCount(14)
     await expect(page).toHaveURL(/\/mobile$/)
     const scroll = page.locator('.mx-sheet-scroll')
     await scroll.evaluate((el) => { el.scrollTop = el.scrollHeight })

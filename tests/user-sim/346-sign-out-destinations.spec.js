@@ -90,10 +90,10 @@ for (const size of SIZES) {
       await go(page, '/settings')
       await expect(section(page, 'Account'), 'signed in, the Account section is there').toBeVisible()
 
-      await openSection(page, 'Plan and billing')
-      await expect(page.getByText(/You.re on UI L4B Pro/i)).toBeVisible()
+      // The plan line under the title is read before a section is opened.
+      await expect(page.getByText(/You.re on Pro\b/i)).toBeVisible()
       await openSection(page, 'Account')
-      await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+      await page.getByRole('button', { name: 'Log out', exact: true }).click()
       await expect.poll(() => signedIn(page)).toBe(false)
 
       await showSectionList(page)
@@ -103,7 +103,7 @@ for (const size of SIZES) {
       await openSection(page, 'Plan and billing')
       await expect(page.getByText(/to see your plan and billing/i), 'a way back in is offered').toBeVisible()
       await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveAttribute('href', '/login')
-      await expect(page.getByText(/You.re on UI L4B Pro/i), 'Pro goes with the session').toHaveCount(0)
+      await expect(page.getByText(/You.re on Pro\b/i), 'Pro goes with the session').toHaveCount(0)
       await ctx.close()
     })
 

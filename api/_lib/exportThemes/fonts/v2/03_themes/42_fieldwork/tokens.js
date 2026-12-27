@@ -25,7 +25,8 @@ export const brandFields = (colours, ink, paper) => [...new Set(colours.map((c) 
 // One colour alone alternates: the colour, ink, its step 200. None at all: greys from ink toward paper.
 export function chapterColours(theme, ink, paper) {
   const up = (h) => h.toUpperCase(), seen = new Set();
-  const acc = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(ink) && h !== up(paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+  const main = theme.colours.find((c) => c.main)?.hex.toUpperCase();   // a customer's main colour leads, however grey or dark
+  const acc = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(ink) && h !== up(paper) && (h === main || oklch(h).c >= 0.04) && !seen.has(h) && seen.add(h)).sort((a, b) => (b === main) - (a === main));
   const step = (h, st) => ramp(h).steps.find((s) => s.step === st).hex;
   // a dark palette has no chromatic field: its own colours (lightest first) are the fields, light text on them, not greys mixed from the ink
   const own = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(ink) && h !== up(paper) && !seen.has(h) && seen.add(h)).sort((x, y) => oklch(y).l - oklch(x).l);
@@ -330,8 +331,8 @@ export { rect, hr, kit, esc };
 // ---- the brand's colours that are not grey, paper or ink, in palette order. "First colour" is accents(theme)[0], "second" is [1]; none left: ink.
 // Read after usePalette(theme) has set C.ink and C.paper.
 export const accents = (theme) => {
-  const up = (h) => h.toUpperCase(), seen = new Set();
-  return theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(C.ink) && h !== up(C.paper) && oklch(h).c >= 0.04 && !seen.has(h) && seen.add(h));
+  const up = (h) => h.toUpperCase(), seen = new Set(), main = theme.colours.find((c) => c.main)?.hex.toUpperCase();
+  return theme.colours.map((c) => up(c.hex)).filter((h) => h !== up(C.ink) && h !== up(C.paper) && (h === main || oklch(h).c >= 0.04) && !seen.has(h) && seen.add(h)).sort((a, b) => (b === main) - (a === main));
 };
 export const firstColour = (theme) => accents(theme)[0] ?? C.ink;
 export const secondColour = (theme) => accents(theme)[1] ?? C.ink;

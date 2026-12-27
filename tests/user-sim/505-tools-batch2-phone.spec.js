@@ -11,7 +11,7 @@ import { go, watch, openGradientControls } from './helpers.js'
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
 const TOOLS = [
-  { name: 'Gradient', route: '/create/gradient', main: (p) => p.locator('[data-tl-dock]').getByRole('button', { name: /^Copy CSS/ }) },
+  { name: 'Gradient', route: '/create/gradient', main: (p) => p.locator('.grd-modes').getByRole('button', { name: /^Copy CSS/ }), focus: '.grd-modes button:visible' },
   { name: 'Aspect ratio', route: '/create/aspect-ratio', main: (p) => p.locator('[data-tl-dock]').getByRole('button', { name: /^Copy size/ }) },
   { name: '3D Converter', route: '/create/3d-converter', main: (p) => p.locator('.v3d-empty').getByRole('button', { name: /^Choose a file/ }), focus: '.v3d-empty button:visible' },
   { name: 'Font Gallery', route: '/create/font-gallery', main: (p) => p.getByRole('button', { name: /Copy CSS/ }).first() },
@@ -93,7 +93,8 @@ test('Gradient with no gradient of its own starts from the project palette', asy
   })))
   await go(page, '/create/gradient')
   await openGradientControls(page)
-  await expect(page.locator('.grd-stop-hex')).toHaveText(['#0051FF', '#FF5A1F', '#12B76A'])
+  const codes = page.locator('.grd-st input.grd-hex')
+  await expect.poll(() => codes.evaluateAll((els) => els.map((e) => e.value.toUpperCase()))).toEqual(['#0051FF', '#FF5A1F', '#12B76A'])
 })
 
 test('3D Converter keeps the idle format rows in a closed disclosure', async ({ page }) => {

@@ -111,20 +111,6 @@ test('a stash is found by a remount until something clears it, and is consumed o
 })
 
 test('the sign-in resolving no longer clears the stash; a save, a cancel or a closed menu does', () => {
-  // Gradient holds its own menu's flow.
-  const gradient = read('src/pages/GradientGenerator.jsx')
-  const start = gradient.indexOf('const doSave = async')
-  const doSave = gradient.slice(start, gradient.indexOf('setPendingSave(name)', start))
-  assert.doesNotMatch(doSave, /if \(!mountedRef\.current\) return\r?\n\s*clearPendingSave\(\)/, 'cleared before the remount')
-  assert.match(doSave, /if \(!signedIn\) \{ clearPendingSave\(\)/, 'a cancelled sign-in clears it')
-  assert.match(doSave, /if \(!saveOpenRef\.current\) \{ clearPendingSave\(\)/, 'a closed menu clears it')
-  // Inside closeSave itself, not anywhere after it in the file.
-  const closeSave = gradient.slice(gradient.indexOf('const closeSave = useCallback'), gradient.indexOf('saveTriggerRef.current?.focus()'))
-  assert.match(closeSave, /clearPendingSave\(\)/, 'closing the gradient menu drops the stash')
-  // The save that runs once the account is known clears it before it saves (browser: spec 169, "the sign-up stash").
-  const effect = gradient.slice(gradient.indexOf('if (pendingSave == null || !canSaveProjects'))
-  assert.match(effect.slice(0, effect.indexOf('saveProject(pendingSave)')), /clearPendingSave\(\)/, 'the waiting save clears the stash as it runs')
-
   // The shared panel holds the same flow for Palette (browser: spec 740).
   const panel = read('src/components/save-share/SaveShare.jsx')
   const signIn = panel.slice(panel.indexOf('const signIn = useCallback'), panel.indexOf('const saveNew = async'))
@@ -144,28 +130,14 @@ test('the sign-in resolving no longer clears the stash; a save, a cancel or a cl
 
 /* ── the Save button waits for the account ───────────────────────────────── */
 
-test('Save is disabled while the account loads, on both tools', () => {
-  const menu = read('src/components/tool/SaveShareMenu.jsx')
-  assert.match(menu, /disabled=\{busy\}/)
-  assert.match(menu, /if \(busy\) return/)
-  assert.match(read('src/pages/GradientGenerator.jsx'), /busy=\{authLoading\}/)
+test('Save is disabled while the account loads', () => {
   const panel = read('src/components/save-share/SavePanel.jsx')
   assert.match(panel, /disabled=\{authLoading \|\| pending\}/, 'the new-project Save')
   assert.match(panel, /disabled aria-busy="true"><Spinner \/> Checking your account/, 'the first button')
   assert.match(read('src/components/save-share/SaveShare.jsx'), /if \(authLoading \|\| pending != null\) return/, 'Enter in the field')
 })
 
-test('a repeat Save with the refusal showing refocuses the field and remounts the alert', () => {
-  const menu = read('src/components/tool/SaveShareMenu.jsx')
-  const press = menu.slice(menu.indexOf('const press = () =>'), menu.indexOf('useEffect(() => {\n    if (!dismiss)'))
-  assert.match(press, /if \(nameError\)/)
-  assert.match(press, /inputRef\.current\?\.focus/)
-  assert.match(press, /setPressed/)
-  assert.match(menu, /role="alert" key=\{pressed\}/)
-})
-
-test('a name refusal with the page open drops the sign-up stash, on both tools', () => {
-  assert.match(read('src/pages/GradientGenerator.jsx'), /if \(!name\) \{ clearPendingSave\(\); setSaveNameError\(/)
+test('a name refusal with the page open drops the sign-up stash', () => {
   assert.match(read('src/components/save-share/SaveShare.jsx'), /if \(!typed\) \{\s*clearPendingSave\(\)\s*setNameError\(/)
 })
 

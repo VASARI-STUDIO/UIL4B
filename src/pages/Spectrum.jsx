@@ -9,7 +9,7 @@ import DeferredSection from '../components/home/DeferredSection'
 import { useBelowFoldReady } from '../components/home/useBelowFoldReady'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import {
-  PHONE, loadBookmarks, loadTry, loadExports, loadShowcase, loadPlans,
+  PHONE, loadMove, loadExports, loadShowcase, loadPlans,
   loadPhoneBookmarks, loadPhoneTools, loadPhoneExports, loadPhoneKits, loadPhonePlans, prefetchBelowFold,
 } from '../components/home/belowFoldSections'
 import { useMediaOn } from '../components/tools-map/toolIndexHooks'
@@ -39,8 +39,7 @@ import '../styles/pages/home-hero.css'
 // The page fetches the same chunks when it is idle (belowFoldSections.js), so
 // they are usually in the cache before a section is asked to mount. Each
 // stand-in's height at every width is in deferredSection.css.
-const HomeBookmarks = lazy(loadBookmarks)
-const HomeTry = lazy(loadTry)
+const HomeMove = lazy(loadMove)
 const HomeExports = lazy(loadExports)
 const HomeShowcase = lazy(loadShowcase)
 const HomePlans = lazy(loadPlans)
@@ -70,12 +69,14 @@ export default function Spectrum() {
         <HomeHero />
 
         {/* ── Bookmarks ───────────────────────────────────────────────────── */}
-        <DeferredSection ready={below} holdId="bookmarks" size="bookmarks" load={phone ? loadPhoneBookmarks : loadBookmarks}>{phone ? <PhoneBookmarks /> : <HomeBookmarks />}</DeferredSection>
+        <DeferredSection ready={below} holdId="bookmarks" size={phone ? 'bookmarks' : 'move'} load={phone ? loadPhoneBookmarks : loadMove}>{phone ? <PhoneBookmarks /> : <HomeMove />}</DeferredSection>
 
-        {/* ── Try the tools (slot) ────────────────────────────────────────── */}
-        <section id="try" aria-labelledby="try-h">
-          <DeferredSection ready={below} size="try" load={phone ? loadPhoneTools : loadTry}>{phone ? <PhoneTools /> : <HomeTry />}</DeferredSection>
-        </section>
+        {/* ── Try the tools: from 768px up they are the end of the move above ── */}
+        {phone && (
+          <section id="try" aria-labelledby="try-h">
+            <DeferredSection ready={below} size="try" load={loadPhoneTools}><PhoneTools /></DeferredSection>
+          </section>
+        )}
 
         {/* ── Exports: renders its own <section id="exports"> ─────────────── */}
         <DeferredSection ready={below} holdId="exports" size="exports" load={phone ? loadPhoneExports : loadExports}>{phone ? <PhoneExports /> : <HomeExports />}</DeferredSection>

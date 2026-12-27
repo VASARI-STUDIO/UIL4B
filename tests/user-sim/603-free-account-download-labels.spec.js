@@ -66,7 +66,7 @@ for (const width of WIDTHS) {
       await openAt(page, width)
       await go(page, '/create/gradient?gs=1F4B8E-0_3FA9A0-100&gt=linear&ga=135&gi=srgb')
       await page.getByRole('button', { name: 'Save or share' }).click()
-      const row = page.getByRole('dialog', { name: 'Save, share and export this gradient' }).getByRole('button', { name: /Download SVG/ })
+      const row = page.getByRole('dialog', { name: 'Save or share', exact: true }).getByRole('button', { name: /Download SVG/ })
       await expect(row).toContainText(HINT)
     })
 

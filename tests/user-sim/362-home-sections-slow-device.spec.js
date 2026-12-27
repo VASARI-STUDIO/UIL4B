@@ -34,7 +34,7 @@ test.describe('homepage sections after one wheel on a slow device', () => {
       await page.mouse.move(640, 400)
       await page.mouse.wheel(0, 300)
       await expect.poll(() => holds(page), { message: 'stand-ins left after one wheel', timeout: BUDGET_MS, intervals: [250] }).toBe(0)
-      for (const id of HOME_LAZY_SECTIONS) await expect(page.locator(`#${id} h2`), `${id} never mounted`).toBeAttached()
+      for (const id of HOME_LAZY_SECTIONS) await expect(page.locator(`#${id} h2, #${id}-h`).first(), `${id} never mounted`).toBeAttached()
     })
   }
 })

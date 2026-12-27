@@ -1,12 +1,12 @@
 // Pages start on shared edges and leave the same space under the top bar: 56px on a computer, 32px on a phone.
-// The wide pages start at 52px, the reading pages at 100px, and every page at 16px on a phone.
+// The wide pages start at 52px, the reading pages at 100px, Settings (a 1060px column) at 190px, and every page at 16px on a phone.
 // Seen to fail: put `.tm` back to 64px of top padding, or .srf-wrap back to --page-inline.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const PAGES = [
   ['/discover', 52], ['/tools', 52], ['/community', 52],
-  ['/learn/help', 100], ['/settings', 100], ['/info', 100], ['/privacy', 100], ['/feedback', 100], ['/sitemap', 100],
+  ['/learn/help', 100], ['/settings', 190], ['/info', 100], ['/privacy', 100], ['/feedback', 100], ['/sitemap', 100],
 ]
 
 for (const [width, height, space] of [[1440, 900, 56], [390, 664, 32]]) {

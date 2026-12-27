@@ -17,44 +17,49 @@ const ROUTES = [
   '/learn', '/learn/colour-contrast', '/learn/help', '/learn/principles', '/info',
   '/privacy', '/terms', '/credits', '/feedback', '/sitemap', '/settings',
 ]
+// Settings has a narrower centred column (1060px) and its own title size.
+// width: [left edge, title size]
+const SETTINGS = { 390: [16, 36], 768: [23, 48], 1024: [31, 48], 1440: [190, 48] }
 // [width, height, shared left edge, shared title size]
 const SIZES = [
   [390, 664, 16, 34], [390, 600, 16, 34], [768, 1024, 23, 38.4], [1024, 768, 31, 48], [1440, 900, 100, 48],
 ]
 
 for (const [width, height, left, size] of SIZES) {
-  test(`${width}x${height}: every reading page starts at ${left}px with a ${size}px title`, async ({ page }) => {
+  test(`${width}x${height}: reading pages start at ${left}px with a ${size}px title, Settings at ${SETTINGS[width][0]}px with ${SETTINGS[width][1]}px`, async ({ page }) => {
     watch(page, 'someone moving between reading pages')
     await page.setViewportSize({ width, height })
     for (const route of ROUTES) {
+      const [edge, title] = route === '/settings' ? SETTINGS[width] : [left, size]
       await go(page, route)
       const h1 = page.locator('h1:visible').first()
       await expect(h1, `${route} has a title`).toBeVisible()
-      await expect.poll(() => h1.evaluate((e) => Math.round(e.getBoundingClientRect().left)), { message: `${route} title edge` }).toBeGreaterThanOrEqual(left - 1)
+      await expect.poll(() => h1.evaluate((e) => Math.round(e.getBoundingClientRect().left)), { message: `${route} title edge` }).toBeGreaterThanOrEqual(edge - 1)
       const m = await h1.evaluate((e) => ({
         left: e.getBoundingClientRect().left,
         size: parseFloat(getComputedStyle(e).fontSize),
         over: document.documentElement.scrollWidth - window.innerWidth,
       }))
-      expect.soft(Math.abs(m.left - left), `${route} title edge is ${m.left}`).toBeLessThanOrEqual(1.5)
-      expect.soft(Math.abs(m.size - size), `${route} title size is ${m.size}`).toBeLessThanOrEqual(0.5)
+      expect.soft(Math.abs(m.left - edge), `${route} title edge is ${m.left}`).toBeLessThanOrEqual(1.5)
+      expect.soft(Math.abs(m.size - title), `${route} title size is ${m.size}`).toBeLessThanOrEqual(0.5)
       expect.soft(m.over, `${route} scrolls sideways`).toBeLessThanOrEqual(0)
     }
   })
 }
 
-test('1440: Settings fills its frame instead of leaving one side empty', async ({ page }) => {
+test('1440: Settings fills its centred column instead of leaving one side empty', async ({ page }) => {
   watch(page, 'someone opening Settings on a wide screen')
   await go(page, '/settings')
   const card = page.locator('.settings-section:visible .settings-card').first()
   await expect(card).toBeVisible()
   const box = await card.boundingBox()
-  expect(Math.abs(box.x + box.width - (1440 - 100)), 'cards end on the right edge of the frame').toBeLessThanOrEqual(2)
+  expect(Math.abs(box.x + box.width - (190 + 1060)), 'cards end on the right edge of the column').toBeLessThanOrEqual(2)
 })
 
-// [width, the frame's right edge: the width less its 3% side padding]
-for (const [width, edge] of [[1024, 993], [1100, 1067], [1199, 1163]]) {
-  test(`${width}: the one-column Settings cards reach the right edge of the frame`, async ({ page }) => {
+// [width, the column's right edge: the width less its 3% side padding, until the
+// 1060px column is narrower than that and centres]
+for (const [width, edge] of [[1024, 993], [1100, 1067], [1199, 1130]]) {
+  test(`${width}: the one-column Settings cards reach the right edge of the column`, async ({ page }) => {
     watch(page, 'someone opening Settings on a small laptop')
     await page.setViewportSize({ width, height: 800 })
     await go(page, '/settings')
@@ -65,7 +70,7 @@ for (const [width, edge] of [[1024, 993], [1100, 1067], [1199, 1163]]) {
       const cards = page.locator(`#set-${id} .settings-card`)
       await expect(cards.first(), `${id} has a card`).toBeVisible()
       const right = await cards.evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)))
-      expect.soft(Math.abs(right - edge), `${id}: cards end at ${right}px, the frame at ${edge}px`).toBeLessThanOrEqual(2)
+      expect.soft(Math.abs(right - edge), `${id}: cards end at ${right}px, the column at ${edge}px`).toBeLessThanOrEqual(2)
     }
   })
 }

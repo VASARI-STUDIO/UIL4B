@@ -1,6 +1,5 @@
-// The Gradient Generator's "Explore the library" panel: a full-width section
-// under the presets whose button and mood chips lead to the gradient library. It
-// is the only way in: the presets header carries no second link.
+// The Gradient tool's way into the library: under the presets, an All gradients
+// chip and one chip a mood lead to the gradient library. It is the only way in.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -9,23 +8,17 @@ import { LIBRARY_GRADIENT_ROWS } from '../../src/data/gradientLibrary.js'
 
 const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8').replace(/\r\n/g, '\n')
 
-test('the panel is a labelled section with a link to the gradient library', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /<section className="grd-explore" aria-labelledby="grd-explore-title">/)
-  assert.match(src, /<h2 id="grd-explore-title">Explore the library<\/h2>/)
-  assert.match(src, /<ToolButton as=\{Link\} to="\/discover\/gradients"[^>]*>\s*Browse all gradients/)
-  assert.doesNotMatch(src, /className="grd-lib"/)
-})
-
-test('the panel heading is no bigger than the presets heading (18px)', () => {
-  const css = read('src/styles/pages/gradient.css')
-  assert.match(css, /\.grd \.grd-presets-head h2 \{[^}]*font-size: 18px/)
-  assert.match(css, /\.grd \.grd-explore h2 \{[^}]*font-size: 18px/)
+test('the presets carry one link to the whole gradient library', () => {
+  const src = read('src/components/tool/GradientPresetPanel.jsx')
+  assert.match(src, /Browse by mood/)
+  assert.equal([...src.matchAll(/to="\/discover\/gradients"/g)].length, 1)
+  assert.match(src, /<Link [^>]*to="\/discover\/gradients" aria-label="Browse all gradients">All gradients<\/Link>/)
+  assert.doesNotMatch(read('src/pages/GradientGenerator.jsx'), /to="\/discover\/gradients"/)
 })
 
 test('each taste chip is a link to the library filtered by its own, distinct mood', () => {
   const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /to=\{`\/discover\/gradients\?mood=\$\{g\.mood\}`\}/)
+  assert.match(read('src/components/tool/GradientPresetPanel.jsx'), /to=\{`\/discover\/gradients\?mood=\$\{mood\}`\}/)
   const list = src.match(/const EXPLORE_MOODS = \[([^\]]*)\]/)
   assert.ok(list, 'EXPLORE_MOODS is a list of mood names')
   const moods = [...list[1].matchAll(/'(\w+)'/g)].map((m) => m[1])
@@ -51,16 +44,18 @@ test('the library reads the mood from ?mood= and ignores an unknown one', () => 
   assert.match(gallery, /GRADIENT_TAGS\.includes\(urlMood\) \? urlMood : 'all'/)
 })
 
-test('the panel sits after the presets and spans the page width', () => {
+test('phones and computers show the same presets, with the moods this viewer can open', () => {
   const src = read('src/pages/GradientGenerator.jsx')
-  assert.ok(src.indexOf('className="grd-presets"') < src.indexOf('className="grd-explore"'))
-  const css = read('src/styles/pages/gradient.css')
-  assert.match(css, /\.grd \.grd-explore \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1\.1fr\)/)
-  assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.grd \.grd-explore \{ grid-template-columns: minmax\(0, 1fr\); \}/)
+  const uses = [...src.matchAll(/<GradientPresetPanel [^\n]*/g)].map((m) => m[0])
+  assert.equal(uses.length, 2)
+  for (const use of uses) {
+    assert.match(use, /mine=\{palettePresets\} starters=\{PRESETS\}/)
+    assert.match(use, /moods=\{exploreTaste\.map\(\(g\) => g\.mood\)\}/)
+  }
 })
 
 test('the panel copy keeps to the surface vocabulary', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  const panel = src.slice(src.indexOf('<section className="grd-explore"'), src.indexOf('</section>', src.indexOf('<section className="grd-explore"')))
+  const panel = read('src/components/tool/GradientPresetPanel.jsx')
+  assert.match(panel, /<h2>Presets<\/h2>/)
   assert.doesNotMatch(panel, /workspace/i)
 })
