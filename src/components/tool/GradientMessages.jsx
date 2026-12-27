@@ -3,8 +3,8 @@ import ToolIcon from './ToolIcon'
 import LegacyGradientsPrompt from '../LegacyGradientsPrompt'
 
 /**
- * From 768 up the page's messages show at the foot of its panel; on phones they
- * go to the site's toast as before. Returns a `toast` with the same signature.
+ * The page's messages show at the foot of its panel, or in a strip at the foot of a
+ * phone's screen, not in the site's toast. Returns a `toast` with the same signature.
  */
 export function useGradientMessages(siteToast, inPanel) {
   const [message, setMessage] = useState(null)
