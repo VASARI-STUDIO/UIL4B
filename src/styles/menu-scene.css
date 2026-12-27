@@ -139,7 +139,7 @@
 .mx-panel[data-menu="create"] .ms-model svg{height:290px}
 .mx-panel[data-menu="create"] .ms-crop img{height:246px}
 .mx-panel[data-menu="create"] .ms-pick .ms-grid i{height:66px}
-.mx-panel[data-menu="create"] .ms-faces li{min-height:80px}
+.mx-panel[data-menu="create"] .ms-faces b{line-height:61px}
 /* Discover's list is five rows, so its pictures are cut to a wider, lower stage. */
 [data-menu="discover"] .ms{padding-block:18px}
 [data-menu="discover"] .ms-sets figure>div{height:clamp(96px,23cqi,106px)}
