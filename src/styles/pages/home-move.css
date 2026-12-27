@@ -64,13 +64,14 @@
 /* Every row has its place and only slides to it, so the tool on show can be large and nothing is laid out again. */
 .mv-side ol { position: relative; height: calc(var(--row) * 3 + var(--open)); margin: 0; padding: 0; list-style: none; }
 .mv-side ol::before, .mv-side ol::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 100%; border-radius: 1px; background: rgba(var(--hm-ink-rgb), .14); }
-.mv-side ol::after { height: var(--open); background: var(--hm-ink); transform: translateY(calc(var(--at) * var(--row))); transition: transform 320ms var(--ease); }
-.mv-side li { position: absolute; left: 28px; right: 0; top: 0; transform: translateY(calc(var(--i) * var(--row) + var(--past) * (var(--open) - var(--row)))); transition: transform 320ms var(--ease); }
+.mv-side ol::after { height: var(--open); background: var(--hm-ink); transform: translateY(calc(var(--at) * var(--row))); transition: transform 320ms 80ms var(--ease); }
+.mv-side li { position: absolute; left: 28px; right: 0; top: 0; transform: translateY(calc(var(--i) * var(--row) + var(--past) * (var(--open) - var(--row)))); transition: transform 320ms 80ms var(--ease); }
 .mv-side button { display: block; height: 80px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: rgba(var(--hm-ink-rgb), .66); font: 600 clamp(40px, 40px + (100vw - 1024px) * .02, 48px)/80px var(--hm-font); letter-spacing: -.035em; white-space: nowrap; cursor: pointer; transform: scale(.5); transform-origin: 0 24px; margin-top: -12px; transition: transform 320ms var(--ease), color 200ms; }
 .mv-side li[data-on] button { color: var(--hm-ink); transform: translateY(4px); }
 .mv-side button:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: -8px; }
-.mv-words { position: absolute; left: 0; right: 0; top: 80px; opacity: 0; transition: opacity 120ms; pointer-events: none; }
-.mv-side li[data-on] .mv-words { opacity: 1; transition: opacity 240ms 120ms; }
+/* The old words go before the next name moves over their place. */
+.mv-words { position: absolute; left: 0; right: 0; top: 80px; opacity: 0; transition: opacity 80ms; pointer-events: none; }
+.mv-side li[data-on] .mv-words { opacity: 1; transition: opacity 240ms 200ms; }
 .mv-words p { margin: 0; max-width: 30em; font-size: 20px; line-height: 28px; color: var(--hm-ink); text-wrap: pretty; }
 .mv-words .mv-next { margin-top: 10px; font-size: 16px; line-height: 24px; color: rgba(var(--hm-ink-rgb), .72); }
 @media (max-width: 1199px) { .mv-words p { font-size: 18px; line-height: 26px; } .mv-words .mv-next { font-size: 15px; line-height: 22px; } .mv-words { top: 70px; } .mv-side { --open: 236px; } }
