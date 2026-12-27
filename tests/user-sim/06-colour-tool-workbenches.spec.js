@@ -95,10 +95,15 @@ test.describe('Gradient Generator workbench resilience', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/gradient')
 
-    // On a phone Copy CSS sits under the tool's own bottom row.
-    await page.getByRole('button', { name: 'Copy CSS', exact: true }).click()
-    await expect(page.getByText(/Failed to copy|Copy failed/)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Copy CSS', exact: true })).toBeVisible()
+    // On a phone Copy CSS is in the tool's own bottom row, and the code is not on screen.
+    const copy = page.getByRole('button', { name: 'Copy CSS', exact: true })
+    await copy.click()
+    const message = page.locator('.grd-msgs').getByRole('alert')
+    await expect(message).toContainText('Couldn’t copy. Copy it from the code.')
+    await expect(copy).toBeVisible()
+    // The way out is offered and works: the code opens, selectable.
+    await message.getByRole('button', { name: 'See the code' }).click()
+    await expect(page.getByLabel('CSS code')).toContainText('gradient(')
     const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
     expect(hasOverflow, 'Gradient Generator should not create page-level horizontal overflow').toBe(false)
   })
@@ -122,7 +127,8 @@ test.describe('Gradient Generator workbench resilience', () => {
     expect(normalized).toEqual(['#ABCDEF', '42', '', ''])
 
     await page.getByRole('button', { name: 'Copy CSS', exact: true }).click()
-    await expect(page.getByText('Clipboard is not available in this browser')).toBeVisible()
+    await expect(page.locator('.grd-msgs').getByRole('alert')).toContainText('Couldn’t copy. Select the code.')
+    await expect(page.getByLabel('CSS code')).toContainText('gradient(')
   })
 
   // The page used to carry numbered steps ("01 · Canvas", "02 · Inspector") and
