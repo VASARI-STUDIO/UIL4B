@@ -196,9 +196,9 @@ test('arriving at the homepage in-session plays the panel entrance and leaves th
   // The homepage holds the theme at dark while it is mounted, so arriving from a
   // light tool flips the theme and controls with their own transitions fade
   // their colours. That is a transition on a control, like a hover, not an
-  // entrance. Any other element's animation or transition still fails here.
+  // entrance. The colour behind the panel fades in once it is drawn. Any other element's animation or transition still fails here.
   expect(
-    anims.filter((a) => a.name !== 'hh-panel-in' && !/^(BUTTON|A|SVG|svg|PATH|CIRCLE)/.test(a.el)),
+    anims.filter((a) => a.name !== 'hh-panel-in' && a.el !== 'CANVAS.hh-mesh' && !/^(BUTTON|A|SVG|svg|PATH|CIRCLE)/.test(a.el)),
     `something other than the loop panel entered: ${JSON.stringify(anims)}`,
   ).toEqual([])
 

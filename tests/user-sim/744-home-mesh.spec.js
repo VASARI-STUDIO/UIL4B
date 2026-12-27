@@ -1,0 +1,57 @@
+// The moving colour behind the homepage demo (src/components/home/HeroMesh.jsx) gives way: it stops off
+// screen, holds still with reduced motion or on a slow graphics card, and is not on phones at all.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+
+/** Counts what the shader draws. `slow` makes reading a frame back cost `slow` ms. */
+const countDraws = (page, slow = 0) => page.addInitScript((ms) => {
+  window.__draws = 0
+  const gl = WebGLRenderingContext.prototype
+  const { drawArrays, readPixels } = gl
+  gl.drawArrays = function draw(...a) { window.__draws += 1; return drawArrays.apply(this, a) }
+  gl.readPixels = function read(...a) { const t = performance.now(); while (performance.now() - t < ms); return readPixels.apply(this, a) }
+}, slow)
+const drawsIn = async (page, ms) => {
+  const from = await page.evaluate(() => window.__draws)
+  await page.waitForTimeout(ms)
+  return await page.evaluate(() => window.__draws) - from
+}
+const mesh = (page) => page.locator('.hh-mesh')
+
+test('the colour rests while it is off screen', async ({ page }) => {
+  watch(page, 'a visitor reading past the opening')
+  await countDraws(page)
+  await go(page, '/')
+  await expect(mesh(page)).toHaveAttribute('data-drawn', 'true')
+  await page.evaluate(() => window.scrollTo(0, 3000))
+  // Mutation: leave `near` out of run() in HeroMesh.jsx.
+  await expect.poll(() => drawsIn(page, 500)).toBe(0)
+})
+
+test('with reduced motion it is one still picture', async ({ page }) => {
+  watch(page, 'a visitor who has asked for less motion')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await countDraws(page)
+  await go(page, '/')
+  await expect(mesh(page)).toHaveAttribute('data-drawn', 'true')
+  expect(await drawsIn(page, 1000)).toBe(0)
+})
+
+test('on a slow graphics card it stops after a few frames and stays as a picture', async ({ page }) => {
+  watch(page, 'a visitor on an old computer')
+  await countDraws(page, 20)
+  await go(page, '/')
+  await expect(mesh(page)).toHaveAttribute('data-drawn', 'true')
+  // Mutation: drop the count of slow frames.
+  await expect.poll(() => drawsIn(page, 500)).toBe(0)
+})
+
+test('a phone has no canvas and draws nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  watch(page, 'a visitor on a phone')
+  await countDraws(page)
+  await go(page, '/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(mesh(page)).toHaveCount(0)
+  expect(await page.evaluate(() => window.__draws)).toBe(0)
+})
