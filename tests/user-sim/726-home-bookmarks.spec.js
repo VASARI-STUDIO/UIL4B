@@ -201,7 +201,7 @@ for (const [width, height] of [[1440, 900], [1440, 700], [1100, 900], [1440, 636
   })
 }
 
-for (const [width, height] of [[1440, 636], [1200, 636], [1024, 636], [768, 890]]) {
+for (const [width, height] of [[900, 800], [1000, 880], [768, 890]]) {
   test(`a link to the section lands with the heading and every name on screen, ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await go(page, '/#bookmarks')
@@ -449,11 +449,11 @@ test('the app\'s link works while the names run in, and a keyboard on it brings 
 })
 
 test('a tablet turned and turned back still shows the open list with its lines', async ({ browser }) => {
-  const { ctx, page } = await arrive(browser, { width: 900, height: 744 })
+  const { ctx, page } = await arrive(browser, { width: 1000, height: 744 })
   await scrollOn(page)
   await page.setViewportSize({ width: 744, height: 900 })
   await expect(page.locator('#bookmarks.phb')).toBeAttached({ timeout: 15000 })
-  await page.setViewportSize({ width: 900, height: 744 })
+  await page.setViewportSize({ width: 1000, height: 744 })
   await expect(page.locator('#bookmarks .bm-stage')).toBeAttached({ timeout: 15000 })
   await bookmarksAt(page, 1)
   await expect(list(page)).toBeVisible()

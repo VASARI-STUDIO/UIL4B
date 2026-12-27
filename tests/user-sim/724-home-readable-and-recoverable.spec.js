@@ -20,7 +20,7 @@ test.use({ locale: 'en-AU' })
 
 const FILLED = [
   ['/', '.ht-go[data-fill="true"]', 'the filled tool link'],
-  ['/', '.hti-all', 'See all tools'],
+  ['/', '#try-index .mv-more-h a', 'See all tools'],
   ['/', '.hx-pill', 'the exports pill'],
   ['/plans#compare', '.pl-pill', 'the plans page pill'],
 ]
@@ -163,7 +163,7 @@ test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 })
   await go(page, '/#try')
   await mountAll(page)
-  await page.locator('#ht-s-2').scrollIntoViewIfNeeded()
+  await page.locator('#ht-n-2').click()
   await expect(page.locator('#ht-s-2 .ht-fn-row:not([data-load="true"]) .ht-fn-spec').nth(1)).toBeVisible()
   const cut = []
   for (let width = 768; width <= 1440; width += 16) {
@@ -205,8 +205,8 @@ test('three picked fonts are named in full from 768 to 1440', async ({ page }) =
   await page.setViewportSize({ width: 1024, height: 900 })
   await go(page, '/#try')
   await mountAll(page)
+  await page.locator('#ht-n-2').click()
   const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
-  await third.scrollIntoViewIfNeeded()
   await third.click()
   const line = page.locator('.ht-fn-tray .ht-fn-trn')
   await expect(line).toHaveText(/, .+ and /)

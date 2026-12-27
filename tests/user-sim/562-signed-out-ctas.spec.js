@@ -38,7 +38,7 @@ const GROUPS = [
       { id: 'tool sections: Open in <tool>', sel: 'a.ht-go', kind: 'free', at: 'desktop' },
       { id: 'tool sections: Build a font pair', sel: 'a.ht-fn-fp', kind: 'free', at: 'desktop' },
       { id: 'tool sections: buttons (Randomise, Side by side, ...)', sel: 'button.ht-btn', kind: 'free', at: 'desktop' },
-      { id: 'tool index: See all tools', sel: '#try-index a.hti-all', kind: 'free', at: 'desktop' },
+      { id: 'tool index: See all tools', sel: '#try-index .mv-more-h a', kind: 'free', at: 'desktop' },
       { id: 'phone tools: Copy SVG', sel: '.pho-tools button.pho-btn', kind: 'free', at: 'touch' },
       { id: 'phone tools: Open tool', sel: '.pho-tools a.pho-btn', kind: 'free', at: 'touch' },
       { id: 'phone tools: the rest', sel: '.pho-rest a', kind: 'free', at: 'touch' },
@@ -174,6 +174,8 @@ for (const [label, viewport, touch] of [
         test(`${group.route}: ${fam.id}`, async ({ page }) => {
           test.setTimeout(120000)
           watch(page, 'a signed-out visitor trying the free buttons')
+          // The homepage's one screen shows one tool at a time (spec 743). A short window lists all four, with the same buttons.
+          if (!touch && fam.id.startsWith('tool sections')) await page.setViewportSize({ width: 1440, height: 636 })
           const open = async () => {
             await go(page, group.route)
             await group.ready?.(page)

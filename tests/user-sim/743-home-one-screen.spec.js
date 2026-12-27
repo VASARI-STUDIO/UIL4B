@@ -12,7 +12,9 @@ async function arrive(browser, { width = 1440, height = 900, reduced = false, ur
   const page = await ctx.newPage()
   watch(page, 'a first-time visitor scrolling the homepage')
   await go(page, url)
-  await homeSectionsLoaded(page)
+  // A key press is a visitor taking over, which cancels an arriving link's landing.
+  if (url.includes('#')) await expect(page.locator('#exports-h')).toBeAttached({ timeout: 20000 })
+  else await homeSectionsLoaded(page)
   return { ctx, page }
 }
 
@@ -33,7 +35,9 @@ const walk = (page, steps = 60) => page.evaluate(async (n) => {
     let seen = 1
     for (let el = now[0]; el; el = el.parentElement) seen = Math.min(seen, Number(getComputedStyle(el).opacity))
     const inner = ['.mv-card', '.mv-dash', '.mv-pane'].map((s) => { const c = getComputedStyle(document.querySelector(s)); return c.visibility === 'visible' ? Number(c.opacity) : 0 })
+    const words = [...document.querySelectorAll('#bm-h, #try-h')].filter((el) => Number(getComputedStyle(el).opacity) > 0.05).map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() })
     out.push({
+      covered: words.some((r) => r.right > b.left + 1 && r.left < b.right - 1 && r.bottom > b.top + 1 && r.top < b.bottom - 1),
       i, count: now.length, same: now[0].dataset.same, seen, inner: Math.max(...inner),
       box: [b.left, b.top, b.right, b.bottom], wide: document.documentElement.scrollWidth - innerWidth,
       current: [...document.querySelectorAll('.mv-side button')].findIndex((el) => el.getAttribute('aria-current')),
@@ -51,6 +55,8 @@ for (const [width, height] of SIZES) {
     // Mutation: fade the screen between the dashboard and the tools, or draw a second one.
     for (const s of seen) {
       expect([s.count, s.same, s.seen], `at step ${s.i}`).toEqual([1, 'yes', 1])
+      // Mutation: let the screen rise as it goes aside (moveModel.js).
+      expect(s.covered, `the screen covers a heading at step ${s.i}`).toBe(false)
       expect(s.box[0], `cut on the left at step ${s.i}`).toBeGreaterThanOrEqual(0)
       expect(s.box[1], `under the bar at step ${s.i}`).toBeGreaterThanOrEqual(bar - 1)
       expect(s.box[2], `cut on the right at step ${s.i}`).toBeLessThanOrEqual(width + 0.5)
@@ -69,6 +75,7 @@ for (const [width, height] of SIZES) {
 test('the wheel carries the page through and out the other side', async ({ browser }) => {
   const { ctx, page } = await arrive(browser)
   await page.locator('#bm-h').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  // The pointer stands on the tools, the font list among them.
   await page.mouse.move(1000, 500)
   let last = await page.evaluate(() => scrollY)
   // Mutation: stop the wheel's default anywhere inside the section.
@@ -118,6 +125,7 @@ for (const [width, height] of SIZES) {
     await expect(page.locator('#ht-n-0')).toHaveAttribute('aria-current', 'true')
     await expect(page.locator('#ht-s-0 .ht-go')).toBeInViewport({ ratio: 1 })
     await expect(page.locator('#try-h')).toBeInViewport({ ratio: 1 })
+    let still
     for (let i = 0; i < NAMES.length; i++) {
       await page.locator(`#ht-n-${i}`).click()
       await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
@@ -127,8 +135,11 @@ for (const [width, height] of SIZES) {
         const words = document.querySelector(`#mv-d-${n}`).parentElement
         const w = words.getBoundingClientRect(); const s = document.querySelector('.mv-screen').getBoundingClientRect()
         const list = document.querySelector('.mv-side').getBoundingClientRect()
-        return { cut: words.scrollHeight - words.clientHeight, over: w.right > s.left + 1 && w.bottom > s.top + 1, foot: innerHeight - Math.max(list.bottom, w.bottom) }
+        return { cut: words.scrollHeight - words.clientHeight, names: [...document.querySelectorAll('.mv-side button')].map((el) => Math.round(el.getBoundingClientRect().top)).join(), over: w.right > s.left + 1 && w.bottom > s.top + 1, foot: innerHeight - Math.max(list.bottom, w.bottom) }
       }, i)
+      // Mutation: put each tool's words back inside its row.
+      still ??= fit.names
+      expect(fit.names, 'the names moved').toBe(still)
       expect(fit.cut, `${NAMES[i]}'s words are cut`).toBeLessThanOrEqual(1)
       expect(fit.over, `${NAMES[i]}'s words run under the screen`).toBe(false)
       expect(fit.foot, `${NAMES[i]}'s list runs off the window`).toBeGreaterThanOrEqual(0)
@@ -141,11 +152,18 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   const { ctx, page } = await arrive(browser)
   const routes = (sel) => page.locator(sel).evaluateAll((els) => els.map((a) => new URL(a.href).pathname))
   const open = await routes('.mv-tool .ht-go')
-  const rest = await routes('#try-index .hti-row')
+  const rest = await routes('#try-index .mv-row a')
   expect(open).toHaveLength(4)
   expect(rest).toHaveLength(9)
   expect(new Set([...open, ...rest]).size, 'a tool is linked twice or not at all').toBe(13)
-  await expect(page.locator('#try-index .hti-all')).toHaveAttribute('href', '/tools')
+  await expect(page.locator('#try-index .mv-more-h a')).toHaveAttribute('href', '/tools')
+  // A tool's own link works from the screen.
+  await toTry(page)
+  await page.locator('#ht-n-1').click()
+  await page.locator('#ht-s-1 .ht-go').click()
+  await expect(page).toHaveURL(/icon/)
+  await go(page, '/')
+  await homeSectionsLoaded(page)
   // At the dashboard's rest its tiles can be pressed.
   await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 1060, behavior: 'instant' }))
   await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)

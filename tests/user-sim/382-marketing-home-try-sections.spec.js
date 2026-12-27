@@ -425,7 +425,7 @@ for (const [width, height] of [[1440, 636], [768, 890]]) {
         const add = window.addEventListener.bind(window)
         const remove = window.removeEventListener.bind(window)
         window.addEventListener = (type, fn, opts) => {
-          if (/HomeTry-/.test(new Error().stack || '')) live.push({ type, fn })
+          if (/Home(Try|Move)-/.test(new Error().stack || '')) live.push({ type, fn })
           return add(type, fn, opts)
         }
         window.removeEventListener = (type, fn, opts) => {

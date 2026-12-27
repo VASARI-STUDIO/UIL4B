@@ -13,10 +13,10 @@ export default function MoreTools({ exclude, total }) {
     <section className="mv-more" id="try-index" aria-labelledby="mv-more-h">
       <div className="mv-more-h">
         <h3 id="mv-more-h">{`${numberWord(tools.length, { capital: true })} more in the same app.`}</h3>
-        <Link className="hti-all" to="/tools">{`See all ${total} tools`}</Link>
+        <Link to="/tools">{`See all ${total} tools`}</Link>
       </div>
       <ul role="list" className="mv-row">
-        {tools.map((t) => <li key={t.id}><Link className="hti-row" to={route(t.id)}><span className="mv-pic"><ToolArt id={t.id} /></span>{t.label}</Link></li>)}
+        {tools.map((t) => <li key={t.id}><Link to={route(t.id)}><span className="mv-pic"><ToolArt id={t.id} /></span>{t.label}</Link></li>)}
       </ul>
       {BETA.length > 0 && (
         <p className="mv-beta">

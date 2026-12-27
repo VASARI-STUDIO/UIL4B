@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useMediaQuery from '../../../hooks/useMediaQuery.js'
 import ToolArt from '../../ToolArt.jsx'
@@ -57,10 +57,11 @@ function Move() {
   const { phase, at, view, part, scrollTo, toTool, toNames } = useMove({ track, reduced, count })
   const shows = (e) => e.target.matches(':focus-visible')
 
-  const pick = (i) => {
-    toTool(i)
-    document.getElementById(`ht-s-${i}`)?.focus({ preventScroll: true })
-  }
+  // The tool picked takes focus once it is the one that shows: until then it is inert.
+  const wanted = useRef(null)
+  const pick = (i) => { wanted.current = i; toTool(i); if (phase === 'tools' && at === i) land(i) }
+  const land = (i) => { wanted.current = null; document.getElementById(`ht-s-${i}`)?.focus({ preventScroll: true }) }
+  useEffect(() => { if (phase === 'tools' && wanted.current === at) land(at) }, [phase, at])
 
   const screen = ({ card, take }) => (
     <>
@@ -107,10 +108,15 @@ function Move() {
               >
                 {t.name}
               </button>
-              <div className="mv-words"><p id={`mv-d-${i}`}>{t.lead}</p><p className="mv-next">{t.next}</p></div>
             </li>
           ))}
         </ol>
+        {/* One place for the words, so no name moves as the tools change. */}
+        <div className="mv-slot">
+          {TRY_TOOLS.map((t, i) => (
+            <div key={t.id} className="mv-words" data-on={at === i || undefined} aria-hidden={at !== i || undefined}><p id={`mv-d-${i}`}>{t.lead}</p><p className="mv-next">{t.next}</p></div>
+          ))}
+        </div>
       </nav>
     </>
   )

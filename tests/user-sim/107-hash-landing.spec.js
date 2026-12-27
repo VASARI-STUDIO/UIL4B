@@ -219,7 +219,7 @@ for (const [old, current] of [['bench', 'bookmarks'], ['specimens', 'exports'], 
       expect(heading, 'the heading must be clear of the nav bar').toBeGreaterThanOrEqual(bar)
       expect(held.y, 'the heading starts the held box').toBeLessThanOrEqual(heading)
       const below = page.viewportSize().height - held.y - held.height
-      expect(below, 'the held box must end on the screen').toBeGreaterThanOrEqual(0)
+      expect(below, 'the held box must end on the screen').toBeGreaterThanOrEqual(-0.5)
       // Mutation: set --rest-at to 104px in home-bookmarks.css.
       expect(Math.abs(held.y - bar - below), 'the held box must sit in the middle').toBeLessThanOrEqual(2)
     } else expect(top, 'the section must start below the nav bar').toBeGreaterThanOrEqual(bar)

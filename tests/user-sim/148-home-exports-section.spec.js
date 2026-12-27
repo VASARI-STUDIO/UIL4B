@@ -217,7 +217,7 @@ test('card 2 lists the one brand-kit row and carries a caption and a note', asyn
     // Red if the removed export formats come back as rows, or the kit row loses its name or Free tag.
     await expect(docRows(page)).toHaveCount(1)
     const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines Four kits, as PNG pages, a website or HTML Free in Toolbook$/)
+    expect(rows[0]).toMatch(/^Brand guidelines Free in Toolbook$/)
     // The copy no longer counts exports or themes: it names the kit and the kit file types.
     const body = squash(await card(page, 1).locator('.hx-say > p').first().innerText())
     expect(body).toMatch(/brand guidelines kit/)

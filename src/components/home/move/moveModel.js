@@ -60,7 +60,9 @@ const between = (a, b, t) => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix
 export function frameAt(y, { start, dash, tool, k }, tile, count) {
   const grow = ease(part(y, GROW))
   const slide = ease(part(y, SLIDE))
-  const box = slide > 0 ? between(dash, tool, slide) : between(start, dash, grow)
+  // It goes aside first and rises after, so the heading beside it is never covered.
+  const rise = ease(clamp((slide - 0.6) / 0.4))
+  const box = slide > 0 ? { ...between(dash, tool, slide), y: mix(dash.y, tool.y, rise), h: mix(dash.h, tool.h, rise) } : between(start, dash, grow)
   const s = box.w / dash.w
   // The tile opens into the whole screen a little ahead of the slide.
   const open = ease(clamp(slide / 0.85))

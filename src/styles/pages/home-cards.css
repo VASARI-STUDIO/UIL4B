@@ -1,7 +1,6 @@
 /* The three stacked cards from 768px up: the picture is the card and the words stand on it. Each card sets its
    own ground and ink, and the controls in home-exports.css take theirs from those, in both themes. */
-.hx .hx-card { --ground: #000; --on: 255, 255, 255; border: 0; background: var(--ground); transition: background-color 360ms var(--hx-ease); }
-.hx .hx-card::after { content: ""; position: absolute; z-index: 6; inset: 0; border: 1px solid rgba(var(--on), .16); border-radius: inherit; pointer-events: none; }
+.hx .hx-card { --ground: #000; --on: 255, 255, 255; border: 1px solid rgba(var(--on), .16); background: var(--ground); transition: background-color 360ms var(--hx-ease); }
 .hx .hx-card[data-piece="palette"] { --ground: #0F1A38; }
 .hx .hx-card[data-piece="type"] { --ground: #E7E5DE; --on: 15, 15, 16; }
 .hx .hx-card[data-piece="icons"] { --ground: #2A60E8; }

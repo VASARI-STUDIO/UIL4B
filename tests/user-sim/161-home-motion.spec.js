@@ -144,7 +144,7 @@ async function switchTools(page) {
   // The names are out as the section comes to rest.
   await bookmarksAt(page, 0)
   await expect(page.locator('#bookmarks :is(.phb-strip:not([inert]), .bm-stage[data-view="names"])')).toBeAttached()
-  const slider = page.locator('#bookmarks input[type="range"]')
+  const slider = page.locator('#bookmarks.phb input[type="range"]')
   if (await slider.count()) {
     await slider.focus()
     for (const [key, name] of [['End', /^Image description writer/], ['ArrowLeft', /./], ['Home', /^Palette generator/], ['ArrowRight', /./]]) {

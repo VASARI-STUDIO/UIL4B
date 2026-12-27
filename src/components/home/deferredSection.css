@@ -22,10 +22,10 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 /* The bookmarks and the tools as one move (home-move.css): its scroll, one window and the row under it.
    A window too small for it holds the two sections instead (ROOM in HomeMove.jsx). */
 .dsh-move       { min-height: 4990px; }
-@media (max-width: 1199px) { .dsh-move { min-height: 5110px; } }
+@media (max-width: 1199px) { .dsh-move { min-height: 5090px; } }
 @media (max-width: 1023px) { .dsh-move { min-height: 5980px; } }
-@media (min-width: 1024px) and (min-height: 640px) { .dsh-move { min-height: calc(4200px * var(--ws, 1) + 100svh + 500px); } }
-@media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) { .dsh-move { min-height: calc(4200px + 100svh + 590px); } }
+@media (min-width: 1024px) and (min-height: 640px) { .dsh-move { min-height: calc(4200px * var(--ws, 1) + 100svh + 470px); } }
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) { .dsh-move { min-height: calc(4200px + 100svh + 540px); } }
 .dsh-exports    { min-height: 2725px; }
 .dsh-examples   { min-height: 1253px; }
 .dsh-plans      { min-height: 1499px; }
