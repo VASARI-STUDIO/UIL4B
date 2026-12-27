@@ -102,9 +102,9 @@ export function useMove({ track, reduced, count }) {
       const hw = p.hello.offsetWidth
       const from = { x: (width - hw) / 2, y: (at.above - p.hello.offsetHeight) / 2 + 4 - top }
       // Beside the tools the heading steps back and the tool on show is the large line.
-      const scale = wide ? .75 : 1
+      const scale = wide ? .75 : .7
       const hh = p.hello.offsetHeight * scale
-      const to = wide ? { x: 0, y: at.tool.y + Math.max(8, (at.tool.h - hh - 32 - p.side.offsetHeight) / 2) } : { x: from.x, y: 24 - top }
+      const to = wide ? { x: 0, y: at.tool.y + Math.max(8, (at.tool.h - hh - 32 - p.side.offsetHeight) / 2) } : { x: (width - hw * scale) / 2, y: 24 - top }
       // Upright, the words stand midway between the bar and the screen.
       if (!wide) to.y += Math.max(0, (at.tool.y - to.y - hh - 16 - p.side.offsetHeight - 24) * .35)
       const sideY = to.y + hh + (wide ? 32 : 16)

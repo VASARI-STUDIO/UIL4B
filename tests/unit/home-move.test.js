@@ -23,6 +23,9 @@ for (const w of WINDOWS) {
       for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(f.box[k] - last.box[k]) < 14, `the screen's ${k} jumps at ${y}px`)
       // Mutation: bring the dashboard in before the card has gone, or the pane in late.
       assert.ok(!(f.card > 0 && f.dash > 0), `the card and the dashboard show through each other at ${y}px`)
+      // Mutation: open Palette before the dashboard has reached its place.
+      if (f.slide > 0 && f.slide < 1) assert.deepEqual([f.dash, f.pane.show], [1, 0], `the dashboard does not travel whole at ${y}px`)
+      assert.ok(!(f.dash > 0 && f.pane.show > 0), `the dashboard and Palette show through each other at ${y}px`)
       assert.ok(f.side === 0 || f.bye === 0, `both headings' words are up at ${y}px`)
       last = f
     }

@@ -53,6 +53,8 @@
 .mv-hello { position: absolute; z-index: 1; left: 0; top: 0; width: max-content; margin: 0; font-size: clamp(38px, 38px + (100vw - 1024px) * .0385, 54px); font-weight: 600; line-height: 1.04; letter-spacing: -.04em; white-space: nowrap; }
 .mv-hello:focus, .mv .bm-h:focus { outline: none; }
 .mv-hello { transform-origin: 0 0; }
+/* Room for the heading beside the screen: larger text wraps instead of running under it. */
+@media (min-width: 1024px) { .mv-hello { max-width: calc(60% - 75px); white-space: normal; } }
 .mv-side { --row: 48px; --open: 216px; position: absolute; z-index: 1; left: 0; width: calc(45% - 56px); }
 .mv-side[data-off] { pointer-events: none; }
 /* Every row has its place and only slides to it, so the tool on show can be large and nothing is laid out again. */
@@ -97,7 +99,7 @@
   .mv-side ol::before { width: 100%; height: 2px; }
   .mv-side ol::after { width: 25%; height: 2px; transform: translateX(calc(var(--at) * 100%)); }
   .mv-side li { position: static; transform: none; }
-  .mv-side button, .mv-side li[data-on] button { height: 48px; margin: 0; font-size: 22px; line-height: 48px; letter-spacing: -.02em; transform: none; transition: color 200ms; }
+  .mv-side button, .mv-side li[data-on] button { height: 48px; margin: 0; font-size: 23px; line-height: 48px; letter-spacing: -.02em; transform: none; transition: color 200ms; }
   .mv-words { top: 60px; }
   .mv-words p { max-width: none; font-size: 19px; line-height: 26px; }
   .mv-words .mv-next { margin-top: 4px; }

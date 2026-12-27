@@ -16,7 +16,7 @@ import '../../../styles/pages/home-move.css'
 // BOOKMARKS TO DASHBOARD TO TOOLS, AS ONE MOVE (#bookmarks and #try, from 768px up).
 //
 // There is one screen from start to end. The bookmark names run into it as a small app card, it grows into
-// the dashboard, then slides aside as Palette opens over it, and it opens each of the four tools in
+// the dashboard, then slides aside and opens Palette there, and it opens each of the four tools in
 // turn beside one short list. The scroll plays it, both ways (moveModel.js, useMove.js). The tools are the
 // real ones, so whichever shows can be used.
 //
