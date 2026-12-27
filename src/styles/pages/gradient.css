@@ -708,7 +708,7 @@
   
 }
 
-.grd .grd-fill-trigger { display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
+.grd .grd-fill-trigger { background: transparent; display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
 .grd .grd-fill-trigger[aria-expanded="true"] { background: var(--tl-card2); }
 .grd .grd-fill-trigger svg { flex: none; opacity: .8; transition: rotate var(--dur-2) var(--ease-standard); }
 .grd .grd-fill-trigger[aria-expanded="true"] svg { rotate: 180deg; }
