@@ -10,18 +10,18 @@ import { buildLoopModel } from './loopModel'
 
 export { buildLoopModel }
 
-const initial = (model, reduced) => (reduced
+const initial = (model, reduced, paused) => (reduced
   ? { k: model.settleK, playing: false, done: true, loop: 0, cut: false, say: '' }
-  : { k: 0, playing: true, done: false, loop: 0, cut: false, say: '' })
+  : { k: 0, playing: !paused, done: false, loop: 0, cut: false, say: '' })
 
 /**
  * @param {ReturnType<typeof buildLoopModel>} model
- * @param {{active:boolean, speed?:number, onPaused?:(paused:boolean)=>void}} opts  active: from useAutoplaySlot('hero', el)
+ * @param {{active:boolean, speed?:number, paused?:boolean, onPaused?:(paused:boolean)=>void}} opts  active: from useAutoplaySlot('hero', el); paused: how it starts
  */
-export function useLoop(model, { active, speed = 1, onPaused }) {
+export function useLoop(model, { active, speed = 1, paused = false, onPaused }) {
   const { TL, LAST, IDX, FIRST, END, CHAP_OF, chapters, nextStep, DUR, CH_LEN, CUM } = model
   const [reduced] = useState(() => prefersReducedMotion())
-  const [s, setS] = useState(() => initial(model, reduced))
+  const [s, setS] = useState(() => initial(model, reduced, paused))
   const [armed, setArmed] = useState(false)
   // [k, ms] left in a beat that was frozen part-way (state, for the progress bar).
   const [kept, setKept] = useState(null)

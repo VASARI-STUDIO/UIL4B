@@ -43,7 +43,7 @@ export default function HomeHero() {
   // empty and the loop popped into it a beat later. The frame keeps its box
   // throughout, so waiting moves nothing.
   const [loopReady, setLoopReady] = useState(false)
-  // The demo's Pause also rests the colour behind it.
+  // The demo's Pause also rests the colour behind it, and holds when a resize swaps the demo's size.
   const [paused, setPaused] = useState(false)
   const markReady = useCallback(() => setLoopReady(true), [])
 
@@ -70,7 +70,7 @@ export default function HomeHero() {
         <div className="hh-slot" data-size={size} data-playing={playing ? 'true' : 'false'} ref={setFrameEl}>
           <ChunkBoundary key={size} fallback={<LoopStandIn size={size} onReady={markReady} />}>
             <Suspense fallback={size === 'phone' ? <div className="hh-loop"><LoopStill size={size} /></div> : null}>
-              <HeroLoop size={size} playing={playing} onReady={markReady} onPaused={setPaused} />
+              <HeroLoop size={size} playing={playing} onReady={markReady} paused={paused} onPaused={setPaused} />
             </Suspense>
           </ChunkBoundary>
         </div>

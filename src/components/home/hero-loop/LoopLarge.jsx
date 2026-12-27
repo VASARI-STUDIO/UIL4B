@@ -92,8 +92,8 @@ const GEO = {
 const EXPORT_ROW = { width: 320, height: 40, padX: 16, gap: 12, font: 14, dot: 16, dotIn: 7, tagH: 20, tagPadX: 9, tagFont: fs(11.5) }
 const BOOK = { cover: 680, coverTop: 52, page: 562, gap: 16, top: 90 }
 
-export default function LoopLarge({ active, onPaused }) {
-  const loop = useLoop(MODEL, { active, onPaused })
+export default function LoopLarge({ active, paused, onPaused }) {
+  const loop = useLoop(MODEL, { active, paused, onPaused })
   const v = deriveVals(loop, MODEL, GEO)
   return (
     <div

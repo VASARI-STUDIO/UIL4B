@@ -36,6 +36,11 @@ test("the demo's Pause rests the colour too, and Play sets it off again", async 
   await page.getByRole('button', { name: 'Pause the animation' }).click()
   // Mutation: leave `paused` out of HeroMesh.jsx.
   await expect.poll(() => drawsIn(page, 500)).toBe(0)
+  // A resize swaps in another demo. Mutation: start every demo playing in useLoop.js.
+  await page.setViewportSize({ width: 800, height: 1000 })
+  await expect(page.locator('.hh-loop[data-size="tablet"]')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Play the animation' })).toBeVisible()
+  await expect.poll(() => drawsIn(page, 500)).toBe(0)
   await page.getByRole('button', { name: 'Play the animation' }).click()
   await expect.poll(() => drawsIn(page, 500)).toBeGreaterThan(0)
 })
