@@ -12,7 +12,7 @@ const Photo = ({ src, sharp }) => <img src={src} srcSet={sharp && `${src} 1x, ${
 const COAST = '/samples/menu/coast-440.webp'
 const at = (stop, from, to) => from + ((to - from) * stop) / 100
 // The line runs corner to corner, as on the tool, and the colours are laid along that same line.
-const LINE = [[38, 22], [142, 82]]
+const LINE = [[48, 22], [132, 82]]
 
 function Gradient() {
   const id = useId()
@@ -32,7 +32,7 @@ const PICTURES = {
   'font-pair': () => <span className="ta-pair"><b>Bread<span className="ta-more"> worth getting up for</span></b><span>Open at seven</span></span>,
   icons: () => <span className="ta-grid">{[0, 6, 1, 7, 12, 11, 8, 10].map((n) => <i key={n} data-on={n === 6 || undefined}><Svg d={ICONS[n]} /></i>)}</span>,
   'type-scale': () => <span className="ta-scale">{[4, 2, 0].map((step) => <span key={step} style={{ '--n': 1.25 ** step }}><span className="ta-more">{Math.round(16 * 1.25 ** step)}</span><b>Build</b></span>)}</span>,
-  'file-converter': () => <span className="ta-photo"><Photo src="/home-bookmarks/riders-322.webp" sharp="/home-bookmarks/riders-644.webp" /><span className="ta-tag"><span className="ta-more">JPG {PHOTO_KB.JPG} KB</span><b>WebP<span className="ta-more"> {PHOTO_KB.WebP} KB</span></b></span></span>,
+  'file-converter': () => <span className="ta-photo"><Photo src="/home-bookmarks/white-wall-322.webp" sharp="/home-bookmarks/white-wall-644.webp" /><span className="ta-tag"><span className="ta-more">JPG {PHOTO_KB.JPG} KB</span><b>WebP<span className="ta-more"> {PHOTO_KB.WebP} KB</span></b></span></span>,
   gradient: () => <Gradient />,
   semantic: () => <span className="ta-states">{STATES.map(([name, hex], i) => <i key={name} style={{ background: hex }}><Svg d={['M12 6v7M12 18h.01', 'M12 3L2 20h20zM12 10v4M12 17h.01', TICK, 'M12 11v7M12 6h.01'][i]} /></i>)}</span>,
   tint: () => <span className="ta-tint">{TINT.map(([step, hex, light]) => <i key={step} data-yours={step === 500 || undefined} style={{ background: hex, color: step < 500 ? '#0f0f10' : '#fff' }}><u style={{ top: `${100 - light * 0.86}%` }} /></i>)}</span>,
@@ -40,7 +40,7 @@ const PICTURES = {
   'font-gallery': () => <span className="ta-faces"><b>Young Serif</b><b>Big Shoulders</b><b>Outfit</b></span>,
   ratio: () => <span className="ta-photo ta-crop"><Photo src={COAST} /><i><b>16:9</b></i></span>,
   '3d-converter': () => <span className="ta-model"><svg viewBox="22 4 156 200">{VASE.map(({ d, lit }, i) => <path key={i} d={d} fill={clay(lit)} stroke={clay(lit + 0.1)} strokeWidth=".5" />)}</svg></span>,
-  'alt-text': () => <span className="ta-photo ta-alt"><Photo src="/samples/menu/interior-440.webp" /><span className="ta-more">A blue door and a bench</span></span>,
+  'alt-text': () => <span className="ta-photo ta-alt"><Photo src="/samples/menu/interior-440.webp" /><span className="ta-more">A blue door and a bench</span><span className="ta-tag"><b>Alt</b></span></span>,
   all: () => (
     <span className="ta-all">
       <i style={{ background: PALETTE[0][1] }} /><i className="ta-quiet"><b>Aa</b></i><i style={{ background: PALETTE[1][1] }} /><i><Photo src={COAST} /></i>

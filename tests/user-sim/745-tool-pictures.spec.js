@@ -17,8 +17,9 @@ const arts = (scope) => scope.locator('.tool-art').evaluateAll((els) => els.map(
     const range = document.createRange(); range.selectNodeContents(walk.currentNode)
     for (const r of range.getClientRects()) words.push({ text: walk.currentNode.textContent, over: Math.max(box.left - r.left, r.right - box.right) })
   }
+  for (const dot of el.querySelectorAll('circle')) { const r = dot.getBoundingClientRect(); words.push({ text: 'a handle', over: Math.max(box.left - r.left, r.right - box.right) }) }
   const fill = el.querySelector('.ta-fill svg')?.getBoundingClientRect()
-  return { id: el.dataset.art, drawn: Boolean(el.querySelector(':scope > span')), w: Math.round(box.width), h: Math.round(box.height), cut: words.filter((w) => w.over > -2), short: fill ? Math.round(box.width - fill.width) : 0 }
+  return { id: el.dataset.art, drawn: Boolean(el.querySelector(':scope > span')), w: Math.round(box.width), h: Math.round(box.height), cut: words.filter((w) => w.over > -2), says: [...new Set(words.map((w) => w.text.trim()))].join(' '), sizes: words.filter((w) => w.text === 'Build').length, short: fill ? Math.round(box.width - fill.width) : 0 }
 }))
 
 for (const width of [320, 390, 768, 1024, 1440]) {
@@ -58,6 +59,11 @@ for (const [width, open] of [[390, (page) => page.locator('.pnav-find').click()]
       expect(art.short, `${art.id} leaves bare tile`).toBe(0)
       expect(art.cut, art.id).toEqual([])
     }
+    // Even this small, a picture still says which tool it is.
+    const of = (id) => seen.find((art) => art.id === id)
+    expect(of('type-scale').sizes).toBe(2)
+    expect(of('file-converter').says).toContain('WebP')
+    expect(of('alt-text').says).toContain('Alt')
   })
 }
 

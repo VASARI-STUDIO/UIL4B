@@ -60,8 +60,8 @@ export const SETS = [['Midnight Teal', '#222831', '#393E46', '#00ADB5', '#EEEEEE
 export const FILLS = [['Sunset Blaze', '135deg, #FF512F 0%, #F09819 100%'], ['Golden Hour', '120deg, #FF5F6D 0%, #FFC371 100%'], ['Mango Pulp', '90deg, #F09819 0%, #EDDE5D 100%'], ['Sand Dune', '100deg, #D1913C 0%, #FFD194 100%']]
 
 export const TICK = 'M20 6L9 17l-5-5'
-// 104 and 62 are the sizes, in KB, of the two files this site serves for the riders photo.
-export const PHOTO_KB = { JPG: 104, WebP: 62 }
+// The sizes, in KB, of the three files this site serves for one photo.
+export const PHOTO_KB = { JPG: 99, WebP: 59, AVIF: 36 }
 const CLAY = [232, 146, 104]
 /** A face of the vase, as a colour. */
 export const clay = (lit) => `rgb(${CLAY.map((v) => Math.round(v * Math.min(1, lit))).join(' ')})`
