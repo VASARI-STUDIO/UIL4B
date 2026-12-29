@@ -746,10 +746,10 @@ export default function RatioCalculator({ onCopy }) {
               {figureField('height', 'H')}
               {out
                 ? (
-                  <>
+                  <span className="rc-result-end">
                     <span className="rc-result-shape" aria-hidden="true"><RatioThumb w={ratioW} h={ratioH} big /></span>
                     <span className="rc-result-ratio" aria-hidden="true">{simplified.length > 6 ? `≈${round(ratioW / ratioH)}:1` : simplified}</span>
-                  </>
+                  </span>
                 )
                 : <span className="rc-result-dims--empty" aria-hidden="true">{validRatio ? knownError : ratioError}</span>}
             </div>
