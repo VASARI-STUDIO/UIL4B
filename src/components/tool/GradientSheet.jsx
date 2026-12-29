@@ -11,6 +11,8 @@ const large = () => document.documentElement.hasAttribute('data-large-text')
 
 function capFor(kind) {
   const h = window.innerHeight
+  // A small phone on its side: the bars take 120, and a strip of the picture stays.
+  if (h < 480) return Math.max(160, h - 168)
   const least = h < 500 ? 84 : h < 640 ? ({ pick: 168, stops: 108 }[kind] || 116) : kind === 'shape' && large() ? 116 : LEAST[kind] || 148
   // The picker hides the colour bar, so it may stand that much taller.
   return Math.max(160, h - (kind === 'pick' ? 172 : 160) - least)
@@ -54,7 +56,8 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
         const fit = Math.max(0, ...rows.map((r) => r.bottom - top).filter((bottom) => head + bottom <= cap))
         // A little air under the last row, but never the top edge of the next one.
         const after = Math.min(...rows.map((r) => r.top - top).filter((start) => start >= fit - 1), fit + 8)
-        next = fit ? Math.min(cap, head + Math.floor(after)) : cap
+        // With large text on a short screen only the heading may fit whole: then show part of the first row, never the heading alone.
+        next = fit && !(large() && fit < 80) ? Math.min(cap, head + Math.floor(after)) : cap
       }
       setHeight(next)
     }
