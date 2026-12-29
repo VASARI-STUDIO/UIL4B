@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { linePieces } from '../../utils/tintLine'
 import TintStep from './TintStep'
 
 // Your step is bigger than the rest, by a different amount in each layout.
@@ -9,7 +10,7 @@ const PHONE_ROW = '2.75rem'
 const YOURS_ROW = 'var(--yours, 6rem)'
 const SAYING_ROW = 'calc(var(--yours, 6rem) + var(--say, 3.25rem))'
 
-export default function TintScale({ ramp, at, layout, large, label, onPut, ...stepProps }) {
+export default function TintScale({ ramp, at, layout, large, label, line, onPut, ...stepProps }) {
   const scale = useRef(null)
   const saying = !!stepProps.place.messages
   // With enlarged text, or a message on a short phone, the tiles run past the screen, so the scale opens on your colour, and again
@@ -37,12 +38,16 @@ export default function TintScale({ ramp, at, layout, large, label, onPut, ...st
   const steps = ramp.map((t) => t.label)
   const grow = GROW[layout]
   const tracks = (list, min) => list.map((t) => `minmax(${t.label === at && min === PHONE_ROW ? (stepProps.place.messages ? SAYING_ROW : YOURS_ROW) : min}, ${t.label === at ? grow : 1}fr)`).join(' ')
+  // On a phone the line shows in the folded scale, whose tiles are all one width; it is shaped in Adjust.
+  const pieces = linePieces(ramp.map((t) => t.L), ramp.map((t) => (t.label === at && layout !== 'phone' ? grow : 1)), layout !== 'tab')
   const cell = (t, i) => (
     <TintStep
       key={t.label}
       step={t}
-      prev={ramp[i - 1]}
-      first={i === 0}
+      i={i}
+      piece={pieces[i]}
+      steep={(i ? ramp[i - 1].L - t.L : t.L - ramp[1].L) > 0.13}
+      line={layout === 'phone' ? undefined : line}
       yours={t.label === at}
       {...stepProps}
       onPut={put}
@@ -56,6 +61,7 @@ export default function TintScale({ ramp, at, layout, large, label, onPut, ...st
       ref={scale}
       className="tn-scale"
       data-steps={ramp.length}
+      data-line=""
       role="group"
       aria-label={label}
       style={{ '--cols': tracks(ramp, '0px'), '--rows': tracks(ramp, 'min-content') }}

@@ -87,7 +87,7 @@ test.describe('the Tint preview', () => {
 
       // The page reads from the ramp: each surface is the swatch of its step.
       // The swatches are gone in Preview, so read their hexes from the scale first.
-      await page.getByRole('button', { name: 'Back to scale' }).click()
+      await page.getByRole('button', { name: 'Scale', exact: true }).click()
       const swatch = await tintCells(page).evaluateAll((cells) => Object.fromEntries(cells.map((c) => [c.dataset.step, c.style.getPropertyValue('--c').trim().toLowerCase()])))
       await page.getByRole('button', { name: 'Preview', exact: true }).first().click()
       await expect(pv).toBeVisible()
@@ -101,7 +101,7 @@ test.describe('the Tint preview', () => {
       expect(painted).toEqual({ page: swatch['50'], card: swatch['100'], button: swatch['600'], dark: swatch[dark] })
 
       // Back to the scale: the steps return.
-      await page.getByRole('button', { name: 'Back to scale' }).click()
+      await page.getByRole('button', { name: 'Scale', exact: true }).click()
       await expect(tintCells(page)).toHaveCount(count)
       await ctx.close()
     })

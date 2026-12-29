@@ -26,7 +26,7 @@
 .tn-step { font-size: 20px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .tn-hexp, .tn-r2, .tn-lvw, .tn-mine--row { display: none; }
 .tn-hex { display: inline-flex; align-items: center; gap: 6px; font: 500 14px/20px var(--mono); white-space: nowrap; border-radius: 6px; }
-.tn-hex svg { display: none; }
+.tn-hex svg { flex: none; }
 .tn-mine { font-size: 14px; line-height: 18px; font-weight: 600; }
 .tn .tn-here { position: relative; align-self: flex-start; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; font: 500 14px/18px var(--font); text-align: left; text-decoration: underline; text-underline-offset: 3px; opacity: 0; cursor: pointer; }
 .tn-c:focus-within .tn-here { opacity: 1; }
@@ -52,15 +52,98 @@
 .tn-lo { display: block; margin-top: 6px; font-size: 13px; line-height: 18px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .tn-lo span { white-space: nowrap; }
 
-/* Lightness level: a chart, not a control */
+/* Lightness: one line through every step. Each cell draws its own piece in its own ink. */
 .tn-graph { pointer-events: none; }
 .tn-lv { font-size: 14px; line-height: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tn-lvl, .tn-ris { position: absolute; background: currentColor; }
+.tn-curve { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.tn-dot { position: absolute; top: var(--y); left: 50%; z-index: 1; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; pointer-events: auto; cursor: ns-resize; touch-action: none; -webkit-user-select: none; user-select: none; }
+.tn .tn-dot--still { pointer-events: none; }
+.tn-knob { position: absolute; top: 50%; left: 50%; box-sizing: border-box; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--k); border-radius: 50%; background: var(--c); transition: scale .12s ease-out; }
+.tn-dot--mine .tn-knob { background: var(--k); }
+@media (hover: hover) { .tn-dot:not(.tn-dot--still):hover .tn-knob { scale: 1.3; } }
+.tn-dot[data-hot] .tn-knob { scale: 1.5; border-color: #111317; background: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
+.tn .tn-dot:focus-visible { outline: 0; }
+.tn .tn-dot:focus-visible .tn-knob { outline: 2px solid var(--k); outline-offset: 3px; }
+/* The figure being changed, on its own ground so it reads over any colour. */
+.tn[data-layout="desk"] :is(.tn-lv[data-hot], .tn-c:has(.tn-dot:focus-visible) .tn-lv) { margin-bottom: 13px; }
+.tn-lv[data-hot] { z-index: 2; padding: 5px 9px; border-radius: 8px; background: #fff; color: #111317; font-weight: 600; }
+html[data-reduced-motion="true"] .tn-knob { transition: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .tn-knob { transition: none; } }
+@media (forced-colors: active) { .tn-knob { border-color: CanvasText; } .tn-curve { stroke: CanvasText; } }
+
+/* The scale as a strip with its line: the top of Adjust on a phone, and the picture in the Pro window. */
+.tn-ls { isolation: isolate; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 148px; overflow: hidden; border-radius: 12px; }
+.tn-ls-c:has(.tn-lv) { z-index: 1; }
+.tn-ls-c { position: relative; min-width: 0; background: var(--c); color: var(--k); }
+.tn-ls-in { position: absolute; inset: 26px 0 10px; }
+/* Only the point itself takes the drag: a swipe that starts anywhere else on the strip scrolls the panel. */
+.tn-ls .tn-dot { left: 0; width: 100%; margin: -22px 0 0; border-radius: 0; }
+.tn-ls .tn-knob { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+.tn.tn .tn-ls .tn-lv { display: block; position: absolute; left: 50%; bottom: calc(100% - var(--y) + 9px); transform: translateX(-50%); font-size: 12px; line-height: 14px; font-weight: 500; }
+/* A point the keyboard is on: its ring clears the figure above it. */
+.tn.tn .tn-ls-c:has(.tn-dot:focus-visible) .tn-lv:not([data-under]) { bottom: calc(100% - var(--y) + 15px); }
+/* The chosen point, which the buttons under the strip move. */
+.tn-ls[data-line] .tn-dot[data-on]:not(:focus-visible) .tn-knob { scale: 1.4; }
+.tn-ls[data-line] .tn-dot[data-on] .tn-knob { background: #fff; border-color: #111317; box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
+.tn.tn .tn-ls .tn-lv[data-hot] { bottom: calc(100% - var(--y) + 14px); font-size: 14px; }
+.tn.tn .tn-ls .tn-lv[data-under] { top: calc(var(--y) + 14px); bottom: auto; }
+/* Thirteen steps on the smallest phones: edge to edge, so each point stays wide enough to press. */
+@media (max-width: 21.5em) { .tn-ls[data-line]:has(> :nth-child(13)) { margin-inline: -16px; border-radius: 0; } }
+.tn.tn .tn-ls-c:first-child .tn-lv { left: 6px; transform: none; }
+.tn.tn .tn-ls-c:last-child .tn-lv { left: auto; right: 6px; transform: none; }
+
+/* Under the strip: the chosen step, and full-size buttons to move it. */
+.tn-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tn .menu-select-trigger.tn-nudge-step { height: 44px; padding: 0; border: 0; background: none; color: var(--v3-ink); font: 500 15px/20px var(--font); white-space: nowrap; }
+.tn-nudge-v { margin-right: auto; color: var(--t1); font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.tn .tn-nudge .tn-nudge-b { height: 44px; padding: 0 12px; font-size: 15px; }
+.tn .tn-nudge .tn-nudge-b[aria-disabled] { opacity: .5; cursor: default; }
+@media (max-width: 359px) { .tn-nudge { column-gap: 6px; } .tn .tn-nudge .tn-nudge-b { padding: 0 9px; } }
+
+/* Beside Curve: that the line can be dragged, or was. */
+.tn-note { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--t1); }
+.tn-note .tn-rst { margin-left: 0; color: var(--v3-ink); }
+.tn-pro { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--v3-ink) 9%, transparent); color: var(--v3-ink); font-size: 12px; line-height: 18px; font-weight: 500; }
+
+/* The colour being worked on, beside the tool's name */
+.tn-now { position: relative; display: inline-flex; align-items: center; flex: none; gap: 8px; box-sizing: border-box; height: 36px; padding: 0 2px 0 6px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 28%, transparent); }
+.tn-now .tn-chip { flex: none; border-radius: 6px; }
+.tn .tn-now input { width: 8.2ch; height: 32px; padding: 0; border: 0; background: none; color: var(--v3-ink); font: 500 14px/32px var(--mono); }
+.tn .tn-now input:focus-visible { outline: 0; }
+.tn-now:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--v3-ink); }
+.tn-now[data-err], .tn-now[data-err]:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--err-strong); }
+.tn-now-say { position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px var(--err-strong), 0 8px 24px rgb(0 0 0 / .16); color: var(--v3-ink); font-size: 14px; line-height: 20px; white-space: nowrap; }
+.tn[data-layout="tab"] .tn-now input { height: 44px; line-height: 44px; }
+.tn .tn-now .tn-ib { width: 32px; height: 32px; color: var(--v3-ink); }
+/* A tablet's button is a full 44px to press, drawn at 32px. */
+.tn[data-layout="tab"] .tn-now .tn-ib { box-sizing: border-box; width: 44px; height: 44px; margin: -6px; border: 6px solid transparent; background-clip: padding-box; }
+/* The ring goes round the drawn button, inside the field, not round the larger press area. */
+.tn[data-layout="tab"] .tn-now .tn-ib:focus-visible { outline-offset: -8px; }
+.tn .tn-now :is(.tn-pickwrap, .cpk-wrap) { align-items: center; }
+.tn .tn-now .tn-now-all { display: inline-flex; width: auto; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; min-height: 0; margin: 0 -2px 0 -6px; padding: 0 10px 0 6px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--v3-ink); font: 500 13px/1 var(--mono); cursor: pointer; }
+
+/* The Pro window's picture and words */
+.tn .stc-try { display: grid; justify-items: center; gap: 12px; width: 100%; min-width: 0; }
+.tn .stc-try .tn-ls { width: min(256px, 100%); pointer-events: none; }
+.tn .stc-try-txt { display: grid; justify-items: center; gap: 6px; min-width: 0; }
+.tn :is(.stc-try-line, .stc-try-m) { margin: 0; font-size: 13px; line-height: 18px; color: var(--pg-sec, var(--t1)); text-wrap: balance; }
+.tn .stc-try-line span { white-space: nowrap; }
+.tn .stc-try-undo { min-height: 40px; padding: 0 16px; border: 1px solid var(--pg-hl, var(--v3-hair)); border-radius: var(--btn-radius); background: transparent; color: var(--t0); font: 500 13.5px/1 var(--font); cursor: pointer; }
+.tn .stc-try-undo:focus-visible { outline: 2px solid var(--pg-ink, var(--v3-ink)); outline-offset: 2px; }
+@media (hover: hover) { .tn .stc-try-undo:hover { background: var(--pg-hl, color-mix(in srgb, var(--v3-ink) 6%, transparent)); } }
+@media (max-width: 767px) {
+  .tn .pg-dialog.pg-vr > .pg-pane[data-pane="proof"]:has(.stc-try) { height: auto; }
+  .tn .stc-try { box-sizing: border-box; padding-right: 40px; grid-template-columns: 128px minmax(0, 1fr); justify-items: start; align-items: center; text-align: left; }
+  .tn .stc-try .tn-ls { width: 128px; height: 92px; }
+  .tn.tn .stc-try .tn-ls .tn-lv { display: none; }
+  .tn .stc-try .tn-knob { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-width: 1.5px; }
+  .tn .stc-try-txt { justify-items: start; gap: 4px; }
+}
 
 /* Your colour */
 .tn-pickstep .tl-menusel-btn, .tn .menu-select-trigger.tn-pickstep { width: auto; box-shadow: none; min-height: 0; height: auto; gap: 6px; padding: 6px 10px; margin: -6px -10px; border: 0; border-radius: 999px; background: none; color: inherit; font: 600 20px/26px var(--font); font-variant-numeric: tabular-nums; }
 .tn-entry { display: flex; align-items: center; border-bottom: 2px solid currentColor; border-radius: 2px; }
-.tn .tn-entry input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 clamp(17px, calc((100cqw - 72px) / 4.3), 32px)/44px var(--mono); letter-spacing: -.02em; }
+.tn .tn-entry input { flex: 1; width: 0; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: 500 clamp(16px, calc((100cqw - 94px) / 4.3), 32px)/44px var(--mono); letter-spacing: -.02em; }
 .tn .tn-entry:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 5px; }
 .tn .tn-entry input:focus-visible { outline: 0; }
 .tn-pickwrap, .tn-pickwrap .cpk-wrap { display: flex; flex: none; }
@@ -171,9 +254,9 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="desk"] .tn-yours .tn-graph { margin-inline: -16px; }
 .tn[data-layout="desk"] .tn-lv { position: absolute; left: 50%; bottom: calc(100% - var(--y, 0%)); transform: translateX(-50%); margin-bottom: 6px; text-align: center; }
 .tn[data-layout="desk"] .tn-yours .tn-lv { font-weight: 600; }
+/* A steep line comes in close on the left, so its figure moves clear of it. */
+.tn[data-layout="desk"] .tn-lv[data-steep]:not([data-hot]) { margin-left: 11px; }
 .tn[data-layout="desk"] .tn-track { position: absolute; inset: 0; }
-.tn[data-layout="desk"] .tn-lvl { top: var(--y, 0%); left: 0; width: 100%; height: 1.5px; }
-.tn[data-layout="desk"] .tn-ris { top: var(--ry, 0%); left: 0; width: 1.5px; height: var(--rh, 0%); }
 .tn[data-layout="desk"] .tn-crs { flex: none; height: 86px; }
 .tn[data-layout="desk"] .tn-yours .tn-crs { height: 88px; }
 .tn[data-layout="desk"] .tn-yours .tn-graph { margin-bottom: 10px; }
@@ -198,10 +281,18 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn-c .tn-use strong { font-size: 17px; }
   .tn-c .tn-hexrow { margin: 0 -6px; }
 }
+/* The copy mark stays at every width: a tight column closes up around it. */
+@container (max-width: 80px) {
+  .tn-c:not(.tn-yours) .tn-hexrow { margin: 0 -8px; }
+  .tn-c .tn-hex { gap: 3px; font-size: 13px; letter-spacing: -.02em; }
+  .tn-c .tn-hex svg { width: 12px; height: 12px; }
+}
 
+/* Your code sits in a box, so it reads as the field to type in. */
+.tn:not([data-layout="phone"]) .tn-entry { box-sizing: border-box; padding-left: 12px; border: 1.5px solid currentColor; border-radius: 12px; }
 .tn[data-layout="desk"] .tn-ib { height: 36px; }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-ib { width: 30px; }
-.tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-entry input { font-size: clamp(17px, calc((100cqw - 62px) / 4.3), 32px); }
+.tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-entry input { font-size: clamp(16px, calc((100cqw - 84px) / 4.3), 32px); }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-yours .tn-hexrow { position: relative; top: -1px; }
 .tn:not([data-layout="phone"]) .tf-bar > :last-child { margin-left: 12px; }
 .tn[data-layout="tab"] .tf-bar .tl-btn--square { width: 44px; }
@@ -214,12 +305,12 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"] .tn-here { display: none; }
 /* The label steps up from the ring while a code is typed. */
 .tn[data-layout="tab"] .tn-hexrow:has(input:focus-visible) .tn-mine--row { translate: 0 -4px; }
-.tn[data-layout="tab"] .tn-hexrow { order: 1; flex: none; width: 162px; }
+.tn[data-layout="tab"] .tn-hexrow { order: 1; flex: none; width: 168px; }
 .tn[data-layout="tab"] .tn-mine--row { display: block; }
 .tn[data-layout="tab"] .tn-r1 .tn-mine { display: none; }
 .tn[data-layout="tab"] .tn-hex svg { display: block; width: 15px; height: 15px; }
 .tn .tn-entry .tn-ib[aria-label^="Copy"] svg { width: 17px; height: 17px; }
-.tn[data-layout="tab"] .tn-entry input { font-size: 22px; height: 40px; }
+.tn[data-layout="tab"] .tn-entry input { font-size: 18px; height: 38px; }
 .tn[data-layout="tab"] .tn-entry { height: 42px; margin: 0 -1px 0 1px; }
 .tn[data-layout="tab"] .tn-entry:has(input:focus-visible) { margin-inline: -5px -7px; padding-inline: 6px; outline-offset: -2px; }
 .tn[data-layout="tab"]:not([data-many]):not([data-picking]) .tn-entry .tn-ib { width: 32px; height: 36px; }
@@ -232,8 +323,10 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 /* The word sits over the first bar, so that row is never shorter than both. */
 .tn[data-layout="tab"] .tn-half:first-child > .tn-c:first-child { min-height: 44px; }
 .tn[data-layout="tab"] .tn-track { position: relative; flex: 1; align-self: stretch; }
-.tn[data-layout="tab"] .tn-lvl { left: 0; top: calc(50% - 2px); width: var(--l, 0%); height: 4px; }
-.tn[data-layout="tab"] .tn-ris { display: none; }
+.tn[data-layout="tab"] .tn-scale .tn-dot { top: 50%; left: var(--l); cursor: ew-resize; }
+.tn[data-layout="tab"] .tn-lv[data-hot] { box-sizing: border-box; width: 56px; margin: 0 -9px; text-align: center; }
+.tn-c:has(.tn-dot[data-hot]) .tn-here.tn-here { opacity: 0; }
+.tn[data-layout="tab"] .tn-yours:has(.tn-say) .tn-track { margin-bottom: -40px; }
 .tn[data-layout="tab"] .tn-crs { order: 3; flex: none; display: grid; grid-template-columns: 166px 1fr; gap: 12px; align-items: center; width: 310px; margin-left: 16px; }
 .tn[data-layout="tab"] .tn-use { display: flex; gap: 6px; align-items: baseline; white-space: nowrap; }
 .tn[data-layout="tab"] .tn-who { width: 78px; }
@@ -430,9 +523,9 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="phone"] .tn-ib { width: 44px; height: 44px; }
 .tn[data-layout="phone"] .tn-entry .tn-ib:last-child { margin-right: -10px; }
 .tn[data-layout="phone"] .tn-say { padding: 4px 10px; font-size: 14px; line-height: 18px; }
-/* The narrowest phones: Add is its plus, so the bar stays one row. */
+.tn.tn[data-layout="phone"] .tn-add { min-width: 44px; padding: 0; justify-content: center; }
+/* Add is its plus on a phone, so your colour fits in the bar. */
 @media (max-width: 22.4375em) {
-  .tn.tn[data-layout="phone"] .tn-add { min-width: 44px; padding: 0; justify-content: center; font-size: 0; }
   .tn .tt .ps--phone .tp-more-band .tp-more { width: 44px; padding: 0; justify-content: center; }
   .tn .tt .ps--phone .tp-more > span { display: none; }
 }
@@ -550,6 +643,24 @@ html:has(.tn.tn-large) .v3m-sheet .v3m-tx { flex: 1 1 auto; max-width: calc(100%
 html:has(.tn.tn-large) .v3m-sheet .v3m-i :is(.v3m-l, .v3m-hint) { overflow: visible; white-space: normal; text-overflow: clip; line-height: 1.2; }
 .tn.tn-large .tn-one dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .tn.tn-large .tn-adj .tn-tabs, .tn.tn-large .tn-adj .tn-gl { flex-wrap: wrap; }
+.tn.tn-large .tn-note { flex-wrap: wrap; row-gap: 0; white-space: normal; }
+.tn.tn.tn-large .tn-note .tn-rst { margin-left: 0; }
+@media (max-width: 480px) { .tn.tn-large .tn-note > span { flex: 1 0 100%; } }
+/* Larger figures over the line in Adjust sit further up, clear of the points beside theirs. */
+.tn.tn.tn-large .tn-ls .tn-lv { bottom: calc(100% - var(--y) + 16px); line-height: 1.1; }
+.tn.tn.tn-large .tn-ls-c:first-child .tn-lv { bottom: calc(100% - var(--y) + 8px); }
+.tn.tn.tn-large .tn-ls-c:last-child .tn-lv { bottom: calc(100% - var(--y) + 26px); }
+.tn.tn.tn-large .tn-ls { height: 172px; }
+/* The two buttons stay together, on a line of their own. */
+.tn.tn-large .tn-nudge-v { flex: 1 0 40%; }
+@media (max-width: 767px) {
+  .tn.tn.tn-large .stc-try { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
+  .tn.tn.tn-large .stc-try .tn-ls { height: 92px; }
+}
+/* The narrowest phones: the bar keeps one row, and the colour says more there than the tool's name. */
+@media (max-width: 389px) {
+  .tn.tn-large[data-layout="phone"] .tn-ttl { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+}
 .tn.tn-large .tn-adj .tn-tabs { border-radius: 22px; }
 .tn.tn-large .tn-adj .tn-tabs:has(svg) { flex-direction: column; }
 .tn.tn-large .tn-adj .tn-tabs button:has(svg) { flex: none; flex-direction: row; gap: 8px; height: auto; min-height: 44px; }
@@ -586,10 +697,10 @@ html:has(.tn.tn-large) .v3m-sheet .v3m-i :is(.v3m-l, .v3m-hint) { overflow: visi
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) :is(.tn-step, .menu-select-trigger.tn-pickstep) { margin: 0; padding: 0; height: auto; font-size: 12px; line-height: 16px; pointer-events: none; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) .menu-select-trigger.tn-pickstep svg { display: none; }
 .tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-graph { display: block; position: absolute; inset: 28px 0 8px; margin: 0; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lv { display: none; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-lvl { top: var(--y, 0%); left: 0; width: 100%; height: 1.5px; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-yours .tn-lvl { height: 2.5px; }
-.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-ris { top: var(--ry, 0%); left: 0; width: 1.5px; height: var(--rh, 0%); }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-scale .tn-lv { display: none; }
+.tn[data-layout="phone"]:is([data-panel], [data-picking]) .tn-track { position: absolute; inset: 0; }
+/* Adjust has the line itself, bigger, so the folded scale leaves it out. */
+.tn[data-layout="phone"]:has(.tn-ls) .tn-scale .tn-graph { display: none; }
 .tn[data-layout="desk"] .tn-scale { transition: grid-template-columns .24s cubic-bezier(.23, 1, .32, 1); }
 html[data-reduced-motion="true"] .tn[data-layout="desk"] .tn-scale { transition: none; }
 @media (prefers-reduced-motion: reduce) {

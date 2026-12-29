@@ -4,7 +4,7 @@ import TintIcon from './TintIcon'
 
 // The pencil and its picker. The shared picker has no "opened" event, so the
 // press that opens it is read on the way down; the page then makes room for it.
-export default function TintPicker({ value, step, onChange, onOpen, onClose }) {
+export default function TintPicker({ value, step, label = 'Pick your colour', className = 'tn-ib', children, onChange, onOpen, onClose }) {
   // A phone folds the row the pencil sits in while the sheet is up, so focus cannot
   // go back to it until the page has unfolded again.
   const wrap = useRef(null)
@@ -22,11 +22,11 @@ export default function TintPicker({ value, step, onChange, onOpen, onClose }) {
         value={value}
         onChange={(hex) => onChange(hex.toUpperCase())}
         onClose={closed}
-        ariaLabel="Pick your colour"
+        ariaLabel={label}
         title="Your colour"
         headNote={<em className="tn-pickat">Step {step}</em>}
-        triggerClassName="tn-ib"
-        triggerChildren={<TintIcon name="pencil" />}
+        triggerClassName={className}
+        triggerChildren={children || <TintIcon name="pencil" />}
         popClassName="tn-pop"
       />
     </span>
