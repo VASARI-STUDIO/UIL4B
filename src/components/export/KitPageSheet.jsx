@@ -356,7 +356,7 @@ export default function KitPageSheet({ tool, design, projectName = '', swatches,
           ) : (
             <>
               <p className="kps-price"><strong>{offer.month || 'Pro'}</strong>{offer.month && <span>a month{offer.billed}</span>}<Link to="/plans">All plans</Link></p>
-              <p className="kps-terms" role="status"><span>{offer.terms || `${offer.days} days free.`}</span> <span>Cancel any time.</span></p>
+              <p className="kps-terms" role="status"><span>{offer.terms || `${offer.days} days free, then a paid plan.`}</span> <span>Cancel any time.</span></p>
               <div className="kps-two">
                 <button type="button" className="kps-btn kps-btn--primary" onClick={openPro}>Start {offer.days}-day free trial</button>
                 <button type="button" className="kps-btn kps-btn--quiet" onClick={() => pick(FREE_KIT)}>Use Toolbook, free</button>

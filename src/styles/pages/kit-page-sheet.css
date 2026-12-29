@@ -69,7 +69,7 @@ body:has(.kps-layer) .toast { z-index: 130; }
 .kps-page img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .kps-page iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; pointer-events: none; background: transparent; }
 .kps-drawing { position: absolute; inset: 0; display: grid; place-content: center; font-size: 14px; color: var(--v3-sec); animation: kps-fade 1.6s ease-in-out infinite alternate; }
-@keyframes kps-fade { from { opacity: .55; } to { opacity: 1; } }
+@keyframes kps-fade { from { opacity: .88; } to { opacity: 1; } }
 .kps-stage .kps-page { background: var(--v3-raised); box-shadow: 0 0 0 1px var(--kps-edge); }
 .is-card .kps-page, .kps-big .kps-page:has(> img[alt^="Palette card"]) { aspect-ratio: 1200 / 630; }
 .kps-fail { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; border-radius: 12px; background: var(--v3-raised); font-size: 15px; line-height: 22px; text-align: center; }
@@ -209,7 +209,7 @@ body:has(.kps-layer) .toast { z-index: 130; }
 /* the page as tall as the phone, moved sideways */
 .kps-big { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; background: var(--kps-wall); outline: none; }
 .kps-big .kps-bar { height: 44px; padding: 0 16px; }
-.kps-big-scroll { display: flex; flex: 1; align-items: center; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
+.kps-big-scroll { display: flex; flex: 1; align-items: safe center; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 16px 16px; }
 .kps-big-page { flex: none; width: max(100%, (100dvh - 140px) * 16 / 9); }
 
 /* Too short, or text enlarged: one column that scrolls. */

@@ -86,7 +86,7 @@ test.describe('Palette: the sheet', () => {
     await page.reload()
     await tool.open(page)
     await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
-    await expect(sheet.locator('.kps-terms')).toContainText('7 days free.')
+    await expect(sheet.locator('.kps-terms')).toContainText('7 days free, then a paid plan.')
     await expect(sheet.locator('.kps-foot')).not.toContainText('$')
   })
 
@@ -376,6 +376,19 @@ test.describe('Palette: Bigger on a phone', () => {
       await expect(sheet.getByRole('button', { name: 'Bigger' })).toBeFocused()
     })
   }
+})
+
+// MUTATION: `align-items: center` on .kps-big-scroll; the top of the page is above the scroll area, out of reach.
+test.describe('Bigger with text at 200% on the smallest phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+  test('the top of the page can be reached', async ({ page }) => {
+    const sheet = await openSheet(page, TOOLS[0])
+    await page.addStyleTag({ content: '.kps-sheet, .kps-sheet * { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important }' })
+    await expect(sheet).toHaveAttribute('data-large')
+    await sheet.getByRole('button', { name: 'Bigger' }).click()
+    const above = await page.locator('.kps-big-scroll').evaluate((el) => { el.scrollTop = 0; return el.getBoundingClientRect().top - el.querySelector('.kps-page').getBoundingClientRect().top })
+    expect(above).toBeLessThanOrEqual(0)
+  })
 })
 
 // Every part of the sheet is inside it, on a Free plan with a Pro look picked, which is the fullest state.
