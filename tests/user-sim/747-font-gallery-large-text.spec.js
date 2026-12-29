@@ -55,6 +55,14 @@ const onScreen = async (page, control) => {
   expect(box.y + box.height).toBeLessThanOrEqual(height)
 }
 
+const LONG = 'Pneumonoultramicroscopicsilicovolcanoconiosis'
+const type = async (page, words) => {
+  await page.getByRole('button', { name: /^Filters/ }).first().tap()
+  await page.locator('#fg-sheet-preview').fill(words)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.fg-card.has-label').first()).toBeVisible()
+}
+
 for (const [width, height] of [[320, 600], [360, 664], [390, 664]]) {
   test.describe(`${width}x${height}, text at double size`, () => {
     test.use({ viewport: { width, height } })
@@ -78,6 +86,22 @@ for (const [width, height] of [[320, 600], [360, 664], [390, 664]]) {
       await expect.poll(() => faults(page.locator('.fg-results'))).toEqual([])
     })
 
+    test('typed words read whole, one very long word included, at both text sizes', async ({ page }) => {
+      watch(page, 'someone trying their own words')
+      await open(page)
+      for (const words of ['Handgloves and wine by the river', LONG]) {
+        await type(page, words)
+        // A row still waiting for its font shows a short stand-in that ends in "…".
+        const row = page.locator('.fg-card:has(.fg-card-name--lines)').first()
+        await expect(row).toBeVisible()
+        await expect.poll(() => faults(row)).toEqual([])
+        // Extra lines stay inside the name's own box, so the row keeps its height.
+        await expect.poll(() => page.locator('.fg-card-name--lines').evaluateAll((all) => all.filter((el) => el.offsetHeight > el.parentElement.clientHeight + 1).length)).toBe(0)
+      }
+      await doubleText(page)
+      await expect.poll(() => faults(page.locator('.fg-results'))).toEqual([])
+    })
+
     test('the compare bar reads whole and the compare window can be closed', async ({ page }) => {
       watch(page, 'someone with large phone text comparing fonts')
       await open(page)
@@ -87,7 +111,8 @@ for (const [width, height] of [[320, 600], [360, 664], [390, 664]]) {
       expect(await faults(bar)).toEqual([])
       const [box, tabs] = [await bar.boundingBox(), await page.locator('.pnav-tabs').boundingBox()]
       expect(box.y + box.height).toBeLessThanOrEqual(tabs.y + 1)
-      expect(box.height).toBeLessThan(140)
+      expect(box.height).toBeLessThan(150)
+      await expect(bar.locator('.fg-compare-tray-nm')).toHaveText('Inter +2')
       await bar.getByRole('button', { name: /^Compare/ }).tap()
       const dialog = page.locator('.fg-compare')
       await expect(dialog).toBeVisible()
@@ -118,3 +143,16 @@ for (const [width, height] of [[320, 600], [360, 664], [390, 664]]) {
     })
   })
 }
+
+test('at 320 the font window tabs never touch at normal text', async ({ page }) => {
+  watch(page, 'someone on a small phone')
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: FONTS } }))
+  await go(page, '/create/font-gallery')
+  await page.locator('.fg-card-open').nth(1).tap()
+  const gaps = await page.getByRole('tab').evaluateAll((all) => {
+    const words = all.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() })
+    return words.slice(1).map((r, i) => r.left - words[i].right)
+  })
+  for (const gap of gaps) expect(gap).toBeGreaterThan(6)
+})

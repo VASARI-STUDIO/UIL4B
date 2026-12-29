@@ -640,6 +640,8 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     transition: background-color 150ms var(--ease-standard);
   }
   .fgd .fdx-tab--on { color: var(--v3-ink); background: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
+  /* The narrowest phones: each tab is as wide as its word needs, so neighbours never touch. */
+  @media (max-width: 359px) { .fgd .fdx-tab { flex: 1 1 auto; padding: 0; font-size: 13px; } }
   .fgd .fdx-tabs[data-slide]::after,
   .fgd .fdx-tab--on::after { content: none; }
   .fgd .fdx-tab:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }

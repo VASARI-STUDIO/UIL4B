@@ -28,6 +28,7 @@ import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, familyMatches, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
+import useWordFit from '../hooks/useWordFit'
 import useLargeText from '../hooks/useLargeText'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
 import { pickFonts } from '../utils/typeSave'
@@ -149,7 +150,7 @@ function runFits() {
   const tileJobs = queued.filter(job => job.tile || job.wrap)
   const jobs = queued.filter(job => !job.tile && !job.wrap)
   if (tileJobs.length) fitTiles(tileJobs)
-  jobs.forEach(job => job.el.style.setProperty('--fg-fit', '1'))
+  jobs.forEach(job => { job.el.classList.remove('fg-card-name--lines'); job.el.style.removeProperty('overflow-wrap'); job.el.style.setProperty('--fg-fit', '1') })
   jobs.forEach(job => {
     job.room = job.box.clientWidth
     job.natural = job.el.scrollWidth
@@ -171,6 +172,23 @@ function runFits() {
       job.el.style.setProperty('--fg-fit', String(job.scale))
     })
   }
+  fitLines(jobs)
+}
+// On a phone, a name or typed words still too wide at the floor take more than one line
+// inside the same box, at the largest size that shows them whole. The row keeps its height.
+function fitLines(jobs) {
+  const cut = jobs.filter(job => job.lines && job.room > 0 && job.el.scrollWidth > job.room + 1)
+  cut.forEach(job => { job.el.classList.add('fg-card-name--lines') })
+  let open = cut
+  for (let pass = 0; pass < 24 && open.length; pass++) {
+    open = open.filter(job => job.el.scrollWidth > job.el.clientWidth + 1 || job.el.offsetHeight > job.box.clientHeight + 1)
+    open.forEach(job => {
+      job.scale *= 0.94
+      job.el.style.setProperty('--fg-fit', String(job.scale))
+      // One very long word: break it rather than shrink it out of reading.
+      if (job.scale < 0.32) job.el.style.setProperty('overflow-wrap', 'anywhere')
+    })
+  }
 }
 // How many lines a name wraps to. The text's own line fragments are counted, not the
 // element's scroll height: a face with tall ascent and descent metrics (Anek Bangla,
@@ -187,7 +205,7 @@ function nameLines(el) {
 // family name does not shrink the other tiles on a page of two dozen.
 // With large text (`wrap`) a name takes the lines it needs, so only its longest word counts.
 function fitTiles(jobs) {
-  jobs.forEach(job => { job.scale = 1; job.el.style.setProperty('--fg-fit', '1') })
+  jobs.forEach(job => { job.scale = 1; job.el.style.removeProperty('overflow-wrap'); job.el.style.setProperty('--fg-fit', '1') })
   let open = jobs
   for (let pass = 0; pass < 20 && open.length; pass++) {
     open = open.filter(job => job.scale > job.floor
@@ -197,6 +215,9 @@ function fitTiles(jobs) {
       job.el.style.setProperty('--fg-fit', String(job.scale))
     })
   }
+  // One typed word can be wider than the row at any readable size. It breaks, rather than being cut.
+  jobs.filter(job => job.wrap && job.el.scrollWidth > job.el.clientWidth + 1)
+    .forEach(job => job.el.style.setProperty('overflow-wrap', 'anywhere'))
 }
 // `now` fits synchronously, for the first measure after a name mounts, so it
 // never paints at the wrong size.
@@ -217,7 +238,7 @@ function queueFit(job, now) {
 // once its face is confirmed, so it is measured in the right face.
 // In the grid view `size` is the tile's name size and the cell's width is the
 // room, so a long name shrinks to its cell rather than breaking mid-word.
-function useFitName(active, label, size, floor, tile, wrap) {
+function useFitName(active, label, size, floor, tile, wrap, lines) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -231,6 +252,7 @@ function useFitName(active, label, size, floor, tile, wrap) {
       room: 0,
       tile: !!tile,
       wrap: !!wrap,
+      lines: !!lines,
     }
     const fit = () => queueFit(job)
 
@@ -265,7 +287,7 @@ function useFitName(active, label, size, floor, tile, wrap) {
       if (fonts) fonts.removeEventListener?.('loadingdone', onLoaded)
       if (ro) ro.disconnect()
     }
-  }, [active, label, size, floor, tile, wrap])
+  }, [active, label, size, floor, tile, wrap, lines])
   return ref
 }
 
@@ -395,7 +417,7 @@ function useOpenBand(firstFamily) {
 // along the bottom, and a pick button on the right. The open band swaps its
 // flat fill for the family's strip, so showing it never moves a box.
 function GalleryCard({
-  font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large,
+  font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large, phone,
   open, ground, bands, onCopy,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
@@ -432,6 +454,7 @@ function GalleryCard({
     tiles ? Math.max(18, Math.round(gridName * 0.6)) : floor,
     tiles,
     large,
+    phone && !tiles,
   )
   const weightLabel = `${weights} weight${weights === 1 ? '' : 's'}`
   // With the reader's own words in the name, the family name moves to the meta
@@ -568,6 +591,12 @@ function prefersStill() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function CompareName({ font, large, onOpen }) {
+  const ref = useRef(null)
+  useWordFit(ref, large, font.family)
+  return <button type="button" className="fg-row-name" ref={ref} onClick={() => onOpen(font)}>{font.family}</button>
+}
+
 // Specimen rows: one row per face (name and meta, then the sample at the chosen
 // size), divided by a hairline. No cards.
 function CompareDialog({ large, fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
@@ -651,9 +680,7 @@ function CompareDialog({ large, fonts, onClose, onRemove, onOpen, onCopy, onClea
               })}
             >
               <div className="fg-row-meta">
-                <button type="button" className="fg-row-name" onClick={() => onOpen(font)}>
-                  {font.family}
-                </button>
+                <CompareName font={font} large={large} onOpen={onOpen} />
                 <span className="fg-row-cat">{sentence(catWord(font.category))} · {font.variants.length} weight{font.variants.length === 1 ? '' : 's'}</span>
               </div>
               <p className="fg-row-sample">{text.trim() || PANGRAM}</p>
@@ -1286,6 +1313,7 @@ export default function FontGallery({ onCopy, toast }) {
                   floor={floor}
                   tiles={tiles}
                   large={large}
+                  phone={mode === 'phone'}
                   open={openBand.openFamily === font.family}
                   ground={ground}
                   bands={bandHandlers}
@@ -1335,10 +1363,11 @@ export default function FontGallery({ onCopy, toast }) {
             <>
               <p className="fg-compare-tray-names" aria-label={`Comparing ${compare.map(f => f.family).join(', ')}`}>
                 <span className="fg-compare-tray-nm">
-                  {compare.map((f, i) => (
+                  {(large ? compare.slice(0, 1) : compare).map((f, i) => (
                     <span key={f.family}>
                       <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
-                      {i < compare.length - 1 && <i>, </i>}
+                      {!large && i < compare.length - 1 && <i>, </i>}
+                      {large && compare.length > 1 && <i> +{compare.length - 1}</i>}
                     </span>
                   ))}
                 </span>

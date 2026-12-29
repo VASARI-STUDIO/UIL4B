@@ -560,6 +560,7 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   color: var(--fg-ink);
   transition: color var(--dur-1) var(--ease-standard);
 }
+.fg-page .fg-card-name--lines { line-height: 1.1; white-space: normal; }
 /* Until the specimen face is confirmed, the family is named in the UI font: a row
    is never blank, and a long name ends in an ellipsis, not a clip. */
 .fg-page .fg-card-name--pending {
@@ -1200,11 +1201,12 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page--large .fg-grid--tiles .fg-card-meta { position: static; display: block; overflow: visible; }
 
   /* The compare bar says how many are picked beside its buttons, which take their own line
-     when they must. The names and the hint are hidden to the eye only: a picked row shows
-     its tick, and spelt out at this size they would cover the results. */
+     when they must. It names the first pick and counts the rest, and the hint is hidden to the
+     eye only: spelt out at this size they would cover the results. */
   html .fg-page--large.fg-page .fg-compare-tray { height: auto; min-height: 60px; flex-wrap: wrap; gap: 8px 12px; padding-block: 8px; }
-  .fg-page--large .fg-compare-tray--names .fg-compare-tray-names { flex: 1 0 auto; overflow: visible; }
-  .fg-page--large .fg-compare-tray :is(.fg-compare-tray-nm, .fg-compare-tray-hint) {
+  .fg-page--large .fg-compare-tray--names .fg-compare-tray-names { flex: 1 0 auto; max-width: 100%; overflow: visible; }
+  .fg-page--large .fg-compare-tray-nm { overflow: visible; white-space: normal; line-height: 1.2; }
+  .fg-page--large .fg-compare-tray .fg-compare-tray-hint {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
@@ -1219,6 +1221,8 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page--large .fg-compare-title { white-space: normal; }
   .fg-page--large .fg-compare-head-actions { flex: 1 0 auto; justify-content: space-between; }
   .fg-page--large .fg-compare-control { flex-wrap: wrap; }
+  .fg-page--large .fg-row-meta { gap: 10px; }
+  .fg-page--large .fg-row-name { overflow-wrap: normal; zoom: var(--word-fit, 1); }
   .fg-page--large .fg-rows { --fg-clamp: none; }
 }
 
