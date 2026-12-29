@@ -4,7 +4,7 @@
 
 Each can becomes two files in public/previews/kettlebird/:
   <can>.webp       the silver can, cut out
-  <can>-map.webp   three grey pictures side by side: the printed area, the curved name, and the light softened
+  <can>-map.webp   three grey pictures side by side: the printed area, the curved name with its sun, and the light softened
                    for under the letters. Grey and side by side, not in colour channels, because lossy WebP
                    halves the detail of colour and would blur the letters.
 It prints the brightness that counts as flat print for each can: `ref` in canPaint.js."""
