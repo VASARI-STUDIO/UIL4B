@@ -264,6 +264,7 @@ test('a sheet too short for its rows ends part way through one, never on an edge
   assert.equal(sheetCut(rows, 200), 162, 'room for exactly two rows: end inside the second')
   assert.equal(sheetCut(rows, 215), 162, 'a sliver of the third row reads as an edge')
   assert.equal(sheetCut(rows, 246), 162, 'only the tops of the letters would show')
+  assert.equal(sheetCut(rows, 278), 262, 'all of the letters would show, so it would read as finished')
   assert.equal(sheetCut(rows, 290), 262, 'nearly all of the third row: trim back into it')
 })
 

@@ -109,7 +109,7 @@
   position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:auto;
   padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
 }
-.v3m-scrim{position:absolute;inset:0;background:var(--m-scrim);animation:v3m-fade 180ms var(--m-ease) both}
+.v3m-scrim{position:absolute;inset:0;touch-action:none;background:var(--m-scrim);animation:v3m-fade 180ms var(--m-ease) both}
 .v3m-sheet{position:relative;display:flex;flex-direction:column;gap:8px;min-height:0;max-height:100%;animation:v3m-rise 240ms var(--m-ease) both}
 .v3m-sheetwrap.out .v3m-scrim{animation:v3m-fadeout 150ms ease-in both}
 .v3m-sheetwrap.out .v3m-sheet{pointer-events:none;animation:v3m-sink 150ms ease-in both}

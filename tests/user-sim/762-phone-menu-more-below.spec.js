@@ -37,7 +37,7 @@ async function openActions(page, width, height) {
 }
 
 // BREAK: in Menu.jsx make cutSheet return at its first line.
-for (const [width, height] of [[320, 568], [390, 600], [390, 664], [390, 844], [664, 390], [640, 300], [568, 280], [320, 256]]) {
+for (const [width, height] of [[320, 568], [390, 585], [390, 600], [390, 664], [390, 844], [664, 390], [640, 300], [568, 280], [320, 256]]) {
   test(`${width}x${height}: a menu with more below ends part way through a row, and Remove is there to scroll to`, async ({ page }) => {
     await openActions(page, width, height)
     const start = await edge(menu(page))
@@ -45,7 +45,7 @@ for (const [width, height] of [[320, 568], [390, 600], [390, 664], [390, 844], [
     expect(start.more, 'the sheet says there is more').toBe(true)
     expect(start.cut, 'one row is cut by the bottom edge').toHaveLength(1)
     expect(start.cut[0]).toBeGreaterThan(0.5)
-    expect(start.cut[0]).toBeLessThan(0.85)
+    expect(start.cut[0]).toBeLessThan(0.75)
     expect(start.whole, 'at least two whole rows show, however short the window').toBeGreaterThanOrEqual(2)
 
     await menu(page).evaluate((el) => { el.scrollTop = el.scrollHeight })
@@ -63,7 +63,7 @@ test('turning the phone with the menu open cuts a row again', async ({ page }) =
     await page.setViewportSize({ width, height })
     await expect.poll(async () => {
       const { more, cut } = await edge(menu(page))
-      return more && cut.length === 1 && cut[0] > 0.5 && cut[0] < 0.85
+      return more && cut.length === 1 && cut[0] > 0.5 && cut[0] < 0.75
     }, `${width}x${height}`).toBe(true)
   }
 })
@@ -117,6 +117,25 @@ test('a slow tap on the dimmed page closes the sheet and presses nothing under i
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+// BREAK: in v3-menus.css drop touch-action from .v3m-scrim.
+test('a swipe on the dimmed page does not move the page behind the open menu', async ({ page }) => {
+  await openActions(page, 390, 664)
+  const touch = await page.context().newCDPSession(page)
+  const swipe = async () => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 130 }] })
+    for (let y = 120; y >= 20; y -= 10) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y }] })
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await page.waitForTimeout(400)
+    return page.evaluate(() => window.scrollY)
+  }
+  expect(await swipe()).toBe(0)
+  await expect(menu(page)).toBeVisible()
+  // The same swipe with the menu shut does move it, so the zero above means something.
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toBeHidden()
+  expect(await swipe()).toBeGreaterThan(20)
+})
+
 // BREAK: in Menu.jsx hand useCloseOnBack `() => live.current.onClose?.()`.
 test('Back closes the sheet and focus returns to the button that opened it', async ({ page }) => {
   await openActions(page, 390, 664)
@@ -131,13 +150,14 @@ test.describe('on a computer', () => {
   // BREAK: in Menu.jsx make focusRow only focus.
   test('in a short window the arrow keys keep the row in view and the page still', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 360 })
-    watch(page, 'someone saving status colours by keyboard in a short window')
+    watch(page, 'someone picking a starting colour by keyboard in a short window')
     await go(page, '/create/semantic-color')
-    const trigger = page.getByRole('button', { name: /^Save or share/ }).first()
+    const trigger = page.getByRole('button', { name: /^Start from/ }).first()
     await trigger.focus()
     await page.keyboard.press('Enter')
     const list = page.locator('.v3m')
     await expect(list).toBeVisible()
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight), 'the list is longer than its room').toBeGreaterThan(20)
     const from = await page.evaluate(() => window.scrollY)
     for (const key of ['End', 'Home', 'ArrowDown', 'ArrowDown']) {
       await page.keyboard.press(key)

@@ -102,7 +102,7 @@ export function sheetCut(rows, room) {
   const shown = ({ top, height }) => (room - top) / height
   const last = rows.at(-1)
   if (!last || shown(last) >= ROW_SHOWN) return 0
-  if (rows.some((row) => shown(row) >= 0.55 && shown(row) <= 0.8)) return 0
+  if (rows.some((row) => shown(row) >= 0.55 && shown(row) <= 0.7)) return 0
   const at = rows.findLastIndex((row) => shown(row) >= ROW_SHOWN)
   return at < 1 ? 0 : Math.floor(rows[at].top + rows[at].height * ROW_SHOWN)
 }
