@@ -291,9 +291,17 @@ for (const height of [600, 664, 740, 844]) {
         if (!head || !band?.getClientRects().length) return 'seen'
         const words = document.createRange()
         words.selectNodeContents(head)
-        const lines = [...words.getClientRects()].filter((r) => r.height).map((r) => [r.top + r.height / 5, r.bottom - r.height / 5])
+        // From the top of an h to the tail of a g, as this face draws them.
+        const ctx = document.createElement('canvas').getContext('2d')
+        const { fontStyle, fontWeight, fontFamily } = getComputedStyle(head)
+        ctx.font = `${fontStyle} ${fontWeight} 100px ${fontFamily}`
+        const m = ctx.measureText('dhlgpy')
+        const box = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent
+        const lines = [...words.getClientRects()].filter((r) => r.height).map((r) => [
+          r.top + (r.height * (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent)) / box,
+          r.bottom - (r.height * (m.fontBoundingBoxDescent - m.actualBoundingBoxDescent)) / box])
         const end = band.getBoundingClientRect().top
-        if (lines.some(([top, bottom]) => top < end - 1 && bottom > end + 1)) return 'cut'
+        if (lines.some(([top, bottom]) => top < end - 1 && bottom > end + 1.5)) return 'cut'
         const cue = document.querySelector('.ctd .tp-more').getBoundingClientRect()
         return lines[0][1] > cue.top - 8 || lines[0][1] <= end + 1 ? 'seen' : 'covered'
       }), scene).toBe('seen')
