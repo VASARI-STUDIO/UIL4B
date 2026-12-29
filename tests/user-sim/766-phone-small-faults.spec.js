@@ -44,7 +44,7 @@ for (const [width, height] of [[390, 664], [664, 390]]) {
     test('no card shows between the top bar and the stuck heading', async ({ page }) => {
       watch(page, 'someone scrolling the palettes on a phone')
       await go(page, '/discover/palettes')
-      await expect(page.locator('.pgl-section .lbry-card').first()).toBeVisible()
+      await expect(page.locator('.pgl-section .vpt').first()).toBeVisible()
       // Several places, so a card's colours are certain to pass under the strip.
       const seen = await page.evaluate(async () => {
         const section = document.querySelector('.pgl-section')
@@ -61,7 +61,7 @@ for (const [width, height] of [[390, 664], [664, 390]]) {
           for (let at = bar + 1; at < h.top; at += 2) {
             for (const x of [h.left + 12, h.left + h.width / 4, h.right - 40]) {
               const el = document.elementFromPoint(x, at)
-              if (el?.closest('.lbry-card')) out.hits.push(`${Math.round(x)},${Math.round(at)} at scroll ${y}`)
+              if (el?.closest('.vpt')) out.hits.push(`${Math.round(x)},${Math.round(at)} at scroll ${y}`)
             }
           }
         }
