@@ -182,7 +182,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
       {phone ? (result && <p className="sr-only" role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>) : (
       <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: 12 }) }}>
-        {result && <p role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>}
+        {result && <p role="status">{checkMessage(result, g.type)}<span className="gpv-method">{checkMethod(result)}</span></p>}
         {showFixes && <div className="gpv-fixes">{fixes}</div>}
       </div>
       )}

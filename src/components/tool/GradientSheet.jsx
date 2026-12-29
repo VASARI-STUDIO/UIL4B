@@ -6,9 +6,14 @@ const LEAST = { stops: 138, code: 148, shape: 190, random: 140, pick: 160 }
 // Where a tall sheet may end: under one of these, never through it.
 const ROWS = '.grd-st, .grd-sech, .grd-sub, .grd-chips, .grd-tn, .grd-tnl, .grd-shape, .grd-tabs, .grd-keeprow, .grd-all, .grd-scale, .grd-gen-row, .grd-shuf-row, .grd-pool'
 
+// Large phone text puts the shape fields on two rows: the sheet may stand taller, and may end between them.
+const large = () => document.documentElement.hasAttribute('data-large-text')
+
 function capFor(kind) {
   const h = window.innerHeight
-  const least = h < 500 ? 84 : h < 640 ? ({ pick: 168, stops: 108 }[kind] || 116) : LEAST[kind] || 148
+  // A small phone on its side: the bars take 120, and a strip of the picture stays.
+  if (h < 480) return Math.max(160, h - 168)
+  const least = kind === 'random' && large() ? 68 : h < 500 ? 84 : h < 640 ? ({ pick: 168, stops: 108 }[kind] || 116) : kind === 'shape' && large() ? 116 : LEAST[kind] || 148
   // The picker hides the colour bar, so it may stand that much taller.
   return Math.max(160, h - (kind === 'pick' ? 172 : 160) - least)
 }
@@ -42,16 +47,20 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
     }
     const run = () => {
       was.current.inner = Math.max(box.offsetHeight, box.scrollHeight)
-      const head = (title ? 52 : 0) + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
+      // With large text on an upright phone, More options takes a row of its own under the title.
+      const aside = sheet.querySelector('.grd-sheet-more')
+      const more = aside && getComputedStyle(aside).position === 'static' ? aside.offsetHeight : 0
+      const head = (title ? 52 : 0) + more + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
       const cap = capFor(kind)
       let next = head + box.offsetHeight
       if (next > cap) {
         const top = box.getBoundingClientRect().top
-        const rows = [...box.querySelectorAll(ROWS)].map((row) => row.getBoundingClientRect()).filter((r) => r.height)
+        const rows = [...box.querySelectorAll(large() ? `${ROWS}, .grd-nf, .grd-gen-row button` : ROWS)].map((row) => row.getBoundingClientRect()).filter((r) => r.height)
         const fit = Math.max(0, ...rows.map((r) => r.bottom - top).filter((bottom) => head + bottom <= cap))
         // A little air under the last row, but never the top edge of the next one.
         const after = Math.min(...rows.map((r) => r.top - top).filter((start) => start >= fit - 1), fit + 8)
-        next = fit ? Math.min(cap, head + Math.floor(after)) : cap
+        // With large text on a short screen the sheet takes all its height: ending on a whole row could leave the heading alone, or one row.
+        next = fit && !(large() && (fit < 80 || window.innerHeight < 480)) ? Math.min(cap, head + Math.floor(after)) : cap
       }
       setHeight(next)
     }
