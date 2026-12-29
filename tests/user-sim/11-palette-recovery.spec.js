@@ -275,6 +275,9 @@ test.describe('Palette Builder recovery and tool continuity', () => {
         await expect(tools).toHaveAttribute('aria-expanded', 'false')
         // Open the panel again by keyboard and use Preview from there.
         await page.keyboard.press('Space')
+        // Opening puts focus on the first row, and again a frame later; let both land before moving it.
+        await expect(page.getByRole('dialog', { name: 'Extra tools' }).locator(':focus')).toHaveCount(1)
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))))
         preview = page.getByRole('dialog', { name: 'Extra tools' }).getByRole('button', { name: 'Preview', exact: true })
       }
       await expectUnchangedPalette()
