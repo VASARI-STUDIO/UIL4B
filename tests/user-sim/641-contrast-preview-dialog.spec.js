@@ -272,6 +272,34 @@ for (const width of [393, 412, 430, 440]) {
   })
 }
 
+for (const height of [600, 664, 700, 844]) {
+  test(`P15 with text at 200% the first view still shows the headline at 390x${height}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height }, isMobile: true, hasTouch: true })
+    const page = await ctx.newPage()
+    await go(page, `/create/contrast${PASS}`)
+    await expect(page.locator('.cc-stage')).toBeVisible()
+    await page.evaluate(() => document.documentElement.style.setProperty('text-size-adjust', '200%', 'important'))
+    await openDialog(page)
+    for (const scene of SCENES) {
+      await dialog(page).locator('.ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+      await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+      // The first line of the page's headline ends above the band that holds "More below", unless it starts below the fold.
+      await expect.poll(() => page.evaluate(() => {
+        const head = document.querySelector('.ctd .tp-viewport :is(h1,h2)')
+        const band = document.querySelector('.ctd .tp-more-band')
+        if (!head || !band?.getClientRects().length) return 'seen'
+        const words = document.createRange()
+        words.selectNodeContents(head)
+        const line = words.getClientRects()[0]
+        const cue = document.querySelector('.ctd .tp-more').getBoundingClientRect()
+        return line.bottom > cue.top - 8 || line.top + line.height / 2 < band.getBoundingClientRect().top ? 'seen' : 'covered'
+      }), scene).toBe('seen')
+    }
+    await ctx.close()
+  })
+}
+
 test('P4 from 1280 the footer lists every kind of part in every scene, and none waits behind "+1 more"', async ({ browser }) => {
   const kinds = [3, 3, 3, 3, 3]
   for (const [query, width, wider] of [[FAIL, 1280], [FAIL, 1440], [PASS, 1440], [FAIL, 1600], [FAIL, 1280, true], [FAIL, 1440, true]]) {

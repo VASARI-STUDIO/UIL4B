@@ -10,7 +10,27 @@ const REACH_BOX = 240 // and to keep a box whole, when nothing nearer does
 const BLOCKS = '.su-f,.fm-f,.al-alert,.al-toast,.pc-seg'
 
 /** Where the page ends, from the stage's foot: `cover` is the height held back, `rings` where outlines close. */
-function ending(stage) { return endOf(stage, true) || endOf(stage, true, REACH_BOX) || endOf(stage, false) }
+function ending(stage) {
+  const end = endOf(stage, true) || endOf(stage, true, REACH_BOX) || endOf(stage, false)
+  return besideHeadline(stage, end.cover) || end
+}
+
+/** With large text the headline's close-set lines read as one block that does not fit, and holding it back would leave
+ *  the page bare. So when the page would end above its headline, it ends between two of the headline's lines instead. */
+function besideHeadline(stage, cover) {
+  const head = stage.querySelector('.tp-viewport :is(h1,h2)')
+  if (!head) return null
+  const foot = stage.getBoundingClientRect().bottom
+  const button = stage.closest('.tp-frame')?.querySelector('.tp-more')?.getBoundingClientRect()
+  const limit = (button?.height ? button.top : foot - 60) - CLEAR
+  const range = document.createRange()
+  range.selectNodeContents(head)
+  const lines = [...range.getClientRects()].filter((r) => r.height).sort((x, y) => x.top - y.top)
+  if (!lines.length || lines[0].bottom > limit || lines[0].top < foot - cover) return null
+  const next = lines.findIndex((r) => r.bottom > limit)
+  const to = next < 1 ? limit : Math.min(limit, (lines[next - 1].bottom + lines[next].top) / 2)
+  return { cover: foot - to, rings: foot - to }
+}
 
 function endOf(stage, whole, reach = REACH) {
   const foot = stage.getBoundingClientRect().bottom
