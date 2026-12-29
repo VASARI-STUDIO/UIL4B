@@ -19,6 +19,7 @@
 @supports (animation-timeline:scroll()){.kb .kb-nav[data-pin]{animation:kb-pin linear both!important;animation-timeline:scroll(nearest)!important;animation-range:var(--kb-from,36px) 100%!important}}
 @keyframes kb-pin{to{transform:translateY(var(--kb-to,0px))}}
 .pps .kb-logo{display:flex;align-items:center;gap:10px;font:700 30px/1 var(--pv-head);letter-spacing:.01em}
+.pps button.kb-logo{min-height:44px}
 .kb-logo svg{width:37px;height:37px;flex:none;margin:-6px -2px -4px -1px}
 .kb-links{display:flex;gap:32px;font-size:16px}
 .pps .kb-links button{padding:10px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 7px)/0 2px no-repeat;transition:background-size .28s cubic-bezier(.2,.7,.2,1)}
@@ -34,7 +35,7 @@
 .kb .kb-lede{margin-top:24px;font-size:19px;line-height:1.55;max-width:420px}
 .kb-ctas{margin-top:32px;display:flex;align-items:center;gap:28px}
 .pps .kb-btn{height:56px;padding:0 28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font:600 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
-.pps .kb-tl{white-space:nowrap;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.pps .kb-tl{white-space:nowrap;min-height:44px;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .kb-facts{margin-top:40px;padding-top:16px;border-top:1px solid var(--pv-line);display:flex;gap:40px}
 .pps .kb-facts b{display:block;font:600 34px/1 var(--pv-head);font-variant-numeric:tabular-nums}
 .kb-facts span{font-size:14px;color:var(--pv-muted)}
