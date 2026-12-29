@@ -32,7 +32,7 @@ import useWordFit from '../hooks/useWordFit'
 import useLargeText from '../hooks/useLargeText'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
 import { pickFonts } from '../utils/typeSave'
-import { backdropFor, queueBackdrop } from '../utils/galleryBackdrop'
+import { backdropFor, backdropsFor, queueBackdrop } from '../utils/galleryBackdrop'
 import PrintPicture, { usePictureReady } from '../components/PrintPicture'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -426,13 +426,12 @@ function useOpenBand(firstFamily) {
 // flat fill for the family's strip, so showing it never moves a box.
 function GalleryCard({
   font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large, phone,
-  open, bands, onCopy, onToTray,
+  open, bands, onCopy, onToTray, backdrop,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
   const heading = headingWeight(font)
   // The open band's picture is fetched when it is first needed: when its band opens, or
   // ahead of that once the band is on the screen and the page is idle.
-  const backdrop = tiles ? null : backdropFor(font.family)
   const backdropIn = usePictureReady(backdrop, open)
   const cardRef = useRef(null)
   useEffect(() => {
@@ -907,6 +906,7 @@ export default function FontGallery({ onCopy, toast }) {
 
   const paged = useMemo(() => filtered.slice(0, page * PAGE_SIZE), [filtered, page])
   const hasMore = paged.length < filtered.length
+  const pictures = useMemo(() => backdropsFor(paged.map(f => f.family)), [paged])
   const ground = useGround()
   const openBand = useOpenBand(paged[0]?.family)
   const bandHandlers = useMemo(
@@ -1449,6 +1449,7 @@ export default function FontGallery({ onCopy, toast }) {
                   gridName={gridName}
                   floor={floor}
                   tiles={tiles}
+                  backdrop={tiles ? null : pictures.get(font.family)}
                   large={largeText}
                   phone={mode === 'phone'}
                   open={openBand.openFamily === font.family}
@@ -1580,7 +1581,7 @@ export default function FontGallery({ onCopy, toast }) {
           previewText={previewText}
           categoryLabel={sentence(catWord(selected.category))}
           layout={mode}
-          backdrop={mode === 'phone' ? backdropFor(selected.family) : null}
+          backdrop={mode === 'phone' ? pictures.get(selected.family) ?? backdropFor(selected.family) : null}
           onClose={() => setSelected(null)}
           onCopy={onCopy}
           onCompare={compareFromDetail}

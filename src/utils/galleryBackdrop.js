@@ -1,7 +1,7 @@
 // The picture an open Font Gallery band shows behind its family name.
 //
 // There are 30 under public/gallery-bg, one subject each, used on both grounds. A
-// family's picture comes from its name alone, so the same family always gets the same one.
+// family has its own picture, from its name. A list shows it unless a row just above has it.
 //
 // Each is a small base picture, 1086 x 325, as `print-<name>.avif` and `print-<name>.webp`.
 // The page draws the print dots over it (printPicture.js), so one size serves every width.
@@ -62,8 +62,7 @@ export const COLOUR_FAMILIES = new Set([
 const urlOf = (name) => `${BACKDROP_BASE}print-${name}.webp`
 const avifOf = (url) => url.replace(/\.webp$/, '.avif')
 
-// A number from a family's name. The seed was chosen so that rows near each other, in
-// popular order, A to Z and each category, rarely share a picture.
+// A number from a family's name.
 const SEED = 19129
 export function nameNumber(family) {
   let n = SEED
@@ -72,10 +71,28 @@ export function nameNumber(family) {
   return (n ^ (n >>> 15)) >>> 0
 }
 
-// A family's picture, named by its WebP. A colour family has none.
+// A family's own picture, named by its WebP. A colour family has none.
 export function backdropFor(family) {
   if (COLOUR_FAMILIES.has(family)) return null
   return urlOf(NAMES[nameNumber(family) % NAMES.length])
+}
+
+// The pictures for a list, in its order. A family keeps its own unless one of the last
+// ROWS_APART pictures is the same: then it takes the next one in the list that is free.
+export const ROWS_APART = 12
+export function backdropsFor(families) {
+  const pictures = new Map()
+  const last = []
+  for (const family of families) {
+    let url = backdropFor(family)
+    if (url) {
+      for (let at = nameNumber(family); last.includes(url); at++) url = urlOf(NAMES[(at + 1) % NAMES.length])
+      last.push(url)
+      if (last.length > ROWS_APART) last.shift()
+    }
+    pictures.set(family, url)
+  }
+  return pictures
 }
 
 export const backdropUrls = () => NAMES.map(urlOf)

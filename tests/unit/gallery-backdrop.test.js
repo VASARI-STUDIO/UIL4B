@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import {
-  BACKDROP_BASE, backdropFocus, backdropFor, backdropUrls, COLOUR_FAMILIES,
+  BACKDROP_BASE, backdropFocus, backdropFor, backdropsFor, backdropUrls, COLOUR_FAMILIES, ROWS_APART,
 } from '../../src/utils/galleryBackdrop.js'
 import { dotSize } from '../../src/utils/printPicture.js'
 
@@ -60,9 +60,26 @@ test('a family keeps its picture, and every picture is used', () => {
   assert.equal(new Set(fonts.map((f) => backdropFor(f.family)).filter(Boolean)).size, 30)
 })
 
-test('rows beside each other in the first screens show different pictures', () => {
-  const first = fonts.slice(0, 40).map((f) => backdropFor(f.family))
-  first.forEach((url, i) => { if (i) assert.notEqual(url, first[i - 1], `${fonts[i].family} repeats the row above`) })
+test('a picture never comes back within a screenful, whatever the order', () => {
+  const names = fonts.map((f) => f.family)
+  const orders = {
+    popular: names,
+    reversed: [...names].reverse(),
+    'A to Z': [...names].sort((a, b) => a.localeCompare(b)),
+    serif: fonts.filter((f) => f.category === 'serif').map((f) => f.family),
+  }
+  for (const [order, list] of Object.entries(orders)) {
+    const urls = [...backdropsFor(list).values()].filter(Boolean)
+    urls.forEach((url, i) => assert.ok(!urls.slice(Math.max(0, i - ROWS_APART), i).includes(url), `${order}, picture ${i + 1} repeats`))
+  }
+})
+
+test('most families in a list keep their own picture, and showing more changes none', () => {
+  const names = fonts.slice(0, 300).map((f) => f.family)
+  const all = backdropsFor(names)
+  assert.equal(all.get(names[0]), backdropFor(names[0]))
+  assert.ok(names.filter((n) => all.get(n) === backdropFor(n)).length > names.length / 2)
+  for (const [family, url] of backdropsFor(names.slice(0, 60))) assert.equal(all.get(family), url)
 })
 
 test('a phone keeps a part of the picture that is inside it', () => {
