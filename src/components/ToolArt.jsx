@@ -12,7 +12,7 @@ const Photo = ({ src, sharp }) => <img src={src} srcSet={sharp && `${src} 1x, ${
 const COAST = '/samples/menu/coast-440.webp'
 const at = (stop, from, to) => from + ((to - from) * stop) / 100
 // The line runs corner to corner, as on the tool, and the colours are laid along that same line.
-const LINE = [[48, 22], [132, 82]]
+const LINE = [[48, 34], [132, 70]]
 
 function Gradient() {
   const id = useId()
