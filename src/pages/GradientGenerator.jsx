@@ -38,7 +38,6 @@ import { useEscapeLayer } from '../components/palette/escapeLayer'
 import { hexToOklch } from '../utils/colors'
 import { normaliseHex, newStopColour, presetMatches } from '../utils/gradientEdit'
 import { labelFor, paletteChips, activeShades } from '../utils/paletteRoles'
-import { DEFAULT_DESIGN } from '../data/designDefaults'
 import CssLines from '../components/tool/GradientCssLines'
 import { allColoursLocked, nextPaintTarget } from '../utils/gradientPaint'
 import { NO_GEOMETRY_LOCKS, normaliseStop, normaliseStops, clearStopLocks, hasStopLock, setStopLock, parseGeometryLocks, lockedRollOptions } from '../utils/gradientLocks'
@@ -59,7 +58,7 @@ import { lazyRoute as lazy } from '../utils/lazyRoute'
 import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
 import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import GradientFillPanel from '../components/tool/GradientFillPanel'
-import { buildPickerPresets, STOCK_GROUP_LABEL, STOCK_SWATCHES } from '../utils/pickerPresets'
+import { buildPickerPresets, isStockPalette, STOCK_GROUP_LABEL, STOCK_SWATCHES } from '../utils/pickerPresets'
 import GradientPickPanel from '../components/tool/GradientPickPanel'
 import GradientPresetPanel from '../components/tool/GradientPresetPanel'
 import GradientRandomPanel from '../components/tool/GradientRandomPanel'
@@ -1584,7 +1583,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // reads "Copied" and `copiedNote` speaks it, and a refusal is the message below.
   const showCode = useRef(null)
   const copyCode = useCallback(async () => {
-    const ok = await sendExport(exportCode, { quiet: 'all' })
+    // Pressed before the SVG's stops were read: read them now, so the copy is the file that downloads.
+    const early = effFmt === 'svg' && space === 'oklch' && painted?.stops !== stops
+    const code = early ? gradientSvg(type, angle, stops, space, layouts.centre, await paintedStops(stops)) : exportCode
+    const ok = await sendExport(code, { quiet: 'all' })
     if (ok === false) {
       // With the code on screen, say to select it. Behind a phone's sheet or another panel, offer it.
       if (document.querySelector('.grd .grd-code')) messages.toast('Couldn’t copy. Select the code.', 'error')
@@ -1594,7 +1596,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     clearTimeout(copiedTimer.current)
     setCopied(true)
     copiedTimer.current = setTimeout(() => setCopied(false), 1400)
-  }, [sendExport, exportCode, messages.toast])
+  }, [sendExport, exportCode, messages.toast, effFmt, space, painted, stops, type, angle, layouts.centre])
   const onCodeKeyDown = (e) => {
     // Ctrl/Cmd+C with nothing selected copies the whole snippet. With a text
     // selection the browser's own copy runs untouched.
@@ -2027,7 +2029,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // With one palette colour the row is that colour, then the starters that fill the rest of a row.
   const starters = STARTER_COLOURS.map((c) => ({ hex: c.hex, label: c.name }))
   // The palette every new project starts with is not the visitor's own colour: show the ten starters.
-  const stockPalette = chips[0]?.hex.toUpperCase() === DEFAULT_DESIGN.palette.colors[0]
+  const stockPalette = isStockPalette(paletteHexes)
   const starterRow = chips.length === 1 && !stockPalette
     ? [...chips, ...starters.filter((c) => c.hex.toUpperCase() !== chips[0].hex.toUpperCase()).slice(0, MAX_CHIPS - 1)]
     : starters

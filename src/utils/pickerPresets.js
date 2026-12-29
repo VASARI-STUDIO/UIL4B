@@ -46,6 +46,11 @@ const sameStates = (a, b) => {
   return [...keys].every((k) => a?.[k] === b?.[k])
 }
 
+// The palette every new design starts with is one the person has not chosen.
+export const isStockPalette = (palette) => Array.isArray(palette)
+  && palette.length === DEFAULT_DESIGN.palette.colors.length
+  && palette.every((c, i) => normalizeHex(c) === normalizeHex(DEFAULT_DESIGN.palette.colors[i]))
+
 export function buildPickerPresets({ palette, states, exclude = [] } = {}) {
   const seen = new Set((exclude || []).map(normalizeHex).filter(Boolean))
   const take = (raw) => {
@@ -55,10 +60,8 @@ export function buildPickerPresets({ palette, states, exclude = [] } = {}) {
     return hex
   }
 
-  // The palette every new design starts with is one the person has not chosen: no group.
-  const untouched = Array.isArray(palette)
-    && palette.length === DEFAULT_DESIGN.palette.colors.length
-    && palette.every((c, i) => normalizeHex(c) === normalizeHex(DEFAULT_DESIGN.palette.colors[i]))
+  // A palette the person has not chosen gets no group.
+  const untouched = isStockPalette(palette)
   const paletteItems = []
   for (const raw of Array.isArray(palette) && !untouched ? palette : []) {
     const hex = take(raw)

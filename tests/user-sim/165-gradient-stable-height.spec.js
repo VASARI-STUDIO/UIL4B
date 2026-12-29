@@ -1436,6 +1436,27 @@ test.describe('the picture keeps its size in a short, wide window', () => {
   })
 })
 
+test('a message beside the picture stays off the controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await go(page, '/create/gradient?gs=0F0F10-0_2A60E8-30_FF6A3D-60_E9FF64-100&gt=Radial&ga=160&src=link')
+  const message = await page.locator('.grd-msg').boundingBox()
+  const side = await page.locator('.grd-side').boundingBox()
+  expect(message.x).toBeGreaterThanOrEqual(0)
+  expect(message.x + message.width).toBeLessThanOrEqual(side.x)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.locator('.grd-msg')).toHaveCount(0)
+})
+
+test('a palette that starts with the new-design blue shows it once', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
+    palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#0051FF', '#FF8800', '#00AA55'] },
+  })))
+  await go(page, '/create/gradient')
+  await page.getByRole('button', { name: 'Pick stop 1 colour' }).click()
+  await expect(page.getByRole('button', { name: 'Use #0051FF from your palette' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Starter colours' }).getByRole('button', { name: /#0051FF/ })).toHaveCount(0)
+})
+
 test.describe('a touch tablet gives every control 44', () => {
   // How far a press still lands on the control, both ways from its middle.
   const short = (page, selector) => page.evaluate((selector) => [...document.querySelectorAll(selector)].map((el) => {

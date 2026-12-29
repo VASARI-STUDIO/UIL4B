@@ -78,9 +78,9 @@ for (const b of BANDS) {
   test.describe(`switching type at ${b.w}px${b.touch ? ' (touch)' : ''}`, () => {
     test.use({ viewport: { width: b.w, height: b.h }, hasTouch: b.touch, reducedMotion: 'reduce' })
 
-    // From 1100 the panel is beside the picture, so nothing moves. Under it, the panel below the picture is
+    // From 1100, and under 900 high, the panel is beside the picture, so nothing moves. Under it, the panel below the picture is
     // 392 high, and 444 for Radial and Conic, whose centre takes a second row.
-    const beside = b.w >= 1100
+    const beside = b.w >= 1100 || b.h < 900
     test(beside ? 'switching type keeps the picture still' : 'switching type keeps the panel to its two heights, with no page scroll', async ({ page }) => {
       watch(page, 'designer switching gradient type')
       await go(page, LINEAR)

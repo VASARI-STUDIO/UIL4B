@@ -75,3 +75,21 @@ test('the SVG code on the page is the SVG that downloads', async ({ page }) => {
   await page.getByRole('tab', { name: 'SVG' }).click()
   await expect.poll(async () => (await page.locator('.grd-code-text').innerText()).replace(/\s+/g, '')).toBe(svg.replace(/\s+/g, ''))
 })
+
+test('a copy straight after opening the SVG code is that same SVG', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await signIn(page, { plan: 'pro' })
+  await go(page, '/create/gradient?gs=FFFFFF-0_2F6BFF-100&gt=linear&ga=90&gi=oklch&src=link')
+  // Both presses in one go, before the page can read the painted colours.
+  await page.evaluate(async () => {
+    const tab = [...document.querySelectorAll('.grd-fmt-btn')].find((b) => b.textContent.trim() === 'SVG')
+    tab.click()
+    await new Promise((done) => { setTimeout(done, 0) })
+    document.querySelector('.grd-code button[aria-label^="Copy"], .grd-code-copy').click()
+  })
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('<svg')
+  // Windows hands the clipboard back with its own line ends.
+  const copied = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')
+  await page.getByRole('button', { name: 'Save or share' }).click()
+  expect(copied).toBe((await download(page, /^Download SVG/)).toString())
+})
