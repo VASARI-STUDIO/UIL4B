@@ -1,18 +1,19 @@
 // Twelve Kettlebird cans in their open tray: the same photographed cans as the rest of the site, repainted in the palette's
-// colours and stood in rows between the tray's back and its front wall (scripts/previews/pack-tray.py made both).
+// colours and stood between the tray's back and its front wall (scripts/previews/pack-tray.py made both). The back six
+// stand on a step, so all twelve can be counted.
 import { useEffect, useRef, useState } from 'react'
 import { CANS, canInk, paintCan } from './canPaint.js'
 import { picture, readLayers } from './canPictures.js'
 
-const SIZE = { width: 1200, height: 539 }
+const SIZE = { width: 1200, height: 741 }
 // Where each row stands in the tray's picture, from the back: the first can's middle, the gap to the next, the floor,
 // the can's height, and how much light reaches it.
 const ROWS = [
-  { x: 172, step: 164.6, foot: 445.7, height: 437, light: 0.5 },
-  { x: 156.6, step: 170.8, foot: 474.4, height: 453.3, light: 1 },
+  { x: 172, step: 164.6, foot: 447.8, height: 437, light: 0.9 },
+  { x: 156.6, step: 170.8, foot: 675.1, height: 453.3, light: 1 },
 ]
 const ACROSS = 6
-const SNUG = { x: 40, y: 6, width: 1088, height: 502 }   // the tray without the floor round it, for a small picture
+const SNUG = { x: 40, y: 6, width: 1088, height: 704 }   // the tray without the floor round it, for a small picture
 const PAINT_AT = 600                                       // px tall: each can is painted once and drawn four times
 
 async function painted(can, fill) {
@@ -72,6 +73,18 @@ export default function CanPack({ cans, width, snug = false, label }) {
       const ctx = start()
       ctx.drawImage(back, 0, 0, SIZE.width, SIZE.height)
       ROWS.forEach(({ x, step, foot, height: tall, light }, row) => {
+        if (row) {
+          // The front row keeps the light off the foot of the row behind it.
+          const top = foot - tall
+          const shade = ctx.createLinearGradient(0, top - 74, 0, top + 22)
+          shade.addColorStop(0, 'rgb(0 0 0 / 0)')
+          shade.addColorStop(1, 'rgb(0 0 0 / .62)')
+          ctx.filter = 'none'
+          ctx.globalCompositeOperation = 'source-atop'
+          ctx.fillStyle = shade
+          ctx.fillRect(x - 70, 0, step * (ACROSS - 1) + 140, SIZE.height)
+          ctx.globalCompositeOperation = 'source-over'
+        }
         ctx.filter = light < 1 ? `brightness(${light})` : 'none'
         for (let i = 0; i < ACROSS; i++) {
           const at = (i + ROWS.length - 1 - row) % set.length
@@ -87,18 +100,20 @@ export default function CanPack({ cans, width, snug = false, label }) {
       // No pictures: plain cans in a plain tray, so the space is never empty.
       if (!live) return
       const ctx = start()
-      for (let i = 0; i < ACROSS; i++) {
-        const { fill } = flavours[i % flavours.length]
+      for (let n = 0; n < ACROSS * 2; n++) {
+        const row = n < ACROSS ? 0 : 1
+        const { x, step, foot } = ROWS[row]
+        const { fill } = flavours[(n + 1 - row) % flavours.length]
         ctx.fillStyle = fill
         ctx.strokeStyle = canInk(fill)
         ctx.lineWidth = 3
         ctx.beginPath()
-        ctx.roundRect(156.6 + i * 170.8 - 78, 22, 156, 446, 18)
+        ctx.roundRect(x + (n % ACROSS) * step - 76, foot - 446, 152, 440, 18)
         ctx.fill()
         ctx.stroke()
       }
       ctx.fillStyle = '#c4a27e'
-      ctx.fillRect(48, 452, 1070, 48)
+      ctx.fillRect(48, 653, 1070, 48)
       setState('flat')
     })
     return () => { live = false }

@@ -184,8 +184,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-pay dl{display:flex;justify-content:space-between;margin:0 0 12px;font-size:20px;font-weight:600;line-height:28px;font-variant-numeric:tabular-nums}.kb-pay dd{margin:0}
 .kb-free{font-size:14px}.kb-free i{display:block;height:4px;margin-top:10px;background:var(--pv-line);overflow:hidden}
 .kb-free u{display:block;height:100%;background:var(--pv-ink);transform-origin:0 0;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
-.kb-sum dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:20px 0 14px;font-variant-numeric:tabular-nums}
-.kb-sum dd{margin:0;text-align:right}
+.kb-pay .kb-made{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:0 0 14px;font:inherit;font-variant-numeric:tabular-nums}.kb-made dd{text-align:right}
 .kb-end:not(:empty){margin-top:10px!important}.kb-end{font-size:14px;color:var(--pv-muted)}
 .kb-menu{display:grid;margin-top:16px}
 .pps .kb-menu button{min-height:64px;font-size:34px;line-height:1;border-bottom:1px solid var(--pv-line)}
@@ -231,12 +230,14 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:64px}
 .kb--phone .kb-why{grid-template-columns:1fr;padding:64px var(--g);gap:40px}
 .kb--phone .kb-big{font-size:140px}.kb--phone .kb-mg{margin-top:20px;font-size:16px}.kb--phone .kb-mg li{gap:8px 16px;padding-bottom:16px}.pps.kb--phone .kb-beside h3{font-size:28px}.pps.kb--phone .kb-fridges p{margin-top:12px;font-size:16px}.kb--phone .kb-why h2{margin-top:24px;font-size:40px}
-.kb--phone .kb-night{height:400px}.kb--phone .kb-night img{object-position:15% 50%}.pps.kb--phone .kb-night h2{top:32px;font-size:46px}
+.kb--phone .kb-night{height:clamp(140px,var(--kb-view,400px),400px)}.kb--phone .kb-night img{object-position:15% 50%}.pps.kb--phone .kb-night h2{top:clamp(16px,8%,32px);font-size:clamp(26px,calc(var(--kb-view,400px)*.13),46px)}
 .kb--phone .kb-fridges{grid-template-columns:1fr;gap:24px;padding:64px var(--g)}.kb--phone .kb-fridges h2,.kb--phone .kb-faq h2{font-size:52px}
 .kb--phone .kb-areas{margin-top:20px}.pps.kb--phone .kb-areas button{flex:1;padding:0 8px;text-align:center}
 .kb--phone .kb-fridges li{grid-template-columns:1fr auto;gap:4px 16px;padding:16px 0}.kb--phone .kb-fridges li b{grid-column:1/-1}
 .kb--phone .kb-faq{grid-template-columns:1fr;gap:24px;padding:64px var(--g) 0}
-.kb--phone .kb-panel{width:100%;padding:8px var(--g) 16px;--edge:var(--g)}.kb--phone .kb-list{margin-top:8px}.kb--phone .kb-lines li{gap:12px;padding:12px 0}.kb--phone .kb-pay{padding-top:10px}.kb--phone .kb-sum{padding-top:12px}.kb--phone .kb-sum dl{margin:12px 0 8px;gap:4px 16px}.kb--phone .kb-pay dl{margin-bottom:8px}
+.kb--phone .kb-panel{width:100%;padding:8px var(--g) 16px;--edge:var(--g)}.kb--phone .kb-list{margin-top:8px}.kb--phone .kb-lines li{gap:12px;padding:12px 0}.kb--phone .kb-pay{padding-top:10px}.kb--phone .kb-sum{padding-top:12px}.kb--phone .kb-sum{padding-bottom:6px}.kb--phone .kb-free[data-done] i{display:none}.kb--phone .kb-pay dl{margin-bottom:8px}
+/* One line on a phone, so shipping is always there above the total. */
+.kb--phone .kb-pay .kb-made{grid-template-columns:auto 1fr auto auto;gap:0 8px;margin-bottom:4px;font-size:15.4px}.kb--phone .kb-made dd:first-of-type{text-align:left}
 .kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:0 8px;height:44px}
 .kb--phone .kb-sub{margin:0;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:40px var(--g) 32px}.kb--phone .kb-sub .kb-pack{align-self:center;margin:0 calc(var(--g) * -1)}.kb--phone .kb-sub>div:first-child,.kb--phone .kb-plan{align-self:stretch}.kb--phone .kb-sub h2{font-size:44px}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
@@ -251,6 +252,13 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 @media (max-height:599.98px){.kb--phone .kb-plate{--fit:.5}}
 /* Shorter still: the announcement gives its row to the cans. Second Wind keeps its place in the shop below. */
 @media (max-height:639.98px) and (min-width:360px){.kb--phone .kb-bar{display:none}.kb--phone .kb-plate{--fit:.66}}
+
+/* A phone on its side: the sums and the button share a row, so a line of the cart still shows. */
+@media (max-height:479.98px){
+  .kb--phone .kb-panel{padding:0 var(--g) 8px}.kb--phone .kb-list{margin-top:0}
+  .kb--phone .kb-pay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;padding-top:4px}.kb--phone .kb-pay dl{margin:0}.kb--phone .kb-pay .kb-made{gap:0 6px;margin:0;font-size:14px;line-height:20px}.kb--phone .kb-lines li{padding:4px 0}.pps.kb--phone .kb-end:not(:empty){margin-top:2px!important}
+  .kb--phone .kb-pay .kb-btn{grid-area:1/2/3/3;height:44px;padding:0 14px;font-size:18px}.kb--phone .kb-pay .kb-end{grid-column:1/-1}
+}
 
 /* 320 only: the stage scales this 390px scene to 0.82, so 14px reads 11.5px. 15.4px x 0.82 = 12.6px. 390 and up do not move. */
 @media (max-width:359.98px){

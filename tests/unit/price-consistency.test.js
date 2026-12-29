@@ -285,7 +285,7 @@ const NOT_A_PLAN_PRICE = [
   // product (the hero button, the buy row and the shipping answer), so a price written anywhere else is still checked.
   {
     file: 'src/components/tool-previews/palette/kettlebird/KettlebirdSite.jsx',
-    context: /Shop the 12-pack|kb-buy|What does shipping cost/,
+    context: /Shop the 12-pack|kb-buy|What does shipping cost|A mixed 12,/,
     why: 'Kettlebird is a made-up drinks brand: the 12-pack and shipping prices are sample copy so a palette can be tried '
       + 'on a real shop page, not a tier of UIL4B.',
   },

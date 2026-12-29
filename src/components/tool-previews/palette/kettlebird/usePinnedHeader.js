@@ -20,6 +20,8 @@ export default function usePinnedHeader(root) {
     const driven = CSS.supports('animation-timeline: scroll()')
     const follow = () => { nav.style.transform = `translateY(${Math.max(0, stageView(el).top - nav.offsetTop)}px)` }
     const measure = () => {
+      // What is left of the screen under the pinned header: the night photograph is never taller.
+      el.style.setProperty('--kb-view', `${Math.floor(stageView(el).height - nav.offsetHeight)}px`)
       if (!driven) return follow()
       const { scale } = stageView(el)
       const max = box.scrollHeight - box.clientHeight

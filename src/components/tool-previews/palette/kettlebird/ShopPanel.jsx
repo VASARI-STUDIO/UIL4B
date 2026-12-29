@@ -83,7 +83,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
               <ul className="kb-lines">
                 {Object.entries(lines).map(([id, n]) => (
                   <li key={id}>
-                    <CanPack snug width={phone ? 100 : 118} cans={(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => ({ can: flavours.find((f) => f.key === k).can, fill: fills[k] }))} />
+                    <CanPack snug width={phone ? 88 : 104} cans={(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => ({ can: flavours.find((f) => f.key === k).can, fill: fills[k] }))} />
                     <div><b>{named(id)}</b><span>{id === 'sub' ? `Every ${weeks} weeks, 10% off` : '12 cans'}</span></div>
                     <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => { change(id, 1); setLast(id) }} aria-label={`One more ${named(id)}`}>+</button></div>
                   </li>
@@ -92,16 +92,16 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
               </ul>
               {packs > 0 && (
                 <div className="kb-sum">
-                  <p className="kb-free">{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>
-                  <dl><dt>Subtotal</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd></dl>
+                  <p className="kb-free" data-done={!toFree || undefined}>{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>
                 </div>
               )}
             </div>
             <p className="kb-say" aria-live="polite">{last ? `${named(last)}, ${lines[last] || 'removed'}. Total ${money(total)}.` : ''}</p>
-            {/* The total and the button stay at the foot, however long the cart is. */}
+            {/* What the total is made of, the total and the button stay at the foot, however long the cart is. */}
             <div className="kb-pay" data-below={(packs > 0 && below) || undefined}>
               {packs > 0 ? (
                 <>
+                  <dl className="kb-made"><dt>Subtotal</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd></dl>
                   <dl><dt>Total</dt><dd>{money(total)}</dd></dl>
                   <button type="button" className="kb-btn" onClick={() => setEnded(true)}>Check out</button>
                   <p className="kb-end" role="status">{ended ? 'Kettlebird is a sample brand, so the shop stops here.' : ''}</p>

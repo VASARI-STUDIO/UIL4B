@@ -593,6 +593,12 @@ test.describe('the Kettlebird site works', () => {
     expect(await small.first().evaluate((cv) => cv.getContext('2d').getImageData(cv.width * 0.5, cv.height * 0.4, 1, 1).data[3])).toBeGreaterThan(240)
   })
 
+  test('all twelve cans can be counted: the back six stand clear of the front six', async () => {
+    const pack = fs.readFileSync('src/components/tool-previews/palette/kettlebird/CanPack.jsx', 'utf8')
+    const [back, front] = [...pack.matchAll(/foot: ([\d.]+), height: ([\d.]+)/g)].map((m) => ({ top: m[1] - m[2], height: Number(m[2]) }))
+    expect((front.top - back.top) / back.height, 'how much of a back can shows above the front row').toBeGreaterThan(0.4)
+  })
+
   test('the tray hides no part of the name on any can', async ({ page }) => {
     await open(page, { width: 1440 })
     const rows = [...fs.readFileSync('src/components/tool-previews/palette/kettlebird/CanPack.jsx', 'utf8').matchAll(/foot: ([\d.]+), height: ([\d.]+)/g)]
@@ -622,8 +628,8 @@ test.describe('the Kettlebird site works', () => {
     for (const gap of clear) expect(gap).toBeGreaterThan(8)
   })
 
-  for (const [width, height] of [[1440, 900], [390, 664]]) {
-    test(`${width}: the night photograph loads, its light comes on, and no lamp sits behind the words`, async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 664], [390, 600], [320, 568]]) {
+    test(`${width} x ${height}: the night photograph loads, its light comes on, and no lamp sits behind the words`, async ({ page }) => {
       const dialog = await open(page, { width, height })
       const night = dialog.locator('.kb-night')
       await expect(night).not.toHaveAttribute('data-lit')
@@ -642,6 +648,18 @@ test.describe('the Kettlebird site works', () => {
         return [Math.max(...[...range.getClientRects()].map((r) => r.right)) - img.getBoundingClientRect().left, ((img.offsetWidth - wide) * at + wide * 0.49) * scale]
       })
       expect(words).toBeLessThan(lamps)
+    })
+  }
+
+  for (const [width, height] of [[320, 568], [390, 600], [390, 664], [844, 390]]) {
+    test(`${width} x ${height}: the night photograph is never taller than the screen under the header`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const [night, room, words] = await dialog.locator('.kb-night').evaluate((el) => {
+        const box = el.closest('.tp-stage'), r = el.getBoundingClientRect(), h = el.querySelector('h2').getBoundingClientRect()
+        return [r.height, box.clientHeight - el.closest('.pps').querySelector('.kb-nav').getBoundingClientRect().height, h.bottom <= r.bottom]
+      })
+      expect(night).toBeLessThanOrEqual(room + 1)
+      expect(words, 'its words are whole').toBe(true)
     })
   }
 
@@ -697,17 +715,18 @@ test.describe('the Kettlebird site works', () => {
       })
     }
 
-    for (const [width, height] of [[390, 600], [390, 664], [320, 600]]) {
+    for (const [width, height] of [[390, 600], [390, 664], [320, 600], [844, 390]]) {
       test(`${width} x ${height}: the total and Check out stay on screen with one, three and six packs, and the reply shows whole`, async ({ page }) => {
         const dialog = await open(page, { width, height })
         const kb = dialog.locator('.pps.kb')
         const hidden = () => kb.evaluate((root) => {
           const stage = root.closest('.tp-stage').getBoundingClientRect()
           const panel = root.querySelector('.kb-panel')
-          const parts = [['total', [...panel.querySelectorAll('dt')].find((el) => el.textContent === 'Total')], ['check out', [...panel.querySelectorAll('button')].find((el) => el.textContent === 'Check out')], ['reply', panel.querySelector('.kb-end')]]
+          const parts = [['shipping', [...panel.querySelectorAll('dt')].find((el) => el.textContent === 'Shipping')], ['total', [...panel.querySelectorAll('dt')].find((el) => el.textContent === 'Total')], ['check out', [...panel.querySelectorAll('button')].find((el) => el.textContent === 'Check out')], ['reply', panel.querySelector('.kb-end')]]
           const cut = parts.filter(([, el]) => { const r = el.getBoundingClientRect(); return r.height && (r.bottom > stage.bottom + 0.5 || r.top < stage.top) }).map(([name]) => name)
           const line = panel.querySelector('.kb-lines li').getBoundingClientRect(), foot = parts[0][1].getBoundingClientRect()
-          if (line.bottom > foot.top) cut.push('no whole line above the total')
+          if (foot.bottom > parts[1][1].getBoundingClientRect().top + 0.5) cut.push('shipping under the total')
+          if (line.bottom > foot.top) cut.push('no whole line above the sums')
           if (stage.bottom - panel.getBoundingClientRect().bottom > 2) cut.push(`a strip under the cart: ${Math.round(stage.bottom - panel.getBoundingClientRect().bottom)}`)
           const under = root.closest('.tp-frame').querySelector('.tp-more-band')
           if (under?.getBoundingClientRect().height) cut.push('an empty strip under the cart')
