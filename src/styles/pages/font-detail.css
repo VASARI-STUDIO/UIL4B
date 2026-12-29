@@ -188,10 +188,11 @@
   padding: var(--s-6) 56px var(--s-4) 0;
 }
 
-/* On a phone the hero carries its family's strip behind the name, edge to edge:
+/* On a phone the hero carries its family's picture behind the name, edge to edge:
    a decorative layer that fades in once over 320ms and holds. */
 .fgd-hero--bg {
   position: relative;
+  background: #1b151a;
   isolation: isolate;
   margin-inline: calc(-1 * var(--fgd-pad));
   padding-inline: var(--fgd-pad) calc(var(--fgd-pad) + 56px);
@@ -201,11 +202,13 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: var(--fgd-bgimg, none) center / cover no-repeat;
+  overflow: hidden;
   animation: fgd-bg-in 320ms cubic-bezier(.23, 1, .32, 1) both;
 }
-/* On a coloured picture the small line takes the full ink, so it reads on every one. */
-.fgd-hero--bg .fgd-meta { color: var(--v3-ink); }
+/* The bright dots are real pixels, so they must not be smoothed. */
+.fgd-hero-bg canvas { position: absolute; top: 0; left: 0; max-width: none; image-rendering: pixelated; }
+/* White on both grounds: the picture is drawn dark enough under all of it. */
+.fgd-hero--bg :is(.fgd-name, .fgd-meta) { color: #fff; }
 @keyframes fgd-bg-in { from { opacity: 0; } to { opacity: 1; } }
 html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; animation-timing-function: linear; }
 @media (prefers-reduced-motion: reduce) {
