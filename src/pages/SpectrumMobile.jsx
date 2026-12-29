@@ -11,8 +11,8 @@ import '../styles/pages/home-tokens.css'
 // and a swipe strip under 768px. The pictures are the app's own screens, cropped
 // to the top of each; the strip snaps to one phone at a time (the snapping is in
 // v3-marketing.css). The buttons and the "N of 3" line follow the scroll position.
-// Colours follow the theme: the Palette and Icon screens have a dark and a light
-// capture, swapped in CSS. The workspace is dark in every theme, so it has one.
+// Colours follow the theme: each screen has a dark and a light capture, swapped
+// in CSS. The workspace was taken on a local copy with two made-up projects.
 
 const GAP = 16
 const SCREENS = [
@@ -26,17 +26,16 @@ const SCREENS = [
   {
     id: 'icons',
     caption: 'Icon Library, recolour and export',
-    alt: 'The Icon Library on a phone, with search and the recolour row',
+    alt: 'The Icon Library on a phone, with search, filters and a grid of icons',
     dark: '/mobile-screens/icons-dark.webp',
     light: '/mobile-screens/icons-light.webp',
   },
   {
     id: 'projects',
     caption: 'Projects and your plan',
-    alt: 'The workspace on a phone, with a project card showing its palette, type scale and font pair',
+    alt: 'The workspace on a phone, with the design tools and two projects, each in its own colours and typeface',
     dark: '/mobile-screens/projects-dark.webp',
-    // The workspace is a dark surface in every theme, so there is one capture for both.
-    light: '/mobile-screens/projects-dark.webp',
+    light: '/mobile-screens/projects-light.webp',
   },
 ]
 
@@ -108,10 +107,10 @@ export default function SpectrumMobile() {
                     )}
                   </div>
                 </div>
-                <figcaption>{s.caption}<span>The live app, cropped to the tool.</span></figcaption>
+                <figcaption>{s.caption}<span>The app, cropped to the tool.</span></figcaption>
               </figure>
             ))}
-            <p className="mk-live">Captured from the live app and cropped to the top of each screen.</p>
+            <p className="mk-live">Captured from the app and cropped to the top of each screen.</p>
           </div>
           <div className="mk-bar">
             <p className="mk-pos mk-mono" aria-live="polite">{pos + 1} of {SCREENS.length}</p>
