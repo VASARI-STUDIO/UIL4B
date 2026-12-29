@@ -471,11 +471,13 @@ function PasswordChange({ onSave, googleOnly, onReset, shown }) {
   // Which request for a reset link the form is waiting on. Closing it stops the wait, so an answer
   // that comes later says nothing on a form opened afresh.
   const resetRun = useRef(0)
+  const resetBusy = useRef(false)
 
   // Every way of closing starts the form again.
   const close = () => {
     clearTimeout(closeTimer.current)
     resetRun.current += 1
+    resetBusy.current = false
     setOpen(false)
     setCurrent(''); setNext(''); setConfirm('')
     setError(''); setSuccess(false); setResetState('')
@@ -523,12 +525,15 @@ function PasswordChange({ onSave, googleOnly, onReset, shown }) {
   // Forgot the current one: Firebase emails a reset link. Said either way, so
   // nobody is left waiting for an email that was never sent.
   const sendReset = async () => {
-    if (resetState === 'sending') return
+    if (resetBusy.current) return
+    resetBusy.current = true
     const run = ++resetRun.current
     let answer = 'sent'
     setResetState('sending')
     try { await onReset() } catch { answer = 'failed' }
-    if (resetRun.current === run) setResetState(answer)
+    if (resetRun.current !== run) return
+    resetBusy.current = false
+    setResetState(answer)
   }
 
   // A Google-only account has no password to change; the sign-in method row
@@ -567,7 +572,7 @@ function PasswordChange({ onSave, googleOnly, onReset, shown }) {
       {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
       {success && <div className="settings-field-ok" role="status">Password updated</div>}
       <div className="settings-reset">
-        <button type="button" className="settings-linkbtn" onClick={sendReset} aria-disabled={resetState === 'sending' || undefined}>
+        <button type="button" className="settings-linkbtn" onClick={sendReset} onKeyDown={(e) => { if (e.repeat && e.key === 'Enter') e.preventDefault() }} aria-disabled={resetState === 'sending' || undefined}>
           {resetState === 'sending' ? 'Sending…' : 'Email me a password reset link'}
         </button>
         {resetState === 'sent' && <div className="settings-field-ok" role="status">Reset link sent. Check your inbox and spam folder.</div>}

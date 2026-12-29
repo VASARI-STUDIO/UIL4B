@@ -111,6 +111,21 @@ test.describe('the reset link', () => {
     await expect(link(page)).toBeFocused()
   })
 
+  test('one press sends one email, held down or pressed again while it sends', async ({ page }) => {
+    await open(page)
+    await takes(page, 300)
+    const sends = () => page.evaluate(() => window.__UIL4B_TEST_AUTH__.calls.filter((c) => (c.name || c) === 'sendPasswordResetEmail').length)
+    await link(page).focus()
+    await page.keyboard.down('Enter')
+    for (let i = 0; i < 12; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80) }
+    await page.keyboard.up('Enter')
+    await expect(sent(page)).toBeVisible()
+    expect(await sends()).toBe(1)
+    await link(page).evaluate((el) => { el.click(); el.click() })
+    await page.waitForTimeout(700)
+    expect(await sends()).toBe(2)
+  })
+
   test('an answer that comes after Cancel says nothing on a new form', async ({ page }) => {
     await open(page)
     await takes(page, 1200)
