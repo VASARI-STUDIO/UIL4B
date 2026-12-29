@@ -320,12 +320,13 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-pill-l { max-width: 100%; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 12px; }
 }
-@media (max-width: 389px) {
-  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-pill-l { font-size: 11px; }
-  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 8px; font-size: 12px; }
+/* The two families and Copy CSS need the whole row: Save is in More, as it is below 360. */
+@media (max-width: 429px) {
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock-save { display: none; }
 }
-@media (max-width: 359px) {
-  .fpr-page:has(.tpv-host[data-large="more"]) .ttn-ls { font-size: 11px; }
+@media (max-width: 389px) {
+  .fpr-page:has(.tpv-host[data-large="more"]) :is(.ttn-ls, .fpr-pill-l) { font-size: 11px; }
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 8px; font-size: 12px; }
 }
 
 /* Nothing in the page scrolls sideways. */

@@ -27,9 +27,13 @@ const spill = (buttons) => Math.max(...buttons.flatMap((button) => {
 test.describe('Font Pair bars with larger text', () => {
   test.use({ hasTouch: true, isMobile: true })
 
-  for (const [width, height] of [[320, 600], [360, 640], [390, 664], [430, 740], [664, 390]]) for (const percent of [130, 200]) {
-    test(`at ${width}x${height} with text at ${percent}% every word stays inside its button`, async ({ page }) => {
+  const cases = [[320, 600], [360, 640], [390, 664], [430, 740], [664, 390]].flatMap(([width, height]) => [130, 200].map((percent) => [width, height, percent, true]))
+  // Before our own font arrives, or without it, the words are drawn in a wider one.
+  cases.push([320, 600, 200, false], [360, 640, 200, false], [390, 664, 200, false], [430, 740, 200, false])
+  for (const [width, height, percent, ownFont] of cases) {
+    test(`at ${width}x${height} with text at ${percent}% every word stays inside its button${ownFont ? '' : ', without our font'}`, async ({ page }) => {
       watch(page, 'someone who reads with larger text')
+      if (!ownFont) await page.route(/switzer/i, (route) => route.abort())
       await page.setViewportSize({ width, height })
       await go(page, '/create/font-pair')
       const word = page.locator('.ttn .ttn-ls').first()
@@ -55,6 +59,15 @@ test.describe('Font Pair bars with larger text', () => {
       expect(boxes.at(-1).right).toBeLessThanOrEqual(width)
     })
   }
+
+  test('at 390 with text at 200% Save is in More', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 })
+    await go(page, '/create/font-pair')
+    await enlarge(page, 200)
+    await expect(page.locator('.fpr-dock-save')).toBeHidden()
+    await page.locator('.fpr-page .tl-toolbar').getByRole('button', { name: /more/i }).click()
+    await expect(page.locator('.fpr-more-save').getByRole('button').first()).toBeVisible()
+  })
 
   test('sideways with text at 200% the line-length message shows at the foot of the page', async ({ page }) => {
     await page.setViewportSize({ width: 664, height: 390 })
