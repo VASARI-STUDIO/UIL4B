@@ -216,7 +216,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
    small ones under about 180px, or the text is set larger, the pictures have their own row under the words. */
 .hpl-prohead { display: flex; flex-wrap: wrap; gap: 28px 32px; }
 .hpl-protext { flex: 0 1 max-content; min-width: 0; }
-.hpl-protext > .hpl-tagline { width: 0; min-width: 100%; }
+.hpl-lead > .hpl-tagline { width: 0; min-width: 100%; }
 .hpl-planrow { display: flex; align-items: center; gap: 10px; }
 .hpl-badge {
   display: inline-flex;
@@ -276,17 +276,21 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   .hpl-fig-img:first-child:not(:only-child) { grid-column: 1; grid-row: 1 / 3; height: 100%; }
 }
 .hpl-freefig { margin: 20px 0 0; }
-.hpl-fig-img--tall { display: none; aspect-ratio: 640 / 870; }
-/* Side by side, a full-width section has room for the first page over the other two. A narrower one gives them their
-   row, and Free shows its cover on a portrait page, so both cards grow by the same. */
+/* Side by side, a full-width section has room for the first page over the other two, and the price ends level with them.
+   A narrower one gives them their row, with the price beside the headline, and Free's cover takes the height it has left. */
 @media (min-width: 1200px) {
+  .hpl-grid { grid-template-columns: minmax(0, 3.67fr) minmax(0, 8.33fr); }
   .hpl-fig { flex-basis: 300px; }
-  /* Enough of the width for Pro's small pictures to stay at 180px beside the price. */
-  @container plans (min-width: 1227.02px) { .hpl-grid { grid-template-columns: minmax(0, 3.67fr) minmax(0, 8.33fr); } }
-  @container plans (max-width: 1227px) {
+  .hpl-protext { display: flex; flex-direction: column; justify-content: space-between; }
+  @container plans (max-width: 1236px) {
+    .hpl-grid { grid-template-columns: minmax(0, 3.8fr) minmax(0, 8.2fr); }
     .hpl-fig { flex-basis: 100%; }
-    .hpl-fig-img--wide { display: none; }
-    .hpl-fig-img--tall { display: block; }
+    .hpl-protext { flex: 1 0 100%; flex-flow: row wrap; align-items: flex-end; gap: 0 32px; }
+    .hpl-lead { flex: 1 1 248px; }
+    .hpl-freehead { flex: 1; display: flex; flex-direction: column; }
+    .hpl-freefig { position: relative; flex: 1 1 200px; max-height: 320px; }
+    /* Cropped from the left, so its logo and title stay whole. */
+    .hpl-freefig .hpl-fig-img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 0 0; }
   }
 }
 .hpl-account { margin: 20px 0 0; font-size: calc(13px * var(--ws-t, 1)); line-height: 1.4; text-wrap: balance; color: rgba(var(--sp-ink-rgb), .62); }
@@ -302,7 +306,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 }
 @media (min-width: 1200px) {
   #plans .hpl-freelist { gap: 16px; }
-  @container plans (min-width: 1227.02px) { #plans .hpl-freelist { gap: 19px; } }
+  @container plans (min-width: 1236.02px) { #plans .hpl-freelist { gap: 19px; } }
   .hpl-account { padding-bottom: 20px; }
   .hpl-account + .hpl-foot { margin-top: auto; }
 }

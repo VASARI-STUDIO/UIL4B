@@ -32,16 +32,14 @@ const kitPage = (themeId, src, brand, page, width, height) => {
   return { src, width, height, alt: `${page} from the ${brand} brand guidelines, in the ${theme.name} kit` }
 }
 const FREE_PAGE = kitPage('45-uil4b', '/export-kits/toolbook/16x9/p01.webp', 'UI L4B', 'The cover', 1000, 562)
-// The same cover on its portrait page, for where Pro's pictures stand under its price and Free is as tall (home-plans.css).
-const FREE_PAGE_TALL = kitPage('45-uil4b', '/export-kits/toolbook/a4p/p01.webp', 'UI L4B', 'The cover', 640, 905)
 const PRO_PAGES = [
   kitPage('38-foundry', '/home-showcase/foundry-northern-current/social-t.webp', 'Northern Current', 'Posts and banners', 1067, 600),
   kitPage('42-fieldwork', '/home-showcase/fieldwork-shallow-end/cover-t.webp', 'Shallow End', 'The cover', 1067, 600),
   kitPage('43-daybook', '/home-showcase/daybook-saltbush/bags-t.webp', 'Saltbush', 'A carrier bag', 1067, 600),
 ]
 
-function KitPage({ page, shape = '' }) {
-  return <img className={`hpl-fig-img${shape}`} loading="lazy" decoding="async" {...page} />
+function KitPage({ page }) {
+  return <img className="hpl-fig-img" loading="lazy" decoding="async" {...page} />
 }
 
 function PlanFigure() {
@@ -102,7 +100,7 @@ export default function HomePlans() {
                   <p className="hpl-note">No card, no time limit.</p>
                 </div>
               </div>
-              <figure className="hpl-freefig"><KitPage page={FREE_PAGE} shape=" hpl-fig-img--wide" /><KitPage page={FREE_PAGE_TALL} shape=" hpl-fig-img--tall" /></figure>
+              <figure className="hpl-freefig"><KitPage page={FREE_PAGE} /></figure>
             </div>
             <FreeList />
             <p className="hpl-account">{FREE_ACCOUNT_LINE}</p>
@@ -114,20 +112,22 @@ export default function HomePlans() {
           <div className="hpl-card hpl-pro">
             <div className="hpl-prohead">
               <div className="hpl-protext">
-                <div className="hpl-planrow">
-                  <h3 className="hpl-plan">Pro</h3>
-                  {facts?.trialBadge && <span className="hpl-badge">{facts.trialBadge}</span>}
+                <div className="hpl-lead">
+                  <div className="hpl-planrow">
+                    <h3 className="hpl-plan">Pro</h3>
+                    {facts?.trialBadge && <span className="hpl-badge">{facts.trialBadge}</span>}
+                  </div>
+                  <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
                 </div>
-                <p className="hpl-tagline">Full access and all {THEME_FACTS.countWord} kits.</p>
                 {facts && (
-                  <>
+                  <div className="hpl-cost">
                     <p className="hpl-price">
                       <span className="hpl-amount">{facts.perMonth}</span>
                       <span className="hpl-billed">{facts.billedLine}</span>
                       {facts.savingLabel && <span className="hpl-save">{facts.savingLabel}</span>}
                     </p>
                     <p className="hpl-terms">{facts.terms}</p>
-                  </>
+                  </div>
                 )}
               </div>
               <PlanFigure />

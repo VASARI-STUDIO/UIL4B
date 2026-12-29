@@ -7,7 +7,8 @@ import { go, homeSectionsLoaded, watch } from './helpers.js'
 // Drop `margin-top: auto` from `.hpl-account + .hpl-foot` in home-plans.css: "the two buttons line up" fails.
 // Give `.hpl-fig` a fixed 340px width and drop the wrap on `.hpl-prohead`: "keeps two lines" fails.
 // Drop `.hpl-fig { flex-basis: 100% }`, or set the other basis back to 215px: "no kit page is drawn tiny" fails.
-// Show `.hpl-fig-img--wide` at every width: "the two buttons line up" fails at 1200 and 1330.
+// Drop `flex: 1` from `.hpl-freehead`: "leaves no hole" fails at 1200. Move the 1236px container step back to 1227px: "drawn tiny" fails at 1333.
+// Give `.hpl-freefig` a 3:4 ratio in place of its flex height: "Pro shows the largest picture" fails at 1330.
 
 for (const [width, height] of [[768, 1024], [1200, 800], [1330, 800], [1440, 900]]) {
   test(`both plan cards show their kits at ${width}, with the prices and buttons whole`, async ({ page }) => {
@@ -45,18 +46,36 @@ for (const width of [1200, 1330, 1340, 1440]) {
   })
 }
 
+test('Pro shows the largest picture, and the page holds the height the cards take, at any width', async ({ page }) => {
+  watch(page, 'someone comparing the plans')
+  await page.setViewportSize({ width: 768, height: 900 })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  // The hold the section had before it arrived, measured beside the section itself. Mutation: any flat height in its place in deferredSection.css.
+  await page.evaluate(() => { const held = document.createElement('div'); held.className = 'dsh-plans'; held.id = 'held'; document.querySelector('#plans').after(held) })
+  for (const width of [768, 880, 1024, 1100, 1180, 1199, 1200, 1250, 1330, 1345, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 })
+    const at = await page.locator('#plans').evaluate((el) => {
+      const area = (img) => img.getBoundingClientRect().width * img.getBoundingClientRect().height
+      return { free: area(el.querySelector('.hpl-free img')), pro: area(el.querySelector('.hpl-pro img')), off: parseFloat(getComputedStyle(document.querySelector('#held')).minHeight) - el.getBoundingClientRect().height }
+    })
+    expect(at.free / at.pro, `Free's picture against Pro's largest at ${width}`).toBeLessThan(0.85)
+    expect(Math.abs(at.off), `the held height at ${width}`).toBeLessThanOrEqual(4)
+  }
+})
+
 test('no kit page is drawn tiny in the Pro card, and they reach its edge, at any width', async ({ page }) => {
   watch(page, 'someone comparing the plans')
   await page.setViewportSize({ width: 768, height: 900 })
   await go(page, '/')
   await homeSectionsLoaded(page)
-  for (const width of [768, 773, 800, 960, 1079, 1080, 1199, 1200, 1280, 1330, 1340, 1440, 1920]) {
+  for (const width of [768, 773, 800, 960, 1079, 1080, 1199, 1200, 1280, 1330, 1333, 1339, 1341, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const at = await page.locator('#plans .hpl-prohead').evaluate((el) => {
       const wide = [...el.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
       return { least: Math.min(...wide.map((r) => r.width)), short: el.getBoundingClientRect().right - Math.max(...wide.map((r) => r.right)) }
     })
-    expect(at.least, `the smallest page at ${width}`).toBeGreaterThanOrEqual(178)
+    expect(at.least, `the smallest page at ${width}`).toBeGreaterThanOrEqual(179.5)
     expect(Math.abs(at.short), `the gap to the edge at ${width}`).toBeLessThanOrEqual(1)
   }
 })
