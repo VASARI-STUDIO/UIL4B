@@ -123,7 +123,7 @@ test('a picture is still: pointing at a tool moves nothing inside its tile', asy
   expect(await tile.locator('.tool-art').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
-for (const [width, height] of [[768, 1024], [1024, 768], [1200, 800], [1280, 640], [1366, 657], [1440, 900]]) {
+for (const [width, height] of [[768, 1024], [1023, 900], [1024, 768], [1199, 900], [1200, 800], [1280, 640], [1366, 657], [1440, 900]]) {
   test(`the homepage's dashboard shows the same pictures at ${width} x ${height}, whole and at their full size`, async ({ page }) => {
     watch(page, 'a first visitor scrolling down')
     const old = []
@@ -147,6 +147,8 @@ for (const [width, height] of [[768, 1024], [1024, 768], [1200, 800], [1280, 640
       return Math.min(box.left - before.right, after.left - box.right)
     })
     expect(clear).toBeGreaterThan(4.4)
+    // A picture says the same at every width. Mutation: drop the short words in home-move.css: fails at 1023 and 1199.
+    expect(await tiles.locator('.ta-ratio, .ta-pair, .ta-tag').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()))).toEqual(['5.2:1 Easy to read', 'Bread Open at seven', expect.stringMatching(/^WebP \d+ KB$/)])
     // Every name stays on one line.
     const tall = await tiles.locator('a').evaluateAll((els) => els.map((el) => Math.round(el.offsetHeight - el.querySelector('.mv-pic').offsetHeight)))
     expect(new Set(tall)).toEqual(new Set([28]))
