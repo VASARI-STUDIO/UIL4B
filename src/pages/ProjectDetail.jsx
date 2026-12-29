@@ -57,7 +57,7 @@ export default function ProjectDetailRoute(props) {
 function ProjectDetail({ id, toast }) {
   const navigate = useNavigate()
   const { loading: authLoading } = useAuth()
-  const { isPro, loading: planLoading } = useSubscription()
+  const { isPro, planKnown } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
     loadProject, setProjectCover, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
@@ -126,7 +126,8 @@ function ProjectDetail({ id, toast }) {
   const savedColours = savedColoursOf(project)
   const complete = digest.done === digest.total
   const others = projects.filter((p) => p.id !== id).sort(byRecent)
-  const freeSlots = Number.isFinite(projectLimit) ? projectLimit : null
+  // The limit is the free plan's until the account's own plan arrives.
+  const freeSlots = planKnown && Number.isFinite(projectLimit) ? projectLimit : null
   const nextSlot = digest.next ? slotById[digest.next.id] : null
 
   const view = coverView(project)
@@ -324,7 +325,7 @@ function ProjectDetail({ id, toast }) {
           </ul>
         </section>
       )}
-      {!isPro && !planLoading && (
+      {planKnown && !isPro && (
         <p className="pjv-plan">
           <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
         </p>

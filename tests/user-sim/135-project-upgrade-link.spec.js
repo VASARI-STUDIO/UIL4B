@@ -5,10 +5,14 @@
 // answered, when it has nothing live and when it has a live price, and it keeps one
 // place in every state: at the end of its sentence.
 // A Pro account sees neither.
+// Until the account's plan is known the page says nothing about plans: no link and no
+// count of free projects. When a free plan arrives, both appear and nothing on the page moves.
 //
 // ── MUTATION ────────────────────────────────────────────────────────────────
 // Pointing the link at a price label in ProjectDetail.jsx (the old
 // "Upgrade for A$4.92/mo") fails the text assertion in the priced step.
+// Reading `loading` instead of `planKnown` for the link or for the count fails the held-plan
+// tests: `loading` is already false while a signed-in account's plan is on its way.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
@@ -55,4 +59,42 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 768, heig
     await expect(link).toHaveText('See what Pro adds')
     expect(await place()).toEqual(noPrice)
   })
+}
+
+for (const plan of ['pro', 'free']) {
+  for (const { width, height } of [{ width: 320, height: 600 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    test(`the page says nothing about plans until a ${plan} account's plan is known at ${width}`, async ({ page }) => {
+      watch(page, `a ${plan} designer opening a project before the plan has answered`)
+      await page.setViewportSize({ width, height })
+      const projects = [savedProject(), { ...savedProject(), id: 'second', name: 'Tenner' }]
+      await signIn(page, { plan, projects, slowReads: [{ path: `users/test-uid-${plan}`, hold: true }] })
+      await go(page, '/projects/upgrade-link')
+
+      const heading = page.getByRole('heading', { name: 'Other projects' })
+      const line = page.locator('.pjv-plan')
+      const count = page.getByText(/free projects used/)
+      await expect(heading).toBeVisible()
+      await expect(line).toHaveCount(0)
+      await expect(count).toHaveCount(0)
+
+      // Where the parts already on the page sit, read again once the plan has arrived.
+      await page.evaluate(() => document.fonts.ready)
+      const places = () => page.evaluate(() => [...document.querySelectorAll('.pj h1, .pj h2, .pj .ws-covers > li')]
+        .map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + window.scrollY)] }))
+      const before = await places()
+      expect(before.length).toBeGreaterThan(2)
+      await page.evaluate(() => window.__UIL4B_TEST_HOLD__.release())
+
+      if (plan === 'free') {
+        await expect(line.locator('a')).toHaveText('See what Pro adds')
+        await expect(count).toHaveText('2 of 3 free projects used')
+      } else {
+        // The mark on the account button is what shows the Pro plan has arrived.
+        await expect(page.locator('.pnav-avatar-btn')).toHaveClass(/is-pro/)
+        await expect(line).toHaveCount(0)
+        await expect(count).toHaveCount(0)
+      }
+      expect(await places()).toEqual(before)
+    })
+  }
 }
