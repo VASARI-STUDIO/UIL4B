@@ -22,7 +22,7 @@ const TOOLS = [
   { route: '/create/alt-text', name: 'Alt Text', input: '.alt-dropzone' },
   { route: '/create/auto-builder', name: 'Brand Starter', input: '#bs-brief' },
   { route: '/create/3d-converter', name: '3D Model Converter', input: '.v3d-frame' },
-  { route: '/seo', name: 'Meta & SERP Inspector', input: '[role="tabpanel"] input, [role="tabpanel"] textarea' },
+  { route: '/seo', name: 'SEO Investigator', input: '[role="tabpanel"] input, [role="tabpanel"] textarea' },
 ]
 
 for (const tool of TOOLS) {

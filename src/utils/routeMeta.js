@@ -124,9 +124,14 @@ export function isPrivateRoute(pathname) {
   return PRIVATE_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
 }
 
-// Hidden tools remain routable but are excluded from search indexing.
+// Pages outside the Create tree that no menu, search or list offers. Their
+// address still opens, so a saved link or bookmark keeps working.
+export const UNLISTED_PAGES = Object.freeze(['/seo'])
+
+// Hidden tools and unlisted pages remain routable but are excluded from search indexing.
 export function isHiddenRoute(pathname) {
-  return !!resolveTool(pathname).tool?.hidden
+  const path = String(pathname || '/').split('?')[0].split('#')[0].replace(/\/+$/, '')
+  return UNLISTED_PAGES.includes(path) || !!resolveTool(pathname).tool?.hidden
 }
 
 // Allow crawlers to follow links even when the page itself is not indexed.

@@ -3,7 +3,7 @@ import useMediaQuery from '../../hooks/useMediaQuery'
 import { canonicalUrl } from '../../utils/canonicalUrl'
 import { DRAFT_KEYS, useStoredFields } from '../../utils/keptValues'
 
-// Meta & SERP Inspector — live Google snippet + social preview, a scored
+// SEO Investigator, Meta & SERP tab — live Google snippet + social preview, a scored
 // checklist, and copy-ready meta tags. Fully client-side.
 
 const isDraft = d => ['title', 'description', 'url', 'keyword'].every(k => typeof d?.[k] === 'string')
