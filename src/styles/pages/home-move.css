@@ -39,11 +39,20 @@
 .mv-dh2 { margin-top: 28px; font-size: 18px; line-height: 24px; letter-spacing: -.01em; }
 .mv-dh2 span { margin-left: 8px; font-size: max(13px, var(--small, 13px)); font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
 .mv-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
-.mv-pic { display: grid; place-items: center; height: 88px; margin-bottom: 8px; border-radius: 12px; background: rgba(var(--hm-ink-rgb), .06); overflow: hidden; }
-.mv-pic .tool-reel { width: min(100%, 124px); }
+.mv-pic { display: block; position: relative; height: 104px; margin-bottom: 8px; border-radius: 12px; background: rgba(var(--hm-ink-rgb), .06); overflow: hidden; }
+/* The ring a pointed-at tile gets, over its picture: two tones, so one of them shows on any picture. */
+.mv-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+/* Every tile keeps the short words, so a picture reads the same at any width (tool-art.css adds more in a wider one). */
+.mv-pic :is(.ta-tag > .ta-more, .ta-long, .ta-pair b > .ta-more) { display: none; }
+.mv-pic .tool-art .ta-pair b { font-size: min(38cqh, 27cqw) !important; }
+.mv-pic .tool-art > .ta-scale { gap: 3cqh; }
+.mv-pic .tool-art .ta-scale b { font-size: calc(13cqh * var(--n)) !important; }
+/* The icons narrow with their tile, so the picked one's box stays clear of the two beside it. */
+.mv-pic .tool-art.tool-art .ta-grid svg { width: min(23cqh, 15.2cqw, 24px); height: min(23cqh, 15.2cqw, 24px); }
+.mv-pic .tool-art .ta-grid [data-on] { width: min(35cqh, 22cqw, 34px); height: min(35cqh, 22cqw, 34px); }
 .mv .mv-tiles a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: max(14px, var(--small, 14px)); font-weight: 500; line-height: 20px; text-decoration: none; }
 .mv-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
-@media (hover: hover) { .mv-tiles a:hover .mv-pic { background: rgba(var(--hm-ink-rgb), .1); } }
+@media (hover: hover) { .mv-tiles a:hover .mv-pic::after { box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 0 0 4px var(--hm-ground); } }
 
 /* ── the tools ── */
 .mv-pane.ht { position: absolute; z-index: 3; left: 0; top: 0; padding: 0; overflow: hidden; background: var(--hm-frame); transform-origin: 0 0; }
@@ -110,8 +119,13 @@
 }
 @media (max-width: 1023px) and (max-height: 1010px) { .mv-words .mv-next { display: none; } }
 
+/* The longest name keeps to one line. */
+@media (min-width: 1024px) and (max-width: 1199px) { .mv-tiles { gap: 10px; } .mv .mv-tiles a { letter-spacing: -.015em; }
+  /* Drawn a size up and brought down, so a narrow tile keeps all the parts of its picture. */
+  .mv-pic .tool-art { zoom: .85; } }
+
 /* A short window: a tighter dashboard, before it is drawn any smaller. */
-@media (min-width: 1024px) and (max-height: 800px) { .mv-dash { padding: 20px 28px; } .mv-pic { height: 64px; } .mv-pic .tool-reel { width: min(100%, 92px); } .mv-dh2 { margin-top: 16px; } .mv-covers .cover-art { height: clamp(132px, calc(100svh - 478px), 214px); aspect-ratio: auto; } .mv-covers .cover-art::before { padding-bottom: 0; } }
+@media (min-width: 1024px) and (max-height: 800px) { .mv-dash { padding: 20px 28px; } .mv-pic { height: 96px; } .mv-covers .cover-art { height: clamp(132px, calc(100svh - 510px), 214px); aspect-ratio: auto; } .mv-covers .cover-art::before { padding-bottom: 0; } .mv-dh2 { margin-top: 16px; } }
 @media (forced-colors: active) { .mv-screen::after { border-color: CanvasText; } }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.mv, .mv *) { animation: none !important; transition: none !important; } }
 html[data-reduced-motion="true"] :is(.mv, .mv *) { animation: none !important; transition: none !important; }
