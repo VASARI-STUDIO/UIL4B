@@ -430,8 +430,9 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-drag) .tn-sl { flex-basis: 30%; }
 }
 /* On the narrowest, Undo and Reset take the place of the word Curve, so the row stays one row. */
-@media (max-height: 30em) and (max-width: 52em) {
+@media (max-height: 30em) and (max-width: 56em) {
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock { column-gap: 8px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 6px; }
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-gl:has(.tn-rst) > span:first-child { display: none; }
 }
 
