@@ -429,7 +429,7 @@ test.describe('with text at 200% on a phone the preview keeps its words whole', 
     const at = (sel) => root.querySelector(sel).getBoundingClientRect()
     const [close, more] = [...root.querySelectorAll('.ps-head > .ps-x')].map((el) => el.getBoundingClientRect())
     if (Math.abs(close.top - more.top) > 1) out.push('More is on another row than Close')
-    if (Math.abs(at('.ps-title b').top + at('.ps-title b').height / 2 - (more.top + more.height / 2)) > 8) out.push('More is not level with the name')
+    if (Math.abs(at('.ps-title b').top + at('.ps-title b').height / 2 - (more.top + more.height / 2)) > 1) out.push('More is not level with the name')
     const swatches = at('.ps-dock .ps-swatches')
     if (q.top >= at('.ps-pick').bottom - 1 && swatches.left - q.left > 24) out.push('Colours floats in the middle of its row')
     const [label, flag] = [at('.ps-info [data-scale-label]'), at('.ps-info .ps-flag')]
