@@ -45,6 +45,11 @@ function inClosedDetails(el) {
   return false
 }
 
+// The controls Tab stops at inside a dialog, in order.
+export const focusables = (root) => Array.from(
+  root?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),details > summary:first-of-type,[tabindex]:not([tabindex="-1"])') || [],
+).filter(el => el.getAttribute('tabindex') !== '-1' && (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]') && !inClosedDetails(el))
+
 export default function useModalDialog(onClose, { enabled = true, initialFocus = null, escape = true, ref: external, back = true } = {}) {
   const own = useRef(null)
   const ref = external || own
@@ -137,9 +142,6 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
 
     // The dialog's element is read again on every key: a dialog that swaps its own view (the export menu and its file view) puts the ref on a
     // new element, and a trap that kept the first one would find nothing in it and let Tab out.
-    const focusables = () => Array.from(
-      ref.current?.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),details > summary:first-of-type,[tabindex]:not([tabindex="-1"])') || [],
-    ).filter(el => el.getAttribute('tabindex') !== '-1' && (el.offsetParent !== null || el === document.activeElement) && !el.closest('[inert]') && !inClosedDetails(el))
 
     // Read once per open: the landing spot is decided when the dialog opens.
     // preventScroll on every focus() here and in the restore below: moving
@@ -166,7 +168,7 @@ export default function useModalDialog(onClose, { enabled = true, initialFocus =
         e.stopPropagation(); onCloseRef.current(); return
       }
       if (e.key !== 'Tab') return
-      const list = focusables()
+      const list = focusables(ref.current)
       const root = ref.current
       if (!list.length) { e.preventDefault(); root?.focus(); return }
       const first = list[0]

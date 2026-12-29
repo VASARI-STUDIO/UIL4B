@@ -14,7 +14,7 @@
 // `test` comes from ./base.js, not @playwright/test — that is where Google One
 // Tap is stubbed on the browser fixture.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { accountReady, go, watch, signIn } from './helpers.js'
 import { FREE_TOTAL_GENERATIONS } from '../../src/config/aiGeneration.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
@@ -214,6 +214,7 @@ test('the Brand Starter result’s three “Open in …” links are 24px target
     await signIn(page, { plan: 'pro' })
     await stubHealthyAi(page)
     await go(page, '/create/auto-builder')
+    await accountReady(page, { pro: true })
     await page.locator('#bs-brief').fill(BRIEF)
     await page.getByTestId('brand-starter-generate').click()
     await expect(page.getByTestId('brand-starter-result')).toBeVisible()
@@ -243,6 +244,7 @@ test.describe('the Brand Starter, out of allowance', () => {
     await signIn(page, { plan: 'free' })
     const calls = await stubSpentAi(page)
     await go(page, '/create/auto-builder')
+    await accountReady(page)
     await page.locator('#bs-brief').fill(BRIEF)
     await page.getByTestId('brand-starter-generate').click()
 
@@ -276,6 +278,7 @@ test.describe('the Brand Starter, out of allowance', () => {
       await signIn(page, { plan: 'free' })
       await stubSpentAi(page)
       await go(page, '/create/auto-builder')
+      await accountReady(page)
       await page.locator('#bs-brief').fill(BRIEF)
       await page.getByTestId('brand-starter-generate').click()
       await expect(page.getByTestId('brand-starter-wall')).toBeVisible()
