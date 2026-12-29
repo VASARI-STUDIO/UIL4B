@@ -190,7 +190,7 @@ body:has(.kps-layer) .toast { z-index: 130; }
   .kps-price a { margin-block: -8px; }
   .kps-terms { padding: 0 0 8px !important; line-height: 18px; }
   .kps-note, .kps-error { padding-bottom: 8px !important; line-height: 18px; }
-  .kps-two { flex-direction: row-reverse; }
+  .kps-two { flex-flow: row-reverse wrap; }
   .kps-two .kps-btn { flex: 1 1 auto; min-height: 48px; padding: 0 14px; }
 }
 @media (min-width: 600px) and (max-width: 1023px) {
@@ -206,7 +206,7 @@ body:has(.kps-layer) .toast { z-index: 130; }
   .kps-gives { height: auto; min-height: var(--gives); }
   .kps-gives strong { white-space: normal; }
   .kps-dots { flex: none; }
-  .kps-two { flex-wrap: wrap; gap: 6px; }
+  .kps-two { gap: 6px; }
   .kps-two .kps-btn { padding: 0 6px; font-size: 14px; }
 }
 
