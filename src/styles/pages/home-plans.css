@@ -34,7 +34,7 @@
   --hpl-pro-bg: #ECECE7;
 }
 
-.hpl-wrap { max-width: calc(1240px * var(--ws, 1)); margin: 0 auto; container: plans / inline-size; }
+.hpl-wrap { max-width: calc(1240px * var(--ws, 1)); margin: 0 auto; }
 
 /* ── Heading ─────────────────────────────────────────────────────────────── */
 .hpl-head { text-align: center; }
@@ -276,26 +276,21 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   .hpl-fig-img:first-child:not(:only-child) { grid-column: 1; grid-row: 1 / 3; height: 100%; }
 }
 .hpl-freefig { margin: 20px 0 0; }
-/* Side by side, a full-width section has room for the first page over the other two, and the price ends level with them.
-   A narrower one gives them their row, with the price beside the headline, and Free's cover takes the height it has left. */
+/* Side by side the two cards share their rows, so the prices, the buttons, the pictures and the lists line up whatever
+   the text's size. The price stands beside the headline and the button under both. Only here: the Plans page shares the
+   cards' look, not their order. */
 @media (min-width: 1200px) {
-  .hpl-grid { grid-template-columns: minmax(0, 3.67fr) minmax(0, 8.33fr); }
-  .hpl-fig { flex-basis: 300px; }
-  .hpl-protext { display: flex; flex-direction: column; justify-content: space-between; }
-  @container plans (max-width: 1236px) {
-    .hpl-grid { grid-template-columns: minmax(0, 3.8fr) minmax(0, 8.2fr); }
-    .hpl-fig { flex-basis: 100%; }
-    .hpl-protext { flex: 1 0 100%; flex-flow: row wrap; align-items: flex-end; gap: 0 32px; }
-    .hpl-lead { flex: 1 1 248px; }
-    .hpl-freehead { flex: 1; display: flex; flex-direction: column; }
-    .hpl-freefig { position: relative; flex: 1 1 200px; max-height: 320px; }
-    /* Cropped from the left, so its logo and title stay whole. */
-    .hpl-freefig .hpl-fig-img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; object-position: 0 0; }
-  }
+  #plans .hpl-grid { grid-template-columns: minmax(0, 3.9fr) minmax(0, 8.1fr); grid-template-rows: repeat(4, auto); gap: 0 16px; }
+  #plans .hpl-card { display: grid; grid-row: span 4; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); padding-block: 40px; }
+  #plans .hpl-protext { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 32px; }
+  #plans .hpl-lead { flex: 1 1 248px; }
+  #plans .hpl-foot { margin-top: 28px; padding-top: 0; border-top: 0; }
+  #plans :is(.hpl-fig, .hpl-freefig) { margin-top: 32px; }
+  /* As tall as Pro's pictures. */
+  #plans .hpl-freefig { position: relative; }
+  #plans .hpl-freefig .hpl-fig-img { position: absolute; inset: 0; height: 100%; aspect-ratio: auto; }
 }
 .hpl-account { margin: 20px 0 0; font-size: calc(13px * var(--ws-t, 1)); line-height: 1.4; text-wrap: balance; color: rgba(var(--sp-ink-rgb), .62); }
-/* Free's button sits in a row as tall as Pro's, so the two rules and the two buttons line up. */
-.hpl-account + .hpl-foot { min-height: 85px; }
 /* From 768px: the price and its note share a line, as Pro's do, and each icon sits beside its line's first words. */
 @media (min-width: 768px) {
   .hpl-freeprice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
@@ -306,9 +301,9 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 }
 @media (min-width: 1200px) {
   #plans .hpl-freelist { gap: 16px; }
-  @container plans (min-width: 1236.02px) { #plans .hpl-freelist { gap: 19px; } }
-  .hpl-account { padding-bottom: 20px; }
-  .hpl-account + .hpl-foot { margin-top: auto; }
+  /* The shorter list opens its rows a little, so both cards end on the same line. */
+  #plans .hpl-card > :last-child { display: flex; flex-direction: column; }
+  #plans :is(.hpl-freelist, .hpl-prolist) { flex: 1 0 auto; align-content: space-between; }
 }
 
 /* ── Pro list ────────────────────────────────────────────────────────────── */
@@ -362,6 +357,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   .hpl-freehead { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
   .hpl-freefig { flex: none; width: 240px; margin: 0; }
   .hpl-foot { flex-wrap: wrap; }
+  #plans .hpl-account + .hpl-foot { min-height: 85px; }
 }
 
 /* ── 767 and under: the phone ────────────────────────────────────────────── */

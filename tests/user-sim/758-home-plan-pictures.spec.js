@@ -4,11 +4,11 @@ import { go, homeSectionsLoaded, watch } from './helpers.js'
 // The homepage's plan cards show a page from each kit the plan gives: one on Free, the three Pro adds.
 //
 // MUTATIONS: drop one entry from PRO_PAGES in HomePlans.jsx: "show their kits" fails.
-// Drop `margin-top: auto` from `.hpl-account + .hpl-foot` in home-plans.css: "the two buttons line up" fails.
+// Swap `pro.action` and `pro.figure` in PlanCards' side by side order: "are on the screen together" fails.
+// Drop `grid-template-rows: subgrid`: "line up" fails, more so with the text doubled.
+// Drop `align-content: space-between` or `flex: 1 0 auto` from the lists: "end together" fails.
 // Give `.hpl-fig` a fixed 340px width and drop the wrap on `.hpl-prohead`: "keeps two lines" fails.
 // Drop `.hpl-fig { flex-basis: 100% }`, or set the other basis back to 215px: "no kit page is drawn tiny" fails.
-// Drop `flex: 1` from `.hpl-freehead`: "leaves no hole" fails at 1200. Move the 1236px container step back to 1227px: "drawn tiny" fails at 1333.
-// Give `.hpl-freefig` a 3:4 ratio in place of its flex height: "Pro shows the largest picture" fails at 1330.
 
 for (const [width, height] of [[768, 1024], [1200, 800], [1330, 800], [1440, 900]]) {
   test(`both plan cards show their kits at ${width}, with the prices and buttons whole`, async ({ page }) => {
@@ -30,19 +30,30 @@ for (const [width, height] of [[768, 1024], [1200, 800], [1330, 800], [1440, 900
   })
 }
 
-for (const width of [1200, 1330, 1340, 1440]) {
-  test(`side by side at ${width}, the two buttons line up and Free leaves no hole above its own`, async ({ page }) => {
+for (const [width, height, scale] of [[1200, 800, 1], [1280, 720, 1], [1440, 900, 1], [1200, 800, 2]]) {
+  test(`side by side at ${width}x${height}, text at ${scale * 100}%, the price and the button are on the screen together and the cards line up`, async ({ page }) => {
     watch(page, 'someone comparing the plans')
-    await page.setViewportSize({ width, height: 900 })
+    await page.setViewportSize({ width, height })
     await go(page, '/')
     await homeSectionsLoaded(page)
-    const at = await page.locator('#plans').evaluate((el) => {
+    const at = await page.locator('#plans').evaluate((el, by) => {
+      const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
+      if (by > 1) for (const [node, size] of sizes) node.style.fontSize = `${size * by}px`
       const box = (s) => el.querySelector(s).getBoundingClientRect()
       const middle = (s) => (box(s).top + box(s).bottom) / 2
-      return { free: middle('.hpl-free .hpl-btn'), pro: middle('.hpl-pro .hpl-btn'), last: box('.hpl-account').bottom, foot: box('.hpl-free .hpl-foot').top }
-    })
-    expect(Math.abs(at.free - at.pro)).toBeLessThanOrEqual(2)
-    expect(at.foot - at.last).toBeLessThan(48)
+      const top = box('.hpl-pro').top
+      return {
+        headline: box('.hpl-tagline').top - top, price: box('.hpl-price').bottom - top, button: box('.hpl-go').bottom - top,
+        buttons: middle('.hpl-free .hpl-btn') - middle('.hpl-pro .hpl-btn'),
+        pictures: box('.hpl-free img').top - box('.hpl-pro img').top + box('.hpl-free img').bottom - box('.hpl-pro img').bottom,
+        ends: box('.hpl-account').bottom - box('.hpl-prolist').bottom,
+      }
+    }, scale)
+    // From the card's top at the top of the screen, under the bar.
+    if (scale === 1) for (const part of ['headline', 'price', 'button']) expect(at[part], part).toBeLessThan(height / 2)
+    expect(Math.abs(at.buttons), 'the buttons').toBeLessThanOrEqual(1)
+    expect(Math.abs(at.pictures), 'the pictures').toBeLessThanOrEqual(2)
+    expect(Math.abs(at.ends), 'where the lists end').toBeLessThanOrEqual(2)
   })
 }
 
@@ -53,7 +64,7 @@ test('Pro shows the largest picture, and the page holds the height the cards tak
   await homeSectionsLoaded(page)
   // The hold the section had before it arrived, measured beside the section itself. Mutation: any flat height in its place in deferredSection.css.
   await page.evaluate(() => { const held = document.createElement('div'); held.className = 'dsh-plans'; held.id = 'held'; document.querySelector('#plans').after(held) })
-  for (const width of [768, 880, 1024, 1100, 1180, 1199, 1200, 1250, 1330, 1345, 1440, 1920]) {
+  for (const width of [768, 880, 1024, 1100, 1180, 1199, 1200, 1217, 1218, 1264, 1267, 1330, 1345, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const at = await page.locator('#plans').evaluate((el) => {
       const area = (img) => img.getBoundingClientRect().width * img.getBoundingClientRect().height
@@ -71,7 +82,7 @@ test('no kit page is drawn tiny in the Pro card, and they reach its edge, at any
   await homeSectionsLoaded(page)
   for (const width of [768, 773, 800, 960, 1079, 1080, 1199, 1200, 1280, 1330, 1333, 1339, 1341, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
-    const at = await page.locator('#plans .hpl-prohead').evaluate((el) => {
+    const at = await page.locator('#plans .hpl-fig').evaluate((el) => {
       const wide = [...el.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
       return { least: Math.min(...wide.map((r) => r.width)), short: el.getBoundingClientRect().right - Math.max(...wide.map((r) => r.right)) }
     })

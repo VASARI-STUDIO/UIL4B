@@ -1,4 +1,4 @@
-import { Children, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { themeById } from '../../config/exportFormats'
 import { FREE_ACCOUNT_LINE, THEME_FACTS, proRows } from '../../config/planFacts'
@@ -32,6 +32,8 @@ const kitPage = (themeId, src, brand, page, width, height) => {
   return { src, width, height, alt: `${page} from the ${brand} brand guidelines, in the ${theme.name} kit` }
 }
 const FREE_PAGE = kitPage('45-uil4b', '/export-kits/toolbook/16x9/p01.webp', 'UI L4B', 'The cover', 1000, 562)
+// The same cover laid out for the taller space it has beside Pro (scripts/render-home-plan-cover.mjs).
+const FREE_PAGE_BESIDE = kitPage('45-uil4b', '/home-plans/free-cover.webp', 'UI L4B', 'The cover', 720, 624)
 const PRO_PAGES = [
   kitPage('38-foundry', '/home-showcase/foundry-northern-current/social-t.webp', 'Northern Current', 'Posts and banners', 1067, 600),
   kitPage('42-fieldwork', '/home-showcase/fieldwork-shallow-end/cover-t.webp', 'Shallow End', 'The cover', 1067, 600),
@@ -46,9 +48,22 @@ function PlanFigure() {
   return <figure className="hpl-fig"><div>{PRO_PAGES.map((page) => <KitPage key={page.src} page={page} />)}</div></figure>
 }
 
-function PlanCards({ children }) {
-  const cards = Children.toArray(children)
-  return <div className="hpl-grid">{useMediaQuery(STACKED) ? cards.reverse() : cards}</div>
+/** Stacked, Pro comes first and each card ends on its button. Side by side, the button follows the price, so both are on
+ *  the screen together, and the pictures and the lists come under it. */
+function PlanCards({ stacked, free, pro }) {
+  const cards = [
+    <div key="free" className="hpl-card hpl-free">
+      {stacked
+        ? <><div className="hpl-freehead">{free.head}{free.figure}</div>{free.list}{free.action}</>
+        : <>{free.head}{free.action}{free.figure}<div>{free.list}</div></>}
+    </div>,
+    <div key="pro" className="hpl-card hpl-pro">
+      {stacked
+        ? <><div className="hpl-prohead">{pro.head}{pro.figure}</div>{pro.list}{pro.action}</>
+        : <>{pro.head}{pro.action}{pro.figure}<div>{pro.list}</div></>}
+    </div>,
+  ]
+  return <div className="hpl-grid">{stacked ? cards.reverse() : cards}</div>
 }
 
 export default function HomePlans() {
@@ -71,6 +86,7 @@ export default function HomePlans() {
   const facts = useMemo(() => planPriceFacts(prices), [prices])
   const proCount = proRows().length
   const { openLayer } = useProLayer()
+  const stacked = useMediaQuery(STACKED)
 
   // With a trial on offer a plain click opens the sign-up layer on yearly; a
   // modified click, or no trial, keeps the plain link to /plans.
@@ -90,9 +106,10 @@ export default function HomePlans() {
           </h2>
         </div>
 
-        <PlanCards>
-          <div className="hpl-card hpl-free">
-            <div className="hpl-freehead">
+        <PlanCards
+          stacked={stacked}
+          free={{
+            head: (
               <div>
                 <h3 className="hpl-plan">Free</h3>
                 <div className="hpl-freeprice">
@@ -100,17 +117,17 @@ export default function HomePlans() {
                   <p className="hpl-note">No card, no time limit.</p>
                 </div>
               </div>
-              <figure className="hpl-freefig"><KitPage page={FREE_PAGE} /></figure>
-            </div>
-            <FreeList />
-            <p className="hpl-account">{FREE_ACCOUNT_LINE}</p>
-            <div className="hpl-foot">
-              <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-            </div>
-          </div>
-
-          <div className="hpl-card hpl-pro">
-            <div className="hpl-prohead">
+            ),
+            figure: <figure className="hpl-freefig"><KitPage page={stacked ? FREE_PAGE : FREE_PAGE_BESIDE} /></figure>,
+            list: <><FreeList /><p className="hpl-account">{FREE_ACCOUNT_LINE}</p></>,
+            action: (
+              <div className="hpl-foot">
+                <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
+              </div>
+            ),
+          }}
+          pro={{
+            head: (
               <div className="hpl-protext">
                 <div className="hpl-lead">
                   <div className="hpl-planrow">
@@ -130,34 +147,38 @@ export default function HomePlans() {
                   </div>
                 )}
               </div>
-              <PlanFigure />
-            </div>
-
-            <ProList collapsed={!expanded} />
-            <button
-              type="button"
-              className="hpl-more"
-              aria-expanded={expanded}
-              aria-controls="pp-prolist"
-              onClick={() => setExpanded((open) => !open)}
-            >
-              {expanded ? 'Show fewer' : `Show all ${proCount} Pro features`}
-              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </button>
-
-            <div className="hpl-foot">
-              <Link className="hpl-btn hpl-go" to="/plans" onClick={onGo}>
-                {facts?.cta || 'Start Pro'}
-              </Link>
-              <p className="hpl-small">
-                Cancel any time. You pick yearly or monthly on the next page.{' '}
-                <Link className="hpl-link" to="/plans#compare">Compare every limit</Link>
-              </p>
-            </div>
-          </div>
-        </PlanCards>
+            ),
+            figure: <PlanFigure />,
+            list: (
+              <>
+                <ProList collapsed={!expanded} />
+                <button
+                  type="button"
+                  className="hpl-more"
+                  aria-expanded={expanded}
+                  aria-controls="pp-prolist"
+                  onClick={() => setExpanded((open) => !open)}
+                >
+                  {expanded ? 'Show fewer' : `Show all ${proCount} Pro features`}
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+              </>
+            ),
+            action: (
+              <div className="hpl-foot">
+                <Link className="hpl-btn hpl-go" to="/plans" onClick={onGo}>
+                  {facts?.cta || 'Start Pro'}
+                </Link>
+                <p className="hpl-small">
+                  Cancel any time. You pick yearly or monthly on the next page.{' '}
+                  <Link className="hpl-link" to="/plans#compare">Compare every limit</Link>
+                </p>
+              </div>
+            ),
+          }}
+        />
       </div>
     </section>
   )
