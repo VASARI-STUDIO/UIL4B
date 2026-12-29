@@ -54,10 +54,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import { SITE_ORIGIN } from '../../src/utils/routeMeta.js'
+import { SITE_ORIGIN, isHiddenRoute } from '../../src/utils/routeMeta.js'
 import { prerenderRoutes } from '../../scripts/route-matrix.mjs'
 import { advertisedRoutes } from '../../scripts/sync-sitemap.mjs'
-import { resolveTool } from '../../src/data/toolTree.js'
 
 const REPO = process.cwd()
 const DIST = path.join(REPO, 'dist')
@@ -184,10 +183,10 @@ test('canonical, og:url, og:image and twitter:image are on the apex in every she
       checked += 1
     }
   }
-  // Three always-present tags per document; the 404 and hidden tools omit canonicals.
+  // Three always-present tags per document; the 404 and hidden pages omit canonicals.
   const docs = shippedDocuments()
   const total = docs.length
-  const hidden = docs.filter(({ route }) => resolveTool(route).tool?.hidden).length
+  const hidden = docs.filter(({ route }) => isHiddenRoute(route)).length
   assert.equal(checked, total * 3 + (total - 1 - hidden), 'fewer tags were read than the shells contain')
 })
 

@@ -166,8 +166,7 @@ const CATEGORY_DEFS = [
     id: 'documentation',
     path: '/docs',
     // Not a page: /docs resolves to the Learn hub. The category stays in the
-    // list because the Prompt Library and Meta & SERP Inspector rows take their pill
-    // and icon from it.
+    // list because the Prompt Library row takes its pill and icon from it.
     destination: false,
     labelKey: 'categories.documentation.label',
     descKey: 'categories.documentation.description',
@@ -318,7 +317,6 @@ const STATIC_TOOL_DEFS = [
   { id: 'docs-themes', label: 'UI Design Themes', path: ROUTE_THEMES, guide: true, subcategory: 'Design & Brand', description: 'Reference guide to major UI design trends with visual examples.', keywords: ['themes', 'trends', 'brutalism', 'glassmorphism', 'bento', 'luxury', 'design', 'style'] },
   { id: 'docs-brand', label: 'Brand Colour Guide', path: ROUTE_BRAND_COLOUR, guide: true, subcategory: 'Design & Brand', description: 'How to choose, build, and maintain a brand colour palette.', keywords: ['brand', 'colour', 'color', 'palette', '60-30-10', 'psychology', 'accessibility', 'guide'] },
   { id: 'community', label: 'Community', path: ROUTE_COMMUNITY, description: 'Browse sample designs, save your favourites and send in your work for review.', keywords: ['community', 'inspiration', 'submit', 'submit a design', 'submission', 'share', 'showcase', 'designs'] },
-  { id: 'seo', label: 'Meta & SERP Inspector', path: '/seo', category: 'documentation', subcategory: 'Marketing & SEO', description: 'Live SERP + social preview, scored checklist, copy-ready meta tags, and a JSON-LD structured-data generator.', keywords: ['seo', 'meta', 'serp', 'title', 'description', 'snippet', 'preview', 'open graph', 'social', 'score', 'inspector', 'specialist', 'schema', 'json-ld', 'structured data'] },
 ]
 
 const STATIC_TOOL_ENTRIES = STATIC_TOOL_DEFS.map((tool) => ({
