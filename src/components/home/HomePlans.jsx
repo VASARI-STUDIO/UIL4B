@@ -35,7 +35,7 @@ const FREE_PAGE = kitPage('45-uil4b', '/export-kits/toolbook/16x9/p01.webp', 'UI
 const PRO_PAGES = [
   kitPage('38-foundry', '/home-showcase/foundry-northern-current/social-t.webp', 'Northern Current', 'Posts and banners', 1067, 600),
   kitPage('42-fieldwork', '/home-showcase/fieldwork-shallow-end/cover-t.webp', 'Shallow End', 'The cover', 1067, 600),
-  kitPage('43-daybook', '/home-showcase/daybook-saltbush/bags-t.webp', 'Saltbush', 'Carrier bags', 1067, 600),
+  kitPage('43-daybook', '/home-showcase/daybook-saltbush/bags-t.webp', 'Saltbush', 'A carrier bag', 1067, 600),
 ]
 
 function KitPage({ page }) {
@@ -43,7 +43,7 @@ function KitPage({ page }) {
 }
 
 function PlanFigure() {
-  return <figure className="hpl-fig">{PRO_PAGES.map((page) => <KitPage key={page.src} page={page} />)}</figure>
+  return <figure className="hpl-fig"><div>{PRO_PAGES.map((page) => <KitPage key={page.src} page={page} />)}</div></figure>
 }
 
 function PlanCards({ children }) {
@@ -103,9 +103,9 @@ export default function HomePlans() {
               <figure className="hpl-freefig"><KitPage page={FREE_PAGE} /></figure>
             </div>
             <FreeList />
-            <div className="hpl-freefoot">
+            <p className="hpl-account">{FREE_ACCOUNT_LINE}</p>
+            <div className="hpl-foot">
               <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-              <p>{FREE_ACCOUNT_LINE}</p>
             </div>
           </div>
 

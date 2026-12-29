@@ -110,7 +110,9 @@
 @media (max-width: 1023px) and (max-height: 1010px) { .mv-words .mv-next { display: none; } }
 
 /* The longest name keeps to one line. */
-@media (min-width: 1024px) and (max-width: 1199px) { .mv-tiles { gap: 10px; } .mv .mv-tiles a { letter-spacing: -.015em; } }
+@media (min-width: 1024px) and (max-width: 1199px) { .mv-tiles { gap: 10px; } .mv .mv-tiles a { letter-spacing: -.015em; }
+  /* Drawn a size up and brought down, so a narrow tile keeps all the parts of its picture. */
+  .mv-pic .tool-art { zoom: .85; } }
 
 /* A short window: a tighter dashboard, before it is drawn any smaller. */
 @media (min-width: 1024px) and (max-height: 800px) { .mv-dash { padding: 20px 28px; } .mv-pic { height: 96px; } .mv-covers .cover-art { height: clamp(132px, calc(100svh - 510px), 214px); aspect-ratio: auto; } .mv-covers .cover-art::before { padding-bottom: 0; } .mv-dh2 { margin-top: 16px; } }

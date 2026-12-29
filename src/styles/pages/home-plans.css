@@ -212,13 +212,16 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 [data-theme="light"] .hpl :is(a, button):focus-visible { outline-color: var(--sp-ink); }
 
 /* ── Pro head ────────────────────────────────────────────────────────────── */
-.hpl-prohead { display: flex; justify-content: space-between; gap: 32px; }
-.hpl-protext { min-width: 0; }
+/* The words keep the width the price needs on one line, and the pictures take the rest. Where that is
+   too little, or the text is set larger, the pictures move under the words. */
+.hpl-prohead { display: flex; flex-wrap: wrap; gap: 28px 32px; }
+.hpl-protext { flex: 0 1 max-content; min-width: 0; }
+.hpl-protext > .hpl-tagline { width: 0; min-width: 100%; }
 .hpl-planrow { display: flex; align-items: center; gap: 10px; }
 .hpl-badge {
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  min-height: 26px;
   padding: 0 10px;
   border-radius: 999px;
   background: var(--hpl-ink);
@@ -246,7 +249,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 .hpl-save {
   display: inline-flex;
   align-items: center;
-  height: 24px;
+  min-height: 24px;
   padding: 0 9px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--ok-strong) 45%, transparent);
@@ -263,18 +266,32 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 
 /* A page from each kit: one in the Free card, the three Pro adds in the Pro card. The outline sits
    inside the edge so it shades the picture instead of growing the box. */
-.hpl-fig { margin: 0; flex: none; width: 340px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.hpl-fig { margin: 0; flex: 1 1 215px; max-width: 606px; container-type: inline-size; }
+.hpl-fig > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .hpl-fig-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; outline: 1px solid rgba(var(--sp-ink-rgb), .1); outline-offset: -1px; object-fit: cover; }
 .hpl-fig-img:first-child:not(:only-child) { grid-column: 1 / -1; }
+/* With room, the first page stands on the left, as tall as the two beside it. */
+@container (min-width: 400px) {
+  .hpl-fig > div { grid-template-columns: minmax(0, 1fr) calc((100% - 27.8px) / 3); }
+  .hpl-fig-img:first-child:not(:only-child) { grid-column: 1; grid-row: 1 / 3; height: 100%; }
+}
 .hpl-freefig { margin: 20px 0 0; }
+.hpl-account { margin: 20px 0 0; font-size: calc(13px * var(--ws-t, 1)); line-height: 1.4; text-wrap: balance; color: rgba(var(--sp-ink-rgb), .62); }
+/* Free's button sits in a row as tall as Pro's, so the two rules and the two buttons line up. */
+.hpl-account + .hpl-foot { min-height: 85px; }
 /* From 768px: the price and its note share a line, as Pro's do, and each icon sits beside its line's first words. */
 @media (min-width: 768px) {
   .hpl-freeprice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
   .hpl-freeprice .hpl-note { margin: 0; }
-  #plans :is(.hpl-freelist, .hpl-prolist) svg { align-self: flex-start; }
+  #plans :is(.hpl-freelist, .hpl-prolist) svg { align-self: flex-start; margin-top: calc((1lh - 18px) / 2); }
+  #plans .hpl-prolist svg { margin-top: calc((1lh - 20px) / 2); font-size: calc(15px * var(--ws-t, 1)); line-height: 1.35; }
+  #plans .hpl-freelist { margin-bottom: 0; }
 }
-/* Side by side, the Free lines share out the height Pro's longer list gives the card. */
-@media (min-width: 1200px) { #plans .hpl-freelist { flex: 1; align-content: space-between; } }
+@media (min-width: 1200px) {
+  #plans .hpl-freelist { gap: 16px; }
+  .hpl-account { padding-bottom: 20px; }
+  .hpl-account + .hpl-foot { margin-top: auto; }
+}
 
 /* ── Pro list ────────────────────────────────────────────────────────────── */
 .hpl-prolist {
@@ -325,7 +342,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
     margin-bottom: 32px;
   }
   .hpl-freehead { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
-  .hpl-freefig { flex: none; width: 200px; margin: 0; }
+  .hpl-freefig { flex: none; width: 240px; margin: 0; }
   .hpl-foot { flex-wrap: wrap; }
 }
 
