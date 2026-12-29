@@ -52,10 +52,11 @@ const HOLD_MS = 280
 
 /**
  * The picture you edit on. The paint comes in as children; everything here is the handles over it.
- * `bare` shows the gradient alone; `locked` leaves the picture unedited.
+ * `bare` shows the gradient alone; `locked` leaves the picture unedited. `quiet` leaves out the chosen
+ * point's ring and tag until a point is pointed at, pressed or focused (`onWake`).
  */
 export default function GradientStage({
-  ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, selecting = false, bare, locked, phone, tablet, handlesHidden, onHandlesHidden,
+  ref, children, previewAs, type, angle, centre, stops, points, active, picked, multi, selecting = false, quiet, onWake, bare, locked, phone, tablet, handlesHidden, onHandlesHidden,
   railDrag, nameOf, onStopDown, onStopKey, onRelease, onSelect, onAdd, onStop, onCentre, onAngle, onPoint, onSpread, renderTag,
 }) {
   const large = useSyncExternalStore(watchLarge, readLarge, () => false)
@@ -107,6 +108,8 @@ export default function GradientStage({
     type, ...size, angle, centre, phone, large, tablet, points, stops: shown, active: chosen, multi: multi || selecting,
     dragging: !!drag || railDrag, fromRail: railDrag, heldRing,
   }) : null
+  if (view && quiet) Object.assign(view, { ellipse: null, ring: null, tag: null })
+  const rouse = quiet ? onWake : undefined
 
   const local = (e) => {
     const r = own.current.getBoundingClientRect()
@@ -170,6 +173,7 @@ export default function GradientStage({
   const discDown = (e, k) => {
     if (e.button > 0) return
     e.stopPropagation()
+    rouse?.()
     const i = order[k]
     if (!onStopDown(i, e)) { e.preventDefault(); return }
     e.currentTarget.focus({ preventScroll: true })
@@ -304,7 +308,8 @@ export default function GradientStage({
                 aria-valuenow={value}
                 aria-valuetext={mesh ? `${value}% across, ${Math.round(points[d.i].y)}% down` : `${value}%`}
                 onPointerDown={(e) => discDown(e, d.i)}
-                onFocus={() => onSelect(i)}
+                onPointerEnter={(e) => { if (e.pointerType !== 'touch') rouse?.() }}
+                onFocus={() => { rouse?.(); onSelect(i) }}
                 onKeyDown={(e) => discKey(e, d.i)}
               >
                 {mesh && <span className="grd-disc-no" aria-hidden="true">{d.i + 1}</span>}

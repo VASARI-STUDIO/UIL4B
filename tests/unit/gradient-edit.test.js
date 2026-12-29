@@ -15,12 +15,11 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { normaliseHex, newStopColour, presetMatches } from '../../src/utils/gradientEdit.js'
+import { PRESETS } from '../../src/data/gradientPresets.js'
 import { mixHex, hexToRgb } from '../../src/utils/colors.js'
 import { hexToOklchRaw, oklchToHex, sampleStopsOklch } from '../../src/components/tool/oklch.js'
 
 const src = fs.readFileSync(path.join(process.cwd(), 'src/pages/GradientGenerator.jsx'), 'utf8').replace(/\r\n/g, '\n')
-const block = src.slice(src.indexOf('const PRESETS = ['), src.indexOf('\n]\n', src.indexOf('const PRESETS = [')) + 2)
-const PRESETS = new Function(`return ${block.replace('const PRESETS = ', '')}`)()
 const preset = (name) => PRESETS.find((p) => p.n === name)
 
 // ── hex text ────────────────────────────────────────────────────────────────
@@ -107,7 +106,7 @@ test('adding an OKLCH stop leaves the OKLCH ramp where it was (to the hex roundi
 
 // ── preset tile state ───────────────────────────────────────────────────────
 
-const lookOf = (p, over = {}) => ({ type: p.type, angle: p.angle, space: p.space, stops: p.stops.map((s) => ({ ...s })), ...over })
+const lookOf = (p, over = {}) => ({ type: p.type, angle: p.angle, space: p.space, stops: p.stops.map((s) => ({ ...s })), layouts: { mesh: p.mesh, centre: p.centre }, fill: p.fill, strength: p.strength, ...over })
 
 test('a preset matches the gradient it just made, however the stops are ordered', () => {
   const p = preset('House Signal')
@@ -125,7 +124,7 @@ test('a different angle drops the preset, and putting it back restores it', () =
 
 test('a different interpolation space drops the preset', () => {
   const p = preset('House Signal')
-  assert.equal(presetMatches(p, lookOf(p, { space: 'srgb' })), false)
+  assert.equal(presetMatches(p, lookOf(p, { space: 'oklch' })), false)
 })
 
 test('a different type, stop count, colour or position drops the preset', () => {
@@ -144,6 +143,28 @@ test('a radial preset ignores the angle, which a radial gradient does not have',
   assert.equal(presetMatches(p, lookOf(p, { space: 'srgb' })), false)
 })
 
+test('moving a mesh point, or its spread, drops the preset', () => {
+  const p = preset('Afterglow')
+  assert.equal(presetMatches(p, lookOf(p)), true)
+  assert.equal(presetMatches(p, lookOf(p, { angle: 12 })), true, 'a mesh has no angle')
+  for (const patch of [{ x: 31 }, { size: 47 }]) {
+    const mesh = p.mesh.map((m, i) => (i === 0 ? { ...m, ...patch } : m))
+    assert.equal(presetMatches(p, lookOf(p, { layouts: { mesh } })), false)
+  }
+})
+
+test('moving the centre of a radial drops the preset', () => {
+  const p = preset('Lilac Halo')
+  assert.equal(presetMatches(p, lookOf(p, { layouts: { centre: { x: 50, y: 99 } } })), false)
+})
+
+test('another fill or strength drops the preset, but not a palette preset', () => {
+  const p = preset('Carbon')
+  assert.equal(presetMatches(p, lookOf(p, { fill: 'plain' })), false)
+  assert.equal(presetMatches(p, lookOf(p, { strength: 60 })), false)
+  assert.equal(presetMatches({ ...p, mine: true, fill: undefined }, lookOf(p, { fill: 'satin' })), true)
+})
+
 test('a preset with no space of its own (a palette preset) matches in either space', () => {
   const mine = { n: 'My palette', type: 'Linear', angle: 135, mine: true, stops: [{ color: '#112233', position: 0 }, { color: '#445566', position: 100 }] }
   assert.equal(presetMatches(mine, lookOf(mine, { space: 'oklch' })), true)
@@ -154,6 +175,6 @@ test('a preset with no space of its own (a palette preset) matches in either spa
 test('the page uses these rules for the hex field, a new stop and the preset tile', () => {
   assert.match(src, /import \{ normaliseHex, newStopColour, presetMatches \} from '\.\.\/utils\/gradientEdit'/)
   assert.match(src, /newStopColour\(prev, pct, railSpace\)/)
-  assert.match(src, /presetMatches\(p, \{ type, angle, space, stops \}\)/)
+  assert.match(src, /presetMatches\(p, look\)/)
   assert.match(src, /Use a hex like #2F6BFF/)
 })

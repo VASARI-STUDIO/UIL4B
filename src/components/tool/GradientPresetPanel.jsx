@@ -1,13 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import ToolIcon from './ToolIcon'
+import GradientFx from './GradientFx'
 import { centreIn } from './GradientStrip'
 
+const KINDS = [
+  ['mesh', 'Mesh', (p) => p.type === 'Mesh'],
+  ['ramp', 'Linear and radial', (p) => p.type !== 'Mesh'],
+]
 const cap = (word) => word[0].toUpperCase() + word.slice(1)
 
 /** Presets inside the side panel: your palettes, the starters and the way into the library.
  * A pick applies at once and the list stays open. */
-export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onPick, moods, onClose, strip }) {
+export default function GradientPresetPanel({ mine, starters, isOn, paintOf, oklch, onPick, moods, onClose, strip }) {
   const root = useRef(null)
   useEffect(() => {
     const on = root.current?.querySelector('[aria-pressed="true"]') || root.current?.querySelector('.grd-ps-tile')
@@ -16,11 +21,13 @@ export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onP
   }, [strip])
   const tile = (p, key) => {
     const on = isOn(p)
+    const paint = paintOf(p)
     return (
       <button key={key} type="button" className={`grd-ps-tile${p.mine ? ' is-mine' : ''}${on ? ' is-on' : ''}`} aria-pressed={on}
         title={p.mine ? `Gradient from ${p.n}` : undefined} onClick={() => onPick(p)}>
         <span className="grd-ps-thumb" aria-hidden="true">
-          <span style={{ background: paintOf(p) }} />
+          <span style={{ background: paint }} />
+          {p.fill && <GradientFx id={p.fill} strength={p.strength} stops={p.stops} paint={paint} oklch={oklch && p.space === 'oklch'} name="" />}
           {on && <span className="grd-fill-check"><ToolIcon name="check" size={12} /></span>}
         </span>
         <span className="grd-ps-name">{p.n}</span>
@@ -59,17 +66,21 @@ export default function GradientPresetPanel({ mine, starters, isOn, paintOf, onP
       </div>
       <div className="grd-drill-body">
         {mine.length > 0 && (
-          <>
+          <section aria-label="Your palettes">
             <h3 className="grd-gh">Your palettes</h3>
             <div className="grd-ps-grid grd-ps-mine">{mine.map((p, i) => tile(p, `mine-${i}`))}</div>
-            <h3 className="grd-gh">Starters</h3>
-          </>
+          </section>
         )}
-        <div className="grd-ps-grid grd-ps-starters">{starters.map((p, i) => tile(p, `p-${i}`))}</div>
-      </div>
-      <div className="grd-ps-foot">
-        <h3 className="grd-gh">Browse by mood</h3>
-        {chips}
+        {KINDS.map(([kind, title, has]) => (
+          <section key={kind} className={`grd-ps-${kind}`} aria-label={title}>
+            <h3 className="grd-gh">{title}</h3>
+            <div className="grd-ps-grid grd-ps-starters">{starters.filter(has).map((p) => tile(p, p.n))}</div>
+          </section>
+        ))}
+        <div className="grd-ps-foot">
+          <h3 className="grd-gh">Browse by mood</h3>
+          {chips}
+        </div>
       </div>
     </div>
   )

@@ -5,6 +5,9 @@
 // tests measure the rendered result.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 
 /* ── 1 · The adjust tracks preview the palette they would produce ─────────────

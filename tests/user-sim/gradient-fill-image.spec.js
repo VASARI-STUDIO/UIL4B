@@ -20,9 +20,7 @@ for (const { id, label, mobile, strength } of cases) {
   test(`${label} PNG reproduces the active fill${strength ? ' at ' + strength + '%' : ''}${mobile ? ' on mobile' : ''}`, async ({ page }, testInfo) => {
     if (mobile) await page.setViewportSize({ width: 390, height: 844 })
     await signIn(page, { plan: 'pro' })
-    await page.addInitScript(style => sessionStorage.setItem('vs-gradient-fill', style), id)
-    if (strength) await page.addInitScript(value => sessionStorage.setItem('vs-gradient-finish-strength', String(value)), strength)
-    await go(page, '/create/gradient?gs=F5AB66-0_D84674-38_403174-68_173E50-100&gt=' + (id === 'mesh' ? 'mesh' : 'conic') + '&ga=48')
+    await go(page, '/create/gradient?gs=F5AB66-0_D84674-38_403174-68_173E50-100&gt=' + (id === 'mesh' ? 'mesh' : 'conic') + '&ga=48' + (id === 'mesh' || id === 'plain' ? '' : `&fx=${id}-${strength ?? 100}`))
     await expect(page.getByRole('button', { name: `Fill style: ${id === 'mesh' ? 'Plain' : label}` })).toBeVisible()
     // The file is laid out at 960x540 whatever the window, so the preview is compared at that size.
     const stage = page.locator('.grd-stage')

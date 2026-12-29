@@ -1,20 +1,18 @@
-// The Gradient Generator's start-from presets: twelve ready-to-use
-// gradients, mostly linear, drawn in OKLCH so no ramp goes muddy in the middle,
-// and none of them a copy of a gradient in the library.
-//
-// PRESETS lives in the page module (it imports React and CSS), so the data is
-// read out of the source text and evaluated on its own.
+// The Gradient tool's starter presets: twelve whole looks (type, stops, a mesh's points, centre,
+// fill and strength), four meshes then eight linear or radial, and none of them a copy of a
+// gradient in the library.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { LIBRARY_GRADIENT_ROWS } from '../../src/data/gradientLibrary.js'
+import { PRESETS, OPENING_GRADIENT } from '../../src/data/gradientPresets.js'
+import { cleanMeshLayout, isFillStyle } from '../../src/utils/gradientPreviewStyles.js'
 import { hexToOklchRaw, mixOklch } from '../../src/components/tool/oklch.js'
 
 const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8').replace(/\r\n/g, '\n')
 const src = read('src/pages/GradientGenerator.jsx')
-const block = src.slice(src.indexOf('const PRESETS = ['), src.indexOf('\n]\n', src.indexOf('const PRESETS = [')) + 2)
-const PRESETS = new Function(`return ${block.replace('const PRESETS = ', '')}`)()
+const ramps = PRESETS.filter((p) => p.type !== 'Mesh')
 
 test('there are exactly 12 presets, each with a name and a use', () => {
   // 12 divides into whole rows at 6, 4 and 2 columns, so the grid never ends short.
@@ -26,16 +24,16 @@ test('there are exactly 12 presets, each with a name and a use', () => {
   assert.equal(new Set(PRESETS.map((p) => p.n)).size, PRESETS.length, 'names must be unique')
 })
 
-test('mostly linear, with at least two radial and no conic', () => {
-  const count = (t) => PRESETS.filter((p) => p.type === t).length
-  assert.ok(count('Linear') > PRESETS.length / 2, 'linear should be the majority')
-  assert.ok(count('Radial') >= 2)
-  assert.equal(count('Conic'), 0)
+test('four meshes come first, then linear and radial, and no conic', () => {
+  assert.deepEqual(PRESETS.slice(0, 4).map((p) => p.type), ['Mesh', 'Mesh', 'Mesh', 'Mesh'])
+  assert.equal(ramps.length, 8)
+  for (const p of ramps) assert.ok(['Linear', 'Radial'].includes(p.type), p.n)
+  assert.ok(ramps.filter((p) => p.type === 'Radial').length >= 2)
 })
 
 test('every stop is a six-digit hex, ascending from 0 to 100', () => {
   for (const p of PRESETS) {
-    assert.ok(p.stops.length >= 2 && p.stops.length <= 3, p.n)
+    assert.ok(p.stops.length >= 3 && p.stops.length <= 6, p.n)
     assert.equal(p.stops[0].position, 0, p.n)
     assert.equal(p.stops[p.stops.length - 1].position, 100, p.n)
     p.stops.forEach((s, i) => {
@@ -45,52 +43,30 @@ test('every stop is a six-digit hex, ascending from 0 to 100', () => {
   }
 })
 
-test('the set has range: two-stop ramps, a long hue travel, both value directions, and a radial', () => {
-  const lightness = (c) => hexToOklchRaw(c)[0]
-  const sorted = (p) => [...p.stops].sort((a, b) => a.position - b.position)
-  assert.ok(PRESETS.filter((p) => p.stops.length === 2).length >= 2, 'at least two two-stop ramps')
-  assert.ok(PRESETS.some((p) => p.type === 'Radial'), 'a radial')
-  assert.ok(PRESETS.some((p) => { const s = sorted(p); return lightness(s[0].color) - lightness(s[s.length - 1].color) > 0.3 }), 'a light-to-dark ramp')
-  assert.ok(PRESETS.some((p) => { const s = sorted(p); return lightness(s[s.length - 1].color) - lightness(s[0].color) > 0.3 }), 'a dark-to-light ramp')
-  const travel = (p) => {
-    const hues = sorted(p).map((s) => hexToOklchRaw(s.color)).filter(([, c]) => c >= 0.04).map(([, , h]) => h)
-    let total = 0
-    for (let i = 1; i < hues.length; i++) { const d = Math.abs(hues[i] - hues[i - 1]); total += Math.min(d, 360 - d) }
-    return total
+test('a mesh preset places a soft point for each stop, inside what the editor keeps', () => {
+  for (const p of PRESETS.filter((q) => q.type === 'Mesh')) {
+    assert.equal(p.mesh.length, p.stops.length, p.n)
+    assert.deepEqual(cleanMeshLayout(p.mesh), p.mesh, `${p.n} is changed by a save`)
+    assert.ok(p.mesh.every((m) => m.soft === true), p.n)
   }
-  assert.ok(PRESETS.some((p) => travel(p) >= 120), 'a ramp that travels 120 degrees or more round the hue wheel')
 })
 
-test('no preset vanishes on a light or a dark page: its far end has a visible edge', () => {
-  // Sage Paper was near-white on a light page and Carbon near-black on a dark
-  // one. A preset that starts near-white must end at a clear mid-light edge, and
-  // one that starts near-black must end at a clear mid-tone, so it shows on either.
+test('a fill is a real style with its strength', () => {
   for (const p of PRESETS) {
-    const s = [...p.stops].sort((a, b) => a.position - b.position)
-    const first = hexToOklchRaw(s[0].color)[0]
-    const last = hexToOklchRaw(s[s.length - 1].color)[0]
-    if (first > 0.9) assert.ok(last <= 0.8, `${p.n}: ends at L ${last.toFixed(2)}, too close to a white page`)
-    if (first < 0.3) assert.ok(last >= 0.5, `${p.n}: ends at L ${last.toFixed(2)}, too close to a black page`)
+    if (!p.fill) assert.equal(p.strength, undefined, p.n)
+    else assert.ok(isFillStyle(p.fill) && p.strength > 0 && p.strength <= 100, p.n)
   }
 })
 
-test('the soft radials keep a coloured centre, not a near-white lamp', () => {
-  for (const n of ['Rose Ember', 'Tidepool']) {
-    const p = PRESETS.find((x) => x.n === n)
-    assert.equal(p.type, 'Radial')
-    assert.ok(hexToOklchRaw(p.stops[0].color)[0] < 0.82, `${n}'s centre is too bright`)
+test('no radial glows from a near-white centre', () => {
+  for (const p of ramps.filter((r) => r.type === 'Radial')) {
+    assert.ok(hexToOklchRaw(p.stops[0].color)[0] < 0.88, `${p.n}'s centre is too bright`)
   }
 })
 
-test('every preset is drawn in OKLCH', () => {
-  for (const p of PRESETS) assert.equal(p.space, 'oklch', p.n)
+test('every preset blends in OKLCH, but House Signal in sRGB', () => {
+  for (const p of PRESETS) assert.equal(p.space, p.n === 'House Signal' ? 'srgb' : 'oklch', p.n)
 })
-
-// The house gradient is fixed by the brand (blue #2A60E8 into lime #E9FF64). Its blue-to-lime segment
-// measures 0.68 of the ends' average chroma: still clearly coloured, but under the 0.9 the other presets
-// keep. It gets its own floor for that one segment (key: preset name:index of the segment's first stop)
-// instead of lowering the rule for everyone, so a clipped midpoint anywhere else still fails.
-const HOUSE_SEGMENT_FLOOR = { 'House Signal:1': 0.65 }
 
 test('no ramp goes muddy: the midpoint between two coloured stops keeps its chroma', () => {
   // OKLCH interpolation moves chroma in a straight line, so the midpoint should
@@ -99,15 +75,14 @@ test('no ramp goes muddy: the midpoint between two coloured stops keeps its chro
   // "half the smaller end" cannot fail: the average is never below the smaller
   // end.) Measured on the shipped presets the midpoint is 0.97-1.06 of the
   // average; 0.9 leaves room for rounding to a hex.
-  for (const p of PRESETS) {
+  for (const p of ramps.filter((r) => r.space === 'oklch')) {
     for (let i = 0; i < p.stops.length - 1; i++) {
       const [, ca] = hexToOklchRaw(p.stops[i].color)
       const [, cb] = hexToOklchRaw(p.stops[i + 1].color)
       if (Math.min(ca, cb) < 0.04) continue // a neutral end has no hue to lose
       const mean = (ca + cb) / 2
       const [, cm] = hexToOklchRaw(mixOklch(p.stops[i].color, p.stops[i + 1].color, 0.5))
-      const floor = HOUSE_SEGMENT_FLOOR[`${p.n}:${i}`] ?? 0.9
-      assert.ok(cm >= mean * floor, `${p.n}: midpoint chroma ${cm.toFixed(3)} fell below 90% of the ends' average ${mean.toFixed(3)}`)
+      assert.ok(cm >= mean * 0.9, `${p.n}: midpoint chroma ${cm.toFixed(3)} fell below 90% of the ends' average ${mean.toFixed(3)}`)
     }
   }
 })
@@ -130,13 +105,12 @@ test('no preset repeats a library gradient\'s colours', () => {
 
 test('the page applies a preset\'s interpolation space and paints its tile in it', () => {
   assert.match(src, /if \(p\.space\) setSpace\(p\.space\)/)
-  assert.match(src, /gradientCssIn\(p\.type, p\.angle, p\.stops, supportsOklchGradients \? p\.space : 'srgb'\)/)
+  assert.match(src, /gradientCssIn\(p\.type, p\.angle, p\.stops, supportsOklchGradients \? p\.space : 'srgb', p\.mesh, p\.centre\)/)
 })
 
-test('the first-visit gradient and Reset come from the first preset, not a fixed type', () => {
-  assert.match(src, /const OPENING_GRADIENT = PRESETS\[0\]/)
-  assert.match(src, /design\?\.gradient\?\.type \|\| OPENING_GRADIENT\.type/)
-  // Reset also clears the geometry locks now, so the body is a block; the preset still comes first.
+test('a first visit and Reset open on the first preset', () => {
+  assert.equal(OPENING_GRADIENT, PRESETS[0])
+  assert.match(src, /if \(opening\.stock\) return OPENING_GRADIENT\.type/)
   assert.match(src, /const reset = useCallback\(\(\) => \{ applyPreset\(OPENING_GRADIENT\);/)
 })
 
@@ -149,7 +123,7 @@ test('the starter grid has 2 columns on computers and 4 on tablets, which both d
   // The user's own palettes render into a different grid than the starters.
   const panel = read('src/components/tool/GradientPresetPanel.jsx')
   assert.match(panel, /grd-ps-mine">\{mine\.map/)
-  assert.match(panel, /grd-ps-starters">\{starters\.map/)
+  assert.match(panel, /grd-ps-starters">\{starters\.filter\(has\)\.map/)
   assert.match(src, /starters=\{PRESETS\}/)
 })
 

@@ -16,7 +16,9 @@
 // drop `flex: 1 0 auto` from .gp-hero (test 6); put the phone stage's floor back to 160 (test 7).
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openRandomSettings } from './gradient-controls.js'
+import { openRandomSettings, startLinear } from './gradient-controls.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 // White text cannot read anywhere on this one.
 const PALE = { type: 'Linear', angle: 120, space: 'oklch', source: 'own', stops: [{ color: '#FFD9A0', position: 0 }, { color: '#FFF3C4', position: 100 }] }

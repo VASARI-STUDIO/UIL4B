@@ -1,4 +1,4 @@
-import { openGeometry, pressableSize } from './gradient-controls.js'
+import { openGeometry, pressableSize, startLinear } from './gradient-controls.js'
 // /create/gradient: the angle wheel, the stop tints, the ways into the library and
 // the OKLCH presets.
 //
@@ -20,6 +20,8 @@ import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
 import { tintRampForHex } from '../../src/utils/tintRamp.js'
 import { LIBRARY_GRADIENT_ROWS } from '../../src/data/gradientLibrary.js'
 import { loginDialog } from './gallery-filter-helpers.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 const ROUTE = '/create/gradient'
 // An open library tile (VerticalPanelTile.jsx), never one of the locked tiles the
@@ -448,6 +450,7 @@ test.describe('the ways into the library under the presets', () => {
     await go(page, ROUTE)
     await openPresets(page)
     const link = page.getByRole('link', { name: 'Browse all gradients' })
+    await link.scrollIntoViewIfNeeded() // on a computer the moods end the list
     await expect(link).toBeInViewport({ ratio: 1 })
     await expect(link).toHaveText('All gradients')
     expect(await link.evaluate((el) => el.scrollWidth - el.clientWidth), 'the words are cut').toBeLessThanOrEqual(0)
@@ -745,14 +748,14 @@ test.describe('the presets', () => {
     await expect(codeOf(page)).not.toContainText('in oklch')
     await expect(blend).toContainText('Standard')
 
-    const rose = (await openPresets(page)).getByRole('button', { name: /^Rose Quartz/ })
-    await rose.click()
-    await expect(rose, 'a pick leaves the list open').toHaveAttribute('aria-pressed', 'true')
+    const citrus = (await openPresets(page)).getByRole('button', { name: /^Citrus Glow/ })
+    await citrus.click()
+    await expect(citrus, 'a pick leaves the list open').toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: 'Done', exact: true }).click()
     await expect(blend).toContainText('Perceived')
     await expect(codeOf(page)).toContainText('in oklch')
-    expect(await hexOf(page, 1)).toBe('#FFE3EC')
-    expect(await cssAngle(page), 'the preset brings its own angle').toBe(135)
+    expect(await hexOf(page, 1)).toBe('#FFD84D')
+    expect(await cssAngle(page), 'the preset brings its own angle').toBe(120)
   })
 
   // MUTATION: change a column count in gradient-drill.css, or let a name be cut; this goes red.
@@ -802,7 +805,7 @@ test.describe('the presets', () => {
     await openPresets(page)
     await page.getByRole('button', { name: /^Lilac Halo/ }).click()
     await page.getByRole('button', { name: 'Done', exact: true }).click()
-    await expect(codeOf(page)).toContainText('radial-gradient(in oklch')
+    await expect(codeOf(page)).toContainText(/radial-gradient\(.*in oklch/)
     await expect(page.getByRole('button', { name: /^Colour blend/ }), 'POSITIVE CONTROL: the shape controls are back').toBeVisible()
     await expect(wheelOf(page)).toHaveCount(0)
   })
@@ -867,24 +870,7 @@ test.describe('on a phone', () => {
   })
 })
 
-test.describe('one starting gradient, one focus ring', () => {
-  test('a first visit and Reset draw the same gradient: 160deg and identical CSS', async ({ page }) => {
-    watch(page, 'a designer resetting the gradient')
-    await go(page, ROUTE)
-    await openGradientControls(page)
-    await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE))
-    const first = await codeOf(page).innerText()
-    expect(first).toContain(`linear-gradient(${FIRST_ANGLE}deg in oklch`)
-
-    await wheelOf(page).focus()
-    await page.keyboard.press('Shift+ArrowRight')
-    await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE + 15))
-    await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'More', exact: true }).click()
-    await page.getByRole('menuitem', { name: 'Reset to the start' }).click()
-    await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE))
-    expect(await codeOf(page).innerText(), 'Reset matches the first visit').toBe(first)
-  })
-
+test.describe('one focus ring', () => {
   test('the angle field shows exactly one focus ring: an outline, no halo, no border change', async ({ page }) => {
     watch(page, 'a keyboard user in the angle field')
     await go(page, ROUTE)
@@ -945,7 +931,7 @@ test.describe('a saved gradient keeps its angle', () => {
     await expect.poll(() => cssAngle(page), { message: "the CSS carries the saved angle" }).toBe(90)
   })
 
-  test('a design whose stops have no colour is nothing saved: its placeholder angle gives 160', async ({ page }) => {
+  test('a design whose stops have no colour is nothing saved: it opens on the first preset', async ({ page }) => {
     watch(page, 'a visitor whose design has an empty gradient')
     await seedGradient(page, {
       type: 'Linear', angle: 45, space: 'oklch',
@@ -953,8 +939,8 @@ test.describe('a saved gradient keeps its angle', () => {
     })
     await go(page, ROUTE)
     await openGradientControls(page)
-    await expect(wheelOf(page)).toHaveAttribute('aria-valuenow', String(FIRST_ANGLE))
-    await expect.poll(() => cssAngle(page)).toBe(FIRST_ANGLE)
+    await expect(page.locator('.grd-points button')).toHaveCount(5)
+    await expect(wheelOf(page), 'a mesh has no angle').toHaveCount(0)
   })
 
   test('a saved angle of 0 is kept: 0 is an angle, not a missing one', async ({ page }) => {

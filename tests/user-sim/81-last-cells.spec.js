@@ -40,6 +40,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch, openChosenDialog, openGradientControls } from './helpers.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
+import { startLinear } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -258,6 +259,7 @@ test.describe('the gradient stop hex reads as a field', () => {
       test(`it paints a box at ${width} in ${theme}`, async ({ browser }) => {
         const { ctx, page } = await at(browser, width, theme)
         watch(page, `designer typing a hex at ${width} ${theme}`)
+        await startLinear(page)
         await go(page, '/create/gradient')
         await openGradientControls(page)
         await settled(page)
@@ -312,6 +314,7 @@ test.describe('the gradient stop hex reads as a field', () => {
   test('at 320 the field holds the widest possible hex', async ({ browser }) => {
     const { ctx, page } = await at(browser, 320)
     watch(page, 'designer editing a gradient on the narrowest phone')
+    await startLinear(page)
     await go(page, '/create/gradient')
     await openGradientControls(page)
     await settled(page)

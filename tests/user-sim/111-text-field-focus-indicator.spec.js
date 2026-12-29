@@ -7,6 +7,7 @@
 // style is polled because border-color carries a transition.
 import { test, expect } from './base.js'
 import { go, watch, openChosenDialog, continueWithEmail } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
 
 const THEMES = ['light', 'dark']
 
@@ -122,6 +123,7 @@ for (const scheme of THEMES) {
     })
 
     test('the gradient angle field', async ({ page }) => {
+      await startLinear(page)
       await go(page, '/create/gradient')
       const angle = page.getByRole('spinbutton', { name: 'Gradient angle in degrees' })
       await expect(angle).toBeVisible()

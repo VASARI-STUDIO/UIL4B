@@ -10,7 +10,7 @@ import { prefersReducedMotion } from '../components/spectrum/reducedMotion'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolSlider, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
-import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
+import { gradientCssIn, gradientCssText, grainCssText, grainPaint, gradientSvg } from '../utils/gradientExport'
 import { paintedStops } from '../utils/gradientPainted'
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
 import { DEFAULT_CENTRE, cleanCentre } from '../utils/gradientCentre'
@@ -44,6 +44,7 @@ import { NO_GEOMETRY_LOCKS, normaliseStop, normaliseStops, clearStopLocks, hasSt
 import MenuSelect from '../components/tool/MenuSelect'
 import { useLargeText } from '../components/home/phone/useLargeText'
 import { gradientCss, gradientToolUrl, decodeGradientParams, meshLayoutFromParams } from '../data/gradientGallery'
+import { PRESETS, OPENING_GRADIENT } from '../data/gradientPresets'
 import { LIBRARY_GRADIENT_ROWS } from '../data/gradientLibrary'
 import { galleryTier } from '../utils/lockedPreview'
 import { openGradientRows } from '../utils/gradientMoods'
@@ -55,7 +56,7 @@ import useGradientSubmissionMigration from '../hooks/useGradientSubmissionMigrat
 import GradientFx from '../components/tool/GradientFx'
 import { useTheme } from '../contexts/ThemeContext'
 import { lazyRoute as lazy } from '../utils/lazyRoute'
-import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
+import { FILL_STYLES, FIXED_SHAPE_STYLES, isPreviewStyle, meshLayoutPoints, meshGround, cleanMeshLayout, isFillStyle, isSoftMesh, newMeshLayout, previewId, specName, splitPreview } from '../utils/gradientPreviewStyles'
 import GradientArtworkEditor from '../components/tool/GradientArtworkEditor'
 import GradientFillPanel from '../components/tool/GradientFillPanel'
 import { buildPickerPresets, isStockPalette, STOCK_GROUP_LABEL, STOCK_SWATCHES } from '../utils/pickerPresets'
@@ -212,30 +213,6 @@ function FilterGroup({ label, options, value, onChange, coarse, onAnnounce, lock
   )
 }
 
-// Starter presets: twelve ready-to-use gradients for real interfaces, nine
-// linear and three radial. Each carries what it is good for, so the list reads
-// as a set of answers rather than a spread of colours. They differ in shape on
-// purpose: two- and three-stop ramps, dark-to-light and light-to-dark, a ramp
-// that travels a long way round the hue wheel (Aurora), and soft radials whose
-// centre is a colour, not a lamp. They are drawn in OKLCH (`space`), so a ramp
-// between two hues keeps its lightness and chroma instead of going grey in the
-// middle; stops are placed where the hue changes. None repeats a gradient from
-// the library. The grid shows exactly these twelve, 6x2, 4x3 or 2x6.
-const PRESETS = [
-  { n: 'House Signal', use: 'App or hero background', type: 'Linear', angle: 160, space: 'oklch', stops: [{ color: '#0F0F10', position: 0 }, { color: '#2A60E8', position: 60 }, { color: '#E9FF64', position: 100 }] },
-  { n: 'Rose Quartz', use: 'Soft hero or card wash', type: 'Linear', angle: 135, space: 'oklch', stops: [{ color: '#FFE3EC', position: 0 }, { color: '#F7A8C4', position: 50 }, { color: '#B58CF0', position: 100 }] },
-  { n: 'Citrus Glow', use: 'Banner or call to action', type: 'Linear', angle: 120, space: 'oklch', stops: [{ color: '#FFD84D', position: 0 }, { color: '#FF8A3D', position: 55 }, { color: '#F0436A', position: 100 }] },
-  { n: 'Deep Water', use: 'Dashboard or header', type: 'Linear', angle: 180, space: 'oklch', stops: [{ color: '#04243A', position: 0 }, { color: '#0B6E8A', position: 55 }, { color: '#3CD6C0', position: 100 }] },
-  { n: 'Carbon', use: 'Dark surface or button', type: 'Linear', angle: 145, space: 'oklch', stops: [{ color: '#0F1116', position: 0 }, { color: '#707A8E', position: 100 }] },
-  { n: 'Aurora', use: 'Feature band or banner', type: 'Linear', angle: 100, space: 'oklch', stops: [{ color: '#0B1B3A', position: 0 }, { color: '#1FB6A6', position: 55 }, { color: '#C6F36B', position: 100 }] },
-  { n: 'Afterglow', use: 'Landing page hero', type: 'Linear', angle: 170, space: 'oklch', stops: [{ color: '#14234F', position: 0 }, { color: '#E0788C', position: 55 }, { color: '#FFD9A0', position: 100 }] },
-  { n: 'Sage Paper', use: 'Quiet page background', type: 'Linear', angle: 160, space: 'oklch', stops: [{ color: '#F8F3E6', position: 0 }, { color: '#9FC2A8', position: 100 }] },
-  { n: 'Fog Bank', use: 'Header or footer fade', type: 'Linear', angle: 180, space: 'oklch', stops: [{ color: '#F0F3F8', position: 0 }, { color: '#64738E', position: 100 }] },
-  { n: 'Lilac Halo', use: 'Spotlight behind a card', type: 'Radial', angle: 90, space: 'oklch', stops: [{ color: '#F4F1FF', position: 0 }, { color: '#C9BEFF', position: 55 }, { color: '#8E7CF0', position: 100 }] },
-  { n: 'Rose Ember', use: 'Glow behind a product', type: 'Radial', angle: 90, space: 'oklch', stops: [{ color: '#F4A58C', position: 0 }, { color: '#D4476B', position: 55 }, { color: '#3A1238', position: 100 }] },
-  { n: 'Tidepool', use: 'Cool focal background', type: 'Radial', angle: 90, space: 'oklch', stops: [{ color: '#58B2D4', position: 0 }, { color: '#1E5FB8', position: 50 }, { color: '#0A1D4D', position: 100 }] },
-]
-
 // A taste of the library for its panel: one chip per mood, each painted with a
 // gradient this viewer can open in full, so the strip shows range instead of six
 // warm rows. Each chip links to the library filtered to that mood (`?mood=`,
@@ -251,13 +228,12 @@ const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-
 // rule can't drift between call sites.
 const isValidHex = (c) => /^#[0-9a-f]{6}$/i.test(c || '')
 
-// The starting look is the first preset: its stops, and this one angle. A first
-// visit and Reset both read it (Reset applies PRESETS[0]), so they cannot drift.
-const OPENING_GRADIENT = PRESETS[0]
+// A first visit and Reset both open on the first preset, so they cannot drift.
 const DEFAULT_ANGLE = OPENING_GRADIENT.angle
 // The name of the preset these stops still are, for the label on the picture.
-const presetNameFor = (stops) => PRESETS.find((p) => p.stops.length === stops.length
-  && p.stops.every((s, i) => s.color.toUpperCase() === stops[i].color.toUpperCase() && s.position === stops[i].position))?.n
+const presetNameFor = (look) => PRESETS.find((p) => presetMatches(p, look))?.n
+// A saved gradient nobody has changed since the page first opened on it.
+const stillOpening = (g) => hasSavedGradient(g) && presetMatches(OPENING_GRADIENT, { ...g, layouts: g.artwork })
 const DEFAULT_STOPS = () => OPENING_GRADIENT.stops.map(s => ({ ...s }))
 const MAX_STOPS = 12
 const MIN_STOPS = 2
@@ -699,11 +675,13 @@ function GenSection({ filters, setFilters, isPro, onPro, moreOpen, onMore, coars
 }
 
 
-// How the fill is drawn (the fill style), kept for the session. The preview scenes (Hero, Social
+// Where the fill style was kept before it was saved with the gradient. The preview scenes (Hero, Social
 // card, App icon, Spec card) are in the Preview dialog, not here. An id saved before the scenes
 // moved ('grain', 'poster', …) is read by splitPreview.
 const PREVIEW_KEY = 'vs-gradient-preview'
 const FILL_KEY = 'vs-gradient-fill'
+const STRENGTH_KEY = 'vs-gradient-finish-strength'
+const dropSession = (key) => { try { sessionStorage.removeItem(key) } catch { /* private mode */ } }
 const readSession = (key) => { try { return sessionStorage.getItem(key) } catch { return null } }
 const writeSession = (key, value) => { try { sessionStorage.setItem(key, value) } catch { /* private mode */ } }
 
@@ -718,6 +696,8 @@ const warmPreview = { onPointerEnter: () => { loadGradientPreview().catch(() => 
 // lives in src/config/activationExports.js, never here.
 export default function GradientGenerator({ onCopy, onExport = onCopy, toast: siteToast }) {
   const phoneBar = useMediaQuery('(max-width: 767px)')
+  // A phone on its side: the side panel fits, but a colour's row in it is off screen.
+  const sideways = useMediaQuery('(min-width: 768px) and (max-height: 480px)')
   // What the side panel shows in place of its controls: nothing, or the fill styles.
   const [inner, setInner] = useState(null) // 'fill', or the opener of the colour picker: 'pick-2', 'pick-tag'
   const messages = useGradientMessages(siteToast, true)
@@ -767,20 +747,6 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // first-time visitor lands on a finished look. Once any stop has a colour, the
   // saved stops are used and a stop still null falls back to the matching colour
   // of the live palette.
-  const [type, setType] = useState(() => {
-    if (!carriedPalette && design?.gradient?.artwork?.active === 'mesh') return 'Mesh'
-    return design?.gradient?.type || OPENING_GRADIENT.type
-  })
-  // The design's untouched default carries a placeholder 135deg with no colours,
-  // so it does not count as a saved angle. A gradient with real stops keeps its
-  // saved angle, and so does a palette carried over from the Palette Builder
-  // (its stops are rebuilt, the saved angle stays). Otherwise the default angle
-  // is used, so a first visit and Reset draw the same thing.
-  const [angle, setAngle] = useState(() => {
-    const saved = design?.gradient
-    const hasOwn = !!carriedPalette || saved?.stops?.some?.((s) => s?.color)
-    return hasOwn ? (saved?.angle ?? DEFAULT_ANGLE) : DEFAULT_ANGLE
-  })
   // True only when the stops below are the stock opening gradient: nothing saved, carried or drafted.
   const [opening] = useState(() => {
     if (carriedPalette) return normaliseStops(stopsFromColors(carriedPalette.colors))
@@ -797,9 +763,23 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     stock.stock = true
     return stock
   })
+  const [type, setType] = useState(() => {
+    if (opening.stock) return OPENING_GRADIENT.type
+    if (carriedPalette) return stillOpening(design?.gradient) ? 'Linear' : design?.gradient?.type || 'Linear'
+    return design?.gradient?.artwork?.active === 'mesh' ? 'Mesh' : design?.gradient?.type || 'Linear'
+  })
+  // The design's untouched default carries a placeholder 135deg with no colours,
+  // so it does not count as a saved angle. A gradient with real stops keeps its
+  // saved angle, and so does a palette carried over from the Palette Builder
+  // (its stops are rebuilt, the saved angle stays). Otherwise the default angle
+  // is used, so a first visit and Reset draw the same thing.
+  const [angle, setAngle] = useState(() => {
+    const saved = design?.gradient
+    const hasOwn = !!carriedPalette || saved?.stops?.some?.((s) => s?.color)
+    return hasOwn ? (saved?.angle ?? DEFAULT_ANGLE) : DEFAULT_ANGLE
+  })
   const [stops, setStops] = useState(opening)
-  // The opening gradient starts on its middle stop; a carried or saved one on its first.
-  const [activeStop, setActiveStop] = useState(() => (opening.stock ? 1 : 0))
+  const [activeStop, setActiveStop] = useState(0)
   // Stops selected together (indices). Fewer than two is not a multi-selection:
   // the active stop alone is. `selMode` is the touch way in, where a long press
   // starts selecting and every tap after it adds or removes a stop.
@@ -927,9 +907,13 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // Where the gradient is previewed and, on Fill, how the fill is drawn.
   const savedArt = !carriedPalette && design?.gradient?.artwork
   const [layouts, setLayouts] = useState(() => ({
-    mesh: cleanMeshLayout(savedArt?.mesh),
+    mesh: cleanMeshLayout(opening.stock ? OPENING_GRADIENT.mesh : savedArt?.mesh),
     centre: cleanCentre(savedArt?.centre),
   }))
+  // The look the page opened on, or the preset just picked, untouched so far. A mesh then shows its
+  // points without the chosen one's ring and tag, so the picture is seen first.
+  const [rest, setRest] = useState(() => ({ stops: opening, layouts }))
+  const wake = useCallback(() => setRest(null), [])
   const isMesh = type === 'Mesh'
   const caps = capabilitiesFor(type)
   const svgAvailable = caps.svg
@@ -939,25 +923,37 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   } : null, [isMesh, stops, fxOklch, layouts.mesh])
   const css = gradientCssIn(type, angle, stops, space, layouts.mesh, layouts.centre)
   const paintCss = supportsOklchGradients ? css : gradientCss(type, angle, stops, layouts.mesh, 'srgb', layouts.centre)
-  const cssCode = gradientCssText(type, angle, stops, space, layouts.mesh, layouts.centre)
-  const [fillStyle, setFillStyle] = useState(() => splitPreview(readSession(PREVIEW_KEY), readSession(FILL_KEY)).fill)
+  // The fill travels with the gradient. The session keys are where it lived before, read once.
+  const [fillStyle, setFillStyle] = useState(() => {
+    const saved = !carriedPalette && design?.gradient?.fill
+    if (saved) return isFillStyle(saved) ? saved : 'plain'
+    const kept = splitPreview(readSession(PREVIEW_KEY), readSession(FILL_KEY)).fill
+    return kept === 'plain' && opening.stock ? OPENING_GRADIENT.fill : kept
+  })
   // The Preview dialog: null when closed, else { mode, scene }. The scene is kept for the session.
   const { theme: siteTheme } = useTheme()
   const [preview, setPreview] = useState(null)
   const [lastScene, setLastScene] = useState('hero')
   const [strength, setStrength] = useState(() => {
-    const saved = readSession('vs-gradient-finish-strength')
+    const saved = (!carriedPalette && design?.gradient?.fill ? design.gradient.strength : readSession(STRENGTH_KEY)) ?? ''
     const value = Number(saved)
-    return saved && Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100
+    return saved !== '' && Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100
   })
-  function changeStrength(value) {
+  useEffect(() => { for (const key of [PREVIEW_KEY, FILL_KEY, STRENGTH_KEY]) dropSession(key) }, [])
+  const changeStrength = (value) => {
+    if (value === strength) return
+    beginEdit('strength')
     setStrength(value)
-    writeSession('vs-gradient-finish-strength', String(value))
   }
   const chooseFill = (fill) => {
+    if (fill === fillStyle) return
+    beginEdit(false)
     setFillStyle(fill)
-    writeSession(FILL_KEY, fill)
   }
+  const grained = fillStyle === 'grain' && strength > 0
+  const cssCode = grained
+    ? grainCssText(type, angle, stops, space, layouts.mesh, layouts.centre, strength)
+    : gradientCssText(type, angle, stops, space, layouts.mesh, layouts.centre)
   const openPreview = () => setPreview({ mode: siteTheme, scene: lastScene })
   const stageRef = useRef(null)
   const sheetBtn = useRef(null)
@@ -1030,9 +1026,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   useLayoutEffect(() => {
     // The stop locks travel with the design so they survive a trip to another tool;
     // the export and share paths drop them again (documentDesign, the gallery sanitiser).
-    setGradient(savedGradient({ stops, angle, type, space, layouts, fromLibrary }))
+    setGradient(savedGradient({ stops, angle, type, space, layouts, fromLibrary, fill: fillStyle, strength }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stops, angle, type, space, fromLibrary, layouts])
+  }, [stops, angle, type, space, fromLibrary, layouts, fillStyle, strength])
 
   // Commit the Palette Builder hand-off. Effects only run for a committed tree,
   // so this empties the slot exactly once — a remount, a Back/Forward navigation
@@ -1069,7 +1065,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // Back and Redo: the looks a roll, a preset, Reset or an edit replaced (utils/gradientHistory).
   // `lookRef` holds the look on screen, so the push needs no stale closure.
   const lookRef = useRef(null)
-  useLayoutEffect(() => { lookRef.current = { stops, type, angle, space, layouts } })
+  useLayoutEffect(() => { lookRef.current = { stops, type, angle, space, layouts, fill: fillStyle, strength, fromLibrary } })
   const historyRef = useRef(emptyHistory())
   const [canBack, setCanBack] = useState(false)
   const [canForward, setCanForward] = useState(false)
@@ -1116,7 +1112,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       const defaults = meshLayoutPoints(stops, fxOklch, points)
       const { x, y, size } = defaults[index]
       while (points.length <= index) points.push(null)
-      points[index] = { x, y, size, ...patch }
+      points[index] = { x, y, size, ...(isSoftMesh(points) && { soft: true }), ...patch }
       return { ...previous, mesh: points }
     })
   }
@@ -1132,11 +1128,15 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     // A preset replaces the stops, so stop locks clear; the geometry locks are the
     // person's settings and stay on (a locked angle keeps the one the preset set).
     pushHistory()
-    setLayouts(previous => ({ ...previous, centre: { ...DEFAULT_CENTRE } }))
-    setStops(clearStopLocks(normaliseStops(p.stops)))
+    const next = { stops: clearStopLocks(normaliseStops(p.stops)), layouts: { mesh: cleanMeshLayout(p.mesh), centre: cleanCentre(p.centre) } }
+    setLayouts(next.layouts)
+    setStops(next.stops)
+    setRest(next)
     setType(p.type)
     setAngle(p.angle)
     if (p.space) setSpace(p.space)
+    setFillStyle(p.fill ?? 'plain')
+    setStrength(p.strength ?? 100)
     selectOnly(0)
     setFromLibrary(false)
   }, [selectOnly, pushHistory])
@@ -1158,13 +1158,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       // A link copied from the tool is someone's own gradient; only a library
       // hand-off (no src marker) opens locked.
       setFromLibrary(!incoming.link)
-      const legacyStyle = searchParams.get('st')
       const fresh = { mesh: incoming.type === 'Mesh' ? meshLayoutFromParams(searchParams) : [], centre: cleanCentre(incoming.centre) }
-      if (incoming.type === 'Mesh' || legacyStyle === 'orb') {
-        // A mesh opens on the plain fill; the Preview dialog stays closed.
-        setFillStyle('plain')
-        writeSession(FILL_KEY, 'plain')
-      }
+      setFillStyle(incoming.fill ?? 'plain')
+      setStrength(incoming.strength ?? 100)
       setLayouts(fresh)
       toast?.(`Loaded ${incoming.name || 'gradient'}`)
     } else {
@@ -1173,7 +1169,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       toast?.(preset ? `Loaded ${preset.n}` : 'Opened in Gradient Generator')
     }
     const next = new URLSearchParams(searchParams)
-    ;['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'gc', 'src', 'st', 'sp'].forEach(k => next.delete(k))
+    ;['preset', 'tab', 'gs', 'gt', 'ga', 'gn', 'gi', 'gc', 'src', 'st', 'sp', 'fx'].forEach(k => next.delete(k))
     setSearchParams(next, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -1185,8 +1181,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     setAngle(look.angle)
     setSpace(look.space)
     setLayouts({ mesh: [], ...look.layouts, centre: cleanCentre(look.layouts?.centre) })
+    setFillStyle(look.fill ?? 'plain')
+    setStrength(look.strength ?? 100)
     selectOnly(0)
-    setFromLibrary(false)
+    setFromLibrary(!!look.fromLibrary)
     burstRef.current.key = null
   }, [selectOnly])
 
@@ -1325,8 +1323,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       // A second quick press lands here: the way back from the first one stays.
       // Beside its Undo the words say what Undo brings back, so it does not read as undoing the warning.
       const { undo, gone } = removedRef.current || {}
-      toast?.(`${gone ? `${gone}. ` : ''}A gradient needs at least two stops`, 'error', undo && { passing: true, action: { label: 'Undo', onAction: undo } })
-      say('A gradient needs at least two stops.')
+      toast?.(`${gone ? `${gone}. ` : ''}A gradient needs at least two ${isMesh ? 'points' : 'stops'}`, 'error', undo && { passing: true, action: { label: 'Undo', onAction: undo } })
+      say(`A gradient needs at least two ${isMesh ? 'points' : 'stops'}.`)
       return
     }
     if (keyRow != null) focusRemovedRowRef.current = Math.min(keyRow - remove.filter((r) => r < keyRow).length, stops.length - remove.length - 1)
@@ -1356,12 +1354,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         if (document.activeElement === document.body) (sheetRef.current || document.querySelector('.grd .grd-chosen .grd-rm') || document.querySelector(`.grd .grd-stop-select[data-stop="${chosen}"]`))?.focus({ preventScroll: true })
       })
     }
-    const gone = count > 1 ? `Removed ${count} colours` : `Removed ${stops[remove[0]].color.toUpperCase()}`
+    const gone = count > 1 ? `Removed ${count} ${isMesh ? 'points' : 'colours'}` : `Removed ${stops[remove[0]].color.toUpperCase()}`
     removedRef.current = { steps, count, chosen, gone, undo, fresh: true }
     toast?.(gone, 'success', { passing: true, action: { label: 'Undo', onAction: undo } })
-    if (blocked) say('A gradient needs at least two stops.')
-    else if (remove.length > 1) say(`${remove.length} stops removed`)
-  }, [guardEdit, stops, activeStop, toast, say, beginEdit, selectOnly])
+    if (blocked) say(`A gradient needs at least two ${isMesh ? 'points' : 'stops'}.`)
+    else if (remove.length > 1) say(`${remove.length} ${isMesh ? 'points' : 'stops'} removed`)
+  }, [guardEdit, stops, activeStop, toast, say, beginEdit, selectOnly, isMesh])
 
   // Undo in that message is for the removal only: any other change takes the message away.
   const { pass: passMessage, message: shownMessage } = messages
@@ -1371,7 +1369,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     if (removed.fresh) { removed.fresh = false; return }
     removedRef.current = null
     passMessage()
-  }, [stops, type, angle, space, layouts, passMessage])
+  }, [stops, type, angle, space, layouts, fillStyle, strength, passMessage])
   useEffect(() => { if (!shownMessage?.passing) removedRef.current = null }, [shownMessage])
 
   const flip = useCallback(() => {
@@ -1448,6 +1446,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     pushHistory()
     setStops(g.stops)
     setType(g.type)
+    if (g.type === 'Mesh') setLayouts((now) => ({ ...now, mesh: newMeshLayout(now.mesh) }))
     setAngle(g.angle)
     setSpace(g.space)
     recentRolls.current[kind] = pushRecent(recentRolls.current[kind], g)
@@ -1552,7 +1551,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
 
 
   // Reset clears every lock: the stops are replaced and the geometry locks go too.
-  const reset = useCallback(() => { applyPreset(OPENING_GRADIENT); setActiveStop(1); setLayouts({ mesh: [], centre: { ...DEFAULT_CENTRE } }); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
+  const reset = useCallback(() => { applyPreset(OPENING_GRADIENT); setLocks(NO_GEOMETRY_LOCKS) }, [applyPreset])
 
   // ── Import colours: the live Palette Builder palette + saved projects ──
   // A source needs 2+ real hex colours to make a gradient; capped at 5 stops so
@@ -1646,7 +1645,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     // No name yet (it comes with the generated name), so `gn` is left off. A
     // gradient of the person's own carries src=link so it opens editable; one still
     // sourced from the library stays a library hand-off and opens locked.
-    const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, centre: caps.centre ? layouts.centre : undefined, sp: isMesh && layouts.mesh.length ? JSON.stringify(layouts.mesh) : undefined, src: fromLibrary ? undefined : 'link' })}`
+    const url = `${window.location.origin}${gradientToolUrl({ type, angle, stops, gi: space, centre: caps.centre ? layouts.centre : undefined, sp: isMesh && layouts.mesh.length ? JSON.stringify(layouts.mesh) : undefined, fill: fillStyle, strength, src: fromLibrary ? undefined : 'link' })}`
     try {
       await navigator.clipboard.writeText(url)
       return true
@@ -1699,13 +1698,17 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
 
   const saveRows = [
     { id: 'link', kind: 'copy', icon: 'link', label: 'Copy link', done: 'Link copied', run: copyLink },
-    { id: 'css', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base gradient CSS' : 'Copy CSS', done: 'CSS copied', run: () => sendExport(cssCode, { quiet: 'all' }) },
+    { id: 'css', kind: 'copy', icon: 'code', label: styledFill && fillStyle !== 'grain' ? 'Copy base gradient CSS' : 'Copy CSS', done: 'CSS copied', run: () => sendExport(cssCode, { quiet: 'all' }) },
     { id: 'tailwind', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class', done: 'Class copied', run: () => sendExport(tailwindValue(css), { quiet: 'all' }) },
     ...(svgAvailable ? [{
       id: 'svg', kind: 'download', icon: 'download', label: styledFill ? 'Download base SVG' : 'Download SVG', account: true,
       // Signed out, the panel closes for the sign-in; the file follows it.
       run: () => { if (user) return downloadSvg(); downloadSvg(); return 'opened' },
-    }] : []),
+    }] : editLocked ? [] : [{
+      // A mesh or conic gradient has no SVG form. The free picture file is one press away, and Undo brings this back.
+      id: 'svg', kind: 'download', icon: 'download', label: 'Switch to Linear for SVG', account: true,
+      run: () => { beginEdit(false); setType('Linear') },
+    }]),
     {
       id: 'png', kind: 'download', icon: 'download', label: 'Download PNG', pro: !isPro,
       choices: FILL_SHAPES.map((o) => { const size = fillPngSize(o.value); return { id: o.value, label: o.label, detail: `${size.width} × ${size.height}` } }),
@@ -2129,8 +2132,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // itself there, which for a radial or conic would put no stop where its
   // handle sits.
   const railCss = gradientCssIn('Linear', 90, stops, supportsOklchGradients ? space : 'srgb')
-  const presetOn = (p) => presetMatches(p, { type, angle, space, stops })
-  const presetPaint = (p) => gradientCssIn(p.type, p.angle, p.stops, supportsOklchGradients ? p.space : 'srgb')
+  const look = { type, angle, space, stops, layouts, fill: fillStyle, strength }
+  const presetOn = (p) => presetMatches(p, look)
+  const presetPaint = (p) => gradientCssIn(p.type, p.angle, p.stops, supportsOklchGradients ? p.space : 'srgb', p.mesh, p.centre)
   const fmtLabel = EXPORT_FORMATS.find((f) => f.id === effFmt)?.label || 'CSS'
 
   // Escape anywhere in the controls panel (stop list, hex input, chips) clears
@@ -2179,6 +2183,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // phone with the sheet closed) the page does, so it is always one region and never outside the modal.
   const copiedNote = <span className="sr-only grd-copy-note" role="status">{copied ? 'Copied' : ''}</span>
 
+  // The code holds the colours; only Grain can go with them, and only in CSS.
+  const fillWord = fillStyle === 'fresnel' ? 'Fresnel lens' : previewAsLabel?.label.toLowerCase()
+  const codeMisses = !styledFill || !strength || (grained && effFmt === 'css') ? null
+    : `This ${effFmt === 'tailwind' ? 'class' : effFmt === 'svg' ? 'SVG' : 'code'} has the colours, not the ${fillWord}. ${grained ? 'Copy the CSS to keep both.' : isPro ? 'Download the PNG to keep both.' : 'The PNG has both, with Pro.'}`
+
   // The code well sits under the rail; on a phone it moves into the sheet (the dock still copies it).
   const codeEl = (
           <div className="grd-code" onKeyDown={onCodeKeyDown}>
@@ -2215,6 +2224,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
                 </span>
               </button>
             </div>
+            {codeMisses && <p className="grd-code-note">{codeMisses}</p>}
             <pre className={`grd-code-text${effFmt === 'svg' ? ' grd-code-text--block' : ''}${effFmt === 'css' ? ' grd-code-text--wrap' : ''}`} tabIndex={0} aria-label={`${fmtLabel} code`}><code>{effFmt === 'css' ? <CssLines code={exportCode} /> : exportCode}</code></pre>
           </div>
   )
@@ -2291,7 +2301,12 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     title: pickTitle, value: (stops[activeStop] || stops[0]).color, groups: pickGroups, onClose: () => setInner(null),
     onChange: (hex) => updateStops(targetsFor(activeStop), { color: hex }),
   }
-  const onType = (t) => { if (t !== type && guardEdit()) { beginEdit(false); setType(t) } }
+  const onType = (t) => {
+    if (t === type || !guardEdit()) return
+    beginEdit(false)
+    setType(t)
+    if (t === 'Mesh') setLayouts((now) => ({ ...now, mesh: newMeshLayout(now.mesh) }))
+  }
   const shapeProps = {
         angle: Math.round(angle),
         onAngle: (v) => { if (v !== angle && guardEdit()) { beginEdit('angle'); setAngle(v) } },
@@ -2395,7 +2410,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         body: <GradientFillPanel strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} onClose={() => setInner(null)} />,
       } : presetsOpen ? {
         key: 'presets',
-        body: <GradientPresetPanel mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} onClose={closePresets} />,
+        body: <GradientPresetPanel mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} oklch={supportsOklchGradients} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} onClose={closePresets} />,
       } : tuneOpen ? {
         key: 'random',
         body: <GradientRandomPanel onClose={closeTune}>{genEl}</GradientRandomPanel>,
@@ -2461,7 +2476,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         noun="gradient"
         part="gradient"
         place="screen-edge"
-        patch={() => ({ gradient: savedGradient({ stops, angle, type, space, layouts, fromLibrary }) })}
+        patch={() => ({ gradient: savedGradient({ stops, angle, type, space, layouts, fromLibrary, fill: fillStyle, strength }) })}
         picture={paintCss}
         has={(project) => hasSavedGradient(project.design?.gradient)}
         projectPicture={(project) => savedPicture(project.design?.gradient)}
@@ -2517,6 +2532,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             onStopKey={stopKey}
             onRelease={(what) => { if (what === 'stop') settle() }}
             onSelect={selectFromStage}
+            quiet={isMesh && activeStop === 0 && rest?.stops === stops && rest.layouts === layouts}
+            onWake={wake}
             onAdd={addFromPicture}
             onStop={(i, position) => updateStop(i, { position })}
             onCentre={setCentre}
@@ -2530,7 +2547,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             )}
           >
             <div className="grd-canvas" style={{ background: paintCss }} role="img" aria-label={`${type} gradient preview${previewAsLabel?.as || ''}`} />
-            {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName || presetNameFor(stops), type)} />}
+            {isPreviewStyle(previewAs) && <GradientFx strength={styledFill ? strength : 100} id={previewAs} stops={stops} paint={paintCss} oklch={fxOklch} name={specName(savedName || presetNameFor(look), type)} />}
           </GradientStage>
           {editLocked && (
             <div className="grd-libnote" role="note">
@@ -2561,6 +2578,11 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             onStopKey={stopKey}
             onTints={openTintMenu}
             onEscape={(e) => { if (multi || selMode) { e.preventDefault(); clearSelection() } }}
+            end={sideways && !editLocked && (
+              <button type="button" className="grd-rm" aria-label={removeLabel} aria-disabled={stops.length <= MIN_STOPS || undefined} onClick={() => removeStops(targets)}>
+                <ToolIcon name="trash" size={18} /><span>Remove {multi ? `${targets.length} colours` : `${isMesh ? 'point' : 'stop'} ${activeStop + 1}`}</span>
+              </button>
+            )}
           />
           {phoneBar && !sheetOpen && !editLocked && chosenRow}
 
@@ -2598,7 +2620,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
           {!phonePick && sheet === 'random' && <div id="grd-random-settings" className="grd-rs">{genEl}</div>}
           {!phonePick && sheet === 'code' && codeEl}
           {!phonePick && sheet === 'fill' && <GradientFillPanel strip strength={strength} onStrength={changeStrength} styles={FILL_STYLES} value={fillStyle} onChange={chooseFill} stops={stops} paint={paintCss} oklch={fxOklch} />}
-          {!phonePick && sheet === 'presets' && <GradientPresetPanel strip mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} />}
+          {!phonePick && sheet === 'presets' && <GradientPresetPanel strip mine={palettePresets} starters={PRESETS} isOn={presetOn} paintOf={presetPaint} oklch={supportsOklchGradients} onPick={applyPreset} moods={exploreTaste.map((g) => g.mood)} />}
         </GradientSheet>
       )}
       {phoneBar && (messages.message || keepGradients.waiting > 0) && (
@@ -2647,7 +2669,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             preview={preview}
             onChange={(patch) => { if (patch.scene) setLastScene(patch.scene); setPreview((p) => (p ? { ...p, ...patch } : p)) }}
             onClose={() => setPreview(null)}
-            g={{ paint: paintCss, stops, type, angle, oklch: fxOklch, mesh, cssCode }}
+            g={{ ...(grained ? grainPaint(paintCss, strength) : { paint: paintCss }), stops, type, angle, oklch: fxOklch, mesh, cssCode }}
             name={specName(savedName, type)}
             onCopy={sendExport}
           />

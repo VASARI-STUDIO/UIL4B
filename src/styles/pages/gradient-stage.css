@@ -156,6 +156,7 @@ html[data-large-text] .grd .grd-tag:not(.is-step) .grd-stag { height: 44px; }
   .grd .grd-rail-wrap { --grd-disc: 22px; --grd-railh: 14px; padding: 15px 27px; }
   .grd .grd-rail-wrap.is-many { --grd-disc: 18px; }
   .grd .grd-points { height: 32px; margin: -9px 0; }
+  .grd .grd-points button::after { content: ""; position: absolute; inset: -6px 0; }
   .grd .grd-handle-dot { border-width: 2.5px; }
 }
 

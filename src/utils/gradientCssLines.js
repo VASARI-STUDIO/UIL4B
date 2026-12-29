@@ -1,5 +1,8 @@
 // A gradient nested in the line (a mesh layer) breaks inside too, and so does " at ".
 function pieces(text, lead) {
+  // A picture's address stays in one piece, marked so it can be shown short.
+  const end = text.startsWith('"data:') ? text.indexOf('")') + 2 : 0
+  if (end > 1) return [{ lead, text: text.slice(0, end), url: true }, { lead: ' ', text: text.slice(end + 1) }]
   if (/^[a-z-]+gradient\(/.test(text)) {
     const [head, ...inner] = cssLineParts(text)
     return [{ lead, text: head.text }, ...inner]

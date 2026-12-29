@@ -28,7 +28,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
-import { openGeometry, pressableSize } from './gradient-controls.js'
+import { openGeometry, pressableSize, startLinear } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -420,6 +420,7 @@ test.describe('the gradient stop row under a thumb', () => {
 
   test('every stop control is 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
+    await startLinear(page)
     await go(page, '/create/gradient')
     // The stop rows are in the Stops sheet on a phone (a no-op from 768 up).
     await openGradientControls(page)
@@ -438,6 +439,7 @@ test.describe('the gradient stop row under a thumb', () => {
   // real 44px under a coarse pointer, and the field is 16px so iOS does not zoom.
   test('the angle scale, angle field, Tints tab and library link are 44px on a phone', async ({ browser }) => {
     const { ctx, page } = await at(browser, 390)
+    await startLinear(page)
     await go(page, '/create/gradient')
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'the context must present a coarse pointer').toBe(true)
     await openGeometry(page)

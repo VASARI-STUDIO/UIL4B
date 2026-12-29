@@ -1,5 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { PRESETS } from '../../src/data/gradientPresets.js'
 import { layoutStage, percentFromPointer, pressOnLine, settleOrder, stageGeometry, stopName, turnedAngle } from '../../src/utils/gradientStage.js'
 
 const P = [0,7,25,50,60,93,100]
@@ -84,4 +85,16 @@ it('a stop is named by its palette role, or by its place when it has none', () =
   assert.equal(stopName({ label: 'Custom', custom: true }, stops, 0), 'Start, stop 1')
   assert.equal(stopName({ label: 'Custom', custom: true }, stops, 2), 'Mid 2, stop 3')
   assert.equal(stopName({ label: 'Primary 500', custom: false }, stops, 1), 'Primary 500, stop 2')
+})
+
+describe('the handles of the radial presets', () => {
+  // BREAK: take the clamp off the radial start in placeDiscs.
+  for (const p of PRESETS.filter((x) => x.type === 'Radial')) {
+    it(`${p.n} keeps its centre handle whole on a phone and a computer`, () => {
+      for (const [width, height, phone] of [[390, 328, true], [320, 230, true], [1084, 728, false]]) {
+        const { discs } = layoutStage({ type: 'Radial', width, height, phone, angle: p.angle, centre: p.centre, stops: p.stops, active: 0, multi: false, points: [] })
+        assert.ok(discs[0].x >= 22 && discs[0].x <= width - 22 && discs[0].y >= 22 && discs[0].y <= height - 22, JSON.stringify(discs[0]))
+      }
+    })
+  }
 })

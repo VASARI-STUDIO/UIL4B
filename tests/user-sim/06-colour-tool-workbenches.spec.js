@@ -3,10 +3,12 @@
 // adjustments, and narrow screens so the workbenches fail safely under pressure.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openRandomSettings, closeRandomSettings } from './gradient-controls.js'
+import { openRandomSettings, closeRandomSettings, startLinear } from './gradient-controls.js'
 import { openPresets } from './tool-views.js'
 import * as sem from './semantic-page.js'
 import { normalizeClipboardText } from '../../src/hooks/useClipboard.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 test.describe('Gradient Generator workbench resilience', () => {
   test('a developer can refine stops without invalid input corrupting the gradient', async ({ page }) => {

@@ -118,9 +118,9 @@ const STRIPS = [
   },
   {
     route: '/create/gradient', cls: '.ggn-status', h1: 'Gradient',
-    // The stop count is beside the "Stops" heading. It is the one statement of it.
-    survives: 'Stops',
-    beside: { region: 'Stops', count: '3' },
+    // The stop count is beside the "Points" heading. It is the one statement of it.
+    survives: 'Points',
+    beside: { region: 'Points', count: '5' },
   },
   {
     // The header strip's `.stc-status` is retired with the rebuild. The class lives on in the role

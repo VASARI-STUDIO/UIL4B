@@ -7,7 +7,7 @@
 //   - each style draws the colours of THEIR stops: pixels read off the rendered style, not
 //     the page's own variables (red to red has no blue in it; red to blue has both);
 //   - the picker is operable by keyboard, every choice has a name and a pressed state;
-//   - the style ('vs-gradient-fill') is kept in sessionStorage and survives a reload; on a phone the sheet stays open
+//   - the style is saved with the gradient and survives a reload; one kept by an older visit ('vs-gradient-fill') still opens; on a phone the sheet stays open
 //     after a pick, so finishes can be compared; an id stored before the scenes moved lands on a plain fill;
 //   - the Preview button opens the dialog and Escape gives focus back to it;
 //   - on a phone the bottom row holding Fill style never wraps, and nothing scrolls sideways at 320.
@@ -21,9 +21,13 @@
 //   .grd-modes wrapping (flex-wrap: wrap)                        -> "at 320 the bottom row ..."
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 const KEY = 'vs-gradient-preview'
 const FILL_KEY = 'vs-gradient-fill'
+const savedFill = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design')).gradient.fill)
 const MATERIALS = [['satin', 'Satin'], ['folds', 'Folded paper'], ['halftone', 'Halftone']]
 const STYLES = [
   ['aperture', 'Aperture'], ...MATERIALS,
@@ -156,11 +160,11 @@ test.describe('the preview styles', () => {
     await expect(button).toBeFocused()
   })
 
-  test('the choice is kept in sessionStorage and survives a reload', async ({ page }) => {
+  test('the choice is saved with the gradient and survives a reload', async ({ page }) => {
     await open(page)
     await triggerOf(page).click()
     await pickerOf(page).getByRole('button', { name: 'Streak', exact: true }).click()
-    expect(await page.evaluate((k) => sessionStorage.getItem(k), FILL_KEY)).toBe('streak')
+    expect(await savedFill(page)).toBe('streak')
     await page.reload()
     await expect(triggerOf(page)).toHaveAccessibleName('Fill style: Streak')
     await expect(fxOf(page)).toHaveAttribute('data-fx', 'streak')
@@ -200,7 +204,7 @@ test.describe('at 320 the bottom row holds to one row', () => {
     // The strip stays up after a tap, so the next finish is one tap away.
     await expect(pickerOf(page).getByRole('button', { name: 'Fade', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(fxOf(page)).toHaveAttribute('data-fx', 'fade')
-    expect(await page.evaluate((k) => sessionStorage.getItem(k), FILL_KEY)).toBe('fade')
+    expect(await savedFill(page)).toBe('fade')
     await page.keyboard.press('Escape')
     await expect(pickerOf(page)).toHaveCount(0)
     await expect(triggerOf(page)).toBeFocused()

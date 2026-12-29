@@ -5,11 +5,11 @@ import { inkOn } from '../../utils/gradientStage'
 
 /**
  * The colour bar under the picture: always straight and the same length, so it is the place for exact
- * positions and for ends. A mesh with a point per stop shows its points instead.
+ * positions and for ends. A mesh with a point per stop shows its points instead. `end` sits beside it.
  */
 export default function GradientRail({
   barRef, handleRef, type, background, stops, points, active, picked, multi, locked, full, dragIdx, nameOf,
-  onRailDown, onHandleDown, onSelect, onPress, onStopKey, onTints, onEscape,
+  onRailDown, onHandleDown, onSelect, onPress, onStopKey, onTints, onEscape, end,
 }) {
   const [ghost, setGhost] = useState(null)
   const escape = (e) => { if (e.key === 'Escape') onEscape(e) }
@@ -17,7 +17,7 @@ export default function GradientRail({
   if (type === 'Mesh' && stops.length <= points.length) {
     const order = stops.map((_, i) => i).sort((a, b) => stops[a].position - stops[b].position || a - b)
     return (
-      <div className="grd-rail-wrap">
+      <div className={`grd-rail-wrap${end ? ' has-end' : ''}`}>
         <div className="grd-points" role="group" aria-label="Points" onKeyDown={escape}>
           {order.map((i, k) => {
             const on = multi ? picked.includes(i) : active === i
@@ -29,6 +29,7 @@ export default function GradientRail({
             )
           })}
         </div>
+        {end}
       </div>
     )
   }
@@ -40,7 +41,7 @@ export default function GradientRail({
   }
 
   return (
-    <div className={`grd-rail-wrap${stops.length > 8 ? ' is-many' : ''}`}>
+    <div className={`grd-rail-wrap${stops.length > 8 ? ' is-many' : ''}${end ? ' has-end' : ''}`}>
       <div
         className="grd-rail"
         ref={barRef}
@@ -77,6 +78,7 @@ export default function GradientRail({
         ))}
         {ghost != null && <span className="grd-ghost" aria-hidden="true" style={{ left: `${ghost}%` }}><ToolIcon name="plus" size={12} /></span>}
       </div>
+      {end}
     </div>
   )
 }

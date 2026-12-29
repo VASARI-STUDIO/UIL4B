@@ -2,6 +2,8 @@
 // unit test can reach them without React: hex text from the stop field, the
 // colour a new stop starts with, and whether a preset still matches the look.
 import { colourAt } from './gradientScore.js'
+import { cleanCentre } from './gradientCentre.js'
+import { cleanMeshLayout } from './gradientPreviewStyles.js'
 
 const HEX_TEXT = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i
 
@@ -21,11 +23,21 @@ export function newStopColour(stops, pct, space) {
 
 const same = (a, b) => a.color.toUpperCase() === b.color.toUpperCase() && Math.round(a.position) === Math.round(b.position)
 
-/** True while the gradient in the editor is still `preset`: type, stops, interpolation and, for Linear and Conic, angle. */
+/** True while the look in the editor is still `preset`: everything the preset sets, as far as its type uses it. */
 export function presetMatches(preset, look) {
   if (preset.type !== look.type) return false
   if (preset.space && preset.space !== look.space) return false
-  if (preset.type !== 'Radial' && Math.round(preset.angle) !== Math.round(look.angle)) return false
+  const turns = preset.type === 'Linear' || preset.type === 'Conic'
+  if (turns && Math.round(preset.angle) !== Math.round(look.angle)) return false
+  if (preset.type === 'Mesh' && JSON.stringify(cleanMeshLayout(preset.mesh)) !== JSON.stringify(cleanMeshLayout(look.layouts?.mesh))) return false
+  if (preset.type === 'Radial' || preset.type === 'Conic') {
+    const [a, b] = [cleanCentre(preset.centre), cleanCentre(look.layouts?.centre)]
+    if (a.x !== b.x || a.y !== b.y) return false
+  }
+  // A preset made from someone's palette has no fill of its own.
+  const fill = preset.fill ?? 'plain'
+  if (!preset.mine && fill !== (look.fill ?? 'plain')) return false
+  if (!preset.mine && fill !== 'plain' && preset.strength !== look.strength) return false
   if (preset.stops.length !== look.stops.length) return false
   const byPosition = (list) => [...list].sort((a, b) => a.position - b.position)
   const want = byPosition(preset.stops)

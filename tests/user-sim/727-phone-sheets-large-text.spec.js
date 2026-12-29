@@ -72,6 +72,43 @@ for (const [width, height] of SIZES) {
       }).toBeLessThanOrEqual(1)
     })
 
+    // BREAK: give the preset names or the Save title a line height in px.
+    test('Gradient: the presets and the Save title keep their lines apart', async ({ page }) => {
+      watch(page, 'someone with large phone text picking a preset')
+      await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'More', exact: true }).first().click()
+      await page.getByRole('menuitem', { name: 'Presets' }).click()
+      await expect(page.locator('.grd-ps-tile').first()).toBeVisible()
+      await doubleText(page)
+      await expect(page.locator('html')).toHaveAttribute('data-large-text', '')
+      await expect.poll(() => tightLines(page.locator('.grd-ps-name, .grd-ps-tile small, .grd-ps .grd-gh'))).toEqual([])
+      // The strip runs on past the right edge, so only words lying over words count.
+      await expect.poll(async () => (await faults(page.locator('.grd-ps'))).filter((f) => f.includes(' is over '))).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: /^Save/ }).first().click()
+      await expect(page.locator('.sav-head h2')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => tightLines(page.locator('.sav-head h2'))).toEqual([])
+    })
+
+    // BREAK: let the noise address wrap, or keep the shape fields on one row.
+    test('Gradient: the shape fields and the code read whole', async ({ page }) => {
+      watch(page, 'someone with large phone text checking the shape and the code')
+      await go(page, '/create/gradient')
+      await page.locator('.grd-m--shape').click()
+      await expect(page.locator('.grd-sheet--shape')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => cutValues(page.locator('.grd-sheet--shape .grd-num'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-sheet--shape'))).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'More', exact: true }).first().click()
+      await page.getByRole('menuitem', { name: 'See the code' }).click()
+      await expect(page.locator('.grd-code-url')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => page.locator('.grd-code-url').evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize))).toBeLessThan(2)
+      await expect.poll(() => tightLines(page.locator('.grd-sheet .grd-code-text'))).toEqual([])
+    })
+
     test('Aspect ratio: the message for an empty field sits whole under the toolbar', async ({ page }) => {
       watch(page, 'someone with large phone text finding a size')
       await go(page, '/create/aspect-ratio')

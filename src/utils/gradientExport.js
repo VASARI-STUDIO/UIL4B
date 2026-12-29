@@ -34,6 +34,33 @@ export function gradientCssText(type, angle, stops, space, layout, centre) {
   return `background: ${gradientCss(type, angle, stops, undefined, 'srgb', centre)};\n${line}`
 }
 
+// The noise tile of the Grain fill (--fx-grain in gradient-fill.css), with its strength built into its
+// own transparency: a background layer has no opacity of its own.
+export const GRAIN_OPACITY = 0.42
+export function grainTile(strength = 100) {
+  const alpha = num(GRAIN_OPACITY * strength / 100, 3)
+  const lift = ['R', 'G', 'B'].map((c) => `<feFunc${c} type='linear' slope='1.5' intercept='-.25'/>`).join('')
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer>${lift}<feFuncA type='linear' slope='${alpha}'/></feComponentTransfer></filter><rect width='120' height='120' filter='url(#n)'/></svg>`
+  return `url("data:image/svg+xml,${svg.replace(/%/g, '%25').replace(/#/g, '%23').replace(/</g, '%3C').replace(/>/g, '%3E')}")`
+}
+
+// A gradient's background with the Grain fill: the noise is the first layer, laid over the rest.
+export function grainPaint(paint, strength) {
+  return {
+    paint: `${grainTile(strength)} 0 0 / 120px 120px, ${paint}`,
+    blend: `overlay${', normal'.repeat(paint.match(/-gradient\(/g).length)}`,
+  }
+}
+
+// The CSS of a gradient with the Grain fill.
+export function grainCssText(type, angle, stops, space, layout, centre, strength = 100) {
+  const plain = gradientCssText(type, angle, stops, space, layout, centre)
+  if (!strength) return plain
+  const lines = plain.split('\n')
+  const { paint, blend } = grainPaint(lines.pop().replace(/^background: /, ''), strength)
+  return [...lines, `background: ${paint}`, `background-blend-mode: ${blend};`].join('\n')
+}
+
 // The linear gradient line CSS draws across a w x h box: it runs through the
 // centre along (sin a, -cos a), and its length is |w sin a| + |h cos a|, so the
 // 0% and 100% stops sit where the corners' projections land.

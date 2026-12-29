@@ -128,7 +128,7 @@
   .grd.tl .grd-sheet-in .grd-fill-tile { flex: none; width: 92px; font-size: 14px; }
   .grd.tl .grd-sheet-in .grd-fill-thumb { height: 76px; }
   .grd.tl .grd-sheet-in .grd-fstrip .grd-str { margin-top: 14px; padding: 0 6px; line-height: 20px; }
-  .grd.tl .grd-sheet-in .grd-ps-tile { flex: none; width: 156px; font-size: 14px; }
+  .grd.tl .grd-sheet-in .grd-ps-tile { flex: none; width: 146px; font-size: 14px; }
   .grd.tl .grd-sheet-in .grd-ps-tile small { font-size: 14px; }
   .grd.tl .grd-sheet-in .grd-pstrip > .grd-gh { margin: 8px 0 0; font-size: 14px; line-height: 18px; }
   .grd.tl .grd-sheet-in .grd-moods { gap: 6px; margin-top: 10px; margin-bottom: 0; padding-bottom: 10px; }
@@ -145,8 +145,15 @@
   .grd .grd-pmsg .grd-msg-ok { color: var(--ok); }
 }
 
-/* The chosen colour and its Remove, under the colour bar; and Remove in the picker's header. */
-@media (max-width: 767px) {
+/* The chosen colour and its Remove, under the colour bar; and Remove in the picker's header.
+   On a phone on its side Remove sits beside the colour bar. */
+@media (min-width: 768px) and (max-height: 480px) {
+  .grd.tl .tl-main > .grd-rail-wrap.has-end { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 40px; }
+  .grd .grd-rail-wrap.has-end > :first-child { flex: 1; min-width: 0; }
+  .grd .grd-rail-wrap.has-end > .grd-rail { margin-right: 20px; }
+  .grd .grd-rail-wrap .grd-rm { flex: none; }
+}
+@media (max-width: 767px), (min-width: 768px) and (max-height: 480px) {
   .grd .grd-rm {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0 10px;
     border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink); font: 500 14px/1 var(--font); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -156,7 +163,11 @@
   .grd .grd-rm:active { background: var(--row); }
   /* Large text on a phone: the colour keeps its words and Remove its bin, so the two never overlap. */
   html[data-large-text] .grd .grd-chosen .grd-rm span { display: none; }
+  html[data-large-text] .grd .grd-chosen .grd-chosen-pick { gap: 6px; padding-inline: 0; }
+  html[data-large-text] .grd .grd-chosen.grd-chosen { padding-right: 0; }
   .grd .grd-rm:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+}
+@media (max-width: 767px) {
   .grd.tl .tl-grid > .tl-main { grid-auto-rows: 44px; }
   .grd .grd-chosen { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 0 10px 0 16px; }
   .grd .grd-chosen-pick {
@@ -187,18 +198,28 @@
   html[data-large-text] .grd .grd-modes .grd-dock-copy { flex: 1 0 100%; margin: 0; }
 
   /* In the sheets: a second line where one no longer holds. */
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-pstrip > .grd-gh { line-height: 1.3; }
   html[data-large-text] .grd .grd-sheet-more { position: static; flex: none; align-self: flex-start; margin: 0 20px; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st { flex-wrap: wrap; gap: 4px 6px; height: auto; margin-bottom: 12px; padding-block: 6px; }
-  html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex { flex: 1; width: auto; min-width: 0; margin-left: -8px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex { flex: 1; width: auto; min-width: 0; margin-left: 0; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex input { width: 100%; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st-pos { width: 88px; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex input, html[data-large-text] .grd.tl .grd-sheet-in .grd-st-pos input { padding-inline: 1px; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-paint-src, html[data-large-text] .grd.tl .grd-sheet-in .grd-paint-src * { height: auto; overflow: visible; white-space: normal; text-overflow: clip; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-stop-select { order: 9; flex: 1 0 100%; height: auto; min-height: 0; padding-left: 52px; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-ptabs, .grd-paint-sec > div) { flex-wrap: wrap; }
-  html[data-large-text] .grd.tl .grd-sheet-in .grd-code-ln span { white-space: normal; overflow-wrap: anywhere; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-code-ln span:not(.grd-code-url) { white-space: normal; overflow-wrap: anywhere; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-code-text { line-height: 1.4; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-tile, .grd-ps-tile) { width: 164px; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-name, .grd-ps-name, .grd-ps-tile small) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-name, .grd-str, .grd-gen-k, .grd-shuf-k, .grd-lab, .grd-fstrip .grd-gh) { line-height: 1.3; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-stop-select * { white-space: normal; overflow: visible; text-align: left; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-fill-tile { align-self: flex-start; }
+  html[data-large-text] .grd .grd-sheet--random .grd-sheet-in { padding-top: 12px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-tabs { flex-wrap: wrap; border-radius: 26px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-tabs button { flex: 1 0 40%; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-shape:not(.grd-shape--blend):has(.grd-nf + .grd-nf) { flex-wrap: wrap; gap: 12px 8px; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-shape:has(.grd-nf + .grd-nf) .grd-nf { width: calc(50% - 4px); }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-vals { flex-wrap: wrap; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-vals .grd-val { flex: 1 0 100%; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-vals .grd-nota { width: 140px; }
@@ -206,6 +227,7 @@
 @media (max-width: 379px) {
   html[data-large-text] .grd .grd-pbar-back .tl-btn { width: 44px; }
   html[data-large-text] .grd .grd-pbar-back .tl-btn span { display: none; }
+  html[data-large-text] .grd.tl .grd-sheet--stops .grd-sech .grd-ct { display: none; }
 }
 
 @media (max-width: 767px) and (max-height: 479px) {

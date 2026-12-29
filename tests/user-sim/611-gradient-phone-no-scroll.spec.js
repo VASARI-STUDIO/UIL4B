@@ -10,7 +10,9 @@
 // -> both "sheet closed" tests and both "sheet open" tests go red on the page height.
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls } from './helpers.js'
-import { openRandomSettings } from './gradient-controls.js'
+import { openRandomSettings, startLinear } from './gradient-controls.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 const SCREENS = [[390, 844], [360, 740]]
 
