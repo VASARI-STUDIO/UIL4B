@@ -13,6 +13,8 @@ async function open(page, { width = 1440, height = 900, plan } = {}) {
   await expect(page.locator('.tn-c')).toHaveCount(11)
   if (width < 768) await page.locator('#tn-adjust').click()
   await expect(point(page, 2)).toBeVisible()
+  // The Pro badge goes once the account is read. A key pressed before that opens the Pro window instead.
+  if (plan === 'pro') await expect(page.locator('.tn-pro')).toHaveCount(0)
 }
 const point = (page, i) => page.locator(`[role="slider"][data-i="${i}"]`)
 const hexes = (page) => page.locator('.tn-c').evaluateAll((els) => els.map((el) => el.style.getPropertyValue('--c').toUpperCase()))
