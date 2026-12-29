@@ -1,10 +1,5 @@
 /* The pictures beside the header's menu rows (MenuScene.jsx). Loaded with them, never before first paint.
    Sizes are in cqi, a hundredth of the stage's width, so a piece keeps its shape from a small laptop to a wide screen. */
-@font-face{font-family:'MS Fraunces';font-weight:400 700;font-display:swap;src:url('/fonts/fraunces/fraunces-400-700.woff2') format('woff2')}
-@font-face{font-family:'MS Outfit';font-weight:100 900;font-display:swap;src:url('/fonts/outfit-latin.woff2') format('woff2')}
-@font-face{font-family:'MS Manrope';font-weight:200 800;font-display:swap;src:url('/fonts/manrope-latin.woff2') format('woff2')}
-@font-face{font-family:'MS Young Serif';font-weight:400;font-display:swap;src:url('/fonts/young-serif/young-serif-400.woff2') format('woff2')}
-@font-face{font-family:'MS Big Shoulders';font-weight:100 900;font-display:swap;src:url('/fonts/big-shoulders-display-latin.woff2') format('woff2')}
 .mx-stage{container:ms/inline-size}
 /* The new picture fades in over the last whole one, which stays beneath it (data-under). Two half-faded pictures
    would let the ground through and flash. */

@@ -44,8 +44,8 @@
 .ws .ws-tile>a,.ws .ws-tile>.ws-go{display:block;width:100%;text-align:left;border-radius:12px}
 .ws .ws-frame{display:block;border-radius:12px}
 .ws .ws-pic{display:grid;place-items:center;position:relative;overflow:hidden;--pic:60px;height:var(--pic);border-radius:12px;background:var(--mat);transition:background-color 120ms linear;forced-color-adjust:none}
-/* The whole 3:2 picture fits the tile's height, so no edge is cut off. */
-.ws .ws-pic .tool-art{width:min(100%,var(--pic)*1.5);transition:transform 180ms var(--ease)}
+/* The picture fills the tile. */
+.ws .ws-pic .tool-art{transition:transform 180ms var(--ease)}
 .ws .ws-tile>:active .ws-pic .tool-art{transform:scale(.97)}
 /* Focus hugs the picture, so the outline never cuts into the name. */
 .ws .ws-tile>a:focus-visible,.ws .ws-tile>.ws-go:focus-visible,.ws .ws-cover>a:focus-visible{outline:0}
@@ -235,8 +235,6 @@ html.ws-sheet-open{overflow:hidden}
 .app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:16px}
 @media(min-width:768px){.app-page:has(> .ws)~.sp-footer .sp-footer-inner{max-width:1744px;padding-inline:24px}}
 @media(min-width:1100px){.app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:32px}}
-/* The pin takes the tile's corner here, so the picture makes room. */
-@media(min-width:768px) and (max-width:999px){.ws .ws-pinning .ws-pic .tool-art{transform:translateX(-12px) scale(.85)}}
 @media(min-width:1000px){
 .ws .ws-pic{--pic:84px}
 .ws .ws-covers:not(.ws-three){grid-template-columns:repeat(4,minmax(0,1fr))}
