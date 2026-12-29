@@ -80,7 +80,7 @@ test('with reduced motion the view jumps', async ({ browser }) => {
   await page.close()
 })
 
-for (const [width, height] of [[320, 568], [390, 600], [390, 664], [430, 932]]) {
+for (const [width, height] of [[320, 480], [390, 500], [320, 568], [390, 600], [390, 664], [430, 932]]) {
   test(`phone ${width}x${height}: the pressed colour is on top and nothing is cut`, async ({ page }) => {
     await open(page, { width, height })
     for (const role of ['error', 'warning', 'success', 'info']) {

@@ -1072,6 +1072,9 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 .sc-orders[data-close="near"] .sc-orders-inner :is(.sc-orders-head, .sc-alert, .sc-order-table > *, .sc-pickup):not([data-in-view]) { opacity: .32; }
 .sc-all-four { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: var(--btn-radius); border: 1px solid var(--v3-ring); background: var(--v3-raised); color: var(--v3-ink); font: 600 14px/1.2 var(--font); white-space: nowrap; }
 .sc .sc-colour .sc-all-four { position: absolute; right: 20px; bottom: 18px; z-index: 1; padding: 0 16px 0 12px; border: 1px solid rgb(0 0 0 / .16); background: #fff; color: #121418; }
+.sc-all-four:active { translate: 0 1px; }
+.sc .sc-colour .sc-all-four:active { background: #dedede; }
+@media (hover: hover) { .sc .sc-colour .sc-all-four:hover:not(:active) { background: #efefef; border-color: rgb(0 0 0 / .4); } }
 .sc-uses { position: absolute; inset: 60px 20px auto; margin: 0; font: 500 14px/1.3 var(--font); pointer-events: none; }
 .sc-uses > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid color-mix(in srgb, var(--sc-ink) 28%, transparent); }
 .sc-uses dt { display: flex; align-items: center; gap: 12px; }
@@ -1127,9 +1130,21 @@ html[data-reduced-motion="true"] :is(.sc-colour, .sc-uses, .sc-all-four) { trans
     html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 88px; }
     html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-message.sc-phone-message.sc-phone-message { padding: 10px 14px 12px; gap: 8px 12px; }
   }
-  @container (height < 250px) {
-    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 72px; }
-    .sc-rows[data-focus] .sc-phone-code .sc-phone-ratio, .sc-rows[data-focus] .sc-phone-action.sc-phone-action { display: none; }
+  /* Shorter still, the two rows of colour give up height, so the message keeps everything it has. */
+  @container (height < 290px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 64px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-code .sc-phone-ratio { display: none; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-code .sc-all-four { top: 10px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role:not([aria-pressed="true"]) { align-self: end; height: 48px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] { margin-bottom: -16px; }
+  }
+  @container (height < 255px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-message.sc-phone-message.sc-phone-message { margin-block: 4px; padding-block: 6px 8px; gap: 6px 12px; }
+  }
+  @container (height < 235px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 52px; gap: 0; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-code .sc-all-four { top: 4px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-message.sc-phone-message .sc-message-copy > span { line-height: 18px; }
   }
 }
 @media (forced-colors: active) { .sc-all-four { border: 1px solid ButtonText; } .sc-uses i { forced-color-adjust: none; } }
