@@ -15,8 +15,9 @@ import useLargeText from '../../../hooks/useLargeText'
 const noop = () => {}
 // The phone layouts are drawn for 390 and flow wider: the scene is as wide as the stage from there up.
 const PHONE_W = 390
-// With much larger text the controls and the message take two rows; this keeps the scene the height it had.
-const LARGE_MIN = 412
+// With enlarged text the controls and the message take more rows. The preview grows by them, and the page scrolls
+// where it must, so the scene keeps its height.
+const LARGE_MIN = { some: 360, more: 480 }
 
 /**
  * @param {object} props
@@ -39,8 +40,8 @@ export default function FontPairPreview({ layout, theme, onTheme, sceneId, onSce
   const [check, setCheck] = useState(false)
   const probeRef = useRef(null)
   const large = useLargeText(probeRef)
-  useFitHeight(hostRef, true, phone, phone && large === 'more' ? LARGE_MIN : undefined)
   const [stageW, setStageW] = useState(PHONE_W)
+  useFitHeight(hostRef, true, phone, phone ? LARGE_MIN[large] : undefined)
   useLayoutEffect(() => {
     const el = phone && hostRef.current?.querySelector('.tp-stage')
     if (!el) return undefined

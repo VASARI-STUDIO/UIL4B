@@ -87,6 +87,8 @@ test.describe('Font Pair preview', () => {
         }
         return bad
       })).toEqual([])
+      // Mutation: leave the preview the height it has at the usual text size.
+      expect(await page.locator(`${HOST} .tp-stage`).evaluate((el) => el.clientHeight), 'the height left for the scene').toBeGreaterThanOrEqual(140)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
       await dock.getByRole('button', { name: 'Faces', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'Faces in this scene' })).toBeVisible()
