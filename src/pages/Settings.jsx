@@ -621,7 +621,7 @@ function EmailVerificationNote({ address, onSend, onRefresh }) {
   )
 }
 
-function EmailEditField({ value, onSave, googleOnly, verification }) {
+function EmailEditField({ value, onSave, googleOnly, verification, shown }) {
   const [editing, setEditing] = useState(false)
   const [email, setEmail] = useState(value || '')
   const [password, setPassword] = useState('')
@@ -643,6 +643,16 @@ function EmailEditField({ value, onSave, googleOnly, verification }) {
     editRef.current?.focus()
   }, [editing])
   const closeField = () => { focusEditOwed.current = true; setEditing(false); setError('') }
+  // Leaving the section starts the form again. A change on its way is left to finish: it closes the
+  // form itself, or leaves an empty one that says why it failed.
+  useEffect(() => {
+    if (shown) return
+    setPassword('')
+    if (busy) return
+    setEditing(false)
+    setStep('email')
+    setError('')
+  }, [shown])
 
   const handleNext = () => {
     const typed = email.trim()
@@ -1509,6 +1519,7 @@ export default function Settings({ toast }) {
     .map((ids) => sections.filter((s) => ids.includes(s.id)))
     .filter((group) => group.length)
   const showOverview = isPhone && phoneView === 'list'
+  const accountShown = active === 'account' && !showOverview
 
   // Roving tabindex: Arrow/Home/End move the active tab, matching the ARIA
   // authoring pattern for a vertical tablist.
@@ -2006,6 +2017,8 @@ export default function Settings({ toast }) {
                   {/* AWAITED, so a failure stays in the field, in words, and the
                       toast means the confirmation link really went out. */}
                   <EmailEditField
+                    key={`email-${user.uid}`}
+                    shown={accountShown}
                     value={user.email}
                     googleOnly={isGoogleOnlyAccount()}
                     onSave={async (email, pw) => { await updateEmail(email, pw); toast('Confirmation link sent') }}
@@ -2013,7 +2026,7 @@ export default function Settings({ toast }) {
                   />
                   <PasswordChange
                     key={user.uid}
-                    shown={active === 'account' && !showOverview}
+                    shown={accountShown}
                     onSave={(current, next) => updatePassword(current, next)}
                     googleOnly={isGoogleOnlyAccount()}
                     onReset={() => resetPassword(user.email)}
