@@ -43,12 +43,22 @@
 .kb-flat{position:absolute;inset:1% 2%;border-radius:12% / 5%;display:grid;place-items:center;font-family:var(--pv-head);font-weight:600;line-height:1}
 .kb-flat span{writing-mode:vertical-rl;transform:rotate(180deg)}
 .kb-plate[data-ready="false"] .kb-stand{visibility:hidden}
+/* Waiting for the pictures: plain can shapes, then the photographs fade in over them. A shape
+ * stays solid until its photograph covers it, so the plate never shows through. */
+.kb-plate[data-ready="false"][data-late] .kb-stand{visibility:visible}
+.kb-plate[data-ready="false"][data-late] .kb-real>*{visibility:hidden}
+.kb-plate[data-late] .kb-real::before{content:"";position:absolute;inset:0;clip-path:polygon(11% 1%,89% 1%,90.5% 3.4%,96% 7.5%,98% 11%,98% 91%,96.5% 95%,89% 99%,11% 99%,3.5% 95%,2% 91%,2% 11%,4% 7.5%,9.5% 3.4%);background:linear-gradient(90deg,#74787c,#eceeef 28%,#b4b8bb 58%,#6d7074) 0 0/100% 3.4% no-repeat,linear-gradient(90deg,#4e5154,#a7abae 30%,#7e8285 60%,#45484a) 0 100%/100% 3.2% no-repeat,linear-gradient(rgb(0 0 0 / .14),transparent 11% 92%,rgb(0 0 0 / .2)),linear-gradient(90deg,rgb(0 0 0 / .34),rgb(255 255 255 / .1) 20%,rgb(255 255 255 / .24) 32%,transparent 52% 66%,rgb(0 0 0 / .36)),var(--kb-fill);animation:kb-fade .2s both}
 .kb-plate[data-ready="true"] .kb-real{animation:kb-drop .62s both}
 .kb-plate[data-ready="true"] .kb-stand>i{animation:kb-land .62s both}
 .kb-plate .kb-can-3>*{animation-delay:.09s!important}
 .kb-plate .kb-can-1>*{animation-delay:.2s!important}
 @keyframes kb-drop{0%{transform:translateY(-420px) rotate(-2deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}56%{transform:none;animation-timing-function:ease-out}66%{transform:translateY(-5px) rotate(.9deg);animation-timing-function:ease-in}78%{transform:rotate(0)}88%{transform:rotate(-.4deg)}to{transform:none}}
 @keyframes kb-land{0%,30%{opacity:0}}
+@keyframes kb-fade{0%{opacity:0}}
+@keyframes kb-gone{to{opacity:0}}
+.kb-plate[data-ready="true"][data-late] .kb-stand>*{animation:none}
+.kb-plate[data-ready="true"][data-late] .kb-real>canvas:first-child{animation:kb-fade .3s both}
+.kb-plate[data-ready="true"][data-late] .kb-real::before{animation:kb-fade .2s both,kb-gone .12s .3s forwards}
 html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .kb-plate .kb-stand>*{animation:none}}
 .kb-picks{display:flex;justify-content:center;gap:48px;margin-top:16px}
