@@ -456,13 +456,6 @@ function GalleryCard({
     const id = setTimeout(() => { setPrinted(false); setDrawn(false) }, 260)
     return () => clearTimeout(id)
   }, [open, printed])
-  // Once the fade has played, later opens swap with no fade.
-  const [faded, setFaded] = useState(false)
-  useEffect(() => {
-    if (!(open && showing)) return undefined
-    const id = setTimeout(() => setFaded(true), 340)
-    return () => clearTimeout(id)
-  }, [open, showing])
   const body = bodyWeight(font)
   const ladder = useMemo(() => ladderWeights(font.variants), [font.variants])
   const [ready, ref, failed, retry] = useFontReady(font, heading, { extraWeights: ladder })
@@ -500,7 +493,6 @@ function GalleryCard({
   if (!tiles && open) classes.push('is-open')
   if (!tiles && !backdrop) classes.push('fg-card--own-colours')
   if (showing) classes.push('has-backdrop')
-  if (faded) classes.push('has-seen')
   if (typed) classes.push('has-label')
 
   return (
@@ -516,7 +508,7 @@ function GalleryCard({
       onBlur={tiles ? undefined : (e) => { if (!e.currentTarget.contains(e.relatedTarget)) bands.blur() }}
     >
       {printed && backdropIn && (
-        <PrintPicture url={backdrop} className="fg-card-print" nameSelector=".fg-card-name" smallSelector=".fg-card-meta" onDrawn={markDrawn} redraw={`${ready}|${typed}|${nameSize}`} />
+        <PrintPicture url={backdrop} className="fg-card-print" nameSelector=".fg-card-name:not(.fg-card-name--pending)" smallSelector=".fg-card-meta" onDrawn={markDrawn} redraw={`${ready}|${typed}|${nameSize}`} />
       )}
       <button
         type="button"

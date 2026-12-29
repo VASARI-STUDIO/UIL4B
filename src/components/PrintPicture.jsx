@@ -40,7 +40,8 @@ export default function PrintPicture({ url, className, nameSelector, smallSelect
         words.selectNodeContents(line)
         return (words.getBoundingClientRect().right - el.getBoundingClientRect().left) / width
       }
-      const nameEnd = endOf(nameSelector, 0.5)
+      // A name still waiting for its font has no known end, so the whole width stays dark.
+      const nameEnd = endOf(nameSelector, nameSelector ? 1 : 0.5)
       const smallEnd = endOf(smallSelector, 0)
       const now = [width, height, ratio, nameEnd.toFixed(3), smallEnd.toFixed(3)].join()
       if (now === last) return

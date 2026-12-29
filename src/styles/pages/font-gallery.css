@@ -1114,9 +1114,8 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
 /* ── The open band ────────────────────────────────────────────────────────────
    The open band (pointer at rest, keyboard focus, a tap, or the first band when
    none) swaps its flat fill for its family's picture, drawn as print dots on a canvas
-   under the text. It fades in over 320ms the first time and holds, and fades out over
-   200ms when the band closes. A band that has shown it once swaps with no fade. Only
-   opacity moves, and no box changes size. The pictures are the same on both grounds,
+   under the text. It fades in over 320ms and holds, and fades out over 200ms when the
+   band closes. Only opacity moves, and no box changes size. The pictures are the same on both grounds,
    and the type on them is white on both. */
 .fg-page { --fg-wake: #191919; --fg-sel: #272727; }
 [data-theme="light"] .fg-page { --fg-wake: #E3E2DE; --fg-sel: #D9D8D5; }
@@ -1140,10 +1139,9 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
 .fg-page .fg-card--comparing, .fg-page .fg-card--comparing.is-open { --fg-ground: var(--fg-sel); }
 .fg-page .fg-card.is-open.has-backdrop { --fg-ground: #1b151a; --fg-ink: #fff; --fg-ink-2: #fff; --focus-ink: #fff; }
 .fg-page .fg-card.is-open.has-backdrop :is(.fg-card-copy, .fg-card-compare, .fg-card-totray):focus-visible { outline-color: #fff; }
-.fg-page .fg-card.is-open.has-backdrop .fg-card-print { opacity: 1; animation: fg-fade 320ms var(--fg-ease); }
-.fg-page .fg-card.is-open.has-seen .fg-card-print { transition: none; animation: none; }
+.fg-page .fg-card.is-open.has-backdrop .fg-card-print { opacity: 1; transition: opacity 320ms var(--fg-ease); }
 /* As the band closes its type changes ink at the pace the picture fades. */
-.fg-page .fg-card:where(.has-seen:not(.is-open)) :is(.fg-card-name, .fg-card-meta) { transition: color 200ms cubic-bezier(.4, 0, 1, 1); }
+.fg-page .fg-card:where(:not(.is-open)) :is(.fg-card-name, .fg-card-meta) { transition: color 200ms cubic-bezier(.4, 0, 1, 1); }
 
 /* Copy CSS sits under the pick button, on the same right edge. */
 .fg-page .fg-card-copy {
@@ -1299,12 +1297,10 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page--large .fg-rows { --fg-clamp: none; }
 }
 
-html[data-reduced-motion="true"] .fg-page .fg-card .fg-card-print { transition: none; }
-html[data-reduced-motion="true"] .fg-page .fg-card.is-open.has-backdrop .fg-card-print { animation: none; }
+html[data-reduced-motion="true"] .fg-page .fg-card:is(.fg-card, .is-open.has-backdrop) .fg-card-print { transition: none; }
 html[data-reduced-motion="true"] .fg-page .fg-card-copy { transition: opacity 120ms linear; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .fg-page .fg-card .fg-card-print { transition: none; }
-  html:not([data-reduced-motion="false"]) .fg-page .fg-card.is-open.has-backdrop .fg-card-print { animation: none; }
+  html:not([data-reduced-motion="false"]) .fg-page .fg-card:is(.fg-card, .is-open.has-backdrop) .fg-card-print { transition: none; }
   html:not([data-reduced-motion="false"]) .fg-page .fg-card-copy { transition: opacity 120ms linear; transform: none; }
 }
 

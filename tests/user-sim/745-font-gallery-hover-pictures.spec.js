@@ -154,12 +154,14 @@ for (const width of [320, 360, 390]) {
   })
 }
 
-test('a row changes only when its picture is drawn, on the first visit and the next', async ({ page }) => {
+test('a row changes only when its picture is drawn, and fades in every time', async ({ page }) => {
   watch(page, 'someone moving back and forth between two rows')
   await open(page, 1440, 900, 'light')
   await page.evaluate(() => {
     window.__empty = 0
     window.__shown = 0
+    window.__fades = 0
+    document.addEventListener('transitionend', (e) => { if (e.target.matches('.is-open .fg-card-print') && e.elapsedTime > 0.3) window.__fades++ }, true)
     const look = () => {
       for (const el of document.querySelectorAll('.fg-card.is-open.has-backdrop')) {
         // The canvas takes its size when the dots are on it.
@@ -173,8 +175,10 @@ test('a row changes only when its picture is drawn, on the first visit and the n
   for (const n of [1, 0, 1, 0]) {
     await page.locator('.fg-card').nth(n).hover()
     await expect(page.locator('.fg-card').nth(n)).toHaveClass(/is-open.*has-backdrop/)
-    await page.waitForTimeout(350)
+    await page.waitForTimeout(500)
   }
   // Mutation: add has-backdrop as soon as the file is in, not when it is drawn.
   expect(await page.evaluate(() => [window.__empty, window.__shown > 0])).toEqual([0, true])
+  // Mutation: take the transition off `.is-open.has-backdrop .fg-card-print`.
+  expect(await page.evaluate(() => window.__fades)).toBe(4)
 })
