@@ -117,7 +117,7 @@ test('two quick presses keep one Undo that brings everything back', async ({ pag
   const undo = page.locator('.grd-pmsg').getByRole('button', { name: 'Undo' })
   await press(page, bar(page))
   await press(page, bar(page))
-  await expect(page.locator('.grd-pmsg')).toContainText('at least two stops')
+  await expect(page.locator('.grd-pmsg')).toContainText(/Removed .+\. A gradient needs at least two stops/)
   await press(page, undo)
   await expect(stops(page)).toHaveCount(3)
   await expect(page.locator('.grd-pmsg')).toContainText('Back to the previous gradient')
@@ -157,3 +157,18 @@ for (const [width, height] of [[390, 664], [320, 568]]) {
     expect(right).toBe(12)
   })
 }
+
+// BREAK: show the Removed message on phones only again.
+test.describe('on a computer', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false })
+
+  test('removing a colour says so, and Undo puts it back', async ({ page }) => {
+    await arrive(page, 'a person taking a colour out with a mouse')
+    await page.locator('.grd-st .grd-stop-x').nth(1).click()
+    await expect(stops(page)).toHaveCount(2)
+    const said = page.locator('.grd-msg')
+    await expect(said).toContainText('Removed #')
+    await said.getByRole('button', { name: 'Undo' }).click()
+    await expect(stops(page)).toHaveCount(3)
+  })
+})

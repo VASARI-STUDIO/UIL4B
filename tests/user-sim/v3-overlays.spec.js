@@ -490,7 +490,9 @@ test.describe('overlays at 390', () => {
     await page.keyboard.press('/')
     const palette = page.getByRole('dialog', { name: /Search/ })
     await expect(palette).toBeVisible()
-    const names = await palette.getByRole('group', { name: 'All tools', exact: true }).locator('.cp-item-label').allInnerTexts()
+    // The page they are on is under Recent, so the list below is the other tools.
+    await expect(palette.getByRole('group', { name: 'More tools', exact: true })).toBeVisible()
+    const names = await palette.getByRole('group', { name: /^(Recent|More tools)$/ }).locator('.cp-item-label').allInnerTexts()
     expect(names.length).toBeGreaterThan(5)
     expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([])
     // BREAK: put a row of tool suggestions back above the list in CommandPalette.jsx

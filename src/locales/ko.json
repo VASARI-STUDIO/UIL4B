@@ -57,6 +57,7 @@
     "noResults": "\"{query}\"에 대한 결과 없음",
     "recent": "최근 항목",
     "allTools": "모든 도구",
+    "moreTools": "기타 도구",
     "categories": "카테고리",
     "actions": "작업",
     "goToDashboard": "대시보드로 이동",

@@ -1323,8 +1323,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
     if (!remove.length) {
       // A second quick press lands here: the way back from the first one stays.
-      const undo = removedRef.current?.undo
-      toast?.('A gradient needs at least two stops', 'error', undo && { passing: true, action: { label: 'Undo', onAction: undo } })
+      // Beside its Undo the words say what Undo brings back, so it does not read as undoing the warning.
+      const { undo, gone } = removedRef.current || {}
+      toast?.(`${gone ? `${gone}. ` : ''}A gradient needs at least two stops`, 'error', undo && { passing: true, action: { label: 'Undo', onAction: undo } })
       say('A gradient needs at least two stops.')
       return
     }
@@ -1340,28 +1341,27 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     anchorRef.current = next
     setPicked([])
     setSelMode(false)
-    // On a phone the way back is right under the thumb, for as long as this is the last change.
-    if (phoneBar) {
-      // Removals one after another are one message, and one Undo brings them all back.
-      const before = removedRef.current
-      const steps = (before?.steps || 0) + 1
-      const count = (before?.count || 0) + remove.length
-      const chosen = before ? before.chosen : activeStop
-      const undo = () => {
-        removedRef.current = null
-        for (let i = 0; i < steps; i += 1) stepRef.current.goBack()
-        selectOnly(chosen)
-        // The button that was pressed goes with the message.
-        requestAnimationFrame(() => {
-          if (document.activeElement === document.body) (sheetRef.current || document.querySelector('.grd .grd-chosen .grd-rm'))?.focus({ preventScroll: true })
-        })
-      }
-      removedRef.current = { steps, count, chosen, undo, fresh: true }
-      toast?.(count > 1 ? `Removed ${count} colours` : `Removed ${stops[remove[0]].color.toUpperCase()}`, 'success', { passing: true, action: { label: 'Undo', onAction: undo } })
+    // The way back is offered for as long as this is the last change.
+    // Removals one after another are one message, and one Undo brings them all back.
+    const before = removedRef.current
+    const steps = (before?.steps || 0) + 1
+    const count = (before?.count || 0) + remove.length
+    const chosen = before ? before.chosen : activeStop
+    const undo = () => {
+      removedRef.current = null
+      for (let i = 0; i < steps; i += 1) stepRef.current.goBack()
+      selectOnly(chosen)
+      // The button that was pressed goes with the message.
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) (sheetRef.current || document.querySelector('.grd .grd-chosen .grd-rm') || document.querySelector(`.grd .grd-stop-select[data-stop="${chosen}"]`))?.focus({ preventScroll: true })
+      })
     }
+    const gone = count > 1 ? `Removed ${count} colours` : `Removed ${stops[remove[0]].color.toUpperCase()}`
+    removedRef.current = { steps, count, chosen, gone, undo, fresh: true }
+    toast?.(gone, 'success', { passing: true, action: { label: 'Undo', onAction: undo } })
     if (blocked) say('A gradient needs at least two stops.')
     else if (remove.length > 1) say(`${remove.length} stops removed`)
-  }, [guardEdit, stops, activeStop, toast, say, beginEdit, phoneBar, selectOnly])
+  }, [guardEdit, stops, activeStop, toast, say, beginEdit, selectOnly])
 
   // Undo in that message is for the removal only: any other change takes the message away.
   const { pass: passMessage, message: shownMessage } = messages

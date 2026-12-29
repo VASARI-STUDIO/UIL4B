@@ -57,6 +57,7 @@
     "noResults": "「{query}」の検索結果なし",
     "recent": "最近の項目",
     "allTools": "すべてのツール",
+    "moreTools": "その他のツール",
     "categories": "カテゴリ",
     "actions": "アクション",
     "goToDashboard": "ダッシュボードへ移動",
