@@ -19,7 +19,7 @@
 //   - stop the .mk-lead-card .mk-ramp three-column rule at 1199 -> the 3x3 test
 //   - set .mk-phones margin-top back to 40px -> the gap test
 import { test, expect } from './base.js'
-import { go, watch, homeSectionsLoaded, toTry } from './helpers.js'
+import { go, watch, homeSectionsLoaded, openTryTool } from './helpers.js'
 
 const PERSONA = 'a visitor arriving from the marketing pages'
 
@@ -116,9 +116,7 @@ test.describe('File Converter ?mode= deep links', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/')
     await homeSectionsLoaded(page)
-    await toTry(page)
-    await page.locator('#ht-n-3').click()
-    const stage = page.locator('#ht-s-3')
+    const stage = await openTryTool(page, 3)
     await expect(stage).toBeInViewport()
     if (photo) {
       const png = await page.evaluate(() => {
@@ -153,9 +151,7 @@ test.describe('File Converter ?mode= deep links', () => {
     watch(page, PERSONA)
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/')
-    await toTry(page)
-    await page.locator('#ht-n-3').click()
-    const stage = page.locator('#ht-s-3')
+    const stage = await openTryTool(page, 3)
     await expect(stage).toBeInViewport()
     await stage.getByRole('tab', { name: 'Video' }).click()
     await stage.locator('.ht-go').click()

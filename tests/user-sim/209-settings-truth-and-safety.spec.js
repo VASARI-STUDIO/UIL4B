@@ -236,7 +236,7 @@ for (const vp of VIEWPORTS) {
       const row = section.locator('.settings-row', { has: page.locator('.settings-row-label', { hasText: /^(This browser|Clear this browser\?)$/ }) })
       await expect(row).toContainText('only copy')
       await row.getByRole('button', { name: 'Clear this browser' }).click()
-      await expect(row.getByRole('status')).toContainText('for good')
+      await expect(row).toHaveAccessibleDescription(/only copy.*\d+ items? will go for good\.$/)
       await expect(row.getByRole('button', { name: 'Cancel' })).toBeFocused()
     })
 
@@ -247,8 +247,8 @@ for (const vp of VIEWPORTS) {
       await openSection(page, 'data')
       const row = page.locator('#set-data .settings-row', { has: page.locator('.settings-row-label', { hasText: /^(This browser|Clear this browser\?)$/ }) })
       await row.getByRole('button', { name: 'Clear this browser' }).click()
-      await expect(row.getByRole('status')).toContainText('Your account copy is not affected')
-      await expect(row.getByRole('status')).not.toContainText('for good')
+      await expect(row).toHaveAccessibleDescription(/What’s in your account stays/)
+      await expect(row).not.toContainText('for good')
     })
 
     test('an export that could not read the projects says so', async ({ page }) => {
