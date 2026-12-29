@@ -10,6 +10,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
   const panel = useRef(null)
   const [view, setView] = useState(null)      // the visible part of the stage, in scene px
   const [ended, setEnded] = useState(false)
+  const [last, setLast] = useState(null)      // the line just changed, for a screen reader
   const close = () => setOpen(null)
 
   // It covers the part of the page you can see, and the page behind stays where it is.
@@ -60,7 +61,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
   }, [open, setOpen])
 
   // Taking the last pack of a line away takes its buttons too, so the panel keeps the focus.
-  const fewer = (id) => { if (lines[id] === 1) panel.current?.focus({ preventScroll: true }); change(id, -1) }
+  const fewer = (id) => { if (lines[id] === 1) panel.current?.focus({ preventScroll: true }); change(id, -1); setLast(id) }
   const named = (id) => { const f = flavours.find((x) => x.key === id); return f ? `${f.a} ${f.b}` : 'Mixed 12' }
   return (
     <div className="kb-over" style={view || { visibility: 'hidden' }} data-leaving={!open || undefined} inert={!open}>
@@ -76,11 +77,12 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
                 <li key={id}>
                   <i className="kb-chip" aria-hidden="true">{(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => <s key={k} style={{ background: fills[k] }} />)}</i>
                   <div><b>{named(id)}</b><span>{id === 'sub' ? `Every ${weeks} weeks, 10% off` : '12 cans'}</span></div>
-                  <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => change(id, 1)} aria-label={`One more ${named(id)}`}>+</button></div>
+                  <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => { change(id, 1); setLast(id) }} aria-label={`One more ${named(id)}`}>+</button></div>
                 </li>
               ))}
               {!packs && <li className="kb-none"><div><b>Nothing in here yet.</b><span>Three flavours are waiting.</span></div></li>}
             </ul>
+            <p className="kb-say" aria-live="polite">{last ? `${named(last)}, ${lines[last] || 'removed'}. Total ${money(total)}.` : ''}</p>
             {packs > 0 ? (
               <div className="kb-sum">
                 <p className="kb-free">{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>

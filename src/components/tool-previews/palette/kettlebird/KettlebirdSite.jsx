@@ -222,7 +222,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </section>
 
       <section className="kb-sub" data-role="secondary" data-part="subscribe">
-        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door, {money(SUB_PACK)} a box. Shipping is $9, or free with a second pack. Skip or pause any time.</p></div>
+        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door, {money(SUB_PACK)} a box. Shipping is $9, or free with a second box or 12-pack. Skip or pause any time.</p></div>
         <div className="kb-plan">
           <div className="kb-areas" role="group" aria-label="How often">{[2, 4].map((n) => <button type="button" key={n} aria-pressed={weeks === n} onClick={() => setWeeks(n)}>Every {n} weeks</button>)}</div>
           <button type="button" className="kb-btn" onClick={() => { if (!shop.lines.sub) shop.change('sub', 1); openPanel('cart') }}>{shop.lines.sub ? 'In your cart' : 'Start a subscription'}</button>

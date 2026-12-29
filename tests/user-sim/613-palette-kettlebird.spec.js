@@ -493,6 +493,7 @@ test.describe('the Kettlebird site works', () => {
     await expect(sum).toHaveText('Cans$54Shipping$9Total$63')
     await panel.getByRole('button', { name: 'One more Extra Time' }).click()
     await expect(sum).toHaveText('Cans$108ShippingFreeTotal$108')
+    await expect(panel.locator('[aria-live="polite"].kb-say')).toHaveText('Extra Time, 2. Total $108.')
     await panel.getByRole('button', { name: 'Check out' }).click()
     await expect(panel.getByRole('status')).toHaveText(/sample brand/)
     await page.keyboard.press('Escape')
