@@ -4,7 +4,7 @@ import useMediaQuery from '../../hooks/useMediaQuery'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { anchorOutOfView, bottomObstruction, topObstruction } from '../../hooks/usePopover'
-import { menuKeyTarget, menuTypeahead, placeMenu, reachableRows } from './menuModel'
+import { menuKeyTarget, menuTypeahead, placeMenu, reachableRows, sheetCut } from './menuModel'
 
 /*
  * The one menu. Every action menu, context menu and (later) select in the app
@@ -89,9 +89,6 @@ export default function Menu({
   // Everything the listeners need, read through a ref so they bind once per open.
   const live = useRef({})
   useLayoutEffect(() => { live.current = { onClose, anchor, point, returnTo, items, phone, ignoreDownOn } })
-  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
-  // After `live` is declared and written, so the hook's closure only reads it.
-  useCloseOnBack(open && phone, () => live.current.onClose?.())
   const buffer = useRef({ text: '', time: 0 })
 
   const rowEls = () => Array.from(panelRef.current?.querySelectorAll('[data-menu-row]') || [])
@@ -101,6 +98,9 @@ export default function Menu({
     if (target?.isConnected) target.focus({ preventScroll: true })
     done?.()
   }, [])
+
+  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
+  useCloseOnBack(open && phone, closeToTrigger)
 
   // The newest open layer answers Escape, so a menu opened over a sheet or dialog closes first and
   // the one underneath stays open; focus goes back to the trigger.
@@ -133,20 +133,48 @@ export default function Menu({
     place()
   }, [present, phone, items, anchor, point, returnTo, width, head, place])
 
-  // A phone sheet with rows below its edge says so: data-more draws the fade at its foot until the end is reached.
-  useEffect(() => {
+  // A phone sheet with more rows than room ends part way through a row, never neatly between two, and
+  // fades there until the end is reached: a list cut on a row's edge reads as finished, and the rows
+  // under it (Remove, in Palette) are never found.
+  const markMore = useCallback(() => {
     const el = panelRef.current
-    if (!present || !phone || !el) return undefined
-    const read = () => el.toggleAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 6)
-    read()
-    el.addEventListener('scroll', read, { passive: true })
-    // The browser leaves a row where it is when any of it shows, so one under the fade is lifted here.
-    const lift = (e) => { if (e.target !== el) e.target.scrollIntoView?.({ block: 'nearest' }) }
-    el.addEventListener('focusin', lift)
-    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read)
-    size?.observe(el)
-    return () => { el.removeEventListener('scroll', read); el.removeEventListener('focusin', lift); size?.disconnect() }
-  }, [present, phone, items])
+    if (el) el.toggleAttribute('data-more', el.scrollHeight - el.clientHeight - el.scrollTop > 8)
+  }, [])
+  const cutSheet = useCallback(() => {
+    const el = panelRef.current
+    if (!el || !live.current.phone) return
+    const from = el.scrollTop
+    el.style.maxHeight = ''
+    if (el.scrollHeight - el.clientHeight > 1) {
+      const top = el.getBoundingClientRect().top - el.scrollTop
+      const room = el.clientHeight - (el.querySelector('.v3m-foot')?.offsetHeight || 0)
+      const rows = Array.from(el.querySelectorAll('[data-menu-row]')).filter((r) => !r.closest('.v3m-foot'))
+      const cut = sheetCut(rows.map((r) => { const b = r.getBoundingClientRect(); return { top: b.top - top, height: b.height } }), room)
+      if (cut) el.style.maxHeight = `${cut + el.clientHeight - room}px`
+    }
+    el.scrollTop = from
+    markMore()
+  }, [markMore])
+  useLayoutEffect(() => { if (present && phone) cutSheet() }, [present, phone, items, head, foot, cutSheet])
+  useEffect(() => {
+    if (!present || !phone) return undefined
+    window.addEventListener('resize', cutSheet)
+    return () => window.removeEventListener('resize', cutSheet)
+  }, [present, phone, cutSheet])
+
+  // Focus a row and bring it into the list's own view, clear of the fade or the closing button. Only the
+  // list scrolls: the page behind never moves.
+  const focusRow = useCallback((row) => {
+    const el = panelRef.current
+    if (!row || !el) return
+    row.focus({ preventScroll: true })
+    if (row.closest('.v3m-foot') || el.scrollHeight - el.clientHeight <= 1) return
+    const list = el.getBoundingClientRect()
+    const at = row.getBoundingClientRect()
+    const under = Math.max(el.querySelector('.v3m-foot')?.offsetHeight || 0, live.current.phone ? 24 : 8)
+    if (at.top < list.top + 8) el.scrollTop -= list.top + 8 - at.top
+    else if (at.bottom > list.bottom - under) el.scrollTop += at.bottom - (list.bottom - under)
+  }, [])
 
   // Focus in on open: the keyboard lands on a row, a pointer on the panel itself
   // so no row looks pressed.
@@ -154,14 +182,17 @@ export default function Menu({
     if (!open || !present) return
     const rows = rowEls()
     const row = startAt === 'last' ? rows.at(-1) : rows[0]
-    ;(viaKeyboard ? row : panelRef.current)?.focus({ preventScroll: true })
+    if (viaKeyboard) focusRow(row)
+    else panelRef.current?.focus({ preventScroll: true })
     buffer.current = { text: '', time: 0 }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, present])
 
   useEffect(() => {
     if (!open || !present) return undefined
-    const inside = (node) => node?.closest?.('.v3m, .v3m-sheet') || live.current.ignoreDownOn?.contains?.(node)
+    const inside = (node) => node?.closest?.('.v3m, .v3m-sheetwrap') || live.current.ignoreDownOn?.contains?.(node)
+    // The dimmed page round a phone sheet closes it on the click, not here: closing as the finger lands
+    // lets a slow tap's click fall on whatever is underneath.
     const onDown = (e) => { if (!inside(e.target) && !live.current.anchor?.contains?.(e.target)) live.current.onClose?.() }
     const onKey = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return
@@ -178,13 +209,13 @@ export default function Menu({
       const rows = rowEls()
       const at = rows.indexOf(document.activeElement)
       const next = menuKeyTarget(e.key, at, rows.length)
-      if (next >= 0) { e.preventDefault(); rows[next].focus({ preventScroll: true }); buffer.current = { text: '', time: 0 }; return }
+      if (next >= 0) { e.preventDefault(); focusRow(rows[next]); buffer.current = { text: '', time: 0 }; return }
       if (e.key.length === 1 && e.key !== ' ' && /\S/.test(e.key)) {
         e.preventDefault()
         const model = reachableRows(live.current.items)
         const hit = menuTypeahead(e.key, at, model, buffer.current, Date.now())
         buffer.current = hit
-        rows[hit.index]?.focus({ preventScroll: true })
+        focusRow(rows[hit.index])
       }
     }
     // A pointer-placed menu would float away from its target, so scrolling
@@ -210,7 +241,7 @@ export default function Menu({
       window.removeEventListener('scroll', follow, true)
       window.removeEventListener('blur', onBlur)
     }
-  }, [open, present, closeToTrigger, place])
+  }, [open, present, closeToTrigger, place, focusRow])
 
   if (!present || typeof document === 'undefined') return null
 
@@ -292,6 +323,7 @@ export default function Menu({
       aria-describedby={noteId}
       style={!phone && width ? { width } : undefined}
       onContextMenu={(e) => e.preventDefault()}
+      onScroll={phone ? markMore : undefined}
       {...(attrs || {})}
     >
       {headRow}

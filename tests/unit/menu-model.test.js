@@ -12,7 +12,7 @@ import { test } from 'node:test'
 // it; Node does not), so the repo's loader hook supplies the .js.
 register('./helpers/stub-loader.mjs', import.meta.url, { data: {} })
 const {
-  LONG_PRESS_MS, MENU_EDGE, MENU_GAP, keyboardPoint, menuKeyTarget, menuOpenKey, menuTypeahead, placeMenu, reachableRows,
+  LONG_PRESS_MS, MENU_EDGE, MENU_GAP, keyboardPoint, menuKeyTarget, menuOpenKey, menuTypeahead, placeMenu, reachableRows, sheetCut,
 } = await import('../../src/components/menu/menuModel.js')
 
 // A 1440x900 viewport with a 80px fixed header on top and nothing at the bottom.
@@ -255,4 +255,24 @@ test('a prefix that matches nothing leaves focus where it was', () => {
 test('a disabled row is still a typeahead target, because it can take focus to show its reason', () => {
   const list = [{ label: 'Save' }, { label: 'Share', disabled: true, reason: 'Needs an account' }]
   assert.equal(menuTypeahead('s', 0, list, none, 1_000).index, 1)
+})
+
+// ── a phone sheet too short for its rows ─────────────────────────────────────
+
+test('a sheet too short for its rows ends part way through one, never on an edge', () => {
+  const rows = [0, 100, 200, 300, 400].map((top) => ({ top, height: 100 }))
+  assert.equal(sheetCut(rows, 200), 162, 'room for exactly two rows: end inside the second')
+  assert.equal(sheetCut(rows, 215), 162, 'a sliver of the third row reads as an edge')
+  assert.equal(sheetCut(rows, 246), 162, 'only the tops of the letters would show')
+  assert.equal(sheetCut(rows, 278), 262, 'all of the letters would show, so it would read as finished')
+  assert.equal(sheetCut(rows, 290), 262, 'nearly all of the third row: trim back into it')
+})
+
+test('a sheet keeps its size when its edge already cuts a row, its last row shows, or it is tiny', () => {
+  const rows = [0, 100, 200].map((top) => ({ top, height: 100 }))
+  assert.equal(sheetCut(rows, 160), 0, 'enough of the second row already shows')
+  assert.equal(sheetCut(rows, 298), 0, 'the last row shows')
+  assert.equal(sheetCut(rows, 95), 0, 'trimming would leave no whole row')
+  assert.equal(sheetCut(rows, 30), 0)
+  assert.equal(sheetCut([], 200), 0)
 })

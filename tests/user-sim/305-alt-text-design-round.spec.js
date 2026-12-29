@@ -15,7 +15,7 @@
 //   - remove the `:only-child` rule: "D10" fails at 390
 //   - give `.alt-region-ico` its border back: "D11" fails
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 
 const REPLY = 'Golden retriever puppy asleep on a grey wool blanket by a window.'
 
@@ -58,6 +58,7 @@ for (const width of [390, 768, 1440]) {
       const { ctx, page } = await open(browser, width)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
 
       const ex = await page.locator('.alt-example').first().evaluate((el) => {
         const q = (s) => el.querySelector(s).getBoundingClientRect()
@@ -162,6 +163,7 @@ test.describe('with an image added', () => {
     const { ctx, page } = await open(browser, 1440)
     await stubAi(page)
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await expect(page.locator('.alt-count'), 'no count with an empty sheet').toHaveCount(0)
     await addImage(page)
     await expect(page.locator('.alt-count'), 'no count in the toolbar while idle').toHaveCount(0)
@@ -178,6 +180,7 @@ test.describe('with an image added', () => {
       const { ctx, page } = await open(browser, width)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImage(page)
       const w = await page.locator('.alt-row-actions').evaluate((el) => ({
         row: el.getBoundingClientRect().width,
@@ -198,6 +201,7 @@ test.describe('with an image added', () => {
       const { ctx, page } = await open(browser, touch ? 390 : 1440)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImage(page)
       await writeBtn(page).click()
       const text = page.locator('.alt-row-text')

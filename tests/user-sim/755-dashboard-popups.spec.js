@@ -14,7 +14,7 @@ const menuOf = async (page, size) => {
   return menu
 }
 
-// BREAK: put `max-height: calc(100dvh - 176px)` back on .v3m--sheet.
+// BREAK: drop the .v3m--sheet.uh-menu height in v3-menus.css.
 test('390x664: the whole project menu fits, Delete included', async ({ page }) => {
   watch(page, 'someone tidying their projects on a phone')
   const menu = await menuOf(page, { width: 390, height: 664 })
@@ -22,20 +22,20 @@ test('390x664: the whole project menu fits, Delete included', async ({ page }) =
   await expect(menu).not.toHaveAttribute('data-more')
 })
 
-// BREAK: drop the data-more effect in Menu.jsx, or its ::after in v3-menus.css.
+// BREAK: drop markMore in Menu.jsx, or its ::after in v3-menus.css.
 for (const size of [{ width: 320, height: 568 }, { width: 640, height: 360 }]) {
   test(`${size.width}x${size.height}: the menu fades while more rows are below, and stops at the end`, async ({ page }) => {
     watch(page, 'someone looking for Delete on a small phone')
     const menu = await menuOf(page, size)
     await expect(menu).toHaveAttribute('data-more')
-    expect(await menu.evaluate((el) => getComputedStyle(el, '::after').height)).toBe('44px')
+    expect(await menu.evaluate((el) => getComputedStyle(el, '::after').height)).toBe('20px')
     // A row reached by keyboard is clear of the fade.
     const rows = await menu.getByRole('menuitem').count()
     for (let i = 0; i < rows; i++) {
       await page.keyboard.press('ArrowDown')
       await expect.poll(() => menu.evaluate((el) => {
         const box = el.getBoundingClientRect()
-        return box.bottom - (el.hasAttribute('data-more') ? 40 : 0) - document.activeElement.getBoundingClientRect().bottom
+        return box.bottom - (el.hasAttribute('data-more') ? 20 : 0) - document.activeElement.getBoundingClientRect().bottom
       }), { message: `row ${i + 1} sits under the fade` }).toBeGreaterThanOrEqual(-1)
     }
     await expect(menu).not.toHaveAttribute('data-more')

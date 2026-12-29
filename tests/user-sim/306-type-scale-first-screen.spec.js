@@ -10,7 +10,7 @@
 //   - on a phone (767 and under) the width and the page preview sit above the dock with
 //     no page-level tabs; the ladder is in the settings sheet, where every step can be
 //     scrolled into view;
-//   - the settings sheet has Settings and Code tabs, with Base, Ratio and Specimen
+//   - the settings sheet has Settings, Fonts and Code tabs, with Base, Ratio and Specimen
 //     ground in Settings;
 //   - from 768 the view switch and the width menu are one bar;
 //   - weights are one menu per family, not rows of pills;
@@ -333,7 +333,8 @@ test.describe('Type Scale · a phone is one scroll, with Code in the sheet', () 
     await expect(sheet.locator('#tsc-base + .snapv-value')).toHaveText('15 px')
     const ratio = sheet.locator('#tsc-ratio')
     await expect(ratio, 'the ratio trigger names the ratio short, then its value').toHaveText(/^Minor third\s*1\.2$/)
-    await expect(sheet.getByRole('button', { name: 'Heading family' }).or(sheet.getByLabel('Heading family')).first(), 'the families are in Settings').toBeVisible()
+    await sheet.getByRole('button', { name: 'Fonts', exact: true }).tap()
+    await expect(sheet.getByRole('group', { name: 'Heading family' }), 'the families are in Fonts').toBeVisible()
     // The ground moved out of Settings into the preview dialog's Light / Dark switch. On a phone it
     // sits in the dialog's head, so close the Settings sheet and open the dialog from the Preview button.
     await expect(sheet.getByText('Specimen ground'), 'the old Settings ground row is back').toHaveCount(0)
@@ -576,7 +577,7 @@ test.describe('Type Scale · nothing scrolls sideways on a phone', () => {
 
       // MUTATION: give the ladder row, the toolbar or the code well a fixed width
       // wider than the phone.
-      test(`${width}px: the page is no wider than the screen in the one scroll, the width the Desktop preview takes, and the sheet's Settings and Code tabs`, async ({ page }) => {
+      test(`${width}px: the page is no wider than the screen in the one scroll, the width the Desktop preview takes, and the sheet's Settings, Fonts and Code tabs`, async ({ page }) => {
         watch(page, `someone on a ${width}px phone`)
         await go(page, ROUTE)
         await expect(page.locator('.tsc-preview-btn, .tsc-preview-tb')).toBeVisible()
@@ -595,6 +596,8 @@ test.describe('Type Scale · nothing scrolls sideways on a phone', () => {
         await expect(sheet).toBeVisible()
         await expect(page.locator('.tsc-fit-note')).toBeVisible()
         await measure('settings sheet')
+        await sheet.getByRole('button', { name: 'Fonts', exact: true }).tap()
+        await measure('fonts sheet')
         await sheet.getByRole('button', { name: 'Code', exact: true }).tap()
         await expect(page.locator('#tsc-export')).toBeVisible()
         await measure('code sheet')
