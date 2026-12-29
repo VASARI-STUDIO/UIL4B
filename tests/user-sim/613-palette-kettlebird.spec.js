@@ -443,3 +443,83 @@ test.describe('with text at 200% on a phone the preview keeps its words whole', 
     })
   }
 })
+
+// ---- the sample site is a working page: menu, flavours, cart, subscription, fridge finder and questions ----
+
+const inView = (dialog, sel) => dialog.locator(sel).first().evaluate((el) => {
+  const [a, b] = [el.getBoundingClientRect(), el.closest('.tp-stage').getBoundingClientRect()]
+  return a.top >= b.top - 1 && a.top < b.bottom - 40
+})
+const navGap = (dialog) => dialog.locator('.kb-nav').evaluate((el) => Math.abs(Math.round(el.getBoundingClientRect().top - el.closest('.tp-stage').getBoundingClientRect().top)))
+
+test.describe('the Kettlebird site works', () => {
+  test('at 1440: the header stays put, links go to their section, and the chosen flavour takes the front', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    const nav = kb.locator('.kb-links')
+    for (const [name, part] of [['Why yerba', 'why'], ['Find a fridge', 'fridges'], ['Questions', 'questions'], ['Flavours', 'flavours']]) {
+      await nav.getByRole('button', { name, exact: true }).click()
+      await expect.poll(() => inView(dialog, `[data-part="${part}"] h2`), name).toBe(true)
+      await expect.poll(() => navGap(dialog), `${name}: the header left the top of the stage`).toBeLessThanOrEqual(1)
+    }
+    await kb.getByRole('button', { name: 'Kettlebird, back to the top' }).click()
+    const pick = kb.locator('.kb-picks').getByRole('button', { name: /Second Wind/ })
+    await pick.click()
+    await expect(pick).toHaveAttribute('aria-pressed', 'true')
+    await expect(kb.locator('.kb-stand.kb-can-2')).toHaveAttribute('data-front', 'true')
+    await expect(kb.locator('.kb-stand[data-front]')).toHaveCount(1)
+  })
+
+  test('the cart adds up, shipping turns free at two packs, and Escape closes only the cart', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    const cart = kb.getByRole('button', { name: /^Cart,/ })
+    await cart.click()
+    const panel = kb.getByRole('dialog', { name: 'Your cart' })
+    await expect(panel).toBeFocused()
+    const sum = panel.locator('dl')
+    await expect(sum).toHaveText('Cans$54Shipping$9Total$63')
+    await panel.getByRole('button', { name: 'One more Extra Time' }).click()
+    await expect(sum).toHaveText('Cans$108ShippingFreeTotal$108')
+    await panel.getByRole('button', { name: 'Check out' }).click()
+    await expect(panel.getByRole('status')).toHaveText(/sample brand/)
+    await page.keyboard.press('Escape')
+    await expect(panel).toHaveCount(0)
+    await expect(dialog, 'Escape closed the whole preview').toBeVisible()
+    await expect(cart).toBeFocused()
+    await kb.getByRole('button', { name: 'Start a subscription' }).click()
+    await expect(panel.locator('dl')).toHaveText('Cans$156.60ShippingFreeTotal$156.60')
+    for (const name of ['Extra Time', 'Extra Time', 'Mixed 12']) await panel.getByRole('button', { name: `One fewer ${name}` }).click()
+    await expect(panel).toContainText('Nothing in here yet.')
+  })
+
+  test('the fridge finder and the questions answer', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    const list = kb.locator('.kb-fridges li')
+    const before = await list.allTextContents()
+    await kb.getByRole('button', { name: 'Footscray' }).click()
+    await expect(list).toHaveCount(3)
+    expect(await list.allTextContents()).not.toEqual(before)
+    await kb.getByText('What does shipping cost?').click()
+    await expect(kb.getByText('Two or more ship free', { exact: false })).toBeVisible()
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+    test('the menu fills the page you can see and its links work; every control is 44px tall', async ({ page }) => {
+      const dialog = await open(page)
+      const kb = dialog.locator('.pps.kb')
+      const small = await kb.evaluate((root) => [...root.querySelectorAll('button,summary')].map((el) => [el.textContent || el.ariaLabel, el.getBoundingClientRect().height]).filter(([, h]) => h && h < 43.5))
+      expect(small).toEqual([])
+      await kb.getByRole('button', { name: 'Menu', exact: true }).click()
+      const panel = kb.getByRole('dialog', { name: 'Menu' })
+      const fits = () => panel.evaluate((el) => { const [a, b] = [el.getBoundingClientRect(), el.closest('.tp-stage').getBoundingClientRect()]; return Math.abs(a.top - b.top) <= 1 && Math.abs(a.bottom - b.bottom) <= 2 })
+      await expect.poll(fits).toBe(true)
+      await panel.getByRole('button', { name: 'Find a fridge' }).click()
+      await expect(panel).toHaveCount(0)
+      await expect.poll(() => inView(dialog, '[data-part="fridges"] h2')).toBe(true)
+      await expect.poll(() => navGap(dialog)).toBeLessThanOrEqual(1)
+    })
+  })
+})

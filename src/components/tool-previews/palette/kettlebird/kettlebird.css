@@ -171,7 +171,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 
 /* Phone: the scene is 390 wide. Small text stays at 14 px so a 320 px screen (scale .82) still reads at 12. */
 .pps.kb--phone{--g:20px}
-.kb--phone .kb-bar{font-size:14px;padding:0 16px;text-align:center}
+.kb--phone .kb-bar{height:44px;font-size:14px;padding:0 16px;text-align:center}
 .kb--phone .kb-x{display:none}
 .kb--phone .kb-nav{height:60px;gap:0}
 .kb--phone .kb-links{display:none}
@@ -180,7 +180,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-burger{display:grid;place-items:center;width:44px;height:44px}
 .pps.kb--phone .kb-logo{font-size:26px}.kb--phone .kb-logo svg{width:34px;height:34px}
 .kb--phone .kb-hero{display:flex;flex-direction:column-reverse;padding:0 0 32px;gap:0}
-.kb--phone .kb-plate{width:390px;height:334px}
+.kb--phone .kb-plate{width:390px;height:326px}
 .kb--phone .kb-picks{gap:0;margin:0;padding:0 8px;border-bottom:1px solid var(--pv-line)}.pps.kb--phone .kb-picks button{flex:1;min-height:48px;padding:0;display:grid;place-items:center}.kb--phone .kb-picks span{display:none}.pps.kb--phone .kb-picks b{font-size:17px;gap:6px}
 .kb--phone .kb-copy{padding:24px var(--g) 0}
 .kb--phone .kb-hero h1{font-size:52px;line-height:.92;height:96px}
@@ -204,7 +204,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-fridges li{grid-template-columns:1fr auto;gap:4px 16px;padding:16px 0}.kb--phone .kb-fridges li b{grid-column:1/-1}
 .kb--phone .kb-faq{grid-template-columns:1fr;gap:24px;padding:64px var(--g) 0}
 .kb--phone .kb-panel{width:390px;padding:8px var(--g) 20px}
-.kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:10px 4px}
+.kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:0 8px;height:44px}
 .kb--phone .kb-sub{margin:0;flex-direction:column;align-items:stretch;padding:32px var(--g)}.kb--phone .kb-sub h2{font-size:44px}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
 .kb--phone .kb-fgrid{grid-template-columns:1fr 1fr}.kb--phone .kb-fgrid>div:first-child{grid-column:1/-1}

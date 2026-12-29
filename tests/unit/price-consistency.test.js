@@ -281,12 +281,12 @@ const NOT_A_PLAN_PRICE = [
     why: 'The Sign-up scene is a made-up walking-tour booking page (Moonah Point Walks): its total is '
       + 'sample copy, not a tier of UIL4B.',
   },
-  // The Palette preview's Kettlebird site. One exact file, and only the two amounts drawn on the sample
-  // product (the hero button and the buy row), so a price written anywhere else is still checked.
+  // The Palette preview's Kettlebird site. One exact file, and only the amounts drawn on the sample
+  // product (the hero button, the buy row and the shipping answer), so a price written anywhere else is still checked.
   {
     file: 'src/components/tool-previews/palette/kettlebird/KettlebirdSite.jsx',
-    context: /Shop the 12-pack|kb-buy/,
-    why: 'Kettlebird is a made-up drinks brand: the 12-pack price is sample copy so a palette can be tried '
+    context: /Shop the 12-pack|kb-buy|What does shipping cost/,
+    why: 'Kettlebird is a made-up drinks brand: the 12-pack and shipping prices are sample copy so a palette can be tried '
       + 'on a real shop page, not a tier of UIL4B.',
   },
   // FOUR MORE ENTRIES CAME OFF for the same reason:

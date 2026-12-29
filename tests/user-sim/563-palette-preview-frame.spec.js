@@ -154,7 +154,9 @@ test.describe('desktop', () => {
       const out = []
       for (const el of root.querySelectorAll('.ps button, .ps [role="tab"]')) {
         const b = el.getBoundingClientRect()
-        if (b.width && b.height < 43.5) out.push(`${el.className || el.tagName} ${Math.round(b.height)}px`)
+        // Inside a scene is a sample site drawn to scale, not the app's own chrome: a mouse needs 24px there.
+        const floor = el.closest('.pps') ? 24 : 43.5
+        if (b.width && b.height < floor) out.push(`${el.className || el.tagName} ${Math.round(b.height)}px`)
       }
       for (const el of root.querySelectorAll('.ps *:not(.pps):not(.pps *)')) {
         if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue
