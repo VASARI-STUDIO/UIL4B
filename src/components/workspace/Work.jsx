@@ -34,7 +34,7 @@ const Sample = ({ view, title }) => (
 
 export const Samples = ({ colour }) => (
   <ul className="ws-covers ws-three">
-    {TYPEFACES.map(([title, font, layout]) => <Sample key={title} view={sampleView(colour, font, layout)} title={title} />)}
+    {TYPEFACES.map(([title, font, kind]) => <Sample key={title} view={sampleView(colour, font, kind)} title={title} />)}
   </ul>
 )
 

@@ -19,9 +19,9 @@ import { readUse } from '../components/dashboard/tools'
 import Finder from '../components/workspace/Finder'
 import ProjectCard from '../components/workspace/ProjectCard'
 import ProjectMenu from '../components/workspace/ProjectMenu'
-import { LimitDialog } from '../components/workspace/Dialogs'
+import { CoverDialog, LimitDialog } from '../components/workspace/Dialogs'
 import { Begin, Exports, exportCap, Failed, Grid, Loading, Picks, Samples } from '../components/workspace/Work'
-import { PICKS, coverView } from '../components/workspace/coverArt'
+import { PICKS, coverView, hasCoverChoice } from '../components/workspace/coverArt'
 import { colourHref } from '../components/workspace/toolInfo'
 import { openSearch } from '../utils/openSearch'
 import { Icon } from '../components/workspace/icons'
@@ -51,7 +51,7 @@ export default function Projects({ toast }) {
   const { isPro, planKnown } = useSubscription()
   const {
     projects, projectsLoading, projectCountKnown, projectCountPending, canSaveProjects, projectLimit, atProjectLimit,
-    resetDesign, loadProject, retryProjects, renameProject, archiveProject, deleteProject, sayProjectKept,
+    resetDesign, loadProject, retryProjects, renameProject, archiveProject, deleteProject, setProjectCover, sayProjectKept,
   } = useProject()
   useProjectIcons()
   const online = useSyncExternalStore(subscribeOnline, readOnline, () => true)
@@ -78,6 +78,7 @@ export default function Projects({ toast }) {
   const [editing, setEditing] = useState(null)
   const [menu, setMenu] = useState(null)
   const [limitOpen, setLimitOpen] = useState(false)
+  const [coverId, setCoverId] = useState(null)
   const [doomed, setDoomed] = useState(null)
   const [archivedOpen, setArchivedOpen] = useState(false)
   const [byName, setByName] = useState(false)
@@ -168,6 +169,8 @@ export default function Projects({ toast }) {
     return [
       open,
       ...(next ? [{ id: 'next', label: `Set the ${PART_NOUN[next.id]}`, run: () => go(next.tool) }] : []),
+      // One colour, or none, looks the same in every cover.
+      ...(hasCoverChoice(coverView(project)) ? [{ id: 'cover', label: 'Change cover', run: () => setCoverId(project.id) }] : []),
       { id: 'rename', label: 'Rename', run: () => setEditing(project.id) },
       'sep',
       { id: 'archive', label: 'Archive', run: () => setArchived(project, `${project.name} archived`) },
@@ -177,6 +180,7 @@ export default function Projects({ toast }) {
   const onMenu = useCallback((project, anchor) => setMenu((m) => (m?.id === project.id ? null : { id: project.id, anchor })), [])
   const card = { onMenu, onRenamed: renamed }
   const menuProject = menu && projects.find((p) => p.id === menu.id)
+  const coverProject = coverId && projects.find((p) => p.id === coverId)
 
   let count = null
   if (planKnown && isPro) count = <span className="ws-num">{live.length}</span>
@@ -287,6 +291,7 @@ export default function Projects({ toast }) {
       {menuProject && (
         <ProjectMenu project={menuProject} anchor={menu.anchor} colours={coverView(menuProject).colours} rows={menuRows(menuProject)} onColour={openSearch} onClose={() => setMenu(null)} />
       )}
+      {coverProject && <CoverDialog project={coverProject} onPick={(kind) => setProjectCover(coverProject.id, kind)} onClose={() => setCoverId(null)} />}
       {limitOpen && <LimitDialog projects={sorted} limit={projectLimit} onClose={() => setLimitOpen(false)} onDelete={(p) => { setLimitOpen(false); setDoomed(p) }} />}
       <ConfirmDialog
         open={!!doomed}

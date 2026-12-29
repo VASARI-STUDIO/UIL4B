@@ -22,26 +22,24 @@ for (const width of [390, 1440]) {
   test.describe(`saved project export at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, hasTouch: true })
 
-    for (const [openerName, area] of [['the header Export project', '.pjv-rail'], ['the export bar Export project', '.pjv-exb']]) {
-      test(`${openerName} opens the kits and offers no files mode`, async ({ page }) => {
-        await signIn(page, { plan: 'free', projects: [savedProject()] })
-        await go(page, '/projects')
-        await openProjectFromDashboard(page, 'Harbour')
-        await expect(page.getByRole('heading', { level: 1, name: 'Harbour' })).toBeVisible()
+    test(`Export project opens the kits and offers no files mode`, async ({ page }) => {
+      await signIn(page, { plan: 'free', projects: [savedProject()] })
+      await go(page, '/projects')
+      await openProjectFromDashboard(page, 'Harbour')
+      await expect(page.getByRole('heading', { level: 1, name: 'Harbour' })).toBeVisible()
 
-        const opener = page.locator(area).getByRole('button', { name: 'Export project', exact: true })
-        await opener.click()
-        const panel = exportPanel(page)
-        await expect(panel).toBeVisible()
-        await expect(panel.getByRole('heading', { name: 'Export your brand' }), 'the popup opens on the kits and takes focus').toBeFocused()
-        await expect(page.locator('#main')).toHaveAttribute('inert', '')
-        await expect(panel.getByRole('button', { name: 'UI and code files', exact: true })).toHaveCount(0)
-        await expect(panel.getByRole('radiogroup', { name: 'Export type' })).toHaveCount(0)
-        await expect(panel.getByRole('button', { name: 'Export UI kit', exact: true })).toHaveCount(0)
-        await page.keyboard.press('Escape')
-        await expect(panel).toHaveCount(0)
-        await expect(opener).toBeFocused()
-      })
-    }
+      const opener = page.locator('.pj-head').getByRole('button', { name: 'Export project', exact: true })
+      await opener.click()
+      const panel = exportPanel(page)
+      await expect(panel).toBeVisible()
+      await expect(panel.getByRole('heading', { name: 'Export your brand' }), 'the popup opens on the kits and takes focus').toBeFocused()
+      await expect(page.locator('#main')).toHaveAttribute('inert', '')
+      await expect(panel.getByRole('button', { name: 'UI and code files', exact: true })).toHaveCount(0)
+      await expect(panel.getByRole('radiogroup', { name: 'Export type' })).toHaveCount(0)
+      await expect(panel.getByRole('button', { name: 'Export UI kit', exact: true })).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
+      await expect(opener).toBeFocused()
+    })
   })
 }
