@@ -1128,12 +1128,12 @@ export default function FontGallery({ onCopy, toast }) {
   const trayRef = useRef(null)
   useEffect(() => {
     const el = trayRef.current
-    if (!trayShown || !large || !el || typeof ResizeObserver === 'undefined') return undefined
+    if (!trayShown || !largeText || !el || typeof ResizeObserver === 'undefined') return undefined
     const root = document.documentElement
     const ro = new ResizeObserver(() => root.style.setProperty('--fg-tray-h', `${el.offsetHeight}px`))
     ro.observe(el)
     return () => { ro.disconnect(); root.style.removeProperty('--fg-tray-h') }
-  }, [trayShown, large])
+  }, [trayShown, largeText])
 
   const tiles = view === 'grid'
   // The sheet is a phone and tablet surface, so growing to the wide layout closes it.
@@ -1209,7 +1209,7 @@ export default function FontGallery({ onCopy, toast }) {
       className="fg-search"
       value={query}
       onChange={setQuery}
-      placeholder={large ? 'Search fonts' : searchPlaceholder}
+      placeholder={largeText ? 'Search fonts' : searchPlaceholder}
       label="Search font families"
     />
   )
@@ -1224,7 +1224,7 @@ export default function FontGallery({ onCopy, toast }) {
         value={previewText}
         maxLength={72}
         spellCheck="false"
-        placeholder="Type your own words"
+        placeholder={largeText ? 'Your words' : 'Type your own words'}
         aria-label={labelled === true ? undefined : 'Preview text'}
         onChange={e => setPreviewText(e.target.value)}
       />

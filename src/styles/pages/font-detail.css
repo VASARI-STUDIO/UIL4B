@@ -471,6 +471,9 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 /* Large text on a wider screen: the buttons take a second line rather than leave the window. */
 .fg-page--large-wide .fgd-bar-row { flex-wrap: wrap; }
 .fg-page--large-wide .fgd-bar-row .fgd-btn { max-width: 100%; }
+.fg-page--large-wide .fgd-pair-foot { flex-wrap: wrap; }
+.fg-page--large-wide .fgd-pair-name { flex: 1 0 auto; max-width: 100%; white-space: normal; }
+.fg-page--large-wide .fgd .ps-bar { flex-wrap: wrap; }
 
 .fgd-btn {
   display: inline-flex;
@@ -533,7 +536,7 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 }
 
 /* More: a menu that opens upward over the bar. */
-.fgd-more { position: relative; flex: 0 0 auto; }
+.fgd-more { position: relative; display: flex; flex: 0 0 auto; }
 
 .fgd-menu {
   position: absolute;

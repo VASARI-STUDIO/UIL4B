@@ -420,6 +420,26 @@ for (const [width, height] of [[768, 1024], [1440, 900]]) {
   })
 }
 
+test('at 320 with slightly larger text the Filters buttons keep a margin', async ({ page }) => {
+  watch(page, 'someone narrowing the list on a small phone with larger text')
+  // As long a list as the real one, so the button says "Show 1,933 families".
+  const many = Array.from({ length: 1933 }, (_, n) => ({ ...FONTS[n % 5], family: n < 5 ? FONTS[n].family : `Family ${n}`, popularity: n }))
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: many } }))
+  await go(page, '/create/font-gallery')
+  await expect(page.locator('.fg-card-open').first()).toBeVisible()
+  await scaleText(page, 1.15)
+  await page.getByRole('button', { name: /^Filters/ }).first().tap()
+  await scaleText(page, 1.15)
+  await expect(async () => {
+    for (const button of await page.locator('.fg-sheet-foot .fg-sheet-btn').all()) {
+      const box = await button.boundingBox()
+      expect(box.x).toBeGreaterThanOrEqual(12)
+      expect(box.x + box.width).toBeLessThanOrEqual(308)
+    }
+  }).toPass()
+})
+
 test('at 320 the Filters buttons keep to one line', async ({ page }) => {
   watch(page, 'someone narrowing the list on a small phone')
   await phone(page, 320, 600)
@@ -449,4 +469,53 @@ test('at 320 and double size the font window shows its tabs without scrolling', 
   await doubleText(page)
   const [tab, foot] = [await page.getByRole('tab', { name: 'About' }).boundingBox(), await page.locator('.fgd-bar').boundingBox()]
   expect(tab.y + tab.height).toBeLessThanOrEqual(foot.y)
+})
+
+test.describe('768x1024, double-size text in the font window and the compare bar', () => {
+  test.use({ viewport: { width: 768, height: 1024 }, isMobile: false, hasTouch: false })
+
+  test('pairing names are whole, and every control stays inside the window', async ({ page }) => {
+    watch(page, 'someone reading about a font with double-size text on a tablet')
+    await phone(page, 768, 1024)
+    await scaleText(page, 2)
+    await page.locator('.fg-card-open').first().click()
+    await expect(page.locator('.fgd-pair-name').first()).toBeAttached()
+    await expect(page.locator('.fgd .ps-tog')).toBeAttached({ timeout: 15000 })
+    await scaleText(page, 2)
+    expect(await page.locator('.fgd-pair-name').evaluateAll((names) => names.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))).toEqual([])
+    expect(await page.locator('.fgd').evaluate((box) => {
+      const edge = box.getBoundingClientRect().right
+      return [...box.querySelectorAll('.fgd-pair-foot button, .ps-bar button')].filter((el) => el.getBoundingClientRect().right > edge).map((el) => el.textContent)
+    })).toEqual([])
+  })
+
+  test('the compare bar shows both its lines', async ({ page }) => {
+    watch(page, 'someone comparing fonts with double-size text on a tablet')
+    await phone(page, 768, 1024)
+    for (const n of [0, 1, 2]) await page.locator('.fg-card-compare').nth(n).click()
+    await scaleText(page, 2)
+    const bar = page.locator('.fg-compare-tray')
+    await expect.poll(async () => {
+      const box = await bar.boundingBox(), count = await bar.locator('.fg-compare-tray-ct').boundingBox()
+      return box.y + box.height - (count.y + count.height)
+    }).toBeGreaterThanOrEqual(4)
+  })
+})
+
+test.describe('the grid at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('the pick button\u2019s name opens inside its tile', async ({ page }) => {
+    watch(page, 'someone wondering what the plus does')
+    await phone(page, 1440, 900)
+    await page.getByRole('button', { name: /grid/i }).first().click()
+    const pick = page.locator('.fg-grid--tiles .fg-card-compare').first()
+    await pick.hover()
+    // The label hangs below the button, well inside the tile that clips it.
+    expect(await pick.evaluate((el) => {
+      const label = getComputedStyle(el, '::after'), box = el.getBoundingClientRect(), tile = el.closest('.fg-card').getBoundingClientRect()
+      const top = box.top + parseFloat(label.top)
+      return top > box.bottom && top + parseFloat(label.height) < tile.bottom && box.right - parseFloat(label.width) > tile.left
+    })).toBe(true)
+  })
 })
