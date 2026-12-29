@@ -30,6 +30,9 @@ export function brandHash(brand) {
 /** The brand the server draws a page from: the design the export reads, and the name as typed. */
 export const brandOf = (design, name) => ({ name: String(name || design?.name || ''), design: documentDesign(design) })
 
+/** The brand with the edits folded in for hashing only (never sent that way): a changed word or page is a new cache key. */
+export const editedBrand = (brand, kitEdits) => (kitEdits ? { brand, kitEdits } : brand)
+
 export const previewKey = (theme, page, hash) => `${theme}|${page}|${hash}`
 
 const cache = new Map()
@@ -75,7 +78,7 @@ export const ownedPreviewKey = (theme, page, hash) => `${owner.uid ?? ''}|${owne
 export function askAgain() { missing = false }
 
 /** The stored answer for a request, or null. */
-export const cachedPreview = (theme, page, brand, size) => cache.get(previewKey(theme, size ? `${page}@${size}` : page, brandHash(brand))) || null
+export const cachedPreview = (theme, page, brand, size, kitEdits) => cache.get(previewKey(theme, size ? `${page}@${size}` : page, brandHash(editedBrand(brand, kitEdits)))) || null
 
 // A whole book is about 0.4 MB, so the cache is capped by size as well as by count (html length stands in for bytes).
 const sizeOf = (answer) => (typeof answer?.html === 'string' ? answer.html.length : 0)
@@ -111,8 +114,8 @@ const pause = (ms, signal) => new Promise((resolve) => {
 
 // `size` ('16x9' | 'a4-portrait') is sent for a kit's whole book only; it is part of the key, and the answer then carries the book's
 // page count, ids and page size as well.
-export async function fetchPagePreview({ theme, page, brand, size }, { loadAuth, fetchImpl, signal } = {}) {
-  const key = previewKey(theme, size ? `${page}@${size}` : page, brandHash(brand))
+export async function fetchPagePreview({ theme, page, brand, size, kitEdits }, { loadAuth, fetchImpl, signal } = {}) {
+  const key = previewKey(theme, size ? `${page}@${size}` : page, brandHash(editedBrand(brand, kitEdits)))
   if (cache.has(key)) return cache.get(key)
   if (missing) return { status: 'unavailable' }
   const shared = asking.get(key)
@@ -129,7 +132,7 @@ export async function fetchPagePreview({ theme, page, brand, size }, { loadAuth,
       const token = user ? await user.getIdToken() : null
       if (!token) return { status: 'unavailable' }
       const doFetch = fetchImpl || globalThis.fetch
-      const body = JSON.stringify(size ? { theme, page, brand, size } : { theme, page, brand })
+      const body = JSON.stringify({ theme, page, brand, ...(size ? { size } : {}), ...(kitEdits ? { kitEdits } : {}) })
       const ask = () => doFetch(EXPORT_PREVIEW_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

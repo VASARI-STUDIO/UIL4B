@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef } from 'react'
+import { keepsOpenDesign } from '../utils/kitEdits/colourChange.js'
 import { trackActivation } from '../utils/analytics'
 // URGENT access: both sync effects are behind a truthy `uid`, so auth has
 // already resolved to a signed-in person whose projects are being synced.
@@ -633,6 +634,13 @@ export function ProjectProvider({ children }) {
     return parked
   }, [allProjects, userKey, parkWorkingDesign])
 
+  // Every way into the export window from a project. The open design stays when it is this project with unsaved colour changes;
+  // otherwise the saved copy loads, as it does when the project is reopened.
+  const openForExport = useCallback((id) => {
+    const project = (allProjects[userKey] || []).find((p) => p.id === id)
+    return keepsOpenDesign(designRef.current, project) ? null : loadProject(id)
+  }, [allProjects, userKey, loadProject])
+
   /**
    * Delete, and RECORD THE DELETE.
    *
@@ -1031,6 +1039,7 @@ export function ProjectProvider({ children }) {
     projectsHeld,
     renameProject,
     loadProject,
+    openForExport,
     deleteProject,
     archiveProject,
     resetDesign,

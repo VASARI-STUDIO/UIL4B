@@ -118,7 +118,7 @@ function ProjectDetail({ id, toast }) {
   const { isPro, loading: planLoading } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
-    loadProject, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
+    loadProject, openForExport, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
   } = useProject()
   const copy = useClipboard()
 
@@ -210,7 +210,7 @@ function ProjectDetail({ id, toast }) {
 
   const openIn = (route) => { loadProject(project.id); navigate(route) }
   const startExport = () => {
-    loadProject(project.id)
+    openForExport(project.id)
     // No file asked for: the dialog opens on the brand menu.
     setExportPreset(null)
     setExporting(true)

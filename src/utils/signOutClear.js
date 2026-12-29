@@ -29,10 +29,14 @@
 //     failure is standing), or the person chose to discard. Otherwise it stays
 //     and goes up the next time that same account signs in here, the promise
 //     the sign-out prompt already makes.
+//   · Their edits to the export kits: only when they chose to discard. This
+//     browser holds the one copy, under their account's id, so nobody else who
+//     signs in is shown it and it is there when they come back.
 //
 // DOM-free: takes Storage-like objects so every rule is unit-testable.
 
 import { STORAGE_INVENTORY } from './accountSync.js'
+import { ownerPrefix } from './kitEdits/keys.js'
 
 export const PROFILE_CACHE_KEY = 'vs-profile-cache'
 export const ACCOUNTS_KEY = 'vs-accounts'
@@ -161,10 +165,11 @@ function forgetCachedProfile(local, uid, all, removed) {
  * @param uid            the account that signed out
  * @param workIsSafeToLose  true when the account holds everything, or the person
  *                       chose to discard; false keeps their saved work here
+ * @param discard        the person chose to discard what is only in this browser
  * @returns {string[]}   the keys that were actually removed (for the "storage
  *                       changed" announcement the providers listen to)
  */
-export function clearAtSignOut({ local, session = null, uid = null, workIsSafeToLose = false } = {}) {
+export function clearAtSignOut({ local, session = null, uid = null, workIsSafeToLose = false, discard = false } = {}) {
   const removed = []
   const remembered = isRememberDevice(local)
   const before = signOutMark(local)
@@ -175,6 +180,21 @@ export function clearAtSignOut({ local, session = null, uid = null, workIsSafeTo
 
   if (workIsSafeToLose) {
     for (const key of SIGN_OUT_LOCAL_KEYS) presentAndRemove(local, key, removed)
+  }
+
+  // Edits to the export kits. The person leaving keeps their own under their id, and takes any made here before they signed in, so
+  // the next person to sign in is never handed them. On discard both go.
+  if (uid) {
+    const mine = ownerPrefix(uid), guest = ownerPrefix(null), keys = []
+    try { for (let i = 0; i < local.length; i++) { const k = local.key(i); if (k?.startsWith(guest) || (discard && k?.startsWith(mine))) keys.push(k) } } catch { /* blocked */ }
+    for (const key of keys) {
+      if (!discard) {
+        const own = mine + key.slice(guest.length)
+        // no room for the copy: it stays where it is, not lost
+        try { if (local.getItem(own) === null) local.setItem(own, local.getItem(key)) } catch { continue }
+      }
+      presentAndRemove(local, key, removed)
+    }
   }
 
   if (session) {

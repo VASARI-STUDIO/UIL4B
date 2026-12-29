@@ -5,25 +5,26 @@
 // back when an input moves; the first run only restates what the project holds.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { generateHarmony, applyAdjust } from '../../utils/colors'
+import { useExport } from '../../contexts/ExportContext'
 import { reconcileStudioPalette, sameColours, studioRoleCount, resolveStudioRoles } from '../../utils/studioPalette'
 import { tintsFor, tintsNeedWrite } from '../../utils/projectTints'
 import { partsPresent } from '../../utils/userHome'
 
 export default function useStudioSync({ design, setPalette, setTints, setGradient }) {
-  const [baseColor] = useState(() => design?.palette?.base || '#2563EB')
+  const [baseColor, setBaseColor] = useState(() => design?.palette?.base || '#2563EB')
   const [harmony] = useState(() => design?.palette?.harmony || 'auto')
   const [mode] = useState(() => design?.palette?.mode || 'auto')
   // The saved colour list wins over base + harmony (see utils/studioPalette.js):
   // opening a saved project must read the palette it has, not rebuild a smaller one
   // from its base and write that back.
   const [reconciled] = useState(() => reconcileStudioPalette(design?.palette))
-  const [globalAdjust] = useState(() => reconciled?.globalAdjust || design?.palette?.globalAdjust || { h: 0, s: 0, b: 0, temp: 0 })
-  const [extraColors] = useState(() => reconciled?.extraColors || design?.palette?.extraColors || [])
+  const [globalAdjust, setGlobalAdjust] = useState(() => reconciled?.globalAdjust || design?.palette?.globalAdjust || { h: 0, s: 0, b: 0, temp: 0 })
+  const [extraColors, setExtraColors] = useState(() => reconciled?.extraColors || design?.palette?.extraColors || [])
   // The Palette Builder persists the full palette in `colors`, which base + harmony
   // cannot reproduce. Pin any role the generator would not regenerate as an override
   // so the palette survives the tool switch. Skipped when a global-adjust lens is
   // baked into `colors` (pinning the adjusted colours would apply it twice).
-  const [overrides] = useState(() => {
+  const [overrides, setOverrides] = useState(() => {
     if (reconciled) return reconciled.overrides
     const p = design?.palette || {}
     const stored = p.overrides || {}
@@ -56,6 +57,16 @@ export default function useStudioSync({ design, setPalette, setTints, setGradien
   // The raw palette (generator + overrides + extras); the global adjust is a lens on top.
   const baseColors = useMemo(() => [...resolvedColors, ...extraColors], [resolvedColors, extraColors])
   const allColors = useMemo(() => applyAdjust(baseColors, globalAdjust), [baseColors, globalAdjust])
+
+  const registerPaletteTaker = useExport()?.registerPaletteTaker
+  useEffect(() => registerPaletteTaker?.((palette) => {
+    const next = reconcileStudioPalette(palette)
+    if (!next) return
+    if (palette.base) setBaseColor(palette.base)
+    setOverrides(next.overrides)
+    setExtraColors(next.extraColors)
+    setGlobalAdjust(next.globalAdjust)
+  }), [registerPaletteTaker])
 
   // Skipped when it would only restate the project's own colours:
   // nothing changed, and a write would drop the Palette Builder's un-lensed `baseColors`.
