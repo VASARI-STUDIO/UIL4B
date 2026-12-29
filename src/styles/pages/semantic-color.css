@@ -1060,3 +1060,92 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
   .sc-menu.v3m--sheet { max-height: calc(100dvh - 88px); }
   .sc-menu.v3m--sheet .v3m-i { min-height: 46px; padding-block: 5px; }
 }
+
+/* ── One colour close up ───────────────────────────────────────────────────
+ * The pressed colour opens in the column and the view of the shop moves to where it is used
+ * (components/semantic/useCloseUp.js). Never give the shop `will-change` or a transition on
+ * transform: the browser would stretch a picture of the words and they would blur. */
+.sc-orders-inner { transform-origin: 0 0; }
+.sc-orders[data-close] { overflow: hidden; overflow: clip; }
+/* Where a message already fills the view, the rest of the shop steps back instead. */
+.sc-orders-inner :is(.sc-orders-head, .sc-alert, .sc-order-table > *, .sc-pickup) { transition: opacity 240ms ease-out; }
+.sc-orders[data-close="near"] .sc-orders-inner :is(.sc-orders-head, .sc-alert, .sc-order-table > *, .sc-pickup):not([data-in-view]) { opacity: .32; }
+.sc-all-four { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: var(--btn-radius); border: 1px solid var(--v3-ring); background: var(--v3-raised); color: var(--v3-ink); font: 600 14px/1.2 var(--font); white-space: nowrap; }
+.sc .sc-colour .sc-all-four { position: absolute; right: 20px; bottom: 18px; z-index: 1; padding: 0 16px 0 12px; border: 1px solid rgb(0 0 0 / .16); background: #fff; color: #121418; }
+.sc-all-four:active { translate: 0 1px; }
+.sc .sc-colour .sc-all-four:active { background: #dedede; }
+@media (hover: hover) { .sc .sc-colour .sc-all-four:hover:not(:active) { background: #efefef; border-color: rgb(0 0 0 / .4); } }
+.sc-uses { position: absolute; inset: 60px 20px auto; margin: 0; font: 500 14px/1.3 var(--font); pointer-events: none; }
+.sc-uses > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-top: 1px solid color-mix(in srgb, var(--sc-ink) 28%, transparent); }
+.sc-uses dt { display: flex; align-items: center; gap: 12px; }
+.sc-uses i { width: 22px; height: 22px; border-radius: 6px; box-shadow: 0 0 0 1.5px var(--sc-ink); }
+.sc-uses dd { margin: 0; font-family: var(--mono); }
+@media (min-width: 768px) {
+  .sc-colour { transition: flex-grow 560ms cubic-bezier(.65, 0, .35, 1), flex-basis 560ms cubic-bezier(.65, 0, .35, 1), min-height 560ms cubic-bezier(.65, 0, .35, 1); }
+  .sc-board[data-focus] .sc-colour:not(:has([aria-pressed="true"])) { flex: 0 0 4.8em; min-height: 4.8em; }
+  .sc-board[data-focus] .sc-colour:not(:has([aria-pressed="true"])) .sc-colour-half { padding-block: 10px; }
+  .sc .sc-board[data-focus] .sc-colour-name.sc-colour-name { min-height: 24px; }
+  .sc-uses, .sc-colour .sc-all-four { animation: sc-open 260ms 300ms ease-out both; }
+}
+@keyframes sc-open { from { opacity: 0; } }
+@container (height < 6.5em) {
+  .sc-colour-ratio, .sc .sc-copy-code svg { display: none; }
+  .sc .sc-colour-head { min-height: 0; margin-block: -2px 2px; }
+  .sc .sc-copy-code { min-height: 0; }
+  .sc-colour-foot { margin-bottom: 0; }
+  .sc .sc-copy-code { font-size: 18px; line-height: 24px; }
+}
+@container (height < 19em) { .sc-uses { inset-block-start: 40px; } .sc-uses > div { min-height: 32px; } }
+/* Hidden, not removed: taking it out and back would start its fade again. */
+@container (height < 16.4em) { .sc-uses { visibility: hidden; } }
+@container (width < 280px) { .sc .sc-colour .sc-all-four { inset: 10px 10px auto auto; padding: 0 12px 0 10px; gap: 6px; } .sc-uses { font-size: 13px; } .sc-uses dt { gap: 8px; } }
+html[data-reduced-motion="true"] :is(.sc-colour, .sc-uses, .sc-all-four) { transition: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.sc-colour, .sc-uses, .sc-all-four) { transition: none; animation: none; } }
+
+.sc-phone-ratio, .sc-phone-action, .sc-phone-code .sc-all-four { display: none; }
+@media (max-width: 767px) and (min-height: 480px) {
+  html:not([data-large-text]) .sc .sc-rows[data-focus] { display: grid; grid-template: auto minmax(0, 1fr) 64px / repeat(3, minmax(0, 1fr)); overflow: hidden; container-type: size; }
+  html:not([data-large-text]) .sc-rows[data-focus] {
+    .sc-phone-role { min-height: 0; }
+    .sc-phone-role:not([aria-pressed="true"]) { grid-row: 3; }
+    .sc-phone-role:not([aria-pressed="true"]) .sc-phone-halves, .sc-phone-code > svg { display: none; }
+    .sc-phone-code { width: 100%; }
+    .sc-phone-role[aria-pressed="true"] { grid-area: 1 / 1 / 3 / -1; flex-direction: column; }
+    .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 100px; font-size: 15px; box-shadow: none; }
+    .sc-phone-role[aria-pressed="true"] .sc-phone-code > :nth-child(2) { font-size: 26px; line-height: 30px; }
+    .sc-phone-ratio { display: block; font: inherit; font-size: 13px; }
+    .sc-phone-code .sc-all-four { display: inline-flex; position: absolute; right: 12px; top: 12px; min-height: 44px; }
+    .sc-phone-halves { min-height: 0; background: var(--sc-page); }
+    .sc-phone-half { align-items: center; min-height: 0; }
+    .sc-phone-message.sc-phone-message.sc-phone-message { flex-wrap: wrap; margin: 6px 16px; padding: 16px; gap: 12px; }
+    .sc-phone-message .sc-message-copy { flex: 1; }
+    .sc-phone-message.sc-phone-message .sc-message-copy b { font-size: 17px; line-height: 22px; }
+    .sc-phone-message.sc-phone-message .sc-message-copy > span { display: block; font-size: 14px; line-height: 20px; }
+    .sc-phone-action { display: block; flex: 1 0 100%; }
+    .sc-phone-action > .sc-sample-go { width: 100%; }
+    .sc-phone-action.sc-phone-action .sc-meter { display: block; margin: 2px 0 12px; }
+    .sc-phone-action.sc-phone-action .sc-quantity { display: flex; margin: 0; }
+    .sc-phone-action.sc-phone-action .sc-progress { display: grid; margin: 2px 0 0; }
+  }
+  @container (height < 340px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 88px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-message.sc-phone-message.sc-phone-message { padding: 10px 14px 12px; gap: 8px 12px; }
+  }
+  /* Shorter still, the two rows of colour give up height, so the message keeps everything it has. */
+  @container (height < 290px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 64px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-code .sc-phone-ratio { display: none; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-code .sc-all-four { top: 10px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role:not([aria-pressed="true"]) { align-self: end; height: 48px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] { margin-bottom: -16px; }
+  }
+  @container (height < 255px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-message.sc-phone-message.sc-phone-message { margin-block: 4px; padding-block: 6px 8px; gap: 6px 12px; }
+  }
+  @container (height < 235px) {
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-role[aria-pressed="true"] .sc-phone-code { height: 52px; gap: 0; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-code .sc-all-four { top: 4px; }
+    html:not([data-large-text]) .sc-rows[data-focus] .sc-phone-message.sc-phone-message .sc-message-copy > span { line-height: 18px; }
+  }
+}
+@media (forced-colors: active) { .sc-all-four { border: 1px solid ButtonText; } .sc-uses i { forced-color-adjust: none; } }

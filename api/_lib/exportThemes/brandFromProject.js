@@ -131,6 +131,8 @@ function fontFace(role, family, wantWeight, category) {
   const weights = role === 'display' ? [nearest(src.weights, wantWeight)] : pool;
   const face = { family: own ? family : (isKnownFamily(family) ? family : useFamily), weights, file: src.file, css: query(useFamily, weights) };
   if (standIn && face.family !== useFamily) face.standIn = true;
+  // a font we have never heard of is drawn, and named, as its stand-in: the page still says which font the person chose
+  else if (standIn && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,59}$/u.test(family)) face.asked = family;
   if (role === 'display') { face.logoWeight = weights[0]; face.headingWeight = weights[0]; }
   return face;
 }

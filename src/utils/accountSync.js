@@ -423,6 +423,10 @@ export function readLocal(storage, keys = ACCOUNT_KEY_NAMES) {
  * The first look at a key this device has never fingerprinted (a fresh meta,
  * or one migrated from the old clock) is NOT a change unless it carries a
  * value — "absent, and never seen" is not an edit.
+ *
+ * A key that is GONE is never an edit. Every feature that empties a value writes the empty value; a
+ * key only goes when a browser is cleared, by a sign-out, by Settings, by another tab or by the
+ * browser itself, and none of those is a change to the account.
  */
 export function detectLocalChanges(storage, meta, now = Date.now()) {
   const changed = []
@@ -431,6 +435,7 @@ export function detectLocalChanges(storage, meta, now = Date.now()) {
     try { raw = storage?.getItem(key) ?? null } catch { raw = null }
     const print = fingerprint(raw)
     const known = Object.hasOwn(meta.prints, key)
+    if (known && raw === null) continue
     if (known && meta.prints[key] === print) continue
     if (!known && print === '') { meta.prints[key] = print; continue }
     meta.prints[key] = print
@@ -519,13 +524,13 @@ export function reconcile({ uid, meta, local, remote, now = Date.now() }) {
       continue
     }
 
-    // mode === 'sync': the newer side of each key wins.
-    if (rs > ls) {
-      apply[key] = rAbsent ? null : r
+    // mode === 'sync': the newer side of each key wins, and a side with nothing never does.
+    if (l === undefined || (rs > ls && !rAbsent)) {
+      apply[key] = r
       stamps[key] = rs
     } else {
-      // Local is newer, or the account never had it: the account is behind.
-      stamps[key] = ls || now
+      // Local is newer, or the account has nothing there: the account is behind.
+      stamps[key] = rs > ls ? Math.max(now, rs + 1) : ls || now
       push = true
     }
   }
@@ -534,10 +539,10 @@ export function reconcile({ uid, meta, local, remote, now = Date.now() }) {
 }
 
 /**
- * The whole document for one sync doc, from what is stored locally now. Whole,
- * not a patch: a value and its stamp always travel together, so two devices
- * racing can never leave a document whose `_stamps` describe values it does
- * not hold. `_updatedAt` is kept for the old hook, which reads nothing else.
+ * The whole document for one sync doc, from what is stored locally now. A value
+ * and its stamp always travel together, so two devices racing can never leave a
+ * document whose `_stamps` describe values it does not hold. A key this browser
+ * does not hold is left out with its stamp, and the merge keeps the account's. `_updatedAt` is kept for the old hook, which reads nothing else.
  */
 export function buildDoc(docId, local, stamps) {
   const out = { _schema: 2, _stamps: {} }
@@ -545,7 +550,8 @@ export function buildDoc(docId, local, stamps) {
   for (const spec of ACCOUNT_KEYS) {
     if (spec.doc !== docId) continue
     const value = local[spec.key]
-    out[spec.key] = value === undefined ? null : value
+    if (value === undefined || value === null) continue
+    out[spec.key] = value
     const s = Number(stamps[spec.key]) || 0
     out._stamps[spec.key] = s
     if (s > newest) newest = s

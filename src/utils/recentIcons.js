@@ -32,9 +32,10 @@ export function addRecentIcon(icon, action = 'copy') {
 }
 
 // Wipe the recent-icons strip. One call, one confirm-free clear — the rail hides
-// itself the moment the list is empty. Safe if storage is disabled/full.
+// itself the moment the list is empty. An empty list, not a missing one, so the
+// clear reaches the account. Safe if storage is disabled/full.
 export function clearRecentIcons() {
-  try { localStorage.removeItem(KEY) } catch { /* ignore quota/access errors */ }
+  try { localStorage.setItem(KEY, '[]') } catch { /* ignore quota/access errors */ }
 }
 
 // The one built-in set drawn as solid shapes (Simple Icons); the others are

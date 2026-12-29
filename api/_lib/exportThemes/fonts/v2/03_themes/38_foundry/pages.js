@@ -1295,15 +1295,17 @@ const misuseNew = page((P, B, a4, ctx, theme) => {
     if (f.kind === 'two') inner = lock(K.ink, K.ink, [0, 1]);
     if (f.kind === 'moved') inner = lock(K.ink, K.ink, [2]);
     if (f.kind === 'stretch') wrap = 'transform:scaleX(1.55)';
+    if (f.kind === 'tilt') wrap = 'transform:rotate(-12deg)';
+    if (f.kind === 'shadow') wrap = `filter:drop-shadow(5px 6px 3px ${sheet(theme, 'Paper 500')})`;
     if (f.kind === 'tint') inner = lock(PINK, PINK, [0]);
     if (f.kind === 'hide') { const faint = ensureContrast(K.line, theme.ground, 3); inner = lock(faint, faint, [0]); }  // faint, but still 3:1: a demo of a weak ground is not allowed to be unreadable
     if (f.kind === 'serif') inner = `<span style="display:inline-flex;align-items:center;gap:13px">${mk(48, K.ink, K.ink, 'ms')}<span style="font:italic 400 30px Georgia,serif;color:${K.ink};text-wrap:balance">${esc(theme.brand.name)}</span></span>`;
     s += rect(P, { x, y, w: tw, h: th, bd: K.line, r: 12 });
     // a long name is scaled into its tile here too, for a view that runs no script
-    const wide = theme.source && f.kind !== 'serif' ? (61 + measure(theme.brand.name, faceFor(theme, 'display', theme.type.displayWeight), 30, theme.type.track(30))) * (wrap ? 1.55 : 1) : 0;
+    const wide = theme.source && f.kind !== 'serif' ? (61 + measure(theme.brand.name, faceFor(theme, 'display', theme.type.displayWeight), 30, theme.type.track(30))) * (f.kind === 'stretch' ? 1.55 : 1) : 0;
     const set = f.kind === 'serif' && theme.source ? 61 + 16 * Math.max(...theme.brand.name.split(/\s+/).map((w) => w.length)) : 0;   // the serif example wraps at its spaces, so only its longest word can be too wide
     if (set > tw - 48) wrap = `transform:scale(${((tw - 48) / set).toFixed(3)})`;
-    if (wide > tw - 48) wrap = `transform:scale(${((tw - 48) / wide).toFixed(3)})${wrap ? ' scaleX(1.55)' : ''}`;
+    if (wide > tw - 48) wrap = `transform:scale(${((tw - 48) / wide).toFixed(3)})${wrap.startsWith('transform:') ? wrap.replace('transform:', ' ') : wrap && `;${wrap}`}`;
     s += rect(P, { id: 'all.logo', shared: true, kind: 'logo', x, y, w: tw, h: th, st: 'display:flex;align-items:center;justify-content:center;', html: `<span data-rule-demo="dont" data-fit="${tw - 48}" style="display:block;${wrap}">${inner}</span>` });
     s += t(P, { id: 'text', x, y: y + th + 8, w: tw, size: 12, c: 'ink', ...(f.kind === 'tint' ? { html: rule(theme, 'markTint') } : { h: f.cap }) });
   });

@@ -44,7 +44,13 @@ export function signOutMark(storage = globalThis.localStorage) {
   try { return storage?.getItem(SIGNED_OUT_KEY) ?? null } catch { return null }
 }
 
-function leaveMark(storage) {
+/** True once someone has signed out here since `mark` was read. A mark that is gone was cleared, not left. */
+export function signedOutSince(mark, storage = globalThis.localStorage) {
+  const now = signOutMark(storage)
+  return now !== null && now !== mark
+}
+
+export function leaveMark(storage) {
   try { storage?.setItem(SIGNED_OUT_KEY, Math.random().toString(36).slice(2)) } catch { /* storage blocked */ }
 }
 

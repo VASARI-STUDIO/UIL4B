@@ -152,7 +152,7 @@ export const who = page((P0, g, ctx, th) => {
   const lead = sv(th, 'Marlow Studio is a small design and print studio in North Hobart. It makes labels, cards and packaging for local businesses, and the doors are open from 09:00 to 17:00.', sentences(th.brand.description || '', 190));
   const aud = br ? th.brand.audience : th.brand.audience;
   const ver = (String(th.brand.version || '').match(/\d+(?:\.\d+)?/) || ['1.0'])[0];
-  const facts = br ? [['Colours', String(pal(th).all.length)], ['Typefaces', String(th.faceInfo.length)], ['Pages', String(pl.PRO.length)], ['Version', ver]] : FACTS;
+  const facts = br ? [['Colours', String(pal(th).all.length)], ['Typefaces', String(new Set(th.faceInfo.map((f) => f.family)).size)], ['Pages', String(pl.PRO.length)], ['Version', ver]] : FACTS;
   if (a4) return whoA4(P, g, th, { lead, aud, facts });
   const fw = 360, fh = Math.round(fw * 1.25), fx = g.right - fw, fy = 64, lw = 684;
   const hw = a4 ? fx - m - 40 : fx - m - 56, hl = est(title(th, 'who'), hw), hy = 56 + hl * 52;

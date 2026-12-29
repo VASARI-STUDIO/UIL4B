@@ -44,3 +44,30 @@ test('a tab that is still signed in shows its projects a moment later', async ({
   await page.evaluate(() => localStorage.setItem('vs-signed-out', 'elsewhere'))
   await expect(page.getByRole('link', { name: 'Harbour' }).first()).toBeVisible({ timeout: 15000 })
 })
+
+const PROMPTS = [{ id: 'mine', title: 'Harbour prompt', text: 'Harbour at dusk', category: 'Images' }]
+const synced = { 'users/test-uid-free/sync/data': { 'vs-prompts': PROMPTS, _stamps: { 'vs-prompts': 5 } } }
+
+for (const late of [300, 900]) {
+  test(`signing out in one tab, and ${late} ms later in the other, keeps the account's prompts`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const [first, second] = [await ctx.newPage(), await ctx.newPage()]
+    watch(first, 'someone with two tabs open')
+    for (const page of [first, second]) {
+      await signIn(page, { plan: 'free', docs: synced })
+      await go(page, '/projects')
+    }
+    const prompts = (page) => page.evaluate(() => localStorage.getItem('vs-prompts') || '')
+    await expect.poll(() => prompts(second)).toContain('Harbour prompt')
+    await second.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+    await first.waitForTimeout(late)
+    await first.evaluate(() => window.__UIL4B_TEST_AUTH__.signOutNow())
+    await first.waitForTimeout(1500)
+    expect(await prompts(first)).not.toContain('Harbour prompt')
+    await first.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
+    await expect.poll(() => prompts(first)).toContain('Harbour prompt')
+    await first.waitForTimeout(3000)
+    expect(JSON.stringify(await first.evaluate(() => window.__UIL4B_TEST_STORE__.get('users/test-uid-free/sync/data')))).toContain('Harbour prompt')
+    await ctx.close()
+  })
+}
