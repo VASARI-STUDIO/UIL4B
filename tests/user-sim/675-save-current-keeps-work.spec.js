@@ -1,4 +1,4 @@
-// "Save current" on a project page, and "Overwrite with current design" in its menu.
+// "Save current" on a project page, and the same row in its menu.
 //
 // Both write the working design over a saved project, and the page does not show
 // that design. So an empty one must change nothing, a part it does not hold must
@@ -76,12 +76,12 @@ test.describe('with nothing on the board', () => {
     })
   }
 
-  test('Overwrite with current design changes nothing', async ({ page }) => {
-    watch(page, 'a designer pressing Overwrite in the menu')
+  test('Save current in the menu changes nothing', async ({ page }) => {
+    watch(page, 'a designer pressing Save current in the menu')
     await start(page)
     await go(page, '/projects/p1')
     await page.getByRole('button', { name: 'Actions for Harbour' }).click()
-    await page.getByRole('menuitem', { name: 'Overwrite with current design' }).click()
+    await page.getByRole('menuitem', { name: 'Save current' }).click()
     await answered(page)
     expect(await saved(page)).toEqual(WAS)
     await expect(toast(page, 'so “Harbour” is still as you saved it')).toBeVisible()

@@ -23,7 +23,7 @@
 .tool-art>.ta-grid{display:grid;grid-template:repeat(2,1fr)/repeat(4,1fr);padding:7cqh 5cqw}
 .ta-grid i{display:grid;place-items:center}
 .tool-art.tool-art .ta-grid svg{width:min(23cqh,24px);height:min(23cqh,24px)}
-.ta-grid [data-on]{place-self:center;width:min(40cqh,40px);height:min(40cqh,40px);border-radius:10px;box-shadow:0 0 0 1.75px var(--t0)}
+.ta-grid [data-on]{place-self:center;width:min(40cqh,40px);height:min(40cqh,40px);border-radius:10px;background:color-mix(in srgb,var(--t0) 13%,transparent)}
 .ta-emoji i{font-size:min(26cqh,25px)!important;line-height:1!important}
 .tool-art>.ta-scale{display:flex;flex-direction:column;justify-content:center;padding-inline:8cqw;background:color-mix(in srgb,var(--t0) 5%,transparent)}
 .ta-scale>span{display:flex;align-items:baseline;gap:10px}

@@ -15,7 +15,9 @@ export default function useTextScale() {
     document.body.append(letter)
     const watcher = new ResizeObserver(() => {
       const big = letter.offsetHeight / 100
-      root.toggleAttribute('data-big', big >= 1.3)
+      // A larger default font size in the browser moves rem sizes by itself, so it counts for the layout and not for --big.
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
+      root.toggleAttribute('data-big', big * rem >= 1.3)
       if (big > 1.05) root.style.setProperty('--big', big.toFixed(2))
       else root.style.removeProperty('--big')
     })
