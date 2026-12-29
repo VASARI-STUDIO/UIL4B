@@ -212,6 +212,7 @@ function DockNearest({ hex, isPro, planKnown, copied, onCopy }) {
   const list = settled ? [...NEAREST_SYSTEMS].sort((a, b) => (matches[a.id]?.dE ?? Infinity) - (matches[b.id]?.dE ?? Infinity)) : NEAREST_SYSTEMS
   return (
     <div className="pal-near" role="group" aria-label={`Nearest named colours for ${hex}`}>
+      <p className="sr-only" role="status">{failed.map((s) => `Couldn’t load ${s.label}.`).join(' ')}</p>
       {list.map((s) => {
         const name = s.label.replace(/ v4$/, '')
         const m = matches[s.id]
