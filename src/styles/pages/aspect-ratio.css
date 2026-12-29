@@ -469,14 +469,15 @@
 .arc-page .rc-figure-input {
   width: calc(var(--rc-n, 4) * 1ch + 2px);
   min-width: 2ch;
-  height: 42px;
+  height: 2.625rem;
   padding: 0;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--tl-ink);
   font-family: var(--font);
-  font-size: 26px;
+  /* !important: global.css holds every phone field at 16px !important; these are the page's headline figures. */
+  font-size: 1.625rem !important;
   font-weight: 600;
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
@@ -505,6 +506,6 @@
   .arc-page .rc-result-dims--type .rc-result-shape { display: none; }
   .arc-page .rc-result-dims--type .rc-result-ratio { margin-left: auto; }
   .arc-page .rc-figure-box { padding: 0 4px; }
-  .arc-page .rc-figure-input { font-size: 21px; }
+  .arc-page .rc-figure-box .rc-figure-input { font-size: 1.3125rem !important; }
 }
 

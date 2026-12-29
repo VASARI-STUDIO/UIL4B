@@ -566,7 +566,8 @@ export default function RatioCalculator({ onCopy }) {
   }
   // Typing a figure makes it the known side; in width × height it sets that side alone.
   const typeFigure = (axis, value) => {
-    const text = value.replace(/\D/g, '')
+    // Whole pixels: anything after a decimal point is dropped, never run into the number (12.5 is 12, not 125).
+    const text = value.replace(/[,\s]/g, '').split('.')[0].replace(/\D/g, '')
     setDraft({ axis, text })
     if (side !== 'both') { setSide(axis); setKnown(text) } else if (axis === 'width') { setRw(text); setKnown(text) } else setRh(text)
   }

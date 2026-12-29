@@ -65,6 +65,10 @@ test.describe('390, typing the size where it is read', () => {
     await height(page).tap()
     await height(page).fill('2160')
     await expect(width(page)).toHaveValue('3840')
+    // A decimal keeps its whole pixels, and the figures stay large: global.css would hold them at 16px.
+    await width(page).fill('12.5')
+    await expect(width(page)).toHaveValue('12')
+    expect(await width(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24)
     for (const name of ['Copy width', 'Copy height']) {
       const b = await page.getByRole('button', { name }).boundingBox()
       expect(Math.min(b.width, b.height), name).toBeGreaterThanOrEqual(44)
