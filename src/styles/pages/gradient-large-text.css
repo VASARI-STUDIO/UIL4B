@@ -1,6 +1,6 @@
-/* Large phone text, upright and on its side: every row in the panel and the sheets wraps instead of
+/* Large text, on a phone, a tablet or a computer: every row in the panel and the sheets wraps instead of
    printing over the next. Loaded last. Only spacing and wrapping change; the phone sets the type size. */
-@media (max-width: 767px), (min-width: 768px) and (max-height: 480px) {
+@media all {
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keeprow { flex-wrap: wrap; gap: 6px; padding-block: 8px; }
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keep-words { flex: 1 0 100%; line-height: 1.3; }
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keep-words br { display: none; }
@@ -30,8 +30,12 @@
   html[data-large-text] .gpv .ps--phone .ps-dock .gpv-copy > svg { display: none; }
   html[data-large-text] .gpv .ps--phone .ps-dock :is(.gpv-copy, .ps-pick) { padding-inline: 10px; }
   html[data-large-text] .gpv .ps--phone .ps-dock .ps-tog { padding-inline: 0; }
+  /* A point's place breaks between its halves only. */
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-stop-select .grd-st-at > span { white-space: nowrap; }
 }
 @media (max-width: 767px) {
+  /* The pinned heading covers the full width of the rows that pass under it. */
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-stops-sec > .grd-sech { margin-inline: -8px; padding: 0 48px 0 8px; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-chips, .grd-shades .grd-chips) { justify-content: start; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-ang .grd-angle-num { width: 104px; height: 48px; }
   html[data-large-text] .gpv .ps--phone .ps-dock { gap: 6px; padding-inline: 8px; }
@@ -42,25 +46,24 @@
 }
 
 /* The narrowest phones: a colour code and its place take a line each. */
-@media (max-width: 379px), (min-width: 768px) and (max-height: 480px) {
+@media (max-width: 379px), (min-width: 768px) {
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st-pos { order: 8; margin-left: 52px; }
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st-pos .grd-num { text-align: left; }
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st:has(.grd-st-pos) .grd-st-hex { flex: 1 0 calc(100% - 112px); }
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st:has(.grd-st-pos) .grd-stop-select { flex: 1 0 40%; padding-left: 0; }
 }
 
-/* A phone on its side. */
-@media (min-width: 768px) and (max-height: 480px) {
+/* The side panel: a phone on its side, a tablet or a computer. */
+@media (min-width: 768px) {
   /* One line: the arrow, Random and Preview keep their pictures or words only, all inside their buttons. */
   html[data-large-text] .grd .grd-bar .tl-btn { width: auto; padding: 0 10px; line-height: 1; white-space: nowrap; }
-  html[data-large-text] .grd .grd-bar :is(.grd-bar-back, .grd-random) .tl-btn-label, html[data-large-text] .grd .grd-bar .grd-bar-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  html[data-large-text] .grd .grd-bar :is(.grd-bar-back .tl-btn, .grd-random, .grd-bar-tune) { width: 44px; padding: 0; justify-content: center; }
+  html[data-large-text] .grd .grd-bar :is(.grd-bar-back, .grd-random) .tl-btn-label, html[data-large-text] .grd .grd-bar :is(.grd-bar-rest, .grd-bar-long, .grd-bar-short) { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-large-text] .grd .grd-bar :is(.grd-bar-back .tl-btn, .tl-btn.grd-random, .tl-btn.grd-bar-tune, .tl-btn.grd-bar-more) { flex: none; width: 44px; padding: 0; justify-content: center; }
   html[data-large-text] .grd .grd-bar .tl-btn:is(.grd-bar-presets, .grd-bar-save) { width: auto; padding: 0 8px; }
   html[data-large-text] .grd .grd-bar .tl-btn:is(.grd-bar-preview, .grd-bar-copy) { width: auto; margin-left: 6px; padding: 0 12px; }
   html[data-large-text] .grd .grd-bar-history { gap: 0; }
-
-  /* Preview: the cue stands beside the scene, never on its words. */
-  .gpv .ps--phone .tp-more-anchor .tp-more { right: 12px; left: auto; transform: none; }
+  html[data-large-text] .grd .grd-bar .tl-btn[title="Flip the stops"] { width: auto; padding: 0 8px; }
+  html[data-large-text] .grd .grd-bar-name { line-height: 1.2; }
 
   /* The picture's points. */
   html[data-large-text] .grd .grd-points { gap: 4px; }
@@ -104,14 +107,33 @@
   /* What opens inside it. */
   html[data-large-text] .grd .grd-side .grd-dh { height: auto; min-height: 44px; padding: 4px 8px 4px 16px; }
   html[data-large-text] .grd .grd-side .grd-dh h2 { line-height: 1.2; }
+  html[data-large-text] .grd .grd-side .grd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html[data-large-text] .grd .grd-side .grd-top1 { grid-template-columns: 1fr; gap: 12px; }
   html[data-large-text] .grd .grd-side .grd-fill-tile { align-self: start; }
-  html[data-large-text] .grd .grd-side .grd-fill-name { overflow: visible; white-space: normal; line-height: 1.3; overflow-wrap: anywhere; }
+  html[data-large-text] .grd .grd-side .grd-fill-name { overflow: visible; white-space: normal; line-height: 1.3; }
   html[data-large-text] .grd .grd-side :is(.grd-gh, .grd-str, .grd-gen-k, .grd-shuf-k, .grd-gen-help, .grd-pk h3) { line-height: 1.3; }
   html[data-large-text] .grd .grd-side .grd-vals { flex-wrap: wrap; }
   html[data-large-text] .grd .grd-side .grd-vals .grd-val { flex: 1 0 100%; }
   html[data-large-text] .grd .grd-side .grd-vals .grd-nota { width: 140px; }
   html[data-large-text] .grd .grd-menu-pop .grd-menu-item { height: auto; line-height: 1.3; }
+  html[data-large-text] .grd .grd-menu-item > svg { flex: none; }
+
+  /* Presets: what each is for reads whole. */
+  html[data-large-text] .grd .grd-ps .grd-ps-tile small { overflow: visible; white-space: normal; }
+
+  /* Preview: the scene is a picture of a page, so its headline keeps close to its drawn size. */
+  html[data-large-text] .gpv .gp-hero:not(.is-phone) h1 { font-size: 32px; }
+  html[data-large-text] .gpv .gp-hero:not(.is-phone) p { font-size: 12px; }
+  html[data-large-text] .gpv .gp-hero:not(.is-phone) .gp-btn { font-size: 11px; }
+  /* The check's result stands beside the headline it is about, never on it. */
+  html[data-large-text] .gpv .gpv-tag { inset: auto 8px 8px auto !important; width: 43%; max-width: 43%; box-sizing: border-box; }
+  html[data-large-text] .gpv .gpv-fixes { flex-wrap: wrap; }
+  html[data-large-text] .gpv .ps:not(.ps--phone):has(.gpv-tag) .tp-more { visibility: hidden; }
+  html[data-large-text] .gpv .ps-foot .ps-label { display: none; }
+  html[data-large-text] .gpv .gpv-method { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-large-text] .gpv .ps-foot .ps-flag { white-space: normal; line-height: 1.3; }
+  html[data-large-text] .gpv .ps--tabs .ps-bar { flex-wrap: wrap; gap: 8px; }
+  html[data-large-text] .gpv .ps-list .ps-tab { height: auto; }
 }
 
 /* A small phone on its side: the page is held still under an open sheet, so the tool takes just the height that
@@ -125,4 +147,24 @@
 @media (max-width: 599px) and (max-height: 479px) {
   html[data-large-text] .gpv .ps--phone .ps-dock { position: relative; }
   html[data-large-text] .gpv .ps--phone .ps-dock .ps-tog { position: absolute; left: 8px; bottom: 100%; height: 44px; }
+}
+
+/* The narrowest tablets: the toolbar gives up its spare room so its last button stays whole. */
+@media (min-width: 768px) and (max-width: 899px) {
+  html[data-large-text] .grd .grd-bar { gap: 0; padding-inline: 8px 12px; }
+  html[data-large-text] .grd .grd-bar .tl-btn:is(.grd-bar-preview, .grd-bar-copy) { margin-left: 4px; padding: 0 10px; }
+}
+
+/* An upright tablet keeps the panel under the picture, taller, and each half scrolls. */
+@media (min-width: 768px) and (max-width: 1099px) and (min-height: 900px) {
+  html[data-large-text] .grd.tl .tl-body > .tl-grid:has(.grd-side) { grid-template-rows: minmax(0, 1fr) 62%; }
+  html[data-large-text] .grd .grd-side .grd-fgw .grd-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-large-text] .grd .grd-side .grd-stops-sec .grd-ct { display: none; }
+}
+
+html[data-large-text] .gp-hero.is-wide .gp-hc { padding-top: 16px; }
+
+/* Preview on a phone held sideways: the cue keeps to the end of the scene, clear of its words. */
+@media (min-width: 540px) and (max-height: 499px) {
+  .gpv .ps--phone .tp-more-anchor .tp-more { right: 12px; left: auto; transform: none; }
 }

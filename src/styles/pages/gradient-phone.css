@@ -22,7 +22,7 @@
   .grd .grd-pbtn > span { font-size: 15px; }
   .grd .grd-pbar-duo .grd-random > :first-child { display: none; }
   .grd .grd-pbtn--sq { width: 44px; padding: 0; }
-  .grd .grd-pbar-tune { position: relative; width: 40px; }
+  .grd .grd-pbar-tune { position: relative; width: 44px; }
   .grd .grd-pbar-tune[aria-expanded="true"] { background: var(--row); }
   .grd .grd-pbar-tune::before { content: ""; position: absolute; left: 0; top: 14px; height: 16px; border-left: 1px solid var(--grd-line); }
   .grd .grd-pbtn[aria-disabled] { color: var(--t62); opacity: .6; }
@@ -243,9 +243,13 @@
   .grd .grd-modes { gap: 0; }
   .grd .grd-m { padding-inline: 7px; }
   .grd .grd-m-deg { display: none; }
+  /* A point's place takes two short lines. */
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; font-size: 14px; line-height: 1.2; }
   /* Room for the stop's name, and for More options beside its title. */
   .grd.tl .grd-sheet-in .grd-st { gap: 7px; }
   .grd .grd-sheet-t { font-size: 16px; }
+  /* A whole colour code beside its format. */
+  .grd.tl .grd-sheet-in .grd-vals input.grd-val { padding: 0 6px; min-width: 84px; }
 }
 
 @media (max-width: 767px) {

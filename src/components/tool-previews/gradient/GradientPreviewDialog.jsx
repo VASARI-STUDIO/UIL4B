@@ -19,7 +19,7 @@ import '../../../styles/tool-previews/gradient-preview-dialog.css'
 
 const NAV = { desktop: 76, phone: 60, short: 44 }
 const HERO_MIN = 190 // a stage shorter than this cannot hold the hero, so it draws full height and scrolls
-const SIDEWAYS = 500 // a phone's stage wider than this is on its side: too short for the hero, so it scrolls there too
+const SIDEWAYS = 500 // a phone's stage wider than this is on its side: scenes take its whole width, and scroll
 const HERO_SHORT = 560 // below this the phone hero drops its second line, so the text keeps clear of the gradient's end
 const NOTE = 'Sample content is UI L4B’s own. Every number is worked out from your gradient.'
 
@@ -48,19 +48,24 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
   const copiedTimer = useRef(0)
   const host = useRef(null)
 
-  // On a phone the hero is as tall as its stage, so the whole gradient shows at once.
+  // On a phone the hero is as tall as its stage, so the whole gradient shows at once. On its side it is as wide too.
   const [stageH, setStageH] = useState(0)
+  const [side, setSide] = useState(0)
   useLayoutEffect(() => {
-    const stage = phone && hero ? host.current?.querySelector('.tp-stage') : null
+    const stage = phone ? host.current?.querySelector('.tp-stage') : null
     if (!stage) return undefined
-    const measure = () => setStageH(stage.clientWidth > SIDEWAYS ? 0 : stage.clientHeight / Math.min(1, stage.clientWidth / 390))
+    const measure = () => {
+      const wide = stage.clientWidth > SIDEWAYS
+      setSide(wide ? stage.clientWidth : 0)
+      setStageH(wide ? stage.clientHeight : stage.clientHeight / Math.min(1, stage.clientWidth / 390))
+    }
     measure()
     const ro = new ResizeObserver(measure)
     ro.observe(stage)
     return () => ro.disconnect()
-  }, [phone, hero])
+  }, [phone])
   // In the scene's own pixels: a phone narrower than 390 draws it smaller.
-  const heroH = stageH >= HERO_MIN ? Math.min(700, Math.floor(stageH)) : 700
+  const heroH = side ? Math.max(100, Math.floor(stageH)) : stageH >= HERO_MIN ? Math.min(700, Math.floor(stageH)) : 700
   const short = phone && heroH < HERO_SHORT
 
   const onBlock = useCallback((next) => {
@@ -147,9 +152,9 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
 
   const Scene = { hero: HeroScene, social: SocialScene, icon: IconScene, spec: SpecScene }[scene.id]
   const sceneNode = hero
-    ? <HeroScene g={g} phone={phone} short={short} top={top} scrim={scrim} onBlock={onBlock} />
-    : <Scene g={g} theme={theme} phone={phone} name={name} />
-  const viewport = phone && scene.id !== 'social' ? { width: 390, height: hero ? heroH : 700 } : { width: scene.width, height: scene.height }
+    ? <HeroScene g={g} phone={phone} short={short} wide={side > 0} top={top} scrim={scrim} onBlock={onBlock} />
+    : <Scene g={g} theme={theme} phone={phone} wide={side > 0} name={name} />
+  const viewport = phone && scene.id !== 'social' ? { width: side || 390, height: hero || side ? heroH : 700 } : { width: scene.width, height: scene.height }
 
   const showFixes = hero && check && result && (failing || moved || scrimOn)
   const below = ring ? ring.top + ring.height + 24 + 160 < ring.paneH : true
@@ -182,7 +187,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
       <i className="gpv-ring" style={{ left: ring.left, top: ring.top, width: ring.width, height: ring.height }} />
       {phone ? (result && <p className="sr-only" role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>) : (
       <div className="gpv-tag" style={{ left: Math.max(8, Math.min(ring.left, ring.paneW - 8 - 320)), ...(below ? { top: ring.top + ring.height + 24 } : { bottom: 12 }) }}>
-        {result && <p role="status">{checkMessage(result, g.type)}{checkMethod(result)}</p>}
+        {result && <p role="status">{checkMessage(result, g.type)}<span className="gpv-method">{checkMethod(result)}</span></p>}
         {showFixes && <div className="gpv-fixes">{fixes}</div>}
       </div>
       )}

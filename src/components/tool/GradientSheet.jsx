@@ -13,7 +13,7 @@ function capFor(kind) {
   const h = window.innerHeight
   // A small phone on its side: the bars take 120, and a strip of the picture stays.
   if (h < 480) return Math.max(160, h - 168)
-  const least = h < 500 ? 84 : h < 640 ? ({ pick: 168, stops: 108 }[kind] || 116) : kind === 'shape' && large() ? 116 : LEAST[kind] || 148
+  const least = kind === 'random' && large() ? 68 : h < 500 ? 84 : h < 640 ? ({ pick: 168, stops: 108 }[kind] || 116) : kind === 'shape' && large() ? 116 : LEAST[kind] || 148
   // The picker hides the colour bar, so it may stand that much taller.
   return Math.max(160, h - (kind === 'pick' ? 172 : 160) - least)
 }
@@ -47,12 +47,14 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
     }
     const run = () => {
       was.current.inner = Math.max(box.offsetHeight, box.scrollHeight)
-      const head = (title ? 52 : 0) + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
+      // With large text, More options takes a row of its own under the title.
+      const more = large() ? sheet.querySelector('.grd-sheet-more')?.offsetHeight || 0 : 0
+      const head = (title ? 52 : 0) + more + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
       const cap = capFor(kind)
       let next = head + box.offsetHeight
       if (next > cap) {
         const top = box.getBoundingClientRect().top
-        const rows = [...box.querySelectorAll(large() ? `${ROWS}, .grd-nf` : ROWS)].map((row) => row.getBoundingClientRect()).filter((r) => r.height)
+        const rows = [...box.querySelectorAll(large() ? `${ROWS}, .grd-nf, .grd-gen-row button` : ROWS)].map((row) => row.getBoundingClientRect()).filter((r) => r.height)
         const fit = Math.max(0, ...rows.map((r) => r.bottom - top).filter((bottom) => head + bottom <= cap))
         // A little air under the last row, but never the top edge of the next one.
         const after = Math.min(...rows.map((r) => r.top - top).filter((start) => start >= fit - 1), fit + 8)

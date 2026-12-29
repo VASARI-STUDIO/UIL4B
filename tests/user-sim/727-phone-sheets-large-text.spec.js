@@ -268,13 +268,13 @@ for (const [width, height] of SIZES) {
   })
 }
 
-for (const [width, height] of [[780, 360], [844, 390]]) {
-  test.describe(`${width}x${height}, a phone on its side with text at double size`, () => {
+for (const [width, height] of [[780, 360], [844, 390], [768, 1024], [1024, 768], [1366, 600]]) {
+  test.describe(`${width}x${height}, the side panel with text at double size`, () => {
     test.use({ viewport: { width, height } })
 
     // BREAK: give a toolbar button a set width, or a side panel row a set height.
     test('Gradient: the toolbar and the side panel read whole', async ({ page }) => {
-      watch(page, 'someone with large phone text holding the phone sideways')
+      watch(page, 'someone with large text on a wider screen')
       await go(page, '/create/gradient')
       await expect(page.locator('.grd-side')).toBeVisible()
       await doubleText(page)
@@ -284,9 +284,63 @@ for (const [width, height] of [[780, 360], [844, 390]]) {
       await expect.poll(() => cutValues(page.locator('.grd-side input:not([type=checkbox])'))).toEqual([])
       const copy = await page.locator('.grd-bar-copy').boundingBox()
       expect(copy.x + copy.width).toBeLessThanOrEqual(width)
+      expect(await page.locator('.grd-points span').first().evaluate((el) => {
+        const word = document.createRange()
+        word.selectNodeContents(el)
+        const a = word.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect()
+        return Math.round(Math.abs((a.left + a.right - b.left - b.right) / 2))
+      }), 'a number sits in the middle of its colour').toBeLessThanOrEqual(2)
+    })
+
+    // BREAK: keep a name in the Fill style or Presets panel on one line, or let it break inside a word.
+    test('Gradient: the fills, the presets and Random settings read whole', async ({ page }) => {
+      watch(page, 'someone with large text choosing a look')
+      await go(page, '/create/gradient')
+      const cut = (all) => all.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))
+      await page.locator('.grd-fill-trigger').first().click()
+      await expect(page.locator('.grd-drill .grd-fill-name').first()).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => cut(page.locator('.grd-drill .grd-fill-name'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-drill'))).toEqual([])
+      await page.getByRole('button', { name: 'Presets', exact: true }).first().click()
+      await expect(page.locator('.grd-ps-tile').first()).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => cut(page.locator('.grd-ps-name, .grd-ps-tile small'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-ps'))).toEqual([])
+      await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.locator('.grd-rs')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => faults(page.locator('.grd-rs'))).toEqual([])
     })
   })
 }
+
+test.describe('the narrowest phone, at the usual text size', () => {
+  test.use({ viewport: { width: 320, height: 600 } })
+
+  // BREAK: keep a point's place on one line at 320.
+  test('Gradient: every point says where it is, whole', async ({ page }) => {
+    watch(page, 'someone on a small phone reading where the points are')
+    await go(page, '/create/gradient')
+    await page.locator('.grd-m').first().click()
+    await expect(page.locator('.grd-sheet .grd-st-at').first()).toBeVisible()
+    expect(await page.locator('.grd-sheet .grd-st-at').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))).toEqual([])
+    const arrow = await page.getByRole('button', { name: 'Random settings', exact: true }).boundingBox()
+    expect(arrow.width).toBeGreaterThanOrEqual(43.9)
+  })
+})
+
+test.describe('Preview on a phone on its side', () => {
+  test.use({ viewport: { width: 844, height: 390 } })
+
+  // BREAK: draw the sideways scenes at a phone's upright width.
+  test('Gradient: each scene that is drawn for a phone fills the width', async ({ page }) => {
+    watch(page, 'someone holding a phone sideways and looking at the preview')
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: /^Preview/ }).first().click()
+    await expect.poll(async () => (await page.locator('.gp-hero').boundingBox())?.width ?? 0).toBeGreaterThan(780)
+  })
+})
 
 test.describe('a small phone on its side', () => {
   test.use({ viewport: { width: 640, height: 360 } })

@@ -322,7 +322,9 @@
   .grd.tl .tl-main .grd-stage .grd-fx > .grd-fx-cap { inset: 12px auto auto 12px; max-width: calc(100% - 24px); }
 }
 
-.grd .grd-code-note { flex: none; margin: 4px 0 6px; font-size: 13px; line-height: 18px; color: var(--t86); }
+.grd .grd-code-note { flex: none; margin: 4px 0 6px; font-size: 13px; line-height: 1.385; color: var(--t86); }
+/* A point's place breaks between its two halves, never inside one. */
+.grd .grd-st-at > span { white-space: nowrap; }
 /* The noise tile is one long address. It shows as one line and is still copied whole. */
 .grd .grd-code-url { display: inline-block; text-indent: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 

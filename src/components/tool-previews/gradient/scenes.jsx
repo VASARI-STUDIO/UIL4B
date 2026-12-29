@@ -31,7 +31,7 @@ const Icon = ({ g, size, font }) => (
  * block sits ({ width, height, left, top, block: {left, top, width, height} } in scene px) so the
  * host can run the text check; the invisible `data-check-box` marks where the ring goes.
  */
-export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
+export function HeroScene({ g, phone, short = false, wide = false, top, scrim, onBlock }) {
   const root = useRef(null)
   const text = useRef(null)
   useLayoutEffect(() => {
@@ -55,7 +55,7 @@ export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
     return () => ro.disconnect()
   }, [onBlock, top, phone, scrim])
   return (
-    <div ref={root} className={phone ? `gp-hero is-phone${short ? ' is-short' : ''}` : 'gp-hero'} style={{ background: g.paint, backgroundBlendMode: g.blend }} role="img" aria-label="UI L4B home hero on your gradient">
+    <div ref={root} className={phone ? `gp-hero is-phone${short ? ' is-short' : ''}${wide ? ' is-wide' : ''}` : 'gp-hero'} style={{ background: g.paint, backgroundBlendMode: g.blend }} role="img" aria-label="UI L4B home hero on your gradient">
       <nav>
         <b>UI L4B</b>
         {phone ? <span className="gp-burger" /> : (
@@ -124,12 +124,12 @@ export function IconScene({ g, theme, phone }) {
   )
 }
 
-export function SpecScene({ g, theme, name, phone }) {
+export function SpecScene({ g, theme, name, phone, wide }) {
   const strip = specStrip(g.stops, g.oklch)
   const hexes = specHexes(g.stops)
   const note = specSampledNote(g.stops)
   return (
-    <div className={phone ? 'gp-spec is-phone' : 'gp-spec'} style={themeVars(theme)} role="img" aria-label={`${name} spec card`}>
+    <div className={`gp-spec${phone ? ' is-phone' : ''}${wide ? ' is-wide' : ''}`} style={themeVars(theme)} role="img" aria-label={`${name} spec card`}>
       <div className="gp-bar" style={{ background: g.paint, backgroundBlendMode: g.blend }} />
       <div>
         <h3>{name}</h3>
