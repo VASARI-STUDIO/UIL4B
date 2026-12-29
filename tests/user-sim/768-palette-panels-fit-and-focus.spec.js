@@ -78,10 +78,11 @@ for (const width of [320, 360]) {
         await openEdit(page)
         await expect.poll(() => page.evaluate((large) => {
           const box = (s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return r?.height ? r : null }
-          const [panel, title, mark, pic] = ['.pal-dock.one', '.pal-dock.one h2', '.pal-mk', '.pal-pic'].map(box)
+          const [panel, title, mark, pic, board] = ['.pal-dock.one', '.pal-dock.one h2', '.pal-mk', '.pal-pic', '.pal-board'].map(box)
           const bad = []
           if (title.top < 0 || title.bottom > innerHeight) bad.push('heading off the screen')
           if (!large && mark && (mark.bottom > panel.top || mark.top < pic.top + 7)) bad.push('button cut')
+          if (!large && !pic && panel.top - board.bottom > 8) bad.push('an empty band over the panel')
           return bad
         }, large), `${height} high`).toEqual([])
         await dock(page).locator('.pal-done').tap()
