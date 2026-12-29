@@ -755,8 +755,8 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 .tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 12px; }
 .tsc-page .tsc-fr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .tsc-page .tsc-fr-n {
-  /* 10em of its own text: with large phone text the weight goes under the name, so no name is cut. */
-  flex: 1 1 10em; display: grid; align-content: center; min-width: 0; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 999px;
+  /* 11em of its own text: with large phone text the weight goes under the name, so no name is cut. */
+  flex: 1 1 11em; display: grid; align-content: center; min-width: 0; min-height: 48px; margin: 0 0 0 -14px; padding: 0 14px; border: 0; border-radius: 999px;
   background: none; color: var(--tl-ink); font: inherit; text-align: left; cursor: pointer;
 }
 /* The arrow takes no width of its own, so it never wraps to a line alone. */
