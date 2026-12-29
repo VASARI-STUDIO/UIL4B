@@ -3,8 +3,8 @@
 import test, { mock } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { SYNC_DOCS, readMeta, releaseCache, writeMeta } from '../../src/utils/accountSync.js'
-import { clearAtSignOut } from '../../src/utils/signOutClear.js'
+import { META_KEY, SYNC_DOCS, readMeta, releaseCache, writeMeta } from '../../src/utils/accountSync.js'
+import { clearAtSignOut, leaveMark } from '../../src/utils/signOutClear.js'
 
 const FILE = new URL('../../src/hooks/useFirestoreSync.js', import.meta.url)
 const KEY = 'vs-prompts'
@@ -57,12 +57,13 @@ async function tab(body) {
   data.data = { [KEY]: PROMPTS, _stamps: { [KEY]: 5 } }
   const reads = []
   const listeners = []
+  const sent = []
   const snap = (id) => ({ exists: () => !!data[id], data: () => data[id] })
   const firestore = {
     db: {},
     doc: (...path) => path.at(-1),
     getDoc: (id) => new Promise((resolve) => reads.push(() => resolve(snap(id)))),
-    setDoc: async () => {},
+    setDoc: async (id, payload) => { sent.push(payload) },
     onSnapshot: (id, next) => { const one = { id, next, on: true }; listeners.push(one); return () => { one.on = false } },
   }
   const hook = await load({ react, '../utils/firebaseAccess': { loadFirestore: async () => firestore } })
@@ -73,7 +74,7 @@ async function tab(body) {
   const pass = async (ms) => { mock.timers.tick(ms); await settle() }
   try {
     await user('alice')
-    await body({ store, reads, listeners, answer, push, pass, user, kept: () => store.getItem(KEY) || '' })
+    await body({ store, target, sent, reads, listeners, answer, push, pass, user, leave: () => slots.forEach((s) => { s.off?.(); s.off = null }), kept: () => store.getItem(KEY) || '' })
   } finally {
     await user(null)
     slots.forEach((s) => s.off?.())
@@ -82,11 +83,18 @@ async function tab(body) {
   }
 }
 
-// What another tab does to this browser when its person signs out there.
-const elsewhere = (store) => {
+// What another tab does to this browser when its person signs out there. `midway` runs after the
+// first keys have gone and before the records that go with them are written.
+const elsewhere = (store, midway = () => {}) => {
   const meta = readMeta(store)
+  leaveMark(store)
   releaseCache(store, meta)
+  const at = store.seen.length
+  midway()
+  const theirs = store.seen.slice(at).includes(META_KEY) && store.getItem(META_KEY)
   writeMeta(store, meta)
+  // The two tabs write at the same moment, so what this one wrote midway can land last.
+  if (theirs) store.setItem(META_KEY, theirs)
   clearAtSignOut({ local: store, uid: 'alice', workIsSafeToLose: true })
 }
 
@@ -142,5 +150,62 @@ test('signing out leaves its mark before it clears anything', async () => {
     const cleared = t.store.seen.indexOf(`-${KEY}`)
     assert.ok(cleared >= 0, 'nothing was cleared')
     assert.ok(mark >= 0 && mark < cleared)
+  })
+})
+
+const storageEvent = () => Object.assign(new Event('storage'), { key: KEY })
+
+for (const after of ['signs out too', 'stays signed in']) {
+  test(`another tab's clearing is not taken for an edit, by a tab that ${after}`, async () => {
+    await tab(async (t) => {
+      await t.answer()
+      elsewhere(t.store, () => t.target.dispatchEvent(storageEvent()))
+      await t.pass(1000)
+      if (after === 'signs out too') { await t.user(null); await t.user('alice') } else await t.pass(3000)
+      await t.answer()
+      await t.pass(3000)
+      assert.ok(t.sent.every((doc) => !(KEY in doc) || doc[KEY]), 'an empty value was sent to the account')
+      assert.match(t.kept(), /Harbour/)
+    })
+  })
+}
+
+test('an edit made during the wait is kept and sent', async () => {
+  await tab(async (t) => {
+    await t.answer()
+    elsewhere(t.store)
+    await t.push()
+    t.store.setItem(KEY, JSON.stringify([{ id: 'new', title: 'New', text: 'Quay at dawn' }]))
+    await t.pass(3000)
+    await t.answer()
+    await t.pass(3000)
+    assert.match(t.kept(), /Quay/)
+    assert.match(t.kept(), /Harbour/)
+    assert.match(JSON.stringify(t.sent), /Quay/)
+  })
+})
+
+test('clearing this browser brings the account back at once', async () => {
+  await tab(async (t) => {
+    elsewhere(t.store)
+    await t.user(null)
+    await t.user('alice')
+    await t.answer()
+    t.store.map.clear()
+    t.target.dispatchEvent(new Event('vs-sync-reset'))
+    await t.answer()
+    await t.answer()
+    assert.match(t.kept(), /Harbour/)
+  })
+})
+
+test('a page that goes during the wait reads nothing more', async () => {
+  await tab(async (t) => {
+    await t.answer()
+    elsewhere(t.store)
+    await t.push()
+    t.leave()
+    await t.pass(5000)
+    assert.equal(t.reads.length, 0)
   })
 })

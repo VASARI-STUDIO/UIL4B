@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import { loadFirestore } from '../utils/firebaseAccess'
 import { classifyError, syncFailureMessage, payloadBytes, DOC_BYTE_BUDGET } from '../utils/projectSync'
 import { reportSyncFailure, reportSyncOk, getSyncState } from '../utils/syncStatus'
-import { clearAtSignOut, leaveMark, signOutMark, takeDiscardRequest } from '../utils/signOutClear'
+import { clearAtSignOut, leaveMark, signOutMark, signedOutSince, takeDiscardRequest } from '../utils/signOutClear'
 import { registerUnsentCheck, registerUnstoredCheck, anyUnsent, forgetOrphanedUnsent } from '../utils/unsentTracker'
 import {
   SYNC_DOCS, ACCOUNT_KEY_NAMES, LEGACY_STAMP_KEY, keySpec,
@@ -106,6 +106,24 @@ export function useFirestoreSync(uid) {
   const pushTimerRef = useRef(null)
   const pushRef = useRef(null)
   const pullRef = useRef(null)
+  // The sign-out mark this tab's visit began with, and the wait once another tab leaves a new one.
+  // Until the wait is over nothing in storage is this tab's to read as an edit, send or replace: the
+  // visit may be over. A tab that is still signed in then reads the account again.
+  const markRef = useRef(null)
+  const waitRef = useRef(null)
+  const visitOver = () => {
+    if (!signedOutSince(markRef.current, storage())) return false
+    waitRef.current ??= setTimeout(() => {
+      beginVisit()
+      if (uidRef.current) pullRef.current?.()
+    }, SIGNED_OUT_WAIT_MS)
+    return true
+  }
+  const beginVisit = () => {
+    clearTimeout(waitRef.current)
+    waitRef.current = null
+    markRef.current = signOutMark(storage())
+  }
 
   useEffect(() => { uidRef.current = uid }, [uid])
 
@@ -114,8 +132,10 @@ export function useFirestoreSync(uid) {
     const ls = storage()
     if (!ls) return undefined
     migrateLegacyClock(ls)
+    beginVisit()
 
     const look = () => {
+      if (visitOver()) return
       const meta = readMeta(ls)
       const changed = detectLocalChanges(ls, meta)
       if (!changed.length) return
@@ -139,6 +159,8 @@ export function useFirestoreSync(uid) {
     window.addEventListener('pagehide', onHide)
     return () => {
       clearInterval(timer)
+      clearTimeout(waitRef.current)
+      waitRef.current = null
       window.removeEventListener('storage', onStorage)
       window.removeEventListener('vs-local-change', look)
       document.removeEventListener('visibilitychange', onHide)
@@ -185,27 +207,15 @@ export function useFirestoreSync(uid) {
         })
         announceApplied(cleared)
       }
+      beginVisit()
       return undefined
     }
     forgetOrphanedUnsent()
     if (!ls) return undefined
 
+    beginVisit()
     let cancelled = false
     const unsubs = []
-
-    // The sign-out mark this visit began with. What the account answers under another one is not
-    // kept: the visit may be over. A tab that is still signed in reads again.
-    let mark = signOutMark(ls)
-    let rereadTimer = null
-    const sameVisit = () => signOutMark(ls) === mark
-    const readAgain = () => {
-      if (rereadTimer) return
-      rereadTimer = setTimeout(() => {
-        rereadTimer = null
-        mark = signOutMark(ls)
-        pullRef.current?.()
-      }, SIGNED_OUT_WAIT_MS)
-    }
 
     // Decide and apply, for whichever documents were just read.
     const settle = (remote) => {
@@ -266,7 +276,7 @@ export function useFirestoreSync(uid) {
       // document has been applied, add any copy a saved id is missing.
       repairAfterSettle(remote, ls, {
         uid,
-        isCurrent: () => !cancelled && uidRef.current === uid && sameVisit(),
+        isCurrent: () => !cancelled && uidRef.current === uid && !visitOver(),
         announce: announceApplied,
       })
     }
@@ -274,7 +284,7 @@ export function useFirestoreSync(uid) {
     const docRef = (fs, id) => fs.doc(fs.db, 'users', uid, 'sync', id)
 
     const push = async () => {
-      if (cancelled || uidRef.current !== uid) return
+      if (cancelled || uidRef.current !== uid || visitOver()) return
       const meta = readMeta(ls)
       if (meta.owner !== uid) return // not bound to this account yet: the pull decides first
       detectLocalChanges(ls, meta)
@@ -285,6 +295,7 @@ export function useFirestoreSync(uid) {
       const stampsAtBuild = { ...meta.stamps }
       try {
         const fs = await loadFirestore()
+        if (visitOver()) return
         for (const id of docsForKeys(pending)) {
           const payload = buildDoc(id, local, stampsAtBuild)
           const bytes = payloadBytes(payload)
@@ -293,6 +304,7 @@ export function useFirestoreSync(uid) {
             return
           }
           await fs.setDoc(docRef(fs, id), payload, { merge: true })
+          if (visitOver()) return
           const now = readMeta(ls)
           for (const key of ACCOUNT_KEY_NAMES) {
             if (keySpec(key).doc === id) now.pushed[key] = stampsAtBuild[key] || 0
@@ -313,7 +325,7 @@ export function useFirestoreSync(uid) {
         if (cancelled) return
         const snaps = await Promise.all(SYNC_DOCS.map((id) => fs.getDoc(docRef(fs, id))))
         if (cancelled) return
-        if (!sameVisit()) { readAgain(); return }
+        if (visitOver()) return
         const remote = {}
         SYNC_DOCS.forEach((id, i) => { remote[id] = snaps[i].exists() ? snaps[i].data() : null })
         settle(remote)
@@ -325,8 +337,7 @@ export function useFirestoreSync(uid) {
           unsubs.push(fs.onSnapshot(
             docRef(fs, id),
             (snap) => {
-              if (cancelled) return
-              if (!sameVisit()) { readAgain(); return }
+              if (cancelled || visitOver()) return
               settle({ [id]: snap.exists() ? snap.data() : null })
             },
             (error) => reportSyncFailure(SYNC_CHANNEL, syncFailureMessage(classifyError(error)), () => pullRef.current?.()),
@@ -351,7 +362,6 @@ export function useFirestoreSync(uid) {
       window.removeEventListener(RESET_EVENT, onReset)
       unsubs.splice(0).forEach((u) => u())
       if (pushTimerRef.current) clearTimeout(pushTimerRef.current)
-      if (rereadTimer) clearTimeout(rereadTimer)
       if (activeFlush === push) activeFlush = null
     }
   }, [uid])
