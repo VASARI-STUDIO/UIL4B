@@ -1157,10 +1157,12 @@ html[data-reduced-motion="true"] .sc .sc-orders :is(.sc-orders-inner, .sc-delive
 @media (forced-colors: active) { .sc-all-four { border: 1px solid ButtonText; } .sc-uses i { forced-color-adjust: none; } }
 /* With the text enlarged on a phone held sideways there is little room, so the note stays small and its second sentence is only read out. */
 @media (max-width: 359px) { .sc .sc-editor-note { font-size: 12px; } }
-/* The note's place is narrowest here, so the longer notes are drawn in fewer words and still read out in full. */
 @media (min-width: 768px) and (max-width: 829px) {
   .sc .sc-editor .sc-editor-head > b { margin-right: 0; }
   .sc .sc-editor > .sc-editor-note { font-size: 12px; }
+}
+/* The note's place is narrowest at these widths, so the longer notes are drawn in fewer words and still read out in full. */
+@media (max-width: 379px), (min-width: 768px) and (max-width: 829px) {
   .sc .sc-editor-note[data-short] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sc .sc-editor-note[data-short]::after { content: attr(data-short); content: attr(data-short) / ""; }
 }

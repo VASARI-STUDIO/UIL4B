@@ -59,6 +59,8 @@ test.describe('a phone held upright', () => {
   for (const [width, height, large] of [[320, 568], [320, 568, true], [360, 640, true], [390, 664, true]]) {
     test(`${width}${large ? ', text at 200%' : ''}: a refused code never makes the editor taller, so it covers no more of the preview`, async ({ page }) => {
       await page.setViewportSize({ width, height })
+      // Our own font may be late or missing, and what stands in for it is drawn wider.
+      await page.addInitScript(() => addEventListener('DOMContentLoaded', () => { const css = document.createElement('style'); css.textContent = '.sc-editor-note { font-family: Verdana, "DejaVu Sans", sans-serif !important }'; document.head.append(css) }))
       for (const role of ['error', 'warning', 'success', 'info']) {
         await go(page, '/create/semantic-color')
         if (large) await enlarge(page, width, height)
