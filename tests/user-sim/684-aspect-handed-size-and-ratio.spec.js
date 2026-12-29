@@ -66,7 +66,11 @@ test.describe('390, typing the size where it is read', () => {
     await height(page).fill('2160')
     await expect(width(page)).toHaveValue('3840')
     // A decimal keeps its whole pixels, and the figures stay large: global.css would hold them at 16px.
-    await width(page).fill('12.5')
+    // Typed key by key: `fill` sends the whole string at once and cannot catch the point being lost.
+    await width(page).fill('')
+    await width(page).pressSequentially('12.5')
+    await expect(width(page)).toHaveValue('12.5')
+    await width(page).blur()
     await expect(width(page)).toHaveValue('12')
     expect(await width(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(24)
     for (const name of ['Copy width', 'Copy height']) {
