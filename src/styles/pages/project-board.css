@@ -23,8 +23,9 @@
 .pj .uh-actions-trigger[aria-expanded=true]{background:var(--mat)}
 .pj .is-renaming{align-items:flex-start}
 .pj .pjv-rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.pj .pjv-rn{flex:1 0 100%;min-width:0;height:44px;padding:0 12px;border:0;border-radius:var(--r-field);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:1.25rem;font-weight:600;outline:0}
+.pj .pjv-rn{flex:1 0 100%;min-width:0;height:max(44px,2.25rem);padding:0 12px;border:0;border-radius:var(--r-field);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:1.25rem;font-weight:600;outline:0}
 .pj .pjv-rename .ws-txt{min-width:44px;padding:0 8px}
+@media (pointer:coarse){.pj .pjv-rn.pjv-rn{font-size:max(16px,1rem)!important}} /* over the phone rule that holds every field at 16px */
 .pj .pjv-rnerr{width:100%;font-size:.875rem;line-height:1.25rem;color:var(--t0)}
 
 /* The project's icon, and the choices it opens */

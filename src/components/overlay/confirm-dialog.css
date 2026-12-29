@@ -34,7 +34,10 @@
 :root .ov-dialog.ov-confirm .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 44px; height: 44px; background: none; }
 :root .ov-dialog.ov-confirm .ov-dialog-x:hover { background: color-mix(in srgb, var(--t0) 8%, transparent); }
 :root .ov-confirm .ov-dialog-title { padding-right: 40px; }
-:root .ov-confirm .ov-dialog-text { font-size: 1rem; line-height: 1.5rem; }
+:root .ov-confirm .ov-dialog-text { overflow-wrap: anywhere; font-size: 1rem; line-height: 1.5rem; }
+/* The whole box scrolls, its title included: a long name in large text would leave the field and the buttons no room. */
+:root .ov-dialog.ov-confirm { overflow: hidden auto; overscroll-behavior: contain; }
+:root .ov-confirm .ov-dialog-body { flex: none; overflow: visible; }
 /* Large text stacks the two buttons instead of pushing one out of the box. */
 :root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; margin-top: 4px; }
 :root .ov-confirm .ov-dialog-field { border-radius: 10px; }

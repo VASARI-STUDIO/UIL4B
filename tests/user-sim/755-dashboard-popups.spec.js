@@ -2,6 +2,7 @@
 // order for the keyboard, and text that follows the browser's own font size.
 import { test, expect } from '@playwright/test'
 import { go, signIn, watch } from './helpers.js'
+import { half } from './fixtures/dashboard-projects.js'
 
 const menuOf = async (page, size) => {
   await page.setViewportSize(size)
@@ -100,4 +101,76 @@ test('a larger font size in the browser makes the dashboard, its menu and its bo
   const after = await read()
   expect(after).toEqual(before.map((n) => n * 2))
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+const LONG = 'Harbour Lane Bakery and Community Kitchen brand refresh 2027'
+const WORD = 'Donaudampfschifffahrtsgesellschaftskapitaensmuetzenfabrikant'
+const doubled = (page) => page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '32px' }))
+// Each control, once scrolled to, is wholly on screen with nothing over it.
+const hidden = (loc) => loc.evaluate((root) => [...root.querySelectorAll('button, input, a')].filter((el) => el.offsetWidth).flatMap((el) => {
+  el.scrollIntoView({ block: 'nearest' })
+  const r = el.getBoundingClientRect()
+  const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)
+  const seen = r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1 && (el.contains(hit) || hit?.contains(el))
+  return seen ? [] : [el.textContent.trim() || el.placeholder || el.getAttribute('aria-label')]
+}))
+
+// BREAK: put `overflow: hidden` back on .ov-confirm, or drop overflow-wrap from its text.
+for (const name of [LONG, WORD]) {
+  test(`320x640 at double text: every control in the delete box can be reached for ${name.slice(0, 12)}`, async ({ page }) => {
+    watch(page, 'someone with very large text deleting a project with a long name')
+    await doubled(page)
+    await page.setViewportSize({ width: 320, height: 640 })
+    await signIn(page, { plan: 'free', projects: [half('p-a', name)] })
+    await go(page, '/projects/p-a')
+    await page.getByRole('button', { name: /^Actions for/ }).click()
+    await page.getByRole('menuitem', { name: 'Delete…' }).click()
+    const box = page.getByRole('dialog')
+    const field = box.getByRole('textbox')
+    await expect(field, 'the field has focus, so it is on screen from the start').toBeInViewport({ ratio: 1 })
+    await field.fill(name)
+    for (const label of ['Permanently delete', 'Cancel']) {
+      await page.keyboard.press('Tab')
+      await expect(box.getByRole('button', { name: label })).toBeFocused()
+      await expect(box.getByRole('button', { name: label })).toBeInViewport({ ratio: 1 })
+    }
+    expect(await hidden(box)).toEqual([])
+    expect(await box.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'nothing runs off its side').toBe(true)
+  })
+}
+
+// BREAK: drop max-height or overflow-y from .ws-menu.
+for (const size of [{ width: 320, height: 640 }, { width: 640, height: 360 }, { width: 1024, height: 500 }]) {
+  test(`${size.width}x${size.height} at double text: every row of a card's menu can be reached`, async ({ page }) => {
+    watch(page, 'someone with very large text opening a card with a long name')
+    await doubled(page)
+    await page.setViewportSize(size)
+    await signIn(page, { plan: 'free', projects: [half('p-a', LONG)] })
+    await go(page, '/projects')
+    await page.locator('.ws-more').first().click()
+    expect(await hidden(page.getByRole('menu'))).toEqual([])
+  })
+}
+
+// BREAK: put .75rem back on .cv-full, or 10px back as the smallest name on a card.
+for (const width of [320, 390]) {
+  test(`${width}: no project name on a card is smaller than 13px`, async ({ page }) => {
+    watch(page, 'someone looking for a project with a long name')
+    await page.setViewportSize({ width, height: 664 })
+    await signIn(page, { plan: 'free', projects: [half('p-a', LONG), half('p-b', WORD), half('p-c', `${LONG} and more`)] })
+    await go(page, '/projects')
+    const sizes = await page.locator('.ws-cover .cv-field b').evaluateAll((all) => all.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+    expect(sizes).toHaveLength(3)
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(13)
+  })
+}
+
+// BREAK: drop the forced-colors rule for .uh-menu in v3-menus.css.
+test('a contrast theme still says there are more rows in the menu', async ({ page }) => {
+  watch(page, 'someone using a contrast theme on a small phone')
+  await page.emulateMedia({ forcedColors: 'active' })
+  const menu = await menuOf(page, { width: 320, height: 568 })
+  await expect(menu).toHaveAttribute('data-more')
+  const cue = await menu.evaluate((el) => { const s = getComputedStyle(el, '::after'); return [s.borderTopStyle, s.backgroundImage.startsWith('url(')] })
+  expect(cue).toEqual(['solid', true])
 })

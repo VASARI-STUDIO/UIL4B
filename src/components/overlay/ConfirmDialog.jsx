@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Dialog from './Dialog'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import './confirm-dialog.css'
@@ -21,6 +21,9 @@ import './confirm-dialog.css'
 function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, strip = null, error = '' }) {
   const [typed, setTyped] = useState('')
   const errorId = useId()
+  const fieldRef = useRef(null)
+  // The field has focus on opening, so it is in view on opening, however tall the title is.
+  useEffect(() => { fieldRef.current?.scrollIntoView({ block: 'nearest' }) }, [])
   // A phone stacks the buttons with the action on top, so it is written first there and Tab goes where the eye does.
   const stacked = useMediaQuery('(max-width: 767px)')
   // An empty name never arms: an empty field would otherwise match it.
@@ -34,6 +37,7 @@ function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, stri
         Type <strong>{name}</strong> to delete it. <span style={{ display: 'inline-block' }}>This cannot be undone.</span>
       </p>
       <input
+        ref={fieldRef}
         className="ov-dialog-field"
         value={typed}
         onChange={(e) => setTyped(e.target.value)}

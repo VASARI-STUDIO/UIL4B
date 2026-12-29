@@ -119,6 +119,8 @@
 }
 /* The project menu is the longest: it may use the whole height above Cancel, so Delete shows on most phones. */
 .v3m--sheet.uh-menu{max-height:calc(100dvh - 80px)}
+/* On a computer it gets its own cue: a soft edge at the foot, covered by the surface once the last row is reached. */
+.v3m.uh-menu:not(.v3m--sheet){background:linear-gradient(var(--m-bg),var(--m-bg)) 0 100%/100% 24px no-repeat local,linear-gradient(transparent,color-mix(in srgb,rgb(var(--ink-rgb)) 14%,transparent)) 0 100%/100% 12px no-repeat scroll,var(--m-bg)}
 .v3m--wrap .v3m-l{white-space:normal}
 .v3m--sheet.out{animation:none}
 /* More rows below (Menu.jsx sets data-more): the cut row starts to fade. A sheet with a closing button keeps its own edge. */
@@ -128,6 +130,8 @@
 }
 /* The keyboard ring runs along the same edge. */
 .v3m--sheet[data-more]:focus-visible::after{display:none}
+/* Contrast themes drop the fade, so the project menu gets a line and an arrow instead. */
+@media (forced-colors:active){.v3m.uh-menu{border:1px solid}.uh-menu .v3m-ln::before{background:CanvasText}.v3m--sheet.uh-menu[data-more]::after{display:block;height:24px;margin-top:-24px;border-top:1px solid;background:Canvas url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center/16px no-repeat}}
 .v3m--sheet .v3m-h{min-height:52px;padding:6px 12px;margin-bottom:0}
 .v3m--sheet .v3m-chip{width:20px;height:20px}
 .v3m--sheet .v3m-t{font-size:.9375rem;line-height:1.25rem;font-weight:500}
