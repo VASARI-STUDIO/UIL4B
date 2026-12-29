@@ -462,6 +462,20 @@ for (const [width, height] of [[844, 390], [740, 360], [667, 375]]) {
     await dialog.locator('[data-seg="monthly"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await dialog.locator('[data-seg="monthly"]').click()
     await expect(dialog.locator('[data-seg="monthly"]')).toHaveAttribute('aria-checked', 'true')
+    // The browser leaves a control alone when it counts as on screen, even under the
+    // buttons. Put the next stop there, Tab to it, and it has to come up clear of them.
+    const under = await main.evaluate((el) => {
+      const next = el.querySelector('.pg-fold-btn')
+      const top = () => el.querySelector('.pg-ft').getBoundingClientRect().top
+      el.querySelector('[role="radio"][tabindex="0"]').focus({ preventScroll: true })
+      el.scrollTop = 0
+      el.scrollTop = Math.max(0, next.getBoundingClientRect().top - top() - 20)
+      return next.getBoundingClientRect().bottom - top()
+    })
+    expect(under, 'the next stop did not start under the buttons').toBeGreaterThan(0)
+    await page.keyboard.press('Tab')
+    await expect(dialog.locator('.pg-fold-btn')).toBeFocused()
+    await expect.poll(() => main.evaluate((el) => el.querySelector('.pg-fold-btn').getBoundingClientRect().bottom - el.querySelector('.pg-ft').getBoundingClientRect().top), { message: 'a control reached by Tab sits under the buttons' }).toBeLessThanOrEqual(1)
     await ctx.close()
   })
 }

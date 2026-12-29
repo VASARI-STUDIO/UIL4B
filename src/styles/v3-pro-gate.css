@@ -602,7 +602,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-layer { padding: 8px; }
   .pg-dialog { max-height: calc(100dvh - 16px); }
   .pg-pane { overflow-y: auto; }
-  .pg-main { overflow-y: auto; overscroll-behavior: contain; }
+  /* The foot is stuck over the column, so a control reached by Tab stops above it. */
+  .pg-main { overflow-y: auto; overscroll-behavior: contain; scroll-padding-bottom: 128px; }
   .pg-title { padding-top: 24px; font-size: 24px; }
   .pg-sub { margin-top: 8px; }
   .pg-offer { margin-top: 12px; }

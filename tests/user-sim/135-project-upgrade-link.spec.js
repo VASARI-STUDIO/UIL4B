@@ -64,7 +64,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 768, heig
 
 // The line and the count wrap to more rows in a wider font or at a larger text size, and their room has to grow with them.
 const WIDE = { name: 'wider letters', css: '.pj :is(.pjv-planroom,.pj-sec){letter-spacing:.08em}' }
-const DOUBLE = { name: 'text at 200%', css: '.pj :is(.pjv-planroom>p,.pj-sec span){font-size:28px;line-height:40px}.pj .pj-sec h2{font-size:36px;line-height:48px}' }
+const DOUBLE = { name: 'text at 200%', css: '.pj :is(.pjv-planroom>p,.pj-sec span){font-size:28px;line-height:40px}.pj .pj-sec h2{font-size:36px;line-height:48px}.pj .pjv-price .pro-price{font-size:26px;line-height:39px}' }
 
 for (const plan of ['pro', 'free']) {
   for (const { width, height, text } of [{ width: 320, height: 600 }, { width: 320, height: 600, text: WIDE }, { width: 390, height: 844 }, { width: 390, height: 844, text: DOUBLE }, { width: 1440, height: 900 }]) {
