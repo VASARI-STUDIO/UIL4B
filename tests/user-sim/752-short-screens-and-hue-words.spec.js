@@ -71,3 +71,35 @@ for (const [width, height] of [[390, 664], [320, 568], [768, 1024], [1440, 900],
     await expect(note).toBeInViewport({ ratio: 1 })
   })
 }
+
+test.describe('on its side', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+
+  test('a free visitor still sees that shaping the line is Pro', async ({ page }) => {
+    await go(page, '/create/tint')
+    await expect(page.locator('.tn-dock .tn-pro')).toBeInViewport({ ratio: 1 })
+  })
+
+  for (const [width, height] of [[844, 390], [780, 360]]) test(`${width}x${height}, text at 200%: the open editor shows the whole code, and the way back covers nothing`, async ({ page }) => {
+    await go(page, '/create/semantic-color')
+    await page.evaluate(() => document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%'))
+    await page.setViewportSize({ width: width - 1, height })
+    await page.setViewportSize({ width, height })
+    await expect(page.locator('html[data-large-text]')).toHaveCount(1)
+    await page.locator('#sc-edit-error').first().click()
+    const code = page.locator('#sc-code-error')
+    await code.fill('#991B1B')
+    expect(await code.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+    const strip = await page.locator('.sc-editor').evaluate((el) => [...el.querySelectorAll('.sc-editor-note, .sc-hue, .sc-hue span, button')].filter((x) => x.getClientRects().length)
+      .every((x) => { const b = x.getBoundingClientRect(); return b.right <= innerWidth && b.bottom <= innerHeight + 1 && b.top >= el.getBoundingClientRect().top - 1 }))
+    expect(strip).toBe(true)
+    // Measured on the words themselves: the name and the code reach no further than the round button's edge.
+    await expect.poll(() => page.locator('.sc-colour[data-selected]').evaluate((row) => {
+      const back = row.querySelector('.sc-all-four').getBoundingClientRect()
+      return [...row.querySelectorAll('.sc-colour-name, .sc-colour-name ~ *')].filter((el) => !el.matches('.sc-all-four') && !el.querySelector('.sc-all-four') && el.getClientRects().length).every((el) => {
+        const words = document.createRange(); words.selectNodeContents(el)
+        return [...words.getClientRects()].every((r) => r.right <= back.left + 1 || r.bottom <= back.top || r.top >= back.bottom)
+      })
+    })).toBe(true)
+  })
+})

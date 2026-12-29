@@ -424,7 +424,8 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 8px; }
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-note { gap: 0; }
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-rst { min-height: 44px; padding-inline: 5px; }
-  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl > small, .tn-note > span, .tn-cv) { display: none; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl > small, .tn-note > span:not(:has(.tn-pro)), .tn-cv) { display: none; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-note-how:has(.tn-pro) { display: flex; font-size: 0; }
 }
 /* On the narrowest, Undo and Reset take the place of the word Curve, so the row stays one row. */
 @media (max-height: 30em) and (max-width: 52em) {
