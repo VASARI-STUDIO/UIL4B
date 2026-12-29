@@ -34,6 +34,43 @@ test.describe('a phone on its side', () => {
     expect(await fits()).toEqual(was)
   })
 
+  // Phones under 768 wide keep the phone page, so the scale takes three columns there.
+  for (const [width, height] of [[568, 320], [640, 360], [667, 375], [740, 360], [767, 390]]) test(`${width}x${height}: your colour is on the first screen, with the steps in order beside it`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await go(page, '/create/tint')
+    await expect(page.locator('.tn-c')).toHaveCount(11)
+    const look = () => page.evaluate(() => {
+      const scale = document.querySelector('.tn-scale').getBoundingClientRect()
+      const tiles = [...document.querySelectorAll('.tn-c')].map((el) => el.getBoundingClientRect())
+      const yours = document.querySelector('.tn-yours').getBoundingClientRect()
+      return {
+        yours: yours.top >= scale.top - 1 && yours.bottom <= scale.bottom + 1,
+        whole: tiles.filter((r) => r.bottom <= scale.bottom + 1).length,
+        columns: new Set(tiles.map((r) => Math.round(r.left))).size,
+        ordered: tiles.every((r, i) => !i || r.left > tiles[i - 1].left + 1 || r.top >= tiles[i - 1].bottom - 1),
+        tall: tiles.every((r) => r.height >= 43.5),
+      }
+    })
+    expect(await look()).toEqual({ yours: true, whole: height < 360 ? 8 : 11, columns: 3, ordered: true, tall: true })
+    // A message makes your tile taller, and nothing is drawn over the field.
+    const field = page.locator('.tn-entry input')
+    await field.fill('hello')
+    await field.press('Enter')
+    await expect(page.locator('.tn-say')).toBeVisible()
+    expect(await page.evaluate(() => {
+      const tile = document.querySelector('.tn-yours').getBoundingClientRect()
+      const entry = document.querySelector('.tn-entry input').getBoundingClientRect()
+      return entry.bottom <= tile.bottom + 1 && document.elementFromPoint(entry.left + 20, entry.bottom - 6)?.tagName
+    })).toBe('INPUT')
+    await field.press('Escape')
+    // Turned upright it goes back to its two columns, and back again.
+    await page.setViewportSize({ width: 390, height: 664 })
+    await expect.poll(async () => (await look()).columns).toBe(2)
+    await page.setViewportSize({ width, height })
+    await expect.poll(async () => (await look()).columns).toBe(3)
+    expect((await look()).yours).toBe(true)
+  })
+
   test('a free visitor sees that dragging the line is Pro, and nothing on the free curves says so', async ({ page }) => {
     await go(page, '/create/tint')
     const drag = page.locator('.tn-dock .tn-drag')
