@@ -1155,7 +1155,7 @@ html[data-reduced-motion="true"] .sc .sc-orders :is(.sc-orders-inner, .sc-delive
   }
 }
 @media (forced-colors: active) { .sc-all-four { border: 1px solid ButtonText; } .sc-uses i { forced-color-adjust: none; } }
-/* With the text enlarged on a phone held sideways there is little room, so the note stays small and its second sentence is only read out. */
+/* On the smallest phones the note stays small, so it keeps to its line. */
 @media (max-width: 359px) { .sc .sc-editor-note { font-size: 12px; } }
 @media (min-width: 768px) and (max-width: 829px) {
   .sc .sc-editor .sc-editor-head > b { margin-right: 0; }
