@@ -694,6 +694,13 @@ html.fg-tray { --fg-tray-h: 60px; }
     padding-bottom: 0;
   }
 }
+/* On a phone the keyboard leaves room for about one result, so the bar steps aside while
+   the search field has focus. It returns a moment after focus leaves, so a tap on a row
+   that ends the search still lands on the row. */
+@media (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
+  .fg-page .fg-compare-tray { transition: visibility 0s 160ms; }
+  .fg-page:has(.fg-search input:focus) .fg-compare-tray { visibility: hidden; transition: none; }
+}
 .fg-page .fg-compare-tray-label { flex: 0 0 auto; font-family: var(--font); font-size:calc(13px * var(--ws-t,1)); font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--tl-soft); }
 .fg-page .fg-compare-tray-chips { flex: 1 1 auto; flex-wrap: nowrap; overflow: hidden; }
 .fg-page .fg-compare-tray-actions { align-items: center; }
