@@ -51,12 +51,12 @@ test.describe('a phone on its side', () => {
     await page.keyboard.press('ArrowRight')
     await expect(page.getByRole('button', { name: 'Reset the line' })).toBeVisible()
     expect(await fits()).toEqual(was)
-    // The font people see before Switzer arrives is wider on some systems, so the row keeps room to spare.
+    // Before Switzer arrives, Linux draws this row wider than Windows does, so it keeps room to spare.
     const spare = await page.locator('.tn-dock').evaluate((el) => {
       const css = getComputedStyle(el); const row = [...el.children].filter((x) => x.getClientRects().length).slice(-3)
       return el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - row.reduce((sum, x) => sum + x.getBoundingClientRect().width, 0) - 2 * parseFloat(css.columnGap)
     })
-    expect(spare).toBeGreaterThanOrEqual(16)
+    expect(spare).toBeGreaterThanOrEqual(18)
     await page.getByLabel('Lightness', { exact: true }).fill('20')
     expect(await fits()).toEqual(was)
   })

@@ -435,6 +435,13 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 6px; }
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-gl:has(.tn-rst) > span:first-child { display: none; }
 }
+/* With Undo and Reset in the row, the gaps close up a little, so a wider font still fits. */
+@media (max-height: 30em) and (max-width: 51em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-gl .tn-rst) { column-gap: 4px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-gl .tn-rst) .tn-g:not(.tn-sl) { gap: 5px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-gl .tn-rst) .tn-tabs { gap: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-gl .tn-rst { min-width: 44px; padding-inline: 2px; }
+}
 
 /* A finger on a tablet gets 44 by 44; a mouse keeps the drawn sizes. Width comes from the lightness bar, height from the row. */
 @media (pointer: coarse) and (min-width: 48em) {
