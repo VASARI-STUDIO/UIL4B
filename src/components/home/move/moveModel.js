@@ -102,6 +102,13 @@ export function frameAt(y, { start, dash, tool, k }, count) {
   const slide = ease(clamp(gone / ASIDE))
   const open = clamp((gone - ASIDE) / (1 - ASIDE))
   const box = between(start, dash, grow)
+  if (grow > 0 && slide === 0) {
+    // The panel closes up to the dashboard inside it, so no empty strip shows below while it is small.
+    const fits = HEAD + (dash.h - HEAD) * box.w / dash.w
+    const h = mix(box.h, fits, ease(clamp(grow / 0.32)))
+    box.y += (box.h - h) / 2
+    box.h = h
+  }
   if (slide > 0) {
     const w = mix(dash.w, tool.w, slide)
     const h = Math.min(mix(dash.h, tool.h, slide), HEAD * mix(1, k, slide) + (dash.h - HEAD) * w / dash.w)
