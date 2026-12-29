@@ -49,7 +49,7 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
       was.current.inner = Math.max(box.offsetHeight, box.scrollHeight)
       // With large text on an upright phone, More options takes a row of its own under the title.
       const aside = sheet.querySelector('.grd-sheet-more')
-      const more = aside && getComputedStyle(aside).position === 'static' ? aside.offsetHeight : 0
+      const more = aside && getComputedStyle(aside).position !== 'absolute' ? aside.offsetHeight : 0
       const head = (title ? 52 : 0) + more + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
       const cap = capFor(kind)
       let next = head + box.offsetHeight

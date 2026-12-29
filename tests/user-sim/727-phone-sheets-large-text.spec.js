@@ -91,6 +91,18 @@ for (const [width, height] of SIZES) {
       await expect.poll(() => tightLines(page.locator('.sav-head h2'))).toEqual([])
     })
 
+    // BREAK: let More options' press area spread over the sheet.
+    test('Gradient: a choice in Random settings can be tapped', async ({ page }) => {
+      watch(page, 'someone with large phone text choosing warm colours for Random')
+      await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.locator('.grd-sheet--random')).toBeVisible()
+      await doubleText(page)
+      const warm = page.locator('.grd-sheet--random').getByText('Warm', { exact: true })
+      await warm.click({ timeout: 5000 })
+      await expect(warm).toHaveClass(/is-on/)
+    })
+
     // BREAK: keep the shape fields on one row.
     test('Gradient: the shape fields and the code read whole', async ({ page }) => {
       watch(page, 'someone with large phone text checking the shape and the code')

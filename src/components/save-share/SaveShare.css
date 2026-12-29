@@ -7,7 +7,7 @@
 .sav *,.sav *::before,.sav *::after{box-sizing:border-box}
 .sav:focus{outline:none}
 /* More rows below (scrollCue sets data-more): the cut row fades into the panel. */
-.sav[data-more="true"]::after{content:"";display:block;position:sticky;bottom:-8px;z-index:1;height:28px;margin:-28px -8px 0;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--sav-ground))}
+.sav[data-more="true"]::after{content:"";display:block;position:sticky;bottom:-8px;z-index:1;height:14px;margin:-14px -8px 0;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--sav-ground))}
 @media (max-width:767px){.sav[data-more="true"]::after{bottom:calc(-16px - env(safe-area-inset-bottom))}}
 .sav :is(button,a,input):focus-visible{outline:2px solid var(--sav-ink);outline-offset:2px}
 .sav :is(.sav-mi,.sav-pj):focus-visible{outline-offset:-2px}
