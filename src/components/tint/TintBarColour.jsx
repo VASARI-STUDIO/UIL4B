@@ -16,11 +16,13 @@ export default function TintBarColour({ phone, place, step, onChange, onOpen, on
         autoComplete="off"
         aria-label="Colour code"
         aria-invalid={place.bad || undefined}
+        aria-describedby={place.bad ? 'tn-now-say' : undefined}
         onChange={(e) => place.onInput(e.target.value)}
         onBlur={place.onBlur}
         onKeyDown={(e) => { if (e.key === 'Escape' && place.input !== place.hex) { e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); place.onBlur() } }}
       />
       {picker({ label: 'Choose a colour' })}
+      {place.bad && <span id="tn-now-say" className="tn-now-say">Use a code like #3366FF or 36F.</span>}
     </span>
   )
 }

@@ -44,13 +44,20 @@ function Choice({ name, note, options, value, onChange }) {
   )
 }
 
+// The button that was pressed may have gone, so the keyboard carries on from the line itself.
+const toLine = (e, act) => {
+  const from = e.currentTarget
+  act()
+  requestAnimationFrame(() => { if (!from.isConnected) document.querySelector('.tn [data-line] [role="slider"][tabindex="0"]')?.focus({ preventScroll: true }) })
+}
+
 // Beside Curve, or over the line itself on a phone: that it can be dragged, or that it has been.
 function LineNote({ own, pro, how, onReset, onUndo }) {
   return (
     <span className="tn-note">
       {own ? <span>Your own shape</span> : <span className="tn-note-how">{how}{!pro && <> <b className="tn-pro">Pro</b></>}</span>}
-      {onUndo && <button type="button" className="tn-rst" onClick={onUndo} title="Undo (Ctrl+Z)" aria-label="Undo the last change to the line">Undo</button>}
-      {own && <button type="button" className="tn-rst" onClick={onReset} aria-label="Reset the line">Reset</button>}
+      {onUndo && <button type="button" className="tn-rst" onClick={(e) => toLine(e, onUndo)} title="Undo (Ctrl+Z)" aria-label="Undo the last change to the line">Undo</button>}
+      {own && <button type="button" className="tn-rst" onClick={(e) => toLine(e, onReset)} aria-label="Reset the line">Reset</button>}
     </span>
   )
 }

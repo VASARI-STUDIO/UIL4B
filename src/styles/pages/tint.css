@@ -65,7 +65,7 @@
 .tn .tn-dot:focus-visible { outline: 0; }
 .tn .tn-dot:focus-visible .tn-knob { outline: 2px solid var(--k); outline-offset: 3px; }
 /* The figure being changed, on its own ground so it reads over any colour. */
-.tn[data-layout="desk"] .tn-lv[data-hot] { margin-bottom: 13px; }
+.tn[data-layout="desk"] :is(.tn-lv[data-hot], .tn-c:has(.tn-dot:focus-visible) .tn-lv) { margin-bottom: 13px; }
 .tn-lv[data-hot] { z-index: 2; padding: 5px 9px; border-radius: 8px; background: #fff; color: #111317; font-weight: 600; }
 html[data-reduced-motion="true"] .tn-knob { transition: none; }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .tn-knob { transition: none; } }
@@ -76,10 +76,14 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 .tn-ls-c:has(.tn-lv) { z-index: 1; }
 .tn-ls-c { position: relative; min-width: 0; background: var(--c); color: var(--k); }
 .tn-ls-in { position: absolute; inset: 26px 0 10px; }
-.tn-ls .tn-dot { inset: -26px 0 -10px; width: auto; height: auto; margin: 0; border-radius: 0; }
-.tn-ls .tn-knob { top: calc(26px + (100% - 36px) * var(--dot)); width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+/* Only the point itself takes the drag: a swipe that starts anywhere else on the strip scrolls the panel. */
+.tn-ls .tn-dot { left: 0; width: 100%; margin: -22px 0 0; border-radius: 0; }
+.tn-ls .tn-knob { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
 .tn.tn .tn-ls .tn-lv { display: block; position: absolute; left: 50%; bottom: calc(100% - var(--y) + 9px); transform: translateX(-50%); font-size: 12px; line-height: 14px; font-weight: 500; }
 .tn.tn .tn-ls .tn-lv[data-hot] { bottom: calc(100% - var(--y) + 14px); font-size: 14px; }
+.tn.tn .tn-ls .tn-lv[data-under] { top: calc(var(--y) + 14px); bottom: auto; }
+/* Thirteen steps on the smallest phones: edge to edge, so each point stays wide enough to press. */
+@media (max-width: 21.5em) { .tn-ls[data-line]:has(> :nth-child(13)) { margin-inline: -16px; border-radius: 0; } }
 .tn.tn .tn-ls-c:first-child .tn-lv { left: 6px; transform: none; }
 .tn.tn .tn-ls-c:last-child .tn-lv { left: auto; right: 6px; transform: none; }
 
@@ -89,12 +93,17 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 .tn-pro { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--v3-ink) 9%, transparent); color: var(--v3-ink); font-size: 12px; line-height: 18px; font-weight: 500; }
 
 /* The colour being worked on, beside the tool's name */
-.tn-now { display: inline-flex; align-items: center; flex: none; gap: 8px; box-sizing: border-box; height: 36px; padding: 0 2px 0 6px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 28%, transparent); }
+.tn-now { position: relative; display: inline-flex; align-items: center; flex: none; gap: 8px; box-sizing: border-box; height: 36px; padding: 0 2px 0 6px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 28%, transparent); }
 .tn-now .tn-chip { flex: none; border-radius: 6px; }
 .tn .tn-now input { width: 8.2ch; height: 32px; padding: 0; border: 0; background: none; color: var(--v3-ink); font: 500 14px/32px var(--mono); }
 .tn .tn-now input:focus-visible { outline: 0; }
 .tn-now:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--v3-ink); }
-.tn-now[data-err] { box-shadow: inset 0 0 0 2px var(--err-strong); }
+.tn-now[data-err], .tn-now[data-err]:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--err-strong); }
+.tn-now-say { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px var(--err-strong), 0 8px 24px rgb(0 0 0 / .16); color: var(--v3-ink); font-size: 14px; line-height: 20px; white-space: nowrap; }
+.tn-now:focus-within .tn-now-say { display: block; }
+.tn[data-layout="tab"] .tn-now input { height: 44px; line-height: 44px; }
+.tn[data-layout="tab"] .tn-now .tn-ib { position: relative; }
+.tn[data-layout="tab"] .tn-now .tn-ib::after { content: ''; position: absolute; inset: -6px -2px -6px -6px; }
 .tn .tn-now .tn-ib { width: 32px; height: 32px; color: var(--v3-ink); }
 .tn .tn-now :is(.tn-pickwrap, .cpk-wrap) { align-items: center; }
 .tn .tn-now .tn-now-all { display: inline-flex; width: auto; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; min-height: 0; margin: 0 -2px 0 -6px; padding: 0 10px 0 6px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--v3-ink); font: 500 13px/1 var(--mono); cursor: pointer; }
@@ -300,7 +309,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 /* The word sits over the first bar, so that row is never shorter than both. */
 .tn[data-layout="tab"] .tn-half:first-child > .tn-c:first-child { min-height: 44px; }
 .tn[data-layout="tab"] .tn-track { position: relative; flex: 1; align-self: stretch; }
-.tn[data-layout="tab"] .tn-dot { top: 50%; left: var(--l); cursor: ew-resize; }
+.tn[data-layout="tab"] .tn-scale .tn-dot { top: 50%; left: var(--l); cursor: ew-resize; }
 .tn[data-layout="tab"] .tn-lv[data-hot] { box-sizing: border-box; width: 56px; margin: 0 -9px; text-align: center; }
 .tn-c:has(.tn-dot[data-hot]) .tn-here.tn-here { opacity: 0; }
 .tn[data-layout="tab"] .tn-yours:has(.tn-say) .tn-track { margin-bottom: -40px; }

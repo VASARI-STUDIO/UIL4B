@@ -20,7 +20,7 @@ export function LinePiece({ d }) {
  */
 export function LinePoint({ step, i, yours, line }) {
   const drag = useRef(null)
-  const style = { '--y': `${lineY(step.L)}%`, '--dot': lineY(step.L) / 100, '--l': `${step.L * 100}%` }
+  const style = { '--y': `${lineY(step.L)}%`, '--l': `${step.L * 100}%` }
   if (yours || !line) return <i className={`tn-dot tn-dot--still${yours ? ' tn-dot--mine' : ''}`} style={style} aria-hidden="true"><i className="tn-knob" /></i>
   const { across } = line
   const where = (e) => (across ? e.clientY : e.clientX)
@@ -103,7 +103,7 @@ export function TintLineStrip({ ramp, at, line }) {
         <span key={t.label} className="tn-ls-c" style={{ '--c': t.hex, '--k': textColorForBg(t.hex) }}>
           <span className="tn-ls-in">
             <LinePiece d={pieces[i]} />
-            {(i === 0 || i === last || t.label === at || line?.hot === i) && <span className="tn-lv" data-hot={line?.hot === i ? '' : undefined} style={{ '--y': `${lineY(t.L)}%` }} aria-hidden="true">{pct(t.L)}%</span>}
+            {(i === 0 || i === last || t.label === at || line?.hot === i) && <span className="tn-lv" data-hot={line?.hot === i ? '' : undefined} data-under={line?.hot === i && lineY(t.L) < 14 ? '' : undefined} style={{ '--y': `${lineY(t.L)}%` }} aria-hidden="true">{pct(t.L)}%</span>}
             <LinePoint step={t} i={i} yours={t.label === at} line={line} />
           </span>
         </span>

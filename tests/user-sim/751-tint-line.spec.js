@@ -176,3 +176,110 @@ for (const [width, height] of [...SIZES, [1104, 768]]) {
     expect(fit.wide).toBeLessThanOrEqual(0)
   })
 }
+
+for (const [width, height] of SIZES) {
+  test(`${width}: every point in the Pro window's picture sits on its line`, async ({ page }) => {
+    await open(page, { width, height })
+    await drag(page, 2)
+    await expect(pro(page)).toBeVisible()
+    const off = await pro(page).locator('.tn-ls-in').evaluateAll((cells) => cells.map((cell) => {
+      const path = cell.querySelector('path')
+      const m = path.getScreenCTM()
+      const k = cell.querySelector('.tn-knob').getBoundingClientRect()
+      const x = k.left + k.width / 2
+      const y = k.top + k.height / 2
+      const all = path.getTotalLength()
+      return Math.min(...Array.from({ length: 101 }, (_, n) => { const q = path.getPointAtLength((all * n) / 100).matrixTransform(m); return Math.hypot(q.x - x, q.y - y) }))
+    }))
+    expect(off).toHaveLength(11)
+    expect(Math.max(...off)).toBeLessThan(2)
+  })
+}
+
+/** A real touch swipe, so the browser decides between scrolling and the page. */
+async function swipe(page, x, y, by) {
+  const cdp = await page.context().newCDPSession(page)
+  const at = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy }] })
+  await at('touchStart', y)
+  for (let n = 1; n <= 10; n++) { await at('touchMove', y + (by * n) / 10); await page.waitForTimeout(16) }
+  await at('touchEnd')
+}
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  for (const plan of [undefined, 'pro']) {
+    test(`${plan || 'free'}: a swipe that starts beside a point scrolls the panel, one on a point shapes the line`, async ({ page }) => {
+      await open(page, { width: 390, height: 600, plan })
+      const before = await hexes(page)
+      const scroller = () => page.locator('.tn-ls[data-line]').evaluate((el) => el.getBoundingClientRect().top)
+      const top = await scroller()
+      const b = await point(page, 2).locator('.tn-knob').boundingBox()
+      await swipe(page, b.x + b.width / 2, b.y + 62, -90)
+      await expect.poll(scroller).toBeLessThan(top - 30)
+      expect(await hexes(page)).toEqual(before)
+      await expect(pro(page)).toBeHidden()
+      await point(page, 2).scrollIntoViewIfNeeded()
+      const k = await point(page, 2).locator('.tn-knob').boundingBox()
+      await swipe(page, k.x + k.width / 2, k.y + k.height / 2, 30)
+      if (plan) await expect(page.getByText('Your own shape')).toBeVisible()
+      else await expect(pro(page)).toBeVisible()
+    })
+  }
+})
+
+test('on a phone the toolbar is still one row with Preview open', async ({ page }) => {
+  for (const [width, height] of [[360, 640], [375, 667], [390, 664], [430, 760]]) {
+    await open(page, { width, height })
+    await page.keyboard.press('Escape')
+    if (width < 374) {
+      await page.locator('.tf-bar .tf-more').click()
+      await page.getByRole('menuitem', { name: 'Preview' }).click()
+    } else {
+      await page.getByRole('button', { name: 'Preview', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Back to scale' })).toBeVisible()
+    }
+    expect((await page.locator('.tf-bar').boundingBox()).height, `${width}`).toBeLessThan(64)
+    await page.evaluate(() => sessionStorage.clear())
+  }
+})
+
+test('a wrong code in the toolbar says so there, in the error colour', async ({ page }) => {
+  await open(page)
+  const code = page.getByRole('textbox', { name: 'Colour code' })
+  await code.fill('#GG12')
+  await expect(code).toHaveAccessibleDescription('Use a code like #3366FF or 36F.')
+  await expect(page.locator('.tn-now-say')).toBeInViewport({ ratio: 1 })
+  const [ring, err] = await page.locator('.tn-now').evaluate((el) => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--err-strong)'
+    el.append(probe)
+    const out = [getComputedStyle(el).boxShadow, getComputedStyle(probe).color]
+    probe.remove()
+    return out
+  })
+  expect(ring).toContain(err)
+  await code.blur()
+  await expect(page.locator('.tn-now-say')).toHaveCount(0)
+})
+
+test('Reset and the last Undo hand the keyboard back to the line', async ({ page }) => {
+  await open(page, { plan: 'pro' })
+  await point(page, 2).focus()
+  await page.keyboard.press('ArrowUp')
+  await page.getByRole('button', { name: 'Reset the line' }).press('Enter')
+  await expect(point(page, 2)).toBeFocused()
+  const undo = page.getByRole('button', { name: 'Undo the last change to the line' })
+  await undo.press('Enter')
+  await expect(undo).toBeFocused()
+  await undo.press('Enter')
+  await expect(undo).toHaveCount(0)
+  await expect(point(page, 2)).toBeFocused()
+})
+
+test('on a phone the figure being dragged stays whole at the top of the strip', async ({ page }) => {
+  await open(page, { width: 390, height: 664, plan: 'pro' })
+  await drag(page, 2, -80, false)
+  const [tag, strip] = await Promise.all(['.tn-ls[data-line] .tn-lv[data-hot]', '.tn-ls[data-line]'].map((s) => page.locator(s).boundingBox()))
+  expect(tag.y).toBeGreaterThanOrEqual(strip.y)
+  await page.mouse.up()
+})

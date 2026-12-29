@@ -412,7 +412,7 @@ export default function TintTool({ onCopy, toast }) {
       {layout === 'desk' && <FrameButton onClick={importPalette}>Use your palette</FrameButton>}
       <FrameSpace />
       {!phone && <FrameMenu items={moreItems} />}
-      {!away && <FrameButton kind={phone ? 'plain' : 'out'} onClick={togglePreview}>{previewLabel}</FrameButton>}
+      {!away && <FrameButton kind={phone ? 'plain' : 'out'} aria-label={phone && preview ? previewLabel : undefined} onClick={togglePreview}>{phone && preview ? 'Scale' : previewLabel}</FrameButton>}
       {phone ? <FrameMenu items={away ? [{ key: 'preview', label: previewLabel, onSelect: togglePreview }, ...moreItems] : moreItems} /> : output}
     </>
   )
