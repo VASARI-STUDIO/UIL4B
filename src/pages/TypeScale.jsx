@@ -312,6 +312,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // Where the page stood when the sheet opened.
   const pageFrom = useRef(null)
+  const placeRef = useRef(null)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
   // The family whose weights are open in the sheet: 'heading', 'body' or neither.
@@ -784,23 +785,55 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     body.dispatchEvent(new Event('scroll'))
   }, [sheetTab, sheetOpen, sheetRef])
   // With the sheet open, the first step's sample stands in the middle of what is left between the toolbar and the
-  // sheet, measured, so it shows whatever the screen's shape, and again when the phone is turned.
+  // sheet, measured, so it shows whatever the screen's shape, and again when the phone is turned or the scale
+  // changes. A sample taller than that space shows the lines that fit, or one line no taller than the space (data-tight).
   useLayoutEffect(() => {
     if (!sheetOpen || !phone) return undefined
+    const ladder = ladderRef.current
+    const view = ladder?.closest('.tsc-view')
+    const viewFrom = view?.scrollTop
     const place = () => {
-      const sample = ladderRef.current?.querySelector('.tsc-row-text')?.getBoundingClientRect()
-      const top = document.querySelector('.tsc-page .tl-toolbar')?.getBoundingClientRect().bottom
-      const foot = document.getElementById('tsc-sheet')?.getBoundingClientRect().top
-      if (!sample || !foot || top === undefined) return
-      const gap = Math.max(1, Math.min(24, (foot - top - sample.height) / 2))
-      moveHeldPage(window.scrollY + sample.top - top - gap)
+      const text = ladder?.querySelector('.tsc-row-text')
+      const bar = document.querySelector('.tsc-page .tl-toolbar')
+      const sheet = document.getElementById('tsc-sheet')
+      if (!text || !bar || !sheet) return
+      ladder.removeAttribute('data-tight')
+      // The page scrolls first, then the box the ladder scrolls in, which on most screens is all that can. The
+      // toolbar rides up with the page until it sticks, so one move can fall short: measure again after each.
+      for (let pass = 0; pass < 6; pass++) {
+        const top = Math.max(bar.getBoundingClientRect().bottom, view ? view.getBoundingClientRect().top : 0)
+        const room = sheet.getBoundingClientRect().top - top
+        const sample = text.getBoundingClientRect()
+        if (sample.height > room - 2 && !ladder.hasAttribute('data-tight')) { 
+          ladder.style.setProperty('--tsc-room', `${Math.max(20, Math.floor(room - 2))}px`)
+          const lines = Math.floor((room - 2) / parseFloat(getComputedStyle(text).lineHeight))
+          ladder.style.setProperty('--tsc-lines', String(lines))
+          ladder.setAttribute('data-tight', lines > 1 ? 'lines' : 'line')
+          continue
+        }
+        const by = Math.round(sample.top - top - Math.max(1, Math.min(24, (room - sample.height) / 2)))
+        if (!by) return
+        const from = window.scrollY
+        moveHeldPage(from + by)
+        if (window.scrollY !== from) continue
+        const inner = view?.scrollTop
+        if (view) view.scrollTop = inner + by
+        if (!view || view.scrollTop === inner) return
+      }
     }
     place()
+    placeRef.current = place
+    // A font that arrives changes the ladder's size, and fitting the page again changes its box's.
+    const ro = new ResizeObserver(place)
+    if (ladder) ro.observe(ladder)
+    if (view) ro.observe(view)
     let frame = 0
     const turned = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place) }
     window.addEventListener('resize', turned)
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', turned) }
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); placeRef.current = null; window.removeEventListener('resize', turned); ladder?.removeAttribute('data-tight'); if (view) view.scrollTop = viewFrom }
   }, [sheetOpen, phone])
+  // Every setting changes the sample, sometimes without changing the ladder's size, so each draw places it again.
+  useLayoutEffect(() => { placeRef.current?.() })
   // On a phone the open sheet holds the page still: the sheet scrolls on its own. Once it has closed, the page
   // goes back to where it was, with the button that opened the sheet. Closing takes a step back in history on a
   // phone and the browser puts the page where that step left it, so the move comes after that.

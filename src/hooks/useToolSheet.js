@@ -50,6 +50,9 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     return () => { openNow.current = false }
   }, [open])
   const running = useRef(false)
+  // What stood in <body> when the sheet opened. A dialog opened from the sheet since then lies over it, so a
+  // change of `keep` (a phone turned, or its keyboard up) must leave that dialog live.
+  const under = useRef(null)
   // Declared before useModalDialog on purpose: this effect runs first on open, so
   // it still sees the control that opened the sheet, and its cleanup runs first on
   // close, so the page is live again before anything tries to focus into it.
@@ -57,6 +60,8 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     if (!open) return undefined
     const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
     const marked = []
+    if (!running.current) under.current = new Set(document.body.children)
+    const over = [...document.body.children].filter((el) => !under.current.has(el))
     const steppedInto = new Set()
     // A branch that holds a kept control is not made inert whole: the walk steps
     // into it and makes everything else in it inert, so only the kept control
@@ -69,7 +74,7 @@ export default function useToolSheet(open, close, { ref: external, escape = true
       marked.push(el)
     }
     for (let n = inner.current; n && n.parentElement && n !== document.body; n = n.parentElement) {
-      for (const sib of n.parentElement.children) if (sib !== n) shut(sib)
+      for (const sib of n.parentElement.children) if (sib !== n && !over.includes(sib)) shut(sib)
     }
     // A tap on the page behind closes the sheet, as a scrim would. An inert
     // element is never the target of a click, so a tap that lands outside the
@@ -80,7 +85,8 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     const sheet = inner.current
     // Changed while open: focus that was on a control now gone or covered comes back into the sheet.
     const at = document.activeElement
-    if (running.current && sheet && !sheet.contains(at) && (!at || at === document.body || at.closest('[inert]'))) sheet.focus({ preventScroll: true })
+    const covered = over.some((el) => el.querySelector('[role="dialog"]'))
+    if (running.current && sheet && !covered && !sheet.contains(at) && (!at || at === document.body || at.closest('[inert]'))) sheet.focus({ preventScroll: true })
     running.current = true
     const scrim = (e) => e.target instanceof Element && !!e.target.closest('.tl-sheet-scrim')
     const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && (e.target.contains(sheet) || steppedInto.has(e.target) || scrim(e))

@@ -9,10 +9,11 @@
 //    The bar's ratio is a whole name or a whole number at any text size. On its side, the sheet lies over the bar.
 // 4. Where a tab does run past the sheet's foot, it fades there; Fonts, which fits, does not.
 // 5. Copy CSS copies by touch and by Tab on every tab of the sheet, at every shape the page takes; the first step stays
-//    whole above the sheet on short screens, and closing puts the page back; the bottom bar clears the tab bar.
+//    whole above the sheet on short screens and at every ratio, and closing puts the page back; the bottom bar clears
+//    the tab bar. The font list stays live when the screen changes under it.
 //
 // BREAK: put `.tsc-fonts` back in the Settings tab, or the notice back above the rows (1); drop the name button's onClick (2); drop the tray's
-// scrollIntoView (3); drop `ref={scrollCue}`, or the effect that measures each tab again (4).
+// scrollIntoView (3); let useToolSheet shut every sibling when `keep` changes, or drop placeRef (5); drop `ref={scrollCue}`, or the effect that measures each tab again (4).
 import fs from 'node:fs'
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -306,6 +307,58 @@ for (const [from, to] of [[[390, 664], [664, 390]], [[664, 390], [390, 664]], [[
     await expect(sheet(page)).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('.tsc-dock-ratio')).toBeFocused()
+  })
+}
+
+// A keyboard takes half the screen (index.html lets it shrink the page), and a phone turns with the list open.
+for (const [from, to] of [[[390, 664], [390, 360]], [[390, 664], [664, 390]], [[664, 390], [390, 664]], [[430, 932], [932, 430]]]) {
+  test(`${from.join('x')} to ${to.join('x')} with the font list open: the list stays live, and the sheet comes back after it`, async ({ page }) => {
+    await page.setViewportSize({ width: from[0], height: from[1] })
+    watch(page, 'someone searching for a font as the screen changes')
+    await openFonts(page)
+    await sheet(page).getByRole('button', { name: /^Browse heading/ }).tap()
+    const list = page.locator('.fbd-overlay')
+    const search = list.locator('input').first()
+    await search.tap()
+    await page.keyboard.type('In')
+    await page.setViewportSize({ width: to[0], height: to[1] })
+    // The page has taken its new shape once the sheet has.
+    await expect.poll(() => page.evaluate(() => window.innerHeight)).toBe(to[1])
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await page.keyboard.type('t')
+    await expect(search).toHaveValue('Int')
+    await expect(page.locator('.fbd-overlay[inert]')).toHaveCount(0)
+    await page.setViewportSize({ width: from[0], height: from[1] })
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+    await page.keyboard.type('e')
+    await expect(search).toHaveValue('Inte')
+    // Closing the list by its own button leaves the sheet open, live and holding focus; the page behind stays shut.
+    await list.getByRole('button', { name: /close/i }).first().tap()
+    await expect(list).toHaveCount(0)
+    await expect(sheet(page)).toBeVisible()
+    await expect.poll(() => sheet(page).evaluate((el) => el.contains(document.activeElement))).toBe(true)
+    expect(await page.locator('.tsc-row').first().evaluate((el) => !!el.closest('[inert]'))).toBe(true)
+  })
+}
+
+for (const [width, height] of [[320, 568], [390, 664], [390, 500], [568, 320], [640, 340], [767, 480], [768, 701], [812, 340]]) {
+  test(`${width}x${height}: the first step stays whole above the sheet at every ratio`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone stepping through the ratios')
+    await go(page, '/create/type-scale')
+    await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
+    await page.locator('.tsc-dock-ratio').tap()
+    await expect(sheet(page)).toHaveAttribute('data-open', 'true')
+    const room = () => page.evaluate(() => {
+      const text = document.querySelector('.tsc-row .tsc-row-text').getBoundingClientRect()
+      return Math.round(Math.min(text.top - document.querySelector('.tl-toolbar').getBoundingClientRect().bottom, document.querySelector('.tsc-sheet').getBoundingClientRect().top - text.bottom))
+    })
+    const next = sheet(page).getByRole('button', { name: /next ratio/i })
+    for (let i = 0; i < 9; i++) {
+      await expect.poll(room).toBeGreaterThanOrEqual(0)
+      if (await next.isDisabled()) break
+      await next.tap()
+    }
   })
 }
 
