@@ -273,9 +273,10 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="desk"] .tn-scale:has(.tn-say) .tn-c:not(.tn-yours) .tn-crs { margin-bottom: 68px; }
 /* Narrow columns lose the ticks together, then the figures shrink. The widths are
    a normal column's inside of 84 and 64, worked back to the whole scale. */
-@container tn-fit (max-width: 1110px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
-@container tn-fit (max-width: 1306px) { .tn-scale[data-steps="11"] .tn-use svg { display: none; } .tn-scale[data-steps="11"] .tn-use strong { font-size: 18px; } }
-@container tn-fit (max-width: 1522px) { .tn-scale[data-steps="13"] .tn-use svg { display: none; } .tn-scale[data-steps="13"] .tn-use strong { font-size: 18px; } }
+/* These, and the narrow columns below, leave about 4px over: before Switzer arrives, Linux draws the words wider. */
+@container tn-fit (max-width: 1160px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
+@container tn-fit (max-width: 1390px) { .tn-scale[data-steps="11"] .tn-use svg { display: none; } .tn-scale[data-steps="11"] .tn-use strong { font-size: 18px; } }
+@container tn-fit (max-width: 1620px) { .tn-scale[data-steps="13"] .tn-use svg { display: none; } .tn-scale[data-steps="13"] .tn-use strong { font-size: 18px; } }
 @container (max-width: 64px) {
   .tn-c .tn-crs { margin: 0 -6px; }
   .tn-c .tn-use { font-size: 14px; column-gap: 4px; }
@@ -289,11 +290,12 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn-c .tn-hex svg { width: 12px; height: 12px; }
 }
 
-/* Beside the open picker the contrast words shrink to fit, and in the narrowest columns they stack.
+/* In narrow columns the contrast words shrink to fit, and in the narrowest columns they stack.
    Every column keeps the same foot height, so the lines still join. */
-@container (max-width: 52px) {
-  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-crs { margin-inline: -9px; }
-  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { font-size: 12.5px; column-gap: 3px; }
+@container (max-width: 56px) {
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lvw { font-size: 12px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-crs { margin-inline: -10px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { font-size: 12px; column-gap: 3px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use strong { font-size: 15px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { font-size: 12px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-here { left: 3px; white-space: normal; line-height: 14px; }
@@ -302,7 +304,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { grid-template-columns: 1fr; line-height: 16px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use strong { line-height: 16px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-word { display: none; }
-  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { height: 32px; font-size: 11.5px; line-height: 16px; letter-spacing: -.01em; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { height: 32px; font-size: 11.5px; line-height: 16px; letter-spacing: -.03em; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lvw { font-size: 11.5px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-hexrow { margin-inline: -9px; }
   .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-hex { font-size: 11.5px; letter-spacing: -.03em; }

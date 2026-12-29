@@ -26,8 +26,10 @@ const graphs = (page) => page.evaluate(() => {
   return Math.max(...all.map((b) => b.bottom)) - Math.min(...all.map((b) => b.bottom))
 })
 
-for (const width of [1024, 1099, 1100, 1140, 1180, 1220, 1279, 1366, 1440]) {
-  test(`${width}: the contrast words are whole with the picker closed and open`, async ({ page }) => {
+// `standIn` is the local font that shows until the site's own arrives.
+for (const [width, standIn] of [1024, 1099, 1100, 1140, 1180, 1220, 1279, 1308, 1366, 1440, 1524].flatMap((w) => [[w, false], [w, true]])) {
+  test(`${width}: the contrast words are whole with the picker closed and open${standIn ? ', before the font arrives' : ''}`, async ({ page }) => {
+    if (standIn) await page.route(/\.woff2/, (route) => route.abort())
     watch(page, 'designer checking contrast on a small laptop')
     await page.setViewportSize({ width, height: 820 })
     await go(page, '/create/tint')
@@ -49,11 +51,11 @@ for (const width of [1024, 1099, 1100, 1140, 1180, 1220, 1279, 1366, 1440]) {
 
 test.describe('the colour code in its field', () => {
   for (const hasTouch of [false, true]) {
-    test(`is never cut, with two colours and with the picker open, ${hasTouch ? 'touch' : 'mouse'}`, async ({ browser }) => {
-      const context = await browser.newContext({ hasTouch, isMobile: hasTouch })
-      const page = await context.newPage()
-      watch(page, 'designer comparing two colours')
-      for (const width of [768, 1023, 1100, 1140, 1180, 1300, 1440]) {
+    for (const width of [768, 1023, 1100, 1140, 1180, 1300, 1440]) {
+      test(`${width}: is never cut, with two colours and with the picker open, ${hasTouch ? 'touch' : 'mouse'}`, async ({ browser }) => {
+        const context = await browser.newContext({ hasTouch, isMobile: hasTouch })
+        const page = await context.newPage()
+        watch(page, 'designer comparing two colours')
         await page.setViewportSize({ width, height: 900 })
         await go(page, '/create/tint')
         await page.evaluate(() => sessionStorage.clear())
@@ -79,9 +81,9 @@ test.describe('the colour code in its field', () => {
         await page.getByRole('radio', { name: '13', exact: true }).or(page.getByRole('button', { name: '13', exact: true })).first().click()
         await expect(page.locator('.tn-scale .tn-c')).toHaveCount(13)
         await expect.poll(cut, `the picker open and 13 steps, ${width}`).toBeLessThanOrEqual(0)
-      }
-      await context.close()
-    })
+        await context.close()
+      })
+    }
   }
 })
 
