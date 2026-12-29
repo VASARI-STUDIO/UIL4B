@@ -63,12 +63,18 @@ test.describe('a phone on its side', () => {
       return entry.bottom <= tile.bottom + 1 && document.elementFromPoint(entry.left + 20, entry.bottom - 6)?.tagName
     })).toBe('INPUT')
     await field.press('Escape')
+    // Moved to any other step, your colour is brought back into view.
+    for (let i = 0; i < 11; i++) {
+      await page.locator('.tn-pickstep').click()
+      await page.locator('#tn-pickstep-list [role=option]').nth(i).click()
+      await expect.poll(async () => (await look()).yours, { message: `step ${i} in view` }).toBe(true)
+    }
     // Turned upright it goes back to its two columns, and back again.
     await page.setViewportSize({ width: 390, height: 664 })
     await expect.poll(async () => (await look()).columns).toBe(2)
     await page.setViewportSize({ width, height })
     await expect.poll(async () => (await look()).columns).toBe(3)
-    expect((await look()).yours).toBe(true)
+    await expect.poll(async () => (await look()).yours).toBe(true)
   })
 
   test('a free visitor sees that dragging the line is Pro, and nothing on the free curves says so', async ({ page }) => {

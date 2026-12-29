@@ -13,12 +13,12 @@ const SAYING_ROW = 'calc(var(--yours, 6rem) + var(--say, 3.25rem))'
 export default function TintScale({ ramp, at, layout, large, label, line, onPut, ...stepProps }) {
   const scale = useRef(null)
   const saying = !!stepProps.place.messages
-  // With enlarged text, or a message on a short phone, the tiles run past the screen, so the scale opens on your colour, and again
-  // whenever your tile changes size.
+  // On a short phone, or with enlarged text or a message, the tiles run past the screen, so the scale opens on your colour, and
+  // again whenever your tile changes place or size.
   useEffect(() => {
     const box = scale.current
     const tile = box?.querySelector('.tn-yours')
-    if (!(large || saying) || !tile || typeof ResizeObserver === 'undefined') return undefined
+    if (!(large || saying || layout === 'phone') || !tile || typeof ResizeObserver === 'undefined') return undefined
     const watch = new ResizeObserver(() => {
       const a = box.getBoundingClientRect()
       const b = tile.getBoundingClientRect()
