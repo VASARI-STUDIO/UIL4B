@@ -157,6 +157,9 @@ for (const width of [320, 360, 390]) {
 test('a row changes only when its picture is drawn, and fades in every time', async ({ page }) => {
   watch(page, 'someone moving back and forth between two rows')
   await open(page, 1440, 900, 'light')
+  // The first row opens by itself. Its fade ends before the counting starts.
+  await expect(page.locator('.fg-card.is-open .fg-card-print').first()).toHaveCSS('opacity', '1')
+  await page.waitForTimeout(100)
   await page.evaluate(() => {
     window.__empty = 0
     window.__shown = 0
