@@ -12,6 +12,8 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import useToolSheet from '../hooks/useToolSheet'
+import { whenSettled } from '../hooks/useCloseOnBack'
+import scrollCue from '../utils/scrollCue'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
 import { fontImportLine } from '../utils/fontImport'
@@ -19,7 +21,7 @@ import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft 
 import { boardPatch, openingPicks } from '../utils/typeSave'
 import { TYPE_WORKING_DEFAULTS, readTypeWorking, writeTypeWorking } from '../utils/typeWorking'
 import { onDraftsDropped } from '../utils/keptValues'
-import { lockScroll } from '../utils/scrollLock'
+import { lockScroll, moveHeldPage } from '../utils/scrollLock'
 import { fitTypePreviewSize, typePreviewNeedsFitting, TYPE_PREVIEW_MAX_PX, TYPE_PREVIEW_MIN_PX } from '../utils/typeScalePreview'
 import { FLUID_VIEWPORTS, fluidClamp, sizeAtViewport, stepName, stepPx } from '../utils/fluidType'
 // The shared sheets for the font picker, the catalogue notice, the slider and
@@ -29,8 +31,8 @@ import '../styles/deferred/type.css'
 import '../styles/pages/type-scale.css'
 import '../styles/pages/type-scale-sample.css'
 import TypeScalePreviewDialog from '../components/tool-previews/type-scale/TypeScalePreviewDialog.jsx'
-import { useAppearance } from '../contexts/AppearanceContext'
 import FamilyRow from '../components/typescale/FamilyRow'
+import RatioLabel from '../components/typescale/RatioLabel'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { useAuth } from '../contexts/AuthContext'
 import { BRAND, FONT_SAMPLE, TYPE } from '../components/home/uil4bKit'
@@ -308,12 +310,24 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewBtnRef = useRef(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // Where the page, and the box the ladder scrolls in, stood when the sheet was asked for. Read then, because
+  // opening it already takes lines away above the ladder.
+  const pageFrom = useRef(null)
+  const placeRef = useRef(null)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
+  // The family whose weights are open in the sheet: 'heading', 'body' or neither.
+  const [weightsOpen, setWeightsOpen] = useState(null)
   const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
   // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
   const narrow = useMedia('(max-width: 767px)')
+  const short = useMedia('(max-height: 699px)')
+  // Copy is always one tap away with the sheet open. It stays live where it stands, in the bottom bar or, from
+  // 768, in the toolbar. On a phone under 480 high the bottom bar joins the page (global.css) and the sheet
+  // covers it, so there, and only there, the sheet's header carries Copy.
+  const copyInSheet = useMedia('(max-width: 767px) and (max-height: 479px)')
+  const liveCopy = copyInSheet ? undefined : `${narrow ? '.tl-dock' : '.tl-toolbar'} .tsc-copy-primary`
   useFitView('.tsc-page .tsc-view', narrow)
   const previewOpener = useRef(null)
   const ladderRef = useRef(null)
@@ -330,7 +344,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // A phone is one scroll: the width, the page, then the ladder, with Code in the
   // sheet. From 1024 the Scale / Page / Code switch (or the split) takes over.
   const stackedView = phone && !split
-  const { reducedMotion } = useAppearance() || {}
   // From 1024 Code is a drawer over the foot of the page, opened from the docked bar.
   const [codeOpen, setCodeOpen] = useState(false)
   const codeBtnRef = useRef(null)
@@ -733,16 +746,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }, [workEl])
 
 
-  // The settings sheet is non-modal. Opening it brings the sample screen up under
-  // the toolbar, so it stays in view above the sheet while the controls change it.
   const openSheet = (opener) => {
     sheetOpenerRef.current = opener
+    pageFrom.current = { page: window.scrollY, view: ladderRef.current?.closest('.tsc-view')?.scrollTop ?? 0 }
     setSheetTab('settings')
     setSheetOpen(true)
-    requestAnimationFrame(() => {
-      const card = ladderRef.current
-      card?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
-    })
   }
   // The Code drawer closes on Escape (a popup inside the panel keeps its own Escape)
   // and when the page narrows to a phone, where Code is a tab in the sheet.
@@ -760,17 +768,87 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const drawerOpen = codeOpen && !phone
   // Closing hides the sheet, so focus goes back to the row that opened it
   // rather than falling to <body>.
-  const closeSheet = () => {
+  const closeSheet = useCallback(() => {
+    // Turning the screen can move the ratio button from the bottom bar to the toolbar, as a new button.
+    if (!sheetOpenerRef.current?.isConnected) sheetOpenerRef.current = dockRatioRef.current
     setSheetOpen(false)
     sheetOpenerRef.current?.focus({ preventScroll: true })
-  }
+  }, [])
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn' })
-  // On a phone the open sheet holds the page still: the sheet scrolls on its own.
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${liveCopy ? `, ${liveCopy}` : ''}`, tabTo: liveCopy })
+  // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
   useEffect(() => {
+    const body = sheetRef.current?.querySelector('.tsc-sheet-body')
+    if (!body) return
+    setWeightsOpen(null)
+    body.scrollTop = 0
+    body.dispatchEvent(new Event('scroll'))
+  }, [sheetTab, sheetOpen, sheetRef])
+  // With the sheet open, the first step's sample stands in the middle of what is left between the toolbar and the
+  // sheet, measured, so it shows whatever the screen's shape, and again when the phone is turned or the scale
+  // changes. A sample taller than that space shows the lines that fit, or one line no taller than the space (data-tight).
+  useLayoutEffect(() => {
     if (!sheetOpen || !phone) return undefined
-    return lockScroll({ hold: true })
+    const ladder = ladderRef.current
+    const view = ladder?.closest('.tsc-view')
+    const place = () => {
+      const text = ladder?.querySelector('.tsc-row-text')
+      const bar = document.querySelector('.tsc-page .tl-toolbar')
+      const sheet = document.getElementById('tsc-sheet')
+      if (!text || !bar || !sheet) return
+      ladder.removeAttribute('data-tight')
+      // The page scrolls first, then the box the ladder scrolls in, which on most screens is all that can. The
+      // toolbar rides up with the page until it sticks, so one move can fall short: measure again after each.
+      for (let pass = 0; pass < 6; pass++) {
+        const top = Math.max(bar.getBoundingClientRect().bottom, view ? view.getBoundingClientRect().top : 0)
+        const room = sheet.getBoundingClientRect().top - top
+        const sample = text.getBoundingClientRect()
+        if (sample.height > room - 2 && !ladder.hasAttribute('data-tight')) { 
+          ladder.style.setProperty('--tsc-room', `${Math.max(20, Math.floor(room - 2))}px`)
+          const lines = Math.floor((room - 2) / parseFloat(getComputedStyle(text).lineHeight))
+          ladder.style.setProperty('--tsc-lines', String(lines))
+          ladder.setAttribute('data-tight', lines > 1 ? 'lines' : 'line')
+          continue
+        }
+        const by = Math.round(sample.top - top - Math.max(1, Math.min(24, (room - sample.height) / 2)))
+        if (!by) return
+        const from = window.scrollY
+        moveHeldPage(from + by)
+        if (window.scrollY !== from) continue
+        const inner = view?.scrollTop
+        if (view) view.scrollTop = inner + by
+        if (!view || view.scrollTop === inner) return
+      }
+    }
+    place()
+    placeRef.current = place
+    // A font that arrives changes the ladder's size, and fitting the page again changes its box's.
+    const ro = new ResizeObserver(place)
+    if (ladder) ro.observe(ladder)
+    if (view) ro.observe(view)
+    let frame = 0
+    const turned = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place) }
+    window.addEventListener('resize', turned)
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); placeRef.current = null; window.removeEventListener('resize', turned); ladder?.removeAttribute('data-tight'); if (view && pageFrom.current) view.scrollTop = pageFrom.current.view }
+  }, [sheetOpen, phone])
+  // Every setting changes the sample, sometimes without changing the ladder's size, so each draw places it again.
+  useLayoutEffect(() => { placeRef.current?.() })
+  // On a phone the open sheet holds the page still: the sheet scrolls on its own. Once it has closed, the page
+  // goes back to where it was, with the button that opened the sheet. Closing takes a step back in history on a
+  // phone and the browser puts the page where that step left it, so the move comes after that.
+  useEffect(() => {
+    if (sheetOpen && phone) return lockScroll({ hold: true })
+    if (!sheetOpen && pageFrom.current !== null) {
+      const from = pageFrom.current
+      const view = ladderRef.current?.closest('.tsc-view')
+      pageFrom.current = null
+      whenSettled(() => requestAnimationFrame(() => {
+        window.scrollTo({ top: from.page, behavior: 'instant' })
+        if (view) view.scrollTop = from.view
+      }))
+    }
+    return undefined
   }, [sheetOpen, phone])
   // Escape closes the open sheet. Escape that belongs to a popup inside it (a
   // list, the font dialog, the Base value field) is left to that popup.
@@ -779,12 +857,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     const onKey = event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (event.target instanceof Element && event.target.closest('[aria-modal="true"]:not(.tsc-sheet), [role="listbox"], .snapv-input')) return
-      setSheetOpen(false)
-      sheetOpenerRef.current?.focus({ preventScroll: true })
+      closeSheet()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [sheetOpen])
+  }, [sheetOpen, closeSheet])
 
   const formatLabel = { css: 'CSS', tailwind: 'v3 config', tailwind4: 'v4 theme', scss: 'SCSS' }[format] || 'SCSS'
 
@@ -895,7 +972,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       aria-label={`${mobileShown ? 'Mobile: ' : ''}${ratioRec?.label || 'Custom ratio'} ${shownRatio}. Scale, families and fine tuning`}
       onClick={() => (sheetOpen ? closeSheet() : openSheet(dockRatioRef.current))}
     >
-      <span className="tsc-dock-ratio-t"><b>{ratioShort}</b><span className="tsc-dock-ratio-v">{shownRatio}</span></span>
+      <RatioLabel name={ratioShort} value={shownRatio} />
       <ToolIcon name="caret-down" size={14} />
     </button>
   )
@@ -922,12 +999,22 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     '--tsc-body-ls': `${bodyTrack}em`,
   }
   const activeWidth = WIDTHS.find(w => w.id === width) || DESKTOP
-  const codeTab = stackedView && sheetTab === 'code'
+  // On a phone the families have a tab of their own, so neither is below the sheet's edge.
+  // A tablet's sheet holds them with the settings, and nothing there is out of sight.
+  const ownFontsTab = stackedView && (narrow || short)
+  const openTab = sheetTab === 'fonts' && !ownFontsTab ? 'settings' : sheetTab
+  const codeTab = stackedView && openTab === 'code'
+  const fontsTab = ownFontsTab && openTab === 'fonts'
+  const offFonts = ownFontsTab && !fontsTab ? ' is-off' : ''
+  const offScale = fontsTab ? ' is-off' : ''
+  const fontNotice = (
+    <FontCatalogNotice online={online} degraded={degraded} onRetry={retry} retrying={retrying} count={catalog.length} compact />
+  )
   const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${trim(steps[steps.length - 1].previewPx, 2)}px to ${trim(steps[0].previewPx, 2)}px`
   // On a phone the screen keeps the phone's width whatever is chosen, so the note
   // only speaks when another width is.
   const widthNote = stackedView
-    ? (width !== 'mobile' ? `Sizes are shown as they fall at ${activeWidth.px}px wide. The screen keeps this phone’s width.` : '')
+    ? (width !== 'mobile' ? `Sizes are shown as they fall at ${activeWidth.px}px wide. This screen’s width stays the same.` : '')
     : `Sizes as on a ${activeWidth.px}px screen.`
   // A phone step is never larger than its desktop step, so say why a steeper ratio or a larger base stops moving.
   const ratioHint = mobileShown && (shownRatio > ratio || mobileBase > base)
@@ -1085,7 +1172,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // The Base and Ratio strip. From 1024 it is the first section of the panel; on a phone it
   // is the top of the settings sheet.
   const scaleSection = (
-    <ToolSection className="tsc-sec-scale">
+    <ToolSection className={`tsc-sec-scale${offScale}`}>
       <div className="tsc-scale-bar" role="group" aria-label="The scale">
         <div className="tsc-scale-term tsc-scale-term--base">
           <label className="tsc-k" htmlFor="tsc-base">{mobileShown ? 'Mobile base' : 'Base size'}</label>
@@ -1169,26 +1256,27 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen && copyInSheet ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
             <div className="tsc-sheet-head">
-              <h2 className="sr-only">{codeTab ? 'Code' : 'Type settings'}</h2>
-              <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={sheetTab}>
-                {[['settings', 'Settings'], ['code', 'Code']].map(([id, label]) => (
+              <h2 className="sr-only">{codeTab ? 'Code' : fontsTab ? 'Fonts' : 'Type settings'}</h2>
+              <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={openTab}>
+                {[['settings', 'Settings'], ...(ownFontsTab ? [['fonts', 'Fonts']] : []), ['code', 'Code']].map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
-                    className={sheetTab === id ? 'tsc-sheet-tab tl-pill is-on' : 'tsc-sheet-tab tl-pill'}
-                    aria-pressed={sheetTab === id}
+                    className={openTab === id ? 'tsc-sheet-tab tl-pill is-on' : 'tsc-sheet-tab tl-pill'}
+                    aria-pressed={openTab === id}
                     onClick={() => setSheetTab(id)}
                   >
                     {label}
                   </button>
                 ))}
               </SlidePills>
+              {copyInSheet && phone && sheetOpen && <div className="tsc-sheet-copy">{primary}</div>}
               <button type="button" className="tl-btn tl-btn--quiet tsc-sheet-done" onClick={closeSheet}>Done</button>
             </div>
             {/* A field that takes focus while the keyboard is up scrolls into the room above it. */}
-            <div className="tsc-sheet-body" onFocus={(e) => { if (e.target.matches?.('input, textarea')) e.target.scrollIntoView?.({ block: 'nearest' }) }}>
+            <div ref={scrollCue} className="tsc-sheet-body" onFocus={(e) => { if (e.target.matches?.('input, textarea')) e.target.scrollIntoView?.({ block: 'nearest' }) }}>
               {codeTab && (
                 <div className="tsc-sheet-code">
                   {formatPills}
@@ -1199,20 +1287,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   fine-tuning group are still there when Settings comes back. */}
               <div className="tsc-sheet-set" hidden={codeTab}>
               {phone && scaleSection}
-              <ToolSection className="tsc-fonts">
-                <FontCatalogNotice
-                  online={online}
-                  degraded={degraded}
-                  onRetry={retry}
-                  retrying={retrying}
-                  count={catalog.length}
-                  compact
-                />
+              <ToolSection className={`tsc-fonts${offFonts}`}>
+                {!phone && fontNotice}
                 <div className="tsc-fams">
                   <div className="tsc-fams-grid">
                     <div className="tsc-fam">
                       {phone && headingFont ? (
-                        <FamilyRow idBase="tsc-hweight" label="Heading family" intent="heading" fonts={catalog} font={headingFont} weight={headingW} onPickFont={chooseHeading} onWeight={chooseHeadingWeight} />
+                        <FamilyRow idBase="tsc-hweight" label="Heading family" intent="heading" fonts={catalog} font={headingFont} weight={headingW} onPickFont={chooseHeading} onWeight={chooseHeadingWeight} open={weightsOpen === 'heading'} onOpen={on => setWeightsOpen(on ? 'heading' : null)} />
                       ) : (
                         <>
                           <FontPicker
@@ -1227,7 +1308,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                     </div>
                     <div className="tsc-fam">
                       {phone && bodyFont ? (
-                        <FamilyRow idBase="tsc-bweight" label="Body family" fonts={catalog} font={bodyFont} weight={bodyW} onPickFont={chooseBody} onWeight={chooseBodyWeight} />
+                        <FamilyRow idBase="tsc-bweight" label="Body family" fonts={catalog} font={bodyFont} weight={bodyW} onPickFont={chooseBody} onWeight={chooseBodyWeight} open={weightsOpen === 'body'} onOpen={on => setWeightsOpen(on ? 'body' : null)} />
                       ) : (
                         <>
                           <FontPicker
@@ -1242,9 +1323,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                     </div>
                   </div>
                 </div>
+                {/* After the rows on a phone, so it never pushes them out of the sheet. */}
+                {phone && fontNotice}
               </ToolSection>
 
-          <ToolSection className="tsc-tuning-sec">
+          <ToolSection className={`tsc-tuning-sec${offScale}`}>
             <div className="tsc-words-row">
               <div className="tsc-words-field">
                 <label className="tsc-k" htmlFor="tsc-sample">Preview text</label>
@@ -1269,7 +1352,12 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
               className="tsc-tuning-toggle"
               aria-expanded={tuning}
               aria-controls="tsc-tuning"
-              onClick={() => setTuning(open => !open)}
+              onClick={(e) => {
+                const toggle = e.currentTarget
+                setTuning(open => !open)
+                // In the sheet the controls would open below its edge, so the heading goes to the top.
+                if (stackedView && !tuning) requestAnimationFrame(() => toggle.scrollIntoView({ block: 'start' }))
+              }}
             >
               {tuning ? 'Hide fine tuning' : 'Fine tuning'}
               <ToolIcon name="caret-right" size={13} className="tsc-tuning-caret" />
