@@ -438,3 +438,11 @@ test('a page tap above the sheet closes it', async ({ browser }) => {
   await expect(dialog).toHaveCount(0)
   await ctx.close()
 })
+
+test('the price is part of the dialog’s description, and picking Monthly says the new one', async ({ browser }) => {
+  const { ctx, dialog } = await open(browser, DESK)
+  await expect(dialog).toHaveAccessibleDescription(/US\$4 a month\. Billed yearly at US\$48\. 7 days free, cancel any time\./)
+  await dialog.locator('[data-seg="monthly"]').click()
+  await expect(dialog.locator('.pg-main > [role="status"]')).toHaveText('US$7 a month. Billed monthly, no trial. Cancel any time.')
+  await ctx.close()
+})

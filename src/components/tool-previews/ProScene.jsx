@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePrices, useProPrice } from '../../hooks/usePrices'
-import { BILLED_EVERY, resolveOffers } from '../../config/planFacts'
+import { resolveOffers } from '../../config/planFacts'
 import { useReducedMotion } from '../home/useReducedMotion.js'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import { isPreviewEscape } from '../../utils/previewFrame'
@@ -67,22 +67,19 @@ function ProPiece({ src, colors, onStills, onFail }) {
   )
 }
 
-/** The button and the price line, from the live price: a trial is offered only with the price that follows it. */
+/** The button's words, and whether a live price can sit above it: a trial is offered only with its price. */
 export function proOffer({ prices, currency, loaded }) {
   const { offers } = resolveOffers({ prices, currency, loaded })
   const best = offers.filter((o) => o.trialDays && o.total > 0).sort((a, b) => a.total / a.months - b.total / b.months)[0]
-  if (!best) return { cta: 'See plans', terms: '' }
-  return {
-    cta: `Start ${best.trialDays}-day free trial`,
-    terms: `${best.amountLabel} a month${best.months > 1 ? `, billed ${BILLED_EVERY[best.id]} at ${best.totalLabel}` : ''}. ${best.trialDays} days free, cancel any time.`,
-  }
+  if (!best) return { cta: 'See plans', priced: false }
+  return { cta: `Start ${best.trialDays}-day free trial`, priced: true }
 }
 
 function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) {
   useEscapeLayer(true, onDismiss) // Escape is Not now; the next one closes the preview.
   const { currency, loaded } = useProPrice()
   const { prices } = usePrices()
-  const { cta, terms } = proOffer({ prices, currency, loaded })
+  const { cta, priced } = proOffer({ prices, currency, loaded })
   const piece = Boolean(scene.piece)
   return (
     <section className="psc-offer" data-piece={piece} aria-labelledby="psc-offer-title">
@@ -95,7 +92,7 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
           <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
           <p>{scene.line}</p>
         </div>
-        {terms && <ProPrice className="psc-terms" />}
+        {priced && <ProPrice className="psc-terms" />}
         <Link className="psc-btn" to="/plans">{cta}</Link>
         <button type="button" className="ui-pill-out psc-no" onClick={onDismiss}>Not now</button>
       </div>

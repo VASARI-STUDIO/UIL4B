@@ -169,14 +169,17 @@ function ProofPane({ opts, meta }) {
 
 // Under the heading, for the cadence selected: the monthly figure, what is billed, and the trial.
 // The yearly total always sits beside its monthly figure. Live prices only.
+const termsOf = ({ billed, terms }) => [billed ? `B${billed.slice(1)}.` : 'Billed monthly, no trial.', terms.replace(/^./, (c) => c.toUpperCase())]
+const spokenOffer = (plan) => { const offer = offerWords(plan); return [`${offer.amount} a month.`, ...termsOf(offer)].join(' ') }
 function PriceLines({ plan }) {
-  const { amount, billed, terms } = offerWords(plan)
+  const offer = offerWords(plan)
+  const [billed, terms] = termsOf(offer)
   return (
     <>
-      <p className="pg-price"><span className="pg-amt">{amount}</span> <span className="pg-per">a month</span></p>
+      <p className="pg-price"><span className="pg-amt">{offer.amount}</span> <span className="pg-per">a month</span></p>
       <p className="pg-terms">
-        <span>{billed ? `B${billed.slice(1)}.` : 'Billed monthly, no trial.'}</span>{' '}
-        <span>{terms.replace(/^./, (c) => c.toUpperCase())}</span>
+        <span>{billed}</span>{' '}
+        <span>{terms}</span>
       </p>
     </>
   )
@@ -344,6 +347,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const segLabel = (p) => (p.id === 'yearly' && save > 0 && !priceUnavailable ? `${p.label} · Save ${save}%` : p.label)
 
   const hasTrial = !!shown?.trialDays
+  const spokenPrice = shown && layerKey === shown.id ? spokenOffer(shown) : ''
   const pillLabel = starting
     ? 'Opening plans…'
     : priceUnavailable
@@ -369,7 +373,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
-        aria-describedby={withPane ? `${uid}-sub ${uid}-lock` : `${uid}-sub`}
+        aria-describedby={`${uid}-sub ${withPane ? `${uid}-lock ` : ''}${uid}-cost`}
         data-gate={gate}
         tabIndex={-1}
       >
@@ -382,6 +386,8 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
           <h2 className="pg-title" id={`${uid}-title`}>{softBreak(title)}</h2>
           <p className="pg-sub" id={`${uid}-sub`}>{reasonSub || subtitle}</p>
           {withPane && <p className="sr-only" id={`${uid}-lock`}>{meta.lock}.</p>}
+          {/* Part of the description when the dialog opens, and spoken again when Monthly or Yearly is picked. */}
+          <p className="sr-only" role="status" id={`${uid}-cost`}>{spokenPrice}</p>
           <div className="pg-offer">
             {plans.map((p) => {
               const off = layerKey !== p.id

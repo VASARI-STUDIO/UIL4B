@@ -342,7 +342,7 @@ export default function Panel({
       {atProjectLimit && (
         <>
           <hr className="sav-line" />
-          <NavLink className="sav-mi" to="/plans" onClick={onClose}><Icon name="lock" /><span className="sav-label">See what Pro adds<ProPrice className="sav-price" /></span><Icon name="next" /></NavLink>
+          <NavLink className="sav-mi" to="/plans" onClick={onClose} aria-label="See what Pro adds" aria-describedby="sav-pro-price"><Icon name="lock" /><span className="sav-label">See what Pro adds<ProPrice className="sav-price" id="sav-pro-price" /></span><Icon name="next" /></NavLink>
         </>
       )}
     </>

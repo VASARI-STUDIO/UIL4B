@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+import { transformWithOxc } from 'vite'
 import { leadOffer, perMonthOf } from '../../src/config/planLadder.js'
 import { perMonth } from '../../src/config/planFacts.js'
 import { withAvailability } from '../user-sim/price-payload.js'
@@ -32,4 +35,38 @@ test('a total that does not divide evenly rounds up, never down', () => {
 test('no live price, no line', () => {
   assert.equal(leadOffer({ prices: null, currency: 'aud' }), null)
   assert.equal(leadOffer({ prices: withAvailability({ monthly: {}, yearly: {} }), currency: 'aud' }), null)
+})
+
+// Every lock with a message of its own places the shared line. Drop one and this fails.
+const PLACES = [
+  'src/components/QuotaMeter.jsx', 'src/components/SaveRefusal.jsx', 'src/components/SaveTypeSystem.jsx', 'src/components/UIKitGuide.jsx',
+  'src/components/dashboard/ParkedLine.jsx', 'src/components/discover/GalleryCloseCta.jsx',
+  'src/components/export/ExportKitMenu.jsx', 'src/components/export/PaletteExport.jsx',
+  'src/components/library/ButtonLibraryDialog.jsx', 'src/components/library/GalleryEndGate.jsx',
+  'src/components/library/GroupSavePicker.jsx', 'src/components/library/LockedTease.jsx',
+  'src/components/palette/SwatchRows.jsx', 'src/components/save-share/SavePanel.jsx',
+  'src/components/tool-previews/ProScene.jsx', 'src/components/workspace/Dialogs.jsx',
+  'src/pages/BrandStarter.jsx', 'src/pages/ProjectDetail.jsx',
+]
+test('every lock with its own message carries the price line', () => {
+  for (const file of PLACES) assert.match(fs.readFileSync(file, 'utf8'), /<ProPrice\b/, file)
+})
+
+const PATH = 'src/components/ProPrice.jsx'
+const { code } = await transformWithOxc(fs.readFileSync(PATH, 'utf8'), PATH, { lang: 'jsx', jsx: { runtime: 'classic', pragma: 'h' } })
+const body = code.replace(/^import\s[^\n]*\n/gm, '').replace('export default function', 'function').replace('export function', 'function')
+const draw = (account) => vm.runInNewContext(`(function(){${body}\n;return ProPrice({})})()`, {
+  h: (type, props, ...children) => ({ type, props, children }),
+  useMemo: (make) => make(),
+  useSubscription: () => account,
+  usePrices: () => ({ prices, settled: true }),
+  detectCurrency: () => 'aud',
+  leadOffer,
+})
+const words = (node) => (typeof node === 'string' ? node : Array.isArray(node) ? node.map(words).join('') : node ? words(node.children) : '')
+
+test('a free account reads the whole line; a Pro account, or one still being read, sees nothing', () => {
+  assert.equal(words(draw({ isPro: false, planKnown: true })), 'A$8 a month, billed yearly at A$96. 7 days free, cancel any time.')
+  assert.equal(draw({ isPro: true, planKnown: true }), null)
+  assert.equal(draw({ isPro: false, planKnown: false }), null)
 })

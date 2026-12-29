@@ -3,6 +3,7 @@ import ProPrice from '../ProPrice'
 import useParkedKit from '../../hooks/useParkedKit'
 import { whenText } from '../../utils/brandKitChooser'
 import { isCountUnknownMessage } from '../../utils/projectCount'
+import { isNotSavedMessage } from '../../utils/sharedStore'
 
 // One slim line between the tools and the Projects heading for a brand kit that was put aside: what it is, when, and the three
 // things to do with it. No card; the actions are the page's text buttons. A second kit waiting behind it is
@@ -31,7 +32,7 @@ export default function ParkedLine() {
       {refusal && (
         <p className="ws-pk-err" role="alert" data-testid="parked-save-refusal">
           <span>{refusal}</span>
-          {!isCountUnknownMessage(refusal) && <>{' '}<Link className="ws-txt" to="/plans">See what Pro adds</Link><ProPrice /></>}
+          {!isCountUnknownMessage(refusal) && !isNotSavedMessage(refusal) && <>{' '}<Link className="ws-txt" to="/plans">See what Pro adds</Link><ProPrice /></>}
         </p>
       )}
     </div>

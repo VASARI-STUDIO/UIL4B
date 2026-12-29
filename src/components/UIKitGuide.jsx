@@ -47,6 +47,7 @@ import { SESSION_DONE, SESSION_ON, markSession, readEditedAt, readSession } from
 import { designsMatch } from '../utils/parkedDesign'
 import { hasPendingSave } from '../utils/pendingSave'
 import { partsPresent } from '../utils/userHome'
+import ProPrice from './ProPrice'
 
 // How long a press on the foot of the screen is swallowed after the X ends the
 // walkthrough. The bar unmounts under a finger or pointer that is still on the
@@ -819,6 +820,7 @@ export default function UIKitGuide({ step, linked = false }) {
           <p className="bkit-choose-cap">
             {capLine(projectLimit)}{' '}
             <Link to="/plans" className="bkit-choose-link">See Pro</Link>
+            <ProPrice />
           </p>
         )}
       </li>

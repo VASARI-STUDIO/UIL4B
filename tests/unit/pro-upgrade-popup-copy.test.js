@@ -58,9 +58,9 @@ test('the money lines say what is charged and when', () => {
   assert.match(MODAL, /Monthly has no trial, so the first payment is taken today\./)
   assert.match(MODAL, /All \$\{THEME_FACTS\.countWord\} kits, unlimited projects, and exports without the “Made with UI L4B” line\./)
   // The price block: the monthly figure, then what is billed and the trial, from one source.
-  assert.match(MODAL, /const \{ amount, billed, terms \} = offerWords\(plan\)/)
-  assert.match(MODAL, /className="pg-amt">\{amount\}/)
-  assert.match(MODAL, /className="pg-terms">[\s\S]{0,160}billed[\s\S]{0,160}terms/)
+  assert.match(MODAL, /const offer = offerWords\(plan\)/)
+  assert.match(MODAL, /className="pg-amt">\{offer\.amount\}/)
+  assert.match(MODAL, /className="pg-terms">[\s\S]{0,160}\{billed\}[\s\S]{0,160}\{terms\}/)
   assert.match(MODAL, /Billed monthly, no trial\./)
 })
 
