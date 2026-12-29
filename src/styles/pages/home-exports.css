@@ -71,6 +71,7 @@
 .hx-tail { height: 0; }
 
 .hx-card {
+  position: relative;
   display: grid;
   min-height: 640px;
   isolation: isolate;
@@ -106,7 +107,12 @@
   .hx-card[data-card="0"] { top: var(--hx-base); }
   .hx-card[data-card="1"] { top: calc(var(--hx-base) + var(--hx-edge)); }
   .hx-card[data-card="2"] { top: calc(var(--hx-base) + var(--hx-edge) * 2); }
-  .hx-tail { height: 240px; }
+  .hx-tail { height: 96px; }
+  /* Each lower card lets go a little earlier, so the pile leaves with its edges as they were. */
+  .hx-card[data-card="0"] { margin-bottom: calc(var(--hx-edge) * 2); }
+  .hx-card[data-card="0"] + .hx-gap { margin-top: calc(var(--hx-edge) * -2); }
+  .hx-card[data-card="1"] { margin-bottom: var(--hx-edge); }
+  .hx-card[data-card="1"] + .hx-gap { margin-top: calc(var(--hx-edge) * -1); }
 }
 .hx-grid {
   display: grid;
@@ -225,6 +231,8 @@
   .hx-seg[aria-pressed="false"]:hover { background: rgba(var(--hm-ink-rgb), .06); color: var(--hm-ink); }
 }
 .hx-seg:active { transform: scale(.97); }
+/* One format is a fact, not a choice. */
+.hx-one { padding: 0 12px; font-size: 13px; color: rgba(var(--hm-ink-rgb), .8); }
 .hx-pill {
   display: inline-flex;
   align-items: center;
