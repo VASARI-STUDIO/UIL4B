@@ -10,7 +10,7 @@ const LARGE = 1.25
  * This measures a few hidden characters and marks the document while the reader's text is enlarged,
  * so styles/pages/semantic-large-text.css can stack the page and let it scroll.
  */
-export default function LargeText({ editing }) {
+export default function LargeText({ editing, phone }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
@@ -28,8 +28,19 @@ export default function LargeText({ editing }) {
   }, [])
   // The strip covers the lower half of a long page, so the colour being changed moves above it.
   useEffect(() => {
-    if (!editing || !document.documentElement.hasAttribute('data-large-text')) return
-    document.querySelector('.sc-phone-role[aria-pressed="true"]')?.scrollIntoView({ block: 'start' })
-  }, [editing])
+    if (!editing) return undefined
+    const large = document.documentElement.hasAttribute('data-large-text')
+    if (large) document.querySelector('.sc-phone-role[aria-pressed="true"]')?.scrollIntoView({ block: 'start' })
+    if (!large && !matchMedia('(min-width: 768px) and (max-height: 480px)').matches) return undefined
+    // On a phone held sideways the list scrolls by itself, and its rows grow for a moment after a colour opens.
+    const row = document.querySelector('.sc-colour[data-selected]')
+    if (!row || typeof ResizeObserver === 'undefined') return undefined
+    const grow = new ResizeObserver(() => row.scrollIntoView({ block: 'nearest' }))
+    // The list itself gets shorter when the editor below it opens.
+    grow.observe(row.parentElement)
+    for (const each of row.parentElement.children) grow.observe(each)
+    return () => grow.disconnect()
+    // Turning the phone draws the other layout, with rows of its own.
+  }, [editing, phone])
   return <span ref={ref} className="sc-text-probe" aria-hidden="true">{SAMPLE}</span>
 }
