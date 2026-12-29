@@ -215,8 +215,9 @@ export function updatePassword(user, newPassword) {
 export function reauthenticateWithCredential(user, credential) {
   if (!isFakeUser(user)) return realReauthenticateWithCredential(user, credential)
   const refused = authFailFor('reauthenticateWithCredential')
-  if (refused) return Promise.reject(refused)
-  return Promise.resolve({ user, providerId: 'password', operationType: 'reauthenticate' })
+  const answer = () => { if (refused) throw refused; return { user, providerId: 'password', operationType: 'reauthenticate' } }
+  // `delays.reauthenticate` holds the answer, so a spec can act while it is in flight.
+  return new Promise((resolve) => setTimeout(resolve, fakeAuth.delays.reauthenticate || 0)).then(answer)
 }
 
 export function reauthenticateWithPopup(user, provider, resolver) {
