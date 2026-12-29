@@ -122,7 +122,8 @@ for (const view of VIEWS) {
         const row = feedbackRow(page)
         await expect(row).toBeVisible()
         await expect(row).toContainText('Send feedback')
-        if (['tint', 'gradient', 'palette'].includes(tool.id)) await expect(page.getByRole('menu').getByRole('menuitem').last(), 'the feedback row is the last thing in the menu').toHaveText('Send feedback')
+        // On a phone Palette's Cancel sits under the card, so it is not one of the menu's rows.
+        if (['tint', 'gradient', 'palette'].includes(tool.id)) await expect((tool.id === 'palette' ? page.locator('.pal-menu .pal-mi') : page.getByRole('menu').getByRole('menuitem')).last(), 'the feedback row is the last thing in the menu').toHaveText('Send feedback')
         else await expect(page.locator('.tl-menu-list > :last-child'), 'the feedback row is the last thing in the menu').toHaveAttribute('data-tl-menu-item', 'feedback')
         if (view.phone) {
           // Polled: the phone sheet is still scaling up when the row first shows.

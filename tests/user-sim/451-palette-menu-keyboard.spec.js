@@ -10,8 +10,8 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const more = (page) => page.getByRole('button', { name: 'More actions for PRIMARY' })
-const colourMenu = (page) => page.getByRole('menu', { name: 'Colour actions' })
+const more = (page) => page.locator('.pal-col').first().locator('[data-pal="more"]')
+const colourMenu = (page) => page.locator('.pal-menu--colour')
 
 test('Enter on More lands on the first row, ArrowDown moves to the second', async ({ page }) => {
   watch(page, 'a keyboard user opening a swatch menu')

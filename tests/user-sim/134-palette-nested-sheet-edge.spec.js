@@ -1,6 +1,5 @@
-// At phone width the System and Vision lists opened from the Extra tools
-// sheet are a sheet on a sheet: they sit on the screen edge, not on top of
-// the (covered) tab bar, so nothing from the sheet behind shows below them.
+// At phone width the System and Vision lists opened from the More menu replace
+// it: a card and Cancel at the foot of the screen, over the tab bar.
 //
 // Each test names the code to break to see it fail (MUTATION lines).
 import { test, expect } from './base.js'
@@ -21,20 +20,19 @@ async function at(browser, width, { theme = 'light', height } = {}) {
   return { ctx, page }
 }
 
-test.describe('System and Vision lists opened from the Extra tools sheet (phone)', () => {
+test.describe('System and Vision lists opened from the More menu (phone)', () => {
   for (const theme of ['light', 'dark']) {
-    for (const [label, trigger] of [['System', 'Colour system'], ['Vision', 'Colour vision check']]) {
-      // MUTATION: delete the `html.has-tabbar ... [data-in-sheet] { bottom: 0 }` rule in tool-layout.css.
-      test(`${label} list sits on the screen edge at 390 (${theme})`, async ({ browser }) => {
+    for (const [label, name] of [['System', 'Colour system'], ['Vision', 'Colour vision check']]) {
+      // MUTATION: in palette-new.css give `.pal-menu--sheet` a bottom of 80px.
+      test(`${label} list takes the place of the menu and sits at the foot of the screen at 390 (${theme})`, async ({ browser }) => {
         const { ctx, page } = await at(browser, 390, { theme })
-        await page.getByRole('button', { name: 'Extra tools', exact: true }).click()
-        const sheet = page.getByRole('dialog', { name: 'Extra tools' })
-        await expect(sheet).toBeVisible()
-        // The History row of the sheet behind: it is what showed in the gap.
-        await expect(sheet.getByText('History', { exact: true }).first()).toBeVisible()
-        await sheet.getByRole('button', { name: trigger }).click()
-        const list = page.getByRole('listbox')
+        await page.locator('.pal-bar').getByRole('button', { name: 'More tools', exact: true }).click()
+        const menu = page.getByRole('menu', { name: 'More tools' })
+        await expect(menu).toBeVisible()
+        await menu.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click()
+        const list = page.getByRole('menu', { name })
         await expect(list).toBeVisible()
+        await expect(menu, 'the menu behind has gone').toHaveCount(0)
         // the list slides in; wait for it to stop moving
         const bottom = () => list.evaluate((el) => el.getBoundingClientRect().bottom)
         await expect.poll(async () => { const first = await bottom(); await page.waitForTimeout(120); return first === await bottom() }, { message: 'the list has settled' }).toBe(true)
@@ -43,10 +41,11 @@ test.describe('System and Vision lists opened from the Extra tools sheet (phone)
           const b = el.getBoundingClientRect()
           const vh = window.innerHeight
           const probe = (y) => { const hit = document.elementFromPoint(b.left + b.width / 2, y); return !!hit && (hit === el || el.contains(hit)) }
-          return { bottom: b.bottom, vh, probeBottom: probe(vh - 2) }
+          return { bottom: b.bottom, vh, probeBottom: probe(b.bottom - 4) }
         })
-        expect(Math.abs(r.bottom - r.vh), 'sheet bottom equals viewport bottom (within 1px)').toBeLessThanOrEqual(1)
-        expect(r.probeBottom, 'the list, not the sheet behind, is at the bottom edge').toBe(true)
+        expect(r.vh - r.bottom, 'the card floats just clear of the screen edge').toBeGreaterThanOrEqual(0)
+        expect(r.vh - r.bottom).toBeLessThanOrEqual(16)
+        expect(r.probeBottom, 'Cancel can be pressed: nothing covers the foot of the list').toBe(true)
         await ctx.close()
       })
     }

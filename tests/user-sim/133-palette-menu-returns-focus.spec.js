@@ -1,8 +1,7 @@
 // A swatch's "..." menu hands focus back. Choosing an item unmounts the
 // focused item with the menu, so focus must land on a swatch's "..." (the
 // swatch the action was for, or after Remove the one that took its place),
-// and ArrowDown / End must leave the focused item clear of the 16px fade
-// that marks "more below".
+// and ArrowDown / End must keep the focused item in view in a menu that scrolls.
 //
 // Each test names the code to break to see it fail (MUTATION lines).
 import { test, expect } from './base.js'
@@ -30,16 +29,16 @@ const focusPlace = (page) => page.evaluate(() => {
   const col = el?.closest?.('.pal-col')
   return {
     col: col ? [...document.querySelectorAll('.pal-col')].indexOf(col) : -1,
-    onMore: !!el?.classList?.contains('plb-tool--more'),
+    onMore: !!el?.dataset?.pal === 'more',
     tag: el?.tagName,
   }
 })
 
 /** Open swatch `i`'s "..." menu from the keyboard; the first item takes focus. */
 async function openMenu(page, i) {
-  await page.locator('.pal-col').nth(i).locator('.plb-tool--more').focus()
+  await page.locator('.pal-col').nth(i).locator('[data-pal="more"]').focus()
   await page.keyboard.press('Enter')
-  const menu = page.getByRole('menu', { name: 'Colour actions' })
+  const menu = page.locator('.pal-menu--colour')
   await expect(menu).toBeVisible()
   await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('role'))).toBe('menuitem')
   return menu
@@ -55,51 +54,41 @@ test.describe('swatch "..." menu hands focus back', () => {
   // MUTATION: in PaletteBuilder.jsx change closeCtxMenu to only call setCtxMenu(null).
   const STAYS = [
     ['Copy hex', 2, 2],
-    ['Use as seed', 2, 2],
+    ['Start from this', 2, 2],
     ['Lock', 2, 2],
-    ['Swap left', 2, 1],   // the swatch moved left, focus follows it
-    ['Swap right', 2, 3],  // ... and right
-    ['Insert left', 2, 3], // the new colour goes in at 2, the swatch it was for is now at 3
-    ['Insert right', 2, 2],
+    ['Move left', 2, 1],   // the swatch moved left, focus follows it
+    ['Move right', 2, 3],  // ... and right
+    ['Add a colour to the left', 2, 3], // the new colour goes in at 2, the swatch it was for is now at 3
+    ['Add a colour to the right', 2, 2],
   ]
   for (const [item, from, to] of STAYS) {
     test(`${item}: focus lands on the "..." of swatch ${to + 1} (the one it was for)`, async ({ browser }) => {
       const { ctx, page } = await at(browser, 1440)
       await openMenu(page, from)
       await choose(page, item)
-      await expect(page.getByRole('menu', { name: 'Colour actions' })).toHaveCount(0)
+      await expect(page.locator('.pal-menu--colour')).toHaveCount(0)
       await expect.poll(() => focusPlace(page), { message: `focus after ${item}` }).toEqual({ col: to, onMore: true, tag: 'BUTTON' })
       await ctx.close()
     })
   }
 
-  // View tints and Colour values open a panel, so focus goes into it (its close
-  // button) and comes back to that swatch's "..." when the panel closes.
-  // MUTATION: drop the focus call in the panel's open effect, or the return in its close.
-  for (const item of ['View tints', 'Colour values']) {
-    test(`${item}: focus goes into the panel, then back to the "..." of swatch 3 on Escape`, async ({ browser }) => {
-      const { ctx, page } = await at(browser, 1440)
+  // Edit colour, Tints, Values and Nearest open the panel under the columns on that tab. The panel
+  // does not take focus, so it stays on the colour; Escape puts the panel away and leaves it there.
+  for (const [item, tab] of [['Edit colour', 'Edit'], ['Tints', 'Tints'], ['Values', 'Values'], ['Nearest', 'Nearest']]) {
+    test(`${item}: the panel opens on ${tab}, and focus is on the "..." of swatch 3 before and after Escape`, async ({ browser }) => {
+      const { ctx, page } = await at(browser, 1440, { plan: 'pro' })
       await openMenu(page, 2)
       await choose(page, item)
-      await expect(page.getByRole('menu', { name: 'Colour actions' })).toHaveCount(0)
-      await expect.poll(() => page.evaluate(() => {
-        const el = document.activeElement
-        return { col: el?.closest('.pal-col') ? [...document.querySelectorAll('.pal-col')].indexOf(el.closest('.pal-col')) : -1, inPanel: !!el?.closest('.plb-tintpop'), tag: el?.tagName }
-      }), { message: `focus after ${item}` }).toEqual({ col: 2, inPanel: true, tag: 'BUTTON' })
+      await expect(page.locator('.pal-menu--colour')).toHaveCount(0)
+      const panel = page.locator('.pal-dock.one')
+      await expect(panel.locator('.pal-tabs').getByRole('button', { name: tab, exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => focusPlace(page), { message: `focus after ${item}` }).toEqual({ col: 2, onMore: true, tag: 'BUTTON' })
       await page.keyboard.press('Escape')
+      await expect(panel).toHaveCount(0)
       await expect.poll(() => focusPlace(page), { message: `focus after closing ${item}` }).toEqual({ col: 2, onMore: true, tag: 'BUTTON' })
       await ctx.close()
     })
   }
-
-  test('Edit in HCT (Pro): focus lands back on the "..." of that swatch', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 1440, { plan: 'pro' })
-    await openMenu(page, 1)
-    await choose(page, 'Edit in HCT')
-    await expect(page.getByRole('menu', { name: 'Colour actions' })).toHaveCount(0)
-    await expect.poll(() => focusPlace(page)).toEqual({ col: 1, onMore: true, tag: 'BUTTON' })
-    await ctx.close()
-  })
 
   // MUTATION: in removeCol drop the `fromMenu` line (or the ctxReturnRef assignment).
   test('Remove: focus goes to the next swatch\'s "...", or the previous one if the last was removed', async ({ browser }) => {
@@ -122,45 +111,34 @@ test.describe('swatch "..." menu hands focus back', () => {
     const { ctx, page } = await at(browser, 1440)
     const col = page.locator('.pal-col').nth(2)
     await col.hover()
-    await col.locator('.plb-tool--more').click()
+    await col.locator('[data-pal="more"]').click()
     await page.getByRole('menuitem', { name: 'Lock', exact: true }).click()
     await expect.poll(() => focusPlace(page)).toEqual({ col: 2, onMore: true, tag: 'BUTTON' })
     expect(await page.evaluate(() => document.activeElement.matches(':focus-visible')), 'no ring after a mouse choice').toBe(false)
     await ctx.close()
   })
 
-  // MUTATION: delete `scroll-padding-block-end` from `.plb .plb-ctx` in palette-builder.css.
-  test('ArrowDown and End leave the focused item clear of the 16px scroll fade', async ({ browser }) => {
-    // Short enough that the menu scrolls (about 11 items at 31px each).
-    const { ctx, page } = await at(browser, 1440, { height: 340 })
+  // MUTATION: give `.pal-menu` `overflow: hidden` in palette-new.css.
+  test('ArrowDown and End keep the focused item inside a menu that scrolls', async ({ browser }) => {
+    // Short enough that the menu scrolls.
+    const { ctx, page } = await at(browser, 1440, { height: 520 })
     const menu = await openMenu(page, 1)
-    await expect(menu).toHaveAttribute('data-scroll-more', 'true')
-
-    const clearance = () => page.evaluate(() => {
-      const m = document.querySelector('.plb-ctx')
-      const it = document.activeElement
-      const mr = m.getBoundingClientRect()
-      const ir = it.getBoundingClientRect()
-      const max = m.scrollHeight - m.clientHeight
-      return { gap: mr.bottom - ir.bottom, more: m.dataset.scrollMore, atEnd: m.scrollTop >= max - 1, top: ir.top - mr.top, label: it.textContent.trim() }
+    expect(await menu.evaluate((m) => m.scrollHeight - m.clientHeight), 'the menu scrolls').toBeGreaterThan(20)
+    const inside = () => page.evaluate(() => {
+      const m = document.querySelector('.pal-menu--colour').getBoundingClientRect()
+      const r = document.activeElement.getBoundingClientRect()
+      return r.top >= m.top - 0.5 && r.bottom <= m.bottom + 0.5
     })
-    const items = await page.getByRole('menuitem').count()
+    const items = await menu.locator('[role=menuitem]:not(:disabled)').count()
     expect(items, 'enough items to scroll').toBeGreaterThan(6)
     for (let k = 1; k < items; k++) {
       await page.keyboard.press('ArrowDown')
-      // the cue is refreshed on the scroll event, so wait for it to settle
-      await expect.poll(async () => {
-        const c = await clearance()
-        // while the fade is on, the item sits above it; once at the end there is no fade
-        return c.more === 'true' ? c.gap >= 16 - 0.5 : c.atEnd && c.gap >= -0.5
-      }, { message: `item ${k + 1} clear of the fade` }).toBe(true)
+      await expect.poll(inside, { message: `item ${k + 1} is in view` }).toBe(true)
     }
     await page.keyboard.press('Home')
+    await expect.poll(inside, { message: 'Home: the first item is in view' }).toBe(true)
     await page.keyboard.press('End')
-    await expect.poll(async () => {
-      const c = await clearance()
-      return c.more === 'false' && c.gap >= -0.5
-    }, { message: 'End: the last item shows in full with no fade over it' }).toBe(true)
+    await expect.poll(inside, { message: 'End: the last item is in view' }).toBe(true)
     await ctx.close()
   })
 })

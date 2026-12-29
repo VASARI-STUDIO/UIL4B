@@ -1,7 +1,7 @@
 // PALETTE BUILDER TO CONTRAST CHECKER.
 //
 // A free (signed-out) visitor can send the board as shown to the Contrast
-// Checker from Extra tools, and the checker opens on those colours.
+// Checker from the toolbar's More menu, and the checker opens on those colours.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -17,8 +17,8 @@ test('a signed-out visitor opens the untouched board in the Contrast Checker', a
   const hexes = [...new Set((boardText.match(HEX) || []).map((h) => h.toUpperCase()))]
   expect(hexes.length, 'no hex values read off the board').toBeGreaterThan(1)
 
-  await page.getByRole('button', { name: /^Extra tools/ }).click()
-  await page.getByRole('menuitem', { name: 'Check contrast' }).or(page.getByRole('button', { name: 'Check contrast' })).first().click()
+  await page.locator('.pal-bar').getByRole('button', { name: 'More tools', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Check contrast', exact: true }).click()
   await expect(page).toHaveURL(/\/create\/contrast\?fg=[0-9A-F]{6}&bg=[0-9A-F]{6}&from=palette/)
 
   await expect.poll(async () => {

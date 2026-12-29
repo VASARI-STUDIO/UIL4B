@@ -8,7 +8,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
 
-const colourMenu = (page) => page.getByRole('menu', { name: 'Colour actions' })
+const colourMenu = (page) => page.locator('.pal-menu--colour')
 
 test('right-click on the bare swatch still opens the colour menu', async ({ page }) => {
   watch(page, 'a designer right-clicking a colour')
@@ -18,13 +18,11 @@ test('right-click on the bare swatch still opens the colour menu', async ({ page
 })
 
 test('a field inside the swatch keeps the browser menu', async ({ page }) => {
-  watch(page, 'a designer pasting a hex into the HCT editor')
+  watch(page, 'a designer pasting a hex into the edit panel')
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/palette')
-  // The quick tools show on hover.
-  await page.locator('.pal-col').first().hover()
-  await page.getByRole('button', { name: 'Edit PRIMARY in HCT' }).click()
-  const field = page.getByRole('textbox', { name: 'Hex value of PRIMARY' })
+  await page.locator('.pal-col').first().getByRole('button', { name: 'Edit Primary', exact: true }).click()
+  const field = page.getByRole('textbox', { name: 'Hex value of Primary' })
   await expect(field).toBeVisible()
   const prevented = await field.evaluate((el) => {
     const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: 10, clientY: 10 })
