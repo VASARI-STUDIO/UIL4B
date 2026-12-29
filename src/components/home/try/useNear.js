@@ -9,7 +9,8 @@ const NEAR = '600px'
  */
 export function useNear(ref, onNear) {
   useEffect(() => {
-    const el = ref.current
+    // Inside a tool the browser is skipping (home-move.css) nothing is laid out to be near, so its own box is watched.
+    const el = ref.current?.closest('.mv-tool') || ref.current
     if (!el) return undefined
     if (typeof IntersectionObserver === 'undefined') {
       onNear()
