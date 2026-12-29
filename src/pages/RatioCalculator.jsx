@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, SlidePills,
 } from '../components/tool/ToolLayout'
+import ToolIcon from '../components/tool/ToolIcon'
+import useMediaQuery from '../hooks/useMediaQuery'
 // The page's own sheet; every rule is scoped under `.arc-page`, the page root.
 import '../styles/pages/aspect-ratio.css'
 import { standardSizesForRatio } from '../utils/standardWidths'
@@ -376,6 +378,9 @@ export default function RatioCalculator({ onCopy }) {
   const [known, setKnown] = useState(handed?.w || '1920')
   const [ppi, setPpi] = useState('92') // Full HD @ 24″ default, editable/clearable
   const [tab, setTab] = useState('Ratios')
+  // Phones: the big width and height are typed where they are read. `draft` holds the text of the one being typed.
+  const phone = useMediaQuery('(max-width: 767px)')
+  const [draft, setDraft] = useState(null)
 
   const ratioW = Number(rw) || 0
   const ratioH = Number(rh) || 0
@@ -553,6 +558,41 @@ export default function RatioCalculator({ onCopy }) {
   }
   const copy = (v) => onCopy?.(v)
 
+  const figure = (axis) => {
+    if (draft?.axis === axis) return draft.text
+    if (out) return String(out[axis])
+    if (side === 'both') return axis === 'width' ? rw : rh
+    return side === axis ? known : ''
+  }
+  // Typing a figure makes it the known side; in width × height it sets that side alone.
+  const typeFigure = (axis, value) => {
+    const text = value.replace(/\D/g, '')
+    setDraft({ axis, text })
+    if (side !== 'both') { setSide(axis); setKnown(text) } else if (axis === 'width') { setRw(text); setKnown(text) } else setRh(text)
+  }
+  const figureField = (axis, name) => {
+    const value = figure(axis)
+    return (
+      <span className="rc-figure">
+        <label className="rc-figure-box">
+          <input
+            className="rc-figure-input" type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off"
+            aria-label={`Type ${axis}`} value={value} placeholder="0"
+            ref={(el) => { el?.style.setProperty('--rc-n', Math.max(value.length, 1)) }}
+            onFocus={(e) => { const el = e.target; setDraft({ axis, text: value }); requestAnimationFrame(() => el.select()) }}
+            onChange={e => typeFigure(axis, e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') e.target.blur() }}
+            onBlur={() => setDraft(null)}
+          />
+          <small aria-hidden="true">{name}</small>
+        </label>
+        <button type="button" className="rc-figure-copy" onClick={() => copy(String(out[axis]))} disabled={!out} aria-label={`Copy ${axis}`} title={`Copy ${axis}`}>
+          <ToolIcon name="copy" size={18} />
+        </button>
+      </span>
+    )
+  }
+
   // Dropdown selections are DERIVED from the live values, so hand-editing the
   // inputs automatically deselects a preset that no longer matches.
   const pixelValue = (opts) => opts.find(o => o.w === Number(rw) && o.h === Number(rh) && (!out || o.w === out.width))?.name
@@ -697,11 +737,26 @@ export default function RatioCalculator({ onCopy }) {
 
           {/* Phones only: an emptied field keeps the pinned row's place, so the page does not jump mid-typing,
               and says what is missing: the message beside the field can sit under the Copy bar. */}
-          {!(out && diag) && <div className="rc-result-dims rc-result-dims--empty" aria-hidden="true">{validRatio ? knownError : ratioError}</div>}
+          {/* The same row stays mounted while a figure is typed, so an emptied one keeps the keyboard. */}
+          {phone && (
+            <div className="rc-result-dims rc-result-dims--type">
+              {figureField('width', 'W')}
+              <span className="rc-times" aria-hidden="true">×</span>
+              {figureField('height', 'H')}
+              {out
+                ? (
+                  <>
+                    <span className="rc-result-shape" aria-hidden="true"><RatioThumb w={ratioW} h={ratioH} big /></span>
+                    <span className="rc-result-ratio" aria-hidden="true">{simplified.length > 6 ? `≈${round(ratioW / ratioH)}:1` : simplified}</span>
+                  </>
+                )
+                : <span className="rc-result-dims--empty" aria-hidden="true">{validRatio ? knownError : ratioError}</span>}
+            </div>
+          )}
 
           {out && diag && (
             <div className="rc-out">
-              <div className="rc-result-dims">
+              {!phone && <div className="rc-result-dims">
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.width))} title="Copy width">{out.width}<small>W</small></button>
                 <span className="rc-times" aria-hidden="true">×</span>
                 <button type="button" className="rc-dim" onClick={() => copy(String(out.height))} title="Copy height">{out.height}<small>H</small></button>
@@ -709,7 +764,7 @@ export default function RatioCalculator({ onCopy }) {
                     in full when it is too long for this row. */}
                 <span className="rc-result-shape" aria-hidden="true"><RatioThumb w={ratioW} h={ratioH} big /></span>
                 <span className="rc-result-ratio" aria-hidden="true">{simplified.length > 6 ? `≈${round(ratioW / ratioH)}:1` : simplified}</span>
-              </div>
+              </div>}
               <div className="arc-stats">
                 <button type="button" className="arc-stat arc-stat--lead" onClick={() => copy(simplified || '')} title="Copy ratio">
                   <span className="arc-stat-k">Ratio</span>
