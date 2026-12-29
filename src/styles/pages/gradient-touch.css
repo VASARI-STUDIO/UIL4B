@@ -103,3 +103,9 @@
   /* The colour source below reaches up 8, so the last keep row leaves it that room. */
   .grd .grd-side .grd-keeprow:last-child { margin-bottom: 4px; }
 }
+
+/* No hover by touch to show a row's Remove, and hidden it still worked: a press on a blank edge took a colour away. */
+@media (pointer: coarse), (max-width: 767px) {
+  .grd .grd-st button.grd-st-end { opacity: 1; }
+  .grd .grd-st button.grd-st-end[aria-disabled="true"], .grd .grd-st.is-on button.grd-st-end[aria-disabled="true"] { opacity: .4; }
+}
