@@ -374,3 +374,79 @@ test.describe('a long sentence at 1440', () => {
     expect(await box.evaluate((el) => getComputedStyle(el).maskImage)).toContain('linear-gradient')
   })
 })
+
+for (const [width, height] of [[768, 1024], [1440, 900]]) {
+  test.describe(`${width}x${height}, larger text on a wider screen`, () => {
+    test.use({ viewport: { width, height }, isMobile: false, hasTouch: false })
+
+    // MUTATION: drop `fg-page--large-wide` from the page's class in FontGallery.jsx.
+    for (const times of [1.5, 2]) {
+      test(`at ${times} times, rows, tiles and the font window read whole`, async ({ page }) => {
+        watch(page, 'someone reading with larger text on a computer or tablet')
+        await phone(page, width, height)
+        const grid = page.getByRole('button', { name: /grid/i }).first()
+        const rows = () => page.locator('.fg-card').evaluateAll((cards) => cards.flatMap((card) => {
+          const at = (part) => card.querySelector(part)?.getBoundingClientRect()
+          const name = at('.fg-card-name'), meta = at('.fg-card-meta'), box = card.getBoundingClientRect()
+          const text = document.createRange()
+          text.selectNodeContents(card.querySelector('.fg-card-name'))
+          return name.bottom > meta.top || meta.bottom > box.bottom || text.getBoundingClientRect().right > box.right ? [card.innerText] : []
+        }))
+        await grid.click()
+        await expect(page.locator('.fg-grid--tiles')).toBeVisible()
+        await scaleText(page, times)
+        await expect(page.locator('.fg-page--large-wide')).toBeVisible()
+        expect(await rows()).toEqual([])
+
+        // A new visit in the list view.
+        await page.evaluate(() => localStorage.clear())
+        await page.reload()
+        await expect(page.locator('.fg-grid:not(.fg-grid--tiles) .fg-card-open').first()).toBeVisible()
+        await scaleText(page, times)
+        expect(await rows()).toEqual([])
+
+        await page.locator('.fg-card-open').first().click()
+        await expect(page.locator('.fgd')).toBeVisible()
+        await scaleText(page, times)
+        expect(await page.locator('.fgd').evaluate((box) => {
+          const edge = box.getBoundingClientRect()
+          return [...box.querySelectorAll('.fgd-bar-row > *')].filter((el) => {
+            const r = el.getBoundingClientRect()
+            return r.right > edge.right || r.bottom > edge.bottom
+          }).map((el) => el.textContent)
+        })).toEqual([])
+      })
+    }
+  })
+}
+
+test('at 320 the Filters buttons keep to one line', async ({ page }) => {
+  watch(page, 'someone narrowing the list on a small phone')
+  await phone(page, 320, 600)
+  await page.getByRole('button', { name: /^Filters/ }).first().tap()
+  // The sheet slides in, so the buttons are measured once they have settled.
+  await expect(async () => {
+    for (const button of await page.locator('.fg-sheet-foot .fg-sheet-btn').all()) {
+      expect(await button.evaluate((el) => {
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        return new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size
+      })).toBe(1)
+      await onScreen(page, button)
+    }
+  }).toPass()
+})
+
+test('at 320 and double size the font window shows its tabs without scrolling', async ({ page }) => {
+  watch(page, 'someone reading about a font with double-size text')
+  await page.setViewportSize({ width: 320, height: 664 })
+  const subsets = ['cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'latin', 'latin-ext', 'vietnamese']
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: [{ ...FONTS[0], subsets }] } }))
+  await go(page, '/create/font-gallery')
+  await expect(page.locator('.fg-card-open').first()).toBeVisible()
+  await doubleText(page)
+  await page.locator('.fg-card-open').first().tap()
+  await doubleText(page)
+  const [tab, foot] = [await page.getByRole('tab', { name: 'About' }).boundingBox(), await page.locator('.fgd-bar').boundingBox()]
+  expect(tab.y + tab.height).toBeLessThanOrEqual(foot.y)
+})

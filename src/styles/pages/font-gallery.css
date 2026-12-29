@@ -1086,6 +1086,10 @@ html[data-reduced-motion="true"] .tl-sheet-layer[data-page~="fg-page"] .tl-sheet
 .fg-page .fg-sheet-btn { min-height: 48px; }
 /* Large phone text: the two buttons stack, so their words stay inside the pill. */
 .fg-page .fg-sheet { container-type: inline-size; }
+@container (min-width: 17.01em) and (max-width: 21em) {
+  .fg-page .fg-sheet-foot { gap: 8px; padding-inline: 12px; }
+  .fg-page .fg-sheet-foot .fg-sheet-btn { padding-inline: 12px; white-space: nowrap; }
+}
 @container (max-width: 17em) {
   .fg-page .fg-sheet-foot { flex-wrap: wrap; gap: 8px; }
   .fg-page .fg-sheet-foot .fg-sheet-btn { flex: 1 1 100%; }
@@ -1220,6 +1224,23 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
 }
 @media (max-width: 767px) { .fg-page .fg-card-label { font-size:calc(14px * var(--ws-t,1)); top: 16px; } .fg-page .fg-card.has-label .fg-card-preview { top: calc(var(--fg-y) + 24px); } .fg-page .fg-card.has-label { height: calc(var(--fg-band, 200px) + 24px); } }
 
+/* Large text on a wider screen: a row or tile grows to hold its words, one under the other. */
+@media (min-width: 768px) {
+  .fg-page--large-wide.fg-page .fg-card, .fg-page--large-wide.fg-page .fg-card.has-label { height: auto; min-height: var(--fg-band, 200px); }
+  .fg-page--large-wide.fg-page .fg-grid--tiles .fg-card { min-height: 224px; }
+  .fg-page--large-wide.fg-page .fg-card-open { position: relative; inset: auto; height: auto; min-height: inherit; padding: var(--fg-y) var(--fg-right) var(--fg-yb) var(--fg-padl); }
+  .fg-page--large-wide.fg-page .fg-card .fg-card-preview { position: static; display: block; height: auto; }
+  /* As on a phone: a name takes the lines it needs, and only its longest word sets its fit. */
+  .fg-page--large-wide.fg-page .fg-card .fg-card-name { max-height: none; overflow: visible; line-height: 1.1; white-space: normal; }
+  .fg-page--large-wide.fg-page .fg-card .fg-card-name:not(.fg-card-name--pending) { font-size: var(--fg-name, 96px); zoom: var(--fg-fit, 1); }
+  .fg-page--large-wide.fg-page .fg-grid--tiles .fg-card-name:not(.fg-card-name--pending) { font-size: var(--fg-gname, 44px); }
+  .fg-page--large-wide.fg-page .fg-grid--tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+  .fg-page--large-wide.fg-page .fg-card .fg-card-label { position: static; display: block; margin-top: 8px; line-height: 1.4; }
+  .fg-page--large-wide.fg-page .fg-card .fg-card-meta { position: static; display: block; width: auto; max-width: none; margin-top: var(--s-4); white-space: normal; }
+  /* Room beside the small line for Copy CSS, in em so it grows with it. */
+  .fg-page--large-wide.fg-page .fg-grid:not(.fg-grid--tiles) .fg-card-meta { padding-right: 6em; }
+  .fg-page--large-wide.fg-page .fg-card-copy { height: auto; min-height: 36px; line-height: 1.4; }
+}
 /* Large text on a phone (LargeTextProbe): the row grows, and the small line wraps in
    full above Copy CSS instead of being cut to share its line. */
 .fg-text-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }

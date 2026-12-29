@@ -1029,6 +1029,8 @@ export default function FontGallery({ onCopy, toast }) {
   const [largeText, setLargeText] = useState(false)
   // Above-normal text on a phone: rows, bars and dialogs grow and wrap (`fg-page--large`).
   const large = largeText && mode === 'phone'
+  // On a wider screen only the rows, the tiles and the font window's foot need to grow.
+  const largeClass = large ? ' fg-page--large' : largeText ? ' fg-page--large-wide' : ''
 
   // Large text and a keyboard leave a strip of the screen. While the search field has focus,
   // the title row and the count scroll away and the first result sits right under the field.
@@ -1399,7 +1401,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${largeClass}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1415,7 +1417,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${largeClass}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1459,7 +1461,7 @@ export default function FontGallery({ onCopy, toast }) {
                   gridName={gridName}
                   floor={floor}
                   tiles={tiles}
-                  large={large}
+                  large={largeText}
                   phone={mode === 'phone'}
                   open={openBand.openFamily === font.family}
                   ground={ground}
