@@ -1,7 +1,6 @@
 // Card 1's content, Card 3's projects and the docking maths for the homepage exports
 // section. Plain functions, so a unit test can run them without a browser.
 
-import { HOME_FACES_URL } from './homeFaces.js'
 import { formatBytes } from '../spectrum/spectrumKit.js'
 import { BLUE, BLUE_700, INK, IVORY, STONE, TYPE, WHITE } from './uil4bKit.js'
 
@@ -149,6 +148,3 @@ export const PROJECTS = Object.freeze([
 export function artCaption() {
   return 'The UI L4B kit as a brand guidelines kit. Set in Instrument Sans and Geist Mono.'
 }
-
-// The faces the cards draw, loaded when the section is near.
-export const FACES_URL = HOME_FACES_URL

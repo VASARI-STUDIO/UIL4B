@@ -12,7 +12,7 @@
 // (Today test 2 is red on /create/* anyway: the chromeless branch returns
 // above the mark.)
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, homeSectionsLoaded, watch } from './helpers.js'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -55,6 +55,23 @@ test('the home page asks Google Fonts for nothing, and its own faces wait for th
   await expect.poll(() => faceSheetRequests.length, { message: 'home face stylesheet requested once idle' }).toBeGreaterThan(0)
   await page.waitForTimeout(500)
   expect(googleRequests, 'requests to Google Fonts from the home page').toEqual([])
+})
+
+// A second copy of the stylesheet makes the browser style and lay out the whole page again, on a page that is already
+// slow to fill in on a weak processor. MUTATION: add a stylesheet link of its own back to FontTool.jsx.
+test('the homepage asks for its demo faces once, however many sections draw them', async ({ page }) => {
+  watch(page, 'a visitor who scrolls the homepage')
+  const asked = []
+  page.on('request', (req) => { if (new URL(req.url()).pathname === '/fonts/home-faces.css') asked.push(req.url()) })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  for (const id of ['try', 'exports', 'examples']) {
+    await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+    await page.waitForTimeout(400)
+  }
+  expect(await page.locator('link[href="/fonts/home-faces.css"]').count()).toBe(1)
+  expect(asked).toHaveLength(1)
 })
 
 test('/create/palette marks tool-ready once, after the tool itself has rendered', async ({ page }) => {

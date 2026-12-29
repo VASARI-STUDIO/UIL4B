@@ -6,7 +6,7 @@ import useMediaQuery from '../../../hooks/useMediaQuery'
 import { route } from '../../spectrum/spectrumFacts'
 import { Radios, ToolLink, Well } from './tryParts'
 import { useNear } from './useNear'
-import { HOME_FACES_URL } from '../homeFaces'
+import { loadHomeFaces } from '../homeFaces'
 import { FONT_SAMPLE } from '../uil4bKit'
 
 // FONT GALLERY. Thirteen families in one list, the UI L4B kit's two first, set in the
@@ -35,7 +35,6 @@ const FAMILIES = [
   { f: 'Kalam', c: 4, n: 3, w: [400, 700] },
 ]
 const WEIGHT_NAMES = { 200: 'ExtraLight', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold' }
-const STYLESHEET = HOME_FACES_URL
 
 const SAMPLE = FONT_SAMPLE
 const MAX_COMPARE = 3
@@ -57,22 +56,6 @@ const CARET = '<path d="M213.66 101.66l-80 80a8 8 0 0 1-11.32 0l-80-80a8 8 0 0 1
 
 const face = (f) => ({ fontFamily: `'${f}', system-ui, sans-serif` })
 const probe = (f) => `400 40px "${f}"`
-
-// One stylesheet request for the page's life; resolves true once the rules are in.
-let sheet = null
-function loadSheet() {
-  if (!sheet) {
-    sheet = new Promise((resolve) => {
-      const link = document.createElement('link')
-      link.rel = 'stylesheet'
-      link.href = STYLESHEET
-      link.onload = () => resolve(true)
-      link.onerror = () => resolve(false)
-      document.head.appendChild(link)
-    })
-  }
-  return sheet
-}
 
 /** 'ok' once the family's face is in, 'fail' if it never arrives. */
 function faceReady(f, sheetLoaded) {
@@ -124,7 +107,7 @@ export default function FontTool() {
   }, [])
 
   const startLoading = useCallback(() => {
-    loadSheet().then((sheetLoaded) => {
+    loadHomeFaces().then((sheetLoaded) => {
       FAMILIES.forEach(({ f }) => {
         faceReady(f, sheetLoaded).then((state) => {
           if (dead.current) return
