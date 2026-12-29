@@ -55,6 +55,23 @@ for (const [width, height] of SIZES) {
   test.describe(`${width}x${height}, text at double size`, () => {
     test.use({ viewport: { width, height } })
 
+    // BREAK: keep Remove's word on a narrow large-text phone. (The tab bar's words are spec 725's to watch.)
+    test('Gradient: the chosen colour and Remove do not overlap', async ({ page }) => {
+      watch(page, 'someone with large phone text changing a gradient colour')
+      await go(page, '/create/gradient')
+      await expect(page.locator('.grd-chosen .grd-rm')).toBeVisible()
+      await doubleText(page)
+      // The widest colour code there is, in place of the one that happens to be chosen.
+      await page.locator('.grd-chosen-pick b').evaluate((el) => { el.textContent = '#DDDDDD' })
+      await expect.poll(async () => {
+        const pick = page.locator('.grd-chosen-pick')
+        const rm = await page.locator('.grd-chosen .grd-rm').boundingBox()
+        const box = await pick.boundingBox()
+        const spill = await pick.evaluate((el) => el.scrollWidth - el.clientWidth)
+        return Math.max(box.x + box.width - rm.x, rm.x + rm.width - page.viewportSize().width, spill)
+      }).toBeLessThanOrEqual(1)
+    })
+
     test('Aspect ratio: the message for an empty field sits whole under the toolbar', async ({ page }) => {
       watch(page, 'someone with large phone text finding a size')
       await go(page, '/create/aspect-ratio')

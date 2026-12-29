@@ -17,7 +17,6 @@ const STATIC_INDEXABLE_ROUTES = [
   '/community',
   '/learn/help',
   '/info',
-  '/seo',
   '/feedback',
   // The third-party attribution page. A real, indexable surface rather than a
   // legal footnote: four of the icon packs it credits are CC-BY and REQUIRE
@@ -65,6 +64,8 @@ const EXPECTED_CRAWLER_ROUTES = [
 ].sort()
 
 const RETIRED_OR_THIN_ROUTES = [
+  // Opens from an old link, and is offered nowhere (UNLISTED_PAGES in routeMeta.js).
+  '/seo',
   '/color/ui',
   // The colour landing (ColorLanding) was DELETED with the other two landings.
   // '/create/color' is now a category home that bounces to '/create/palette'

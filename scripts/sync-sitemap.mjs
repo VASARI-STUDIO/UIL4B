@@ -56,8 +56,7 @@ import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { prerenderRoutes } from './route-matrix.mjs'
-import { canonicalUrl } from '../src/utils/routeMeta.js'
-import { isListedTool, resolveTool } from '../src/data/toolTree.js'
+import { canonicalUrl, isHiddenRoute } from '../src/utils/routeMeta.js'
 import { LEARN_ARTICLES } from '../src/data/learnIndex.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -78,7 +77,7 @@ export const ORIGIN = canonicalUrl('/').replace(/\/$/, '')
  *      a sub-directory — an implementation detail of the build, and no reason
  *      to stop telling Google about the homepage.
  *
- *   2. Hidden tools are excluded while retaining their prerendered shells.
+ *   2. Hidden tools and unlisted pages are excluded while retaining their prerendered shells.
  *
  *   3. Everything else must be prerendered AND its own canonical. `/home` is
  *      the case that rule exists for: it is prerendered so the site's
@@ -90,7 +89,7 @@ export const ORIGIN = canonicalUrl('/').replace(/\/$/, '')
 export function advertisedRoutes() {
   return [
     '/',
-    ...prerenderRoutes().filter((route) => isListedTool(resolveTool(route)?.tool)
+    ...prerenderRoutes().filter((route) => !isHiddenRoute(route)
       && canonicalUrl(route) === `${ORIGIN}${route}`),
   ]
 }
