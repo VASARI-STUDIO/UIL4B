@@ -14,14 +14,16 @@ export default function TintScale({ ramp, at, layout, large, label, line, onPut,
   const scale = useRef(null)
   const saying = !!stepProps.place.messages
   // On a short phone, or with enlarged text or a message, the tiles run past the screen, so the scale opens on your colour, and
-  // again whenever your tile changes place or size.
+  // again whenever your tile changes place or size. With the keyboard up there may be no room for the whole tile: the field stays.
   useEffect(() => {
     const box = scale.current
     const tile = box?.querySelector('.tn-yours')
     if (!(large || saying || layout === 'phone') || !tile || typeof ResizeObserver === 'undefined') return undefined
     const watch = new ResizeObserver(() => {
       const a = box.getBoundingClientRect()
-      const b = tile.getBoundingClientRect()
+      const whole = tile.getBoundingClientRect()
+      const typing = whole.height > a.height && tile.contains(document.activeElement)
+      const b = typing ? document.activeElement.getBoundingClientRect() : whole
       if (b.top < a.top || b.bottom > a.bottom) box.scrollTop += b.top - a.top - Math.max(0, (a.height - b.height) / 2)
     })
     watch.observe(tile)

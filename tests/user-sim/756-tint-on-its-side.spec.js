@@ -72,11 +72,31 @@ test.describe('a phone on its side', () => {
     // Turned upright it goes back to its two columns, and back again.
     await page.setViewportSize({ width: 390, height: 664 })
     await expect.poll(async () => (await look()).columns).toBe(2)
+    // A phone takes longer than one frame to turn.
+    await page.waitForTimeout(150)
     await page.setViewportSize({ width, height })
     await expect.poll(async () => (await look()).columns).toBe(3)
     await expect.poll(async () => (await look()).yours).toBe(true)
   })
 
+  // A phone's keyboard takes most of the window, so your tile may not fit: the field you type in still shows.
+  for (const [width, height, left] of [[568, 320, 220], [568, 320, 180], [320, 568, 250], [390, 664, 350]]) test(`${width}x${height}: the code field stays in view with ${left} left above the keyboard`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await go(page, '/create/tint')
+    const field = page.locator('.tn-entry input')
+    await field.click()
+    await page.setViewportSize({ width, height: left })
+    await field.pressSequentially('#0F7B')
+    await expect(field).toBeFocused()
+    await expect.poll(() => page.evaluate(() => {
+      const r = document.querySelector('.tn-entry input').getBoundingClientRect()
+      return [r.top + 8, r.top + r.height / 2, r.bottom - 8].every((y) => document.elementFromPoint(r.left + 20, y)?.tagName === 'INPUT')
+    })).toBe(true)
+    // Scrolled by hand, the list stays where it was put.
+    const top = await page.evaluate(() => { const el = document.querySelector('.tn-scale'); el.scrollTop = 0; return el.scrollTop })
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => document.querySelector('.tn-scale').scrollTop)).toBe(top)
+  })
   test('a free visitor sees that dragging the line is Pro, and nothing on the free curves says so', async ({ page }) => {
     await go(page, '/create/tint')
     const drag = page.locator('.tn-dock .tn-drag')
