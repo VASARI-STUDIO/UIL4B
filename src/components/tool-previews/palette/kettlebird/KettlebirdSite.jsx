@@ -1,17 +1,21 @@
 // The Kettlebird site: a canned-drinks brand's home page, painted with the user's palette. The default
-// preview scene. It is a picture (nothing focusable); `data-role` marks what each legend colour paints.
+// preview scene, and a working page: its menu, flavours, cart, subscription, fridge finder and questions all respond.
+// Every control does something, nothing is sold, saved or sent. `data-role` marks what each legend colour paints.
 //
 // Colour comes from `roles` (derivePaletteRoles) through sceneVars(): the three cans are Primary, Accent
 // and Secondary (canRoles moves one off a fill that is too close to the can in front), Deep is the ticker
 // and footer, Secondary as a tint is the subscribe band, and Primary as text is the "160". The cans are
 // photographs repainted live (RealCan). Flavour names never say a colour or a fruit, because the palette
 // changes the can.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { canRoles } from '../../../../utils/palettePreviewRoles.js'
 import { sceneVars } from '../sceneVars.js'
 import { contrastRatio } from '../../../../utils/colors.js'
 import RealCan from './RealCan.jsx'
 import SunMark from './SunMark.jsx'
+import ShopPanel from './ShopPanel.jsx'
+import { useShop } from './useShop.js'
+import usePinnedHeader from './usePinnedHeader.js'
 import '../../../../styles/scenes/preview-fonts.css'
 import './kettlebird.css'
 
@@ -21,11 +25,29 @@ const FLAVOURS = [
   { a: 'Home', b: 'Stretch', note: 'Smooth and dry', cls: 'kb-t3', key: 'can-3', can: 'steam', flip: true },
 ]
 
-// Where the three stand on the hero's plate, in scene px: the middle one in front and an eighth taller.
+// Where the three stand on the hero's plate, in scene px. The one in the middle is in front and an eighth taller.
 const STAND = {
-  wide: { floor: 347, cans: [['can-2', 'steam', 233, 285], ['can-3', 'steam', 471, 285, true], ['can-1', 'wing', 352, 321]] },
-  phone: { floor: 306, cans: [['can-2', 'steam', 107, 203], ['can-3', 'steam', 283, 203, true], ['can-1', 'wing', 195, 230]] },
+  wide: { floor: 347, x: [233, 352, 471], height: 321, back: 285 / 321 },
+  phone: { floor: 306, x: [107, 195, 283], height: 230, back: 203 / 230 },
 }
+const LINE_UP = ['can-2', 'can-1', 'can-3']
+
+/** The chosen can takes the middle; the one that was there takes its place. */
+function lineUp(front) {
+  return LINE_UP.map((key) => (key === 'can-1' ? front : key === front ? 'can-1' : key))
+}
+
+const FRIDGES = {
+  Brunswick: [['Halfpenny Grocer', 'By the station', 'Until 9 pm'], ['Slow Lane Cycles', 'Fridge by the counter', 'Until 5 pm'], ['Dot & Daughter', 'Corner cafe', 'Until 4 pm']],
+  Fitzroy: [['Paper Moon Records', 'Fridge at the back', 'Until 6 pm'], ['Tall Order', 'Sandwich bar', 'Until 3 pm'], ['Marlow Street Pantry', 'Next to the park', 'Until 8 pm']],
+  Footscray: [['Second Shift Gym', 'Front desk', 'Until 10 pm'], ['Good Egg Diner', 'Opposite the market', 'Until 4 pm'], ['Tenpin Laundry', 'While you wait', 'Until 9 pm']],
+}
+
+const QUESTIONS = [
+  ['How much caffeine is in a can?', '160 mg, from yerba maté and green tea. That is about a long black and a half, so one can is plenty for most afternoons.'],
+  ['What does shipping cost?', '$9 for one 12-pack. Two or more ship free, in any mix of flavours.'],
+  ['Can I mix flavours?', 'Yes. The subscription box is a mixed 12, with four of each. In the shop, each 12-pack is one flavour.'],
+]
 
 /** What the cans have reported. One without its photograph turns the whole set to drawn cans, so they always match;
  *  a returning connection tries again. */
@@ -46,25 +68,48 @@ const SHAPES_AFTER = 250
 
 /** The three cans on their plate. They drop in together, once all three have something to show. If their shapes were
  *  already standing there, they fade in where they stand instead. */
-function Stand({ fills, phone, theme, cans: { reports, can } }) {
-  const { floor, cans } = STAND[phone ? 'phone' : 'wide']
-  const ready = cans.every(([key]) => ['ready', 'failed'].includes(reports[`${key}-${phone ? 'phone' : 'wide'}`]))
+function Stand({ fills, phone, theme, front, onFront, cans: { reports, can } }) {
+  const { floor, x, height, back } = STAND[phone ? 'phone' : 'wide']
+  const ready = FLAVOURS.every(({ key }) => ['ready', 'failed'].includes(reports[`${key}-${phone ? 'phone' : 'wide'}`]))
   const [late, setLate] = useState(false)
   useEffect(() => {
     if (ready) return undefined
     const wait = setTimeout(() => setLate(true), SHAPES_AFTER)
     return () => clearTimeout(wait)
   }, [ready])
+  const order = lineUp(front)
+  // The names under the plate are the real buttons; pressing a can is the same thing for a pointer.
   return (
     <figure className="kb-plate" data-theme={theme} data-ready={ready} data-late={late || undefined} aria-hidden="true">
-      {cans.map(([key, kind, x, height, flip]) => (
-        <div key={key} className={`kb-stand kb-${key}`} style={{ left: x, top: floor, '--kb-fill': fills[key] }}>
-          <i style={{ width: height * (theme === 'dark' ? 0.44 : 0.34) }} />
-          <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} flip={flip} reflect {...can} />
-        </div>
-      ))}
+      {FLAVOURS.map(({ key, can: kind, flip }) => {
+        const slot = order.indexOf(key)
+        return (
+          <div key={key} className={`kb-stand kb-${key}`} data-front={key === front || undefined} onClick={() => onFront(key)}
+            style={{ left: 0, top: floor, '--kb-fill': fills[key], transform: `translateX(${x[slot]}px) scale(${slot === 1 ? 1 : back})` }}>
+            <i style={{ width: height * (theme === 'dark' ? 0.44 : 0.34) }} />
+            <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} flip={flip} reflect {...can} />
+          </div>
+        )
+      })}
     </figure>
   )
+}
+
+/** Moves the preview's own scroll box, never the window. */
+function useGoTo(root) {
+  return (name) => {
+    const target = root.current?.querySelector(`[data-part="${name}"]`)
+    const box = root.current?.closest('.tp-stage')
+    if (!target || !box) return
+    const scale = root.current.getBoundingClientRect().width / root.current.offsetWidth
+    const nav = root.current.querySelector('.kb-nav').offsetHeight * scale
+    // Sections with no space of their own above the heading get some.
+    const gap = parseFloat(getComputedStyle(target).paddingTop) > 24 || target.querySelector('.kb-lead') ? 0 : 32 * scale
+    const set = document.documentElement.dataset.reducedMotion
+    const still = set === 'true' || (set !== 'false' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - nav - gap, behavior: still ? 'auto' : 'smooth' })
+    target.querySelector('h2')?.focus({ preventScroll: true })
+  }
 }
 
 /**
@@ -77,81 +122,119 @@ function Stand({ fills, phone, theme, cans: { reports, can } }) {
 export default function KettlebirdSite({ roles, extras = [], theme = 'light', phone = false }) {
   const { cans } = canRoles(roles, extras)
   const state = useCans()
+  const shop = useShop()
+  const root = useRef(null)
+  const goTo = useGoTo(root)
+  usePinnedHeader(root)
+  const opener = useRef(null)
+  const openPanel = (kind) => { opener.current = document.activeElement; shop.setOpen(kind) }
+  const [front, setFront] = useState('can-1')
+  const [added, setAdded] = useState(null)
+  const [weeks, setWeeks] = useState(2)
+  const [area, setArea] = useState('Brunswick')
   const fills = Object.fromEntries(cans.map((c) => [c.key, c.fill]))
   const role = (key) => { const c = cans.find((x) => x.key === key); return c && !c.swapped ? c.role : undefined }
+  const go = (part) => () => { shop.setOpen(null); goTo(part) }
+  useEffect(() => {
+    if (!added) return undefined
+    const wait = setTimeout(() => setAdded(null), 1600)
+    return () => clearTimeout(wait)
+  }, [added])
+  const add = (id) => { shop.change(id, 1); setAdded(id) }
+  const links = [['Flavours', 'flavours'], ['Why yerba', 'why'], ['Find a fridge', 'fridges'], ['Subscribe and save', 'subscribe'], ['Questions', 'questions']]
   return (
     <div
+      ref={root}
       className={`pps kb${phone ? ' kb--phone' : ''}`}
       style={sceneVars(roles, extras)}
-      role="img"
+      role="group"
       aria-label={`Kettlebird website preview using your palette, ${theme} theme`}
     >
+      {shop.open && <ShopPanel key={shop.open} shop={shop} phone={phone} fills={fills} flavours={FLAVOURS} links={links} go={go} weeks={weeks} root={root} opener={opener} />}
+      <div className="kb-page" inert={shop.open ? true : undefined}>
       <div className="kb-bar" data-role="deep">
         <span>Second Wind is out now.<span className="kb-x"> Free shipping on two 12-packs.</span></span>
-        <u>Shop it</u>
+        <button type="button" onClick={() => { setFront('can-2'); goTo('flavours') }}>Shop it</button>
       </div>
       <header className="kb-nav">
-        <span className="kb-logo"><SunMark />KETTLEBIRD</span>
-        <nav className="kb-links"><span className="is-on">Shop</span><span>Flavours</span><span>Subscribe and save</span><span>Why yerba</span></nav>
+        <button type="button" className="kb-logo" onClick={go('top')} aria-label="Kettlebird, back to the top"><SunMark />KETTLEBIRD</button>
+        <nav className="kb-links" aria-label="Kettlebird">{links.map(([label, part]) => <button type="button" key={part} onClick={go(part)}>{label}</button>)}</nav>
         <div className="kb-right">
-          <span>Find a fridge</span><span>Account</span>
-          <span className="kb-cart">Cart <b>2</b></span>
-          <span className="kb-burger"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></span>
+          <button type="button" className="kb-cart" onClick={() => openPanel('cart')} aria-label={`Cart, ${shop.packs} ${shop.packs === 1 ? 'pack' : 'packs'}`}>Cart <b key={shop.packs}>{shop.packs}</b></button>
+          <button type="button" className="kb-burger" onClick={() => openPanel('menu')} aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         </div>
       </header>
 
-      <section className="kb-hero" data-role="subtle">
+      <section className="kb-hero" data-role="subtle" data-part="top">
         <div className="kb-copy">
           <h1 className="kb-h">Own the<br />second half.</h1>
-          <p className="kb-lede">160 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and nothing waiting for you at 4 pm.</p>
-          <div className="kb-ctas"><span className="kb-btn" data-role="primary">Shop the 12-pack, $54</span><span className="kb-tl">Find a fridge near you</span></div>
+          <p className="kb-lede">160 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and three flavours that taste like a drink, not a dare.</p>
+          <div className="kb-ctas"><button type="button" className="kb-btn" data-role="primary" onClick={go('flavours')}>Shop the 12-pack, $54</button><button type="button" className="kb-tl" onClick={go('fridges')}>Find a fridge near you</button></div>
           <ul className="kb-facts"><li><b>160 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
         </div>
         <div>
-          <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} cans={state} />
-          <div className="kb-picks">
-            <div><b><i style={{ background: 'var(--pv-can-2)' }} />Second Wind</b>Crisp and light</div>
-            <div><b><i style={{ background: 'var(--pv-can-1)' }} />Extra Time</b>Bold and full</div>
-            <div><b><i style={{ background: 'var(--pv-can-3)' }} />Home Stretch</b>Smooth and dry</div>
+          <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} front={front} onFront={setFront} cans={state} />
+          <div className="kb-picks" role="group" aria-label="Flavours">
+            {LINE_UP.map((key) => { const f = FLAVOURS.find((x) => x.key === key); return (
+              <button type="button" key={key} aria-pressed={front === key} onClick={() => setFront(key)}><b><i style={{ background: `var(--pv-${key})` }} />{f.a} {f.b}</b><span>{f.note}</span></button>
+            ) })}
           </div>
         </div>
       </section>
-      <div className="kb-ticker" data-role="deep"><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span><s>●</s><span>Second Wind, crisp and light</span><s>●</s><span>Cold-brewed in Brunswick</span><s>●</s><span>Extra Time</span></div>
+      <div className="kb-ticker" data-role="deep" aria-hidden="true"><div><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span><s>●</s><span>Second Wind, crisp and light</span><s>●</s><span>Cold-brewed in Brunswick</span><s>●</s><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span></div></div>
 
-      <section>
-        <div className="kb-lead"><h2 className="kb-h">Three<br />flavours.</h2><p>Same 160 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
+      <section data-part="flavours">
+        <div className="kb-lead"><h2 className="kb-h" tabIndex={-1}>Three<br />flavours.</h2><p>Same 160 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
         <div className="kb-tiles">
           {FLAVOURS.map((f) => (
             <article key={f.key} className={`kb-tile ${f.cls}`} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
               <h3 className="kb-h">{f.a}<br />{f.b}</h3>
               <p>{f.note}</p>
               <RealCan id={`${f.key}-tile`} {...state.can} can={f.can} flip={f.flip} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
-              <div className="kb-buy"><b>$54 / 12</b><span>Add to cart</span></div>
+              <div className="kb-buy"><b>$54 / 12</b><button type="button" data-added={added === f.key || undefined} onClick={() => add(f.key)} aria-label={`Add 12 ${f.a} ${f.b} to cart`}><span>Add to cart</span><span aria-hidden="true">Added</span></button></div>
             </article>
           ))}
         </div>
+        <p className="kb-say" role="status">{added ? `Added. ${shop.packs} ${shop.packs === 1 ? 'pack' : 'packs'} in your cart.` : ''}</p>
       </section>
 
-      <section className="kb-why">
+      <section className="kb-why" data-part="why">
         <div className="kb-big" data-role="primary">160<small>mg</small><em>In every 355 mL can. A long black is about 110 mg.</em></div>
         <div>
-          <h2 className="kb-h">About a long black and a half, from a leaf.</h2>
-          <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week. It comes on slower than coffee and leaves slower too.</p>
+          <h2 className="kb-h" tabIndex={-1}>About a long black and a half, from a leaf.</h2>
+          <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week.</p>
           <ul><li><span>Caffeine from</span><span>Yerba maté, green tea</span></li><li><span>Sugar</span><span>0 g</span></li><li><span>Energy</span><span>42 kJ</span></li><li><span>Brewed to canned</span><span>5 days</span></li></ul>
         </div>
       </section>
 
-      <section className="kb-sub" data-role="secondary"><div><h2 className="kb-h">Every fortnight, 10% off.</h2><p>A mixed 12 at your door. Skip or pause from your account, any time.</p></div><span className="kb-btn">Start a subscription</span></section>
+      <section className="kb-fridges" data-part="fridges">
+        <div><h2 className="kb-h" tabIndex={-1}>Cold ones,<br />close by.</h2>
+          <div className="kb-areas" role="group" aria-label="Suburb">{Object.keys(FRIDGES).map((name) => <button type="button" key={name} aria-pressed={area === name} onClick={() => setArea(name)}>{name}</button>)}</div></div>
+        <ul key={area}>{FRIDGES[area].map(([name, where, hours]) => <li key={name}><b>{name}</b><span>{where}</span><span>{hours}</span></li>)}</ul>
+      </section>
+
+      <section className="kb-sub" data-role="secondary" data-part="subscribe">
+        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door. Skip or pause any time.</p></div>
+        <div className="kb-plan">
+          <div className="kb-areas" role="group" aria-label="How often">{[2, 4].map((n) => <button type="button" key={n} aria-pressed={weeks === n} onClick={() => setWeeks(n)}>Every {n} weeks</button>)}</div>
+          <button type="button" className="kb-btn" onClick={() => { if (!shop.lines.sub) shop.change('sub', 1); openPanel('cart') }}>{shop.lines.sub ? 'In your cart' : 'Start a subscription'}</button>
+        </div>
+      </section>
+
+      <section className="kb-faq" data-part="questions">
+        <h2 className="kb-h" tabIndex={-1}>Questions.</h2>
+        <div>{QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}<i aria-hidden="true" /></summary><p>{a}</p></details>)}</div>
+      </section>
 
       <footer className="kb-foot" data-role="deep">
         <div className="kb-fgrid">
-          <div><span className="kb-logo"><SunMark onDeep />KETTLEBIRD</span><address>Kettlebird Drinks Co.<br />14 Ballarat Lane, Brunswick VIC 3056<br />hello@kettlebird.example</address></div>
-          <div><h4>Shop</h4><ul><li>All flavours</li><li>Mixed 12</li><li>Subscribe</li></ul></div>
-          <div><h4>Find us</h4><ul><li>Stockists</li><li>Wholesale</li><li>Find a fridge</li></ul></div>
-          <div><h4>Help</h4><ul><li>Caffeine, explained</li><li>Shipping</li><li>Contact</li></ul></div>
+          <div><span className="kb-logo"><SunMark onDeep />KETTLEBIRD</span><address>Kettlebird Drinks Co.<br />Brunswick, Melbourne</address></div>
+          <div><h3>Shop</h3><ul><li><button type="button" onClick={go('flavours')}>All flavours</button></li><li><button type="button" onClick={go('subscribe')}>Subscribe and save</button></li><li><button type="button" onClick={() => openPanel('cart')}>Your cart</button></li></ul></div>
+          <div><h3>Help</h3><ul><li><button type="button" onClick={go('why')}>Caffeine, explained</button></li><li><button type="button" onClick={go('fridges')}>Find a fridge</button></li><li><button type="button" onClick={go('questions')}>Questions</button></li></ul></div>
         </div>
-        <div className="kb-legal"><span>Not suitable for children, pregnant women or people sensitive to caffeine.</span><span>Privacy · Terms</span></div>
+        <div className="kb-legal"><span>Contains caffeine. Not recommended for children, people who are pregnant or breastfeeding, or people sensitive to caffeine.</span></div>
       </footer>
+      </div>
     </div>
   )
 }

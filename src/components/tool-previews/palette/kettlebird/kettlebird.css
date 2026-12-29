@@ -1,38 +1,48 @@
-/* The Kettlebird site scene (KettlebirdSite.jsx), ported from the approved round 3 mockup. A picture:
- * nothing here is focusable. Reads --pv-* only, set on the root by sceneVars(). Sizes are site px at
+/* The Kettlebird site scene (KettlebirdSite.jsx), ported from the approved round 3 mockup. A site
+ * you can use: its buttons work inside the preview only. Reads --pv-* only, set on the root by sceneVars(). Sizes are site px at
  * 1280 wide; the stage scales the whole scene. The phone layout is the .kb--phone modifier (the scene
  * is 390 wide there), never a media query, because the scene's width is not the window's. */
-.pps.kb{--g:64px;position:relative;isolation:isolate;overflow:hidden;background:var(--pv-ground);color:var(--pv-ink);font:400 16px/1.5 var(--pv-body);-webkit-font-smoothing:antialiased}
+.pps.kb{--g:64px;position:relative;isolation:isolate;overflow:clip;background:var(--pv-ground);color:var(--pv-ink);font:400 16px/1.5 var(--pv-body);-webkit-font-smoothing:antialiased}
+/* clip, not hidden: a hidden box counts as the nearest scroller, and the header would follow that instead of the stage. */
+.tp-viewport:has(>.pps.kb){overflow:clip}
 .kb *,.kb *::before,.kb *::after{box-sizing:border-box}
 .kb :where(p,h1,h2,h3,h4,ul,li,figure,address,div,span,b,em){margin:0;padding:0}
 .kb :where(ul){list-style:none}
+.kb :where(button){appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.kb :where(button,summary):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.kb :where(h2,.kb-panel):focus{outline:none}
 .kb .kb-h{font-family:var(--pv-head);font-weight:700;text-transform:uppercase;letter-spacing:-.005em}
 .kb-bar{height:36px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--pv-deep);color:var(--pv-on-deep);font-size:14px}
-.kb-bar u{text-underline-offset:3px}
-.kb-nav{height:72px;padding:0 var(--g);display:flex;align-items:center;gap:56px;border-bottom:1px solid var(--pv-line)}
-.kb-logo{display:flex;align-items:center;gap:10px;font:700 30px/1 var(--pv-head);letter-spacing:.01em}
+.kb-bar button{text-decoration:underline;text-underline-offset:3px;padding:6px 4px}
+.kb-nav{height:72px;padding:0 var(--g);display:flex;align-items:center;gap:48px;border-bottom:1px solid var(--pv-line);position:relative;z-index:4;background:var(--pv-ground)}
+/* Pinned to the stage's scroll (usePinnedHeader.js): it holds still while the page moves, so reduced motion keeps it. */
+@supports (animation-timeline:scroll()){.kb .kb-nav[data-pin]{animation:kb-pin linear both!important;animation-timeline:scroll(nearest)!important;animation-range:var(--kb-from,36px) 100%!important}}
+@keyframes kb-pin{to{transform:translateY(var(--kb-to,0px))}}
+.pps .kb-logo{display:flex;align-items:center;gap:10px;font:700 30px/1 var(--pv-head);letter-spacing:.01em}
 .kb-logo svg{width:37px;height:37px;flex:none;margin:-6px -2px -4px -1px}
 .kb-links{display:flex;gap:32px;font-size:16px}
-.kb-links .is-on{box-shadow:inset 0 -2px 0 var(--pv-ink);padding-bottom:6px}
+.pps .kb-links button{padding:10px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 7px)/0 2px no-repeat;transition:background-size .28s cubic-bezier(.2,.7,.2,1)}
 .kb-right{margin-left:auto;display:flex;gap:28px;align-items:center;font-size:16px}
-.kb-cart{height:44px;padding:0 16px;border:1.5px solid var(--pv-ink);border-radius:4px;display:inline-flex;align-items:center;gap:10px;font-weight:500}
+.pps .kb-cart{height:44px;padding:0 16px;border:1.5px solid var(--pv-ink);border-radius:4px;display:inline-flex;align-items:center;gap:10px;font-weight:500}
 .pps .kb-cart b{width:24px;height:24px;border-radius:12px;background:var(--pv-ink);color:var(--pv-ground);font-size:14px;font-weight:500;display:grid;place-items:center}
+.kb-cart b{animation:kb-bump .36s cubic-bezier(.3,1.5,.5,1)}
+@keyframes kb-bump{0%{transform:scale(.6)}}
 .kb-burger{display:none}
 .kb-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;padding:64px var(--g) 40px;align-items:start}
 .kb-hero h1{font-size:96px;line-height:.92;height:177px;overflow:hidden;white-space:nowrap}
 /* .kb prefix: the shared `.pps :where(p)` reset has the same specificity and can load later, which zeroed this margin. */
 .kb .kb-lede{margin-top:24px;font-size:19px;line-height:1.55;max-width:420px}
 .kb-ctas{margin-top:32px;display:flex;align-items:center;gap:28px}
-.kb-btn{height:56px;padding:0 28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font:600 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
-.kb-tl{white-space:nowrap;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.pps .kb-btn{height:56px;padding:0 28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font:600 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.pps .kb-tl{white-space:nowrap;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .kb-facts{margin-top:40px;padding-top:16px;border-top:1px solid var(--pv-line);display:flex;gap:40px}
 .pps .kb-facts b{display:block;font:600 34px/1 var(--pv-head);font-variant-numeric:tabular-nums}
 .kb-facts span{font-size:14px;color:var(--pv-muted)}
 /* The plate and its cans. Each .kb-stand is a point on the floor; the can, its shadow and its reflection hang off it. */
 .kb-plate{width:100%;max-width:704px;height:396px;background:var(--pv-surface);position:relative;isolation:isolate;overflow:hidden}
 .kb-plate[data-theme="dark"]::before{content:"";position:absolute;inset:0;background:radial-gradient(56% 44% at 50% 88%,color-mix(in oklab,var(--pv-can-1) 20%,transparent),transparent)}
-.kb-stand{position:absolute;width:0;height:0}
-.kb-stand.kb-can-1{z-index:1}
+.kb-stand{position:absolute;width:0;height:0;cursor:pointer;transition:transform .56s cubic-bezier(.3,1.15,.4,1)}
+.kb-stand[data-front]{z-index:1}
 .kb-stand>i{position:absolute;left:0;top:-6px;height:12px;border-radius:50%;background:#000;filter:blur(4px);opacity:.38;translate:-50% 0}
 .kb-plate[data-theme="dark"] .kb-stand>i{top:-9px;height:18px;filter:blur(5px);opacity:.9}
 .kb-real{position:relative;display:block;flex:none}
@@ -60,11 +70,14 @@
 .kb-plate[data-ready="true"][data-late] .kb-real::before{animation:kb-gone .3s both}
 html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .kb-plate .kb-stand>*{animation:none}}
-.kb-picks{display:flex;justify-content:center;gap:48px;margin-top:16px}
-.kb-picks div{font-size:14px;color:var(--pv-muted)}
-.pps .kb-picks b{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--pv-head);text-transform:uppercase;color:var(--pv-ink)}
+.kb-picks{display:flex;justify-content:center;gap:12px;margin-top:12px}
+.pps .kb-picks button{padding:8px 16px 10px;font-size:14px;color:var(--pv-muted);box-shadow:inset 0 -2px 0 transparent;transition:box-shadow .2s}
+.pps .kb-picks button[aria-pressed="true"]{box-shadow:inset 0 -2px 0 var(--pv-ink)}
+.kb-picks span{display:block;padding-left:18px}
+.pps .kb-picks b{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--pv-head);text-transform:uppercase;color:var(--pv-ink);white-space:nowrap}
 .kb-picks i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--pv-ink) 45%,transparent)}
-.kb-ticker{height:56px;background:var(--pv-deep);color:var(--pv-on-deep);display:flex;align-items:center;gap:28px;padding-left:var(--g);white-space:nowrap;overflow:hidden;font:700 23px/1 var(--pv-head);letter-spacing:.04em;text-transform:uppercase}
+.kb-ticker{height:56px;background:var(--pv-deep);color:var(--pv-on-deep);display:flex;align-items:center;white-space:nowrap;overflow:clip;font:700 23px/1 var(--pv-head);letter-spacing:.04em;text-transform:uppercase}
+.kb-ticker div{display:flex;align-items:center;gap:28px;padding-left:var(--g)}
 .kb-ticker s{text-decoration:none;color:var(--pv-field-on-deep);font-size:16px}
 .kb-lead{display:flex;justify-content:space-between;align-items:flex-end;padding:112px var(--g) 40px}
 .kb-lead h2{font-size:120px;line-height:.86}
@@ -84,7 +97,11 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb .kb-tile p{margin-top:14px;font-size:18px;line-height:1.4}
 .kb-buy{margin-top:auto;display:grid;gap:14px;justify-items:start;position:relative;z-index:1}
 .pps .kb-buy b{font:600 28px/1 var(--pv-head)}
-.kb-buy span{height:44px;padding:0 18px;border:1.5px solid currentColor;border-radius:4px;display:inline-flex;align-items:center;font-weight:500}
+.pps .kb-buy button{height:44px;padding:0 18px;border:1.5px solid currentColor;border-radius:4px;display:inline-grid;align-items:center;font-weight:500;overflow:hidden;position:relative}
+.kb-buy button span{grid-area:1/1;transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s}
+.kb-buy button span+span{transform:translateY(130%);opacity:0;text-align:center}
+.kb-buy button[data-added] span{transform:translateY(-130%);opacity:0}.kb-buy button[data-added] span+span{transform:none;opacity:1}
+.kb-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .kb-why{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:112px var(--g)}
 .kb-big{font:700 220px/.8 var(--pv-head);color:var(--pv-primary-text)}
 .kb-big small{font-size:56px;margin-left:8px}
@@ -93,14 +110,62 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-why p{margin-top:20px;font-size:18px;line-height:1.6;max-width:480px;color:var(--pv-muted)}
 .kb-why ul{margin-top:32px;border-top:1px solid var(--pv-line);max-width:480px}
 .kb-why li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--pv-line);font-size:16px;font-variant-numeric:tabular-nums}
+.kb-fridges{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:0 var(--g) 112px;align-items:start}
+.kb-fridges h2{font-size:72px;line-height:.9}
+.kb-areas{display:flex;gap:8px;margin-top:28px}
+.pps .kb-areas button{height:44px;padding:0 18px;border-radius:4px;border:1.5px solid color-mix(in oklab,var(--pv-ink) 32%,transparent);font-weight:500;white-space:nowrap;transition:background .18s,color .18s,border-color .18s}
+.pps .kb-areas button[aria-pressed="true"]{background:var(--pv-ink);color:var(--pv-ground);border-color:var(--pv-ink)}
+.kb-fridges ul{border-top:1px solid var(--pv-line)}
+.kb-fridges li{display:grid;grid-template-columns:1.1fr 1.1fr auto;gap:16px;align-items:baseline;padding:20px 0;border-bottom:1px solid var(--pv-line);color:var(--pv-muted);animation:kb-row .32s cubic-bezier(.2,.7,.2,1) both}
+.kb-fridges li:nth-child(2){animation-delay:.05s}.kb-fridges li:nth-child(3){animation-delay:.1s}
+.pps .kb-fridges li b{font:600 24px/1.1 var(--pv-head);color:var(--pv-ink)}
+@keyframes kb-row{0%{opacity:0;transform:translateY(10px)}}
+.kb-plan .kb-areas{margin:0 0 16px}.kb-plan .kb-btn{width:100%}
+.kb-faq{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:112px var(--g) 0}
+.kb-faq h2{font-size:72px;line-height:.9}
+.kb-faq details{border-top:1px solid var(--pv-line);interpolate-size:allow-keywords}.kb-faq details:last-child{border-bottom:1px solid var(--pv-line)}
+.kb-faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;font-size:18px;font-weight:500}
+.kb-faq summary::-webkit-details-marker{display:none}
+.kb-faq summary i{flex:none;width:16px;height:16px;background:linear-gradient(currentColor,currentColor) center/16px 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 16px no-repeat;transition:rotate .28s cubic-bezier(.2,.7,.2,1)}
+.kb-faq [open] summary i{rotate:135deg}
+.kb-faq details::details-content{block-size:0;overflow:clip;transition:block-size .28s cubic-bezier(.2,.7,.2,1),content-visibility .28s allow-discrete}
+.kb-faq details[open]::details-content{block-size:auto}
+.kb .kb-faq p{padding:0 40px 24px 0;color:var(--pv-muted);max-width:520px}
+.kb-over{position:absolute;left:0;width:100%;overflow:clip;z-index:10}
+.kb-scrim{position:absolute;inset:0;background:rgb(0 0 0 / .5);animation:kb-fade .2s both}
+.kb-panel{position:absolute;top:0;right:0;width:440px;height:100%;padding:24px 32px 28px;background:var(--pv-ground);color:var(--pv-ink);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;animation:kb-slide .34s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kb-slide{0%{transform:translateX(100%)}}
+.kb-phead{display:flex;justify-content:space-between;align-items:center;min-height:48px;flex:none}
+.kb-phead h2{font-size:36px;line-height:1}
+.kb-close{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center}
+.kb-lines{margin-top:16px;border-top:1px solid var(--pv-line)}
+.kb-lines li{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--pv-line)}
+.kb-lines li>div:nth-child(2){flex:1;min-width:0}
+.pps .kb-lines b{display:block;font:600 22px/1.15 var(--pv-head)}
+.kb-lines div>span{font-size:14px;color:var(--pv-muted)}
+.kb-chip{display:flex;flex:none;height:44px;width:24px;border-radius:5px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--pv-ink) 30%,transparent)}
+.kb-chip s{flex:1;position:relative;z-index:-1}
+.kb-qty{display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.pps .kb-qty button{width:44px;height:44px;display:grid;place-items:center;font-size:20px}
+.kb-qty button:disabled{opacity:.35;cursor:default}
+.kb .kb-qty span{min-width:20px;text-align:center;font-size:16px;color:var(--pv-ink)}
+.kb-sum{margin-top:auto;padding-top:24px}
+.kb-sum .kb-btn{width:100%}
+.kb-free{font-size:14px}.kb-free i{display:block;height:4px;margin-top:10px;background:var(--pv-line);overflow:hidden}
+.kb-free u{display:block;height:100%;background:var(--pv-ink);transform-origin:0 0;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.kb-sum dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:20px 0;font-variant-numeric:tabular-nums}
+.kb-sum dd{margin:0;text-align:right}.kb-sum dt:nth-of-type(3),.kb-sum dd:nth-of-type(3){font-weight:600;font-size:20px;padding-top:6px}
+.kb-end{min-height:21px;margin-top:10px!important;font-size:14px;color:var(--pv-muted)}
+.kb-menu{display:grid;margin-top:16px}
+.pps .kb-menu button{min-height:64px;font-size:34px;line-height:1;border-bottom:1px solid var(--pv-line)}
 .kb-sub{margin:0 var(--g);padding:56px;background:var(--pv-field-tint);display:flex;justify-content:space-between;align-items:center;gap:40px}
 .kb-sub h2{font-size:64px;line-height:.92}
 .kb-sub p{margin-top:12px;font-size:18px;max-width:460px}
 .kb-foot{margin-top:112px;background:var(--pv-deep);color:var(--pv-on-deep);padding:64px var(--g) 32px}
-.kb-fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
-.kb-fgrid h4{font:500 14px/1 var(--pv-body);margin-bottom:16px;opacity:.72}
-.kb-fgrid li{font-size:16px;line-height:2}
-.kb-fgrid .kb-logo{font-size:40px}
+.kb-fgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}
+.kb-fgrid h3{font:500 14px/1 var(--pv-body);margin-bottom:16px;opacity:.72}
+.kb-fgrid li{font-size:16px;line-height:2}.kb-fgrid li button{min-height:32px}
+.pps .kb-fgrid .kb-logo{font-size:40px}
 .kb-fgrid address{font-style:normal;margin-top:20px;font-size:16px;line-height:1.6}
 .kb-legal{margin-top:56px;padding-top:20px;border-top:1px solid color-mix(in oklab,var(--pv-on-deep) 22%,transparent);display:flex;justify-content:space-between;gap:24px;font-size:14px;opacity:.8}
 
@@ -109,18 +174,19 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-bar{font-size:14px;padding:0 16px;text-align:center}
 .kb--phone .kb-x{display:none}
 .kb--phone .kb-nav{height:60px;gap:0}
-.kb--phone .kb-links,.kb--phone .kb-right>span:not(.kb-cart):not(.kb-burger){display:none}
-.kb--phone .kb-cart{border:0;padding:0 8px}
+.kb--phone .kb-links{display:none}
+.kb--phone .kb-right{gap:4px;margin-right:-10px}
+.pps.kb--phone .kb-cart{border:0;padding:0 8px}
 .kb--phone .kb-burger{display:grid;place-items:center;width:44px;height:44px}
-.kb--phone .kb-logo{font-size:26px}.kb--phone .kb-logo svg{width:34px;height:34px}
+.pps.kb--phone .kb-logo{font-size:26px}.kb--phone .kb-logo svg{width:34px;height:34px}
 .kb--phone .kb-hero{display:flex;flex-direction:column-reverse;padding:0 0 32px;gap:0}
 .kb--phone .kb-plate{width:390px;height:334px}
-.kb--phone .kb-picks{gap:20px;margin:12px 0 0}.kb--phone .kb-picks div{display:none}
+.kb--phone .kb-picks{gap:0;margin:0;padding:0 8px;border-bottom:1px solid var(--pv-line)}.pps.kb--phone .kb-picks button{flex:1;min-height:48px;padding:0;display:grid;place-items:center}.kb--phone .kb-picks span{display:none}.pps.kb--phone .kb-picks b{font-size:17px;gap:6px}
 .kb--phone .kb-copy{padding:24px var(--g) 0}
 .kb--phone .kb-hero h1{font-size:52px;line-height:.92;height:96px}
 .kb--phone .kb-lede{font-size:15px;line-height:22px;margin-top:12px}
 .kb--phone .kb-ctas{flex-direction:column;align-items:stretch;gap:16px;margin-top:20px}
-.kb--phone .kb-btn{height:52px}
+.pps.kb--phone .kb-btn{height:52px}
 .kb--phone .kb-why .kb-h{text-wrap:balance}
 .kb--phone .kb-tl{text-align:center;padding:12px 0}
 .kb--phone .kb-facts{gap:20px;justify-content:space-between}.pps.kb--phone .kb-facts b{font-size:26px}
@@ -133,6 +199,12 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:64px}
 .kb--phone .kb-why{grid-template-columns:1fr;padding:64px var(--g);gap:16px}
 .kb--phone .kb-big{font-size:140px}.kb--phone .kb-why h2{font-size:40px}
+.kb--phone .kb-fridges{grid-template-columns:1fr;gap:24px;padding:0 var(--g) 64px}.kb--phone .kb-fridges h2,.kb--phone .kb-faq h2{font-size:52px}
+.kb--phone .kb-areas{margin-top:20px}.pps.kb--phone .kb-areas button{flex:1;padding:0 8px;text-align:center}
+.kb--phone .kb-fridges li{grid-template-columns:1fr auto;gap:4px 16px;padding:16px 0}.kb--phone .kb-fridges li b{grid-column:1/-1}
+.kb--phone .kb-faq{grid-template-columns:1fr;gap:24px;padding:64px var(--g) 0}
+.kb--phone .kb-panel{width:390px;padding:8px var(--g) 20px}
+.kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:10px 4px}
 .kb--phone .kb-sub{margin:0;flex-direction:column;align-items:stretch;padding:32px var(--g)}.kb--phone .kb-sub h2{font-size:44px}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
 .kb--phone .kb-fgrid{grid-template-columns:1fr 1fr}.kb--phone .kb-fgrid>div:first-child{grid-column:1/-1}
@@ -146,5 +218,30 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 
 /* 320 only: the stage scales this 390px scene to 0.82, so 14px reads 11.5px. 15.4px x 0.82 = 12.6px. 390 and up do not move. */
 @media (max-width:359.98px){
-  .kb--phone .kb-legal,.kb--phone .kb-legal *,.kb--phone .kb-foot h4,.kb--phone .kb-bar,.kb--phone .kb-bar *,.kb--phone .kb-cart b,.kb--phone .kb-facts span,.kb--phone .kb-lede{font-size:15.4px}
+  .kb--phone .kb-legal,.kb--phone .kb-legal *,.kb--phone .kb-foot h3,.kb--phone .kb-bar,.kb--phone .kb-bar *,.kb--phone .kb-cart b,.kb--phone .kb-facts span,.kb--phone .kb-lede{font-size:15.4px}
 }
+
+/* Pointer: small answers to a hover, one per kind of thing. */
+@media (hover:hover) and (pointer:fine){
+  .pps .kb-links button:hover{background-size:100% 2px}
+  .kb-btn:hover{box-shadow:inset 0 0 0 2px currentColor}
+  .kb-tl:hover{text-decoration-thickness:3px}
+  .pps .kb-cart:hover,.pps .kb-areas button:hover{border-color:var(--pv-ink)}
+  .kb-cart:hover{box-shadow:inset 0 0 0 1px var(--pv-ink)}
+  .pps .kb-picks button:not([aria-pressed="true"]):hover{box-shadow:inset 0 -2px 0 var(--pv-line)}
+  .kb-stand .kb-real>canvas{transition:translate .3s cubic-bezier(.2,.7,.2,1)}
+  .kb-stand:not([data-front]):hover .kb-real>canvas:first-child{translate:0 -8px}
+  .kb-tile .kb-real{transition:rotate .5s cubic-bezier(.3,1.3,.5,1),translate .5s cubic-bezier(.3,1.3,.5,1)}
+  .kb-tile:hover .kb-real{rotate:0deg;translate:0 -10px}
+  .kb-buy button:hover,.kb-qty button:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
+  .kb-foot li button:hover,.kb-bar button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+}
+.kb-btn:active,.kb-buy button:active,.kb-areas button:active{transform:translateY(1px)}
+/* The ticker and the big number move with the page's own scroll, so nothing moves by itself. */
+@supports (animation-timeline:view()){
+  .kb-ticker div{animation:kb-run linear both;animation-timeline:view()}
+  @keyframes kb-run{0%{transform:translateX(0)}to{transform:translateX(-320px)}}
+}
+html[data-reduced-motion="true"] .kb,html[data-reduced-motion="true"] .kb *{animation:none!important;transition:none!important}
+html[data-reduced-motion="true"] .kb-faq details::details-content{transition:none}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .kb *{animation:none!important;transition:none!important}html:not([data-reduced-motion="false"]) .kb-faq details::details-content{transition:none}}

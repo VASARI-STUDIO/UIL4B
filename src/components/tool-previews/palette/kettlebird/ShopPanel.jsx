@@ -1,0 +1,82 @@
+// Kettlebird's cart and phone menu: one panel that slides over the page, inside the preview only.
+import { useEffect, useRef, useState } from 'react'
+import { money } from './useShop.js'
+import { stageView } from './usePinnedHeader.js'
+
+const Cross = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+
+export default function ShopPanel({ shop, phone, fills, flavours, links, go, weeks, root, opener }) {
+  const { open, setOpen, lines, change, packs, goods, shipping, total, toFree } = shop
+  const panel = useRef(null)
+  const [view, setView] = useState(null)      // the visible part of the stage, in scene px
+  const [ended, setEnded] = useState(false)
+  const close = () => setOpen(null)
+
+  // It covers the part of the page you can see, and the page behind stays where it is.
+  useEffect(() => {
+    const { box } = stageView(root.current) || {}
+    if (!box) return undefined
+    const measure = () => { const now = stageView(root.current); if (now) setView({ top: now.top, height: now.height }) }
+    measure()
+    const was = box.style.overflowY
+    box.style.overflowY = 'hidden'
+    const watch = new ResizeObserver(measure)
+    watch.observe(box)
+    return () => { watch.disconnect(); box.style.overflowY = was }
+  }, [phone, root])
+
+  // Focus goes into the panel, and back to what opened it (unless a menu link has moved it on).
+  useEffect(() => {
+    const page = root.current
+    const back = opener.current
+    return () => requestAnimationFrame(() => {
+      const lost = !document.activeElement || document.activeElement === document.body
+      if (lost && page?.isConnected && page.contains(back)) back.focus({ preventScroll: true })
+    })
+  }, [open, root, opener])
+
+  // Once it is placed, it takes the focus.
+  const placed = Boolean(view)
+  useEffect(() => { if (placed) panel.current?.focus({ preventScroll: true }) }, [placed])
+
+  // Escape closes this panel, not the whole preview.
+  useEffect(() => {
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); setOpen(null) } }
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
+  }, [open, setOpen])
+
+  const named = (id) => { const f = flavours.find((x) => x.key === id); return f ? `${f.a} ${f.b}` : 'Mixed 12' }
+  return (
+    <div className="kb-over" style={view || { visibility: 'hidden' }}>
+      <div className="kb-scrim" onClick={close} />
+      <div ref={panel} className="kb-panel" data-kind={open} role="dialog" aria-label={open === 'cart' ? 'Your cart' : 'Menu'} tabIndex={-1}>
+        <div className="kb-phead"><h2 className="kb-h">{open === 'cart' ? 'Your cart' : 'Menu'}</h2><button type="button" className="kb-close" onClick={close} aria-label="Close"><Cross /></button></div>
+        {open === 'menu' ? (
+          <nav className="kb-menu" aria-label="Kettlebird menu">{links.map(([label, part]) => <button type="button" key={part} className="kb-h" onClick={go(part)}>{label}</button>)}</nav>
+        ) : (
+          <>
+            <ul className="kb-lines">
+              {Object.entries(lines).map(([id, n]) => (
+                <li key={id}>
+                  <i className="kb-chip" aria-hidden="true">{(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => <s key={k} style={{ background: fills[k] }} />)}</i>
+                  <div><b>{named(id)}</b><span>{id === 'sub' ? `12 cans, every ${weeks} weeks` : '12 cans'}</span></div>
+                  <div className="kb-qty"><button type="button" onClick={() => change(id, -1)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => change(id, 1)} aria-label={`One more ${named(id)}`}>+</button></div>
+                </li>
+              ))}
+              {!packs && <li className="kb-none"><div><b>Nothing in here yet.</b><span>Three flavours are waiting.</span></div></li>}
+            </ul>
+            {packs > 0 ? (
+              <div className="kb-sum">
+                <p className="kb-free">{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>
+                <dl><dt>Cans</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd><dt>Total</dt><dd>{money(total)}</dd></dl>
+                <button type="button" className="kb-btn" onClick={() => setEnded(true)}>Check out</button>
+                <p className="kb-end" role="status">{ended ? 'Kettlebird is a sample brand, so the shop stops here.' : ''}</p>
+              </div>
+            ) : <div className="kb-sum"><button type="button" className="kb-btn" onClick={go('flavours')}>See the flavours</button></div>}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
