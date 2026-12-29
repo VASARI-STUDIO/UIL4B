@@ -519,3 +519,30 @@ test.describe('the grid at 1440', () => {
     })).toBe(true)
   })
 })
+
+test('Tab goes through every filter in the Filters sheet', async ({ page }) => {
+  watch(page, 'someone using a keyboard with a phone or a narrow window')
+  await phone(page, 390, 664)
+  await page.getByRole('button', { name: /^Filters/ }).first().press('Enter')
+  const field = page.locator('#fg-sheet-preview')
+  const walk = async (key, steps) => {
+    const groups = new Set()
+    for (let i = 0; i < steps; i++) {
+      await page.keyboard.press(key)
+      groups.add(await page.evaluate(() => document.activeElement.closest('.fg-sheet-group')?.querySelector('.fg-sheet-k')?.textContent))
+    }
+    return groups
+  }
+  const all = (await page.locator('.fg-sheet-group:has(button, input) .fg-sheet-k').allTextContents())
+  expect(all.length).toBeGreaterThanOrEqual(5)
+  await expect(field).toBeVisible()
+  expect([...await walk('Tab', 40)]).toEqual(expect.arrayContaining(all))
+  expect([...await walk('Shift+Tab', 40)]).toEqual(expect.arrayContaining(all))
+
+  // A tap on the field still shrinks the sheet, and Tab brings the filters back.
+  await field.tap()
+  await expect(page.locator('.fg-sheet-layer[data-typing]')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.fg-sheet-layer[data-typing]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement.closest('.fg-sheet-group') !== null)).toBe(true)
+})

@@ -1239,6 +1239,9 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page--large-wide.fg-page .fg-card .fg-card-meta { position: static; display: block; width: auto; max-width: none; margin-top: var(--s-4); white-space: normal; }
   /* Room beside the small line for Copy CSS, in em so it grows with it. */
   .fg-page--large-wide.fg-page .fg-grid:not(.fg-grid--tiles) .fg-card-meta { padding-right: 6em; }
+  /* The two fields hold their hints. What no longer fits the row folds into More. */
+  .fg-page--large-wide.fg-page .tl-toolbar .fg-search { width: max(216px, 8em); }
+  .fg-page--large-wide.fg-page .tl-toolbar .fg-preview-field { width: max(244px, 9.5em); }
   html .fg-page--large-wide.fg-page .fg-compare-tray { height: auto; min-height: 60px; padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); }
   .fg-page--large-wide.fg-page .fg-compare-tray :is(.fg-compare-tray-ct, .fg-compare-tray-hint, .fg-compare-tray-status) { line-height: 1.4; }
   .fg-page--large-wide.fg-page .fg-card-copy { height: auto; min-height: 36px; line-height: 1.4; }
