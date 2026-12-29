@@ -97,7 +97,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   line-height: 1;
   letter-spacing: -.04em;
 }
-.hpl-free > .hpl-amount { margin-top: 20px; }
+.hpl-free > .hpl-amount, .hpl-freeprice { margin-top: 20px; }
 .hpl-note {
   margin: 10px 0 0;
   font-size:calc(14px * var(--ws-t,1));
@@ -261,26 +261,20 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   color: rgba(var(--sp-ink-rgb), .62);
 }
 
-/* The two Pro cover pages. The outline sits inside the edge so it shades the
-   picture instead of growing the box. */
-.hpl-fig {
-  margin: 0;
-  flex: none;
-  width: 352px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+/* A page from each kit: one in the Free card, the three Pro adds in the Pro card. The outline sits
+   inside the edge so it shades the picture instead of growing the box. */
+.hpl-fig { margin: 0; flex: none; width: 340px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.hpl-fig-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; outline: 1px solid rgba(var(--sp-ink-rgb), .1); outline-offset: -1px; object-fit: cover; }
+.hpl-fig-img:first-child:not(:only-child) { grid-column: 1 / -1; }
+.hpl-freefig { margin: 20px 0 0; }
+/* From 768px: the price and its note share a line, as Pro's do, and each icon sits beside its line's first words. */
+@media (min-width: 768px) {
+  .hpl-freeprice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+  .hpl-freeprice .hpl-note { margin: 0; }
+  #plans :is(.hpl-freelist, .hpl-prolist) svg { align-self: flex-start; }
 }
-.hpl-fig-row { display: flex; align-items: flex-end; gap: 10px; }
-.hpl-fig-img {
-  display: block;
-  border-radius: 4px;
-  outline: 1px solid oklch(1 0 0 / .1);
-  outline-offset: -1px;
-  object-fit: cover;
-}
-.hpl-fig-img--10-inuse { width: 100px; height: 141px; }
-.hpl-fig-img--01-presentation { width: 242px; height: 136px; }
+/* Side by side, the Free lines share out the height Pro's longer list gives the card. */
+@media (min-width: 1200px) { #plans .hpl-freelist { flex: 1; align-content: space-between; } }
 
 /* ── Pro list ────────────────────────────────────────────────────────────── */
 .hpl-prolist {
@@ -330,8 +324,8 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
     gap: 14px 32px;
     margin-bottom: 32px;
   }
-  .hpl-prohead { flex-direction: column; gap: 28px; }
-  .hpl-fig { width: auto; align-items: flex-start; }
+  .hpl-freehead { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
+  .hpl-freefig { flex: none; width: 200px; margin: 0; }
   .hpl-foot { flex-wrap: wrap; }
 }
 
@@ -354,15 +348,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   .hpl-terms { margin-top: 8px; }
   .hpl-prohead { gap: 24px; }
 
-  .hpl-fig-row { gap: 8px; }
-  .hpl-fig-img--10-inuse { flex: none; width: 74px; height: 105px; }
-  .hpl-fig-img--01-presentation {
-    min-width: 0;
-    width: 187px;
-    max-width: calc(100% - 82px);
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
+  .hpl-fig, .hpl-freefig { display: none; }
 
   .hpl-prolist { margin-top: 24px; padding-top: 20px; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .hpl-prolist li { gap: 12px; order: var(--hpl-phone-order); }
