@@ -25,7 +25,7 @@
 // Tap is stubbed on the browser fixture and the Iconify catalogue is served from
 // tests/user-sim/fixtures/iconify/.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { accountReady, go, watch, signIn } from './helpers.js'
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -364,6 +364,7 @@ test.describe('/create/alt-text · a refused generation is announced', () => {
       }),
     )
     await go(page, '/create/alt-text')
+    await accountReady(page)
 
     await page.locator('.alt-dropzone input[type=file]')
       .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG })
