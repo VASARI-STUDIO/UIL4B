@@ -95,7 +95,7 @@ export function useSliderTravel(tick) {
 // or panel elsewhere. palette-new.css reads the variable.
 export function useMessageSpot() {
   useEffect(() => {
-    const root = document.body
+    const root = document.documentElement
     const place = () => {
       const tops = [...document.querySelectorAll('.pal-desk :is(.pal-id, .pal-foot, .pal-dock)')]
         .filter((el) => el.offsetHeight && (window.innerWidth >= 1024 ? el.matches('.pal-id') : !el.matches('.pal-id')))
