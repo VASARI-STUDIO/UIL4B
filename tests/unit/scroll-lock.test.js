@@ -18,7 +18,7 @@ import vm from 'node:vm'
 const LOCK_PATH = 'src/utils/scrollLock.js'
 const source = fs.readFileSync(path.join(process.cwd(), LOCK_PATH), 'utf8')
 
-function load({ lenis = true } = {}) {
+function load({ lenis = true, window } = {}) {
   const root = { style: { overflow: '', scrollbarGutter: '' } }
   const body = { style: { overflow: '' } }
   const stub = { stopped: 0, started: 0, stop() { this.stopped += 1 }, start() { this.started += 1 } }
@@ -28,14 +28,15 @@ function load({ lenis = true } = {}) {
   assert.match(source, /^export function lockScroll/m, 'lockScroll is no longer exported')
   const code = source
     .replace(/import \{ getLenis \} from '\.\.\/hooks\/useSmoothScroll\.js'/, '')
-    .replace(/^export function lockScroll/m, 'function lockScroll')
-  const lockScroll = vm.runInNewContext(`(function(){\n${code}\n;return lockScroll;\n})()`, {
+    .replace(/^export function (lockScroll|moveHeldPage)/gm, 'function $1')
+  const { lockScroll, moveHeldPage } = vm.runInNewContext(`(function(){\n${code}\n;return { lockScroll, moveHeldPage };\n})()`, {
     document: { documentElement: root, body },
     getLenis: () => (lenis ? stub : null),
+    window,
   }, { filename: LOCK_PATH })
 
   // `root` is the <html> style object the lock writes to.
-  return { lockScroll, root: root.style, body, stub }
+  return { lockScroll, moveHeldPage, root: root.style, body, stub }
 }
 
 test('the first lock sets the root overflow and the last unlock clears it', () => {
@@ -113,4 +114,54 @@ test('with no Lenis (reduced motion) the root lock still holds and nothing throw
   assert.equal(root.overflow, 'hidden')
   assert.doesNotThrow(() => unlock())
   assert.equal(root.overflow, '')
+})
+
+/** A page that scrolls, and tells its listeners when it does. */
+function page(y = 0) {
+  const heard = new Set()
+  const win = {
+    scrollX: 0,
+    scrollY: y,
+    addEventListener: (type, fn) => { if (type === 'scroll') heard.add(fn) },
+    removeEventListener: (type, fn) => { heard.delete(fn) },
+    scrollTo({ top }) {
+      if (top === win.scrollY) return
+      win.scrollY = top
+      win.moves += 1
+      if (win.moves > 50) throw new Error('two holds are pulling the page back and forth')
+      for (const fn of [...heard]) fn()
+    },
+    moves: 0,
+    heard,
+  }
+  return win
+}
+
+test('a page moved by moveHeldPage stays there, with two holds open over it', () => {
+  const window = page(143)
+  const { lockScroll, moveHeldPage } = load({ window })
+  const first = lockScroll({ hold: true })
+  const second = lockScroll({ hold: true })
+  moveHeldPage(71)
+  window.moves = 0
+  window.scrollTo({ top: 300 })
+  assert.equal(window.scrollY, 71, 'anything else that moves the page is put back where the sheet left it')
+  second()
+  window.scrollTo({ top: 300 })
+  assert.equal(window.scrollY, 71, 'the first hold is still on')
+  first()
+  assert.equal(window.heard.size, 0)
+  window.scrollTo({ top: 300 })
+  assert.equal(window.scrollY, 300, 'free once both are released')
+})
+
+test('a new hold pins where the page is then, not where an earlier one did', () => {
+  const window = page(40)
+  const { lockScroll } = load({ window })
+  lockScroll({ hold: true })()
+  window.scrollTo({ top: 500 })
+  const unlock = lockScroll({ hold: true })
+  window.scrollTo({ top: 0 })
+  assert.equal(window.scrollY, 500)
+  unlock()
 })

@@ -46,9 +46,10 @@ async function openBrowser(page, tool, width) {
       ? page.getByRole('button', { name: /Scale, families and fine tuning/ })
       : page.getByRole('button', { name: /^Heading family, .*Change/ }).first()
     await opener.click()
+    if (tool.name === 'Type Scale' && width < 768) await page.locator('#tsc-sheet').getByRole('button', { name: 'Fonts', exact: true }).click()
   }
   // Type Scale opens it from its family picker on a tablet and up, and from the
-  // Browse icon on the heading family row on a phone; Font Pair from the Browse
+  // heading family's name in the Fonts tab on a phone; Font Pair from the Browse
   // button on the heading family row.
   const trigger = tool.name === 'Font Pair' || width < 1024
     ? page.getByRole('button', { name: 'Browse heading family' }).first()

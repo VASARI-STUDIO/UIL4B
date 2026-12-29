@@ -54,7 +54,7 @@
 // here types a price, a cap or a route.
 import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
+import { accountReady, chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
@@ -496,6 +496,7 @@ test.describe('flow 3 — a generated starter touches nothing until asked, on th
       }))
       await signIn(page, { plan: 'free', projects: 0 })
       await go(page, '/create/auto-builder')
+      await accountReady(page)
 
       const readFonts = () => page.evaluate(() => {
         try {

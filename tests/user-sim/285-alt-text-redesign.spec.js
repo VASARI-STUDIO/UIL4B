@@ -25,7 +25,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 import { AI_LIMITS } from '../../src/config/plans.js'
 
 const SHOTS = path.join(process.cwd(), '.claude', 'scratch', 'alttext')
@@ -154,6 +154,7 @@ for (const width of [390, 768, 1280]) {
       const { ctx, page } = await open(browser, width)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
 
       // From 768 the empty page has ONE Add images: the drop box (b786c64d1),
       // so the toolbar carries no accent button. On a phone it is the dock's.
@@ -209,6 +210,7 @@ for (const width of [390, 768, 1280]) {
       const held = gate()
       const bodies = await stubAi(page, { hold: held.promise })
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['one.png', 'two.png'])
 
       const primary = primaryOf(page, width)
@@ -239,6 +241,7 @@ for (const width of [390, 768, 1280]) {
       const held = gate()
       const bodies = await stubAi(page, { hold: held.promise })
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['one.png', 'two.png'])
 
       const primary = primaryOf(page, width)
@@ -258,6 +261,7 @@ for (const width of [390, 768, 1280]) {
       // Three lines at the words' own size: the height a writing row reserves.
       await stubAi(page, { hold: held.promise, text: () => 'Golden retriever puppy asleep\non a grey wool blanket\nby a sunny window' })
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['hero.png'])
 
       const row = rowOf(page, 'hero.png')
@@ -278,6 +282,7 @@ for (const width of [390, 768, 1280]) {
       const { ctx, page } = await open(browser, width)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['hero.png'])
       await primaryOf(page, width).click()
       await expect(page.locator('textarea.alt-row-text')).toHaveValue(BY_TONE.concise)
@@ -304,6 +309,7 @@ for (const width of [390, 768, 1280]) {
       const { ctx, page } = await open(browser, width)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['hero.png'])
       await primaryOf(page, width).click()
       const row = rowOf(page, 'hero.png')
@@ -325,6 +331,7 @@ for (const width of [390, 768, 1280]) {
       const { ctx, page } = await open(browser, width)
       const bodies = await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['photo.png', 'spacer.png'])
 
       const primary = primaryOf(page, width)
@@ -376,6 +383,7 @@ for (const width of [390, 768, 1280]) {
         localStorage.setItem(key, String(n))
       }, AI_LIMITS.free.daily)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['hero.png'])
 
       // The allowance is a line until it has something to say; at the wall it is the meter.
@@ -408,6 +416,7 @@ test.describe('Pro at the limit', () => {
       localStorage.setItem(key, String(n))
     }, AI_LIMITS.pro.daily)
     await go(page, '/create/alt-text')
+    await accountReady(page, { pro: true })
     await addImages(page, ['hero.png'])
     await expect(page.locator('.quota-msg--out')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
     await expect(page.locator('.quota-msg'), 'Pro gets the reset line alone').toHaveCount(1)
@@ -424,6 +433,7 @@ test.describe('length', () => {
     const { ctx, page } = await open(browser, 1280)
     const bodies = await stubAi(page)
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await addImages(page, ['hero.png'])
     const row = rowOf(page, 'hero.png')
     await primaryOf(page, 1280).click()
@@ -455,6 +465,7 @@ test.describe('length', () => {
     const { ctx, page } = await open(browser, 1280)
     await stubAi(page, { text: () => reply(140) })
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await addImages(page, ['hero.png'])
     await primaryOf(page, 1280).click()
     const count = rowOf(page, 'hero.png').locator('.alt-row-count')
@@ -469,6 +480,7 @@ test.describe('length', () => {
       const { ctx, page } = await open(browser, width)
       const bodies = await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await page.getByRole('button', { name: 'Detailed', exact: true }).click()
       await addImages(page, ['hero.png'])
       await primaryOf(page, width).click()
@@ -494,6 +506,7 @@ for (const width of [320, 390, 768, 1280]) {
     const { ctx, page } = await open(browser, width)
     await stubAi(page)
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await expectOneRow(page, `${width}px, empty`)
     await noSidewaysScroll(page, `${width}px, empty`)
 
@@ -516,6 +529,7 @@ test.describe('phone targets', () => {
     const { ctx, page } = await open(browser, 390)
     await stubAi(page)
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await addImages(page, ['hero.png', 'other.png'])
     const row = rowOf(page, 'hero.png')
     await row.getByRole('button', { name: 'Write', exact: true }).click()
@@ -544,6 +558,7 @@ test.describe('keyboard and motion', () => {
       const { ctx, page } = await open(browser, width)
       await stubAi(page)
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await addImages(page, ['hero.png'])
       await primaryOf(page, width).click()
       const row = rowOf(page, 'hero.png')
@@ -564,6 +579,7 @@ test.describe('keyboard and motion', () => {
     const { ctx, page } = await open(browser, 1280, { reducedMotion: 'reduce' })
     await stubAi(page)
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await addImages(page, ['hero.png'])
     await primaryOf(page, 1280).click()
     const area = rowOf(page, 'hero.png').locator('textarea.alt-row-text')
@@ -588,6 +604,7 @@ test.describe('empty state', () => {
     const { ctx, page } = await open(browser, 1280)
     try {
       await go(page, '/create/alt-text')
+      await accountReady(page)
       // Two examples now (b786c64d1): the photo one is measured here.
       const example = page.locator('.alt-example').first()
       await expect(page.locator('.alt-example')).toHaveCount(2)

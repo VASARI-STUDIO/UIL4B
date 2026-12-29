@@ -1,7 +1,7 @@
 // When something fails or a search finds nothing, the page says what happened in
 // plain words and offers one way on.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
 
@@ -13,6 +13,7 @@ test('alt text that fails says so without a status code', async ({ page }) => {
     ? route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
     : route.fallback()))
   await go(page, '/create/alt-text')
+  await accountReady(page)
   const picture = Buffer.from(await page.evaluate(() => {
     const c = document.createElement('canvas'); c.width = 320; c.height = 200
     const x = c.getContext('2d'); x.fillStyle = '#1c40f2'; x.fillRect(0, 0, 320, 200)
