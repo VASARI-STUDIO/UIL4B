@@ -396,6 +396,13 @@
   .tsc-page .tsc-config { display: contents; }
   .tsc-page .tsc-sec-scale { border: 0; }
   .tsc-page .tsc-scale-bar { grid-template-columns: 96px minmax(0, 1fr); gap: 8px; align-items: end; }
+  /* Side by side at 390; with large text the ratio takes its own line instead of running into the size. */
+  @media (min-width: 360px) {
+    .tsc-page .tsc-scale-bar { display: flex; flex-wrap: wrap; }
+    .tsc-page .tsc-scale-bar > .tsc-scale-term--base { flex: 0 0 auto; width: max(96px, 6em); }
+    .tsc-page .tsc-scale-bar > .tsc-scale-term--ratio { flex: 1 1 13em; }
+    .tsc-page .tsc-scale-bar > :not(.tsc-scale-term--base, .tsc-scale-term--ratio) { flex: 1 0 100%; }
+  }
   .tsc-page .tsc-scale-term--base .tsc-range input[type="range"] { display: none; }
   .tsc-page .tsc-scale-term--base .snapv-value,
   .tsc-page .tsc-scale-term--base .snapv-input { order: 0; flex: 1; }
@@ -415,8 +422,8 @@
     .tsc-page { --tsc-sheet-min: 212px; }
   }
   /* On its side a phone is about 390 high: a lower sheet leaves the first step in view. */
-  @media (max-height: 480px) and (orientation: landscape) {
-    .tsc-page { --tsc-sheet-min: 164px; }
+  @media (max-height: 479px) and (orientation: landscape) {
+    .tsc-page { --tsc-sheet-min: 164px; --tsc-sheet-text: 10em; }
   }
 
   .tsc-page .tsc-sheet {
@@ -434,7 +441,7 @@
        a bare screen, so the height is what is left under the toolbar once the
        pinned sample card keeps 262px; never under 240px or over 56%. */
     /* 13em: with large phone text it takes more of the screen, up to the 56%. */
-    height: clamp(max(var(--tsc-sheet-min, 240px), min(13em, 56dvh)), calc(100dvh - var(--tsc-sheet-bottom) - var(--tsc-top) - 16px - 262px), min(56dvh, 480px));
+    height: clamp(max(var(--tsc-sheet-min, 240px), min(var(--tsc-sheet-text, 13em), 56dvh)), calc(100dvh - var(--tsc-sheet-bottom) - var(--tsc-top) - 16px - 262px), min(56dvh, 480px));
     border-radius: 16px 16px 0 0;
     border: 1px solid var(--tl-line-2);
     border-bottom: 0;
@@ -450,6 +457,11 @@
   /* Each as wide as its word needs, so three fit a 320 screen with the text at double size. */
   .tsc-page .tl-pills.tsc-sheet-tabs .tl-pill.tsc-sheet-tab { flex: 1 1 auto; min-width: 0; justify-content: center; padding-inline: 6px; white-space: nowrap; }
   .tsc-page .tsc-sheet-done { flex: none; }
+  .tsc-page .tsc-sheet-copy { flex: none; margin-inline-start: auto; }
+  /* The bottom bar is part of the page on a phone on its side, so the sheet lies over it. */
+  @media (max-height: 479px) {
+    .tsc-page:has(.tsc-sheet[data-open="true"]) .tl-dock { z-index: auto; }
+  }
   .tsc-page .tsc-sheet-body { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: max(0px, env(safe-area-inset-left, 0px)); }
   .tsc-page .tsc-sheet-body[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
   .tsc-page .tsc-sheet-set { display: block; }
@@ -457,6 +469,10 @@
   .tsc-page .tsc-sheet-set > .tl-sec { padding-block: 12px; }
   .tsc-page .tsc-sheet-set > .tsc-sec-scale { padding-bottom: 4px; }
   .tsc-page .tsc-sheet-set > .tsc-fonts { border-bottom: 0; }
+  /* The notice's first line clears the fade, so it's seen without a scroll. */
+  .tsc-page .tsc-sheet-set > .tsc-fonts:has(.typ-notice) { padding-top: 2px; }
+  .tsc-page .tsc-fonts:has(.typ-notice) .tsc-fams-grid { row-gap: 0; }
+  .tsc-page .tsc-fonts .tsc-fams + .typ-notice.typ-notice { margin-top: 2px; padding-top: 4px; }
   .tsc-page .tsc-sheet-code { display: grid; gap: 12px; min-width: 0; padding: 12px 16px 24px; }
   /* Two a row, or one with large phone text, so no name leaves its pill. */
   .tsc-page .tsc-sheet-code .tsc-fmt { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(8em, 34%), 1fr)); gap: 8px; flex-wrap: nowrap; overflow: visible; }
@@ -512,7 +528,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 .tsc-page .tsc-fonts .typ-notice strong { font-size: max(var(--fs-caption), 13px); font-weight: 400; color: var(--tl-soft); }
 .tsc-page .tsc-fonts .typ-notice span { font-size: max(var(--fs-caption), 13px); color: var(--tl-dim); }
 .tsc-page .tsc-fonts .typ-notice > svg { display: none; }
-.tsc-page .tsc-fonts .tsc-fams + .typ-notice { margin: 12px 0 0; padding: 12px 0 0; border-bottom: 0; border-top: 1px solid var(--tl-hair); }
+.tsc-page .tsc-fonts .tsc-fams + .typ-notice { margin: 6px 0 0; padding: 6px 0 0; border-bottom: 0; border-top: 1px solid var(--tl-hair); }
 .tsc-page .tsc-fonts .typ-notice-retry { align-self: flex-start; }
 
 /* Preview text and the fine-tuning disclosure share a row on a tablet. */
@@ -578,10 +594,15 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
     transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
   }
   .tsc-page .tl-dock .tsc-dock-ratio:active { transform: scale(.97); }
-  /* One line high: a value that doesn't fit after the name wraps out of sight
-     instead of cutting the name. */
-  .tsc-page .tsc-dock-ratio-t { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; height: 20px; overflow: hidden; }
-  .tsc-page .tsc-dock-ratio b { flex: 0 1 auto; min-width: 0; max-width: 100%; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+  /* RatioLabel picks what fits: the name and the number, the name, or the number. */
+  .tsc-page .tsc-dock-ratio-t { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; column-gap: 8px; }
+  .tsc-page .tsc-dock-ratio b { flex: none; font-weight: 500; white-space: nowrap; }
+  .tsc-page .tsc-dock-ratio-t[data-show="value"] b,
+  .tsc-page .tsc-dock-ratio-t[data-show="name"] .tsc-dock-ratio-v { position: absolute; inset: 0 auto auto 0; visibility: hidden; }
+  .tsc-page .tl-dock .tsc-dock-ratio:has([data-show="value"]) { position: relative; }
+  .tsc-page .tsc-dock-ratio [data-show="value"] { position: static; }
+  .tsc-page .tsc-dock-ratio [data-show="value"] .tsc-dock-ratio-v { position: absolute; inset: 0; display: grid; place-items: center; font-family: inherit; font-weight: 500; color: inherit; }
+  .tsc-page .tsc-dock-ratio [data-show="value"] + svg { visibility: hidden; }
   .tsc-page .tsc-dock-ratio-v { flex: none; font-family: var(--mono); font-size: 13px; color: var(--tl-dim); }
   .tsc-page .tsc-dock-ratio svg { flex: none; margin-left: auto; transition: transform 150ms var(--tl-ease); }
   .tsc-page .tsc-dock-ratio[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -602,7 +623,6 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   }
 }
 @media (max-width: 359px) {
-  .tsc-page .tsc-dock-ratio-v,
   .tsc-page .tl-dock .tsc-copy-disc { display: none; }
   .tsc-page .tl-dock .tsc-copy-primary.tl-btn { padding-inline: 16px; }
 }
@@ -634,7 +654,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 /* From 360 the two share a row, but only just: the base gives up what it can so
    the longest ratio names are whole, here and in the dock. */
 @media (min-width: 360px) and (max-width: 389px) {
-  .tsc-page .tsc-scale-bar { grid-template-columns: 76px minmax(0, 1fr); }
+  .tsc-page .tsc-scale-bar > .tsc-scale-term--base { width: max(76px, 4.75em); }
   .tsc-page .tsc-ratio-row { gap: 4px; }
   .tsc-page .tl-dock .tsc-dock-ratio { gap: 4px; padding-inline: 14px 10px; }
 }
@@ -760,16 +780,16 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 /* ── Phone sheet: a family is its name, a weight chip and a browse button ─── */
 .tsc-page .tsc-fr { display: grid; gap: 8px; min-width: 0; }
 .tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 8px; }
-/* The Fonts tab while weights are open: that family alone, on one line, so all nine show beside its name with no scroll. */
+/* The Fonts tab while weights are open: that family alone, its name on one line, so all nine show under it with no scroll. */
 @media (max-width: 767px), (max-width: 1023px) and (max-height: 699px) {
   .tsc-page .tsc-fams-grid:has(.tsc-fr-tray) { grid-template-columns: minmax(0, 1fr); }
-  .tsc-page .tsc-fams-grid:has(.tsc-fr-tray) .tsc-fam:not(:has(.tsc-fr-tray)),
-  .tsc-page .tsc-fr:has(.tsc-fr-tray) .tsc-fr-meta { display: none; }
-  .tsc-page .tsc-sheet-set > .tsc-fonts:has(.tsc-fr-tray) { padding-block: 2px; }
+  .tsc-page .tsc-fams-grid:has(.tsc-fr-tray) .tsc-fam:not(:has(.tsc-fr-tray)) { display: none; }
+  .tsc-page .tsc-fr:has(.tsc-fr-tray) .tsc-fr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsc-page .tsc-sheet-set > .tsc-fonts:has(.tsc-fr-tray) { padding-block: 1px; }
   .tsc-page .tsc-fr:has(.tsc-fr-tray) { gap: 4px; }
   .tsc-page .tsc-fr:has(.tsc-fr-tray) .tsc-fr-n { min-height: 44px; }
 }
-@media (max-height: 480px) and (orientation: landscape) {
+@media (max-height: 479px) and (orientation: landscape) {
   .tsc-page .tsc-fr-tray.tsc-fr-tray { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 .tsc-page .tsc-fr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }

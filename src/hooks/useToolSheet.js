@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import useModalDialog from './useModalDialog.js'
+import useModalDialog, { focusables } from './useModalDialog.js'
 
 // A tool's bottom sheet (phone and tablet) as a real modal while it is open:
 // a focus trap, focus moved in on open and handed back on close, the page scroll
@@ -25,6 +25,9 @@ import useModalDialog from './useModalDialog.js'
 //                  a message raised from inside the sheet is still read out. A sheet
 //                  that leaves part of the page in view can add a control there
 //                  that still answers a tap. Pass the defaults along with it.
+//   tabTo          selector of one kept control that Tab reaches too: after the sheet's
+//                  last control, then round to its first. Such a sheet is not the only
+//                  live thing on the screen, so its caller leaves aria-modal off.
 //   returnFocusTo  a ref or element to focus on close when focus has fallen to <body>.
 //   initialFocus   forwarded to useModalDialog.
 //
@@ -33,7 +36,7 @@ import useModalDialog from './useModalDialog.js'
 // inert; the dialog itself stays live around the sheet, and anything already inert
 // is left as it was. The trigger and any dock are inert too; focus returns to the
 // trigger when the sheet closes.
-export default function useToolSheet(open, close, { ref: external, escape = true, keep = '.tl-sheet-scrim, .toast', returnFocusTo, initialFocus } = {}) {
+export default function useToolSheet(open, close, { ref: external, escape = true, keep = '.tl-sheet-scrim, .toast', tabTo, returnFocusTo, initialFocus } = {}) {
   const own = useRef(null)
   const inner = external || own
   const returnRef = useRef(returnFocusTo)
@@ -107,6 +110,29 @@ export default function useToolSheet(open, close, { ref: external, escape = true
       })
     }
   }, [open, inner, keep])
+
+  // On window, so it answers before useModalDialog's own trap on document. It acts only at the sheet's two ends and
+  // on the control itself, so Tab inside a dialog opened from the sheet is left to that dialog.
+  useEffect(() => {
+    if (!open || !tabTo) return undefined
+    const onKey = (e) => {
+      if (e.key !== 'Tab') return
+      const sheet = inner.current
+      const extra = document.querySelector(tabTo)
+      if (!sheet || !extra || extra.offsetParent === null) return
+      const stops = focusables(sheet)
+      const at = document.activeElement
+      let next = null
+      if (at === extra) next = e.shiftKey ? stops[stops.length - 1] : stops[0]
+      else if (e.shiftKey ? at === stops[0] || at === sheet : at === stops[stops.length - 1]) next = extra
+      if (!next) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      next.focus({ preventScroll: next === extra })
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [open, tabTo, inner])
 
   useModalDialog(close, { enabled: open, escape, initialFocus, ref: inner })
   return inner

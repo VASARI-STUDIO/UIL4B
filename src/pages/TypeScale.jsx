@@ -32,6 +32,7 @@ import '../styles/pages/type-scale-sample.css'
 import TypeScalePreviewDialog from '../components/tool-previews/type-scale/TypeScalePreviewDialog.jsx'
 import { useAppearance } from '../contexts/AppearanceContext'
 import FamilyRow from '../components/typescale/FamilyRow'
+import RatioLabel from '../components/typescale/RatioLabel'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { useAuth } from '../contexts/AuthContext'
 import { BRAND, FONT_SAMPLE, TYPE } from '../components/home/uil4bKit'
@@ -318,6 +319,10 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
   const narrow = useMedia('(max-width: 767px)')
   const short = useMedia('(max-height: 699px)')
+  // A phone on its side: the bottom bar joins the page (global.css), so the open sheet covers it
+  // and carries Copy itself where its header has the room.
+  const sideways = useMedia('(max-height: 479px)')
+  const copyInSheet = useMedia('(max-height: 479px) and (min-width: 560px)')
   useFitView('.tsc-page .tsc-view', narrow)
   const previewOpener = useRef(null)
   const ladderRef = useRef(null)
@@ -770,7 +775,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn, .tl-dock .tsc-copy-primary' })
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${sideways ? '' : ', .tl-dock .tsc-copy-primary'}`, tabTo: sideways ? undefined : '.tl-dock .tsc-copy-primary' })
   // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
   useEffect(() => {
     const body = sheetRef.current?.querySelector('.tsc-sheet-body')
@@ -907,7 +912,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
       aria-label={`${mobileShown ? 'Mobile: ' : ''}${ratioRec?.label || 'Custom ratio'} ${shownRatio}. Scale, families and fine tuning`}
       onClick={() => (sheetOpen ? closeSheet() : openSheet(dockRatioRef.current))}
     >
-      <span className="tsc-dock-ratio-t"><b>{ratioShort}</b><span className="tsc-dock-ratio-v">{shownRatio}</span></span>
+      <RatioLabel name={ratioShort} value={shownRatio} />
       <ToolIcon name="caret-down" size={14} />
     </button>
   )
@@ -1191,7 +1196,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
             <div className="tsc-sheet-head">
               <h2 className="sr-only">{codeTab ? 'Code' : fontsTab ? 'Fonts' : 'Type settings'}</h2>
               <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={openTab}>
@@ -1207,6 +1212,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   </button>
                 ))}
               </SlidePills>
+              {copyInSheet && phone && sheetOpen && <div className="tsc-sheet-copy">{primary}</div>}
               <button type="button" className="tl-btn tl-btn--quiet tsc-sheet-done" onClick={closeSheet}>Done</button>
             </div>
             {/* A field that takes focus while the keyboard is up scrolls into the room above it. */}

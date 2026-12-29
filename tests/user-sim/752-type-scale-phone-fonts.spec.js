@@ -5,6 +5,8 @@
 // 2. A family's name opens the font browser, and the choice shows in the row and in the scale.
 // 3. The weight chip opens the weights inside the sheet's view.
 //    Copy CSS in the bottom bar copies while the sheet is open.
+//    Tab reaches Copy CSS from the sheet's last control, and the open family keeps its Heading or Body line.
+//    The bar's ratio is a whole name or a whole number at any text size. On its side, the sheet lies over the bar.
 // 4. Where a tab does run past the sheet's foot, it fades there; Fonts, which fits, does not.
 //
 // BREAK: put `.tsc-fonts` back in the Settings tab, or the notice back above the rows (1); drop the name button's onClick (2); drop the tray's
@@ -143,4 +145,78 @@ test('Settings fades where it runs on', async ({ page }) => {
   const label = await page.locator('.tsc-words-field label').boundingBox()
   const body = await page.locator('.tsc-sheet-body').boundingBox()
   expect(label.y, 'the next setting starts to show').toBeLessThan(body.y + body.height - 6)
+})
+
+test('with its weights open, a font still says whether it is the heading or the body', async ({ page }) => {
+  watch(page, 'someone changing one weight of two fonts that look alike')
+  await openFonts(page)
+  for (const slot of ['Heading', 'Body']) {
+    const chip = sheet(page).getByRole('button', { name: new RegExp(`^${slot} weight`) })
+    await chip.tap()
+    await expect(page.locator('.tsc-fr-meta:visible')).toHaveCount(1)
+    await expect(page.locator('.tsc-fr-meta:visible')).toContainText(slot)
+    await chip.tap()
+  }
+})
+
+test('Tab goes from the sheet to Copy CSS in the bottom bar and round again, both ways', async ({ page }) => {
+  watch(page, 'someone using a keyboard with the sheet open')
+  await openFonts(page)
+  const copy = page.locator('.tl-dock .tsc-copy-primary')
+  const first = sheet(page).getByRole('button', { name: 'Settings', exact: true })
+  const last = sheet(page).getByRole('button', { name: /^Body weight/ })
+  await last.focus()
+  await page.keyboard.press('Tab')
+  await expect(copy).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(copy).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(last).toBeFocused()
+  // The sheet does not claim to be the only live thing on the screen while Copy is live too.
+  await expect(sheet(page)).not.toHaveAttribute('aria-modal', 'true')
+})
+
+for (const [width, height, large] of [[320, 568, false], [390, 664, false], [320, 600, true], [390, 664, true]]) {
+  test(`${width}x${height}${large ? ' with double-size text' : ''}: the bar never cuts the ratio`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone stepping through the ratios on a phone')
+    await openFonts(page)
+    await sheet(page).getByRole('button', { name: 'Settings', exact: true }).tap()
+    if (large) await page.addStyleTag({ content: '.tl-dock .tsc-dock-ratio, .tl-dock .tsc-dock-ratio b { font-size: 28px !important } .tl-dock .tsc-dock-ratio-v { font-size: 26px !important } .tl-dock .tsc-copy-primary { font-size: 28px !important }' })
+    const next = sheet(page).getByRole('button', { name: 'Next ratio' })
+    const cut = () => page.locator('.tsc-dock-ratio-t').evaluate((box) => {
+      const pill = box.closest('button').getBoundingClientRect()
+      return [...box.children].filter((el) => getComputedStyle(el).visibility !== 'hidden').filter((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        const text = range.getBoundingClientRect()
+        const edge = box.dataset.show === 'value' ? pill : box.getBoundingClientRect()
+        return !text.width || text.left < edge.left - 1 || text.right > edge.right + 1
+      }).map((el) => el.textContent)
+    })
+    for (let i = 0; i < 6; i++) {
+      await expect.poll(cut).toEqual([])
+      await next.tap()
+    }
+    await expect.poll(cut).toEqual([])
+  })
+}
+
+test('on its side: the sheet leaves the first step whole, lies over the bar and carries Copy', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.setViewportSize({ width: 664, height: 390 })
+  watch(page, 'someone holding the phone on its side')
+  await openFonts(page)
+  const box = await sheet(page).boundingBox()
+  expect(Math.round(box.height)).toBe(164)
+  const step = await page.locator('.tsc-row').first().locator('.is-first, .tsc-row-s, p, span').last().boundingBox()
+  expect(step.y + step.height).toBeLessThanOrEqual(box.y)
+  // Nothing covers the sheet's own controls.
+  await sheet(page).getByRole('button', { name: /^Heading weight/ }).tap()
+  await expect(page.locator('.tsc-fr-opt').first()).toBeVisible()
+  await sheet(page).getByRole('button', { name: /^Copy CSS/ }).tap()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('--text-base')
+  await expect(sheet(page)).toBeVisible()
 })
