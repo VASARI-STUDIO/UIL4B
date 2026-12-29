@@ -10,6 +10,7 @@
 //   More below           `.tp-more-band { transform: translateY(-120px) }`
 //   status vs chips      the chip's ratio text is edited so it says 3.1:1 while the flag says ok
 //   Semantic sheet       `.ps-sheet-chips .ps-lg em { margin-left: auto }`, `.ps-sheet-chips .ps-lg { width: 100% }` unscoped
+import fs from 'node:fs'
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
@@ -591,6 +592,58 @@ test.describe('the Kettlebird site works', () => {
     // The cans are there, not only the tray: the middle of the front row is painted.
     expect(await small.first().evaluate((cv) => cv.getContext('2d').getImageData(cv.width * 0.5, cv.height * 0.4, 1, 1).data[3])).toBeGreaterThan(240)
   })
+
+  test('the tray hides no part of the name on any can', async ({ page }) => {
+    await open(page, { width: 1440 })
+    const rows = [...fs.readFileSync('src/components/tool-previews/palette/kettlebird/CanPack.jsx', 'utf8').matchAll(/foot: ([\d.]+), height: ([\d.]+)/g)]
+    const [foot, height] = rows.at(-1).slice(1).map(Number)
+    const clear = await page.evaluate(async ({ foot, height }) => {
+      const read = async (name) => {
+        const img = new Image()
+        img.src = `/previews/kettlebird/${name}.webp`
+        await img.decode()
+        const cv = new OffscreenCanvas(img.width, img.height)
+        cv.getContext('2d').drawImage(img, 0, 0)
+        return { w: img.width, h: img.height, px: cv.getContext('2d').getImageData(0, 0, img.width, img.height).data }
+      }
+      const wall = await read('tray-front')
+      let top = 0
+      while (wall.px[(top * wall.w + wall.w / 2) * 4 + 3] < 200) top++
+      const gaps = []
+      for (const can of ['wing', 'steam', 'sunrise']) {
+        // The map's middle third is white where the name is.
+        const map = await read(`${can}-map`)
+        let low = 0
+        for (let y = 0; y < map.h; y++) for (let x = Math.ceil(map.w / 3); x < (map.w * 2) / 3; x++) if (map.px[(y * map.w + x) * 4] > 128) low = y
+        gaps.push(Math.round(top - (foot - height * 0.994 + (low / map.h) * height)))
+      }
+      return gaps
+    }, { foot, height })
+    for (const gap of clear) expect(gap).toBeGreaterThan(8)
+  })
+
+  for (const [width, height] of [[1440, 900], [390, 664]]) {
+    test(`${width}: the night photograph loads, its light comes on, and no lamp sits behind the words`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const night = dialog.locator('.kb-night')
+      await expect(night).not.toHaveAttribute('data-lit')
+      await night.evaluate((el) => { const box = el.closest('.tp-stage'); box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 60 })
+      await expect(night).toHaveAttribute('data-lit', 'true')
+      const photo = night.getByRole('img', { name: /football pitch at night/ })
+      await expect.poll(() => photo.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true)
+      await expect.poll(() => photo.evaluate((el) => getComputedStyle(el).filter)).toBe('none')
+      // The lamps span 49 to 54% of the photograph's width.
+      const [words, lamps] = await night.evaluate((el) => {
+        const img = el.querySelector('img'), range = document.createRange()
+        range.selectNodeContents(el.querySelector('h2'))
+        const wide = Math.max(img.offsetWidth, (img.offsetHeight * 2160) / 1125)
+        const at = parseFloat(getComputedStyle(img).objectPosition) / 100
+        const scale = img.getBoundingClientRect().width / img.offsetWidth
+        return [Math.max(...[...range.getClientRects()].map((r) => r.right)) - img.getBoundingClientRect().left, ((img.offsetWidth - wide) * at + wide * 0.49) * scale]
+      })
+      expect(words).toBeLessThan(lamps)
+    })
+  }
 
   test('the 12-pack still stands there when its pictures do not load', async ({ page }) => {
     await page.route('**/previews/kettlebird/tray-*.webp', (r) => r.abort())

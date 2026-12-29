@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import { CANS, canInk, paintCan } from './canPaint.js'
 import { picture, readLayers } from './canPictures.js'
 
-const SIZE = { width: 1200, height: 728 }
+const SIZE = { width: 1200, height: 539 }
 // Where each row stands in the tray's picture, from the back: the first can's middle, the gap to the next, the floor,
 // the can's height, and how much light reaches it.
 const ROWS = [
-  { x: 306.4, step: 195.7, foot: 526.2, height: 519.5, light: 0.26 },
-  { x: 295.8, step: 202.8, foot: 551.7, height: 538.3, light: 0.42 },
-  { x: 284.4, step: 210.4, foot: 579.1, height: 558.4, light: 1 },
+  { x: 172, step: 164.6, foot: 445.7, height: 437, light: 0.5 },
+  { x: 156.6, step: 170.8, foot: 474.4, height: 453.3, light: 1 },
 ]
-const SNUG = { x: 130, y: 14, width: 940, height: 604 }   // the tray without the floor round it, for a small picture
-const PAINT_AT = 600                                       // px tall: each can is painted once and drawn four times or more
+const ACROSS = 6
+const SNUG = { x: 40, y: 6, width: 1088, height: 502 }   // the tray without the floor round it, for a small picture
+const PAINT_AT = 600                                       // px tall: each can is painted once and drawn four times
 
 async function painted(can, fill) {
   const set = await readLayers(can, PAINT_AT)
@@ -73,7 +73,7 @@ export default function CanPack({ cans, width, snug = false, label }) {
       ctx.drawImage(back, 0, 0, SIZE.width, SIZE.height)
       ROWS.forEach(({ x, step, foot, height: tall, light }, row) => {
         ctx.filter = light < 1 ? `brightness(${light})` : 'none'
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < ACROSS; i++) {
           const at = (i + ROWS.length - 1 - row) % set.length
           const { width: cw, height: ch } = CANS[flavours[at].can]
           const wide = (tall * cw) / ch
@@ -87,18 +87,18 @@ export default function CanPack({ cans, width, snug = false, label }) {
       // No pictures: plain cans in a plain tray, so the space is never empty.
       if (!live) return
       const ctx = start()
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < ACROSS; i++) {
         const { fill } = flavours[i % flavours.length]
         ctx.fillStyle = fill
         ctx.strokeStyle = canInk(fill)
         ctx.lineWidth = 3
         ctx.beginPath()
-        ctx.roundRect(284 + i * 210 - 98, 26, 196, 540, 22)
+        ctx.roundRect(156.6 + i * 170.8 - 78, 22, 156, 446, 18)
         ctx.fill()
         ctx.stroke()
       }
       ctx.fillStyle = '#c4a27e'
-      ctx.fillRect(156, 490, 888, 118)
+      ctx.fillRect(48, 452, 1070, 48)
       setState('flat')
     })
     return () => { live = false }

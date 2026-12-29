@@ -155,3 +155,15 @@ The unprinted coffee pouch and hardware window display are AI-generated illustra
 - Files:
   - `kettlebird/tray-back.webp`
   - `kettlebird/tray-front.webp`
+
+`night-pitch` · Source: Photo
+
+- Author: Abigail Keenan, via StockSnap
+- Licence: CC0 1.0
+- URL: https://stocksnap.io/photo/soccer-field-5FKA3VHPRW
+- Changes: Cropped at the edges, and resized to 1080 and 2160 pixels wide.
+- Files:
+  - `kettlebird/pitch-1080.avif`
+  - `kettlebird/pitch-1080.webp`
+  - `kettlebird/pitch-2160.avif`
+  - `kettlebird/pitch-2160.webp`

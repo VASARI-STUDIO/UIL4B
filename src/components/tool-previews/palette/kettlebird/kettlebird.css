@@ -113,19 +113,24 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-why{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:112px var(--g)}
 .kb-big{font:700 220px/.8 var(--pv-head);color:var(--pv-primary-text)}
 .kb-big small{font-size:56px;margin-left:8px}
-.kb-big em{display:block;margin-top:24px;font:400 16px/1.5 var(--pv-body);font-style:normal;color:var(--pv-muted);max-width:280px}
 /* The can against other drinks: one bar each, the can's own in the brand's colour. */
-.kb-why .kb-mg{border:0;margin-top:40px;max-width:480px;font:400 16px/1.3 var(--pv-body);letter-spacing:0;color:var(--pv-ink)}
-.kb-why .kb-mg li{border:0;display:grid;grid-template-columns:1fr auto;gap:8px 16px;padding:0 0 16px}
+.kb-beside{align-self:end}.pps .kb-beside h3{font-size:32px;line-height:1}
+.kb-mg{margin-top:28px;font-size:18px;line-height:1.3}
+.kb-mg li{display:grid;grid-template-columns:1fr auto;gap:10px 16px;padding:0 0 22px}
 .pps .kb-mg b{font:inherit;font-weight:500;font-variant-numeric:tabular-nums}
-.kb-mg i{grid-column:1/-1;height:8px;background:var(--pv-line)}
+.kb-mg i{grid-column:1/-1;height:12px;background:var(--pv-line)}
 .kb-mg u{display:block;height:100%;background:color-mix(in oklab,var(--pv-ink) 45%,var(--pv-ground))}
 .kb-mg [data-ours]{font-weight:500}.kb-mg [data-ours] u{background:var(--pv-primary-text)}
-.kb-why h2{font-size:56px;line-height:.95}
-.kb-why p{margin-top:20px;font-size:18px;line-height:1.6;max-width:480px;color:var(--pv-muted)}
-.kb-why ul{margin-top:32px;border-top:1px solid var(--pv-line);max-width:480px}
-.kb-why li{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--pv-line);font-size:16px;font-variant-numeric:tabular-nums}
-.kb-fridges{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:0 var(--g) 112px;align-items:start}
+.kb-why h2{margin-top:36px;font-size:56px;line-height:.95}
+.pps.kb .kb-src{max-width:none;margin-top:4px;font-size:14px;line-height:1.5}
+.kb-why p{text-wrap:pretty;margin-top:20px;font-size:18px;line-height:1.6;max-width:480px;color:var(--pv-muted)}
+/* The night band: a real photograph, so it is never tinted. Its dark sky holds the words. */
+.kb-night{position:relative;height:640px;overflow:hidden;background:#04121b}
+.kb-night img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;filter:brightness(.34)}
+.kb-night[data-lit] img{filter:none;animation:kb-floodlight 1.1s linear}
+.pps.kb .kb-night h2{position:absolute;left:var(--g);top:64px;font-size:88px;line-height:.9;color:#fff}
+@keyframes kb-floodlight{0%{filter:brightness(.34)}14%{filter:brightness(.9)}20%{filter:brightness(.42)}44%{filter:brightness(.5)}52%{filter:brightness(1.08)}100%{filter:none}}
+.kb-fridges{display:grid;grid-template-columns:1fr 1fr;gap:48px;padding:112px var(--g);align-items:start}
 .kb-fridges h2{font-size:72px;line-height:.9}
 .kb .kb-fridges p{margin-top:20px;font-size:18px;max-width:420px;color:var(--pv-muted)}
 .kb-areas{display:flex;gap:8px;margin-top:28px}
@@ -173,7 +178,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-sum{margin-top:auto;padding-top:24px}
 .kb-pay{flex:none;position:relative;margin:0 calc(var(--edge) * -1);padding:14px var(--edge) 0;border-top:1px solid transparent;transition:border-color .18s}
 .kb-pay[data-below]{border-color:var(--pv-line)}
-.kb-pay::before{content:"";position:absolute;inset:auto 0 100%;height:32px;background:linear-gradient(transparent,var(--pv-ground));opacity:0;transition:opacity .18s;pointer-events:none}
+.kb-pay::before{content:"";position:absolute;inset:auto 0 100%;height:16px;background:linear-gradient(transparent,var(--pv-ground));opacity:0;transition:opacity .18s;pointer-events:none}
 .kb-pay[data-below]::before{opacity:1}
 .kb-pay .kb-btn{width:100%}
 .kb-pay dl{display:flex;justify-content:space-between;margin:0 0 12px;font-size:20px;font-weight:600;line-height:28px;font-variant-numeric:tabular-nums}.kb-pay dd{margin:0}
@@ -224,13 +229,14 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-tile+.kb-tile{border-left:0;border-top:1px solid var(--pv-line)}
 .kb--phone .kb-tile{height:380px;padding:24px 20px}.kb--phone .kb-tile .kb-real{right:26px;bottom:22px}
 .kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:64px}
-.kb--phone .kb-why{grid-template-columns:1fr;padding:64px var(--g);gap:16px}
-.kb--phone .kb-big{font-size:140px}.kb--phone .kb-why .kb-mg{margin:28px 0 24px;max-width:none}.pps.kb--phone .kb-fridges p{margin-top:12px;font-size:16px}.kb--phone .kb-why h2{font-size:40px}
-.kb--phone .kb-fridges{grid-template-columns:1fr;gap:24px;padding:0 var(--g) 64px}.kb--phone .kb-fridges h2,.kb--phone .kb-faq h2{font-size:52px}
+.kb--phone .kb-why{grid-template-columns:1fr;padding:64px var(--g);gap:40px}
+.kb--phone .kb-big{font-size:140px}.kb--phone .kb-mg{margin-top:20px;font-size:16px}.kb--phone .kb-mg li{gap:8px 16px;padding-bottom:16px}.pps.kb--phone .kb-beside h3{font-size:28px}.pps.kb--phone .kb-fridges p{margin-top:12px;font-size:16px}.kb--phone .kb-why h2{margin-top:24px;font-size:40px}
+.kb--phone .kb-night{height:400px}.kb--phone .kb-night img{object-position:15% 50%}.pps.kb--phone .kb-night h2{top:32px;font-size:46px}
+.kb--phone .kb-fridges{grid-template-columns:1fr;gap:24px;padding:64px var(--g)}.kb--phone .kb-fridges h2,.kb--phone .kb-faq h2{font-size:52px}
 .kb--phone .kb-areas{margin-top:20px}.pps.kb--phone .kb-areas button{flex:1;padding:0 8px;text-align:center}
 .kb--phone .kb-fridges li{grid-template-columns:1fr auto;gap:4px 16px;padding:16px 0}.kb--phone .kb-fridges li b{grid-column:1/-1}
 .kb--phone .kb-faq{grid-template-columns:1fr;gap:24px;padding:64px var(--g) 0}
-.kb--phone .kb-panel{width:100%;padding:8px var(--g) 16px;--edge:var(--g)}.kb--phone .kb-list{margin-top:8px}.kb--phone .kb-lines li{gap:12px;padding:12px 0}.kb--phone .kb-pay{padding-top:10px}.kb--phone .kb-pay dl{margin-bottom:8px}
+.kb--phone .kb-panel{width:100%;padding:8px var(--g) 16px;--edge:var(--g)}.kb--phone .kb-list{margin-top:8px}.kb--phone .kb-lines li{gap:12px;padding:12px 0}.kb--phone .kb-pay{padding-top:10px}.kb--phone .kb-sum{padding-top:12px}.kb--phone .kb-sum dl{margin:12px 0 8px;gap:4px 16px}.kb--phone .kb-pay dl{margin-bottom:8px}
 .kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:0 8px;height:44px}
 .kb--phone .kb-sub{margin:0;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:40px var(--g) 32px}.kb--phone .kb-sub .kb-pack{align-self:center;margin:0 calc(var(--g) * -1)}.kb--phone .kb-sub>div:first-child,.kb--phone .kb-plan{align-self:stretch}.kb--phone .kb-sub h2{font-size:44px}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}

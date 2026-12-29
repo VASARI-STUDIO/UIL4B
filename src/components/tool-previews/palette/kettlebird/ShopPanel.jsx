@@ -83,7 +83,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
               <ul className="kb-lines">
                 {Object.entries(lines).map(([id, n]) => (
                   <li key={id}>
-                    <CanPack snug width={phone ? 84 : 96} cans={(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => ({ can: flavours.find((f) => f.key === k).can, fill: fills[k] }))} />
+                    <CanPack snug width={phone ? 100 : 118} cans={(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => ({ can: flavours.find((f) => f.key === k).can, fill: fills[k] }))} />
                     <div><b>{named(id)}</b><span>{id === 'sub' ? `Every ${weeks} weeks, 10% off` : '12 cans'}</span></div>
                     <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => { change(id, 1); setLast(id) }} aria-label={`One more ${named(id)}`}>+</button></div>
                   </li>

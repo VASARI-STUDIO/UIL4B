@@ -10,8 +10,8 @@ from PIL import Image, ImageFilter
 
 SRC, OUT, WIDTH = sys.argv[1], 'public/previews/kettlebird', 1200
 where = json.load(open(f'{SRC}/where.json'))
-TOP, FOOT = 70, 1040                                   # the part of the render that is kept
-k = WIDTH / where['w']
+LEFT, TOP, RIGHT, FOOT = 130, 132, 2330, 1120            # the part of the render that is kept
+k = WIDTH / (RIGHT - LEFT)
 size = (WIDTH, round((FOOT - TOP) * k))
 layers = {n: Image.open(f'{SRC}/{n}.png').convert('RGBA') for n in ('back', 'front')}
 
@@ -33,14 +33,14 @@ over = Image.fromarray(np.dstack([np.zeros((*floor.shape, 3)), floor]).astype('u
 under = Image.alpha_composite(over, Image.fromarray(back.astype('uint8'), 'RGBA'))
 lip = np.zeros(back.shape[:2])
 r = where['cans'][0][3] - where['cans'][0][4]
-left, right = where['cans'][0][2] - r * .19, where['cans'][3][2] + r * .19
+left, right = where['cans'][0][2] - r * .19, where['cans'][5][2] + r * .19
 rise = np.clip(1 - (rows[0] + 8 - y) / 62, 0, 1) ** 2 * (y <= rows[0] + 8) * 105
 lip[:, round(left):round(right)] = rise[:, None]
 shade = Image.fromarray(np.dstack([np.zeros((*lip.shape, 3)), lip]).astype('uint8'), 'RGBA')
 front = Image.alpha_composite(shade, layers['front'])
 for name, im in (('tray-back', under), ('tray-front', front)):
-    im.crop((0, TOP, where['w'], FOOT)).resize(size, Image.LANCZOS).save(f'{OUT}/{name}.webp', quality=80, method=6, alpha_quality=85)
+    im.crop((LEFT, TOP, RIGHT, FOOT)).resize(size, Image.LANCZOS).save(f'{OUT}/{name}.webp', quality=80, method=6, alpha_quality=85)
 print('size', size)
-for row in range(3):
+for row in range(2):
     c = [w for w in where['cans'] if w[0] == row]
-    print('row', row, 'x', round(c[0][2] * k, 1), 'step', round((c[1][2] - c[0][2]) * k, 1), 'foot', round((c[0][3] - TOP) * k, 1), 'height', round((c[0][3] - c[0][4]) * k / .988, 1))
+    print('row', row, 'x', round((c[0][2] - LEFT) * k, 1), 'step', round((c[1][2] - c[0][2]) * k, 1), 'foot', round((c[0][3] - TOP) * k, 1), 'height', round((c[0][3] - c[0][4]) * k / .988, 1))

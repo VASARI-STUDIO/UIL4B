@@ -13,6 +13,8 @@ import { sceneVars } from '../sceneVars.js'
 import { contrastRatio } from '../../../../utils/colors.js'
 import RealCan from './RealCan.jsx'
 import CanPack from './CanPack.jsx'
+import PreviewImage from '../../../palette/PreviewImage.jsx'
+import { PREVIEW_ASSETS } from '../../../../data/previewAssets.js'
 import SunMark from './SunMark.jsx'
 import ShopPanel from './ShopPanel.jsx'
 import { money, SUB_PACK, useShop } from './useShop.js'
@@ -38,11 +40,11 @@ function lineUp(front) {
   return LINE_UP.map((key) => (key === 'can-1' ? front : key === front ? 'can-1' : key))
 }
 
-// Kinds of place, not shop names: a made-up name could belong to a real shop.
+// A street and a kind of place, not a shop name: a made-up name could belong to a real shop.
 const FRIDGES = {
-  Brunswick: [['The station grocer', 'By the front door', 'Until 9 pm'], ['The bike shop', 'Beside the counter', 'Until 5 pm'], ['The corner cafe', 'Under the window', 'Until 4 pm']],
-  Fitzroy: [['The record shop', 'At the back', 'Until 6 pm'], ['The sandwich bar', 'Next to the till', 'Until 3 pm'], ['The park kiosk', 'By the hatch', 'Until 8 pm']],
-  Footscray: [['The gym', 'At the front desk', 'Until 10 pm'], ['The market diner', 'Inside the door', 'Until 4 pm'], ['The laundromat', 'Beside the dryers', 'Until 9 pm']],
+  Brunswick: [['Sydney Road grocer', 'By the front door', 'Until 9 pm'], ['Lygon Street bike shop', 'Beside the counter', 'Until 5 pm'], ['Albert Street cafe', 'Under the window', 'Until 4 pm']],
+  Fitzroy: [['Smith Street records', 'At the back', 'Until 6 pm'], ['Gertrude Street deli', 'Next to the till', 'Until 3 pm'], ['Brunswick Street milk bar', 'Inside the door', 'Until 8 pm']],
+  Footscray: [['Barkly Street gym', 'At the front desk', 'Until 10 pm'], ['Nicholson Street diner', 'Behind the counter', 'Until 4 pm'], ['Hopkins Street laundromat', 'Beside the dryers', 'Until 9 pm']],
 }
 
 /** Typical caffeine in a serve, in mg: instant coffee from Food Standards Australia New Zealand, the others from the
@@ -98,6 +100,24 @@ function Stand({ fills, phone, theme, front, onFront, cans: { reports, can } }) 
         )
       })}
     </figure>
+  )
+}
+
+/** The one photograph of a place. Its floodlight comes on once, as the band scrolls into sight. */
+function Night({ phone }) {
+  const band = useRef(null)
+  const [lit, setLit] = useState(typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (lit) return undefined
+    const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting) setLit(true) }, { threshold: 0.35 })
+    watch.observe(band.current)
+    return () => watch.disconnect()
+  }, [lit])
+  return (
+    <section ref={band} className="kb-night" data-lit={lit || undefined}>
+      <PreviewImage asset={PREVIEW_ASSETS['night-pitch']} sizes={phone ? '1000px' : '1440px'} />
+      <h2 className="kb-h">Eight o’clock.<br />{' '}Still going.</h2>
+    </section>
   )
 }
 
@@ -215,14 +235,19 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </section>
 
       <section className="kb-why" data-part="why">
-        <div className="kb-big" data-role="primary">100<small>mg</small><em>In every 355 mL can. Here is how that sits beside other drinks.</em>
-          <ul className="kb-mg" aria-label="Typical caffeine in each drink">{CAFFEINE.map(([name, mg], n) => <li key={name} data-ours={n === 0 || undefined}><span>{name}</span><b>{mg} mg</b><i aria-hidden="true"><u style={{ width: `${mg}%` }} /></i></li>)}</ul></div>
         <div>
+          <div className="kb-big" data-role="primary">100<small>mg</small></div>
           <h2 className="kb-h" tabIndex={-1}>A cup of coffee, near enough, from a leaf.</h2>
-          <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week.</p>
-          <ul><li><span>Caffeine from</span><span>Yerba maté, green tea</span></li><li><span>Sugar</span><span>0 g</span></li><li><span>Energy</span><span>42 kJ</span></li><li><span>Brewed to canned</span><span>5 days</span></li></ul>
+          <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week. No sugar, 42 kJ a can.</p>
+        </div>
+        <div className="kb-beside">
+          <h3 className="kb-h">Next to the usual</h3>
+          <ul className="kb-mg" aria-label="Typical caffeine in each drink">{CAFFEINE.map(([name, mg], n) => <li key={name} data-ours={n === 0 || undefined}><span>{name}</span><b>{mg} mg</b><i aria-hidden="true"><u style={{ width: `${mg}%` }} /></i></li>)}</ul>
+          <p className="kb-src">Typical serves. Sources: Food Standards Australia New Zealand, Australian Institute of Sport.</p>
         </div>
       </section>
+
+      <Night phone={phone} />
 
       <section className="kb-fridges" data-part="fridges">
         <div><h2 className="kb-h" tabIndex={-1}>Cold ones,<br />close by.</h2>
