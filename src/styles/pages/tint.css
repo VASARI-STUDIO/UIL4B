@@ -324,6 +324,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   }
 }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-ib { width: 30px; }
+@container (max-width: 152px) { .tn[data-layout="desk"]:not([data-picking]) .tn-scale[data-steps="13"] .tn-entry { padding-left: 6px; } .tn[data-layout="desk"]:not([data-picking]) .tn-scale[data-steps="13"] .tn-ib { width: 28px; } }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-entry input { font-size: clamp(16px, calc((100cqw - 84px) / 4.3), 32px); }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-yours .tn-hexrow { position: relative; top: -1px; }
 .tn:not([data-layout="phone"]) .tf-bar > :last-child { margin-left: 12px; }
@@ -346,7 +347,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"] .tn-entry { height: 42px; margin: 0 -1px 0 1px; }
 .tn[data-layout="tab"] .tn-entry:has(input:focus-visible) { margin-inline: -5px -7px; padding-inline: 6px; outline-offset: -2px; }
 .tn[data-layout="tab"]:not([data-many]):not([data-picking]) .tn-entry .tn-ib { width: 32px; height: 36px; }
-.tn[data-layout="tab"][data-many] .tn-hexrow { width: 200px; }
+.tn[data-layout="tab"][data-many] .tn-hexrow { width: 194px; }
 .tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px; }
 .tn[data-layout="tab"][data-many] :is(.tn-entry .tn-ib, .tn-entry .tf-more) { width: 32px; height: 32px; padding: 0; color: inherit; }
 .tn[data-layout="tab"] .tn-graph { order: 2; flex: 1; align-self: stretch; display: flex; align-items: center; gap: 10px; margin-left: 12px; }
@@ -480,14 +481,14 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn.tn:not([data-layout="phone"]) .menu-select-trigger.tn-pickstep { min-height: 44px; margin-block: -9px; }
   /* The site sets every field to 16px for a finger; these are already larger, so nothing zooms. */
   .tn.tn:not([data-layout="phone"]) .tn-entry input { height: 44px !important; font-size: 22px !important; }
-  .tn.tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px !important; }
+  .tn.tn[data-layout="tab"][data-many] .tn-entry input { font-size: 19px !important; }
   .tn.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 17px !important; }
   .tn.tn[data-layout="desk"] .tn-entry input { font-size: clamp(17px, calc(100cqw / 5.2), 32px) !important; }
   .tn.tn:not([data-layout="phone"]) .tn-tabs button { min-width: 44px; height: 44px; }
   .tn.tn[data-layout="tab"] .tn-entry { height: auto; }
   .tn.tn[data-layout="tab"]:not(.tn-large) .tn-hexrow { width: 204px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-hexrow { width: 176px; }
-  .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 234px; }
+  .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 224px; }
   .tn.tn[data-layout="tab"][data-many][data-picking] .tn-graph { display: none; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-c { padding-inline: 8px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-crs { margin-left: 4px; }

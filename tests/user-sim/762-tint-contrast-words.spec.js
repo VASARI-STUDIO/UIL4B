@@ -53,7 +53,7 @@ test.describe('the colour code in its field', () => {
       const context = await browser.newContext({ hasTouch, isMobile: hasTouch })
       const page = await context.newPage()
       watch(page, 'designer comparing two colours')
-      for (const width of [768, 1023, 1100, 1180, 1300, 1440]) {
+      for (const width of [768, 1023, 1100, 1140, 1180, 1300, 1440]) {
         await page.setViewportSize({ width, height: 900 })
         await go(page, '/create/tint')
         await page.evaluate(() => sessionStorage.clear())
@@ -61,10 +61,18 @@ test.describe('the colour code in its field', () => {
         const field = page.locator('.tn-yours .tn-entry input')
         await expect(field).toBeVisible()
         const cut = () => field.evaluate((el) => el.scrollWidth - el.clientWidth)
-        expect(await cut(), `one colour, ${width}`).toBeLessThanOrEqual(0)
+        for (const n of ['9', '13', '11']) {
+          await steps(page, n).click()
+          await expect(page.locator('.tn-scale .tn-c')).toHaveCount(Number(n))
+          expect(await cut(), `one colour, ${n} steps, ${width}`).toBeLessThanOrEqual(0)
+        }
         await page.getByRole('button', { name: 'Add a colour' }).click()
         await expect(page.locator('.tn[data-many]')).toBeVisible()
         expect(await cut(), `two colours, ${width}`).toBeLessThanOrEqual(0)
+        if (width === 768) expect(await page.evaluate(() => {
+          const ink = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
+          return ink(document.querySelector('.tn-who')).left - ink(document.querySelector('.tn-lvw')).right
+        }), 'room between Lightness and the contrast words').toBeGreaterThanOrEqual(3)
         await page.getByRole('button', { name: 'Pick your colour' }).filter({ visible: true }).first().click()
         await expect(page.locator('.tn[data-picking]')).toBeVisible()
         await expect.poll(cut, `the picker open, ${width}`).toBeLessThanOrEqual(0)
