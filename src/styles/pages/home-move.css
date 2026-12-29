@@ -40,7 +40,7 @@
 .mv-dh2 span { margin-left: 8px; font-size: max(13px, var(--small, 13px)); font-weight: 400; letter-spacing: 0; color: rgba(var(--hm-ink-rgb), .72); }
 .mv-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; margin: 16px 0 0; padding: 0; list-style: none; }
 .mv-pic { display: block; position: relative; height: 104px; margin-bottom: 8px; border-radius: 12px; background: rgba(var(--hm-ink-rgb), .06); overflow: hidden; }
-/* The ring a pointed-at tile gets, over its picture. */
+/* The ring a pointed-at tile gets, over its picture: two tones, so one of them shows on any picture. */
 .mv-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 /* Every tile keeps the short words, so a picture reads the same at any width (tool-art.css adds more in a wider one). */
 .mv-pic :is(.ta-tag > .ta-more, .ta-long, .ta-pair b > .ta-more) { display: none; }
@@ -52,7 +52,7 @@
 .mv-pic .tool-art .ta-grid [data-on] { width: min(35cqh, 22cqw, 34px); height: min(35cqh, 22cqw, 34px); }
 .mv .mv-tiles a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: max(14px, var(--small, 14px)); font-weight: 500; line-height: 20px; text-decoration: none; }
 .mv-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
-@media (hover: hover) { .mv-tiles a:hover .mv-pic::after { box-shadow: inset 0 0 0 2px var(--hm-ink); } }
+@media (hover: hover) { .mv-tiles a:hover .mv-pic::after { box-shadow: inset 0 0 0 2px var(--hm-ink), inset 0 0 0 4px var(--hm-ground); } }
 
 /* ── the tools ── */
 .mv-pane.ht { position: absolute; z-index: 3; left: 0; top: 0; padding: 0; overflow: hidden; background: var(--hm-frame); transform-origin: 0 0; }
