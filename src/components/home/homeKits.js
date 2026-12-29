@@ -49,8 +49,8 @@ export const KITS = Object.freeze([
 const pad = (n) => String(n).padStart(2, '0')
 const capitalise = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
-/** The kit the book and the sheet show: the first one listed. */
-export const FEATURED_KIT = KITS[0]
+/** The kit the book shows: the first one listed, open on a page that shows the brand in use. */
+export const FEATURED_KIT = { ...KITS[0], shot: 'social' }
 
 /** A page's name as words: "open-logo" is "Open logo". */
 export const pageLabel = (kit, n) => capitalise(kit.pages[n - 1].replace(/-/g, ' '))

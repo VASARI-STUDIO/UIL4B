@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
@@ -6,104 +6,47 @@ import { useAuth } from '../contexts/AuthContext'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useClipboard } from '../hooks/useClipboard'
 import { buildCSSVars } from '../utils/exportBuilder'
-import { activeColour, keptRamps, tintScaleOf } from '../utils/projectTints'
-import { SEMANTIC_LABELS, SEMANTIC_ROLES, semanticShades } from '../data/semanticPresets'
+import { tintScaleOf } from '../utils/projectTints'
+import { semanticShades } from '../data/semanticPresets'
 import { savedColoursOf } from '../utils/savedColours'
 import { useSaveOver } from '../contexts/SaveOverContext'
-import { loadFont } from '../utils/googleFonts'
-import Glyph from '../components/userhome/Glyph'
+import { Icon } from '../components/workspace/icons'
 import ProjectActions from '../components/userhome/ProjectActions'
 import IconPicker from '../components/userhome/IconPicker'
 import ConfirmDialog from '../components/overlay/ConfirmDialog'
 import ProjectLinkGone from '../components/userhome/ProjectLinkGone'
 import { useWasSignedIn } from '../hooks/useWasSignedIn'
-import { UPGRADE_LINE, byRecent, projectSlots4, projectStatus, scaleSteps } from '../components/userhome/workspace'
-import '../styles/pages/projects.css'
-import '../styles/pages/project-v3.css'
+import { FREE_SAVE_LIMITS } from '../config/plans'
+import { UPGRADE_LINE, byRecent, projectSlots4, projectStatus } from '../components/userhome/workspace'
+import ProjectBoard from '../components/project/ProjectBoard'
+import Cover from '../components/workspace/Cover'
+import { CoverDialog } from '../components/workspace/Dialogs'
+import { coverPlan, coverView, hasCoverChoice } from '../components/workspace/coverArt'
+import useMediaQuery from '../components/workspace/useMedia'
+import useTextScale from '../components/workspace/useTextScale'
+import '../styles/pages/workspace.css'
+import '../styles/pages/project-board.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for the export dialog
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 
 const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 
-// /projects/:id: one project. A rail (name, progress, the four parts as an index, the
-// next action, Save, the icon) beside four bands, one per part, then the export line,
-// the saved colours and the other projects.
+// /projects/:id: one project on one board. Its name and actions, then its four parts drawn in its own
+// colours and fonts (components/project/ProjectBoard), the saved colours and the other projects.
 //
-// Every action works on THIS project: "Open in", the next action and the empty parts'
-// buttons load it into the tools first, then open the tool that builds that part.
-// Opening a tool without loading would quietly edit whatever design was open before.
+// Every action works on THIS project: opening a part, the next action and the empty parts' buttons
+// load it into the tools first, then open the tool that builds that part. Opening a tool without
+// loading would quietly edit whatever design was open before.
 //
-// Rename, duplicate, archive or restore and delete sit behind the menu beside Save.
+// Rename, change cover, duplicate, archive or restore and delete sit behind the menu beside Save.
 
 // The longest a project link waits for the account's projects before it gives up
 // and sends the visitor to the workspace.
 const LOOKUP_WAIT_MS = 10000
 
-// The page's order and names for the four parts (projectSlots4 has its own order).
-const BANDS = [
-  { id: 'palette', label: 'Palette', openIn: 'Palette Builder' },
-  { id: 'type-scale', label: 'Type scale', openIn: 'Type Scale' },
-  { id: 'fonts', label: 'Font pair', openIn: 'Font Pair' },
-  { id: 'semantic', label: 'Semantic colours', openIn: 'Semantic Colour' },
-]
-
-const isHex = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)
-
-// Ink or paper, whichever reads better over the colour.
-function readableOn(hex) {
-  const f = hex.replace('#', '').slice(0, 6)
-  const [r, g, b] = [0, 2, 4]
-    .map((i) => parseInt(f.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return (lum + 0.05) / (0.0037 + 0.05) >= (0.86 + 0.05) / (lum + 0.05) ? '#0B0C0E' : '#EFEEEA'
-}
-
-const reducedMotion = () => {
-  const attr = document.documentElement.getAttribute('data-reduced-motion')
-  if (attr === 'true') return true
-  if (attr === 'false') return false
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-}
-
-const familyCss = (name) => `'${name}', system-ui, sans-serif`
-
-function CheckIcon() {
-  return (
-    <svg className="pjv-ck" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-      <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function ArrowUpRight({ size = 12 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 12 12" fill="none" aria-hidden="true">
-      <path d="M3.5 8.5l5-5M4.5 3.5h4v4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-// One tint ramp with the colour it was made from, marked where it sits.
-function TintStrip({ from, scale }) {
-  const at = scale.findIndex((c) => c.toLowerCase() === from.toLowerCase())
-  return (
-    <>
-      <p className="pjv-pvl">Tints, made from <span className="pjv-mono">{from.toUpperCase()}</span>.</p>
-      <div className="pjv-tn" role="img" aria-label={`${scale.length} tint steps of ${from.toUpperCase()}`}>
-        {scale.map((c, i) => <span key={`${c}-${i}`} style={{ background: c }} />)}
-      </div>
-      <div className="pjv-tm">
-        {at >= 0 && (
-          <span className="pjv-tmk" style={{ left: `${((at + 0.5) / scale.length) * 100}%` }}>
-            <span>{from.toUpperCase()}</span>
-          </span>
-        )}
-      </div>
-    </>
-  )
-}
+// One row of other projects; the workspace has them all.
+const OTHERS = 4
 
 // A different project is a different page: keyed on the id, so nothing — a
 // half-typed rename, an armed delete, "Saved" — carries from one to the next.
@@ -115,10 +58,10 @@ export default function ProjectDetailRoute(props) {
 function ProjectDetail({ id, toast }) {
   const navigate = useNavigate()
   const { loading: authLoading } = useAuth()
-  const { isPro, loading: planLoading } = useSubscription()
+  const { isPro, planKnown } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
-    loadProject, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
+    loadProject, setProjectCover, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
   } = useProject()
   const copy = useClipboard()
 
@@ -133,9 +76,12 @@ function ProjectDetail({ id, toast }) {
   const [exporting, setExporting] = useState(false)
   // The pick the export dialog opens on, fixed when it opens.
   const [exportPreset, setExportPreset] = useState(null)
-  const [activeBand, setActiveBand] = useState('palette')
+  const [covering, setCovering] = useState(false)
+  const wide = useMediaQuery('(min-width: 768px)')
+  const textScale = useTextScale()
   const copyTimer = useRef(null)
   const nameRef = useRef(null)
+  const headRef = useRef(null)
 
   const project = projects.find((p) => p.id === id)
   const wasSignedIn = useWasSignedIn(canSaveProjects)
@@ -156,40 +102,17 @@ function ProjectDetail({ id, toast }) {
 
   useEffect(() => () => clearTimeout(copyTimer.current), [])
 
-  // The type bands show the project's own fonts.
-  const headingFont = project?.design?.fonts?.heading
-  const bodyFont = project?.design?.fonts?.body
+  // Restore gives way to the project's next action, which takes the focus it had.
+  const archived = project?.archived
+  const wasArchived = useRef(archived)
   useEffect(() => {
-    if (headingFont?.family) loadFont(headingFont.family, [headingFont.weight || 400])
-    if (bodyFont?.family) loadFont(bodyFont.family, [bodyFont.weight || 400])
-  }, [headingFont?.family, headingFont?.weight, bodyFont?.family, bodyFont?.weight])
-
-  // The index marks the band nearest the top of the screen.
-  const hasProject = Boolean(project)
-  useEffect(() => {
-    if (!hasProject || typeof IntersectionObserver === 'undefined') return undefined
-    const seen = new Map()
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => seen.set(e.target.id, e.isIntersecting))
-      const first = BANDS.find((b) => seen.get(`pjv-${b.id}`))
-      if (first) setActiveBand(first.id)
-    }, { rootMargin: '-20% 0px -60% 0px' })
-    BANDS.forEach((b) => { const el = document.getElementById(`pjv-${b.id}`); if (el) io.observe(el) })
-    return () => io.disconnect()
-  }, [hasProject])
-
-  const goToBand = useCallback((e, bandId) => {
-    e.preventDefault()
-    const el = document.getElementById(`pjv-${bandId}`)
-    if (!el) return
-    setActiveBand(bandId)
-    el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
-    el.querySelector('h2')?.focus({ preventScroll: true })
-  }, [])
+    if (wasArchived.current && archived === false && document.activeElement === document.body) headRef.current?.querySelector('.pjv-go')?.focus()
+    wasArchived.current = archived
+  }, [archived])
 
   if (unknown && !gaveUp) {
     return (
-      <div className="pjv">
+      <div className="ws pj">
         <div className="pjv-load" role="status"><p>Opening your project…</p></div>
       </div>
     )
@@ -203,10 +126,16 @@ function ProjectDetail({ id, toast }) {
   const slotById = Object.fromEntries(projectSlots4(project).map((s) => [s.id, s]))
   const savedColours = savedColoursOf(project)
   const complete = digest.done === digest.total
-  const open = digest.total - digest.done
   const others = projects.filter((p) => p.id !== id).sort(byRecent)
-  const freeSlots = Number.isFinite(projectLimit) ? projectLimit : null
+  // The limit is the free plan's until the account's own plan arrives.
+  const freeSlots = planKnown && Number.isFinite(projectLimit) ? projectLimit : null
+  const usedLine = (limit) => `${projects.length} of ${limit} free projects used`
   const nextSlot = digest.next ? slotById[digest.next.id] : null
+
+  const view = coverView(project)
+  const plan = coverPlan(view)
+  // The icon sits on the project's own ink, in its own light colour.
+  const paint = plan.field ? { background: plan.ink, color: plan.field } : undefined
 
   const openIn = (route) => { loadProject(project.id); navigate(route) }
   const startExport = () => {
@@ -216,11 +145,11 @@ function ProjectDetail({ id, toast }) {
     setExporting(true)
   }
 
-  const statusLine = project.archived
-    ? `Archived, ${digest.done} of ${digest.total} parts set.`
-    : complete
-      ? 'Complete and ready to export'
-      : `${digest.done} of ${digest.total} parts set.${status.edited ? ` Edited ${status.edited}.` : ''}`
+  const progress = `${digest.done} of ${digest.total} parts set.`
+  const statusLine = [
+    project.archived ? `Archived. ${progress}` : complete ? 'Ready to export.' : progress,
+    status.edited && `Edited ${status.edited}.`,
+  ].filter(Boolean).join(' ')
 
   // This page doesn't show the current design, so nothing it lacks is ever stored from here.
   const onSave = () => saveOver(project, {
@@ -289,140 +218,43 @@ function ProjectDetail({ id, toast }) {
   if (project.archived) {
     primary = { label: 'Restore', run: () => { archiveProject(project.id); toast(`"${project.name}" restored`) } }
   } else if (complete) {
-    primary = { label: 'Export project', run: startExport, icon: 'download' }
+    primary = { label: 'Export project', run: startExport }
   } else if (digest.next) {
     primary = {
-      label: `Continue: ${(nextSlot?.emptyCta || 'build the next part').toLowerCase()}`,
+      // A phone has no room for both halves, so there it names only the step.
+      label: <><span className="pj-long">Continue: {(nextSlot?.emptyCta || 'build the next part').toLowerCase()}</span><span className="pj-short">{nextSlot?.emptyCta || 'Continue'}</span></>,
       to: digest.next.tool,
     }
   }
-  const primaryIcon = primary?.icon === 'download'
-    ? <Glyph name="download-simple" size={14} />
-    : <ArrowUpRight size={14} />
-  const primaryNode = primary && (primary.to ? (
-    <Link className="pjv-go" to={primary.to} onClick={() => loadProject(project.id)}>
-      <span>{primary.label}</span>
-      <span className="pjv-goico" aria-hidden="true">{primaryIcon}</span>
-    </Link>
-  ) : (
-    <button type="button" className="pjv-go" onClick={primary.run}>
-      <span>{primary.label}</span>
-      <span className="pjv-goico" aria-hidden="true">{primaryIcon}</span>
-    </button>
-  ))
-
-  // What the index and the band heads say about each part.
-  const indexValue = (b) => {
-    const slot = slotById[b.id]
-    if (!slot.done) return 'Not set'
-    if (b.id === 'palette') return String(digest.colourCount)
-    if (b.id === 'type-scale') return digest.scaleRatio.toFixed(3)
-    if (b.id === 'fonts') return digest.heading
-    return String(SEMANTIC_ROLES.length)
-  }
-  const bandMeta = (b) => {
-    const slot = slotById[b.id]
-    if (!slot.done) return 'Not set'
-    if (b.id === 'type-scale') return digest.scaleRatio.toFixed(3)
-    if (b.id === 'fonts') return `${digest.heading} over ${digest.body}`
-    return slot.detail
-  }
-
-  const headFamily = headingFont?.family
-  const emptyBody = (b, note) => {
-    const slot = slotById[b.id]
-    return (
-      <div className="pjv-empty">
-        {note && <p>{note}</p>}
-        <Link className="pjv-ghost" to={slot.tool} onClick={() => loadProject(project.id)} style={{ width: 'fit-content' }}>
-          <Glyph name="plus" size={13} />
-          <span>{slot.emptyCta}</span>
-        </Link>
-      </div>
-    )
-  }
-
-  const renderBand = (b) => {
-    const slot = slotById[b.id]
-    if (b.id === 'palette') {
-      if (!slot.done) return emptyBody(b, slot.emptyNote)
-      const colours = slot.ramp
-      // Tints are not a part: the ramp is derived from the active colour, so it is shown here, under
-      // the colours it comes from, with no step of its own to finish.
-      const tints = slotById.tints?.ramp || []
-      const from = activeColour(design)
-      // The project's own ramp first, then any kept for another colour.
-      const ramps = [
-        ...(tints.length > 0 && from ? [{ from, scale: tints }] : []),
-        ...keptRamps(design).filter((r) => !from || r.from.toLowerCase() !== from.toLowerCase()),
-      ]
-      return (
-        <>
-          <div className="pjv-pal" role="img" aria-label={`Palette: ${colours.join(', ')}`}>
-            {colours.map((c, i) => <span key={`${c}-${i}`} className="pjv-stop" style={{ background: c, color: readableOn(c) }}>{c.toUpperCase()}</span>)}
-          </div>
-          {ramps.map((r) => <TintStrip key={r.from} from={r.from} scale={r.scale} />)}
-        </>
-      )
-    }
-    if (b.id === 'type-scale') {
-      if (!slot.done) return emptyBody(b, slot.emptyNote)
-      const steps = scaleSteps(digest.scaleBase, digest.scaleRatio)
-      return (
-        <div className="pjv-pn">
-          <div className="pjv-tsg">
-            {steps.map((px) => (
-              <div key={px} className="pjv-ts">
-                <span className="pjv-ts-aa" aria-hidden="true" style={{ fontSize: px, lineHeight: `${px}px`, fontFamily: headFamily ? familyCss(headFamily) : undefined, fontWeight: headingFont?.weight || 800 }}>Aa</span>
-                <span className="pjv-ts-px">{px} px</span>
-              </div>
-            ))}
-          </div>
-          <p className="pjv-note">{slot.detail}</p>
-        </div>
-      )
-    }
-    if (b.id === 'fonts') {
-      if (!slot.done) return emptyBody(b, slot.emptyNote)
-      return (
-        <div className="pjv-pn">
-          <div className="pjv-fp">
-            <div>
-              <div className="pjv-fp-name" style={{ fontFamily: familyCss(digest.heading), fontWeight: headingFont?.weight || 800 }}>{digest.heading}</div>
-              <p className="pjv-fp-meta">Heading, {headingFont?.weight || 800}</p>
-            </div>
-            <div>
-              <p className="pjv-fp-sample" style={{ fontFamily: familyCss(digest.body) }}>Book a pickup by ten and your parcel is there by twelve. Mai collects from 88 Brunswick Street, rides the lanes you would not drive, and signs it in at 240 Adelaide Street.</p>
-              <p className="pjv-fp-meta">{slot.typeBody}</p>
-            </div>
-          </div>
-        </div>
-      )
-    }
-    // Semantic colours
-    if (!slot.done) return emptyBody(b, slot.emptyNote)
-    const shades = semanticShades(design.states)
-    const roles = SEMANTIC_ROLES.map((role) => ({ role, label: SEMANTIC_LABELS[role], c: shades[role][5] }))
-    return (
-      <div className="pjv-pal sem" role="img" aria-label={`Semantic colours: ${roles.map((r) => `${r.label} ${r.c}`).join(', ')}`}>
-        {roles.map((r) => (
-          <span key={r.role} className="pjv-stop" style={{ background: r.c, color: readableOn(r.c) }}>
-            <span>{r.label}<br />{r.c.toUpperCase()}</span>
-          </span>
-        ))}
-      </div>
-    )
-  }
+  // On the smallest phones a long label takes a row of its own.
+  const wordy = !project.archived && !complete && (nextSlot?.emptyCta || '').length > 14 ? ' is-wordy' : ''
+  const actions = [
+    primary && (primary.to
+      ? <Link key="go" className={`ws-btn ws-solid pjv-go${wordy}`} to={primary.to} onClick={() => loadProject(project.id)}>{primary.label}</Link>
+      : <button key="go" type="button" className={`ws-btn ws-solid pjv-go${wordy}`} onClick={primary.run}>{primary.label}</button>),
+    <button key="save" type="button" className="ws-btn pnav-ring pj-save" onClick={onSave}>{saveNote || 'Save current'}</button>,
+    <ProjectActions
+      key="more"
+      project={project}
+      digest={digest}
+      onOpenIn={(pid, route) => openIn(route)}
+      onDuplicate={onDuplicate}
+      onRename={() => { setName(project.name); setRenameError(''); setRenaming(true) }}
+      onExportCss={() => copy(buildCSSVars({ palette: design.palette, tints: { scale: tintScaleOf(design) }, keptTints: design.keptTints, stateShades: semanticShades(design.states), fonts: design.fonts, typeScale: design.typeScale })).then((ok) => ok && toast('Copied'))}
+      onCover={!project.archived && hasCoverChoice(view) ? () => setCovering(true) : undefined}
+      onOverwrite={onSave}
+      onArchive={onArchive}
+      onDelete={() => setConfirmDelete(true)}
+    />,
+  ]
 
   return (
-    <div className="pjv">
-      <div className="pjv-grid">
-        <aside className="pjv-rail">
-          <Link to="/projects" className="pjv-back">
-            <Glyph name="arrow-left" size={14} />
-            <span>All projects</span>
-          </Link>
+    <div className="ws pj" ref={textScale}>
+      <Link to="/projects" className="pjv-back"><Icon name="back" /><span>All projects</span></Link>
 
+      <header className={`pj-head${project.name.length > 40 ? ' is-long' : ''}${renaming ? ' is-renaming' : ''}`} ref={headRef}>
+        <IconPicker project={project} paint={paint} />
+        <div className="pj-title">
           {renaming ? (
             <form className="pjv-rename" onSubmit={saveRename} noValidate>
               <input
@@ -436,173 +268,77 @@ function ProjectDetail({ id, toast }) {
                 autoFocus
               />
               {renameError && <p className="pjv-rnerr" id="pjv-rn-err" role="alert">{renameError}</p>}
-              <div className="pjv-btns">
-                <button type="submit" className="pjv-ghost">Save</button>
-                <button type="button" className="pjv-tb" onClick={closeRename}>Cancel</button>
-              </div>
+              <button type="submit" className="ws-btn pnav-ring">Save</button>
+              <button type="button" className="ws-txt" onClick={closeRename}>Cancel</button>
             </form>
           ) : (
             <h1 className="pjv-name" tabIndex={-1} ref={nameRef}>{project.name}</h1>
           )}
-          <p className="pjv-status">{statusLine}</p>
-
-          <nav className="pjv-nav" aria-label="Parts of this project">
-            <ol className="pjv-ix">
-              {BANDS.map((b) => {
-                const slot = slotById[b.id]
-                return (
-                  <li key={b.id}>
-                    <a
-                      className={`pjv-ixa${activeBand === b.id ? ' on' : ''}`}
-                      href={`#pjv-${b.id}`}
-                      onClick={(e) => goToBand(e, b.id)}
-                      aria-current={activeBand === b.id ? 'location' : undefined}
-                    >
-                      {slot.done ? <CheckIcon /> : <i className="pjv-ring" aria-hidden="true" />}
-                      <span className="pjv-ixn">{b.label}</span>
-                      <span className={`pjv-ixm${slot.done && b.id !== 'fonts' ? ' pjv-mono' : ''}`}>{indexValue(b)}</span>
-                    </a>
-                  </li>
-                )
-              })}
-            </ol>
-          </nav>
-
-          <div className="pjv-act">
-            <div className="pjv-bar">{primaryNode}</div>
-            <div className="pjv-act2">
-              <button type="button" className="pjv-ghost" onClick={onSave}>
-                <Glyph name="floppy-disk" size={14} />
-                <span>{saveNote || 'Save current'}</span>
-              </button>
-              <ProjectActions
-                project={project}
-                digest={digest}
-                onOpenIn={(pid, route) => openIn(route)}
-                onDuplicate={onDuplicate}
-                onRename={() => { setName(project.name); setRenameError(''); setRenaming(true) }}
-                onExportCss={() => copy(buildCSSVars({ palette: design.palette, tints: { scale: tintScaleOf(design) }, keptTints: design.keptTints, stateShades: semanticShades(design.states), fonts: design.fonts, typeScale: design.typeScale })).then((ok) => ok && toast('Copied'))}
-                onOverwrite={onSave}
-                onArchive={onArchive}
-                onDelete={() => setConfirmDelete(true)}
-              />
-            </div>
-          </div>
-
-          <IconPicker project={project} />
-        </aside>
-
-        <div className="pjv-col">
-          {BANDS.map((b) => {
-            const slot = slotById[b.id]
-            const meta = bandMeta(b)
-            return (
-              <section key={b.id} className="pjv-band" id={`pjv-${b.id}`} aria-labelledby={`pjv-${b.id}-h`}>
-                <div className="pjv-bh">
-                  <div className="pjv-bt">
-                    <h2 id={`pjv-${b.id}-h`} tabIndex={-1}>{b.label}</h2>
-                    <span className={`pjv-bm${b.id === 'type-scale' && slot.done ? ' pjv-mono' : ''}`}>{meta}</span>
-                  </div>
-                  <div className="pjv-ba">
-                    <Link className="pjv-tb pjv-open" to={slot.tool} onClick={() => loadProject(project.id)}>
-                      Open in {b.openIn} <ArrowUpRight />
-                    </Link>
-                    {slot.done && (
-                      <button
-                        type="button"
-                        className={`pjv-tb pjv-copy${copied === b.id ? ' on' : ''}`}
-                        onClick={() => onCopy(b.id)}
-                        aria-label={`Copy ${b.label.toLowerCase()} as CSS`}
-                      >
-                        <span className="pjv-copy-idle" aria-hidden="true">Copy</span>
-                        <span className="pjv-copied" aria-hidden="true">
-                          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                          Copied
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <div className="pjv-bb">{renderBand(b)}</div>
-              </section>
-            )
-          })}
-          <span className="pjv-sr" role="status">{copied ? `Copied ${BANDS.find((b) => b.id === copied)?.label.toLowerCase()} as CSS` : ''}</span>
-
-          <div className="pjv-exb">
-            <p>
-              {complete
-                ? `Every part is filled, so the project exports as ${isPro ? 'a styled page, a PDF book or images' : 'a styled page or images'}.`
-                : `${open} part${open === 1 ? '' : 's'} still open.`}
-            </p>
-            {complete ? (
-              <button type="button" className="pjv-ghost" onClick={startExport}>
-                <Glyph name="download-simple" size={14} />
-                <span>Export project</span>
-              </button>
-            ) : digest.next && (
-              <Link className="pjv-tb" to={digest.next.tool} onClick={() => loadProject(project.id)}>Fill the gaps</Link>
-            )}
-          </div>
-
-          {savedColours.length > 0 && (
-            <section className="pjv-sv" aria-labelledby="pjv-sv-h">
-              <h2 id="pjv-sv-h">Saved colours</h2>
-              <ul>
-                {savedColours.map((c) => (
-                  <li key={c.hex}>
-                    <button
-                      type="button"
-                      className="pjv-chip"
-                      onClick={() => copy(c.hex).then((ok) => ok && toast(`Copied ${c.hex}`))}
-                      aria-label={`Copy ${c.hex}${c.name ? `, ${c.name}` : ''}`}
-                      title="Copy hex"
-                    >
-                      <i style={{ background: c.hex }} aria-hidden="true" />
-                      <span className="pjv-mono">{c.hex.toUpperCase()}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {others.length > 0 && (
-            <>
-              <div className="pjv-oh">
-                <h2>Other projects</h2>
-                {freeSlots !== null && <span>{projects.length} of {freeSlots} free slots used</span>}
-              </div>
-              <ul className="pjv-rows">
-                {others.map((o) => {
-                  const st = projectStatus(o)
-                  return (
-                    <li key={o.id}>
-                      <Link to={`/projects/${encodeURIComponent(o.id)}`} className="pjv-row">
-                        <span className="pjv-sw" aria-hidden="true">
-                          {st.digest.colors.filter(isHex).slice(0, 5).map((c, i) => <i key={`${c}-${i}`} style={{ background: c }} />)}
-                        </span>
-                        <span className="pjv-rnm">{o.name}</span>
-                        <span className="pjv-rmeta">{st.has}</span>
-                        <span className="pjv-rwhen">{st.edited || ''}</span>
-                        <svg className="pjv-rgo" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                        <span className="pjv-rphone">{st.has}{st.edited ? `, edited ${st.edited}` : ''}</span>
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          )}
-          {!isPro && !planLoading && (
-            <p className="pjv-plan">
-              <span>{UPGRADE_LINE}</span>
-              <Link to="/plans">See Pro</Link>
-            </p>
-          )}
+          {!renaming && <p className="pjv-status">{statusLine}</p>}
         </div>
+        {/* A phone leads with the main action; a computer ends with it. The order read is the order seen. */}
+        <div className="pj-acts">{wide ? [...actions].reverse() : actions}</div>
+      </header>
+
+      <ProjectBoard project={project} slots={slotById} digest={digest} plan={plan} copied={copied} onCopy={onCopy} onOpen={() => loadProject(project.id)} />
+
+      {savedColours.length > 0 && (
+        <section className="pjv-sv" aria-labelledby="pjv-sv-h">
+          <div className="pj-sec"><h2 id="pjv-sv-h">Saved colours</h2><span>Press one to copy it</span></div>
+          <ul>
+            {savedColours.map((c) => (
+              <li key={c.hex}>
+                <button
+                  type="button"
+                  className="pjv-chip"
+                  onClick={() => copy(c.hex).then((ok) => ok && toast(`Copied ${c.hex}`))}
+                  aria-label={`Copy ${c.hex}${c.name ? `, ${c.name}` : ''}`}
+                  title={c.name || 'Copy hex'}
+                >
+                  <i style={{ background: c.hex }} aria-hidden="true" />
+                  <span className="pjv-mono">{c.hex.toUpperCase()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section aria-labelledby="pjv-oh">
+          <div className="pj-sec">
+            <h2 id="pjv-oh">Other projects</h2>
+            {/* While it is empty the count's words hold its room, unseen, so it can wrap without moving what is below. */}
+            <span className="pjv-used" data-line={usedLine(FREE_SAVE_LIMITS.projects)}>{freeSlots !== null && usedLine(freeSlots)}</span>
+            {others.length > OTHERS && <Link className="ws-txt" to="/projects">See all</Link>}
+          </div>
+          <ul className="ws-covers">
+            {others.slice(0, OTHERS).map((o) => {
+              const st = projectStatus(o)
+              const about = `${st.has}${st.edited ? `, edited ${st.edited}` : ''}`
+              return (
+                <li key={o.id} className="ws-cover">
+                  <Link to={`/projects/${encodeURIComponent(o.id)}`} aria-label={`${o.name}, ${about}`}>
+                    <Cover view={coverView(o)} />
+                    <span className="ws-cap"><small>{about}</small></span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+      {/* The unseen copy holds the line's own room on every plan, at any text size, so the page's foot stays put when the plan arrives. */}
+      <div className="pjv-planroom">
+        <p className="pjv-planghost" aria-hidden="true" data-line={`${UPGRADE_LINE} `} data-link="See what Pro adds" />
+        {planKnown && !isPro && (
+          <p className="pjv-plan">
+            <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
+          </p>
+        )}
       </div>
 
+      {covering && <CoverDialog project={project} onPick={(kind) => setProjectCover(project.id, kind)} onClose={() => setCovering(false)} />}
       <ConfirmDialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

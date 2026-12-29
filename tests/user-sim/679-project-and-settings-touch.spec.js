@@ -1,4 +1,4 @@
-// A project page on a phone gives an unset part one row, not a card, and the
+// A project page on a phone gives an unset part one short tile, and the
 // controls on it and in Settings are big enough to tap.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
@@ -8,12 +8,12 @@ const AT = '2026-09-01T09:00:00.000Z'
 const PROJECT = { id: 'p1', name: 'Harbour', createdAt: AT, updatedAt: AT, design: { ...structuredClone(DEFAULT_DESIGN), palette: { ...DEFAULT_DESIGN.palette, base: '#0F5C5B', colors: ['#0F5C5B', '#F2A65A', '#14211F'] } } }
 
 for (const height of [664, 600]) {
-  test(`unset parts are short rows with one 44px button each at 390x${height}`, async ({ page }) => {
+  test(`unset parts are short tiles with one 44px button each at 390x${height}`, async ({ page }) => {
     watch(page, 'opening a part-finished project on a phone')
     await page.setViewportSize({ width: 390, height })
     await signIn(page, { plan: 'free', projects: [PROJECT] })
     await go(page, '/projects/p1')
-    const unset = page.locator('.pjv-band', { has: page.locator('.pjv-empty') })
+    const unset = page.locator('.pjv-band.pjv-empty')
     await expect(unset).toHaveCount(3)
     for (const band of await unset.all()) {
       await expect(band.getByRole('link')).toHaveCount(1)

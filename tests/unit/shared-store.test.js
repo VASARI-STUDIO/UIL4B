@@ -132,6 +132,13 @@ test('a held icon does not replace one chosen later, and a later one survives a 
   assert.deepEqual([newer.icon, newer.name], ['mine', 'Edited'])
 })
 
+test('a cover picked in one tab and an edit made in another are both kept', () => {
+  const [picked] = clash([one], edit({ cover: 'fields', coverAt: at(2) }), edit({ name: 'Edited', updatedAt: at(3) }))
+  assert.deepEqual([picked.name, picked.cover, picked.coverAt], ['Edited', 'fields', at(2)])
+  const [later] = clash([one], edit({ cover: 'fields', coverAt: at(2) }), edit({ cover: 'letter', coverAt: at(3) }))
+  assert.equal(later.cover, 'letter')
+})
+
 test('a held new project does not replace a newer copy of itself', () => {
   const held = { id: 'two', name: 'Mine', updatedAt: at(2) }
   const list = clash([], () => [held], () => [{ ...held, name: 'Newer', updatedAt: at(3) }])

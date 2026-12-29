@@ -85,3 +85,5 @@
   .hp-l { --hp-pad: 28px; }
   .hp-l strong { font-size: calc(56px * var(--ws-t, 1)); }
 }
+/* The plans below bring a full section's space of their own. */
+@media (min-width: 768px) { .hp { padding-bottom: 40px; } }

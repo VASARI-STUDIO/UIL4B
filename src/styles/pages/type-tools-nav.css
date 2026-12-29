@@ -137,7 +137,7 @@ html[data-reduced-motion="true"] .ttn-link:active { transform: none; }
 .ttb-sq--dark { background: #060607; box-shadow: inset 0 0 0 1px rgba(239, 238, 234, .4); }
 .ttb-sq--light { background: #EFEEEA; box-shadow: inset 0 0 0 1px rgba(11, 12, 14, .2); }
 .ttb-menu-ground { display: grid; gap: 4px; padding: 6px 8px 8px; }
-.ttb-menu-label { font-family: var(--font); font-size: 13px; line-height: 18px; font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 72%, var(--v3-ground)); }
+.ttb-menu-label { font-family: var(--font); font-size: 13px; line-height: calc(18em / 13); font-weight: 500; color: color-mix(in srgb, var(--v3-ink) 72%, var(--v3-ground)); }
 .ttb-seg--full { display: flex; height: 44px; padding: 4px; }
 .ttb-seg--full > button { flex: 1; height: 36px; }
 @media (hover: hover) and (pointer: fine) {

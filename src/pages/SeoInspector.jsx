@@ -13,11 +13,13 @@ import '../styles/deferred/studio.css'
 import '../styles/deferred/tool-shell.css'
 import '../styles/pages/seo-inspector.css'
 
-// SEO Specialist — a small workspace of client-side SEO tools.
+const TOOL_NAME = 'SEO Investigator'
+
+// A small workspace of client-side SEO tools.
 const TABS = [
-  { id: 'meta', label: 'Meta & SERP', title: 'Meta & SERP Inspector', desc: 'Preview how your page looks in Google and on social, and get an instant, actionable SEO score. Everything runs in your browser.' },
-  { id: 'schema', label: 'Structured data', title: 'Structured Data Generator', desc: 'Generate valid JSON-LD structured data so search engines understand your page. Copy it straight into your <head>.' },
-  { id: 'content', label: 'Content analysis', title: 'Content Analyzer', desc: 'Paste your page copy for readability scores, keyword density, and the phrases you repeat most — all in your browser.' },
+  { id: 'meta', label: 'Meta & SERP', desc: 'Preview how your page looks in Google and on social, and get an instant, actionable SEO score. Everything runs in your browser.' },
+  { id: 'schema', label: 'Structured data', desc: 'Generate valid JSON-LD structured data so search engines understand your page. Copy it straight into your <head>.' },
+  { id: 'content', label: 'Content analysis', desc: 'Paste your page copy for readability scores, keyword density, and the phrases you repeat most — all in your browser.' },
 ]
 
 export default function SeoInspector({ onCopy, toast }) {
@@ -54,10 +56,10 @@ export default function SeoInspector({ onCopy, toast }) {
     requestAnimationFrame(() => document.getElementById(`seo-tab-${TABS[at].id}`)?.focus())
   }
 
-  // The shared tool pattern: the selected tool's name is the toolbar label
+  // The shared tool pattern: the tool's one name is the toolbar label
   // and the page's h1; the three tools are a row of tabs under it.
   return (
-    <ToolLayout className="seo-page" title={active.title} titleId="seo-title">
+    <ToolLayout className="seo-page" title={TOOL_NAME} titleId="seo-title">
       <div className="seo-tabs-box">
         <div className="seo-tabs" role="tablist" aria-label="SEO tools">
           {TABS.map(tp => (

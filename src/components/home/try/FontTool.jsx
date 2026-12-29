@@ -100,6 +100,8 @@ function keepFocus(f) {
 // The letters that tell one face from another.
 const TELL = ['a', 'g', 'R', '&', '1', 'l', 'I', '0', 'O']
 
+const START = ['Instrument Sans', 'Geist Mono']
+
 export default function FontTool() {
   const root = useRef(null)
   const dead = useRef(false)
@@ -112,7 +114,7 @@ export default function FontTool() {
   const [size, setSize] = useState(null)
   const start = useMediaQuery(NARROW) ? SIZE_START_NARROW : SIZE_START
   const [mode, setMode] = useState(0)
-  const [picks, setPicks] = useState(['Instrument Sans', 'Geist Mono'])
+  const [picks, setPicks] = useState(START)
   const [compare, setCompare] = useState(false)
   const [msg, setMsg] = useState('')
 
@@ -291,7 +293,7 @@ export default function FontTool() {
 
       <ToolLink
         to={to}
-        fill={picks.length > 0}
+        fill={picks.length > 0 && picks !== START}
         line={first ? `Opens on ${first}.` : 'Pick a family and the link opens on it.'}
         short={first ? 'Opens on your pick.' : 'Pick a family and the link opens on it.'}
       >

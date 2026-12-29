@@ -137,6 +137,10 @@
   .grd .grd-pmsg { position: fixed; z-index: 118; left: 8px; right: 8px; bottom: calc(5px + env(safe-area-inset-bottom, 0px)); }
   .grd .grd-pmsg .grd-msg { min-height: 52px; box-sizing: border-box; gap: 12px; padding: 4px 2px 4px 14px; background: var(--tl-card); font-size: 14px; font-weight: 500; line-height: 1.3; }
   .grd .grd-pmsg .grd-msg button { min-width: 44px; height: 44px; }
+  /* With large text the buttons drop to their own row, so the words get the width and the bar stays short. */
+  .grd .grd-pmsg .grd-msg { flex-wrap: wrap; }
+  .grd .grd-pmsg .grd-msg-text { flex: 1 1 9em; }
+  .grd .grd-pmsg .grd-msg-act { margin-left: auto; }
   .grd .grd-pmsg .grd-msg > svg, .grd .grd-pmsg .grd-msg-x svg { flex: none; width: 18px; height: 18px; }
   .grd .grd-pmsg .grd-msg-ok { color: var(--ok); }
 }
@@ -150,6 +154,8 @@
   .grd .grd-rm svg { flex: none; }
   .grd .grd-rm[aria-disabled="true"] { color: var(--t62); }
   .grd .grd-rm:active { background: var(--row); }
+  /* Large text on a phone: the colour keeps its words and Remove its bin, so the two never overlap. */
+  html[data-large-text] .grd .grd-chosen .grd-rm span { display: none; }
   .grd .grd-rm:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
   .grd.tl .tl-grid > .tl-main { grid-auto-rows: 44px; }
   .grd .grd-chosen { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 0 10px 0 16px; }
