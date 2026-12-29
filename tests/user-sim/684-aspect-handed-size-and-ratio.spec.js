@@ -49,3 +49,25 @@ for (const viewport of SIZES) {
     })
   })
 }
+
+// Seen to fail: make figureField in RatioCalculator.jsx render nothing while `out` is null.
+test.describe('390, typing the size where it is read', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+  test('the big figure takes a new size and keeps focus while emptied', async ({ page }) => {
+    watch(page, 'someone tapping the big number to change it')
+    await go(page, ROUTE)
+    await expect(width(page)).toHaveAttribute('inputmode', 'numeric')
+    await width(page).tap()
+    await width(page).fill('')
+    await expect(width(page)).toBeFocused()
+    await width(page).fill('1280')
+    await expect(height(page)).toHaveValue('720')
+    await height(page).tap()
+    await height(page).fill('2160')
+    await expect(width(page)).toHaveValue('3840')
+    for (const name of ['Copy width', 'Copy height']) {
+      const b = await page.getByRole('button', { name }).boundingBox()
+      expect(Math.min(b.width, b.height), name).toBeGreaterThanOrEqual(44)
+    }
+  })
+})

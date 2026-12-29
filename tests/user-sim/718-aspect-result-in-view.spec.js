@@ -21,7 +21,7 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
       await known.scrollIntoViewIfNeeded()
       await known.focus()
       await known.fill('3840')
-      await expect(row).toContainText('2160')
+      await expect(row.getByRole('textbox', { name: 'Type height' })).toHaveValue('2160')
       await expect(row.locator('.rc-result-ratio')).toHaveText('16:9')
       const r = await box(row), b = await box(bar), f = await box(known)
       expect(Math.abs(r.top - b.bottom), 'pinned under the bar').toBeLessThanOrEqual(2)
