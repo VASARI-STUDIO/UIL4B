@@ -143,7 +143,7 @@
   .grd.tl:has(.grd-sheet) :is(.grd-pbar, .tl-main > .grd-rail-wrap) { display: none; }
   .grd.tl:has(.grd-sheet) .tl-grid > .tl-main { grid-template-rows: minmax(0, 1fr); }
   /* More options shares the title's row, so the choices get the height. */
-  html[data-large-text] .grd .grd-sheet .grd-sheet-more { position: absolute; margin: 0; }
+  html[data-large-text] .grd .grd-sheet .grd-sheet-more { position: absolute; top: 4px; right: 60px; margin: 0; }
 }
 /* The smallest of them, with large text: the switch stands beside the result it turns on. */
 @media (max-width: 599px) and (max-height: 479px) {

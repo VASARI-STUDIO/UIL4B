@@ -199,7 +199,7 @@
 
   /* In the sheets: a second line where one no longer holds. */
   html[data-large-text] .grd.tl .grd-sheet-in .grd-pstrip > .grd-gh { line-height: 1.3; }
-  html[data-large-text] .grd .grd-sheet-more { position: static; flex: none; align-self: flex-start; margin: 0 20px; }
+  html[data-large-text] .grd .grd-sheet-more { position: relative; top: auto; right: auto; flex: none; align-self: flex-start; margin: 0 20px; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st { flex-wrap: wrap; gap: 4px 6px; height: auto; margin-bottom: 12px; padding-block: 6px; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex { flex: 1; width: auto; min-width: 0; margin-left: 0; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-st-hex input { width: 100%; }
@@ -236,20 +236,35 @@
   .grd.tl { height: calc(100dvh - 56px); }
 }
 
+@media (max-width: 389px) {
+  /* A point's place reads whole. */
+  .grd.tl .grd-sheet-in .grd-st { gap: 5px; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at { font-size: 14px; }
+  /* Every Tone fits one row. */
+  .grd.tl .grd-sheet-in .grd-rs button.tl-pill { padding: 0 8px; }
+}
+/* The Use choices wrap three and two, so none is left alone. */
+@media (max-width: 429px) {
+  .grd.tl .grd-sheet-in .grd-rs .grd-gen-chips:has(> [data-v="background"]) { max-width: 240px; }
+}
+/* The name, Random and four full buttons share one row. */
+@media (max-width: 369px) {
+  .grd .grd-pbar { padding-inline: 6px 4px; }
+  .grd .grd-pbar-back .tl-btn { width: 94px; padding-left: 6px; }
+  .grd .grd-pbar-duo .grd-random { padding-inline: 8px; }
+  .grd .grd-m-deg { display: none; }
+}
 @media (max-width: 349px) {
   .grd .grd-pbar-back .tl-btn { width: 44px; }
   .grd .grd-pbar-back .tl-btn span { display: none; }
   /* The narrowest phones: the live shape says its type only, so no label runs into the next. */
   .grd .grd-modes { gap: 0; }
   .grd .grd-m { padding-inline: 7px; }
-  .grd .grd-m-deg { display: none; }
   /* A point's place takes two short lines. */
   .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; font-size: 14px; line-height: 1.2; }
-  /* Room for the stop's name, and for More options beside its title. */
-  .grd.tl .grd-sheet-in .grd-st { gap: 7px; }
+  .grd.tl .grd-sheet-in .grd-rs .tl-pills { gap: 4px; }
+  .grd.tl .grd-sheet-in .grd-rs button.tl-pill { padding: 0 7px; }
   .grd .grd-sheet-t { font-size: 16px; }
-  /* Every Tone fits one row. */
-  .grd.tl .grd-sheet-in .grd-rs button.tl-pill { padding: 0 8px; }
   /* A whole colour code beside its format. */
   .grd.tl .grd-sheet-in .grd-vals input.grd-val { padding: 0 6px; min-width: 84px; }
 }

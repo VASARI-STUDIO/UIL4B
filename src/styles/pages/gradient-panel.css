@@ -256,7 +256,7 @@
   .grd .grd-bar .tl-btn.grd-bar-copy:hover { background: color-mix(in srgb, var(--ink) 82%, var(--ground)); }
   .grd .grd-side .grd-tabs button:not(.is-on):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
   .grd .grd-side .grd-fillrow:hover .grd-fillrow-face { border-radius: 10px; background: var(--row); box-shadow: 0 0 0 6px var(--row); }
-  .grd .grd-side .grd-chips .grd-chip:not([aria-pressed="true"]):hover { outline: 2px solid color-mix(in srgb, var(--ink) 40%, transparent); outline-offset: 2px; }
+  .grd .grd-side .grd-chips .grd-chip:not([aria-pressed="true"]):not(:focus-visible):hover { outline: 2px solid color-mix(in srgb, var(--ink) 40%, transparent); outline-offset: 2px; }
   .grd .grd-side .grd-rs button.tl-pill:not(.is-on):not([aria-disabled="true"]):hover { background: var(--row); }
 }
 

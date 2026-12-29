@@ -91,6 +91,18 @@ for (const [width, height] of SIZES) {
       await expect.poll(() => tightLines(page.locator('.sav-head h2'))).toEqual([])
     })
 
+    // BREAK: let More options' press area spread over the sheet.
+    test('Gradient: a choice in Random settings can be tapped', async ({ page }) => {
+      watch(page, 'someone with large phone text choosing warm colours for Random')
+      await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.locator('.grd-sheet--random')).toBeVisible()
+      await doubleText(page)
+      const warm = page.locator('.grd-sheet--random').getByText('Warm', { exact: true })
+      await warm.click({ timeout: 5000 })
+      await expect(warm).toHaveClass(/is-on/)
+    })
+
     // BREAK: let the noise address wrap, or keep the shape fields on one row.
     test('Gradient: the shape fields and the code read whole', async ({ page }) => {
       watch(page, 'someone with large phone text checking the shape and the code')
@@ -328,26 +340,52 @@ test.describe('the narrowest phone, at the usual text size', () => {
     const arrow = await page.getByRole('button', { name: 'Random settings', exact: true }).boundingBox()
     expect(arrow.width).toBeGreaterThanOrEqual(43.9)
   })
-
-  // BREAK: widen the choices, so the last one drops to a row alone.
-  test('Gradient: every Tone in Random settings shares one row', async ({ page }) => {
-    watch(page, 'someone on a small phone setting up Random')
-    await go(page, '/create/gradient')
-    await page.getByRole('button', { name: 'Random settings', exact: true }).click()
-    const tops = () => page.locator('.grd-sheet .grd-gen-row').filter({ hasText: 'Tone' }).locator('button.tl-pill').evaluateAll((all) => [...new Set(all.map((el) => Math.round(el.getBoundingClientRect().top)))].length)
-    await expect.poll(tops).toBe(1)
-  })
 })
 
-test.describe('Preview on a phone on its side', () => {
-  test.use({ viewport: { width: 844, height: 390 } })
+test.describe('every phone width, at the usual text size', () => {
+  test.use({ viewport: { width: 390, height: 740 } })
+  const WIDTHS = Array.from({ length: 23 }, (_, i) => 320 + i * 5)
 
-  // BREAK: draw the sideways scenes at a phone's upright width.
-  test('Gradient: each scene that is drawn for a phone fills the width', async ({ page }) => {
-    watch(page, 'someone holding a phone sideways and looking at the preview')
+  // BREAK: give the toolbar's buttons more room than a 360 phone has.
+  test('Gradient: the toolbar and the bottom row stay on the screen', async ({ page }) => {
+    watch(page, 'someone on a phone of any width')
     await go(page, '/create/gradient')
-    await page.getByRole('button', { name: /^Preview/ }).first().click()
-    await expect.poll(async () => (await page.locator('.gp-hero').boundingBox())?.width ?? 0).toBeGreaterThan(780)
+    await expect(page.locator('.grd-pbar')).toBeVisible()
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 740 })
+      const past = () => page.locator('.grd-pbar button, .grd-modes button').evaluateAll((all) => all.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > window.innerWidth).map((el) => el.textContent || el.ariaLabel))
+      await expect.poll(past, `${width}px`).toEqual([])
+    }
+  })
+
+  // BREAK: put the row gap in Points back to 7px, or keep a place on one line at 320.
+  test('Gradient: a point says its whole place', async ({ page }) => {
+    watch(page, 'someone on a phone of any width reading where a point is')
+    await go(page, '/create/gradient')
+    await page.locator('.grd-m').first().click()
+    await expect(page.locator('.grd-sheet .grd-st-at').first()).toBeVisible()
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 740 })
+      const cutOff = () => page.locator('.grd-sheet .grd-st-at').evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))
+      await expect.poll(cutOff, `${width}px`).toEqual([])
+    }
+  })
+
+  // BREAK: widen the choices, so the last one drops to a row alone.
+  test('Gradient: no choice in Random settings stands alone on a row', async ({ page }) => {
+    watch(page, 'someone on a phone of any width setting up Random')
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+    await page.getByRole('button', { name: 'More options' }).click()
+    await expect(page.locator('.grd-rs .grd-gen-chips').first()).toBeVisible()
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 740 })
+      const alone = () => page.locator('.grd-rs :is(.grd-gen-chips, .tl-pills)').evaluateAll((all) => all.filter((row) => {
+        const tops = [...row.querySelectorAll('button')].filter((el) => el.checkVisibility()).map((el) => Math.round(el.getBoundingClientRect().top))
+        return tops[0] !== tops.at(-1) && tops.filter((t) => t === tops.at(-1)).length === 1
+      }).map((row) => row.textContent))
+      await expect.poll(alone, `${width}px`).toEqual([])
+    }
   })
 })
 
