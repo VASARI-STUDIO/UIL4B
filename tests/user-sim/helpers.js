@@ -693,6 +693,25 @@ export async function toTry(page) {
   await expect(page.locator('#ht-n-0')).toBeInViewport()
 }
 
+/**
+ * Open the homepage's tool `i` by its name, and wait until it stands still. Returns the tool.
+ *
+ * The scroll plays the move, so the tool slides in as the page glides to it. A click made on the way finds
+ * its target moving, and Playwright then scrolls the page itself to reach it. The page follows that scroll
+ * and closes the tool, and the click never lands. The tool takes focus once it is the one on show.
+ */
+export async function openTryTool(page, i) {
+  await toTry(page)
+  await page.locator(`#ht-n-${i}`).click()
+  const tool = page.locator(`#ht-s-${i}`)
+  await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
+  await expect(tool).toBeFocused()
+  // In a narrow or short window the tools are a plain list: focus comes at once and the page glides there after.
+  await expect(tool).toBeInViewport()
+  await expect(tool).toHaveCSS('transform', 'none')
+  return tool
+}
+
 export async function homeSectionsLoaded(page) {
   await expect.poll(async () => {
     // A key is intent to the page (useBelowFoldReady) but scrolls nothing. A wheel would

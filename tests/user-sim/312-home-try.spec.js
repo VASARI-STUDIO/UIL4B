@@ -20,18 +20,10 @@
 //   - drop aria-pressed from the chip in FontTool.jsx -> test 6.
 //   - render every phone control at once in IconTool.jsx's Well (drop the `mode ===` guards) -> test 7.
 import { test, expect } from './base.js'
-import { go, watch, toTry } from './helpers.js'
+import { go, watch, openTryTool as openTool } from './helpers.js'
 import { refuseIconify } from './iconify-stub.js'
 
 const HEXES = /^\/create\/palette\?c=([0-9A-F]{6},){4}[0-9A-F]{6}$/
-
-/** Bring the section's tool `i` to the middle of the window through its name, as a visitor does. */
-async function openTool(page, i) {
-  await toTry(page)
-  await page.locator(`#ht-n-${i}`).click()
-  await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
-  await expect(page.locator(`#ht-s-${i}`)).toBeVisible()
-}
 
 const hexes = (page) => page.locator('#ht-s-0 .ht-pal-hex').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label').split(' ').pop()))
 const href = (page) => page.locator('#ht-s-0 .ht-go').getAttribute('href')
