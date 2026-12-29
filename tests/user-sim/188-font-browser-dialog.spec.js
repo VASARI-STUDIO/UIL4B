@@ -319,3 +319,58 @@ test.describe('font browser at 1440', () => {
     })
   }
 })
+
+// BREAK: drop the coarse-pointer rule for .lbry-search input in font-picker.css.
+for (const width of [320, 390, 768]) {
+  test(`${width}px touch: the search field is 44px high`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true })
+    const page = await context.newPage()
+    watch(page, `someone searching for a font on a ${width}px screen`)
+    const { dialog } = await openBrowser(page, TOOLS[1], width)
+    const field = await dialog.getByLabel('Search font families').boundingBox()
+    expect(field.height).toBeGreaterThanOrEqual(44)
+    await context.close()
+  })
+}
+
+// BREAK: drop the mask, or the foot padding, from .fbd-body.
+test('the last row fades at the foot, and the end of the list is clear of the fade', async ({ page }) => {
+  watch(page, 'a designer scrolling the font list')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const { dialog } = await openBrowser(page, TOOLS[1], 1440)
+  const body = dialog.locator('.fbd-body')
+  expect(await body.evaluate((el) => getComputedStyle(el).maskImage)).toContain('linear-gradient')
+  const room = await body.evaluate((el) => {
+    el.scrollTop = el.scrollHeight
+    return el.getBoundingClientRect().bottom - el.lastElementChild.getBoundingClientRect().bottom
+  })
+  expect(room).toBeGreaterThanOrEqual(35)
+})
+
+// BREAK: drop scroll-padding-bottom from .fbd-body:has(.fbd-grid).
+for (const size of [{ width: 1440, height: 900 }, { width: 844, height: 390 }]) {
+  test(`${size.width}px: tabbing down the list never leaves focus under the fade`, async ({ page }) => {
+    watch(page, 'a keyboard user going through the font list')
+    await page.setViewportSize(size)
+    const { dialog } = await openBrowser(page, TOOLS[1], size.width)
+    await dialog.locator('.fbd-tile').first().focus()
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press('Tab')
+      const room = await dialog.locator('.fbd-body').evaluate((el) => {
+        const now = document.activeElement
+        return el.contains(now) ? el.getBoundingClientRect().bottom - now.getBoundingClientRect().bottom : 99
+      })
+      expect(room, `stop ${i + 1}`).toBeGreaterThanOrEqual(32) // the 28px fade and the ring
+    }
+  })
+}
+
+// BREAK: put the fade on .fbd-body itself.
+test('nothing found: no fade over the message', async ({ page }) => {
+  watch(page, 'someone searching for a font that is not there')
+  await page.setViewportSize({ width: 844, height: 390 })
+  const { dialog } = await openBrowser(page, TOOLS[1], 844)
+  await dialog.getByLabel('Search font families').fill('zzzz')
+  await expect(dialog.getByText('No family matches that.')).toBeVisible()
+  expect(await dialog.locator('.fbd-body').evaluate((el) => getComputedStyle(el).maskImage)).toBe('none')
+})
