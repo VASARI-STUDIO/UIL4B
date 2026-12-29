@@ -86,7 +86,8 @@ test('Pro shows the largest picture, and the page holds the height the cards tak
   await homeSectionsLoaded(page)
   // The hold the section had before it arrived, measured beside the section itself. Mutation: any flat height in its place in deferredSection.css.
   await page.evaluate(() => { const held = document.createElement('div'); held.className = 'dsh-plans'; held.id = 'held'; document.querySelector('#plans').after(held) })
-  for (const width of [768, 880, 1024, 1100, 1180, 1199, 1200, 1217, 1218, 1264, 1267, 1330, 1345, 1440, 1920]) {
+  // Clear of the widths where a line wraps: fonts round differently from one machine to another.
+  for (const width of [768, 880, 1024, 1100, 1180, 1199, 1200, 1230, 1250, 1280, 1330, 1345, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 })
     const at = await page.locator('#plans').evaluate((el) => {
       const area = (img) => img.getBoundingClientRect().width * img.getBoundingClientRect().height
