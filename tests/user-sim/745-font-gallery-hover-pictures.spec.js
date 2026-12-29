@@ -5,7 +5,9 @@
 // MUTATIONS (each should turn a test red):
 //   buttons   give `.fg-card-compare` its tonal fill back in a closed row, or drop the
 //             `.fg-card.is-open :is(.fg-card-copy, .fg-card-compare)` ground
-//   contrast  drop `--fg-ink-2: var(--fg-ink)` from `.is-open.has-backdrop`
+//   contrast  drop `--fg-ink: #fff` or `--fg-ink-2: #fff` from `.is-open.has-backdrop`
+//   print     return 1.33 from dotSize in printPicture.js
+//   fetching  call queueBackdrop without waiting for the row to be on the screen
 //   colour    empty COLOUR_FAMILIES in src/utils/galleryBackdrop.js
 //   phone     drop the `.fg-results--large` rules
 import { test, expect } from './base.js'
@@ -47,17 +49,53 @@ for (const theme of ['dark', 'light']) {
   })
 }
 
-test('dark: the small line over a picture is written in the full ink', async ({ page }) => {
-  watch(page, 'someone reading a font row over its picture')
-  await open(page, 1440, 900, 'dark')
-  const ink = () => page.locator('.fg-card.is-open').first().evaluate((el) => {
-    const probe = el.appendChild(document.createElement('i'))
-    probe.style.color = 'var(--fg-ink)'
-    const full = getComputedStyle(probe).color
-    probe.remove()
-    return getComputedStyle(el.querySelector('.fg-card-meta')).color === full
+for (const theme of ['dark', 'light']) {
+  test(`${theme}: the type over a picture is white, and a row at rest keeps its own ink`, async ({ page }) => {
+    watch(page, 'someone reading a font row over its picture')
+    await open(page, 1440, 900, theme)
+    const inks = (row) => row.evaluate((el) => ['.fg-card-name', '.fg-card-meta'].map((s) => getComputedStyle(el.querySelector(s)).color))
+    await expect.poll(() => inks(page.locator('.fg-card.is-open').first())).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)'])
+    expect((await inks(page.locator('.fg-card:not(.is-open)').first()))[1]).not.toBe('rgb(255, 255, 255)')
   })
-  await expect.poll(ink).toBe(true)
+}
+
+test('the picture is drawn to fill its row, one dot to a whole number of screen pixels', async ({ page }) => {
+  watch(page, 'someone looking at a font row')
+  await open(page, 1440, 900, 'dark')
+  const got = await page.locator('.fg-card.is-open').first().evaluate((el) => {
+    const c = el.querySelector('.fg-card-print canvas'), r = c.getBoundingClientRect(), row = el.querySelector('.fg-card-print').getBoundingClientRect()
+    const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
+    return {
+      dot: (r.width / c.width) * devicePixelRatio, wide: r.width >= row.width, tall: r.height >= row.height, whole: el.getBoundingClientRect().height - row.height <= 1,
+      colours: new Set(Array.from({ length: p.length / 4 }, (_, i) => `${p[i * 4]},${p[i * 4 + 1]},${p[i * 4 + 2]}`)).size,
+    }
+  })
+  expect(Math.abs(got.dot - Math.round(got.dot))).toBeLessThan(0.001)
+  expect([got.wide, got.tall, got.whole]).toEqual([true, true, true])
+  // Four strengths of three inks: a print, not a photo, and not a blank.
+  expect(got.colours).toBeGreaterThan(8)
+  expect(got.colours).toBeLessThanOrEqual(64)
+})
+
+test('pictures are fetched for the rows on screen only, once each, and move nothing', async ({ page }) => {
+  watch(page, 'someone scrolling a long font list')
+  const many = Array.from({ length: 40 }, (_, i) => ({ family: `Sample ${i} Sans`, category: 'sans-serif', variants: [400], subsets: ['latin'], popularity: i }))
+  const asked = []
+  page.on('request', (r) => { if (/gallery-bg\/print-/.test(r.url())) asked.push(new URL(r.url()).pathname) })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: many } }))
+  await go(page, '/create/font-gallery')
+  await expect(page.locator('.fg-card.is-open.has-backdrop').first()).toBeVisible()
+  await page.waitForTimeout(2500)
+  expect(asked.length).toBeLessThanOrEqual(5)
+  const tops = () => page.locator('.fg-card').evaluateAll((els) => els.slice(0, 4).map((e) => Math.round(e.getBoundingClientRect().top)))
+  const before = await tops()
+  await page.locator('.fg-card').nth(1).hover()
+  await expect(page.locator('.fg-card').nth(1).locator('.fg-card-print canvas')).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(await tops()).toEqual(before)
+  await expect(page.locator('.fg-card-print')).toHaveCount(1)
+  expect(new Set(asked).size).toBe(asked.length)
 })
 
 for (const theme of ['dark', 'light']) {

@@ -9,7 +9,7 @@ import {
   suggestPairings, verifyFontLoaded,
 } from '../utils/googleFonts'
 import { formatSubsets, importWeights, weightName } from '../utils/fontGallery'
-import { backdropImage } from '../utils/galleryBackdrop'
+import PrintPicture, { usePictureReady } from './PrintPicture'
 import { FONT_SAMPLE } from './home/uil4bKit'
 import '../styles/pages/font-detail.css'
 
@@ -343,6 +343,7 @@ export default function FontDetailDialog({
 }) {
   const nameRef = useRef(null)
   useWordFit(nameRef, large, font.family)
+  const pictureIn = usePictureReady(backdrop)
   const ref = useModalDialog(onClose)
   // The result is recorded against the font it describes, so a font this dialog
   // has not resolved yet reads 'checking' by derivation rather than by a second
@@ -496,10 +497,8 @@ export default function FontDetailDialog({
           </button>
 
           <div className="fgd-scroll">
-            <header className={backdrop ? 'fgd-hero fgd-hero--bg' : 'fgd-hero'} ref={heroRef}>
-              {backdrop && (
-                <span className="fgd-hero-bg" aria-hidden="true" ref={varsRef({ '--fgd-bgimg': backdropImage(backdrop, true) })} />
-              )}
+            <header className={pictureIn ? 'fgd-hero fgd-hero--bg' : 'fgd-hero'} ref={heroRef}>
+              {pictureIn && <PrintPicture url={backdrop} className="fgd-hero-bg" covered />}
               <h2
                 className="fgd-name"
                 id="fgd-title"

@@ -32,9 +32,8 @@ import useWordFit from '../hooks/useWordFit'
 import useLargeText from '../hooks/useLargeText'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
 import { pickFonts } from '../utils/typeSave'
-import {
-  backdropFor, backdropKind, backdropReady, backdropUrls, backdropVars, loadBackdrop, loadBackdropsInTurn,
-} from '../utils/galleryBackdrop'
+import { backdropFor, queueBackdrop } from '../utils/galleryBackdrop'
+import PrintPicture, { usePictureReady } from '../components/PrintPicture'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
@@ -418,23 +417,33 @@ function useOpenBand(firstFamily) {
 // flat fill for the family's strip, so showing it never moves a box.
 function GalleryCard({
   font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large, phone,
-  open, ground, bands, onCopy, onToTray,
+  open, bands, onCopy, onToTray,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
   const heading = headingWeight(font)
-  // The open band's image fades in once it is in, then holds. It is only asked
-  // for when the band first opens (or is about to), so a long list never fetches
-  // a strip nobody has seen.
-  const backdrop = backdropFor(font.family, font.category, ground)
-  const wantsBackdrop = !tiles && open && !!backdrop
-  const [backdropSeen, setBackdropSeen] = useState(null)
+  // The open band's picture is fetched when it is first needed: when its band opens, or
+  // ahead of that once the band is on the screen and the page is idle.
+  const backdrop = tiles ? null : backdropFor(font.family)
+  const backdropIn = usePictureReady(backdrop, open)
+  const cardRef = useRef(null)
   useEffect(() => {
-    if (!wantsBackdrop || backdropReady(backdrop)) return undefined
-    let live = true
-    loadBackdrop(backdrop).then(ok => { if (live && ok) setBackdropSeen(backdrop) })
-    return () => { live = false }
-  }, [wantsBackdrop, backdrop])
-  const backdropIn = !tiles && !!backdrop && (backdropSeen === backdrop || backdropReady(backdrop))
+    if (!backdrop || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some(e => e.isIntersecting)) return
+      io.disconnect()
+      queueBackdrop(backdrop)
+    })
+    io.observe(cardRef.current)
+    return () => io.disconnect()
+  }, [backdrop])
+  // The picture stays drawn while it fades out, then goes, so a long list never holds many.
+  const [printed, setPrinted] = useState(false)
+  if (open && backdropIn && !printed) setPrinted(true)
+  useEffect(() => {
+    if (open || !printed) return undefined
+    const id = setTimeout(() => setPrinted(false), 260)
+    return () => clearTimeout(id)
+  }, [open, printed])
   // Once the fade has played, later opens swap with no fade.
   const [faded, setFaded] = useState(false)
   useEffect(() => {
@@ -477,7 +486,7 @@ function GalleryCard({
   const classes = ['fg-card']
   if (inCompare) classes.push('fg-card--comparing')
   if (!tiles && open) classes.push('is-open')
-  if (!backdrop) classes.push('fg-card--own-colours')
+  if (!tiles && !backdrop) classes.push('fg-card--own-colours')
   if (backdropIn) classes.push('has-backdrop')
   if (faded) classes.push('has-seen')
   if (typed) classes.push('has-label')
@@ -485,17 +494,18 @@ function GalleryCard({
   return (
     <article
       className={classes.join(' ')}
-      ref={varsRef({
-        '--fg-ff': fontStack(font),
-        '--fg-fw-h': String(heading),
-        '--fg-fw-b': String(body),
-        ...(backdropIn ? backdropVars(backdrop) : { '--fg-bgimg': 'none', '--fg-bgimg-m': 'none' }),
-      })}
+      ref={(el) => {
+        cardRef.current = el
+        varsRef({ '--fg-ff': fontStack(font), '--fg-fw-h': String(heading), '--fg-fw-b': String(body) })(el)
+      }}
       onMouseEnter={tiles ? undefined : () => bands.enter(font.family)}
       onMouseLeave={tiles ? undefined : bands.leave}
       onFocus={tiles ? undefined : (e) => { if (e.target.matches?.(':focus-visible')) bands.focus(font.family) }}
       onBlur={tiles ? undefined : (e) => { if (!e.currentTarget.contains(e.relatedTarget)) bands.blur() }}
     >
+      {printed && backdropIn && (
+        <PrintPicture url={backdrop} className="fg-card-print" nameSelector=".fg-card-name" redraw={`${ready}|${typed}|${nameSize}`} />
+      )}
       <button
         type="button"
         className="fg-card-open"
@@ -978,28 +988,6 @@ export default function FontGallery({ onCopy, toast }) {
     loadFont(switchBody.family, [switchBody.weight])
   }, [switchHeading.family, switchHeading.weight, switchBody.family, switchBody.weight])
 
-  // Once the page is idle the rest of the ground's strips come in one at a
-  // time, the first band's kind first, so a hover never meets a blank band and
-  // a phone on a slow link never has several in flight. Switching ground
-  // restarts it with the other set.
-  const firstCategory = paged[0]?.category
-  useEffect(() => {
-    if (!ready) return undefined
-    const dark = ground === 'light' ? 'light' : 'dark'
-    const urls = [...new Set([
-      ...(firstCategory ? backdropUrls(dark, backdropKind(firstCategory)) : []),
-      ...backdropUrls(dark),
-    ])]
-    let stopped = false
-    const start = () => { loadBackdropsInTurn(urls, () => stopped) }
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(start)
-      return () => { stopped = true; window.cancelIdleCallback(id) }
-    }
-    const id = setTimeout(start, 1200)
-    return () => { stopped = true; clearTimeout(id) }
-  }, [ready, ground, firstCategory])
-
   const [largeText, setLargeText] = useState(false)
   // Above-normal text on a phone: rows, bars and dialogs grow and wrap (`fg-page--large`).
   const large = largeText && mode === 'phone'
@@ -1436,7 +1424,6 @@ export default function FontGallery({ onCopy, toast }) {
                   large={large}
                   phone={mode === 'phone'}
                   open={openBand.openFamily === font.family}
-                  ground={ground}
                   bands={bandHandlers}
                   onCopy={onCopy}
                   onToTray={font.family === toTrayFrom ? toTray : undefined}
@@ -1565,7 +1552,7 @@ export default function FontGallery({ onCopy, toast }) {
           previewText={previewText}
           categoryLabel={sentence(catWord(selected.category))}
           layout={mode}
-          backdrop={mode === 'phone' ? backdropFor(selected.family, selected.category, ground) : null}
+          backdrop={mode === 'phone' ? backdropFor(selected.family) : null}
           onClose={() => setSelected(null)}
           onCopy={onCopy}
           onCompare={compareFromDetail}

@@ -1,0 +1,58 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { BACKDROP_SMALL, backdropFocus, backdropReady, loadBackdrop } from '../utils/galleryBackdrop'
+import { dotSize, drawPrint } from '../utils/printPicture'
+
+// True once the picture at `url` is in. It is only asked for while `wanted`.
+export function usePictureReady(url, wanted = true) {
+  const [seen, setSeen] = useState(null)
+  useEffect(() => {
+    // Asked even when the picture is already in: it can arrive between this band's render
+    // and this effect, and skipping then would leave the band without it.
+    if (!wanted || !url) return undefined
+    let live = true
+    loadBackdrop(url).then(ok => { if (live && ok) setSeen(url) })
+    return () => { live = false }
+  }, [url, wanted])
+  return !!url && (seen === url || !!backdropReady(url))
+}
+
+// A loaded picture, drawn as print dots to fill its box. It is decoration behind words:
+// `nameSelector` finds the name beside it, which it stays darker under. `redraw` is any
+// value that changes when that name's width does.
+export default function PrintPicture({ url, className, nameSelector, redraw, covered = false }) {
+  const box = useRef(null)
+  const canvas = useRef(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    const img = backdropReady(url)
+    if (!el || !img) return undefined
+    let last = ''
+    const draw = () => {
+      const { width, height } = el.getBoundingClientRect()
+      const ratio = window.devicePixelRatio
+      const name = nameSelector && el.parentElement?.querySelector(nameSelector)
+      let nameEnd = 0.5
+      if (name && width) {
+        const words = document.createRange()
+        words.selectNodeContents(name)
+        nameEnd = (words.getBoundingClientRect().right - el.getBoundingClientRect().left) / width
+      }
+      const now = [width, height, ratio, nameEnd.toFixed(3)].join()
+      if (now === last) return
+      last = now
+      const phone = window.matchMedia(BACKDROP_SMALL).matches
+      // A browser that will not draw or read a canvas shows the dark ground behind it.
+      try {
+        drawPrint(canvas.current, img, {
+          width, height, phone, nameEnd, dot: dotSize(phone, ratio), focus: phone ? backdropFocus(url) : 0.5, covered,
+        })
+      } catch { /* decoration only: the words stay readable without it */ }
+    }
+    draw()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(draw)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [url, nameSelector, redraw, covered])
+  return <span className={className} ref={box} aria-hidden="true"><canvas ref={canvas} /></span>
+}

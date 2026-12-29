@@ -577,9 +577,8 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
 }
 .fg-page .fg-card-skeleton--sample { width: min(48%, 520px); height: calc(var(--fg-name, 96px) * .7); }
 
-/* The meta line sits straight on the strip, with no ground of its own. The strips
-   are real colours, so an open dark band writes it in the full ink: 5:1 or better
-   on every one (see `.is-open.has-backdrop`). */
+/* The meta line sits straight on the picture, with no ground of its own. The picture is
+   drawn darker under it, so white reads at 5:1 or better on every one. */
 .fg-page .fg-card-meta {
   position: absolute;
   left: var(--fg-padl);
@@ -1103,38 +1102,33 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
 
 /* ── The open band ────────────────────────────────────────────────────────────
    The open band (pointer at rest, keyboard focus, a tap, or the first band when
-   none) swaps its flat fill for its family's strip. The strip is a decorative
-   layer under the text: it fades in over 320ms the first time and holds, and
-   fades out over 200ms when the band closes. A band that has shown it once
-   swaps with no fade. Only opacity moves, and no box changes size. */
+   none) swaps its flat fill for its family's picture, drawn as print dots on a canvas
+   under the text. It fades in over 320ms the first time and holds, and fades out over
+   200ms when the band closes. A band that has shown it once swaps with no fade. Only
+   opacity moves, and no box changes size. The pictures are the same on both grounds,
+   and the type on them is white on both. */
 .fg-page { --fg-wake: #191919; --fg-sel: #272727; }
 [data-theme="light"] .fg-page { --fg-wake: #E3E2DE; --fg-sel: #D9D8D5; }
-/* The meta line sits on the open band's paper strip, whose darkest patches take
-   the plain secondary ink to 4.0 at worst; a darker mix keeps 4.5 on every light strip. */
-[data-theme="light"] .fg-page .fg-card { --fg-ink-2: color-mix(in srgb, var(--tl-ink) 30%, var(--tl-soft)); }
-.fg-page .fg-card::before {
-  content: "";
+.fg-page .fg-card-print {
   position: absolute;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   pointer-events: none;
-  background: var(--fg-bgimg, none) center / cover no-repeat;
   opacity: 0;
   transition: opacity 200ms cubic-bezier(.4, 0, 1, 1);
 }
-/* A phone paints the small file. Both custom properties hold an image-set that
-   takes the AVIF and falls back to the WebP. */
-@media (max-width: 767px) { .fg-page .fg-card::before { background-image: var(--fg-bgimg-m, none); } }
+.fg-page .fg-card-print canvas { position: absolute; top: 0; left: 0; max-width: none; image-rendering: pixelated; }
 .fg-page .fg-card.is-open { --fg-ground: var(--fg-wake); }
 /* A colour family has no picture: its letters need the plainest ground there is,
    picked or not. The tick says it is picked. */
 .fg-page .fg-card.fg-card--own-colours.is-open { --fg-ground: #0c0c0e; }
 [data-theme="light"] .fg-page .fg-card.fg-card--own-colours.is-open { --fg-ground: #fff; }
-[data-theme="dark"] .fg-page .fg-card.is-open.has-backdrop { --fg-ink-2: var(--fg-ink); }
 .fg-page .fg-card--comparing, .fg-page .fg-card--comparing.is-open { --fg-ground: var(--fg-sel); }
-.fg-page .fg-card.is-open.has-backdrop::before { opacity: 1; transition: opacity 320ms var(--fg-ease); }
-.fg-page .fg-card.is-open.has-seen::before { transition: none; }
-.fg-page .fg-grid--tiles .fg-card::before { display: none; }
+.fg-page .fg-card.is-open.has-backdrop { --fg-ground: #1b151a; --fg-ink: #fff; --fg-ink-2: #fff; --focus-ink: #fff; }
+.fg-page .fg-card.is-open.has-backdrop :is(.fg-card-copy, .fg-card-compare, .fg-card-totray):focus-visible { outline-color: #fff; }
+.fg-page .fg-card.is-open.has-backdrop .fg-card-print { opacity: 1; animation: fg-fade 320ms var(--fg-ease); }
+.fg-page .fg-card.is-open.has-seen .fg-card-print { transition: none; animation: none; }
 
 /* Copy CSS sits under the pick button, on the same right edge. */
 .fg-page .fg-card-copy {
@@ -1175,16 +1169,16 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
 .fg-page .fg-card:not(.is-open) .fg-card-copy:focus-visible { background: color-mix(in srgb, var(--fg-ink) 14%, transparent); }
 /* On the open band both sit on a picture, so each brings its own ground and edge. */
 .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare) {
-  background: rgba(18, 18, 20, .72);
+  background: rgba(20, 12, 14, .78);
   box-shadow: inset 0 0 0 1px rgba(239, 238, 234, .22);
 }
-[data-theme="light"] .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare) {
+[data-theme="light"] .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open:not(.has-backdrop) :is(.fg-card-copy, .fg-card-compare) {
   background: rgba(255, 255, 255, .86);
   box-shadow: inset 0 0 0 1px rgba(26, 26, 26, .14);
 }
 @media (hover: hover) and (pointer: fine) {
   .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare):hover { background: #121214; }
-  [data-theme="light"] .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare):hover { background: #fff; }
+  [data-theme="light"] .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open:not(.has-backdrop) :is(.fg-card-copy, .fg-card-compare):hover { background: #fff; }
 }
 
 /* Typed preview text: the family name drops to a small label above the words,
