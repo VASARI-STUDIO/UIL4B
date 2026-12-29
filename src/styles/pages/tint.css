@@ -101,6 +101,7 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 @media (max-width: 359px) { .tn-nudge { column-gap: 6px; } .tn .tn-nudge .tn-nudge-b { padding: 0 9px; } }
 
 /* Beside Curve: that the line can be dragged, or was. */
+.tn-drag { display: none; }
 .tn-note { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--t1); }
 .tn-note .tn-rst { margin-left: 0; color: var(--v3-ink); }
 .tn-pro { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--v3-ink) 9%, transparent); color: var(--v3-ink); font-size: 12px; line-height: 18px; font-weight: 500; }
@@ -272,9 +273,10 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="desk"] .tn-scale:has(.tn-say) .tn-c:not(.tn-yours) .tn-crs { margin-bottom: 68px; }
 /* Narrow columns lose the ticks together, then the figures shrink. The widths are
    a normal column's inside of 84 and 64, worked back to the whole scale. */
-@container tn-fit (max-width: 1090px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
-@container tn-fit (max-width: 1306px) { .tn-scale[data-steps="11"] .tn-use svg { display: none; } .tn-scale[data-steps="11"] .tn-use strong { font-size: 18px; } }
-@container tn-fit (max-width: 1522px) { .tn-scale[data-steps="13"] .tn-use svg { display: none; } .tn-scale[data-steps="13"] .tn-use strong { font-size: 18px; } }
+/* These, and the narrow columns below, leave about 4px over: before Switzer arrives, Linux draws the words wider. */
+@container tn-fit (max-width: 1160px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
+@container tn-fit (max-width: 1390px) { .tn-scale[data-steps="11"] .tn-use svg { display: none; } .tn-scale[data-steps="11"] .tn-use strong { font-size: 18px; } }
+@container tn-fit (max-width: 1620px) { .tn-scale[data-steps="13"] .tn-use svg { display: none; } .tn-scale[data-steps="13"] .tn-use strong { font-size: 18px; } }
 @container (max-width: 64px) {
   .tn-c .tn-crs { margin: 0 -6px; }
   .tn-c .tn-use { font-size: 14px; column-gap: 4px; }
@@ -288,10 +290,43 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn-c .tn-hex svg { width: 12px; height: 12px; }
 }
 
+/* In narrow columns the contrast words shrink to fit, and in the narrowest columns they stack.
+   Every column keeps the same foot height, so the lines still join. */
+@container (max-width: 56px) {
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lvw { font-size: 12px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-crs { margin-inline: -10px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { font-size: 12px; column-gap: 3px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use strong { font-size: 15px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { font-size: 12px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-here { left: 3px; white-space: normal; line-height: 14px; }
+}
+@container (max-width: 41px) {
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { grid-template-columns: 1fr; line-height: 16px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use strong { line-height: 16px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-word { display: none; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { height: 32px; font-size: 11.5px; line-height: 16px; letter-spacing: -.03em; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lvw { font-size: 11.5px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-hexrow { margin-inline: -9px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-hex { font-size: 11.5px; letter-spacing: -.03em; }
+}
+
 /* Your code sits in a box, so it reads as the field to type in. */
 .tn:not([data-layout="phone"]) .tn-entry { box-sizing: border-box; padding-left: 12px; border: 1.5px solid currentColor; border-radius: 12px; }
 .tn[data-layout="desk"] .tn-ib { height: 36px; }
+/* Beside the open picker, which has its own Copy, a narrow column keeps the code whole and drops the second button. */
+@media (pointer: fine) {
+  @container (max-width: 152px) {
+    .tn[data-layout="desk"][data-picking] .tn-entry { padding-left: 6px; }
+    .tn[data-layout="desk"][data-picking] .tn-entry .tn-ib[aria-label^="Copy"] { display: none; }
+  }
+  @container (max-width: 108px) {
+    .tn.tn[data-layout="desk"][data-picking] .tn-scale[data-steps] .tn-entry { padding-left: 4px; }
+    .tn.tn[data-layout="desk"][data-picking] .tn-scale[data-steps] .tn-entry input { font-size: 14px; }
+    .tn.tn[data-layout="desk"][data-picking] .tn-scale[data-steps] .tn-entry .tn-ib { width: 24px; }
+  }
+}
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-ib { width: 30px; }
+@container (max-width: 152px) { .tn[data-layout="desk"]:not([data-picking]) .tn-scale[data-steps="13"] .tn-entry { padding-left: 6px; } .tn[data-layout="desk"]:not([data-picking]) .tn-scale[data-steps="13"] .tn-ib { width: 28px; } }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-entry input { font-size: clamp(16px, calc((100cqw - 84px) / 4.3), 32px); }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-yours .tn-hexrow { position: relative; top: -1px; }
 .tn:not([data-layout="phone"]) .tf-bar > :last-child { margin-left: 12px; }
@@ -314,7 +349,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"] .tn-entry { height: 42px; margin: 0 -1px 0 1px; }
 .tn[data-layout="tab"] .tn-entry:has(input:focus-visible) { margin-inline: -5px -7px; padding-inline: 6px; outline-offset: -2px; }
 .tn[data-layout="tab"]:not([data-many]):not([data-picking]) .tn-entry .tn-ib { width: 32px; height: 36px; }
-.tn[data-layout="tab"][data-many] .tn-hexrow { width: 190px; }
+.tn[data-layout="tab"][data-many] .tn-hexrow { width: 194px; }
 .tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px; }
 .tn[data-layout="tab"][data-many] :is(.tn-entry .tn-ib, .tn-entry .tf-more) { width: 32px; height: 32px; padding: 0; color: inherit; }
 .tn[data-layout="tab"] .tn-graph { order: 2; flex: 1; align-self: stretch; display: flex; align-items: center; gap: 10px; margin-left: 12px; }
@@ -412,6 +447,35 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="tab"]:not(.tn-large) .tn-entry input { height: 34px; }
 }
 .tn[data-layout="tab"] .tn-cv { width: 16px; }
+/* A phone on its side: each control sits beside its name, and the steps get the room. */
+@media (max-height: 30em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock { gap: 0 16px; min-height: 0; padding-block: 2px 4px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-g { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-sl { gap: 20px; height: 40px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl, .tn-top) { flex: none; align-items: center; margin: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-top > span { min-width: 5ch; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-trk { flex: 1; min-width: 0; margin: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs { padding: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 8px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-note { gap: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-rst { min-height: 44px; padding-inline: 5px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl > small, .tn-note > span, .tn-cv) { display: none; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-g.tn-drag { gap: 4px; height: 40px; white-space: nowrap; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-drag) .tn-sl { flex-basis: 30%; }
+}
+/* On the narrowest, Undo and Reset take the place of the word Curve, so the row stays one row. */
+@media (max-height: 30em) and (max-width: 56em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock { column-gap: 8px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 6px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-gl:has(.tn-rst) > span:first-child { display: none; }
+}
+/* With Undo and Reset in the row, the gaps close up a little, so a wider font still fits. */
+@media (max-height: 30em) and (max-width: 51em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-gl .tn-rst) { column-gap: 4px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-gl .tn-rst) .tn-g:not(.tn-sl) { gap: 5px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-gl .tn-rst) .tn-tabs { gap: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-gl .tn-rst { min-width: 44px; padding-inline: 2px; }
+}
 
 /* A finger on a tablet gets 44 by 44; a mouse keeps the drawn sizes. Width comes from the lightness bar, height from the row. */
 @media (pointer: coarse) and (min-width: 48em) {
@@ -419,7 +483,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn.tn:not([data-layout="phone"]) .menu-select-trigger.tn-pickstep { min-height: 44px; margin-block: -9px; }
   /* The site sets every field to 16px for a finger; these are already larger, so nothing zooms. */
   .tn.tn:not([data-layout="phone"]) .tn-entry input { height: 44px !important; font-size: 22px !important; }
-  .tn.tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px !important; }
+  .tn.tn[data-layout="tab"][data-many] .tn-entry input { font-size: 19px !important; }
   .tn.tn[data-layout="tab"][data-picking] .tn-entry input { font-size: 17px !important; }
   .tn.tn[data-layout="desk"] .tn-entry input { font-size: clamp(17px, calc(100cqw / 5.2), 32px) !important; }
   .tn.tn:not([data-layout="phone"]) .tn-tabs button { min-width: 44px; height: 44px; }

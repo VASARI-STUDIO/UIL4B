@@ -183,7 +183,7 @@ test.describe('settings, keys', () => {
     const section = await openAccount(page)
     await section.getByRole('button', { name: 'Delete account' }).click()
     const password = section.locator('#del-confirm-pw')
-    await expect(password).toBeFocused()
+    await expect(section.locator('#del-ack')).toBeFocused()
     await password.fill('not-my-password')
     await password.press('Escape')
     await expect(section.locator('.danger-confirm'), 'Escape left the panel open').toHaveCount(0)

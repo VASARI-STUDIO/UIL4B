@@ -54,7 +54,7 @@
 // here types a price, a cap or a route.
 import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
+import { accountReady, chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
@@ -502,6 +502,7 @@ test.describe('flow 3 — a generated starter touches nothing until asked, on th
       }))
       await signIn(page, { plan: 'free', projects: 0 })
       await go(page, '/create/auto-builder')
+      await accountReady(page)
 
       const readFonts = () => page.evaluate(() => {
         try {
@@ -642,13 +643,15 @@ test.describe('flow 5 — settings: name, theme and the delete confirmation', ()
 
       const list = page.locator('.danger-confirm-list')
       await expect(list).toBeVisible()
-      expect(await focused(page), 'focus must move into the confirmation, not fall to <body>').toMatch(/^input#del-confirm-pw/)
+      expect(await focused(page), 'focus must move into the confirmation, not fall to <body>').toMatch(/^input#del-ack/)
       const go_ = page.getByRole('button', { name: /Permanently delete/i })
       await expect(go_, 'no password, no delete').toBeDisabled()
+      await page.keyboard.press('Space')
+      await expect(page.getByLabel(/I understand/)).toBeChecked()
+      // The box alone is not enough: the password is the second step.
+      await expect(go_, 'the box without a password').toBeDisabled()
+      await page.keyboard.press('Tab')
       await page.keyboard.type('hunter22')
-      // The password alone is not enough: the "I understand" box is the second step.
-      await expect(go_, 'a password without the box').toBeDisabled()
-      await page.getByLabel(/I understand/).check()
       await expect(go_).toBeEnabled()
       // The way back is as plain as the way through.
       await page.getByRole('button', { name: 'Cancel', exact: true }).click()

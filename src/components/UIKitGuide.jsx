@@ -459,6 +459,7 @@ export default function UIKitGuide({ step, linked = false }) {
   const commitStep = useCallback(() => {
     setAccepted(acceptStep(step))
     const live = exportActions?.path === '/create/palette' ? exportActions.design?.palette : null
+    if (exportActions?.shownOnly?.()) return
     if (step === 'color' && Array.isArray(live?.colors) && live.colors.length > 1) updateDesign({ palette: live })
   }, [exportActions, step, updateDesign])
   const goNext = useCallback(() => {

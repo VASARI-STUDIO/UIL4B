@@ -129,9 +129,11 @@ export function fontFacts(font) {
   if (weights.length) {
     const low = weights[0]
     const high = weights[weights.length - 1]
+    // A weight with no name is its number, once.
+    const named = (w) => [weightName(w), w].filter(Boolean).join(' ')
     const range = weights.length === 1
-      ? `${weightName(low) || low} ${low}`
-      : `${weightName(low) || low} ${low} to ${weightName(high) || high} ${high}`
+      ? named(low)
+      : `${named(low)} to ${named(high)}`
     rows.push({ k: 'Weights', v: `${weights.length} — ${range}` })
   }
 

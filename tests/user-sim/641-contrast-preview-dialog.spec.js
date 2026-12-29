@@ -244,9 +244,9 @@ for (const [width, height, wider] of [[390, 664], [390, 600], [768, 1024], [1440
         }
         return out
       })
-      if (await cut() === null) continue
-      held++
-      await expect.poll(cut, `${scene}: lines the page ends through`).toEqual([])
+      // A scene that fits has no such edge, and a scene that has just landed may lose its edge as it settles.
+      await expect.poll(async () => (await cut()) ?? [], `${scene}: lines the page ends through`).toEqual([])
+      if (await cut() !== null) held++
     }
     expect(held, 'scenes that run past the first view').toBeGreaterThan(2)
     await ctx.close()
@@ -267,6 +267,44 @@ for (const width of [393, 412, 430, 440]) {
       if (scene !== 'Alert') continue
       await expect.poll(() => page.evaluate(() => document.querySelector('.ctd .al-alert').getBoundingClientRect().bottom <= document.querySelector('.ctd .tp-more').getBoundingClientRect().top)).toBe(true)
       await expect.poll(() => page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ctd-card')).getPropertyValue('--ctd-cover')))).toBeLessThan(180)
+    }
+    await ctx.close()
+  })
+}
+
+for (const height of [600, 664, 740, 844]) {
+  test(`P15 with text at 200% the first view shows the headline, no line cut, at 390x${height}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height }, isMobile: true, hasTouch: true })
+    const page = await ctx.newPage()
+    await go(page, `/create/contrast${PASS}`)
+    await expect(page.locator('.cc-stage')).toBeVisible()
+    await page.evaluate(() => document.documentElement.style.setProperty('text-size-adjust', '200%', 'important'))
+    await openDialog(page)
+    for (const scene of SCENES) {
+      await dialog(page).locator('.ps-pick').click()
+      await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
+      await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
+      // The headline's first line shows unless it starts too low to fit, and the band never slices a line in half.
+      await expect.poll(() => page.evaluate(() => {
+        const head = document.querySelector('.ctd .tp-viewport :is(h1,h2)')
+        const band = document.querySelector('.ctd .tp-more-band')
+        if (!head || !band?.getClientRects().length) return 'seen'
+        const words = document.createRange()
+        words.selectNodeContents(head)
+        // From the top of an h to the tail of a g, as this face draws them.
+        const ctx = document.createElement('canvas').getContext('2d')
+        const { fontStyle, fontWeight, fontFamily } = getComputedStyle(head)
+        ctx.font = `${fontStyle} ${fontWeight} 100px ${fontFamily}`
+        const m = ctx.measureText('dhlgpy')
+        const box = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent
+        const lines = [...words.getClientRects()].filter((r) => r.height).map((r) => [
+          r.top + (r.height * (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent)) / box,
+          r.bottom - (r.height * (m.fontBoundingBoxDescent - m.actualBoundingBoxDescent)) / box])
+        const end = band.getBoundingClientRect().top
+        if (lines.some(([top, bottom]) => top < end - 1 && bottom > end + 1.5)) return 'cut'
+        const cue = document.querySelector('.ctd .tp-more').getBoundingClientRect()
+        return lines[0][1] > cue.top - 8 || lines[0][1] <= end + 1 ? 'seen' : 'covered'
+      }), scene).toBe('seen')
     }
     await ctx.close()
   })

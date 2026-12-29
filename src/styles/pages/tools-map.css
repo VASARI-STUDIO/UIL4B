@@ -4,7 +4,8 @@
 .tm { padding: clamp(32px, 4vw, 56px) 0 var(--mk-sec-last, 56px); }
 .tm-head { max-width: 640px; }
 .tm-h1 { font-size: 36px; line-height: 1.1; font-weight: 600; letter-spacing: -.03em; text-wrap: balance; }
-.tm-lead { margin-top: 12px; max-width: 52ch; font-size: 16px; line-height: 26px; color: var(--sp-dim); text-wrap: balance; }
+/* The page's own gaps carry .mkt because `.mkt p` and `.mkt h2` in v3-marketing.css set margin 0 and outrank one class. */
+.mkt .tm-lead { margin-top: 12px; max-width: 52ch; font-size: 16px; line-height: 26px; color: var(--sp-dim); text-wrap: balance; }
 
 /* Find a tool: a 44px field, then the category chips in one row that never wraps. */
 .tm-find { display: grid; gap: 16px; margin-top: 32px; }
@@ -41,7 +42,7 @@
 .tm-body { margin-top: 40px; }
 .tm-group { margin-bottom: var(--s-6, 32px); }
 .tm-group:last-child { margin-bottom: 0; }
-.tm-gl { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .02em; color: var(--sp-dim); }
+.mkt .tm-gl { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .02em; color: var(--sp-dim); }
 .tm-dot { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--hue); }
 .tm-rows { margin: 0; padding: 0; list-style: none; }
 .tm-row, .tm-kit-row {
@@ -62,7 +63,7 @@
 
 .tm-empty { margin-top: 40px; display: grid; justify-items: start; gap: 16px; }
 .tm-empty p { font-size: 18px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
-.tm-foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--sp-line); font-size: 14px; line-height: 20px; }
+.mkt .tm-foot { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--sp-line); font-size: 14px; line-height: 20px; }
 .mkt .tm-foot a, .mkt .tm-foot a:visited { display: inline-flex; align-items: center; min-height: 44px; color: var(--sp-dim); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .mkt .tm-foot a:hover { color: var(--sp-ink); } }
 
@@ -89,7 +90,7 @@
   .tm-frame { grid-template-columns: minmax(0, 1fr); padding: var(--s-5, 24px); }
   .tm-plate { min-width: 0; width: 100%; max-width: 320px; height: auto; max-height: 100%; aspect-ratio: 4 / 3; }
 }
-.tm-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 12px 4px 0; }
+.mkt .tm-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 12px 4px 0; }
 .tm-cap b { font-size: 15px; line-height: 20px; font-weight: 600; }
 .tm-route { font-family: var(--mono); font-size: 12px; line-height: 16px; color: var(--sp-dim); }
 

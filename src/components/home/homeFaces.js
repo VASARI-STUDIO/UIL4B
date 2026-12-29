@@ -5,12 +5,21 @@
 // visitor picks them (src/utils/googleFonts.js), which is the visitor asking.
 export const HOME_FACES_URL = '/fonts/home-faces.css'
 
-/** Adds the stylesheet once. Each face downloads only when text uses it. */
+let sheet = null
+
+/** Adds the stylesheet once, whoever asks: a second copy makes the browser lay the whole page out again.
+ *  Resolves true once its rules are in, false if it never arrives. Each face downloads only when text uses it. */
 export function loadHomeFaces() {
-  if (typeof document === 'undefined' || document.querySelector('link[data-home-faces]')) return
-  const link = document.createElement('link')
-  link.rel = 'stylesheet'
-  link.href = HOME_FACES_URL
-  link.dataset.homeFaces = ''
-  document.head.appendChild(link)
+  if (typeof document === 'undefined') return Promise.resolve(false)
+  sheet ??= new Promise((resolve) => {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = HOME_FACES_URL
+    link.dataset.homeFaces = ''
+    link.onload = () => resolve(true)
+    // The next one to ask tries again.
+    link.onerror = () => { sheet = null; link.remove(); resolve(false) }
+    document.head.appendChild(link)
+  })
+  return sheet
 }

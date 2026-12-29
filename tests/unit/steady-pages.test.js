@@ -78,7 +78,7 @@ test('a piece preloads its page file and picture; only the font tools preload th
 test('the phone screens are WebP, and the old JPEGs are still served', () => {
   const src = read('src/pages/SpectrumMobile.jsx')
   assert.doesNotMatch(src, /mobile-screens\/[a-z-]+\.jpg/)
-  for (const name of ['palette-dark', 'palette-light', 'icons-dark', 'icons-light', 'projects-dark']) {
+  for (const name of ['palette-dark', 'palette-light', 'icons-dark', 'icons-light', 'projects-dark', 'projects-light']) {
     for (const ext of ['webp', 'jpg']) assert.ok(existsSync(new URL(`../../public/mobile-screens/${name}.${ext}`, import.meta.url)), `${name}.${ext}`)
   }
 })

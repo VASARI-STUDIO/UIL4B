@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from 'react'
 const PLACE = { error: '.sc-order-error', warning: '.sc-stock', success: '.sc-shipment', info: '.sc-deliveries' }
 const NOTICE = 560
 const EDGE = 40
+const TOP = 8
 const MOST = 2.15
 
 export const stillMotion = () => {
@@ -38,19 +39,23 @@ export default function useCloseUp(role) {
     }
     const aim = () => {
       if (!role) return { s: 1, x: 0, y: 0, w: full(), role }
-      const w = role === 'info' ? Math.min(NOTICE, Math.max(280, full() * .7)) : full()
+      const w = role === 'info' && !document.documentElement.hasAttribute('data-large-text') ? Math.min(NOTICE, Math.max(280, full() * .7)) : full()
       const kept = at.current
       draw({ s: 1, x: 0, y: 0, w, role })
       const o = el.getBoundingClientRect()
-      const r = el.querySelector(PLACE[role]).getBoundingClientRect()
+      const message = el.querySelector(PLACE[role])
+      const r = message.getBoundingClientRect()
+      const title = message.querySelector('.sc-message-copy b').getBoundingClientRect().bottom - o.top
       const box = { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }
       const long = el.scrollHeight
       draw(kept)
       const W = frameEl.clientWidth
       const H = frameEl.clientHeight
       const s = within(1, Math.min((W - EDGE * 2) / box.w, (H - EDGE * 2) / box.h), MOST)
+      // A message taller than the view starts at its top, or as much lower as it takes to show the title, which wears the colour.
+      const y = Math.min(Math.max(TOP, (H - box.h * s) / 2) - box.y * s, H - TOP - title * s)
       // Never past the edge of the shop, so no empty ground shows beside it.
-      return { s, w, role, x: within(Math.min(0, W - o.width * s), W / 2 - (box.x + box.w / 2) * s, 0), y: within(Math.min(0, H - long * s), H / 2 - (box.y + box.h / 2) * s, 0) }
+      return { s, w, role, x: within(Math.min(0, W - o.width * s), W / 2 - (box.x + box.w / 2) * s, 0), y: within(Math.min(0, H - long * s), y, 0) }
     }
     const from = { ...at.current, y: at.current.y - frameEl.scrollTop, w: at.current.w || full() }
     if (role) frameEl.dataset.close = ''
@@ -86,7 +91,8 @@ export default function useCloseUp(role) {
       frame = requestAnimationFrame(step)
     }
     const size = new ResizeObserver(() => { if (!frame) settle() })
-    size.observe(frameEl)
+    // The shop's own parts too: the table settles a frame after it is first drawn, which moves the messages beside it.
+    for (const part of [frameEl, ...el.children]) size.observe(part)
     return () => { size.disconnect(); cancelAnimationFrame(frame) }
   }, [role])
   return [view, page]

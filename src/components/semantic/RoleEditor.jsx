@@ -34,7 +34,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   const take = (hex) => {
     const after = api.applyHex(role, hex)
     if (!after) return 'This colour is too close to grey.'
-    setSaid({ at: after })
+    setSaid({ at: after, changed: after.toLowerCase() !== hex.toLowerCase() })
     return null
   }
   const type = (raw) => {
@@ -67,9 +67,16 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
   // Red sits either side of 0, so the slider runs below it; the name is read from the usual 0 to 359.
   const degrees = ((Math.round(hue) % 360) + 360) % 360
   const hueName = HUES.find(([limit]) => degrees < limit)[1]
-  const customNote = api.isCustom(role)
+  const customNote = shown?.changed
+    ? `Only the hue is kept. We used ${baseHex}.`
+    : api.isCustom(role)
     ? `Stays between ${RANGES[role]}. We used ${baseHex}.`
-    : 'We keep the hue and set the shade.'
+    : 'Only the hue is kept. We set the shade.'
+  const note = problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote
+  // Where the note's place is narrow, or the text is enlarged on a phone held sideways, this is drawn instead.
+  const short = note.startsWith('Not a') ? `Not a colour. Try ${baseHex}.`
+    : note.startsWith('This') ? `Too close to grey. Showing ${baseHex}.`
+    : note.startsWith('Stays') ? `Stays in its range. We used ${baseHex}.` : undefined
   // On a wide strip the hue bar sits between the code and Done, so it is reached between them too.
   const hueRow = <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}
       style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
@@ -82,7 +89,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
           onChange={(e) => type(e.target.value)} onBlur={leave}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); leave() } }} />
         <ColourPicker className="sc-role-picker" hueOnly value={baseHex} label={`${meta.label} colour`} swatches={swatches} swatchNames={swatchNames}
-          result={<><span className="sc-picker-note">We keep the hue and set the shade.</span>{result}</>}
+          result={<><span className="sc-picker-note">Only the hue is kept. We set the shade.</span>{result}</>}
           onChange={(hex) => { setDraft(null); const wrong = take(hex); if (wrong) setSaid({ at: baseHex, problem: wrong }) }}><span className="sc-role-pencil" style={{ background: baseHex, color: textColorForBg(baseHex) }}><ToolIcon name="pencil-simple" size={16} /></span></ColourPicker>
       </div>
       {wide && hueRow}
@@ -92,6 +99,6 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
     {!wide && hueRow}
     {/* Seen while the picker is open, in the room the hue bar leaves. */}
     <p className="sc-editor-summary">{summary}</p>
-    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote}</p>
+    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} data-short={short} role="status"><span>{note}</span></p>
   </div>
 }
