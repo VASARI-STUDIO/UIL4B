@@ -689,6 +689,8 @@ export async function openTryTool(page, i) {
   const tool = page.locator(`#ht-s-${i}`)
   await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
   await expect(tool).toBeFocused()
+  // In a narrow or short window the tools are a plain list: focus comes at once and the page glides there after.
+  await expect(tool).toBeInViewport()
   await expect(tool).toHaveCSS('transform', 'none')
   return tool
 }
