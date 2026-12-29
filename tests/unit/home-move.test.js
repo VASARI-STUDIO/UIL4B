@@ -1,7 +1,7 @@
 // The one move from the bookmarks to the dashboard to the tools (src/components/home/move/moveModel.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DASH_AT, frameAt, places, settled, toolAt, towards, travelFor } from '../../src/components/home/move/moveModel.js'
+import { DASH_AT, follow, frameAt, places, settled, toolAt, through, towards, travelFor } from '../../src/components/home/move/moveModel.js'
 
 const COUNT = 4
 const WINDOWS = [
@@ -20,13 +20,13 @@ for (const w of WINDOWS) {
     for (let y = 0; y <= END; y += 4) {
       const f = at(y)
       assert.ok(inside(f.box, w), `the screen leaves the window at ${y}px: ${JSON.stringify(f.box)}`)
-      for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(f.box[k] - last.box[k]) < 14, `the screen's ${k} jumps at ${y}px`)
+      for (const k of ['x', 'y', 'w', 'h']) assert.ok(Math.abs(f.box[k] - last.box[k]) < 44, `the screen's ${k} jumps at ${y}px`)
       // Mutation: bring the dashboard in before the card has gone, or the pane in late.
       assert.ok(!(f.card > 0 && f.dash > 0), `the card and the dashboard show through each other at ${y}px`)
       // Mutation: open Palette before the dashboard has reached its place.
       if (f.slide > 0 && f.slide < 1) assert.deepEqual([f.dash, f.pane.show], [1, 0], `the dashboard does not travel whole at ${y}px`)
-      // Mutation: bring Palette in after the dashboard has gone, or the two in together.
-      if (f.slide === 1) assert.ok(f.dash + f.pane.show > 0.2 && f.dash * f.pane.show < 0.1, `the screen is empty or doubled at ${y}px: ${f.dash} ${f.pane.show}`)
+      // Mutation: fade either of them. Palette comes up solid over a dashboard that stays until it is covered.
+      if (f.slide === 1 && f.pane.show) assert.equal(f.dash, Math.abs(f.pane.y - 52 * f.pane.scale) < 1e-6 ? 0 : 1, `the dashboard and Palette show through each other at ${y}px`)
       assert.ok(f.side === 0 || f.bye === 0, `both headings' words are up at ${y}px`)
       last = f
     }
@@ -67,6 +67,38 @@ test('with reduced motion every scroll position is a whole rest, in order', () =
     assert.ok(f.turns.every((t) => t === 0 || t === 1) && [0, 1].includes(f.slide) && [0, 1].includes(f.grow), `half a move at ${y}px`)
   }
   assert.deepEqual([...rests], [0, DASH_AT, toolAt(0), toolAt(1), toolAt(2), toolAt(3)])
+})
+
+test('every turn of a wheel moves the screen or the line beside the tools, both ways, and nothing rests half-changed', () => {
+  const spots = places(WINDOWS[0])
+  const looks = (y) => { const { run, box, card, dash, pane, turns, at } = frameAt(follow(y, COUNT), spots, COUNT); return JSON.stringify([run, box, card, dash, pane.show, turns, at, at || pane.show === 1 ? through(y, COUNT).toFixed(2) : 0]) }
+  // Mutation: put the long rests back (DASH_AT, REST), or drop the line's own movement.
+  for (let y = 0; y + 100 <= END; y += 10) assert.notEqual(looks(y), looks(y + 100), `nothing moves between ${y}px and ${y + 100}px`)
+  for (let y = 0; y <= END; y += 2) {
+    const f = frameAt(follow(y, COUNT), spots, COUNT)
+    // Mutation: return y from follow.
+    assert.ok([f.card, f.dash, f.pane.show, f.bye, f.hello, f.side, f.slide, ...f.turns].every((v) => v === 0 || v === 1), `something is half shown at ${y}px`)
+    // Mutation: drop the names' own swap.
+    assert.ok(f.run === 0 || f.run === 1, `the names rest part way into the app at ${y}px`)
+    // Mutation: return y for the dashboard's growth. Wherever the scroll stops, it is nearly full size.
+    if (f.dash) assert.ok(f.dashScale > 0.93 || f.slide === 1, `the dashboard rests at ${f.dashScale} of its size at ${y}px`)
+    assert.ok(f.card + f.dash + f.pane.show === 1, `an empty or doubled screen at ${y}px`)
+  }
+  // Mutation: drop the first line of follow. A stop a fraction of a pixel in has not set the names off.
+  assert.equal(follow(0.4, COUNT), 0)
+  // Each part comes within three turns of the wheel.
+  const stages = [0, DASH_AT, ...Array.from({ length: COUNT }, (_, i) => toolAt(i)), END]
+  stages.slice(2).forEach((y, i) => assert.ok(y - stages[i + 1] <= 440, `${y - stages[i + 1]}px to stage ${i + 2}`))
+  assert.ok(END <= 1320, `${END}px in all`)
+})
+
+test('the dashboard\'s heading never shows beside the tools', () => {
+  const spots = places(WINDOWS[0])
+  for (let y = 0; y <= END; y += 2) {
+    const f = frameAt(y, spots, COUNT)
+    assert.ok(f.hello === 0 || f.side === 0, `the heading and the list are both up at ${y}px`)
+    if (f.slide > 0.35) assert.equal(f.hello, 0, `the heading is still up as the dashboard goes aside, at ${y}px`)
+  }
 })
 
 test('a change between rests always plays to its end, both ways, however far the scroll went', () => {

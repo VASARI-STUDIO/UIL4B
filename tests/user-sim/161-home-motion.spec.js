@@ -165,7 +165,7 @@ const litName = (page, name) => page.getByRole('radio', { name: new RegExp(`^${n
 /** Scrolls on, which runs the names into the app. */
 const scrollOn = async (page) => {
   await page.evaluate(() => document.activeElement.blur())
-  await bookmarksAt(page, 0.9)
+  await bookmarksAt(page, 0.96)
 }
 const bookmarkStage = (page) => page.locator('#bookmarks .bm-stage')
 /** The title of the tool the app is showing. */
