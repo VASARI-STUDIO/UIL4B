@@ -13,7 +13,7 @@
 // Starter result header and the matching test fails; put the label text into
 // copyOne and the clipboard assertion fails.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 import { AI_GENERATED_LABEL } from '../../src/config/aiLabel.js'
 
 const ALT = 'A solid blue rectangle on a plain white page'
@@ -57,6 +57,7 @@ for (const width of [390, 1440]) {
       body: JSON.stringify({ altText: ALT }),
     }))
     await go(page, '/create/alt-text')
+    await accountReady(page)
 
     await page.locator('.alt-dropzone input[type="file"]')
       .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await pngBytes(page) })
@@ -101,6 +102,7 @@ for (const width of [390, 1440]) {
       }),
     }))
     await go(page, '/create/auto-builder')
+    await accountReady(page, { pro: true })
 
     await expect(page.getByTestId('brand-starter-result')).toHaveCount(0)
     await page.locator('#bs-brief').fill(BRIEF)
