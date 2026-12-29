@@ -311,6 +311,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
+  // The family whose weights are open in the sheet: 'heading', 'body' or neither.
+  const [weightsOpen, setWeightsOpen] = useState(null)
   const phone = useMedia('(max-width: 1023px)')
   useFitPanel('.tsc-page .tsc-config')
   // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
@@ -768,11 +770,12 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn' })
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn, .tl-dock .tsc-copy-primary' })
   // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
   useEffect(() => {
     const body = sheetRef.current?.querySelector('.tsc-sheet-body')
     if (!body) return
+    setWeightsOpen(null)
     body.scrollTop = 0
     body.dispatchEvent(new Event('scroll'))
   }, [sheetTab, sheetOpen, sheetRef])
@@ -1224,7 +1227,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   <div className="tsc-fams-grid">
                     <div className="tsc-fam">
                       {phone && headingFont ? (
-                        <FamilyRow idBase="tsc-hweight" label="Heading family" intent="heading" fonts={catalog} font={headingFont} weight={headingW} onPickFont={chooseHeading} onWeight={chooseHeadingWeight} />
+                        <FamilyRow idBase="tsc-hweight" label="Heading family" intent="heading" fonts={catalog} font={headingFont} weight={headingW} onPickFont={chooseHeading} onWeight={chooseHeadingWeight} open={weightsOpen === 'heading'} onOpen={on => setWeightsOpen(on ? 'heading' : null)} />
                       ) : (
                         <>
                           <FontPicker
@@ -1239,7 +1242,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                     </div>
                     <div className="tsc-fam">
                       {phone && bodyFont ? (
-                        <FamilyRow idBase="tsc-bweight" label="Body family" fonts={catalog} font={bodyFont} weight={bodyW} onPickFont={chooseBody} onWeight={chooseBodyWeight} />
+                        <FamilyRow idBase="tsc-bweight" label="Body family" fonts={catalog} font={bodyFont} weight={bodyW} onPickFont={chooseBody} onWeight={chooseBodyWeight} open={weightsOpen === 'body'} onOpen={on => setWeightsOpen(on ? 'body' : null)} />
                       ) : (
                         <>
                           <FontPicker

@@ -414,6 +414,10 @@
     .tsc-page:has(.tsc-sheet[data-open="true"]) .tsc-width-bar { display: none; }
     .tsc-page { --tsc-sheet-min: 212px; }
   }
+  /* On its side a phone is about 390 high: a lower sheet leaves the first step in view. */
+  @media (max-height: 480px) and (orientation: landscape) {
+    .tsc-page { --tsc-sheet-min: 164px; }
+  }
 
   .tsc-page .tsc-sheet {
     --tsc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom) + env(safe-area-inset-bottom, 0px));
@@ -440,7 +444,7 @@
   html.has-tabbar .tsc-page .tsc-sheet { --tsc-sheet-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom)); }
   .tsc-page .tsc-sheet[data-open="true"] { display: flex; }
   /* The Code tab is the taller sheet; its code scrolls with the sheet. */
-  .tsc-page .tsc-sheet[data-tab="code"] { height: min(72dvh, 620px); }
+  .tsc-page .tsc-sheet[data-tab="code"] { height: min(72dvh, 620px, 100dvh - var(--tsc-sheet-bottom) - var(--chrome-h)); }
   .tsc-page .tsc-sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--tl-hair); }
   .tsc-page .tsc-sheet-tabs { flex: 1 1 auto; max-width: max(224px, 14em); flex-wrap: nowrap; }
   /* Each as wide as its word needs, so three fit a 320 screen with the text at double size. */
@@ -454,7 +458,8 @@
   .tsc-page .tsc-sheet-set > .tsc-sec-scale { padding-bottom: 4px; }
   .tsc-page .tsc-sheet-set > .tsc-fonts { border-bottom: 0; }
   .tsc-page .tsc-sheet-code { display: grid; gap: 12px; min-width: 0; padding: 12px 16px 24px; }
-  .tsc-page .tsc-sheet-code .tsc-fmt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex-wrap: nowrap; overflow: visible; }
+  /* Two a row, or one with large phone text, so no name leaves its pill. */
+  .tsc-page .tsc-sheet-code .tsc-fmt { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(8em, 34%), 1fr)); gap: 8px; flex-wrap: nowrap; overflow: visible; }
   .tsc-page .tsc-sheet-code .tsc-fmt-btn { justify-content: center; min-width: 0; white-space: nowrap; }
   .tsc-page .tsc-sheet-code .tsc-export { max-height: none; overflow-x: auto; overflow-y: visible; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -597,7 +602,9 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
   }
 }
 @media (max-width: 359px) {
-  .tsc-page .tsc-dock-ratio-v { display: none; }
+  .tsc-page .tsc-dock-ratio-v,
+  .tsc-page .tl-dock .tsc-copy-disc { display: none; }
+  .tsc-page .tl-dock .tsc-copy-primary.tl-btn { padding-inline: 16px; }
 }
 
 /* ── Phone: width, page and ladder in one scroll ────────────────────────────── */
@@ -737,6 +744,7 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 }
 @media (max-width: 1023px) {
   .tsc-page .tsc-width-btn { padding-inline: 6px; }
+  .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill:not(.is-on) { color: color-mix(in srgb, var(--tl-ink) 66%, var(--tl-page)); }
 }
 /* Large phone text: the three widths keep their names on one row and drop their sizes. */
 @media (max-width: 767px) {
@@ -752,7 +760,19 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 
 /* ── Phone sheet: a family is its name, a weight chip and a browse button ─── */
 .tsc-page .tsc-fr { display: grid; gap: 8px; min-width: 0; }
-.tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 12px; }
+.tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 8px; }
+/* The Fonts tab while weights are open: that family alone, on one line, so all nine show beside its name with no scroll. */
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 699px) {
+  .tsc-page .tsc-fams-grid:has(.tsc-fr-tray) { grid-template-columns: minmax(0, 1fr); }
+  .tsc-page .tsc-fams-grid:has(.tsc-fr-tray) .tsc-fam:not(:has(.tsc-fr-tray)),
+  .tsc-page .tsc-fr:has(.tsc-fr-tray) .tsc-fr-meta { display: none; }
+  .tsc-page .tsc-sheet-set > .tsc-fonts:has(.tsc-fr-tray) { padding-block: 2px; }
+  .tsc-page .tsc-fr:has(.tsc-fr-tray) { gap: 4px; }
+  .tsc-page .tsc-fr:has(.tsc-fr-tray) .tsc-fr-n { min-height: 44px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .tsc-page .tsc-fr-tray.tsc-fr-tray { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
 .tsc-page .tsc-fr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .tsc-page .tsc-fr-n {
   /* 11em of its own text: with large phone text the weight goes under the name, so no name is cut. */
@@ -762,6 +782,8 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 /* The arrow takes no width of its own, so it never wraps to a line alone. */
 .tsc-page .tsc-fr-name svg { display: inline-block; margin: 0 -22px 0 6px; vertical-align: -1px; color: var(--tl-dim); }
 .tsc-page .tsc-fr-name { padding-right: 22px; font-size: 22px; line-height: calc(28em / 22); overflow-wrap: anywhere; color: var(--tl-ink); }
+/* Two lines of this are as tall as one and a bit of the other, so a long name never pushes the body font out. */
+.tsc-page .tsc-fr-name.is-long { font-size: 16px; line-height: 1.25; }
 .tsc-page .tsc-fr-meta { font-size: 13px; line-height: calc(18em / 13); color: var(--tl-dim); }
 .tsc-page .tsc-fr-chip,
 .tsc-page .tsc-fr-opt {
@@ -775,7 +797,7 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 .tsc-page :is(.tsc-fr-chip, .tsc-fr-opt):active { transform: scale(.97); }
 .tsc-page :is(.tsc-fr-n, .tsc-fr-chip, .tsc-fr-opt):focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
 .tsc-page .tsc-fr-n:focus-visible { outline-offset: -2px; }
-.tsc-page .tsc-fr-tray { scroll-margin-block: 24px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.tsc-page .tsc-fr-tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .tsc-page .tsc-fr-opt { min-width: 0; padding: 0; background: transparent; font: 400 14px/20px var(--mono); }
 .tsc-page .tsc-fr-opt[aria-selected="true"] { color: var(--tl-ink); box-shadow: inset 0 0 0 1px var(--sel-edge); }
 @media (hover: hover) and (pointer: fine) {

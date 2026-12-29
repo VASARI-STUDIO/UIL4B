@@ -4,6 +4,7 @@
 //    phones too, and the sample stays in view above. When the font list can't load, its notice comes after them.
 // 2. A family's name opens the font browser, and the choice shows in the row and in the scale.
 // 3. The weight chip opens the weights inside the sheet's view.
+//    Copy CSS in the bottom bar copies while the sheet is open.
 // 4. Where a tab does run past the sheet's foot, it fades there; Fonts, which fits, does not.
 //
 // BREAK: put `.tsc-fonts` back in the Settings tab, or the notice back above the rows (1); drop the name button's onClick (2); drop the tray's
@@ -60,8 +61,45 @@ test('the name opens the browser, and the choice shows in the row and the scale'
   await dialog.locator('.fbd-card', { hasText: 'Merriweather' }).first().locator('.fbd-tile').click()
   if (await dialog.isVisible()) await dialog.getByRole('button', { name: /^(Use|Done|Choose)/ }).first().click()
   await expect(dialog).toHaveCount(0)
-  await expect(sheet(page).getByRole('button', { name: 'Browse heading family, Merriweather' })).toBeVisible()
+  await expect(sheet(page).getByRole('button', { name: /^Browse heading family, Merriweather, Serif, \d+ weights$/ })).toBeVisible()
   await expect(page.locator('.tsc-row-text--heading').first()).toHaveCSS('font-family', /Merriweather/)
+})
+
+const pick = async (page, slot, family) => {
+  await sheet(page).getByRole('button', { name: new RegExp(`^Browse ${slot} family`) }).tap()
+  const dialog = page.locator('.fbd-dialog')
+  await dialog.getByLabel('Search font families').fill(family)
+  await dialog.locator('.fbd-card', { hasText: family }).first().locator('.fbd-tile').click()
+  await expect(dialog).toHaveCount(0)
+}
+for (const [width, height] of [[390, 664], [320, 568]]) {
+  test(`${width}x${height}: long names and nine weights stay whole too`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone using fonts with long names on a phone')
+    await openFonts(page)
+    await pick(page, 'heading', 'Atkinson Hyperlegible Mono')
+    await pick(page, 'body', 'Big Shoulders Inline')
+    expect(await whole(page, '.tsc-fr button')).toEqual([true, true, true, true])
+    const body = page.locator('.tsc-sheet-body')
+    expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0)
+    await sheet(page).getByRole('button', { name: /^Body weight/ }).tap()
+    await expect(page.locator('.tsc-fr-opt')).toHaveCount(9)
+    expect(await whole(page, '.tsc-fr:has(.tsc-fr-tray) button')).not.toContain(false)
+    // The weights are put away with the tab, and the other family is back.
+    await sheet(page).getByRole('button', { name: 'Settings', exact: true }).tap()
+    await sheet(page).getByRole('button', { name: 'Fonts', exact: true }).tap()
+    await expect(page.locator('.tsc-fr-tray')).toHaveCount(0)
+    expect(await whole(page, '.tsc-fr button')).toEqual([true, true, true, true])
+  })
+}
+
+test('Copy CSS in the bottom bar copies with the sheet open, and the sheet stays', async ({ page, context }) => {
+  watch(page, 'someone copying from the open settings')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openFonts(page)
+  await page.locator('.tl-dock .tsc-copy-primary').tap()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('--text-base')
+  await expect(sheet(page)).toBeVisible()
 })
 
 test('the weights open in view, and picking one keeps the tab', async ({ page }) => {
