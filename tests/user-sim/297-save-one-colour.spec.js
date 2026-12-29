@@ -21,6 +21,7 @@
 //   closeSaveColour does not set ctxReturnRef                     -> "focus returns to the swatch"
 //   the empty state's button is left out, or saves without the menu -> "every project archived"
 import { test, expect } from './base.js'
+import { colourMenu, colourMoreButton } from './palette-helpers.js'
 import { go, signIn, watch } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
@@ -46,23 +47,16 @@ const seedBoard = (page) => page.addInitScript((colors) => {
   }))
 }, PALETTE)
 
-const menuFor = (page) => page.getByRole('menu', { name: 'Colour actions', exact: true })
 const pickerFor = (page) => page.getByRole('dialog', { name: 'Save to a project', exact: true })
 
-/** Open a swatch's Colour actions menu, the way the screen allows: a tap on the
- *  swatch first where there is no hover, a hover where there is. */
+/** Open a swatch's Colour actions menu, with a tap or a mouse press. */
 async function openActions(page, touch, index = 0) {
   const col = page.locator('.pal-col').nth(index)
   await expect(col).toBeVisible()
-  const more = col.getByRole('button', { name: /^More actions for / })
-  if (touch) {
-    await col.locator('.pal-nm').tap()
-    await more.tap()
-  } else {
-    await col.hover()
-    await more.click()
-  }
-  const menu = menuFor(page)
+  const more = colourMoreButton(page, index)
+  if (touch) await more.tap()
+  else { await col.hover(); await more.click() }
+  const menu = colourMenu(page)
   await expect(menu).toBeVisible()
   return { col, more, menu }
 }

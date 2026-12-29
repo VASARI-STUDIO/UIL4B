@@ -23,7 +23,7 @@
 // building a system does not.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { setSeed } from './palette-helpers.js'
+import { readSeed, setSeed } from './palette-helpers.js'
 
 const GUIDE_KEY = 'vs-uikit-guide'
 const SEEN_KEY = 'vs-uikit-guide-seen'
@@ -255,7 +255,7 @@ test.describe('Brand kit walkthrough', () => {
     // step behind has to remain usable WHILE the card is up. So: type into the
     // tool's own field with the card open and watch the tool respond.
     await setSeed(page, '#3366FF')
-    await expect(page.locator('.plb-seedchip-hex')).toHaveText('#3366FF')
+    expect(await readSeed(page)).toBe('#3366FF')
     await expect(card(page)).toBeVisible()      // still there, still not in the way
     await expect(page.locator('.pal-col').first()).toBeVisible()
     await settle(card(page))
@@ -465,7 +465,7 @@ test.describe('Brand kit walkthrough', () => {
     // bottom edge is 16px above the toolbar's top edge.
     await go(page, '/create/palette')
     await expect(rail(page)).toBeVisible()
-    const toolbar = page.locator('.plb-adjust')
+    const toolbar = page.locator('.pal-dock.all')
     await expect(toolbar).toBeVisible()
     await expect.poll(async () => {
       const b = await rail(page).boundingBox()
@@ -474,7 +474,7 @@ test.describe('Brand kit walkthrough', () => {
     }, { message: 'the pill is not 16px above the Adjust-all row', timeout: 5000 }).toBe(true)
     const colours = await rail(page).evaluate((el) => ({
       height: el.getBoundingClientRect().height,
-      toolbarBottomGap: window.innerHeight - document.querySelector('.plb-adjust').getBoundingClientRect().bottom,
+      toolbarBottomGap: window.innerHeight - document.querySelector('.pal-dock').getBoundingClientRect().bottom,
     }))
     expect(colours).toEqual({ height: 50, toolbarBottomGap: 0 })
   })
@@ -540,9 +540,9 @@ test.describe('Brand kit walkthrough: the desktop pill', () => {
       try { localStorage.setItem(g, '1'); localStorage.setItem(s, '1') } catch { /* private mode */ }
     }, [GUIDE_KEY, SEEN_KEY])
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-adjust')).toBeVisible()
+    await expect(page.locator('.pal-dock.all')).toBeVisible()
     await expect.poll(() => page.evaluate(() => {
-      const t = document.querySelector('.plb-adjust').getBoundingClientRect()
+      const t = document.querySelector('.pal-dock').getBoundingClientRect()
       const r = document.querySelector('.bkit-rail').getBoundingClientRect()
       return { rowBottomGap: Math.round(window.innerHeight - t.bottom), above: Math.round(t.top - r.bottom) }
     })).toEqual({ rowBottomGap: 0, above: 16 })

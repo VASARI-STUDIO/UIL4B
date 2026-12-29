@@ -135,7 +135,7 @@ test.describe('Pro catch on the palette: the trial is never kept', () => {
     }, TEN)
     await go(page, EIGHT)
     await expect(page.locator('.pal-hex')).toHaveCount(8)
-    await (await openPaletteTools(page)).getByRole('button', { name: 'History' }).click()
+    await (await openPaletteTools(page)).getByRole('menuitem', { name: 'History' }).click()
     const menu = page.getByRole('menu', { name: 'Palette history' })
     await expect(menu).toBeVisible()
     await menu.getByRole('menuitem').last().click()

@@ -27,6 +27,7 @@
 // mutation-proved: emptying the probe's own result turns them red.
 import { test, expect } from './base.js'
 import { go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
+import { openColourMenu } from './palette-helpers.js'
 import { openPresets } from './tool-views.js'
 import { openGeometry, pressableSize } from './gradient-controls.js'
 
@@ -115,8 +116,8 @@ const readBoard = () => {
     columns: cols.length,
     buttons: document.querySelectorAll('button').length,
     perColumn: cols.map((col) => {
-      const tools = [...col.querySelectorAll('.plb-tool')].filter(shown)
-      const role = col.querySelector('.plb-role')
+      const tools = [...col.querySelectorAll('button')].filter(shown)
+      const role = col.querySelector('.pal-role')
       return {
         tools: tools.map((t) => t.getAttribute('aria-label') || t.className),
         undersized: tools
@@ -162,7 +163,7 @@ const reachTools = async () => {
   for (const col of [...document.querySelectorAll('.pal-col')].filter(shown)) {
     const covered = []
     let reached = 0
-    for (const tool of [...col.querySelectorAll('.plb-tool')].filter(shown)) {
+    for (const tool of [...col.querySelectorAll('button')].filter(shown)) {
       tool.focus()
       if (document.activeElement === tool) reached++
       // A position read during a scroll is a number in transit: wait until a
@@ -180,7 +181,7 @@ const reachTools = async () => {
 }
 
 test.describe('the palette board across the width matrix', () => {
-  test('a swatch row is the lock and a named menu, never seven icons', async ({ browser }) => {
+  test('a colour row is one press area and a named menu, never a row of icons', async ({ browser }) => {
     budget(ROW_BAND.length)
     for (const width of ROW_BAND) {
       const { ctx, page } = await at(browser, width)
@@ -196,12 +197,11 @@ test.describe('the palette board across the width matrix', () => {
       expect(board.buttons, `${width}px: the page painted its controls`).toBeGreaterThan(40)
 
       for (const [index, col] of board.perColumn.entries()) {
-        // The drawn lock (D:1021) and the colour's named actions menu; the hex
-        // itself is the copy control (D:1030).
+        // The row itself opens the colour; the menu button holds every action.
         expect(col.tools.length, `${width}px, column ${index}: inline tools`).toBe(2)
         // Named, not merely few. Two unlabelled icons would pass a count.
-        expect(col.tools[0], `${width}px, column ${index}`).toMatch(/^(Lock|Unlock) /)
-        expect(col.tools[1], `${width}px, column ${index}`).toMatch(/^More actions for /)
+        expect(col.tools[0], `${width}px, column ${index}`).toMatch(/^(Edit|Close) /)
+        expect(col.tools[1], `${width}px, column ${index}`).toMatch(/^Options for /)
         expect(col.undersized, `${width}px, column ${index}: below ${MIN_TARGET}px`).toEqual([])
       }
       expect(board.overflowX, `${width}px: horizontal overflow`).toBeLessThanOrEqual(0)
@@ -229,8 +229,8 @@ test.describe('the palette board across the width matrix', () => {
     await expect(page.locator('.pal-col')).toHaveCount(5)
     await settled(page)
 
-    const lock = page.locator('.pal-col').nth(4).locator('.plb-tool').first()
-    await expect(lock).toHaveAttribute('aria-label', /^(Lock|Unlock) /)
+    const lock = page.locator('.pal-col').nth(4).locator('[data-pal="more"]')
+    await expect(lock).toHaveAttribute('aria-label', /^Options for /)
 
     const probe = (el, place) => new Promise((resolve) => {
       const bar = document.querySelector('.pnav-tabs')
@@ -276,17 +276,15 @@ test.describe('the palette board across the width matrix', () => {
     await expect(page.locator('.pal-col')).toHaveCount(5)
     await settled(page)
 
-    await page.locator('.pal-col').first().getByRole('button', { name: /^More actions for / }).click()
-    const menu = page.getByRole('menu', { name: 'Colour actions' })
-    await expect(menu).toBeVisible()
+    const menu = await openColourMenu(page, 0)
 
-    const items = await menu.getByRole('menuitem').allInnerTexts()
+    const items = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') || el.textContent))
     // POSITIVE CONTROL: a menu that opened empty would satisfy every
     // `toContain` below by vacuous truth if the list were filtered first.
     expect(items.length, 'the menu opened with rows in it').toBeGreaterThanOrEqual(8)
 
     const text = items.join(' | ')
-    for (const action of ['Copy hex', 'Edit in HCT', 'View tints', 'Lock', 'Swap', 'Remove']) {
+    for (const action of ['Copy hex', 'Edit colour', 'Tints', 'Values', 'Nearest', 'Save to project', 'Start from this', 'Check contrast', 'Lock', 'Move', 'Add a colour', 'Remove']) {
       expect(text, `"${action}" survived the collapse`).toContain(action)
     }
     // Contrast is not in the menu because it is on the colour itself: the
@@ -297,7 +295,7 @@ test.describe('the palette board across the width matrix', () => {
   })
 
   test('the role of a swatch is readable at every width, in both themes', async ({ browser }) => {
-    // `.plb-role` was `display:none` below 769px. The role is the SLOT — it is
+    // The role was `display:none` below 769px. The role is the SLOT — it is
     // what the exports, the tint scales and the UI preview key off — and the
     // name above it describes the colour, not the job.
     const THEMES = ['light', 'dark']
@@ -313,7 +311,7 @@ test.describe('the palette board across the width matrix', () => {
         expect(board.columns, `${width}px ${theme}: the board painted`).toBe(5)
         const roles = board.perColumn.map((c) => c.roleText)
         // POSITIVE CONTROL: prove the roles are real strings before asserting
-        // they are shown. An empty `.plb-role` is invisible AND has no text.
+        // they are shown. An empty role is invisible AND has no text.
         expect(roles.every((r) => r && r.length > 1), `${width}px ${theme}: roles carry text (${roles})`).toBe(true)
         for (const [index, col] of board.perColumn.entries()) {
           expect(col.roleShown, `${width}px ${theme}, column ${index}: role "${col.roleText}" is painted`).toBe(true)
@@ -346,7 +344,7 @@ test.describe('the palette board across the width matrix', () => {
       // A screenshot had "Palette Generator" struck out of
       // this page. A workspace does not spend a display heading restating the
       // route's own name, and this one pushed the board below the fold on a
-      // phone. The h1 stays in the document because `.plb-board` is
+      // phone. The h1 stays in the document because `.pal-board` is
       // aria-labelledby it — hiding it visually must not take the board's
       // accessible name away — but it must not PAINT while the lede is empty.
       expect(board.heroPainted, `${width}px: no heading area paints while the lede is empty`).toBe(false)
@@ -379,10 +377,8 @@ test.describe('the palette board across the width matrix', () => {
     }
   })
 
-  test('hovering "Add colour" does not resize the swatches', async ({ browser }) => {
-    // `.plb-add` animated `flex-basis` 92px -> 116px and `.pal-col` is
-    // `flex:1 1 0`, so the 24px came out of the board: measured at 1280x900,
-    // every column went 238px -> 233px and slid left under the pointer.
+  test('hovering "Add a colour" does not resize the swatches', async ({ browser }) => {
+    // Nothing on the toolbar may move the board under the pointer.
     // Reduced motion is checked alongside because a viewer who has asked for
     // less motion must not be the only one who gets a still board.
     for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -400,9 +396,9 @@ test.describe('the palette board across the width matrix', () => {
       expect(rest.length, `${reducedMotion}: five columns measured`).toBe(5)
       expect(Math.min(...rest), `${reducedMotion}: the columns have width`).toBeGreaterThan(50)
 
-      await page.locator('.plb-add').hover()
+      await page.getByRole('button', { name: 'Add a colour', exact: true }).hover()
       await settled(page)
-      expect(await widths(), `${reducedMotion}: hovering the add rail moved the board`).toEqual(rest)
+      expect(await widths(), `${reducedMotion}: hovering Add moved the board`).toEqual(rest)
       await ctx.close()
     }
   })
@@ -459,30 +455,20 @@ test.describe('the gradient stop row under a thumb', () => {
   })
 })
 
-// Each palette column's name, hex and role sit centred on the column, so the
-// five label stacks share one centre line whatever the length of a name. And a
-// phone reaches lock / copy / more only through the column's 32px tools, which
-// a coarse pointer now gets at 44.
+// Every column's name starts on one line down its left edge, and a phone gets 44px targets.
 test.describe('the palette board, read and pressed', () => {
-  test('from 769px every column’s label stack is centred on its column', async ({ browser }) => {
+  test('from 1024px every name starts the same distance from its column', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440)
     await go(page, '/create/palette')
     await expect(page.locator('.pal-col')).toHaveCount(5)
     await settled(page)
     const cols = await page.locator('.pal-col').evaluateAll((els) => els.map((col) => {
-      const c = col.getBoundingClientRect()
-      const name = col.querySelector('.pal-nm')
-      // The text's own ink box, so a centred block of full column width can't pass.
-      const r = document.createRange(); r.selectNodeContents(name)
-      const t = r.getBoundingClientRect()
-      return { off: Math.abs((t.left + t.right) / 2 - (c.left + c.right) / 2), align: getComputedStyle(name).textAlign, narrower: t.width < c.width - 24 }
+      const r = document.createRange(); r.selectNodeContents(col.querySelector('.pal-nm span'))
+      const hex = col.querySelector('.pal-hex').getBoundingClientRect()
+      return { inset: Math.round(r.getBoundingClientRect().left - col.getBoundingClientRect().left), top: Math.round(hex.top) }
     }))
-    expect(cols.length).toBe(5)
-    for (const c of cols) {
-      expect(c.align, 'name is centred').toBe('center')
-      expect(c.narrower, 'the name is shorter than its column, so centring is visible').toBe(true)
-      expect(c.off, 'the name sits on the column centre line').toBeLessThanOrEqual(2)
-    }
+    expect(Math.max(...cols.map((c) => c.inset)) - Math.min(...cols.map((c) => c.inset)), JSON.stringify(cols)).toBeLessThanOrEqual(1)
+    expect(Math.max(...cols.map((c) => c.top)) - Math.min(...cols.map((c) => c.top)), 'the hex codes share one line').toBeLessThanOrEqual(1)
     await ctx.close()
   })
 
@@ -490,7 +476,7 @@ test.describe('the palette board, read and pressed', () => {
     const { ctx, page } = await at(browser, 390)
     await go(page, '/create/palette')
     await expect(page.locator('.pal-col')).toHaveCount(5)
-    const boxes = await page.locator('.pal-col .plb-tool').evaluateAll((els) => els
+    const boxes = await page.locator('.pal-col button').evaluateAll((els) => els
       .filter((el) => el.getBoundingClientRect().width > 0)
       .map((el) => { const b = el.getBoundingClientRect(); return { label: el.getAttribute('aria-label'), w: Math.round(b.width), h: Math.round(b.height) } }))
     expect(boxes.length, 'visible column tools').toBeGreaterThanOrEqual(10)

@@ -1,58 +1,43 @@
-// The Palette tool's pop-ups end above the bars under the colours, and the swap menu opens beside its button.
+// A colour's panel stays whole on a phone, and the move buttons move it.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { column, columns, editPanel, openColourMenu } from './palette-helpers.js'
 
 const box = async (locator) => { const b = await locator.boundingBox(); return { ...b, bottom: b.y + b.height, right: b.x + b.width } }
-const openMore = async (page, index, item) => {
-  await page.getByRole('button', { name: /^More actions for/ }).nth(index).click()
-  await page.getByRole('menuitem', { name: item }).first().click()
-}
+const fromMenu = async (page, index, item) => (await openColourMenu(page, index)).getByRole('menuitem', { name: item }).click()
 
-test.describe('on a phone', () => {
+test.describe('a colour\'s panel on a phone', () => {
   test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
-  for (const [item, last] of [['View tints', '950'], ['Colour values', 'OKLCH']]) {
-    // Seen to fail: measure only to the tab bar in the panel's placing effect, as before.
-    test(`${item}: the last row is in view above the Save bar`, async ({ page }) => {
+  for (const [item, last] of [['Tints', '950'], ['Values', 'OKLCH']]) {
+    // Seen to fail: give `.pal-dock.one` a fixed height with hidden overflow.
+    test(`${item}: the last row is in view above the foot of the screen`, async ({ page }) => {
       watch(page, 'someone reading a colour on a phone')
       await go(page, '/create/palette')
-      await openMore(page, 0, item)
-      const panel = page.locator('.plb-tintpop')
-      const bar = await box(page.locator('.plb .tl-dock'))
-      await expect.poll(async () => (await box(panel)).bottom).toBeLessThanOrEqual(bar.y)
-      expect((await box(panel.getByText(last, { exact: true }))).bottom).toBeLessThanOrEqual((await box(panel)).bottom)
+      await fromMenu(page, 0, item)
+      const row = editPanel(page).getByText(last, { exact: true }).first()
+      await expect(row).toBeVisible()
+      await expect.poll(async () => (await box(editPanel(page))).bottom).toBeLessThanOrEqual(664)
+      await expect.poll(async () => (await box(row)).bottom).toBeLessThanOrEqual((await box(editPanel(page))).bottom)
+      const { x, width, y, height } = await box(row)
+      expect(await page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest('.pal-dock')), [x + width / 2, y + height / 2]), 'nothing covers it').toBe(true)
     })
   }
 })
 
-test.describe('on a computer', () => {
-  test.use({ viewport: { width: 1440, height: 900 } })
-  // Seen to fail: as above.
-  test('Nearest named colours leaves the Adjust sliders in view', async ({ page }) => {
-    watch(page, 'someone naming a colour')
-    await go(page, '/create/palette')
-    await openMore(page, 1, /Nearest named colours/)
-    const sliders = await box(page.locator('.plb-adjust'))
-    await expect.poll(async () => (await box(page.locator('.plb-tintpop'))).bottom).toBeLessThanOrEqual(sliders.y)
-  })
-
-  // Seen to fail: hang `.plb-swappop` under the whole column of buttons again.
-  test('the swap menu opens beside its button, inside the window, on every colour', async ({ page }) => {
-    watch(page, 'someone moving a colour')
-    await go(page, '/create/palette')
-    const swaps = page.getByRole('button', { name: /^Choose a direction to swap/ })
-    for (let i = 0; i < await swaps.count(); i++) {
-      await swaps.nth(i).focus()
-      await swaps.nth(i).press('Enter')
-      const button = await box(swaps.nth(i))
-      const menu = await box(page.locator('.plb-swappop'))
-      expect(button.x - menu.right).toBeGreaterThanOrEqual(4)
-      expect(button.x - menu.right).toBeLessThanOrEqual(16)
-      expect(Math.abs((menu.y + menu.bottom) / 2 - (button.y + button.bottom) / 2)).toBeLessThanOrEqual(4)
-      expect(menu.x).toBeGreaterThanOrEqual(0)
-      await page.keyboard.press('Escape')
-      await expect(page.locator('.plb-swappop')).toHaveCount(0)
-    }
-  })
+// Seen to fail: swap the two directions in BoardColumns.jsx.
+test('on a computer the move buttons move a colour one place, and the ends have only one', async ({ page }) => {
+  watch(page, 'someone moving a colour')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B')
+  const hexes = () => columns(page).locator('.pal-hex').allTextContents().then((all) => all.map((h) => h.trim()))
+  const [a, b, c, d, e] = await hexes()
+  await column(page, 0).hover()
+  await expect(column(page, 0).getByRole('button', { name: /^Move left/ })).toHaveCount(0)
+  await column(page, 0).getByRole('button', { name: /^Move right/ }).click()
+  await expect.poll(hexes).toEqual([b, a, c, d, e])
+  await column(page, 1).hover()
+  await column(page, 1).getByRole('button', { name: /^Move left/ }).click()
+  await expect.poll(hexes).toEqual([a, b, c, d, e])
 })
 
 // Seen to fail: put the plan paragraph back at the foot of the menu, or the box back round the limit message.

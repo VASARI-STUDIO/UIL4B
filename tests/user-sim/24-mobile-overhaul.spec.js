@@ -250,8 +250,8 @@ const TOUCH_MATRIX = [
 ]
 
 const REVEAL_CASES = [
-  { route: '/color/palette', sel: '.plb-tool', what: 'S11 · Palette Builder per-swatch tools' },
-  { route: '/color/palette', sel: '.plb-gap', what: 'S11 · Palette Builder insert-between buttons' },
+  { route: '/color/palette', sel: '.pal-i', what: 'S11 · Palette Builder per-swatch tools' },
+  { route: '/color/palette', sel: '.pal-gap', what: 'S11 · Palette Builder insert-between buttons' },
   // V3: a palette tile carries one control of its own above the stretched open button, the Like
   // heart (`.vpt-like`, library-v3.css). It is the only tile control that waits for hover, and only
   // under `(hover:hover) and (pointer:fine)`. The per-card action row moved into the preview dialog.
@@ -285,7 +285,7 @@ test('the hover reveal itself is preserved on pointer devices', async ({ browser
   // The cheap way to pass the four tests above is to delete the hover reveal
   // outright. That would be a regression in the other direction — a resting
   // swatch is meant to be a clean colour field on a device that CAN hover. So
-  // assert the pointer behaviour explicitly: quiet at rest (60%), full on hover.
+  // assert the pointer behaviour explicitly: hidden at rest, full on hover.
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
   const page = await ctx.newPage()
   watch(page, 'pointer user on the palette builder')
@@ -295,19 +295,11 @@ test('the hover reveal itself is preserved on pointer devices', async ({ browser
 
   expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(true)
 
-  // The drawn lock (D:1021) is always on the swatch; the colour's actions
-  // menu beside it is the one control that waits for the pointer.
-  expect(await page.locator('.plb-tool--key').first().evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
-    'the lock is drawn at rest').toBe(1)
-  const tool = page.locator('.plb-tool--more').first()
-  // The tools rest at 60% so they can be found without hovering; hover lifts them to full.
-  expect(await tool.evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
-    'a pointer device should still get a quieter swatch at rest').toBe(0.6)
-
+  const tool = page.locator('.pal-col').first().getByRole('button', { name: /^Edit Primary$/ })
+  const shown = () => tool.evaluate((el) => { let o = 1; for (let n = el; n && n !== document.body; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity); return o })
+  expect(await shown(), 'a pointer device should still get a clean swatch at rest').toBe(0)
   await page.locator('.pal-col').first().hover()
-  await page.waitForTimeout(350)
-  expect(await tool.evaluate((el) => parseFloat(getComputedStyle(el).opacity)),
-    'hovering the column must still reveal its tools').toBe(1)
+  await expect.poll(shown, 'hovering the column must still reveal its tools').toBe(1)
 
   await ctx.close()
 })
@@ -325,7 +317,7 @@ const REVEAL_LAYERS = [
   // V3: `.vpt-like` is the tile's only hover-revealed control (opacity, transform and background).
   ['/discover/palettes', '.vpt-like'],
   ['/community', '.cm-heart'],
-  ['/color/palette', '.plb-tool'],
+  ['/color/palette', '.pal-i'],
 ]
 
 for (const [route, sel] of REVEAL_LAYERS) {
@@ -965,160 +957,33 @@ test('S16 · no Type Scale preview text is reduced to a fragment on a phone', as
   expect(damage, damage.join('\n')).toEqual([])
 })
 
-// ──────────────────────────────────────────────────────────────────────────────
-// The 834px tool stack [palette-swatch-actions-tablet]
-// ──────────────────────────────────────────────────────────────────────────────
-// From 768px up a swatch column is vertical and the quick tools (Edit in HCT,
-// Swap, Remove) run down it between the lock and the overflow control. A mouse
-// reveals them on hover; a device with no hover has nothing to reveal them with,
-// so on a touch tablet they are on show from the start and have to be pressable
-// at rest: painted, taking pointer events, and not covered by anything else.
-// The overflow control stays beside them.
-//
-// The 700px-tall viewport is shorter than 760px. A mouse screen that short swaps
-// the stack for the overflow menu; a touch screen keeps it. Under 600px tall
-// (a landscape phone, 768px or wider) every pointer drops the stack, which would
-// otherwise push the name, hex and ramp off screen, and the column keeps only
-// Lock and More actions.
-//
-// REAL DEVICE METRICS ARE THE WHOLE TEST. `hover:none` is what puts a device in
-// this branch of the stylesheet. A desktop Chromium narrowed to 834px reports
-// hover:hover, hides the stack until hover, and would fail every assertion below
-// for the wrong reason. The caps assertion is therefore not a formality: it
-// makes the rest mean what they say.
-const PINNED_BAND = [
-  // [width, height, whether the quick stack is expected]
-  [834, 1194, true],   // iPad portrait
-  [1180, 820, true],   // iPad Pro landscape
-  [1024, 768, true],   // the old 4:3 tablet, still above the 768px cutover
-  [1024, 700, true],   // a touch screen under 760px tall keeps the stack
-  [844, 390, false],   // a landscape phone drops the stack
-]
-
-// [name, label, is a quick tool]
-const TABLET_TOOLS = [
-  ['Lock', /^(Lock|Unlock) /, false],
-  ['Edit in HCT', /^Edit .+ in HCT$/, true],
-  ['Swap', /^Choose a direction to swap /, true],
-  ['Remove', /^Remove /, true],
-  ['More actions', /^More actions for /, false],
-]
-
-test('S11b · on a touch tablet the swatch quick tools are on show and pressable at rest', async ({ browser }) => {
-  const damage = []
-  for (const [w, h, withStack] of PINNED_BAND) {
-    const { ctx, page } = await openTouch(browser, w, h, '/create/palette', true, '.pal-col')
-
-    const caps = await page.evaluate(() => ({
-      hover: matchMedia('(hover: hover)').matches,
-      coarse: matchMedia('(pointer: coarse)').matches,
-    }))
-    expect(caps, `${w}x${h}: device emulation lost — this test is meaningless without hover:none, because the defect only exists on a device that cannot hover`)
-      .toEqual({ hover: false, coarse: true })
-
-    const r = await page.evaluate((wanted) => {
-      const effOpacity = (el) => {
+// ─────────────────────────────────────────────────────────────────────────────
+// S11b · on a touch screen a colour's actions are reachable without a hover
+// ─────────────────────────────────────────────────────────────────────────────
+// The tools that show on hover are for a mouse. A touch screen gets one three-dots
+// button on each colour, on show and pressable at rest, and it opens a menu that
+// holds every action.
+for (const [w, h, tablet] of [[834, 1194, true], [1180, 820, true], [1024, 768, true], [1024, 700, true], [844, 390, false], [390, 844, false]]) {
+  test(`S11b · every colour's menu button is on show at rest and holds every action (${w}x${h}, touch)`, async ({ browser }) => {
+    const { ctx, page } = await openTouch(browser, w, h, '/create/palette', tablet, '.pal-col')
+    // Without hover:none this proves nothing.
+    expect(await page.evaluate(() => [matchMedia('(hover: hover)').matches, matchMedia('(pointer: coarse)').matches])).toEqual([false, true])
+    await expect(page.locator('.pal-col')).toHaveCount(5)
+    for (const more of await page.locator('.pal-col [data-pal="more"]').all()) {
+      await more.scrollIntoViewIfNeeded()
+      expect(await more.evaluate((el) => {
         let o = 1
         for (let n = el; n && n !== document.body; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity)
-        return o
-      }
-      const cols = [...document.querySelectorAll('.pal-col')].filter(c => c.offsetParent !== null)
-      return cols.map((col, i) => {
-        const buttons = [...col.querySelectorAll('.plb-tool')]
-        const found = wanted.map(([name, source, quick]) => {
-          const re = new RegExp(source)
-          const tool = buttons.find(t => re.test(t.getAttribute('aria-label') || ''))
-          if (!tool) return { name, quick, missing: true }
-          if (tool.getBoundingClientRect().width > 0) tool.scrollIntoView({ block: 'nearest' })
-          const b = tool.getBoundingClientRect()
-          const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
-          return {
-            name,
-            quick,
-            missing: false,
-            laidOut: b.width > 0 && b.height > 0,
-            opacity: effOpacity(tool),
-            pointerEvents: getComputedStyle(tool).pointerEvents,
-            hitsItself: !!hit && (hit === tool || tool.contains(hit)),
-          }
-        })
-        return { i, found }
-      })
-    }, TABLET_TOOLS.map(([name, re, quick]) => [name, re.source, quick]))
+        const b = el.getBoundingClientRect()
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)
+        return { painted: o > 0.99, itself: hit === el || el.contains(hit), roomy: Math.min(b.width, b.height) >= 44 }
+      })).toEqual({ painted: true, itself: true, roomy: true })
+    }
+    await page.locator('.pal-col').nth(1).locator('[data-pal="more"]').tap()
+    const menu = page.locator('.pal-menu--colour')
+    for (const name of ['Copy hex', 'Edit colour', 'Tints', 'Save to project', 'Start from this', 'Check contrast', 'Lock', 'Remove', /^Move (left|up)$/, /^Move (right|down)$/]) {
+      await expect(menu.getByRole('menuitem', { name, exact: true })).toHaveCount(1)
+    }
     await ctx.close()
-
-    // The sample cannot collapse to nothing: five columns, each with controls.
-    expect(r.length, `${w}x${h}: no palette columns rendered, so this proves nothing`).toBeGreaterThan(2)
-
-    for (const c of r) {
-      for (const t of c.found) {
-        if (t.quick && !withStack) {
-          if (!t.missing && t.laidOut) damage.push(`${w}x${h} col${c.i}: ${t.name} is laid out, but this screen is too short for the stack`)
-          continue
-        }
-        if (t.missing) { damage.push(`${w}x${h} col${c.i}: no ${t.name} control`); continue }
-        if (!t.laidOut) damage.push(`${w}x${h} col${c.i}: ${t.name} takes no space`)
-        else if (t.opacity < 0.99) damage.push(`${w}x${h} col${c.i}: ${t.name} is not painted at rest (opacity ${t.opacity})`)
-        else if (t.pointerEvents === 'none') damage.push(`${w}x${h} col${c.i}: ${t.name} takes no pointer events at rest`)
-        else if (!t.hitsItself) damage.push(`${w}x${h} col${c.i}: ${t.name} is covered by another element`)
-      }
-    }
-  }
-  expect(damage, damage.join('\n')).toEqual([])
-})
-
-// REVERSED AFTER USING THE PAGE. This test used to
-// assert the opposite — that the phone row keeps all seven controls — on the
-// grounds that an audit had called that row "legible and clearly authored" and
-// that adding the overflow control there "would be an eighth icon in a row that
-// already works". Looking at /create/palette at ~660px showed basic UI problems
-// that better UI design fixes, such as replacing some buttons with a drop down.
-//
-// The old reasoning is answered by the SHAPE of the change rather than ignored:
-// the overflow control does not join seven icons, it replaces five of them. The
-// row is three — Lock, Copy, More — not eight. Measured across 320/360/390/
-// 430/660/768 before the change: seven painted `.plb-tool` per column on five
-// columns, 35 unlabelled icon targets on one screen. After: 15, each with a
-// visible-to-a-reader name, every hidden action still reachable by name in the
-// "Colour actions" menu, row heights byte-identical (88/88/88/96/111), nothing
-// covered at 390x568, 390x640 or 320x568, and `.plb-role` — which had been
-// `display:none` below 769px — back in the 128px that frees.
-//
-// If this is ever reversed again, reverse it because the rendered page was
-// looked at again, not because an audit preferred the older row.
-//
-// The design's drawn board (D:1017-1043) puts one control on a colour, the
-// lock at its top corner; copy is the hex itself. The row is now Lock and the
-// named "More actions" menu, which holds every other action on the colour.
-test('S11b · the phone row collapses to two controls and a named menu', async ({ browser }) => {
-  const { ctx, page } = await openTouch(browser, 390, 844, '/create/palette', false, '.pal-col')
-
-  const caps = await page.evaluate(() => ({
-    hover: matchMedia('(hover: hover)').matches,
-    coarse: matchMedia('(pointer: coarse)').matches,
-  }))
-  expect(caps, '390x844: device emulation lost — this test is meaningless without hover:none')
-    .toEqual({ hover: false, coarse: true })
-
-  const r = await page.evaluate(() => {
-    const shown = (el) => {
-      if (!el || el.offsetParent === null) return false
-      const s = getComputedStyle(el)
-      if (s.display === 'none') return false
-      const b = el.getBoundingClientRect()
-      return b.width > 0 && b.height > 0
-    }
-    const col = [...document.querySelectorAll('.pal-col')].filter(c => c.offsetParent !== null)[0]
-    const tools = [...col.querySelectorAll('.plb-tool')].filter(shown)
-    return {
-      count: tools.length,
-      overflow: tools.filter(t => t.classList.contains('plb-tool--more')).length,
-    }
   })
-  await ctx.close()
-
-  expect(r.count, 'the phone row is the lock and the overflow control — no more, and never zero')
-    .toBe(2)
-  expect(r.overflow, 'without the overflow control the five collapsed actions would be unreachable on a phone')
-    .toBe(1)
-})
+}

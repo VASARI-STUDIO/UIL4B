@@ -131,18 +131,15 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
 
   test('/create/palette: the adjust strip announces the name it was given', async ({ page }) => {
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-adjust')).toBeVisible()
+    await expect(page.locator('.pal-dock.all')).toBeVisible()
 
-    // The strip is named "Adjust every colour" (an aria-label: the bar has no
-    // caption, a sliders icon carries the meaning on screen), and the name says
+    // The strip is named "Adjust every colour" (an aria-label), and the name says
     // the scope, because every other control on this page acts on one swatch and
     // these move the whole board.
     const nodes = await axNodes(page)
     const strip = nodes.find((n) => n.name === 'Adjust every colour')
     expect(strip, 'the strip reaches a reader under its name').toBeTruthy()
     expect(strip.role).toBe('group')
-    await expect(page.locator('.plb-adjust-title'), 'no caption floats above the bar').toHaveCount(0)
-    await expect(page.getByText('Adjust all', { exact: true })).toHaveCount(0)
   })
 
   test('signed in, at the free cap, the board is still not five landmarks', async ({ page }) => {

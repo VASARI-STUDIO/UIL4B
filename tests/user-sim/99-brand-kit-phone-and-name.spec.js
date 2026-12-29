@@ -269,7 +269,7 @@ test.describe('Brand kit walkthrough on a phone', () => {
     await seed(page, { seen: false })
     await go(page, '/create/palette')
     await expect(introCard(page)).toBeVisible()
-    const toolbarH = await page.locator('.plb-adjust').evaluate((el) => el.getBoundingClientRect().height)
+    const toolbarH = await page.locator('.pal-dock.all').evaluate((el) => el.getBoundingClientRect().height)
     expect(toolbarH, 'the Adjust-all row has no height').toBeGreaterThan(0)
     await expect.poll(async () => {
       const o = await desktopOffsets(page)

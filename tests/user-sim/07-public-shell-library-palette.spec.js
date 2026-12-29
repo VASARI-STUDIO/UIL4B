@@ -363,7 +363,7 @@ test.describe('public UI quality release', () => {
     const afterReset = await readSeed(page)
     await expect(page.getByRole('button', { name: 'Lock Primary' })).toBeVisible()
 
-    const undo = page.getByRole('button', { name: 'Undo', exact: true })
+    const undo = page.locator('.pal-bar').getByRole('button', { name: 'Undo', exact: true })
     await expect(undo).toBeEnabled()
     await setSeed(page, '#00FF00')
     await expect(seed).toHaveText('#00FF00')

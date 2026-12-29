@@ -205,7 +205,7 @@ const CASES = [
     id: 'palette-explore', name: 'Palette: Explore tabs', widths: WIDTHS,
     open: async (page) => {
       await go(page, '/create/palette')
-      await clickPaletteAction(page, 'Explore palettes and brands', 'Explore palettes and brands')
+      await clickPaletteAction(page, 'Explore palettes and brands', 'Explore')
       const tabs = page.locator('.plb-sg-tabs')
       await expect(tabs).toBeVisible()
       return tabs
@@ -296,7 +296,7 @@ test.describe('keyboard behaviour is unchanged on the adopted groups', () => {
     watch(page, 'keyboard user in Explore')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
-    await clickPaletteAction(page, 'Explore palettes and brands', 'Explore palettes and brands')
+    await clickPaletteAction(page, 'Explore palettes and brands', 'Explore')
     const tabs = page.locator('.plb-sg-tabs')
     await expect(tabs).toHaveAttribute('data-slide', 'ready')
     await tabs.getByRole('tab', { selected: true }).focus()

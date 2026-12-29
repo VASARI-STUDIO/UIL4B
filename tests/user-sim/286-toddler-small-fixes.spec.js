@@ -44,8 +44,6 @@ async function openPhone(browser, route, width) {
 
 // ── 1 ────────────────────────────────────────────────────────────────────────
 test.describe('Randomise with everything locked', () => {
-  const swatches = (page) => page.locator('.pal-col .plb-tool--key')
-
   test('says why nothing moved, and still shuffles once one swatch is free', async ({ page }) => {
     watch(page, 'someone who locked every colour and pressed Randomise')
     await go(page, '/create/palette')
@@ -56,7 +54,7 @@ test.describe('Randomise with everything locked', () => {
     await expect(page.getByRole('button', { name: /^Lock / })).toHaveCount(0)
 
     const before = await readSeed(page)
-    await page.locator('.plb-random').click()
+    await page.locator('.pal-roll').click()
     await expect(page.locator('.toast.show')).toContainText(LOCKED_MSG)
     expect(await readSeed(page), 'a locked palette does not move').toBe(before)
 
@@ -76,12 +74,11 @@ test.describe('Randomise with everything locked', () => {
     // 42984819347 hit it, every column identical). Roll again until it moves; a
     // swatch that never moves in 10 seconds of rolls is a real fault, not chance.
     await expect.poll(async () => {
-      await page.locator('.plb-random').click()
+      await page.locator('.pal-roll').click()
       return free.textContent()
     }, { message: 'one free swatch shuffles', intervals: [100], timeout: 10000 }).not.toBe(heldFree)
     await expect(page.locator('.toast.show', { hasText: LOCKED_MSG })).toHaveCount(0)
     expect(await frozen.allTextContents(), 'the locked swatches did not move').toEqual(heldFrozen)
-    await expect(swatches(page).first()).toBeVisible()
   })
 })
 
