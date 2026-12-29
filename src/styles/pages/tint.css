@@ -83,7 +83,8 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 /* A point the keyboard is on: its ring clears the figure above it. */
 .tn.tn .tn-ls-c:has(.tn-dot:focus-visible) .tn-lv:not([data-under]) { bottom: calc(100% - var(--y) + 15px); }
 /* The chosen point, which the buttons under the strip move. */
-.tn-ls[data-line] .tn-dot[data-on] .tn-knob { scale: 1.4; background: #fff; border-color: #111317; box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
+.tn-ls[data-line] .tn-dot[data-on]:not(:focus-visible) .tn-knob { scale: 1.4; }
+.tn-ls[data-line] .tn-dot[data-on] .tn-knob { background: #fff; border-color: #111317; box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
 .tn.tn .tn-ls .tn-lv[data-hot] { bottom: calc(100% - var(--y) + 14px); font-size: 14px; }
 .tn.tn .tn-ls .tn-lv[data-under] { top: calc(var(--y) + 14px); bottom: auto; }
 /* Thirteen steps on the smallest phones: edge to edge, so each point stays wide enough to press. */

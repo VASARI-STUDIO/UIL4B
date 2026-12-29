@@ -376,6 +376,9 @@ test('a wrong code is said once: where it is being typed', async ({ page }) => {
     await page.getByRole('textbox', { name: 'Colour code' }).fill('#GG12')
     await expect(said).toHaveCount(1)
     await expect(page.locator('.tn-now-say')).toBeVisible()
+    // As a person would: into the field first, which puts the last good code back, then type.
+    await page.locator('#tn-hex').click()
+    await expect(said).toHaveCount(0)
     await page.locator('#tn-hex').fill('#GG12')
     await expect(said).toHaveCount(1)
     await expect(page.locator('.tn-now-say')).toHaveCount(0)
