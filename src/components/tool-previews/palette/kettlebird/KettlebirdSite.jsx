@@ -4,7 +4,7 @@
 //
 // Colour comes from `roles` (derivePaletteRoles) through sceneVars(): the three cans are Primary, Accent
 // and Secondary (canRoles moves one off a fill that is too close to the can in front), Deep is the ticker
-// and footer, Secondary as a tint is the subscribe band, and Primary as text is the "160". The cans are
+// and footer, Secondary as a tint is the subscribe band, and Primary as text is the "100". The cans are
 // photographs repainted live (RealCan). Flavour names never say a colour or a fruit, because the palette
 // changes the can.
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -44,7 +44,7 @@ const FRIDGES = {
 }
 
 const QUESTIONS = [
-  ['How much caffeine is in a can?', '160 mg, from yerba maté and green tea. That is about a long black and a half, so one can is plenty for most afternoons.'],
+  ['How much caffeine is in a can?', '100 mg, from yerba maté and green tea. That is a little more than a cup of instant coffee, so one can is plenty for most afternoons.'],
   ['What does shipping cost?', '$9 for one 12-pack. Two or more ship free, in any mix of flavours.'],
   ['Can I mix flavours?', 'Yes. The subscription box is a mixed 12, with four of each. In the shop, each 12-pack is one flavour.'],
 ]
@@ -168,9 +168,9 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       <section className="kb-hero" data-role="subtle" data-part="top">
         <div className="kb-copy">
           <h1 className="kb-h">Own the<br />second half.</h1>
-          <p className="kb-lede">160 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and three flavours that taste like a drink, not a dare.</p>
+          <p className="kb-lede">100 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and three flavours that taste like a drink, not a dare.</p>
           <div className="kb-ctas"><button type="button" className="kb-btn" data-role="primary" onClick={go('flavours')}>Shop the 12-pack, $54</button><button type="button" className="kb-tl" onClick={go('fridges')}>Find a fridge near you</button></div>
-          <ul className="kb-facts"><li><b>160 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
+          <ul className="kb-facts"><li><b>100 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
         </div>
         <div>
           <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} front={front} onFront={setFront} cans={state} />
@@ -184,7 +184,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       <div className="kb-ticker" data-role="deep" aria-hidden="true"><div><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span><s>●</s><span>Second Wind, crisp and light</span><s>●</s><span>Cold-brewed in Brunswick</span><s>●</s><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span></div></div>
 
       <section data-part="flavours">
-        <div className="kb-lead"><h2 className="kb-h" tabIndex={-1}>Three<br />flavours.</h2><p>Same 160 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
+        <div className="kb-lead"><h2 className="kb-h" tabIndex={-1}>Three<br />flavours.</h2><p>Same 100 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
         <div className="kb-tiles">
           {FLAVOURS.map((f) => (
             <article key={f.key} className={`kb-tile ${f.cls}`} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
@@ -199,9 +199,9 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </section>
 
       <section className="kb-why" data-part="why">
-        <div className="kb-big" data-role="primary">160<small>mg</small><em>In every 355 mL can. A long black is about 110 mg.</em></div>
+        <div className="kb-big" data-role="primary">100<small>mg</small><em>In every 355 mL can. A cup of instant coffee is about 80 mg.</em></div>
         <div>
-          <h2 className="kb-h" tabIndex={-1}>About a long black and a half, from a leaf.</h2>
+          <h2 className="kb-h" tabIndex={-1}>A cup of coffee, near enough, from a leaf.</h2>
           <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week.</p>
           <ul><li><span>Caffeine from</span><span>Yerba maté, green tea</span></li><li><span>Sugar</span><span>0 g</span></li><li><span>Energy</span><span>42 kJ</span></li><li><span>Brewed to canned</span><span>5 days</span></li></ul>
         </div>
