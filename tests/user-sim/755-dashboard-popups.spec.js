@@ -1,6 +1,6 @@
 // The dashboard's covers and the pop-ups a project opens: nothing hidden without a sign, nothing out of
 // order for the keyboard, and text that follows the browser's own font size.
-import { test, expect } from '@playwright/test'
+import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { half } from './fixtures/dashboard-projects.js'
 
