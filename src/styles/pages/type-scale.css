@@ -442,7 +442,8 @@
   .tsc-page .tsc-sheet[data-tab="code"] { height: min(72dvh, 620px); }
   .tsc-page .tsc-sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--tl-hair); }
   .tsc-page .tsc-sheet-tabs { flex: 1 1 auto; max-width: max(224px, 14em); flex-wrap: nowrap; }
-  .tsc-page .tsc-sheet-tabs .tsc-sheet-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; white-space: nowrap; }
+  /* Each as wide as its word needs, so three fit a 320 screen with the text at double size. */
+  .tsc-page .tsc-sheet-tabs .tsc-sheet-tab { flex: 1 1 auto; min-width: 0; justify-content: center; padding-inline: 6px; white-space: nowrap; }
   .tsc-page .tsc-sheet-done { flex: none; }
   .tsc-page .tsc-sheet-body { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: max(0px, env(safe-area-inset-left, 0px)); }
   .tsc-page .tsc-sheet-body[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }

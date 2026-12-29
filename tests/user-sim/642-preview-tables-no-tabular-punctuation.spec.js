@@ -53,6 +53,7 @@ async function chooseSchibstedBody(page, tool, width) {
       ? page.getByRole('button', { name: /Scale, families and fine tuning/ })
       : page.getByRole('button', { name: /^Body family, .*Change/ }).first()
     await opener.click()
+    if (tool.name === 'Type Scale' && width < 768) await page.locator('#tsc-sheet').getByRole('button', { name: 'Fonts', exact: true }).click()
   }
   const trigger = tool.name === 'Font Pair' || width < 1024
     ? page.getByRole('button', { name: 'Browse body family' }).first()
@@ -111,7 +112,7 @@ function measureTables(root) {
 async function chooseSchibstedHeading(page, width) {
   if (width < 1024) {
     await page.getByRole('button', { name: /Scale, families and fine tuning/ }).click()
-    await page.locator('#tsc-sheet').getByRole('button', { name: 'Fonts', exact: true }).click()
+    if (width < 768) await page.locator('#tsc-sheet').getByRole('button', { name: 'Fonts', exact: true }).click()
   }
   const trigger = width < 1024
     ? page.getByRole('button', { name: 'Browse heading family' }).first()
