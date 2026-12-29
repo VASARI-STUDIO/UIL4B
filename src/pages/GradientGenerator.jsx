@@ -11,6 +11,7 @@ import {
   ToolLayout, ToolButton, ToolGrid, ToolMain, ToolPanel, ToolSection, ToolSlider, ToolIcon, SlidePills,
 } from '../components/tool/ToolLayout'
 import { gradientCssIn, gradientCssText, gradientSvg } from '../utils/gradientExport'
+import { paintedStops } from '../utils/gradientPainted'
 import { capabilitiesFor, pressOutcome } from '../utils/gradientCapabilities'
 import { DEFAULT_CENTRE, cleanCentre } from '../utils/gradientCentre'
 import { CentreFields } from '../components/tool/GradientCentre'
@@ -1010,11 +1011,19 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // Export code for the copy panel. SVG only applies to linear/radial, so a
   // conic gradient falls back to CSS even if SVG was the last-picked format.
   const effFmt = fmt === 'svg' && !svgAvailable ? 'css' : fmt
+  // The SVG's stops as the browser paints them, kept with the stops they were read from.
+  const [painted, setPainted] = useState(null)
+  useEffect(() => {
+    if (effFmt !== 'svg' || space !== 'oklch') return undefined
+    let live = true
+    paintedStops(stops).then((found) => { if (live) setPainted({ stops, found }) })
+    return () => { live = false }
+  }, [effFmt, space, stops])
   const exportCode = useMemo(() => {
     if (effFmt === 'tailwind') return tailwindValue(css)
-    if (effFmt === 'svg') return gradientSvg(type, angle, stops, space, layouts.centre)
+    if (effFmt === 'svg') return gradientSvg(type, angle, stops, space, layouts.centre, painted?.stops === stops ? painted.found : null)
     return cssCode
-  }, [effFmt, cssCode, css, type, angle, stops, space, layouts.centre])
+  }, [effFmt, cssCode, css, type, angle, stops, space, layouts.centre, painted])
 
   // Persist to the shared design so the gradient follows the user across tools.
   // `source` travels with it so the Pro gate on gallery gradients survives a
@@ -1614,7 +1623,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const downloadSvg = async () => {
     if (!svgAvailable) return
     if (!(await requireExportAccount('download this gradient as an SVG'))) return
-    const blob = new Blob([gradientSvg(type, angle, stops, space, layouts.centre)], { type: 'image/svg+xml' })
+    const found = space === 'oklch' ? await paintedStops(stops) : null
+    const blob = new Blob([gradientSvg(type, angle, stops, space, layouts.centre, found)], { type: 'image/svg+xml' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -2182,7 +2192,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const pickGroups = [
     { label: fromProject ? fromProject.name : 'In this gradient', order: 1, items: (fromProject ? rowColours.map((c) => c.hex) : stops.map((st) => st.color)).slice(0, 8).map(swatch) },
     ...buildPickerPresets({ palette: design?.palette?.colors, states: design?.states }),
-    { label: 'Starter colours', order: 3, items: STARTER_COLOURS.map((c) => swatch(c.hex)) },
+    // A new design's one colour comes first. A palette of the person's own has its own group above.
+    { label: 'Starter colours', order: 3, items: [...(stockPalette ? [chips[0]] : []), ...STARTER_COLOURS].map((c) => swatch(c.hex)) },
     { label: STOCK_GROUP_LABEL, order: 4, items: STOCK_SWATCHES.map(swatch) },
   ]
   const openPick = (i, key) => {

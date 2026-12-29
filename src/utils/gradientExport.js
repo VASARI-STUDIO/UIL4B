@@ -62,12 +62,13 @@ export function radialGradientShape(w = SVG_WIDTH, h = SVG_HEIGHT, centre) {
 // Standalone, paste-ready SVG for a linear or radial gradient. Conic has no SVG
 // gradient element, so callers only offer SVG for linear and radial. SVG
 // gradients interpolate in sRGB only, so an OKLCH gradient is exported as sRGB
-// stops sampled every 5% along the OKLCH path.
-export function gradientSvg(type, angle, stops, space = 'srgb', centre) {
-  const source = space === 'oklch' ? sampleStopsOklch(stops, 5) : stops
+// stops: `painted` when the page has read them from the browser's own paint
+// (gradientPainted.js), else sampled every 5% along the OKLCH path.
+export function gradientSvg(type, angle, stops, space = 'srgb', centre, painted) {
+  const source = space === 'oklch' ? painted || sampleStopsOklch(stops, 5) : stops
   const stopEls = [...source]
     .sort((a, b) => a.position - b.position)
-    .map(s => `      <stop offset="${Math.round(s.position)}%" stop-color="${s.color.toUpperCase()}" />`)
+    .map(s => `      <stop offset="${num(s.position)}%" stop-color="${s.color.toUpperCase()}" />`)
     .join('\n')
   let def
   if (type === 'Radial') {

@@ -280,7 +280,7 @@
 }
 
 /* The panel goes under the picture only when both fit. In a shorter window it stays beside it. */
-@media (min-width: 768px) and (max-width: 1099px) and (min-height: 760px) {
+@media (min-width: 768px) and (max-width: 1099px) and (min-height: 900px) {
   .grd.tl .tl-body > .tl-grid { grid-template: minmax(0, 1fr) 392px / minmax(0, 1fr); }
   .grd.tl .tl-grid > .grd-side { grid-area: 2 / 1; }
   /* Radial, Conic, Mesh and Select need more room; four rows a little more. */
