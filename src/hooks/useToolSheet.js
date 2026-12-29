@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import useModalDialog, { focusables } from './useModalDialog.js'
 
 // A tool's bottom sheet (phone and tablet) as a real modal while it is open:
@@ -42,6 +42,14 @@ export default function useToolSheet(open, close, { ref: external, escape = true
   const returnRef = useRef(returnFocusTo)
   const closeRef = useRef(close)
   useEffect(() => { returnRef.current = returnFocusTo; closeRef.current = close })
+  // Whether the sheet is open now, for the cleanup below: it also runs when only `keep` changes (a phone turned
+  // on its side), and then nothing is closing. A layout effect, so it is set before that cleanup runs.
+  const openNow = useRef(open)
+  useLayoutEffect(() => {
+    openNow.current = open
+    return () => { openNow.current = false }
+  }, [open])
+  const running = useRef(false)
   // Declared before useModalDialog on purpose: this effect runs first on open, so
   // it still sees the control that opened the sheet, and its cleanup runs first on
   // close, so the page is live again before anything tries to focus into it.
@@ -70,6 +78,10 @@ export default function useToolSheet(open, close, { ref: external, escape = true
     // a colour picker's scrim or another layer above the sheet is not one of them.
     // The sheet's own scrim (.tl-sheet-scrim) closes it here too, on the click.
     const sheet = inner.current
+    // Changed while open: focus that was on a control now gone or covered comes back into the sheet.
+    const at = document.activeElement
+    if (running.current && sheet && !sheet.contains(at) && (!at || at === document.body || at.closest('[inert]'))) sheet.focus({ preventScroll: true })
+    running.current = true
     const scrim = (e) => e.target instanceof Element && !!e.target.closest('.tl-sheet-scrim')
     const behind = (e) => !!sheet && e.target instanceof Node && e.target !== sheet && (e.target.contains(sheet) || steppedInto.has(e.target) || scrim(e))
     const onClick = (e) => {
@@ -95,13 +107,17 @@ export default function useToolSheet(open, close, { ref: external, escape = true
       document.removeEventListener('mousedown', onPress, true)
       document.removeEventListener('click', onClick, true)
       for (const el of marked) el.removeAttribute('inert')
+      if (openNow.current) return
+      running.current = false
       // Hand focus back now, not a frame later. The opener's own focus() ran while
       // it was still inert and did nothing, and useModalDialog's restore waits a
       // frame, so a key pressed in that frame (Space on the Palette canvas means
       // randomise) would otherwise land on <body>.
       const active = document.activeElement
       const lost = !active || active === document.body || !active.isConnected || (sheet && sheet.contains(active)) || (!!tabTo && active.matches(tabTo))
-      if (lost && opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true })
+      const named = returnRef.current?.current ?? returnRef.current
+      const back = named?.isConnected ? named : opener
+      if (lost && back?.isConnected && !back.closest('[inert]')) back.focus({ preventScroll: true })
       requestAnimationFrame(() => {
         const active = document.activeElement
         if (active && active !== document.body && active.isConnected) return

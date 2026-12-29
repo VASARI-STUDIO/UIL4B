@@ -260,7 +260,7 @@ for (const [width, height] of [[320, 568], [390, 600], [390, 460], [480, 320], [
   })
 }
 
-for (const [width, height] of [[390, 460], [540, 360], [664, 390], [740, 360], [768, 600], [844, 390], [932, 430]]) {
+for (const [width, height] of [[320, 568], [390, 460], [480, 320], [540, 360], [568, 320], [664, 390], [740, 360], [768, 600], [768, 701], [812, 375], [844, 390], [900, 800], [932, 430]]) {
   test(`${width}x${height}: the first step stays whole above the open sheet, and the page goes back after`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     watch(page, 'someone changing the scale on a short screen')
@@ -281,6 +281,31 @@ for (const [width, height] of [[390, 460], [540, 360], [664, 390], [740, 360], [
     await expect.poll(async () => { const r = await room(); return Math.min(r.above, r.below) }).toBeGreaterThanOrEqual(0)
     await sheet(page).locator('.tsc-sheet-done').tap()
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(from)
+  })
+}
+
+for (const [from, to] of [[[390, 664], [664, 390]], [[664, 390], [390, 664]], [[430, 932], [932, 430]]]) {
+  test(`turned from ${from.join('x')} to ${to.join('x')} with the sheet open: the first step shows, Copy works, focus stays in and goes back to the button`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.setViewportSize({ width: from[0], height: from[1] })
+    watch(page, 'someone turning the phone with the settings open')
+    await go(page, '/create/type-scale')
+    await page.locator('.tsc-dock-ratio').press('Enter')
+    await expect(sheet(page)).toHaveAttribute('data-open', 'true')
+    await sheet(page).locator('.tsc-sheet-done').focus()
+    await page.setViewportSize({ width: to[0], height: to[1] })
+    await expect.poll(() => page.evaluate(() => {
+      const text = document.querySelector('.tsc-row .tsc-row-text').getBoundingClientRect()
+      const under = text.top - document.querySelector('.tl-toolbar').getBoundingClientRect().bottom
+      const over = document.querySelector('.tsc-sheet').getBoundingClientRect().top - text.bottom
+      return Math.min(under, over)
+    })).toBeGreaterThanOrEqual(0)
+    expect(await sheet(page).evaluate((el) => el.contains(document.activeElement))).toBe(true)
+    await page.locator('.tsc-copy-primary:not([inert] *)').tap()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('--text-base')
+    await expect(sheet(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.tsc-dock-ratio')).toBeFocused()
   })
 }
 

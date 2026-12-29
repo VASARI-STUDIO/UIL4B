@@ -21,7 +21,7 @@ import { consumeScaleDraft, ownFont, ownTypeScale, readScaleDraft, setPairDraft 
 import { boardPatch, openingPicks } from '../utils/typeSave'
 import { TYPE_WORKING_DEFAULTS, readTypeWorking, writeTypeWorking } from '../utils/typeWorking'
 import { onDraftsDropped } from '../utils/keptValues'
-import { lockScroll } from '../utils/scrollLock'
+import { lockScroll, moveHeldPage } from '../utils/scrollLock'
 import { fitTypePreviewSize, typePreviewNeedsFitting, TYPE_PREVIEW_MAX_PX, TYPE_PREVIEW_MIN_PX } from '../utils/typeScalePreview'
 import { FLUID_VIEWPORTS, fluidClamp, sizeAtViewport, stepName, stepPx } from '../utils/fluidType'
 // The shared sheets for the font picker, the catalogue notice, the slider and
@@ -325,6 +325,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // 768, in the toolbar. On a phone under 480 high the bottom bar joins the page (global.css) and the sheet
   // covers it, so there, and only there, the sheet's header carries Copy.
   const copyInSheet = useMedia('(max-width: 767px) and (max-height: 479px)')
+  const liveCopy = copyInSheet ? undefined : `${narrow ? '.tl-dock' : '.tl-toolbar'} .tsc-copy-primary`
   useFitView('.tsc-page .tsc-view', narrow)
   const previewOpener = useRef(null)
   const ladderRef = useRef(null)
@@ -765,13 +766,15 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const drawerOpen = codeOpen && !phone
   // Closing hides the sheet, so focus goes back to the row that opened it
   // rather than falling to <body>.
-  const closeSheet = () => {
+  const closeSheet = useCallback(() => {
+    // Turning the screen can move the ratio button from the bottom bar to the toolbar, as a new button.
+    if (!sheetOpenerRef.current?.isConnected) sheetOpenerRef.current = dockRatioRef.current
     setSheetOpen(false)
     sheetOpenerRef.current?.focus({ preventScroll: true })
-  }
+  }, [])
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${copyInSheet ? '' : ', .tsc-copy-primary'}`, tabTo: copyInSheet ? undefined : '.tsc-copy-primary' })
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${liveCopy ? `, ${liveCopy}` : ''}`, tabTo: liveCopy })
   // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
   useEffect(() => {
     const body = sheetRef.current?.querySelector('.tsc-sheet-body')
@@ -780,10 +783,23 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     body.scrollTop = 0
     body.dispatchEvent(new Event('scroll'))
   }, [sheetTab, sheetOpen, sheetRef])
-  // Opening the sheet brings the steps up under the toolbar, so they stay in view above it. A layout effect,
-  // so the page has moved before anything holds it still (below, and in useModalDialog), or the hold would undo it.
+  // With the sheet open, the first step's sample stands in the middle of what is left between the toolbar and the
+  // sheet, measured, so it shows whatever the screen's shape, and again when the phone is turned.
   useLayoutEffect(() => {
-    if (sheetOpen && phone) ladderRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    if (!sheetOpen || !phone) return undefined
+    const place = () => {
+      const sample = ladderRef.current?.querySelector('.tsc-row-text')?.getBoundingClientRect()
+      const top = document.querySelector('.tsc-page .tl-toolbar')?.getBoundingClientRect().bottom
+      const foot = document.getElementById('tsc-sheet')?.getBoundingClientRect().top
+      if (!sample || !foot || top === undefined) return
+      const gap = Math.max(1, Math.min(24, (foot - top - sample.height) / 2))
+      moveHeldPage(window.scrollY + sample.top - top - gap)
+    }
+    place()
+    let frame = 0
+    const turned = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place) }
+    window.addEventListener('resize', turned)
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', turned) }
   }, [sheetOpen, phone])
   // On a phone the open sheet holds the page still: the sheet scrolls on its own. Once it has closed, the page
   // goes back to where it was, with the button that opened the sheet. Closing takes a step back in history on a
@@ -804,12 +820,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     const onKey = event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       if (event.target instanceof Element && event.target.closest('[aria-modal="true"]:not(.tsc-sheet), [role="listbox"], .snapv-input')) return
-      setSheetOpen(false)
-      sheetOpenerRef.current?.focus({ preventScroll: true })
+      closeSheet()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [sheetOpen])
+  }, [sheetOpen, closeSheet])
 
   const formatLabel = { css: 'CSS', tailwind: 'v3 config', tailwind4: 'v4 theme', scss: 'SCSS' }[format] || 'SCSS'
 

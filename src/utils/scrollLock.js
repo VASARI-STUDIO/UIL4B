@@ -30,6 +30,15 @@ import { getLenis } from '../hooks/useSmoothScroll.js'
 // page's scroll reset must go through.
 
 let depth = 0
+// Where the page is pinned. Shared, so holds opened over one another never pull against each other.
+let held = null
+let holds = 0
+
+/** Move the page while a sheet holds it still, for a sheet that shows part of the page above it. */
+export function moveHeldPage(top) {
+  window.scrollTo({ left: window.scrollX, top, behavior: 'instant' })
+  if (holds) held = { x: window.scrollX, y: window.scrollY }
+}
 
 /** Lock the page scroll. Returns an `unlock` that releases this lock once. */
 export function lockScroll({ hold = false } = {}) {
@@ -41,15 +50,15 @@ export function lockScroll({ hold = false } = {}) {
 
   let stopHolding = null
   if (hold && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-    const x = window.scrollX
-    const y = window.scrollY
+    if (!holds) held = { x: window.scrollX, y: window.scrollY }
+    holds += 1
     // A scroll event fires before the frame that shows the move is painted, so
     // putting the page back here is not seen.
     const pin = () => {
-      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo({ left: x, top: y, behavior: 'instant' })
+      if (window.scrollX !== held.x || window.scrollY !== held.y) window.scrollTo({ left: held.x, top: held.y, behavior: 'instant' })
     }
     window.addEventListener('scroll', pin, { passive: true })
-    stopHolding = () => window.removeEventListener('scroll', pin)
+    stopHolding = () => { window.removeEventListener('scroll', pin); holds -= 1 }
   }
 
   let released = false
