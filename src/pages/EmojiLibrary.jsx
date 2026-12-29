@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useStored } from '../utils/keptValues'
 import usePopover from '../hooks/usePopover'
 import useResultsScroll from '../hooks/useResultsScroll'
+import { useLiftSearch } from '../hooks/useLiftSearch'
 import LibraryToolbar from '../components/library/LibraryToolbar'
 import LibraryFilterGroup from '../components/library/LibraryFilterGroup'
 import EmojiGrid from '../components/library/EmojiGrid'
@@ -197,7 +198,11 @@ export default function EmojiLibrary({ onCopy }) {
   // component, so a render of this page that touches none of them leaves it
   // alone.
   const handleSearch = useCallback((next) => { setSearch(next); requestIndex() }, [requestIndex])
+  // The keyboard covers the lower half of a phone: move the field up while there is something typed, so matches show.
+  const searchRef = useRef(null)
+  useLiftSearch(searchRef, Boolean(search.trim()))
   const searchProp = useMemo(() => ({
+    inputRef: searchRef,
     value: search,
     onChange: handleSearch,
     onFocus: requestIndex,

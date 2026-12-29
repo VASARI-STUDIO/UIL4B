@@ -94,8 +94,7 @@
 }
 .arc-page .rc-dim small { font-family: var(--font); font-size: var(--fs-caption); font-weight: 400; letter-spacing: normal; color: var(--tl-dim); }
 .arc-page .rc-times { font-size: 20px; color: var(--tl-faint); }
-.arc-page .rc-result-ratio,
-.arc-page .rc-result-dims--empty { display: none; }
+.arc-page .rc-result-ratio { display: none; }
 
 .arc-page .arc-stats {
   display: grid;
@@ -389,7 +388,6 @@
 }
 
 @media (max-width: 767px) and (min-height: 480px) {
-  .arc-page .rc-result-dims--empty { font-size: 14px; font-weight: 500; line-height: calc(18em / 14); color: var(--err-strong, var(--err)); }
   .arc-page .rc-result-dims { position: sticky; top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) - 1px); z-index: 5; }
   .arc-page .arc-panel :is(input, button) { scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h, 63px) + 72px); }
 }
@@ -448,4 +446,72 @@
     .arc-page .rc-ratio-row { flex-wrap: wrap; }
     .arc-page .rc-ratio-row input { flex: 1 0 3.4em; }
   }
+}
+
+/* Phones: the two figures are fields. The box says they can be typed in; copying is the button beside each.
+   Both sit inside the pinned size row, which only phones render. */
+.arc-page .rc-figure { display: flex; align-items: center; flex: 0 0 auto; }
+.arc-page .rc-figure-box {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid var(--tl-line);
+  border-radius: 12px;
+  background: var(--tl-card);
+  cursor: text;
+}
+.arc-page .rc-figure-box:focus-within { border-color: var(--tl-ink); box-shadow: 0 0 0 1px var(--tl-ink); }
+/* The box is the focus mark; the app's ring on the bare digits drew an oval inside it. */
+.arc-page .rc-figure-box .rc-figure-input:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.arc-page .rc-figure-input {
+  width: calc(var(--rc-n, 4) * 1ch + 2px);
+  min-width: 2ch;
+  height: 2.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: var(--tl-ink);
+  font-family: var(--font);
+  /* !important: global.css holds every phone field at 16px !important; these are the page's headline figures. */
+  font-size: 1.625rem !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.arc-page .rc-figure-box small { font-size: 12px; color: var(--tl-dim); }
+.arc-page .rc-figure-copy {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--tl-dim);
+  cursor: pointer;
+}
+.arc-page .rc-figure-copy:disabled { opacity: .4; cursor: default; }
+.arc-page .rc-result-dims--empty { min-width: 0; padding-left: 8px; font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--err-strong, var(--err)); }
+/* The shape sits over the ratio, so both sizes, their Copy buttons and the answer share one row from 320 up.
+   It wraps only when a size or the text is too big to fit, never by squeezing a button below 44px. */
+@media (max-width: 767px) {
+  .arc-page .rc-result-dims--type { flex-wrap: wrap; column-gap: 2px; }
+  .arc-page .rc-result-end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+  .arc-page .rc-result-dims--type .rc-result-shape { margin: 0; padding: 0; }
+  .arc-page .rc-result-dims--type .rc-result-ratio { padding: 0; font-size: 14px; }
+}
+@media (max-width: 430px) {
+  .arc-page .rc-figure-box { padding: 0 6px; }
+  .arc-page .rc-figure-box .rc-figure-input { font-size: 1.5rem !important; }
+}
+@media (max-width: 360px) {
+  .arc-page .rc-figure-box { padding: 0 3px; gap: 2px; }
+  .arc-page .rc-figure-box .rc-figure-input { font-size: 1.125rem !important; }
 }

@@ -99,3 +99,17 @@ test.describe('sideways', () => {
     await expect.poll(async () => (await read(page)).bar.bottom).toBeLessThan(0)
   })
 })
+
+// Seen to fail: remove useLiftSearch from EmojiLibrary.jsx.
+test.describe('390, searching with the keyboard up', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+  test('the first matches sit above where the keyboard starts', async ({ page }) => {
+    watch(page, 'someone looking for a rocket on a phone')
+    await go(page, '/create/emoji')
+    const field = page.getByRole('searchbox', { name: 'Search emoji' }).or(page.getByRole('textbox', { name: 'Search emoji' }))
+    await field.tap()
+    await field.pressSequentially('rocket')
+    const first = page.getByRole('region', { name: /emojis for rocket/ }).getByRole('button').first()
+    await expect.poll(async () => { const b = await first.boundingBox(); return b ? Math.round(b.y + b.height) : 999 }).toBeLessThanOrEqual(360)
+  })
+})
