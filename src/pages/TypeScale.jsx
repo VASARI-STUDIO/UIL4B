@@ -12,6 +12,7 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import useToolSheet from '../hooks/useToolSheet'
+import scrollCue from '../utils/scrollCue'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
 import { fontImportLine } from '../utils/fontImport'
@@ -767,6 +768,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
   const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: '.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn' })
+  // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
+  useEffect(() => {
+    const body = sheetRef.current?.querySelector('.tsc-sheet-body')
+    if (!body) return
+    body.scrollTop = 0
+    body.dispatchEvent(new Event('scroll'))
+  }, [sheetTab, sheetOpen, sheetRef])
   // On a phone the open sheet holds the page still: the sheet scrolls on its own.
   useEffect(() => {
     if (!sheetOpen || !phone) return undefined
@@ -923,6 +931,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   const activeWidth = WIDTHS.find(w => w.id === width) || DESKTOP
   const codeTab = stackedView && sheetTab === 'code'
+  // On a phone the families have a tab of their own, so neither is below the sheet's edge.
+  const fontsTab = stackedView && sheetTab === 'fonts'
+  const offFonts = stackedView && !fontsTab ? ' is-off' : ''
+  const offScale = fontsTab ? ' is-off' : ''
+  const fontNotice = (
+    <FontCatalogNotice online={online} degraded={degraded} onRetry={retry} retrying={retrying} count={catalog.length} compact />
+  )
   const stepsLine = `${steps.length} step${steps.length === 1 ? '' : 's'}, ${trim(steps[steps.length - 1].previewPx, 2)}px to ${trim(steps[0].previewPx, 2)}px`
   // On a phone the screen keeps the phone's width whatever is chosen, so the note
   // only speaks when another width is.
@@ -1085,7 +1100,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // The Base and Ratio strip. From 1024 it is the first section of the panel; on a phone it
   // is the top of the settings sheet.
   const scaleSection = (
-    <ToolSection className="tsc-sec-scale">
+    <ToolSection className={`tsc-sec-scale${offScale}`}>
       <div className="tsc-scale-bar" role="group" aria-label="The scale">
         <div className="tsc-scale-term tsc-scale-term--base">
           <label className="tsc-k" htmlFor="tsc-base">{mobileShown ? 'Mobile base' : 'Base size'}</label>
@@ -1169,11 +1184,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
             <div className="tsc-sheet-head">
-              <h2 className="sr-only">{codeTab ? 'Code' : 'Type settings'}</h2>
+              <h2 className="sr-only">{codeTab ? 'Code' : fontsTab ? 'Fonts' : 'Type settings'}</h2>
               <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={sheetTab}>
-                {[['settings', 'Settings'], ['code', 'Code']].map(([id, label]) => (
+                {[['settings', 'Settings'], ['fonts', 'Fonts'], ['code', 'Code']].map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
@@ -1188,7 +1203,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
               <button type="button" className="tl-btn tl-btn--quiet tsc-sheet-done" onClick={closeSheet}>Done</button>
             </div>
             {/* A field that takes focus while the keyboard is up scrolls into the room above it. */}
-            <div className="tsc-sheet-body" onFocus={(e) => { if (e.target.matches?.('input, textarea')) e.target.scrollIntoView?.({ block: 'nearest' }) }}>
+            <div ref={scrollCue} className="tsc-sheet-body" onFocus={(e) => { if (e.target.matches?.('input, textarea')) e.target.scrollIntoView?.({ block: 'nearest' }) }}>
               {codeTab && (
                 <div className="tsc-sheet-code">
                   {formatPills}
@@ -1199,15 +1214,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                   fine-tuning group are still there when Settings comes back. */}
               <div className="tsc-sheet-set" hidden={codeTab}>
               {phone && scaleSection}
-              <ToolSection className="tsc-fonts">
-                <FontCatalogNotice
-                  online={online}
-                  degraded={degraded}
-                  onRetry={retry}
-                  retrying={retrying}
-                  count={catalog.length}
-                  compact
-                />
+              <ToolSection className={`tsc-fonts${offFonts}`}>
+                {!phone && fontNotice}
                 <div className="tsc-fams">
                   <div className="tsc-fams-grid">
                     <div className="tsc-fam">
@@ -1242,9 +1250,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
                     </div>
                   </div>
                 </div>
+                {/* After the rows on a phone, so it never pushes them out of the sheet. */}
+                {phone && fontNotice}
               </ToolSection>
 
-          <ToolSection className="tsc-tuning-sec">
+          <ToolSection className={`tsc-tuning-sec${offScale}`}>
             <div className="tsc-words-row">
               <div className="tsc-words-field">
                 <label className="tsc-k" htmlFor="tsc-sample">Preview text</label>

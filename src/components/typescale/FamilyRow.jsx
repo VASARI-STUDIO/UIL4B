@@ -6,10 +6,9 @@ import { categoryLabel, weightCount } from '../../utils/fontGallery'
 // Weights per row in the open tray; Up and Down move by this many.
 const COLS = 5
 
-// One family in the phone settings sheet: the label, the name in its own face
-// with its category and weight count, then a chip that shows the weight and
-// opens the family's weights as a tray, and a round button that opens the
-// browser for another family. Only the weights the family has are offered.
+// One family in the phone settings sheet: the name in its own face with what it
+// is for, its category and weight count, which opens the browser for another family,
+// then a chip that shows the weight and opens the family's weights as a tray. Only the weights the family has are offered.
 export default function FamilyRow({ idBase, label, fonts, font, weight, onPickFont, onWeight, intent }) {
   const uid = useId()
   const slot = label.split(' ')[0]
@@ -47,13 +46,15 @@ export default function FamilyRow({ idBase, label, fonts, font, weight, onPickFo
   }
 
   return (
-    <div id={idBase} className="tsc-fr" role="group" aria-labelledby={`${uid}-label`}>
-      <span className="tsc-k" id={`${uid}-label`}>{label}</span>
+    <div id={idBase} className="tsc-fr" role="group" aria-label={label}>
       <div className="tsc-fr-row">
-        <div className="tsc-fr-n">
-          <span className="tsc-fr-name" style={{ fontFamily: fontStack(font), fontWeight: weight }}>{font.family}</span>
-          <span className="tsc-fr-meta">{categoryLabel(font.category)} &middot; {weightCount(font.variants.length)}</span>
-        </div>
+        <button type="button" className="tsc-fr-n" aria-haspopup="dialog" aria-label={`Browse ${label.toLowerCase()}, ${font.family}`} onClick={() => setBrowsing(true)}>
+          <span className="tsc-fr-name" style={{ fontFamily: fontStack(font), fontWeight: weight }}>
+            {font.family}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+          </span>
+          <span className="tsc-fr-meta">{slot} &middot; {categoryLabel(font.category)} &middot; {weightCount(font.variants.length)}</span>
+        </button>
         <button
           ref={chipRef}
           type="button"
@@ -65,15 +66,6 @@ export default function FamilyRow({ idBase, label, fonts, font, weight, onPickFo
           onClick={() => setOpen(o => !o)}
         >
           {weight}
-        </button>
-        <button
-          type="button"
-          className="tsc-fr-ib"
-          aria-haspopup="dialog"
-          aria-label={`Browse ${label.toLowerCase()}`}
-          onClick={() => setBrowsing(true)}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
         </button>
       </div>
       {open && (

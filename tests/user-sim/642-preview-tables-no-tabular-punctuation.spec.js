@@ -109,7 +109,10 @@ function measureTables(root) {
 
 // The heading family, after the body one, through the same font browser.
 async function chooseSchibstedHeading(page, width) {
-  if (width < 1024) await page.getByRole('button', { name: /Scale, families and fine tuning/ }).click()
+  if (width < 1024) {
+    await page.getByRole('button', { name: /Scale, families and fine tuning/ }).click()
+    await page.locator('#tsc-sheet').getByRole('button', { name: 'Fonts', exact: true }).click()
+  }
   const trigger = width < 1024
     ? page.getByRole('button', { name: 'Browse heading family' }).first()
     : page.locator('.typ-picker-trigger').nth(0)

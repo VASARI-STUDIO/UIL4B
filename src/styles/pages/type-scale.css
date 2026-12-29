@@ -374,7 +374,8 @@
 .tsc-page .tsc-sheet-head { display: none; }
 .tsc-page .tsc-sheet-body,
 .tsc-page .tsc-sheet-set { display: contents; }
-.tsc-page .tsc-sheet-set[hidden] { display: none; }
+.tsc-page .tsc-sheet-set[hidden],
+.tsc-page .tl-sec.is-off { display: none; }
 
 /* ── The grid ────────────────────────────────────────────────────────────────
    The panel is first in the source, so under 1024 it reads, tabs and shows
@@ -441,10 +442,15 @@
   .tsc-page .tsc-sheet[data-tab="code"] { height: min(72dvh, 620px); }
   .tsc-page .tsc-sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--tl-hair); }
   .tsc-page .tsc-sheet-tabs { flex: 1 1 auto; max-width: max(224px, 14em); flex-wrap: nowrap; }
-  .tsc-page .tsc-sheet-tabs .tsc-sheet-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 12px; white-space: nowrap; }
+  .tsc-page .tsc-sheet-tabs .tsc-sheet-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 8px; white-space: nowrap; }
   .tsc-page .tsc-sheet-done { flex: none; }
   .tsc-page .tsc-sheet-body { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline: max(0px, env(safe-area-inset-left, 0px)); }
+  .tsc-page .tsc-sheet-body[data-more="true"] { mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
   .tsc-page .tsc-sheet-set { display: block; }
+  /* Tight at the top, so the next setting shows at the sheet's foot on a short phone. */
+  .tsc-page .tsc-sheet-set > .tl-sec { padding-block: 12px; }
+  .tsc-page .tsc-sheet-set > .tsc-sec-scale { padding-bottom: 4px; }
+  .tsc-page .tsc-sheet-set > .tsc-fonts { border-bottom: 0; }
   .tsc-page .tsc-sheet-code { display: grid; gap: 12px; min-width: 0; padding: 12px 16px 24px; }
   .tsc-page .tsc-sheet-code .tsc-fmt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex-wrap: nowrap; overflow: visible; }
   .tsc-page .tsc-sheet-code .tsc-fmt-btn { justify-content: center; min-width: 0; white-space: nowrap; }
@@ -499,6 +505,7 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 .tsc-page .tsc-fonts .typ-notice strong { font-size: max(var(--fs-caption), 13px); font-weight: 400; color: var(--tl-soft); }
 .tsc-page .tsc-fonts .typ-notice span { font-size: max(var(--fs-caption), 13px); color: var(--tl-dim); }
 .tsc-page .tsc-fonts .typ-notice > svg { display: none; }
+.tsc-page .tsc-fonts .tsc-fams + .typ-notice { margin: 12px 0 0; padding: 12px 0 0; border-bottom: 0; border-top: 1px solid var(--tl-hair); }
 .tsc-page .tsc-fonts .typ-notice-retry { align-self: flex-start; }
 
 /* Preview text and the fine-tuning disclosure share a row on a tablet. */
@@ -624,7 +631,8 @@ html[data-reduced-motion="true"] .tsc-page .tsc-tuning-caret { transition: none;
 }
 @media (max-width: 359px) {
   /* Base size and Ratio take a row each, so the ratio's name has room. */
-  .tsc-page .tsc-scale-bar { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tsc-page .tsc-scale-bar { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .tsc-page .tsc-sheet-set > .tl-sec { padding-top: 8px; }
 }
 @media (max-width: 359px) and (max-height: 640px) {
   /* Both rows clear the dock without a scroll: the base's label sits beside its field. */
@@ -742,36 +750,38 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 
 /* ── Phone sheet: a family is its name, a weight chip and a browse button ─── */
 .tsc-page .tsc-fr { display: grid; gap: 8px; min-width: 0; }
-.tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 20px; }
+.tsc-page .tsc-fams-grid:has(.tsc-fr) { gap: 12px; }
 .tsc-page .tsc-fr-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.tsc-page .tsc-fr-n { flex: 1 1 auto; display: grid; min-width: 0; }
-.tsc-page .tsc-fr-name { font-size: 24px; line-height: calc(30em / 24); overflow-wrap: anywhere; color: var(--tl-ink); }
+.tsc-page .tsc-fr-n {
+  flex: 1 1 auto; display: grid; align-content: center; min-width: 0; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 10px;
+  background: none; color: var(--tl-ink); font: inherit; text-align: left; cursor: pointer;
+}
+.tsc-page .tsc-fr-name svg { display: inline-block; margin-left: 6px; vertical-align: -1px; color: var(--tl-dim); }
+.tsc-page .tsc-fr-name { font-size: 22px; line-height: calc(28em / 22); overflow-wrap: anywhere; color: var(--tl-ink); }
 .tsc-page .tsc-fr-meta { font-size: 13px; line-height: calc(18em / 13); color: var(--tl-dim); }
 .tsc-page .tsc-fr-chip,
-.tsc-page .tsc-fr-ib,
 .tsc-page .tsc-fr-opt {
   display: inline-flex; align-items: center; justify-content: center; flex: none; height: 44px; margin: 0; border: 0; border-radius: 999px;
   background: color-mix(in srgb, var(--tl-ink) 7%, transparent); color: var(--tl-ink); cursor: pointer;
   transition: background-color 150ms var(--tl-ease), transform 120ms var(--tl-ease);
 }
 .tsc-page .tsc-fr-chip { min-width: 56px; padding: 0 14px; font: 400 14px/20px var(--mono); font-variant-numeric: tabular-nums; }
-.tsc-page .tsc-fr-ib { width: 44px; padding: 0; }
 .tsc-page .tsc-fr-chip[aria-expanded="true"],
 .tsc-page .tsc-fr-opt[aria-selected="true"] { background: color-mix(in srgb, var(--tl-ink) 14%, transparent); }
-.tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr-opt):active { transform: scale(.97); }
-.tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr-opt):focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
+.tsc-page :is(.tsc-fr-chip, .tsc-fr-opt):active { transform: scale(.97); }
+.tsc-page :is(.tsc-fr-n, .tsc-fr-chip, .tsc-fr-opt):focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
 .tsc-page .tsc-fr-tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .tsc-page .tsc-fr-opt { min-width: 0; padding: 0; background: transparent; font: 400 14px/20px var(--mono); }
 .tsc-page .tsc-fr-opt[aria-selected="true"] { color: var(--tl-ink); box-shadow: inset 0 0 0 1px var(--sel-edge); }
 @media (hover: hover) and (pointer: fine) {
-  .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib):hover:not([aria-expanded="true"]) { background: color-mix(in srgb, var(--tl-ink) 11%, transparent); }
+  .tsc-page .tsc-fr-chip:hover:not([aria-expanded="true"]) { background: color-mix(in srgb, var(--tl-ink) 11%, transparent); }
   .tsc-page .tsc-fr-opt:not([aria-selected="true"]):hover { background: color-mix(in srgb, var(--tl-ink) 8%, transparent); }
 }
-html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr-opt) { transition: background-color 150ms ease; }
-html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr-opt):active { transform: none; }
+html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-opt) { transition: background-color 150ms ease; }
+html[data-reduced-motion="true"] .tsc-page :is(.tsc-fr-chip, .tsc-fr-opt):active { transform: none; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr-opt) { transition: background-color 150ms ease; }
-  html:not([data-reduced-motion="false"]) .tsc-page :is(.tsc-fr-chip, .tsc-fr-ib, .tsc-fr-opt):active { transform: none; }
+  html:not([data-reduced-motion="false"]) .tsc-page :is(.tsc-fr-chip, .tsc-fr-opt) { transition: background-color 150ms ease; }
+  html:not([data-reduced-motion="false"]) .tsc-page :is(.tsc-fr-chip, .tsc-fr-opt):active { transform: none; }
 }
 /* The width labels' number sits one pill-gap from its word, as on the board. */
 .tsc-page .tsc-width-seg .tl-pill { gap: 8px; }
