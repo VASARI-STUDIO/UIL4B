@@ -483,6 +483,9 @@ test.describe('the Kettlebird site works', () => {
     const dialog = await open(page, { width: 1440 })
     const kb = dialog.locator('.pps.kb')
     const cart = kb.getByRole('button', { name: /^Cart,/ })
+    // The count moves when the cart changes, and only then: never as the page opens.
+    const moves = () => cart.locator('b').evaluate((e) => getComputedStyle(e).animationName)
+    expect(await moves()).toBe('none')
     await cart.click()
     const panel = kb.getByRole('dialog', { name: 'Your cart' })
     await expect(panel).toBeFocused()
@@ -496,10 +499,18 @@ test.describe('the Kettlebird site works', () => {
     await expect(panel).toHaveCount(0)
     await expect(dialog, 'Escape closed the whole preview').toBeVisible()
     await expect(cart).toBeFocused()
+    expect(await moves()).toBe('kb-bump')
     await kb.getByRole('button', { name: 'Start a subscription' }).click()
     await expect(panel.locator('dl')).toHaveText('Cans$156.60ShippingFreeTotal$156.60')
     for (const name of ['Extra Time', 'Extra Time', 'Mixed 12']) await panel.getByRole('button', { name: `One fewer ${name}` }).click()
     await expect(panel).toContainText('Nothing in here yet.')
+  })
+
+  test('the main button keeps an edge when the palette hides it, and gains none when it does not', async ({ page }) => {
+    const edge = (dialog) => dialog.locator('.pps.kb .kb-ctas .kb-btn').evaluate((e) => getComputedStyle(e).boxShadow)
+    expect(await edge(await open(page, { width: 1440 }))).toBe('none')
+    await page.goto('about:blank')
+    expect(await edge(await open(page, { width: 1440, colours: ['#111111', '#1C1C1C', '#262626', '#0A0A0A', '#333333'] }))).toContain('inset')
   })
 
   test('the fridge finder and the questions answer', async ({ page }) => {

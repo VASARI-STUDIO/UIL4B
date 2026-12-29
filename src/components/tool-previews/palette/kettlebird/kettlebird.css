@@ -26,7 +26,7 @@
 .kb-right{margin-left:auto;display:flex;gap:28px;align-items:center;font-size:16px}
 .pps .kb-cart{height:44px;padding:0 16px;border:1.5px solid var(--pv-ink);border-radius:4px;display:inline-flex;align-items:center;gap:10px;font-weight:500}
 .pps .kb-cart b{width:24px;height:24px;border-radius:12px;background:var(--pv-ink);color:var(--pv-ground);font-size:14px;font-weight:500;display:grid;place-items:center}
-.kb-cart b{animation:kb-bump .36s cubic-bezier(.3,1.5,.5,1)}
+.kb-cart b[data-changed]{animation:kb-bump .36s cubic-bezier(.3,1.5,.5,1)}
 @keyframes kb-bump{0%{transform:scale(.6)}}
 .kb-burger{display:none}
 .kb-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;padding:64px var(--g) 40px;align-items:start}
@@ -35,6 +35,7 @@
 .kb .kb-lede{margin-top:24px;font-size:19px;line-height:1.55;max-width:420px}
 .kb-ctas{margin-top:32px;display:flex;align-items:center;gap:28px}
 .pps .kb-btn{height:56px;padding:0 28px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font:600 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.kb[data-faint] .kb-btn{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pv-on-primary) 45%,transparent)}
 .pps .kb-tl{white-space:nowrap;min-height:44px;font-weight:500;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .kb-facts{margin-top:40px;padding-top:16px;border-top:1px solid var(--pv-line);display:flex;gap:40px}
 .pps .kb-facts b{display:block;font:600 34px/1 var(--pv-head);font-variant-numeric:tabular-nums}
@@ -226,7 +227,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 /* Pointer: small answers to a hover, one per kind of thing. */
 @media (hover:hover) and (pointer:fine){
   .pps .kb-links button:hover{background-size:100% 2px}
-  .kb-btn:hover{box-shadow:inset 0 0 0 2px currentColor}
+  .pps .kb-btn:hover{box-shadow:inset 0 0 0 2px currentColor}
   .kb-tl:hover{text-decoration-thickness:3px}
   .pps .kb-cart:hover,.pps .kb-areas button:hover{border-color:var(--pv-ink)}
   .kb-cart:hover{box-shadow:inset 0 0 0 1px var(--pv-ink)}

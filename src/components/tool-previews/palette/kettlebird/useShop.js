@@ -19,11 +19,12 @@ export function cartTotals(lines) {
 export function useShop() {
   const [lines, setLines] = useState({ 'can-1': 1 })
   const [open, setOpen] = useState(null)   // 'cart' | 'menu' | null
-  const change = useCallback((id, by) => setLines((was) => {
+  const [changed, setChanged] = useState(false)
+  const change = useCallback((id, by) => { setChanged(true); setLines((was) => {
     const n = Math.min(9, (was[id] || 0) + by)
     const next = { ...was, [id]: n }
     if (n <= 0) delete next[id]
     return next
-  }), [])
-  return { lines, change, open, setOpen, ...cartTotals(lines) }
+  }) }, [])
+  return { lines, change, changed, open, setOpen, ...cartTotals(lines) }
 }

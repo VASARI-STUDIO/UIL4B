@@ -84,7 +84,8 @@ const measure = (page) => page.evaluate(() => {
   const dockMore = dock.find((b) => name(b) === 'More' || b.textContent.trim().startsWith('More'))
   return {
     infoBox: box(info),
-    statuses: [...ps.querySelectorAll('[role="status"]')].map((e) => e.className),
+    // The frame's own: a sample website inside the scene may announce its own cart.
+    statuses: [...ps.querySelectorAll('[role="status"]')].filter((e) => !e.closest('.pps')).map((e) => e.className),
     traceInInfo: !!ps.querySelector('.ps-info .ps-trace'),
     traceCount: ps.querySelectorAll('.ps-trace').length,
     traceOutsideInfo: [...ps.querySelectorAll('.ps-trace')].filter((e) => !e.closest('.ps-info')).length,

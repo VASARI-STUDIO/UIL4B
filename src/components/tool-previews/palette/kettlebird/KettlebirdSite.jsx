@@ -133,6 +133,9 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
   const [weeks, setWeeks] = useState(2)
   const [area, setArea] = useState('Brunswick')
   const fills = Object.fromEntries(cans.map((c) => [c.key, c.fill]))
+  // A main button nearly the colour of the page, or of the subscribe band, gets an outline.
+  const vars = sceneVars(roles, extras)
+  const faint = [vars['--pv-ground'], roles.secondary].some((on) => contrastRatio(roles.primary, on) < 1.25)
   const role = (key) => { const c = cans.find((x) => x.key === key); return c && !c.swapped ? c.role : undefined }
   const go = (part) => () => { shop.setOpen(null); goTo(part) }
   useEffect(() => {
@@ -146,7 +149,8 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
     <div
       ref={root}
       className={`pps kb${phone ? ' kb--phone' : ''}`}
-      style={sceneVars(roles, extras)}
+      style={vars}
+      data-faint={faint || undefined}
       role="group"
       aria-label={`Kettlebird website preview using your palette, ${theme} theme`}
     >
@@ -160,7 +164,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
         <button type="button" className="kb-logo" onClick={go('top')} aria-label="Kettlebird, back to the top"><SunMark />KETTLEBIRD</button>
         <nav className="kb-links" aria-label="Kettlebird">{links.map(([label, part]) => <button type="button" key={part} onClick={go(part)}>{label}</button>)}</nav>
         <div className="kb-right">
-          <button type="button" className="kb-cart" onClick={() => openPanel('cart')} aria-label={`Cart, ${shop.packs} ${shop.packs === 1 ? 'pack' : 'packs'}`}>Cart <b key={shop.packs}>{shop.packs}</b></button>
+          <button type="button" className="kb-cart" onClick={() => openPanel('cart')} aria-label={`Cart, ${shop.packs} ${shop.packs === 1 ? 'pack' : 'packs'}`}>Cart <b key={shop.packs} data-changed={shop.changed || undefined}>{shop.packs}</b></button>
           <button type="button" className="kb-burger" onClick={() => openPanel('menu')} aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg></button>
         </div>
       </header>
