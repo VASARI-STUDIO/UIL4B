@@ -61,6 +61,8 @@ for (const [width, height] of SIZES) {
       await go(page, '/create/gradient')
       await expect(page.locator('.grd-chosen .grd-rm')).toBeVisible()
       await doubleText(page)
+      // The widest colour code there is, in place of the one that happens to be chosen.
+      await page.locator('.grd-chosen-pick b').evaluate((el) => { el.textContent = '#DDDDDD' })
       await expect.poll(async () => {
         const pick = page.locator('.grd-chosen-pick')
         const rm = await page.locator('.grd-chosen .grd-rm').boundingBox()
