@@ -171,4 +171,19 @@ test.describe('on a computer', () => {
     await said.getByRole('button', { name: 'Undo' }).click()
     await expect(stops(page)).toHaveCount(3)
   })
+
+  // BREAK: let the message leave on its timer while Undo holds the keyboard.
+  test('the message waits while the keyboard is on Undo', async ({ page }) => {
+    await page.clock.install()
+    await arrive(page, 'a person reaching Undo by keyboard')
+    await page.locator('.grd-st .grd-stop-x').nth(1).click()
+    const undo = page.locator('.grd-msg').getByRole('button', { name: 'Undo' })
+    await undo.focus()
+    await page.clock.runFor(20000)
+    await expect(undo).toBeFocused()
+    await undo.evaluate((el) => el.blur())
+    await page.mouse.move(5, 5)
+    await page.clock.runFor(9000)
+    await expect(undo).toHaveCount(0)
+  })
 })

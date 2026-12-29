@@ -106,15 +106,15 @@
 }
 :root .cp-item-icon svg { width: 20px; height: 20px; }
 :root .cp-item-body { gap: 0; }
-:root .cp-item-label { font-size: 15px; line-height: 22px; font-weight: 500; white-space: normal; overflow-wrap: break-word; }
-:root .cp-item-desc { white-space: normal; overflow: visible; font-size: 13px; line-height: 18px; color: var(--t3); }
+:root .cp-item-label { font-size: 15px; line-height: 1.47; font-weight: 500; white-space: normal; overflow-wrap: break-word; }
+:root .cp-item-desc { white-space: normal; overflow: visible; font-size: 13px; line-height: 1.385; color: var(--t3); }
 :root .cp-item-cat {
   padding: 0;
   border: 0;
   background: none;
   border-radius: 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 1.385;
   font-weight: 500;
   color: var(--t2);
 }
