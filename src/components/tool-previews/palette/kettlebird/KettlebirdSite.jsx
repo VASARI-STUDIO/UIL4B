@@ -149,6 +149,21 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
   }, [added])
   const add = (id) => { shop.change(id, 1); setAdded(id) }
   const links = [['Flavours', 'flavours'], ['Why yerba', 'why'], ['Find a fridge', 'fridges'], ['Subscribe and save', 'subscribe'], ['Questions', 'questions']]
+  // The hero's pieces. Wide sets words beside the cans; a phone stacks them so the headline, the cans and the main button
+  // share the first screen, and Tab follows the same order.
+  const headline = <h1 className="kb-h">Own the<br />{' '}second half.</h1>
+  const lede = <p className="kb-lede">100 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and three flavours that taste like a drink, not a dare.</p>
+  const buy = <button type="button" className="kb-btn" data-role="primary" onClick={go('flavours')}>Shop the 12-pack, $54</button>
+  const fridge = <button type="button" className="kb-tl" onClick={go('fridges')}>Find a fridge near you</button>
+  const facts = <ul className="kb-facts"><li><b>100 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
+  const stand = <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} front={front} onFront={setFront} cans={state} />
+  const picks = (
+    <div className="kb-picks" role="group" aria-label="Flavours">
+      {LINE_UP.map((key) => { const f = FLAVOURS.find((x) => x.key === key); return (
+        <button type="button" key={key} aria-pressed={front === key} onClick={() => setFront(key)}><b><i style={{ background: `var(--pv-${key})` }} />{f.a} {f.b}</b><span>{f.note}</span></button>
+      ) })}
+    </div>
+  )
   return (
     <div
       ref={root}
@@ -174,20 +189,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </header>
 
       <section className="kb-hero" data-role="subtle" data-part="top">
-        <div className="kb-copy">
-          <h1 className="kb-h">Own the<br />second half.</h1>
-          <p className="kb-lede">100 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and three flavours that taste like a drink, not a dare.</p>
-          <div className="kb-ctas"><button type="button" className="kb-btn" data-role="primary" onClick={go('flavours')}>Shop the 12-pack, $54</button><button type="button" className="kb-tl" onClick={go('fridges')}>Find a fridge near you</button></div>
-          <ul className="kb-facts"><li><b>100 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
-        </div>
-        <div>
-          <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} front={front} onFront={setFront} cans={state} />
-          <div className="kb-picks" role="group" aria-label="Flavours">
-            {LINE_UP.map((key) => { const f = FLAVOURS.find((x) => x.key === key); return (
-              <button type="button" key={key} aria-pressed={front === key} onClick={() => setFront(key)}><b><i style={{ background: `var(--pv-${key})` }} />{f.a} {f.b}</b><span>{f.note}</span></button>
-            ) })}
-          </div>
-        </div>
+        {phone ? <>{headline}{stand}{buy}{picks}{lede}{fridge}{facts}</> : <><div className="kb-copy">{headline}{lede}<div className="kb-ctas">{buy}{fridge}</div>{facts}</div><div>{stand}{picks}</div></>}
       </section>
       <div className="kb-ticker" data-role="deep" aria-hidden="true"><div><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span><s>●</s><span>Second Wind, crisp and light</span><s>●</s><span>Cold-brewed in Brunswick</span><s>●</s><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span></div></div>
 

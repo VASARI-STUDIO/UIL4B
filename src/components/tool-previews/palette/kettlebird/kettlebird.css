@@ -185,17 +185,16 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .pps.kb--phone .kb-cart{border:0;padding:0 8px}
 .kb--phone .kb-burger{display:grid;place-items:center;width:44px;height:44px}
 .pps.kb--phone .kb-logo{font-size:26px}.kb--phone .kb-logo svg{width:34px;height:34px}
-/* The headline comes first, so a phone's first screen says what is sold; then the cans, then the words. */
+/* The headline, the cans and the main button share a phone's first screen; the words follow. */
 .kb--phone .kb-hero{display:flex;flex-direction:column;align-items:stretch;padding:0 0 32px;gap:0}
-.kb--phone .kb-copy{display:contents}.kb--phone .kb-copy>*{margin-left:var(--g);margin-right:var(--g);order:2}.kb--phone .kb-copy>h1{order:0}.kb--phone .kb-hero>div:last-child{order:1}
+.kb--phone .kb-hero>:not(.kb-plate,.kb-picks){margin-left:var(--g);margin-right:var(--g)}
 .kb--phone .kb-plate{width:390px;height:272px}
-.kb--phone .kb-picks{gap:0;margin:0;padding:0 8px;border-bottom:1px solid var(--pv-line)}.pps.kb--phone .kb-picks button{flex:1;min-height:48px;padding:0;display:grid;place-items:center}.kb--phone .kb-picks span{display:none}.pps.kb--phone .kb-picks b{font-size:17px;gap:6px}
+.kb--phone .kb-picks{gap:0;margin:12px 0 0;padding:0 8px;border-bottom:1px solid var(--pv-line)}.pps.kb--phone .kb-picks button{flex:1;min-height:48px;padding:0;display:grid;place-items:center}.kb--phone .kb-picks span{display:none}.pps.kb--phone .kb-picks b{font-size:17px;gap:6px}
 .kb--phone .kb-hero h1{font-size:52px;line-height:.92;height:96px;margin-top:16px;margin-bottom:12px}
 .kb--phone .kb-lede{font-size:15px;line-height:22px;margin-top:24px}
-.kb--phone .kb-ctas{flex-direction:column;align-items:stretch;gap:16px;margin-top:20px}
-.pps.kb--phone .kb-btn{height:52px}
+.pps.kb--phone .kb-btn{height:52px}.kb--phone .kb-hero>.kb-btn{margin-top:12px}
 .kb--phone .kb-why .kb-h{text-wrap:balance}
-.kb--phone .kb-tl{text-align:center;padding:12px 0}
+.kb--phone .kb-tl{text-align:center;padding:12px 0}.kb--phone .kb-hero>.kb-tl{align-self:center;margin-top:12px}
 .kb--phone .kb-facts{gap:20px;justify-content:space-between}.pps.kb--phone .kb-facts b{font-size:26px}
 .kb--phone .kb-ticker{font-size:18px;height:48px}
 .kb--phone .kb-lead{flex-direction:column;align-items:flex-start;gap:16px;padding:64px var(--g) 24px}
@@ -217,11 +216,18 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-fgrid{grid-template-columns:1fr 1fr}.kb--phone .kb-fgrid>div:first-child{grid-column:1/-1}
 .kb--phone .kb-legal{flex-direction:column;gap:8px}
 
+/* A shorter phone (browser bars showing): the headline takes one line and the cans shrink whole, so the button still fits. */
+@media (max-height:799.98px){
+  .kb--phone .kb-hero h1{font-size:41px;line-height:40px;height:40px;margin-top:12px;margin-bottom:10px}.kb--phone .kb-hero h1 br{display:none}
+  .kb--phone .kb-plate{--fit:.74;zoom:var(--fit);width:calc(390px / var(--fit));max-width:none}
+  .kb--phone .kb-stand{margin-left:calc(195px / var(--fit) - 195px)}
+}
+@media (max-height:639.98px) and (min-width:360px),(max-height:599.98px){.kb--phone .kb-plate{--fit:.5}}
 
 /* 320 only: the stage scales this 390px scene to 0.82, so 14px reads 11.5px. 15.4px x 0.82 = 12.6px. 390 and up do not move. */
 @media (max-width:359.98px){
   /* the scene is drawn at 0.82 here: 54 comes out at 44 */
-  .pps.kb--phone.kb--phone :is(button,summary){min-height:54px}.kb--phone .kb-burger{width:54px}.kb--phone .kb-bar{height:54px}
+  .pps.kb--phone.kb--phone :is(button,summary){min-height:54px}.kb--phone .kb-burger,.kb--phone .kb-close{width:54px}.pps.kb--phone .kb-qty button{width:54px;height:54px}.kb--phone .kb-bar{height:54px}
   .kb--phone .kb-legal,.kb--phone .kb-legal *,.kb--phone .kb-foot h3,.kb--phone .kb-bar,.kb--phone .kb-bar *,.kb--phone .kb-cart b,.kb--phone .kb-facts span,.kb--phone .kb-lede{font-size:15.4px}
 }
 

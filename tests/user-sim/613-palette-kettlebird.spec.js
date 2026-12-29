@@ -516,7 +516,7 @@ test.describe('the Kettlebird site works', () => {
   })
 
   test('the main button keeps an edge when the palette hides it, and gains none when it does not', async ({ page }) => {
-    const edge = (dialog) => dialog.locator('.pps.kb .kb-ctas .kb-btn').evaluate((e) => getComputedStyle(e).boxShadow)
+    const edge = (dialog) => dialog.locator('.pps.kb .kb-hero .kb-btn').evaluate((e) => getComputedStyle(e).boxShadow)
     expect(await edge(await open(page, { width: 1440 }))).toBe('none')
     await page.goto('about:blank')
     expect(await edge(await open(page, { width: 1440, colours: ['#111111', '#1C1C1C', '#262626', '#0A0A0A', '#333333'] }))).toContain('inset')
@@ -576,17 +576,22 @@ test.describe('the Kettlebird site works', () => {
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
     for (const [width, height] of [[390, 664], [390, 600], [320, 600]]) {
-      test(`${width} x ${height}: the first screen has the whole headline and the cans, and controls are 44px`, async ({ page }) => {
+      test(`${width} x ${height}: the first screen has the headline, a whole can and the shop button, and controls are 44px`, async ({ page }) => {
         const dialog = await open(page, { width, height })
         const seen = await dialog.locator('.pps.kb').evaluate((root) => {
           const fold = root.closest('.tp-stage').getBoundingClientRect().bottom
           const at = (q) => root.querySelector(q).getBoundingClientRect()
           const can = at('.kb-stand[data-front] .kb-real')
-          return { headline: at('h1').bottom <= fold, can: (Math.min(fold, can.bottom) - can.top) / can.height, small: [...root.querySelectorAll('button,summary')].map((el) => [el.textContent || el.ariaLabel, el.getBoundingClientRect().height]).filter(([, h]) => h && h < 43.5) }
+          return { headline: at('h1').bottom <= fold, can: can.bottom <= fold && can.height > 90, plate: at('.kb-plate').width / at('.kb-hero').width, shop: at('.kb-hero .kb-btn').bottom <= fold, small: [...root.querySelectorAll('button,summary')].map((el) => [el.textContent || el.ariaLabel, el.getBoundingClientRect().height]).filter(([, h]) => h && h < 43.5) }
         })
         expect(seen.headline, 'the headline is above the fold').toBe(true)
-        expect(seen.can, 'how much of the front can shows').toBeGreaterThan(0.4)
+        expect(seen.can, 'the front can is whole').toBe(true)
+        expect(seen.plate, 'the plate runs edge to edge').toBeGreaterThan(0.99)
+        expect(seen.shop, 'the shop button is above the fold').toBe(true)
         expect(seen.small).toEqual([])
+        await dialog.getByRole('button', { name: /^Cart,/ }).click()
+        const cart = await dialog.locator('.kb-panel button').evaluateAll((all) => all.map((el) => [el.ariaLabel || el.textContent, el.getBoundingClientRect()]).filter(([, r]) => r.height && (r.height < 43.5 || r.width < 43.5)).map(([name]) => name))
+        expect(cart, 'cart controls under 44px either way').toEqual([])
       })
     }
 
