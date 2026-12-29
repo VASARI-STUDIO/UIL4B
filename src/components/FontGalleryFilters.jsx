@@ -52,7 +52,7 @@ const DRAG_JITTER = 12
 // view.
 export default function FiltersSheet({
   onClose, cats, category, onCategory, counts, styles = [], style, onStyle, styleCounts = {}, sorts, sort, onSort, size, sizeMin, sizeMax, onSize, ground, onGround,
-  view, onView, previewText, onPreviewText, count, canClear, onClear, previewFirst,
+  view, onView, previewText, onPreviewText, count, canClear, onClear, previewFirst, large,
 }) {
   const ref = useModalDialog(onClose)
   const drag = useRef(null)
@@ -100,7 +100,7 @@ export default function FiltersSheet({
         maxLength={72}
         spellCheck="false"
         enterKeyHint="done"
-        placeholder="Type your own words"
+        placeholder={large ? 'Your words' : 'Type your own words'}
         onChange={e => onPreviewText(e.target.value)}
         onFocus={() => setTyping(true)}
         onBlur={() => setTyping(false)}

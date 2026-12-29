@@ -363,11 +363,11 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 .fgd-weight-tag {
   color: var(--v3-sec);
   font-size: 13px;
-  line-height: 18px;
+  line-height: calc(18em / 13);
   font-variant-numeric: tabular-nums;
 }
 
-.fgd-weights-more { margin: var(--s-2) 0 0; color: var(--v3-sec); font-size: 13px; line-height: 18px; }
+.fgd-weights-more { margin: var(--s-2) 0 0; color: var(--v3-sec); font-size: 13px; line-height: calc(18em / 13); }
 
 .fgd-weight-tag strong { color: rgba(var(--v3-ink-rgb), .86); font-weight: 560; }
 
@@ -647,11 +647,11 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
   .fgd-spec { padding-top: var(--s-2); }
   .fgd-spec:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
   .fgd-spec-sec + .fgd-spec-sec { margin-top: var(--s-6); }
-  .fgd-spec .fgd-h { margin: 0 0 var(--s-2); color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; font-weight: 500; line-height: 18px; }
+  .fgd-spec .fgd-h { margin: 0 0 var(--s-2); color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; font-weight: 500; line-height: calc(18em / 13); }
 
   /* A weight reads as its line, then its number and name under it. */
   .fgd-spec .fgd-weight { gap: 0; padding: 10px 0; }
-  .fgd-spec .fgd-weight-line { font-size: 24px; line-height: 30px; letter-spacing: 0; }
+  .fgd-spec .fgd-weight-line { font-size: 24px; line-height: 1.25; letter-spacing: 0; }
   .fgd-spec .fgd-weights-more { margin-top: var(--s-1); }
   .fgd-spec .fgd-weight-tag strong { font-family: var(--mono); font-weight: 400; }
 
@@ -686,17 +686,17 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     color: var(--v3-ink);
     font-family: var(--mono);
     font-size: 12px;
-    line-height: 20px;
+    line-height: calc(20em / 12);
     background: var(--v3-ground);
     border-radius: 12px;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
   .fgd-code code { font: inherit; }
-  .fgd-carries { margin: var(--s-2) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .fgd-carries { margin: var(--s-2) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: calc(18em / 13); font-variant-numeric: tabular-nums; }
 
   .fgd-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
-  .fgd-bodyset { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-3) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: 18px; }
+  .fgd-bodyset { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-3) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: calc(18em / 13); }
   .fgd-link,
   .fgd-golink {
     min-height: 44px;
@@ -709,7 +709,7 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     cursor: pointer;
   }
   .fgd-link { padding: 0 var(--s-2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-  .fgd-golink { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: 14px; line-height: 20px; }
+  .fgd-golink { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: 14px; line-height: calc(20em / 14); }
   .fgd-golink span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .fgd-link:focus-visible,
   .fgd-golink:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
@@ -722,4 +722,21 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     background: color-mix(in srgb, var(--v3-ground) 12%, transparent);
     border-radius: 50%;
   }
+
+  /* Large text (`fg-page--large`): the tabs take two lines, and the foot's buttons one each,
+     so every word shows whole. */
+  .fg-page--large .fgd .fdx-tabs { flex-wrap: wrap; height: auto; border-radius: 26px; }
+  .fg-page--large .fgd .fdx-tab { flex: 1 0 auto; line-height: calc(20em / 14); }
+  .fg-page--large .fgd-bar-row { flex-wrap: wrap; }
+  .fg-page--large .fgd-bar-row .fgd-btn { flex: 1 0 auto; max-width: 100%; }
+  .fg-page--large .fgd-bar-row .fgd-btn--primary { flex: 1 1 100%; }
+  .fg-page--large .fgd-wpills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* About: a fact's name over its value. Examples: the picker and the switch each take a line. */
+  .fg-page--large .fgd .fdx-facts { grid-template-columns: minmax(0, 1fr); }
+  .fg-page--large .fgd .fdx-fact dt { padding-bottom: 0; white-space: normal; border-bottom: 0; }
+  .fg-page--large .fgd .fdx-fact dd { grid-column: 1; padding-top: 2px; overflow-wrap: anywhere; }
+  .fg-page--large .fgd .ps .ps-dock { flex-wrap: wrap; height: auto; }
+  .fg-page--large .fgd .ps .ps-dock :is(.ps-pick, .ps-pick-n) { flex: 0 0 auto; max-width: 100%; overflow: visible; }
+  .fg-page--large .fgd-name { overflow-wrap: normal; zoom: var(--word-fit, 1); }
+  .fg-page--large .fgd-btn { max-width: 100%; padding-block: 6px; white-space: normal; }
 }

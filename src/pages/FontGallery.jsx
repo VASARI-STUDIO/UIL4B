@@ -146,8 +146,8 @@ function runFits() {
   fitFrame = 0
   const queued = Array.from(pendingFits).filter(job => !job.dead)
   pendingFits.clear()
-  const tileJobs = queued.filter(job => job.tile)
-  const jobs = queued.filter(job => !job.tile)
+  const tileJobs = queued.filter(job => job.tile || job.wrap)
+  const jobs = queued.filter(job => !job.tile && !job.wrap)
   if (tileJobs.length) fitTiles(tileJobs)
   jobs.forEach(job => job.el.style.setProperty('--fg-fit', '1'))
   jobs.forEach(job => {
@@ -185,12 +185,13 @@ function nameLines(el) {
 // in small steps until the name wraps to no more than two lines and no word is
 // wider than the box, never below the floor. Each tile fits on its own, so one long
 // family name does not shrink the other tiles on a page of two dozen.
+// With large text (`wrap`) a name takes the lines it needs, so only its longest word counts.
 function fitTiles(jobs) {
   jobs.forEach(job => { job.scale = 1; job.el.style.setProperty('--fg-fit', '1') })
   let open = jobs
-  for (let pass = 0; pass < 14 && open.length; pass++) {
+  for (let pass = 0; pass < 20 && open.length; pass++) {
     open = open.filter(job => job.scale > job.floor
-      && (nameLines(job.el) > 2 || job.el.scrollWidth > job.el.clientWidth + 1))
+      && ((!job.wrap && nameLines(job.el) > 2) || job.el.scrollWidth > job.el.clientWidth + 1))
     open.forEach(job => {
       job.scale = Math.max(job.scale * 0.94, job.floor)
       job.el.style.setProperty('--fg-fit', String(job.scale))
@@ -216,7 +217,7 @@ function queueFit(job, now) {
 // once its face is confirmed, so it is measured in the right face.
 // In the grid view `size` is the tile's name size and the cell's width is the
 // room, so a long name shrinks to its cell rather than breaking mid-word.
-function useFitName(active, label, size, floor, tile) {
+function useFitName(active, label, size, floor, tile, wrap) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -225,10 +226,11 @@ function useFitName(active, label, size, floor, tile) {
     const job = {
       el,
       box,
-      floor: Math.min(floor, size) / size,
+      floor: wrap ? 0.3 : Math.min(floor, size) / size,
       natural: 0,
       room: 0,
       tile: !!tile,
+      wrap: !!wrap,
     }
     const fit = () => queueFit(job)
 
@@ -263,7 +265,7 @@ function useFitName(active, label, size, floor, tile) {
       if (fonts) fonts.removeEventListener?.('loadingdone', onLoaded)
       if (ro) ro.disconnect()
     }
-  }, [active, label, size, floor, tile])
+  }, [active, label, size, floor, tile, wrap])
   return ref
 }
 
@@ -393,7 +395,7 @@ function useOpenBand(firstFamily) {
 // along the bottom, and a pick button on the right. The open band swaps its
 // flat fill for the family's strip, so showing it never moves a box.
 function GalleryCard({
-  font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles,
+  font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large,
   open, ground, bands, onCopy,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
@@ -429,6 +431,7 @@ function GalleryCard({
     tiles ? gridName : nameSize,
     tiles ? Math.max(18, Math.round(gridName * 0.6)) : floor,
     tiles,
+    large,
   )
   const weightLabel = `${weights} weight${weights === 1 ? '' : 's'}`
   // With the reader's own words in the name, the family name moves to the meta
@@ -567,7 +570,7 @@ function prefersStill() {
 
 // Specimen rows: one row per face (name and meta, then the sample at the chosen
 // size), divided by a hairline. No cards.
-function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
+function CompareDialog({ large, fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
   const ref = useModal(onClose)
   const [text, setText] = useState('')
   const [size, setSize] = useState(24)
@@ -617,7 +620,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
             className="fg-compare-input"
             type="text"
             value={text}
-            placeholder="Type to preview…"
+            placeholder={large ? 'Your words' : 'Type to preview…'}
             maxLength={60}
             aria-label="Comparison preview text"
             onChange={e => setText(e.target.value)}
@@ -929,6 +932,10 @@ export default function FontGallery({ onCopy, toast }) {
     return () => { stopped = true; clearTimeout(id) }
   }, [ready, ground, firstCategory])
 
+  const [largeText, setLargeText] = useState(false)
+  // Above-normal text on a phone: rows, bars and dialogs grow and wrap (`fg-page--large`).
+  const large = largeText && mode === 'phone'
+
   // The tray is a bar fixed to the foot of the screen (on the tab bar at 390).
   // Toasts and the feedback button read this class to ride above it. A phone and
   // a tablet only show it once there is something to compare.
@@ -940,6 +947,17 @@ export default function FontGallery({ onCopy, toast }) {
     root.classList.add('fg-tray')
     return () => root.classList.remove('fg-tray')
   }, [trayShown])
+  // With large text the bar is as tall as its words, so everything that clears it is
+  // told the real height.
+  const trayRef = useRef(null)
+  useEffect(() => {
+    const el = trayRef.current
+    if (!trayShown || !large || !el || typeof ResizeObserver === 'undefined') return undefined
+    const root = document.documentElement
+    const ro = new ResizeObserver(() => root.style.setProperty('--fg-tray-h', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => { ro.disconnect(); root.style.removeProperty('--fg-tray-h') }
+  }, [trayShown, large])
 
   const tiles = view === 'grid'
   // The sheet is a phone and tablet surface, so growing to the wide layout closes it.
@@ -962,7 +980,6 @@ export default function FontGallery({ onCopy, toast }) {
   }
 
   // A phone's own text size: the rows give the small line a place of its own.
-  const [largeText, setLargeText] = useState(false)
   const layout = LAYOUTS[mode]
   const nameSize = sizeOverride ?? layout.name
   const floor = Math.min(layout.floor, nameSize)
@@ -1016,7 +1033,7 @@ export default function FontGallery({ onCopy, toast }) {
       className="fg-search"
       value={query}
       onChange={setQuery}
-      placeholder={searchPlaceholder}
+      placeholder={large ? 'Search fonts' : searchPlaceholder}
       label="Search font families"
     />
   )
@@ -1208,7 +1225,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1224,7 +1241,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1238,7 +1255,7 @@ export default function FontGallery({ onCopy, toast }) {
 
       {/* The results are a region named by the live count line, so it stays
           in the landmark list in the empty state too. */}
-      <section className={tiles ? 'fg-results fg-results--tiles' : largeText && mode === 'phone' ? 'fg-results fg-results--large' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
+      <section className={tiles ? 'fg-results fg-results--tiles' : large ? 'fg-results fg-results--large' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
         <LargeTextProbe onChange={setLargeText} />
         <p className="fg-count" id="fg-count" aria-live="polite">{countText}</p>
 
@@ -1268,6 +1285,7 @@ export default function FontGallery({ onCopy, toast }) {
                   gridName={gridName}
                   floor={floor}
                   tiles={tiles}
+                  large={large}
                   open={openBand.openFamily === font.family}
                   ground={ground}
                   bands={bandHandlers}
@@ -1291,7 +1309,7 @@ export default function FontGallery({ onCopy, toast }) {
       </section>
 
       {trayShown && (
-        <div className={mode === 'wide' ? 'fg-compare-tray' : 'fg-compare-tray fg-compare-tray--names'} role="region" aria-label="Comparison" aria-live="polite">
+        <div className={mode === 'wide' ? 'fg-compare-tray' : 'fg-compare-tray fg-compare-tray--names'} ref={trayRef} role="region" aria-label="Comparison" aria-live="polite">
           {mode === 'wide' ? (
             <>
               <div className="fg-compare-tray-chips">
@@ -1342,6 +1360,7 @@ export default function FontGallery({ onCopy, toast }) {
 
       {showCompare && compare.length >= 2 && (
         <CompareDialog
+          large={large}
           fonts={compare}
           onClose={() => setShowCompare(false)}
           onRemove={(f) => {
@@ -1382,12 +1401,13 @@ export default function FontGallery({ onCopy, toast }) {
           count={filtered.length}
           canClear={sheetDirty}
           onClear={clearSheet}
-          previewFirst={mode === 'phone'}
+          previewFirst={mode === 'phone'} large={large}
         />
       )}
 
       {selected && (
         <FontDetailDialog
+          large={large}
           font={selected}
           previewText={previewText}
           categoryLabel={sentence(catWord(selected.category))}

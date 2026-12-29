@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useModalDialog from '../hooks/useModalDialog'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import { FontAboutPanel, FontDossierTabs, FontExamplesPanel, FontInUsePanel } from './FontDossier'
+import useWordFit from '../hooks/useWordFit'
 import { trackFontCopy } from '../utils/analytics'
 import {
   bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont,
@@ -338,8 +339,10 @@ function PhoneSheetBody({ font, fam, words, ownWords, onCopy, onSendToScale, onU
 
 export default function FontDetailDialog({
   font, previewText, categoryLabel, layout, onClose, onCopy, onCompare, inCompare,
-  onSendToPair, onSendToScale, onUseBody, onUndoBody, backdrop,
+  onSendToPair, onSendToScale, onUseBody, onUndoBody, backdrop, large,
 }) {
+  const nameRef = useRef(null)
+  useWordFit(nameRef, large, font.family)
   const ref = useModalDialog(onClose)
   // The result is recorded against the font it describes, so a font this dialog
   // has not resolved yet reads 'checking' by derivation rather than by a second
@@ -500,7 +503,7 @@ export default function FontDetailDialog({
               <h2
                 className="fgd-name"
                 id="fgd-title"
-                ref={varsRef({ '--fgd-ff': fam, '--fgd-fw': String(headingWeight(font)) })}
+                ref={(el) => { nameRef.current = el; varsRef({ '--fgd-ff': fam, '--fgd-fw': String(headingWeight(font)) })(el) }}
               >
                 {font.family}
               </h2>

@@ -1183,6 +1183,43 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page .fg-results--large .fg-card.has-label .fg-card-open { padding-top: calc(var(--fg-y) + 24px + var(--fg-line) + 20px); }
   .fg-page .fg-results--large .fg-card-meta { position: static; display: block; width: auto; max-width: none; white-space: normal; }
   .fg-page .fg-results--large .fg-card-copy { bottom: 8px; }
+  /* A name takes the lines it needs. Its fit is a zoom here, and only the longest word
+     sets it, so no word is ever cut or broken. */
+  .fg-page--large .fg-card-preview { position: static; display: block; height: auto; overflow: visible; }
+  .fg-page--large .fg-results--large .fg-card-open { padding-top: var(--fg-y); }
+  .fg-page--large .fg-results--large .fg-card.has-label .fg-card-open { padding-top: var(--fg-y); }
+  .fg-page--large .fg-card-preview { margin-right: calc(var(--fg-right) - 16px); }
+  .fg-page--large .fg-card-name--pending, .fg-page--large .fg-grid--tiles .fg-card-name--pending { max-height: none; white-space: normal; overflow-wrap: anywhere; line-height: 1.1; }
+  .fg-page--large .fg-card-name:not(.fg-card-name--pending), .fg-page--large .fg-grid--tiles .fg-card-name:not(.fg-card-name--pending) { max-height: none; overflow: visible; font-size: var(--fg-name, 48px); line-height: 1.1; white-space: normal; zoom: var(--fg-fit, 1); }
+  .fg-page--large .fg-card-meta { margin-top: 12px; }
+  .fg-page--large .fg-card-label { position: static; display: block; margin-top: 8px; line-height: 1.4; }
+  /* Tiles: one to a row, laid out like a list row. */
+  .fg-page--large .fg-grid--tiles { grid-template-columns: minmax(0, 1fr); }
+  .fg-page--large .fg-grid--tiles .fg-card, .fg-page--large .fg-grid--tiles .fg-card.has-label { height: auto; }
+  .fg-page--large .fg-grid--tiles .fg-card-open { position: relative; height: auto; padding: 16px 12px 60px; }
+  .fg-page--large .fg-grid--tiles .fg-card-meta { position: static; display: block; overflow: visible; }
+
+  /* The compare bar says how many are picked beside its buttons, which take their own line
+     when they must. The names and the hint are hidden to the eye only: a picked row shows
+     its tick, and spelt out at this size they would cover the results. */
+  html .fg-page--large.fg-page .fg-compare-tray { height: auto; min-height: 60px; flex-wrap: wrap; gap: 8px 12px; padding-block: 8px; }
+  .fg-page--large .fg-compare-tray--names .fg-compare-tray-names { flex: 1 0 auto; overflow: visible; }
+  .fg-page--large .fg-compare-tray :is(.fg-compare-tray-nm, .fg-compare-tray-hint) {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .fg-page--large .fg-compare-tray-ct { line-height: 1.3; }
+  .fg-page--large.fg-page .fg-compare-tray :is(.fg-dock-ghost, .fg-dock-ink) { height: auto; padding-inline: 14px; line-height: 1.3; }
+
+  .fg-page--large.fg-page .fg-sheet-pill--cat { height: auto; padding-block: 8px; }
+
+  /* The compare window: Clear and Close drop under the title before they can leave the screen,
+     and every sample reads to its end. */
+  .fg-page--large .fg-compare-head { flex-wrap: wrap; }
+  .fg-page--large .fg-compare-title { white-space: normal; }
+  .fg-page--large .fg-compare-head-actions { flex: 1 0 auto; justify-content: space-between; }
+  .fg-page--large .fg-compare-control { flex-wrap: wrap; }
+  .fg-page--large .fg-rows { --fg-clamp: none; }
 }
 
 html[data-reduced-motion="true"] .fg-page .fg-card::before,
@@ -1285,7 +1322,7 @@ html .fg-page .fg-chips { animation-duration: auto !important; }
 
 /* The More sheet's Project row, and its heading at the board's size. The sheet
    is portalled out of the page, so it is found by what it holds. */
-.tl-sheet:has(.fg-more-proj) .tl-sheet-title { font-size:calc(24px * var(--ws-t,1)); line-height: 30px; font-weight: 500; letter-spacing: -.01em; color: var(--tl-ink); }
+.tl-sheet:has(.fg-more-proj) .tl-sheet-title { font-size:calc(24px * var(--ws-t,1)); line-height: 1.25; font-weight: 500; letter-spacing: -.01em; color: var(--tl-ink); }
 .fg-more-proj { display: grid; gap: 4px; padding: 6px 8px 8px; }
 .fg-more-proj-row {
   display: flex;
@@ -1296,7 +1333,7 @@ html .fg-page .fg-chips { animation-duration: auto !important; }
   padding: 0 16px;
   font-family: var(--font);
   font-size:calc(14px * var(--ws-t,1));
-  line-height: 20px;
+  line-height: calc(20em / 14);
   font-weight: 500;
   text-align: start;
   color: var(--tl-ink);
@@ -1310,7 +1347,7 @@ html .fg-page .fg-chips { animation-duration: auto !important; }
 .fg-more-proj-caret { flex: none; opacity: .62; transition: transform 200ms var(--ease-standard); }
 .fg-more-proj-row[aria-expanded="true"] .fg-more-proj-caret { transform: rotate(180deg); }
 .fg-more-proj-row:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
-.fg-more-proj-note { margin: 4px 0 0; padding: 0 16px; min-height: 44px; display: flex; align-items: center; font-size:calc(14px * var(--ws-t,1)); line-height: 20px; color: color-mix(in srgb, var(--tl-ink) 72%, var(--tl-page)); background: color-mix(in srgb, var(--tl-ink) 5%, var(--tl-page)); border-radius: 12px; }
+.fg-more-proj-note { margin: 4px 0 0; padding: 0 16px; min-height: 44px; display: flex; align-items: center; font-size:calc(14px * var(--ws-t,1)); line-height: calc(20em / 14); color: color-mix(in srgb, var(--tl-ink) 72%, var(--tl-page)); background: color-mix(in srgb, var(--tl-ink) 5%, var(--tl-page)); border-radius: 12px; }
 html[data-reduced-motion="true"] .fg-more-proj-caret { transition: none; }
 
 /* Touch and phone widths have no hover to open a band: Copy CSS is on every row. */
