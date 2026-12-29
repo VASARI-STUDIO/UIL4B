@@ -106,15 +106,16 @@
 }
 :root .cp-item-icon svg { width: 20px; height: 20px; }
 :root .cp-item-body { gap: 0; }
-:root .cp-item-label { font-size: 15px; line-height: 22px; font-weight: 500; white-space: normal; overflow-wrap: break-word; }
-:root .cp-item-desc { white-space: normal; overflow: visible; font-size: 13px; line-height: 18px; color: var(--t3); }
+/* Line heights in em here, so they grow with a phone's larger text. */
+:root .cp-item-label { font-size: 15px; line-height: calc(22em / 15); font-weight: 500; white-space: normal; overflow-wrap: break-word; }
+:root .cp-item-desc { white-space: normal; overflow: visible; font-size: 13px; line-height: calc(18em / 13); color: var(--t3); }
 :root .cp-item-cat {
   padding: 0;
   border: 0;
   background: none;
   border-radius: 0;
   font-size: 13px;
-  line-height: 18px;
+  line-height: calc(18em / 13);
   font-weight: 500;
   color: var(--t2);
 }
@@ -124,7 +125,7 @@
   padding: 24px 20px 8px;
   text-align: left;
   font-size: 15px;
-  line-height: 24px;
+  line-height: calc(24em / 15);
   color: var(--t2);
 }
 :root .cp-empty p { margin: 0; }
@@ -137,7 +138,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  line-height: 24px;
+  line-height: calc(24em / 14);
   color: var(--t0);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--t0) 35%, transparent);
@@ -202,7 +203,7 @@
   /* A row too narrow for both puts its category under the words, and names wrap whole. */
   :root .cp-item { flex-wrap: wrap; padding-block: 8px; padding-left: 84px; }
   :root .cp-item-icon { margin-left: -72px; }
-  :root .cp-item-body { flex: 1 1 9em; }
+  :root .cp-item-body { flex: 1 1 min(9em, 100%); }
   :root .cp-item-label { white-space: normal; overflow-wrap: break-word; }
   :root .cp-item-desc { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; }
   /* The strip holds key hints, and a phone has no keys. */

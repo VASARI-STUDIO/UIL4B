@@ -16,7 +16,7 @@ import { useTryMeasure } from './useTryMeasure'
 // on screen for the AFTER size, by the same measuring the full File Converter uses.
 // A photo the visitor chooses is measured the same way and never leaves the tab.
 
-const SOURCE = '/home-try/riders-1600.webp'
+const SOURCE = '/home-try/white-wall-1600.webp'
 const SAMPLE_NAME = CONVERTER_FILE
 const FORMATS = [['PNG', 'image/png'], ['JPEG', 'image/jpeg'], ['WebP', 'image/webp']]
 const QUALITIES = [25, 50, 75, 90]
@@ -147,19 +147,19 @@ export default function ConverterTool() {
                 <picture>
                   <source
                     type="image/avif"
-                    srcSet="/home-try/riders-640.avif 640w, /home-try/riders-1280.avif 1280w"
+                    srcSet="/home-try/white-wall-640.avif 640w, /home-try/white-wall-1280.avif 1280w"
                     sizes="(min-width: 1200px) 260px, 45vw"
                   />
                   <img
                     className="ht-cv-photo"
-                    src="/home-try/riders-640.webp"
-                    srcSet="/home-try/riders-640.webp 640w, /home-try/riders-1280.webp 1280w"
+                    src="/home-try/white-wall-640.webp"
+                    srcSet="/home-try/white-wall-640.webp 640w, /home-try/white-wall-1280.webp 1280w"
                     sizes="(min-width: 1200px) 260px, 45vw"
                     width="640"
                     height="389"
                     loading="lazy"
                     decoding="async"
-                    alt="Two riders waiting at a city intersection, one in an orange jacket"
+                    alt="A street lamp’s shadow on a white and blue wall with black shutters"
                   />
                 </picture>
               )}

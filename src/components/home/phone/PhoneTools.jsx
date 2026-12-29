@@ -167,7 +167,7 @@ const QUALITY = 90
 function ConverterPanel({ name }) {
   const [fmt, setFmt] = useState(0)
   const type = FORMATS[fmt][1]
-  const { pick, file, failed, src, out, takeImage } = useTryMeasure({ near: true, source: '/home-try/riders-1600.webp', format: type, quality: QUALITY, limit: 0 })
+  const { pick, file, failed, src, out, takeImage } = useTryMeasure({ near: true, source: '/home-try/white-wall-1600.webp', format: type, quality: QUALITY, limit: 0 })
   const size = out?.type === type ? out.size : null
   const pct = src && size != null ? Math.round(100 - (size / src.before) * 100) : null
   const figure = pct == null ? 'Measuring' : pct > 0 ? `${pct}% smaller` : pct < 0 ? `${-pct}% larger` : 'Same size'
@@ -182,8 +182,8 @@ function ConverterPanel({ name }) {
         ? <img className="pho-photo" src={pick.url} alt="The photo you chose" data-wait={!src || undefined} />
         : (
           <picture>
-            <source type="image/avif" srcSet="/home-try/riders-640.avif 640w, /home-try/riders-1280.avif 1280w" sizes="calc(100vw - 56px)" />
-            <img className="pho-photo" src="/home-try/riders-640.webp" srcSet="/home-try/riders-640.webp 640w, /home-try/riders-1280.webp 1280w" sizes="calc(100vw - 56px)" width="640" height="389" loading="lazy" decoding="async" alt="Two riders waiting at a city intersection, one in an orange jacket" />
+            <source type="image/avif" srcSet="/home-try/white-wall-640.avif 640w, /home-try/white-wall-1280.avif 1280w" sizes="calc(100vw - 56px)" />
+            <img className="pho-photo" src="/home-try/white-wall-640.webp" srcSet="/home-try/white-wall-640.webp 640w, /home-try/white-wall-1280.webp 1280w" sizes="calc(100vw - 56px)" width="640" height="389" loading="lazy" decoding="async" alt="A street lamp’s shadow on a white and blue wall with black shutters" />
           </picture>
         )}
       <div className="pho-res" aria-live="polite" data-wait={!failed && pct == null}>

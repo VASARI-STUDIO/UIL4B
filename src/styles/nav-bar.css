@@ -177,10 +177,10 @@ html[data-reduced-motion="true"] .pnav-act{transition:none;transform:none}
 .pnav.pnav .pnav-actions .pnav-pop{top:calc(100% + 14px);right:0;width:280px;max-height:calc(100dvh - var(--chrome-h) - 24px);overflow-y:auto;overscroll-behavior:contain}
 /* In dark the panel and the page are nearly the same black, so the edge is drawn stronger. */
 @media(min-width:768px){[data-theme=dark] .pnav.pnav .pnav-actions .pnav-pop{box-shadow:0 0 0 1px var(--v3-hl20),var(--v3-shadow)}}
-.pnav-pop-note{margin:0;padding:var(--s-2,8px) var(--s-3,12px);color:var(--t1);font:400 14px/20px var(--font)}
+.pnav-pop-note{margin:0;padding:var(--s-2,8px) var(--s-3,12px);color:var(--t1);font:400 14px/calc(20em / 14) var(--font)}
 .pnav-pop-note b{display:block;color:var(--t0);font-weight:600}
 /* The way on is an outlined pill, so it reads as something to press. */
-.pnav-pop-cta{position:relative;display:flex;align-items:center;justify-content:center;min-height:36px;margin:12px 8px 0;padding:7px 16px;text-align:center;border:1px solid color-mix(in srgb,var(--t0) 32%,transparent);border-radius:var(--radius-pill);color:var(--t0);font:500 14px/20px var(--font);text-decoration:none}
+.pnav-pop-cta{position:relative;display:flex;align-items:center;justify-content:center;min-height:36px;margin:12px 8px 0;padding:7px 16px;text-align:center;border:1px solid color-mix(in srgb,var(--t0) 32%,transparent);border-radius:var(--radius-pill);color:var(--t0);font:500 14px/calc(20em / 14) var(--font);text-decoration:none}
 .pnav-pop-cta+.pnav-pop-cta{margin-top:8px}
 .pnav-pop-cta:last-child{margin-bottom:8px}
 .pnav-pop-cta:hover{color:var(--t0);text-decoration:none}
@@ -199,9 +199,9 @@ html[data-reduced-motion="true"] .pnav-act{transition:none;transform:none}
   .pnav-pop-top h2{margin:0;font:600 20px/24px var(--font);color:var(--t0)}
   .pnav-pop-x{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--card);color:var(--t0)}
   .pnav-pop-x:focus-visible{outline:2px solid var(--t0);outline-offset:2px}
-  .pnav-pop--export .pnav-pop-note{padding:0 0 8px;font-size:15px;line-height:22px}
-  .pnav-pop--export .pnav-pop-note b{font-size:16px;line-height:24px}
-  .pnav-pop-cta{min-height:44px;margin-inline:0;font-size:15px}
+  .pnav-pop--export .pnav-pop-note{padding:0 0 8px;font-size:15px;line-height:calc(22em / 15)}
+  .pnav-pop--export .pnav-pop-note b{font-size:16px;line-height:calc(24em / 16)}
+  .pnav-pop-cta{min-height:44px;margin-inline:0;font-size:15px;line-height:calc(20em / 15)}
   .pnav-pop-cta:last-child{margin-bottom:0}
   .pnav-scrim{position:fixed;inset:0;z-index:125;background:rgba(10,10,11,.45);touch-action:none}
 }

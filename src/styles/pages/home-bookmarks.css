@@ -180,8 +180,7 @@
 .bt-icons [data-on] { background: #2A60E8; color: #FFFFFF; }
 .bt-emoji { justify-content: space-around; padding: 0 16px; font-size: 11cqw; line-height: 1; }
 .bt-convert, .bt-alt { position: relative; }
-/* Past the dark post at the photograph's left edge, which looks like a gap. */
-:is(.bt-convert, .bt-alt) img { flex: none; width: 108%; max-width: none; height: 100%; margin-left: -8%; }
+:is(.bt-convert, .bt-alt) img { width: 100%; height: 100%; }
 .bt-convert > span { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 99px; background: #F5F5F2; color: #0F0F10; font-size: 15px; }
 .bt-convert svg { flex: none; }
 .bt-ratio { justify-content: flex-start; gap: 7cqw; }

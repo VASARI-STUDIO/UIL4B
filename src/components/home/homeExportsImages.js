@@ -11,9 +11,9 @@ function img(file, widths, width, height) {
 
 export const HOME_EXPORT_IMAGES = Object.freeze({
   'blue-jacket': img('blue-jacket', [720, 960, 1600, 1920], 1920, 1280),
-  riders: img('kerbside-riders', [520, 1040], 1040, 633),
+  'white-wall': img('white-wall', [520, 1040], 1040, 633),
   busstop: img('busstop', [480, 960], 960, 640),
-  'riders-jacket': img('kerbside-riders-jacket', [264, 340], 340, 440),
+  'white-wall-lamp': img('white-wall-lamp', [264, 340], 340, 440),
   'busstop-poster': img('busstop-poster', [264, 528], 528, 639),
   'brandkit-palette': img('uil4b-brandkit-palette', [168, 320, 640], 640, 360),
   'book-screen': img('uil4b-book-screen', [240, 500, 1000], 1000, 625),

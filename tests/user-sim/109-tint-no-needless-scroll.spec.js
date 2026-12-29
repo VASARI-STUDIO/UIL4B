@@ -36,7 +36,7 @@ test.describe('the Tint page scrolls only when it must', () => {
       expect(m.scrollers, 'something inside the page scrolls on its own').toEqual([])
       expect(m.sideways, 'the page scrolls sideways').toBeLessThanOrEqual(0)
       expect(m.tall, `the page is ${m.tall}px taller than the window`).toBeLessThanOrEqual(0)
-      await expect(page.getByRole('slider')).toHaveCount(width < 768 ? 0 : 2)
+      await expect(page.getByRole('slider', { name: /^(Lightness|Saturation)$/ })).toHaveCount(width < 768 ? 0 : 2)
       await ctx.close()
     })
   }

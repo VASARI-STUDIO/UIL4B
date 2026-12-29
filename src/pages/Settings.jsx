@@ -779,7 +779,7 @@ function deleteErrorText(e) {
   return 'We could not delete your account. Please try again.'
 }
 
-function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending, email, projectCount }) {
+function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending, email, projectCount, shown }) {
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   // The acknowledgement every account type must tick before the action runs.
@@ -801,11 +801,19 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
 
   const closePanel = () => { setOpen(false); setError(''); setPassword(''); setAck(false); setAttempt('') }
 
+  // Leaving the section closes the dialog. A delete on its way is left to finish: it signs out, or
+  // leaves the dialog there to say why it didn't.
+  useEffect(() => {
+    if (shown) return
+    if (busy) setPassword('')
+    else closePanel()
+  }, [shown])
+
   // Focus trap, Escape, scroll lock and focus back to "Delete account" come from
   // the app's modal hook. Focus opens on the password field where there is one
   // (the next thing to do), else on the dialog itself so its heading is read
   // before the destructive button is reached. Never on the button.
-  const dialogRef = useModalDialog(() => { if (!busy) closePanel() }, { enabled: open, initialFocus: '#del-confirm-pw' })
+  const dialogRef = useModalDialog(() => { if (!busy) closePanel() }, { enabled: open && shown, initialFocus: '#del-confirm-pw' })
 
   const handleDelete = async (e) => {
     e?.preventDefault()
@@ -2109,6 +2117,8 @@ export default function Settings({ toast }) {
                       {' '}This can&rsquo;t be undone.
                     </p>
                     <DeleteAccount
+                      key={`delete-${user.uid}`}
+                      shown={accountShown}
                       onDelete={async (pw) => {
                         // A deleted account has nowhere to send unsent changes to, so
                         // its copy goes with it rather than being kept for "next time".

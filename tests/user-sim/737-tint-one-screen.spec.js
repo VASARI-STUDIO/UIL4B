@@ -250,7 +250,7 @@ test('a copy the browser refuses is never called copied', async ({ page }) => {
   await page.addInitScript(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')) })
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/tint')
-  await page.getByRole('button', { name: /^Copy 700/ }).click()
+  await page.getByRole('button', { name: /^Copy 700/ }).click({ position: { x: 40, y: 40 } })
   await expect(page.getByText('Failed to copy')).toBeVisible()
   // Read once: the label lasts a second, so a check that waits would miss it.
   expect(await page.locator('.tn-scale').textContent()).not.toContain('Copied')

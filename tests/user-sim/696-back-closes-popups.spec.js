@@ -6,7 +6,7 @@
 // What breaks it, in the source:
 //   - the useBackOnPhone call in LoginPopup.jsx: Back closes the sheet under the popup
 //   - `controlRef` on its AuthForm: Back on the password closes the popup
-//   - `back: false` in ProUpgradeModal.jsx: Back closes the editor under the popup
+//   - the useCloseOnBack call in ProUpgradeModal.jsx, with `back: false` on its dialog: Back closes the editor under the popup
 import { test, expect } from './base.js'
 import { go, watch, signIn, continueWithEmail, openChosenDialog, overlaysSettled } from './helpers.js'
 
