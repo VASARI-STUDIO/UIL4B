@@ -16,7 +16,8 @@ function ending(stage) {
 }
 
 /** With large text the headline's close-set lines read as one block that does not fit, and holding it back would leave
- *  the page bare. So when the page would end above its headline, it ends between two of the headline's lines instead. */
+ *  the page bare. So when the page would end above its headline, or through one of its lines, it ends after the last
+ *  headline line that fits instead. */
 function besideHeadline(stage, cover) {
   const head = stage.querySelector('.tp-viewport :is(h1,h2)')
   if (!head) return null
@@ -25,10 +26,20 @@ function besideHeadline(stage, cover) {
   const limit = (button?.height ? button.top : foot - 60) - CLEAR
   const range = document.createRange()
   range.selectNodeContents(head)
-  const lines = [...range.getClientRects()].filter((r) => r.height).sort((x, y) => x.top - y.top)
-  if (!lines.length || lines[0].bottom > limit || lines[0].top < foot - cover) return null
-  const next = lines.findIndex((r) => r.bottom > limit)
-  const to = next < 1 ? limit : Math.min(limit, (lines[next - 1].bottom + lines[next].top) / 2)
+  // A line's box is taller than its letters, so a fifth comes off each end.
+  const lines = [...range.getClientRects()].filter((r) => r.height)
+    .map((r) => ({ top: r.top + r.height / 5, bottom: r.bottom - r.height / 5 })).sort((x, y) => x.top - y.top)
+  if (!lines.length) return null
+  const end = foot - cover
+  const fits = lines.filter((r) => r.bottom <= limit)
+  const cut = lines.some((r) => r.top < end && r.bottom > end)
+  if (!cut && (lines[0].top < end || !fits.length)) return null
+  const next = lines[fits.length]
+  const last = fits.at(-1)
+  let to
+  if (!last) to = next.top - 4
+  else if (next) to = Math.min(limit, (last.bottom + next.top) / 2)
+  else to = Math.min(limit, last.bottom + 4)
   return { cover: foot - to, rings: foot - to }
 }
 
@@ -63,7 +74,7 @@ function endOf(stage, whole, reach = REACH) {
   spans.sort((a, b) => a[0] - b[0])
   let last = limit - reach
   let from = null
-  let to = limit
+  let to
   for (const [top, bottom] of [...spans, [foot, foot]]) {
     if (last <= limit && top - last >= 3) { from = last; to = Math.min(top, limit) }
     last = Math.max(last, bottom)

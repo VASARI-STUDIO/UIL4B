@@ -272,8 +272,8 @@ for (const width of [393, 412, 430, 440]) {
   })
 }
 
-for (const height of [600, 664, 700, 844]) {
-  test(`P15 with text at 200% the first view still shows the headline at 390x${height}`, async ({ browser }) => {
+for (const height of [600, 664, 740, 844]) {
+  test(`P15 with text at 200% the first view shows the headline, no line cut, at 390x${height}`, async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height }, isMobile: true, hasTouch: true })
     const page = await ctx.newPage()
     await go(page, `/create/contrast${PASS}`)
@@ -284,16 +284,18 @@ for (const height of [600, 664, 700, 844]) {
       await dialog(page).locator('.ps-pick').click()
       await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()
       await expect(dialog(page).getByRole('tabpanel', { name: scene })).toBeVisible()
-      // The first line of the page's headline ends above the band that holds "More below", unless it starts below the fold.
+      // The headline's first line shows unless it starts too low to fit, and the band never slices a line in half.
       await expect.poll(() => page.evaluate(() => {
         const head = document.querySelector('.ctd .tp-viewport :is(h1,h2)')
         const band = document.querySelector('.ctd .tp-more-band')
         if (!head || !band?.getClientRects().length) return 'seen'
         const words = document.createRange()
         words.selectNodeContents(head)
-        const line = words.getClientRects()[0]
+        const lines = [...words.getClientRects()].filter((r) => r.height).map((r) => [r.top + r.height / 5, r.bottom - r.height / 5])
+        const end = band.getBoundingClientRect().top
+        if (lines.some(([top, bottom]) => top < end - 1 && bottom > end + 1)) return 'cut'
         const cue = document.querySelector('.ctd .tp-more').getBoundingClientRect()
-        return line.bottom > cue.top - 8 || line.top + line.height / 2 < band.getBoundingClientRect().top ? 'seen' : 'covered'
+        return lines[0][1] > cue.top - 8 || lines[0][1] <= end + 1 ? 'seen' : 'covered'
       }), scene).toBe('seen')
     }
     await ctx.close()
