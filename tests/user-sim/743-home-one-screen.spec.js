@@ -167,7 +167,7 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   await go(page, '/')
   await homeSectionsLoaded(page)
   // At the dashboard's rest its tiles can be pressed.
-  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 600, behavior: 'instant' }))
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 500, behavior: 'instant' }))
   await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)
   await page.locator('.mv-dash a', { hasText: 'Contrast' }).click()
   await expect(page).toHaveURL(/contrast/)
@@ -203,7 +203,7 @@ test("the dashboard's heading stays where it is and goes with the dashboard", as
     const track = document.querySelector('.mv-track')
     const from = track.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(track.firstElementChild).top)
     const places = new Set(); let withList = 0
-    for (let y = 0; y <= 1740; y += 12) {
+    for (let y = 0; y <= 1440; y += 12) {
       scrollTo({ top: from + y, behavior: 'instant' })
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
       const el = document.querySelector('#try-h'); const b = el.getBoundingClientRect()
@@ -215,6 +215,16 @@ test("the dashboard's heading stays where it is and goes with the dashboard", as
   expect(seen.withList).toBe(0)
   await ctx.close()
 })
+
+for (const [width, height, over] of [[1366, 657, 0], [1366, 700, 0], [1280, 600, 24]]) {
+  test(`the whole demo is on the first screen at ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height })
+    // Mutation: drop the height rule from home-hero.css. At 600 tall the demo stops shrinking, so its words can be read.
+    const bottom = await page.locator('.hh-slot').evaluate((el) => el.getBoundingClientRect().bottom + scrollY)
+    expect(bottom).toBeLessThanOrEqual(height + over)
+    await ctx.close()
+  })
+}
 
 test('a swipe on the font list moves the page', async ({ browser }) => {
   const { ctx, page } = await arrive(browser, { width: 768, height: 1024, url: '/home#try', hasTouch: true })

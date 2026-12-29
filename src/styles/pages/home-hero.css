@@ -283,6 +283,14 @@
   .hh-cta { margin-top: 16px; }
   .hh-fig { margin-top: 28px; }
 }
+/* Shorter still, the demo takes the height that is left, so all of it shows. It stops where its words get too small. */
+@media (min-width: 1200px) and (max-height: 719px) {
+  .hh-copy { padding-top: 16px; }
+  .hh-fig { margin-top: 16px; }
+  @supports (zoom: calc(1px / 1px)) {
+    .hh-slot[data-size="wide"] { --hm-zoom: clamp(.72, calc((100vh - 300px) / 460px), .88); }
+  }
+}
 
 /* ── phone ──────────────────────────────────────────────────────────────────
    One screen between the page's two bars: the claim, a row of two buttons, and the demo in all the
