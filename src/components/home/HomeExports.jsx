@@ -3,8 +3,8 @@ import { getLenis } from '../../hooks/useSmoothScroll'
 import { exportCopy, exportRows, kitRamp, projectsLimit } from './homeExportsData'
 import { HOME_EXPORT_IMAGES, homeExportSrc, homeExportSrcSet } from './homeExportsImages'
 import { BLUE } from './uil4bKit'
+import { loadHomeFaces } from './homeFaces'
 import {
-  FACES_URL,
   ICONS,
   PIECES,
   PROJECTS,
@@ -165,7 +165,6 @@ export default function HomeExports() {
   const cardRefs = useRef([])
   const trackRefs = useRef([])
   const copyTimer = useRef(null)
-  const [near, setNear] = useState(false)
   const [piece, setPiece] = useState(PIECE_ORDER[0])
   const [fmt, setFmt] = useState(0)
   const [doc, setDoc] = useState(0)
@@ -225,13 +224,13 @@ export default function HomeExports() {
   // Fetch the card faces once the section is near.
   useEffect(() => {
     const section = sectionRef.current
-    if (!section || near || typeof IntersectionObserver === 'undefined') return undefined
+    if (!section || typeof IntersectionObserver === 'undefined') return undefined
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setNear(true)
+      if (entries.some((entry) => entry.isIntersecting)) { loadHomeFaces(); observer.disconnect() }
     }, { rootMargin: NEAR_MARGIN })
     observer.observe(section)
     return () => observer.disconnect()
-  }, [near])
+  }, [])
 
   // Keep each tracker on its card's dock line, and mark a card inert once the card
   // after it has docked. A tracker's bottom edge sits on that dock line, so a tracker
@@ -450,7 +449,6 @@ export default function HomeExports() {
 
   return (
     <section id="exports" ref={sectionRef} className="hx" aria-labelledby="exports-h" data-pins>
-      {near && <link rel="stylesheet" href={FACES_URL} />}
       <div className="hx-wrap">
         <div className="hx-head">
           <h2 id="exports-h" className="hx-h2" tabIndex={-1}>For all your design tasks</h2>

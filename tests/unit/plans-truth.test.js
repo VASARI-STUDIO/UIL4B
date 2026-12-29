@@ -336,7 +336,7 @@ test('/plans offers only the cadences checkout accepts, from the one ladder', ()
 
 
 // ── PRO_VALUE: every row is quoted from the module that enforces it ─────────────
-import { PRO_VALUE, PRO_POINTS, PAID_PACK_GROUPS } from '../../src/config/planFacts.js'
+import { FREE_TOOL_EXPORT_LINE, PRO_VALUE, PRO_POINTS, PAID_PACK_GROUPS } from '../../src/config/planFacts.js'
 import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
 import { LIBRARY_RULES } from '../../src/utils/libraryRules.js'
@@ -453,4 +453,17 @@ test('the plan AI row names the listed tools that spend AI, and only those', asy
   for (const name of AI_TOOL_NAMES) assert.ok(listed.has(name), `${name} is named on the plan row but is not a listed tool`)
   assert.ok(!AI_TOOL_NAMES.includes('Image Prompt'), 'a hidden AI tool is named on the plan row')
   assert.ok(valueRow(`AI generations (${AI_TOOL_NAMES.join(', ')})`), 'the AI row label does not carry the tool names')
+})
+
+test('Free names images only from the tools that make one for everyone', () => {
+  // Contrast, Type Scale and Font Pair make no image, and Gradient's PNG is Pro.
+  for (const file of ['src/pages/PaletteBuilder.jsx', 'src/pages/TintTool.jsx', 'src/pages/ColorStudio.jsx']) {
+    assert.match(read(file), /<KitPageSheet\b/, `${file} no longer makes an image, and the Free line says it does`)
+  }
+  assert.match(read('src/components/export/KitPageSheet.jsx'), /const allowed = isCard \|\| look === FREE_KIT \|\| !!isPro/, 'the image look Free gets has changed')
+  assert.match(FREE_TOOL_EXPORT_LINE, /images of your palettes, tints and status colours$/)
+  assert.ok(PLANS.includes(`${FREE_TOOL_EXPORT_LINE}, as often as you like`), '/plans says it differently in "Same on both plans"')
+  for (const file of ['src/pages/Pricing.jsx', 'src/config/planFacts.js', 'src/components/spectrum/spectrumFacts.js', 'public/llms.txt']) {
+    assert.doesNotMatch(read(file), /image download (?:from each|per) tool|each tool gives Free/i, file)
+  }
 })

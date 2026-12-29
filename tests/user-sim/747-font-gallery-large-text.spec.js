@@ -316,3 +316,233 @@ test.describe('with a keyboard at 1440', () => {
     await expect(page.getByRole('button', { name: 'Compare 2', exact: true })).toBeFocused()
   })
 })
+
+for (const width of [320, 360, 390]) {
+  test(`the grid at ${width}: the small line stays clear of two-line names`, async ({ page }) => {
+    watch(page, 'someone browsing fonts as tiles')
+    await phone(page, width, 664)
+    await page.getByRole('button', { name: /^Filters/ }).first().tap()
+    await page.getByRole('button', { name: /grid/i }).first().tap()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.fg-grid--tiles .fg-card-name').nth(3)).toBeVisible()
+    // MUTATION: show .fg-card-rank below 375px: the line takes three rows and meets the name.
+    await expect.poll(() => page.locator('.fg-card').evaluateAll((cards) => cards.flatMap((card) => {
+      const name = card.querySelector('.fg-card-name').getBoundingClientRect(), meta = card.querySelector('.fg-card-meta')
+      const split = [...meta.querySelectorAll('.fg-card-part')].some((part) => new Set([...part.getClientRects()].map((r) => Math.round(r.top))).size > 1)
+      return name.bottom > meta.getBoundingClientRect().top || split ? [card.innerText] : []
+    }))).toEqual([])
+  })
+}
+
+test('Clear inside Compare leaves the keyboard on a font in view', async ({ page }) => {
+  watch(page, 'someone starting a comparison again by keyboard')
+  await phone(page, 390, 400)
+  await page.evaluate(() => window.scrollTo(0, 500))
+  for (const n of [3, 4]) await page.locator('.fg-card-compare').nth(n).evaluate((el) => el.click())
+  const y = await page.evaluate(() => window.scrollY)
+  await page.getByRole('button', { name: 'Compare 2', exact: true }).press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).press('Enter')
+  await expect(page.locator('.fg-card-compare:focus')).toHaveCount(1)
+  const box = await page.locator('.fg-card-compare:focus').boundingBox()
+  expect(box.y).toBeGreaterThan(0)
+  expect(box.y + box.height).toBeLessThan(400)
+  expect(await page.evaluate(() => window.scrollY)).toBe(y)
+})
+
+test('at 320 the longest font name is whole in the bar pinned over its window', async ({ page }) => {
+  watch(page, 'someone reading about a font with a long name')
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: [{ ...FONTS[0], family: 'Noto Sans Inscriptional Parthian' }] } }))
+  await go(page, '/create/font-gallery')
+  await page.locator('.fg-card-open').first().tap()
+  await page.locator('.fgd-scroll').evaluate((el) => el.scrollTo(0, 500))
+  await expect(page.locator('.fgd-strip.is-on')).toBeVisible()
+  const over = await page.locator('.fgd-strip-name').evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight, el.offsetHeight - el.parentElement.clientHeight])
+  for (const by of over) expect(by).toBeLessThanOrEqual(1)
+})
+
+test.describe('a long sentence at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('fades at the row\u2019s edge, and short names do not', async ({ page }) => {
+    watch(page, 'someone trying their own sentence')
+    await phone(page, 1440, 900)
+    const box = page.locator('.fg-card-preview').first()
+    await expect(box).not.toHaveClass(/has-more/)
+    await page.locator('.fg-preview-field input, input.fg-preview-field').first().fill('The quick brown fox jumps over the lazy dog while the band plays on into the night')
+    await expect(box).toHaveClass(/has-more/)
+    expect(await box.evaluate((el) => getComputedStyle(el).maskImage)).toContain('linear-gradient')
+  })
+})
+
+for (const [width, height] of [[768, 1024], [1440, 900]]) {
+  test.describe(`${width}x${height}, larger text on a wider screen`, () => {
+    test.use({ viewport: { width, height }, isMobile: false, hasTouch: false })
+
+    // MUTATION: drop `fg-page--large-wide` from the page's class in FontGallery.jsx.
+    for (const times of [1.5, 2]) {
+      test(`at ${times} times, rows, tiles and the font window read whole`, async ({ page }) => {
+        watch(page, 'someone reading with larger text on a computer or tablet')
+        await phone(page, width, height)
+        const grid = page.getByRole('button', { name: /grid/i }).first()
+        const rows = () => page.locator('.fg-card').evaluateAll((cards) => cards.flatMap((card) => {
+          const at = (part) => card.querySelector(part)?.getBoundingClientRect()
+          const name = at('.fg-card-name'), meta = at('.fg-card-meta'), box = card.getBoundingClientRect()
+          const text = document.createRange()
+          text.selectNodeContents(card.querySelector('.fg-card-name'))
+          return name.bottom > meta.top || meta.bottom > box.bottom || text.getBoundingClientRect().right > box.right ? [card.innerText] : []
+        }))
+        await grid.click()
+        await expect(page.locator('.fg-grid--tiles')).toBeVisible()
+        await scaleText(page, times)
+        await expect(page.locator('.fg-page--large-wide')).toBeVisible()
+        await expect.poll(rows).toEqual([])
+
+        // A new visit in the list view.
+        await page.evaluate(() => localStorage.clear())
+        await go(page, '/create/font-gallery')
+        await expect(page.locator('.fg-grid:not(.fg-grid--tiles) .fg-card-open').first()).toBeVisible()
+        await scaleText(page, times)
+        await expect.poll(rows).toEqual([])
+
+        await page.locator('.fg-card-open').first().click()
+        await expect(page.locator('.fgd')).toBeVisible()
+        await scaleText(page, times)
+        expect(await page.locator('.fgd').evaluate((box) => {
+          const edge = box.getBoundingClientRect()
+          return [...box.querySelectorAll('.fgd-bar-row > *')].filter((el) => {
+            const r = el.getBoundingClientRect()
+            return r.right > edge.right || r.bottom > edge.bottom
+          }).map((el) => el.textContent)
+        })).toEqual([])
+      })
+    }
+  })
+}
+
+test('at 320 with slightly larger text the Filters buttons keep a margin', async ({ page }) => {
+  watch(page, 'someone narrowing the list on a small phone with larger text')
+  // As long a list as the real one, so the button says "Show 1,933 families".
+  const many = Array.from({ length: 1933 }, (_, n) => ({ ...FONTS[n % 5], family: n < 5 ? FONTS[n].family : `Family ${n}`, popularity: n }))
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: many } }))
+  await go(page, '/create/font-gallery')
+  await expect(page.locator('.fg-card-open').first()).toBeVisible()
+  await scaleText(page, 1.15)
+  await page.getByRole('button', { name: /^Filters/ }).first().tap()
+  await scaleText(page, 1.15)
+  await expect(async () => {
+    for (const button of await page.locator('.fg-sheet-foot .fg-sheet-btn').all()) {
+      const box = await button.boundingBox()
+      expect(box.x).toBeGreaterThanOrEqual(12)
+      expect(box.x + box.width).toBeLessThanOrEqual(308)
+    }
+  }).toPass()
+})
+
+test('at 320 the Filters buttons keep to one line', async ({ page }) => {
+  watch(page, 'someone narrowing the list on a small phone')
+  await phone(page, 320, 600)
+  await page.getByRole('button', { name: /^Filters/ }).first().tap()
+  // The sheet slides in, so the buttons are measured once they have settled.
+  await expect(async () => {
+    for (const button of await page.locator('.fg-sheet-foot .fg-sheet-btn').all()) {
+      expect(await button.evaluate((el) => {
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        return new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size
+      })).toBe(1)
+      await onScreen(page, button)
+    }
+  }).toPass()
+})
+
+test('at 320 and double size the font window shows its tabs without scrolling', async ({ page }) => {
+  watch(page, 'someone reading about a font with double-size text')
+  await page.setViewportSize({ width: 320, height: 664 })
+  const subsets = ['cyrillic', 'cyrillic-ext', 'greek', 'greek-ext', 'latin', 'latin-ext', 'vietnamese']
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: [{ ...FONTS[0], subsets }] } }))
+  await go(page, '/create/font-gallery')
+  await expect(page.locator('.fg-card-open').first()).toBeVisible()
+  await doubleText(page)
+  await page.locator('.fg-card-open').first().tap()
+  await doubleText(page)
+  const [tab, foot] = [await page.getByRole('tab', { name: 'About' }).boundingBox(), await page.locator('.fgd-bar').boundingBox()]
+  expect(tab.y + tab.height).toBeLessThanOrEqual(foot.y)
+})
+
+test.describe('768x1024, double-size text in the font window and the compare bar', () => {
+  test.use({ viewport: { width: 768, height: 1024 }, isMobile: false, hasTouch: false })
+
+  test('pairing names are whole, and every control stays inside the window', async ({ page }) => {
+    watch(page, 'someone reading about a font with double-size text on a tablet')
+    await phone(page, 768, 1024)
+    await scaleText(page, 2)
+    await page.locator('.fg-card-open').first().click()
+    await expect(page.locator('.fgd-pair-name').first()).toBeAttached()
+    await expect(page.locator('.fgd .ps-tog')).toBeAttached({ timeout: 15000 })
+    await scaleText(page, 2)
+    expect(await page.locator('.fgd-pair-name').evaluateAll((names) => names.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))).toEqual([])
+    expect(await page.locator('.fgd').evaluate((box) => {
+      const edge = box.getBoundingClientRect().right
+      return [...box.querySelectorAll('.fgd-pair-foot button, .ps-bar button')].filter((el) => el.getBoundingClientRect().right > edge).map((el) => el.textContent)
+    })).toEqual([])
+  })
+
+  test('the compare bar shows both its lines', async ({ page }) => {
+    watch(page, 'someone comparing fonts with double-size text on a tablet')
+    await phone(page, 768, 1024)
+    for (const n of [0, 1, 2]) await page.locator('.fg-card-compare').nth(n).click()
+    await scaleText(page, 2)
+    const bar = page.locator('.fg-compare-tray')
+    await expect.poll(async () => {
+      const box = await bar.boundingBox(), count = await bar.locator('.fg-compare-tray-ct').boundingBox()
+      return box.y + box.height - (count.y + count.height)
+    }).toBeGreaterThanOrEqual(4)
+  })
+})
+
+test.describe('the grid at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('the pick button\u2019s name opens inside its tile', async ({ page }) => {
+    watch(page, 'someone wondering what the plus does')
+    await phone(page, 1440, 900)
+    await page.getByRole('button', { name: /grid/i }).first().click()
+    const pick = page.locator('.fg-grid--tiles .fg-card-compare').first()
+    await pick.hover()
+    // The label hangs below the button, well inside the tile that clips it.
+    expect(await pick.evaluate((el) => {
+      const label = getComputedStyle(el, '::after'), box = el.getBoundingClientRect(), tile = el.closest('.fg-card').getBoundingClientRect()
+      const top = box.top + parseFloat(label.top)
+      return top > box.bottom && top + parseFloat(label.height) < tile.bottom && box.right - parseFloat(label.width) > tile.left
+    })).toBe(true)
+  })
+})
+
+test('Tab goes through every filter in the Filters sheet', async ({ page }) => {
+  watch(page, 'someone using a keyboard with a phone or a narrow window')
+  await phone(page, 390, 664)
+  await page.getByRole('button', { name: /^Filters/ }).first().press('Enter')
+  const field = page.locator('#fg-sheet-preview')
+  const walk = async (key, steps) => {
+    const groups = new Set()
+    for (let i = 0; i < steps; i++) {
+      await page.keyboard.press(key)
+      groups.add(await page.evaluate(() => document.activeElement.closest('.fg-sheet-group')?.querySelector('.fg-sheet-k')?.textContent))
+    }
+    return groups
+  }
+  const all = (await page.locator('.fg-sheet-group:has(button, input) .fg-sheet-k').allTextContents())
+  expect(all.length).toBeGreaterThanOrEqual(5)
+  await expect(field).toBeVisible()
+  expect([...await walk('Tab', 40)]).toEqual(expect.arrayContaining(all))
+  expect([...await walk('Shift+Tab', 40)]).toEqual(expect.arrayContaining(all))
+
+  // A tap on the field still shrinks the sheet, and Tab brings the filters back.
+  await field.tap()
+  await expect(page.locator('.fg-sheet-layer[data-typing]')).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.fg-sheet-layer[data-typing]')).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement.closest('.fg-sheet-group') !== null)).toBe(true)
+})

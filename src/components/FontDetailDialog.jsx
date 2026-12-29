@@ -506,8 +506,9 @@ export default function FontDetailDialog({
               >
                 {font.family}
               </h2>
+              {/* With large text on a phone the scripts are left to About, so the tabs are in view. */}
               <p className="fgd-meta">
-                {[categoryLabel, `${weights} weight${weights === 1 ? '' : 's'}`, scripts.length > 0 ? scripts.join(', ') : null]
+                {[categoryLabel, `${weights} weight${weights === 1 ? '' : 's'}`, scripts.length > 0 && !large ? scripts.join(', ') : null]
                   .filter(Boolean).join(' · ')}
               </p>
             </header>
@@ -634,7 +635,7 @@ export default function FontDetailDialog({
           </div>
         </div>
 
-        {/* The actions, pinned to the foot in one row that never wraps. */}
+        {/* The actions, pinned to the foot in one row. It wraps only with large text. */}
         <footer className="fgd-bar">
           <div className="fgd-bar-row" role="group" aria-label={`Actions for ${font.family}`}>
             <button type="button" className="fgd-btn fgd-btn--primary" onClick={() => onSendToPair(font, null)}>

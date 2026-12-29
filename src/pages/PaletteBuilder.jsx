@@ -806,6 +806,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // own Pro popup (above the routes, so it stays up while /plans loads); its onClose
   // runs the undo however it closes.
   const [catching, setCatching] = useState(false)
+  const [tryingFrom, setTryingFrom] = useState(null) // the colours the board held before a Pro trial
   const catchSnap = useRef(null)
   // The preview opens in the theme the site is showing.
   const { theme: siteTheme } = useTheme()
@@ -1575,32 +1576,21 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     })
     return paletteCss(lines, adjusted)
   }, [adjusted])
-  // Export the adjusted board without persisting an untouched random draw.
-  useEffect(() => {
-    registerExport({
-      path: '/create/palette',
-      design: { ...design, palette: {
-        ...design.palette, ...persistedPalette(colors, adjust),
-        base: seed, harmony, extraColors: adjusted.slice(ROLES.length),
-        locked: [...locked], activeIdx: 0,
-      } },
-      css: cssExport,
-      // A random board nobody has changed is not yet the person's palette.
-      untouched: initial.source === 'random' && adjusted.join() === initial.colors.join(),
-    })
-    return clearExport
-  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, initial, registerExport, clearExport])
   const clampedRef = useRef(false)
   // The board shows something that is never saved: a free-cap trim or a Pro trial.
   const displayOnlyRef = useRef(false)
   useEffect(() => {
     if (pristineRef.current) { pristineRef.current = false; return }
     // The free-cap trim on load is display only: it is never saved.
-    displayOnlyRef.current = clampedRef.current || !!catching
-    if (clampedRef.current) { clampedRef.current = false; return }
+    // It stays that way until the board really changes: trying something and closing it again is no change.
+    const board = JSON.stringify([colors, seed, harmony, adjust]) // a lock alone is not a change to the colours
+    if (clampedRef.current === true) clampedRef.current = board
+    displayOnlyRef.current = clampedRef.current === board || !!catching
+    if (clampedRef.current === board) return
     // A Pro trial is never saved: leaving the page, Back or a reload with the
     // catch open would otherwise keep it, since the undo runs on this page only.
     if (catching) return
+    clampedRef.current = false
     const t = setTimeout(() => {
       setPalette({
         ...persistedPalette(colors, adjust),
@@ -1614,6 +1604,23 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     return () => clearTimeout(t)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seed, harmony, colors.join(','), adjusted.join(','), JSON.stringify(adjust), locked, catching])
+  // Export the adjusted board without persisting an untouched random draw.
+  useEffect(() => {
+    registerExport({
+      path: '/create/palette',
+      design: { ...design, palette: {
+        ...design.palette, ...persistedPalette(colors, adjust),
+        base: seed, harmony, extraColors: adjusted.slice(ROLES.length),
+        locked: [...locked], activeIdx: 0,
+      } },
+      css: cssExport,
+      // A random board nobody has changed is not yet the person's palette.
+      untouched: initial.source === 'random' && adjusted.join() === initial.colors.join(),
+      // True while the board is only being shown, so nothing writes it over the saved one.
+      shownOnly: () => displayOnlyRef.current,
+    })
+    return clearExport
+  }, [design, colors, adjust, seed, harmony, adjusted, locked, cssExport, initial, registerExport, clearExport])
 
   // Regenerate the current system over the UNLOCKED role slots; extras stay.
   const regen = (fromSeed, type) => {
@@ -1660,30 +1667,37 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     return h && (isPro || h.free) ? h.id : DEFAULT_SYSTEM
   }
   // A board saved before (on Pro, or by an older build) opens within the free
-  // cap once the plan is known to be free. A ?c= link or a hand-off is left as it is.
-  // DISPLAY ONLY: the trim is never written back (see `clampedRef` in the save
+  // cap once the plan is known to be free, and so does a ?c= link or a hand-off: a line
+  // above the board says how many colours it has.
+  // For a saved board the trim is DISPLAY ONLY: it is never written back (see `clampedRef` in the save
   // effect), so a plan read wrongly cannot delete a paying customer's colours; only
   // a later edit of the person's own saves the shorter board. It waits for sign-in
   // to settle (signed out reads as a known free plan while auth is still loading)
   // and does nothing when the plan settled on free only because it could not be read.
   const savedClampDone = useRef(false)
+  const [trimmed, setTrimmed] = useState(null) // { from: how many colours it opened with, key: the ones shown }
   useEffect(() => {
-    if (savedClampDone.current || !planKnown || authLoading) return
+    // A trial on the board is put back first, then the trim looks at what is there.
+    if (savedClampDone.current || !planKnown || authLoading || catching) return
     savedClampDone.current = true
-    if (isPro || planError || initial.source !== 'saved' || colors.length <= PRO_MAX) return
-    clampedRef.current = true
+    if (isPro || planError || colors.length <= PRO_MAX) return
+    if (initial.source === 'saved') clampedRef.current = true
+    setTrimmed({ from: colors.length, key: JSON.stringify([colors.slice(0, PRO_MAX), adjust]) })
     setColors((prev) => prev.slice(0, PRO_MAX))
     setLocked((prev) => (prev.size && [...prev].some((k) => k >= PRO_MAX) ? new Set([...prev].filter((k) => k < PRO_MAX)) : prev))
     // A saved Pro system is left to the collapsed-system notice, which names it.
   // Once, when the plan settles.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [planKnown, isPro, authLoading, planError])
+  }, [planKnown, isPro, authLoading, planError, catching])
+  // The line about it goes for good with the first change of the person's own.
+  if (trimmed && !catching && trimmed.key !== JSON.stringify([colors, adjust])) setTrimmed(null)
 
   const rollBackTrial = () => {
     const snap = catchSnap.current
     catchSnap.current = null
     if (snap) { setColors(snap.colors); setLocked(snap.locked); setHarmony(snap.harmony) }
     setCatching(false)
+    setTryingFrom(null)
   }
 
   const pickHarmony = (h) => {
@@ -1696,6 +1710,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         return
       }
       catchSnap.current = { colors, locked, harmony }
+      setTryingFrom(colors)
+      setColPanel(null); setPickerIdx(null)
       setCatching(true)
       setHarmony(h.id)
       setColors(prev => prev.map((c, i) => (i < gen.length && !locked.has(i) ? normaliseHex(gen[i]) || c : c)))
@@ -2105,6 +2121,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       }
       // Try first: the colour is added, and the catch asks whether to keep it.
       catchSnap.current = { colors, locked, harmony }
+      setTryingFrom(colors)
+      setColPanel(null); setPickerIdx(null)
       setCatching(true)
       tryPro({ gate: 'palette-colour-cap', title: `Keep all ${colors.length + 1} colours`, subtitle: `Pro takes a palette up to ${HARD_MAX} colours.`, modal }, rollBackTrial)
     }
@@ -3014,14 +3032,17 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // one, on that colour paired by what it is most often used for.
   const openInContrast = (column = null) => {
     closeAllMenus()
-    setPalette({
-      ...persistedPalette(colors, adjust),
-      base: seed,
-      harmony,
-      extraColors: adjusted.slice(ROLES.length),
-      locked: [...locked],
-      activeIdx: 0,
-    })
+    // A board that is only being shown (see displayOnlyRef) is never written over the saved one.
+    if (!displayOnlyRef.current) {
+      setPalette({
+        ...persistedPalette(colors, adjust),
+        base: seed,
+        harmony,
+        extraColors: adjusted.slice(ROLES.length),
+        locked: [...locked],
+        activeIdx: 0,
+      })
+    }
     const pair = column == null ? readingPair(adjusted) : columnPair(adjusted, column)
     setLiveMsg(column == null
       ? 'Opening your palette in the Contrast Checker'
@@ -3465,6 +3486,19 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         </div>
       )}
 
+      {trimmed && !isPro && !catching && (
+        <div className="plb-collapsed plb-trimmed" role="status">
+          <span>The first {PRO_MAX} of {trimmed.from} colours are here. Pro shows all {trimmed.from}.</span>
+          <button
+            type="button"
+            className="tl-btn plb-collapsed-cta"
+            onClick={() => openProModal({ gate: 'palette-colour-cap', eyebrow: 'Pro palettes', title: `Room for ${HARD_MAX} colours`, subtitle: `Your ${colors.length} colours stay as they are. Pro takes a palette up to ${HARD_MAX}.`, reason: `open all ${trimmed.from} colours`, colors, limit: PRO_MAX, max: HARD_MAX })}
+          >
+            See what Pro adds
+          </button>
+        </div>
+      )}
+
       {/* A colour-vision check is on: say so above the board and give a way out. */}
       {activeVision !== 'normal' && (
         <VisionStrip mode={activeVision} onTurnOff={turnOffVision} />
@@ -3487,6 +3521,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             const ramp = meta ? meta.ramp : swatchStripHexes(c)
             const name = columnNames[i]
             const role = roleLabel(harmony, i)
+            // A colour being tried shows on the board; its code comes with the plan.
+            const held = !!tryingFrom && !tryingFrom.includes(colors[i])
             const isLocked = locked.has(i)
             const ratio = contrastRatio(c, ink)
             const inkWord = ink === '#000000' ? 'dark text' : 'light text'
@@ -3506,7 +3542,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 key={i}
                 className={colClass}
                 ref={(el) => { columnRefs.current[i] = el; colRef(c, ink, sim)(el); if (el) el.style.setProperty('--plb-anti', anti) }}
-                aria-label={`${role} ${adjusted[i]}`}
+                aria-label={held ? role : `${role} ${adjusted[i]}`}
+                inert={held || undefined}
                 // Whole-swatch drag reorders; off while a tints or HCT popover
                 // is open on this column so slider drags aren't hijacked.
                 draggable={pickerIdx !== i && tintsIdx !== i && valuesIdx !== i && matchIdx !== i}
@@ -3656,8 +3693,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                 <button
                   type="button"
                   className="plb-ramp"
-                  title={`Tints of ${adjusted[i].toUpperCase()}, 100 to 900`}
-                  aria-label={`Tints of ${adjusted[i].toUpperCase()}, 100 to 900, view all tints`}
+                  title={held ? undefined : `Tints of ${adjusted[i].toUpperCase()}, 100 to 900`}
+                  aria-label={held ? `Tints of ${role}` : `Tints of ${adjusted[i].toUpperCase()}, 100 to 900, view all tints`}
                   onClick={() => { panelOpenerRef.current = 'ramp'; setPickerIdx(null); setCtxMenu(null); setTintsIdx(t => (t === i ? null : i)) }}
                 >
                   {ramp.map((rc, k) => (
@@ -3669,7 +3706,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
                   {/* Canonical uppercase in the DOM: what a screen reader reads,
                       what the copy puts on the clipboard, what a test reads. */}
                   <div className="plb-hex-row">
-                    <button type="button" className="plb-hex" title="Copy hex" onClick={() => onCopy?.(adjusted[i].toUpperCase())}>{adjusted[i].toUpperCase()}</button>
+                    {held
+                      ? <span className="plb-hex plb-hex--held" role="img" aria-label="Code comes with Pro">#······ <ToolIcon name="lock-simple" size={12} /></span>
+                      : <button type="button" className="plb-hex" title="Copy hex" onClick={() => onCopy?.(adjusted[i].toUpperCase())}>{adjusted[i].toUpperCase()}</button>}
                     <button
                       type="button"
                       className={pickerIdx === i ? "plb-hex-edit plb-hex-edit--on" : "plb-hex-edit"}

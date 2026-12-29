@@ -157,6 +157,17 @@ const canProblems = (dialog) => dialog.evaluate((root) => {
   return out
 })
 
+test('the caffeine figure is the same everywhere and within the Australian limit', async ({ page }) => {
+  // Food Standards Code, Standard 2.6.4: at most 320 mg a litre in a formulated caffeinated beverage.
+  const dialog = await open(page)
+  const words = (await dialog.locator('.pps.kb').innerText()).replace(/\s+/g, ' ')
+  const litres = Number(words.match(/(\d+) mL/)[1]) / 1000
+  const can = [...words.matchAll(/(\d+) ?mg/gi)].map((m) => Number(m[1])).filter((mg) => mg !== 80) // 80: the cup of instant
+  expect(can.length).toBeGreaterThanOrEqual(4)
+  expect(new Set(can).size, `one figure, not ${can}`).toBe(1)
+  expect(can[0]).toBeLessThanOrEqual(320 * litres)
+})
+
 test.describe('the cans are photographs in the palette\'s colours', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -198,6 +209,32 @@ test.describe('the cans are photographs in the palette\'s colours', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('online')))
     await expect(dialog.locator('.kb-real[data-state="ready"]')).toHaveCount(6)
     expect(await canProblems(dialog)).toEqual([])
+  })
+
+  test('while the can pictures are on their way, can shapes in the palette\'s colours stand on the plate', async ({ page }) => {
+    let let_go
+    const held = new Promise((done) => { let_go = done })
+    await page.route('**/previews/kettlebird/*.webp', async (route) => { await held; await route.continue() })
+    const dialog = await open(page)
+    const shapes = () => dialog.locator('.kb-stand .kb-real').evaluateAll((els) => els.map((el) => {
+      const s = getComputedStyle(el, '::before')
+      return s.content !== 'none' && s.visibility === 'visible' && s.opacity === '1' && parseFloat(s.height) > 200 ? s.backgroundColor : 'nothing'
+    }))
+    await expect.poll(async () => new Set((await shapes()).filter((c) => c !== 'nothing')).size, { message: 'three can shapes, each its own colour' }).toBe(3)
+    let_go()
+    await expect(dialog.locator('.kb-real[data-state="ready"]')).toHaveCount(6)
+    await expect.poll(async () => (await dialog.locator('.kb-stand .kb-real').evaluateAll((els) => els.map((el) => getComputedStyle(el, '::before').opacity))).join()).toBe('0,0,0')
+    expect(await canProblems(dialog)).toEqual([])
+  })
+
+  test('pointing at Preview fetches the can pictures before it is opened', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, '/create/palette')
+    const asked = new Set()
+    page.on('request', (r) => { const m = r.url().match(/kettlebird\/([\w-]+)\.webp/); if (m) asked.add(m[1]) })
+    await page.getByRole('button', { name: 'Preview', exact: true }).first().hover()
+    await expect.poll(() => [...asked].sort().join()).toBe('steam,steam-map,wing,wing-map')
+    await expect(page.getByRole('dialog', { name: 'Palette preview' })).toHaveCount(0)
   })
 
   test('with Reduce motion on, the cans are simply there', async ({ page }) => {
@@ -372,4 +409,57 @@ test.describe('Semantic colour\'s phone Colours sheet at 390', () => {
     expect((await semanticSheetProblems(page)).join(' ')).toMatch(/ratio has margin-left 30px|unscoped/)
     await bad2.evaluate((el) => el.remove())
   })
+})
+
+test.describe('with text at 200% on a phone the preview keeps its words whole', () => {
+  test.use({ isMobile: true, hasTouch: true })
+
+  const problems = (dialog) => dialog.evaluate((root) => {
+    const out = []
+    const seen = (el) => el.getClientRects().length > 0
+    const name = (el) => el.className.toString() || el.tagName
+    for (const el of root.querySelectorAll('.ps-head button, .ps-title b, .ps-dock > button, .ps-pick-n, .ps-swatches, .ps-info .ps-flag')) {
+      if (!seen(el)) continue
+      const r = el.getBoundingClientRect()
+      if (r.right > innerWidth + 0.5 || r.left < -0.5) out.push(`${name(el)} runs off the screen`)
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
+        if (/hidden|clip/.test(getComputedStyle(el).overflow)) out.push(`${name(el)} is cut`)
+      }
+    }
+    const quiet = root.querySelector('.ps-dock > .ps-quiet')
+    const words = document.createRange()
+    words.selectNodeContents(quiet)
+    const q = quiet.getBoundingClientRect()
+    const t = words.getBoundingClientRect()
+    if (t.left < q.left - 0.5 || t.right > q.right + 0.5) out.push('Colours runs out of its button')
+    const bar = root.querySelector('.kb-bar').getBoundingClientRect()
+    const nav = root.querySelector('.kb-nav').getBoundingClientRect()
+    for (const el of root.querySelectorAll('.kb-bar *')) if (el.getBoundingClientRect().bottom > nav.top + 0.5) out.push('the site\'s header covers its announcement')
+    if (bar.width === 0) out.push('the announcement is missing')
+    // The rows that large text makes keep one left edge, and "More" stays level with the scene's name.
+    const at = (sel) => root.querySelector(sel).getBoundingClientRect()
+    const [close, more] = [...root.querySelectorAll('.ps-head > .ps-x')].map((el) => el.getBoundingClientRect())
+    if (Math.abs(close.top - more.top) > 1) out.push('More is on another row than Close')
+    if (Math.abs(at('.ps-title b').top + at('.ps-title b').height / 2 - (more.top + more.height / 2)) > 1) out.push('More is not level with the name')
+    const swatches = at('.ps-dock .ps-swatches')
+    if (q.top >= at('.ps-pick').bottom - 1 && swatches.left - q.left > 24) out.push('Colours floats in the middle of its row')
+    const [label, flag] = [at('.ps-info [data-scale-label]'), at('.ps-info .ps-flag')]
+    if (label.height > 4 && flag.top >= label.bottom - 1 && flag.left - label.left > 4) out.push('the check does not line up under Actual size')
+    return out
+  })
+
+  for (const [width, height] of [[390, 664], [320, 600]]) {
+    test(`${width}x${height}: nothing is cut, covered or off the screen, and the check can fail`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const small = await dialog.evaluate((root) => ['.ps-head', '.ps-dock'].map((s) => root.querySelector(s).offsetHeight))
+      expect(small[0], 'at normal size the top bar is one 60 px row').toBe(60)
+      expect(small[1], 'at normal size the bottom bar is one row').toBeLessThan(76)
+      expect(await problems(dialog)).toEqual([])
+      await page.evaluate(() => document.documentElement.style.setProperty('text-size-adjust', '200%', 'important'))
+      await expect.poll(() => dialog.locator('.ps-title b').evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 30 || el.offsetHeight > 30)).toBe(true)
+      expect(await problems(dialog)).toEqual([])
+      await page.addStyleTag({ content: '.ps .ps-head-in,.ps .ps-dock{flex-wrap:nowrap!important}' })
+      expect((await problems(dialog)).length).toBeGreaterThan(0)
+    })
+  }
 })

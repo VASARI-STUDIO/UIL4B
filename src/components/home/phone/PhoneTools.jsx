@@ -136,7 +136,7 @@ function FontPanel({ name }) {
   const [text, setText] = useState(FONT_SAMPLE)
   const [picked, setPicked] = useState(FACES[0][0])
   const field = useRef(null)
-  useEffect(() => loadHomeFaces(), [])
+  useEffect(() => { loadHomeFaces() }, [])
   const write = () => { field.current.focus(); field.current.select() }
   return (
     <>

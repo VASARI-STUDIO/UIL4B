@@ -1,6 +1,6 @@
 // The same picture added twice to Alt Text is listed once, so nobody pays for it twice.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
 
@@ -9,6 +9,7 @@ test('a picture added twice is listed once and named, and a different one is sti
   watch(page, 'someone adding photos from a folder that holds a copy')
   await signIn(page, { plan: 'free' })
   await go(page, '/create/alt-text')
+  await accountReady(page)
   const picture = async (colour) => Buffer.from(await page.evaluate((fill) => {
     const c = document.createElement('canvas'); c.width = 320; c.height = 200
     const x = c.getContext('2d'); x.fillStyle = fill; x.fillRect(0, 0, 320, 200)

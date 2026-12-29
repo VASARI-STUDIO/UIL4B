@@ -62,7 +62,7 @@ const TOOLS = [
   { route: '/create/alt-text', title: 'Alt Text', actions: [], primary: /^Add images/, phoneDock: true, dropBoxPrimaryFrom: 768 },
   { route: '/create/auto-builder', title: 'Brand Starter', actions: [] },
   { route: '/create/3d-converter', title: '3D Model Converter', actions: ['For Blender', 'Open a file'] },
-  { route: '/seo', title: 'Meta & SERP Inspector', actions: [], minChildren: 2 },
+  { route: '/seo', title: 'SEO Investigator', actions: [], minChildren: 2 },
   {
     route: '/create/font-pair',
     actions: [

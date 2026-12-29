@@ -172,8 +172,10 @@
   font-size: 20px;
   line-height: 1.2;
   letter-spacing: -.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* ── Hero ────────────────────────────────────────────────────────────────── */
@@ -469,6 +471,12 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 }
 
 .fgd-bar-row { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-width: 0; }
+/* Large text on a wider screen: the buttons take a second line rather than leave the window. */
+.fg-page--large-wide .fgd-bar-row { flex-wrap: wrap; }
+.fg-page--large-wide .fgd-bar-row .fgd-btn { max-width: 100%; }
+.fg-page--large-wide .fgd-pair-foot { flex-wrap: wrap; }
+.fg-page--large-wide .fgd-pair-name { flex: 1 0 auto; max-width: 100%; white-space: normal; }
+.fg-page--large-wide .fgd .ps-bar { flex-wrap: wrap; }
 
 .fgd-btn {
   display: inline-flex;
@@ -531,7 +539,7 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 }
 
 /* More: a menu that opens upward over the bar. */
-.fgd-more { position: relative; flex: 0 0 auto; }
+.fgd-more { position: relative; display: flex; flex: 0 0 auto; }
 
 .fgd-menu {
   position: absolute;

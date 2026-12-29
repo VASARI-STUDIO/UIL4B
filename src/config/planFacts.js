@@ -286,8 +286,9 @@ const AI_MULTIPLE = AI.pro.daily / AI.free.daily
 const FREE_SYSTEMS_LINE = `${capitalise(joinAnd(FREE_SYSTEM_LABELS))} colour systems`
 const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON_SIZE_PRESETS.length)} set sizes`
 
-/** What every tool gives Free to export, in one place for the cards and llms.txt. */
-export const FREE_TOOL_EXPORT_LINE = 'Every code copy, and one image download from each tool'
+/** What Free exports from the tools, in one place for the cards and llms.txt. Only Palette, Tint and Semantic Colour
+ *  make an image for everyone (KitPageSheet), so the line names those three. */
+export const FREE_TOOL_EXPORT_LINE = 'Every code copy, plus images of your palettes, tints and status colours'
 
 /** What Free includes, one line each, in the order a full-width Free card prints them. */
 export const freeLines = () => Object.freeze([

@@ -172,6 +172,15 @@ function runFits() {
     })
   }
   fitLines(jobs)
+  markMore(queued)
+}
+// Words still wider than the row at the smallest size fade at its edge, and words past a
+// tile's two lines end in an ellipsis, so nobody sees half a letter.
+function markMore(jobs) {
+  const more = jobs.map(job => !job.wrap && (job.tile
+    ? nameLines(job.el) > 2
+    : job.el.scrollWidth > job.box.clientWidth + 1))
+  jobs.forEach((job, i) => { job.box.classList.toggle('has-more', more[i]) })
 }
 // On a phone, a name or typed words still too wide at the floor take more than one line
 // inside the same box, at the largest size that shows them whole. The row keeps its height.
@@ -472,7 +481,7 @@ function GalleryCard({
     rank != null ? String(rank).padStart(2, '0') : null,
     sentence(catWord(font.category)),
     weightLabel,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean)
   const [copied, setCopied] = useState(false)
   const copyCss = () => {
     const url = getFontImportUrl([{ family: font.family, weights: importWeights(font) }])
@@ -523,7 +532,15 @@ function GalleryCard({
             : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
         </span>
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
-        <span className="fg-card-meta" aria-hidden="true">{meta}</span>
+        {/* Each part stays on one line, so a narrow tile breaks between them, not inside. */}
+        <span className="fg-card-meta" aria-hidden="true">
+          {meta.map((part, i) => (
+            <Fragment key={part}>
+              <span className={rank != null && i === 0 ? 'fg-card-part fg-card-rank' : 'fg-card-part'}>{part}{i < meta.length - 1 && ' ·'}</span>
+              {i < meta.length - 1 && ' '}
+            </Fragment>
+          ))}
+        </span>
       </button>
       {failed && (
         <p className="fg-card-fail">
@@ -600,6 +617,15 @@ function PickedNames({ fonts, short: alwaysShort }) {
       )}
     </span>
   )
+}
+
+// The first pick button in view, clear of the bars pinned at the top and bottom.
+function pickOnScreen() {
+  const all = [...document.querySelectorAll('.fg-page .fg-card-compare')]
+  return all.find(el => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  }) || all[0]
 }
 
 // Says when the reader's own text size is above normal. Its own component, so it
@@ -991,6 +1017,8 @@ export default function FontGallery({ onCopy, toast }) {
   const [largeText, setLargeText] = useState(false)
   // Above-normal text on a phone: rows, bars and dialogs grow and wrap (`fg-page--large`).
   const large = largeText && mode === 'phone'
+  // On a wider screen only the rows, the tiles and the font window's foot need to grow.
+  const largeClass = large ? ' fg-page--large' : largeText ? ' fg-page--large-wide' : ''
 
   // Large text and a keyboard leave a strip of the screen. While the search field has focus,
   // the title row and the count scroll away and the first result sits right under the field.
@@ -1065,7 +1093,7 @@ export default function FontGallery({ onCopy, toast }) {
       comparedRef.current = false
       const next = document.querySelector('.fg-compare-tray .fg-dock-ink')
         || document.querySelector('.fg-compare-tray button')
-        || document.querySelector('.fg-page .fg-card-compare')
+        || pickOnScreen()
       next?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(id)
@@ -1088,12 +1116,12 @@ export default function FontGallery({ onCopy, toast }) {
   const trayRef = useRef(null)
   useEffect(() => {
     const el = trayRef.current
-    if (!trayShown || !large || !el || typeof ResizeObserver === 'undefined') return undefined
+    if (!trayShown || !largeText || !el || typeof ResizeObserver === 'undefined') return undefined
     const root = document.documentElement
     const ro = new ResizeObserver(() => root.style.setProperty('--fg-tray-h', `${el.offsetHeight}px`))
     ro.observe(el)
     return () => { ro.disconnect(); root.style.removeProperty('--fg-tray-h') }
-  }, [trayShown, large])
+  }, [trayShown, largeText])
 
   const tiles = view === 'grid'
   // The sheet is a phone and tablet surface, so growing to the wide layout closes it.
@@ -1169,7 +1197,7 @@ export default function FontGallery({ onCopy, toast }) {
       className="fg-search"
       value={query}
       onChange={setQuery}
-      placeholder={large ? 'Search fonts' : searchPlaceholder}
+      placeholder={largeText ? 'Search fonts' : searchPlaceholder}
       label="Search font families"
     />
   )
@@ -1184,7 +1212,7 @@ export default function FontGallery({ onCopy, toast }) {
         value={previewText}
         maxLength={72}
         spellCheck="false"
-        placeholder="Type your own words"
+        placeholder={largeText ? 'Your words' : 'Type your own words'}
         aria-label={labelled === true ? undefined : 'Preview text'}
         onChange={e => setPreviewText(e.target.value)}
       />
@@ -1361,7 +1389,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${largeClass}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1377,7 +1405,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${largeClass}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1421,7 +1449,7 @@ export default function FontGallery({ onCopy, toast }) {
                   gridName={gridName}
                   floor={floor}
                   tiles={tiles}
-                  large={large}
+                  large={largeText}
                   phone={mode === 'phone'}
                   open={openBand.openFamily === font.family}
                   bands={bandHandlers}

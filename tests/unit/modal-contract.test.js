@@ -309,6 +309,7 @@ const loadHook = (dom) => {
   rewrite(/import \{ markScrollContainers \} from '\.\.\/utils\/scrollContainment\.js'/, '',
     'the scrollContainment import')
   rewrite(/import \{ useBackOnPhone \} from '\.\/useCloseOnBack\.js'/, '', 'the Back import')
+  rewrite(/^export const focusables/m, 'const focusables', 'the list of Tab stops')
   rewrite(/^export default function useModalDialog/m, 'function useModalDialog',
     'the hook export')
 
@@ -319,7 +320,7 @@ const loadHook = (dom) => {
   assert.match(lockSource, /^export function lockScroll/m, `${LOCK_PATH} no longer exports lockScroll`)
   out = lockSource
     .replace(/import \{ getLenis \} from '\.\.\/hooks\/useSmoothScroll\.js'/, '')
-    .replace(/^export function lockScroll/m, 'function lockScroll') + '\n' + out
+    .replace(/^export function (lockScroll|moveHeldPage)/gm, 'function $1') + '\n' + out
 
   assert.ok(!/^\s*import\s/m.test(out),
     `${HOOK_PATH} has gained a static import this harness does not stub:\n  `
