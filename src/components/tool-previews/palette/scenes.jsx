@@ -253,7 +253,7 @@ export const PALETTE_SCENES = [
     id: 'kettlebird-site', name: 'Website', hint: 'Kettlebird', width: 1280, height: 756, fill: true, Scene: KettlebirdSite, usesRoles: true,
     frame: { kind: 'browser', address: 'kettlebird.com.au' },
     group: 'Web', line2: 'Kettlebird, 1280 px', subtitle: 'Kettlebird, drinks website',
-    where: { primary: 'Red Shift, button', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'page, plate', deep: 'text, ticker', status: NOT_USED },
+    where: { primary: 'Extra Time, button', secondary: 'Home Stretch', accent: 'Second Wind', subtle: 'page, plate', deep: 'text, ticker', status: NOT_USED },
   },
   {
     // Painted from `roles`; the stage draws a browser bar over it on desktop. Two photographs, UI L4B's own samples.
@@ -267,7 +267,7 @@ export const PALETTE_SCENES = [
     // 390 px layout (cards instead of a table) is drawn at actual size, so no text is scaled under 12 px.
     id: 'trade', name: 'Orders dashboard', hint: 'Kettlebird Trade', width: 1280, height: 860, fill: true, Scene: TradeDashboard, usesRoles: true, desktopOnly: true, painted: tradePainted, note: 'Branding project: Kettlebird Trade. Sample content.',
     group: 'Web', line2: 'Kettlebird Trade, 1280 px', subtitle: 'Kettlebird Trade, orders dashboard',
-    where: { primary: 'New order, Red Shift', secondary: 'Gold Hour', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
+    where: { primary: 'New order, Extra Time', secondary: 'Home Stretch', accent: 'Second Wind', subtle: 'sidebar', deep: 'bulk bar', status: 'status words' },
   },
   {
     // A printed sheet: `fixed` means one medium at one size (no Device switch, never the 390 layout), drawn whole and

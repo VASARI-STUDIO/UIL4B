@@ -496,8 +496,8 @@ test.describe('recent exports, samples and the first project', () => {
     expect(Math.abs((await heading.boundingBox()).y - before)).toBeLessThanOrEqual(1)
   })
 
-  // MUTATION: size .tool-art by the tile's width again in workspace.css.
-  test('a tool picture is never cut off, from phone to desktop', async ({ page }) => {
+  // MUTATION: give .tool-art a fixed width or height.
+  test('a tool picture fills its tile and is never cut off, from phone to desktop', async ({ page }) => {
     watch(page, 'someone resizing the window')
     await go(page, '/projects')
     for (const width of [390, 512, 600, 720, 767, 768, 1024, 1440]) {
@@ -506,8 +506,8 @@ test.describe('recent exports, samples and the first project', () => {
         const art = el.querySelector('.tool-art')
         return art ? art.getBoundingClientRect().height / el.getBoundingClientRect().height : 0
       }))
-      expect(Math.max(...over), `at ${width}`).toBeGreaterThan(0)
-      expect(Math.max(...over), `at ${width}`).toBeLessThanOrEqual(1.13)
+      expect(Math.min(...over), `at ${width}`).toBeGreaterThan(0.99)
+      expect(Math.max(...over), `at ${width}`).toBeLessThanOrEqual(1.01)
     }
   })
 

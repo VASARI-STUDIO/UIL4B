@@ -213,9 +213,9 @@
 .cp-item-icon:has(.cover-art){width:60px;height:auto;padding:0;background:none;border:0}
 /* Every row keeps the same 60px column, so all the names share one edge. */
 :root .cp-item-icon{width:60px;height:auto;display:grid;grid-template-columns:100%;place-items:center}
-.cp-item-icon .tool-art{width:54px}
+.cp-item-icon .tool-art{width:60px;height:40px;border-radius:8px}
 /* A picture that cannot be fetched leaves a quiet tile, never a hole. */
-.cp-item-icon .tool-art[data-wait]{border-radius:8px;background:color-mix(in srgb,var(--t0) 6%,transparent)}
+
 .cp-item-icon .cover-art{width:100%;border-radius:8px}
 /* A tablet has no Esc key and no fine pointer: a 44px Close and taller rows. */
 @media (min-width: 768px) and (pointer: coarse) {

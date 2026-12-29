@@ -10,7 +10,7 @@
 .tr-mtop{display:none}
 .tr-side{background:var(--pv-side);border-right:1px solid var(--pv-line);padding:20px 16px;display:flex;flex-direction:column;gap:20px}
 .tr-ws{display:flex;align-items:center;gap:10px;padding:4px 8px}
-.tr-logo{width:28px;height:15px;flex:none}
+.tr-logo{width:32px;height:32px;flex:none;margin:-6px -2px -5px -1px}
 .tr .tr-ws b{display:block;font:700 20px/1 var(--pv-head);letter-spacing:.02em;text-transform:uppercase}
 .tr-ws span{font-size:14px;color:var(--pv-muted)}
 .tr-nav{display:flex;flex-direction:column;gap:2px}
@@ -87,7 +87,7 @@
 .tr--phone .tr-side,.tr--phone .tr-table{display:none}
 .tr--phone .tr-mtop{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;border-bottom:1px solid var(--pv-line);background:var(--pv-side)}
 .tr .tr-mtop b{display:flex;align-items:center;gap:8px;font:700 20px/1 var(--pv-head);text-transform:uppercase;letter-spacing:.02em}
-.tr-mtop .tr-logo{width:24px;height:13px}
+.tr-mtop .tr-logo{width:30px;height:30px}
 .tr-mtop>span{width:44px;height:44px;display:grid;place-items:center}
 .tr--phone .tr-main{padding:20px 16px 32px}
 .tr--phone .tr-top{flex-wrap:wrap}.tr--phone .tr-top h1{font-size:34px}

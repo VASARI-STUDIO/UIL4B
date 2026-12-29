@@ -1,6 +1,6 @@
 // THE MENUS WITHOUT A CONNECTION OR WITHOUT MOTION, and one name per tool at every size.
 //
-// MUTATION: drop onError from ToolArt, or :not([data-swapping]) from the
+// MUTATION: drop :not([data-swapping]) from the
 // reduced-motion rules in menu-stage.css: the matching test goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -53,20 +53,6 @@ test('with reduced motion, moving between menus never shows the page without one
   await expect(page.locator('#pnav-mega[data-menu="learn"]')).toBeVisible()
   await expect(page.locator('#pnav-mega')).toHaveAttribute('data-swapping', 'true')
   expect(await page.locator('#pnav-mega').evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
-})
-
-test('a tool picture that will not load leaves its tile in the search window', async ({ page }) => {
-  watch(page, 'someone searching on a lost connection')
-  await page.route(/\/tool-art\//, (route) => route.abort())
-  await page.setViewportSize({ width: 390, height: 664 })
-  await go(page, '/learn')
-  await page.locator('.pnav-find').click()
-  const art = page.getByRole('group', { name: 'All tools' }).locator('.cp-item-icon .tool-art')
-  await expect(art.first()).toBeVisible()
-  await expect(art.locator('img')).toHaveCount(0)
-  const seen = await art.evaluateAll((els) => els.map((el) => ({ h: el.offsetHeight, bg: getComputedStyle(el).backgroundColor })))
-  expect(seen.length).toBeGreaterThanOrEqual(14)
-  for (const tile of seen) { expect(tile.h).toBeGreaterThan(20); expect(tile.bg).not.toBe('rgba(0, 0, 0, 0)') }
 })
 
 test('without a connection, the tool that needs one says so in the menu', async ({ page, context }) => {

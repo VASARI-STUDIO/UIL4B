@@ -12,7 +12,6 @@
 // MUTATIONS (each should fail the named test, then be put back):
 //   - Take the brand-kit button out of the keyboard ring (drop its `data-pnav-menuitem` in nav/MenuIndex.jsx):
 //     "the full keyboard contract" fails.
-//   - Stop ToolArt setting `data-on`: "a tool picture moves while its link is pointed at" fails.
 //   - Give `.mx-row` a fixed height under 44px: "every tool link is at least 44px tall" fails.
 import { test, expect } from './base.js'
 import { watch, go, signIn } from './helpers.js'

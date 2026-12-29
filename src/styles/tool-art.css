@@ -1,16 +1,109 @@
-/* A tool's picture (components/ToolArt.jsx): 24 frames in one strip. It plays once and holds, then goes back. */
-.tool-art{display:block;position:relative;overflow:clip;aspect-ratio:3/2;user-select:none;forced-color-adjust:none}
-/* Drawn smaller than the rest, and dark bars that would sink into a dark page. */
-.tool-art[data-art="ratio"]{scale:1.12}
-[data-theme="dark"] .tool-art[data-art="tint"]{filter:brightness(1.22)}
-.tool-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.tool-art[data-strip]>img{visibility:hidden}
-/* One of the two is always drawn: the strip shows only once its picture is in. */
-.tool-art:not([data-strip]) i{visibility:hidden}
+/* A tool's picture (components/ToolArt.jsx). It fills the tile it is given, and drops parts as the tile gets smaller:
+   whole on a computer, the main thing on a phone, one mark in a list. Sizes are shares of the tile (cqh, cqw). */
+.tool-art{-webkit-text-size-adjust:100%;text-size-adjust:100%;display:block;position:relative;overflow:hidden;width:100%;height:100%;border-radius:inherit;container:ta/size;background:var(--card);color:var(--t0);font-family:var(--font)!important;text-align:left;user-select:none;forced-color-adjust:none}
+[data-theme="dark"] .tool-art{background:color-mix(in srgb,var(--t0) 9%,var(--card))}
+/* Words here are part of a drawing, so they keep the drawing's size when a reader enlarges the text; the tool's name beside it grows. */
+/* One hairline all round, over the picture, so a white one still has an edge. */
+.tool-art::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t0) 14%,transparent)}
+.tool-art>span{display:block;box-sizing:border-box;width:100cqw;height:100cqh}
 .tool-art>svg{position:absolute;inset:0;margin:auto;width:24px;height:24px;color:var(--t1)}
-/* The whole strip slides behind the tile, so a frame change moves a finished picture and repaints nothing. */
-.tool-art i{position:absolute;inset:0 auto 0 0;width:2400%;transition:transform 420ms steps(23)}
-.tool-art i img{display:block;width:100%;height:100%}
-.tool-art[data-on] i{transform:translateX(-95.83333%);transition:transform 760ms steps(23)}
-html[data-reduced-motion="true"] .tool-art i{transition:none}
-@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .tool-art i{transition:none}}
+.tool-art :where(b,i,span,small){font-size:inherit!important;line-height:inherit!important}
+.tool-art i{font-style:normal}
+.tool-art b{font-weight:600!important}
+.tool-art svg{display:block}
+.tool-art img{display:block;width:100%;height:100%;object-fit:cover}
+.tool-art>.ta-bands{display:grid;grid-template-columns:repeat(5,1fr)}
+.tool-art>.ta-ratio{display:flex;flex-direction:column;justify-content:center;padding-inline:8cqw;background:#F4F1EA;color:#2F6F5E}
+.ta-ratio b{font-size:min(58cqh,36cqw)!important;line-height:.96!important;font-weight:700!important;letter-spacing:-.05em;white-space:nowrap}
+.ta-ratio small{font-size:.45em!important;letter-spacing:-.02em}
+.ta-ratio .ta-more{margin-top:5cqh;font-size:12.5px!important;line-height:16px!important;font-weight:500!important}
+.tool-art>.ta-pair{display:flex;flex-direction:column;justify-content:center;gap:5cqh;padding-inline:8cqw}
+.ta-pair b{font:600 min(21cqh,12cqw)/1.08 'MS Fraunces',serif!important;letter-spacing:-.02em;text-wrap:balance}
+.ta-pair>span{font:500 11.5px/16px 'MS Manrope',sans-serif!important;color:var(--t1);white-space:nowrap}
+.tool-art>.ta-grid{display:grid;grid-template:repeat(2,1fr)/repeat(4,1fr);padding:7cqh 5cqw}
+.ta-grid i{display:grid;place-items:center}
+.tool-art.tool-art .ta-grid svg{width:min(23cqh,24px);height:min(23cqh,24px)}
+.ta-grid [data-on]{place-self:center;width:min(40cqh,40px);height:min(40cqh,40px);border-radius:10px;box-shadow:0 0 0 1.75px var(--t0)}
+.ta-emoji i{font-size:min(26cqh,25px)!important;line-height:1!important}
+.tool-art>.ta-scale{display:flex;flex-direction:column;justify-content:center;padding-inline:8cqw;background:color-mix(in srgb,var(--t0) 5%,transparent)}
+.ta-scale>span{display:flex;align-items:baseline;gap:10px}
+.ta-scale .ta-more{flex:none;width:15px;font-size:12px!important;line-height:1!important;font-variant-numeric:tabular-nums;color:var(--t2)}
+.ta-scale b{font-size:calc(15cqh*var(--n))!important;line-height:1.12!important;letter-spacing:-.03em}
+.ta-photo{position:relative}
+.ta-tag{position:absolute;left:8px;bottom:8px;display:flex;overflow:hidden;border-radius:7px;background:#fff;color:#0f0f10;font-size:11.5px!important;line-height:22px!important;white-space:nowrap}
+.ta-tag>*{padding-inline:7px}
+.ta-tag b{background:#0f0f10;color:#fff}
+.tool-art.tool-art .ta-fill svg{width:100%;height:100%}
+.tool-art>.ta-states{display:grid;grid-template:1fr 1fr/1fr 1fr;color:#0f0f10}
+.ta-states i{display:grid;place-items:center}
+.tool-art.tool-art .ta-states svg{width:min(25cqh,24px);stroke-width:2.2}
+.tool-art>.ta-tint{display:grid;grid-template-columns:repeat(5,1fr) 2.6fr repeat(5,1fr)}
+.ta-tint i{position:relative}
+.ta-tint u{position:absolute;inset-inline:0;height:1.5px;background:currentColor}
+.tool-art>.ta-faces{display:flex;flex-direction:column;justify-content:center;gap:2cqh;padding-inline:8cqw}
+.ta-faces b{font:400 min(25cqh,14.5cqw)/1.12 'MS Young Serif',serif!important;letter-spacing:-.01em;white-space:nowrap}
+.ta-faces b:nth-child(2){font-family:'MS Big Shoulders',sans-serif!important;font-weight:800!important}
+.ta-faces b:nth-child(3){font-family:'MS Outfit',sans-serif!important;font-weight:600!important}
+.ta-crop i{position:absolute;inset:50% auto auto 50%;translate:-50% -50%;display:grid;place-items:center;height:66cqh;max-width:82cqw;aspect-ratio:16/9;color:#fff;box-shadow:inset 0 0 0 2px #fff;outline:200px solid rgba(12,12,14,.5)}
+.ta-crop b{font-size:min(20cqh,17px)!important;line-height:1!important}
+.tool-art>.ta-model{display:grid;place-items:center}
+.tool-art.tool-art .ta-model svg{height:88cqh}
+.ta-alt .ta-more{position:absolute;inset:auto 0 0;padding:5px 9px 6px;background:var(--card);font-size:11.5px!important;line-height:15px!important;font-weight:500!important;white-space:nowrap}
+.tool-art>.ta-all{display:grid;grid-template:repeat(2,1fr)/repeat(4,1fr);gap:5px;padding:9px}
+.ta-all i{display:grid;place-items:center;min-height:0;border-radius:7px;overflow:hidden}
+.ta-all .ta-quiet{background:color-mix(in srgb,var(--t0) 8%,transparent)}
+.tool-art.tool-art .ta-all svg{width:min(19cqh,18px)}
+.ta-all b{font-size:min(17cqh,16px)!important;line-height:1!important}
+.tool-art>.ta-sets{display:grid;grid-template:1fr 1fr/1fr 1fr;gap:3px;padding:4px}
+.ta-sets>span{display:grid;grid-auto-flow:column;overflow:hidden;border-radius:4px}
+.ta-alt .ta-tag{display:none}
+/* Room for one file size, not two; then for one word set large and a short line, each clear of the edge. */
+@container ta (max-width:165px){.ta-tag>.ta-more{display:none}}
+@container ta (max-width:165px) or (max-height:95px){
+.ta-ratio .ta-long,.ta-pair b>.ta-more{display:none}
+.ta-pair b{font-size:min(38cqh,27cqw)!important}
+.tool-art>.ta-scale{gap:3cqh}
+.ta-scale b{font-size:calc(13cqh*var(--n))!important}
+.ta-grid [data-on]{width:min(35cqh,34px);height:min(35cqh,34px);border-radius:9px}
+}
+/* A phone's tile, and any other this small. */
+@container ta (max-width:130px) or (max-height:70px){
+.tool-art .ta-more{display:none}
+.ta-ratio b{font-size:min(54cqh,40cqw)!important}
+.ta-pair b{font-size:min(38cqh,27cqw)!important}
+.ta-pair>span{font-size:10.5px!important;line-height:14px!important}
+.tool-art>.ta-grid{grid-template-columns:repeat(3,1fr);padding:4px 5px}
+.ta-grid i:nth-child(n+7){display:none}
+.tool-art.tool-art .ta-grid svg{width:18px;height:18px}
+.ta-grid [data-on]{width:25px;height:25px;border-radius:8px}
+.ta-emoji i{font-size:18px!important}
+.ta-scale>span:last-child{display:none}
+.ta-scale b{font-size:calc(18cqh*var(--n))!important}
+.ta-tag{left:5px;bottom:5px;font-size:11px!important;line-height:18px!important}
+.ta-alt .ta-tag{display:flex}
+.tool-art.tool-art .ta-states svg{width:15px}
+.tool-art>.ta-tint{grid-template-columns:repeat(3,1fr) 2.2fr repeat(2,1fr)}
+.ta-tint i:nth-child(2n):not([data-yours]),.ta-tint i:last-child{display:none}
+.tool-art>.ta-all{grid-template-columns:repeat(3,1fr);gap:3px;padding:6px}
+.ta-all i{border-radius:5px}
+.ta-all i:nth-child(n+7){display:none}
+.ta-crop b{font-size:11px!important}
+}
+/* A picture beside a name in a list. */
+@container ta (max-width:70px){
+.tool-art>.ta-pair{padding:0;align-items:center}
+.ta-pair b{font-size:18px!important}
+.ta-pair>span,.ta-tint u,.ta-crop b,.ta-faces b+b{display:none}
+.tool-art>.ta-grid{grid-template:1fr/1fr 1fr;padding:0 5px}
+.ta-grid i:nth-child(n+3){display:none}
+.tool-art>.ta-faces{padding:0;align-items:center}
+.ta-faces b{font-size:0!important}
+.ta-faces b::before{content:'Aa';font-size:22px!important}
+.tool-art.tool-art .ta-states svg{width:11px}
+.ta-scale b{font-size:calc(7px*var(--n))!important}
+.tool-art>.ta-scale{padding-inline:9px}
+.ta-tag{left:4px;bottom:4px;font-size:10px!important;line-height:15px!important;border-radius:5px}
+.ta-tag>*{padding-inline:5px}
+.tool-art>.ta-all{grid-template-columns:repeat(2,1fr);padding:4px}
+.ta-all i:nth-child(n+5){display:none}
+}

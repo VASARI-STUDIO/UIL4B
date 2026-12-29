@@ -548,11 +548,6 @@ html:has(.tn.tn-large) .v3m-sheet .v3m-i { height: auto; flex-wrap: wrap; line-h
 html:has(.tn.tn-large) .v3m-sheet .v3m-i:has(.v3m-ic) .v3m-tr { flex: 1 0 100%; justify-content: flex-start; margin: 0; padding-left: 28px; }
 html:has(.tn.tn-large) .v3m-sheet .v3m-tx { flex: 1 1 auto; max-width: calc(100% - 40px); }
 html:has(.tn.tn-large) .v3m-sheet .v3m-i :is(.v3m-l, .v3m-hint) { overflow: visible; white-space: normal; text-overflow: clip; line-height: 1.2; }
-/* "The preview didn't load" takes the page's place, so the line under it can grow. */
-html:has(.tn.tn-large) .kps-preview > :is(.kps-page, .kps-fail) { grid-area: 1 / 1; }
-html:has(.tn.tn-large) .kps-fail { position: relative; inset: auto; padding: 12px; text-align: center; line-height: 1.2; }
-html:has(.tn.tn-large) .kps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html:has(.tn.tn-large) :is(.kps-look-name, .kps-label, .kps-cap, .kps-tag, .kps-note) { overflow: visible; white-space: normal; line-height: 1.2; }
 .tn.tn-large .tn-one dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .tn.tn-large .tn-adj .tn-tabs, .tn.tn-large .tn-adj .tn-gl { flex-wrap: wrap; }
 .tn.tn-large .tn-adj .tn-tabs { border-radius: 22px; }

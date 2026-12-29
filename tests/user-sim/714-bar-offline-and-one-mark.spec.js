@@ -244,7 +244,7 @@ test('search lists the tools in the order the Tools menu shows them', async ({ p
   watch(page, 'someone who knows the menu')
   await go(page, '/learn')
   await page.locator('.pnav-find').click()
-  const names = page.getByRole('group', { name: 'All tools' }).getByRole('option')
+  const names = page.getByRole('group', { name: 'All tools' }).locator('.cp-item-label')
   await expect(names.first()).toBeVisible()
   const listed = await names.allInnerTexts()
   const at = ['Palette', 'Gradient', 'Contrast', 'Tint', 'Semantic'].map((n) => listed.findIndex((t) => t.trim().startsWith(n)))

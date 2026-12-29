@@ -1,9 +1,10 @@
 // Kettlebird Trade: the wholesale orders screen, painted with the user's palette. A picture: nothing
-// focusable. One stacked bar spends the three brand colours once (Red Shift is Primary, Gold Hour is
+// focusable. One stacked bar spends the three brand colours once (Extra Time is Primary, Home Stretch is
 // Secondary, Second Wind is Accent; tradeVars moves one off a neighbour it would read as); status words use
 // the status inks with a dot; the bulk bar is Deep. Drawn 1280 wide; `phone` is the 390 layout (cards, no table).
 import { tradeVars } from './tradeVars.js'
 import '../../../../styles/scenes/preview-fonts.css'
+import SunMark from '../kettlebird/SunMark.jsx'
 import './trade.css'
 
 const Ico = ({ d }) => <svg className="tr-i" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d={d} /></svg>
@@ -13,7 +14,6 @@ const PATH = {
   truck: 'M1.5 4h8v7h-8ZM9.5 6.5h3l2 2.5v2h-5', chart: 'M2.5 13.5h11M4.5 11V7M8 11V4M11.5 11V8.5', search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9ZM10.5 10.5l3 3',
   plus: 'M8 3v10M3 8h10', out: 'M8 10V2.5M5 5.5l3-3 3 3M3 9.5v4h10v-4', menu: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11',
 }
-const Mark = () => <svg className="tr-logo" viewBox="0 0 30 16" aria-hidden="true" focusable="false"><path d="M1 15a14 14 0 0 1 28 0Z" style={{ fill: 'var(--pv-primary)' }} /></svg>
 
 const NAV = [['home', 'Home'], ['box', 'Orders', '38'], ['store', 'Stockists'], ['can', 'Products'], ['truck', 'Deliveries'], ['chart', 'Reports']]
 // [id, stockist, suburb, flavour, cases, value, delivery, status label, status tone]
@@ -28,7 +28,7 @@ const ROWS = [
   ['KB-2270', 'Merri Creek Climbing', 'Thornbury', 'red', 36, '$1,620', 'Mon 15 Dec', 'Delivered', 'mu'],
   ['KB-2266', 'Northcote Social Club', 'Northcote', 'gold', 48, '$2,160', 'Fri 12 Dec', 'Delivered', 'mu'],
 ]
-const FLAVOUR = { red: ['Red Shift', 'var(--pv-primary)'], gold: ['Gold Hour', 'var(--pv-field)'], wind: ['Second Wind', 'var(--pv-accent)'] }
+const FLAVOUR = { red: ['Extra Time', 'var(--pv-primary)'], gold: ['Home Stretch', 'var(--pv-field)'], wind: ['Second Wind', 'var(--pv-accent)'] }
 
 const Fl = ({ k }) => {
   const [name, dot, edge] = FLAVOUR[k]
@@ -51,9 +51,9 @@ export default function TradeDashboard({ roles, extras = [], theme = 'light', ph
       role="img"
       aria-label={`Kettlebird Trade orders screen preview using your palette, ${theme} theme`}
     >
-      <div className="tr-mtop"><b><Mark />Kettlebird Trade</b><span><Ico d={PATH.menu} /></span></div>
+      <div className="tr-mtop"><b><SunMark className="tr-logo" />Kettlebird Trade</b><span><Ico d={PATH.menu} /></span></div>
       <aside className="tr-side" data-role="subtle">
-        <div className="tr-ws"><Mark /><div><b>Kettlebird</b><span>Trade portal</span></div></div>
+        <div className="tr-ws"><SunMark className="tr-logo" /><div><b>Kettlebird</b><span>Trade portal</span></div></div>
         <nav className="tr-nav">
           {NAV.map(([i, label, count]) => (
             <span key={label} className={label === 'Orders' ? 'is-on' : undefined}><Ico d={PATH[i]} />{label}{count && <em className="tr-c">{count}</em>}</span>
@@ -76,12 +76,12 @@ export default function TradeDashboard({ roles, extras = [], theme = 'light', ph
             <h2><span>Flavour mix, cases shipped</span><span>9,840</span></h2>
             <div className="tr-bar">
               <div className="tr-s1" data-role="primary" />
-              <div className="tr-s2" data-role="secondary"><span className="tr-tip">Gold Hour <b>2,657 cases</b> · 27%</span></div>
+              <div className="tr-s2" data-role="secondary"><span className="tr-tip">Home Stretch <b>2,657 cases</b> · 27%</span></div>
               <div className="tr-s3" data-role="accent" />
             </div>
             <div className="tr-keys">
-              <div><i style={{ background: 'var(--pv-primary)' }} />Red Shift <span>5,117</span></div>
-              <div><i style={{ background: 'var(--pv-field)' }} />Gold Hour <span>2,657</span></div>
+              <div><i style={{ background: 'var(--pv-primary)' }} />Extra Time <span>5,117</span></div>
+              <div><i style={{ background: 'var(--pv-field)' }} />Home Stretch <span>2,657</span></div>
               <div><i style={{ background: 'var(--pv-accent)' }} />Second Wind <span>2,066</span></div>
             </div>
           </div>

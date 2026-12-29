@@ -15,9 +15,44 @@
 // palette colour through CSS mask-image, so the layers flip with the mode and the
 // palette like any other part of the scene. It has no sized files, mask or placeholder.
 //
+// A canvas asset is a photograph the page repaints pixel by pixel. `canvas.files` are the pictures the painter
+// reads. It holds its own size on the page, so it has no sized files, mask or placeholder.
+//
 // Plain data, no React.
 
 export const PREVIEW_ASSETS = {
+  'can-wing': {
+    folder: 'kettlebird',
+    // Drawn on a canvas by RealCan.jsx: the cut-out, and its map (printed area, name and light, side by side).
+    canvas: { files: ['wing.webp', 'wing-map.webp'] },
+    width: 468,
+    height: 1200,
+    alt: 'A tall drinks can with a raised wing pattern and the name Kettlebird',
+    recolourable: false,
+    credit: {
+      source: 'Generated',
+      author: 'Generated with Google Flow',
+      licence: 'Generated image, made for UI L4B; no person depicted',
+      url: '',
+      changes: 'Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
+    },
+  },
+  'can-steam': {
+    folder: 'kettlebird',
+    // Drawn on a canvas by RealCan.jsx: the cut-out, and its map (printed area, name and light, side by side).
+    canvas: { files: ['steam.webp', 'steam-map.webp'] },
+    width: 467,
+    height: 1200,
+    alt: 'A tall drinks can with a raised feather and steam pattern and the name Kettlebird',
+    recolourable: false,
+    credit: {
+      source: 'Generated',
+      author: 'Generated with Google Flow',
+      licence: 'Generated image, made for UI L4B; no person depicted',
+      url: '',
+      changes: 'Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
+    },
+  },
   'coot-tha-osm': {
     folder: 'ridgeline',
     // Painted back to front: bush and parks, water, streets, then paths.
@@ -167,6 +202,7 @@ export const layerUrl = (asset, layer) => `/previews/${asset.folder}/${layer}.sv
 /** The path, relative to public/previews/, of every file an asset owns. */
 export function assetFiles(asset) {
   if (asset.vector) return asset.vector.layers.map((l) => `${asset.folder}/${l}.svg`)
+  if (asset.canvas) return asset.canvas.files.map((f) => `${asset.folder}/${f}`)
   const files = []
   for (const w of asset.widths) for (const ext of EXTENSIONS) files.push(`${asset.folder}/${asset.file}-${w}.${ext}`)
   if (asset.mask) files.push(`${asset.folder}/${asset.mask}`)
