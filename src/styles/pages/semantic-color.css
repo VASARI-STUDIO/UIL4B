@@ -1101,6 +1101,10 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
 @container (width < 280px) { .sc .sc-colour .sc-all-four { inset: 10px 10px auto auto; padding: 0 12px 0 10px; gap: 6px; } .sc-uses { font-size: 13px; } .sc-uses dt { gap: 8px; } }
 html[data-reduced-motion="true"] :is(.sc-colour, .sc-uses, .sc-all-four) { transition: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) :is(.sc-colour, .sc-uses, .sc-all-four) { transition: none; animation: none; } }
+/* The site shortens every transition to almost nothing for reduced motion. The view of the shop resets itself and measures at once,
+   so even that much would have it measure where it was, and the message would land out of view. */
+html[data-reduced-motion="true"] .sc .sc-orders :is(.sc-orders-inner, .sc-deliveries) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .sc .sc-orders :is(.sc-orders-inner, .sc-deliveries) { transition: none !important; } }
 
 .sc-phone-ratio, .sc-phone-action, .sc-phone-code .sc-all-four { display: none; }
 @media (max-width: 767px) and (min-height: 480px) {
