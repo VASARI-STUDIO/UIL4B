@@ -32,6 +32,9 @@
 @media (hover: hover) { .pal-col .pal-hit:hover { background: color-mix(in srgb, currentColor 4%, transparent); } }
 .pal-col .pal-hit:focus-visible { outline: 2px solid var(--pal-fg); outline-offset: -6px; }
 .pal-col :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* A locked button's own colour is the column's, so its ring takes the text colour instead. */
+.pal-col .pal-i.is-locked:focus-visible { outline-color: var(--pal-fgt); }
+.pal-desk.is-ph .pal-col.sim .pal-i.is-locked:focus-visible { outline-color: var(--pal-fg); }
 
 .pal-top { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-height: 46px; padding: 10px 46px 0 calc(var(--pad) - 10px); pointer-events: none; color: var(--pal-fgt); }
 .pal-i { width: 36px; height: 36px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
@@ -44,8 +47,8 @@
 .pal-hov { display: contents; }
 .pal-hov .pal-i { opacity: 0; pointer-events: none; }
 .pal-hov .pal-i:last-child { margin-left: 8px; }
-.pal-col:hover .pal-hov .pal-i, .pal-col:focus-within .pal-hov .pal-i { opacity: 1; pointer-events: auto; }
-.pal-col:hover .pal-hov .pal-i:disabled, .pal-col:focus-within .pal-hov .pal-i:disabled { opacity: .35; }
+.pal-col:hover .pal-hov .pal-i, .pal-col:has(:focus-visible) .pal-hov .pal-i { opacity: 1; pointer-events: auto; }
+.pal-col:hover .pal-hov .pal-i:disabled, .pal-col:has(:focus-visible) .pal-hov .pal-i:disabled { opacity: .35; }
 
 .pal-id { position: relative; margin-top: auto; min-width: 0; padding: 0 8px 16px calc(var(--pad) - 8px); pointer-events: none; }
 .pal-role { width: fit-content; max-width: 100%; margin: 0 0 2px -2px; padding: 3px 10px; border-radius: var(--btn-radius); font-size: 14px; font-weight: 600; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -29,7 +29,7 @@ const focusPlace = (page) => page.evaluate(() => {
   const col = el?.closest?.('.pal-col')
   return {
     col: col ? [...document.querySelectorAll('.pal-col')].indexOf(col) : -1,
-    onMore: !!el?.dataset?.pal === 'more',
+    onMore: el?.dataset?.pal === 'more',
     tag: el?.tagName,
   }
 })
