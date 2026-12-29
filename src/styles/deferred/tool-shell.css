@@ -336,6 +336,13 @@
    rows split by hairlines. Non-modal, so no scrim. It is a .bkit-card so the
    overlay rules (utils/openOverlays.js) treat it as the guide's own. */
 .bkit-rail .bkit-card--steps{position:absolute;inset-inline:0;bottom:100%;max-height:min(60dvh,440px);padding-block:0;background:var(--bg-0);border-inline:0;border-radius:0}
+.bkit-rail .bkit-card--steps{scroll-padding-bottom:28px;transition-property:opacity,transform,visibility}
+/* Enlarged text: the steps come before the words about them, so opening it always shows a step. */
+.bkit-rail[data-large] .bkit-card--steps{display:flex;flex-direction:column}
+.bkit-rail[data-large] .bkit-card--steps>*{flex:none}
+.bkit-rail[data-large] .bkit-sheet-help{order:1;margin-block:var(--s-2)}
+.bkit-rail[data-large] .bkit-sheet-close,.bkit-rail[data-large] .bkit-card--steps::after{order:2}
+.bkit-card--steps[data-more]::after{content:"";display:block;position:sticky;bottom:0;height:24px;margin-top:-24px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-0) 0%,transparent),var(--bg-0))}
 .bkit-sheet-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);min-height:48px;padding-block:var(--s-3) var(--s-2);box-sizing:border-box}
 .bkit-sheet-title{margin:0;font-size:17px;font-weight:600;line-height:1.25;color:var(--t0)}
 .bkit-sheet-title:focus-visible{outline:none}

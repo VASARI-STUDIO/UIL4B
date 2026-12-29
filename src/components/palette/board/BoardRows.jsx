@@ -41,7 +41,7 @@ export default function BoardRows({ count, panel, pickerAt, picked, theme, color
       const space = el.clientHeight - (desk.hasAttribute('data-tight') ? 8 : 0)
       const fit = boardFit({ space, count, panel })
       el.style.setProperty('--rh', `${fit.rh}px`)
-      el.toggleAttribute('data-nopic', !fit.picture && !panel)
+      el.toggleAttribute('data-nopic', !fit.picture)
       desk.toggleAttribute('data-tight', !!fit.tight)
       board.style.height = `${fit.height}px`
       board.scrollTop = at
@@ -72,7 +72,11 @@ export default function BoardRows({ count, panel, pickerAt, picked, theme, color
     const dock = document.documentElement.hasAttribute('data-large-text') && box.current.closest('.pal-desk').querySelector('.pal-panel')
     if (dock) {
       // After the menu that opened it has gone, and put the page back where it was.
-      const later = setTimeout(() => dock.scrollIntoView({ block: dock.offsetHeight > window.innerHeight ? 'start' : 'end', behavior: 'instant' }), 250)
+      const later = setTimeout(() => {
+        dock.scrollIntoView({ block: 'end', behavior: 'instant' })
+        // The page keeps room at its end for the bars, so a panel that only just fits can lose its heading.
+        if (dock.getBoundingClientRect().top < 0) dock.scrollIntoView({ block: 'start', behavior: 'instant' })
+      }, 250)
       return () => clearTimeout(later)
     }
     if (pickerAt == null) box.current.querySelector('.pal-col.sel')?.scrollIntoView({ block: 'nearest' })

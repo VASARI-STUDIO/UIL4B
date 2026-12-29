@@ -19,18 +19,16 @@ const edge = (sheet) => sheet.evaluate((menuEl) => {
   const el = menuEl.querySelector('.pal-card') || menuEl
   const { top, bottom } = el.getBoundingClientRect()
   const lines = new Map()
-  let whole = 0
   for (const row of el.querySelectorAll('[data-menu-row], .pal-mi, .pal-dir')) {
     const r = row.getBoundingClientRect()
     const shown = (Math.min(bottom, r.bottom) - Math.max(top, r.top)) / r.height
-    if (shown >= 0.98) whole += 1
     lines.set(Math.round(r.top), { name: row.textContent.trim(), shown })
   }
   const rows = [...lines.values()]
   return {
     more: el.hasAttribute('data-more'),
     fits: el.scrollHeight - el.clientHeight <= 1,
-    whole,
+    whole: rows.filter((r) => r.shown >= 0.98).length,
     hidden: rows.filter((r) => r.shown <= 0).length,
     cut: rows.filter((r) => r.shown > 0.02 && r.shown < 0.98).map((r) => r.shown),
     last: rows.at(-1),
@@ -63,7 +61,7 @@ for (const [width, height] of [[320, 568], [390, 585], [390, 600], [390, 664], [
     expect(start.cut, 'one row is cut by the bottom edge').toHaveLength(1)
     expect(start.cut[0]).toBeGreaterThan(0.5)
     expect(start.cut[0]).toBeLessThan(0.75)
-    expect(start.whole, 'at least two whole rows show, however short the window').toBeGreaterThanOrEqual(2)
+    expect(start.whole, 'at least two whole lines show, however short the window').toBeGreaterThanOrEqual(2)
 
     await menu(page).locator('.pal-card').evaluate((el) => { el.scrollTop = el.scrollHeight })
     await expect.poll(async () => (await edge(menu(page))).more, 'nothing is faded at the end').toBe(false)
@@ -101,7 +99,7 @@ for (const [width, height] of [[390, 600], [320, 256]]) test(`${width}x${height}
   await page.keyboard.press('ArrowUp')
   expect(await focused()).toEqual({ name: expect.stringMatching(/^Remove/), inView: true })
   await page.keyboard.press('Home')
-  expect((await focused())?.inView).toBe(true)
+  expect(await focused(), 'Home is the first row').toEqual({ name: 'Copy hex', inView: true })
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('ArrowDown')
     expect((await focused())?.inView, `after ${i + 1} presses`).toBe(true)

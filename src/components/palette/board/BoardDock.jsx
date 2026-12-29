@@ -271,7 +271,7 @@ export default function BoardDock({
   )
   if (picked == null) {
     return (
-      <footer className={phone ? 'pal-dock all pal-panel' : 'pal-dock all'} role="group" aria-label="Adjust every colour" data-pal-keep="" onPointerEnter={() => onFocusAll(true)} onPointerLeave={() => onFocusAll(false)}>
+      <footer className={phone ? 'pal-dock all pal-panel' : 'pal-dock all'} role="group" tabIndex={phone ? -1 : undefined} aria-label="Adjust every colour" data-pal-keep="" onPointerEnter={() => onFocusAll(true)} onPointerLeave={() => onFocusAll(false)}>
         <div className="pal-lead">
           <div className="pal-lead-top">
             <h2>All {colors.length} colours</h2>

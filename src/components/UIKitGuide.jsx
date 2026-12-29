@@ -8,6 +8,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { getRecentIcons } from '../utils/recentIcons'
 import { IDENTITY_NAME_MAX } from '../utils/kitIdentity'
 import SaveRefusal from './SaveRefusal'
+import { panelCut } from './menu/menuModel'
 import { hasOpenOverlays, suspendGuideForOverlays } from '../utils/openOverlays'
 import {
   BRAND_KIT_STEPS,
@@ -756,6 +757,33 @@ export default function UIKitGuide({ step, linked = false }) {
     if (c.right > s.right) strip.scrollLeft += c.right - s.right
     else if (c.left < s.left) strip.scrollLeft -= s.left - c.left
   }, [active, step])
+
+  // A phone's steps panel with more below ends part way through a row and fades there.
+  const stepsOpen = phone && active && showIntro && !showChooser
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    if (!stepsOpen || !card) return undefined
+    const mark = () => card.toggleAttribute('data-more', card.scrollHeight - card.clientHeight - card.scrollTop > 8)
+    const cut = () => {
+      const from = card.scrollTop
+      card.style.maxHeight = ''
+      const top = card.getBoundingClientRect().top + card.clientTop - card.scrollTop
+      const rows = [...card.querySelectorAll('.bkit-card-steps li, .bkit-sheet-close')].map((row) => {
+        const r = row.getBoundingClientRect()
+        return { top: r.top - top, height: r.height }
+      })
+      const edge = panelCut(rows, card.clientHeight)
+      if (edge) card.style.maxHeight = `${edge + card.offsetHeight - card.clientHeight}px`
+      card.scrollTop = from
+      mark()
+    }
+    cut()
+    const seen = new ResizeObserver(cut)
+    for (const el of [card.querySelector('.bkit-sheet-help'), card.querySelector('.bkit-card-steps'), railRef.current]) if (el) seen.observe(el)
+    window.addEventListener('resize', cut)
+    card.addEventListener('scroll', mark, { passive: true })
+    return () => { seen.disconnect(); window.removeEventListener('resize', cut); card.removeEventListener('scroll', mark) }
+  }, [stepsOpen, step])
 
   // Keep the panel mounted so opening a tool menu cannot consume the intro or
   // discard a name draft. Observe portals too, including the phone sheets.

@@ -1,5 +1,7 @@
 // How the rows share the height between the toolbar and the bottom buttons,
 // under 1024px. `panel` is the edit panel being open: rows then stop at 48.
+const STRIP = 52 // the 36px full-screen button with 8 around it
+
 export function boardFit({ space, count, panel = false }) {
   // Ten that miss by a few pixels fit when the bottom buttons give up 8.
   if (!panel && count * 44 > space && count * 44 <= space + 8) {
@@ -11,10 +13,12 @@ export function boardFit({ space, count, panel = false }) {
   // The picture gives way before a row drops under 48.
   if (rh < 48 && !panel) rh = Math.min(top, Math.max(44, Math.floor(space / count)))
   rh = Math.max(panel ? 48 : 44, rh)
+  // With the panel open, a strip too thin for the picture's own button goes to the rows.
+  if (panel && space - count * rh < STRIP) rh = Math.max(rh, Math.floor(space / count))
   let height = count * rh
   // Still too many: the list fills the space and scrolls.
   height = Math.min(height, space)
-  return { rh, height, picture: space - height >= 44, scroll: count * rh > space }
+  return { rh, height, picture: space - height >= STRIP, scroll: count * rh > space }
 }
 
 // The picker sheet leaves the picked row in sight: how many rows stay above it,

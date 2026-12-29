@@ -311,11 +311,12 @@ export default function ColorPickerPop({
     window.addEventListener('resize', rotate)
     return () => { window.clearTimeout(timer); window.removeEventListener('resize', rotate) }
   }, [open])
-  useCloseOnBack(open && (phone || side), close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
     initialFocus: '.cpk-pad', portalled, closeWhenAnchorLeaves: dock === 'float', rovingTab: true, openAtTop: true, holdTab: dock === 'sheet' || side,
   })
+  // Back closes it as Escape and the X do: focus goes back to its button.
+  useCloseOnBack(open && (phone || side), () => { triggerRef.current?.focus({ preventScroll: true }); close() })
   const restRef = useRef('')
   const fitRef = usePickerDock({ open, dock, panelRef: popRef, triggerRef, restRef })
 

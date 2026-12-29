@@ -863,7 +863,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const back = panelReturnRef.current
     if (!back) return
     panelReturnRef.current = null
-    columnRefs.current[back.i]?.querySelector(back.opener === 'ramp' ? '[data-pal=ramp]' : '[data-pal=more]')?.focus({ preventScroll: true })
+    columnRefs.current[back.i]?.querySelector(`[data-pal=${back.opener}]`)?.focus({ preventScroll: true })
   })
   const [pickerIdx, setPickerIdx] = useState(null) // column with the HCT editor open
   const columnRefs = useRef([])
@@ -1434,7 +1434,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // On a phone Back closes Explore, and the colour editor, and stays on the palette.
   useBackOnPhone(galleryOpen, closeAllMenus, galleryRef)
   const pickerBackRef = useRef(null)
-  useBackOnPhone(pickerIdx != null, () => setPickerIdx(null), pickerBackRef)
+  // Closing Edit by Escape or Back returns to its colour, as Done does. Focus that is already elsewhere stays.
+  const pickerHome = () => {
+    const at = document.activeElement
+    if (pickerIdx != null && (!at || at === document.body || at.closest('.pal-dock.one'))) panelReturnRef.current = { i: pickerIdx, opener: 'hit' }
+  }
+  useBackOnPhone(pickerIdx != null, () => { pickerHome(); setPickerIdx(null) }, pickerBackRef)
   const closeSaveMenu = useCallback(() => { setSaveOpen(false); setSaveFromCoach(false) }, [])
   // The sheet is given the board as the export dialog gets it (registerExport above): the adjusted colours, base, harmony and locks.
   const openPngSheet = () => {
@@ -1478,6 +1483,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setSaveOpen(true)
   }, [closeAllMenus])
 
+  const escHomeRef = useRef(pickerHome)
+  useEffect(() => { escHomeRef.current = pickerHome })
   useEffect(() => {
     if (!anyPopover) return
     const closePops = () => { setTintsIdx(null); setPickerIdx(null); setCtxMenu(null) }
@@ -1517,6 +1524,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       const cp = colPanelRef.current
       if (cp && !ctxMenu) panelReturnRef.current = { i: cp.i, opener: panelOpenerRef.current }
+      else if (!ctxMenu) escHomeRef.current()
       closeAllMenus(); closePops(); setPreview(null)
     }
     window.addEventListener('pointerdown', onDown)
@@ -2929,8 +2937,16 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       const at = document.activeElement
       if (!at || at === document.body) document.querySelector('.pal-foot [data-pal="adjust"]')?.focus({ preventScroll: true })
     }
+    // Its button leaves the page as the panel opens, so the panel takes the focus.
+    if (compact && adjustOpen && !adjustWasOpen.current) document.querySelector('.pal-dock.all')?.focus({ preventScroll: true })
     adjustWasOpen.current = adjustOpen
-  }, [adjustOpen, picked])
+  }, [adjustOpen, picked, compact])
+  useEffect(() => {
+    if (!compact || !adjustOpen || anyPopover || barMenu) return undefined
+    const onEsc = (e) => { if (e.key === 'Escape' && !e.defaultPrevented) setAdjustOpen(false) }
+    window.addEventListener('keydown', onEsc)
+    return () => window.removeEventListener('keydown', onEsc)
+  }, [compact, adjustOpen, anyPopover, barMenu])
   const histBackRef = useRef(null)
   useBackOnPhone(histOpen, () => { closeAllMenus(); document.querySelector('.plb .pal-b--more')?.focus({ preventScroll: true }) }, histBackRef)
   const back = backDestination(location.pathname)

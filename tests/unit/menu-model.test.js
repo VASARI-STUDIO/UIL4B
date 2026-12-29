@@ -12,7 +12,7 @@ import { test } from 'node:test'
 // it; Node does not), so the repo's loader hook supplies the .js.
 register('./helpers/stub-loader.mjs', import.meta.url, { data: {} })
 const {
-  LONG_PRESS_MS, MENU_EDGE, MENU_GAP, keyboardPoint, menuKeyTarget, menuOpenKey, menuTypeahead, placeMenu, reachableRows, sheetCut,
+  LONG_PRESS_MS, MENU_EDGE, MENU_GAP, keyboardPoint, menuKeyTarget, menuOpenKey, menuTypeahead, placeMenu, reachableRows, sheetCut, panelCut,
 } = await import('../../src/components/menu/menuModel.js')
 
 // A 1440x900 viewport with a 80px fixed header on top and nothing at the bottom.
@@ -275,4 +275,13 @@ test('a sheet keeps its size when its edge already cuts a row, its last row show
   assert.equal(sheetCut(rows, 95), 0, 'trimming would leave no whole row')
   assert.equal(sheetCut(rows, 30), 0)
   assert.equal(sheetCut([], 200), 0)
+})
+
+test('a panel with words above its rows ends part way through the furthest row it can reach', () => {
+  const rows = [{ top: 120, height: 50 }, { top: 170, height: 50 }, { top: 220, height: 50 }]
+  assert.equal(panelCut(rows, 270), 0, 'everything shows')
+  assert.equal(panelCut(rows, 220), 201, 'the edge between two rows moves into the one above')
+  assert.equal(panelCut(rows, 255), 251, 'the furthest row it can reach')
+  assert.equal(panelCut(rows, 160), 151, 'the first row counts')
+  assert.equal(panelCut(rows, 140), 0, 'no row reaches that far')
 })
