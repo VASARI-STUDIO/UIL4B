@@ -100,7 +100,7 @@ export default function useToolSheet(open, close, { ref: external, escape = true
       // frame, so a key pressed in that frame (Space on the Palette canvas means
       // randomise) would otherwise land on <body>.
       const active = document.activeElement
-      const lost = !active || active === document.body || !active.isConnected || (sheet && sheet.contains(active))
+      const lost = !active || active === document.body || !active.isConnected || (sheet && sheet.contains(active)) || (!!tabTo && active.matches(tabTo))
       if (lost && opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true })
       requestAnimationFrame(() => {
         const active = document.activeElement
@@ -109,7 +109,7 @@ export default function useToolSheet(open, close, { ref: external, escape = true
         if (target?.isConnected && typeof target.focus === 'function') target.focus({ preventScroll: true })
       })
     }
-  }, [open, inner, keep])
+  }, [open, inner, keep, tabTo])
 
   // On window, so it answers before useModalDialog's own trap on document. It acts only at the sheet's two ends and
   // on the control itself, so Tab inside a dialog opened from the sheet is left to that dialog.

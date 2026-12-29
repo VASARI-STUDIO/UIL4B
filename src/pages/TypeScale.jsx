@@ -12,6 +12,7 @@ import {
 } from '../components/tool/ToolLayout'
 import { useFontCatalog } from '../hooks/useFontCatalog'
 import useToolSheet from '../hooks/useToolSheet'
+import { whenSettled } from '../hooks/useCloseOnBack'
 import scrollCue from '../utils/scrollCue'
 import { useProject } from '../contexts/ProjectContext'
 import { bodyWeight, fontStack, getFontImportUrl, headingWeight, loadFont, reloadFont, verifyFontLoaded } from '../utils/googleFonts'
@@ -30,7 +31,6 @@ import '../styles/deferred/type.css'
 import '../styles/pages/type-scale.css'
 import '../styles/pages/type-scale-sample.css'
 import TypeScalePreviewDialog from '../components/tool-previews/type-scale/TypeScalePreviewDialog.jsx'
-import { useAppearance } from '../contexts/AppearanceContext'
 import FamilyRow from '../components/typescale/FamilyRow'
 import RatioLabel from '../components/typescale/RatioLabel'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
@@ -310,6 +310,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewBtnRef = useRef(null)
   const [sheetOpen, setSheetOpen] = useState(false)
+  // Where the page stood when the sheet opened.
+  const pageFrom = useRef(null)
   // The sheet's two tabs: the settings, and the code for the scale.
   const [sheetTab, setSheetTab] = useState('settings')
   // The family whose weights are open in the sheet: 'heading', 'body' or neither.
@@ -319,12 +321,10 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
   const narrow = useMedia('(max-width: 767px)')
   const short = useMedia('(max-height: 699px)')
-  // A phone on its side: the bottom bar joins the page (global.css), so the open sheet covers it
-  // and carries Copy itself where its header has the room.
-  const sideways = useMedia('(max-height: 479px)')
-  // Upright, Copy in the bottom bar stays live beside the open sheet, so the sheet is not the only live thing there.
-  const barCopy = narrow && !sideways
-  const copyInSheet = useMedia('(max-height: 479px) and (min-width: 560px)')
+  // Copy is always one tap away with the sheet open. It stays live where it stands, in the bottom bar or, from
+  // 768, in the toolbar. On a phone under 480 high the bottom bar joins the page (global.css) and the sheet
+  // covers it, so there, and only there, the sheet's header carries Copy.
+  const copyInSheet = useMedia('(max-width: 767px) and (max-height: 479px)')
   useFitView('.tsc-page .tsc-view', narrow)
   const previewOpener = useRef(null)
   const ladderRef = useRef(null)
@@ -341,7 +341,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // A phone is one scroll: the width, the page, then the ladder, with Code in the
   // sheet. From 1024 the Scale / Page / Code switch (or the split) takes over.
   const stackedView = phone && !split
-  const { reducedMotion } = useAppearance() || {}
   // From 1024 Code is a drawer over the foot of the page, opened from the docked bar.
   const [codeOpen, setCodeOpen] = useState(false)
   const codeBtnRef = useRef(null)
@@ -744,16 +743,11 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }, [workEl])
 
 
-  // The settings sheet is non-modal. Opening it brings the sample screen up under
-  // the toolbar, so it stays in view above the sheet while the controls change it.
   const openSheet = (opener) => {
     sheetOpenerRef.current = opener
+    pageFrom.current = window.scrollY
     setSheetTab('settings')
     setSheetOpen(true)
-    requestAnimationFrame(() => {
-      const card = ladderRef.current
-      card?.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' })
-    })
   }
   // The Code drawer closes on Escape (a popup inside the panel keeps its own Escape)
   // and when the page narrows to a phone, where Code is a tab in the sheet.
@@ -777,7 +771,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${barCopy ? ', .tl-dock .tsc-copy-primary' : ''}`, tabTo: barCopy ? '.tl-dock .tsc-copy-primary' : undefined })
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${copyInSheet ? '' : ', .tsc-copy-primary'}`, tabTo: copyInSheet ? undefined : '.tsc-copy-primary' })
   // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
   useEffect(() => {
     const body = sheetRef.current?.querySelector('.tsc-sheet-body')
@@ -786,10 +780,22 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     body.scrollTop = 0
     body.dispatchEvent(new Event('scroll'))
   }, [sheetTab, sheetOpen, sheetRef])
-  // On a phone the open sheet holds the page still: the sheet scrolls on its own.
+  // Opening the sheet brings the steps up under the toolbar, so they stay in view above it. A layout effect,
+  // so the page has moved before anything holds it still (below, and in useModalDialog), or the hold would undo it.
+  useLayoutEffect(() => {
+    if (sheetOpen && phone) ladderRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [sheetOpen, phone])
+  // On a phone the open sheet holds the page still: the sheet scrolls on its own. Once it has closed, the page
+  // goes back to where it was, with the button that opened the sheet. Closing takes a step back in history on a
+  // phone and the browser puts the page where that step left it, so the move comes after that.
   useEffect(() => {
-    if (!sheetOpen || !phone) return undefined
-    return lockScroll({ hold: true })
+    if (sheetOpen && phone) return lockScroll({ hold: true })
+    if (!sheetOpen && pageFrom.current !== null) {
+      const top = pageFrom.current
+      pageFrom.current = null
+      whenSettled(() => requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' })))
+    }
+    return undefined
   }, [sheetOpen, phone])
   // Escape closes the open sheet. Escape that belongs to a popup inside it (a
   // list, the font dialog, the Base value field) is left to that popup.
@@ -1198,7 +1204,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen && !barCopy ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen && copyInSheet ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
             <div className="tsc-sheet-head">
               <h2 className="sr-only">{codeTab ? 'Code' : fontsTab ? 'Fonts' : 'Type settings'}</h2>
               <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={openTab}>

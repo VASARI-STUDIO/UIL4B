@@ -8,6 +8,8 @@
 //    Tab reaches Copy CSS from the sheet's last control, and the open family keeps its Heading or Body line.
 //    The bar's ratio is a whole name or a whole number at any text size. On its side, the sheet lies over the bar.
 // 4. Where a tab does run past the sheet's foot, it fades there; Fonts, which fits, does not.
+// 5. Copy CSS copies by touch and by Tab on every tab of the sheet, at every shape the page takes; the first step stays
+//    whole above the sheet on short screens, and closing puts the page back; the bottom bar clears the tab bar.
 //
 // BREAK: put `.tsc-fonts` back in the Settings tab, or the notice back above the rows (1); drop the name button's onClick (2); drop the tray's
 // scrollIntoView (3); drop `ref={scrollCue}`, or the effect that measures each tab again (4).
@@ -187,12 +189,11 @@ for (const [width, height, large] of [[320, 568, false], [390, 664, false], [320
     if (large) await page.addStyleTag({ content: '.tl-dock .tsc-dock-ratio, .tl-dock .tsc-dock-ratio b { font-size: 28px !important } .tl-dock .tsc-dock-ratio-v { font-size: 26px !important } .tl-dock .tsc-copy-primary { font-size: 28px !important }' })
     const next = sheet(page).getByRole('button', { name: 'Next ratio' })
     const cut = () => page.locator('.tsc-dock-ratio-t').evaluate((box) => {
-      const pill = box.closest('button').getBoundingClientRect()
       return [...box.children].filter((el) => getComputedStyle(el).visibility !== 'hidden').filter((el) => {
         const range = document.createRange()
         range.selectNodeContents(el)
         const text = range.getBoundingClientRect()
-        const edge = box.dataset.show === 'value' ? pill : box.getBoundingClientRect()
+        const edge = box.getBoundingClientRect()
         return !text.width || text.left < edge.left - 1 || text.right > edge.right + 1
       }).map((el) => el.textContent)
     })
@@ -201,6 +202,11 @@ for (const [width, height, large] of [[320, 568, false], [390, 664, false], [320
       await next.tap()
     }
     await expect.poll(cut).toEqual([])
+    // Whatever is put away, the arrow that says the pill opens something stays, clear of the text.
+    const arrow = await page.locator('.tsc-dock-ratio svg').boundingBox()
+    const text = await page.locator('.tsc-dock-ratio-t').boundingBox()
+    await expect(page.locator('.tsc-dock-ratio svg')).toHaveCSS('visibility', 'visible')
+    expect(arrow.x).toBeGreaterThanOrEqual(text.x + text.width)
   })
 }
 
@@ -220,4 +226,72 @@ test('on its side: the sheet leaves the first step whole, lies over the bar and 
   await sheet(page).getByRole('button', { name: /^Copy CSS/ }).tap()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('--text-base')
   await expect(sheet(page)).toBeVisible()
+})
+
+// Every shape the page takes: upright and sideways phones, short narrow screens, and tablets.
+for (const [width, height] of [[320, 568], [390, 600], [390, 460], [480, 320], [540, 360], [664, 390], [767, 479], [767, 480], [768, 1024], [844, 390], [900, 700], [1023, 470]]) {
+  test(`${width}x${height}: Copy CSS copies with the sheet open, by touch and by Tab, on every tab`, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone copying with the settings open')
+    await go(page, '/create/type-scale')
+    await page.locator('.tsc-dock-ratio').tap()
+    await expect(sheet(page)).toHaveAttribute('data-open', 'true')
+    const copy = page.locator('.tsc-copy-primary:not([inert] *)')
+    await expect(copy).toHaveCount(1)
+    for (const tab of await sheet(page).locator('.tsc-sheet-tab').all()) {
+      await tab.tap()
+      await page.evaluate(() => navigator.clipboard.writeText(''))
+      await copy.tap()
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('--text-base')
+      await expect(sheet(page)).toBeVisible()
+    }
+    // A sheet that says it is the only live thing on the screen has to be.
+    const inside = await copy.evaluate((el) => !!el.closest('.tsc-sheet'))
+    if (inside) await expect(sheet(page)).toHaveAttribute('aria-modal', 'true')
+    else await expect(sheet(page)).not.toHaveAttribute('aria-modal', 'true')
+    await sheet(page).locator('.tsc-sheet-done').focus()
+    await expect.poll(async () => {
+      await page.keyboard.press('Shift+Tab')
+      return copy.evaluate((el) => el === document.activeElement)
+    }, { intervals: [0] }).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.tsc-dock-ratio')).toBeFocused()
+  })
+}
+
+for (const [width, height] of [[390, 460], [540, 360], [664, 390], [740, 360], [768, 600], [844, 390], [932, 430]]) {
+  test(`${width}x${height}: the first step stays whole above the open sheet, and the page goes back after`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone changing the scale on a short screen')
+    await go(page, '/create/type-scale')
+    await page.locator('.tsc-dock-ratio').scrollIntoViewIfNeeded()
+    const from = await page.evaluate(() => window.scrollY)
+    await page.locator('.tsc-dock-ratio').tap()
+    await expect(sheet(page)).toHaveAttribute('data-open', 'true')
+    const room = () => page.evaluate(() => {
+      const range = document.createRange()
+      range.selectNodeContents(document.querySelector('.tsc-row .tsc-row-text'))
+      const text = range.getBoundingClientRect()
+      return {
+        above: Math.round(text.top - document.querySelector('.tl-toolbar').getBoundingClientRect().bottom),
+        below: Math.round(document.querySelector('.tsc-sheet').getBoundingClientRect().top - text.bottom),
+      }
+    })
+    await expect.poll(async () => { const r = await room(); return Math.min(r.above, r.below) }).toBeGreaterThanOrEqual(0)
+    await sheet(page).locator('.tsc-sheet-done').tap()
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(from)
+  })
+}
+
+test('on its side: the bottom bar and the tab bar each have their own place at the foot of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 664, height: 390 })
+  watch(page, 'someone at the foot of the page, phone on its side')
+  await go(page, '/create/type-scale')
+  await page.locator('.tl-dock').waitFor()
+  const gap = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight)
+    return document.querySelector('.pnav-tabs').getBoundingClientRect().top - document.querySelector('.tl-dock').getBoundingClientRect().bottom
+  })
+  expect(gap).toBeGreaterThanOrEqual(0)
 })

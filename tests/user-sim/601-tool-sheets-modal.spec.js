@@ -53,8 +53,8 @@ const SHEETS = [
     route: '/create/type-scale',
     trigger: (p) => p.locator('.tsc-dock-ratio'),
     sheet: (p) => p.locator('#tsc-sheet'),
-    // On a phone Copy CSS in the bottom bar stays live beside the sheet, and Tab reaches that one control too.
-    alsoLive: '.tl-dock .tsc-copy-primary',
+    // Copy CSS stays live beside the sheet, in the bottom bar or the toolbar, and Tab reaches that one control too.
+    alsoLive: '.tsc-copy-primary',
   },
   ...[
     ['/create/type-scale', 'Type Scale preview'],
