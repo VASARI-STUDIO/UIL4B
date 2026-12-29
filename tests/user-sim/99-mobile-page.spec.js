@@ -69,7 +69,7 @@ test.describe('/mobile renders as its own page', () => {
 
   const ALTS = [
     'Palette on a phone, with colour rows and adjust sliders',
-    'The Icon Library on a phone, with search and the recolour row',
+    'The Icon Library on a phone, with search, filters and a grid of icons',
     'The workspace on a phone, with the design tools and two projects, each in its own colours and typeface',
   ]
   const shownImages = (page, i) => page.locator('.mk-fig').nth(i).locator('img').evaluateAll((imgs) => imgs

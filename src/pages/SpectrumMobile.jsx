@@ -26,7 +26,7 @@ const SCREENS = [
   {
     id: 'icons',
     caption: 'Icon Library, recolour and export',
-    alt: 'The Icon Library on a phone, with search and the recolour row',
+    alt: 'The Icon Library on a phone, with search, filters and a grid of icons',
     dark: '/mobile-screens/icons-dark.webp',
     light: '/mobile-screens/icons-light.webp',
   },
@@ -107,10 +107,10 @@ export default function SpectrumMobile() {
                     )}
                   </div>
                 </div>
-                <figcaption>{s.caption}<span>The live app, cropped to the tool.</span></figcaption>
+                <figcaption>{s.caption}<span>The app, cropped to the tool.</span></figcaption>
               </figure>
             ))}
-            <p className="mk-live">Captured from the live app and cropped to the top of each screen.</p>
+            <p className="mk-live">Captured from the app and cropped to the top of each screen.</p>
           </div>
           <div className="mk-bar">
             <p className="mk-pos mk-mono" aria-live="polite">{pos + 1} of {SCREENS.length}</p>
