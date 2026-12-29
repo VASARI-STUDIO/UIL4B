@@ -229,6 +229,28 @@ test('large text: leaving the search field does not move the page', async ({ pag
   expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1)
 })
 
+test('large text: closing the phone keyboard after a search does not move the page', async ({ page }) => {
+  watch(page, 'someone searching a tall phone with large text')
+  await phone(page, 390, 844)
+  await scaleText(page, 2)
+  await expect(page.locator('.fg-page--large')).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 374 })
+  const field = page.locator('.fg-search input')
+  await field.tap()
+  await field.fill('Lora')
+  await expect(page.locator('.fg-card')).toHaveCount(1)
+  await page.waitForTimeout(300)
+  // With the keyboard up the page must still be long enough for the full window at this
+  // scroll position, or the browser pulls the page back as the window grows.
+  const place = () => page.evaluate(() => ({ y: Math.round(window.scrollY), page: document.documentElement.scrollHeight }))
+  const before = await place()
+  expect(before.y).toBeGreaterThan(100)
+  expect(before.page).toBeGreaterThanOrEqual(before.y + 844)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  expect(Math.abs((await place()).y - before.y)).toBeLessThanOrEqual(1)
+})
+
 test.describe('with a keyboard at 1440', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
 
@@ -247,5 +269,50 @@ test.describe('with a keyboard at 1440', () => {
     await expect(page.getByRole('button', { name: 'Compare 2', exact: true })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(link).toBeFocused()
+  })
+  const pickTwo = async (page) => {
+    await phone(page, 1440, 900)
+    for (const n of [0, 1]) {
+      await page.locator('.fg-card-compare').nth(n).focus()
+      await page.keyboard.press('Enter')
+    }
+  }
+
+  test('closing the Compare window hands focus back to the Compare button', async ({ page }) => {
+    watch(page, 'someone comparing fonts by keyboard')
+    await pickTwo(page)
+    const compare = page.getByRole('button', { name: 'Compare 2', exact: true })
+    for (const close of ['Escape', 'cross']) {
+      await compare.press('Enter')
+      const dialog = page.getByRole('dialog', { name: /Comparing 2 typefaces/ })
+      await expect(dialog).toBeVisible()
+      if (close === 'Escape') await page.keyboard.press('Escape')
+      else await dialog.getByRole('button', { name: 'Close the comparison' }).press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(compare).toBeFocused()
+    }
+  })
+
+  test('removing fonts from the bar keeps the keyboard in the page', async ({ page }) => {
+    watch(page, 'someone changing their picks by keyboard')
+    await pickTwo(page)
+    await page.getByRole('button', { name: 'Remove Inter from comparison' }).last().press('Enter')
+    await expect(page.locator('.fg-compare-chip-x')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.fg-compare-tray')).toBeHidden()
+    await expect(page.locator('.fg-card-compare').nth(1)).toBeFocused()
+  })
+
+  test('a search that hides the last pick still offers the way to Compare', async ({ page }) => {
+    watch(page, 'someone searching after picking two fonts')
+    await pickTwo(page)
+    await page.locator('.fg-search input').fill('Lora')
+    await expect(page.locator('.fg-card')).toHaveCount(1)
+    await page.locator('.fg-card-compare').focus()
+    await page.keyboard.press('Tab')
+    const link = page.getByRole('button', { name: 'Go to compare' })
+    await expect(link).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Compare 2', exact: true })).toBeFocused()
   })
 })

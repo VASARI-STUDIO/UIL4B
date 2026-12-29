@@ -1022,6 +1022,23 @@ export default function FontGallery({ onCopy, toast }) {
     return () => cancelAnimationFrame(id)
   }, [large, query])
 
+  // A keyboard shrinks the window. The results keep the full window's height, so when it
+  // closes the page is still long enough to stay where it is.
+  useEffect(() => {
+    if (!large) return undefined
+    const root = document.documentElement
+    let width = 0
+    let tallest = 0
+    const measure = () => {
+      if (window.innerWidth !== width) { width = window.innerWidth; tallest = 0 }
+      tallest = Math.max(tallest, window.innerHeight)
+      root.style.setProperty('--fg-window-h', `${tallest}px`)
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => { window.removeEventListener('resize', measure); root.style.removeProperty('--fg-window-h') }
+  }, [large])
+
   // The tray is a bar fixed to the foot of the screen (on the tab bar at 390).
   // Toasts and the feedback button read this class to ride above it. A phone and
   // a tablet only show it once there is something to compare.
@@ -1037,13 +1054,46 @@ export default function FontGallery({ onCopy, toast }) {
   }, [trayShown])
   // The bar comes after every row in the page, so the font just picked offers a way
   // straight to it, and Escape goes back to that font.
-  const lastPicked = trayShown && compare.length >= 2 ? compare[compare.length - 1].family : null
+  // A search or filter can hide that font, and then the first one shown has it.
+  const newest = compare[compare.length - 1]?.family
+  const toTrayFrom = trayShown && compare.length >= 2
+    ? (paged.some(f => f.family === newest) ? newest : paged[0]?.family)
+    : null
   const toTray = useCallback(() => { document.querySelector('.fg-compare-tray .fg-dock-ink')?.focus() }, [])
   const leaveTray = (e) => {
     const back = e.key === 'Escape' && document.querySelector('.fg-card-totray')
     if (!back) return
     e.stopPropagation()
     back.focus()
+  }
+  // The bar is off the page while the Compare window is open, so the window has no
+  // button to hand focus back to. Once the bar is back, its button takes it: also
+  // when a font was opened from the window and then closed.
+  const comparedRef = useRef(false)
+  useEffect(() => {
+    if (showCompare) { comparedRef.current = true; return undefined }
+    if (!comparedRef.current || selected) return undefined
+    const id = requestAnimationFrame(() => {
+      comparedRef.current = false
+      const next = document.querySelector('.fg-compare-tray .fg-dock-ink')
+        || document.querySelector('.fg-compare-tray button')
+        || document.querySelector('.fg-page .fg-card-compare')
+      next?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [showCompare, selected])
+  // Taking a font out of the bar takes its button too. Focus goes to the next font's
+  // cross, and a keyboard with nothing left in the bar goes to that font's card.
+  const focusAfterRemoving = (event, family, at) => {
+    const byKeyboard = event.detail === 0
+    requestAnimationFrame(() => {
+      const crosses = document.querySelectorAll('.fg-compare-chip-x')
+      if (crosses.length) { crosses[Math.min(at, crosses.length - 1)].focus(); return }
+      if (!byKeyboard) return
+      const open = document.querySelector(`.fg-card-open[title="${CSS.escape(family)}"]`)
+      const card = open?.closest('.fg-card') || document.querySelector('.fg-page .fg-card')
+      card?.querySelector('.fg-card-compare')?.focus()
+    })
   }
   // With large text the bar is as tall as its words, so everything that clears it is
   // told the real height.
@@ -1389,7 +1439,7 @@ export default function FontGallery({ onCopy, toast }) {
                   ground={ground}
                   bands={bandHandlers}
                   onCopy={onCopy}
-                  onToTray={font.family === lastPicked ? toTray : undefined}
+                  onToTray={font.family === toTrayFrom ? toTray : undefined}
                 />
               ))}
             </div>
@@ -1413,13 +1463,13 @@ export default function FontGallery({ onCopy, toast }) {
           {mode === 'wide' ? (
             <>
               <div className="fg-compare-tray-chips">
-                {compare.map(f => (
+                {compare.map((f, i) => (
                   <span key={f.family} className="fg-compare-chip" ref={varsRef({ '--fg-ff': fontStack(f) })}>
                     <span className="fg-compare-chip-name">{f.family}</span>
                     <button
                       type="button"
                       className="fg-compare-chip-x"
-                      onClick={() => toggleCompare(f)}
+                      onClick={(e) => { toggleCompare(f); focusAfterRemoving(e, f.family, i) }}
                       aria-label={`Remove ${f.family} from comparison`}
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -1451,7 +1501,7 @@ export default function FontGallery({ onCopy, toast }) {
             </>
           )}
           <div className="fg-compare-tray-actions">
-            <button type="button" className="fg-more-btn ui-ring fg-dock-ghost" onClick={() => setCompare([])}>Clear</button>
+            <button type="button" className="fg-more-btn ui-ring fg-dock-ghost" onClick={(e) => { setCompare([]); focusAfterRemoving(e, newest, 0) }}>Clear</button>
             {compare.length >= 2 && (
               <button type="button" className="fg-more-btn fg-dock-ink" onClick={() => setShowCompare(true)}>
                 Compare {compare.length}

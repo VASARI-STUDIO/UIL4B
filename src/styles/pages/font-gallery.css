@@ -1246,7 +1246,7 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page--large .fg-compare-tray-nm { overflow: visible; white-space: normal; line-height: 1.2; }
   .fg-page--large .fg-compare-tray-first { display: inline; }
   /* Held while there is a search, so leaving the field does not move the page. */
-  .fg-page--large:is(.fg-page--searching, :has(.fg-bar2--phone input:focus)) .fg-results { min-height: 100dvh; }
+  .fg-page--large:is(.fg-page--searching, :has(.fg-bar2--phone input:focus)) .fg-results { min-height: max(100dvh, var(--fg-window-h, 0px)); }
   .fg-page--large .fg-compare-tray .fg-compare-tray-hint {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
