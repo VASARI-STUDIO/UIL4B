@@ -29,6 +29,13 @@ const shown = (page, place) => page.locator('.sc-orders').evaluate((view, at) =>
   return wide * tall
 }, place)
 
+const enlarge = async (page, width, height) => {
+  await page.evaluate(() => document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%'))
+  await page.setViewportSize({ width: width - 1, height })
+  await page.setViewportSize({ width, height })
+  await expect(page.locator('html[data-large-text]')).toHaveCount(1)
+}
+
 test.describe('a phone on its side', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
@@ -37,15 +44,12 @@ test.describe('a phone on its side', () => {
       await page.emulateMedia({ reducedMotion })
       for (const [name, place] of Object.entries(MESSAGE)) {
         await go(page, '/create/semantic-color')
-        if (large) {
-          await page.evaluate(() => document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%'))
-          await page.setViewportSize({ width: 843, height: 390 })
-          await page.setViewportSize({ width: 844, height: 390 })
-          await expect(page.locator('html[data-large-text]')).toHaveCount(1)
-        }
+        if (large) await enlarge(page, 844, 390)
         await page.locator('.sc-colour', { hasText: name }).locator('button').first().click()
         await expect(page.locator('.sc-colour[data-selected]')).toContainText(name)
         await expect.poll(() => shown(page, place), name).toBeGreaterThan(0.9)
+        // Its title wears the colour, so that is the part that must never be cut off.
+        await expect.poll(() => shown(page, `${place} .sc-message-copy b`), `${name}, title`).toBeGreaterThan(0.95)
       }
     })
   }
@@ -66,6 +70,41 @@ test.describe('a phone on its side', () => {
           await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
           await expect.poll(() => shown(page, place), `${name} at ${height}`).toBeGreaterThan(0.9)
         }
+      }
+    })
+  }
+
+  for (const reducedMotion of ['no-preference', 'reduce']) for (const [width, height, large] of [[844, 390], [780, 360], [768, 390], [915, 412], [844, 390, true]]) {
+    test(`${width}, motion ${reducedMotion}${large ? ', text at 200%' : ''}: the message is still in view after the phone is turned upright and back`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion })
+      for (const [name, place] of Object.entries(MESSAGE)) {
+        await page.setViewportSize({ width, height })
+        await go(page, '/create/semantic-color')
+        if (large) await enlarge(page, width, height)
+        await page.locator('.sc-colour', { hasText: name }).locator('button').first().click()
+        await expect.poll(() => shown(page, place), name).toBeGreaterThan(0.9)
+        await page.setViewportSize({ width: height, height: width })
+        await expect(page.locator('.sc-orders')).toHaveCount(0)
+        // As long as a person takes: turned straight back, the shop is still measured in time.
+        await page.waitForTimeout(700)
+        await page.setViewportSize({ width, height })
+        await expect(page.locator('.sc-orders')).toHaveCount(1)
+        // The shop is drawn afresh and its table finishes a few frames later, which is when the message could move away.
+        await page.evaluate(() => new Promise((done) => { let n = 20; const next = () => (n-- ? requestAnimationFrame(next) : done()); next() }))
+        await expect.poll(() => shown(page, place), `${name}, turned back`).toBeGreaterThan(0.9)
+      }
+    })
+  }
+  for (const [width, height, large] of [[844, 390], [780, 360], [768, 390], [915, 412], [844, 390, true]]) {
+    test(`${width}${large ? ', text at 200%' : ''}: every message in the shop holds all of its words`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/semantic-color')
+      if (large) await enlarge(page, width, height)
+      for (const [name, place] of Object.entries(MESSAGE)) {
+        await expect.poll(() => page.locator(`.sc-orders ${place}`).evaluate((box) => {
+          const end = box.getBoundingClientRect().bottom
+          return Math.max(...[...box.querySelectorAll('*')].map((el) => el.getBoundingClientRect().bottom - end))
+        }), name).toBeLessThanOrEqual(0.5)
       }
     })
   }
