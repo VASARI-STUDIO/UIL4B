@@ -134,7 +134,7 @@ test.describe('focus is visible on controls sitting on a user-chosen colour', ()
     const rings = await page.evaluate(() => [...document.querySelectorAll('.pal-col')].map((col) => {
       const more = col.querySelector('[data-pal="more"]')
       more.focus()
-      return { seen: more.matches(':focus-visible'), ring: getComputedStyle(more).outlineColor, ink: getComputedStyle(col.querySelector('.pal-hex')).color }
+      return { seen: more.matches(':focus-visible'), ring: getComputedStyle(more).outlineColor, ink: getComputedStyle(more).color }
     }))
     for (const r of rings) { expect(r.seen).toBe(true); expect(r.ring).toBe(r.ink) }
     expect(new Set(rings.map((r) => r.ring)).size, 'both a light and a dark ring are used').toBe(2)

@@ -16,6 +16,7 @@ import { hctToHex, hexToHct, textColorForBg } from '../../../utils/colors'
 import { colourFormats } from '../../../utils/colourFormats'
 import { tintRampForHex } from '../../../utils/tintRamp'
 import { normaliseHex } from '../../../utils/paletteAdjust'
+import { RESET_KEYS, stepFromKey } from '../../../utils/sliderKeys'
 
 const TABS = [['edit', 'Edit'], ['tints', 'Tints'], ['values', 'Values'], ['near', 'Nearest']]
 const paint = (name, value) => (el) => { if (el) el.style.setProperty(name, value) }
@@ -31,8 +32,20 @@ function Slider({ name, label, children, onDrag, plus, ...rest }) {
     e.preventDefault()
     requestAnimationFrame(() => ref.current?.querySelector('.snapv-value')?.focus({ preventScroll: true }))
   }
+  // Shift with an arrow moves ten; Backspace, Delete and 0 put back a slider that
+  // has a rest value. The slider handles every other key itself.
+  const onKeyDownCapture = (e) => {
+    if (e.target.type !== 'range' || e.altKey || e.ctrlKey || e.metaKey) return
+    const { value, min, max, defaultValue = null, onChange } = rest
+    if (!(e.shiftKey && e.key.startsWith('Arrow')) && !(defaultValue != null && RESET_KEYS.has(e.key))) return
+    const next = stepFromKey(e.key, { value, min, max, shiftKey: e.shiftKey, bigStep: true, resetTo: defaultValue })
+    if (next === null) return
+    e.preventDefault()
+    e.stopPropagation()
+    if (next !== value) onChange(next)
+  }
   return (
-    <div className="pal-sl" data-plus={plus || undefined} ref={ref} onKeyDown={onKeyDown} onPointerDown={() => onDrag(true)}>
+    <div className="pal-sl" data-plus={plus || undefined} ref={ref} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture} onPointerDown={() => onDrag(true)}>
       <span className="pal-sl-name" aria-hidden="true">{name}</span>
       <SnapSlider ariaLabel={label || name} {...rest} />
       {children}

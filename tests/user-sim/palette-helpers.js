@@ -70,6 +70,30 @@ export async function openExplore(page) {
   return explorePanel(page)
 }
 
+/**
+ * Open the Colour system or Colour vision check list, from its button on the
+ * row or, when the row has no room for it, from the three-dots menu. Returns the list.
+ */
+export async function openPaletteList(page, label) {
+  const inline = paletteToolbar(page).getByRole('button', { name: new RegExp(`^${label}:`) })
+  if (await inline.count() && await inline.isVisible()) await inline.click()
+  else {
+    const row = { 'Colour system': /^System/, 'Colour vision check': /^Vision/ }[label]
+    await (await openPaletteTools(page)).getByRole('menuitem', { name: row }).click()
+  }
+  const list = page.getByRole('menu', { name: label })
+  await expect(list).toBeVisible()
+  return list
+}
+
+/** Choose a colour system by name, e.g. "Analogous". */
+export async function chooseColourSystem(page, name) {
+  await (await openPaletteList(page, 'Colour system')).getByRole('menuitemradio', { name: new RegExp(`^${name}`) }).click()
+}
+
+/** One of the four sliders that move every colour: Hue, Saturation, Lightness or Temperature. */
+export const everyColour = (page, name) => page.getByRole('slider', { name: `${name}, every colour` })
+
 const startsWith = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
 
 /**

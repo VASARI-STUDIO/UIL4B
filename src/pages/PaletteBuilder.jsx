@@ -635,12 +635,10 @@ const VisionIcon = ({ mode, size = 20, className }) => {
 // page's sr-only message announces the change. If it goes while focus is inside
 // it (Undo, the Reset shortcut), focus moves somewhere that stays.
 //
-// Where focus goes once the strip's button is gone: the Vision select if it is on
-// the row, else the Extra tools button. Turn off uses this too.
+// Where focus goes once the strip's button is gone: the Vision button if it is on
+// the row, else More tools. Turn off uses this too.
 const focusVisionFallback = () => {
-  const bar = document.querySelector('[data-tool-toolbar]')
-  const target = bar?.querySelector('[data-tl-item="vision"] .menu-select-trigger') || bar?.querySelector('.tl-more-btn')
-  target?.focus({ preventScroll: true })
+  document.querySelector('.pal-bar :is([aria-label^="Colour vision check"], .pal-b--more)')?.focus({ preventScroll: true })
 }
 const VisionStrip = ({ mode, desk, phone, onTurnOff }) => {
   const ref = useRef(null)
@@ -2064,11 +2062,17 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (sys !== harmony) setHarmony(sys)
   }
 
-  // Per-colour HCT editing is a Pro tool — free users get the upgrade modal
-  // instead of the picker; Pro users toggle the picker open on that column.
+  // Opens one colour's own sliders, or closes them when they are already open.
   const openHctPicker = (i) => {
     if (ctxMenu) closeCtxMenu(i)
-    if (pickerIdx !== i && ADJUST_FIELDS.some(f => adjust[f.key] !== 0)) {
+    if (pickerIdx !== i) keepAdjustments()
+    setTintsIdx(null); setPickerIdx(p => (p === i ? null : i))
+  }
+
+  // One colour is edited as it is shown, so the sliders for every colour are
+  // applied and put back to zero first.
+  const keepAdjustments = () => {
+    if (ADJUST_FIELDS.some(f => adjust[f.key] !== 0)) {
       const before = boardNow()
       setHistory(prev => {
         const signature = paletteSignature(before)
@@ -2081,7 +2085,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       if (!locked.has(0)) { setSeed(adjusted[0]); setSeedInput(adjusted[0]) }
       setLiveMsg('Adjustments applied to every colour so you can edit this one.')
     }
-    setTintsIdx(null); setPickerIdx(p => (p === i ? null : i))
   }
 
   // Markers for the first `n` ranked candidates, most dominant first. Each
@@ -3370,7 +3373,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             { id: 'ar', label: desk ? 'Add a colour to the right' : 'Add a colour below', text: desk ? 'Right' : 'Below', onSelect: insert(1) },
           ] },
           ...(desk ? [] : [row('many', 'More than one', 'plus', () => setCtxMenu({ kind: 'gap', i: Math.min(i, colors.length - 2), anchor }), { wide: true })]),
-          ...(colors.length > 2 ? ['sep', row('remove', 'Remove', 'trash', () => removeCol(i), { danger: true })] : []),
+          ...(colors.length > 2 ? ['sep', row('remove', 'Remove', 'trash', () => removeCol(i, null, true), { danger: true })] : []),
         ]} />
     )
   }
@@ -3798,7 +3801,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
           onTab={(tab) => showTab(picked, tab)}
           onDone={() => { const at = picked; letGo(); columnRefs.current[at]?.querySelector('[data-pal=hit]')?.focus({ preventScroll: true }) }}
           onDrag={setSliding}
-          onColour={(hex) => setColorAt(picked, hex)}
+          onColour={(hex) => { keepAdjustments(); setColorAt(picked, hex) }}
           onCopy={(value) => onCopy?.(value)}
           onTint={openInTint}
           isPro={isPro}

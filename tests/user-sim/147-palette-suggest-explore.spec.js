@@ -190,6 +190,7 @@ test.describe('trying a tile and going back', () => {
 
   test('Warmer keeps teal in the teal family, and Cooler keeps blue from running to violet', async ({ page }) => {
     watch(page, 'a designer with a teal palette')
+    await signIn(page, { plan: 'pro' })
     const panel = await openPanel(page, 'Suggested', { path: url(['#0F766E', '#14B8A6', '#2DD4BF', '#0EA5E9', '#2563EB']) })
     const own = await strip(mine(panel))
     const hue = (hex) => {
@@ -377,7 +378,7 @@ test.describe('searching, and what comes with Pro', () => {
     await panel.getByRole('searchbox').fill(locked.name)
     const before = await joined(page)
     await row.click()
-    await expect(page.locator('.ui-modal-overlay').getByRole('dialog')).toBeVisible()
+    await expect(page.locator('.pg-dialog')).toBeVisible()
     expect(await joined(page), 'the board did not change').toBe(before)
   })
 
@@ -536,7 +537,7 @@ test.describe('Explore under the colours', () => {
     const panel = await openPanel(page, 'Brands')
     await panel.getByRole('searchbox').fill(BRAND_PALETTES.find((b) => b.free !== true).name)
     await panel.locator('.pal-exlocked').first().click()
-    const pro = page.locator('.ui-modal-overlay').getByRole('dialog')
+    const pro = page.locator('.pg-dialog')
     await expect(pro).toBeVisible()
     await pro.getByRole('heading').first().click()
     await expect(pro).toBeVisible()

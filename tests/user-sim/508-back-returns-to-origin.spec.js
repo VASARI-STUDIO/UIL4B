@@ -68,8 +68,8 @@ for (const width of [390, 768, 1440]) {
       await go(page, '/tools/?q=pal')
       await page.locator('[data-tool-row="palette"]').click()
       await expect(page).toHaveURL(/\/create\/palette/)
-      await page.getByRole('button', { name: 'Extra tools' }).click()
-      await page.locator('[data-tl-menu-item="back"]').click()
+      await page.getByRole('button', { name: 'More tools', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Back to Tools' }).click()
       await expect.poll(() => pathAndSearch(page), { timeout: 2500 }).toBe('/tools?q=pal')
     })
 

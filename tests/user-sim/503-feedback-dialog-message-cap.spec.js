@@ -5,6 +5,7 @@
 // MUTATION (restore after): drop the count line in FeedbackModal.jsx -> red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openPaletteTools } from './palette-helpers.js'
 
 test.use({ viewport: { width: 1440, height: 900 } })
 test.beforeEach(async ({ page }) => {
@@ -14,8 +15,7 @@ test.beforeEach(async ({ page }) => {
 test('the dialog counts near the cap and says when a paste was cut', async ({ page }) => {
   watch(page, 'a person pasting a long report into the feedback dialog')
   await go(page, '/create/palette')
-  await page.locator('.tl-more-btn').first().click()
-  await page.locator('[data-tl-menu-item="feedback"]').click()
+  await (await openPaletteTools(page)).getByRole('menuitem', { name: 'Send feedback', exact: true }).click()
   const message = page.locator('#fb-message')
   await expect(message).toBeVisible()
   const count = page.locator('#fb-modal-count')

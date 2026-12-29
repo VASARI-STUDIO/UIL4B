@@ -37,8 +37,8 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
 import { newProjectField } from './save-panel.js'
-import { go, signIn, watch, chooseMenuOption } from './helpers.js'
-import { clickPaletteAction, paletteToolbar } from './palette-helpers.js'
+import { go, signIn, watch } from './helpers.js'
+import { chooseColourSystem, clickPaletteAction, everyColour, paletteToolbar } from './palette-helpers.js'
 import { generateHarmony } from '../../src/utils/colors.js'
 
 const FIVE = ['14224A', '249EAF', 'F2C14E', '2563EB', 'C0392B']
@@ -143,7 +143,7 @@ test.describe('The colour system starts from the first colour', () => {
 
       // Monochromatic is free and its first colour IS the generator seed, so the first
       // column after the switch names the seed the page held.
-      await chooseMenuOption(page, page.getByRole('button', { name: 'Colour system' }), 'monochromatic')
+      await chooseColourSystem(page, 'Monochromatic')
       const regenerated = generateHarmony(`#${order[0]}`, 'monochromatic').map((h) => h.toLowerCase()).slice(0, order.length)
       await expect.poll(() => boardHexes(page), `${what}: the system regenerated from the new first colour`).toEqual(regenerated)
       expect((await boardHexes(page))[0], `${what}: not from the colour that used to lead`).not.toBe(`#${FIVE[0]}`.toLowerCase())
@@ -171,7 +171,7 @@ test.describe('Saving straight after an edit', () => {
       window.setTimeout = (fn, ms, ...rest) => realSetTimeout(fn, ms === 200 ? 6000 : ms, ...rest)
     })
 
-    await page.locator('#plb-h').fill('20')
+    await everyColour(page, 'Hue').fill('20')
     const edited = await boardHexes(page)
     expect(edited, 'the hue shift changed the colours on screen').not.toEqual(asHex(FIVE))
     expect(lower(await workingColours()), 'the working design is still waiting to take the edit').toEqual(asHex(FIVE))

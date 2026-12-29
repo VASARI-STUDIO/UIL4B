@@ -171,7 +171,7 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
   test('the App screen lists three kits, the chart and the sheet picks a scene', async ({ page }) => {
-    // clickPaletteAction opens "Extra tools" itself when the Preview button is not inline.
+    // clickPaletteAction opens More tools itself when the Preview button is not inline.
     const dialog = await open(page)
     await pick(dialog, 'App screen')
     const scene = dialog.locator('.pps')

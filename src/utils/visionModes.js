@@ -31,4 +31,4 @@ export const visionMode = (id) => VISION_MODES.find((mode) => mode.id === id) ||
 // What the page's polite live region says when the mode changes.
 export const visionAnnouncement = (id) => (id === 'normal'
   ? 'Colour vision check off.'
-  : `Colour vision check on: ${visionMode(id).name.toLowerCase()}. The bottom half of each colour shows how it looks.`)
+  : `Colour vision check on: ${visionMode(id).name.toLowerCase()}. Part of each colour shows how it looks.`)

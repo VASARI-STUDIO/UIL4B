@@ -400,12 +400,12 @@ test('brand kit card: a list box and the Create mega menu each hide it, and it r
     await expect(guide).not.toHaveAttribute('inert', '')
   }
 
-  // role=listbox: the colour system picker.
+  // role=menu: the colour system picker.
   await page.getByRole('button', { name: /^Colour system/ }).click()
-  await expect(page.locator('.menu-select-list[role="listbox"]')).toBeVisible()
+  await expect(page.getByRole('menu', { name: 'Colour system' })).toBeVisible()
   await hidden()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.menu-select-list[role="listbox"]')).toBeHidden()
+  await expect(page.getByRole('menu', { name: 'Colour system' })).toBeHidden()
   await back()
 
   // .pnav-menu: the Create mega menu.

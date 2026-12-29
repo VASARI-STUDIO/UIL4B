@@ -2,29 +2,27 @@
 //
 //   typed readout   click the value, type, Enter commits, Esc cancels, out-of-range clamps
 //   Shift+Arrow     moves 10 (plain Arrow still 1)
-//   reset           Backspace, Delete and 0 on the slider; the per-row reset button
+//   reset           Backspace, Delete and 0 on the slider; a double-click; Reset for all four
 //   undo / redo     Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y on the page; left alone inside a text field
-//   phone (390)     the bar is on screen, the last swatch is clear of it, a toast clears it
+//   phone (390)     the foot row is on screen, the last colour is clear of it, a toast clears it
 //
 // MUTATIONS (each turns the test named red):
-//   ToolSlider ignores `rich` (plain readout)           -> "typed readout"
-//   stepFromKey ignores bigStep                          -> "Shift+Arrow"
-//   stepFromKey ignores resetTo / reset button removed   -> "reset keys", "per-row reset"
+//   onKeyDownCapture in BoardDock.jsx removed            -> "Shift+Arrow", "reset keys"
+//   defaultValue dropped from the sliders                -> "reset keys", "a double-click"
 //   the keydown effect in PaletteBuilder.jsx removed     -> "undo and redo"
-//   `.plb-adjust` back to position: static at <=600px    -> "phone"
-//   the .toast lift rule removed                          -> "toast"
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { everyColour } from './palette-helpers.js'
 
 const BOARD = '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B'
-const hue = (page) => page.locator('#plb-h')
-const readout = (page) => page.getByRole('button', { name: /^Hue: .*Type a value/ })
-const typedField = (page) => page.getByRole('spinbutton', { name: /^Hue, type a value/ })
+const hue = (page) => everyColour(page, 'Hue')
+const readout = (page) => page.locator('.pal-dock.all .pal-sl').first().locator('.snapv-value')
+const typedField = (page) => page.getByRole('spinbutton', { name: /^Hue, every colour/ })
 // The board is written to palette history 900 ms after it settles; Undo needs two entries.
 const historyLength = (page) => page.evaluate(() => { try { return JSON.parse(localStorage.getItem('vs-palette-history') || '[]').length } catch { return 0 } })
 const hexes = (page) => page.locator('.pal-hex').allTextContents()
 
-test.describe('The Adjust bar readout and keys at 1440', () => {
+test.describe('Adjust all: values and keys at 1440', () => {
   test.beforeEach(async ({ page }) => {
     watch(page, 'designer adjusting a palette with the keyboard')
     await page.setViewportSize({ width: 1440, height: 900 })
@@ -39,7 +37,7 @@ test.describe('The Adjust bar readout and keys at 1440', () => {
     await expect(hue(page)).toHaveValue('40')
     await expect(typedField(page)).toHaveCount(0)
 
-    await page.getByRole('button', { name: /^Hue: .*Type a value/ }).click()
+    await readout(page).click()
     await typedField(page).fill('90')
     await typedField(page).press('Escape')
     await expect(hue(page), 'Esc leaves the old value').toHaveValue('40')
@@ -77,8 +75,8 @@ test.describe('The Adjust bar readout and keys at 1440', () => {
     }
   })
 
-  test('per-row reset puts only that slider back, and Reset all puts back every one', async ({ page }) => {
-    const sat = page.locator('#plb-s')
+  test('a double-click puts only that slider back, and Reset puts back every one', async ({ page }) => {
+    const sat = everyColour(page, 'Saturation')
     await hue(page).focus()
     await page.keyboard.press('Shift+ArrowRight')
     await sat.focus()
@@ -86,11 +84,11 @@ test.describe('The Adjust bar readout and keys at 1440', () => {
     await expect(hue(page)).toHaveValue('10')
     await expect(sat).toHaveValue('10')
 
-    await page.getByRole('button', { name: 'Reset hue' }).click()
+    await hue(page).dblclick()
     await expect(hue(page)).toHaveValue('0')
     await expect(sat, 'the other row is untouched').toHaveValue('10')
 
-    await page.getByRole('button', { name: 'Reset all' }).click()
+    await page.locator('.pal-dock.all').getByRole('button', { name: 'Reset', exact: true }).click()
     await expect(sat).toHaveValue('0')
   })
 
@@ -104,7 +102,7 @@ test.describe('The Adjust bar readout and keys at 1440', () => {
     const after = await hexes(page)
 
     // History is recorded once the new palette settles; the Undo button is the visible sign.
-    await expect(page.getByRole('button', { name: 'Undo' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeEnabled()
     await page.keyboard.press('Control+z')
     await expect.poll(() => hexes(page), 'Ctrl+Z undoes').toEqual(before)
     await page.keyboard.press('Control+Shift+z')
@@ -122,12 +120,12 @@ test.describe('The Adjust bar readout and keys at 1440', () => {
   })
 })
 
-test.describe('The Adjust bar on a phone', () => {
+test.describe('The foot row on a phone', () => {
   test('phone: the bar is on screen, clear of the last swatch, and a toast clears it', async ({ page }) => {
     watch(page, 'designer on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, BOARD)
-    const bar = page.locator('.plb-adjust')
+    const bar = page.locator('.pal-foot')
     await expect(bar).toBeVisible()
     await expect(page.locator('.pal-col')).toHaveCount(5)
 
@@ -138,7 +136,6 @@ test.describe('The Adjust bar on a phone', () => {
       return b
     }
     await inViewport()
-    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.plb-adjust')).position)).toBe('fixed')
 
     const last = page.locator('.pal-col').last()
     await last.scrollIntoViewIfNeeded()

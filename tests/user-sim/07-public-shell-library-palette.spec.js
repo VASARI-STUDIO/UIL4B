@@ -354,7 +354,7 @@ test.describe('public UI quality release', () => {
     await page.getByRole('button', { name: 'Lock Primary' }).click()
     await expect(page.getByRole('button', { name: 'Unlock Primary' })).toBeVisible()
 
-    await (await openPaletteTools(page)).getByRole('button', { name: 'Reset palette' }).click()
+    await (await openPaletteTools(page)).getByRole('menuitem', { name: 'Reset palette' }).click()
     // Reset restores the default SETTINGS but draws
     // a NEW random colour, so the post-reset seed is captured rather than pinned
     // to the old fixed #4338E0. What this test is actually about — the two-step

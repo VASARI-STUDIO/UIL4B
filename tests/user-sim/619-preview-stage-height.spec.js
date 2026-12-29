@@ -54,11 +54,11 @@ const visible = (page, sel) => page.locator(`${sel}:visible`).first()
 // The preview button on the row, or "Preview" in the More menu when the row has no room.
 async function pressPreview(page, cls) {
   const direct = typeof cls === 'function' ? cls(page) : visible(page, cls)
-  const more = visible(page, '.tl-more-btn')
+  const more = visible(page, '.tl-more-btn, .pal-b--more')
   await expect(direct.or(more).first(), 'the page offers Preview or More').toBeVisible()
   if (await direct.count()) return direct.click()
   await more.click()
-  await page.locator('[data-tl-menu-item="preview"]:visible').click()
+  await page.locator('[data-tl-menu-item="preview"]:visible').or(page.getByRole('menuitem', { name: 'Preview', exact: true })).click()
 }
 
 async function dialogPreview(page, url, cls) {

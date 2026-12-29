@@ -167,8 +167,8 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
   // used to be an inline popover that forced the 'clamp' branch; nothing on
   // these two routes forces that branch now.
   //
-  // /create/palette at 320 keeps the seed chip in the Extra tools sheet, whose scroll edge cut an inline
-  // picker off, so there it is the same portalled bottom sheet, with no alignment either.
+  // /create/palette at 320 keeps the seed chip on its row; its picker is the same
+  // portalled bottom sheet, with no alignment either.
   for (const [route, trigger, what, align] of [
     ['/create/palette', '.plb-seedpick .cpk-trigger', 'the seed colour', null],
   ]) {
@@ -176,12 +176,6 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
       const { ctx, page } = await at(browser, 320)
       watch(page, `someone picking ${what} on a small phone`)
       await go(page, route)
-      // A 320px toolbar keeps undo, Randomise, Extra tools and Save on its row; the
-      // seed chip is then the first row of the Extra tools sheet, and its picker
-      // opens from there.
-      if (route === '/create/palette' && !(await page.locator(trigger).first().isVisible())) {
-        await openPaletteTools(page)
-      }
       await page.locator(trigger).filter({ visible: true }).first().click()
       const pop = page.locator('.cpk-pop')
       await expect(pop).toBeVisible()

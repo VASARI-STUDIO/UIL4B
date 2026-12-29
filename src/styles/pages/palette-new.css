@@ -298,7 +298,7 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
 .pal-pic .pal-rail { width: 100%; height: 100%; transform: none; }
 .pal-mk { position: absolute; right: 8px; bottom: 8px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--ink); }
 .pal-main[data-nopic] .pal-pic { display: none; }
-.pal-desk.is-ph .pal-bar { justify-content: space-between; padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); }
+.pal-desk.is-ph .pal-bar { justify-content: space-between; gap: 0; padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px)); }
 .pal-desk.is-ph .pal-bar-gap { display: none; }
 .pal-desk.is-rows .pal-bar :is(.pal-b, .tl-btn, .plb-seedchip) { height: 44px; min-height: 44px; }
 .pal-desk.is-rows .pal-bar .pal-b--icon { width: 44px; }
@@ -539,7 +539,7 @@ html[data-large-text] .pal-desk.is-rows .pal-panel .pal-body { height: auto; }
   .pal-desk.is-ph .pal-ex .pal-extabs button { min-height: 44px; }
   .pal-desk.is-ph .pal-now { padding: 0 16px 10px; border: 0; }
   .pal-desk.is-ph .pal-now .pal-exline { height: 20px; border-radius: 7px; }
-  .pal-desk.is-ph .pal-ex :is(.pal-exhelp, .pal-excompare) { min-width: 44px; height: 44px; margin-block: -8px; }
+  .pal-desk.is-ph .pal-ex :is(.pal-exhelp, .pal-excompare) { position: relative; z-index: 1; min-width: 44px; height: 44px; margin-block: -8px; }
   .pal-desk.is-ph .pal-exbody { padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
   .pal-desk.is-ph .pal-exbody .pal-now { margin-top: 16px; padding: 0 0 12px; }
   .pal-desk.is-ph .pal-try { margin: 0 0 6px; }
