@@ -15,6 +15,16 @@ function ending(stage) {
   return besideHeadline(stage, end.cover) || end
 }
 
+/** How much of a line's box, as a share of its height, is empty above its tallest letters and under the tail of a g. */
+function letters(el) {
+  const ctx = document.createElement('canvas').getContext('2d')
+  const { fontStyle, fontWeight, fontFamily } = getComputedStyle(el)
+  ctx.font = `${fontStyle} ${fontWeight} 100px ${fontFamily}`
+  const m = ctx.measureText('dhlgpy')
+  const box = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent
+  return { above: (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent) / box, under: (m.fontBoundingBoxDescent - m.actualBoundingBoxDescent) / box }
+}
+
 /** With large text the headline's close-set lines read as one block that does not fit, and holding it back would leave
  *  the page bare. So when the page would end above its headline, or through one of its lines, it ends after the last
  *  headline line that fits instead. */
@@ -26,9 +36,9 @@ function besideHeadline(stage, cover) {
   const limit = (button?.height ? button.top : foot - 60) - CLEAR
   const range = document.createRange()
   range.selectNodeContents(head)
-  // A line's box is taller than its letters, so a fifth comes off each end.
+  const { above, under } = letters(head)
   const lines = [...range.getClientRects()].filter((r) => r.height)
-    .map((r) => ({ top: r.top + r.height / 5, bottom: r.bottom - r.height / 5 })).sort((x, y) => x.top - y.top)
+    .map((r) => ({ top: r.top + r.height * above, bottom: r.bottom - r.height * under })).sort((x, y) => x.top - y.top)
   if (!lines.length) return null
   const end = foot - cover
   const fits = lines.filter((r) => r.bottom <= limit)
@@ -38,8 +48,7 @@ function besideHeadline(stage, cover) {
   const last = fits.at(-1)
   let to
   if (!last) to = next.top - 4
-  else if (next) to = Math.min(limit, (last.bottom + next.top) / 2)
-  else to = Math.min(limit, last.bottom + 4)
+  else to = next ? (last.bottom + next.top) / 2 : last.bottom + 1
   return { cover: foot - to, rings: foot - to }
 }
 
