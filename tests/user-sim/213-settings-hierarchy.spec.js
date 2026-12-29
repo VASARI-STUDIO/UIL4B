@@ -75,7 +75,8 @@ test.describe('settings hierarchy: sections and headings', () => {
       await expect(page.locator(`#set-${id}`).getByRole('heading', { level: 2, name: heading })).toBeVisible()
     }
     await openSection(page, 'accessibility')
-    await expect(page.locator('#set-accessibility')).toContainText('Both are also in the menu at the top of every page.')
+    // The account menu holds Theme and not Reduce motion, so only Theme is said to be there.
+    await expect(page.locator('#set-accessibility')).toContainText('Theme is also in your account menu.')
   })
 
   test('Your data links to the privacy policy as "Privacy policy"', async ({ page }) => {

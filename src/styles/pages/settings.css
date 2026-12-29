@@ -101,8 +101,9 @@
 .stg.stg .settings-row--open { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 18px 0 20px; }
 .stg.stg :is(input, textarea)::placeholder { color: var(--sec); opacity: 1; }
 .stg.stg :is(input:not([type="checkbox"]), textarea) { width: 100%; max-width: 440px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--field-line); border-radius: 12px; background: var(--field-fill); color: var(--ink); font: 400 1rem/1.45 var(--font); }
+.stg.stg :is(input, textarea)[aria-invalid="true"] { border-color: var(--danger); }
 .stg.stg textarea { min-height: 112px; resize: vertical; }
-.stg.stg .settings-edit-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.stg.stg .settings-edit-line { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin: 0; }
 .stg.stg .settings-edit-line > :is(input, .settings-suggest-wrap) { flex: 1 1 15rem; min-width: 0; max-width: 440px; }
 .stg.stg .settings-edit-stack { display: flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 440px; }
 .stg.stg .settings-edit-stack label { margin: 0; font: 500 .9375rem/1.4 var(--font); color: var(--ink); }

@@ -89,7 +89,7 @@
 .stg.stg .stg-dlg .seg-label { display: block; margin: 0; font: 500 .9375rem/1.4 var(--font); letter-spacing: normal; color: var(--ink); }
 /* Not ready reads as off: no red until both steps are done. It stays pressable and says what is missing. */
 .stg.stg .danger-confirm-go[aria-disabled="true"] { background: var(--wash); border-color: transparent; color: var(--sec); opacity: 1; }
-.stg.stg .danger-confirm-input { display: block; margin: 6px 0 12px; max-width: none; }
+.stg.stg .stg-dlg input.danger-confirm-input { display: block; margin: 6px 0 12px; max-width: none; }
 .stg.stg .danger-confirm-err { margin: 0 0 12px; font-size: .875rem; color: var(--danger); }
 .stg.stg .danger-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 16px 0 0; }
 
@@ -117,7 +117,15 @@
   .stg.stg .stg-facts-list .settings-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; min-height: 0; padding: 4px 0; }
   .stg.stg .stg-scrim { align-items: flex-end; padding: 0; }
   .stg.stg .stg-dlg { width: 100%; max-height: 94dvh; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
-  .stg.stg .danger-confirm-actions { flex-direction: column-reverse; align-items: stretch; }
+  /* Tab follows what is drawn, delete then Cancel, where the browser can. */
+  .stg.stg .danger-confirm-actions { flex-direction: column-reverse; align-items: stretch; reading-flow: flex-visual; }
+}
+/* A short phone, or one with its browser bars out: the buttons share a line so both show at once. */
+@media (max-width: 767.98px) and (max-height: 640px) {
+  .stg.stg .stg-dlg { padding-top: 18px; }
+  .stg.stg .danger-confirm-ack label { min-height: 0; }
+  .stg.stg .danger-confirm-actions { flex-flow: row wrap; margin-top: 12px; }
+  .stg.stg .danger-confirm-actions .btn { flex: 1 1 auto; }
 }
 /* The chosen section's name is already marked in the menu beside it. */
 @media (min-width: 768px) {
@@ -131,3 +139,20 @@ html[data-reduced-motion="true"] .stg.stg .stg-xf-in, html[data-reduced-motion="
 }
 @keyframes stg-xf-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes stg-xf-out { from { opacity: 1; } to { opacity: 0; } }
+/* Contrast themes drop every fill and shadow here, so what is on, chosen, off or on top gets a line or a system colour. */
+@media (forced-colors: active) {
+  .stg.stg .toggle-switch { border: 1px solid ButtonText; }
+  .stg.stg .toggle-switch::after { top: 2px; left: 2px; background: ButtonText; forced-color-adjust: none; }
+  .stg.stg .toggle-switch.on { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
+  .stg.stg .toggle-switch.on::after { background: HighlightText; }
+  .stg.stg :is(.settings-nav-item.active, .settings-suggest-item.on, .theme-seg-btn[aria-pressed="true"], .lang-tile[aria-pressed="true"], .sub-billing-toggle button[aria-selected="true"], .flairpick-chip.is-on) { background: Highlight; forced-color-adjust: none; }
+  .stg.stg :is(.settings-nav-item.active, .settings-suggest-item.on, .theme-seg-btn[aria-pressed="true"], .lang-tile[aria-pressed="true"], .sub-billing-toggle button[aria-selected="true"], .flairpick-chip.is-on), .stg.stg .settings-nav-item.active .stg-lv { color: HighlightText; }
+  .stg.stg :is(.stg-dlg, .settings-suggest, .settings-card, .stg-group > .settings-card-body) { border: 1px solid CanvasText; }
+  .stg.stg .settings-card.stg-group { border: 0; }
+  .stg.stg .btn { border: 1px solid ButtonText; }
+  .stg.stg .btn:is(:disabled, [aria-disabled="true"]), .stg.stg .danger-confirm-go[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+}
+@media (forced-colors: active) and (max-width: 767.98px) {
+  /* The phone list opens a section; none is chosen. */
+  .stg.stg.stg.stg .settings-nav-item.active, .stg.stg.stg.stg .settings-nav-item.active .stg-lv { background: Canvas; color: ButtonText; forced-color-adjust: auto; }
+}

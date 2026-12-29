@@ -26,6 +26,7 @@ test('390: the profile group has its heading above its help line', async ({ page
 test('390: the way back sits close under the bar', async ({ page }) => {
   watch(page, 'someone going back to the list on a phone')
   await open(page, PHONE)
+  await expect(page.locator('.stg-back')).toBeVisible()
   const gap = await page.evaluate(() => {
     const bar = document.createElement('div')
     bar.style.cssText = 'position:absolute;height:var(--chrome-h)'
@@ -88,4 +89,95 @@ test('dates follow the spelling chosen under Language', async ({ page }) => {
   await expect(page.locator('.stg-status')).toContainText('4 March 2027')
   await page.getByRole('button', { name: 'English (US)' }).click()
   await expect(page.locator('.stg-status')).toContainText('March 4, 2027')
+})
+
+// BREAK: drop the scrollIntoView effect in EditField.
+for (const size of [PHONE, { width: 720, height: 450 }]) {
+  test(`${size.width}x${size.height}: arrowing down the suggestions keeps the chosen one on screen`, async ({ page }) => {
+    watch(page, 'someone choosing a location by keyboard')
+    const section = await open(page, size)
+    await section.getByRole('button', { name: 'Add location' }).click()
+    const field = section.getByRole('combobox', { name: 'Location' })
+    await field.fill('an')
+    for (let i = 0; i < 6; i++) {
+      await field.press('ArrowDown')
+      const on = section.locator('[role="option"][aria-selected="true"]')
+      await expect(on).toHaveCount(1)
+      expect(await on.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4)) && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + 4))
+      }), `row ${i + 1} is covered or off screen`).toBe(true)
+    }
+  })
+}
+
+// BREAK: drop the closed-list branch at the top of onSuggestKey, or onButtonKey.
+test('Arrow Down brings the suggestions back, and Escape on Save leaves the edit', async ({ page }) => {
+  watch(page, 'someone changing their mind about a location')
+  const section = await open(page, { width: 1440, height: 900 })
+  await section.getByRole('button', { name: 'Add location' }).click()
+  const field = section.getByRole('combobox', { name: 'Location' })
+  await field.fill('Bris')
+  await field.press('Escape')
+  await expect(section.getByRole('listbox')).toHaveCount(0)
+  await field.press('ArrowDown')
+  await expect(section.getByRole('listbox')).toBeVisible()
+  await section.getByRole('button', { name: 'Save location' }).focus()
+  await page.keyboard.press('Escape')
+  await expect(section.getByRole('button', { name: 'Add location' })).toBeFocused()
+})
+
+// BREAK: move the error back under the buttons, or drop the aria-invalid border.
+test('390: a website that will not do says so right under its field', async ({ page }) => {
+  watch(page, 'someone mistyping their website')
+  const section = await open(page, PHONE)
+  await section.getByRole('button', { name: 'Add website' }).click()
+  const field = section.getByRole('textbox', { name: 'Website' })
+  const line = () => field.evaluate((el) => getComputedStyle(el).borderColor)
+  const before = await line()
+  await field.fill('not a site')
+  await field.press('Enter')
+  const error = section.getByRole('alert')
+  await expect(error).toBeVisible()
+  expect((await error.boundingBox()).y).toBeLessThan((await section.getByRole('button', { name: 'Save website' }).boundingBox()).y)
+  expect(await line()).not.toBe(before)
+})
+
+// BREAK: drop the role and its two ids from the row in Your data.
+test('the clear question is named and described, and says the count once', async ({ page }) => {
+  watch(page, 'someone about to clear their browser')
+  await open(page, { width: 1440, height: 900 })
+  await page.locator('#settab-data').click()
+  await page.locator('#set-data .settings-danger').click()
+  const ask = page.getByRole('group', { name: 'Clear this browser?' })
+  await expect(ask).toHaveAccessibleDescription(/Removes \d+ saved items? from this browser\. What’s in your account stays/)
+  await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused()
+})
+
+// BREAK: drop the forced-colors block at the foot of settings-v3.css.
+test('contrast themes: the switch, the chosen section and the pop-up edge all show', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  watch(page, 'someone using a Windows contrast theme')
+  const section = await open(page, { width: 1440, height: 900 })
+  const css = (loc, prop) => loc.evaluate((el, p) => getComputedStyle(el)[p], prop)
+  const fill = (id) => css(page.locator(id), 'backgroundColor')
+  expect(await fill('#settab-account')).not.toBe(await fill('#settab-support'))
+  await section.getByRole('button', { name: 'Delete account', exact: true }).click()
+  expect(await css(page.getByRole('dialog'), 'borderTopWidth')).toBe('1px')
+  expect(await css(page.getByRole('button', { name: 'Permanently delete' }), 'color')).not.toBe(await css(page.getByRole('dialog').getByRole('button', { name: 'Cancel' }), 'color'))
+  await page.keyboard.press('Escape')
+  await page.locator('#settab-accessibility').click()
+  const toggle = page.getByRole('switch', { name: 'Reduce motion' })
+  expect(await css(toggle, 'borderTopWidth')).toBe('1px')
+  const off = await css(toggle, 'backgroundColor')
+  await toggle.click()
+  await expect.poll(() => css(toggle, 'backgroundColor')).not.toBe(off)
+})
+
+// BREAK: drop the max-height 640 query in settings-v3.css.
+test('390x600: the delete pop-up opens with both buttons on screen', async ({ page }) => {
+  watch(page, 'someone deleting their account with the browser bars showing')
+  const section = await open(page, { width: 390, height: 600 })
+  await section.getByRole('button', { name: 'Delete account', exact: true }).click()
+  for (const name of ['Permanently delete', 'Cancel']) await expect(page.getByRole('dialog').getByRole('button', { name })).toBeInViewport({ ratio: 1 })
 })

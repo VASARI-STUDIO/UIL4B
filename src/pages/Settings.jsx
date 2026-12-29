@@ -153,10 +153,20 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
 
   const pick = (o) => { setVal(o); setSuggestOpen(false); setHi(-1) }
 
+  // A row reached by an arrow key is brought into view, clear of the fixed bars. The pointer
+  // is already on the row it points at, so that never scrolls.
+  const hiByKey = useRef(false)
+  useEffect(() => {
+    if (!hiByKey.current || hi < 0) return
+    hiByKey.current = false
+    document.getElementById(`${listId}-${hi}`)?.scrollIntoView({ block: 'nearest' })
+  }, [hi, listId])
+
   const onSuggestKey = (e) => {
+    if (e.key === 'ArrowDown' && !suggestOpen && q) { e.preventDefault(); setSuggestOpen(true); return }
     if (!matches.length) return
-    if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => (h + 1) % matches.length) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => (h <= 0 ? matches.length - 1 : h - 1)) }
+    if (e.key === 'ArrowDown') { e.preventDefault(); hiByKey.current = true; setHi(h => (h + 1) % matches.length) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); hiByKey.current = true; setHi(h => (h <= 0 ? matches.length - 1 : h - 1)) }
     else if (e.key === 'Enter' && hi >= 0 && matches[hi]) { e.preventDefault(); pick(matches[hi]) }
     else if (e.key === 'Escape') { setSuggestOpen(false); setHi(-1) }
   }
@@ -216,6 +226,11 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
     else if (e.key === 'Escape' && !savingRef.current) { closeEdit(); setError('') }
   }
 
+  // Escape on Save or Cancel leaves the edit, as it does in the field.
+  const onButtonKey = (e) => {
+    if (e.key === 'Escape' && e.target.tagName === 'BUTTON' && !savingRef.current) { e.preventDefault(); closeEdit(); setError('') }
+  }
+
   if (!editing) {
     return (
       <div className={`settings-row settings-row--field${value ? '' : ' is-empty'}`}>
@@ -252,11 +267,11 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
           <span>{val.length.toLocaleString('en-AU')} / {Number(maxLength).toLocaleString('en-AU')}</span>
           <span>{MOD_KEY}+Enter to save</span>
         </div>
-        <div className="settings-edit-actions">
+        {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
+        <div className="settings-edit-actions" onKeyDown={onButtonKey}>
           <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
           <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
         </div>
-        {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
       </div>
     )
   }
@@ -264,7 +279,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
   return (
     <div className="settings-row settings-row--open">
       <label htmlFor={inputId} className="settings-row-label">{label}</label>
-      <div className="settings-edit-line">
+      <div className="settings-edit-line" onKeyDown={onButtonKey}>
         <div className="settings-suggest-wrap">
           <input
             id={inputId}
@@ -299,7 +314,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
                     aria-selected={i === hi}
                     className={`settings-suggest-item${i === hi ? ' on' : ''}`}
                     onMouseDown={e => { e.preventDefault(); pick(o) }}
-                    onMouseEnter={() => setHi(i)}
+                    onMouseMove={() => setHi(i)}
                     tabIndex={-1}
                   >
                     {markMatch(o)}
@@ -308,11 +323,11 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
               ))}
             </ul>
           )}
+          {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
         </div>
         <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
         <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
       </div>
-      {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
     </div>
   )
 }
@@ -839,6 +854,8 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   const ackErr = attempt === 'ack' && !ack
   const pwErr = attempt === 'pw' && needsPassword
   const fieldErr = pwErr ? 'Enter your password to confirm.' : error
+  // A long address breaks at the @ before it breaks anywhere else.
+  const mailParts = String(email || '').split(/(?=@)/)
   const saved = projectCount > 0 ? `${projectCount} saved project${projectCount === 1 ? '' : 's'}` : 'saved projects'
 
   return (
@@ -851,7 +868,7 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
       {open && (
         <div className="stg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) { e.preventDefault(); closePanel() } }}>
           <form className="danger-confirm stg-dlg" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lossId} tabIndex={-1} noValidate onSubmit={handleDelete}>
-            <h2 id={titleId} className="stg-dlg-h">Delete {email} and everything in it?</h2>
+            <h2 id={titleId} className="stg-dlg-h">Delete {mailParts[0]}{mailParts[1] && <><wbr />{mailParts[1]}</>} and everything in it?</h2>
             <ul id={lossId} className="danger-confirm-list">
               {isPro && <li>Pro is cancelled straight away, and you won&rsquo;t be billed again.</li>}
               <li>Your profile, {saved}, icons and synced designs are deleted.</li>
@@ -1873,7 +1890,7 @@ export default function Settings({ toast }) {
           <section id="set-accessibility" className="settings-section" role="tabpanel" aria-labelledby="settab-accessibility" hidden={active !== 'accessibility'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Appearance</h2>
-              <p>Both are also in the menu at the top of every page.</p>
+              {user && <p>Theme is also in your account menu.</p>}
             </div>
             <div className="settings-card">
               <div className="settings-card-body">
@@ -2192,22 +2209,20 @@ export default function Settings({ toast }) {
                     {exporting ? 'Preparing…' : 'Download my data'}
                   </button>
                 </div>
-                <div className={`settings-row${confirmClear ? ' settings-row--open' : ''}`}>
+                <div
+                  className={`settings-row${confirmClear ? ' settings-row--open' : ''}`}
+                  {...(confirmClear ? { role: 'group', 'aria-labelledby': 'set-clear-q', 'aria-describedby': 'set-clear-what' } : {})}
+                >
                   <div className="settings-row-main">
-                    <div className="settings-row-label">{confirmClear ? 'Clear this browser?' : 'This browser'}</div>
-                    <div className="settings-row-meta">
+                    <div className="settings-row-label" id="set-clear-q">{confirmClear ? 'Clear this browser?' : 'This browser'}</div>
+                    <div className="settings-row-meta" id="set-clear-what">
                       {user
-                        ? 'Removes what’s saved here. What’s in your account stays, and comes back when the page next loads.'
+                        ? `Removes ${confirmClear ? `${localKeyCount} saved item${localKeyCount === 1 ? '' : 's'} from this browser` : 'what’s saved here'}. What’s in your account stays, and comes back when the page next loads.`
                         : localIsTemporary
                           ? 'Deletes your projects, palettes and preferences from this tab. They go when it reloads or closes, so export first if you want to keep them.'
                           : 'Deletes your saved projects, palettes and preferences from this browser. This browser holds the only copy, so export first if you want to keep them.'}
+                      {confirmClear && !user && ` ${localKeyCount} item${localKeyCount === 1 ? '' : 's'} will go for good.`}
                     </div>
-                    {confirmClear && (
-                      <div className="settings-row-meta settings-clear-warn" role="status">
-                        {`This clears ${localKeyCount} item${localKeyCount === 1 ? '' : 's'} from this browser. `}
-                        {user ? 'Your account copy is not affected.' : 'This deletes them for good.'}
-                      </div>
-                    )}
                   </div>
                   {confirmClear ? (
                     <div
