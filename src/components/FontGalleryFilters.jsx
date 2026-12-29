@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { useRef, useState } from 'react'
 import useModalDialog from '../hooks/useModalDialog'
 import scrollCue from '../utils/scrollCue'
@@ -52,12 +53,13 @@ const DRAG_JITTER = 12
 // view.
 export default function FiltersSheet({
   onClose, cats, category, onCategory, counts, styles = [], style, onStyle, styleCounts = {}, sorts, sort, onSort, size, sizeMin, sizeMax, onSize, ground, onGround,
-  view, onView, previewText, onPreviewText, count, canClear, onClear, previewFirst,
+  view, onView, previewText, onPreviewText, count, canClear, onClear, previewFirst, large,
 }) {
   const ref = useModalDialog(onClose)
   const drag = useRef(null)
-  // While the Preview field has focus on a phone the sheet shrinks to that
-  // field and the foot, and the scrim thins, so the bands show in the typed words.
+  // Once the Preview field is tapped on a phone the sheet shrinks to that field and
+  // the foot, and the scrim thins, so the bands show in the typed words. Reaching it
+  // with Tab leaves the sheet whole: hidden filters could not take the next Tab.
   const [typing, setTyping] = useState(false)
   const shrunk = typing && previewFirst
 
@@ -100,11 +102,15 @@ export default function FiltersSheet({
         maxLength={72}
         spellCheck="false"
         enterKeyHint="done"
-        placeholder="Type your own words"
+        placeholder={large ? 'Your words' : 'Type your own words'}
         onChange={e => onPreviewText(e.target.value)}
-        onFocus={() => setTyping(true)}
+        onClick={() => setTyping(true)}
         onBlur={() => setTyping(false)}
-        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onClose() } }}
+        onKeyDown={e => {
+          if (e.key === 'Enter') { e.preventDefault(); onClose() }
+          // Tab after a tap: the filters are back before the focus moves.
+          if (e.key === 'Tab') flushSync(() => setTyping(false))
+        }}
       />
     </div>
   )
