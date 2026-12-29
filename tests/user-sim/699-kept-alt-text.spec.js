@@ -59,6 +59,8 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     await go(page, '/create/alt-text')
     await addPicture(page)
+    // The row shows before the browser has finished storing it: a reload in the same instant loses it.
+    await expect.poll(() => stored(page)).toBe(1)
     await page.reload()
     await expect(page.locator('.alt-row-ready')).toHaveCount(1)
     await go(page, '/terms')
