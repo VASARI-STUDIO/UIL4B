@@ -2,7 +2,16 @@
 // the Preview button and again when the dialog is rendered; the second call costs nothing.
 // The default scene's headline face is fetched at the same time, so the first paint is not a fallback.
 const HEAD_FONT = '/fonts/barlow-condensed/BarlowCondensed-700.latin.woff2'
+// Its cans too: they are painted from these four pictures (RealCan.jsx), and the plate is bare until they arrive.
+const CAN_PICTURES = ['wing', 'wing-map', 'steam', 'steam-map']
 let fontHinted = false
+let cansHinted = false
+
+function hintCans() {
+  if (cansHinted || typeof Image === 'undefined') return
+  cansHinted = true
+  for (const file of CAN_PICTURES) new Image().src = `/previews/kettlebird/${file}.webp`
+}
 
 function hintFont() {
   if (fontHinted || typeof document === 'undefined') return
@@ -18,5 +27,6 @@ function hintFont() {
 
 export function loadPreviewDialog() {
   hintFont()
+  hintCans()
   return import('./PalettePreviewDialog')
 }

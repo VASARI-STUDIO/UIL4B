@@ -2,13 +2,14 @@
 // goes to Google Gemini and links to the Terms section that says what the
 // provider may do with it.
 import { test, expect } from './base.js'
-import { go, signIn } from './helpers.js'
+import { accountReady, go, signIn } from './helpers.js'
 
 for (const width of [390, 1440]) {
   test(`${width}px: the Gemini notice is visible under the dropzone and describes it`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await signIn(page, { plan: 'free' })
     await go(page, '/create/alt-text')
+    await accountReady(page)
 
     const notice = page.locator('#alt-ai-consent')
     await expect(notice).toBeVisible()

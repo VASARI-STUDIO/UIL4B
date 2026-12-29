@@ -30,6 +30,7 @@ import { test, expect } from './base.js'
 import { go, watch, expectRendered, signIn } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 import { PLAN_LADDER } from '../../src/config/planLadder.js'
+import { checkoutErrorText } from '../../src/utils/checkoutError.js'
 import { formatCurrencyQualified } from '../../src/utils/currency.js'
 
 const LADDER = Object.fromEntries(PLAN_LADDER.map((p) => [p.id, p]))
@@ -554,13 +555,16 @@ test.describe('a cadence with no live price', () => {
     await stubStripe(page)
     await openCheckout(page, 'yearly', { ownStubs: true })
     const notConfigured = page.locator('.ck-fp', { hasText: /Checkout isn.t available/ })
-    const refused = page.locator('.ck-fp', { hasText: 'Nothing has been charged' })
+    // The page's own words for a 409, not the server's: checkoutError.js keeps those for the console.
+    const refusal = checkoutErrorText({ status: 409 })
+    expect(refusal, 'a refusal has to say no money moved').toContain('Nothing was charged')
+    const refused = page.locator('.ck-fp', { hasText: refusal })
     await expect(notConfigured.or(refused)).toBeVisible()
     test.skip(await notConfigured.isVisible(), 'this build carries no Stripe publishable key, so the embed never asks for a session')
 
     await expect(refused).toContainText('Checkout unavailable')
     // The refusal is announced and its heading focused, so it is not missed below the fold.
-    const alert = page.getByRole('alert').filter({ hasText: 'Nothing has been charged' })
+    const alert = page.getByRole('alert').filter({ hasText: refusal })
     await expect(alert).toBeVisible()
     await expect(alert.getByRole('heading', { name: 'Checkout unavailable' }), 'the refusal was not given focus').toBeFocused()
     await expect(alert.getByRole('button', { name: 'Try again' })).toBeVisible()

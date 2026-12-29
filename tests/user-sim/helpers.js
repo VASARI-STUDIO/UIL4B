@@ -640,6 +640,23 @@ export async function go(page, url) {
   return res
 }
 
+/**
+ * Wait until the page knows who is signed in.
+ *
+ * Auth answers after the first paint, in the app and in the test double alike, so a
+ * route can be on screen while its account is still being read. A button that needs an
+ * account treats a press in that gap as signed out and opens the sign-up dialog. Call
+ * this after `go()` and before pressing one. The header's account button is drawn only
+ * once there is a user; `pro` also waits for the plan, which arrives after the user.
+ *
+ * To see which tests need it, give `authDelay` in signIn() a default of 2500.
+ */
+export async function accountReady(page, { pro = false } = {}) {
+  const button = page.locator('.pnav-avatar-btn')
+  await expect(button, 'the page never learned who is signed in').toBeAttached({ timeout: 15000 })
+  if (pro) await expect(button, 'the page never learned the account is Pro').toHaveClass(/is-pro/, { timeout: 15000 })
+}
+
 /** The homepage sections that load after the first screen, by id. */
 export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'plans']
 
