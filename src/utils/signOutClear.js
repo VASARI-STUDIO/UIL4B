@@ -44,7 +44,7 @@ export function signOutMark(storage = globalThis.localStorage) {
   try { return storage?.getItem(SIGNED_OUT_KEY) ?? null } catch { return null }
 }
 
-function leaveMark(storage) {
+export function leaveMark(storage) {
   try { storage?.setItem(SIGNED_OUT_KEY, Math.random().toString(36).slice(2)) } catch { /* storage blocked */ }
 }
 

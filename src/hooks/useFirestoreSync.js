@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
 import { loadFirestore } from '../utils/firebaseAccess'
 import { classifyError, syncFailureMessage, payloadBytes, DOC_BYTE_BUDGET } from '../utils/projectSync'
 import { reportSyncFailure, reportSyncOk, getSyncState } from '../utils/syncStatus'
-import { clearAtSignOut, takeDiscardRequest } from '../utils/signOutClear'
+import { clearAtSignOut, leaveMark, signOutMark, takeDiscardRequest } from '../utils/signOutClear'
 import { registerUnsentCheck, registerUnstoredCheck, anyUnsent, forgetOrphanedUnsent } from '../utils/unsentTracker'
 import {
   SYNC_DOCS, ACCOUNT_KEY_NAMES, LEGACY_STAMP_KEY, keySpec,
@@ -40,6 +40,8 @@ import { PARKED_KEY, PARKED_SHELF_KEY, parkIfAtRisk } from '../utils/parkedDesig
 
 const LOOK_MS = 1000
 const PUSH_DEBOUNCE_MS = 1200
+/** How long a tab that is still signed in waits before it reads the account again. */
+const SIGNED_OUT_WAIT_MS = 3000
 /** The channel this hook reports into. See src/utils/syncStatus.js. */
 const SYNC_CHANNEL = 'preferences'
 
@@ -164,6 +166,8 @@ export function useFirestoreSync(uid) {
         // answer after the account is gone; one that unmounted left it behind.
         const holdersUnsent = anyUnsent()
         forgetOrphanedUnsent()
+        // Before the clearing, so another tab's read can tell that this visit is over.
+        leaveMark(ls)
         const out = releaseCache(ls, meta, { discard })
         writeMeta(ls, meta)
         if (out.released) announceApplied(out.keys)
@@ -188,6 +192,20 @@ export function useFirestoreSync(uid) {
 
     let cancelled = false
     const unsubs = []
+
+    // The sign-out mark this visit began with. What the account answers under another one is not
+    // kept: the visit may be over. A tab that is still signed in reads again.
+    let mark = signOutMark(ls)
+    let rereadTimer = null
+    const sameVisit = () => signOutMark(ls) === mark
+    const readAgain = () => {
+      if (rereadTimer) return
+      rereadTimer = setTimeout(() => {
+        rereadTimer = null
+        mark = signOutMark(ls)
+        pullRef.current?.()
+      }, SIGNED_OUT_WAIT_MS)
+    }
 
     // Decide and apply, for whichever documents were just read.
     const settle = (remote) => {
@@ -248,7 +266,7 @@ export function useFirestoreSync(uid) {
       // document has been applied, add any copy a saved id is missing.
       repairAfterSettle(remote, ls, {
         uid,
-        isCurrent: () => !cancelled && uidRef.current === uid,
+        isCurrent: () => !cancelled && uidRef.current === uid && sameVisit(),
         announce: announceApplied,
       })
     }
@@ -295,6 +313,7 @@ export function useFirestoreSync(uid) {
         if (cancelled) return
         const snaps = await Promise.all(SYNC_DOCS.map((id) => fs.getDoc(docRef(fs, id))))
         if (cancelled) return
+        if (!sameVisit()) { readAgain(); return }
         const remote = {}
         SYNC_DOCS.forEach((id, i) => { remote[id] = snaps[i].exists() ? snaps[i].data() : null })
         settle(remote)
@@ -305,7 +324,11 @@ export function useFirestoreSync(uid) {
           if (cancelled) return
           unsubs.push(fs.onSnapshot(
             docRef(fs, id),
-            (snap) => { if (!cancelled) settle({ [id]: snap.exists() ? snap.data() : null }) },
+            (snap) => {
+              if (cancelled) return
+              if (!sameVisit()) { readAgain(); return }
+              settle({ [id]: snap.exists() ? snap.data() : null })
+            },
             (error) => reportSyncFailure(SYNC_CHANNEL, syncFailureMessage(classifyError(error)), () => pullRef.current?.()),
           ))
         }
@@ -328,6 +351,7 @@ export function useFirestoreSync(uid) {
       window.removeEventListener(RESET_EVENT, onReset)
       unsubs.splice(0).forEach((u) => u())
       if (pushTimerRef.current) clearTimeout(pushTimerRef.current)
+      if (rereadTimer) clearTimeout(rereadTimer)
       if (activeFlush === push) activeFlush = null
     }
   }, [uid])
