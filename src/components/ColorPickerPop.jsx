@@ -6,7 +6,7 @@ import { useClipboard } from '../hooks/useClipboard'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { getLenis } from '../hooks/useSmoothScroll'
 import { COLOR_FORMATS, formatColor, normalizeHex, parseColor, readNotation, writeNotation } from '../utils/colorFormats'
-import { buildPickerPresets } from '../utils/pickerPresets'
+import { buildPickerPresets, STOCK_GROUP_LABEL, STOCK_SWATCHES } from '../utils/pickerPresets'
 import { addRecentColor, getRecentColors } from '../utils/recentColors'
 import { useProject } from '../contexts/ProjectContext'
 import { lockScroll } from '../utils/scrollLock'
@@ -178,12 +178,6 @@ const copyKeyName = () => (
 // the notation sheet switches at) rather than a popover hung off its trigger.
 const SHEET_QUERY = '(max-width: 767px)'
 
-// A restrained set: the app's neutral ramp, then a few muted hues.
-const DEFAULT_SWATCHES = [
-  '#0f0f10', '#50504a', '#8c897e', '#dad8cf', '#f2f1ec',
-  '#b3261e', '#c2570c', '#ca8a04', '#16a34a', '#7a4bc2',
-]
-
 export default function ColorPickerPop({
   value,
   onChange,
@@ -191,11 +185,11 @@ export default function ColorPickerPop({
   ariaLabel = 'Custom colour',
   // The heading's own words, when the full name is too long for it.
   title = null,
-  swatches = DEFAULT_SWATCHES,
+  swatches = STOCK_SWATCHES,
   // The section's name is BOTH the visible label and the listbox's accessible
   // name. It used to be "Presets" on screen and "Preset colours" to a screen
   // reader, which is two names for one thing.
-  swatchesLabel = 'Preset colours',
+  swatchesLabel = STOCK_GROUP_LABEL,
   // Optional { hex: name }: shown under each preset and read out before its code.
   swatchNames,
   disabled = false,
@@ -228,7 +222,7 @@ export default function ColorPickerPop({
   const designStates = design?.states
   // A caller that brings its own preset list has already named its colours, so
   // those are not repeated; the stock list is generic and does not count.
-  const shown = swatches === DEFAULT_SWATCHES ? undefined : swatches
+  const shown = swatches === STOCK_SWATCHES ? undefined : swatches
   const projectGroups = useMemo(
     () => buildPickerPresets({ palette: designColours, states: designStates, exclude: shown }),
     [designColours, designStates, shown],

@@ -29,13 +29,22 @@ export const COLOUR_NAMES = {
 /** The Palette Builder's five roles: the kit's four, then a deeper blue. */
 export const PALETTE_SAMPLE = [BLUE, INK, IVORY, WHITE, BLUE_700]
 
-// The rounds the hero loop's randomiser shows before it lands on the kit. Blue
-// is locked from round two, so rounds two and three keep it.
+// What the hero loop's palette shows: the five it opens on, then two presses of
+// Randomise with blue locked. The two rolls are the Palette tool's own output
+// (rollPalette, Auto, free) at the seeds beside them, their first colour held.
+export const LOOP_ROLL_SEEDS = [27044, 20460]
 export const LOOP_PALETTES = [
-  ['#E4572E', '#2E4057', '#F1E9DA'],
-  [BLUE, '#7A6A53', '#E9C46A'],
-  [BLUE, INK, IVORY],
+  [BLUE, '#1BA79F', '#B5CA4E', '#D9F2E7', '#112A1C'],
+  [BLUE, '#E96D7A', '#03C3D9', '#EEFCFF', '#01353C'],
+  [BLUE, '#01AA7D', '#FF759D', '#FFF8F7', '#63102F'],
 ]
+/** One short word for each colour above, as a column is 132px wide at its narrowest. */
+export const LOOP_NAMES = {
+  [BLUE]: 'L4B Blue',
+  '#1BA79F': 'Teal', '#B5CA4E': 'Lime', '#D9F2E7': 'Mint', '#112A1C': 'Pine',
+  '#E96D7A': 'Coral', '#03C3D9': 'Sky', '#EEFCFF': 'Ice', '#01353C': 'Petrol',
+  '#01AA7D': 'Jade', '#FF759D': 'Blush', '#FFF8F7': 'Cream', '#63102F': 'Wine',
+}
 
 export const hexToHsv = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)

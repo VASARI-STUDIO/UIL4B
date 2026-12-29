@@ -1,6 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { test, expect } from './base.js'
 import { go, overlaysSettled, signIn } from './helpers.js'
+import { savePanel } from './save-panel.js'
+
+const pngRow = (page) => savePanel(page).getByRole('button', { name: /^Download PNG/ })
 
 const finishes = {
   plain: 'Plain', fresnel: 'Fresnel lens', riso: 'Risograph', aperture: 'Aperture', satin: 'Satin', folds: 'Folded paper',
@@ -23,10 +26,10 @@ for (const { id, label, mobile, strength } of cases) {
     await expect(page.getByRole('button', { name: `Fill style: ${id === 'mesh' ? 'Plain' : label}` })).toBeVisible()
     // The file is laid out at 960x540 whatever the window, so the preview is compared at that size.
     const stage = page.locator('.grd-stage')
-    const preview = await stage.screenshot({ style: '.grd-fx-cap { visibility:hidden } .grd-stage { position:fixed !important; inset:0 auto auto 0 !important; z-index:9999; width:960px !important; height:540px !important; max-width:none !important; min-height:0 !important }' })
+    const preview = await stage.screenshot({ style: '.grd-fx-cap, .grd-over { visibility:hidden } .grd-stage { position:fixed !important; inset:0 auto auto 0 !important; z-index:9999; width:960px !important; height:540px !important; max-width:none !important; min-height:0 !important }' })
     await page.getByRole('button', { name: 'Save or share' }).click()
     const pending = page.waitForEvent('download')
-    await page.getByRole('button', { name: `Download ${label} PNG`, exact: false }).click()
+    await pngRow(page).click()
     const download = await pending
     expect(download.suggestedFilename()).toMatch(new RegExp(`-gradient-${id}\\.png$`))
     const file = testInfo.outputPath(`${id}.png`)
@@ -60,7 +63,7 @@ for (const { id, label, mobile, strength } of cases) {
 
 async function downloadSize(page) {
   const pending = page.waitForEvent('download')
-  await page.getByRole('button', { name: /^Download Plain PNG/ }).click()
+  await pngRow(page).click()
   const png = await readFile(await (await pending).path())
   return [png.readUInt32BE(16), png.readUInt32BE(20)]
 }
@@ -71,14 +74,17 @@ test('the PNG has the shape the person picks, the same from a phone and a deskto
     await page.setViewportSize({ width, height })
     await go(page, '/create/gradient')
     for (const [shape, size] of [['Wide', [2048, 1152]], ['Square', [2048, 2048]], ['Tall', [1152, 2048]]]) {
-      await page.getByRole('button', { name: 'Save or share' }).click()
-      const pill = page.getByRole('group', { name: 'PNG shape' }).getByRole('button', { name: shape })
-      const tops = await page.getByRole('group', { name: 'PNG shape' }).getByRole('button').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
+      // The panel stays open after a download.
+      if (!await savePanel(page).isVisible()) await page.getByRole('button', { name: 'Save or share' }).click()
+      const shapes = savePanel(page).getByRole('radiogroup', { name: 'Download PNG: shape' })
+      const pill = shapes.locator('label').filter({ hasText: shape })
+      const tops = await shapes.locator('label').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top))
       expect(new Set(tops).size, `shapes on one row at ${width}`).toBe(1)
       await pill.click()
-      await expect(pill).toHaveAttribute('aria-pressed', 'true')
+      await expect(shapes.getByRole('radio', { name: shape })).toBeChecked()
       expect(await downloadSize(page), `${shape} at ${width}`).toEqual(size)
     }
+    await savePanel(page).getByRole('button', { name: 'Close', exact: true }).click()
     // On a phone the menu is a sheet with its own history entry. Opening a page
     // while that entry is being given back fails with net::ERR_ABORTED.
     await overlaysSettled(page, 'the Save or share sheet')
@@ -89,6 +95,7 @@ test('the image action identifies the Pro export on a free account', async ({ pa
   await signIn(page, { plan: 'free' })
   await go(page, '/create/gradient')
   await page.getByRole('button', { name: 'Save or share' }).click()
-  await page.getByRole('button', { name: 'Download Plain PNG Pro' }).click()
+  await expect(pngRow(page)).toContainText('Pro')
+  await pngRow(page).click()
   await expect(page.getByRole('heading', { name: 'Save it as a PNG with Pro' })).toBeVisible()
 })

@@ -1,7 +1,7 @@
 // The colour picker on phones: every control stays on the visible part of the
 // screen, upright, on its side, with large text and with a keyboard up.
 import { test, expect } from './base.js'
-import { go, watch, openGradientControls, openTintControls } from './helpers.js'
+import { go, watch, openGradientControls } from './helpers.js'
 import { openPaletteTools } from './palette-helpers.js'
 
 const SIZES = [[390, 664], [390, 600], [320, 568], [844, 390], [568, 320]]
@@ -23,17 +23,10 @@ const TOOLS = {
       await tools.locator('.cpk-trigger').first().click()
     },
   },
-  Gradient: {
-    url: '/create/gradient',
-    async open(page) {
-      await openGradientControls(page)
-      await trigger(page).click()
-    },
-  },
   Tint: {
     url: '/create/tint',
+    // The pencil sits on your own step, so nothing is opened first.
     async open(page) {
-      await openTintControls(page)
       await trigger(page).click()
     },
   },
@@ -258,4 +251,33 @@ test.describe('dark', () => {
     await page.addInitScript(() => localStorage.setItem('vs-t', 'dark'))
     for (const size of [[390, 664], [844, 390]]) await withKeyboard(page, TOOLS.Tint, size, 'iPhone')
   })
+})
+
+// Gradient has its own picker, inside the Stops sheet on a phone and the side panel from 768.
+const gradientUnreached = (page) => page.getByRole('group', { name: /colour$/ }).last().evaluate((root) => {
+  const out = []
+  for (const e of root.querySelectorAll('button, input, [role="application"]')) {
+    if (!e.getClientRects().length) continue
+    e.scrollIntoView({ block: 'center', inline: 'nearest' })
+    const r = e.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    if (!hit || !e.contains(hit)) out.push(`cannot reach ${e.getAttribute('aria-label') || e.textContent || e.className}`)
+  }
+  return out
+})
+
+test.describe('Gradient stop picker', () => {
+  for (const [width, height] of SIZES) {
+    for (const large of [false, true]) {
+      test(`every control is reachable at ${width}x${height}${large ? ' with text at 200%' : ''}`, async ({ page }) => {
+        await page.setViewportSize({ width, height })
+        await go(page, '/create/gradient')
+        if (large) await enlarge(page)
+        await openGradientControls(page)
+        await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
+        await expect(page.getByRole('textbox', { name: 'Colour value' })).toBeVisible()
+        await softly(() => gradientUnreached(page), 'the picker')
+      })
+    }
+  }
 })

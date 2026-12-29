@@ -182,7 +182,11 @@ test('dist/assets stays within a few MB, not tens', { skip }, () => {
   // first intent, plus the PillNav CSS), WorkspaceContext, the tool About and
   // FAQ blocks, the /compare pages, the Learn FAQ and the batch 2 tool
   // redesigns. The ffmpeg regression (tens of MB) is still far above this.
-  const CEILING = 9_500_000
+  //
+  // Moved from 9,500,000 on 2026-12-26. The branch with the one-screen Tint page
+  // measures 9,540,518 bytes in a test-mode build. Its own chunk is 88 KB of script
+  // and styles; the rest is growth already on main. No single file is most of it.
+  const CEILING = 9_750_000
   const biggest = [...assets].sort((a, b) => b.bytes - a.bytes).slice(0, 5)
   assert.ok(total <= CEILING,
     `dist/assets is ${total} bytes, over the ${CEILING}-byte ceiling. Largest five:\n  `

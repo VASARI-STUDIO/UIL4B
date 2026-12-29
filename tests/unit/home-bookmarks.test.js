@@ -71,7 +71,7 @@ test('the sample contrast reads 5.3', () => {
 
 test('the heading stands alone, with no sub-line under it', () => {
   // Mutation: put a line back between the heading and the stage.
-  assert.match(VIEW, /Say goodbye to bookmark folders\.<\/h2>\s*<div\s+ref=\{setStage\}/)
+  assert.match(VIEW, /Say goodbye to bookmark folders\.<\/h2>\s*\{stageBox\}/)
 })
 
 // ── held still ──────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 // /create/gradient: the fill styles (Plain, Satin, Folded paper, Halftone, Grain, Fluted glass, Glow ring,
-// Streak, Soft glow, Fade, Mesh, Waves) in the Fill style picker beside the Preview button. The scenes the
+// Streak, Soft glow, Fade, Mesh, Waves) in the Fill style list (side panel, or the phone's sheet). The scenes the
 // gradient is previewed on (Hero, Social card, App icon, Spec card) are in the Preview dialog
 // (gradient-preview-stage.spec.js).
 //
@@ -7,18 +7,18 @@
 //   - each style draws the colours of THEIR stops: pixels read off the rendered style, not
 //     the page's own variables (red to red has no blue in it; red to blue has both);
 //   - the picker is operable by keyboard, every choice has a name and a pressed state;
-//   - the style ('vs-gradient-fill') is kept in sessionStorage and survives a reload; under 768 a
-//     pick closes the sheet; an id stored before the scenes moved lands on a plain fill;
+//   - the style ('vs-gradient-fill') is kept in sessionStorage and survives a reload; on a phone the sheet stays open
+//     after a pick, so finishes can be compared; an id stored before the scenes moved lands on a plain fill;
 //   - the Preview button opens the dialog and Escape gives focus back to it;
-//   - the bar holding the picker and the button never wraps, and nothing scrolls sideways at 320.
+//   - on a phone the bottom row holding Fill style never wraps, and nothing scrolls sideways at 320.
 //
 // MUTATIONS (each turns the tests named red):
 //   a style painting fixed colours, not the stops                -> "a style draws its own stops ..."
 //   chooseFill not writing sessionStorage                        -> "the choice is kept ..."
 //   FILL_STYLES dropping an entry                                -> "the Fill style picker lists the styles ..."
 //   the Preview button not opening the dialog                    -> "the Preview button opens the dialog ..."
-//   FillStylePicker not closing on pick under 768                -> "a pick in the Fill style sheet ..."
-//   .grd-preview-bar wrapping (flex-wrap: wrap)                  -> "at 320 the bar is one row ..."
+//   the Fill style sheet closing on a pick on a phone                -> "a pick in the Fill style sheet ..."
+//   .grd-modes wrapping (flex-wrap: wrap)                        -> "at 320 the bottom row ..."
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -34,9 +34,10 @@ const FILL_NAMES = ['Plain', ...STYLES.map(([, n]) => n), 'Waves']
 
 const stageOf = (page) => page.locator('.grd-stage')
 const triggerOf = (page) => page.getByRole('button', { name: /^Fill style: / })
-const pickerOf = (page) => page.getByRole('dialog', { name: 'Fill style' })
+// The list sits in the side panel on computers and tablets, and in a sheet on phones.
+const pickerOf = (page) => page.getByRole('group', { name: 'Fill style', exact: true })
 // The style drawn on the canvas, not the swatches on the picker's tiles.
-const fxOf = (page, sel = '') => page.locator(`.grd-fx${sel}:not([role="dialog"] *)`)
+const fxOf = (page, sel = '') => page.locator(`.grd-stage .grd-fx${sel}`)
 
 async function open(page) {
   await go(page, '/create/gradient')
@@ -124,7 +125,6 @@ test.describe('the preview styles', () => {
     await open(page)
     await expect(page.getByRole('img', { name: /shown as grain$/ })).toBeVisible()
     const trigger = triggerOf(page)
-    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await trigger.focus()
     await page.keyboard.press('Enter')
     const picker = pickerOf(page)
@@ -173,35 +173,36 @@ test.describe('the preview styles', () => {
   })
 })
 
-test.describe('at 320 the switch holds to one row', () => {
+test.describe('at 320 the bottom row holds to one row', () => {
   test.use({ viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true })
 
-  test('at 320 the bar is one row and the page does not scroll sideways', async ({ page }) => {
-    watch(page, 'someone on a small phone choosing a preview style')
+  test('at 320 the bottom row is one row and the page does not scroll sideways', async ({ page }) => {
+    watch(page, 'someone on a small phone choosing a fill style')
     await startOn(page, 'fade')
     await open(page)
     const found = await page.evaluate(() => {
-      const bar = document.querySelector('.grd-preview-bar')
-      const stage = document.querySelector('.grd-stage').getBoundingClientRect()
-      const tops = [...bar.children].map((el) => Math.round(el.getBoundingClientRect().top))
-      const right = bar.getBoundingClientRect().right
+      const bar = document.querySelector('.grd-modes')
+      const boxes = [...bar.children].map((el) => el.getBoundingClientRect())
       const root = document.scrollingElement
-      return { tops, over: right - stage.right, scrollW: root.scrollWidth, clientW: root.clientWidth }
+      return { middles: boxes.map((b) => Math.round(b.top + b.height / 2)), right: Math.max(...boxes.map((b) => b.right)), scrollW: root.scrollWidth, clientW: root.clientWidth }
     })
-    expect(new Set(found.tops).size, `one row, tops ${found.tops.join(',')}`).toBe(1)
-    expect(found.over, 'the bar stays inside the stage').toBeLessThanOrEqual(0.5)
+    expect(Math.max(...found.middles) - Math.min(...found.middles), `one row, middles ${found.middles.join(',')}`).toBeLessThanOrEqual(2)
+    expect(found.right, 'the row stays on the screen').toBeLessThanOrEqual(found.clientW + 0.5)
     expect(found.scrollW, 'no sideways scroll').toBeLessThanOrEqual(found.clientW)
     await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible()
   })
 
-  test('a pick in the Fill style sheet applies it and closes the sheet', async ({ page }) => {
+  test('a pick in the Fill style sheet applies it and Escape closes the sheet', async ({ page }) => {
     watch(page, 'someone on a small phone choosing a fill style')
     await open(page)
     await triggerOf(page).click()
     await pickerOf(page).getByRole('button', { name: 'Fade', exact: true }).click()
-    await expect(pickerOf(page)).toHaveCount(0)
+    // The strip stays up after a tap, so the next finish is one tap away.
+    await expect(pickerOf(page).getByRole('button', { name: 'Fade', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(fxOf(page)).toHaveAttribute('data-fx', 'fade')
     expect(await page.evaluate((k) => sessionStorage.getItem(k), FILL_KEY)).toBe('fade')
+    await page.keyboard.press('Escape')
+    await expect(pickerOf(page)).toHaveCount(0)
     await expect(triggerOf(page)).toBeFocused()
   })
 })

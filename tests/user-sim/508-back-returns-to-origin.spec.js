@@ -24,7 +24,8 @@ import { go, homeSectionsLoaded, restingScrollY, watch } from './helpers.js'
 
 const TOOL = '/create/gradient/'
 const ROWS = '[data-tool-row]'
-const back = (page) => page.getByRole('link', { name: /^Back to /i }).first()
+// Named "All tools" when there is nowhere else to go back to, "Back to <place>" otherwise.
+const back = (page) => page.getByRole('link', { name: /^(Back to |All tools$)/ }).first()
 const scrollY = (page) => page.evaluate(() => Math.max(window.scrollY, document.querySelector('.main')?.scrollTop || 0))
 const pathAndSearch = (page) => { const u = new URL(page.url()); return u.pathname.replace(/\/$/, '') + u.search }
 
@@ -96,7 +97,7 @@ for (const width of [390, 768, 1440]) {
       // while this test scrolls and measures is what once left the position never at rest on a slow
       // runner, so let it mount first. It stamps `lenis` on <html> as it starts.
       await expect(page.locator('html.lenis')).toBeAttached({ timeout: 10000 })
-      const open = page.locator('#try-index .hti-row, .pho-rest a').first() // the phone lists its tools in .pho-rest
+      const open = page.locator('#try-index .mv-row a, .pho-rest a').first() // the phone lists its tools in .pho-rest
       await open.scrollIntoViewIfNeeded() // so the click itself does not move the page
       const y0 = await restingScrollY(page, 'the home page')
       expect(y0).toBeGreaterThan(300)
@@ -124,7 +125,7 @@ for (const width of [390, 768, 1440]) {
     test('a tool opened directly: "Back to all tools" goes to /tools', async ({ page }) => {
       watch(page, 'a visitor following a shared tool link')
       await go(page, TOOL)
-      await expect(back(page)).toHaveAccessibleName('Back to all tools')
+      await expect(back(page)).toHaveAccessibleName('All tools')
       await back(page).click()
       await expect.poll(() => pathAndSearch(page)).toBe('/tools')
     })
@@ -133,7 +134,7 @@ for (const width of [390, 768, 1440]) {
       watch(page, 'a visitor moving between two long pages')
       await go(page, '/')
       await homeSectionsLoaded(page)
-      const all = page.locator('#try-index .hti-all, .pho-rest .pho-link')
+      const all = page.locator('#try-index .mv-more-h a, .pho-rest .pho-link')
       await all.scrollIntoViewIfNeeded() // so the click itself does not move the page
       const y0 = await restingScrollY(page, 'the home page')
       expect(y0).toBeGreaterThan(300)
@@ -202,7 +203,7 @@ test.describe('a tampered origin falls back to /tools', () => {
       const offsite = []
       page.on('request', (r) => { if (/evil\.example/.test(r.url())) offsite.push(r.url()) })
       await reloadWith(page, JSON.stringify({ path, search: '', hash: '' }))
-      await expect(back(page)).toHaveAccessibleName('Back to all tools')
+      await expect(back(page)).toHaveAccessibleName('All tools')
       await expect(back(page)).toHaveAttribute('href', '/tools')
       await back(page).click()
       await expect.poll(() => new URL(page.url()).pathname.replace(/\/$/, '')).toBe('/tools')

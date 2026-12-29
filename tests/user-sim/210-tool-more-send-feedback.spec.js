@@ -81,16 +81,6 @@ async function interceptSupport(page) {
 
 const dialog = (page) => page.locator('.fb-modal')
 
-// The palette draws its own toolbar, three-dots menu and phone buttons; the other tools share one.
-const onPalette = (tool) => tool.id === 'palette'
-const moreButton = (page, tool) => (onPalette(tool)
-  ? page.locator('.pal-bar').getByRole('button', { name: 'More tools', exact: true })
-  : page.locator('.tl-more-btn').first())
-const feedbackRow = (page, tool) => (onPalette(tool)
-  ? page.getByRole('menu', { name: 'More tools' }).getByRole('menuitem', { name: 'Send feedback', exact: true })
-  : page.locator('[data-tl-menu-item="feedback"]'))
-const dockOf = (page, tool) => page.locator(onPalette(tool) ? '.pal-foot' : '[data-tl-dock]')
-
 /** Press with a tap on the touch phone and a click on the desktop. */
 const press = (view, locator) => (view.phone ? locator.tap() : locator.click())
 
@@ -101,10 +91,21 @@ async function newPage(browser, view, persona) {
   return { ctx, page }
 }
 
+// Palette, Tint and Gradient have their own bars: their More and menu rows are not the shared tool toolbar's.
+const OWN_BAR = {
+  '/create/palette': (page) => page.locator('.pal-bar'),
+  '/create/tint': (page) => page.getByRole('group', { name: 'Tint actions' }),
+  '/create/gradient': (page) => page.getByRole('toolbar', { name: 'Gradient' }),
+}
+const moreButton = (page, route) => (OWN_BAR[route]
+  ? OWN_BAR[route](page).getByRole('button', { name: /^More( tools)?$/ })
+  : page.locator('.tl-more-btn').first())
+const feedbackRow = (page) => page.locator('[data-tl-menu-item="feedback"]').or(page.getByRole('menuitem', { name: 'Send feedback', exact: true }))
+
 /** More -> Send feedback, the way a person does it. */
-async function sendFeedbackFromMore(page, view, tool) {
-  await press(view, moreButton(page, tool))
-  const row = feedbackRow(page, tool)
+async function sendFeedbackFromMore(page, view, route) {
+  await press(view, moreButton(page, route))
+  const row = feedbackRow(page)
   await expect(row).toBeVisible()
   await press(view, row)
   await expect(dialog(page)).toBeVisible()
@@ -117,16 +118,12 @@ for (const view of VIEWS) {
         const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool who wants to say something`)
         await go(page, tool.route)
 
-        await press(view, moreButton(page, tool))
-        const row = feedbackRow(page, tool)
+        await press(view, moreButton(page, tool.route))
+        const row = feedbackRow(page)
         await expect(row).toBeVisible()
         await expect(row).toContainText('Send feedback')
-        if (onPalette(tool)) {
-          // On a phone the sheet's Cancel sits under the card, so it is not one of the menu's rows.
-          await expect(page.getByRole('menu', { name: 'More tools' }).locator('.pal-mi').last(), 'the feedback row is the last thing in the menu').toHaveText('Send feedback')
-        } else {
-          await expect(page.locator('.tl-menu-list > :last-child'), 'the feedback row is the last thing in the menu').toHaveAttribute('data-tl-menu-item', 'feedback')
-        }
+        if (['tint', 'gradient', 'palette'].includes(tool.id)) await expect(page.getByRole('menu').getByRole('menuitem').last(), 'the feedback row is the last thing in the menu').toHaveText('Send feedback')
+        else await expect(page.locator('.tl-menu-list > :last-child'), 'the feedback row is the last thing in the menu').toHaveAttribute('data-tl-menu-item', 'feedback')
         if (view.phone) {
           // Polled: the phone sheet is still scaling up when the row first shows.
           await expect.poll(async () => (await row.boundingBox()).height, { message: 'a touch target of at least 44px' }).toBeGreaterThanOrEqual(44)
@@ -134,7 +131,7 @@ for (const view of VIEWS) {
 
         await press(view, row)
         await expect(dialog(page)).toBeVisible()
-        await expect(feedbackRow(page, tool), 'the menu closed behind the dialog').toHaveCount(0)
+        await expect(feedbackRow(page), 'the menu closed behind the dialog').toHaveCount(0)
         await expect(dialog(page).locator('.fb-type.on')).toContainText('General')
         const context = dialog(page).locator('.fb-cap-row')
         await expect(context.filter({ hasText: 'Page you were on' })).toContainText(tool.route)
@@ -146,7 +143,7 @@ for (const view of VIEWS) {
 
         await page.keyboard.press('Escape')
         await expect(dialog(page)).toHaveCount(0)
-        await expect(moreButton(page, tool), 'focus returns to the More button').toBeFocused()
+        await expect(moreButton(page, tool.route), 'focus returns to the More button').toBeFocused()
         await ctx.close()
       })
 
@@ -157,7 +154,7 @@ for (const view of VIEWS) {
         }, OLD_ENTRY)
         const seen = await interceptSupport(page)
         await go(page, tool.route)
-        await sendFeedbackFromMore(page, view, tool)
+        await sendFeedbackFromMore(page, view, tool.route)
 
         const contact = page.locator('#fb-contact')
         const message = page.locator('#fb-message')
@@ -186,7 +183,7 @@ for (const view of VIEWS) {
         await expect(dialog(page)).toHaveCount(0)
 
         // Opened again, the field starts empty; a valid address is sent and named.
-        await sendFeedbackFromMore(page, view, tool)
+        await sendFeedbackFromMore(page, view, tool.route)
         await expect(contact, 'the last address is not carried to the next dialog').toHaveValue('')
         await message.fill(`Second note on ${tool.id}.`)
         await contact.fill('reply.me@example.com')
@@ -212,7 +209,7 @@ for (const view of VIEWS) {
         const seen = await interceptSupport(page)
         const account = await signIn(page)
         await go(page, tool.route)
-        await sendFeedbackFromMore(page, view, tool)
+        await sendFeedbackFromMore(page, view, tool.route)
 
         await expect(page.locator('#fb-contact')).toHaveCount(0)
         await expect(dialog(page).locator('.fb-sending-as')).toContainText(account.email)
@@ -264,14 +261,14 @@ for (const sq of SQUARE) {
       const page = await ctx.newPage()
       watch(page, `someone on the ${tool.id} tool at ${sq.name}`)
       await go(page, tool.route)
-      const more = moreButton(page, tool)
+      const more = moreButton(page, tool.route)
       await expect(more).toBeVisible()
       const b = await more.boundingBox()
-      // Below 1024 the palette lays its colours in rows and every bar control is 44px, mouse or touch.
-      const side = onPalette(tool) ? 44 : sq.side
+      // Palette's, Tint's and Gradient's own bars draw it at 44 whatever the pointer.
+      const side = ['tint', 'gradient', 'palette'].includes(tool.id) ? 44 : sq.side
       expect([Math.round(b.width), Math.round(b.height)], 'More is a square').toEqual([side, side])
-      if (onPalette(tool)) await expect(more, 'it is an icon with no label').toHaveText('')
-      else await expect(more.locator('.tl-btn-label--collapse'), 'its label is gone below 768px').toBeHidden()
+      await expect(more.locator('.tl-btn-label--collapse'), 'its label is gone below 768px').toBeHidden()
+      if (tool.id === 'gradient' || tool.id === 'palette') await expect(more, 'an icon only').toHaveText('')
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page scrolls sideways').toBeLessThanOrEqual(0)
       await ctx.close()
     })
@@ -279,22 +276,21 @@ for (const sq of SQUARE) {
 }
 
 for (const width of [768, 1440]) {
-  test(`More keeps its label and is wider than it is tall at ${width}`, async ({ browser }) => {
+  test(`Tint: More is a square named More at ${width}`, async ({ browser }) => {
     const ctx = await browser.newContext(MOUSE(width))
     const page = await ctx.newPage()
     watch(page, `someone on a ${width}px desktop`)
     await go(page, '/create/tint')
-    const more = page.locator('.tl-more-btn').first()
-    await expect(more.locator('.tl-btn-label--collapse')).toBeVisible()
-    const b = await more.boundingBox()
-    expect(b.width, 'a labelled button, not a square').toBeGreaterThan(b.height + 8)
+    const b = await moreButton(page, '/create/tint').boundingBox()
+    expect(Math.round(b.width), 'a square icon button').toBe(Math.round(b.height))
+    expect(b.width).toBeGreaterThanOrEqual(34)
     await ctx.close()
   })
 }
 
 // The dock tools: the primary lives in the dock, More stays on the row. (Type Scale
 // has a dock too, but its More has no feedback row; spec 220 covers its dock.)
-const DOCK_TOOLS = TOOLS.filter((t) => ['palette', 'gradient', 'tint'].includes(t.id))
+const DOCK_TOOLS = TOOLS.filter((t) => ['palette', 'gradient'].includes(t.id))
 const NO_DOCK_TOOLS = TOOLS.filter((t) => ['converter'].includes(t.id))
 
 for (const tool of DOCK_TOOLS) {
@@ -302,38 +298,61 @@ for (const tool of DOCK_TOOLS) {
     const view = VIEWS[0]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a phone`)
     await go(page, tool.route)
-    const dock = dockOf(page, tool)
+    // Gradient and Palette have their own bottom row and top row; the others use the shared dock and toolbar.
+    const own = tool.id === 'gradient'
+    const palette = tool.id === 'palette'
+    const dockSelector = own ? '.grd-modes' : palette ? '.pal-foot' : '[data-tl-dock]'
+    const dock = page.locator(dockSelector)
     await expect(dock, 'the primary has moved to the dock').toBeVisible()
-    await expect(page.locator(onPalette(tool) ? '.pal-bar .plb-save' : '[data-tool-toolbar] .tl-primary'), 'and is not also on the toolbar').toHaveCount(0)
-    await expect(moreButton(page, tool), 'More is on the toolbar all the same').toBeVisible()
+    await expect(own ? page.locator('.grd-pbar').getByRole('button', { name: /^Copy/ }) : page.locator(palette ? '.pal-bar .plb-save' : '[data-tool-toolbar] .tl-primary'), 'and is not also on the toolbar').toHaveCount(0)
+    await expect(moreButton(page, tool.route), 'More is on the toolbar all the same').toBeVisible()
 
-    await sendFeedbackFromMore(page, view, tool)
-    const underDialog = () => dock.evaluate((bar) => {
-      const button = bar.querySelector('button')
+    await sendFeedbackFromMore(page, view, tool.route)
+    const underDialog = () => page.evaluate(([dockSel, buttonSel]) => {
+      const button = document.querySelector(buttonSel)
       if (!button) return 'no dock button'
       const r = button.getBoundingClientRect()
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-      return hit && !bar.contains(hit) ? 'covered' : 'reachable'
-    })
+      return hit && !hit.closest(dockSel) ? 'covered' : 'reachable'
+    }, [dockSelector, own ? '.grd-modes .grd-dock-copy' : `${dockSelector} button`])
     expect(await underDialog(), 'a tap on the dock button under the open dialog').toBe('covered')
 
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
-    await expect(moreButton(page, tool)).toBeFocused()
+    await expect(moreButton(page, tool.route)).toBeFocused()
     await expect(dock).toBeVisible()
     expect(await underDialog(), 'the dock button works again once the dialog is closed').toBe('reachable')
     await ctx.close()
   })
 }
 
+// Tint keeps Copy or save in its own bottom bar on a phone.
+test('tint: the feedback dialog covers the bottom bar, and closing it gives the bar back', async ({ browser }) => {
+  const view = VIEWS[0]
+  const { ctx, page } = await newPage(browser, view, 'someone on the tint tool on a phone')
+  await go(page, '/create/tint')
+  const copy = page.getByRole('button', { name: 'Copy or save' })
+  await expect(copy).toBeVisible()
+  const underDialog = () => copy.evaluate((button) => {
+    const r = button.getBoundingClientRect()
+    return button.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) ? 'reachable' : 'covered'
+  })
+  await sendFeedbackFromMore(page, view, '/create/tint')
+  expect(await underDialog(), 'a tap on Copy or save under the open dialog').toBe('covered')
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await expect(moreButton(page, '/create/tint')).toBeFocused()
+  expect(await underDialog()).toBe('reachable')
+  await ctx.close()
+})
+
 for (const tool of NO_DOCK_TOOLS) {
   test(`${tool.id}: no [data-tl-dock] on a phone, More still ends in Send feedback`, async ({ browser }) => {
     const view = VIEWS[0]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a phone`)
     await go(page, tool.route)
-    await expect(dockOf(page, tool)).toHaveCount(0)
     await expect(page.locator('[data-tl-dock]')).toHaveCount(0)
-    await sendFeedbackFromMore(page, view, tool)
+    await sendFeedbackFromMore(page, view, tool.route)
     await expect(dialog(page).locator('.fb-cap-row').filter({ hasText: 'Page you were on' })).toContainText(tool.route)
     await ctx.close()
   })
@@ -344,9 +363,8 @@ for (const tool of TOOLS) {
     const view = VIEWS[1]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a desktop`)
     await go(page, tool.route)
-    await expect(dockOf(page, tool)).toHaveCount(0)
-    await expect(page.locator('[data-tl-dock]')).toHaveCount(0)
-    await sendFeedbackFromMore(page, view, tool)
+    await expect(page.locator('[data-tl-dock], .grd-modes, .pal-foot')).toHaveCount(0)
+    await sendFeedbackFromMore(page, view, tool.route)
     await ctx.close()
   })
 }
@@ -412,7 +430,7 @@ for (const c of TIP_CASES) {
     await go(page, '/create/tint')
     // POSITIVE CONTROL: the context has the pointer it claims.
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), 'pointer: coarse').toBe(c.phone)
-    await sendFeedbackFromMore(page, c, { id: 'tint' })
+    await sendFeedbackFromMore(page, c, '/create/tint')
     await expect(dialog(page).locator('.fb-cap-row').first(), 'the context list itself is there').toBeVisible()
     if (c.tip) await expect(dialog(page).locator('.fb-cap-tip')).toBeVisible()
     else await expect(dialog(page).locator('.fb-cap-tip')).toHaveCount(0)
@@ -488,7 +506,7 @@ for (const view of VIEWS) {
     expect(pageNames).toEqual(['Bug report', 'Feature request', 'General', 'Help request'])
 
     await go(page, '/create/palette')
-    await sendFeedbackFromMore(page, view, TOOLS[0])
+    await sendFeedbackFromMore(page, view, '/create/palette')
     const cells = dialog(page).locator('.fb-type > span')
     expect((await cells.allTextContents()).map((s) => s.trim()).sort()).toEqual(pageNames)
     const lines = await cells.evaluateAll((els) => els.map((el) => {

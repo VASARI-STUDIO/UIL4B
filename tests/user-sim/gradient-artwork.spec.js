@@ -1,31 +1,50 @@
 import { test, expect } from './base.js'
-import { go, signIn, openGradientControls, closeGradientControls } from './helpers.js'
+import { go, signIn, closeGradientControls } from './helpers.js'
+import { openGeometry } from './gradient-controls.js'
+import { newProjectField, savePanel } from './save-panel.js'
 
 const route = '/create/gradient?gs=FFDEA3-0_DD749B-40_7249A0-73_242A54-100&gt=linear&ga=128&src=link'
+// A mesh point is its handle on the picture; its numbers are fields in the panel (the Shape sheet on a phone).
+const handle = (page, n) => page.getByRole('slider', { name: new RegExp('^Point ' + n + ', #') })
+const field = (page, caption, n = 1) => page.getByRole('textbox', { name: `${caption}, point ${n}`, exact: true })
+
+// On a phone the code is behind More.
+async function showCss(page) {
+  const code = page.getByLabel('CSS code')
+  if (await code.isVisible()) return code
+  await page.locator('.grd-pbar').getByRole('button', { name: 'More', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'See the code' }).click()
+  await expect(code).toBeVisible()
+  return code
+}
 
 test('Mesh geometry survives edits, undo, reload and a shared link', async ({ page, browser }, info) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
   await go(page, route)
   await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Mesh' }).click()
-  const editor = page.locator('.grd-art-editor')
-  const slider = editor.getByRole('slider', { name: /horizontal$/ })
-  const original = await slider.inputValue()
-  const map = editor.locator('.grd-art-map')
-  const box = await map.boundingBox()
-  await map.click({ position: { x: box.width * .58, y: box.height * .69 } })
-  await expect(slider).toHaveValue('58')
+  const across = field(page, 'Across')
+  const spread = field(page, 'Spread')
+  const original = await across.inputValue()
+  // Drag the first point across the picture.
+  const stage = await page.locator('.grd-stage').boundingBox()
+  await handle(page, 1).hover()
+  await page.mouse.down()
+  await page.mouse.move(stage.x + stage.width * .58, stage.y + stage.height * .69, { steps: 8 })
+  await page.mouse.up()
+  await expect(across).toHaveValue('58%')
   await page.keyboard.press('Control+z')
-  await expect(slider).toHaveValue(original)
+  await expect(across).toHaveValue(original)
   await page.keyboard.press('Control+y')
-  await expect(slider).toHaveValue('58')
-  await editor.getByRole('slider', { name: /spread$/ }).press('ArrowLeft')
-  await expect(editor.getByRole('slider', { name: /spread$/ })).toHaveValue('99')
+  await expect(across).toHaveValue('58%')
+  await page.getByRole('slider', { name: 'Spread, point 1' }).press('ArrowLeft')
+  await expect(spread).toHaveValue('99%')
   await expect(page.getByRole('tab', { name: 'CSS' })).toHaveAttribute('aria-selected', 'true')
   await page.reload()
-  await expect(editor.getByRole('slider', { name: /spread$/ })).toHaveValue('99')
-  await expect(slider).toHaveValue('58')
+  await expect(spread).toHaveValue('99%')
+  await expect(across).toHaveValue('58%')
   await page.getByRole('button', { name: 'Save or share' }).click()
-  await page.getByRole('button', { name: 'Copy link to this gradient' }).click()
+  await savePanel(page).getByRole('button', { name: 'Copy link', exact: true }).click()
+  await expect(savePanel(page).getByRole('button', { name: 'Link copied' })).toBeVisible()
   const link = await page.evaluate(() => navigator.clipboard.readText())
   expect(new URL(link).searchParams.get('gt')).toBe('mesh')
   expect(JSON.parse(new URL(link).searchParams.get('sp'))[0].size).toBe(99)
@@ -33,11 +52,11 @@ test('Mesh geometry survives edits, undo, reload and a shared link', async ({ pa
   try {
     const phone = await fresh.newPage()
     await phone.goto(link)
-    await expect(phone.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Mesh' })).toHaveAttribute('aria-pressed', 'true')
-    // The mesh editor is in the Controls sheet on a phone (a no-op from 768 up).
-    await openGradientControls(phone)
-    await expect(phone.getByRole('slider', { name: /horizontal$/ })).toHaveValue('58')
-    await expect(phone.getByRole('slider', { name: /spread$/ })).toHaveValue('99')
+    await expect(phone.getByRole('button', { name: 'Shape, Mesh', exact: true })).toBeVisible()
+    // The point's numbers are in the Shape sheet on a phone.
+    await openGeometry(phone)
+    await expect(field(phone, 'Across')).toHaveValue('58%')
+    await expect(field(phone, 'Spread')).toHaveValue('99%')
     expect(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await phone.screenshot({ path: info.outputPath('mesh-phone.png') })
   } finally { await fresh.close() }
@@ -47,16 +66,13 @@ test('Mesh geometry survives edits, undo, reload and a shared link', async ({ pa
 test('saving a named project keeps its authored mesh geometry', async ({ page }) => {
   await signIn(page, { plan: 'free' })
   await go(page, route + '&st=mesh')
-  const point = page.getByRole('button', { name: /^Select mesh point 2/ })
-  await point.focus()
-  await point.press('Enter')
-  await page.getByRole('slider', { name: 'Point 2 spread' }).press('ArrowRight')
-  await expect(page.getByRole('slider', { name: 'Point 2 spread' })).toHaveValue('101')
+  await handle(page, 2).focus()
+  await page.getByRole('slider', { name: 'Spread, point 2' }).press('ArrowRight')
+  await expect(field(page, 'Spread', 2)).toHaveValue('101%')
   await page.getByRole('button', { name: 'Save or share' }).click()
-  const menu = page.getByRole('dialog', { name: 'Save, share and export this gradient' })
-  await menu.getByLabel('Project name').fill('Night field')
-  await menu.getByRole('button', { name: 'Save', exact: true }).click()
-  await expect(menu).toHaveCount(0)
+  await (await newProjectField(page)).fill('Night field')
+  await savePanel(page).getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(savePanel(page).getByRole('button', { name: 'Saved to Night field', exact: true })).toBeVisible()
   const artwork = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('vs-projects'))).flat()[0].design.gradient.artwork)
   expect(await page.getByRole('group', { name: 'Gradient type' }).getByRole('button', { name: 'Mesh' }).getAttribute('aria-pressed')).toBe('true')
   expect(artwork.mesh[1]).toEqual({ x: 88, y: 96, size: 101 })
@@ -64,13 +80,17 @@ test('saving a named project keeps its authored mesh geometry', async ({ page })
 
 test('a designer adds and recolours a mesh point from its inspector', async ({ page }) => {
   await go(page, route + '&st=mesh')
-  const editor = page.getByRole('group', { name: 'Mesh points' })
-  await editor.getByRole('button', { name: 'Add point' }).click()
-  await expect(editor.getByRole('button', { name: /^Select mesh point/ })).toHaveCount(5)
-  await editor.getByRole('button', { name: /Change point .* colour/ }).click()
-  const dialog = page.getByRole('dialog', { name: /Change point .* colour/ })
-  await dialog.getByRole('textbox', { name: 'Colour value' }).fill('#208381')
-  await dialog.getByRole('textbox', { name: 'Colour value' }).press('Enter')
+  const panel = page.getByRole('complementary', { name: 'Gradient controls' })
+  const rows = panel.locator('.grd-st')
+  await expect(rows).toHaveCount(4)
+  await panel.getByRole('button', { name: 'Add a stop' }).click()
+  await expect(rows).toHaveCount(5)
+  await expect(page.getByRole('slider', { name: /^Point \d, #/ })).toHaveCount(5)
+  await panel.getByRole('button', { name: 'Pick stop 2 colour' }).click()
+  const value = panel.getByRole('textbox', { name: 'Colour value' })
+  await value.fill('#208381')
+  await value.press('Enter')
+  await panel.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByLabel('CSS code')).toContainText('#208381')
 })
 
@@ -83,16 +103,21 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('dialog', { name: 'Gradient preview' })).toHaveCount(0)
     const trigger = page.getByRole('button', { name: 'Fill style: Plain' })
     await trigger.click()
-    const picker = page.getByRole('dialog', { name: 'Fill style' })
+    const picker = page.getByRole('group', { name: 'Fill style', exact: true })
+    await expect(picker.getByRole('button', { name: 'Fresnel lens' })).toBeVisible()
     await expect(picker.getByRole('button', { name: /^(Mesh|Orb)$/ })).toHaveCount(0)
-    await picker.getByRole('button', { name: 'Done' }).click()
+    if (width < 768) await closeGradientControls(page)
+    else await picker.getByRole('button', { name: 'Done' }).click()
+    await expect(picker).toHaveCount(0)
     await expect(page.getByRole('dialog', { name: 'Gradient preview' }), 'a mesh gradient does not open the Preview on its own').toHaveCount(0)
     for (const [name, surface] of [['Hero', '.gp-hero'], ['Social card', '.gp-social'], ['App icon', '.gp-ic'], ['Spec card', '.gp-bar']]) {
-      // The mesh points are in the Controls sheet on a phone; Preview is behind it, so the sheet closes before the Preview press.
-      await openGradientControls(page)
-      const position = page.getByRole('slider', { name: 'Point 1 horizontal' })
-      await position.press('ArrowRight')
-      const x = await position.inputValue()
+      // The point's numbers are in the Shape sheet on a phone; Preview is behind it, so the sheet closes before the Preview press.
+      await openGeometry(page)
+      const position = field(page, 'Across')
+      const before = await position.inputValue()
+      await position.press('ArrowUp')
+      await expect(position).not.toHaveValue(before)
+      const x = parseInt(await position.inputValue(), 10)
       const paint = await page.locator('.grd-stage > .grd-canvas').evaluate(el => getComputedStyle(el).backgroundImage)
       await closeGradientControls(page)
       await page.getByRole('button', { name: 'Preview', exact: true }).click()
@@ -109,8 +134,8 @@ for (const width of [390, 1440]) {
       await expect(dialog.locator(surface).first()).toHaveCSS('background-image', paint)
       await dialog.getByRole('button', { name: 'Close preview' }).first().click()
       await expect(dialog).toHaveCount(0)
-      await openGradientControls(page)
-      await expect(page.getByLabel('CSS code')).toContainText('at ' + x + '% 14%')
+      await expect(await showCss(page)).toContainText('at ' + x + '% 14%')
+      await closeGradientControls(page)
     }
   })
 }
@@ -119,7 +144,7 @@ test('the workbench keeps random settings and finish strength within keyboard re
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, route)
   const random = page.getByRole('button', { name: 'Random settings', exact: true })
-  const tray = page.getByRole('region', { name: 'Random settings' })
+  const tray = page.getByRole('group', { name: 'Random settings', exact: true })
   await expect(tray).toHaveCount(0)
   await random.click()
   await expect(tray).toBeVisible()
@@ -127,7 +152,7 @@ test('the workbench keeps random settings and finish strength within keyboard re
   await expect(random).toBeFocused()
   await page.getByRole('button', { name: 'Fill style: Plain' }).click()
   await page.getByRole('button', { name: 'Fresnel lens' }).click()
-  const strength = page.getByRole('slider', { name: 'Finish strength' })
+  const strength = page.getByRole('slider', { name: 'Fill style strength' })
   await strength.press('Home')
   await strength.press('ArrowRight')
   await expect(strength).toHaveValue('1')

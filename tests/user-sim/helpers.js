@@ -660,7 +660,7 @@ export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'p
  *  out, 1 as they are let go with the tools listed. Where the window is too short to hold them, a point
  *  past the half puts the heading under the top bar, which runs the names in there. */
 export const bookmarksAt = (page, point) => page.evaluate((p) => {
-  const box = document.querySelector(':is(.bm-pin, .phb-pin)')
+  const box = document.querySelector(':is(.bm-pin, .phb-pin, .mv-pin)')
   const track = box.parentElement
   const room = track.offsetHeight - box.offsetHeight
   const by = room > 1
@@ -668,6 +668,13 @@ export const bookmarksAt = (page, point) => page.evaluate((p) => {
     : document.querySelector('#bm-h').getBoundingClientRect().bottom - (p > 0.5 ? 60 : 141)
   window.scrollBy({ top: by, behavior: 'instant' })
 }, point)
+
+/** Bring the homepage's tools up, as a visitor who has scrolled to them. */
+export async function toTry(page) {
+  await homeSectionsLoaded(page)
+  await page.locator('#try').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await expect(page.locator('#ht-n-0')).toBeInViewport()
+}
 
 export async function homeSectionsLoaded(page) {
   await expect.poll(async () => {
@@ -678,7 +685,7 @@ export async function homeSectionsLoaded(page) {
     return page.locator('[data-deferred-hold]').count()
   }, { message: 'the below-fold sections never mounted', timeout: 20000, intervals: [500] }).toBe(0)
   for (const id of HOME_LAZY_SECTIONS) {
-    await expect(page.locator(`#${id} h2`), `the ${id} section never loaded`).toBeAttached({ timeout: 20000 })
+    await expect(page.locator(`#${id} h2, #${id}-h`).first(), `the ${id} section never loaded`).toBeAttached({ timeout: 20000 })
   }
 }
 
@@ -1628,12 +1635,43 @@ export async function chooseIconFacet(page, facet, option) {
  * bottom sheet, opened from a pill under the preview. At desktop widths the pill
  * is not rendered and the panel is already on the page, so this does nothing.
  */
+// Tint: the scale is the page. Each step is a .tn-c carrying its colour as --c, and
+// the person's own step holds the hex field, the step chooser and the pencil.
+export const tintCells = (page) => page.locator('.tn-scale .tn-c')
+export const tintYours = (page) => page.locator('.tn-scale .tn-yours')
+export const tintHexField = (page) => page.getByRole('textbox', { name: /^Your colour, step \d+$/ })
+export const tintStepButton = (page) => page.getByRole('button', { name: /^Your colour is step \d+\. Change step/ })
+/** A radio in Steps, Curve or Spacing. */
+export const tintOption = (page, group, option) => page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name: option, exact: true })
+
+/** The main scale on screen, light to dark, as upper-case hexes. */
+export async function tintRamp(page) {
+  await tintCells(page).first().waitFor()
+  return tintCells(page).evaluateAll((els) => els.map((el) => el.style.getPropertyValue('--c').trim().toUpperCase()))
+}
+
+// Below 768 px the sliders, Steps, Curve and Spacing sit in the Adjust sheet. No-op
+// at 768 and wider; idempotent (does not press a sheet that is already open).
 export async function openTintControls(page) {
-  await page.locator('.tt').first().waitFor()
-  const pill = page.locator('.tt-sheet-pill')
-  if (!(await pill.isVisible())) return
-  if ((await pill.getAttribute('aria-expanded')) !== 'true') await pill.click()
-  await page.locator('.tt-sheet').waitFor()
+  await page.locator('.tn-scale').waitFor()
+  const adjust = page.locator('#tn-adjust')
+  if (await adjust.isVisible()) await adjust.click()
+  await page.getByRole('slider', { name: 'Lightness' }).waitFor()
+}
+
+export async function closeTintControls(page) {
+  const close = page.locator('.tn .tf-panel .tf-done')
+  if (!(await close.isVisible())) return
+  await close.click()
+  await close.waitFor({ state: 'hidden' })
+  // The sheet hands focus back to Adjust a moment after it shuts; wait, or it lands on whatever is used next.
+  await expect(page.locator('#tn-adjust')).toBeFocused()
+}
+
+/** A row of today's Copy or save menu. */
+export async function tintExport(page, item) {
+  await page.getByRole('button', { name: 'Copy or save' }).click()
+  await page.getByRole('menuitem', { name: item, exact: true }).click()
 }
 
 // Gradient (GRD-17): below 768 px the controls panel and code well sit in a bottom sheet opened by
@@ -1665,15 +1703,4 @@ export async function outsideGradientControls(page, fn) {
   const out = await fn()
   if (wasOpen) await openGradientControls(page)
   return out
-}
-
-/**
- * Scrolls Home until its own search has gone under the header. The sections below load on the
- * first scroll, so one jump can stop short of it.
- */
-export async function pastPageSearch(page) {
-  await expect.poll(() => page.locator('.hcmd').evaluate((el) => {
-    if (el.getBoundingClientRect().bottom > 0) window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY + 1)
-    return el.getBoundingClientRect().bottom <= 0
-  })).toBe(true)
 }

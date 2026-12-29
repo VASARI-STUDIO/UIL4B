@@ -2,10 +2,9 @@
 //
 // MUTATIONS (each turns the test named red):
 //   usePopover: `roomBelow` back to `vh - anchor.bottom`      -> "the contrast picker stays above the tab bar at 390"
-//   usePopover: the `--pop-max-h` write removed (both paths)   -> "the gradient stop picker stays inside the viewport at 1440x900"
-//                                                                 and "the contrast picker stays above the tab bar at 390"
+//   usePopover: the `--pop-max-h` write removed (both paths)   -> "the contrast picker stays above the tab bar at 390"
 //   global.css: `.pnav-sheet .pnav-reco-link{min-height:44px}` removed -> "every link in the sheet is at least 44px tall ..."
-//   save-share-menu.css: the `.plb-savemenu .plb-menu-item` min-height removed -> "Save or share rows meet the row floor"
+//   SaveShare.css: the `.sav-mi` min-height removed           -> "Save or share rows meet the row floor"
 //   type.css: `.svt-summary` back to `font-size:11.5px`        -> "the Save to a project menu text is at least 12px"
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
@@ -24,12 +23,17 @@ test('the gradient stop picker stays inside the viewport at 1440x900', async ({ 
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/gradient')
   await page.getByRole('button', { name: 'Pick stop 1 colour', exact: true }).click()
-  const pop = page.getByRole('dialog', { name: 'Pick stop 1 colour' })
+  // The picker takes the side panel's place.
+  const pop = page.getByRole('complementary', { name: 'Gradient controls' }).getByRole('group', { name: / colour$/ })
   await expect(pop).toBeVisible()
   await page.waitForTimeout(400)
   const box = await pop.boundingBox()
   expect(box.y, 'the picker starts above the viewport').toBeGreaterThanOrEqual(0)
   expect(box.y + box.height, `the picker ends at ${box.y + box.height}px on a 900px screen`).toBeLessThanOrEqual(900)
+  // Its last swatch can be brought on screen.
+  const last = pop.getByRole('button').last()
+  await last.scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport({ ratio: 1 })
 })
 
 // The links a phone person can reach in the sheet. You opens the account section (Learn, Plans, Help centre,
@@ -76,12 +80,11 @@ for (const [width, height, floor] of [[1440, 900, 36], [390, 844, 44]]) {
     for (const route of ['/create/palette', '/create/gradient']) {
       await go(page, route)
       await page.getByRole('button', { name: 'Save or share' }).first().click()
-      // Palette has the shared panel; Gradient keeps its own menu.
-      const shared = route === '/create/palette'
-      const menu = page.locator(shared ? '.sav' : '.plb-savemenu')
+      // Both have the shared panel.
+      const menu = page.locator('.sav')
       await expect(menu).toBeVisible()
       await page.waitForTimeout(400)
-      const heights = await menu.locator(shared ? '.sav-mi, .sav-show, .sav-go button' : '.plb-menu-item').evaluateAll((els) => els
+      const heights = await menu.locator('.sav-mi, .sav-show, .sav-go button').evaluateAll((els) => els
         .map((el) => ({ text: el.textContent.trim().slice(0, 30), h: el.getBoundingClientRect().height })))
       expect(heights.length, `no rows in Save or share on ${route}`).toBeGreaterThan(0)
       expect(heights.filter((x) => x.h < floor - 0.5), `rows under ${floor}px on ${route}`).toEqual([])

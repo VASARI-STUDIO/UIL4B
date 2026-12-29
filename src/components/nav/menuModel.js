@@ -1,7 +1,6 @@
 // What the header's three menus list, and in what order. Names and routes come from the tool tree.
 import { toolGroups } from '../../data/toolGroups.js'
-import { stillOf } from '../../utils/toolArt.js'
-import { DISCOVER_LIBRARIES, NAV_SECTIONS } from '../../data/toolTree.js'
+import { DISCOVER_LIBRARIES } from '../../data/toolTree.js'
 
 /** Family order is presentation; labels, routes and availability stay in the tree. */
 export function menuFamilies(section, { showSoon = true } = {}) {
@@ -31,36 +30,31 @@ export function menuFamilies(section, { showSoon = true } = {}) {
 }
 
 /**
- * The picture shelf. Tools: two rows of seven, Colour and Icons, then Typography, Media and AI.
- * Discover: one row. `soon` holds the unfinished tools, which have no picture and only show with `showSoon`.
+ * The panel's columns, each a list of groups. Tools: seven rows and seven, so the whole panel fits a small laptop.
+ * Learn: the guides in two columns, the second with the starting points under it.
  */
-export function menuShelf(section, { showSoon = true } = {}) {
+export function menuColumns(section, { showSoon = true } = {}) {
   const { families } = menuFamilies(section, { showSoon })
-  const pick = (label) => families.find((f) => f.label === label)
-  return {
-    families: ['Colour', 'Icons', 'Typography', 'Media', 'AI', 'Discover'].map(pick).filter(Boolean),
-    soon: pick('Soon')?.tools || [],
-  }
+  const pick = (...labels) => labels.map((label) => families.find((f) => f.label === label)).filter(Boolean)
+  if (section.id === 'create') return [pick('Colour', 'Icons'), pick('Typography', 'Media', 'AI', 'Soon')]
+  if (section.id === 'learn') return [pick('Guides'), pick('Start here', 'Soon')].filter((column) => column.length)
+  return [families]
 }
 
-/** One short name per tool under its picture, the same at every size and in the search window. The link keeps the full name. */
+/** One short name per tool, for the dashboard's tiles and the search window. */
 const SHORT_NAMES = { semantic: 'Semantic', contrast: 'Contrast', 'file-converter': 'Converter', ratio: 'Aspect', '3d-converter': '3D Model' }
 /** Tools whose work is done on a server, marked while the visitor has no connection. */
 export const ONLINE_ONLY = new Set(['alt-text'])
 export const shortToolName = (row) => SHORT_NAMES[row.id] || row.label
 
-let warmed = false
-/** Fetch the menus' still pictures once the page is idle, or sooner if someone reaches for the bar,
-    so a panel opens whole, with or without a connection. */
-export function warmMenuArt() {
-  if (warmed || typeof window === 'undefined' || navigator.connection?.saveData || navigator.onLine === false) return
-  warmed = true
-  const ids = NAV_SECTIONS.filter((s) => s.id !== 'learn').flatMap((s) => menuShelf(s, { showSoon: false }).families).flatMap((f) => f.tools.map(artOf))
-  new Set(ids).forEach((id) => { const image = new Image(); const { srcSet, src } = stillOf(id); image.srcset = srcSet; image.src = src })
-}
+/** The pictures beside the rows. A failed fetch leaves the stage plain: the rows never wait for it. */
+export const loadScenes = () => import('./MenuScene').catch(() => ({ default: () => null }))
 
-/** The Icon Library opens the same place from Tools and from Discover, so it keeps one picture. */
-export const artOf = (row) => (row.id === 'icon-library' ? 'icons' : row.id)
+/** Fetch them as soon as someone reaches for the bar, so a panel opens whole. */
+export function warmMenu() {
+  if (typeof window === 'undefined' || navigator.connection?.saveData || navigator.onLine === false) return
+  loadScenes()
+}
 
 /** The same words in the panel and in the phone sheet. */
 const ALL = { create: 'All tools', discover: 'All libraries', learn: 'All guides' }

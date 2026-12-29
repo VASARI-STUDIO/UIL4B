@@ -32,31 +32,29 @@ const openSave = (page) => page.getByRole('button', { name: /^Save/ }).filter({ 
 import { toProjectStep } from './save-panel.js'
 import { column } from './palette-helpers.js'
 
-// Palette has the shared two-step panel; Gradient keeps its own menu.
-const menu = (page) => page.locator('.sav, [role="dialog"][aria-label="Save, share and export this gradient"]')
+// Palette and Gradient share the two-step Save or share panel.
+const menu = (page) => page.locator('.sav')
+const gradient = (color) => ({ gradient: { type: 'Linear', angle: 90, stops: [{ color, position: 0 }, { color: '#101010', position: 100 }] } })
+const withGradient = (project, color) => ({ ...project, design: { ...project.design, ...gradient(color) } })
 
 const TOOLS = [
-  { tool: 'Palette', route: '/create/palette', part: 'palette', board: design(palette('#7A1FA2', '#FFC107', '#123456')), key: (d) => d.palette.colors[0].toLowerCase() },
-  { tool: 'Gradient', route: '/create/gradient', part: 'palette', board: design(palette('#7A1FA2', '#FFC107', '#123456')), key: (d) => d.palette.colors[0].toLowerCase() },
+  { tool: 'Palette', route: '/create/palette', part: 'palette', confirm: 'Replace palette', board: design(palette('#7A1FA2', '#FFC107', '#123456')), key: (d) => d.palette.colors[0].toLowerCase() },
+  { tool: 'Gradient', route: '/create/gradient', part: 'palette and gradient', confirm: 'Replace and save', board: design(palette('#7A1FA2', '#FFC107', '#123456')), key: (d) => d.gradient.stops[0].color.toLowerCase() },
 ]
-for (const { tool, route, part, board, key } of TOOLS) {
+for (const { tool, route, part, confirm, board, key } of TOOLS) {
   for (const [width, height] of [[1440, 900], [390, 664]]) {
     test(`${tool} asks before it replaces another project, at ${width}`, async ({ page }) => {
       await page.setViewportSize({ width, height })
       watch(page, 'a designer picking a project under Overwrite existing')
-      await start(page, board)
+      // Harbour already holds a gradient, which is what makes Gradient ask.
+      await start(page, board, [withGradient(HARBOUR, '#0F5C5B'), withGradient(PIER, '#2F5D3A')])
       await go(page, route)
       await openSave(page)
-      // Palette asks in the project's own row; Gradient asks in a pop-up.
-      const shared = tool === 'Palette'
-      if (shared) await toProjectStep(page)
-      const pick = () => (shared
-        ? menu(page).locator('.sav-pj').filter({ hasText: 'Harbour' }).click()
-        : menu(page).getByRole('button', { name: 'Harbour', exact: true }).click())
+      await toProjectStep(page)
+      const pick = () => menu(page).locator('.sav-pj').filter({ hasText: 'Harbour' }).click()
       await pick()
-      const ask = shared ? menu(page).getByRole('group', { name: 'Replace in Harbour' }) : askFor(page, 'Harbour')
-      if (shared) await expect(ask).toContainText(`Replace the ${part} in Harbour?`)
-      else await expect(ask).toHaveAccessibleDescription(new RegExp(`will replace the saved .*${part}`))
+      const ask = menu(page).getByRole('group', { name: 'Replace in Harbour' })
+      await expect(ask).toContainText(`Replace the ${part} in Harbour?`)
       expect(key(await saved(page, 'p1'))).toBe('#0f5c5b')
       await ask.getByRole('button', { name: 'Cancel' }).click()
       await expect(ask).toHaveCount(0)
@@ -64,13 +62,11 @@ for (const { tool, route, part, board, key } of TOOLS) {
       expect(key(await saved(page, 'p1'))).toBe('#0f5c5b')
 
       await pick()
-      await ask.getByRole('button', { name: shared ? 'Replace palette' : 'Replace and save' }).click()
+      await ask.getByRole('button', { name: confirm }).click()
       await expect(shown(page, 'Saved over “Harbour”')).toBeVisible()
-      // The shared panel stays open on its first step; the old menu closes.
-      if (shared) {
-        await expect(menu(page)).toHaveAttribute('aria-label', 'Save or share')
-        await expect(ask).toHaveCount(0)
-      } else await expect(menu(page)).toHaveCount(0)
+      // The panel stays open on its first step.
+      await expect(menu(page)).toHaveAttribute('aria-label', 'Save or share')
+      await expect(ask).toHaveCount(0)
       expect(key(await saved(page, 'p1'))).not.toBe('#0f5c5b')
       expect((await saved(page, 'p1')).states.success, 'a part the board has none of stays').toBe(2)
       await shown(page, 'Saved over').getByRole('button', { name: 'Undo' }).click()
@@ -79,6 +75,43 @@ for (const { tool, route, part, board, key } of TOOLS) {
     })
   }
 }
+
+// A project saved from another tool holds the default gradient, whose two stops have no colour yet.
+test('Gradient lists a project that never had a gradient', async ({ page }) => {
+  watch(page, 'a designer saving a gradient when one of their projects is only a palette')
+  await start(page, null, [PIER])
+  await go(page, '/create/gradient')
+  await openSave(page)
+  await toProjectStep(page)
+  await expect(menu(page).locator('.sav-pj').filter({ hasText: 'Pier' })).toBeVisible()
+})
+
+test('Gradient saves over the open project without a question, and Undo puts it back', async ({ page }) => {
+  watch(page, 'a designer changing the gradient of a project they opened')
+  await start(page, null, [HARBOUR, withGradient(PIER, '#2F5D3A')])
+  await go(page, '/projects/p2')
+  // A project page has no "Open in Gradient", so it is opened in Palette and carried across.
+  await page.getByRole('link', { name: 'Open in Palette Builder' }).first().click()
+  await expect(page).toHaveURL(/create\/palette/)
+  await page.evaluate(() => {
+    window.history.pushState({}, '', '/create/gradient')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
+  await expect(page).toHaveURL(/create\/gradient/)
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}').source?.projectId)).toBe('p2')
+  await page.getByRole('button', { name: 'Random', exact: true }).click()
+  await openSave(page)
+  const first = menu(page).getByRole('button', { name: 'Save to Pier' })
+  await expect(first).toBeFocused()
+  await first.click()
+  await expect(shown(page, 'Updated: Pier')).toBeVisible()
+  await expect(askFor(page, 'Pier')).toHaveCount(0)
+  expect((await saved(page, 'p2')).gradient.stops[0].color.toUpperCase()).not.toBe('#2F5D3A')
+  expect(await all(page)).toHaveLength(2)
+  await shown(page, 'Updated: Pier').getByRole('button', { name: 'Undo' }).click()
+  await expect(shown(page, '“Pier” is back as it was')).toBeVisible()
+  expect((await saved(page, 'p2')).gradient.stops[0].color.toUpperCase()).toBe('#2F5D3A')
+})
 
 test('the open project comes first, saves without a question and makes no second copy', async ({ page }) => {
   watch(page, 'a designer editing a project they opened')

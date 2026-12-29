@@ -14,20 +14,29 @@ const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), 'utf8').rep
 
 test('each stop row\'s swatch is a colour-picker trigger for that stop', () => {
   const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /ariaLabel=\{`Pick stop \$\{i \+ 1\} colour`\}/)
-  assert.match(src, /triggerClassName="grd-stop-swatch"/)
-  assert.match(src, /onChange=\{\(hex\) => updateStops\(targetsFor\(i\), \{ color: hex\.toUpperCase\(\) \}\)\}/)
+  const panel = read('src/components/tool/GradientPanel.jsx')
+  assert.match(panel, /className="grd-sw"[^>]*aria-label=\{`Pick stop \$\{i \+ 1\} colour`\} onClick=\{\(\) => onPick\(i\)\}/)
+  assert.match(src, /onPick: \(i\) => openPick\(i, `pick-\$\{i\}`\),/)
+  // Phones and computers share one picker. It opens for everyone; a gallery gradient asks for Pro at the
+  // first colour change, because updateStops guards before it changes anything.
+  assert.equal([...src.matchAll(/<GradientPickPanel \{\.\.\.pickProps\} \/>/g)].length, 2)
+  const open = src.match(/const openPick = \(i, key\) => \{([\s\S]*?)\n {2}\}\n/)
+  assert.ok(open, 'found openPick')
+  assert.doesNotMatch(open[1], /guardEdit/)
+  assert.match(src, /onChange: \(hex\) => updateStops\(targetsFor\(activeStop\), \{ color: hex \}\)/)
+  assert.match(src, /const updateStops = useCallback\(\(idxs, patch, key\) => \{\n\s+if \(!guardEdit\(\)\) return/)
 })
 
 test('the stop row keeps a separate control to select the stop', () => {
-  const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /className="grd-stop-select"[\s\S]*?aria-label=\{`Select stop \$\{i \+ 1\}, /)
+  const src = read('src/components/tool/GradientPanel.jsx')
+  assert.match(src, /className="grd-stop-select"[^>]*?aria-label=\{`Select stop \$\{i \+ 1\}, /)
 })
 
 test('right-click on a stop row and on a rail handle opens the tints menu', () => {
   const src = read('src/pages/GradientGenerator.jsx')
   assert.match(src, /openTintMenu\(e, i, e\.currentTarget\.querySelector\('\.grd-stop-select'\)\)/)
-  assert.match(src, /onContextMenu=\{\(e\) => openTintMenu\(e, s\.i\)\}/)
+  assert.match(src, /onTints=\{openTintMenu\}/)
+  assert.match(read('src/components/tool/GradientRail.jsx'), /onContextMenu=\{\(e\) => onTints\(e, i\)\}/)
 })
 
 test('a right-button press on a handle is not the start of a drag', () => {
@@ -36,11 +45,11 @@ test('a right-button press on a handle is not the start of a drag', () => {
 })
 
 test('the tints menu locks for a free account and gates on press', () => {
-  const menu = read('src/components/tool/StopTintMenu.jsx')
-  // A free account sees every tint as a locked Pro row; pressing one gates, never applies.
-  assert.match(menu, /pro: !isPro,/)
-  assert.match(menu, /value: isPro \? t\.hex\.toUpperCase\(\) : LOCKED_HEX,/)
-  assert.match(menu, /onSelect: \(\) => \{ if \(isPro\) onApply\(t\.hex\.toUpperCase\(\), t\.label\); else onGate\(\) \}/)
+  const strip = read('src/components/tool/GradientTints.jsx')
+  // A free account sees the strip; no label carries a tint's code, and a press gates, never applies.
+  assert.match(strip, /isPro \? `Apply tint \$\{t\.label\}, \$\{t\.hex\.toUpperCase\(\)\}` : `Tint \$\{t\.label\} \(Pro\)`/)
+  assert.doesNotMatch(strip, /title=\{[^}]*t\.hex/)
+  assert.match(strip, /onClick=\{\(\) => \{ if \(isPro\) onApply\(t\.hex\.toUpperCase\(\), t\.label, tints\[5\]\.hex\); else onGate\(\) \}\}/)
   const page = read('src/pages/GradientGenerator.jsx')
   assert.match(page, /gate: 'gradient-stop-tints'/)
   assert.match(page, /onGate=\{gateTints\}/)

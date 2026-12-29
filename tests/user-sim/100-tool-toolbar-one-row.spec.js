@@ -53,12 +53,7 @@ const TOOLS = [
     selects: ['Colour system', 'Colour vision check'],
     menuOnly: ['Open in Gradient', 'History', 'Reset palette'],
   },
-  // Back is an icon-only square on the row (named "Back to the previous gradient") and a
-  // text row named "Back" in the overflow.
-  { route: '/create/gradient', actions: ['Random', { row: 'Back to the previous gradient', menu: 'Back' }, { row: 'Redo', menu: 'Redo' }, 'Reset'], primary: /^Save or share/, title: 'Gradient', phoneDock: true },
-  // Under 768 the Preview button is its own toolbar item and stays on the row at every width (icon-only at 320),
-  // so the overflow holds only Send feedback. 641 checks the button is visible at 320.
-  { route: '/create/tint', actions: [], primary: /^Copy or save/, title: 'Tint', phoneDock: true },
+  // Tint is a one-screen tool frame with its own bar: 737 holds its one-row check.
   // Studio tools. The converter's and the Brand Starter's run actions live
   // with their inputs (the action bar, the brief), so their toolbars have no
   // primary; /seo's three tools are tabs under the toolbar, so its row is the
@@ -335,33 +330,76 @@ for (const tool of TOOLS) {
   })
 }
 
+// Gradient draws its own toolbar (one for a phone, one from 768), so it is held
+// here: one row, and every action on the row or in its More.
+test.describe('/create/gradient · the toolbar is one row at every width', () => {
+  for (const width of WIDTHS) {
+    test(`${width}px`, async ({ page }) => {
+      watch(page, `someone using Gradient at ${width}px`)
+      await page.setViewportSize({ width, height: 900 })
+      await go(page, '/create/gradient')
+      await expect(page.getByRole('heading', { level: 1, name: 'Gradient' })).toBeAttached()
+      const bar = page.getByRole('toolbar', { name: 'Gradient' })
+      await expect(bar).toBeVisible()
+      const row = await bar.evaluate((el) => {
+        const boxes = [...el.children].filter((k) => getComputedStyle(k).position !== 'absolute')
+          .map((k) => k.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1)
+        const mids = boxes.map((r) => r.top + r.height / 2)
+        return { children: boxes.length, spread: Math.max(...mids) - Math.min(...mids), right: Math.max(...boxes.map((r) => r.right)), vw: window.innerWidth, height: el.getBoundingClientRect().height }
+      })
+      expect(row.children, 'the toolbar rendered its controls').toBeGreaterThanOrEqual(3)
+      expect(row.spread, `${width}px: toolbar children sit on more than one line`).toBeLessThanOrEqual(2)
+      expect(row.right, `${width}px: the toolbar runs past the screen`).toBeLessThanOrEqual(row.vw)
+      expect(row.height, `${width}px: a second row`).toBeLessThan(72)
+
+      for (const name of ['Random', 'Undo', 'Preview', 'More']) {
+        await expect(bar.getByRole('button', { name, exact: true }), `${width}px: ${name}`).toBeVisible()
+      }
+      // Save and Copy CSS sit in the toolbar from 768, in the bottom row on a phone.
+      await expect(page.getByRole('button', { name: 'Save or share', exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Copy CSS', exact: true })).toBeVisible()
+
+      const more = bar.getByRole('button', { name: 'More', exact: true })
+      await more.click()
+      const menu = page.getByRole('menu', { name: 'More' })
+      await expect(menu).toBeVisible()
+      const kept = [/^Reset to the start/, /^Send feedback/, ...(width < 768 ? [/^Redo/, /^Presets/, /^Random settings/, /^Reverse/] : [])]
+      for (const name of kept) await expect(menu.getByRole('menuitem', { name }), `${width}px: ${name} is not in More`).toBeVisible()
+      if (width >= 768) {
+        for (const name of ['Redo', 'Presets']) await expect(bar.getByRole('button', { name, exact: true }), `${width}px: ${name}`).toBeVisible()
+      }
+      await page.keyboard.press('Escape')
+      await expect(menu).toBeHidden()
+      await expect(more).toBeFocused()
+    })
+  }
+})
+
 test('/create/gradient · an action run from the phone overflow still does its job', async ({ page }) => {
   watch(page, 'a designer resetting a gradient from the bottom sheet')
-  // With the primary in the dock the phone row keeps Random inline, so the
-  // action that lives in the sheet is Reset: shuffle first, so a reset has
-  // something to undo.
+  // The phone row keeps Random inline and Reset lives in More: shuffle first, so
+  // a reset has something to undo.
   await page.setViewportSize({ width: 360, height: 844 })
   await go(page, '/create/gradient')
-  // The code well lives in the Controls sheet, which makes the toolbar inert while open: open it to read, close it to press.
-  const code = page.locator('.grd-code-text code')
-  const readCode = async () => {
+  // The stops live in a sheet that makes the toolbar inert while open: open it to read, close it to press.
+  const readStops = async () => {
     await openGradientControls(page)
-    const text = await code.textContent()
+    const values = await page.locator('input.grd-hex').evaluateAll((els) => els.map((el) => el.value).join())
     await closeGradientControls(page)
-    return text
+    return values
   }
-  const initial = await readCode()
+  const initial = await readStops()
   await page.getByRole('button', { name: 'Random', exact: true }).click()
-  await expect.poll(readCode).not.toBe(initial)
+  await expect.poll(readStops).not.toBe(initial)
   await page.getByRole('button', { name: 'More', exact: true }).click()
-  const sheet = page.getByRole('dialog', { name: 'More' })
+  const sheet = page.getByRole('menu', { name: 'More' })
   await expect(sheet).toBeVisible()
-  // A bottom sheet on a phone: it meets the bottom of the screen.
-  const box = await sheet.boundingBox()
-  expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(843)
-  await sheet.getByRole('button', { name: 'Reset', exact: true }).click()
+  // A bottom sheet on a phone: it rests just above the tab bar, which stays usable.
+  const tabs = (await page.locator('.pnav-tabs').boundingBox()).y
+  await expect.poll(async () => { const box = await sheet.boundingBox(); return Math.abs(tabs - (box.y + box.height)) }).toBeLessThanOrEqual(8)
+  await sheet.getByRole('menuitem', { name: /^Reset to the start/ }).click()
   await expect(sheet).toBeHidden()
-  await expect.poll(readCode).toBe(initial)
+  await expect.poll(readStops).toBe(initial)
 })
 
 test('/create/palette · Reset run from the phone Extra tools sheet still resets', async ({ page }) => {

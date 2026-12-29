@@ -58,7 +58,12 @@ test('the seam counts as the opening frame, so Next from it goes to Icons', () =
 test('the chapters are the five the panel lists, in order, and Type scale is a step, not a chapter', () => {
   assert.deepEqual(CHAPTERS.map((c) => c.name), ['Palette', 'Icons', 'Type', 'Alt text', 'Export'])
   assert.deepEqual(EXTRA_STEPS.map((s) => s.name), ['Type scale'])
-  assert.equal(CHAPTERS[SETTLE].name, 'Export')
+})
+
+test('with reduced motion it rests on the opening palette, the frame that names five colours', () => {
+  // Mutation: name another beat in SETTLE.
+  const model = modelOf()
+  assert.equal(model.settleK, model.IDX.p0)
 })
 
 test('a size\'s cursor-speed factor scales travel time and nothing else', () => {
@@ -80,6 +85,14 @@ const EDGES = [
 
 test('each width maps to the size its range names', () => {
   for (const [width, size] of EDGES) assert.equal(loopSizeFor(width), size, `${width}px`)
+})
+
+test('a window under 1050 tall gets the wide loop however wide it is', () => {
+  // Mutation: drop the height from the large row in heroLoopSize.js.
+  assert.equal(loopSizeFor(1440, 900), 'wide')
+  assert.equal(loopSizeFor(1920, 1049), 'wide')
+  assert.equal(loopSizeFor(1920, 1080), 'large')
+  assert.equal(loopSizeFor(1024, 768), 'tablet')
 })
 
 test('every width from 0 to 3000 maps to a known size, and sizes only step up as the width grows', () => {

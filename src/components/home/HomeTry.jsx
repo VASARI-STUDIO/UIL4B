@@ -11,8 +11,9 @@ import FontTool from './try/FontTool'
 import ConverterTool from './try/ConverterTool'
 import HomeToolIndex from './HomeToolIndex'
 import '../../styles/pages/home-try.css'
+import '../../styles/pages/home-try-tools.css'
 
-// TRY THE TOOLS. Four tools, each in a fixed 600px frame, so nothing shifts as
+// TRY THE TRY_TOOLS. Four tools, each in a fixed 600px frame, so nothing shifts as
 // they load. From 1024px the names column is pinned and the tools scroll past on
 // the right; under 1024 the same markup is a sticky names row over four chapters.
 // The active tool follows the scroll: the tool whose frame is nearest the middle of
@@ -53,7 +54,7 @@ const PRO_PACKS = Object.values(ICON_PACK_TIERS).filter((p) => p.tier === 'paid'
 const FREE_SYSTEMS = FREE_COLOUR_SYSTEMS.length
 const PRO_SYSTEMS = COLOUR_SYSTEMS.length - FREE_SYSTEMS
 
-const TOOLS = [
+export const TRY_TOOLS = [
   {
     id: 'palette',
     name: 'Palette',
@@ -105,7 +106,7 @@ export default function HomeTry() {
 
   const track = useCallback(() => {
     const els = stages.current.filter(Boolean)
-    if (els.length !== TOOLS.length) return
+    if (els.length !== TRY_TOOLS.length) return
     if (dest.current) {
       const r = els[dest.current.i].getBoundingClientRect()
       const there = isWide() ? Math.abs(r.top + r.height / 2 - window.innerHeight / 2) < 3 : Math.abs(r.top - (NAMES_H + CHAPTER_GAP)) < 3
@@ -169,7 +170,7 @@ export default function HomeTry() {
       if (from === null) return
       if (dest.current || prefersReducedMotion()) return
       const els = stages.current.filter(Boolean)
-      if (els.length !== TOOLS.length) return
+      if (els.length !== TRY_TOOLS.length) return
       const wide = isWide()
       const { at, delta } = nearest(els, wide, window.scrollY)
       if (at === from || Math.abs(delta) < SETTLE_EPS || Math.abs(delta) > reach()) return
@@ -191,7 +192,7 @@ export default function HomeTry() {
       const y = window.scrollY
       if (startAt === null) {
         const els = stages.current.filter(Boolean)
-        if (els.length === TOOLS.length) {
+        if (els.length === TRY_TOOLS.length) {
           const { at, delta } = nearest(els, isWide(), lastY)
           startAt = Math.abs(delta) <= reach() ? at : -1
         }
@@ -276,7 +277,7 @@ export default function HomeTry() {
           <div className="ht-left">
             <nav className="ht-names" aria-label="Tools in this section" ref={nav} style={{ '--k': cur }}>
               <i className="ht-mark" aria-hidden="true" />
-              {TOOLS.map((t, i) => (
+              {TRY_TOOLS.map((t, i) => (
                 <div key={t.id} className="ht-it" data-on={cur === i ? 'true' : 'false'}>
                   <button
                     type="button"
@@ -296,15 +297,15 @@ export default function HomeTry() {
             {/* One fixed slot under the names: the open tool's description crossfades here, so no name moves.
                 The same text is the tool's own description (aria-describedby) in its stage, so it is read once. */}
             <div className="ht-slot" aria-hidden="true">
-              {TOOLS.map((t, i) => (
+              {TRY_TOOLS.map((t, i) => (
                 <div key={t.id} className="ht-info" data-on={cur === i ? 'true' : 'false'}><p className="ht-lead">{t.lead}</p><p className="ht-next">{t.next}</p></div>
               ))}
-              <span className="ht-count">{`${cur + 1} of ${TOOLS.length}`}</span>
+              <span className="ht-count">{`${cur + 1} of ${TRY_TOOLS.length}`}</span>
             </div>
           </div>
 
           <div className="ht-stages">
-            {TOOLS.map((t, i) => (
+            {TRY_TOOLS.map((t, i) => (
               <Fragment key={t.id}>
                 {/* The hairline between tools sits beside the stage, not in it, so the stage's dimming never reaches it. */}
                 {i > 0 && <i className="ht-rule" aria-hidden="true" style={{ gridRow: i + 1 }} />}
@@ -330,7 +331,7 @@ export default function HomeTry() {
             ))}
           </div>
         </div>
-        <HomeToolIndex exclude={TOOLS.map((t) => t.id)} />
+        <HomeToolIndex exclude={TRY_TOOLS.map((t) => t.id)} />
       </div>
     </div>
   )

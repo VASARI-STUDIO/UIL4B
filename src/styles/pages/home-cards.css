@@ -1,0 +1,92 @@
+/* The three stacked cards from 768px up: the picture is the card and the words stand on it. Each card sets its
+   own ground and ink, and the controls in home-exports.css take theirs from those, in both themes. */
+.hx .hx-card { --ground: #000; --on: 255, 255, 255; border: 1px solid rgba(var(--on), .16); background: var(--ground); transition: background-color 360ms var(--hx-ease); }
+.hx .hx-card[data-piece="palette"] { --ground: #0F1A38; }
+.hx .hx-card[data-piece="type"] { --ground: #E7E5DE; --on: 15, 15, 16; }
+.hx .hx-card[data-piece="icons"] { --ground: #2A60E8; }
+.hx .hx-card[data-card="1"] { --ground: #1E40AF; }
+.hx .hx-card[data-card="2"] { --ground: #DDE4F6; --on: 15, 15, 16; }
+.hx .hx-card > .hx-grid {
+  --hm-ink-rgb: var(--on); --hm-ink: rgb(var(--on)); --hm-on-fill: var(--ground); --hm-fill-hover: rgba(var(--on), .88);
+  --hm-frame: transparent; --hm-well: transparent; --hm-deep: var(--ground);
+  --hx-text: rgba(var(--on), .88); --hx-quiet: rgba(var(--on), .8); --hx-line: rgba(var(--on), .4); --hx-line-soft: rgba(var(--on), .16);
+  color: rgb(var(--on));
+}
+.hx .hx-card .hx-art { border: 0; background: none; }
+.hx .hx-card .hx-dim { color: rgba(var(--on), .8); }
+
+/* The choices are a row of pills. */
+.hx .hx-card .hx-list { display: flex; flex-flow: row wrap; gap: 8px; margin-top: 28px; }
+.hx .hx-card .hx-row { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 48px; padding: 0 18px; border: 1px solid rgba(var(--on), .5); border-radius: var(--btn-radius); background: var(--ground); font-size: 15px; transition: border-color 160ms; }
+.hx .hx-card .hx-row[aria-pressed="true"] { border-color: rgb(var(--on)); box-shadow: inset 0 0 0 1px rgb(var(--on)); font-weight: 600; }
+.hx .hx-card .hx-row :is(.hx-dot, .hx-sub), .hx .hx-card .hx-pc .hx-long { display: none; }
+.hx .hx-card[data-card="2"] .hx-sub { display: block; font-weight: 400; }
+.hx .hx-card .hx-row .hx-short { display: inline; }
+.hx .hx-card .hx-row .hx-tag { font-size: 13px; font-weight: 400; }
+@media (hover: hover) { .hx .hx-card .hx-row:hover { border-color: rgb(var(--on)); } }
+
+/* Card 1 */
+.hx-photo, .hx-full { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hx-full { object-fit: cover; object-position: 0 62%; }
+.hx-onpic { position: absolute; left: 40px; bottom: 40px; display: grid; gap: 4px; padding: 10px 14px; border-radius: 12px; background: #000; color: #FFF; }
+.hx .hx-card .hx-role { background: #FFF; color: #0F0F10; }
+/* The kit's icons, large and in the card's own ink. */
+.hx .hx-card .hx-icons { grid-template-columns: repeat(4, 1fr); gap: 0; background: none; }
+.hx .hx-card .hx-icell { background: none; }
+.hx .hx-card .hx-icell svg { width: 64px; height: 64px; stroke: currentColor; }
+/* Card 3 */
+.hx-page { position: absolute; display: block; height: auto; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08), 0 24px 56px -16px rgba(0, 0, 0, .45); }
+
+@media (min-width: 1024px) {
+  .hx .hx-card { min-height: 640px; border-radius: 28px; }
+  .hx .hx-grid { display: block; }
+  .hx .hx-say { position: relative; z-index: 2; box-sizing: border-box; width: min(600px, 47%); padding: 48px 0 0 56px; pointer-events: none; }
+  .hx .hx-say :is(.hx-list) { pointer-events: auto; }
+  .hx .hx-say h3 { font-size: clamp(52px, 5.5vw, 80px); line-height: .98; letter-spacing: -.045em; }
+  .hx .hx-say p { max-width: 440px; margin-top: 20px; font-size: 18px; line-height: 1.5; }
+  .hx .hx-say p.hx-note { margin-top: 12px; line-height: 1.45; }
+  .hx .hx-card .hx-art { position: absolute; inset: 0; height: auto; }
+  /* The first card's picture has its subject on the left, so its words stand on the right. */
+  .hx .hx-card[data-card="0"] .hx-say { margin-left: auto; padding: 48px 48px 0 0; }
+  .hx .hx-card[data-card="0"] .hx-bar { left: auto; right: 40px; bottom: 40px; }
+  .hx .hx-card[data-card="0"] :is(.hx-ramp, .hx-type, .hx-icons) { right: auto; bottom: 0; width: 48%; }
+  .hx .hx-card[data-card="0"] .hx-type { padding: 32px 0 32px 48px; }
+  /* The book stands large on the kit's own blue. */
+  .hx .hx-card[data-card="1"] .hx-say { width: 40%; padding-right: 8px; }
+  .hx .hx-card[data-card="1"] .hx-art { left: 41%; }
+  .hx .hx-card[data-card="1"] .hx-say h3 { font-size: clamp(48px, 4.6vw, 66px); }
+  .hx-page { width: 58%; right: -6%; top: 56px; }
+  .hx-art picture + picture .hx-page { width: 42%; right: 19%; top: 200px; }
+  .hx-page--tall { width: 29%; right: 4%; }
+  .hx-art picture + picture .hx-page--tall { width: 27%; right: 27%; top: 132px; }
+  /* The projects stand in one white panel over their pages. */
+  .hx .hx-card[data-card="2"] .hx-list { position: absolute; left: 56px; bottom: 40px; display: grid; width: 380px; margin: 0; padding: 8px; gap: 0; border-radius: 24px; background: #FFF; box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 24px 48px -16px rgba(0, 0, 0, .35); }
+  .hx .hx-card[data-card="2"] .hx-row { display: flex; justify-content: space-between; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 16px; background: none; font-size: 16px; }
+  .hx .hx-card[data-card="2"] .hx-row[aria-pressed="true"] { background: #EEEEEA; box-shadow: none; }
+}
+/* The last card's list hangs from the card, not from its words. */
+@media (min-width: 1024px) { .hx .hx-card[data-card="2"] .hx-say { position: static; } .hx .hx-card[data-card="2"] :is(h3, p) { position: relative; z-index: 2; } .hx .hx-card[data-card="2"] .hx-say { width: 46%; } .hx .hx-card[data-card="2"] .hx-list { z-index: 3; } }
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hx .hx-say h3 { font-size: 56px; line-height: 1; letter-spacing: -.04em; }
+  .hx .hx-card[data-card="0"] .hx-art { height: 460px; }
+  .hx .hx-card[data-card="0"] :is(.hx-ramp, .hx-icons) { bottom: 84px; }
+  .hx .hx-card[data-card="0"] .hx-type { bottom: 84px; padding-block: 16px; }
+  .hx-onpic { bottom: 96px; left: 24px; }
+  .hx .hx-card .hx-icell svg { width: 48px; height: 48px; }
+  .hx .hx-art--proj { height: 400px; }
+  .hx-page { width: 70%; right: -8%; top: 40px; }
+  .hx-art picture + picture .hx-page { width: 52%; right: 42%; top: 130px; }
+  .hx-page--tall { width: 40%; right: 6%; }
+  .hx-art picture + picture .hx-page--tall { width: 40%; right: 50%; top: 72px; }
+}
+@media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .hx .hx-card { transition: none; } }
+html[data-reduced-motion="true"] .hx .hx-card { transition: none; }
+/* Between 1024 and 1175 the file bar is two lines high and as wide as the words above it. */
+@media (min-width: 1024px) and (max-width: 1175px) {
+  .hx .hx-say h3 { font-size: 52px; }
+  .hx .hx-say p { font-size: 16px; margin-top: 16px; }
+  .hx .hx-card .hx-list { margin-top: 20px; }
+  .hx .hx-card[data-card="0"] .hx-bar { left: 53%; right: 32px; bottom: 32px; }
+  .hx .hx-card[data-card="0"] .hx-row { min-height: 44px; padding: 0 14px; }
+}

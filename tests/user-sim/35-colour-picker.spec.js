@@ -16,17 +16,20 @@
 // tests/unit/recent-colors.test.js. What needs a browser is that the picker is
 // wired to both.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, openGradientControls } from './helpers.js'
+import { chooseMenuOption, go, watch } from './helpers.js'
 
-const ROUTE = '/create/gradient'
+const ROUTE = '/create/tint'
 const TRIGGER = '.cpk-trigger'
 const PANEL = '.cpk-pop'
 const FIELD = '.cpk-hex'
 const FORMAT = '.cpk-format'
 
+// Tint paints its colour across the scale; the button that opens the picker is a pencil.
+const scaleColours = (page) => page.locator('.tn-scale .tn-c').evaluateAll((els) => els.map((n) => getComputedStyle(n).backgroundColor))
+
 async function openPicker(page) {
   await go(page, ROUTE)
-  await openGradientControls(page)
+  await page.locator('.tn-scale').waitFor()
   await page.locator(TRIGGER).first().click()
   await expect(page.locator(PANEL)).toBeVisible()
 }
@@ -89,8 +92,8 @@ test.describe('colour picker', () => {
 
   test('the notation dropdown rewrites the field without changing the colour', async ({ page }) => {
     await openPicker(page)
-    const swatch = page.locator('.grd-stop .grd-stop-chip').first()
-    const before = await swatch.evaluate(el => getComputedStyle(el).backgroundColor)
+    const before = await scaleColours(page)
+    expect(before.length, 'the scale was read').toBeGreaterThan(10)
 
     await expect(page.locator(FIELD)).toHaveValue(/^#[0-9a-f]{6}$/i)
     await chooseMenuOption(page, page.locator(FORMAT), 'rgb')
@@ -99,7 +102,7 @@ test.describe('colour picker', () => {
     await expect(page.locator(FIELD)).toHaveValue(/^hsl\(\d+ \d+% \d+%\)$/)
 
     // A lens, not a second value: the colour itself never moved.
-    expect(await swatch.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(before)
+    expect(await scaleColours(page)).toEqual(before)
   })
 
   test('typing any notation is accepted whatever the dropdown says', async ({ page }) => {
@@ -107,8 +110,7 @@ test.describe('colour picker', () => {
     // Still on hex, pasting rgb — the case of someone copying out of devtools.
     await page.locator(FIELD).fill('rgb(67 56 224)')
     await page.locator(FIELD).press('Enter')
-    await expect.poll(() => page.locator('.grd-stop .grd-stop-chip').first()
-      .evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(67, 56, 224)')
+    await expect.poll(() => scaleColours(page)).toContain('rgb(67, 56, 224)')
   })
 
   test('an unreadable value snaps back instead of destroying the colour', async ({ page }) => {
@@ -217,7 +219,7 @@ test.describe('colour picker', () => {
   // A native <input type="color"> opens the OPERATING SYSTEM's dialog, so any
   // that survive are surfaces where the app's own picker - and the shared
   // recents with it - is simply not on offer.
-  for (const route of ['/create/contrast', '/create/tint', '/create/palette', '/create/gradient']) {
+  for (const route of ['/create/contrast', '/create/tint', '/create/palette']) {
     test(`${route} offers the app own picker and no OS colour dialog`, async ({ page }) => {
       await go(page, route)
       await expect(page.locator(TRIGGER).first()).toBeVisible()
@@ -260,7 +262,7 @@ test.describe('colour picker', () => {
   test('a colour mixed on the pad with the keyboard reaches the recents list', async ({ page }) => {
     await openPicker(page)
     // The panel opens with focus on the pad (asserted above), and this tool's
-    // first stop is a saturated colour, so there is room to move in both axes.
+    // colour is a saturated one, so there is room to move in both axes.
     await expect(page.locator('.cpk-pad')).toBeFocused()
     await expect(page.locator('.cpk-recents .cpk-swatch')).toHaveCount(0)
 
@@ -322,22 +324,65 @@ test.describe('colour picker', () => {
     await expect(pad).toHaveAttribute('aria-valuetext', new RegExp(`Saturation ${after}%`))
   })
 
-  // The panel says WHICH of the many colours on a surface it is editing. A
-  // gradient opens one of these per stop, and before this they were identical.
+  // The panel says WHICH of the colours on a surface it is editing. The contrast checker opens one
+  // for the text and one for the background.
   test('the panel names the colour it is editing', async ({ page }) => {
-    await go(page, ROUTE)
-    await openGradientControls(page)
-    // Every stop row has its own swatch, and the swatch opens that stop's picker.
-    await page.getByRole('button', { name: 'Pick stop 2 colour', exact: true }).click()
+    await go(page, '/create/contrast')
+    await page.getByRole('button', { name: 'Pick text colour', exact: true }).click()
     await expect(page.locator(PANEL)).toBeVisible()
-    await expect(page.locator('.cpk-head-name')).toHaveText('Pick stop 2 colour')
+    await expect(page.locator('.cpk-head-name')).toHaveText('Text')
     await page.keyboard.press('Escape')
     await expect(page.locator(PANEL)).toBeHidden()
 
-    // The Selected stop section's own picker is gone; each stop row has the one
-    // picker, and each names its own stop, so stop 3's panel is not stop 2's.
-    await page.getByRole('button', { name: 'Pick stop 3 colour', exact: true }).click()
+    await page.getByRole('button', { name: /^Background/ }).first().click()
+    await page.getByRole('button', { name: 'Pick background colour', exact: true }).click()
     await expect(page.locator(PANEL)).toBeVisible()
-    await expect(page.locator('.cpk-head-name')).toHaveText('Pick stop 3 colour')
+    await expect(page.locator('.cpk-head-name')).toHaveText('Background')
+  })
+})
+
+// Gradient has its own picker, in the side panel. It shares the formats and the Recent list.
+test.describe('Gradient stop picker', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+  test('formats, Recent, an unreadable value, Copy, the keyboard and Escape', async ({ page }) => {
+    watch(page, 'designer mixing a stop colour')
+    await go(page, '/create/gradient')
+    const swatch = page.getByRole('button', { name: 'Pick stop 2 colour', exact: true })
+    await swatch.click()
+    await expect(page.locator('input[type="color"]')).toHaveCount(0)
+    const square = page.getByRole('application', { name: /^Colour square/ })
+    const value = page.getByRole('textbox', { name: 'Colour value' })
+    const recent = page.getByRole('region', { name: 'Recent' }).getByRole('button')
+    await expect(square).toBeFocused()
+    await expect(value).toHaveValue('#2A60E8')
+    await expect(recent).toHaveCount(0)
+
+    await square.press('ArrowLeft')
+    const onSquare = await value.inputValue()
+    expect(onSquare).not.toBe('#2A60E8')
+    await expect(recent.first()).toHaveAccessibleName(`Use ${onSquare}`)
+
+    await page.getByRole('slider', { name: 'Hue' }).press('ArrowRight')
+    await expect(value).not.toHaveValue(onSquare)
+    await expect(recent.first()).toHaveAccessibleName(`Use ${await value.inputValue()}`)
+
+    await value.fill('nonsense')
+    await value.press('Enter')
+    await expect(value).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.getByRole('alert').filter({ hasText: 'read that' })).toBeVisible()
+
+    await value.fill('#4338E0')
+    await value.press('Enter')
+    await page.getByRole('button', { name: /^Colour format/ }).click()
+    await page.getByRole('option', { name: 'RGB', exact: true }).click()
+    await expect(value).toHaveValue('rgb(67 56 224)')
+    await page.getByRole('button', { name: 'Copy rgb(67 56 224)' }).click()
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('rgb(67 56 224)')
+
+    await page.keyboard.press('Escape')
+    await expect(square).toHaveCount(0)
+    await expect(swatch).toBeFocused()
   })
 })

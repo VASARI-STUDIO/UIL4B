@@ -1,13 +1,14 @@
-// THE COMMUNITY BAND: IT PRINTS NO FIGURE, AND DRAWS NO EMPTY PLACES.
+// THE FIGURES BAR: FOUR COUNTS OF THE PRODUCT, EACH ONE COUNTED AGAIN HERE.
 //
-// The band used to carry placeholder counts (people, exports, saves). None was
-// measured, so they were removed along with the module that held them. What is
-// left is three ways in and a "Share yours." card.
-// A count may come back only when it is measured; these tests keep the band
-// honest until then.
+// The bar may only print what can be counted from the files the product ships, so each figure below is recounted from its
+// source, and a figure about customers, which nothing measures, fails.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
+import { ICON_PACK_COUNTS } from '../../src/data/iconPackCounts.generated.js'
+import { LIBRARY_TOTALS } from '../../src/data/libraryTotals.js'
+import { PROOF_ROWS } from '../../src/components/home/proofStats.js'
+import { filterGalleryListTypefaces } from '../../src/utils/fontGallery.js'
+import { TOOL_COUNT } from '../../src/components/spectrum/spectrumFacts.js'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 
 const SRC = {
@@ -19,45 +20,45 @@ test('the stripper still works, so every source read below can be trusted', () =
   assertStripperWorks(assert)
 })
 
-test('the placeholder figure module is gone and the band does not read it', () => {
-  assert.equal(fs.existsSync('src/components/home/proofStats.js'), false, 'proofStats.js is back')
-  assert.doesNotMatch(SRC.proof, /proofStats|PROOF_ROWS|STATS/, 'HomeProof.jsx reads the removed figure module')
+test('each figure is a fresh count of what ships', () => {
+  const icons = Object.values(ICON_PACK_COUNTS).reduce((sum, [n]) => sum + n, 0)
+  // What the Font Gallery lists, not the whole catalogue: it leaves the icon, symbol and barcode sets out.
+  const fonts = filterGalleryListTypefaces(JSON.parse(read('public/data/font-catalogue.json')).fonts).length
+  // Mutation: change any number in iconPackCounts.js or fontCount.js, or swap two rows.
+  assert.deepEqual(PROOF_ROWS.map((r) => r.n), [icons, fonts, LIBRARY_TOTALS.palettes + LIBRARY_TOTALS.gradients, TOOL_COUNT])
+  // Some sets have no count, so the total is never printed beside a number of sets.
+  // Mutation: add "in 51 sets" to the first label.
+  for (const { label } of PROOF_ROWS) assert.doesNotMatch(label, /\d/, label)
 })
 
-test('the band prints no figure: no digit in its copy, and none of the old counts', () => {
-  // Class names are not copy, so look only at JSX text and the way labels.
-  const copy = [...SRC.proof.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(' ')
-    + ' ' + [...SRC.proof.matchAll(/label: '([^']*)'/g)].map((m) => m[1]).join(' ')
-  assert.ok(copy.length > 150, 'the copy scan found almost nothing, so the check below proves nothing')
-  assert.doesNotMatch(copy.replace(/UI L4B/g, ''), /\d/, `a number is printed in the community band: ${copy}`)
-  for (const old of ['186', '540', 'people have opened', 'tools in place of']) {
-    assert.ok(!SRC.proof.includes(old), `the old figure "${old}" is back in HomeProof.jsx`)
+test('no figure is about customers, and none is typed into the band', () => {
+  for (const { label } of PROOF_ROWS) {
+    assert.doesNotMatch(label, /people|users|designers|customers|teams|studios|exported|saved|projects/i, label)
   }
+  // Mutation: print a number in HomeProof.jsx instead of a row from proofStats.js.
+  const copy = [...SRC.proof.matchAll(/>([^<>{}]+)</g)].map((m) => m[1]).join(' ')
+  assert.ok(copy.includes('Brisbane'), 'the copy scan found nothing, so the check below proves nothing')
+  assert.doesNotMatch(copy, /\d/)
 })
 
 test('the section is headed by one h2 that takes focus, under the #proof anchor', () => {
   assert.match(SRC.proof, /<section id="proof"[^>]*aria-labelledby="proof-h"/)
   assert.equal([...SRC.proof.matchAll(/<h2\b/g)].length, 1)
-  assert.match(SRC.proof, /<h2 id="proof-h"[^>]*tabIndex=\{-1\}>Join the community\.<\/h2>/)
+  assert.match(SRC.proof, /<h2 id="proof-h"[^>]*tabIndex=\{-1\}>Built in Brisbane\. Here’s what’s inside\.<\/h2>/)
 })
 
-test('there are three ways in, to the community, Discover and feedback, in a list that keeps its role', () => {
-  assert.match(SRC.proof, /<ul role="list" className="hp-ways">/)
-  const to = [...SRC.proof.matchAll(/\{ to: '([^']+)'/g)].map((m) => m[1])
-  assert.deepEqual(to, ['/community', '/discover', '/feedback'])
-  assert.match(SRC.proof, /WAYS\.map/)
+test('the four figures are one list that keeps its role, the figure before its words', () => {
+  assert.equal(PROOF_ROWS.length, 4)
+  assert.match(SRC.proof, /<ul role="list" className="hp-l">/)
+  assert.match(SRC.proof, /<strong>\{row\.n\.toLocaleString\('en-AU'\)\}<\/strong> \{row\.label\}/)
 })
 
-test('the Share yours. card stands alone: no empty places drawn as if work had not loaded', () => {
-  // Mutation: put the hidden `hp-slots` tiles back beside the card.
-  assert.doesNotMatch(SRC.proof, /hp-slot|aria-hidden="true"/)
-  assert.doesNotMatch(SRC.css, /\.hp-slot|dashed/)
-  assert.match(SRC.proof, /<p className="hp-share-h">Share yours\.<\/p>/)
-  assert.match(SRC.proof, /<Link className="hp-pill" to="\/community">Share your work<\/Link>/)
+test('the footer still leads to Community, Discover and feedback, which the band no longer links', () => {
+  const footer = read('src/components/spectrum/SpectrumFooter.jsx') + read('src/components/spectrum/FooterFold.jsx')
+  for (const to of ['/community', '/discover', '/feedback']) assert.ok(footer.includes(to), `the footer has no link to ${to}`)
 })
 
-test('the band says where it is made and loads no data or timer', () => {
-  assert.match(SRC.proof, /made in Brisbane by a small team/)
+test('the band loads no data and runs no timer', () => {
   assert.ok(!/useEffect|useState|fetch\(|firebase|IntersectionObserver|requestAnimationFrame|setInterval|setTimeout|addEventListener/i.test(SRC.proof),
     'HomeProof.jsx loads data or runs a timer; the band is static')
 })

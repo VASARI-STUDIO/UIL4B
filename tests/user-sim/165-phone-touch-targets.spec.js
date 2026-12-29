@@ -86,8 +86,9 @@ test.describe('tool fixes with a mouse', () => {
     watch(page, 'someone making tints on a laptop')
     await go(page, '/create/tint')
     await expectRendered(page)
-    const sizes = await page.$$eval('.tl-slider-v', (els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)))
-    expect(sizes.length).toBeGreaterThan(0)
+    const controls = page.getByRole('group', { name: 'Tint controls' })
+    const sizes = []
+    for (const value of ['0', '100%']) sizes.push(await controls.getByText(value, { exact: true }).evaluate((e) => parseFloat(getComputedStyle(e).fontSize)))
     for (const s of sizes) expect(s).toBeGreaterThanOrEqual(12)
   })
 })

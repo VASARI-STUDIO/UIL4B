@@ -1092,7 +1092,8 @@ test('N2 · the gradient stop hex input shows its whole value', async ({ browser
     await ctx.close()
     expect(r.total, `${w}px: expected the gradient stops`).toBeGreaterThan(1)
     if (r.cut.length) damage.push(`${w}px: ${r.cut.length} of ${r.total} hex inputs clip their value — ${r.cut[0]}`)
-    if (!/mono/i.test(r.family)) damage.push(`${w}px: hex input is not rendering in the mono face (${r.family})`)
+    // The stop codes are set in the site font; the mono face is for the code block only.
+    if (!/switzer/i.test(r.family)) damage.push(`${w}px: hex input is not rendering in the site font (${r.family})`)
   }
   expect(damage, damage.join('\n')).toEqual([])
 })

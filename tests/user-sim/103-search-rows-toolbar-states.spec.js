@@ -24,6 +24,7 @@
 // or name the no-colour link something else: the matching test goes red.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { openRandomSettings, closeRandomSettings } from './gradient-controls.js'
 
 async function openSearch(page) {
   await page.locator('.pnav-find:visible').first().click()
@@ -225,19 +226,11 @@ test.describe('Palette Builder toolbar fits on one line', () => {
 // ── Random from the palette (Colours: Palette) ───────────────────────────────
 
 const NEEDS = 'Needs a palette with two or more colours'
-const randomPanel = (page) => page.getByRole('region', { name: 'Random settings' })
-// The Random filters open from the toolbar's "Random settings" button, which
-// moves into the More sheet on the narrowest screens.
-const openTray = async (page) => {
-  const direct = page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random settings', exact: true })
-  if (await direct.isVisible()) return direct.click()
-  await page.getByRole('button', { name: 'More', exact: true }).click()
-  await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Random settings', exact: true }).click()
-}
+const randomPanel = (page) => page.locator('.grd-gen')
 const coloursRow = (page) => randomPanel(page).getByRole('radiogroup', { name: 'Colours' })
 const paletteChoice = (page) => coloursRow(page).getByRole('radio', { name: 'Palette', exact: true })
 const anyChoice = (page) => coloursRow(page).getByRole('radio', { name: 'Any', exact: true })
-const makePaletteLink = (page) => page.locator('.grd .grd-paint').getByRole('link', { name: 'Make a palette' })
+const makePaletteLink = (page) => page.getByRole('region', { name: 'Colours' }).getByRole('link', { name: 'Make a palette' })
 const stopHexes = (page) => page.getByRole('button', { name: /^Select stop \d+, #/ })
   .evaluateAll((els) => els.map((e) => /#[0-9A-F]{6}/i.exec(e.getAttribute('aria-label'))[0].toUpperCase()))
 
@@ -256,7 +249,7 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
       if (colors) await withPaletteOf(page, colors)
       await page.setViewportSize({ width: 1440, height: 900 })
       await go(page, '/create/gradient')
-      await openTray(page)
+      await openRandomSettings(page)
       const palette = paletteChoice(page)
       await expect(palette).toBeVisible()
       // aria-disabled keeps the choice focusable and pressable, so the reason is read and the press can explain itself.
@@ -265,23 +258,23 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
       await expect(palette).toHaveAttribute('aria-checked', 'false')
       await expect(anyChoice(page)).toHaveAttribute('aria-checked', 'true')
       await palette.click({ force: true })
-      await expect(page.locator('.toast.show'), 'the press says why').toContainText(NEEDS)
+      await expect(page.locator('.grd-msg'), 'the press says why').toContainText(NEEDS)
       await expect(palette, 'a press on an inert choice does not select it').toHaveAttribute('aria-checked', 'false')
       await expect(anyChoice(page)).toHaveAttribute('aria-checked', 'true')
 
+      // Random settings takes the side panel's place; close it to read the palette row.
+      await closeRandomSettings(page)
       // The palette row falls back to the starter colours and offers the way to make a palette.
       await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Starter colours')
       const link = makePaletteLink(page)
       await expect(link).toHaveAttribute('href', '/create/palette')
-      // POSITIVE CONTROL: the row is not an empty box. The starter colours fill it, nine slots at most.
-      const slots = await page.getByRole('group', { name: 'Palette colours' }).locator('> *').count()
-      expect(slots).toBeGreaterThanOrEqual(2)
-      expect(slots, 'the row holds nine slots at most').toBeLessThanOrEqual(9)
+      // POSITIVE CONTROL: the row is not an empty box. All ten starter colours are in it, with no "+N more".
+      await expect(page.getByRole('group', { name: 'Palette colours' }).locator('> *')).toHaveCount(10)
 
       // Random is not blocked: it still builds a gradient from fresh colours.
       const code = page.locator('.grd-code-text code')
       const before = await code.textContent()
-      await page.locator('[data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true }).click()
+      await page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Random', exact: true }).click()
       await expect.poll(() => code.textContent()).not.toBe(before)
 
       await link.click()
@@ -293,7 +286,7 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
     test(`at ${width}px the Colours row and the reason fit the screen`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 })
       await go(page, '/create/gradient')
-      await openTray(page)
+      await openRandomSettings(page)
       const row = coloursRow(page)
       await expect(row).toBeVisible()
       for (const choice of await row.getByRole('radio').all()) {
@@ -302,7 +295,7 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
         expect(box.x + box.width, `a Colours choice runs past the ${width}px screen`).toBeLessThanOrEqual(width)
       }
       await paletteChoice(page).click({ force: true })
-      await expect(page.locator('.toast.show')).toContainText(NEEDS)
+      await expect(page.locator('.grd-msg')).toContainText(NEEDS)
       expect(await page.evaluate(() => document.documentElement.scrollWidth), 'the page scrolls sideways').toBeLessThanOrEqual(width)
     })
   }
@@ -312,18 +305,19 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
     await withPaletteOf(page, PALETTE)
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/gradient')
-    await openTray(page)
+    await openRandomSettings(page)
     const palette = paletteChoice(page)
     await expect(palette).not.toHaveAttribute('aria-disabled', /.*/)
     await palette.click()
     await expect(palette).toHaveAttribute('aria-checked', 'true')
-    // The toolbar's Random wears the narrowed dot: Colours is no longer Any.
-    const random = page.locator('.grd [data-tool-toolbar]').getByRole('button', { name: 'Random', exact: true })
-    await expect(random).toHaveClass(/is-narrowed/)
+    // The toolbar says settings are on: Colours is no longer Any.
+    const random = page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Random', exact: true })
+    await expect(page.getByRole('toolbar', { name: 'Gradient' }).getByRole('button', { name: 'Random settings, on' })).toBeVisible()
     await random.click()
     // POSITIVE CONTROL: the press did something, and said where it drew from.
-    await expect(page.locator('.toast.show')).toContainText('from your palette')
-    await expect(page.locator('.toast.show')).not.toContainText(NEEDS)
+    await expect(page.locator('.grd-msg')).toContainText('from your palette')
+    await expect(page.locator('.grd-msg')).not.toContainText(NEEDS)
+    await closeRandomSettings(page)
     // Every stop is one of the three palette colours (a fresh roll would almost never land on them).
     for (const hex of await stopHexes(page)) expect(PALETTE, `stop ${hex} is a palette colour`).toContain(hex)
     // POSITIVE CONTROL: the three chips are there, so "no note" is not "no row".
@@ -331,6 +325,7 @@ test.describe('Gradient · Colours: Palette without a usable palette says so', (
     await expect(makePaletteLink(page)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Current palette')
     // A palette has colours to pick from.
-    await expect(coloursRow(page).getByRole('radio', { name: 'Pick…', exact: true })).toBeVisible()
+    await openRandomSettings(page)
+    await expect(coloursRow(page).getByRole('radio', { name: 'Pick', exact: true })).toBeVisible()
   })
 })

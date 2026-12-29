@@ -86,6 +86,8 @@ const RUNTIME_FAMILIES = [
 //   HomeShowcase     --ar   (a screenshot's aspect ratio)
 //   HomeTry          --k   (the tab mark's index)
 //   PaletteTool      --ci --si   (the readable ink on a column, and on the shown colour under it)
+//   HomeMove         --at --past   (the tool on show, and whether a name sits below it)
+//   ConverterTool    --w   (the new file's share of the old one's size)
 //   FontTool         --fs --fp --pitch   (the specimen size on desktop and phone, and the row pitch)
 //   Onboarding       --ob-hs --ob-hs-m   (the spec sheet heading's size on desktop and phone, fitted to the project name)
 //   ContrastFigures  --lcc-bc   (a Learn contrast demo field's border colour, ContrastFigures.jsx)
@@ -99,7 +101,7 @@ const RUNTIME_EXACT = new Set(['--i', '--c','--grd-tick', '--grd-wheel-angle', '
   '--g', '--dx', '--dy', '--px', '--chars', '--pos', '--pos-phone', '--w-px', '--w-k', '--w-pxp', '--proj',
   '--hpl-c', '--hpl-c-phone', '--hpl-phone-order', '--ar', '--k', '--ci', '--si', '--fs', '--fp', '--pitch',
   '--ob-hs', '--ob-hs-m', '--lcc-bc', '--cx-ink', '--th-ink',
-  '--scale', '--offset', '--pass-paint', '--mark', '--mark-light',
+  '--at', '--past', '--w', '--scale', '--offset', '--pass-paint', '--mark', '--mark-light',
   '--pal-fg', '--pal-fgt', '--pal-ct', '--pal-sim', '--pal-s', '--pal-sf', '--pal-was', '--pal-pick-x', '--pal-pick-b', '--pal-pick-h'])
 
 test('no stylesheet token is used without being defined or set at runtime', () => {

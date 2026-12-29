@@ -52,7 +52,7 @@ const PAGE = stripComments(read('src/pages/Spectrum.jsx'))
 // The page with each mounted homepage section (`<HomeX />`) replaced by its own
 // source, so copy a section renders itself is read as part of the landing.
 const MOUNTED = PAGE.replace(/<(Home[A-Z]\w*)[^>]*\/>/g, (tag, name) => {
-  const file = `src/components/home/${name}.jsx`
+  const file = `src/components/home/${name === 'HomeMove' ? 'move/' : ''}${name}.jsx`
   return fs.existsSync(file) ? stripComments(read(file)) : tag
 })
 const HERO = stripComments(read('src/components/home/HomeHero.jsx'))
@@ -176,15 +176,10 @@ test('not one of the prototype\'s proof numbers survives, and the bar\'s figures
       `the Spectrum page carries the prototype's social-proof copy ${phrase}. `
       + 'There is no measurement behind it.')
   }
-  // THE COMMUNITY BAND PRINTS NO FIGURE AT ALL.
-  // The three placeholder counts (and the module that held them) are gone; a
-  // count may return only once something measures it. If one is typed back into
-  // the band, or the module reappears, this goes red.
-  assert.equal(fs.existsSync('src/components/home/proofStats.js'), false,
-    'proofStats.js is back: the community band must not carry unmeasured figures')
-  const BAND = stripComments(read('src/components/home/HomeProof.jsx'))
-  for (const old of ['186', '540', 'people have opened a tool', 'PROOF_ROWS']) {
-    assert.ok(!BAND.includes(old), `the community band carries "${old}" again`)
+  // The figures bar prints counts of the product only (home-proof.test.js recounts them); the old customer counts stay out.
+  const BAND = stripComments(read('src/components/home/HomeProof.jsx')) + stripComments(read('src/components/home/proofStats.js'))
+  for (const old of ['186', '540', 'people have opened', 'exported', 'projects']) {
+    assert.ok(!BAND.includes(old), `the figures bar carries "${old}" again`)
   }
 })
 

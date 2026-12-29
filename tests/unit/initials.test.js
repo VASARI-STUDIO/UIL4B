@@ -76,7 +76,7 @@ test('without Intl.Segmenter it still keeps an accent with its letter and an emo
 
 test('every place that printed an initial uses the helper', () => {
   const read = (p) => stripJs(fs.readFileSync(path.join(process.cwd(), p), 'utf8'))
-  assert.match(read('src/pages/Settings.jsx'), /initialOf\(userProfile\?\.displayName, user\.email\)/)
+  assert.match(read('src/pages/Settings.jsx'), /initialsOf\(userProfile\?\.displayName, user\.email\)/)
   assert.match(read('src/components/PillNav.jsx'), /initialsOf\(/)
   assert.match(read('src/utils/accountSwitcher.js'), /initialsOf\(/)
   assert.doesNotMatch(read('src/pages/Settings.jsx'), /\|\| 'U'\)\[0\]/, 'Settings went back to indexing the string')

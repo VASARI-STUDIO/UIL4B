@@ -1,6 +1,5 @@
-/* The studio kits on the homepage: the book and its page strip in the exports card, and the Studio kits row and the
-   contact sheet in the showcase. Opacity and transform only; reduced motion keeps a 120ms fade on the page step. */
-.kb-art, .kb-sheet { --kb-ink: var(--hm-ink); --kb-text: rgba(var(--hm-ink-rgb), .68); --kb-quiet: rgba(var(--hm-ink-rgb), .62); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
+/* The studio kits on the homepage: the book and its page strip in the exports card. Opacity and transform only; reduced motion keeps a 120ms fade on the page step. */
+.kb-art { --kb-ink: var(--hm-ink); --kb-text: rgba(var(--hm-ink-rgb), .68); --kb-quiet: rgba(var(--hm-ink-rgb), .62); --kb-ease: cubic-bezier(.23, 1, .32, 1); }
 @keyframes kb-step { from { opacity: 0; transform: translateX(calc(16px * var(--dir, 1))); } }
 @keyframes kb-fade { from { opacity: 0; } }
 
@@ -11,7 +10,7 @@
 .kb-page:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
 .kb-pimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .kb-pimg.is-in { animation: kb-step 220ms var(--kb-ease); }
-.kb-page[data-err="1"]::before, .kb-tile[data-err="1"]::before { content: "Page didn\2019t load"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--kb-quiet); }
+.kb-page[data-err="1"]::before { content: "Page didn\2019t load"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--kb-quiet); }
 .kb-line { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; height: 20px; margin-top: 8px; font-size: 13px; line-height: 20px; color: var(--kb-quiet); }
 .kb-pnum { color: var(--kb-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kb-pnum .hx-mono { font-size: 12.5px; color: var(--kb-ink); }
@@ -71,61 +70,10 @@
   .kb-art:not([data-show="guide"]) .kb-bar { display: none; }
 }
 
-/* B.2: the contact sheet under the showcase rows */
-.kb-sheet { margin-top: 56px; }
-.kb-sheet-h { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; }
-.kb-sheet-sub { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--kb-quiet); }
-.kb-grid { display: grid; grid-template-columns: repeat(var(--kb-cols, 6), minmax(0, 1fr)); gap: 12px; margin: 24px 0 0; padding: 0; list-style: none; }
-.kb-grid > li { min-width: 0; margin: 0; }
-.kb-tile { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 4px; background: var(--hm-well); outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; cursor: zoom-in; -webkit-tap-highlight-color: transparent; transition: outline-color 150ms ease; }
-.kb-tile img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-@media (hover: hover) { .kb-tile:hover { outline-color: oklch(1 0 0 / .4); } }
-.kb-tile:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .kb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-}
-@media (max-width: 767px) {
-  .kb-sheet { margin-top: 40px; }
-  .kb-sheet-h { font-size: 20px; }
-  .kb-grid { margin-top: 16px; }
-  .kb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-}
-
 /* Reduced motion: hover and focus changes are instant. The page step keeps a 120ms opacity fade only. */
-html[data-reduced-motion="true"] :is(.kb-th, .kb-tile, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
+html[data-reduced-motion="true"] :is(.kb-th, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
 html[data-reduced-motion="true"] .kb-pimg.is-in { animation: kb-fade 120ms linear; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) :is(.kb-th, .kb-tile, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
+  html:not([data-reduced-motion="false"]) :is(.kb-th, .kb-view, .kb-bar, .kb-art .hx-obj) { transition: none; }
   html:not([data-reduced-motion="false"]) .kb-pimg.is-in { animation: kb-fade 120ms linear; }
 }
-
-/* The sheet's "Show all" button exists on phones only, where the sheet starts at its first eight tiles. */
-.kb-more { display: none; }
-@media (max-width: 767px) {
-  .kb-grid.is-capped > li:nth-child(n + 9) { display: none; }
-  .kb-more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px; padding: 0 20px; border: 1px solid rgba(var(--hm-ink-rgb), .24); border-radius: 999px; background: transparent; color: var(--kb-ink); font: inherit; font-size: 14px; font-weight: 500; line-height: 1; transition: background-color 150ms ease; }
-  .kb-more:active { background: rgba(var(--hm-ink-rgb), .08); }
-  .kb-more:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 3px; }
-}
-@media (hover: hover) and (max-width: 767px) { .kb-more:hover { background: rgba(var(--hm-ink-rgb), .06); } }
-
-/* The Studio kits row: tiles take the grid's own column width, so the row ends where the rows above it end. */
-.hsc-kits { margin-top: 56px; }
-.hsc-kits .kb-sheet { margin-top: 56px; }
-.hsc-rownote { margin-left: 8px; }
-@media (min-width: 768px) {
-  .hsc-row--kits { flex-wrap: wrap; row-gap: 24px; }
-  .hsc-row--kits > li { flex: none; width: calc((100% - 16px) / 2); }
-  .hsc-row--kits .hsc-page { aspect-ratio: 16 / 9; }
-}
-@media (min-width: 1024px) {
-  .hsc-row--kits > li { width: calc((100% - 3 * 16px) / 4); }
-}
-@media (max-width: 767px) {
-  .hsc-kits { margin-top: 40px; }
-  .hsc-kits .kb-sheet { margin-top: 40px; }
-  .hsc-row--kits { --hsc-ph: 132px; }
-}
-
-/* Studio kits row: captions wrap, so a long sample-brand line never runs into the next tile */
-.hsc-row--kits .hsc-cap2 { white-space: normal; }

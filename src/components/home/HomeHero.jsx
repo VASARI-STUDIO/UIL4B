@@ -1,28 +1,23 @@
 import LoopStill from './LoopStill'
+import HeroMesh from './HeroMesh'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { Link } from 'react-router-dom'
 import { SPECTRUM_HERO, SPECTRUM_HERO_SUB } from '../spectrum/spectrumHero'
-import SpectrumSearch from '../spectrum/SpectrumSearch'
 import { useAutoplaySlot } from './useAutoplaySlot'
 import { loopFrame, useLoopSize } from './heroLoopSize'
 import ChunkBoundary from './ChunkBoundary'
 
 const HeroLoop = lazy(() => import('./HeroLoop'))
 
-// THE HOMEPAGE HERO (`#top`): the headline, one line under it, two links, the
-// tool search and the loop panel. Layout, sizes and the one entrance live in
+// THE HOMEPAGE HERO (`#top`): the headline, one line under it, two links and
+// the loop panel. Search is in the top bar. Layout, sizes and the one entrance live in
 // src/styles/pages/home-hero.css, imported by the page so it is in the
 // render-blocking sheet.
 //
 // The headline is the page's largest paint and has no entrance: it is plain
 // text in one element, the same chain scripts/home-shell.mjs writes into the
 // served page. Only the loop panel enters.
-//
-// The search is the page's command bar: while it is mounted it owns Ctrl/Cmd+K
-// (the nav's palette stands down for that chord and keeps "/"). Its results
-// open over the loop rather than pushing it (home-hero.css, `.hh-search`). A phone
-// draws no search here: the top bar has it, and Ctrl/Cmd+K stays with the nav's palette.
 //
 // The loop's frame (`.hh-slot`) is the element the page's autoplay owner
 // watches. It is sized by CSS from the first paint, and the loop module that
@@ -48,11 +43,14 @@ export default function HomeHero() {
   // empty and the loop popped into it a beat later. The frame keeps its box
   // throughout, so waiting moves nothing.
   const [loopReady, setLoopReady] = useState(false)
+  // The demo's Pause also rests the colour behind it, and holds when a resize swaps the demo's size.
+  const [paused, setPaused] = useState(false)
   const markReady = useCallback(() => setLoopReady(true), [])
 
   return (
     <section id="top" className="hh-hero">
       <div className="hh-glow" aria-hidden="true"><span /></div>
+      {size !== 'phone' && <HeroMesh frame={frameEl} ready={loopReady} paused={paused} />}
 
       <div className="hh-copy">
         <h1 className="hh-h1">
@@ -66,21 +64,13 @@ export default function HomeHero() {
           <Link className="hh-ghost ui-pill-out" to="/plans">View plans</Link>
         </div>
         <p className="hh-note">Free to start. No account needed.</p>
-        {size !== 'phone' && (
-          <>
-            <p className="sr-only" id="hh-search-label">Search every tool</p>
-            <div className="hh-search">
-              <SpectrumSearch labelledBy="hh-search-label" />
-            </div>
-          </>
-        )}
       </div>
 
       <figure className="hh-fig" data-ready={loopReady || undefined}>
         <div className="hh-slot" data-size={size} data-playing={playing ? 'true' : 'false'} ref={setFrameEl}>
           <ChunkBoundary key={size} fallback={<LoopStandIn size={size} onReady={markReady} />}>
             <Suspense fallback={size === 'phone' ? <div className="hh-loop"><LoopStill size={size} /></div> : null}>
-              <HeroLoop size={size} playing={playing} onReady={markReady} />
+              <HeroLoop size={size} playing={playing} onReady={markReady} paused={paused} onPaused={setPaused} />
             </Suspense>
           </ChunkBoundary>
         </div>

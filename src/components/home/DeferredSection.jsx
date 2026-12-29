@@ -35,6 +35,7 @@ function Hold({ holdId, size, holdRef }) {
 // page and the landmarks around it still work.
 const FAILED = {
   bookmarks: { anchor: 'bookmarks', heading: 'bm-h', title: 'The bookmarks didn’t load' },
+  move: { anchor: 'bookmarks', heading: 'bm-h', title: 'The tools didn’t load', link: { to: '/tools', label: 'See all the tools' } },
   try: { anchor: 'try', heading: 'try-h', title: 'The tools didn’t load' },
   exports: { anchor: 'exports', heading: 'exports-h', title: 'The exports didn’t load' },
   examples: { anchor: 'examples', heading: 'examples-h', title: 'The examples didn’t load' },

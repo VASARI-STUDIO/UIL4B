@@ -31,7 +31,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test.describe(`the home shell at ${vp.width}`, () => {
     test.use({ viewport: vp })
 
-    test('before hydration the shell nav and search are inert and hidden from assistive tech', async ({ page }) => {
+    test('before hydration the shell nav is inert and hidden from assistive tech', async ({ page }) => {
       watch(page, 'a visitor on a slow link before the app starts')
       await goHoldingApp(page, '/', async () => {
         const nav = page.locator('#boot-shell nav.pnav')
@@ -39,16 +39,11 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
         await expect(nav).toHaveAttribute('aria-hidden', 'true')
         expect(await nav.evaluate((n) => n.hasAttribute('inert')), 'shell nav is inert').toBe(true)
 
-        const search = page.locator('#boot-shell .hh-search')
-        await expect(search).toHaveCount(1)
-        await expect(search).toHaveAttribute('aria-hidden', 'true')
-        expect(await search.evaluate((n) => n.hasAttribute('inert')), 'shell search is inert').toBe(true)
-
         // The accessibility tree: no navigation landmark, no search field, but
         // the two hero buttons are there as links with real destinations.
         const tree = await page.locator('body').ariaSnapshot()
         expect(tree, 'no navigation landmark before the real nav exists').not.toMatch(/- navigation/)
-        expect(tree, 'no textbox from the inert search frame').not.toMatch(/- textbox/)
+        expect(tree, 'no textbox before the app starts').not.toMatch(/- textbox/)
         await expect(page.getByRole('link', { name: /Open the toolkit/ })).toHaveAttribute('href', '/projects')
         await expect(page.getByRole('link', { name: 'View plans' })).toHaveAttribute('href', '/plans')
 
@@ -63,7 +58,7 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
             return {
               tag: a.tagName.toLowerCase(),
               cls: String(a.className || ''),
-              inInert: !!a.closest('.pnav, .hh-search, [inert], [aria-hidden="true"]'),
+              inInert: !!a.closest('.pnav, [inert], [aria-hidden="true"]'),
             }
           }))
         }
@@ -89,11 +84,6 @@ for (const vp of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       await expect(page.locator('h1.hh-h1')).toHaveCount(1)
       await expect(page.locator('a.hh-go')).toHaveCount(1)
       await expect(page.locator('a.hh-ghost')).toHaveCount(1)
-      // A phone's search is in the top bar.
-      await expect(page.locator('.hh-search')).toHaveCount(vp.width < 768 ? 0 : 1)
-      if (vp.width >= 768) expect(await page.locator('.hh-search').evaluate((n) => n.hasAttribute('inert') || n.closest('[inert]') !== null),
-        'the live search is not inert').toBe(false)
-
       const tree = await page.locator('body').ariaSnapshot()
       // One navigation landmark for the top bar (footer navs have their own names).
       const bars = await page.locator('nav.pnav').count()

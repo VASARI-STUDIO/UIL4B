@@ -76,7 +76,7 @@ test.describe('the app header', () => {
 })
 
 test.describe('the mega menus', () => {
-  test('each is one surface, with one link at its foot and no descriptions', async ({ page }) => {
+  test('each is one surface, with one link at its foot and one stage', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/projects')
     const foot = { Create: ['Build a brand kit', 'All tools'], Discover: ['All libraries'], Learn: ['All guides'] }
@@ -89,12 +89,12 @@ test.describe('the mega menus', () => {
       const boxes = await menu.evaluate((m) => [...m.querySelectorAll('*')].filter((el) => {
         const cs = getComputedStyle(el)
         const r = el.getBoundingClientRect()
-        return r.width > 200 && r.height > 120 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !el.closest('.pnav-prev, .mx-pic')
+        return r.width > 200 && r.height > 120 && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && !el.closest('.mx-stage')
       }).map((el) => el.className))
       expect(boxes, `${name}: a panel inside the panel`).toEqual([])
       await expect(menu.locator('.mx-note, .mx-foot, .mx-promo')).toHaveCount(0)
       await expect(menu.locator('.mx-side [data-pnav-menuitem]')).toHaveText(foot[name])
-      await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag), .mx-tool small:not(.mx-tag)')).toHaveCount(0)
+      await expect(menu.locator('.pnav-tool-desc, .mx-row small:not(.mx-tag)')).toHaveCount(0)
       await page.keyboard.press('Escape')
     }
   })

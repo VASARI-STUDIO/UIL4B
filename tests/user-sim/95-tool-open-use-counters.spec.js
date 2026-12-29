@@ -18,8 +18,8 @@ test('opening a tool counts one open and no use; the first press counts one use'
   await expect.poll(async () => (await counts(page)).opens.gradient).toBe(1)
   expect((await counts(page)).used.gradient, 'arriving is not using').toBeUndefined()
 
-  // The toolbar's primary from 768px, the dock's button below it.
-  const copy = page.locator('[data-tool-toolbar] .tl-primary button, [data-tl-dock] button')
+  // The toolbar's primary from 768px, the bottom row's button below it.
+  const copy = page.locator('.grd-bar .grd-bar-copy')
   await expect(copy).toBeVisible()
   await copy.click()
   await expect.poll(async () => (await counts(page)).used.gradient).toBe(1)
@@ -46,7 +46,7 @@ test('on a phone the first press of the dock button counts one use', async ({ br
   await expect.poll(async () => (await counts(page)).opens.gradient).toBe(1)
   expect((await counts(page)).used.gradient, 'arriving is not using').toBeUndefined()
 
-  const dockButton = page.locator('[data-tl-dock] .grd-dock-copy')
+  const dockButton = page.locator('.grd-modes .grd-dock-copy')
   await expect(dockButton, 'the primary is in the dock on a phone').toBeVisible()
   await dockButton.tap()
   await expect.poll(async () => (await counts(page)).used.gradient).toBe(1)

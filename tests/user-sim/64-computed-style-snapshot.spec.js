@@ -115,12 +115,11 @@ const ONLY_ROUTES = (process.env.UPDATE_STYLE_ROUTES || '').split(',').map((r) =
 // regenerating; once they are in the fixture they are compared like any other.
 const ADDED_SELECTORS = {
   // The front door's classes, re-derived from the rendered page after the redesign: the nav bar,
-  // the hero with its command bar and search, and the footer. Only what is mounted on arrival;
+  // the hero, and the footer. Only what is mounted on arrival;
   // the sections below load as the visitor nears them, so they are not frozen here.
   '/': ['.sr-only', '.sp-footer-col', '.sp-footer-col-h', '.brand-logo', '.brand-logo--lockup', '.pnav', '.pnav-inner',
     '.pnav-logo', '.pnav-word', '.brand-logo-wide', '.pnav-actions', '.hh-hero', '.hh-glow', '.hh-copy', '.hh-h1', '.hh-h1-mark',
-    '.hh-sub', '.hh-cta', '.hh-go', '.hh-ghost', '.ui-pill-out', '.hh-search', '.sp-search', '.hcmd', '.hcmd-bar',
-    '.hcmd-prompt', '.hcmd-input', '.hcmd-kbd', '.sp-search-ghost', '.sp-search-rot', '.hh-fig', '.hh-slot', '.hh-loop',
+    '.hh-sub', '.hh-cta', '.hh-go', '.hh-ghost', '.ui-pill-out', '.hh-fig', '.hh-slot', '.hh-loop',
     '.lp-root', '.sp-footer', '.sp-footer--home', '.sp-footer-sky', '.sp-footer-horizon', '.sp-footer-core'],
   // The guide shell's contents (rail from 1080, disclosure below), the content
   // column and the end-of-guide rows. Each is painted at only one of the two
@@ -156,26 +155,28 @@ const ADDED_SELECTORS = {
     '.sc-error-detail', '.sc-order-extra', '.sc-order-low', '.sc-order-last', '.sc-order-side', '.sc-stock', '.sc-meter',
     '.sc-quantity', '.sc-sample-field', '.sc-shipment', '.sc-shipment-note', '.sc-progress', '.sc-pickup',
   ],
-  '/create/gradient': ['.tl-dock'],
-  // Tint: the preview on the frame (`.ps-*`, `.tp-*`, the `.tt-pv-*` scene), the stage, the dock pill, then the
-  // notes, sources and chart (in the Controls sheet on a phone, so they count at 1440 only). State classes
-  // (`--bad`, `--pinned`, the tooltip) follow what is entered and are left out.
-  '/create/tint': ['.tl-dock', '.tt-stage', '.tt-phone-frame', '.tt-sheet-pill', '.tt-title', '.tt-where', '.tt-view',
-    '.tt-pv-page', '.tt-pv-intro', '.tt-pv-h', '.tt-pv-p', '.tt-pv-actions', '.tt-pv-btn', '.tt-pv-rows', '.tt-pv-row', '.tt-pv-card',
-    '.tt-pv-card-h', '.tt-pv-card-m', '.tt-pv-foot', '.tt-pv-foot-h', '.tt-pv-foot-m', '.tt-pv-body', '.tt-pv-more', '.tt-pv-link',
-    '.tt-pv-meta', '.tt-pv-dot', '.tt-pv-tag--page', '.tt-pv-tag--corner', '.tt-pv-tag--trail',
-    '.ps', '.ps--phone', '.ps--inline', '.ps-head', '.ps-sp', '.ps-seg', '.ps-panes', '.ps-pane', '.ps-pane-stage', '.ps-canvas',
-    '.ps-stagewrap', '.ps-pick', '.ps-info', '.ps-dock', '.ps-foot', '.ps-flag', '.ps-label', '.tp-frame', '.tp-frame--bare',
-    '.tp-stage', '.tp-fitted', '.tp-viewport',
-    '.tt-panel', '.tt-srcs', '.tt-src', '.tt-src-pick', '.tt-hex-input', '.tt-iconbtn', '.tt-picker', '.tt-add', '.tt-import',
-    '.tt-notes', '.tt-notes-head', '.tt-notes-label', '.tt-notes-hint', '.tt-notes-list', '.tt-note', '.tt-note-sw', '.tt-note-hex',
-    '.tt-note-step', '.tt-chart', '.tt-chart-head', '.tt-chart-label', '.tt-chart-desc', '.tt-cols', '.tt-cell', '.tt-cell-l',
-    '.tt-cell-step', '.tt-curve', '.tt-curve-label', '.tt-spacing-label', '.tt-spacing-desc',
-    '.tl', '.tl--docked', '.tl-item', '.tl-item--end', '.tl-btn--square', '.tl-btn--quiet', '.tl-btn--back', '.tl-btn--accent',
-    '.tl-back-sq', '.tl-back-pill', '.tl-ico', '.tl-btn-ico', '.tl-btn-label', '.tl-more', '.tl-more-btn', '.tl-btn-label--collapse',
-    '.tl-export', '.tl-export-btn', '.tl-export-caret', '.tl-body', '.tl-grid', '.tl-main', '.tl-panel', '.tl-sec', '.tl-sec-head',
-    '.tl-sec-label', '.rail-content--live', '.brand-logo', '.brand-logo--lockup', '.brand-logo-wide', '.pnav-find', '.pnav-act',
-    '.pnav-export', '.pnav-dests', '.pnav-dest'],
+  // Gradient: the picture, the colour bar, the panel or the phone's rows, and its toolbar, as they open. State
+  // classes (`.is-*`) and the hidden "Copied" line are left out.
+  '/create/gradient': [
+    '.grd', '.grd-add', '.grd-ang', '.grd-angle', '.grd-angle-input', '.grd-angle-num', '.grd-angle-unit', '.grd-back', '.grd-bar',
+    '.grd-bar-back', '.grd-bar-copy', '.grd-bar-duo', '.grd-bar-history', '.grd-bar-long', '.grd-bar-more', '.grd-bar-name',
+    '.grd-bar-presets', '.grd-bar-preview', '.grd-bar-save', '.grd-bar-tune', '.grd-blend', '.grd-blend-sel', '.grd-canvas', '.grd-chip',
+    '.grd-chips', '.grd-code', '.grd-code-ln', '.grd-code-text', '.grd-code-text--wrap', '.grd-ct', '.grd-disc', '.grd-dock-copy',
+    '.grd-dock-save', '.grd-fill-thumb', '.grd-fill-trigger', '.grd-fillrow', '.grd-fillrow-face', '.grd-fillrow-thumb',
+    '.grd-fillrow-words', '.grd-fmt', '.grd-fmt-btn', '.grd-fmt-tabs', '.grd-handle', '.grd-handle-dot', '.grd-hex', '.grd-hex-field',
+    '.grd-keep-words', '.grd-keeprow', '.grd-knob', '.grd-kp', '.grd-lab', '.grd-lines', '.grd-ln', '.grd-ln-ink', '.grd-lst', '.grd-m',
+    '.grd-m--fill', '.grd-m--shape', '.grd-m-deg', '.grd-m-ic', '.grd-m-long', '.grd-menu', '.grd-modes', '.grd-num', '.grd-over',
+    '.grd-paint-sec', '.grd-paint-src', '.grd-pbar', '.grd-pbar-back', '.grd-pbar-duo', '.grd-pbar-more', '.grd-pbar-tune', '.grd-pbtn',
+    '.grd-pbtn--sq', '.grd-pcol', '.grd-pcol--a', '.grd-pcol--b', '.grd-pct', '.grd-preview-btn', '.grd-pro', '.grd-ptabs', '.grd-rail',
+    '.grd-rail-track', '.grd-rail-wrap', '.grd-random', '.grd-redo', '.grd-round', '.grd-sec', '.grd-sech', '.grd-shape', '.grd-sheet-pill',
+    '.grd-side', '.grd-st', '.grd-st-end', '.grd-st-hex', '.grd-st-pick', '.grd-st-pos', '.grd-st-role', '.grd-stag', '.grd-stage',
+    '.grd-stop-select', '.grd-stop-x', '.grd-stops-sec', '.grd-sub', '.grd-sw', '.grd-tabs', '.grd-tag', '.grd-textbtn',
+    '.grd-textbtn--icon', '.grd-tg', '.grd-turn', '.grd-wheel', '.grd-wheel-hand', '.grd-wheel-knob', '.tl', '.tl-body', '.tl-btn',
+    '.tl-btn--accent', '.tl-btn--back', '.tl-btn--quiet', '.tl-btn--square', '.tl-btn-ico', '.tl-btn-label', '.tl-grid', '.tl-ico',
+    '.tl-main', '.tl-pill',
+  ],
+  // Tint: the scale, its controls and the shared tool frame. State classes and the hidden text probe are left out.
+  '/create/tint': ['.tf', '.tf-b', '.tf-b--icon', '.tf-b--out', '.tf-b--plain', '.tf-bar', '.tf-more', '.tf-space', '.tf-work', '.tn', '.tn-add', '.tn-c', '.tn-entry', '.tn-fit', '.tn-foot', '.tn-half', '.tn-hexp', '.tn-hexrow', '.tn-hit', '.tn-ib', '.tn-main', '.tn-mine', '.tn-pickstep', '.tn-pickwrap', '.tn-r1', '.tn-r2', '.tn-scale', '.tn-stage', '.tn-step', '.tn-ttl', '.tn-yours', '.tf-slide', '.tf-strip', '.tn-crs', '.tn-cv', '.tn-dock', '.tn-g', '.tn-gl', '.tn-graph', '.tn-here', '.tn-hex', '.tn-lo', '.tn-lv', '.tn-lvl', '.tn-lvw', '.tn-ris', '.tn-sl', '.tn-tabs', '.tn-top', '.tn-track', '.tn-trk', '.tn-use', '.tn-who'],
   // Contrast: the one-screen frame (`.tf-*`), its own parts (`.cc-*`) and the page nav, on the opening pair. State
   // classes (`.is-*`) and tones are left out because they follow the colours entered.
   '/create/contrast': [

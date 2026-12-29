@@ -172,15 +172,15 @@ test.describe('the nav does not animate layout', () => {
     await openMenu(page)
 
     const clean = await layoutTransitions(page, LAYOUT_PROPS)
-    const before = clean.found.filter((f) => f.className.includes('mx-shelf'))
-    expect(before, '.mx-shelf already animates a layout property — the control cannot prove anything').toEqual([])
+    const before = clean.found.filter((f) => f.className.includes('mx-cols'))
+    expect(before, '.mx-cols already animates a layout property — the control cannot prove anything').toEqual([])
 
     // Give one real nav element one real layout transition, through the
     // cascade, exactly as a careless edit to global.css would.
-    await page.addStyleTag({ content: '.mx-shelf{transition:gap 1s linear}' })
+    await page.addStyleTag({ content: '.mx-cols{transition:gap 1s linear}' })
 
     const dirty = await layoutTransitions(page, LAYOUT_PROPS)
-    const caught = dirty.found.filter((f) => f.className.includes('mx-shelf'))
+    const caught = dirty.found.filter((f) => f.className.includes('mx-cols'))
     expect(caught.length, 'the probe did not see a transition:gap that is definitely on the element').toBeGreaterThan(0)
     expect(caught[0].props.join(','), 'the probe saw the element but misread its property or duration').toContain('gap 1s')
     expect(dirty.scanned, 'the two sweeps did not look at the same nav').toBe(clean.scanned)
@@ -321,7 +321,7 @@ test.describe('the menu stays operable and says what it did', () => {
     await expect(create, 'Escape closed the panel and dropped focus on the floor').toBeFocused()
   })
 
-  test('a focused picture is marked, and plays the way a hovered one does', async ({ page }) => {
+  test('a focused row is marked, and shows its picture the way a hovered one does', async ({ page }) => {
     watch(page, 'a keyboard user who cannot hover')
     await go(page, ROUTE)
     await openMenu(page, 'Discover')
@@ -336,7 +336,7 @@ test.describe('the menu stays operable and says what it did', () => {
     // nothing else, so an otherwise identical version of this test reported a
     // missing rail on a nav that has one. Tabbing is also the path the user
     // actually takes, which is the better reason.
-    const onARow = () => page.evaluate(() => document.activeElement?.classList?.contains('mx-tool') === true)
+    const onARow = () => page.evaluate(() => document.activeElement?.classList?.contains('mx-row') === true)
     let steps = 0
     while (steps < 12 && !(await onARow())) {
       await page.keyboard.press('Tab')
@@ -345,9 +345,9 @@ test.describe('the menu stays operable and says what it did', () => {
 
     expect(await onARow(), `tabbing from the trigger never reached a tool row in ${steps} presses`).toBe(true)
 
-    const focused = page.locator('#pnav-mega .mx-tool:focus')
-    await expect(focused.locator('.tool-art'), 'a focused picture does not play the way a hovered one does').toHaveAttribute('data-on', 'true')
-    expect(await focused.locator('.mx-pic').evaluate((el) => getComputedStyle(el).outlineWidth), 'a focused picture has no visible ring').toBe('2px')
+    const focused = page.locator('#pnav-mega .mx-row:focus')
+    await expect(focused, 'a focused row does not show its picture the way a hovered one does').toHaveAttribute('data-on', 'true')
+    expect(await focused.evaluate((el) => getComputedStyle(el).outlineWidth), 'a focused row has no visible ring').toBe('2px')
   })
 })
 
@@ -381,10 +381,10 @@ test.describe('reduced motion', () => {
 
       const durations = await page.evaluate(() => {
         const menu = document.querySelector('#pnav-mega')
-        const row = menu.querySelector('.mx-tool .mx-nm')
+        const row = menu.querySelector('.mx-row')
         const ms = (v) => Math.max(...v.split(',').map((s) => parseFloat(s) * (s.includes('ms') ? 1 : 1000) || 0))
         return {
-          menuAnimation: ms(getComputedStyle(menu.querySelector('.mx-panel-in')).animationDuration),
+          menuAnimation: ms(getComputedStyle(menu).animationDuration),
           rowTransition: ms(getComputedStyle(row).transitionDuration),
         }
       })
@@ -396,17 +396,9 @@ test.describe('reduced motion', () => {
       // THE POINT OF REDUCED MOTION IS NOT SILENCE, IT IS THAT NOTHING WAS
       // ONLY EVER SAID BY MOVING. The row still has to report that it is the
       // one being pointed at.
-      const lib = page.locator('#pnav-mega .mx-tool').nth(1)
+      const lib = page.locator('#pnav-mega .mx-row').nth(1)
       await lib.hover()
-      await expect(lib.locator('.tool-art'), 'with motion off, a hovered picture does not report that it is the one being pointed at').toHaveAttribute('data-on', 'true', { timeout: 3000 })
-
-      // Tools is pictures: the pointed one still changes to its end frame, without playing the strip.
-      await page.keyboard.press('Escape')
-      await openMenu(page)
-      const tool = page.locator('#pnav-mega .mx-tool').nth(1)
-      await tool.hover()
-      await expect(tool.locator('.tool-art')).toHaveAttribute('data-on', 'true')
-      expect(await tool.locator('.tool-art i').evaluate((el) => getComputedStyle(el).transitionProperty), 'the strip still plays with motion off').toBe('none')
+      await expect(lib, 'with motion off, a hovered row does not report that it is the one being pointed at').toHaveAttribute('data-on', 'true', { timeout: 3000 })
 
       await ctx.close()
     })

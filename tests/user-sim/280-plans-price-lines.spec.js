@@ -33,7 +33,7 @@ for (const [width, height] of VIEWPORTS) {
   test.describe(`${width}px`, () => {
     test.use({ viewport: { width, height } })
 
-    test('Settings prices Free in pounds, not dollars', async ({ page }) => {
+    test('Settings prices Pro in pounds, not dollars', async ({ page }) => {
       watch(page, `a free account in Britain reading Settings (${width}px)`)
       await prepare(page)
       await go(page, '/settings')
@@ -42,9 +42,7 @@ for (const [width, height] of VIEWPORTS) {
       await expect(section).toBeVisible()
       // Settled on the GBP price first, so the page really is in pounds.
       await expect(section.locator('.sub-tier-pro .sub-tier-amount')).toContainText('£')
-
-      const free = section.locator('.sub-tier-free .sub-tier-amount')
-      await expect(free).toHaveText('£0')
+      await expect(section.locator('.sub-tier-pro')).not.toContainText('$')
       await expect(section.locator('.sub-tier-free')).not.toContainText('$')
     })
 

@@ -19,18 +19,8 @@
  *   · the lock toggles (stop count, each stop, type, angle) — randomise locks;
  *   · the flip button at the STOPS label;
  *   · the gallery-gradient Pro note over the canvas. */
-.grd .grd-count { margin-right: 0; }
 
 /* ── The Pro note for a gallery gradient ─────────────────────────────────── */
-.grd .grd-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--tl-dim);
-}
 
 /* ── The "keep these gradients?" question ───────────────────────────────────
    Its own strip under the editor, in the code well's skin, so it reads as part
@@ -98,10 +88,8 @@
   .grd .tl-panel .tl-sec { gap: var(--grd-sec-gap); padding: var(--grd-sec-pad) 16px; }
   /* The head rows are 20px; the 26px buttons in them overhang by 3px each side. */
   .grd .tl-panel .tl-sec-head { min-height: 20px; }
-  .grd .tl-panel .tl-sec-head :is(.grd-iconbtn, .grd-gen-more, .grd-sel-clear) { margin-block: -3px; }
+  .grd .tl-panel .tl-sec-head :is(.grd-iconbtn, .grd-gen-more) { margin-block: -3px; }
   .grd .grd-hex { height: 32px; }
-  .grd .grd-col { display: contents; }
-  .grd .grd-col:not(:last-child) > .tl-sec:last-child { border-bottom: 1px solid var(--tl-hair); }
 }
 /* Short screens (1280x720, 1366x768): the wheel goes (its number field and lock stay,
    and the field takes the arrow keys), the hint goes to screen readers, and the gaps
@@ -109,9 +97,7 @@
 @media (min-width: 901px) and (max-height: 800px) {
   .grd { --grd-body-pad: 12px; --grd-sec-gap: 6px; }
   .grd .grd-wheel { display: none; }
-  .grd :is(.grd-row--angle,.grd-row--centre) { height: 32px; }
   .grd .grd-angle { justify-content: flex-end; }
-  .grd .grd-interp-hints { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* ── STACKED (900px and under) ──────────────────────────────────────────────
@@ -121,105 +107,12 @@
 @media (max-width: 900px) {
   .grd .tl-grid { gap: 12px; }
   .grd .tl-main { display: contents; }
-  .grd .grd-panel { order: 2; }
   .grd .grd-code { order: 3; }
-  .grd .grd-col { display: contents; }
-  .grd .grd-col:not(:last-child) > .tl-sec:last-child { border-bottom: 1px solid var(--tl-hair); }
 }
 /* Tablet: the preview is 2:1 and at most 360 tall; the panel is two columns. */
 @media (min-width: 768px) and (max-width: 900px) {
   .grd .grd-stage { aspect-ratio: 2 / 1; max-height: 360px; }
-  .grd .grd-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .grd .grd-col { display: block; min-width: 0; }
-  .grd .grd-col + .grd-col { border-left: 1px solid var(--tl-hair); }
-  .grd .grd-col > .tl-sec:last-child { border-bottom: 0; }
 }
-
-/* ── Stop rail (D:628-637) ──────────────────────────────────────────────── */
-/* The bottom margin is the room under a stop's mark: the mark hangs 1px under the rail and is
-   12px tall, and 8px stays clear below it. */
-.grd .grd-rail-wrap { position: relative; padding: 0 12px; margin-bottom: 9px; }
-.grd .grd-rail {
-  position: relative;
-  height: 38px;
-  border-radius: 12px;
-  border: 1px solid var(--tl-line);
-  cursor: copy;
-  touch-action: none;
-}
-.grd .grd-handle {
-  position: absolute;
-  top: 50%;
-  width: 26px;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  cursor: grab;
-  touch-action: none;
-}
-.grd .grd-handle.is-dragging { cursor: grabbing; }
-.grd .grd-handle-dot {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  background: var(--grd-stop, transparent);
-  border: 3px solid color-mix(in srgb, var(--tl-ink) 20%, transparent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
-}
-.grd .grd-handle.is-active .grd-handle-dot { border-color: var(--tl-ink); }
-/* Selected with others: a ring outside the dot, so it reads without colour. */
-.grd .grd-handle.is-sel .grd-handle-dot { border-color: var(--tl-ink); box-shadow: 0 0 0 2px var(--tl-card), 0 0 0 4px var(--tl-ink); }
-.grd .grd-handle.is-locked .grd-handle-dot { border-style: double; }
-/* What Random keeps on a stop, under its dot just below the bar:
-   a 12px closed lock for the colour, a 12px pin for the position.
-   It hangs on the card, not on the gradient, so ink always reads. `--lm-drop` is
-   the distance from the handle's centre to just past the bar's edge. */
-.grd .grd-handle { --lm-drop: 20px; }
-.grd .grd-lockmark {
-  position: absolute;
-  top: calc(50% + var(--lm-drop));
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  transform: translateX(-50%);
-  color: var(--tl-ink);
-  pointer-events: none;
-}
-.grd .grd-lockmark-lock,
-.grd .grd-lockmark-pin { display: grid; place-items: center; width: 12px; height: 12px; }
-@media (forced-colors: active) {
-  .grd .grd-lockmark { color: CanvasText; forced-color-adjust: none; }
-}
-.grd .grd-handle:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 0; }
-/* The live position, over the handle while it moves. White on a near-black
-   scrim is 15.9:1 whatever colour sits under it. */
-.grd .grd-handle-val {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 3px 7px;
-  border-radius: 8px;
-  background: rgba(10, 11, 13, .9);
-  color: #fff;
-  font-family: var(--font);
-  font-size: 12px;
-  line-height: 1;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity var(--dur-1) var(--ease-standard), visibility 0s linear var(--dur-1);
-  font-variant-numeric: tabular-nums; letter-spacing: 0;
-}
-.grd .grd-handle.is-dragging .grd-handle-val,
-.grd .grd-handle:focus-visible .grd-handle-val { opacity: 1; visibility: visible; transition-delay: 0s; }
 
 /* ── Code well (D:638-640), with the format tabs on top ─────────────────── */
 /* A fixed height at every format and every stop count: the tab row, then the
@@ -305,7 +198,6 @@
 .grd .grd-code-text--wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Side card: STOPS (D:645-654) ───────────────────────────────────────── */
-.grd .grd-sec-tools { display: inline-flex; align-items: center; gap: 2px; }
 /* The stop list: a window three rows tall that scrolls inside itself, so adding
    or removing a stop never changes the panel's height. The 1px top and bottom
    borders are always there (transparent) and take a colour when rows sit past
@@ -313,81 +205,6 @@
    rows also fades its last 18px, which shows on overlay scrollbars too. The
    gutter is held so the rows are the same width with two stops as with twelve. */
 .grd { --grd-row: 40px; --grd-row-gap: 2px; --grd-fade: 18px; --grd-edge: color-mix(in srgb, var(--tl-ink) 50%, transparent); }
-.grd .grd-stops {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--grd-row-gap);
-  height: calc(var(--grd-row) * 3 + var(--grd-row-gap) * 2);
-  overflow-anchor: none;
-  box-sizing: content-box;
-  border-block: 1px solid transparent;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  --grd-fade-top: 0px;
-  --grd-fade-bottom: 0px;
-  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / .2), rgb(0 0 0) var(--grd-fade-top), rgb(0 0 0) calc(100% - var(--grd-fade-bottom)), rgb(0 0 0 / .2));
-  mask-image: linear-gradient(to bottom, rgb(0 0 0 / .2), rgb(0 0 0) var(--grd-fade-top), rgb(0 0 0) calc(100% - var(--grd-fade-bottom)), rgb(0 0 0 / .2));
-}
-.grd .grd-stops.is-above { border-top-color: var(--grd-edge); --grd-fade-top: var(--grd-fade); }
-.grd .grd-stops.is-below { border-bottom-color: var(--grd-edge); --grd-fade-bottom: var(--grd-fade); }
-/* "1–3 of 12": which rows the window shows. Held to the widest label ("10–12 of
-   12", eleven mono cells) and right-aligned, so the header does not shift as it
-   scrolls. */
-.grd .grd-stops-count { min-width: 11ch; text-align: right; margin-right: 6px; font-family: var(--font); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; color: var(--tl-dim); white-space: nowrap; }
-/* "3 selected" and its Clear / Done button sit in the Stops head row, which the
-   flip button already makes 26px (44 on touch), so showing them moves nothing. */
-.grd .grd-sel-count { margin-right: 6px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tl-ink); }
-.grd .grd-sel-clear {
-  height: 26px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  font: inherit;
-  font-size: 12px;
-  color: var(--tl-link);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.grd .grd-sel-clear:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-.grd .grd-sel-clear:active { background: var(--tl-wash-on); }
-@media (hover: hover) and (pointer: fine) {
-  .grd .grd-sel-clear:hover { background: var(--tl-wash-2); }
-}
-.grd .grd-stop {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 26px 26px;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 var(--grd-row);
-  height: var(--grd-row);
-  padding: 6px;
-  border-radius: 12px;
-  background: transparent;
-}
-.grd .grd-stop.is-on { background: var(--tl-row-on); box-shadow: inset 0 0 0 1px var(--sel-edge); }
-/* A stop in a multi-selection: the wash above, plus a ring round its swatch, so
-   the state is never the wash alone. */
-.grd .grd-stop.is-multi .grd-stop-swatch { box-shadow: 0 0 0 1px var(--tl-card), 0 0 0 3px var(--tl-ink); }
-.grd .grd-stop-swatch {
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--tl-ink) 20%, transparent);
-  cursor: pointer;
-}
-.grd .grd-stop.is-on .grd-stop-swatch { border-color: var(--tl-ink); }
-/* The swatch is the stop's colour-picker trigger; the chip fills it. */
-.grd .grd-stop-pick,
-.grd .grd-stop-pick .cpk-wrap { display: flex; flex: 0 0 auto; }
-.grd .grd-stop-swatch { overflow: hidden; background: transparent; }
-.grd .grd-stop-swatch[aria-disabled="true"] { opacity: 1; cursor: pointer; }
-.grd .grd-stop-chip { display: block; width: 100%; height: 100%; }
 /* Selecting the stop is one button: the role and shade ("Primary 500"), the
    hex and the position. The role column is capped (it holds "Secondary 500"), so
    a wide row keeps the hex beside it and sends only the position to the edge.
@@ -412,10 +229,6 @@
   -webkit-touch-callout: none;
 }
 .grd .grd-stop-select:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 0; }
-.grd .grd-stop-role { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--tl-ink); }
-.grd .grd-stop-role.is-custom { font-weight: 400; color: var(--tl-dim); }
-.grd .grd-stop-hex { min-width: 0; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--tl-soft); }
-.grd .grd-stop-pos { font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; letter-spacing: 0; text-align: right; color: var(--tl-dim); }
 /* Room for the role name on a fine pointer. The side card keeps one 15px scrollbar
    gutter and the window another, so "Secondary 500" had 64px of a 96px column once
    both were drawn. The window bleeds 8px into the section's padding each side (the
@@ -423,8 +236,6 @@
    tighten by 2px and 2px, which gives the role column 90px with both gutters drawn
    and leaves the 96px cap to be reached with thin ones. Touch has its own grid. */
 @media (pointer: fine) {
-  .grd .grd-stops { margin-inline: -8px; }
-  .grd .grd-stop { gap: 6px; }
   .grd .grd-stop-select { gap: 4px; }
 }
 .grd .grd-iconbtn {
@@ -453,10 +264,6 @@
    twelve stops it steps back but stays focusable, so a press can say why. */
 .grd .grd-iconbtn.grd-add { color: var(--tl-ink); }
 .grd .grd-iconbtn.grd-add:active:not([aria-disabled="true"]) { background: var(--tl-wash-on); }
-/* The Tints button reads as a word beside its icon, not a bare glyph. */
-.grd .grd-tints-btn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 10px; font-size: 12px; font-weight: 520; white-space: nowrap; }
-/* A free account sees "Pro" as a word beside Tints, not a second padlock. */
-.grd .grd-pro-tag { font-size: var(--fs-caption); font-weight: 600; letter-spacing: normal; color: var(--tl-dim); }
 
 /* The line in the Selected stop and Geometry label rows that says what a lock does.
    Its line box is the label's height, so the row keeps the height it had. */
@@ -473,9 +280,6 @@
    chip carries a ring and a tick, so the state is not colour alone. The label line
    above them says which stop a press paints (and, for four seconds after a press,
    what it did); it is one 28px row so its words never move the panel. */
-.grd .grd-paint { display: grid; gap: 8px; margin-top: 4px; }
-.grd .grd-paint-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; min-width: 0; }
-.grd .grd-paint-label { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; color: var(--tl-ink); }
 .grd .grd-paint-src {
   flex: 0 1 auto;
   min-width: 0;
@@ -493,27 +297,19 @@
 @media (hover: hover) and (pointer: fine) {
   .grd .grd-paint-src:hover { border-color: var(--tl-line-on); color: var(--tl-ink); }
 }
-.grd .grd-paint-link { display: inline-flex; align-items: center; flex: 0 0 auto; min-height: 28px; border-radius: 999px; font-size: 12px; white-space: nowrap; color: var(--tl-link); text-decoration: underline; text-underline-offset: 2px; }
-.grd .grd-paint-link:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) {
-  .grd .grd-paint-link:hover { color: var(--tl-ink); }
-}
 .grd .grd-paint-sub { font-size: 12px; line-height: 16px; color: var(--tl-dim); }
 .grd .grd-shades { display: grid; gap: 6px; }
 /* Nine 28px chips with 4px gaps are 284px, so a full palette row fits one line in the
    side card's 287px of room (302px less a 15px scrollbar gutter). */
 .grd .grd-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.grd .grd-chips--shades { gap: 3px; flex-wrap: nowrap; }
 /* "+3 more": a palette past the row's cap, at chip height so the rows keep theirs. */
 .grd .grd-chips-more { display: inline-flex; align-items: center; flex: 0 0 auto; height: 28px; padding: 0 6px; border-radius: 6px; font-size: 12.5px; white-space: nowrap; color: var(--tl-link); text-decoration: underline; text-underline-offset: 2px; }
 .grd .grd-chips-more:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 /* On a fine pointer the word "more" is spoken, not drawn, so "+2" takes one chip's
    slot and the row stays one line; a finger's wider slots have room for it. */
 .grd .grd-chips-more { position: relative; padding: 0 3px; }
-.grd .grd-chips-more-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (pointer: coarse) {
   .grd .grd-chips-more { padding: 0 6px; }
-  .grd .grd-chips-more-w { position: static; width: auto; height: auto; overflow: visible; clip-path: none; margin-left: .25em; }
 }
 .grd .grd-chip {
   display: grid;
@@ -534,21 +330,14 @@
 }
 .grd .grd-chip:active { transform: scale(0.97); }
 .grd .grd-chip.is-light { color: oklch(0.2 0 0); }
-/* Eleven 24px chips with 3px gaps are 294px, 7px more than the card's 287px with a
-   classic scrollbar. The row is nowrap (flex-wrap would break the line on the 24px
-   basis before any shrinking), so each chip gives up to 2px (22px floor) and
-   aspect-ratio keeps it round. The coarse block below restores wrap for 44px chips. */
-.grd .grd-chips--shades .grd-chip { flex: 0 1 24px; width: auto; height: auto; min-width: 22px; aspect-ratio: 1; }
 /* 3px, so the ring clears the next chip across a 4px gap. */
 .grd .grd-chip.is-on { box-shadow: 0 0 0 1px var(--tl-card), 0 0 0 3px var(--tl-ink); }
-.grd .grd-chips--shades .grd-chip.is-on { box-shadow: 0 0 0 1px var(--tl-card), 0 0 0 3px var(--tl-ink); }
 .grd .grd-chip:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
   .grd .grd-chip:hover { border-color: var(--tl-line-on); }
 }
 
 /* ── SELECTED STOP (D:657-668) ──────────────────────────────────────────── */
-.grd .grd-pick { display: flex; align-items: center; gap: 8px; }
 /* Every swatch in the panel is a circle: the colour samples in the picker a stop
    or the base colour opens. The picker panel can be portalled out of .grd, so it
    carries its own class. */
@@ -589,21 +378,6 @@
   font-size: 12px;
   white-space: nowrap;
 }
-
-/* ── GEOMETRY (D:671-700) ───────────────────────────────────────────────── */
-.grd .grd-geo { gap: 12px; }
-.grd .grd-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
-.grd .grd-row > .tl-slider { flex: 1; min-width: 0; }
-.grd .grd-row > .grd-angle { flex: 1; min-width: 0; }
-/* The angle row is the wheel's height. */
-.grd :is(.grd-row--angle,.grd-row--centre) { height: 48px; }
-/* The position lock is 26px beside a 24px slider: a 1px overhang each side keeps
-   the row the height it had, so adding it moves nothing (44px on touch matches). */
-.grd .grd-pos-lock { margin-block: -1px; }
-/* The lock sits at the row's top right, clear of the wheel and its number; on a finger
-   the row is tall enough to centre it on the wheel. */
-.grd .grd-angle-lock { align-self: flex-start; }
-@media (pointer: coarse) { .grd .grd-angle-lock { align-self: center; } }
 
 /* ── Angle wheel ─────────────────────────────────────────────────────────────
    A dial you drag, step with the arrow keys, or type into. 0deg is straight up
@@ -706,87 +480,6 @@
 .grd .grd-angle-input:focus-visible { border-color: var(--tl-hair); box-shadow: none; }
 .grd .grd-angle.is-locked .grd-angle-input { opacity: .55; cursor: not-allowed; }
 .grd .grd-angle-unit { font-size: 12px; }
-.grd .grd-interp { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.grd .grd-interp-k { font-size: 12.5px; color: var(--tl-dim); }
-/* The pills and their lock travel together, the lock at the row's right end. */
-.grd .grd-interp-ctl { display: flex; align-items: center; gap: 8px; min-width: 0; }
-/* Both hints share one grid cell and the idle one is hidden, so the cell is as
-   tall as the longer hint and switching space never moves what is below. */
-.grd .grd-interp-hints { display: grid; flex: 1 0 100%; }
-.grd .grd-interp-hint { grid-area: 1 / 1; margin: 0; font-size: 12px; line-height: 1.45; color: var(--tl-dim); text-wrap: pretty; }
-.grd .grd-interp-hint.is-idle { visibility: hidden; }
-
-/* ── Start from a preset ────────────────────────────────────────────────────
-   Not a card: the heading sits on the page and each preset is its own tile, so
-   there is no panel inside a panel. The twelve starters sit in explicit column
-   steps (2, 4, 6) that divide twelve, so the last row is never short: 2x6 on a
-   phone, 4x3 from 720px, 6x2 from 1200px. The person's own palettes are a
-   separate grid above them on the same steps, so they never break the twelve. */
-.grd .grd-presets { margin-top: 0; }
-/* In the dialog the presets and the library panel stack inside one card; the library panel is
-   a flat band there, not a second box. */
-.grd .grd-presets-card { gap: 20px; }
-.grd .grd-presets-card .grd-explore { border: 0; border-top: 1px solid var(--tl-line); border-radius: 0; background: transparent; padding: 20px 0 0; margin-top: 0; }
-.grd .grd-presets-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 16px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
-}
-.grd .grd-presets-title { display: grid; gap: 4px; min-width: 0; }
-.grd .grd-presets-head h2 { margin: 0; font-size: 18px; font-weight: 560; letter-spacing: -.015em; line-height: 1.2; color: var(--tl-ink); }
-.grd .grd-presets-title p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--tl-dim); }
-.grd .grd-presets-sub { margin: 0 0 8px; font-size: 13px; font-weight: 560; line-height: 1.3; color: var(--tl-dim); }
-.grd .grd-mine-grid { margin-bottom: 24px; }
-.grd .grd-preset-grid,
-.grd .grd-mine-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-@media (min-width: 720px) {
-  .grd .grd-preset-grid,
-  .grd .grd-mine-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 1200px) {
-  .grd .grd-preset-grid,
-  .grd .grd-mine-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
-.grd .grd-preset {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  padding: 8px 8px 12px;
-  border: 1px solid var(--tl-line);
-  border-radius: 14px;
-  background: var(--tl-card);
-  cursor: pointer;
-  text-align: left;
-  color: inherit;
-  font-family: var(--font);
-  transition: border-color .16s ease;
-}
-.grd .grd-preset:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-.grd .grd-preset-swatch {
-  display: block;
-  height: 88px;
-  margin-bottom: 6px;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--tl-line);
-}
-.grd .grd-preset.is-on { border-color: var(--tl-ink); }
-.grd .grd-preset-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 4px; }
-.grd .grd-preset-name { font-size: 13px; font-weight: 520; color: var(--tl-ink); overflow-wrap: anywhere; }
-.grd .grd-preset-meta { font-size: 12px; color: var(--tl-faint); white-space: nowrap; }
-.grd .grd-preset-use { padding: 0 4px; font-size: 12px; line-height: 1.4; color: var(--tl-dim); text-wrap: pretty; }
-@media (hover: hover) and (pointer: fine) {
-  .grd .grd-preset:hover { border-color: color-mix(in srgb, var(--tl-ink) 28%, transparent); }
-}
-@media (max-width: 560px) {
-  .grd .grd-preset-swatch { height: 72px; }
-}
 
 /* iOS zooms the page when a focused field is under 16px; the global ≤640
    floor loses to this sheet's (0,2,0) size, so it is restated here (C7). */
@@ -795,42 +488,6 @@
   .grd .grd-angle-input { font-size: 16px; }
 }
 
-/* ── Explore the library: a full-width panel under the presets ───────────── */
-.grd .grd-explore {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-  align-items: center;
-  gap: clamp(16px, 3vw, 40px);
-  margin-top: clamp(14px, 2vw, 20px);
-  padding: clamp(20px, 3vw, 32px);
-  border-radius: 18px;
-  border: 1px solid var(--tl-line);
-  background: var(--tl-card);
-}
-.grd .grd-explore-copy { display: grid; justify-items: start; gap: 12px; min-width: 0; }
-.grd .grd-explore h2 { margin: 0; font-size: 18px; font-weight: 560; letter-spacing: -.015em; line-height: 1.2; color: var(--tl-ink); }
-.grd .grd-explore p { margin: 0; max-width: 46ch; font-size: 14px; line-height: 1.55; color: var(--tl-dim); text-wrap: pretty; }
-.grd .grd-explore-cta { margin-top: 4px; }
-/* The caret points onward, so it follows the label rather than leading it. */
-.grd .grd-explore-cta .tl-btn-ico { order: 1; }
-.grd .grd-explore-taste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
-.grd .grd-explore-taste > li { min-width: 0; }
-/* Each chip is a link to the library filtered to its mood: the gradient, then
-   the mood in words so it does not rest on colour alone. */
-.grd .grd-explore-chip { display: grid; gap: 6px; border-radius: 12px; color: var(--tl-dim); text-decoration: none; }
-.grd .grd-explore-swatch { display: block; height: 72px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--tl-line); }
-.grd .grd-explore-mood { font-size: 12px; line-height: 1.3; text-transform: capitalize; }
-.grd .grd-explore-chip:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) {
-  .grd .grd-explore-chip:hover { text-decoration: none; color: var(--tl-ink); }
-}
-@media (max-width: 767px) {
-  .grd .grd-explore { grid-template-columns: minmax(0, 1fr); }
-  .grd .grd-explore-swatch { height: 56px; }
-}
-@media (pointer: coarse) { .grd .grd-explore-cta { min-height: 44px; } }
-@media (forced-colors: active) { .grd .grd-explore-swatch { forced-color-adjust: none; } }
-
 /* ── Coarse pointers: 44px on every stop control, 16px in the hex field so
    iOS does not zoom the page when it takes focus. ────────────────────────── */
 @media (pointer: coarse) {
@@ -838,43 +495,22 @@
   .grd .grd-chip { width: 44px; height: 44px; }
   .grd .grd-chips { gap: 6px; }
   .grd .grd-chip.is-on { box-shadow: 0 0 0 2px var(--tl-card), 0 0 0 4px var(--tl-ink); }
-  .grd .grd-paint-head { min-height: 44px; }
   .grd .grd-paint-src { height: 44px; padding: 0 10px; font-size: 13px; }
-  .grd .grd-paint-link { min-height: 44px; }
   .grd .grd-chips-more { height: 44px; }
-  .grd .grd-chips--shades { gap: 4px; flex-wrap: wrap; }
-  .grd .grd-chips--shades .grd-chip { flex: 0 0 auto; width: 44px; height: 44px; min-width: 0; aspect-ratio: auto; }
-  .grd .grd-stop { grid-template-columns: 44px minmax(0, 1fr) 44px 44px; }
   .grd .grd-stop-select { grid-template-columns: minmax(0, 1fr) 36px; grid-template-rows: auto auto; row-gap: 0; }
-  .grd .grd-stop-role { grid-area: 1 / 1; font-size: 13px; }
-  .grd .grd-stop-hex { grid-area: 2 / 1; }
-  .grd .grd-stop-pos { grid-area: 1 / 2 / 3 / 3; }
   /* Below 360 the position cell goes; it is still on the handle and the slider. */
   @media (max-width: 359px) {
     .grd .grd-stop-select { grid-template-columns: minmax(0, 1fr); }
-    .grd .grd-stop-pos { display: none; }
   }
-  /* Touch scrollbars overlay the content, so the window keeps its full width for the hex fields.
-     A finger that runs past the end of the window carries on scrolling the page, so the list is never a trap. */
-  .grd .grd-stops { scrollbar-gutter: auto; overscroll-behavior: auto; }
   /* At the narrowest phones the row's gaps give the stop's hex its full width. */
-  @media (max-width: 360px) {
-    .grd .grd-stop { gap: 6px; padding: 4px; }
-  }
-  .grd :is(.grd-row--angle,.grd-row--centre) { height: 64px; }
   .grd .grd-iconbtn { width: 44px; height: 44px; }
-  .grd .grd-sel-clear { height: 44px; min-width: 44px; }
-  .grd .grd-tints-btn { width: auto; min-width: 44px; }
-  .grd .grd-stop-swatch { width: 44px; height: 44px; }
   .grd .grd-hex { height: 44px; font-size: 16px; }
   .grd .grd-fmt-btn { min-height: 44px; min-width: 44px; }
   /* A tap on a control is a tap, never a double-tap zoom or a 300ms wait; the rail, handles
      and wheel keep touch-action: none so a drag on them does not scroll the page. */
-  .grd :is(.grd-iconbtn, .grd-chip, .grd-stop-select, .grd-stop-swatch, .grd-preset, .grd-gen-lockbtn, .grd-sel-clear, .grd-gen-more, .grd-paint-src, .grd-explore-chip, .grd-chips-more, .grd-pool-opt) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .grd :is(.grd-iconbtn, .grd-chip, .grd-stop-select, .grd-gen-lockbtn, .grd-gen-more, .grd-paint-src, .grd-chips-more, .grd-pool-opt) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   .grd .grd-wheel, .grd .grd-handle, .grd .grd-rail { -webkit-tap-highlight-color: transparent; }
   .grd .grd-copy { height: 44px; min-height: 44px; padding: 0 12px; }
-  .grd .grd-rail { height: 44px; }
-  .grd .grd-handle { width: 44px; height: 44px; --lm-drop: 23px; }
   .grd .grd-stop-select { min-height: 44px; }
   .grd .grd-wheel { width: 64px; height: 64px; }
   .grd .grd-angle-input { width: 72px; height: 44px; font-size: 16px; }
@@ -883,15 +519,7 @@
 /* On the narrowest phones the stop row (hex, Tints) gives the hex its width: the
    word "Tints" goes, and the icon stays with the "Pro" tag, so a free account still
    sees the cue. The button keeps its full name in aria-label and title. */
-@media (max-width: 360px) {
-  .grd .grd-tints-btn { gap: 4px; padding: 0 6px; }
-  .grd .grd-tints-label { display: none; }
-}
-@media (max-width: 360px) and (pointer: coarse) {
-  .grd .grd-tints-btn { min-width: 44px; }
-}
 
-:where(html[data-reduced-motion="true"]) .grd .grd-handle-val,
 :where(html[data-reduced-motion="true"]) .grd .grd-iconbtn { transition: none !important; }
 :where(html[data-reduced-motion="true"]) .grd .grd-chip:active { transform: none; }
 :where(html[data-reduced-motion="true"]) .grd .grd-copy,
@@ -903,24 +531,18 @@
   :where(html:not([data-reduced-motion="false"])) .grd .grd-copy-idle,
   :where(html:not([data-reduced-motion="false"])) .grd .grd-copy-done { transition: none !important; }
   :where(html:not([data-reduced-motion="false"])) .grd .grd-copy:active { transform: none; }
-  :where(html:not([data-reduced-motion="false"])) .grd .grd-handle-val,
   :where(html:not([data-reduced-motion="false"])) .grd .grd-iconbtn { transition: none !important; }
   :where(html:not([data-reduced-motion="false"])) .grd .grd-chip:active { transform: none; }
 }
 @media (forced-colors: active) {
   .grd .grd-chip { forced-color-adjust: none; border-color: CanvasText; }
-  .grd .grd-chip.is-on,
-  .grd .grd-stop.is-on,
-  .grd .grd-preset.is-on { outline: 2px solid Highlight; }
+  .grd .grd-chip.is-on { outline: 2px solid Highlight; }
   .grd .grd-wheel { border-color: CanvasText; forced-color-adjust: none; }
   .grd .grd-wheel-knob,
   .grd .grd-wheel-hand::before,
   .grd .grd-wheel-hand::after { background: CanvasText; forced-color-adjust: none; }
   .grd .grd-stage > .grd-canvas { border: 1px solid CanvasText; }
-  .grd .grd-canvas,
-  .grd .grd-rail,
-  .grd .grd-preset-swatch,
-  .grd .grd-stop-swatch { forced-color-adjust: none; }
+  .grd .grd-canvas, .grd .grd-rail { forced-color-adjust: none; }
 }
 
 /* ── RANDOM SECTION (top of the panel) ───────────────────────────────────────
@@ -933,6 +555,9 @@
 /* The label sits level with the first line of chips (28px tall, so 6px down), however many lines they take. */
 .grd .grd-gen-k { padding-top: 6px; font-size: 12px; line-height: 16px; color: var(--tl-dim); }
 .grd .grd-gen-pro { display: block; font-size: var(--fs-caption); font-weight: 600; line-height: 12px; letter-spacing: normal; color: var(--tl-dim); }
+.grd .grd-gen-pro svg { display: none; }
+.grd .grd-gen-stops { display: contents; }
+@media (min-width: 768px) { .grd .grd-gen-stops { display: block; min-width: 0; } }
 .grd .grd-gen-chips { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .grd .tl-pill.grd-gen-chip {
   justify-content: center;
@@ -1076,44 +701,14 @@
 @media (prefers-reduced-motion: reduce) {
   :where(html:not([data-reduced-motion="false"])) .grd :is(.grd-chip, .grd-paint-src, .grd-gen-lockbtn) { transition: none !important; }
 }
-
-.grd .grd-preview-bar { min-width: 0; }
-
-.grd .grd-ctx-opt {
-  height: 28px; padding: 0 10px; border: 0; border-radius: 7px;
-  background: transparent; color: var(--tl-dim);
-  font: inherit; font-size: 12px; line-height: 1; cursor: pointer;
-  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--dur-1) var(--ease-standard);
-}
-.grd .grd-ctx-opt.is-on { background: var(--v3-ink); color: var(--v3-on-ink); }
-.grd .grd-ctx-opt.is-on:focus-visible { outline-color: var(--tl-focus); outline-offset: 2px; }
-.grd .grd-ctx-opt:focus-visible { outline: 2px solid var(--focus-ink); box-shadow: var(--focus-ring-media); outline-offset: 1px; }
-@media (hover: hover) and (pointer: fine) {
-  .grd .grd-ctx-opt:hover:not(.is-on) { background: var(--tl-card2); color: var(--tl-ink); }
-}
-@media (pointer: coarse) {
-  .grd .grd-ctx-opt { height: 44px; min-width: 44px; }
-}
 @media (max-width: 600px) {
   /* A sample under the switch needs more room than 16:9 gives it, and Fill takes the
      same 4:3 so the panel below does not jump when the place changes. */
   .grd .grd-stage { aspect-ratio: 4 / 3; }
   
-  
-  
 }
 
-:where(html[data-reduced-motion="true"]) .grd .grd-ctx-opt { transition: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .grd .grd-ctx-opt { transition: none !important; }
-}
-
-
-.grd .grd-ctx-opt { flex: none; white-space: nowrap; }
-
-
-.grd .grd-fill-trigger { display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
+.grd .grd-fill-trigger { background: transparent; display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; }
 .grd .grd-fill-trigger[aria-expanded="true"] { background: var(--tl-card2); }
 .grd .grd-fill-trigger svg { flex: none; opacity: .8; transition: rotate var(--dur-2) var(--ease-standard); }
 .grd .grd-fill-trigger[aria-expanded="true"] svg { rotate: 180deg; }
@@ -1122,29 +717,6 @@
    A popover under the trigger on desktop and a bottom sheet under 768px. It is not modal
    and nothing dims the canvas, so a picked style can be judged on the stage while the
    picker is still open. Each tile is a small live copy of the canvas. */
-.grd .grd-fill-pop {
-  position: fixed; inset: auto;
-  left: var(--select-left, 8px); top: var(--select-top, 0px); right: auto; bottom: auto;
-  z-index: var(--select-layer, 130);
-  box-sizing: border-box;
-  width: 468px; min-width: 0; max-width: calc(100vw - 16px);
-  max-height: var(--pop-max-h, 100dvh);
-  padding: 10px 12px 12px;
-  isolation: isolate;
-  scrollbar-width: thin; scrollbar-color: var(--tl-faint) transparent;
-}
-.grd .grd-fill-pop:focus-visible { outline: none; }
-.grd .grd-fill-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
-.grd .grd-fill-title { margin: 0; font-size: 13px; font-weight: 560; line-height: 1.3; color: var(--tl-ink); }
-.grd .grd-fill-done {
-  flex: none; min-height: 28px; padding: 0 12px;
-  border: 0; border-radius: 999px;
-  background: var(--v3-ink); color: var(--v3-on-ink);
-  font: inherit; font-size: 12px; font-weight: 560; cursor: pointer;
-  touch-action: manipulation;
-}
-.grd .grd-fill-done:focus-visible { outline: 2px solid var(--tl-focus); outline-offset: 2px; }
-.grd .grd-fill-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
 .grd .grd-fill-tile {
   display: grid; gap: 6px; min-width: 0; padding: 0;
   border: 0; background: none; color: var(--tl-dim);
@@ -1177,56 +749,25 @@
   .grd .grd-fill-tile:hover:not(.is-on) .grd-fill-thumb { box-shadow: 0 0 0 1px var(--tl-faint); }
 }
 @media (pointer: coarse) {
-  .grd .grd-fill-done { min-height: 44px; padding: 0 16px; font-size: 13px; }
   .grd .grd-fill-tile { min-height: 44px; }
 }
 @media (max-width: 767px) {
-  .grd .grd-fill-pop {
-    left: 0; right: 0; top: auto; bottom: 0;
-    width: auto; max-width: none;
-    max-height: min(85dvh, calc(100dvh - var(--chrome-h) - 16px));
-    padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left, 0px));
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 0 0 1px var(--tl-hair), var(--v3-shadow);
-    animation: menu-select-sheet-in var(--dur-2) var(--ease-entrance);
-  }
-  .grd .grd-fill-pop::before { content: ''; display: block; width: 36px; height: 4px; margin: 0 auto 12px; border-radius: 999px; background: var(--tl-line); }
-  .grd .grd-fill-title { font-size: 15px; }
-  .grd .grd-fill-done { min-height: 44px; padding: 0 16px; font-size: 13px; }
-  .grd .grd-fill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
   .grd .grd-fill-tile { font-size: 13px; }
-  /* Above the tab bar, which already carries the home-indicator inset. */
-  html.has-tabbar .grd .grd-fill-pop { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: 16px; max-height: min(85dvh, calc(100dvh - var(--chrome-h) - var(--tabbar-h) - env(safe-area-inset-bottom) - 16px)); }
-  html.has-tabbar .grd .grd-fill-pop[data-in-sheet] { bottom: 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); max-height: min(85dvh, calc(100dvh - var(--chrome-h) - 16px)); }
 }
 @media (forced-colors: active) {
   .grd .grd-fill-tile.is-on .grd-fill-thumb { outline: 3px solid Highlight; outline-offset: 2px; }
   .grd .grd-fill-tile:focus-visible .grd-fill-thumb { outline: 3px solid CanvasText; outline-offset: 2px; }
-  .grd .grd-ctx-opt.is-on { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 :where(html[data-reduced-motion="true"]) .grd :is(.grd-fill-thumb, .grd-fill-trigger svg) { transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
   :where(html:not([data-reduced-motion="false"])) .grd :is(.grd-fill-thumb, .grd-fill-trigger svg) { transition: none !important; }
 }
 
-/* Shape, when the Fill style draws its own shape: Type and Angle stay usable (they still
-   set the export) but step back, and one line says why the canvas ignores them. */
-.grd .grd-row.is-moot { opacity: .7; transition: opacity var(--dur-1) var(--ease-standard); }
-.grd .grd-row.is-moot:focus-within { opacity: 1; }
-@media (hover: hover) and (pointer: fine) {
-  .grd .grd-row.is-moot:hover { opacity: 1; }
-}
-/* The live region stays in the DOM; empty, it is taken out of the grid so it adds no gap. */
-.grd .grd-geo-live:empty { position: absolute; }
-.grd .grd-geo-why { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--tl-dim); text-wrap: pretty; }
-
 /* Poster and Spec card. The effects layer (.grd-fx) draws the Poster's field and the
    neutral ground; the text layer (.grd-txt) is drawn after it and holds the words. Both
    layers use the same 1px-inset box, so the poster frame, which exists in each, is the
    same rectangle. Text is a solid ink, never faded. */
 .grd .grd-fx:is([data-fx="poster"], [data-fx="spec"]) { --fx-ground: color-mix(in srgb, var(--tl-ink) 6%, var(--tl-card)); }
-.grd .grd-txt { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; pointer-events: none; font-family: var(--font); }
-.grd .grd-txt-box { position: absolute; inset: 1px; }
 
 /* The poster is a 4:5 object on the ground from 901px, set below the preview switch; under that it is the whole stage. */
 .grd .grd-poster-frame {
@@ -1240,73 +781,11 @@
 }
 .grd .grd-fx .grd-poster-frame { background: var(--fx-paint); }
 .grd .grd-poster-frame > .grd-fx-grain { position: absolute; inset: 0; }
-.grd .grd-txt .grd-poster-frame { container-type: inline-size; }
-.grd .grd-poster-in { display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 28px; }
-.grd .grd-poster-top { display: grid; justify-items: start; gap: 8px; width: fit-content; max-width: 100%; }
-.grd .grd-poster-brand { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; }
-.grd .grd-poster-brand svg { width: 26px; height: 16px; }
-.grd .grd-poster-lanes { display: block; align-self: end; flex: 1 1 0; min-height: 0; max-height: 40%; width: 76%; opacity: .65; }
-.grd .grd-poster-h { max-width: 14em; font-size: clamp(28px, 9cqi, 44px); line-height: 1.05; font-weight: 600; letter-spacing: -.02em; text-wrap: balance; }
-.grd .grd-poster-foot { width: fit-content; font-size: 14px; line-height: 20px; font-weight: 400; }
 
 /* The Spec card: the gradient as a header, then the facts in the order they are read. */
-.grd .grd-spec-box { display: flex; align-items: center; justify-content: center; padding-top: 56px; }
-.grd .grd-spec {
-  display: flex; flex-direction: column; width: 352px; height: calc(100% - 24px);
-  overflow: hidden; border-radius: 14px; background: var(--tl-card);
-}
-.grd .grd-spec-head { flex: 0 1 55%; min-height: 48px; }
-.grd .grd-spec-body { flex: 0 0 auto; min-width: 0; padding: 20px; }
-.grd .grd-spec-name { overflow: hidden; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.02em; color: var(--tl-ink); white-space: nowrap; text-overflow: ellipsis; }
-.grd .grd-spec-hexes { display: flex; gap: 8px; margin-top: 4px; overflow: hidden; font-family: var(--mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; color: var(--tl-ink); white-space: nowrap; }
-.grd .grd-spec-type { margin-top: 4px; font-size: 12px; line-height: 16px; color: var(--tl-dim); }
-.grd .grd-spec-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 16px; list-style: none; }
-.grd .grd-spec-sw { display: block; height: 40px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--tl-line); }
-.grd .grd-spec-hex { display: block; margin-top: 4px; font-family: var(--mono); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; text-align: center; color: var(--tl-ink); white-space: nowrap; }
-.grd .grd-spec-note { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--tl-dim); }
 
 @media (max-width: 900px) {
   .grd .grd-poster-frame { inset: 0; height: auto; aspect-ratio: auto; translate: none; border-radius: 0; }
-  .grd .grd-poster-in { padding: 64px 24px 24px; }
-  .grd .grd-poster-h { font-size: 40px; }
-  .grd .grd-poster-foot { max-width: calc(100% - 112px); }
-  .grd .grd-spec-box { padding-top: 48px; }
-  .grd .grd-spec { flex-direction: row; width: min(600px, 100% - 32px); height: min(264px, 100%); }
-  .grd .grd-spec-head { flex: 0 1 44%; min-height: 0; }
-  .grd .grd-spec-body { flex: 1 0 316px; }
-}
-@media (max-width: 900px) and (pointer: coarse) {
-  .grd .grd-spec-box { padding-top: 60px; }
-}
-@media (max-width: 600px) {
-  .grd .grd-poster-in { padding: 68px 16px 16px; }
-  .grd .grd-poster-h { font-size: 24px; line-height: 1.1; }
-  .grd .grd-poster-foot { font-size: 13px; line-height: 18px; }
-  .grd .grd-spec-box { align-items: flex-end; padding: 60px 12px 8px; }
-  .grd .grd-spec { flex-direction: column; width: 100%; height: min(198px, 100%); }
-  .grd .grd-spec-head { flex: 0 1 52px; min-height: 16px; }
-  .grd .grd-spec-body { flex: 1 1 auto; padding: 12px; }
-  .grd .grd-spec-name { font-size: 18px; line-height: 24px; }
-  .grd .grd-spec-hexes { display: none; }
-  .grd .grd-spec-strip { margin-top: 8px; }
-  .grd .grd-spec-sw { height: 28px; }
-  .grd .grd-spec-note { margin-top: 4px; }
-}
-/* Touch: the switch is 52px tall, so the card starts 12px under it, as it does from 901px. */
-@media (max-width: 600px) and (pointer: coarse) {
-  .grd .grd-spec-box { padding-top: 68px; }
-}
-/* Under 373px five hexes do not sit side by side (7 characters of 12px mono is 50px; a column is 46px at 320),
-   so the strip becomes a legend, three to a row: a 16px swatch and its hex. */
-@media (max-width: 372px) {
-  .grd .grd-spec-body { padding-block: 8px; }
-  .grd .grd-spec-name { font-size: 16px; line-height: 20px; }
-  .grd .grd-spec-head { flex-basis: 40px; min-height: 12px; }
-  .grd .grd-spec-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; margin-top: 6px; }
-  .grd .grd-spec-strip li { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .grd .grd-spec-sw { flex: none; width: 16px; height: 16px; }
-  .grd .grd-spec-hex { margin-top: 0; text-align: start; }
-  .grd .grd-spec-note { margin-top: 2px; }
 }
 
 /* The Waves caption names the gradient and lists its stops. */
@@ -1338,51 +817,7 @@
    text layer, set below the switch row. */
 .grd .grd-fx:is([data-fx="icon"], [data-fx="phone"]) { --fx-ground: color-mix(in srgb, var(--tl-ink) 6%, var(--tl-card)); }
 
-.grd .grd-icon-box { container-type: size; }
-.grd .grd-ic {
-  display: grid; flex: none; place-items: center; aspect-ratio: 1;
-  border-radius: 22.37%; overflow: hidden; container-type: inline-size;
-}
-
-
-/* The phone: a sign-in screen, a band of the gradient over the form. From 901px it stands in a
-   frame that rises from the bottom of the stage; under that the screen is the whole stage and
-   the band runs under the switch row. */
-.grd .grd-phone-box { display: flex; align-items: flex-end; justify-content: center; padding-top: 48px; }
-.grd .grd-phone-frame {
-  height: 100%; aspect-ratio: 390 / 844; overflow: hidden;
-  border: 1px solid var(--tl-line); border-bottom: 0; border-radius: 36px 36px 0 0;
-  background: var(--tl-card);
-}
-.grd .grd-phone { display: flex; flex-direction: column; height: 100%; background: var(--tl-card); }
-.grd .grd-phone-band { display: flex; flex: 0 0 42%; align-items: flex-end; padding: 16px; }
-.grd .grd-phone-line { margin: 0; font-size: 20px; line-height: 23px; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
-.grd .grd-phone-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; padding: 20px; overflow: hidden; }
-.grd .grd-phone-h { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -.01em; color: var(--tl-ink); }
-.grd .grd-phone-label { margin: 16px 0 0; font-size: 13px; line-height: 16px; font-weight: 500; color: var(--tl-ink); }
-.grd .grd-phone-field { display: flex; align-items: center; padding-inline: 12px; color: var(--tl-ink); font-size: 13px; height: 40px; margin-top: 4px; border: 1px solid var(--tl-line); border-radius: 999px; background: var(--tl-card); }
-.grd .grd-phone-btn {
-  display: flex; align-items: center; justify-content: center; height: 40px; margin-top: 12px;
-  border-radius: 999px; font-size: 14px; line-height: 16px; font-weight: 600;
-}
-.grd .grd-phone-link { margin: 12px 0 0; font-size: 13px; line-height: 18px; text-align: center; color: var(--tl-ink); text-decoration: underline; }
-@media (max-width: 900px) {
-  .grd .grd-phone-box { display: block; padding-top: 0; }
-  .grd .grd-phone-band { flex-basis: 40%; padding: 24px; }
-  .grd .grd-phone-form { align-items: center; padding: 16px; }
-  .grd .grd-phone-form > * { width: 100%; max-width: 288px; }
-}
-@media (max-width: 600px) {
-  .grd .grd-phone-band { padding: 16px; }
-  .grd .grd-phone-line { font-size: 18px; line-height: 22px; }
-  .grd .grd-phone-form { align-items: stretch; padding: 12px 12px 36px; }
-  .grd .grd-phone-form > * { max-width: none; }
-  .grd .grd-phone-h, .grd .grd-phone-link { display: none; }
-  .grd .grd-phone-label { margin-top: 0; }
-}
-
 /* The picker uses the same neutral swatch surface and selected outline as Palette Builder. */
-.grd .grd-fill-pop { overflow-y: auto; }
 .grd .grd-art-map {
   position: relative; isolation: isolate; container-type: size; height: 128px; border-radius: 10px;
   overflow: hidden; touch-action: none; cursor: crosshair; border: 1px solid var(--tl-line);
@@ -1410,201 +845,22 @@
 @media (pointer: coarse) { .grd .grd-art-ink { min-height: 44px; } }
 
 /* Geometry is the toolbar's second row. Random settings opens only on request. */
-.grd .grd-geometry-bar { border-block-end: 1px solid var(--tl-line); margin-bottom: 12px; }
-.grd .grd-geometry-bar .grd-geo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding: 0 2px 10px; }
-.grd .grd-geometry-bar .tl-sec-head { display: none; }
-.grd .grd-geometry-bar .grd-geo-live:empty { display: none; }
-.grd .grd-geometry-bar .grd-geo-live:has(p) { order: 4; width: 100%; }
-.grd .grd-geometry-bar .grd-row, .grd .grd-geometry-bar .grd-interp { flex: 0 1 auto; min-width: 0; width: auto; height: auto; }
-.grd .grd-geometry-bar .grd-row { gap: 8px; }
-.grd .grd-geometry-bar .grd-angle { flex: none; }
-.grd .grd-geometry-bar .grd-angle-lock { align-self: center; }
-.grd .grd-geometry-bar .grd-interp { margin-left: auto; flex-wrap: nowrap; align-items: center; gap: 8px; }
-.grd .grd-geometry-bar .grd-interp-hints { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.grd .grd-tune-tray {
-  position: relative; padding: 16px 20px; margin: 0 0 16px; background: var(--tl-card);
-  border: 1px solid var(--tl-line); border-radius: 12px; scroll-margin-top: calc(var(--chrome-h) + var(--tl-bar-h) + 8px);
-}
-.grd .grd-tune-tray .grd-gen { border: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 260px),1fr)); gap: 12px 20px; }
-.grd .grd-tune-tray .tl-sec-head { grid-column: 1/-1; justify-content: start; gap: 16px; padding-right: 60px; }
-.grd .grd-tune-tray .grd-gen-extra { grid-column: 1/-1; }
-.grd .grd-tune-close { position: absolute; right: 16px; top: 10px; padding: 5px 12px; font: inherit; font-size: 13px; color: var(--tl-ink); background: var(--tl-card2); border: 1px solid var(--tl-line); border-radius: var(--btn-radius); cursor: pointer; }
-.grd .grd-panel { align-self: start; border-radius: 12px; }
-.grd .grd-panel .tl-sec { padding: 16px; gap: 12px; }
-.grd .grd-panel .tl-sec-label { color: var(--tl-ink); font: 600 14px/1.25 var(--font); letter-spacing: -.02em; text-transform: none; }
-.grd .grd-panel .grd-stop { border-radius: 5px; }
-.grd .grd-panel .grd-stop.is-on { background: var(--tl-row-on); box-shadow: none; }
-.grd .grd-panel .grd-stop.is-on .grd-stop-hex { color: var(--tl-ink); }
-.grd .grd-panel .grd-stop-swatch { border-radius: 5px; border-width: 1px; }
-.grd .grd-selected-chip { display: block; width: 42px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--tl-line); }
-.grd .grd-panel .grd-selected-stop { background: var(--tl-card2); }
-.grd .grd-panel .grd-selected-stop .tl-sec-head { justify-content: space-between; }
 @media (min-width:901px) {
-  .grd .grd-panel { height: auto; max-height: 100%; scrollbar-gutter: stable; }
   .grd .tl-grid { height: calc(var(--grd-frame) - 70px); min-height: min(520px, calc(var(--grd-frame) - 70px)); }
 }
-@media (max-width:767px) {
-  .grd .grd-geometry-bar .grd-geo { gap: 4px 12px; }
-  .grd .grd-geometry-bar .grd-row:first-of-type { flex: 1; }
-  .grd .grd-geometry-bar:not(.is-expanded) .grd-wheel { display: none; }
-  .grd .grd-geometry-bar .grd-interp { margin-left: 0; }
-  .grd .grd-geometry-bar .grd-interp-k { font-size: 12px; }
-  .grd .grd-tune-close { min-height: 44px; top: 4px; }
-}
-.grd .grd-material-family h3 { margin: 14px 0 8px; color: var(--tl-dim); font: 550 12px/1.3 var(--font); }
-.grd .grd-fill-pop { max-height: min(76dvh,720px); }
-.grd .grd-fill-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .grd .grd-fill-thumb { aspect-ratio: 1.7; border-radius: 4px; }
-.grd .grd-strength { display: flex; gap: 10px; align-items: center; padding-block: 8px; font-size: 12px; border-bottom: 1px solid var(--tl-line); }
-.grd .grd-strength input { flex: 1; min-width: 0; accent-color: var(--tl-ink); }
-.grd .grd-strength output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* The ferry campaign pairs a photographic waterfront with the authored colour field. */
-
-.grd .grd-hero-photo { position: absolute; inset: 9% 5% 9% 54%; overflow: hidden; border-radius: 48% 48% 2px 2px; }
-.grd .grd-hero-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 54% center; }
-
-.grd .grd-hero-name { font: 650 clamp(10px,2.65cqmin,16px)/1.2 var(--font); letter-spacing: -.04em; }
-
-
-.grd .grd-booking { width: min(86cqw,102cqh,420px); padding: clamp(14px,5cqmin,26px); border-radius: 6px; background: #faf8f0; color: #222421; box-shadow: 0 6px 12px -10px #2226; }
-.grd .grd-booking header, .grd .grd-booking-total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.grd .grd-booking header { padding-bottom: 3cqmin; border-bottom: 1px solid #b4b5aa; font-size: clamp(9px,2.8cqmin,14px); font-weight: 650; }
-.grd .grd-booking header span:last-child, .grd .grd-booking-trip small { font: 500 clamp(8px,2.1cqmin,11px)/1.3 var(--font); }
-.grd .grd-booking-trip { display: grid; gap: 1.3cqmin; margin: 4cqmin 0; }
-.grd .grd-booking-trip strong { font: 500 clamp(18px,6.4cqmin,36px)/1 Georgia,serif; letter-spacing: -.04em; }
-.grd .grd-booking-trip i { font: 400 .75em var(--font); }
-.grd .grd-booking-total { font-size: clamp(10px,2.6cqmin,14px); margin-bottom: 2cqmin; }
-
-.grd .grd-icon-box { display: grid; place-items: center; background: #dadbd4; color: #252622; }
-.grd .grd-radio-sheet { width: min(90cqw,145cqh,600px); display: grid; grid-template-columns: 46% 1fr; align-items: center; background: #f8f7f0; }
-.grd .grd-radio-art { display: grid; place-items: center; aspect-ratio: 1; background: #242622; }
-.grd .grd-radio-art .grd-ic--big { width: 72%; border-radius: 24%; box-shadow: inset 0 0 0 1px #fff2; }
-.grd .grd-radio-mark { display: flex; justify-content: center; align-items: center; gap: 4%; width: 80%; height: 60%; transform: skew(-10deg); }
-.grd .grd-radio-mark i { width: 11%; height: 35%; border-radius: 100px; background: currentColor; }
-.grd .grd-radio-mark i:nth-child(even) { height: 73%; }
-.grd .grd-radio-mark i:nth-child(3) { height: 100%; }
-.grd .grd-radio-listing { min-width: 0; padding: 9%; }
-.grd .grd-radio-listing small { font: 500 clamp(8px,1.85cqmin,12px)/1.2 var(--font); }
-.grd .grd-radio-listing strong { display: block; margin: .23em 0; font: 650 clamp(16px,5.5cqmin,34px)/.95 var(--font); letter-spacing: -.06em; }
-.grd .grd-radio-listing p { font-size: clamp(9px,2.4cqmin,14px); line-height: 1.4; margin: 0; }
-.grd .grd-radio-playing { margin-top: 12%; border-top: 1px solid #c8c9c1; padding-top: 6%; display: flex; align-items: center; gap: 6%; }
-.grd .grd-radio-playing div { display: grid; gap: 2px; }
-.grd .grd-radio-playing b { font-size: clamp(9px,2.4cqmin,13px); }
-.grd .grd-ic--small { width: 20%; }
-.grd .grd-poster-h { font: italic 500 clamp(43px,20cqi,92px)/.85 Georgia,serif; letter-spacing: -.08em; max-width: 6ch; }
-.grd .grd-poster-in { position: relative; isolation: isolate; }
-.grd .grd-poster-lanes { position: absolute; z-index: -1; right: -5%; bottom: 15%; width: 90%; height: 36%; opacity: .55; }
-.grd .grd-poster-foot { font-family: var(--font); font-size: clamp(10px,3cqi,13px); }
-.grd .grd-spec-head { position: relative; }
-.grd .grd-proof-corner { position: absolute; top: 10%; left: 6%; width: 12px; height: 12px; border-top: 1px solid #faf8ef; border-left: 1px solid #faf8ef; }
-.grd .grd-phone-band { flex-direction: column; justify-content: space-between; align-items: start; }
-.grd .grd-phone-ticket-tag { background: #f6f2e7; color: #21241d; padding: 4px 7px; font: 600 10px/1.1 var(--font); }
-.grd .grd-phone-field { border: 0; border-top: 1px dashed var(--tl-line); border-radius: 0; font-family: var(--font); padding-inline: 0; }
-.grd .grd-phone-btn { border-radius: 4px; }
-
-.grd .grd-geom-more { display: none; }
 .grd .grd-art-point .cpk-wrap { min-width: 0; flex: none; width: auto; }
 .grd .grd-art-point .grd-art-ink { position: static; width: auto; }
-@media (max-width:767px) {
-  .grd .grd-geom-more { display: grid; place-items: center; margin-left: auto; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
-  .grd .grd-geom-more[aria-expanded="true"] { background: var(--tl-card2); }
-  .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle,.grd-row--centre,.grd-interp) { display: none; }
-  .grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { flex-basis: 100%; }
-}
-
-.grd .grd-geometry-bar .grd-geo { min-height: 52px; }
-.grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { min-height: 48px; }
-
-.grd .grd-geometry-bar :is(.grd-row--angle,.grd-row--centre) { min-height: 48px; }
-.grd .grd-poster-foot { font-size: clamp(12px,3cqi,14px); }
-.grd .grd-poster-lanes { width: 62%; bottom: 13%; }
-@media (pointer:coarse) {
-  .grd .grd-geometry-bar :is(.grd-row--angle,.grd-row--centre) { min-height: 64px; }
-}
-@media (max-width:767px) {
-  .grd .grd-geometry-bar .grd-geo { display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 4px; }
-  .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 2px; }
-  .grd .grd-geometry-bar .tl-pill { min-width: 44px; padding-inline: 6px; }
-  .grd .grd-geom-more { grid-column: 2; grid-row: 1; }
-  .grd .grd-geometry-bar :is(.grd-geo-live,.grd-row--angle,.grd-row--centre,.grd-interp) { grid-column: 1/-1; }
-  .grd .grd-geometry-bar.is-expanded :is(.grd-row--angle,.grd-row--centre) { min-height: 64px; }
-  .grd .grd-phone-form .grd-phone-h { display: block; margin: 0; font: 600 14px/1.2 var(--font); }
-  .grd .grd-phone-form .grd-phone-field { height: 26px; margin-top: 2px; }
-}
-
-.grd .grd-panel .tl-sec-head { min-height: 26px; }
-.grd .grd-panel .grd-stops-count { line-height: 20px; }
-@media (pointer:coarse) {
-  .grd .grd-panel .tl-sec-head { min-height: 44px; }
-}
 
 /* ── CENTRE (radial and conic) ──────────────────────────────────────────────
    The layer lets presses through to the canvas; only the dot takes them. The dot
    is a ring in the card colour inside an ink ring, so it reads on any gradient. */
-.grd .grd-centre-layer { position: absolute; inset: 0; pointer-events: none; }
-.grd .grd-centre-dot {
-  position: absolute;
-  width: 20px; height: 20px;
-  margin: -10px 0 0 -10px;
-  padding: 0;
-  border-radius: 50%;
-  border: 2px solid var(--tl-ink);
-  background: var(--tl-card);
-  box-shadow: 0 0 0 2px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3);
-  cursor: grab;
-  pointer-events: auto;
-  touch-action: none;
-}
-.grd .grd-centre-dot::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
-.grd .grd-centre-dot.is-dragging { cursor: grabbing; }
 /* An ink ring between two surface rings, so focus shows on any gradient behind the dot. */
-.grd .grd-centre-dot:focus-visible { outline: 2px solid transparent; box-shadow: 0 0 0 3px var(--tl-card), 0 0 0 5px var(--tl-ink), 0 0 0 7px var(--tl-card), 0 1px 4px rgb(0 0 0 / .3); }
 .grd .grd-centre-fields { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .grd .grd-centre-num { gap: 6px; }
 .grd .grd-centre-num .grd-angle-input { width: 56px; }
-/* Conic has an angle and a centre: wider, the centre has its own row; on a phone it shares the angle's row. */
-.grd .grd-centre-in-angle { display: none; }
-.grd .grd-geometry-bar .grd-row--centre.is-with-angle { height: auto; min-height: 0; align-self: start; }
-@media (max-width:767px) {
-  .grd .grd-centre-in-angle { display: flex; min-width: 0; }
-  .grd .grd-geometry-bar .grd-row--centre.is-with-angle { display: none; }
-}
-
-/* Conic on a phone: the centre shares the angle row, so the row drops its decorative label
-   (the wheel keeps its own name) and narrows the fields to fit one line. */
-@media (max-width:767px) {
-  .grd .grd-row--angle:has(.grd-centre-in-angle) { gap: 6px; }
-  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle { gap: 8px; }
-  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle > .grd-angle-k[aria-hidden] { display: none; }
-  .grd .grd-centre-in-angle .grd-centre-fields { gap: 6px; }
-  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle-input { width: 52px; padding: 0 6px; }
-}
-
-@media (max-width:359px) {
-  .grd .grd-row--angle:has(.grd-centre-in-angle) .grd-angle-input { width: 44px; padding: 0 4px; }
-  .grd .grd-centre-in-angle .grd-angle-num { gap: 3px; }
-  .grd .grd-centre-in-angle .grd-centre-fields { gap: 4px; }
-  .grd .grd-row--angle:has(.grd-centre-in-angle) { gap: 4px; }
-  /* The unit is decorative; each field's name already says percent. */
-  .grd .grd-centre-in-angle .grd-angle-unit { display: none; }
-}
-
-/* From 768 to 1279 the geometry bar wraps by width and type; it keeps room for two lines so
-   switching type never moves the canvas. */
-@media (min-width:768px) and (max-width:1279px) {
-  .grd .grd-geometry-bar .grd-geo { min-height: 99px; }
-}
-@media (min-width:768px) and (max-width:1279px) and (pointer:coarse) {
-  .grd .grd-geometry-bar .grd-geo { min-height: 126px; }
-}
-
-/* The phone dock: Copy CSS is the action, Save or share the icon beside it. */
-@media (max-width: 767px) {
-  .grd .tl-dock { gap: 8px; }
-  .grd .tl-dock .grd-dock-save { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; border-radius: 999px; border: 1px solid var(--tl-dim); color: var(--tl-ink); }
-  .grd .tl-dock .grd-dock-copy { flex: 1 1 auto; }
-}
 
 /* ── Icon-only controls: a visible name on hover and keyboard focus ───────── */
 .grd .grd-iconbtn[data-tip] { position: relative; }
@@ -1633,22 +889,10 @@
   .grd .grd-iconbtn[data-tip]:hover::after { opacity: 1; }
 }
 
-/* One legend for every lock on the page. */
-.grd .grd-lock-legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0;
-  font-size: var(--fs-caption);
-  line-height: 1.4;
-  color: var(--tl-dim);
-}
-
 /* The stops card ends above the dock and the tab bar under it, not behind them. */
 @media (max-width: 767px) {
   .grd.tl--docked .tl-body { padding-bottom: calc(var(--tl-dock-h) + var(--tool-dock-bottom) + 16px); }
 }
-.grd .grd-preview-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 
 /* ── TABLET (768 to 1279, and a touch screen up to 1439): the tool fits the screen, the page never scrolls ─────
    The body is exactly the room under the nav and the toolbar. The geometry bar keeps the desktop's
@@ -1664,129 +908,20 @@
     min-height: 0;
     overflow: hidden;
   }
-  .grd .grd-geometry-bar { flex: none; margin-bottom: 0; }
   .grd .tl-grid { flex: 1 1 0; height: auto; min-height: 0; }
 }
 @media (min-width: 768px) and (max-width: 900px) {
   .grd .tl-grid { grid-template-columns: minmax(0, 1fr) 336px; grid-template-rows: auto minmax(280px, 1fr) auto auto; align-content: stretch; gap: 12px; }
-  .grd .tl-grid > :not(.tl-main):not(.grd-panel) { grid-column: 1; }
+  .grd .tl-grid > :not(.tl-main) { grid-column: 1; }
   .grd .grd-stage { aspect-ratio: auto; align-self: stretch; height: auto; min-height: 280px; max-height: none; }
-  .grd .grd-panel { grid-column: 2; grid-row: 1 / span 4; display: block; order: 0; align-self: start; height: auto; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
-  .grd .grd-col { display: contents; }
-  .grd .grd-col + .grd-col { border-left: 0; }
-  .grd .grd-col:not(:last-child) > .tl-sec:last-child { border-bottom: 1px solid var(--tl-hair); }
   .grd .grd-code { order: 0; }
 }
 
-/* From 768 to 900, and on a touch tablet up to 1439 (where 44px targets make the bar two tall
-   rows), the angle and interpolation sit behind the same More toggle the phone uses, and the bar
-   stays one row whatever the type. */
-@media (min-width: 768px) and (max-width: 900px), (min-width: 901px) and (max-width: 1439px) and (pointer: coarse) {
-  .grd .grd-geometry-bar .grd-geo { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; align-items: center; min-height: 52px; }
-  .grd .grd-geometry-bar .grd-geo > .grd-row:not(.grd-row--angle):not(.grd-row--centre) { grid-column: 1; grid-row: 1; width: 100%; justify-content: start; gap: 8px; }
-  .grd .grd-geom-more { display: grid; place-items: center; grid-column: 2; grid-row: 1; width: 44px; height: 44px; border: 1px solid var(--tl-line); border-radius: var(--btn-radius); background: var(--tl-card); color: var(--tl-ink); }
-  .grd .grd-geom-more[aria-expanded="true"] { background: var(--tl-card2); }
-  .grd .grd-geometry-bar:not(.is-expanded) :is(.grd-row--angle, .grd-row--centre, .grd-interp) { display: none; }
-  .grd .grd-geometry-bar :is(.grd-geo-live, .grd-row--angle, .grd-row--centre, .grd-interp) { grid-column: 1 / -1; }
-  .grd .grd-geometry-bar .grd-interp { margin-left: 0; justify-content: space-between; }
-}
-
-/* Behind the More toggle the wheel goes, and the angle and centre rows keep a 44px minimum. */
-@media (min-width: 768px) and (max-width: 900px), (min-width: 901px) and (max-width: 1439px) and (pointer: coarse) {
-  .grd .grd-geometry-bar :is(.grd-row--angle, .grd-row--centre) { min-height: 44px; }
-  .grd .grd-geometry-bar .grd-wheel { display: none; }
-}
-
-/* ── Phone (767 and under): the stage takes the room under the toolbar and above the dock, so the
-   page does not scroll. The controls panel and the code well sit in one bottom sheet, opened from
-   the Controls pill in the dock (the same pattern as Tint). ── */
-.grd .grd-sheet-pill {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 44px;
-  padding: 0 var(--s-4);
-  border-radius: 999px;
-  border: 1px solid var(--tl-line);
-  background: transparent;
-  color: var(--tl-ink, inherit);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.grd .grd-sheet-pill[aria-expanded="true"] { background: var(--tl-line); }
-/* Behind the open sheet the dock is inert, so it reads as inactive. */
-.grd .tl-dock[inert] { opacity: .4; }
-/* On a short phone the open sheet needs the room the type and preview bars take (set from the page). */
-html.grd-sheet-tight .grd .grd-geometry-bar, html.grd-sheet-tight .grd .grd-preview-bar { display: none; }
-.grd .grd-sheet {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  max-height: var(--grd-sheet-max, min(55dvh, 420px));
-  border: 1px solid var(--tl-line);
-  border-bottom: 0;
-  border-radius: 20px 20px 0 0;
-  background: var(--tl-card);
-  box-shadow: 0 -8px 24px rgb(0 0 0 / .12);
-}
-/* The scrim sits under the sheet and over the page; the stage stays above it, so the gradient being
-   edited keeps its true colours. */
-.grd .grd-scrim { position: fixed; inset: 0; z-index: 55; background: var(--scrim); }
-.grd:has(.grd-sheet) .grd-stage { position: relative; z-index: 56; }
-.grd .grd-sheet-t { margin: 0; padding: 0 var(--s-4); min-height: 52px; display: flex; align-items: center; font-size: 17px; font-weight: 600; }
-.grd .grd-sheet-x {
-  position: absolute; top: 4px; right: var(--s-2);
-  width: 44px; height: 44px; display: grid; place-items: center;
-  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
-}
-/* Scroll anchoring off, here and on the stop list: the browser would follow a row that moves up when
-   another is removed, and slide the sheet by one row under the finger. */
-.grd .grd-sheet-body {
-  overflow-anchor: none;
-  display: grid;
-  gap: var(--s-4);
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scroll-padding-block-end: 40px;
-  padding: 0 var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
-}
-/* The bottom edge fades while there is more below it. */
-.grd .grd-sheet-body[data-more="true"] {
-  -webkit-mask-image: linear-gradient(to bottom, Canvas calc(100% - 40px), transparent);
-  mask-image: linear-gradient(to bottom, Canvas calc(100% - 40px), transparent);
-}
-.grd .grd-sheet .grd-panel { border: 0; background: none; padding: 0; box-shadow: none; order: 0; display: flex; flex-direction: column; }
 /* Sheet only: the selected stop's editor sits directly under the stop list; the lock note and the
    palette block follow it. The Stops card dissolves so its parts can be ordered. */
-.grd .grd-sheet .grd-col, .grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) { display: contents; }
-.grd .grd-sheet .grd-selected-stop { order: 1; }
-.grd .grd-sheet .grd-lock-legend, .grd .grd-sheet .grd-paint { order: 2; }
-.grd .grd-sheet .grd-selected-stop { margin-block: var(--s-3); }
 @media (max-width: 767px) {
   /* The dock rides above the tab bar itself, so the page does not add the bar's height again. */
   html.has-tabbar:has(.grd) body { padding-bottom: 0; }
   .grd.tl--docked .tl-body { padding-bottom: 0; }
-  .grd .grd-stage { aspect-ratio: auto; height: var(--grd-phone-stage, 280px); max-height: none; }
 }
-.grd .grd-sheet .grd-col > .tl-sec:not(.grd-selected-stop) > .tl-sec-head { margin-top: 0; padding-top: 0; }
 
-/* The PNG's shape, above its download row in the Save or share menu. */
-.grd .grd-shape-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 4px 4px 4px 10px;
-  font-size: 13px; font-weight: 500;
-}
-.grd .grd-shape-row .tl-pills { flex-wrap: nowrap; }
-
-/* The four types stay on one row on the narrowest phones, which leaves the stage room above the dock. */
-@media (max-width: 359px) {
-  .grd .grd-geometry-bar .grd-geo > .grd-row .tl-pills { flex-wrap: nowrap; gap: 2px; }
-  .grd .grd-geometry-bar .grd-geo > .grd-row .tl-pills button { padding-inline: 7px; }
-}
