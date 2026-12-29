@@ -273,7 +273,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="desk"] .tn-scale:has(.tn-say) .tn-c:not(.tn-yours) .tn-crs { margin-bottom: 68px; }
 /* Narrow columns lose the ticks together, then the figures shrink. The widths are
    a normal column's inside of 84 and 64, worked back to the whole scale. */
-@container tn-fit (max-width: 1090px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
+@container tn-fit (max-width: 1110px) { .tn-scale[data-steps="9"] .tn-use svg { display: none; } .tn-scale[data-steps="9"] .tn-use strong { font-size: 18px; } }
 @container tn-fit (max-width: 1306px) { .tn-scale[data-steps="11"] .tn-use svg { display: none; } .tn-scale[data-steps="11"] .tn-use strong { font-size: 18px; } }
 @container tn-fit (max-width: 1522px) { .tn-scale[data-steps="13"] .tn-use svg { display: none; } .tn-scale[data-steps="13"] .tn-use strong { font-size: 18px; } }
 @container (max-width: 64px) {
@@ -289,9 +289,40 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn-c .tn-hex svg { width: 12px; height: 12px; }
 }
 
+/* Beside the open picker the contrast words shrink to fit, and in the narrowest columns they stack.
+   Every column keeps the same foot height, so the lines still join. */
+@container (max-width: 52px) {
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-crs { margin-inline: -9px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { font-size: 12.5px; column-gap: 3px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use strong { font-size: 15px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { font-size: 12px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-here { left: 3px; white-space: normal; line-height: 14px; }
+}
+@container (max-width: 41px) {
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use { grid-template-columns: 1fr; line-height: 16px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-use strong { line-height: 16px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-word { display: none; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lo { height: 32px; font-size: 11.5px; line-height: 16px; letter-spacing: -.01em; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-lvw { font-size: 11.5px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-hexrow { margin-inline: -9px; }
+  .tn.tn[data-layout="desk"] .tn-c:not(.tn-yours) .tn-hex { font-size: 11.5px; letter-spacing: -.03em; }
+}
+
 /* Your code sits in a box, so it reads as the field to type in. */
 .tn:not([data-layout="phone"]) .tn-entry { box-sizing: border-box; padding-left: 12px; border: 1.5px solid currentColor; border-radius: 12px; }
 .tn[data-layout="desk"] .tn-ib { height: 36px; }
+/* Beside the open picker, which has its own Copy, a narrow column keeps the code whole and drops the second button. */
+@media (pointer: fine) {
+  @container (max-width: 152px) {
+    .tn[data-layout="desk"][data-picking] .tn-entry { padding-left: 6px; }
+    .tn[data-layout="desk"][data-picking] .tn-entry .tn-ib[aria-label^="Copy"] { display: none; }
+  }
+  @container (max-width: 108px) {
+    .tn.tn[data-layout="desk"][data-picking] .tn-scale[data-steps] .tn-entry { padding-left: 4px; }
+    .tn.tn[data-layout="desk"][data-picking] .tn-scale[data-steps] .tn-entry input { font-size: 14px; }
+    .tn.tn[data-layout="desk"][data-picking] .tn-scale[data-steps] .tn-entry .tn-ib { width: 24px; }
+  }
+}
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-ib { width: 30px; }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-entry input { font-size: clamp(16px, calc((100cqw - 84px) / 4.3), 32px); }
 .tn[data-layout="desk"] .tn-scale[data-steps="13"] .tn-yours .tn-hexrow { position: relative; top: -1px; }
@@ -315,7 +346,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 .tn[data-layout="tab"] .tn-entry { height: 42px; margin: 0 -1px 0 1px; }
 .tn[data-layout="tab"] .tn-entry:has(input:focus-visible) { margin-inline: -5px -7px; padding-inline: 6px; outline-offset: -2px; }
 .tn[data-layout="tab"]:not([data-many]):not([data-picking]) .tn-entry .tn-ib { width: 32px; height: 36px; }
-.tn[data-layout="tab"][data-many] .tn-hexrow { width: 190px; }
+.tn[data-layout="tab"][data-many] .tn-hexrow { width: 200px; }
 .tn[data-layout="tab"][data-many] .tn-entry input { font-size: 20px; }
 .tn[data-layout="tab"][data-many] :is(.tn-entry .tn-ib, .tn-entry .tf-more) { width: 32px; height: 32px; padding: 0; color: inherit; }
 .tn[data-layout="tab"] .tn-graph { order: 2; flex: 1; align-self: stretch; display: flex; align-items: center; gap: 10px; margin-left: 12px; }
@@ -456,7 +487,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn.tn[data-layout="tab"] .tn-entry { height: auto; }
   .tn.tn[data-layout="tab"]:not(.tn-large) .tn-hexrow { width: 204px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-hexrow { width: 176px; }
-  .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 224px; }
+  .tn.tn[data-layout="tab"][data-many]:not(.tn-large) .tn-hexrow { width: 234px; }
   .tn.tn[data-layout="tab"][data-many][data-picking] .tn-graph { display: none; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-c { padding-inline: 8px; }
   .tn.tn[data-layout="tab"][data-picking]:not(.tn-large) .tn-crs { margin-left: 4px; }
