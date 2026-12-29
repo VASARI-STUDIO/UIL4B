@@ -3,15 +3,20 @@
 // component draws the scenes, the legend (each face, and the body line length measured in the
 // article) and the one flag. It is inline in the page: the stage has no title or close button
 // of its own.
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import { FONT_PAIR_SCENES } from './scenes.jsx'
 import { SCENE_COLOURS } from './tokens.js'
 import { lineFlag } from './measure.js'
 import { pairScale } from './scale.js'
 import useFitHeight from './useFitHeight.js'
+import useLargeText from '../../../hooks/useLargeText'
 
 const noop = () => {}
+// The phone layouts are drawn for 390 and flow wider: the scene is as wide as the stage from there up.
+const PHONE_W = 390
+// With much larger text the controls and the message take two rows; this keeps the scene the height it had.
+const LARGE_MIN = 412
 
 /**
  * @param {object} props
@@ -32,7 +37,19 @@ export default function FontPairPreview({ layout, theme, onTheme, sceneId, onSce
   const onMeasure = useCallback((n) => setChars((prev) => (prev === n ? prev : n)), [])
   const hostRef = useRef(null)
   const [check, setCheck] = useState(false)
-  useFitHeight(hostRef, true, phone)
+  const probeRef = useRef(null)
+  const large = useLargeText(probeRef)
+  useFitHeight(hostRef, true, phone, phone && large === 'more' ? LARGE_MIN : undefined)
+  const [stageW, setStageW] = useState(PHONE_W)
+  useLayoutEffect(() => {
+    const el = phone && hostRef.current?.querySelector('.tp-stage')
+    if (!el) return undefined
+    const read = () => setStageW(el.clientWidth)
+    read()
+    const size = new ResizeObserver(read)
+    size.observe(el)
+    return () => size.disconnect()
+  }, [phone])
 
   const fonts = useMemo(() => ({
     heading: { stack: heading.stack, weight: heading.weight },
@@ -54,12 +71,13 @@ export default function FontPairPreview({ layout, theme, onTheme, sceneId, onSce
   ]
   const flag = scene.id === 'article' ? lineFlag(chars) : null
 
-  const viewport = phone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const viewport = phone ? { width: Math.max(PHONE_W, stageW), height: 700 } : { width: scene.width, height: scene.height }
   const Scene = scene.Scene
   const node = <Scene theme={theme} fonts={fonts} faces={faces} text={text} phone={phone} scale={pair} onMeasure={onMeasure} />
 
   return (
-    <div className="tpv-host" ref={hostRef} data-tool="font-pair" data-scene={scene.id} data-ck={check ? 'on' : undefined}>
+    <div className="tpv-host" ref={hostRef} data-tool="font-pair" data-scene={scene.id} data-ck={check ? 'on' : undefined} data-large={large || undefined}>
+      <span className="tpv-probe" ref={probeRef} aria-hidden="true">Aa</span>
       <PreviewStage
         title="Preview"
         onClose={noop}
