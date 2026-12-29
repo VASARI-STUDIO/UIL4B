@@ -20,6 +20,7 @@ const edge = (sheet) => sheet.evaluate((el) => {
   })
   return {
     more: el.hasAttribute('data-more'),
+    whole: rows.filter((r) => r.shown >= 0.98).length,
     hidden: rows.filter((r) => r.shown <= 0).length,
     cut: rows.filter((r) => r.shown > 0.02 && r.shown < 0.98).map((r) => r.shown),
     last: rows.at(-1),
@@ -36,15 +37,16 @@ async function openActions(page, width, height) {
 }
 
 // BREAK: in Menu.jsx make cutSheet return at its first line.
-for (const [width, height] of [[320, 568], [390, 600], [390, 664], [390, 844], [664, 390]]) {
+for (const [width, height] of [[320, 568], [390, 600], [390, 664], [390, 844], [664, 390], [640, 300], [568, 280], [320, 256]]) {
   test(`${width}x${height}: a menu with more below ends part way through a row, and Remove is there to scroll to`, async ({ page }) => {
     await openActions(page, width, height)
     const start = await edge(menu(page))
     expect(start.hidden, 'this menu does not fit here').toBeGreaterThan(0)
     expect(start.more, 'the sheet says there is more').toBe(true)
     expect(start.cut, 'one row is cut by the bottom edge').toHaveLength(1)
-    expect(start.cut[0]).toBeGreaterThan(0.4)
-    expect(start.cut[0]).toBeLessThan(0.7)
+    expect(start.cut[0]).toBeGreaterThan(0.5)
+    expect(start.cut[0]).toBeLessThan(0.85)
+    expect(start.whole, 'at least two whole rows show, however short the window').toBeGreaterThanOrEqual(2)
 
     await menu(page).evaluate((el) => { el.scrollTop = el.scrollHeight })
     await expect.poll(async () => (await edge(menu(page))).more, 'nothing is faded at the end').toBe(false)
@@ -61,14 +63,14 @@ test('turning the phone with the menu open cuts a row again', async ({ page }) =
     await page.setViewportSize({ width, height })
     await expect.poll(async () => {
       const { more, cut } = await edge(menu(page))
-      return more && cut.length === 1 && cut[0] > 0.4 && cut[0] < 0.7
+      return more && cut.length === 1 && cut[0] > 0.5 && cut[0] < 0.85
     }, `${width}x${height}`).toBe(true)
   }
 })
 
 // BREAK: in Menu.jsx make focusRow only focus.
-test('keys never move to a row that is out of sight', async ({ page }) => {
-  await openActions(page, 390, 600)
+for (const [width, height] of [[390, 600], [320, 256]]) test(`${width}x${height}: keys never move to a row that is out of sight`, async ({ page }) => {
+  await openActions(page, width, height)
   const focused = () => page.evaluate(() => {
     const row = document.activeElement
     const list = row.closest('[role="menu"]')
@@ -96,4 +98,55 @@ test('a menu that fits is left whole, with no fade', async ({ page }) => {
   await expect(sheet).toBeVisible()
   const { more, hidden, cut } = await edge(sheet)
   expect({ more, hidden, cut }).toEqual({ more: false, hidden: 0, cut: [] })
+})
+
+// BREAK: in Menu.jsx put `.v3m-sheet` back for `.v3m-sheetwrap` in `inside`.
+test('a slow tap on the dimmed page closes the sheet and presses nothing under it', async ({ page }) => {
+  await openActions(page, 390, 664)
+  const under = await page.getByRole('button', { name: 'Search', exact: false }).first().boundingBox()
+  const x = under.x + under.width / 2
+  const y = under.y + under.height / 2
+  const touch = await page.context().newCDPSession(page)
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  // Longer than the sheet takes to leave.
+  await page.waitForTimeout(350)
+  await expect(menu(page), 'a finger resting on the page closes nothing yet').toBeVisible()
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(menu(page)).toBeHidden()
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+// BREAK: in Menu.jsx hand useCloseOnBack `() => live.current.onClose?.()`.
+test('Back closes the sheet and focus returns to the button that opened it', async ({ page }) => {
+  await openActions(page, 390, 664)
+  await page.goBack()
+  await expect(menu(page)).toBeHidden()
+  await expect(page).toHaveURL(/\/create\/palette/)
+  await expect(page.getByRole('button', { name: /^More actions for SECONDARY/ })).toBeFocused()
+})
+
+test.describe('on a computer', () => {
+  test.use({ hasTouch: false, isMobile: false })
+  // BREAK: in Menu.jsx make focusRow only focus.
+  test('in a short window the arrow keys keep the row in view and the page still', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 360 })
+    watch(page, 'someone saving status colours by keyboard in a short window')
+    await go(page, '/create/semantic-color')
+    const trigger = page.getByRole('button', { name: /^Save or share/ }).first()
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    const list = page.locator('.v3m')
+    await expect(list).toBeVisible()
+    const from = await page.evaluate(() => window.scrollY)
+    for (const key of ['End', 'Home', 'ArrowDown', 'ArrowDown']) {
+      await page.keyboard.press(key)
+      expect(await list.evaluate((el) => {
+        const a = document.activeElement.getBoundingClientRect()
+        const b = el.getBoundingClientRect()
+        return document.activeElement.matches('[data-menu-row]') && a.top >= b.top - 1 && a.bottom <= b.bottom + 1
+      }), key).toBe(true)
+    }
+    expect(await page.evaluate(() => window.scrollY)).toBe(from)
+  })
 })

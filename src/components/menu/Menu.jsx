@@ -89,9 +89,6 @@ export default function Menu({
   // Everything the listeners need, read through a ref so they bind once per open.
   const live = useRef({})
   useLayoutEffect(() => { live.current = { onClose, anchor, point, returnTo, items, phone, ignoreDownOn } })
-  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
-  // After `live` is declared and written, so the hook's closure only reads it.
-  useCloseOnBack(open && phone, () => live.current.onClose?.())
   const buffer = useRef({ text: '', time: 0 })
 
   const rowEls = () => Array.from(panelRef.current?.querySelectorAll('[data-menu-row]') || [])
@@ -101,6 +98,9 @@ export default function Menu({
     if (target?.isConnected) target.focus({ preventScroll: true })
     done?.()
   }, [])
+
+  // On a phone the sheet owns one history entry, so Back closes it instead of leaving the page.
+  useCloseOnBack(open && phone, closeToTrigger)
 
   // The newest open layer answers Escape, so a menu opened over a sheet or dialog closes first and
   // the one underneath stays open; focus goes back to the trigger.
@@ -190,7 +190,9 @@ export default function Menu({
 
   useEffect(() => {
     if (!open || !present) return undefined
-    const inside = (node) => node?.closest?.('.v3m, .v3m-sheet') || live.current.ignoreDownOn?.contains?.(node)
+    const inside = (node) => node?.closest?.('.v3m, .v3m-sheetwrap') || live.current.ignoreDownOn?.contains?.(node)
+    // The dimmed page round a phone sheet closes it on the click, not here: closing as the finger lands
+    // lets a slow tap's click fall on whatever is underneath.
     const onDown = (e) => { if (!inside(e.target) && !live.current.anchor?.contains?.(e.target)) live.current.onClose?.() }
     const onKey = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return

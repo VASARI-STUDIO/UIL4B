@@ -260,15 +260,18 @@ test('a disabled row is still a typeahead target, because it can take focus to s
 // ── a phone sheet too short for its rows ─────────────────────────────────────
 
 test('a sheet too short for its rows ends part way through one, never on an edge', () => {
-  const rows = [0, 100, 200, 300].map((top) => ({ top, height: 100 }))
+  const rows = [0, 100, 200, 300, 400].map((top) => ({ top, height: 100 }))
   assert.equal(sheetCut(rows, 200), 162, 'room for exactly two rows: end inside the second')
-  assert.equal(sheetCut(rows, 254), 162, 'the third row would show too little')
+  assert.equal(sheetCut(rows, 215), 162, 'a sliver of the third row reads as an edge')
+  assert.equal(sheetCut(rows, 246), 162, 'only the tops of the letters would show')
   assert.equal(sheetCut(rows, 290), 262, 'nearly all of the third row: trim back into it')
 })
 
-test('a sheet keeps its size when its last row already shows, or no row fits', () => {
-  const rows = [0, 100].map((top) => ({ top, height: 100 }))
-  assert.equal(sheetCut(rows, 198), 0)
-  assert.equal(sheetCut(rows, 40), 0)
+test('a sheet keeps its size when its edge already cuts a row, its last row shows, or it is tiny', () => {
+  const rows = [0, 100, 200].map((top) => ({ top, height: 100 }))
+  assert.equal(sheetCut(rows, 160), 0, 'enough of the second row already shows')
+  assert.equal(sheetCut(rows, 298), 0, 'the last row shows')
+  assert.equal(sheetCut(rows, 95), 0, 'trimming would leave no whole row')
+  assert.equal(sheetCut(rows, 30), 0)
   assert.equal(sheetCut([], 200), 0)
 })

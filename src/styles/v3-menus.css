@@ -115,7 +115,7 @@
 .v3m-sheetwrap.out .v3m-sheet{pointer-events:none;animation:v3m-sink 150ms ease-in both}
 @keyframes v3m-fadeout{to{opacity:0}}
 .v3m--sheet{
-  position:static;width:auto;max-width:none;flex:0 1 auto;min-height:0;max-height:calc(100dvh - 176px);padding:4px;border-radius:16px;animation:none;
+  position:static;width:auto;max-width:none;flex:0 1 auto;min-height:0;max-height:max(100dvh - 176px,min(100dvh - 104px,193px));padding:4px;border-radius:16px;animation:none;
 }
 .v3m--sheet.out{animation:none}
 /* More rows below (Menu.jsx sets data-more): the cut row starts to fade. A sheet with a closing button keeps its own edge. */

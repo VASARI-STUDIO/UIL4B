@@ -93,16 +93,16 @@ export function placeMenu({ anchor, point, width, height, band }) {
 const ROW_SHOWN = 0.62
 
 /**
- * Where a phone sheet too short for its rows should end: close to two thirds down the last row
- * that can show that much, so the list visibly runs on. `rows` are { top, height } from the top of the
- * list, `room` is the height there is. 0 leaves the sheet as it is: no row fits, or the last one already shows.
+ * Where a phone sheet too short for its rows should end: close to two thirds down a row, so the list
+ * visibly runs on. `rows` are { top, height } from the top of the list, `room` is the height there is.
+ * 0 leaves the sheet as it is: its edge already falls well inside a row, the last row shows, or
+ * ending sooner would leave no whole row.
  */
 export function sheetCut(rows, room) {
-  let cut = 0
-  for (const { top, height } of rows) {
-    const mid = top + height * ROW_SHOWN
-    if (mid <= room) cut = mid
-  }
+  const shown = ({ top, height }) => (room - top) / height
   const last = rows.at(-1)
-  return last && cut === last.top + last.height * ROW_SHOWN ? 0 : Math.floor(cut)
+  if (!last || shown(last) >= ROW_SHOWN) return 0
+  if (rows.some((row) => shown(row) >= 0.55 && shown(row) <= 0.8)) return 0
+  const at = rows.findLastIndex((row) => shown(row) >= ROW_SHOWN)
+  return at < 1 ? 0 : Math.floor(rows[at].top + rows[at].height * ROW_SHOWN)
 }
