@@ -2,8 +2,8 @@
 //
 //   * /login: the h1 reads "Log in or create an account" and the email step says
 //     a password comes next. The popup keeps its own heading.
-//   * /plans: Free is described as "every code copy, and one image download from
-//     each tool", the same line the app obeys.
+//   * /plans: Free is described as every code copy plus images of palettes, tints
+//     and status colours: what the app gives, not an image from every tool.
 //   * Type Scale: a signed-out visitor switches to SCSS and Tailwind and gets the
 //     code, with no upgrade layer. (The checkout withdrawal line is asserted in
 //     v3-pro-checkout.spec.js, where the Stripe stand-in lives.)
@@ -33,11 +33,12 @@ for (const width of [390, 1440]) {
   })
 }
 
-test('/plans tells Free it can copy every code snippet, and gets one image download per tool', async ({ page }) => {
+test('/plans tells Free it can copy every code snippet, and names the images it can save', async ({ page }) => {
   watch(page, 'a visitor comparing plans')
   await go(page, '/plans')
-  await expect(page.getByText('Every code copy, and one image download from each tool').first()).toBeVisible()
+  await expect(page.getByText('Every code copy, plus images of your palettes, tints and status colours').first()).toBeVisible()
   await expect(page.getByText('One image format or code snippet')).toHaveCount(0)
+  await expect(page.getByText(/image download (from|per|for) (each|every)? ?tool/)).toHaveCount(0)
 })
 
 test('Type Scale: a signed-out visitor copies code in every format with no upgrade layer', async ({ page }) => {
