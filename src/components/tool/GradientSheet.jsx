@@ -47,8 +47,9 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
     }
     const run = () => {
       was.current.inner = Math.max(box.offsetHeight, box.scrollHeight)
-      // With large text, More options takes a row of its own under the title.
-      const more = large() ? sheet.querySelector('.grd-sheet-more')?.offsetHeight || 0 : 0
+      // With large text on an upright phone, More options takes a row of its own under the title.
+      const aside = sheet.querySelector('.grd-sheet-more')
+      const more = aside && getComputedStyle(aside).position === 'static' ? aside.offsetHeight : 0
       const head = (title ? 52 : 0) + more + (sheet.querySelector('.grd-sheet-foot')?.offsetHeight || 0)
       const cap = capFor(kind)
       let next = head + box.offsetHeight
@@ -58,8 +59,8 @@ export default function GradientSheet({ sheetRef, kind, title, aside, onClose, b
         const fit = Math.max(0, ...rows.map((r) => r.bottom - top).filter((bottom) => head + bottom <= cap))
         // A little air under the last row, but never the top edge of the next one.
         const after = Math.min(...rows.map((r) => r.top - top).filter((start) => start >= fit - 1), fit + 8)
-        // With large text on a short screen only the heading may fit whole: then show part of the first row, never the heading alone.
-        next = fit && !(large() && fit < 80) ? Math.min(cap, head + Math.floor(after)) : cap
+        // With large text on a short screen the sheet takes all its height: ending on a whole row could leave the heading alone, or one row.
+        next = fit && !(large() && (fit < 80 || window.innerHeight < 480)) ? Math.min(cap, head + Math.floor(after)) : cap
       }
       setHeight(next)
     }

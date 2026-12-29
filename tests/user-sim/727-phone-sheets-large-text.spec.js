@@ -352,4 +352,16 @@ test.describe('a small phone on its side', () => {
     await page.getByRole('button', { name: 'Random settings', exact: true }).click()
     await expect.poll(async () => { const b = await page.locator('.grd-sheet').boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(300)
   })
+
+  // BREAK: give More options a row of its own here.
+  test('Gradient: Random settings keeps room for its choices at double size', async ({ page }) => {
+    watch(page, 'someone with large phone text holding a small phone sideways')
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+    await expect(page.locator('.grd-sheet')).toBeVisible()
+    await doubleText(page)
+    await expect.poll(() => page.locator('.grd-sheet-body').evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(130)
+    const title = await page.locator('.grd-sheet-t').evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right })
+    expect((await page.locator('.grd-sheet-more').boundingBox()).x).toBeGreaterThanOrEqual(title)
+  })
 })
