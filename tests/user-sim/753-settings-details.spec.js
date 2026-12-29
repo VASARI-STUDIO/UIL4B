@@ -175,9 +175,31 @@ test('contrast themes: the switch, the chosen section and the pop-up edge all sh
 })
 
 // BREAK: drop the max-height 640 query in settings-v3.css.
-test('390x600: the delete pop-up opens with both buttons on screen', async ({ page }) => {
+for (const width of [320, 390]) test(`${width}x600: the delete pop-up opens with both buttons on screen`, async ({ page }) => {
   watch(page, 'someone deleting their account with the browser bars showing')
-  const section = await open(page, { width: 390, height: 600 })
+  const section = await open(page, { width, height: 600 })
   await section.getByRole('button', { name: 'Delete account', exact: true }).click()
   for (const name of ['Permanently delete', 'Cancel']) await expect(page.getByRole('dialog').getByRole('button', { name })).toBeInViewport({ ratio: 1 })
 })
+
+// BREAK: write Cancel first at every width in DeleteAccount.
+for (const size of [{ width: 320, height: 664 }, PHONE, { width: 390, height: 600 }, { width: 600, height: 900 }, { width: 1440, height: 900 }]) {
+  test(`${size.width}x${size.height}: Tab goes through the delete pop-up in the order it is drawn, Cancel included`, async ({ page }) => {
+    watch(page, 'someone deciding not to delete, by keyboard')
+    const section = await open(page, size)
+    await section.getByRole('button', { name: 'Delete account', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('checkbox')).toBeFocused()
+    const order = size.width < 768 ? ['Permanently delete', 'Cancel'] : ['Cancel', 'Permanently delete']
+    const seen = []
+    for (let i = 0; i < 4; i++) {
+      seen.push(await page.evaluate(() => { const e = document.activeElement; const r = e.getBoundingClientRect(); return { name: e.id === 'del-ack' ? 'tick' : e.tagName === 'INPUT' ? 'password' : e.textContent.trim(), at: Math.round(r.y / 8) * 1e4 + r.x } }))
+      await page.keyboard.press('Tab')
+    }
+    expect(seen.map((s) => s.name)).toEqual(['tick', 'password', ...order])
+    expect(seen.map((s) => s.at)).toEqual(seen.map((s) => s.at).sort((a, b) => a - b))
+    await dialog.getByRole('button', { name: order[1] }).focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(dialog.getByRole('button', { name: order[0] })).toBeFocused()
+  })
+}

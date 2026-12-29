@@ -799,6 +799,7 @@ function deleteErrorText(e) {
 }
 
 function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending, email, projectCount, shown }) {
+  const stacked = useMediaQuery('(max-width: 767.98px)')
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   // The acknowledgement every account type must tick before the action runs.
@@ -867,7 +868,7 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
       </button>
       {open && (
         <div className="stg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) { e.preventDefault(); closePanel() } }}>
-          <form className="danger-confirm stg-dlg" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lossId} tabIndex={-1} noValidate onSubmit={handleDelete}>
+          <form className="danger-confirm stg-dlg stg-dlg--del" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lossId} tabIndex={-1} noValidate onSubmit={handleDelete}>
             <h2 id={titleId} className="stg-dlg-h">Delete {mailParts[0]}{mailParts[1] && <><wbr />{mailParts[1]}</>} and everything in it?</h2>
             <ul id={lossId} className="danger-confirm-list">
               {isPro && <li>Pro is cancelled straight away, and you won&rsquo;t be billed again.</li>}
@@ -923,12 +924,16 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
             {googleOnly && error && <div id="del-confirm-err" className="danger-confirm-err" role="alert">{error}</div>}
 
             <div className="danger-confirm-actions">
-              <button type="button" className="btn btn-s" onClick={closePanel} disabled={busy}>
-                Cancel
-              </button>
-              <button type="submit" className="btn danger-confirm-go" disabled={busy} aria-disabled={notReady || undefined}>
-                {busy ? 'Deleting…' : 'Permanently delete'}
-              </button>
+              {/* A phone stacks these with delete on top, so it is written first there. */}
+              {(stacked ? ['go', 'keep'] : ['keep', 'go']).map((which) => which === 'go' ? (
+                <button key="go" type="submit" className="btn danger-confirm-go" disabled={busy} aria-disabled={notReady || undefined}>
+                  {busy ? 'Deleting…' : 'Permanently delete'}
+                </button>
+              ) : (
+                <button key="keep" type="button" className="btn btn-s" onClick={closePanel} disabled={busy}>
+                  Cancel
+                </button>
+              ))}
             </div>
           </form>
         </div>
