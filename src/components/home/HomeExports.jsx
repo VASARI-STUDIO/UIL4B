@@ -50,8 +50,8 @@ const OBJECTS = [
   { key: 'ui', art: 'ui-kit', image: 'kit-screen-light', alt: "UI L4B's kit website at its In use section: the logo and the line 'Build the kit once' on blue, ink and white panels", sizes: '(max-width: 767px) 210px, (max-width: 1439px) 336px, 440px' },
 ]
 
-// The photo leads, so the card opens on a picture.
-const PIECE_ORDER = [2, 0, 1, 3]
+// The icons lead: they are what the card opens on.
+const PIECE_ORDER = [3, 2, 0, 1]
 // What stands behind each project in the last card: the pages it was saved with.
 const PAGES = [['book-screen', 'kit-screen-light'], ['uil4b-style-guide', 'uil4b-icon-set'], ['uil4b-icon-set', 'uil4b-style-guide']]
 
@@ -344,13 +344,15 @@ export default function HomeExports() {
               <span className="hx-mono hx-fname">{file.name}</span>
               <span className="hx-mono hx-dim hx-fsize">{file.size}</span>
             </span>
-            <span className="hx-segs" role="group" aria-label="File format">
-              {file.formats.map(([label], i) => (
-                <button key={label} type="button" className="hx-seg" aria-pressed={i === file.f} onClick={() => pickFmt(i)}>
-                  {label}
-                </button>
-              ))}
-            </span>
+            {file.formats.length > 1 ? (
+              <span className="hx-segs" role="group" aria-label="File format">
+                {file.formats.map(([label], i) => (
+                  <button key={label} type="button" className="hx-seg" aria-pressed={i === file.f} onClick={() => pickFmt(i)}>
+                    {label}
+                  </button>
+                ))}
+              </span>
+            ) : <span className="hx-one">{file.formats[0][0]}</span>}
             <button type="button" className="hx-pill" onClick={copyFile}>
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                 <rect x="8" y="8" width="12" height="12" rx="2" />
@@ -373,8 +375,9 @@ export default function HomeExports() {
           <p>{copy.body}</p>
           {/* ships with the export themes */}
           <p className="hx-note">{copy.note}</p>
-          <div className="hx-list" role="group" aria-label="Which file to bring forward">
-            {rows.map((row, i) => (
+          {rows.length === 1 && <p className="hx-only">{rows[0].name}<span>{rows[0].tag}</span></p>}
+          <div className="hx-list" role="group" aria-label="Which file to bring forward" hidden={rows.length === 1}>
+            {rows.length > 1 && rows.map((row, i) => (
               <button key={row.id} type="button" className="hx-row" aria-pressed={i === doc} onClick={() => setDoc(i)}>
                 <Dot />
                 <span>

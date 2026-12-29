@@ -334,7 +334,7 @@ export default function IconTool() {
             className="ht-ic-stage"
             role="img"
             aria-label={`${sel}, ${WEIGHTS[weight][0]}, ${col || 'two tones'}`}
-            style={{ background: dark ? '#EFEEEA' : '#16171A', color: col || undefined }}
+            style={{ background: !dark ? '#16171A' : ratio('#16171A', col) < 3 ? '#EFEEEA' : 'var(--ht-mid, #EFEEEA)', color: col || undefined }}
           >
             <PhIcon body={drawing(sel, weight)} className="ht-ic-big" />
           </div>
