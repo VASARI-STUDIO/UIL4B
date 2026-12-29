@@ -18,7 +18,7 @@ export function useLeadOffer() {
  * one whose plan is still being read, is never shown an offer.
  */
 export default function ProPrice({ className = '', id }) {
-  const { isPro, planKnown } = useSubscription()
+  const { isPro, planKnown } = useSubscription() || {}
   const offer = useLeadOffer()
   if (!offer || isPro || !planKnown) return null
   return (

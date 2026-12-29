@@ -110,8 +110,10 @@ test.describe('a 200 answer made only of fallback prices is an outage', () => {
 })
 
 test.describe('the upgrade modal offers only live cadences', () => {
-  // One layer per cadence that has a live price; the loading and error layers are not prices.
-  const PRICE_LAYERS = '.pg-ly:not([data-layer="ld"]):not([data-layer="er"])'
+  // One layer per cadence that has a live price, in the price lines under the heading and again in
+  // the dated steps; the loading and error layers are not prices.
+  const PRICE_LAYERS = '.pg-offer .pg-ly:not([data-offer="ld"]):not([data-offer="er"])'
+  const STEP_LAYERS = '.pg-bd .pg-ly:not([data-layer="ld"]):not([data-layer="er"])'
   // The modal is raised from the palette's colour-system wall.
   async function raiseWall(page) {
     const system = page.getByRole('button', { name: 'Colour system' }).first()
@@ -131,6 +133,7 @@ test.describe('the upgrade modal offers only live cadences', () => {
 
     await expect(modal.locator('.pg-out')).toContainText(/couldn.t load current prices/i)
     await expect(modal.locator(PRICE_LAYERS), 'a fallback cadence was listed').toHaveCount(0)
+    await expect(modal.locator(STEP_LAYERS), 'dated steps were listed for a fallback cadence').toHaveCount(0)
     // With no prices the cadence switch is not drawn at all, so it cannot offer a cadence with no live price.
     await expect(modal.locator('.pg-seg'), 'the switch is still drawn with no live price').toBeHidden()
     await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'the switch is still reachable with no live price').toHaveCount(0)
@@ -147,8 +150,12 @@ test.describe('the upgrade modal offers only live cadences', () => {
 
     const rows = modal.locator(PRICE_LAYERS)
     await expect(rows).toHaveCount(1)
-    await expect(rows.first()).toContainText('Monthly')
+    await expect(rows.first()).toContainText('Billed monthly')
     await expect(rows.first()).toContainText('$7')
+    const steps = modal.locator(STEP_LAYERS)
+    await expect(steps).toHaveCount(1)
+    await expect(steps.first()).toContainText('Monthly')
+    await expect(steps.first()).toContainText('$7')
     await expect(modal.getByRole('radiogroup', { name: 'Billing' }), 'one live cadence needs no switch').toHaveCount(0)
     await expect(modal.locator('.pg-out')).toHaveText('')
     await expect(modal.getByText('Yearly'), 'the fallback Yearly row was listed').toHaveCount(0)
