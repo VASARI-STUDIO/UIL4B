@@ -73,7 +73,7 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
     ? `Stays between ${RANGES[role]}. We used ${baseHex}.`
     : 'Only the hue is kept. We set the shade.'
   const note = problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote
-  // With enlarged text on a phone held sideways, a message drawn on two lines would cover the colour. This is drawn there instead.
+  // Where the note's place is narrow, or the text is enlarged on a phone held sideways, this is drawn instead.
   const short = note.startsWith('Not a') ? `Not a colour. Try ${baseHex}.`
     : note.startsWith('This') ? `Too close to grey. Showing ${baseHex}.`
     : note.startsWith('Stays') ? `Stays in its range. We used ${baseHex}.` : undefined

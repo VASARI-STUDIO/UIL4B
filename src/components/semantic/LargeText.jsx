@@ -10,7 +10,7 @@ const LARGE = 1.25
  * This measures a few hidden characters and marks the document while the reader's text is enlarged,
  * so styles/pages/semantic-large-text.css can stack the page and let it scroll.
  */
-export default function LargeText({ editing }) {
+export default function LargeText({ editing, phone }) {
   const ref = useRef(null)
   useEffect(() => {
     const el = ref.current
@@ -40,6 +40,7 @@ export default function LargeText({ editing }) {
     grow.observe(row.parentElement)
     for (const each of row.parentElement.children) grow.observe(each)
     return () => grow.disconnect()
-  }, [editing])
+    // Turning the phone draws the other layout, with rows of its own.
+  }, [editing, phone])
   return <span ref={ref} className="sc-text-probe" aria-hidden="true">{SAMPLE}</span>
 }

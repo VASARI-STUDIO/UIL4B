@@ -29,6 +29,23 @@ const shown = (page, place) => page.locator('.sc-orders').evaluate((view, at) =>
   return wide * tall
 }, place)
 
+for (const [width, height] of [[768, 1024], [780, 360], [820, 1180], [844, 390]]) {
+  test(`${width}: no note runs past two lines, and a shortened one is still read out in full`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    for (const role of ['error', 'warning', 'success', 'info']) {
+      await go(page, '/create/semantic-color')
+      await page.locator(`#sc-edit-${role}`).first().click()
+      const code = page.locator(`#sc-code-${role}`)
+      for (const [typed, full] of [['', /^Only the hue is kept\. We set/], ['#991B1B', /^Only the hue is kept\. We used/], ['#808080', /^This colour is too close to grey\. Showing/], ['hello there', /^Not a colour\. Try #\w{6}, rgb\(\) or a name\.$/]]) {
+        if (typed) await code.fill(typed)
+        await expect(code).toHaveAccessibleDescription(full)
+        const lines = await page.locator('.sc-editor-note').evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))
+        expect(lines, `${role}, ${typed || 'opened'}`).toBeLessThan(2.5)
+      }
+    }
+  })
+}
+
 const enlarge = async (page, width, height) => {
   await page.evaluate(() => document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%'))
   await page.setViewportSize({ width: width - 1, height })
@@ -115,9 +132,28 @@ test.describe('a phone on its side', () => {
         // The shop is drawn afresh and its table finishes a few frames later, which is when the message could move away.
         await page.evaluate(() => new Promise((done) => { let n = 20; const next = () => (n-- ? requestAnimationFrame(next) : done()); next() }))
         await expect.poll(() => shown(page, place), `${name}, turned back`).toBeGreaterThan(0.9)
+        // So is its colour in the list, with the way back to all four at a finger's size.
+        const row = page.locator('.sc-colour[data-selected]')
+        await expect(row).toContainText(name)
+        await expect.poll(() => row.evaluate((el) => {
+          const list = el.closest('.sc-colours').getBoundingClientRect()
+          return Math.max(...[el, el.querySelector('.sc-all-four')].map((x) => { const b = x.getBoundingClientRect(); return Math.max(list.top - b.top, b.bottom - list.bottom) }))
+        }), `${name}, its colour cut off by`).toBeLessThanOrEqual(1)
+        const back = await row.locator('.sc-all-four').boundingBox()
+        expect(Math.min(back.width, back.height)).toBeGreaterThanOrEqual(44)
       }
     })
   }
+  test('780, text at 200%, on the shortest view: the title of the open message is whole', async ({ page }) => {
+    await page.setViewportSize({ width: 780, height: 360 })
+    for (const [name, place] of Object.entries(MESSAGE)) {
+      await go(page, '/create/semantic-color')
+      await enlarge(page, 780, 340)
+      await page.locator('.sc-colour', { hasText: name }).locator('button').first().click()
+      await expect.poll(() => shown(page, `${place} .sc-message-copy b`), name).toBeGreaterThan(0.95)
+    }
+  })
+
   for (const [width, height, large] of [[844, 390], [780, 360], [768, 390], [915, 412], [844, 390, true]]) {
     test(`${width}${large ? ', text at 200%' : ''}: every message in the shop holds all of its words`, async ({ page }) => {
       await page.setViewportSize({ width, height })
