@@ -145,7 +145,7 @@ test('the starter grid has 2 columns on computers and 4 on tablets, which both d
   assert.doesNotMatch(css, /grd-ps-grid[^{}]*\{[^}]*auto-fill/)
   const columns = [...css.matchAll(/\.grd \.grd-ps-grid \{[^}]*repeat\((\d+), minmax\(0, 1fr\)\)/g)].map((m) => Number(m[1]))
   assert.deepEqual(columns, [2, 4])
-  assert.match(css, /@media \(min-width: 768px\) and \(max-width: 1099px\) and \(min-height: 760px\) \{[\s\S]*?\.grd \.grd-ps-grid \{ grid-template-columns: repeat\(4,/)
+  assert.match(css, /@media \(min-width: 768px\) and \(max-width: 1099px\) and \(min-height: 900px\) \{[\s\S]*?\.grd \.grd-ps-grid \{ grid-template-columns: repeat\(4,/)
   // The user's own palettes render into a different grid than the starters.
   const panel = read('src/components/tool/GradientPresetPanel.jsx')
   assert.match(panel, /grd-ps-mine">\{mine\.map/)

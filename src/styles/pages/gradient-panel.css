@@ -280,7 +280,7 @@
 }
 
 /* The panel goes under the picture only when both fit. In a shorter window it stays beside it. */
-@media (min-width: 768px) and (max-width: 1099px) and (min-height: 760px) {
+@media (min-width: 768px) and (max-width: 1099px) and (min-height: 900px) {
   .grd.tl .tl-body > .tl-grid { grid-template: minmax(0, 1fr) 392px / minmax(0, 1fr); }
   .grd.tl .tl-grid > .grd-side { grid-area: 2 / 1; }
   /* Radial, Conic, Mesh and Select need more room; four rows a little more. */
@@ -342,4 +342,21 @@
 @media (min-width: 1100px) {
   /* Eleven shades on one row, with room for the scroll bar. */
   .grd .grd-side .grd-shades .grd-chips { grid-template-columns: repeat(11, 24px); gap: 4px 2px; }
+}
+
+/* A tablet with the panel beside the picture. */
+@media (min-width: 768px) and (max-width: 1099px) and (max-height: 899.98px) {
+  /* A shade at the foot while there is more below. The first layer scrolls with the end of the list and covers it. */
+  .grd :is(.grd-side:not(.is-drill), .grd-drill-body) {
+    background:
+      linear-gradient(transparent, var(--ground) 60%) 0 100% / 100% 40px no-repeat local,
+      linear-gradient(transparent, color-mix(in srgb, var(--ink) 22%, transparent)) 0 100% / 100% 16px no-repeat scroll,
+      var(--ground);
+  }
+  /* A passing message sits over the picture, clear of the controls. */
+  .grd .grd-pcol--b .grd-msgs:has(.grd-msg) { padding: 0; background: none; }
+  .grd .grd-side .grd-msgs .grd-msg {
+    position: fixed; top: 120px; left: calc((100vw - 356px) / 2); z-index: 6; width: max-content; max-width: min(360px, calc(100vw - 380px)); margin: 0;
+    transform: translateX(-50%); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 24%, transparent), 0 8px 24px -8px rgba(18, 20, 24, .3);
+  }
 }

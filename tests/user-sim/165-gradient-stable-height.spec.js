@@ -1422,4 +1422,67 @@ test.describe('the picture keeps its size in a short, wide window', () => {
       await context.close()
     })
   }
+
+  // Four Radial stops make the tallest panel: at 760 high it left the picture 104.
+  test('four Radial stops at every tablet height', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 760 })
+    await go(page, '/create/gradient?gs=0F0F10-0_2A60E8-30_FF6A3D-60_E9FF64-100&gt=Radial&ga=160&src=link')
+    for (const width of [768, 1024, 1099]) {
+      for (const height of [700, 760, 768, 820, 899, 900, 954, 1024, 1180]) {
+        await page.setViewportSize({ width, height })
+        await expect.poll(async () => (await page.locator('.grd-stage').boundingBox()).height, { message: `${width}x${height}` }).toBeGreaterThanOrEqual(240)
+      }
+    }
+  })
+})
+
+test('a message beside the picture stays off the controls', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 })
+  await go(page, '/create/gradient?gs=0F0F10-0_2A60E8-30_FF6A3D-60_E9FF64-100&gt=Radial&ga=160&src=link')
+  const message = await page.locator('.grd-msg').boundingBox()
+  const side = await page.locator('.grd-side').boundingBox()
+  expect(message.x).toBeGreaterThanOrEqual(0)
+  expect(message.x + message.width).toBeLessThanOrEqual(side.x)
+  await page.getByRole('button', { name: 'Dismiss' }).click()
+  await expect(page.locator('.grd-msg')).toHaveCount(0)
+})
+
+test('a palette that starts with the new-design blue shows it once', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
+    palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#0051FF', '#FF8800', '#00AA55'] },
+  })))
+  await go(page, '/create/gradient')
+  await page.getByRole('button', { name: 'Pick stop 1 colour' }).click()
+  await expect(page.getByRole('button', { name: 'Use #0051FF from your palette' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Starter colours' }).getByRole('button', { name: /#0051FF/ })).toHaveCount(0)
+})
+
+test.describe('a touch tablet gives every control 44', () => {
+  // How far a press still lands on the control, both ways from its middle.
+  const short = (page, selector) => page.evaluate((selector) => [...document.querySelectorAll(selector)].map((el) => {
+    el.scrollIntoView({ block: 'center' })
+    const r = el.getBoundingClientRect()
+    const x = r.left + r.width / 2, y = r.top + r.height / 2
+    const mine = (px, py) => { const hit = document.elementFromPoint(px, py); return !!hit && (hit === el || el.contains(hit)) }
+    const reach = (dx, dy) => { let n = 0; while (n < 40 && mine(x + dx * (n + 1), y + dy * (n + 1))) n++; return n }
+    const w = reach(1, 0) + reach(-1, 0) + 1, h = reach(0, 1) + reach(0, -1) + 1
+    return w < 43 || h < 43 ? `${el.getAttribute('aria-label') || el.textContent} ${w}x${h}` : null
+  }).filter(Boolean), selector)
+
+  for (const [width, height] of [[768, 1024], [1024, 700], [1180, 820]]) {
+    test(`${width}x${height}`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })
+      const page = await context.newPage()
+      await go(page, '/create/gradient')
+      expect(await short(page, '.grd-side .grd-tg, .grd-side .menu-select-trigger, .grd-side .grd-sub a, .grd-side .grd-chips > button'), 'the panel').toEqual([])
+      await page.locator('.grd-bar-more').click()
+      expect(await short(page, '.grd-menu-pop .grd-menu-item'), 'the More menu').toEqual([])
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Pick stop 1 colour' }).click()
+      expect(await short(page, '.grd-sw9 button, .grd-pk .grd-val, .grd-pk .menu-select-trigger'), 'the colour picker').toEqual([])
+      expect(await page.locator('.grd-sw9').nth(1).getByRole('button').first().getAttribute('aria-label'), 'a new design’s blue leads the starters').toBe('Use #0051FF')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+      await context.close()
+    })
+  }
 })
