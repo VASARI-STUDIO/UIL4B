@@ -75,7 +75,11 @@ for (const theme of ['light', 'dark']) {
     await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
     for (const path of ['/', '/plans#compare']) {
       await go(page, path)
-      if (path === '/') await mountAll(page)
+      if (path === '/') {
+        await mountAll(page)
+        // The font tool's link fills once a font is picked.
+        await page.locator('.ht-fn-list button[aria-label^="Pick"]').first().evaluate((el) => el.click())
+      }
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       for (const [, selector, name] of FILLED.filter(([p]) => p === path)) {
         const button = page.locator(selector).filter({ hasText: /\S/ }).first()
