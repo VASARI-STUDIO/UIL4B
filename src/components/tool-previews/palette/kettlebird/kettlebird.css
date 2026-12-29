@@ -184,7 +184,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-end:not(:empty){margin-top:10px!important}.kb-end{font-size:14px;color:var(--pv-muted)}
 .kb-menu{display:grid;margin-top:16px}
 .pps .kb-menu button{min-height:64px;font-size:34px;line-height:1;border-bottom:1px solid var(--pv-line)}
-.kb-sub{margin:0 var(--g);padding:56px 24px 56px 56px;background:var(--pv-field-tint);display:grid;grid-template-columns:minmax(0,1fr) 560px;gap:32px 40px;align-content:center}
+.kb-sub{margin:0 var(--g);padding:48px 0 48px 56px;background:var(--pv-field-tint);display:grid;grid-template-columns:minmax(0,1fr) 660px;gap:32px 0;align-content:center}
 .kb-sub>div:first-child{align-self:end}.kb-sub p{text-wrap:pretty}.kb-sub .kb-pack{grid-area:1/2/3/3;align-self:center}.kb-plan{justify-self:start;align-self:start;min-width:300px}
 .kb-sub h2{font-size:64px;line-height:.92}
 .kb-sub p{margin-top:12px;font-size:18px;max-width:460px}
