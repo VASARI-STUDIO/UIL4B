@@ -21,8 +21,8 @@ test('a Google category maps to a kind, and anything unknown reads as sans', () 
 test('the strip is picked by the sum of the name\'s character codes', () => {
   assert.equal(nameSum('Inter'), 73 + 110 + 116 + 101 + 114)
   // Inter: 514 mod 4 is 2, so the third dark sans strip; mod 2 is 0, the first light one.
-  assert.equal(backdropFor('Inter', 'sans-serif', 'dark'), `${BACKDROP_BASE}dark-sans-3.webp`)
-  assert.equal(backdropFor('Inter', 'sans-serif', 'light'), `${BACKDROP_BASE}light-sans-1.webp`)
+  assert.equal(backdropFor('Inter', 'sans-serif', 'dark'), `${BACKDROP_BASE}dark-sans-stars.webp`)
+  assert.equal(backdropFor('Inter', 'sans-serif', 'light'), `${BACKDROP_BASE}light-sans-sky.webp`)
 })
 
 test('the same family always gets the same strip, and a light ground uses the light set', () => {
@@ -62,7 +62,7 @@ test('each kind draws only on its own strips, on both grounds', () => {
 
 // ── The files each strip ships ───────────────────────────────────────────────
 // Four files per strip: AVIF and WebP at the full size, and at the small size
-// the phone layout switches to. The full size is 2048 px wide (the 2K set) and
+// the phone layout switches to. The full size is at least 2048 px wide (the set is 2172) and
 // the small one 1024 px, so this is also a floor: a re-encode at a smaller size,
 // or a missing file, must fail here instead of going soft quietly.
 

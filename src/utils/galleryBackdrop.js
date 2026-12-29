@@ -5,9 +5,11 @@
 // A family picks one from its kind, then from the sum of its name's character
 // codes, so the same family always gets the same strip.
 //
-// Each strip ships four files: `<name>.avif` and `<name>.webp` at 2048 x 613
-// (sharp on a retina screen at the widest a band is painted), and
-// `<name>-m.avif` and `<name>-m.webp` at 1024 x 307 for a phone, where the band is
+// Every strip is one plain subject at the right and one plain colour at the left,
+// where the family name sits, with the same soft light and film grain on all 30.
+//
+// Each strip ships four files: `<name>.avif` and `<name>.webp` at 2172 x 650, and
+// `<name>-m.avif` and `<name>-m.webp` at 1170 x 350 for a phone, where the band is
 // 390 wide. A strip is named by its `<name>.webp` url, and every other file is
 // worked out from that.
 
@@ -21,18 +23,18 @@ export const BACKDROP_SMALL = '(max-width: 767px)'
 // changes which family gets which strip.
 const SETS = {
   dark: {
-    sans: ['dark-sans-1b', 'dark-sans-2', 'dark-sans-3', 'dark-sans-4'],
-    serif: ['dark-serif-1', 'dark-serif-2', 'dark-serif-3', 'dark-serif-4'],
-    display: ['dark-display-1', 'dark-display-2', 'dark-display-3', 'dark-display-4'],
-    script: ['dark-script-1', 'dark-script-2', 'dark-script-3', 'dark-script-4'],
-    mono: ['dark-mono-1', 'dark-mono-2', 'dark-mono-3', 'dark-mono-4'],
+    sans: ['dark-sans-metal', 'dark-sans-pebble', 'dark-sans-stars', 'dark-sans-dune'],
+    serif: ['dark-serif-water', 'dark-serif-paper', 'dark-serif-pear', 'dark-serif-shell'],
+    display: ['dark-display-velvet', 'dark-display-balloon', 'dark-display-tulip', 'dark-display-chilli'],
+    script: ['dark-script-silk', 'dark-script-feather', 'dark-script-ribbon', 'dark-script-ink'],
+    mono: ['dark-mono-ball', 'dark-mono-light', 'dark-mono-cube', 'dark-mono-spring'],
   },
   light: {
-    sans: ['light-sans-1', 'light-sans-2'],
-    serif: ['light-serif-1', 'light-serif-2'],
-    display: ['light-display-1', 'light-display-2'],
-    script: ['light-script-1', 'light-script-2'],
-    mono: ['light-mono-1', 'light-mono-2'],
+    sans: ['light-sans-sky', 'light-sans-metal'],
+    serif: ['light-serif-leaf', 'light-serif-paper'],
+    display: ['light-display-lemon', 'light-display-balloon'],
+    script: ['light-script-silk', 'light-script-feather'],
+    mono: ['light-mono-ball', 'light-mono-light'],
   },
 }
 

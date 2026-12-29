@@ -202,6 +202,8 @@
   background: var(--fgd-bgimg, none) center / cover no-repeat;
   animation: fgd-bg-in 320ms cubic-bezier(.23, 1, .32, 1) both;
 }
+/* On a coloured picture the small line takes the full ink, so it reads on every one. */
+.fgd-hero--bg .fgd-meta { color: var(--v3-ink); }
 @keyframes fgd-bg-in { from { opacity: 0; } to { opacity: 1; } }
 html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; animation-timing-function: linear; }
 @media (prefers-reduced-motion: reduce) {
