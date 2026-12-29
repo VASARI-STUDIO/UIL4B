@@ -9,6 +9,7 @@ import { DASH_AT, HEAD, follow, frameAt, places, settled, through, toolAt, towar
 
 const RUN_MS = 610 // the names' run, as home-bookmarks.css times it
 const WIDE = 1024
+const WARM_AFTER_MS = 1000
 
 export function useMove({ track, reduced, count }) {
   const [state, setState] = useState({ phase: 'names', at: 0, view: 'names' })
@@ -18,6 +19,7 @@ export function useMove({ track, reduced, count }) {
   const last = useRef(null)
   const names = useRef(0)
   const run = useRef({ id: 0, at: 0, snap: true })
+  const warm = useRef(0) // how many of the tools have been laid out ahead of their turn
 
   const scrolled = useCallback(() => {
     const pin = track.firstElementChild
@@ -61,6 +63,7 @@ export function useMove({ track, reduced, count }) {
       const next = f.turns[i + 1] ?? 0
       const seen = t > 0 && next < 1
       el.style.visibility = seen && pane.show ? 'inherit' : 'hidden'
+      el.style.contentVisibility = i < warm.current || (seen && pane.show) ? 'visible' : ''
       el.style.transform = seen && (t < 1 || next > 0) ? `translateY(${(1 - t) * 100 - next * 18}%)` : 'none'
     })
     p.bye.style.opacity = f.bye
@@ -120,6 +123,22 @@ export function useMove({ track, reduced, count }) {
     near.observe(track)
     return () => { size.disconnect(); near.disconnect(); window.removeEventListener('scroll', draw); cancelAnimationFrame(run.current.id) }
   }, [track, draw])
+
+  // The tools are out of sight until the scroll opens them, and laying them out is most of what the section costs. So
+  // the browser skips them at first (home-move.css), and they are laid out one at a time once it has nothing else to do:
+  // on a slow device the rest of the page arrives first. One that is reached sooner is laid out as it shows.
+  // A layout effect, because React hides the section while the phone's loads: that stops a layout effect and not a plain
+  // one, which would go on to tools it no longer has.
+  useLayoutEffect(() => {
+    if (!track) return undefined
+    const idle = typeof window.requestIdleCallback === 'function'
+    const { tools } = parts.current
+    let id = 0
+    const next = () => { if (warm.current < tools.length) id = idle ? window.requestIdleCallback(step) : window.setTimeout(step, 200) }
+    const step = () => { tools[warm.current].style.contentVisibility = 'visible'; warm.current += 1; next() }
+    const timer = window.setTimeout(next, WARM_AFTER_MS)
+    return () => { window.clearTimeout(timer); if (idle) window.cancelIdleCallback(id); else window.clearTimeout(id) }
+  }, [track])
 
   // The names' own movements are paused in the stylesheet, and the scroll sets how much of them has run.
   const { view } = state

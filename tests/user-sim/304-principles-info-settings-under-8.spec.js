@@ -199,24 +199,13 @@ test.describe('/settings (signed out)', () => {
     await ctx.close()
   })
 
-  test('the credit is the sign-off at the end of the content, not a centred float', async ({ browser }) => {
-    const { ctx, page } = await open(browser, 768, '/settings')
-    const credit = page.locator('.stg-credit')
-    await expect(credit).toBeVisible()
-    const info = await credit.evaluate((el) => {
-      const s = getComputedStyle(el)
-      const grid = document.querySelector('.stg .settings-grid').getBoundingClientRect()
-      return {
-        align: s.textAlign, hair: parseFloat(s.borderTopWidth), last: el === el.parentElement.lastElementChild,
-        gap: el.getBoundingClientRect().top - grid.bottom,
-      }
-    })
-    // MUTATION: put `text-align: center` back on `.stg .stg-credit`, or a `border-top` on `.stg.stg .stg-credit`.
-    expect(info.align, 'not centred').not.toBe('center')
-    // The board draws no rule over the credit; the space above it is what sets it off.
-    expect(info.hair, 'a hairline is drawn over the credit').toBe(0)
-    expect(info.last, 'last thing on the page').toBe(true)
-    expect(info.gap, 'set off from the panels above').toBeGreaterThanOrEqual(32)
-    await ctx.close()
+  test('the credit is in the footer once, not repeated under the settings', async ({ browser }) => {
+    for (const width of [390, 768]) {
+      const { ctx, page } = await open(browser, width, '/settings')
+      // MUTATION: put a second credit line back after .settings-grid in Settings.jsx.
+      await expect(page.locator('footer a[href*="dylan-coleman.com"]')).toHaveCount(1)
+      await expect(page.locator('a[href*="dylan-coleman.com"]')).toHaveCount(1)
+      await ctx.close()
+    }
   })
 })

@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch, homeSectionsLoaded, toTry } from './helpers.js'
+import { go, watch, homeSectionsLoaded, toTry, openTryTool } from './helpers.js'
 
 // The homepage's one screen (src/components/home/move): the bookmarks run into it, it grows into the
 // dashboard, moves aside and opens the tools. One element from start to end, played by the page's scroll.
@@ -200,9 +200,7 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   expect(new Set([...open, ...rest]).size, 'a tool is linked twice or not at all').toBe(14)
   await expect(page.locator('#try-index .mv-more-h a')).toHaveAttribute('href', '/tools')
   // A tool's own link works from the screen.
-  await toTry(page)
-  await page.locator('#ht-n-1').click()
-  await page.locator('#ht-s-1 .ht-go').click()
+  await (await openTryTool(page, 1)).locator('.ht-go').click()
   await expect(page).toHaveURL(/icon/)
   await go(page, '/')
   await homeSectionsLoaded(page)
@@ -305,4 +303,107 @@ test('scrolling the whole page asks Google Fonts for nothing, and the sample pro
   expect(asked).toEqual([])
   const faces = () => page.evaluate(() => ['Outfit', 'Fraunces', 'Geist'].filter((f) => [...document.fonts].some((x) => x.family.replace(/["']/g, '') === f && x.status === 'loaded')))
   await expect.poll(faces).toEqual(['Outfit', 'Fraunces', 'Geist'])
+})
+
+// The tools are out of sight when the section arrives and cost most of its layout, so a slow device skips them
+// until the page is in (useMove.js). Skipped or not, a visitor never finds one empty.
+const skipped = (page) => page.locator('.mv-tool').evaluateAll((els) => els.filter((el) => getComputedStyle(el).contentVisibility === 'hidden').length)
+
+test('the tools wait until the browser has nothing else to do, then are laid out without a scroll', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor on a slow device')
+  // A browser that is never idle, until it is.
+  await page.addInitScript(() => {
+    const real = window.requestIdleCallback.bind(window)
+    const held = []
+    window.requestIdleCallback = (fn, options) => (options ? real(fn, options) : held.push(fn))
+    window.nowIdle = () => { window.requestIdleCallback = real; held.splice(0).forEach((fn) => real(fn)) }
+  })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  await page.waitForTimeout(1500)
+  // Mutation: drop `content-visibility: hidden` from .mv-tool in home-move.css.
+  expect(await skipped(page)).toBe(4)
+  await page.evaluate(() => window.nowIdle())
+  // Mutation: drop the effect that opens them in useMove.js.
+  await expect.poll(() => skipped(page)).toBe(0)
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await ctx.close()
+})
+
+test('a skipped tool fetches what it draws as a visitor comes near, so it never opens part filled', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor coming down to the tools')
+  await page.addInitScript(() => { const real = window.requestIdleCallback.bind(window); window.requestIdleCallback = (fn, options) => (options ? real(fn, options) : 0) })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  // Half way into the section, before any tool shows.
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }))
+  const icons = page.locator('#ht-s-1 .ht-ic-t')
+  expect(await icons.count()).toBeGreaterThan(40)
+  // Mutation: watch `ref.current` alone in useNear.js.
+  await expect.poll(() => icons.evaluateAll((els) => els.filter((el) => !el.querySelector('svg > *')).length)).toBe(0)
+  expect(await skipped(page)).toBe(4)
+  await ctx.close()
+})
+
+test('a window narrowed while the tools are still being laid out stops that work, and widened again it finishes', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  // Idle work is held until the test asks for it.
+  await page.addInitScript(() => {
+    const real = window.requestIdleCallback.bind(window)
+    const held = new Map()
+    let id = 0
+    window.requestIdleCallback = (fn, options) => { if (options) return real(fn, options); held.set(id += 1, fn); return id }
+    window.cancelIdleCallback = (n) => held.delete(n)
+    window.idleNow = () => [...held].forEach(([n, fn]) => { held.delete(n); setTimeout(fn) })
+  })
+  // The phone's sections are slow to arrive, so the computer's are hidden, not gone, while they load.
+  let arrive
+  const gate = new Promise((done) => { arrive = done })
+  await page.route(/\/assets\/Phone[^/]*\.js/, async (route) => { await gate; await route.continue() })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  await page.waitForTimeout(1300)
+  await page.setViewportSize({ width: 390, height: 664 })
+  await expect(page.locator('.mv-track')).toBeHidden()
+  // Mutation: make the effect that lays the tools out in useMove.js a plain useEffect.
+  await page.evaluate(() => window.idleNow())
+  await page.waitForTimeout(200)
+  expect(errors).toEqual([])
+  arrive()
+  await expect(page.locator('.pho-strip')).toBeAttached()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await homeSectionsLoaded(page)
+  // Each look gives the browser one idle moment, which lays out one tool.
+  await expect.poll(async () => { await page.evaluate(() => window.idleNow()); return page.locator('.mv-tool').count().then(async (n) => n - await skipped(page)) }, { intervals: [100], timeout: 15000 }).toBe(4)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
+test('a tool reached before the browser was ever idle is whole as it shows', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor who scrolls straight to the tools')
+  await page.addInitScript(() => {
+    const real = window.requestIdleCallback.bind(window)
+    window.requestIdleCallback = (fn, options) => (options ? real(fn, options) : 0)
+  })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  // Mutation: drop the contentVisibility line from draw() in useMove.js.
+  await toTry(page)
+  for (const [i, name] of NAMES.entries()) {
+    await page.locator('.mv-side button', { hasText: name }).click()
+    const tool = page.locator(`#ht-s-${i}`)
+    await expect(tool).toHaveJSProperty('inert', false)
+    await expect(tool).toHaveCSS('content-visibility', 'visible')
+    expect(await tool.locator('.ht-fr').evaluate((el) => el.offsetHeight)).toBeGreaterThan(300)
+  }
+  await ctx.close()
 })

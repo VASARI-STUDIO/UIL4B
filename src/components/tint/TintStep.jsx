@@ -16,7 +16,7 @@ function Contrast({ notes }) {
   return (
     <span className="tn-crs" aria-hidden="true">
       <span className="tn-use">
-        <span className="tn-who">{best.label}</span>
+        <span className="tn-who">{best.label.replace(' text', '')}<span className="tn-word"> text</span></span>
         <strong>{best.text.slice(0, -2)}</strong>
         <em><ToolIcon name={GRADE_MARKS[best.grade]} size={18} />{SHORT[best.grade]}</em>
       </span>

@@ -75,7 +75,8 @@ test.describe('settings hierarchy: sections and headings', () => {
       await expect(page.locator(`#set-${id}`).getByRole('heading', { level: 2, name: heading })).toBeVisible()
     }
     await openSection(page, 'accessibility')
-    await expect(page.locator('#set-accessibility')).toContainText('Both are also in the menu at the top of every page.')
+    // The account menu holds Theme and not Reduce motion, so only Theme is said to be there.
+    await expect(page.locator('#set-accessibility')).toContainText('Theme is also in your account menu.')
   })
 
   test('Your data links to the privacy policy as "Privacy policy"', async ({ page }) => {
@@ -456,9 +457,6 @@ test.describe('settings hierarchy: type', () => {
     const tier = await style('#set-support .stg-plan-h')
     expect(tier.family).not.toMatch(/mono/i)
     expect(tier.transform).toBe('none')
-
-    const credit = await style('.stg-credit')
-    expect(credit.family, 'the credit line is still mono').not.toMatch(/mono/i)
   })
 
   test('settings.css holds no raw #fff or rgba()', () => {
