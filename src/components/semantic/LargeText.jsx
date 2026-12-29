@@ -30,6 +30,8 @@ export default function LargeText({ editing }) {
   useEffect(() => {
     if (!editing || !document.documentElement.hasAttribute('data-large-text')) return
     document.querySelector('.sc-phone-role[aria-pressed="true"]')?.scrollIntoView({ block: 'start' })
+    // On a phone held sideways the list scrolls by itself.
+    document.querySelector('.sc-colour[data-selected]')?.scrollIntoView({ block: 'nearest' })
   }, [editing])
   return <span ref={ref} className="sc-text-probe" aria-hidden="true">{SAMPLE}</span>
 }

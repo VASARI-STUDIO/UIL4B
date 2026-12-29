@@ -75,24 +75,36 @@ for (const [width, height] of [[390, 664], [320, 568], [768, 1024], [1440, 900],
 test.describe('on its side', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
-  test('a free visitor still sees that shaping the line is Pro', async ({ page }) => {
+  test('a free visitor sees that dragging the line is Pro, and nothing on the free curves says so', async ({ page }) => {
     await go(page, '/create/tint')
-    await expect(page.locator('.tn-dock .tn-pro')).toBeInViewport({ ratio: 1 })
+    const drag = page.locator('.tn-dock .tn-drag')
+    await expect(drag).toHaveText('Drag the line Pro')
+    await expect(drag).toBeInViewport({ ratio: 1 })
+    await expect(page.locator('.tn-dock .tn-gl .tn-pro')).toBeHidden()
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(drag).toBeHidden()
+    await expect(page.locator('.tn-dock .tn-gl .tn-note-how')).toHaveText('or drag the line Pro')
   })
 
-  for (const [width, height] of [[844, 390], [780, 360]]) test(`${width}x${height}, text at 200%: the open editor shows the whole code, and the way back covers nothing`, async ({ page }) => {
+  for (const [width, height] of [[844, 390], [780, 360]]) for (const [i, role] of ['error', 'warning', 'success', 'info'].entries()) test(`${width}x${height}, text at 200%, ${role}: the colour is in view, the editor shows the whole code, and nothing covers anything`, async ({ page }) => {
     await go(page, '/create/semantic-color')
     await page.evaluate(() => document.documentElement.style.setProperty('-webkit-text-size-adjust', '200%'))
     await page.setViewportSize({ width: width - 1, height })
     await page.setViewportSize({ width, height })
     await expect(page.locator('html[data-large-text]')).toHaveCount(1)
-    await page.locator('#sc-edit-error').first().click()
-    const code = page.locator('#sc-code-error')
+    await page.locator('.sc-colour-name').nth(i).click({ position: { x: 24, y: 8 } })
+    await expect(page.locator('.sc-colour[data-selected] .sc-colour-name')).toBeInViewport({ ratio: 0.9 })
+    const code = page.locator(`#sc-code-${role}`)
     await code.fill('#991B1B')
     expect(await code.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
     const strip = await page.locator('.sc-editor').evaluate((el) => [...el.querySelectorAll('.sc-editor-note, .sc-hue, .sc-hue span, button')].filter((x) => x.getClientRects().length)
       .every((x) => { const b = x.getBoundingClientRect(); return b.right <= innerWidth && b.bottom <= innerHeight + 1 && b.top >= el.getBoundingClientRect().top - 1 }))
     expect(strip).toBe(true)
+    const apart = await page.locator('.sc-editor').evaluate((el) => {
+      const boxes = [...el.querySelectorAll('.sc-editor-head > b, input[type="text"], .sc-role-picker, .sc-editor-head > button')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect()).sort((a, b) => a.left - b.left)
+      return boxes.length === 5 && boxes.every((b, n) => !n || b.left >= boxes[n - 1].right - 1)
+    })
+    expect(apart).toBe(true)
     // Measured on the words themselves: the name and the code reach no further than the round button's edge.
     await expect.poll(() => page.locator('.sc-colour[data-selected]').evaluate((row) => {
       const back = row.querySelector('.sc-all-four').getBoundingClientRect()

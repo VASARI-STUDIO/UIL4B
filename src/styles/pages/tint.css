@@ -101,6 +101,7 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 @media (max-width: 359px) { .tn-nudge { column-gap: 6px; } .tn .tn-nudge .tn-nudge-b { padding: 0 9px; } }
 
 /* Beside Curve: that the line can be dragged, or was. */
+.tn-drag { display: none; }
 .tn-note { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--t1); }
 .tn-note .tn-rst { margin-left: 0; color: var(--v3-ink); }
 .tn-pro { margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--v3-ink) 9%, transparent); color: var(--v3-ink); font-size: 12px; line-height: 18px; font-weight: 500; }
@@ -424,8 +425,9 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 8px; }
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-note { gap: 0; }
   .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-rst { min-height: 44px; padding-inline: 5px; }
-  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl > small, .tn-note > span:not(:has(.tn-pro)), .tn-cv) { display: none; }
-  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-note-how:has(.tn-pro) { display: flex; font-size: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl > small, .tn-note > span, .tn-cv) { display: none; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-g.tn-drag { gap: 4px; height: 40px; white-space: nowrap; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock:has(.tn-drag) .tn-sl { flex-basis: 30%; }
 }
 /* On the narrowest, Undo and Reset take the place of the word Curve, so the row stays one row. */
 @media (max-height: 30em) and (max-width: 52em) {
