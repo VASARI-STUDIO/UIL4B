@@ -1,5 +1,5 @@
 import { test, expect } from './base.js'
-import { go, watch, homeSectionsLoaded, toTry } from './helpers.js'
+import { go, watch, homeSectionsLoaded, toTry, openTryTool } from './helpers.js'
 
 // The homepage's one screen (src/components/home/move): the bookmarks run into it, it grows into the
 // dashboard, moves aside and opens the tools. One element from start to end, played by the page's scroll.
@@ -200,9 +200,7 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   expect(new Set([...open, ...rest]).size, 'a tool is linked twice or not at all').toBe(14)
   await expect(page.locator('#try-index .mv-more-h a')).toHaveAttribute('href', '/tools')
   // A tool's own link works from the screen.
-  await toTry(page)
-  await page.locator('#ht-n-1').click()
-  await page.locator('#ht-s-1 .ht-go').click()
+  await (await openTryTool(page, 1)).locator('.ht-go').click()
   await expect(page).toHaveURL(/icon/)
   await go(page, '/')
   await homeSectionsLoaded(page)

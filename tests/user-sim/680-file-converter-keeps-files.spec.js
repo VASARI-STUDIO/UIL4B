@@ -2,7 +2,7 @@
 // for the visit, so leaving (Back from the sign-up dialog, say) and returning
 // loses nothing. Memory only, one account at a time.
 import { test, expect } from './base.js'
-import { go, watch, signIn, homeSectionsLoaded, toTry } from './helpers.js'
+import { go, watch, signIn, homeSectionsLoaded, openTryTool } from './helpers.js'
 
 const PERSONA = 'a shop owner converting a photo on a phone'
 const ROUTE = '/create/file-converter'
@@ -220,9 +220,7 @@ test.describe('from the home preview', () => {
     await signIn(page, { lateSignIn: true })
     await go(page, '/home')
     await homeSectionsLoaded(page)
-    await toTry(page)
-    await page.locator('#ht-n-3').click()
-    const stage = page.locator('#ht-s-3')
+    const stage = await openTryTool(page, 3)
     await stage.locator('input.ht-cv-file').setInputFiles([await photo(page, 'home.png')])
     await expect(stage.locator('.ht-cv-name')).toHaveText('home.png')
     await stage.locator('.ht-go').click()
