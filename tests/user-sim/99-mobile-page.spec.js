@@ -70,7 +70,7 @@ test.describe('/mobile renders as its own page', () => {
   const ALTS = [
     'Palette on a phone, with colour rows and adjust sliders',
     'The Icon Library on a phone, with search and the recolour row',
-    'The workspace on a phone, with a project card showing its palette, type scale and font pair',
+    'The workspace on a phone, with the design tools and two projects, each in its own colours and typeface',
   ]
   const shownImages = (page, i) => page.locator('.mk-fig').nth(i).locator('img').evaluateAll((imgs) => imgs
     .filter((img) => getComputedStyle(img).display !== 'none')
@@ -83,9 +83,8 @@ test.describe('/mobile renders as its own page', () => {
       expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(theme)
       for (let i = 0; i < 3; i += 1) {
         const shown = await shownImages(page, i)
-        // The workspace is a dark surface in both themes, so its one capture is the dark one.
         // Mutation: point the light entry for projects at another file in SpectrumMobile.jsx → this fails in light.
-        const want = i === 2 ? '/mobile-screens/projects-dark.webp' : `/mobile-screens/${['palette', 'icons'][i]}-${theme}.webp`
+        const want = `/mobile-screens/${['palette', 'icons', 'projects'][i]}-${theme}.webp`
         expect(shown.map((s) => s.src), `phone ${i + 1} should draw one ${theme} picture`).toEqual([want])
       }
       await ctx.close()
@@ -111,8 +110,7 @@ test.describe('/mobile renders as its own page', () => {
         })))
         // Mutation: make both captures eager (or both lazy) in SpectrumMobile.jsx → this fails.
         expect(loading.filter((l) => l.shown).map((l) => l.loading), `phone ${i + 1}'s capture on show`).toEqual(['eager'])
-        // The workspace phone has the one capture, so nothing is hidden or waiting.
-        expect(loading.filter((l) => !l.shown).map((l) => l.loading), `phone ${i + 1}'s hidden capture`).toEqual(i === 2 ? [] : ['lazy'])
+        expect(loading.filter((l) => !l.shown).map((l) => l.loading), `phone ${i + 1}'s hidden capture`).toEqual(['lazy'])
       }
       await ctx.close()
     })
