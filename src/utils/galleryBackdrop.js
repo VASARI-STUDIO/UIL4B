@@ -38,6 +38,17 @@ const SETS = {
   },
 }
 
+// Google's colour families. Their letters carry their own colours and ignore the
+// band's ink, so a coloured picture can hide them: they open on the plain ground.
+// The list is `colorCapabilities` in fonts.google.com/metadata/fonts, 29 Dec 2026.
+export const COLOUR_FAMILIES = new Set([
+  'Aref Ruqaa Ink', 'Bitcount Grid Double Ink', 'Bitcount Grid Single Ink', 'Bitcount Ink',
+  'Bitcount Prop Double Ink', 'Bitcount Prop Single Ink', 'Bitcount Single Ink', 'Blaka Ink',
+  'Bungee Spice', 'Bungee Tint', 'Cairo Play', 'Coral Pixels', 'Foldit', 'Honk', 'Kalnia Glaze',
+  'Nabla', 'Noto Color Emoji', 'Noto Znamenny Musical Notation', 'Reem Kufi Fun', 'Reem Kufi Ink',
+  'Sixtyfour Convergence',
+])
+
 const KIND_OF_CATEGORY = {
   'sans-serif': 'sans',
   serif: 'serif',
@@ -80,8 +91,9 @@ export function nameSum(family) {
   return sum
 }
 
-// `ground` is 'dark' or 'light'; anything else is dark.
+// `ground` is 'dark' or 'light'; anything else is dark. A colour family has none.
 export function backdropFor(family, category, ground) {
+  if (COLOUR_FAMILIES.has(family)) return null
   const set = SETS[ground === 'light' ? 'light' : 'dark'][backdropKind(category)]
   return urlOf(set[nameSum(family) % set.length])
 }

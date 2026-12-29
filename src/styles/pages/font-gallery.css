@@ -1087,6 +1087,9 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
    takes the AVIF and falls back to the WebP. */
 @media (max-width: 767px) { .fg-page .fg-card::before { background-image: var(--fg-bgimg-m, none); } }
 .fg-page .fg-card.is-open { --fg-ground: var(--fg-wake); }
+/* A colour family has no picture: its letters need the plainest ground there is. */
+.fg-page .fg-card--own-colours.is-open { --fg-ground: #0c0c0e; }
+[data-theme="light"] .fg-page .fg-card--own-colours.is-open:not(.fg-card--comparing) { --fg-ground: #fff; }
 [data-theme="dark"] .fg-page .fg-card.is-open.has-backdrop { --fg-ink-2: var(--fg-ink); }
 .fg-page .fg-card--comparing, .fg-page .fg-card--comparing.is-open { --fg-ground: var(--fg-sel); }
 .fg-page .fg-card.is-open.has-backdrop::before { opacity: 1; transition: opacity 320ms var(--fg-ease); }
@@ -1169,6 +1172,17 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page .fg-grid--tiles .fg-card-label { right: 12px; }
 }
 @media (max-width: 767px) { .fg-page .fg-card-label { font-size:calc(14px * var(--ws-t,1)); top: 16px; } .fg-page .fg-card.has-label .fg-card-preview { top: calc(var(--fg-y) + 24px); } .fg-page .fg-card.has-label { height: calc(var(--fg-band, 200px) + 24px); } }
+
+/* Large text on a phone (LargeTextProbe): the row grows, and the small line wraps in
+   full above Copy CSS instead of being cut to share its line. */
+.fg-text-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }
+@media (max-width: 767px) {
+  .fg-page .fg-results--large .fg-card, .fg-page .fg-results--large .fg-card.has-label { height: auto; min-height: var(--fg-band, 152px); }
+  .fg-page .fg-results--large .fg-card-open { position: relative; inset: auto; height: auto; padding: calc(var(--fg-y) + var(--fg-line) + 20px) 16px 60px var(--fg-padl); }
+  .fg-page .fg-results--large .fg-card.has-label .fg-card-open { padding-top: calc(var(--fg-y) + 24px + var(--fg-line) + 20px); }
+  .fg-page .fg-results--large .fg-card-meta { position: static; display: block; width: auto; max-width: none; white-space: normal; }
+  .fg-page .fg-results--large .fg-card-copy { bottom: 8px; }
+}
 
 html[data-reduced-motion="true"] .fg-page .fg-card::before,
 html[data-reduced-motion="true"] .fg-page .fg-card.is-open.has-backdrop::before { transition: opacity 120ms linear; }
