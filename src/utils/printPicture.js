@@ -45,16 +45,19 @@ export function dotSize(phone, ratio) {
 // `focus` is which part of the picture a narrow box keeps, from 0 (left) to 1 (right).
 // `nameEnd` is where the name stops across the box, from 0 to 1. `covered` is for a box
 // whose words run right across it.
+//
+// The work is done in short slices with a pause between them, so a band never holds up the
+// page. The canvas changes once, at the end. Returns a function that stops it.
+const SLICE_MS = 6
+let scratch = null
 export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5, nameEnd = 0.5, covered = false }) {
   const w = Math.ceil(width / dot)
   const h = Math.ceil(height / dot)
-  if (!w || !h) return false
-  canvas.width = w
-  canvas.height = h
-  canvas.style.width = `${w * dot}px`
-  canvas.style.height = `${h * dot}px`
-  const c = canvas.getContext('2d', { willReadFrequently: true })
-  if (!c) return false
+  if (!w || !h) return () => {}
+  scratch ??= document.createElement('canvas')
+  scratch.width = w
+  scratch.height = h
+  const c = scratch.getContext('2d', { willReadFrequently: true })
   const scale = Math.max(w / img.width, h / img.height)
   const sw = w / scale
   const sh = h / scale
@@ -66,13 +69,25 @@ export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5,
   const smallAt = Float32Array.from({ length: w }, (_, x) => (covered ? 1 : 1 - ease(phone ? 0.44 : 0.13, phone ? 0.6 : 0.24, x / w)))
   const perCap = new Float32Array(w)
   let was = -1
-  for (let y = 0, i = 0; y < h; y++) {
+  let y = 0
+  let timer = 0
+  const slice = () => {
+    const until = performance.now() + SLICE_MS
+    for (; y < h && performance.now() < until; y++) drawRow(y)
+    if (y < h) { timer = setTimeout(slice); return }
+    canvas.width = w
+    canvas.height = h
+    canvas.style.width = `${w * dot}px`
+    canvas.style.height = `${h * dot}px`
+    canvas.getContext('2d')?.putImageData(data, 0, 0)
+  }
+  const drawRow = (y) => {
     const low = covered ? 1 : ease(0.58, 0.72, y / h)
     if (low !== was) for (let x = 0; x < w; x++) perCap[x] = STEPS / (0.5 - 0.306 * nameAt[x] - 0.1 * smallAt[x] * low)
     was = low
     // Each ink reads the noise from its own place, so the three never line up.
     const rows = [0, 1, 2].map((j) => ((y + j * 23) & 63) * 64)
-    for (let x = 0; x < w; x++, i += 4) {
+    for (let x = 0, i = y * w * 4; x < w; x++, i += 4) {
       const keep = KEEP[((RED[p[i]] + GREEN[p[i + 1]] + BLUE[p[i + 2]]) * perCap[x]) | 0]
       for (let j = 0; j < 3; j++) {
         const v = CONTRAST[p[i + j]] * keep
@@ -81,6 +96,6 @@ export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5,
       }
     }
   }
-  c.putImageData(data, 0, 0)
-  return true
+  slice()
+  return () => clearTimeout(timer)
 }

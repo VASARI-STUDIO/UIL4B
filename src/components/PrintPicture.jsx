@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BACKDROP_SMALL, backdropFocus, backdropReady, loadBackdrop } from '../utils/galleryBackdrop'
 import { dotSize, drawPrint } from '../utils/printPicture'
 
@@ -22,11 +22,13 @@ export function usePictureReady(url, wanted = true) {
 export default function PrintPicture({ url, className, nameSelector, redraw, covered = false }) {
   const box = useRef(null)
   const canvas = useRef(null)
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = box.current
     const img = backdropReady(url)
     if (!el || !img) return undefined
     let last = ''
+    let stop = () => {}
+    let frame = 0
     const draw = () => {
       const { width, height } = el.getBoundingClientRect()
       const ratio = window.devicePixelRatio
@@ -42,17 +44,19 @@ export default function PrintPicture({ url, className, nameSelector, redraw, cov
       last = now
       const phone = window.matchMedia(BACKDROP_SMALL).matches
       // A browser that will not draw or read a canvas shows the dark ground behind it.
+      stop()
       try {
-        drawPrint(canvas.current, img, {
+        stop = drawPrint(canvas.current, img, {
           width, height, phone, nameEnd, dot: dotSize(phone, ratio), focus: phone ? backdropFocus(url) : 0.5, covered,
         })
       } catch { /* decoration only: the words stay readable without it */ }
     }
-    draw()
-    if (typeof ResizeObserver === 'undefined') return undefined
-    const ro = new ResizeObserver(draw)
-    ro.observe(el)
-    return () => ro.disconnect()
+    // Measured once the band is on the screen, when its size is already known.
+    const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { frame = requestAnimationFrame(draw) }) }
+    later()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later)
+    ro?.observe(el)
+    return () => { ro?.disconnect(); cancelAnimationFrame(frame); stop() }
   }, [url, nameSelector, redraw, covered])
   return <span className={className} ref={box} aria-hidden="true"><canvas ref={canvas} /></span>
 }

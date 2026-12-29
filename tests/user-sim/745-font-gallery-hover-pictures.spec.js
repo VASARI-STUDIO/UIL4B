@@ -62,6 +62,8 @@ for (const theme of ['dark', 'light']) {
 test('the picture is drawn to fill its row, one dot to a whole number of screen pixels', async ({ page }) => {
   watch(page, 'someone looking at a font row')
   await open(page, 1440, 900, 'dark')
+  // The dots are drawn in slices, and the canvas takes its size when they are done.
+  await expect(page.locator('.fg-card.is-open .fg-card-print canvas').first()).toHaveAttribute('style', /width/)
   const got = await page.locator('.fg-card.is-open').first().evaluate((el) => {
     const c = el.querySelector('.fg-card-print canvas'), r = c.getBoundingClientRect(), row = el.querySelector('.fg-card-print').getBoundingClientRect()
     const p = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
