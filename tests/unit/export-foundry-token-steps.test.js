@@ -25,7 +25,7 @@ const SETS = {
 const font = (weight) => ({ family: 'Inter', weight, category: 'sans-serif' })
 const designOf = (colors, extra) => ({ palette: { base: colors[0], harmony: 'auto', colors }, fonts: { heading: font(700), body: font(400) }, ...extra })
 const themeOf = (design) => v2Theme('38-foundry', projectToBrand({ design, projectName: 'Probe' }), design)
-const GREYS = ['surface', 'raised', 'sunken', 'text', 'textSoft', 'quiet', 'border', 'action', 'actionLabel']
+const GREYS = ['surface', 'raised', 'sunken', 'text', 'textSoft', 'quiet', 'border', 'actionLabel']
 
 test('every token sits at a step that holds its own colour, or says it was adjusted', async () => {
   for (const [name, colors] of Object.entries(SETS)) {
@@ -41,6 +41,8 @@ test('text, surfaces and lines are all on the scales', async () => {
   for (const [name, colors] of Object.entries(SETS)) {
     const t = await themeOf(designOf(colors))
     for (const mode of ['light', 'dark']) for (const key of GREYS) assert.match(t.rules.roles[mode][key], /^(Paper|Ledger) \d+$/, `${name} ${mode} ${key}`)
+    // the button is the main colour, or the ink or ground where the main colour cannot be seen or read
+    for (const mode of ['light', 'dark']) assert.match(t.rules.roles[mode].action, /^(Paper|Ledger|Accent) \d+$/, `${name} ${mode} action`)
   }
 })
 

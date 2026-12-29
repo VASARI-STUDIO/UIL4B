@@ -1550,7 +1550,8 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "device.runhead": {
    "type": "text",

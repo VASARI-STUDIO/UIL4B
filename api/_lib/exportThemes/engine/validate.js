@@ -57,7 +57,7 @@ const TOP = new Set(['name', 'slug', 'theme', 'edition', 'version', 'description
 const CLOSED = {
   '': TOP, version: ['number', 'date'], fonts: ['display', 'body', 'mono'], layout: ['page', 'margin', 'columns', 'gutter', 'base'], 'layout.page': ['w', 'h'],
   'colours[]': ['id', 'name', 'hex', 'role', 'lands', 'share'], 'tones[]': ['id', 'name', 'hex', 'role', 'lands', 'share'], 'pairs[]': ['fg', 'bg', 'use', 'minSize'],
-  'fonts.display': ['family', 'weights', 'file', 'css', 'axes', 'stretch', 'italics', 'italicCss', 'labelWeight', 'strongWeight', 'logoWeight', 'headingWeight', 'standIn'],
+  'fonts.display': ['family', 'weights', 'file', 'css', 'axes', 'stretch', 'italics', 'italicCss', 'labelWeight', 'strongWeight', 'logoWeight', 'headingWeight', 'standIn', 'asked'],
   'ui.radius': ['control', 'card', 'button', 'input', 'chip'], tintScale: ['five', 'nine', 'ten', 'of'],
 };
 CLOSED['fonts.body'] = CLOSED['fonts.display']; CLOSED['fonts.mono'] = CLOSED['fonts.display'];

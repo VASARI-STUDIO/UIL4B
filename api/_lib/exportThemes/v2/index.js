@@ -127,14 +127,17 @@ export { svgLogo }
 // the font really drawn is the one the face's stylesheet query names ("Young+Serif:wght@400")
 const drawnFont = (face) => String(face.css).split(':')[0].replace(/\+/g, ' ')
 const ROLE_OF = { display: 'Display', body: 'Text', mono: 'Values' }
+// a typed font name can be one long word, which a narrow note cannot wrap: such a word is cut short
+const fits = (name) => name.split(' ').map((w) => ([...w].length > 22 ? `${[...w].slice(0, 21).join('')}…` : w)).join(' ')
 function faceInfoFor(faces, files) {
-  if (!['display', 'body', 'mono'].some((r) => faces[r].standIn)) return null
+  if (!['display', 'body', 'mono'].some((r) => faces[r].standIn || faces[r].asked)) return null
   const fams = [...new Set(['display', 'body', 'mono'].map((r) => faces[r].family))]
   return fams.map((fam) => {
     const roles = ['display', 'body', 'mono'].filter((r) => faces[r].family === fam)
     const face = faces[roles[0]]
     const row = { role: roles.map((r) => ROLE_OF[r]).join(' and '), family: fam, weights: files.filter((x) => x.family === fam).map((x) => x.weight).join(', ') }
-    return face.standIn ? { ...row, source: '', licence: '', note: `Shown in ${[...new Set(roles.map((r) => drawnFont(faces[r])))].join(' and ')}. Your font is ${fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
+    const asked = [...new Set(roles.map((r) => faces[r].asked).filter(Boolean))]
+    return face.standIn || asked.length ? { ...row, source: '', licence: '', note: `Shown in ${[...new Set(roles.map((r) => drawnFont(faces[r])))].join(' and ')}. Your font is ${asked.map(fits).join(' and ') || fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
   })
 }
 
@@ -204,10 +207,10 @@ function keyColours(theme) {
   })
 }
 
-// Every theme lists three faces (display, body, values); a project whose roles share a family lists fewer.
+// Some kits read three faces (display, body, values); a project whose roles share a family lists fewer, so its last one stands again there.
 function threeFaces(info, theme) {
   const out = info.slice()
-  while (out.length < 3) out.push({ ...(out[out.length - 1] || theme.faceInfo[0]) })
+  while (out.length < Math.min(3, theme.faceInfo.length)) out.push({ ...(out[out.length - 1] || theme.faceInfo[0]) })
   return out
 }
 
