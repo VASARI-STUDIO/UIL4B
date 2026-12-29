@@ -188,6 +188,18 @@ test.describe('the cans are photographs in the palette\'s colours', () => {
     expect(paint.ratio).toBe(321)
   })
 
+  test('one picture that never answers: the whole set is drawn, and the photographs return with the connection', async ({ page }) => {
+    let stuck = true
+    await page.route(/kettlebird\/wing\.webp/, (route) => (stuck ? undefined : route.continue()))
+    const dialog = await open(page)
+    await expect(dialog.locator('.kb-real[data-state="flat"]')).toHaveCount(6, { timeout: 12000 })
+    await expect(dialog.locator('.kb-stand.kb-can-2 .kb-flat')).toBeVisible()
+    stuck = false
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect(dialog.locator('.kb-real[data-state="ready"]')).toHaveCount(6)
+    expect(await canProblems(dialog)).toEqual([])
+  })
+
   test('with Reduce motion on, the cans are simply there', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const dialog = await open(page)

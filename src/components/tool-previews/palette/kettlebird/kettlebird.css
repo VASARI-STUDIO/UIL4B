@@ -33,10 +33,11 @@
 .kb-plate[data-theme="dark"]::before{content:"";position:absolute;inset:0;background:radial-gradient(56% 44% at 50% 88%,color-mix(in oklab,var(--pv-can-1) 20%,transparent),transparent)}
 .kb-stand{position:absolute;width:0;height:0}
 .kb-stand.kb-can-1{z-index:1}
-.kb-stand>i{position:absolute;left:0;top:-9px;height:18px;border-radius:50%;background:#000;filter:blur(5px);opacity:.5;translate:-50% 0}
-.kb-plate[data-theme="dark"] .kb-stand>i{opacity:.9}
+.kb-stand>i{position:absolute;left:0;top:-6px;height:12px;border-radius:50%;background:#000;filter:blur(4px);opacity:.38;translate:-50% 0}
+.kb-plate[data-theme="dark"] .kb-stand>i{top:-9px;height:18px;filter:blur(5px);opacity:.9}
 .kb-real{position:relative;display:block;flex:none}
 .kb-real>canvas:first-child{display:block;width:100%;height:100%}
+.kb-real>canvas[hidden]{display:none}
 .kb-stand .kb-real{position:absolute;left:0;bottom:-3px;translate:-50% 0}
 .kb-under{position:absolute;left:0;top:99.1%;width:100%;height:14%;opacity:.2;-webkit-mask-image:linear-gradient(#000,transparent);mask-image:linear-gradient(#000,transparent)}
 .kb-flat{position:absolute;inset:1% 2%;border-radius:12% / 5%;display:grid;place-items:center;font-family:var(--pv-head);font-weight:600;line-height:1}
@@ -53,7 +54,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-picks{display:flex;justify-content:center;gap:48px;margin-top:16px}
 .kb-picks div{font-size:14px;color:var(--pv-muted)}
 .pps .kb-picks b{display:flex;align-items:center;gap:8px;font:600 18px/1.2 var(--pv-head);text-transform:uppercase;color:var(--pv-ink)}
-.kb-picks i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--pv-ink) 18%,transparent)}
+.kb-picks i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--pv-ink) 45%,transparent)}
 .kb-ticker{height:56px;background:var(--pv-deep);color:var(--pv-on-deep);display:flex;align-items:center;gap:28px;padding-left:var(--g);white-space:nowrap;overflow:hidden;font:700 23px/1 var(--pv-head);letter-spacing:.04em;text-transform:uppercase}
 .kb-ticker s{text-decoration:none;color:var(--pv-field-on-deep);font-size:16px}
 .kb-lead{display:flex;justify-content:space-between;align-items:flex-end;padding:112px var(--g) 40px}
@@ -63,6 +64,8 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-tile{position:relative;height:620px;padding:36px 32px;display:flex;flex-direction:column;overflow:hidden}
 .kb-tile .kb-real{position:absolute;right:26px;bottom:26px;rotate:7deg;filter:drop-shadow(-14px 20px 18px color-mix(in oklab,#000 34%,transparent))}
 .kb-t1 .kb-real{right:56px}
+/* A near-black can on its own near-black tile: a thin light edge, as a lamp behind it would give. */
+.kb-tile[data-night] .kb-real{filter:drop-shadow(0 0 1px rgb(255 255 255 / .55)) drop-shadow(0 0 22px rgb(255 255 255 / .1))}
 .kb-tile+.kb-tile{border-left:1px solid var(--pv-line)}
 .kb-t1{background:var(--pv-can-1);color:var(--pv-can-1-ink)}
 .kb-t2{background:var(--pv-can-2);color:var(--pv-can-2-ink)}
@@ -109,6 +112,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-lede{font-size:15px;line-height:22px;margin-top:12px}
 .kb--phone .kb-ctas{flex-direction:column;align-items:stretch;gap:16px;margin-top:20px}
 .kb--phone .kb-btn{height:52px}
+.kb--phone .kb-why .kb-h{text-wrap:balance}
 .kb--phone .kb-tl{text-align:center;padding:12px 0}
 .kb--phone .kb-facts{gap:20px;justify-content:space-between}.pps.kb--phone .kb-facts b{font-size:26px}
 .kb--phone .kb-ticker{font-size:18px;height:48px}
@@ -124,6 +128,12 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
 .kb--phone .kb-fgrid{grid-template-columns:1fr 1fr}.kb--phone .kb-fgrid>div:first-child{grid-column:1/-1}
 .kb--phone .kb-legal{flex-direction:column;gap:8px}
+
+/* A short phone window (browser bars showing): the plate is shorter, so the cans still stand whole above the fold. */
+@media (max-height:639.98px){
+  .kb--phone .kb-plate{height:290px}
+  .kb--phone .kb-stand{margin-top:-44px}
+}
 
 /* 320 only: the stage scales this 390px scene to 0.82, so 14px reads 11.5px. 15.4px x 0.82 = 12.6px. 390 and up do not move. */
 @media (max-width:359.98px){

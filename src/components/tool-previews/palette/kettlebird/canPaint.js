@@ -11,7 +11,7 @@ export const DARK = '#101010'
 /** `ref` is the brightness of flat print in the photo (scripts/previews/pack-cans.py prints it); `keep` is how
  *  much the light is softened under the letters, so the raised pattern does not break them up. */
 export const CANS = {
-  wing: { width: 468, height: 1200, ref: 0.5935, keep: 0.78 },
+  wing: { width: 468, height: 1200, ref: 0.5935, keep: 0.88 },
   steam: { width: 467, height: 1200, ref: 0.6523, keep: 0.6 },
 }
 

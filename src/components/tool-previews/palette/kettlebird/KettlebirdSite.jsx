@@ -6,9 +6,10 @@
 // and footer, Secondary as a tint is the subscribe band, and Primary as text is the "160". The cans are
 // photographs repainted live (RealCan). Flavour names never say a colour or a fruit, because the palette
 // changes the can.
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { canRoles } from '../../../../utils/palettePreviewRoles.js'
 import { sceneVars } from '../sceneVars.js'
+import { contrastRatio } from '../../../../utils/colors.js'
 import RealCan from './RealCan.jsx'
 import SunMark from './SunMark.jsx'
 import '../../../../styles/scenes/preview-fonts.css'
@@ -26,17 +27,30 @@ const STAND = {
   phone: { floor: 306, cans: [['can-2', 'steam', 107, 203], ['can-3', 'steam', 283, 203, true], ['can-1', 'wing', 195, 230]] },
 }
 
-/** The three cans on their plate. They drop in together, once all three are painted. */
-function Stand({ fills, phone, theme }) {
-  const [ready, setReady] = useState(0)
-  const one = useCallback(() => setReady((n) => n + 1), [])
+/** What the cans have reported. One without its photograph turns the whole set to drawn cans, so they always match;
+ *  a returning connection tries again. */
+function useCans() {
+  const [reports, setReports] = useState({})
+  const [attempt, setAttempt] = useState(0)
+  const onReport = useCallback((id, result) => setReports((was) => (was[id] === result ? was : { ...was, [id]: result })), [])
+  useEffect(() => {
+    const again = () => setAttempt((n) => n + 1)
+    window.addEventListener('online', again)
+    return () => window.removeEventListener('online', again)
+  }, [])
+  return { reports, can: { attempt, onReport, drawn: Object.values(reports).includes('failed') } }
+}
+
+/** The three cans on their plate. They drop in together, once all three have something to show. */
+function Stand({ fills, phone, theme, cans: { reports, can } }) {
   const { floor, cans } = STAND[phone ? 'phone' : 'wide']
+  const ready = cans.every(([key]) => ['ready', 'failed'].includes(reports[`${key}-${phone ? 'phone' : 'wide'}`]))
   return (
-    <figure className="kb-plate" data-theme={theme} data-ready={ready >= cans.length} aria-hidden="true">
-      {cans.map(([key, can, x, height, flip]) => (
+    <figure className="kb-plate" data-theme={theme} data-ready={ready} aria-hidden="true">
+      {cans.map(([key, kind, x, height, flip]) => (
         <div key={key} className={`kb-stand kb-${key}`} style={{ left: x, top: floor }}>
-          <i style={{ width: height * 0.44 }} />
-          <RealCan can={can} fill={fills[key]} height={height} flip={flip} reflect onReady={one} />
+          <i style={{ width: height * (theme === 'dark' ? 0.44 : 0.34) }} />
+          <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} flip={flip} reflect {...can} />
         </div>
       ))}
     </figure>
@@ -52,6 +66,7 @@ function Stand({ fills, phone, theme }) {
  */
 export default function KettlebirdSite({ roles, extras = [], theme = 'light', phone = false }) {
   const { cans } = canRoles(roles, extras)
+  const state = useCans()
   const fills = Object.fromEntries(cans.map((c) => [c.key, c.fill]))
   const role = (key) => { const c = cans.find((x) => x.key === key); return c && !c.swapped ? c.role : undefined }
   return (
@@ -83,7 +98,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
           <ul className="kb-facts"><li><b>160 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
         </div>
         <div>
-          <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} />
+          <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} cans={state} />
           <div className="kb-picks">
             <div><b><i style={{ background: 'var(--pv-can-2)' }} />Second Wind</b>Crisp and light</div>
             <div><b><i style={{ background: 'var(--pv-can-1)' }} />Extra Time</b>Bold and full</div>
@@ -97,10 +112,10 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
         <div className="kb-lead"><h2 className="kb-h">Three<br />flavours.</h2><p>Same 160 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
         <div className="kb-tiles">
           {FLAVOURS.map((f) => (
-            <article key={f.key} className={`kb-tile ${f.cls}`} data-role={role(f.key)}>
+            <article key={f.key} className={`kb-tile ${f.cls}`} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
               <h3 className="kb-h">{f.a}<br />{f.b}</h3>
               <p>{f.note}</p>
-              <RealCan can={f.can} flip={f.flip} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
+              <RealCan id={`${f.key}-tile`} {...state.can} can={f.can} flip={f.flip} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
               <div className="kb-buy"><b>$54 / 12</b><span>Add to cart</span></div>
             </article>
           ))}
