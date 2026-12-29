@@ -23,7 +23,7 @@ export default function LibrarySort({ searching = false, packLabel = 'Pack' }) {
       ariaLabel="Sort"
       options={options}
       triggerLabel={sort === 'recommended'
-        ? <><ToolIcon name="arrows-down-up" size={16} className="lbry-sort-icon" /><span className="lbry-sort-word">Sort</span></>
+        ? <><ToolIcon name="arrows-down-up" size={16} className="lbry-sort-icon" /><span className="lbry-sort-word">Sort</span><span className="lbry-sort-now">: {label}</span></>
         : `Sort: ${label}`}
     />
   )

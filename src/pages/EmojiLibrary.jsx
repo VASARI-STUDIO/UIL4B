@@ -13,6 +13,7 @@ import { TONE_EMOJI } from '../data/emojiTones'
 import { normaliseQuery, searchEmoji } from '../data/emojiSearch'
 import { getLoadedEmojiIndex, loadEmojiIndex } from '../data/emojiIndexLoader'
 import LibrarySort from '../components/library/LibrarySort'
+import LibraryEmpty from '../components/library/LibraryEmpty'
 import { sortLibraryList, useLibrarySort } from '../utils/librarySort'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
@@ -43,6 +44,8 @@ const CAT_ICONS = {
   Smileys: '😀', Hands: '👋', People: '🧑', Animals: '🐻', Food: '🍔', Activities: '⚽',
   Travel: '✈️', Objects: '💡', Symbols: '❤️', Flags: '🚩', Nature: '🌿',
 }
+// Searches that always find something, offered when one finds nothing.
+const TRY_WORDS = [['❤️', 'heart'], ['🎉', 'party'], ['🔥', 'fire'], ['👍', 'thumbs up']]
 // Built once at module scope: the options are a pure function of static data,
 // and rebuilding them per render would hand LibraryFilterGroup a new array
 // identity on every keystroke and re-measure its sliding indicator.
@@ -108,7 +111,9 @@ export default function EmojiLibrary({ onCopy }) {
   // restoring the value on back-navigation. Repeat calls are free: the loader
   // caches the promise.
   const requestIndex = useCallback(() => {
-    if (getLoadedEmojiIndex()) return
+    // The index can already be in memory without this page having it: the detail dialog and the tile menu load it too.
+    const loaded = getLoadedEmojiIndex()
+    if (loaded) { setIndex(loaded); setIndexState('ready'); return }
     setIndexState('loading')
     fetchIndex()
   }, [fetchIndex])
@@ -210,6 +215,8 @@ export default function EmojiLibrary({ onCopy }) {
     label: 'Search emoji',
   }), [search, handleSearch, requestIndex])
 
+  const clearSearch = useCallback(() => { setSearch(''); searchRef.current?.focus() }, [])
+
   const toggleTone = useCallback(() => setToneOpen(o => !o), [])
   const pickTone = useCallback((tone) => { setSkinTone(tone); setToneOpen(false) }, [setSkinTone])
   const toneAction = useMemo(() => (
@@ -244,7 +251,7 @@ export default function EmojiLibrary({ onCopy }) {
               title={i === 0 ? 'Default' : `Skin tone ${i}`}
               aria-label={i === 0 ? 'Default skin tone' : `Skin tone ${i}`}
             >
-              {i === 0 ? '👋' : `👋${tone}`}
+              <span className="emoji-ink">{i === 0 ? '👋' : `👋${tone}`}</span>
             </button>
           ))}
         </div>
@@ -422,20 +429,17 @@ export default function EmojiLibrary({ onCopy }) {
 
         {/* Empty — the index is loaded and genuinely matched nothing. */}
         {query && index && results.count === 0 && (
-          <div className="pl-empty">
-            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-            <p>
-              No emoji found for &ldquo;{search.trim()}&rdquo;
-              {activeCat ? ` in ${activeCat}` : ''}
-            </p>
-            {activeCat && (
-              <button type="button" className="emoji-retry-btn" onClick={() => setActiveCat(null)}>
-                Search all categories
-              </button>
-            )}
-          </div>
+          <LibraryEmpty
+            className="emoji-empty"
+            title={`No emoji found for “${search.trim()}”${activeCat ? ` in ${activeCat}` : ''}`}
+            clearLabel="Clear search"
+            onClear={clearSearch}
+            action={activeCat
+              ? <button type="button" className="emoji-try ui-ring" onClick={() => setActiveCat(null)}>Search all categories</button>
+              : TRY_WORDS.map(([char, word]) => (
+                <button key={word} type="button" className="emoji-try ui-ring" onClick={() => handleSearch(word)}><span className="emoji-ink" aria-hidden="true">{char}</span>{word}</button>
+              ))}
+          />
         )}
       </section>
 

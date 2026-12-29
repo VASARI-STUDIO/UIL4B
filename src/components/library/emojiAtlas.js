@@ -167,6 +167,8 @@ export const atlasSupported = () => (
   typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof URL !== 'undefined'
   && typeof URL.createObjectURL === 'function' && typeof Blob !== 'undefined'
   && typeof OffscreenCanvas.prototype.convertToBlob === 'function'
+  // In forced colours a canvas draws emoji in one ink, and only the text can keep its colour.
+  && !(typeof matchMedia === 'function' && matchMedia('(forced-colors: active)').matches)
 )
 
 // True while a glyph's bitmap is still on its way: the atlas is in play, has not
