@@ -47,7 +47,8 @@
 
 /* ── the tools ── */
 .mv-pane.ht { position: absolute; z-index: 3; left: 0; top: 0; padding: 0; overflow: hidden; background: var(--hm-frame); transform-origin: 0 0; }
-.mv-tool { position: absolute; inset: 0 0 auto; height: 600px; background: var(--hm-frame); }
+/* Skipped by the browser until useMove.js opens it. */
+.mv-tool { position: absolute; inset: 0 0 auto; height: 600px; background: var(--hm-frame); content-visibility: hidden; }
 .mv-tool .ht-fr { border-radius: 0; }
 .mv-tool .ht-fr::after { display: none; }
 .ht.mv-pane .mv-tool:focus { outline: none; }

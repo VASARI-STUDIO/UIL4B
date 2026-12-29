@@ -306,3 +306,52 @@ test('scrolling the whole page asks Google Fonts for nothing, and the sample pro
   const faces = () => page.evaluate(() => ['Outfit', 'Fraunces', 'Geist'].filter((f) => [...document.fonts].some((x) => x.family.replace(/["']/g, '') === f && x.status === 'loaded')))
   await expect.poll(faces).toEqual(['Outfit', 'Fraunces', 'Geist'])
 })
+
+// The tools are out of sight when the section arrives and cost most of its layout, so a slow device skips them
+// until the page is in (useMove.js). Skipped or not, a visitor never finds one empty.
+const skipped = (page) => page.locator('.mv-tool').evaluateAll((els) => els.filter((el) => getComputedStyle(el).contentVisibility === 'hidden').length)
+
+test('the tools wait until the browser has nothing else to do, then are laid out without a scroll', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor on a slow device')
+  // A browser that is never idle, until it is.
+  await page.addInitScript(() => {
+    const real = window.requestIdleCallback.bind(window)
+    const held = []
+    window.requestIdleCallback = (fn, options) => (options ? real(fn, options) : held.push(fn))
+    window.nowIdle = () => { window.requestIdleCallback = real; held.splice(0).forEach((fn) => real(fn)) }
+  })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  await page.waitForTimeout(1500)
+  // Mutation: drop `content-visibility: hidden` from .mv-tool in home-move.css.
+  expect(await skipped(page)).toBe(4)
+  await page.evaluate(() => window.nowIdle())
+  // Mutation: drop the effect that opens them in useMove.js.
+  await expect.poll(() => skipped(page)).toBe(0)
+  expect(await page.evaluate(() => scrollY)).toBe(0)
+  await ctx.close()
+})
+
+test('a tool reached before the browser was ever idle is whole as it shows', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor who scrolls straight to the tools')
+  await page.addInitScript(() => {
+    const real = window.requestIdleCallback.bind(window)
+    window.requestIdleCallback = (fn, options) => (options ? real(fn, options) : 0)
+  })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  // Mutation: drop the contentVisibility line from draw() in useMove.js.
+  await toTry(page)
+  for (const [i, name] of NAMES.entries()) {
+    await page.locator('.mv-side button', { hasText: name }).click()
+    const tool = page.locator(`#ht-s-${i}`)
+    await expect(tool).toHaveJSProperty('inert', false)
+    await expect(tool).toHaveCSS('content-visibility', 'visible')
+    expect(await tool.locator('.ht-fr').evaluate((el) => el.offsetHeight)).toBeGreaterThan(300)
+  }
+  await ctx.close()
+})
