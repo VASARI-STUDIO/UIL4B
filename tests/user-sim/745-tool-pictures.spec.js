@@ -4,6 +4,7 @@
 // Drop one `.ta-more{display:none}` or widen a compact size in tool-art.css: "nothing in a picture is cut off" fails.
 // Stretch LINE in ToolArt.jsx back to 22 and 82: "nothing in a picture is cut off" fails at 700.
 // Drop `!important` from a font size in tool-art.css: "words in a picture keep their size" fails.
+// Draw anything inside a Tint step in ToolArt.jsx: "the Tint picture is plain steps" fails.
 // Drop the `max-height:95px` rule in tool-art.css: "nothing in a picture is cut off" fails at 1200.
 // Put ToolArt back in HomeMove.jsx: "the homepage scene keeps its own moving pictures" fails.
 // Give Community the kit's cover page (p01) again in ToolArt.jsx: "has no words to cut" fails.
@@ -120,6 +121,16 @@ test('a picture is still: pointing at a tool moves nothing inside its tile', asy
   await tile.hover()
   await page.waitForTimeout(400)
   expect(await tile.locator('.tool-art').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test('the Tint picture is plain steps, with nothing drawn across them', async ({ page }) => {
+  watch(page, 'someone looking for a tool')
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await go(page, '/projects')
+  await all(page).click()
+  const steps = page.locator('.ws-tools .tool-art[data-art=tint] i')
+  await expect(steps).toHaveCount(11)
+  expect(await steps.locator('*').count()).toBe(0)
 })
 
 test('the homepage scene keeps its own moving pictures', async ({ page }) => {
