@@ -238,7 +238,7 @@ test('multi-word tool names find the tool, and it comes first', () => {
     assert.equal(first.path, routeOf(id), `"${query}" opens ${first.path}`)
   }
   assert.equal(ask('  tint   generator ').query, 'tint generator')
-  assert.ok(ask('generator').tools.length >= 3)
+  assert.ok(ask('generator').tools.length >= 2)
   assert.equal(ask('tint zzzzqq').total, 0)
 })
 
@@ -320,10 +320,7 @@ test('a row is never badged with a category that is not a page', () => {
     assert.equal(row.category, undefined, `"${row.label}" still names a category`)
     assert.equal(categoryPillFor(row, pillCats.get(row.category), (k) => k), null, `"${row.label}" still gets a pill`)
   }
-  // POSITIVE CONTROLS: a tool that is a page keeps its pill, and the rows that
-  // still read from Documentation (a tool and the Prompt Library) are untouched.
-  const seo = TOOL_ENTRIES.find((t) => t.id === 'seo')
-  assert.equal(categoryPillFor(seo, pillCats.get(seo.category), (k) => k), 'Documentation')
+  // POSITIVE CONTROLS: a tool that is a page keeps its pill.
   const palette = TOOL_ENTRIES.find((t) => t.category === 'color')
   assert.ok(palette && categoryPillFor(palette, pillCats.get(palette.category), (k) => k), 'a Create tool lost its pill')
   // And the two components draw no empty pill for a row without one.

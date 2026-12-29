@@ -37,7 +37,7 @@ import { CREATE_GROUPS, createRoutes, resolveTool } from '../../src/data/toolTre
 import { PAGE_TITLES } from '../../src/data/routeMetaMap.js'
 import { buildRedirects, buildRewrites, prerenderRoutes } from '../../scripts/sync-vercel-rewrites.mjs'
 import { sitemapRoutes } from '../../scripts/route-matrix.mjs'
-import { canonicalUrl } from '../../src/utils/routeMeta.js'
+import { canonicalUrl, isHiddenRoute } from '../../src/utils/routeMeta.js'
 
 const read = (p) => fs.readFileSync(path.join(process.cwd(), p), 'utf8')
 const vercel = () => JSON.parse(read('vercel.json'))
@@ -391,7 +391,7 @@ test('every listed prerendered route is indexable and serves the runtime\'s own 
   // Comparing against the function the runtime uses keeps this a check that the
   // SERVED head matches the HYDRATED head, which is what it was always for.
   for (const route of prerenderRoutes()) {
-    if (resolveTool(route).tool?.hidden) continue
+    if (isHiddenRoute(route)) continue
     const html = read(`dist${route}/index.html`)
     const robots = html.match(/<meta\s+name="robots"\s+content="([^"]*)"/)?.[1]
     assert.ok(robots, `dist${route}/index.html has no robots tag at all`)
@@ -406,7 +406,7 @@ test('every listed prerendered route is indexable and serves the runtime\'s own 
 test('every hidden tool is held offline, or served noindex,follow with no canonical', {
   skip: !built && 'run `npm run build` first',
 }, () => {
-  const hiddenRoutes = prerenderRoutes().filter((route) => resolveTool(route).tool?.hidden)
+  const hiddenRoutes = prerenderRoutes().filter((route) => isHiddenRoute(route))
   const held = new Set(HELD_ROUTES.map(([from]) => from))
   const hiddenTools = CREATE_GROUPS.filter((g) => !g.soon).flatMap((g) => g.tools).filter((t) => t.hidden && !t.soon).map((t) => t.route)
   for (const path of hiddenTools) {
@@ -428,7 +428,7 @@ test('every prerendered 301 destination is indexable or a hidden-tool shell', {
   for (const [from, to] of LEGACY_REDIRECTS) {
     const dest = destPath(to)
     if (!prerendered.has(dest)) continue
-    if (resolveTool(dest).tool?.hidden) continue
+    if (isHiddenRoute(dest)) continue
     const html = read(`dist${dest}/index.html`)
     assert.doesNotMatch(html, /content="[^"]*noindex/,
       `${from} 301s to ${dest}, which is served noindex — the link equity goes nowhere`)

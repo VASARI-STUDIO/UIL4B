@@ -157,6 +157,17 @@ const canProblems = (dialog) => dialog.evaluate((root) => {
   return out
 })
 
+test('the caffeine figure is the same everywhere and within the Australian limit', async ({ page }) => {
+  // Food Standards Code, Standard 2.6.4: at most 320 mg a litre in a formulated caffeinated beverage.
+  const dialog = await open(page)
+  const words = (await dialog.locator('.pps.kb').innerText()).replace(/\s+/g, ' ')
+  const litres = Number(words.match(/(\d+) mL/)[1]) / 1000
+  const can = [...words.matchAll(/(\d+) ?mg/gi)].map((m) => Number(m[1])).filter((mg) => mg !== 80) // 80: the cup of instant
+  expect(can.length).toBeGreaterThanOrEqual(4)
+  expect(new Set(can).size, `one figure, not ${can}`).toBe(1)
+  expect(can[0]).toBeLessThanOrEqual(320 * litres)
+})
+
 test.describe('the cans are photographs in the palette\'s colours', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
