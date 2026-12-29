@@ -3150,10 +3150,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
         onChange={(hex) => setFromSeedInput(hex.toUpperCase())}
         popClassName="plb-seed-pop"
         ariaLabel="Pick seed colour"
+        triggerProps={{ 'aria-label': 'Start from: pick seed colour', title: 'Pick seed colour' }}
         triggerClassName={`tl-btn plb-seedchip${coachOn && coachBeat === 0 ? ' is-coached' : ''}`}
         triggerChildren={(
           <>
             <span className="plb-seedchip-sw" ref={barRef(shownSeed)} aria-hidden="true" />
+            <span className="tl-btn-label pal-seed-word">Start from</span>
             <span className="plb-seedchip-hex">{shownSeed}</span>
           </>
         )}
@@ -3511,8 +3513,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             onTab={setGalleryTab}
             onClose={closeAllMenus}
             onNavigate={() => setGalleryOpen(false)}
-            onProVariations={openVariationGate}
-            onProPalettes={() => openProModal({ gate: 'palette-builder-community-lock' })}
             onProBrand={openBrandGate}
             docked={wideDock}
             phone={phone && !sideways}

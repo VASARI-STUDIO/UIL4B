@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BoardIcon from './BoardIcon'
+import { reportUpgradeGate } from '../../../contexts/ProModalContext'
 
 // The Explore panel: suggestions made from the user's palette, the palette
 // library and the brand library. Every tile is a toggle: press to try it, press
@@ -69,8 +70,9 @@ function Roving({ children }) {
   return <div ref={ref} onFocus={onFocus} onKeyDown={onKeyDown}>{children}</div>
 }
 
-function ProButton({ onOpen }) {
-  return <button type="button" className="pal-exbtn" onClick={onOpen}>See what Pro adds</button>
+// It leaves for the plans page and closes the panel, so no dialog opens over another.
+function ProLink({ gate, onNavigate }) {
+  return <Link className="pal-exbtn" to="/plans" onClick={() => { reportUpgradeGate(gate); onNavigate() }}>See what Pro adds</Link>
 }
 
 function State({ title, body, children }) {
@@ -92,7 +94,7 @@ export default function BoardExplore({
   brands, lockedBrands, lockedBrandCount,
   importedId, brandId, onPalette, onBrand,
   library, pending,
-  onProVariations, onProPalettes, onProBrand,
+  onProBrand,
 }) {
   const [help, setHelp] = useState(false)
   const suggested = tab === 'variations'
@@ -179,7 +181,7 @@ export default function BoardExplore({
         {rest.length > 0 && (
           <div className="pal-expro">
             <p><b>{rest.length} more {rest.length === 1 ? 'way' : 'ways'} to shift it</b>{restBody}</p>
-            <ProButton onOpen={onProVariations} />
+            <ProLink gate="palette-variation-apply" onNavigate={onNavigate} />
           </div>
         )}
       </>
@@ -231,14 +233,14 @@ export default function BoardExplore({
           <div className="pal-exmore">
             <h3 className="pal-grp">{lockedBrandCount} more {lockedBrandCount === 1 ? 'brand' : 'brands'} with Pro</h3>
             <p>{lockedBrands.slice(0, 8).map((p) => p.label).join(', ')} and more.</p>
-            <ProButton onOpen={() => onProBrand()} />
+            <ProLink gate="palette-builder-brand-lock" onNavigate={onNavigate} />
           </div>
         )}
         {!q && !pending && !brand && lockedPaletteCount > 0 && (
           <div className="pal-exmore">
             <h3 className="pal-grp">{lockedPaletteCount} more {lockedPaletteCount === 1 ? 'palette' : 'palettes'} with Pro</h3>
             <p>Free covers {palettes.length} of the {paletteTotal} curated palettes.</p>
-            <ProButton onOpen={onProPalettes} />
+            <ProLink gate="palette-builder-community-lock" onNavigate={onNavigate} />
           </div>
         )}
         <Link className="pal-exlink" to="/discover" onClick={onNavigate}>Browse the full library in Discover <BoardIcon name="arrow-right" /></Link>
