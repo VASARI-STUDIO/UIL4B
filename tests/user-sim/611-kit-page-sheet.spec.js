@@ -1,16 +1,17 @@
 // The kit page sheet: "Download colour page" (Palette), "Download tints page" (Tints) and "Download status colours
 // page" (Semantic Colour) open one sheet that downloads the tool as one 2560 x 1440 PNG page of a guideline kit.
 //
-// Signed out the visitor gets the Toolbook page with no account. A Pro look shows a sample page and the Pro line,
-// and its primary button starts the trial, with "Use Toolbook PNG" beside it. The document route is answered by
+// Signed out the visitor gets the Toolbook page, or on Palette the palette card, with no account. A Pro look shows a sample page,
+// what Pro adds and the live price, and its primary button starts the trial, with "Use Toolbook, free" beside it. The document route is answered by
 // the real handler in node (kit-page-route.js), so the PNG is the page the deploy would send.
 //
 // Seen to fail: against main, where the sheet and these entries do not exist. MUTATIONS: in KitPageSheet.jsx make
-// the primary button always "Download PNG" (the Foundry check fails); drop the "Use Toolbook PNG" button; make
+// the primary button always "Download PNG" (the Foundry check fails); drop the "Use Toolbook, free" button; make
 // `onClose` unreachable from Escape (the Esc checks fail); in useKitPageExport.js render at `scale: 1` (the size check fails).
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { routeKitPage, pngSize } from './kit-page-route.js'
+import { withAvailability } from './price-payload.js'
 
 const TOOLS = [
   { name: 'Palette', route: '/create/palette', title: 'Download colour page', open: async (page) => {
@@ -39,7 +40,7 @@ async function openSheet(page, tool) {
   return sheet
 }
 
-async function downloadToolbook(page, sheet) {
+async function downloadPng(page, sheet) {
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 60000 }),
     sheet.getByRole('button', { name: 'Download PNG', exact: true }).click(),
@@ -53,27 +54,117 @@ async function downloadToolbook(page, sheet) {
 test.describe('Palette: the sheet', () => {
   const tool = TOOLS[0]
 
-  test('opens on Toolbook with four looks, and Foundry signed out shows the sample and the trial button', async ({ page }) => {
+  test('opens on Toolbook with five looks, and Foundry signed out shows the sample and the trial button', async ({ page }) => {
     const sheet = await openSheet(page, tool)
-    await expect(sheet.getByRole('radio')).toHaveCount(4)
+    await expect(sheet.getByRole('radio')).toHaveCount(5)
     await expect(sheet.getByRole('radio', { name: /Toolbook/ })).toBeChecked()
     await expect(sheet.getByRole('button', { name: 'Download PNG', exact: true })).toBeVisible()
 
     await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
-    await expect(sheet.getByText('Sample: UI L4B')).toBeVisible()
-    await expect(sheet.getByText(/This is a sample page\. Pro draws Foundry in your own colours/)).toBeVisible()
-    await expect(sheet.getByRole('button', { name: /Start the 7-day free trial/ })).toBeVisible()
-    await expect(sheet.getByRole('button', { name: 'Use Toolbook PNG' })).toBeVisible()
+    await expect(sheet.getByRole('region', { name: 'Preview' }).getByText('Sample, in our brand')).toBeVisible()
+    await expect(sheet.getByText('In your colours and type', { exact: true })).toBeVisible()
+    await expect(sheet.getByRole('button', { name: 'Start 7-day free trial' })).toBeVisible()
+    await expect(sheet.getByRole('link', { name: 'All plans' })).toHaveAttribute('href', '/plans')
     await expect(sheet.getByRole('button', { name: 'Download PNG', exact: true }), 'no PNG of a Pro look for a signed-out visitor').toHaveCount(0)
 
-    await sheet.getByRole('button', { name: 'Use Toolbook PNG' }).click()
+    await sheet.getByRole('button', { name: 'Use Toolbook, free' }).click()
     await expect(sheet.getByRole('radio', { name: /Toolbook/ })).toBeChecked()
     await expect(sheet.getByRole('button', { name: 'Download PNG', exact: true })).toBeVisible()
   })
 
+  // MUTATION: type the price instead of reading `offer`.
+  test('the price beside the trial is the live one, and is left out when there is none', async ({ page }) => {
+    let prices = { monthly: { usd: 9 }, yearly: { usd: 60 } }
+    await page.route('**/api/get-prices*', (r) => (prices ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(withAvailability(prices)) }) : r.abort()))
+    const sheet = await openSheet(page, tool)
+    await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
+    await expect(sheet.locator('.kps-price')).toContainText('US$5')
+    await expect(sheet.locator('.kps-price')).toContainText('a month, billed yearly')
+    const first = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long' }) })
+    await expect(sheet.locator('.kps-terms')).toContainText(`US$0 today, then US$60 a year from ${first}.`)
+    prices = null
+    await page.reload()
+    await tool.open(page)
+    await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
+    await expect(sheet.locator('.kps-terms')).toContainText('7 days free, then a paid plan.')
+    await expect(sheet.locator('.kps-foot')).not.toContainText('$')
+  })
+
+  test('All plans opens the plans page, and Back returns to the palette with no sheet over it', async ({ page }) => {
+    const sheet = await openSheet(page, tool)
+    await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
+    await sheet.getByRole('link', { name: 'All plans' }).click()
+    await expect(page).toHaveURL(/\/plans$/)
+    await expect(page.locator('.kps-layer')).toHaveCount(0)
+    await page.goBack()
+    await expect(page).toHaveURL(/\/create\/palette/)
+    await expect(page.locator('.kps-layer')).toHaveCount(0)
+  })
+
+  test('the trial button opens the Pro offer, and asks the server for no Pro page', async ({ page }) => {
+    watch(page, 'a signed-out designer who likes a Pro look')
+    const asked = await routeKitPage(page)
+    await go(page, tool.route)
+    await tool.open(page)
+    const sheet = sheetOf(page, tool.title)
+    await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
+    await sheet.getByRole('button', { name: 'Start 7-day free trial' }).click()
+    await expect(page.getByRole('dialog', { name: /Download it in every look/ })).toBeVisible()
+    expect(asked.map((a) => a.theme).filter((t) => t !== '45-uil4b')).toEqual([])
+  })
+
+  // The card is drawn in the browser. MUTATIONS: drop CARD from `allowed` (the trial button takes the place of Download); send the card through
+  // exporter.run (the server is down here, so nothing downloads).
+  test('the palette card downloads at 1200 by 630 with no account, even while the pages can’t be drawn', async ({ page }) => {
+    watch(page, 'a signed-out designer who wants only the colours')
+    await page.route(/\/api\/ai\?export=document/, (r) => r.abort())
+    await go(page, tool.route)
+    await tool.open(page)
+    const sheet = sheetOf(page, tool.title)
+    await sheet.getByRole('radio', { name: 'Palette card, free' }).check({ force: true })
+    await expect(sheet.getByRole('img', { name: /^Palette card: #/ })).toBeVisible()
+    await expect(sheet.getByText('Free, no account needed. Has a small UI L4B credit.')).toBeVisible()
+    const out = await downloadPng(page, sheet)
+    expect(out.name).toBe('untitled-palette.png')
+    expect(out.size).toEqual({ width: 1200, height: 630 })
+    await expect(page.locator('#ui-login-title')).toHaveCount(0)
+    await expect(sheet).toBeHidden()
+  })
+
+  // MUTATION: draw the card's credit whatever the plan is; the corner keeps the credit's grey.
+  test('the card carries the credit on Free and none on Pro', async ({ page }) => {
+    const corner = async (sheet) => {
+      await sheet.getByRole('radio', { name: /Palette card/ }).check({ force: true })
+      const img = sheet.getByRole('img', { name: /^Palette card: #/ })
+      await expect(img).toBeVisible()
+      // One point inside the credit and one under it, in the same column.
+      return img.evaluate(async (el) => {
+        await el.decode()
+        const c = document.createElement('canvas'); c.width = el.naturalWidth; c.height = el.naturalHeight
+        const g = c.getContext('2d'); g.drawImage(el, 0, 0)
+        const at = (x, y) => [...g.getImageData(x * (c.width / 1200), y * (c.height / 630), 1, 1).data].join()
+        return [at(1170, 26), at(1170, 200)]
+      })
+    }
+    const free = await corner(await openSheet(page, tool))
+    expect(free[0], 'the credit is drawn').not.toBe(free[1])
+    await page.keyboard.press('Escape')
+    await signIn(page, { plan: 'pro' })
+    await routeKitPage(page, { plan: { id: 'pro' } })
+    await go(page, tool.route)
+    await tool.open(page)
+    const sheet = sheetOf(page, tool.title)
+    await expect(sheet.getByText('Free', { exact: true })).toHaveCount(0)
+    const pro = await corner(sheet)
+    expect(pro[0], 'no credit on Pro').toBe(pro[1])
+    await sheet.getByRole('radio', { name: 'Foundry' }).check({ force: true })
+    await expect(sheet.getByRole('button', { name: 'Download PNG', exact: true })).toBeVisible()
+    await expect(sheet.locator('.kps-preview iframe')).toBeVisible({ timeout: 30000 })
+  })
+
   test('a signed-out visitor downloads the Toolbook PNG at 2560 by 1440, no sign-in', async ({ page }) => {
     const sheet = await openSheet(page, tool)
-    const out = await downloadToolbook(page, sheet)
+    const out = await downloadPng(page, sheet)
     expect(out.name, 'no project name: the page is said once').toBe('untitled-palette-toolbook.png')
     expect(out.size, 'the file is a PNG').not.toBeNull()
     expect(out.size).toEqual({ width: 2560, height: 1440 })
@@ -118,7 +209,7 @@ for (const tool of TOOLS.slice(1)) {
       const sheet = await openSheet(page, tool)
       await expect(sheet.getByRole('radio')).toHaveCount(4)
       await expect(sheet.getByRole('radio', { name: /Toolbook/ })).toBeChecked()
-      const out = await downloadToolbook(page, sheet)
+      const out = await downloadPng(page, sheet)
       expect(out.size).toEqual({ width: 2560, height: 1440 })
       await expect(sheet).toBeHidden()
     })
@@ -261,5 +352,84 @@ for (const tool of TOOLS) {
       await expect(button).toBeInViewport({ ratio: 1 })
       await expect(button).toBeEnabled()
     })
+  })
+}
+
+test.describe('Palette: Bigger on a phone', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true })
+
+  // MUTATIONS: give the big view the sheet's own onClose (the sheet goes too); give .kps-big-page `width: 100%` (it is no bigger).
+  for (const way of ['Close', 'Back', 'Escape']) {
+    test(`the page opens larger, and ${way} returns to the sheet`, async ({ page }) => {
+      const sheet = await openSheet(page, TOOLS[0])
+      await sheet.getByRole('radio', { name: /Foundry/ }).check({ force: true })
+      const usual = (await sheet.locator('.kps-preview .kps-page').boundingBox()).width
+      await sheet.getByRole('button', { name: 'Bigger' }).click()
+      const big = page.getByRole('dialog', { name: 'Foundry, bigger' })
+      await expect(big).toBeVisible()
+      expect((await big.locator('.kps-page').boundingBox()).width).toBeGreaterThan(usual * 2)
+      if (way === 'Close') await big.getByRole('button', { name: 'Close' }).click()
+      else if (way === 'Back') await page.goBack()
+      else await page.keyboard.press('Escape')
+      await expect(big).toBeHidden()
+      await expect(sheet).toBeVisible()
+      await expect(sheet.getByRole('button', { name: 'Bigger' })).toBeFocused()
+    })
+  }
+})
+
+// MUTATION: `align-items: center` on .kps-big-scroll; the top of the page is above the scroll area, out of reach.
+test.describe('Bigger with text at 200% on the smallest phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+  test('the top of the page can be reached', async ({ page }) => {
+    const sheet = await openSheet(page, TOOLS[0])
+    await page.addStyleTag({ content: '.kps-sheet, .kps-sheet * { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important }' })
+    await expect(sheet).toHaveAttribute('data-large')
+    await sheet.getByRole('button', { name: 'Bigger' }).click()
+    const above = await page.locator('.kps-big-scroll').evaluate((el) => { el.scrollTop = 0; return el.getBoundingClientRect().top - el.querySelector('.kps-page').getBoundingClientRect().top })
+    expect(above).toBeLessThanOrEqual(0)
+  })
+})
+
+// Every part of the sheet is inside it, on a Free plan with a Pro look picked, which is the fullest state.
+// MUTATIONS: let .kps-foot wrap its two buttons; drop the [data-flow] rules (1024x500 and enlarged text are cut).
+const cutOff = (sheet) => sheet.evaluate((el) => {
+  const flow = el.hasAttribute('data-flow'), box = el.getBoundingClientRect(), out = []
+  for (const part of el.querySelectorAll('h2, h3, button, a, .kps-preview, .kps-cap, .kps-price, .kps-terms span, .kps-look-name, .kps-gives li')) {
+    const r = part.getBoundingClientRect()
+    if (!r.width || !r.height) continue
+    const says = (part.textContent || part.className).trim().slice(0, 24)
+    if (r.right > box.right + 1 || r.left < box.left - 1 || (!flow && (r.bottom > box.bottom + 1 || r.top < box.top - 1))) out.push(`${says} is outside`)
+    if (getComputedStyle(part).display !== 'inline' && part.scrollWidth > part.clientWidth + 1) out.push(`${says} is cut`)
+  }
+  const stage = el.querySelector('.kps-stage').getBoundingClientRect()
+  for (const part of el.querySelectorAll('.kps-mid > *')) if (part.getBoundingClientRect().height && part.getBoundingClientRect().bottom > stage.bottom + 1) out.push('the page runs under the looks')
+  const two = el.querySelector('.kps-two')
+  if (two) for (const b of two.children) if (b.getBoundingClientRect().left < two.getBoundingClientRect().left - 1) out.push(`${b.textContent} is past the margin`)
+  return out
+})
+for (const [width, height, percent, font] of [[320, 568], [320, 568, 0, 'Arial, "Liberation Sans"'], [360, 640, 0, 'Arial, "Liberation Sans"'], [390, 600], [390, 664], [768, 1024], [1024, 640], [1024, 500], [844, 390], [1440, 900], [390, 664, 200]]) {
+  test.describe(`nothing is cut off at ${width}x${height}${percent ? ` with text at ${percent}%` : ''}${font ? ' in a wider font' : ''}`, () => {
+    test.use({ viewport: { width, height }, hasTouch: width < 1000, isMobile: !!percent })
+
+    for (const tool of TOOLS) {
+      test(tool.name, async ({ page }) => {
+        await openSheet(page, tool)
+        const sheet = page.locator('.kps-sheet') // its title names the page, which changes with the look
+        if (font) await page.addStyleTag({ content: `.kps-layer, .kps-layer button { font-family: ${font} !important }` })
+        if (percent) {
+          await page.addStyleTag({ content: `.kps-sheet, .kps-sheet * { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important }` })
+          await expect(sheet).toHaveAttribute('data-large')
+        }
+        for (const look of [/Toolbook/, /Foundry/]) {
+          await sheet.getByRole('radio', { name: look }).check({ force: true })
+          await page.waitForTimeout(400)
+          expect(await cutOff(sheet)).toEqual([])
+        }
+        const start = sheet.getByRole('button', { name: 'Start 7-day free trial' })
+        await start.scrollIntoViewIfNeeded()
+        await expect(start).toBeInViewport({ ratio: 0.99 })
+      })
+    }
   })
 }
