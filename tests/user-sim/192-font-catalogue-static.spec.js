@@ -54,6 +54,20 @@ test.describe('font catalogue: static file first', () => {
     await expect(page.locator('.typ-notice')).toHaveCount(0)
   })
 
+  test('the next page keeps the order of the first, with new families last', async ({ page }) => {
+    watch(page, 'visitor opening a second page')
+    const api = [fam('Api Sans', 0), { ...fam('Static Mono', 1), variants: [400, 500, 700] }, fam('Static Sans', 2)]
+    await page.route(STATIC_GLOB, (route) => route.fulfill({ json: STATIC_CATALOGUE }))
+    await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: api } }))
+
+    await go(page, '/create/font-gallery')
+    // Static Serif is gone from the newer list, and Static Mono has a third weight.
+    await expect.poll(async () => (await stored(page))?.fonts?.map((f) => `${f.family} ${f.variants.length}`))
+      .toEqual(['Static Sans 2', 'Static Mono 3', 'Api Sans 2'])
+    await go(page, '/create/font-gallery')
+    await expect(page.locator('.fg-card').first().getByRole('button', { name: /^Open the Static Sans/ })).toBeVisible()
+  })
+
   test('a saved copy older than a day still answers when both sources fail', async ({ page }) => {
     watch(page, 'returning visitor behind a blocker')
     await page.addInitScript((fonts) => {
