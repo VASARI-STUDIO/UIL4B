@@ -212,13 +212,17 @@ test.describe('with a finger', () => {
       await open(page, { width: 390, height: 600, plan })
       const before = await hexes(page)
       const scroller = () => page.locator('.tn-ls[data-line]').evaluate((el) => el.getBoundingClientRect().top)
+      // The panel is still sliding up when it first shows.
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))))
       const top = await scroller()
       const b = await point(page, 2).locator('.tn-knob').boundingBox()
       await swipe(page, b.x + b.width / 2, b.y + 62, -90)
       await expect.poll(scroller).toBeLessThan(top - 30)
       expect(await hexes(page)).toEqual(before)
       await expect(pro(page)).toBeHidden()
-      await point(page, 2).scrollIntoViewIfNeeded()
+      // Back to the top of the panel, clear of its own heading.
+      await swipe(page, 195, 480, 90)
+      await expect.poll(scroller).toBe(top)
       const k = await point(page, 2).locator('.tn-knob').boundingBox()
       await swipe(page, k.x + k.width / 2, k.y + k.height / 2, 30)
       if (plan) await expect(page.getByText('Your own shape')).toBeVisible()

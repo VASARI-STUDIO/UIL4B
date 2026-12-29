@@ -86,6 +86,7 @@ export function LinePoint({ step, i, yours, line }) {
       onPointerMove={move}
       onPointerUp={(e) => end(e, 'end')}
       onPointerCancel={(e) => end(e, 'cancel')}
+      onFocus={() => line.onTab(i)}
       onKeyDown={onKey}
     >
       <i className="tn-knob" />
