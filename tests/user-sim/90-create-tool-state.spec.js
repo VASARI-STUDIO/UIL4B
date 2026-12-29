@@ -470,7 +470,7 @@ test.describe('the catalogue tools name the thing they are for', () => {
     ])
 
     await page.locator('.emoji-toolbar input').first().fill('zzzzqqq')
-    await expect(page.locator('.pl-empty')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('.emoji-empty')).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.emoji-vrow button')).toHaveCount(0)
 
     expect(await landmarks(page)).toEqual([

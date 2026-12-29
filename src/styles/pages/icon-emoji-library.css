@@ -200,7 +200,8 @@
 .iel-page .emd-style-pick:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 .iel-page .emd-style-pick:active{transform:scale(.97)}
 /* The chosen style carries a heavier ring, so the choice is not colour alone. */
-.iel-page .emd-style-pick.is-selected{border-color:var(--t0);box-shadow:inset 0 0 0 1px var(--t0)}
+.iel-page .emd-style-pick.is-selected{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--t0)}
+.iel-page .emd-style:has(.is-selected) .emd-style-label{color:var(--t0);font-weight:600}
 .iel-page .emd-style-by{margin-top:-4px;font-family:var(--font);font-size:calc(12px * var(--ws-t,1));line-height:1.3;color:var(--t2);text-align:center}
 .iel-page .emd-style-label{font-family:var(--font);font-size:calc(12px * var(--ws-t,1));font-weight:560;line-height:1.3;color:var(--t2);text-align:center}
 /* A name too long for its tile takes a second line; it is never cut short. */
@@ -454,8 +455,20 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 .iel-page .ig-empty-actions{display:flex;justify-content:center;margin-top:10px}
 /* Forced colours: pressed category and style pills fill with Highlight so they differ from a focused one (outline only). */
 @media (forced-colors: active){
+  /* An emoji is a picture: its own colours are what is being chosen, a skin tone above all. Text ones (flags) keep the system's ink. */
+  :is(.emoji-ink,.emoji-tone-current,.emoji-char,.emd-tone,.emd-glyph,.emd-style-glyph,.emoji-toolbar .lbry-filter-icon,.lbry-filterpop-panel .lbry-filter-icon){font-variant-emoji:emoji}
+  .iel-page .emd-style-glyph{forced-color-adjust:none;color:CanvasText}
+  .iel-page.lib-surface[class] .lbry-toolbar .lbry-filtermenu.lbry-filtermenu{border:1px solid CanvasText}
+  .iel-page.lib-surface[class] .lbry-filtermenu .lbry-filter[data-active="true"]::after{background:CanvasText}
   .iel-page.lib-surface .lbry-filters .lbry-filter[data-active="true"],.iel-page .ig-weight-btn[aria-pressed="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
   .iel-page.lib-surface .lbry-filters .lbry-filter[data-active="true"]:focus-visible,.iel-page .ig-weight-btn[aria-pressed="true"]:focus-visible{outline:2px solid HighlightText;outline-offset:-2px}
+}
+
+/* A phone on its side has room for the emoji's name and its three actions, all above Cancel. */
+@media(max-width:767px) and (max-height:479px){
+  .v3m--sheet.emoji-menu{max-height:calc(100dvh - 88px)}
+  .v3m--sheet.emoji-menu .v3m-h{min-height:40px}
+  .v3m--sheet.emoji-menu .v3m-i{min-height:44px;padding-block:6px}
 }
 
 /* The gallery's menus and popovers wear the v3 menu surface (v3-menus.css): one radius, a ring and
@@ -473,6 +486,10 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   /* The ring of page ground hides the glyphs passing between the nav and the bar; the two beside it cover the gaps outside the round corners. */
   .iel-page.lib-surface .lbry-toolbar.emoji-toolbar{position:sticky;top:var(--nav-clear);margin-bottom:16px;box-shadow:var(--shadow-s),0 0 0 9px var(--v3-ground),-20px -9px 0 0 var(--v3-ground),20px -9px 0 0 var(--v3-ground)}
   .iel-page #emoji-search-status{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 16px)}
+  /* The skin tones take the category row's place while they are open, edge to edge, instead of covering half of it. */
+  .iel-page .emoji-toolbar :is(.lbry-toolbar-row,.lbry-toolbar-action,.emoji-tone-wrap){position:static}
+  .iel-page .emoji-toolbar .emoji-tone-pop[class]{z-index:4;top:auto;right:10px;bottom:10px;left:10px;align-items:center;justify-content:space-between;min-height:44px;gap:0;padding:0;border-radius:0;background:var(--v3-raised);box-shadow:none;animation:none}
+  .iel-page .emoji-toolbar:has(.emoji-tone-pop) .lbry-toolbar-quick{visibility:hidden}
   /* Moving back up by keyboard stops below the bar, not behind it. */
   .iel-page .emoji-cell:focus-visible{scroll-margin-top:calc(var(--nav-clear) + var(--lib-toolbar-h,115px) + 12px)}
 }
@@ -485,6 +502,9 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
   .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row{flex-wrap:nowrap}
   .iel-page.iel-page .emoji-toolbar .lbry-toolbar-row>.lbry-search{flex:1 1 0;min-width:0}
   .iel-page.iel-page .emoji-toolbar .emoji-tone-btn{width:44px;min-width:44px;padding:0;justify-content:center}
+  /* Smaller tiles with air between them; the finger still gets 44px. */
+  .iel-page .emoji-toolbar .emoji-skin-btn{position:relative;width:36px;height:36px}
+  .iel-page .emoji-toolbar .emoji-skin-btn::after{content:"";position:absolute;inset:-5px}
   .iel-page.iel-page .emoji-toolbar .emoji-tone-btn .emoji-tone-label,
   .iel-page.iel-page .emoji-toolbar .emoji-tone-btn>svg{display:none}
 }
@@ -657,3 +677,19 @@ html[data-reduced-motion="true"] .ibub[data-peek]{animation:none;transition:none
    page jump. The emoji toolbar is 12px padding around a 46px row; the bubble bar takes the same height. */
 .iel-page{--lib-bar-h:70px}
 @media(min-width:641px){.ibub{height:var(--lib-bar-h)}}
+
+/* Every library's banner sits flat on the page: a soft shadow was cut in a line by the bar under it. */
+.iel-page.lib-surface .dgh-hero{box-shadow:0 1px 2px rgba(18,20,24,.06)}
+/* The category list hangs from its own button, not back under the search. */
+.iel-page .emoji-toolbar .lbry-filtermenu[data-pop-align="end"]{left:0;right:auto}
+/* Nothing found: straight on the page, with a way on. */
+.iel-page .emoji-empty{align-items:center;padding:56px 20px;border:0;background:none;text-align:center}
+.iel-page .emoji-empty strong{font-size:calc(18px * var(--ws-t,1));font-weight:600;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;padding-inline:8px}
+@media(max-height:479px){.iel-page .emoji-empty{padding:12px 20px}.iel-page .emoji-empty>svg{display:none}}
+.iel-page .emoji-empty .lbry-empty-actions{justify-content:center;margin-top:12px}
+.iel-page .emoji-empty .lbry-empty-clear{order:-1;min-height:44px;border:0;background:var(--v3-ink);color:var(--v3-on-ink);font-size:calc(14px * var(--ws-t,1));font-weight:500}
+.iel-page.lib-surface .emoji-toolbar .lbry-toolbar-sort .lbry-select{border-radius:var(--btn-radius)}
+.iel-page .emoji-try{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--bh);border-radius:var(--btn-radius);background:none;color:var(--t0);font:500 calc(14px * var(--ws-t,1))/1.2 var(--font);cursor:pointer}
+.iel-page .emoji-try:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
+/* The chosen style's ring stands outside its tile, so the row leaves room for it. */
+.iel-page .emd-styles-row{padding:4px}

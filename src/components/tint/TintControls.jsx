@@ -77,6 +77,8 @@ export default function TintControls({ own, linePro, strip, onLineReset, onLineU
         text={lightness === 0 ? 'Unchanged' : `${Math.abs(lightness)} ${lightness > 0 ? 'lighter' : 'darker'}`} />
       <Slider name="Saturation" min={0} max={SATURATION_MAX} value={saturation} start={100} shown={`${saturation}%`} track={tracks.saturation} thumb={thumb} onChange={onSaturation}
         text={`${saturation} percent of the source colour`} />
+      {/* On a phone held sideways this stands in for the words beside Curve: the curves are free, dragging is Pro. */}
+      {!strip && !linePro && <span className="tn-g tn-drag">Drag the line <b className="tn-pro">Pro</b></span>}
       <Choice name="Steps" value={steps} onChange={onSteps} options={[9, 11, 13].map((n) => ({ value: n, label: String(n) }))} />
       <Choice name="Curve" note={strip ? undefined : note('or drag the line')} value={own ? -1 : curve} onChange={onCurve} options={CURVES.map((label, i) => ({ value: i, label, icon: i }))} />
       <Choice name="Spacing" note={spacing === 'linear' ? 'even in light' : 'even to the eye'} value={spacing} onChange={onSpacing}

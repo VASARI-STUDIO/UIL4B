@@ -162,12 +162,12 @@ test('every entry of a spread gate table names a gate', () => {
 })
 
 test('the walls that share a title report as separate gates', () => {
-  // The specific bug this file exists for. Four PaletteBuilder call sites (add, insert, generate and From Image)
+  // The specific bug this file exists for. Five PaletteBuilder call sites (add, insert, generate, From Image and a bigger shared palette)
   // render "Room for ${HARD_MAX} colours"; two render "Check contrast, light
   // and dark". Under the title fallback those five walls were two counters.
   const pb = read(path.join(SRC, 'pages', 'PaletteBuilder.jsx'))
   const capCalls = callArguments(pb, 'openProModal').filter(c => c.text.includes('Room for ${HARD_MAX} colours'))
-  assert.equal(capCalls.length, 4, 'expected four colour-cap walls')
+  assert.equal(capCalls.length, 5, 'expected five colour-cap walls')
   capCalls.forEach(c => assert.match(c.text, /gate: 'palette-colour-cap'/))
 
   // Contrast is free: no contrast wall remains on the board.
