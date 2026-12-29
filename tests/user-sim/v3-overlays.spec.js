@@ -230,6 +230,18 @@ test.describe('overlays at 1440', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
+  // BREAK: put `margin: 12px 0 0` back on .ov-dialog-error in confirm-dialog.css.
+  test('2a. delete confirm: the buttons sit right under the field, with room for one line of error', async ({ page }) => {
+    watch(page, 'someone about to delete a project')
+    await openConfirm(page)
+    const dialog = page.getByRole('dialog')
+    const field = await dialog.getByRole('textbox').boundingBox()
+    const button = await dialog.getByRole('button', { name: 'Cancel' }).boundingBox()
+    const gap = button.y - (field.y + field.height)
+    expect(gap).toBeGreaterThanOrEqual(28)
+    expect(gap).toBeLessThanOrEqual(36)
+  })
+
   test('2b. Enter that picks an input-method candidate does not confirm a delete; a real Enter does', async ({ page }) => {
     watch(page, 'someone typing a project name through an input method')
     await openConfirm(page)

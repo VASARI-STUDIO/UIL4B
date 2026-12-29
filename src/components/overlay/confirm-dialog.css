@@ -15,8 +15,8 @@
 }
 .ov-dialog-field::placeholder { color: var(--t2); opacity: 1; }
 .ov-dialog-field:focus-visible { outline: 2px solid var(--t0); outline-offset: 2px; }
-/* The error slot keeps its height so the dialog does not jump. */
-.ov-dialog-error { min-height: 22px; margin: 12px 0 0; font-size: 13px; line-height: 22px; color: var(--danger); }
+/* The error slot keeps its height so the dialog does not jump, and is all the room between the field and the buttons. */
+.ov-dialog-error { min-height: 22px; margin: 6px 0 0; font-size: 13px; line-height: 22px; color: var(--danger); }
 /* The destructive action is a tonal pill with danger text. */
 :root .ov-act-danger { color: var(--danger); background: var(--ov-tone); }
 :root .ov-act-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--t0) 12%, transparent); }
@@ -32,7 +32,7 @@
 :root .ov-confirm .ov-dialog-title { padding-right: 40px; }
 :root .ov-confirm .ov-dialog-text { font-size: 16px; line-height: 24px; }
 /* Large text stacks the two buttons instead of pushing one out of the box. */
-:root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; }
+:root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; margin-top: 4px; }
 :root .ov-confirm .ov-dialog-field { border-radius: 10px; }
 /* High contrast modes drop the shadow that sets the box apart. */
 @media (forced-colors: active) { .ov-dialog.ov-confirm, .ov-confirm .ov-dialog-field { border: 1px solid !important; } } /* over the shared field rule's border: 0 */
