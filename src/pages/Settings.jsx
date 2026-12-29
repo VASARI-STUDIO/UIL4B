@@ -42,7 +42,7 @@ import { clearCommunitySubmissions, COMMUNITY_SUBMISSIONS_KEY } from '../utils/c
 import { collectStorage, buildExport, keysToClear } from '../utils/dataExport'
 import { dropAltKept } from '../utils/altTextStore'
 import { dropDrafts } from '../utils/keptValues'
-import { isRememberDevice, setRememberDevice, requestDiscardOnSignOut, cancelDiscardRequest } from '../utils/signOutClear'
+import { isRememberDevice, setRememberDevice, leaveMark, requestDiscardOnSignOut, cancelDiscardRequest } from '../utils/signOutClear'
 import { initialsOf } from '../utils/initials'
 import { checkWebsite } from '../utils/websiteUrl'
 import { doc, getDoc } from 'firebase/firestore'
@@ -1378,7 +1378,7 @@ export default function Settings({ toast }) {
   // shown is the figure on disk.
   useEffect(() => {
     if (active !== 'data' && !(isPhone && phoneView === 'list')) return
-    setLocalKeyCount(Object.keys(collectStorage(window.localStorage)).length)
+    setLocalKeyCount(keysToClear(window.localStorage).length)
   }, [active, confirmClear, isPhone, phoneView])
 
   // Enumerates storage rather than walking a hand-written list. The old version
@@ -1465,6 +1465,8 @@ export default function Settings({ toast }) {
     // Send anything pending first: once this browser's copy is gone it cannot
     // be sent, and the account copy is what "untouched" promises to keep.
     if (user) await flushAccountSync()
+    // Other open tabs then leave what goes next alone, and read the account again.
+    leaveMark(window.localStorage)
     clearCommunitySubmissions()
     // Enumerated, so a key added tomorrow is cleared too. keysToClear keeps
     // back only the ones whose removal would sign you out or drop an

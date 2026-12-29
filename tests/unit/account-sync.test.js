@@ -239,14 +239,35 @@ test('SYNC: per key — an older theme here does not undo a newer prompt there',
   assert.equal(r.push, true, 'the newer theme goes up')
 })
 
-test('SYNC: a delete made elsewhere later removes the key here', () => {
+test('SYNC: nothing in the account never empties a value here, however new it is', () => {
   const meta = { ...emptyMeta(), owner: 'A', stamps: { 'vs-community-handle': 10 } }
   const r = reconcile({
     uid: 'A', meta, now: 50,
     local: { 'vs-community-handle': 'old' },
     remote: { data: { 'vs-community-handle': null, _stamps: { 'vs-community-handle': 20 }, _updatedAt: 20 }, library: null },
   })
-  assert.equal(r.apply['vs-community-handle'], null)
+  assert.equal(Object.hasOwn(r.apply, 'vs-community-handle'), false)
+  assert.equal(r.push, true, 'the account is given the value back')
+  assert.ok(r.stamps['vs-community-handle'] > 20)
+})
+
+test('SYNC: a value missing here is taken from the account, however old it is', () => {
+  const meta = { ...emptyMeta(), owner: 'A', stamps: { 'vs-community-handle': 90 } }
+  const r = reconcile({
+    uid: 'A', meta, now: 100, local: {},
+    remote: { data: { 'vs-community-handle': 'mine', _stamps: { 'vs-community-handle': 20 }, _updatedAt: 20 }, library: null },
+  })
+  assert.equal(r.apply['vs-community-handle'], 'mine')
+  assert.equal(r.push, false)
+})
+
+test('a key that has gone from this browser is not an edit', () => {
+  const kept = store({ 'vs-lang': 'en' })
+  const meta = emptyMeta()
+  assert.deepEqual(detectLocalChanges(kept, meta, 5), ['vs-lang'])
+  kept.removeItem('vs-lang')
+  assert.deepEqual(detectLocalChanges(kept, meta, 9), [])
+  assert.equal(meta.stamps['vs-lang'], 5)
 })
 
 test('a document from the old hook (only _updatedAt) is one change at that time', () => {
@@ -266,7 +287,8 @@ test('an unread document decides nothing', () => {
 test('buildDoc writes the whole document, every value with its stamp', () => {
   const docData = buildDoc('data', { 'vs-t': 'dark' }, { 'vs-t': 5, 'vs-lang': 3 })
   assert.equal(docData['vs-t'], 'dark')
-  assert.equal(docData['vs-lang'], null)
+  assert.equal(Object.hasOwn(docData, 'vs-lang'), false, 'nothing here says nothing')
+  assert.equal(Object.hasOwn(docData._stamps, 'vs-lang'), false)
   assert.equal(docData._stamps['vs-t'], 5)
   assert.equal(docData._updatedAt, 5)
   assert.equal(Object.hasOwn(docData, 'vs-custom-icons'), false, 'icons live in their own document')

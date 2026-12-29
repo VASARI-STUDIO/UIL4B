@@ -182,7 +182,8 @@ export function collectStorage(storage) {
 // should not sign you out of your own account. The remembered-accounts list
 // (`vs-accounts`) is NOT an exception: it holds other people's email addresses
 // and photos, and Clear local data is the way to remove them from this browser.
-export const CLEAR_EXCEPTIONS = Object.freeze(['vs-admin-unlocked', 'vs-onboarded'])
+// `vs-signed-out` stays because other open tabs compare against it.
+export const CLEAR_EXCEPTIONS = Object.freeze(['vs-admin-unlocked', 'vs-onboarded', 'vs-signed-out'])
 
 export function keysToClear(storage) {
   return Object.keys(collectStorage(storage)).filter((k) => !CLEAR_EXCEPTIONS.includes(k))
