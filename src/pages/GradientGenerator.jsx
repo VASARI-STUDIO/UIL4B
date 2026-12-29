@@ -1179,6 +1179,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   }, [])
 
   const showLook = useCallback((look) => {
+    lookRef.current = look
     setStops(look.stops.map((s) => ({ ...s })))
     setType(look.type)
     setAngle(look.angle)
@@ -1321,7 +1322,9 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     if (!guardEdit()) return
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
     if (!remove.length) {
-      toast?.('A gradient needs at least two stops', 'error')
+      // A second quick press lands here: the way back from the first one stays.
+      const undo = removedRef.current?.undo
+      toast?.('A gradient needs at least two stops', 'error', undo && { passing: true, action: { label: 'Undo', onAction: undo } })
       say('A gradient needs at least two stops.')
       return
     }
@@ -1339,23 +1342,37 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     setSelMode(false)
     // On a phone the way back is right under the thumb, for as long as this is the last change.
     if (phoneBar) {
-      removedRef.current = { at: null }
-      toast?.(remove.length > 1 ? `Removed ${remove.length} colours` : `Removed ${stops[remove[0]].color.toUpperCase()}`, 'success',
-        { passing: true, action: { label: 'Undo', onAction: () => { removedRef.current = null; stepRef.current.goBack() } } })
+      // Removals one after another are one message, and one Undo brings them all back.
+      const before = removedRef.current
+      const steps = (before?.steps || 0) + 1
+      const count = (before?.count || 0) + remove.length
+      const chosen = before ? before.chosen : activeStop
+      const undo = () => {
+        removedRef.current = null
+        for (let i = 0; i < steps; i += 1) stepRef.current.goBack()
+        selectOnly(chosen)
+        // The button that was pressed goes with the message.
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body) (sheetRef.current || document.querySelector('.grd .grd-chosen .grd-rm'))?.focus({ preventScroll: true })
+        })
+      }
+      removedRef.current = { steps, count, chosen, undo, fresh: true }
+      toast?.(count > 1 ? `Removed ${count} colours` : `Removed ${stops[remove[0]].color.toUpperCase()}`, 'success', { passing: true, action: { label: 'Undo', onAction: undo } })
     }
     if (blocked) say('A gradient needs at least two stops.')
     else if (remove.length > 1) say(`${remove.length} stops removed`)
-  }, [guardEdit, stops, activeStop, toast, say, beginEdit, phoneBar])
+  }, [guardEdit, stops, activeStop, toast, say, beginEdit, phoneBar, selectOnly])
 
   // Undo in that message is for the removal only: any other change takes the message away.
-  const { dismiss: dismissMessage } = messages
+  const { pass: passMessage, message: shownMessage } = messages
   useEffect(() => {
     const removed = removedRef.current
     if (!removed) return
-    if (!removed.at) { removed.at = true; return }
+    if (removed.fresh) { removed.fresh = false; return }
     removedRef.current = null
-    dismissMessage()
-  }, [stops, type, angle, space, layouts, dismissMessage])
+    passMessage()
+  }, [stops, type, angle, space, layouts, passMessage])
+  useEffect(() => { if (!shownMessage?.passing) removedRef.current = null }, [shownMessage])
 
   const flip = useCallback(() => {
     if (!guardEdit()) return
@@ -2218,7 +2235,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   const openPick = (i, key) => {
     if (!(multi && picked.includes(i))) selectOnly(i)
     // The tag is redrawn once the sheet closes, so it is looked up when focus goes back.
-    if (phoneBar && !sheet) opener.current = { get current() { return document.querySelector('.grd .grd-stag') } }
+    if (phoneBar && !sheet) opener.current = { get current() { return document.querySelector(key === 'pick-row' ? '.grd .grd-chosen-pick' : '.grd .grd-stag') } }
     setInner(key)
   }
   const frameCap = STARTER_COLOURS.length
@@ -2250,12 +2267,18 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     setSheet(sheet === kind ? null : kind)
   }
   const stopsWord = type === 'Mesh' && stops.length < 6 ? 'Points' : 'Stops'
-  // The phone's Remove: at the end of the colour bar whatever is open, and in the picker, which hides the bar.
+  // The phone's Remove: in the row under the colour bar with the colour it takes away, and in the picker.
   const removeLabel = `Remove ${multi ? `${targets.length} selected colours` : roleOf(activeStop)}`
-  const removeButton = (
-    <button type="button" className="grd-rm" aria-label={removeLabel} aria-disabled={stops.length <= MIN_STOPS || undefined} onClick={() => removeStops(targets)}>
-      <ToolIcon name="trash" size={18} /><span>Remove</span>
-    </button>
+  const chosen = stops[activeStop] || stops[0]
+  const chosenRow = (
+    <div className="grd-chosen">
+      <button type="button" className="grd-chosen-pick" data-opens="pick-row" aria-haspopup="dialog" aria-label={multi ? `Change ${targets.length} selected colours` : `Change ${roleOf(activeStop)}, ${chosen.color.toUpperCase()}`} onClick={() => openPick(activeStop, 'pick-row')}>
+        {multi ? `${targets.length} selected` : <><i style={{ background: chosen.color }} />{roleOf(activeStop)}<b>{chosen.color.toUpperCase()}</b></>}
+      </button>
+      <button type="button" className="grd-rm" aria-label={removeLabel} aria-disabled={stops.length <= MIN_STOPS || undefined} onClick={() => removeStops(targets)}>
+        <ToolIcon name="trash" size={18} /><span>Remove</span>
+      </button>
+    </div>
   )
   const pickRemove = (
     <button type="button" className="grd-rm grd-sheet-more" aria-label={removeLabel} aria-disabled={stops.length <= MIN_STOPS || undefined}
@@ -2538,8 +2561,8 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             onStopKey={stopKey}
             onTints={openTintMenu}
             onEscape={(e) => { if (multi || selMode) { e.preventDefault(); clearSelection() } }}
-            remove={phoneBar && !editLocked && removeButton}
           />
+          {phoneBar && !sheetOpen && !editLocked && chosenRow}
 
         </ToolMain>
         {widePanel}

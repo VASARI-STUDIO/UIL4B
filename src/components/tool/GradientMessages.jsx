@@ -15,13 +15,15 @@ export function useGradientMessages(siteToast, inPanel) {
     setMessage({ text, kind, action: options?.action || null, passing: !!options?.passing, id: count.current })
   }, [siteToast, inPanel])
   const dismiss = useCallback(() => setMessage(null), [])
+  // A `passing` message goes with the change it was about; whatever replaced it stays.
+  const pass = useCallback(() => setMessage((now) => (now?.passing ? null : now)), [])
   // Errors and anything with a button stay until closed, unless it is `passing`: that one gets longer. The rest leave after 5 s.
   useEffect(() => {
     if (!message || message.kind === 'error' || (message.action && !message.passing)) return undefined
     const timer = setTimeout(dismiss, message.passing ? 8000 : 5000)
     return () => clearTimeout(timer)
   }, [message, dismiss])
-  return { message, toast, dismiss }
+  return { message, toast, dismiss, pass }
 }
 
 export default function GradientMessages({ message, onDismiss, older }) {
