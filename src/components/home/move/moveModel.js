@@ -45,6 +45,7 @@ const swaps = (count) => [[36, RUN, 50], [GROW[0], GROW[0] + 116, 23], [...SLIDE
 
 /** Where the move goes for a scroll position: there exactly, or to one end of a swap. */
 export function follow(y, count) {
+  if (y < 8) return 0 // a hair past the start still leaves the names at rest
   const swap = swaps(count).find(([from, to]) => y > from && y < to)
   if (!swap) return y
   return y < swap[0] + swap[2] ? swap[0] : swap[1]

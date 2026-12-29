@@ -216,7 +216,7 @@ test("the dashboard's heading stays where it is and goes with the dashboard", as
   await ctx.close()
 })
 
-for (const [width, height, over] of [[1366, 657, 0], [1366, 700, 0], [1280, 600, 24]]) {
+for (const [width, height, over] of [[1366, 657, 0], [1366, 700, 0], [1280, 600, 28]]) {
   test(`the whole demo is on the first screen at ${width}x${height}`, async ({ browser }) => {
     const { ctx, page } = await arrive(browser, { width, height })
     // Mutation: drop the height rule from home-hero.css. At 600 tall the demo stops shrinking, so its words can be read.

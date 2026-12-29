@@ -82,6 +82,8 @@ test('every turn of a wheel moves the screen or the line beside the tools, both 
     assert.ok(f.run < 0.25 || f.run === 1, `the names rest half way into the app at ${y}px`)
     assert.ok(f.card + f.dash + f.pane.show === 1, `an empty or doubled screen at ${y}px`)
   }
+  // Mutation: drop the first line of follow. A stop a fraction of a pixel in has not set the names off.
+  assert.equal(follow(0.4, COUNT), 0)
   // Each part comes within three turns of the wheel.
   const stages = [0, DASH_AT, ...Array.from({ length: COUNT }, (_, i) => toolAt(i)), END]
   stages.slice(2).forEach((y, i) => assert.ok(y - stages[i + 1] <= 440, `${y - stages[i + 1]}px to stage ${i + 2}`))
