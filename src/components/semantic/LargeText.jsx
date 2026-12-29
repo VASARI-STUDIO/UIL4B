@@ -28,10 +28,16 @@ export default function LargeText({ editing }) {
   }, [])
   // The strip covers the lower half of a long page, so the colour being changed moves above it.
   useEffect(() => {
-    if (!editing || !document.documentElement.hasAttribute('data-large-text')) return
-    document.querySelector('.sc-phone-role[aria-pressed="true"]')?.scrollIntoView({ block: 'start' })
-    // On a phone held sideways the list scrolls by itself.
-    document.querySelector('.sc-colour[data-selected]')?.scrollIntoView({ block: 'nearest' })
+    if (!editing) return undefined
+    const large = document.documentElement.hasAttribute('data-large-text')
+    if (large) document.querySelector('.sc-phone-role[aria-pressed="true"]')?.scrollIntoView({ block: 'start' })
+    if (!large && !matchMedia('(min-width: 768px) and (max-height: 480px)').matches) return undefined
+    // On a phone held sideways the list scrolls by itself, and its rows grow for a moment after a colour opens.
+    const row = document.querySelector('.sc-colour[data-selected]')
+    if (!row || typeof ResizeObserver === 'undefined') return undefined
+    const grow = new ResizeObserver(() => row.scrollIntoView({ block: 'nearest' }))
+    for (const each of row.parentElement.children) grow.observe(each)
+    return () => grow.disconnect()
   }, [editing])
   return <span ref={ref} className="sc-text-probe" aria-hidden="true">{SAMPLE}</span>
 }

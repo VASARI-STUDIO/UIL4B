@@ -32,6 +32,24 @@ test.describe('a phone on its side', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
 
+  for (const [width, height] of [[844, 390], [780, 360], [915, 412]]) test(`${width}x${height}: the colour being changed stays in view with its way back, whichever is opened`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone holding a phone sideways')
+    await go(page, '/create/semantic-color')
+    const clear = () => page.locator('.sc-colour[data-selected]').evaluate((row) => {
+      const list = row.closest('.sc-colours').getBoundingClientRect()
+      return [row, row.querySelector('.sc-all-four')].every((el) => { const b = el?.getBoundingClientRect(); return b && b.top >= list.top - 1 && b.bottom <= list.bottom + 1 })
+    })
+    const settled = () => page.locator('.sc-colours').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
+    for (const name of ['Information', 'Error', 'Success', 'Warning']) {
+      const row = page.locator('.sc-colour', { hasText: name })
+      await row.locator('button').first().click()
+      await expect(page.locator('.sc-colour[data-selected]')).toContainText(name)
+      await settled()
+      expect(await clear(), name).toBe(true)
+    }
+  })
+
   for (const [width, height] of [[844, 390], [780, 360], [768, 390], [915, 412]]) test(`${width}x${height}: Tint gives the steps the room, with every control in view and Undo in its place`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     await signIn(page, { plan: 'pro' })
