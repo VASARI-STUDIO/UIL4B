@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Menu from '../menu/Menu'
 import { menuOpenKey } from '../menu/menuModel'
 import { SYSTEM_PARTS } from '../../utils/userHome'
+import { routeLabel } from '../../data/toolTree'
 
 // Everything you can do to one project, from the ⋯ beside Save on its page
 // (/projects/:id). It sat on every row of the old list; the rows are gone.
@@ -60,7 +61,8 @@ export default function ProjectActions({
     // rather than left for the user to discover after the navigation.
     ...SYSTEM_PARTS.map((part) => ({
       id: `open-${part.id}`,
-      label: part.label,
+      // These rows open tools, so they carry the tools' own names.
+      label: routeLabel(part.tool) || part.label,
       hint: digest?.parts?.find((p) => p.id === part.id)?.done ? undefined : 'Not set',
       onSelect: () => onOpenIn?.(project.id, part.tool),
     })),
@@ -70,7 +72,7 @@ export default function ProjectActions({
     // Only when there is something to choose: see the page.
     ...(onCover ? [{ id: 'cover', label: 'Change cover', onSelect: onCover }] : []),
     { id: 'css', label: 'Copy CSS variables', onSelect: () => onExportCss?.(project.id) },
-    ...(project.archived ? [] : [{ id: 'overwrite', label: 'Overwrite with current design', onSelect: () => onOverwrite?.(project.id) }]),
+    ...(project.archived ? [] : [{ id: 'overwrite', label: 'Save current', onSelect: () => onOverwrite?.(project.id) }]),
     'sep',
     { id: 'archive', label: project.archived ? 'Restore' : 'Archive', onSelect: () => onArchive?.(project.id) },
     // Deletion still goes through the card's type-the-name confirmation. This
@@ -110,7 +112,7 @@ export default function ProjectActions({
         items={items}
         viaKeyboard={how.keyboard}
         startAt={how.at}
-        className="uh-menu"
+        className="uh-menu v3m--wrap"
       />
     </div>
   )

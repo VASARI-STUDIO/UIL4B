@@ -7,32 +7,39 @@
   margin-top: 16px;
   padding: 0 16px;
   font: inherit;
-  font-size: 15px;
+  font-size: .9375rem;
   color: var(--t0);
   border: 0;
   border-radius: var(--ov-r-row);
   background: var(--ov-tone);
 }
+:root .ov-dialog.ov-confirm input.ov-dialog-field.ov-dialog-field { font-size: max(16px, 1rem) !important; } /* over the phone rule that holds every field at 16px */
 .ov-dialog-field::placeholder { color: var(--t2); opacity: 1; }
 .ov-dialog-field:focus-visible { outline: 2px solid var(--t0); outline-offset: 2px; }
-/* The error slot keeps its height so the dialog does not jump. */
-.ov-dialog-error { min-height: 22px; margin: 12px 0 0; font-size: 13px; line-height: 22px; color: var(--danger); }
+/* The error slot keeps its height so the dialog does not jump, and is all the room between the field and the buttons. */
+.ov-dialog-error { min-height: 22px; margin: 6px 0 0; font-size: .8125rem; line-height: 1.375rem; color: var(--danger); }
 /* The destructive action is a tonal pill with danger text. */
 :root .ov-act-danger { color: var(--danger); background: var(--ov-tone); }
-:root .ov-act-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--t0) 12%, transparent); }
+@media (hover: hover) { :root .ov-act-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--t0) 12%, transparent); } }
 :root .ov-act-danger:disabled { opacity: .7; cursor: not-allowed; }
 :root .ov-dialog.ov-confirm .ui-pill { border: 1px solid #8E8E88; background: none; }
 [data-theme="dark"] .ov-dialog.ov-confirm .ui-pill { border-color: #73736D; }
 :root .ov-dialog.ov-confirm .ui-pill.ov-act-danger { border-color: var(--danger); }
 /* Grey until the name is typed, so turning red says it is ready. */
 :root .ov-dialog.ov-confirm .ui-pill.ov-act-danger:disabled { border-color: color-mix(in srgb, var(--t2) 40%, transparent); color: var(--t2); opacity: 1; }
-:root .ov-dialog.ov-confirm .ov-act-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+@media (hover: hover) { :root .ov-dialog.ov-confirm .ov-act-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 8%, transparent); } }
+:root .ov-confirm .ov-dialog-title { font-size: 1.25rem; line-height: 1.625rem; hyphens: manual; }
+:root .ov-confirm .ov-dialog-foot .ui-pill { height: auto; font-size: .875rem; white-space: normal; }
+@media (max-width: 767px) { :root .ov-confirm .ov-dialog-foot { flex-flow: column nowrap; } }
 :root .ov-dialog.ov-confirm .ov-dialog-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 44px; height: 44px; background: none; }
 :root .ov-dialog.ov-confirm .ov-dialog-x:hover { background: color-mix(in srgb, var(--t0) 8%, transparent); }
 :root .ov-confirm .ov-dialog-title { padding-right: 40px; }
-:root .ov-confirm .ov-dialog-text { font-size: 16px; line-height: 24px; }
+:root .ov-confirm .ov-dialog-text { overflow-wrap: anywhere; font-size: 1rem; line-height: 1.5rem; }
+/* The whole box scrolls, its title included: a long name in large text would leave the field and the buttons no room. */
+:root .ov-dialog.ov-confirm { overflow: hidden auto; overscroll-behavior: contain; }
+:root .ov-confirm .ov-dialog-body { flex: none; overflow: visible; }
 /* Large text stacks the two buttons instead of pushing one out of the box. */
-:root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; }
+:root .ov-confirm .ov-dialog-foot { flex-wrap: wrap; margin-top: 4px; }
 :root .ov-confirm .ov-dialog-field { border-radius: 10px; }
 /* High contrast modes drop the shadow that sets the box apart. */
 @media (forced-colors: active) { .ov-dialog.ov-confirm, .ov-confirm .ov-dialog-field { border: 1px solid !important; } } /* over the shared field rule's border: 0 */
