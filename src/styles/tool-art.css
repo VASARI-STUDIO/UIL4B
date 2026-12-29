@@ -57,8 +57,15 @@
 .tool-art>.ta-sets{display:grid;grid-template:1fr 1fr/1fr 1fr;gap:3px;padding:4px}
 .ta-sets>span{display:grid;grid-auto-flow:column;overflow:hidden;border-radius:4px}
 .ta-alt .ta-tag{display:none}
-/* Room for one file size, not two. */
+/* Room for one file size, not two; then for one word set large and a short line, each clear of the edge. */
 @container ta (max-width:165px){.ta-tag>.ta-more{display:none}}
+@container ta (max-width:165px) or (max-height:95px){
+.ta-ratio .ta-long,.ta-pair b>.ta-more{display:none}
+.ta-pair b{font-size:min(38cqh,27cqw)!important}
+.tool-art>.ta-scale{gap:3cqh}
+.ta-scale b{font-size:calc(13cqh*var(--n))!important}
+.ta-grid [data-on]{width:min(35cqh,34px);height:min(35cqh,34px);border-radius:9px}
+}
 /* A phone's tile, and any other this small. */
 @container ta (max-width:130px) or (max-height:70px){
 .tool-art .ta-more{display:none}

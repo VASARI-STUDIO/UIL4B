@@ -4,6 +4,7 @@
 // Drop one `.ta-more{display:none}` or widen a compact size in tool-art.css: "nothing in a picture is cut off" fails.
 // Stretch LINE in ToolArt.jsx back to 22 and 82: "nothing in a picture is cut off" fails at 700.
 // Drop `!important` from a font size in tool-art.css: "words in a picture keep their size" fails.
+// Drop the `max-height:95px` rule in tool-art.css, or `span 2` in home-move.css: "the homepage's dashboard" fails.
 // Give Community the kit's cover page (p01) again in ToolArt.jsx: "has no words to cut" fails.
 // Drop the doubled class from `.tool-art.tool-art .ta-fill svg`: "a picture fills its place in search" fails.
 import { test, expect } from './base.js'
@@ -18,11 +19,12 @@ const arts = (scope) => scope.locator('.tool-art').evaluateAll((els) => els.map(
   while (walk.nextNode()) {
     if (!walk.currentNode.textContent.trim() || !seen(walk.currentNode.parentElement)) continue
     const range = document.createRange(); range.selectNodeContents(walk.currentNode)
-    for (const r of range.getClientRects()) words.push({ text: walk.currentNode.textContent, over: Math.max(box.left - r.left, r.right - box.right) })
+    // `clear`: from the letters, not their line's box, to the tile's top or bottom, in the tile's own size.
+    for (const r of range.getClientRects()) words.push({ text: walk.currentNode.textContent, over: Math.max(box.left - r.left, r.right - box.right), clear: Math.min(r.top - box.top, box.bottom - r.bottom) * el.offsetWidth / box.width + (r.height * el.offsetWidth / box.width - parseFloat(getComputedStyle(walk.currentNode.parentElement).fontSize) * 0.75) / 2 })
   }
   for (const dot of el.querySelectorAll('circle')) { const r = dot.getBoundingClientRect(); words.push({ text: 'a handle', over: Math.max(box.left - r.left, r.right - box.right, box.top - r.top, r.bottom - box.bottom) }) }
   const fill = el.querySelector('.ta-fill svg')?.getBoundingClientRect()
-  return { id: el.dataset.art, drawn: Boolean(el.querySelector(':scope > span')), w: Math.round(box.width), h: Math.round(box.height), cut: words.filter((w) => w.over > -2), says: [...new Set(words.map((w) => w.text.trim()))].join(' '), sizes: words.filter((w) => w.text === 'Build').length, short: fill ? Math.round(box.width - fill.width) : 0 }
+  return { id: el.dataset.art, drawn: Boolean(el.querySelector(':scope > span')), w: Math.round(box.width), h: Math.round(box.height), tight: words.filter((w) => w.clear < 6).map((w) => `${w.text} ${w.clear.toFixed(1)}`), cut: words.filter((w) => w.over > -2), says: [...new Set(words.map((w) => w.text.trim()))].join(' '), sizes: words.filter((w) => w.text === 'Build').length, short: fill ? Math.round(box.width - fill.width) : 0 }
 }))
 
 for (const width of [320, 390, 414, 700, 768, 1024, 1440]) {
@@ -118,7 +120,7 @@ test('a picture is still: pointing at a tool moves nothing inside its tile', asy
   expect(await tile.locator('.tool-art').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
-for (const [width, height] of [[1440, 900], [1280, 720], [1024, 700]]) {
+for (const [width, height] of [[1440, 900], [1280, 720], [1024, 700], [768, 1024], [820, 1180]]) {
   test(`the homepage's dashboard shows the same pictures, whole, at ${width}`, async ({ page }) => {
     watch(page, 'a first visitor scrolling down')
     await page.setViewportSize({ width, height })
@@ -130,6 +132,11 @@ for (const [width, height] of [[1440, 900], [1280, 720], [1024, 700]]) {
     for (const art of await arts(tiles)) {
       expect(art.drawn, `${art.id} has a picture`).toBe(true)
       expect(art.cut, `${art.id} at ${art.w} x ${art.h}`).toEqual([])
+      expect(art.tight, `${art.id} at ${art.w} x ${art.h} has words against its edge`).toEqual([])
     }
+    // Every name on one line, and no empty place at the end of the last row.
+    const names = await tiles.locator('a').evaluateAll((els) => els.map((el) => { const r = document.createRange(); r.selectNode(el.lastChild); return r.getClientRects().length }))
+    expect(names).toEqual(names.map(() => 1))
+    expect(await tiles.evaluate((el) => Math.round(el.getBoundingClientRect().right - el.lastElementChild.getBoundingClientRect().right))).toBeLessThanOrEqual(1)
   })
 }

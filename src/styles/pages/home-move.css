@@ -42,6 +42,8 @@
  
 .mv .mv-tiles a { display: block; border-radius: 12px; color: var(--hm-ink); font-size: max(14px, var(--small, 14px)); font-weight: 500; line-height: 20px; text-decoration: none; }
 .mv-covers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 12px; }
+/* A narrow window: every tool's name stays on one line. */
+@media (min-width: 1024px) and (max-width: 1199px) { .mv-tiles { gap: 10px; } .mv .mv-tiles a { letter-spacing: -.02em; } }
 @media (hover: hover) { .mv-tiles a:hover .mv-pic { background: rgba(var(--hm-ink-rgb), .1); } }
 
 /* ── the tools ── */
@@ -99,6 +101,8 @@
   .mv-hello { font-size: 44px; }
   .mv-dash { padding: 24px; }
   .mv-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* Seven tiles in rows of four: the last one takes the rest of its row. */
+  .mv-tiles li:last-child { grid-column: span 2; }
   .mv-side { --row: 0px; --open: 116px; left: 50%; width: min(688px, 100%); margin-left: calc(min(688px, 100%) / -2); }
   .mv-side ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: auto; padding: 8px 0 0; }
   .mv-side ol::before { width: 100%; height: 2px; }

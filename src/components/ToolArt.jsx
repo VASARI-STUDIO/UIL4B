@@ -28,7 +28,7 @@ function Gradient() {
 
 const PICTURES = {
   palette: () => <span className="ta-bands">{PALETTE.map(([, hex]) => <i key={hex} style={{ background: hex }} />)}</span>,
-  contrast: () => <span className="ta-ratio"><b>5.2<small>:1</small></b><span className="ta-more">Easy to read at a glance?</span></span>,
+  contrast: () => <span className="ta-ratio"><b>5.2<small>:1</small></b><span className="ta-more">Easy to read<span className="ta-long"> at a glance?</span></span></span>,
   'font-pair': () => <span className="ta-pair"><b>Bread<span className="ta-more"> worth getting up early for</span></b><span>Open at seven</span></span>,
   icons: () => <span className="ta-grid">{[0, 6, 1, 7, 12, 11, 8, 10].map((n) => <i key={n} data-on={n === 6 || undefined}><Svg d={ICONS[n]} /></i>)}</span>,
   'type-scale': () => <span className="ta-scale">{[4, 2, 0].map((step) => <span key={step} style={{ '--n': 1.25 ** step }}><span className="ta-more">{Math.round(16 * 1.25 ** step)}</span><b>Build</b></span>)}</span>,
