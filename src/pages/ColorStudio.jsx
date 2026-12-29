@@ -23,7 +23,8 @@ import useSemanticRoles from '../components/semantic/useSemanticRoles'
 import useStudioSync from '../components/semantic/useStudioSync'
 import RoleEditor from '../components/semantic/RoleEditor'
 import ColourPicker from '../components/semantic/ColourPicker'
-import OrdersBoard, { Message } from '../components/semantic/OrdersBoard'
+import usePhoneRows from '../components/semantic/usePhoneRows'
+import OrdersBoard, { Message, MessageAction } from '../components/semantic/OrdersBoard'
 import { DRAW_ORDER, roleStyle } from '../components/semantic/ordersContent'
 import PairsTable from '../components/semantic/PairsTable'
 import ProjectPanel from '../components/semantic/ProjectPanel'
@@ -222,6 +223,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const [compare, setCompare] = useState(false)
   const [trialing, setTrialing] = useState(false)
   const snapRef = useRef(null)
+  const rows = usePhoneRows(phone && editing)
   const { isPro: proUser, tryPro, popup } = useProTry()
   const entitled = proUser || trialing
   const shownVision = entitled ? vision : 'typical'
@@ -332,16 +334,19 @@ export default function ColorStudio({ onCopy, toast }) {
   const editor = editing && <RoleEditor key={editing} role={editing} api={editApi} summary={summary} menuOpen={!!menu && menu.role === editing} onMore={(e) => openMenu('role', e, editing)} onDone={closeEditor}
     result={<span className={`sc-picker-result sc-picker-result--${editing}`} style={{ ...roleStyle(tokens[mode][editing]), '--sc-body': mode === 'dark' ? '#F1F0EC' : '#121418' }}><Message role={editing} short /></span>} />
   const pMode = previewMode || mode
+  // On a phone the open colour comes first, in the page as on the screen.
+  const rowOrder = editing ? [editing, ...DRAW_ORDER.filter((r) => r !== editing)] : DRAW_ORDER
+  const inkLine = (t) => `${t.rest.ink === '#FFFFFF' ? 'White' : 'Black'} text ${rr(t.rest.ratio)} ${t.rest.ratio >= 7 ? 'AAA' : t.rest.ratio >= 4.5 ? 'AA' : 'Fail'}`
   const legend = roleLegend(pairs[pMode], tokens[pMode], api.baseOf)
   const scene = SCENES.find((s) => s.id === sceneId)
 
   return <ToolFrame title="Semantic Colour" titleId="stc-title" className="stc sc" bar={bar} panelOpen={phone && !!editing} data-both={shownBoth ? '' : undefined}>
     <VisionDefs />
-    <FrameWork className={phone ? 'sc-rows' : 'sc-board'} style={{ filter }}>
-      {phone ? DRAW_ORDER.map((r) => <button type="button" key={r} id={`sc-edit-${r}`} data-role={r} className="sc-phone-role" aria-description={`Change ${STATE_META[r].label}`} aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>
-        <span className="sc-phone-code" style={roleStyle(tokens[mode][r])}><span>{STATE_META[r].label}</span><span>{api.baseOf(r)}</span><ToolIcon name="pencil-simple" size={14} /></span>
+    <FrameWork ref={rows} className={phone ? 'sc-rows' : 'sc-board'} data-focus={editing || undefined} style={{ filter }}>
+      {phone ? rowOrder.map((r) => <button type="button" key={r} id={`sc-edit-${r}`} data-role={r} className="sc-phone-role" aria-description={`Change ${STATE_META[r].label}`} aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>
+        <span className="sc-phone-code" style={roleStyle(tokens[mode][r])}><span>{STATE_META[r].label}</span><span>{api.baseOf(r)}</span><ToolIcon name="pencil-simple" size={14} />{editing === r && <><small className="sc-phone-ratio">{inkLine(tokens[mode][r])}</small><span className="sc-all-four"><ToolIcon name="squares-four" size={18} />All four</span></>}</span>
         <span className="sc-phone-halves">{shownModes.map((m) => <span key={m} className="sc-phone-half" style={{ ...roleStyle(tokens[m][r]), '--sc-page': GROUNDS[m], '--sc-body': m === 'dark' ? '#F1F0EC' : '#121418' }}>
-          <span className="sc-phone-message"><Message role={r} short compact={shownBoth} />{shownBoth && <small className="sc-phone-mode">{cap(m)}</small>}</span>
+          <span className="sc-phone-message"><Message role={r} short={editing !== r || shownBoth} compact={shownBoth} />{editing === r && !shownBoth && <span className="sc-phone-action"><MessageAction role={r} /></span>}{shownBoth && <small className="sc-phone-mode">{cap(m)}</small>}</span>
         </span>)}</span>
       </button>) : <>
         <div className="sc-colours">{DRAW_ORDER.map((r) => <section key={r} className="sc-colour" data-selected={outlined === r ? '' : undefined} aria-label={STATE_META[r].label}>
@@ -350,10 +355,14 @@ export default function ColorStudio({ onCopy, toast }) {
             <div className="sc-colour-head"><button type="button" id={`sc-edit-${r}`} data-role={r} className="sc-colour-name" aria-pressed={editing === r} onClick={(e) => edit(r, e.currentTarget)}>{STATE_META[r].label}</button>
               {editing !== r && <button type="button" className="sc-role-more" aria-label={`More for ${STATE_META[r].label}`} aria-haspopup="menu" aria-expanded={menu?.id === 'role' && menu?.role === r} onClick={(e) => openMenu('role', e, r)} onKeyDown={menuKeys('role', r)}><ToolIcon name="dots-three" size={20} /></button>}
             </div>
-            <div className="sc-colour-foot"><button type="button" className="sc-copy-code" aria-label={`Copy ${api.baseOf(r)}`} onClick={() => copy(api.baseOf(r))}>{api.baseOf(r)}<ToolIcon name="copy" size={16} /></button><span className="sc-colour-ratio">{t.rest.ink === '#FFFFFF' ? 'White' : 'Black'} text {rr(t.rest.ratio)} {t.rest.ratio >= 7 ? 'AAA' : t.rest.ratio >= 4.5 ? 'AA' : 'Fail'}</span></div>
+            <div className="sc-colour-foot"><button type="button" className="sc-copy-code" aria-label={`Copy ${api.baseOf(r)}`} onClick={() => copy(api.baseOf(r))}>{api.baseOf(r)}<ToolIcon name="copy" size={16} /></button><span className="sc-colour-ratio">{inkLine(t)}</span></div>
+            {editing === r && <>
+              <dl className="sc-uses">{[['Message background', t.wash], ['Message text', t.text], ['Buttons and bars', t.rest.fill]].map(([name, hex]) => <div key={name}><dt><i style={{ background: hex }} />{name}</dt><dd>{hex.toUpperCase()}</dd></div>)}</dl>
+              <button type="button" className="sc-all-four" onClick={closeEditor}><ToolIcon name="squares-four" size={18} />All four</button>
+            </>}
           </div> })}
         </section>)}</div>
-        <div className="sc-screens">{shownModes.map((m) => <OrdersBoard key={m} tokens={tokens[m]} mode={m} brand={brand} onEdit={edit} />)}</div>
+        <div className="sc-screens">{shownModes.map((m) => <OrdersBoard key={m} tokens={tokens[m]} mode={m} brand={brand} onEdit={edit} focus={editing} />)}</div>
       </>}
     </FrameWork>
     {resetAction && <div className="sc-reset-message" role="status"><span>Colours reset</span><FrameButton className="sc-message-undo" onClick={resetAction}>Undo</FrameButton><FrameButton className="sc-message-close" icon="x" aria-label="Dismiss" onClick={clearResetMessage} /></div>}

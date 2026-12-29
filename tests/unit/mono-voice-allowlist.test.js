@@ -327,6 +327,7 @@ const ALLOWED = {
   'pages/semantic-color.css': {
     '.stc code': 'code',
     '.sc-copy-code': 'code',
+    '.sc-uses dd': 'hex',
     '.sc .sc-brand input:not([type="color"])': 'hex',
     '.sc .sc-edit-code > input': 'hex',
     '.sc-phone-code > :nth-child(2)': 'hex',
