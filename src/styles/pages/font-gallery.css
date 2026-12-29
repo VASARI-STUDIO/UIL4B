@@ -563,6 +563,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   color: var(--fg-ink);
   transition: color var(--dur-1) var(--ease-standard);
 }
+/* No-clip, so a face with tall letters is faded at the side only. */
+.fg-page .fg-card-preview.has-more { mask: linear-gradient(to left, transparent, #000 72px) repeat-y no-clip; }
+.fg-page .fg-card-part { white-space: nowrap; }
 .fg-page .fg-card-name--lines { line-height: 1.1; white-space: normal; }
 /* Until the specimen face is confirmed, the family is named in the UI font: a row
    is never blank, and a long name ends in an ellipsis, not a clip. */
@@ -924,6 +927,8 @@ html.fg-tray { scroll-padding-bottom: calc(var(--fg-tray-h, 60px) + 8px); }
 /* The meta line runs to the tile's right inset, past the pick button's column. */
 .fg-page .fg-grid--tiles .fg-card-meta { right: var(--fg-padr); width: auto; max-width: none; text-overflow: ellipsis; white-space: nowrap; }
 .fg-page .fg-grid--tiles .fg-card-preview { overflow: hidden; }
+.fg-page .fg-grid--tiles .fg-card-preview.has-more { mask: none; }
+.fg-page .fg-grid--tiles .has-more .fg-card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .fg-page .fg-grid--tiles .fg-card-compare { right: 12px; top: 12px; }
 /* The pick button's light chip, as on the open band, so it has an edge on the paper tile. */
 [data-theme="light"] .fg-page .fg-grid--tiles .fg-card-compare { background: var(--bg-3); box-shadow: inset 0 0 0 1px rgba(26, 26, 26, .12); }
@@ -944,10 +949,12 @@ html.fg-tray { scroll-padding-bottom: calc(var(--fg-tray-h, 60px) + 8px); }
   }
   .fg-page .fg-grid--tiles .fg-card-open:active { background: var(--fg-tile-press); }
   /* The meta line may take two lines, clear of the pick button at the bottom right. */
-  .fg-page .fg-grid--tiles .fg-card-meta { right: 64px; white-space: normal; text-overflow: clip; text-wrap: pretty; }
+  .fg-page .fg-grid--tiles .fg-card-meta { right: 54px; white-space: normal; text-overflow: clip; text-wrap: pretty; }
   .fg-page .fg-grid--tiles .fg-card-compare { top: auto; bottom: 8px; right: 8px; }
   .fg-page .fg-grid--tiles .fg-card-totray { right: 8px; bottom: 60px; }
 }
+/* The narrowest tiles have room for two short lines beside the pick button, so the rank goes. */
+@media (max-width: 374px) { .fg-page .fg-grid--tiles .fg-card-rank { display: none; } }
 
 /* ── The Filters sheet ───────────────────────────────────────────────────────
    A modal bottom sheet on a phone, a centred dialog from 768px. It sits above

@@ -316,3 +316,61 @@ test.describe('with a keyboard at 1440', () => {
     await expect(page.getByRole('button', { name: 'Compare 2', exact: true })).toBeFocused()
   })
 })
+
+for (const width of [320, 360, 390]) {
+  test(`the grid at ${width}: the small line stays clear of two-line names`, async ({ page }) => {
+    watch(page, 'someone browsing fonts as tiles')
+    await phone(page, width, 664)
+    await page.getByRole('button', { name: /^Filters/ }).first().tap()
+    await page.getByRole('button', { name: /grid/i }).first().tap()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.fg-grid--tiles .fg-card-name').nth(3)).toBeVisible()
+    // MUTATION: drop `white-space: nowrap` from .fg-card-part: "Sans serif" breaks in two.
+    await expect.poll(() => page.locator('.fg-card').evaluateAll((cards) => cards.flatMap((card) => {
+      const name = card.querySelector('.fg-card-name').getBoundingClientRect(), meta = card.querySelector('.fg-card-meta')
+      const split = [...meta.querySelectorAll('.fg-card-part')].some((part) => part.getClientRects().length > 1)
+      return name.bottom > meta.getBoundingClientRect().top || split ? [card.innerText] : []
+    }))).toEqual([])
+  })
+}
+
+test('Clear inside Compare leaves the keyboard on a font in view', async ({ page }) => {
+  watch(page, 'someone starting a comparison again by keyboard')
+  await phone(page, 390, 400)
+  await page.evaluate(() => window.scrollTo(0, 500))
+  for (const n of [3, 4]) await page.locator('.fg-card-compare').nth(n).evaluate((el) => el.click())
+  const y = await page.evaluate(() => window.scrollY)
+  await page.getByRole('button', { name: 'Compare 2', exact: true }).press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear' }).press('Enter')
+  await expect(page.locator('.fg-card-compare:focus')).toHaveCount(1)
+  const box = await page.locator('.fg-card-compare:focus').boundingBox()
+  expect(box.y).toBeGreaterThan(0)
+  expect(box.y + box.height).toBeLessThan(400)
+  expect(await page.evaluate(() => window.scrollY)).toBe(y)
+})
+
+test('at 320 the longest font name is whole in the bar pinned over its window', async ({ page }) => {
+  watch(page, 'someone reading about a font with a long name')
+  await page.setViewportSize({ width: 320, height: 600 })
+  await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: [{ ...FONTS[0], family: 'Noto Sans Inscriptional Parthian' }] } }))
+  await go(page, '/create/font-gallery')
+  await page.locator('.fg-card-open').first().tap()
+  await page.locator('.fgd-scroll').evaluate((el) => el.scrollTo(0, 500))
+  await expect(page.locator('.fgd-strip.is-on')).toBeVisible()
+  const over = await page.locator('.fgd-strip-name').evaluate((el) => [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight, el.offsetHeight - el.parentElement.clientHeight])
+  for (const by of over) expect(by).toBeLessThanOrEqual(1)
+})
+
+test.describe('a long sentence at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('fades at the row\u2019s edge, and short names do not', async ({ page }) => {
+    watch(page, 'someone trying their own sentence')
+    await phone(page, 1440, 900)
+    const box = page.locator('.fg-card-preview').first()
+    await expect(box).not.toHaveClass(/has-more/)
+    await page.locator('.fg-preview-field input, input.fg-preview-field').first().fill('The quick brown fox jumps over the lazy dog while the band plays on into the night')
+    await expect(box).toHaveClass(/has-more/)
+    expect(await box.evaluate((el) => getComputedStyle(el).maskImage)).toContain('linear-gradient')
+  })
+})

@@ -173,6 +173,15 @@ function runFits() {
     })
   }
   fitLines(jobs)
+  markMore(queued)
+}
+// Words still wider than the row at the smallest size fade at its edge, and words past a
+// tile's two lines end in an ellipsis, so nobody sees half a letter.
+function markMore(jobs) {
+  const more = jobs.map(job => !job.wrap && (job.tile
+    ? nameLines(job.el) > 2
+    : job.el.scrollWidth > job.box.clientWidth + 1))
+  jobs.forEach((job, i) => { job.box.classList.toggle('has-more', more[i]) })
 }
 // On a phone, a name or typed words still too wide at the floor take more than one line
 // inside the same box, at the largest size that shows them whole. The row keeps its height.
@@ -463,7 +472,7 @@ function GalleryCard({
     rank != null ? String(rank).padStart(2, '0') : null,
     sentence(catWord(font.category)),
     weightLabel,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean)
   const [copied, setCopied] = useState(false)
   const copyCss = () => {
     const url = getFontImportUrl([{ family: font.family, weights: importWeights(font) }])
@@ -513,7 +522,15 @@ function GalleryCard({
             : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
         </span>
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
-        <span className="fg-card-meta" aria-hidden="true">{meta}</span>
+        {/* Each part stays on one line, so a narrow tile breaks between them, not inside. */}
+        <span className="fg-card-meta" aria-hidden="true">
+          {meta.map((part, i) => (
+            <Fragment key={part}>
+              <span className={rank != null && i === 0 ? 'fg-card-part fg-card-rank' : 'fg-card-part'}>{part}{i < meta.length - 1 && ' ·'}</span>
+              {i < meta.length - 1 && ' '}
+            </Fragment>
+          ))}
+        </span>
       </button>
       {failed && (
         <p className="fg-card-fail">
@@ -590,6 +607,15 @@ function PickedNames({ fonts, short: alwaysShort }) {
       )}
     </span>
   )
+}
+
+// The first pick button in view, clear of the bars pinned at the top and bottom.
+function pickOnScreen() {
+  const all = [...document.querySelectorAll('.fg-page .fg-card-compare')]
+  return all.find(el => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  }) || all[0]
 }
 
 // Says when the reader's own text size is above normal. Its own component, so it
@@ -1077,7 +1103,7 @@ export default function FontGallery({ onCopy, toast }) {
       comparedRef.current = false
       const next = document.querySelector('.fg-compare-tray .fg-dock-ink')
         || document.querySelector('.fg-compare-tray button')
-        || document.querySelector('.fg-page .fg-card-compare')
+        || pickOnScreen()
       next?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(id)
