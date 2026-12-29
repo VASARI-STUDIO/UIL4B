@@ -553,6 +553,8 @@ html[data-reduced-motion="true"] .iel-page .ig-gate-sample-grid{filter:blur(3px)
 @media(pointer:coarse) and (max-width:767px){.ibub .ig-mine{width:44px}}
 
 /* Popover */
+/* The open menu stays over the icons below the toolbar. */
+.ibub:has(.ibub-pop){z-index:20}
 .ibub-pop{
   position:absolute;z-index:60;top:calc(100% + 8px);left:0;box-sizing:border-box;width:296px;max-height:min(70vh,520px);overflow:auto;overscroll-behavior:contain;
   padding:6px;border:0;border-radius:var(--radius-menu);background:var(--menu-bg);box-shadow:var(--menu-ring),var(--menu-shadow);
