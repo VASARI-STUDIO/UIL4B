@@ -267,10 +267,10 @@ html[data-theme="dark"] .ps--index .ps-list .ps-tab.is-on{background:color-mix(i
   .ps--keyed .ps-title--keyed:not(.ps-title--stack) b{flex:1 1 auto;max-width:100%}
   .ps--keyed .ps-title--keyed:not(.ps-title--stack) small{display:none}
   /* Large text: the name keeps its longest word whole, and the theme switch drops under it when both no longer fit. */
-  .ps--keyed.ps--phone .ps-head{height:auto;min-height:60px;align-items:flex-start;padding-block:5px 4px}
+  .ps--keyed.ps--phone .ps-head{height:auto;min-height:60px;align-items:flex-start;padding-block:4.5px}
   .ps--keyed.ps--phone .ps-head-in{flex-wrap:wrap}
-  .ps--keyed.ps--phone .ps-head>.ps-x{margin-block:1px}
-  .ps--keyed .ps-title--keyed:not(.ps-title--stack){flex:1 1 0;min-width:min-content;line-height:1.2}
+  .ps--keyed.ps--phone .ps-head>.ps-x{margin-block:3px}
+  .ps--keyed .ps-title--keyed:not(.ps-title--stack){flex:1 1 0;min-width:min-content;min-height:50px;align-items:center;line-height:1.2}
 }
 .ps--keyed.ps--phone .ps-info .ps-flag{max-width:100%;white-space:normal}
 .ps--keyed.ps--phone .ps-info{flex-wrap:wrap;row-gap:2px}
@@ -302,6 +302,7 @@ html[data-theme="dark"] .ps--keyed .ps-key::after{box-shadow:inset 0 0 0 1px okl
 .ps--keyed.ps--phone .ps-dock[data-two]{row-gap:0}
 .ps--keyed.ps--phone .ps-dock[data-two]>.ps-quiet{position:relative;justify-content:flex-start}
 .ps--keyed.ps--phone .ps-dock[data-two]>.ps-quiet::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--v3-hair)}
+.ps--keyed.ps--phone .ps-dock[data-two]>.ps-quiet:focus-visible::before{content:none}
 .ps-swatches{display:inline-flex;flex:none;padding-left:6px}
 .ps-swatches s{width:18px;height:18px;margin-left:-6px;border-radius:50%;box-shadow:0 0 0 2px var(--v3-wash);text-decoration:none}
 .ps--keyed .ps-sheet .ps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);padding:0 var(--s-3)}
