@@ -35,9 +35,9 @@ import {
 import { ORIGIN, advertisedRoutes, buildSitemap, lastmodFor } from '../../scripts/sync-sitemap.mjs'
 import { isHeldRoute } from '../../src/data/legacyRoutes.js'
 import { DEFAULT_DESCRIPTION, PAGE_DESCRIPTIONS, PAGE_TITLES } from '../../src/data/routeMetaMap.js'
-import { CREATE_GROUPS, resolveTool } from '../../src/data/toolTree.js'
+import { CREATE_GROUPS } from '../../src/data/toolTree.js'
 import { LEARN_ARTICLE_ROUTES } from '../../src/data/learnIndex.js'
-import { canonicalUrl, robotsFor } from '../../src/utils/routeMeta.js'
+import { canonicalUrl, isHiddenRoute, robotsFor } from '../../src/utils/routeMeta.js'
 import { articleFor } from '../../scripts/route-schema.mjs'
 import { DEFAULT_CARD, cardFor } from '../../scripts/share-cards.mjs'
 
@@ -220,7 +220,7 @@ test('no Soon route is prerendered', () => {
 test('CANONICAL AND NOINDEX TRUTH: hidden shells are noindex and listed shells are indexable', () => {
   // Hidden tools still get shells; only listed tools get indexable metadata.
   for (const route of prerenderRoutes()) {
-    assert.equal(robotsFor(route), resolveTool(route).tool?.hidden ? 'noindex,follow' : 'index,follow,max-image-preview:large',
+    assert.equal(robotsFor(route), isHiddenRoute(route) ? 'noindex,follow' : 'index,follow,max-image-preview:large',
       `${route} is prerendered but the runtime marks it ${robotsFor(route)}`)
     assert.match(canonicalUrl(route), /^https:\/\/uil4b\.com(\/|\/\S+)$/,
       `${route} has no usable canonical`)
@@ -249,7 +249,7 @@ test('the sitemap is a SUBSET of the matrix, and every extra route is explainabl
   // Hidden tools keep their shells without being advertised. Other omissions
   // must be canonical aliases.
   for (const route of unadvertised(routes, sitemap)) {
-    if (resolveTool(route).tool?.hidden) continue
+    if (isHiddenRoute(route)) continue
     assert.notEqual(canonicalUrl(route), `https://uil4b.com${route}`,
       `${route} is prerendered, self-canonical and NOT in sitemap.xml — either `
       + 'advertise it or explain why it is prerendered at all')
@@ -281,7 +281,7 @@ test('THE DIRECTION THAT WAS NOT ASSERTED: every visible self-canonical prerende
   // for direct links without appearing in the sitemap.
   const sitemap = new Set(await sitemapRoutes())
   const missing = prerenderRoutes().filter(
-    (route) => !resolveTool(route).tool?.hidden
+    (route) => !isHiddenRoute(route)
       && canonicalUrl(route) === `${ORIGIN}${route}` && !sitemap.has(route),
   )
   assert.deepEqual(missing, [],

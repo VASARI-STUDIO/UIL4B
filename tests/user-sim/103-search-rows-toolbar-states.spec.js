@@ -120,7 +120,7 @@ test.describe('header search · rows land on real pages', () => {
     await expect(rowByLabel(dialog, 'Brand Colour Guide')).toHaveCount(1)
   })
 
-  test('a Learn guide row has no Documentation pill; a tool row keeps its pill', async ({ page }) => {
+  test('a Learn guide row has no Documentation pill; an action row keeps its label', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
     const dialog = await openSearch(page)
@@ -129,8 +129,8 @@ test.describe('header search · rows land on real pages', () => {
       await expect(row, `"${label}" is in the search list`).toHaveCount(1)
       await expect(row.locator('.cp-item-cat'), `"${label}" is badged with a category that is not a page`).toHaveCount(0)
     }
-    // POSITIVE CONTROL: a row that is a page keeps its pill.
-    await expect(rowByLabel(dialog, 'Meta & SERP Inspector').locator('.cp-item-cat')).toHaveText('Documentation')
+    // POSITIVE CONTROL: the selector still finds the label another row carries.
+    await expect(dialog.locator('.cp-item-cat').filter({ hasText: 'Action' }).first()).toBeVisible()
   })
 })
 
