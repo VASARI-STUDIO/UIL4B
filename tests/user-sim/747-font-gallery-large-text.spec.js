@@ -325,10 +325,10 @@ for (const width of [320, 360, 390]) {
     await page.getByRole('button', { name: /grid/i }).first().tap()
     await page.keyboard.press('Escape')
     await expect(page.locator('.fg-grid--tiles .fg-card-name').nth(3)).toBeVisible()
-    // MUTATION: drop `white-space: nowrap` from .fg-card-part: "Sans serif" breaks in two.
+    // MUTATION: show .fg-card-rank below 375px: the line takes three rows and meets the name.
     await expect.poll(() => page.locator('.fg-card').evaluateAll((cards) => cards.flatMap((card) => {
       const name = card.querySelector('.fg-card-name').getBoundingClientRect(), meta = card.querySelector('.fg-card-meta')
-      const split = [...meta.querySelectorAll('.fg-card-part')].some((part) => part.getClientRects().length > 1)
+      const split = [...meta.querySelectorAll('.fg-card-part')].some((part) => new Set([...part.getClientRects()].map((r) => Math.round(r.top))).size > 1)
       return name.bottom > meta.getBoundingClientRect().top || split ? [card.innerText] : []
     }))).toEqual([])
   })
