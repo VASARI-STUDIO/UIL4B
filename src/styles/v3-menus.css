@@ -118,6 +118,13 @@
   position:static;width:auto;max-width:none;flex:0 1 auto;min-height:0;max-height:calc(100dvh - 176px);padding:4px;border-radius:16px;animation:none;
 }
 .v3m--sheet.out{animation:none}
+/* More rows below (Menu.jsx sets data-more): the cut row starts to fade. A sheet with a closing button keeps its own edge. */
+.v3m--sheet[data-more]:not(:has(.v3m-foot))::after{
+  content:'';display:block;position:sticky;bottom:-4px;z-index:1;height:20px;margin:-20px -4px -4px;pointer-events:none;
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--m-bg) 0%,transparent),color-mix(in srgb,var(--m-bg) 78%,transparent));
+}
+/* The keyboard ring runs along the same edge. */
+.v3m--sheet[data-more]:focus-visible::after{display:none}
 .v3m--sheet .v3m-h{min-height:52px;padding:6px 12px;margin-bottom:0}
 .v3m--sheet .v3m-chip{width:20px;height:20px}
 .v3m--sheet .v3m-t{font-size:15px;line-height:20px;font-weight:500}

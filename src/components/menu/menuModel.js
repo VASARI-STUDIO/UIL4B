@@ -89,3 +89,20 @@ export function placeMenu({ anchor, point, width, height, band }) {
   const top = flipUp ? point.y - POINTER_NUDGE - shown : Math.max(minTop, Math.min(py, maxBottom - MENU_EDGE - shown))
   return { left, top, maxHeight, side: flipUp ? 'top' : 'bottom', originX: flipLeft ? width : 0, originY: flipUp ? shown : 0 }
 }
+
+const ROW_SHOWN = 0.62
+
+/**
+ * Where a phone sheet too short for its rows should end: close to two thirds down the last row
+ * that can show that much, so the list visibly runs on. `rows` are { top, height } from the top of the
+ * list, `room` is the height there is. 0 leaves the sheet as it is: no row fits, or the last one already shows.
+ */
+export function sheetCut(rows, room) {
+  let cut = 0
+  for (const { top, height } of rows) {
+    const mid = top + height * ROW_SHOWN
+    if (mid <= room) cut = mid
+  }
+  const last = rows.at(-1)
+  return last && cut === last.top + last.height * ROW_SHOWN ? 0 : Math.floor(cut)
+}
