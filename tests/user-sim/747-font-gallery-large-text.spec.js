@@ -396,14 +396,14 @@ for (const [width, height] of [[768, 1024], [1440, 900]]) {
         await expect(page.locator('.fg-grid--tiles')).toBeVisible()
         await scaleText(page, times)
         await expect(page.locator('.fg-page--large-wide')).toBeVisible()
-        expect(await rows()).toEqual([])
+        await expect.poll(rows).toEqual([])
 
         // A new visit in the list view.
         await page.evaluate(() => localStorage.clear())
-        await page.reload()
+        await go(page, '/create/font-gallery')
         await expect(page.locator('.fg-grid:not(.fg-grid--tiles) .fg-card-open').first()).toBeVisible()
         await scaleText(page, times)
-        expect(await rows()).toEqual([])
+        await expect.poll(rows).toEqual([])
 
         await page.locator('.fg-card-open').first().click()
         await expect(page.locator('.fgd')).toBeVisible()
