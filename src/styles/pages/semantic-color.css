@@ -1167,6 +1167,8 @@ html[data-reduced-motion="true"] :is(.sc-colour, .sc-uses, .sc-all-four) { trans
   html[data-large-text] .sc .sc-editor .sc-edit-code.sc-edit-code { gap: 6px; margin-right: 0; }
   html[data-large-text] .sc .sc-editor.sc-editor { grid-template-rows: 44px auto 40px; align-content: center; gap: 0 8px; padding-block: 4px; }
   html[data-large-text] .sc .sc-editor > .sc-editor-note.sc-editor-note { grid-area: 2 / 1 / 3 / -1; margin: 0; line-height: 1.2; text-wrap: wrap; }
+  html[data-large-text] .sc .sc-editor-note[data-short] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-large-text] .sc .sc-editor-note[data-short]::after { content: attr(data-short); content: attr(data-short) / ""; }
   html[data-large-text] .sc .sc-editor > .sc-hue.sc-hue { grid-area: 3 / 1 / 4 / -1; grid-template-columns: auto minmax(0, 1fr) auto; }
   html[data-large-text] .sc .sc-edit-code.sc-edit-code.sc-edit-code > input { flex: none; width: calc(7ch + 18px); }
   html[data-large-text] .sc .sc-editor .sc-editor-head > b { margin-right: 0; font-size: 12px; }

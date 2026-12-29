@@ -105,6 +105,21 @@ test.describe('on its side', () => {
       return boxes.length === 5 && boxes.every((b, n) => !n || b.left >= boxes[n - 1].right - 1)
     })
     expect(apart).toBe(true)
+    // Refused words are drawn on one line so the open colour stays whole, and read out in full.
+    const note = page.locator('.sc-editor-note')
+    const line = (await note.boundingBox()).height
+    for (const [typed, full, drawn] of [['#808080', /^This colour is too close to grey\. Showing #/, /Too close to grey\. Showing #/], ['hello there', /^Not a colour\. Try #\w{6}, rgb\(\) or a name\.$/, /Not a colour\. Try #\w{6}\./]]) {
+      await code.fill(typed)
+      await expect(note).toHaveText(full)
+      await expect(code).toHaveAccessibleDescription(full)
+      expect(await note.evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(drawn)
+      expect((await note.boundingBox()).height).toBeCloseTo(line, 0)
+      expect(await page.locator('.sc-colour[data-selected]').evaluate((row) => {
+        const r = row.getBoundingClientRect(); const box = row.closest('.sc-colours').getBoundingClientRect()
+        return r.top >= box.top - 1 && r.bottom <= box.bottom + 1
+      })).toBe(true)
+    }
+    await code.fill('#991B1B')
     // Measured on the words themselves: the name and the code reach no further than the round button's edge.
     await expect.poll(() => page.locator('.sc-colour[data-selected]').evaluate((row) => {
       const back = row.querySelector('.sc-all-four').getBoundingClientRect()

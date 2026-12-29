@@ -72,6 +72,11 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
     : api.isCustom(role)
     ? `Stays between ${RANGES[role]}. We used ${baseHex}.`
     : 'Only the hue is kept. We set the shade.'
+  const note = problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote
+  // With enlarged text on a phone held sideways, a message drawn on two lines would cover the colour. This is drawn there instead.
+  const short = note.startsWith('Not a') ? `Not a colour. Try ${baseHex}.`
+    : note.startsWith('This') ? `Too close to grey. Showing ${baseHex}.`
+    : note.startsWith('Stays') ? `Stays in its range. We used ${baseHex}.` : undefined
   // On a wide strip the hue bar sits between the code and Done, so it is reached between them too.
   const hueRow = <label className="tf-slide tf-slide--row sc-hue"><span>Hue</span><input id={`sc-hue-${role}`} type="range" min={Math.ceil(arc.lo)} max={Math.floor(arc.hi)} value={Math.round(hue)} aria-label={`${meta.label} hue`} aria-valuetext={hueName}
       style={{ '--tf-track': `linear-gradient(90deg, ${hslToHex(arc.lo, 70, 50)}, ${hslToHex(mid, 70, 50)}, ${hslToHex(arc.hi, 70, 50)})`, '--tf-thumb': baseHex }}
@@ -94,6 +99,6 @@ export default function RoleEditor({ role, api, menuOpen = false, onMore, onDone
     {!wide && hueRow}
     {/* Seen while the picker is open, in the room the hue bar leaves. */}
     <p className="sc-editor-summary">{summary}</p>
-    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} role="status">{problem ? problem.startsWith('Not a') ? problem : `${problem} Showing ${baseHex}.` : customNote}</p>
+    <p id={`sc-edit-feedback-${role}`} className={problem ? 'sc-editor-note sc-editor-error' : 'sc-editor-note'} data-short={short} role="status"><span>{note}</span></p>
   </div>
 }
