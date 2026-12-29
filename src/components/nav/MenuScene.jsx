@@ -76,7 +76,7 @@ const SCALE = [4, 3, 2, 1, 0, -1].map((step) => 16 * 1.25 ** step)
 const TypeScale = () => (
   <div className="ms-scale">
     <p><b>Major third</b><span>1.25</span></p>
-    <ul>{SCALE.map((px) => <li key={px}><code>{Number(px.toFixed(1))}</code><b style={{ fontSize: `${px}px` }}>Every size</b></li>)}</ul>
+    <ul>{SCALE.map((px) => <li key={px}><code>{Number(px.toFixed(1))}</code><b style={{ fontSize: `${px}px` }}>Build</b></li>)}</ul>
   </div>
 )
 

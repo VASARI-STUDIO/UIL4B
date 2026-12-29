@@ -2,6 +2,8 @@
 //
 // MUTATIONS: drop one entry from PICTURES in ToolArt.jsx: "every tool has its own picture" fails.
 // Drop one `.ta-more{display:none}` or widen a compact size in tool-art.css: "nothing in a picture is cut off" fails.
+// Drop `!important` from a font size in tool-art.css: "words in a picture keep their size" fails.
+// Give Community the kit's cover page (p01) again in ToolArt.jsx: "has no words to cut" fails.
 // Drop the doubled class from `.tool-art.tool-art .ta-fill svg`: "a picture fills its place in search" fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
@@ -66,6 +68,31 @@ for (const [width, open] of [[390, (page) => page.locator('.pnav-find').click()]
     expect(of('alt-text').says).toContain('Alt')
   })
 }
+
+test('in search the Community picture is a page with no words to cut', async ({ page }) => {
+  watch(page, 'someone searching for shared kits')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await go(page, '/projects')
+  await page.locator('.pnav-find').click()
+  await expect(page.locator('.tool-art[data-art="inspiration"] img')).toHaveAttribute('src', /uil4b-foundry\/p23-/)
+})
+
+test('with every text size doubled, words in a picture keep their size and the tool names grow', async ({ page }) => {
+  watch(page, 'someone who reads with larger text')
+  await page.setViewportSize({ width: 360, height: 664 })
+  await go(page, '/projects')
+  await all(page).click()
+  const sheet = page.getByRole('dialog', { name: 'All tools' })
+  await expect(sheet.locator('.tool-art')).toHaveCount(14)
+  const sizes = () => sheet.evaluate((el) => ({ art: [...el.querySelectorAll('.tool-art *')].map((e) => getComputedStyle(e).fontSize), name: parseFloat(getComputedStyle(el.querySelector('.ws-nm')).fontSize) }))
+  const before = await sizes()
+  await sheet.evaluate((el) => { const all = [...el.querySelectorAll('*')]; const was = all.map((e) => parseFloat(getComputedStyle(e).fontSize)); all.forEach((e, i) => { e.style.fontSize = `${was[i] * 2}px` }) })
+  const after = await sizes()
+  expect(after.name).toBeCloseTo(before.name * 2, 1)
+  for (const art of await arts(sheet)) expect(art.cut, `${art.id} at ${art.w} x ${art.h}`).toEqual([])
+  // Only the pieces with their own size: a bare wrapper has no words of its own.
+  expect(await sheet.locator('.ta-pair b, .ta-ratio b, .ta-scale b, .ta-tag').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)).every((n) => n <= 24))).toBe(true)
+})
 
 test('a picture is still: pointing at a tool moves nothing inside its tile', async ({ page }) => {
   watch(page, 'someone moving across the tools')

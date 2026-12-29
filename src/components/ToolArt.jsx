@@ -28,8 +28,8 @@ function Gradient() {
 
 const PICTURES = {
   palette: () => <span className="ta-bands">{PALETTE.map(([, hex]) => <i key={hex} style={{ background: hex }} />)}</span>,
-  contrast: () => <span className="ta-ratio"><b>5.2<small>:1</small></b><span className="ta-more">Easy to read?</span></span>,
-  'font-pair': () => <span className="ta-pair"><b>Bread<span className="ta-more"> worth getting up for</span></b><span>Open at seven</span></span>,
+  contrast: () => <span className="ta-ratio"><b>5.2<small>:1</small></b><span className="ta-more">Easy to read at a glance?</span></span>,
+  'font-pair': () => <span className="ta-pair"><b>Bread<span className="ta-more"> worth getting up early for</span></b><span>Open at seven</span></span>,
   icons: () => <span className="ta-grid">{[0, 6, 1, 7, 12, 11, 8, 10].map((n) => <i key={n} data-on={n === 6 || undefined}><Svg d={ICONS[n]} /></i>)}</span>,
   'type-scale': () => <span className="ta-scale">{[4, 2, 0].map((step) => <span key={step} style={{ '--n': 1.25 ** step }}><span className="ta-more">{Math.round(16 * 1.25 ** step)}</span><b>Build</b></span>)}</span>,
   'file-converter': () => <span className="ta-photo"><Photo src="/home-bookmarks/white-wall-322.webp" sharp="/home-bookmarks/white-wall-644.webp" /><span className="ta-tag"><span className="ta-more">JPG {PHOTO_KB.JPG} KB</span><b>WebP<span className="ta-more"> {PHOTO_KB.WebP} KB</span></b></span></span>,
@@ -49,7 +49,7 @@ const PICTURES = {
   ),
   'palette-library': () => <span className="ta-sets">{SETS.map(([name, ...colours]) => <span key={name}>{colours.map((c) => <i key={c} style={{ background: c }} />)}</span>)}</span>,
   'gradient-gallery': () => <span className="ta-sets">{FILLS.map(([name, css]) => <span key={name} style={{ background: `linear-gradient(${css})` }} />)}</span>,
-  inspiration: () => <span className="ta-photo"><Photo src="/home-exports/v2/uil4b-foundry/p01-m.webp" /></span>,
+  inspiration: () => <span className="ta-photo"><Photo src="/home-exports/v2/uil4b-foundry/p23-m.webp" /></span>,
 }
 PICTURES['icon-library'] = PICTURES.icons
 
