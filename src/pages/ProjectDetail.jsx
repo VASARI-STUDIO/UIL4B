@@ -16,6 +16,7 @@ import IconPicker from '../components/userhome/IconPicker'
 import ConfirmDialog from '../components/overlay/ConfirmDialog'
 import ProjectLinkGone from '../components/userhome/ProjectLinkGone'
 import { useWasSignedIn } from '../hooks/useWasSignedIn'
+import { FREE_SAVE_LIMITS } from '../config/plans'
 import { UPGRADE_LINE, byRecent, projectSlots4, projectStatus } from '../components/userhome/workspace'
 import ProjectBoard from '../components/project/ProjectBoard'
 import Cover from '../components/workspace/Cover'
@@ -128,6 +129,7 @@ function ProjectDetail({ id, toast }) {
   const others = projects.filter((p) => p.id !== id).sort(byRecent)
   // The limit is the free plan's until the account's own plan arrives.
   const freeSlots = planKnown && Number.isFinite(projectLimit) ? projectLimit : null
+  const usedLine = (limit) => `${projects.length} of ${limit} free projects used`
   const nextSlot = digest.next ? slotById[digest.next.id] : null
 
   const view = coverView(project)
@@ -306,7 +308,8 @@ function ProjectDetail({ id, toast }) {
         <section aria-labelledby="pjv-oh">
           <div className="pj-sec">
             <h2 id="pjv-oh">Other projects</h2>
-            {freeSlots !== null && <span>{projects.length} of {freeSlots} free projects used</span>}
+            {/* While it is empty the count's words hold its room, unseen, so it can wrap without moving what is below. */}
+            <span className="pjv-used" data-line={usedLine(FREE_SAVE_LIMITS.projects)}>{freeSlots !== null && usedLine(freeSlots)}</span>
             {others.length > OTHERS && <Link className="ws-txt" to="/projects">See all</Link>}
           </div>
           <ul className="ws-covers">

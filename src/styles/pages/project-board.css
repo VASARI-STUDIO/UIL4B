@@ -134,6 +134,7 @@
 /* Below the board */
 .pj .pj-sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:28px 0 12px}
 .pj .pj-sec span{font-size:14px;line-height:20px;color:var(--t1)}
+.pj .pjv-used:empty::before{content:attr(data-line);visibility:hidden}
 .pj .pj-sec .ws-txt{display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;margin:-12px 0 -12px auto}
 .pj .pjv-sv ul{display:flex;flex-wrap:wrap;gap:8px}
 .pj .pjv-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:var(--btn-radius);box-shadow:inset 0 0 0 1px var(--w-edge);transition:transform 150ms var(--ease),background-color 120ms linear}
