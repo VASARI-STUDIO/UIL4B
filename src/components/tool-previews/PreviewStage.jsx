@@ -335,6 +335,21 @@ function LegendMore({ legend, active, onTrace, title, label, noun, keepWhere = 0
   )
 }
 
+/** Marks a phone bar whose last item large text has pushed to a second row, so stage.css can line it up on the left.
+ *  The mark never changes what wraps, so it cannot chase itself. */
+function markTwoRows(bar) {
+  if (!bar || typeof ResizeObserver === 'undefined') return undefined
+  const check = () => {
+    const shown = [...bar.children].filter((el) => el.offsetHeight > 4)   // not the words kept for screen readers
+    const [first, last] = [shown[0], shown[shown.length - 1]]
+    bar.toggleAttribute('data-two', shown.length > 1 && last.offsetTop >= first.offsetTop + first.offsetHeight)
+  }
+  const watch = new ResizeObserver(check)
+  watch.observe(bar)
+  for (const el of bar.children) watch.observe(el)
+  return () => watch.disconnect()
+}
+
 /**
  * @param {object} props
  * @param {string} [props.title] the heading ("Preview")
@@ -706,18 +721,20 @@ export default function PreviewStage({
         {!inline && (
           <div className="ps-head">
             <button type="button" className="ps-x" aria-label="Close preview" onClick={onClose}><ToolIcon name="x" size={20} /></button>
-            {phoneTitle ? <h2 className="ps-title ps-title--keyed"><b>{phoneTitle}</b></h2> : keyed ? (
-              compare ? (
-                <h2 className="ps-title ps-title--keyed ps-title--stack">
-                  <b>{title}</b><small>{sceneName}</small>
-                </h2>
-              ) : (
-                <h2 className="ps-title ps-title--keyed">
-                  <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
-                </h2>
-              )
-            ) : <h2 className="ps-title">{title}</h2>}
-            {!cover && themes && <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />}
+            <div className="ps-head-in">
+              {phoneTitle ? <h2 className="ps-title ps-title--keyed"><b>{phoneTitle}</b></h2> : keyed ? (
+                compare ? (
+                  <h2 className="ps-title ps-title--keyed ps-title--stack">
+                    <b>{title}</b><small>{sceneName}</small>
+                  </h2>
+                ) : (
+                  <h2 className="ps-title ps-title--keyed">
+                    <span className="ps-vh">{title}: </span><b>{sceneName}</b>{sceneLine2 && <small>{sceneLine2}</small>}
+                  </h2>
+                )
+              ) : <h2 className="ps-title">{title}</h2>}
+              {!cover && themes && <ThemeSwitch theme={theme} onTheme={onTheme} label={themeLabel} />}
+            </div>
             {keyed && devices && (
               <button ref={moreBtn} type="button" className="ps-x" aria-label="More" aria-haspopup="dialog" aria-expanded={moreOpen} onClick={() => setMoreOpen(true)}>
                 <ToolIcon name="dots-three" size={20} />
@@ -726,12 +743,12 @@ export default function PreviewStage({
           </div>
         )}
         {stage}
-        <div className="ps-info" role="status">
+        <div className="ps-info" role="status" ref={markTwoRows}>
           <span data-scale-label>{label}</span>
           {compare || legend.length === 0 ? <span className="ps-sp" /> : traceLine(false, true)}
           {flagNode}
         </div>
-        <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'}>
+        <div className={keyed && hasColours ? 'ps-dock ps-dock--2' : 'ps-dock'} ref={markTwoRows}>
           {showPicker && (
             <button ref={scenesBtn} type="button" className="ps-pick" aria-haspopup="dialog" aria-expanded={scenesOpen} onClick={() => setScenesOpen(true)}
               aria-label={keyed ? `Scene: ${sceneName}. Change scene` : pickName}>

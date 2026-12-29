@@ -244,9 +244,9 @@ for (const [width, height, wider] of [[390, 664], [390, 600], [768, 1024], [1440
         }
         return out
       })
-      if (await cut() === null) continue
-      held++
-      await expect.poll(cut, `${scene}: lines the page ends through`).toEqual([])
+      // A scene that fits has no such edge, and a scene that has just landed may lose its edge as it settles.
+      await expect.poll(async () => (await cut()) ?? [], `${scene}: lines the page ends through`).toEqual([])
+      if (await cut() !== null) held++
     }
     expect(held, 'scenes that run past the first view').toBeGreaterThan(2)
     await ctx.close()

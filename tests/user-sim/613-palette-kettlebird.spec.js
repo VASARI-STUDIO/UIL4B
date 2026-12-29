@@ -425,6 +425,15 @@ test.describe('with text at 200% on a phone the preview keeps its words whole', 
     const nav = root.querySelector('.kb-nav').getBoundingClientRect()
     for (const el of root.querySelectorAll('.kb-bar *')) if (el.getBoundingClientRect().bottom > nav.top + 0.5) out.push('the site\'s header covers its announcement')
     if (bar.width === 0) out.push('the announcement is missing')
+    // The rows that large text makes keep one left edge, and "More" stays level with the scene's name.
+    const at = (sel) => root.querySelector(sel).getBoundingClientRect()
+    const [close, more] = [...root.querySelectorAll('.ps-head > .ps-x')].map((el) => el.getBoundingClientRect())
+    if (Math.abs(close.top - more.top) > 1) out.push('More is on another row than Close')
+    if (Math.abs(at('.ps-title b').top + at('.ps-title b').height / 2 - (more.top + more.height / 2)) > 8) out.push('More is not level with the name')
+    const swatches = at('.ps-dock .ps-swatches')
+    if (q.top >= at('.ps-pick').bottom - 1 && swatches.left - q.left > 24) out.push('Colours floats in the middle of its row')
+    const [label, flag] = [at('.ps-info [data-scale-label]'), at('.ps-info .ps-flag')]
+    if (label.height > 4 && flag.top >= label.bottom - 1 && flag.left - label.left > 4) out.push('the check does not line up under Actual size')
     return out
   })
 
@@ -438,7 +447,7 @@ test.describe('with text at 200% on a phone the preview keeps its words whole', 
       await page.evaluate(() => document.documentElement.style.setProperty('text-size-adjust', '200%', 'important'))
       await expect.poll(() => dialog.locator('.ps-title b').evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 30 || el.offsetHeight > 30)).toBe(true)
       expect(await problems(dialog)).toEqual([])
-      await page.addStyleTag({ content: '.ps .ps-head,.ps .ps-dock{flex-wrap:nowrap!important}' })
+      await page.addStyleTag({ content: '.ps .ps-head-in,.ps .ps-dock{flex-wrap:nowrap!important}' })
       expect((await problems(dialog)).length).toBeGreaterThan(0)
     })
   }
