@@ -183,6 +183,7 @@ test('weights are named the way a font menu names them', () => {
   assert.equal(weightName(400), 'Regular')
   assert.equal(weightName(600), 'SemiBold')
   assert.equal(weightName(900), 'Black')
+  assert.equal(weightName(1000), 'ExtraBlack')
   // An off-scale value gets no invented name rather than a wrong one.
   assert.equal(weightName(450), '')
   assert.equal(weightName(undefined), '')

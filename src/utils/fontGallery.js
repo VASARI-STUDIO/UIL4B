@@ -144,6 +144,7 @@ const WEIGHT_NAMES = {
   700: 'Bold',
   800: 'ExtraBold',
   900: 'Black',
+  1000: 'ExtraBlack',
 }
 
 export function weightName(weight) {

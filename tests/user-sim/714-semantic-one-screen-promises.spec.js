@@ -613,7 +613,7 @@ test.describe('r · refused codes, menus that say what they do, and saving from 
     await page.locator('#sc-edit-warning').click()
     await page.getByRole('button', { name: /^Warning colour/ }).first().click()
     const sheet = page.locator('.sc-picker-sheet')
-    await expect(sheet).toContainText('We keep the hue and set the shade.')
+    await expect(sheet).toContainText('Only the hue is kept. We set the shade.')
     // Named by colour, and once each: Material's orange looks the same as Apple's, so only one is offered.
     const at = (name) => STATE_PRESETS.warning.find((p) => p.name === name).shades[STEPS.indexOf('500')].toLowerCase()
     const named = [['Amber', 'Amber'], ['Yellow', 'Yellow'], ['Orange', 'Orange'], ['Tangerine', 'Apple']].map(([shown, set]) => `${shown}, ${at(set)}`)

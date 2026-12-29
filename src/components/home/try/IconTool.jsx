@@ -105,8 +105,8 @@ export default function IconTool() {
     const el = grid.current
     if (!el) return undefined
     const measure = () => setShown(gridShape(el).shown)
-    measure()
-    if (typeof ResizeObserver === 'undefined') return undefined
+    // The observer reports as soon as it is laid out; reading it here would make the browser lay it out now.
+    if (typeof ResizeObserver === 'undefined') { measure(); return undefined }
     const watcher = new ResizeObserver(measure)
     watcher.observe(el)
     return () => watcher.disconnect()

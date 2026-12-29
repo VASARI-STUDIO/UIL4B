@@ -125,6 +125,8 @@ test('designers are credited as English, and every one of them is named', () => 
 
 test('a single-weight family is not described as a range', () => {
   assert.equal(rowFor({ ...playfair, variants: [400] }, 'Weights').v, '1 — Regular 400')
+  assert.equal(rowFor({ ...playfair, variants: [200, 1000] }, 'Weights').v, '2 — ExtraLight 200 to ExtraBlack 1000')
+  assert.equal(rowFor({ ...playfair, variants: [400, 950] }, 'Weights').v, '2 — Regular 400 to 950')
 })
 
 test('a malformed date yields no date row rather than a wrong one', () => {
