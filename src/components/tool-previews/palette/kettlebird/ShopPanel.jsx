@@ -86,7 +86,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
             {packs > 0 ? (
               <div className="kb-sum">
                 <p className="kb-free">{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>
-                <dl><dt>Cans</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd><dt>Total</dt><dd>{money(total)}</dd></dl>
+                <dl><dt>Subtotal</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd><dt>Total</dt><dd>{money(total)}</dd></dl>
                 <button type="button" className="kb-btn" onClick={() => setEnded(true)}>Check out</button>
                 <p className="kb-end" role="status">{ended ? 'Kettlebird is a sample brand, so the shop stops here.' : ''}</p>
               </div>

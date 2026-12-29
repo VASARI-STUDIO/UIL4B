@@ -28,7 +28,7 @@ const FLAVOURS = [
 // Where the three stand on the hero's plate, in scene px. The one in the middle is in front and an eighth taller.
 const STAND = {
   wide: { floor: 347, x: [233, 352, 471], height: 321, back: 285 / 321 },
-  phone: { floor: 298, x: [107, 195, 283], height: 230, back: 203 / 230 },
+  phone: { floor: 244, x: [107, 195, 283], height: 230, back: 203 / 230 },
 }
 const LINE_UP = ['can-2', 'can-1', 'can-3']
 

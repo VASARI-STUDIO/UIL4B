@@ -498,9 +498,9 @@ test.describe('the Kettlebird site works', () => {
     const panel = kb.getByRole('dialog', { name: 'Your cart' })
     await expect(panel).toBeFocused()
     const sum = panel.locator('dl')
-    await expect(sum).toHaveText('Cans$54Shipping$9Total$63')
+    await expect(sum).toHaveText('Subtotal$54Shipping$9Total$63')
     await panel.getByRole('button', { name: 'One more Extra Time' }).click()
-    await expect(sum).toHaveText('Cans$108ShippingFreeTotal$108')
+    await expect(sum).toHaveText('Subtotal$108ShippingFreeTotal$108')
     await expect(panel.locator('[aria-live="polite"].kb-say')).toHaveText('Extra Time, 2. Total $108.')
     await panel.getByRole('button', { name: 'Check out' }).click()
     await expect(panel.getByRole('status')).toHaveText(/sample brand/)
@@ -510,7 +510,7 @@ test.describe('the Kettlebird site works', () => {
     await expect(cart).toBeFocused()
     expect(await moves()).toBe('kb-bump')
     await kb.getByRole('button', { name: 'Start a subscription' }).click()
-    await expect(panel.locator('dl')).toHaveText('Cans$156.60ShippingFreeTotal$156.60')
+    await expect(panel.locator('dl')).toHaveText('Subtotal$156.60ShippingFreeTotal$156.60')
     for (const name of ['Extra Time', 'Extra Time', 'Mixed 12']) await panel.getByRole('button', { name: `One fewer ${name}` }).click()
     await expect(panel).toContainText('Nothing in here yet.')
   })
@@ -575,6 +575,21 @@ test.describe('the Kettlebird site works', () => {
 
   test.describe('on a phone', () => {
     test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true })
+    for (const [width, height] of [[390, 664], [390, 600], [320, 600]]) {
+      test(`${width} x ${height}: the first screen has the whole headline and the cans, and controls are 44px`, async ({ page }) => {
+        const dialog = await open(page, { width, height })
+        const seen = await dialog.locator('.pps.kb').evaluate((root) => {
+          const fold = root.closest('.tp-stage').getBoundingClientRect().bottom
+          const at = (q) => root.querySelector(q).getBoundingClientRect()
+          const can = at('.kb-stand[data-front] .kb-real')
+          return { headline: at('h1').bottom <= fold, can: (Math.min(fold, can.bottom) - can.top) / can.height, small: [...root.querySelectorAll('button,summary')].map((el) => [el.textContent || el.ariaLabel, el.getBoundingClientRect().height]).filter(([, h]) => h && h < 43.5) }
+        })
+        expect(seen.headline, 'the headline is above the fold').toBe(true)
+        expect(seen.can, 'how much of the front can shows').toBeGreaterThan(0.4)
+        expect(seen.small).toEqual([])
+      })
+    }
+
     test('the menu fills the page you can see and its links work; every control is 44px tall', async ({ page }) => {
       const dialog = await open(page)
       const kb = dialog.locator('.pps.kb')
