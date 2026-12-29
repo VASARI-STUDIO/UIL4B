@@ -1084,6 +1084,7 @@ html[data-reduced-motion="true"] :is(.sc, .sc-menu) * { scroll-behavior: auto; }
   .sc-colour { transition: flex-grow 560ms cubic-bezier(.65, 0, .35, 1), flex-basis 560ms cubic-bezier(.65, 0, .35, 1), min-height 560ms cubic-bezier(.65, 0, .35, 1); }
   .sc-board[data-focus] .sc-colour:not(:has([aria-pressed="true"])) { flex: 0 0 4.8em; min-height: 4.8em; }
   .sc-board[data-focus] .sc-colour:not(:has([aria-pressed="true"])) .sc-colour-half { padding-block: 10px; }
+  .sc .sc-board[data-focus] .sc-colour-name.sc-colour-name { min-height: 24px; }
   .sc-uses, .sc-colour .sc-all-four { animation: sc-open 260ms 300ms ease-out both; }
 }
 @keyframes sc-open { from { opacity: 0; } }
