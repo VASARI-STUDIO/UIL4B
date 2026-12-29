@@ -127,6 +127,8 @@ const KEEP = {
     'ob-pair',
     // the project icon picker: each choice is a 12px tile holding one icon
     'uh-iconpick-btn',
+    // the project's own icon on its page: a picture tile like an app icon, pressed to choose another
+    'uh-iconpick-now',
     // a palette or gradient gallery tile's open button: a transparent hit area over the whole tile, at the tile's 16px corner
     'vpt-open',
     // the homepage kit viewer's export pages: a page and its filmstrip thumbnail are buttons that

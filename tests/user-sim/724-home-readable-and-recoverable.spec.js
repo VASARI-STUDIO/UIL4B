@@ -75,13 +75,24 @@ for (const theme of ['light', 'dark']) {
     await page.addInitScript((t) => localStorage.setItem('vs-t', t), theme)
     for (const path of ['/', '/plans#compare']) {
       await go(page, path)
-      if (path === '/') await mountAll(page)
+      if (path === '/') {
+        await mountAll(page)
+        // The font tool's link fills once a font is picked.
+        await page.locator('.ht-fn-list button[aria-label^="Pick"]').first().evaluate((el) => el.click())
+      }
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       for (const [, selector, name] of FILLED.filter(([p]) => p === path)) {
         const button = page.locator(selector).filter({ hasText: /\S/ }).first()
         await expect(button, name).toBeAttached()
         // The pills appear after an action; show them where they sit, to read their own colours.
         await page.addStyleTag({ content: `${selector}{opacity:1!important;visibility:visible!important;transition:none!important}` })
+        // One tool of the homepage's four shows at a time: open the one this button is in.
+        const tool = await button.evaluate((el) => el.closest('.mv-tool')?.id.at(-1))
+        if (tool) {
+          await page.locator(`#ht-n-${tool}`).evaluate((el) => el.click())
+          await expect(page.locator(`#ht-s-${tool}`)).toHaveJSProperty('inert', false)
+          await page.waitForTimeout(600)
+        }
         await bringUnderPointer(page, button)
         expect(await button.evaluate((el) => el.matches(':hover')), `POSITIVE CONTROL: ${name} is not hovered`).toBe(true)
         expect(await ratioOf(button), `${name} hovered in ${theme}`).toBeGreaterThanOrEqual(4.5)

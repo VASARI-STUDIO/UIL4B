@@ -148,6 +148,20 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-gone .ws-row+.ws-row{border-top:1px solid var(--border)}
 .ws .ws-gone button{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 8px;border-radius:var(--r-field);text-align:left}
 .ws .ws-gone button:focus-visible{outline-offset:-2px}
+/* Change cover: a row each on a phone, side by side from 768. */
+.ws .ws-kinds{--z:.6;display:grid;gap:4px;margin-bottom:16px}
+.ws .ws-kinds button{display:flex;align-items:center;gap:14px;width:100%;padding:6px;border-radius:16px;text-align:left}
+.ws .ws-kinds button:focus-visible{outline-offset:2px}
+.ws .ws-kind-pic{flex:none;width:136px;border-radius:15px}
+/* The real cover, drawn small. */
+.ws .ws-kinds .cover-art{zoom:var(--z);border-radius:calc(10px/var(--z))}
+.ws .ws-kinds .cv-field small{display:none}
+.ws .ws-kind-n{display:flex;flex:1;align-items:center;gap:8px;min-width:0;padding-right:12px;font-size:16px;line-height:22px;font-weight:500}
+.ws .ws-kind-n svg{flex:none;width:18px;height:18px;margin-left:auto;stroke-width:2.2;visibility:hidden}
+.ws .ws-kinds [aria-pressed=true] svg{visibility:visible}
+.ws .ws-kinds [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--t0)}
+@media(hover:hover) and (max-width:767px){.ws .ws-kinds [aria-pressed=false]:hover{background:var(--hvr)}}
+@media(max-width:359px){.ws .ws-kind-pic{width:112px}}
 .ws .ws-type{display:grid;min-width:max-content;place-items:center;font-size:12px;line-height:16px;font-weight:600;color:var(--t0);text-transform:uppercase;background:var(--card);box-shadow:inset 0 0 0 1px var(--border)}
 .ws .ws-arch{margin-top:20px}
 .ws .ws-arch .ws-covers{margin-top:12px}
@@ -221,6 +235,16 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-files .ws-again{display:inline-flex;min-width:160px}
 .ws .ws-files time{min-width:96px}
 .ws .ws-files .ws-when{display:none}
+.ws .ws-kindly{width:min(840px,calc(100vw - 48px));padding:28px}
+.ws .ws-kindly h2{font-size:24px;line-height:30px;letter-spacing:-.015em}
+.ws .ws-kindly p{margin:4px 0 22px}
+.ws .ws-kinds{--z:.9;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.ws .ws-kinds button{display:block;padding:0;border-radius:15px}
+.ws .ws-kinds .ws-kind-pic{display:block;width:auto;margin:-4px;padding:4px}
+.ws .ws-kind-n{margin-top:14px;padding-right:0;font-size:15px}
+.ws .ws-kinds [aria-pressed=true]{box-shadow:none}
+.ws .ws-kinds [aria-pressed=true] .ws-kind-pic{box-shadow:inset 0 0 0 2px var(--t0)}
+@media(hover:hover){.ws .ws-kinds [aria-pressed=false]:hover .ws-kind-pic{box-shadow:inset 0 0 0 1px var(--w-edge)}}
 .ws .ws-does{display:flex;justify-content:flex-end}
 }
 /* The letter useTextScale.js measures. */
@@ -230,6 +254,8 @@ html.ws-sheet-open{overflow:hidden}
 .ws .ws-btn,.ws .ws-dialog,.ws .ws-menu,.ws .ws-ren input{border:1px solid}
 .ws .ws-ren input:focus{outline:2px solid Highlight;outline-offset:1px}
 .ws .ws-picks i{border:1px solid CanvasText;forced-color-adjust:none}
+.ws .ws-kinds .cover-art{forced-color-adjust:none}
+.ws .ws-kinds [aria-pressed=true]{outline:2px solid Highlight}
 }
 /* The footer starts on the page's own edge here. */
 .app-page:has(> .ws)~.sp-footer .sp-footer-inner{padding-inline:16px}

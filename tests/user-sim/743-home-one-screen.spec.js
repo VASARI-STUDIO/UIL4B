@@ -79,6 +79,46 @@ for (const [width, height] of SIZES) {
   })
 }
 
+for (const [width, height] of [[1366, 657], [1440, 900], [1920, 945]]) {
+  test(`wherever the scroll stops the dashboard is large, and no two tool names meet, ${width}x${height}`, async ({ browser }) => {
+    test.slow() // 48 stops, each played to its end
+    const { ctx, page } = await arrive(browser, { width, height })
+    const seen = await page.evaluate(async () => {
+      const track = document.querySelector('.mv-track')
+      const from = track.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(track.firstElementChild).top)
+      const frame = () => new Promise((r) => requestAnimationFrame(r))
+      const stage = document.querySelector('.mv .bm-stage')
+      const names = [...document.querySelectorAll('.mv-side button')]
+      const text = (el) => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return [b.top + b.height * .2, b.bottom - b.height * .2] }
+      const out = { scales: [], drift: [], met: 0 }
+      const look = () => {
+        if (Number(document.querySelector('.mv-side').style.opacity) < 0.05) return
+        const at = names.map(text)
+        at.forEach((a, i) => at.slice(i + 1).forEach((b) => { out.met = Math.max(out.met, Math.min(a[1], b[1]) - Math.max(a[0], b[0])) }))
+      }
+      const ys = Array.from({ length: 24 }, (_, i) => i * 55 + 5)
+      for (const y of [...ys, ...ys.toReversed()]) {
+        scrollTo({ top: from + y, behavior: 'instant' })
+        const dash = document.querySelector('.mv-dash')
+        const where = () => document.querySelector('.mv-screen').style.cssText + dash.style.cssText + document.querySelector('.mv-pane').style.cssText
+        for (let still = 0, was = '', t = 0; still < 6 && t < 240; t++) { await frame(); look(); still = where() === was && stage.dataset.view !== 'going' ? still + 1 : 0; was = where() }
+        const c = getComputedStyle(dash)
+        if (c.visibility === 'visible' && Number(c.opacity)) out.scales.push(dash.getBoundingClientRect().width / Math.min(1180 * document.querySelector('.mv-stage').getBoundingClientRect().width / document.querySelector('.mv-stage').offsetWidth, document.querySelector('.mv-stage').getBoundingClientRect().width))
+        if (stage.dataset.view === 'going') out.drift.push(y)
+      }
+      return out
+    })
+    expect(seen.scales.length).toBeGreaterThan(5)
+    // Mutation: return y for the dashboard's growth (moveModel.js).
+    expect(Math.min(...seen.scales), 'the dashboard rests small').toBeGreaterThan(0.92)
+    // Mutation: let the names start on the first pixel.
+    expect(seen.drift, 'the names rest part way').toEqual([])
+    // Mutation: grow the next name at once (home-move.css).
+    expect(seen.met, 'two tool names run together').toBeLessThanOrEqual(0)
+    await ctx.close()
+  })
+}
+
 test('the wheel carries the page through and out the other side', async ({ browser }) => {
   const { ctx, page } = await arrive(browser)
   await page.locator('#bm-h').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
@@ -131,7 +171,6 @@ for (const [width, height] of SIZES) {
     const { ctx, page } = await arrive(browser, { width, height, url: '/home#try' })
     await expect(page.locator('#ht-n-0')).toHaveAttribute('aria-current', 'true')
     await expect(page.locator('#ht-s-0 .ht-go')).toBeInViewport({ ratio: .99 })
-    await expect(page.locator('#try-h')).toBeInViewport({ ratio: .99 })
     for (let i = 0; i < NAMES.length; i++) {
       await page.locator(`#ht-n-${i}`).click()
       await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
@@ -168,12 +207,64 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   await go(page, '/')
   await homeSectionsLoaded(page)
   // At the dashboard's rest its tiles can be pressed.
-  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 1060, behavior: 'instant' }))
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 370, behavior: 'instant' }))
   await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)
   await page.locator('.mv-dash a', { hasText: 'Contrast' }).click()
   await expect(page).toHaveURL(/contrast/)
   await ctx.close()
 })
+
+test('the dashboard can be read from the top of the page, and Tab still takes the app, the dashboard, then each name', async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  // Mutation: make the dashboard inert until it shows (HomeMove.jsx).
+  await expect(page.getByRole('heading', { name: 'Your workspace' })).toHaveCount(1)
+  await expect(page.getByRole('group', { name: 'The dashboard' }).getByRole('link')).toHaveCount(7)
+  // Mutation: leave its links in the tab order while they cannot be seen.
+  expect(await page.locator('#mv-dash a').evaluateAll((els) => els.every((el) => el.tabIndex === -1))).toBe(true)
+  await page.locator('#mv-card a').last().focus()
+  const place = () => page.evaluate(() => { const el = document.activeElement; return el.closest('#mv-card') ? 'card' : el.closest('#mv-dash') ? 'dash' : el.id })
+  await page.keyboard.press('Tab')
+  expect(await place()).toBe('dash')
+  await expect(page.locator('.mv-dash')).toHaveCSS('opacity', '1')
+  for (let i = 0; i < 6; i++) { await page.keyboard.press('Tab'); expect(await place()).toBe('dash') }
+  await page.keyboard.press('Tab')
+  expect(await place()).toBe('ht-n-0')
+  await page.keyboard.press('Shift+Tab')
+  expect(await place()).toBe('dash')
+  for (let i = 0; i < 7; i++) await page.keyboard.press('Shift+Tab')
+  expect(await place()).toBe('card')
+  await ctx.close()
+})
+
+test("the dashboard's heading stays where it is and goes with the dashboard", async ({ browser }) => {
+  const { ctx, page } = await arrive(browser)
+  // Mutation: move the heading to the left column (useMove.js).
+  const seen = await page.evaluate(async () => {
+    const track = document.querySelector('.mv-track')
+    const from = track.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(track.firstElementChild).top)
+    const places = new Set(); let withList = 0
+    for (let y = 0; y <= 1300; y += 12) {
+      scrollTo({ top: from + y, behavior: 'instant' })
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const el = document.querySelector('#try-h'); const b = el.getBoundingClientRect()
+      if (Number(el.style.opacity) > 0) { places.add([b.left, b.top, b.width].map(Math.round).join()); if (Number(document.querySelector('.mv-side').style.opacity) > 0) withList++ }
+    }
+    return { places: [...places], withList }
+  })
+  expect(seen.places).toHaveLength(1)
+  expect(seen.withList).toBe(0)
+  await ctx.close()
+})
+
+for (const [width, height, over] of [[1366, 657, 0], [1366, 700, 0], [1280, 600, 28]]) {
+  test(`the whole demo is on the first screen at ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page } = await arrive(browser, { width, height })
+    // Mutation: drop the height rule from home-hero.css. At 600 tall the demo stops shrinking, so its words can be read.
+    const bottom = await page.locator('.hh-slot').evaluate((el) => el.getBoundingClientRect().bottom + scrollY)
+    expect(bottom).toBeLessThanOrEqual(height + over)
+    await ctx.close()
+  })
+}
 
 test('a swipe on the font list moves the page', async ({ browser }) => {
   const { ctx, page } = await arrive(browser, { width: 768, height: 1024, url: '/home#try', hasTouch: true })

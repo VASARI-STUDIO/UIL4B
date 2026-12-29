@@ -20,7 +20,12 @@ export function useGradientMessages(siteToast, inPanel) {
   // Errors and anything with a button stay until closed, unless it is `passing`: that one gets longer. The rest leave after 5 s.
   useEffect(() => {
     if (!message || message.kind === 'error' || (message.action && !message.passing)) return undefined
-    const timer = setTimeout(dismiss, message.passing ? 8000 : 5000)
+    // Not while the pointer or the keyboard is on it: Undo must not leave from under either.
+    let timer
+    const wait = () => {
+      timer = setTimeout(() => (document.querySelector('.grd-msg:hover, .grd-msg:focus-within') ? wait() : dismiss()), message.passing ? 8000 : 5000)
+    }
+    wait()
     return () => clearTimeout(timer)
   }, [message, dismiss])
   return { message, toast, dismiss, pass }

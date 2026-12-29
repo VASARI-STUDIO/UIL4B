@@ -1,8 +1,8 @@
 // FIXED BARS: THE MAIN BUTTON CLEARS THE PHONE TAB BAR, AND A SHORT SCREEN KEEPS ITS HEIGHT.
 //
-// 1. Under 768 a project's page and its export page stick their main button
-//    ("Continue", "Open export") to the foot of the screen. The phone tab bar is
-//    fixed there too, so the button must sit above it, not behind it.
+// 1. Under 768 a project's export page sticks its main button ("Open export") to
+//    the foot of the screen. The phone tab bar is fixed there too, so the button
+//    must sit above it. The project page's own main button is in its header.
 // 2. On a short screen (a phone on its side, 200% zoom) the tab bar scrolls with
 //    the page instead of staying fixed, and the page no longer lifts docks by it.
 //
@@ -40,7 +40,7 @@ for (const [width, height] of [[390, 844], [360, 640]]) {
         await page.emulateMedia({ colorScheme: theme })
         await signIn(page, { plan: 'free', projects: [savedProject()] })
         await go(page, path)
-        const go1 = page.locator('.pjv-bar .pjv-go')
+        const go1 = page.locator(path.endsWith('/export') ? '.pjv-bar .pjv-go' : '.pj-acts .pjv-go')
         await expect(go1).toBeVisible()
         // /export opens its dialog on arrival (ProjectExport.jsx `open` starts true) and the dialog is a
         // lazy chunk, so on a slow runner it mounts AFTER the bar and covers it (xd-dock, xd-status). Measure

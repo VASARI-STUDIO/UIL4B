@@ -27,7 +27,6 @@ export default function KitBook({ kit }) {
   const all = useMemo(() => Array.from({ length: total }, (_, i) => i + 1), [total])
   const [at, setAt] = useState(() => shotPage(kit))
   const [say, setSay] = useState('')
-  const [range, setRange] = useState('')
   const [open, setOpen] = useState(null)
   const [failed, setFailed] = useState(false)
   const stripRef = useRef(null)
@@ -59,36 +58,27 @@ export default function KitBook({ kit }) {
   }, [layers.under])
 
   // The strip scrolls in whole thumbnails: its left edge is always the start of one, never a cut one.
-  // The tail padding makes the last scroll position a whole-thumbnail position too.
+  // It is as wide as a whole number of them, so none is cut at its right edge either.
   const geo = () => {
     const strip = stripRef.current
     const a = strip.children[0]
     const b = strip.children[1]
     const pitch = b.offsetLeft - a.offsetLeft
-    const padx = a.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft
     const gap = pitch - a.offsetWidth
-    const cwc = strip.clientWidth - 2 * padx
-    return { pitch, gap, cwc, vw: Math.max(1, Math.floor((cwc + gap) / pitch)) }
-  }
-  const rangeLabel = () => {
-    const { pitch, vw } = geo()
-    const first = Math.max(1, Math.min(total - vw + 1, Math.round(stripRef.current.scrollLeft / pitch) + 1))
-    setRange(`${first} to ${Math.min(total, first + vw - 1)} of ${total}`)
+    const room = strip.parentElement.clientWidth
+    return { pitch, gap, room, vw: Math.max(1, Math.floor((room + gap) / pitch)) }
   }
   useEffect(() => {
     const strip = stripRef.current
     if (!strip || typeof ResizeObserver === 'undefined') return undefined
     const fit = () => {
       if (!stripRef.current) return // the page has just swapped to its phone sections
-      const { pitch, gap, cwc, vw } = geo()
-      strip.style.setProperty('--tail', `${cwc + gap - vw * pitch}px`)
-      rangeLabel()
+      const { pitch, gap, room, vw } = geo()
+      strip.style.setProperty('--tail', `${room + gap - vw * pitch}px`)
     }
     const observer = new ResizeObserver(fit)
-    observer.observe(strip)
+    observer.observe(strip.parentElement)
     return () => observer.disconnect()
-    // geo and rangeLabel only read the strip; a new page count is what changes the fit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [total])
   const first = useRef(true)
   useEffect(() => {
@@ -109,7 +99,7 @@ export default function KitBook({ kit }) {
   }
   const openAt = (n) => {
     setOpen({
-      title: `${kit.name} visual guidelines, Pro`,
+      title: `${kit.name} visual guidelines`,
       tier: 'pro',
       brand: `${kit.name}, ${kit.business.charAt(0).toLowerCase()}${kit.business.slice(1)}`,
       items: viewerPagesFor(kit),
@@ -158,10 +148,7 @@ export default function KitBook({ kit }) {
         <span className="kb-pname">{pageLabel(kit, at)}</span>
         <span className="kb-pnum">Page <span className="hx-mono">{at}</span> of <span className="hx-mono">{total}</span></span>
       </div>
-      <p className="kb-sub">
-        <span className="kb-range" aria-hidden="true">{range}</span>
-      </p>
-      <div className="kb-strip" ref={stripRef} role="group" aria-label="All pages" onScroll={() => stripRef.current && rangeLabel()} onKeyDown={onStripKey}>
+      <div className="kb-strip" ref={stripRef} role="group" aria-label="All pages" onKeyDown={onStripKey}>
         {all.map((n) => (
           <button
             key={n}

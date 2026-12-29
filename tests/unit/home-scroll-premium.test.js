@@ -58,7 +58,7 @@ test('exports: the stack sits behind a size query, so a small or short window ge
   const stack = EXPORTS.match(STACK_QUERY)?.[1] ?? ''
   assert.match(stack, /--hx-base:\s*clamp\(24px, calc\(\(100svh - 664px\) \/ 2\), 84px\)/)
   assert.match(stack, /\.hx-card\[data-card="2"\] \{ top: calc\(var\(--hx-base\) \+ var\(--hx-edge\) \* 2\); \}/)
-  assert.match(stack, /\.hx-tail \{ height: 240px; \}/)
+  assert.match(stack, /\.hx-tail \{ height: 96px; \}/)
   assert.match(EXPORTS, /\.hx \{[^}]*--hx-edge:\s*12px/)
 })
 

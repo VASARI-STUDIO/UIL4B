@@ -1,16 +1,16 @@
-// The page's dialog for the free limit. A native dialog, so focus is held and
-// returned by the browser; Back closes it on a phone.
+// The page's two dialogs: the free limit and Change cover. Native dialogs, so focus is held and
+// returned by the browser; Back closes them on a phone.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import Cover from './Cover'
-import { coverView } from './coverArt'
+import { LAYOUTS, coverView, kindOf } from './coverArt'
 import { Icon } from './icons'
 import { ago } from './when'
 import useMediaQuery from './useMedia'
 
-function Sheet({ onClose, focus, children, ...attrs }) {
+function Sheet({ className = '', onClose, focus, children, ...attrs }) {
   const ref = useRef(null)
   const phone = useMediaQuery('(max-width: 767px)')
   useCloseOnBack(phone, onClose)
@@ -25,7 +25,7 @@ function Sheet({ onClose, focus, children, ...attrs }) {
   }, [])
   useEffect(() => { ref.current.querySelector(focus)?.focus() }, [focus])
   return (
-    <dialog ref={ref} className="ws-dialog" aria-labelledby="ws-dialog-t" onCancel={(e) => { e.preventDefault(); onClose() }} {...attrs}>
+    <dialog ref={ref} className={`ws-dialog ${className}`.trim()} aria-labelledby="ws-dialog-t" onCancel={(e) => { e.preventDefault(); onClose() }} {...attrs}>
       {children}
       <button type="button" className="ws-x" aria-label="Close" onClick={onClose}><Icon name="x" /></button>
     </dialog>
@@ -64,6 +64,28 @@ export function LimitDialog({ projects, limit, onDelete, onClose }) {
           </div>
         </>
       )}
+    </Sheet>
+  )
+}
+
+export function CoverDialog({ project, onPick, onClose }) {
+  const view = coverView(project)
+  const now = kindOf(view)
+  return (
+    <Sheet className="ws-kindly" onClose={onClose} focus="[aria-pressed=true]">
+      <h2 id="ws-dialog-t">Change cover</h2>
+      <p>Drawn from this project’s own name, colours and fonts.</p>
+      <ul className="ws-kinds">
+        {Object.entries(LAYOUTS).map(([kind, label]) => (
+          <li key={kind}>
+            <button type="button" aria-pressed={kind === now} onClick={() => onPick(kind)}>
+              <span className="ws-kind-pic"><Cover view={view} kind={kind} /></span>
+              <span className="ws-kind-n">{label}<Icon name="check" /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="ws-does"><button type="button" className="ws-btn ws-solid" onClick={onClose}>Done</button></div>
     </Sheet>
   )
 }

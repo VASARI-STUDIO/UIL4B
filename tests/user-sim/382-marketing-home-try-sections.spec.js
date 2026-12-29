@@ -481,7 +481,7 @@ test.describe('home converter tabs', () => {
   // [tab, mode id in the link, text its spec line carries at the start]
   const TABS = [
     ['Animation', 'animation', /GIF · 6 frames · 200 ms each · 1\.2 s/],
-    ['Video', 'video', /0:08 to 0:08/],
+    ['Video', 'video', /^0:08$/],
     ['Extract frames', 'frames', /4 frames, one every 2 s, as PNG/],
   ]
 

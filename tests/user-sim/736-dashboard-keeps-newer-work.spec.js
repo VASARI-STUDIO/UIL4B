@@ -34,6 +34,13 @@ const ACTIONS = {
     done: (project) => project.name === 'Wharf',
   },
   archive: { do: (page) => pick(page, 'Archive'), done: (project) => project.archived === true },
+  'a new cover': {
+    do: async (page) => {
+      await pick(page, 'Change cover')
+      await page.getByRole('dialog').getByRole('button', { name: 'Colours below' }).click()
+    },
+    done: (project) => project.cover === 'fields',
+  },
 }
 
 async function open(page, first = harbour, session) {

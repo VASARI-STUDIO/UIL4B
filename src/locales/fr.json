@@ -57,6 +57,7 @@
     "noResults": "Aucun résultat pour « {query} »",
     "recent": "Récents",
     "allTools": "Tous les outils",
+    "moreTools": "Autres outils",
     "categories": "Catégories",
     "actions": "Actions",
     "goToDashboard": "Aller au tableau de bord",

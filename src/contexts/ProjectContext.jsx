@@ -24,6 +24,7 @@ import { SESSION_AUTH, SESSION_DONE, SESSION_ON, markSession, readSession, stamp
 import { editKey } from '../utils/brandKitChooser'
 import { addSavedColour } from '../utils/savedColours'
 import { countUnknownError } from '../utils/projectCount'
+import { coverChoice } from '../components/workspace/coverKinds'
 import { sharedStore, deleteWithTombstone, changeExisting, changedElsewhereError, notSavedError } from '../utils/sharedStore'
 
 const ProjectContext = createContext()
@@ -461,6 +462,7 @@ export function ProjectProvider({ children }) {
       name: `${source.name} copy`,
       design: JSON.parse(JSON.stringify(source.design)),
       ...(source.savedColors ? { savedColors: JSON.parse(JSON.stringify(source.savedColors)) } : null),
+      ...(source.cover ? { cover: source.cover, coverAt: now } : null),
       createdAt: now,
       updatedAt: now,
     }
@@ -482,6 +484,15 @@ export function ProjectProvider({ children }) {
         ...(patch.iconAt ? { iconAt: nextStamp(p.iconAt, patch.iconAt) } : null),
         ...(touch ? stampParts(p, ['name', 'archived', 'design'].filter((part) => part in patch)) : null),
       }
+      : p))
+  }, [userKey, writeProjects])
+
+  // The cover a person picked for a project. Like the icon it is not an edit of the design, so it
+  // carries its own time and leaves `updatedAt` alone.
+  const setProjectCover = useCallback((id, cover) => {
+    if (!userKey) return
+    writeProjects((list) => list.map(p => p.id === id
+      ? { ...p, cover: coverChoice(cover), coverAt: nextStamp(p.coverAt) }
       : p))
   }, [userKey, writeProjects])
 
@@ -1026,6 +1037,7 @@ export function ProjectProvider({ children }) {
     // it. An icon write passes { touch: false } and stamps `iconAt` instead of `updatedAt`, so
     // choosing an icon never changes when a project was last edited.
     updateProject,
+    setProjectCover,
     saveColourToProject,
     sayProjectKept,
     projectsHeld,

@@ -1,11 +1,10 @@
-// V3 project page (/projects/:id) on a desktop: the index jumps to a part and
-// moves focus there, Copy says Copied, the other projects are rows, and the foot
-// sends a free account to /plans.
+// The project page (/projects/:id) on a desktop: all four parts are on one screen,
+// Copy says Copied, the other projects are covers, and the foot sends a free
+// account to /plans.
 //
 // ── MUTATIONS ───────────────────────────────────────────────────────────────
-// 1. Remove the focus() call in goToBand (ProjectDetail.jsx): the index-jump test
-//    fails on the focused heading.
-// 2. Point the "See Pro" link at /pricing: the Pro-link test fails.
+// 1. Drop the three-column board at 1200 in project-board.css: the one-screen test fails.
+// 2. Point the "See what Pro adds" link at /pricing: the Pro-link test fails.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
@@ -26,16 +25,17 @@ function finished(id, name) {
 }
 
 test.describe('the project page, desktop', () => {
-  test('the index jumps to a part and puts focus on its heading', async ({ page }) => {
-    watch(page, 'a designer jumping to the type scale of a finished project')
+  test('the whole project, all four parts, is on one screen', async ({ page }) => {
+    watch(page, 'a designer opening a finished project')
     await signIn(page, { plan: 'free', projects: [finished('harbour', 'Harbour')] })
     await go(page, '/projects/harbour')
     await expect(page.getByRole('heading', { level: 1, name: 'Harbour' })).toBeVisible()
-    await expect(page.locator('.pjv-status')).toHaveText('Complete and ready to export')
-
-    await page.getByRole('navigation', { name: 'Parts of this project' }).getByRole('link', { name: /Type scale/ }).click()
-    await expect(page.locator('#pjv-type-scale-h'), 'focus lands on the part heading').toBeFocused()
-    await expect(page.locator('.pjv-ixa.on')).toContainText('Type scale')
+    await expect(page.locator('.pjv-status')).toHaveText(/^Ready to export\. Edited /)
+    await expect(page.locator('.pjv-band h2')).toHaveText(['Palette', 'Font pair', 'Type scale', 'Semantic colours'])
+    for (const tile of await page.locator('.pjv-band').all()) {
+      const box = await tile.boundingBox()
+      expect(box.y + box.height).toBeLessThanOrEqual(900)
+    }
   })
 
   test('Copy says Copied, then goes back to Copy', async ({ page, context }) => {
@@ -50,17 +50,17 @@ test.describe('the project page, desktop', () => {
     await expect(page.locator('#pjv-palette .pjv-copy.on')).toHaveCount(0, { timeout: 5000 })
   })
 
-  test('the other projects are rows that open their page', async ({ page }) => {
+  test('the other projects are covers that open their page', async ({ page }) => {
     watch(page, 'a designer moving to another project')
     await signIn(page, { plan: 'free', projects: [finished('harbour', 'Harbour'), finished('quarry', 'Quarry')] })
     await go(page, '/projects/harbour')
-    await expect(page.locator('.pjv-rnm')).toHaveText(['Quarry'])
-    await page.locator('.pjv-row', { hasText: 'Quarry' }).click()
+    await expect(page.locator('.ws-covers .cover-art b')).toHaveText(['Quarry'])
+    await page.locator('.ws-covers a').click()
     await expect(page).toHaveURL(/\/projects\/quarry$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Quarry' })).toBeVisible()
   })
 
-  test('a free account sees See Pro, and it goes to /plans', async ({ page }) => {
+  test('a free account sees what Pro adds, and the link goes to /plans', async ({ page }) => {
     watch(page, 'a free designer reading the foot of the page')
     await signIn(page, { plan: 'free', projects: [finished('harbour', 'Harbour')] })
     await go(page, '/projects/harbour')
