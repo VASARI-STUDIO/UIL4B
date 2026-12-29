@@ -36,6 +36,29 @@ const enlarge = async (page, width, height) => {
   await expect(page.locator('html[data-large-text]')).toHaveCount(1)
 }
 
+test.describe('a phone held upright', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+
+  for (const [width, height, large] of [[320, 568], [320, 568, true], [360, 640, true], [390, 664, true]]) {
+    test(`${width}${large ? ', text at 200%' : ''}: a refused code never makes the editor taller, so it covers no more of the preview`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      for (const role of ['error', 'warning', 'success', 'info']) {
+        await go(page, '/create/semantic-color')
+        if (large) await enlarge(page, width, height)
+        await page.locator(`#sc-edit-${role}`).first().click()
+        const tall = () => page.locator('.sc-phone-editor').evaluate((el) => Math.round(el.getBoundingClientRect().height))
+        await expect(page.locator('.sc-editor-note')).toBeVisible()
+        const open = await tall()
+        for (const typed of ['#991B1B', '#808080', 'hello there']) {
+          await page.locator(`#sc-code-${role}`).fill(typed)
+          await expect(page.locator('.sc-editor-note')).not.toHaveText('Only the hue is kept. We set the shade.')
+          expect(await tall(), `${role}, ${typed}`).toBeLessThanOrEqual(open)
+        }
+      }
+    })
+  }
+})
+
 test.describe('a phone on its side', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
