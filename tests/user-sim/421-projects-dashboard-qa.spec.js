@@ -147,6 +147,28 @@ for (const width of [390, 768, 1024, 1440]) {
   })
 }
 
+for (const width of [360, 390, 1440]) {
+  test(`Change cover shows each choice as the page will: names whole, ${width}`, async ({ page }) => {
+    watch(page, 'a designer choosing how a client is drawn')
+    await page.setViewportSize({ width, height: 800 })
+    await signIn(page, { plan: 'pro', projects: [complete('p-f', 'Fernway Nursery', ago(MINUTE))] })
+    await go(page, '/projects')
+    await page.getByRole('button', { name: 'More for Fernway Nursery' }).click()
+    await page.getByRole('menuitem', { name: 'Change cover' }).click()
+    const names = page.locator('.ws-kinds .cv-field b')
+    await expect(names).toHaveCount(3)
+    for (const n of await names.evaluateAll((els) => els.map((el) => {
+      const text = el.firstChild, words = el.textContent.split(' ')
+      let at = 0
+      const split = words.some((w) => { const r = document.createRange(); r.setStart(text, at); r.setEnd(text, at + w.length); at += w.length + 1; return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size > 1 })
+      return { split, over: el.scrollHeight - el.clientHeight }
+    }))) {
+      expect(n.split, 'a word is broken across two lines').toBe(false)
+      expect(n.over, 'the name is cut').toBeLessThanOrEqual(1)
+    }
+  })
+}
+
 test('on a computer, Rename leaves the page where it is when the box is on screen', async ({ page }) => {
   watch(page, 'a designer renaming a project')
   await page.setViewportSize({ width: 1440, height: 900 })

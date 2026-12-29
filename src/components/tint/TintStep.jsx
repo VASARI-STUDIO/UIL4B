@@ -2,6 +2,8 @@ import { textColorForBg } from '../../utils/colors'
 import { contrastNotes, GRADE_WORDS, GRADE_MARKS } from '../../utils/tintContrast'
 import ToolIcon from '../tool/ToolIcon'
 import TintIcon from './TintIcon'
+import { LinePiece, LinePoint } from './TintLine'
+import { lineY } from '../../utils/tintLine'
 import MenuSelect from '../tool/MenuSelect'
 
 const SHORT = { AAA: 'AAA', AA: 'AA', large: 'Large only', fail: 'Fails' }
@@ -35,21 +37,20 @@ function markList(e) {
   root.setProperty('--tn-list-y', `${Math.round(r.top - 8)}px`)
 }
 
-// The lightness level: a flat mark with its figure in columns, a bar that starts
-// at its figure in rows. The figure is also in the step's name.
-function Level({ step, prev, first }) {
-  const y = (L) => 97 - L * 94
-  const style = { '--y': `${y(step.L)}%`, '--l': `${step.L * 100}%` }
-  if (prev) Object.assign(style, { '--ry': `${Math.min(y(step.L), y(prev.L))}%`, '--rh': `${Math.abs(y(step.L) - y(prev.L))}%` })
+// The lightness level: this step's piece of the line, its point and its figure. The figure is also in the step's name.
+function Level({ step, i, piece, steep, yours, line }) {
   return (
-    <span className="tn-graph" aria-hidden="true" style={style}>
-      <span className="tn-lv">{first && <span className="tn-lvw">Lightness</span>}{pct(step.L)}%</span>
-      <span className="tn-track"><i className="tn-lvl" />{prev && <i className="tn-ris" />}</span>
+    <span className="tn-graph" style={{ '--y': `${lineY(step.L)}%` }}>
+      <span className="tn-lv" data-steep={steep ? '' : undefined} data-hot={line?.hot === i ? '' : undefined} aria-hidden="true">{i === 0 && <span className="tn-lvw">Lightness</span>}{pct(step.L)}%</span>
+      <span className="tn-track">
+        <LinePiece d={piece} />
+        {line && <LinePoint step={step} i={i} yours={yours} line={line} />}
+      </span>
     </span>
   )
 }
 
-export default function TintStep({ step, prev, first, yours, copied, onCopy, onPut, onOpen, sel, place }) {
+export default function TintStep({ step, i, piece, steep, line, yours, copied, onCopy, onPut, onOpen, sel, place }) {
   const notes = contrastNotes(step.hex)
   const best = notes[0].ratio >= notes[1].ratio ? notes[0] : notes[1]
   const about = `${[...notes].sort((a, b) => b.ratio - a.ratio).map((n) => `${n.label} ${n.text}, ${GRADE_WORDS[n.grade]}`).join('. ')}. Lightness ${pct(step.L)}%`
@@ -69,7 +70,7 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
           <span className="tn-hexp">{isCopied ? 'Copied' : step.hex}</span>
         </span>
         <button type="button" className="tn-here" onClick={() => onPut(step.label)} aria-label={`Put your colour at ${step.label}`}>Put yours here</button>
-        <Level step={step} prev={prev} first={first} />
+        <Level step={step} i={i} piece={piece} steep={steep} yours={yours} line={line} />
         <Contrast notes={notes} />
         {phoneLine}
         <span className="tn-hexrow" aria-hidden="true">
@@ -89,13 +90,13 @@ export default function TintStep({ step, prev, first, yours, copied, onCopy, onP
           triggerLabel={step.label}
           value={step.label}
           id="tn-pickstep"
-          options={place.steps.map((label, i) => ({ value: label, label, icon: <i className="tn-chip" style={{ '--c': place.hexes[i] }} /> }))}
+          options={place.steps.map((label, n) => ({ value: label, label, icon: <i className="tn-chip" style={{ '--c': place.hexes[n] }} /> }))}
           onChange={onPut}
         />
         <span className="tn-mine">Your colour</span>
       </span>
       {place.more && !place.inline && <span className="tn-yacts">{place.more}</span>}
-      <Level step={step} prev={prev} first={first} />
+      <Level step={step} i={i} piece={piece} steep={steep} yours={yours} line={line} />
       <Contrast notes={notes} />
       {phoneLine}
       {place.messages}

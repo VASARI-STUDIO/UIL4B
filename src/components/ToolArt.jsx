@@ -35,7 +35,7 @@ const PICTURES = {
   'file-converter': () => <span className="ta-photo"><Photo src="/home-bookmarks/white-wall-322.webp" sharp="/home-bookmarks/white-wall-644.webp" /><span className="ta-tag"><span className="ta-more">JPG {PHOTO_KB.JPG} KB</span><b>WebP<span className="ta-more"> {PHOTO_KB.WebP} KB</span></b></span></span>,
   gradient: () => <Gradient />,
   semantic: () => <span className="ta-states">{STATES.map(([name, hex], i) => <i key={name} style={{ background: hex }}><Svg d={['M12 6v7M12 18h.01', 'M12 3L2 20h20zM12 10v4M12 17h.01', TICK, 'M12 11v7M12 6h.01'][i]} /></i>)}</span>,
-  tint: () => <span className="ta-tint">{TINT.map(([step, hex, light]) => <i key={step} data-yours={step === 500 || undefined} style={{ background: hex, color: step < 500 ? '#0f0f10' : '#fff' }}><u style={{ top: `${100 - light * 0.86}%` }} /></i>)}</span>,
+  tint: () => <span className="ta-tint">{TINT.map(([step, hex]) => <i key={step} data-yours={step === 500 || undefined} style={{ background: hex }} />)}</span>,
   emoji: () => <span className="ta-grid ta-emoji">{[0, 10, 1, 8, 12, 11, 4, 13].map((n) => <i key={n}>{EMOJI[n]}</i>)}</span>,
   'font-gallery': () => <span className="ta-faces"><b>Young Serif</b><b>Big Shoulders</b><b>Outfit</b></span>,
   ratio: () => <span className="ta-photo ta-crop"><Photo src={COAST} /><i><b>16:9</b></i></span>,

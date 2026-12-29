@@ -19,7 +19,7 @@ const FIXED = {
   390: [...BOTH, ['.tn-half', SANS, CLEAR], ['.tn-r2', SANS, CLEAR], ['.tn-hexp', MONO, CLEAR]],
   1440: [...BOTH, ['.cpk-wrap', SANS, CLEAR], ['.cpk-trigger', SANS, CLEAR], ['.tn-crs', SANS, CLEAR], ['.tn-use', SANS, CLEAR], ['.tn-who', SANS, CLEAR],
     ['.tn-lo', SANS, CLEAR], ['.tn-graph', SANS, CLEAR], ['.tn-track', SANS, CLEAR], ['.tn-lv', SANS, CLEAR], ['.tn-lvw', SANS, CLEAR], ['.tn-here', SANS, CLEAR],
-    ['.tn-lvl', SANS], ['.tn-ris', SANS], ['.tn-hex', MONO, CLEAR]],
+    ['.tn-curve', SANS, CLEAR], ['.tn-dot', SANS, CLEAR], ['.tn-hex', MONO, CLEAR]],
 }
 const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`
 

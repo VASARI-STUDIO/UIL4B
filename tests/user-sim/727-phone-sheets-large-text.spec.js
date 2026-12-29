@@ -45,6 +45,9 @@ const faults = (scope) => scope.evaluate((root) => {
   return [...new Set(out)]
 })
 
+// Words whose own lines are closer than the letters are tall, so a second line prints into the first.
+const tightLines = (scope) => scope.evaluateAll((all) => all.filter((el) => el.checkVisibility() && parseFloat(getComputedStyle(el).lineHeight) < parseFloat(getComputedStyle(el).fontSize) * 1.15).map((el) => el.textContent.slice(0, 40)))
+
 // A field whose value is wider than the field.
 const cutValues = (fields) => fields.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.value))
 
@@ -125,6 +128,48 @@ for (const [width, height] of SIZES) {
         expect(await page.locator('.ob-col-h').evaluateAll((all) => all.filter((el) => el.closest('.ob-col-t').offsetWidth > 1 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2)).map((el) => el.textContent)), `colour names, step ${step}`).toEqual([])
         if (step < 3) await page.locator('[data-go]').click()
       }
+    })
+
+    test('Search: names and descriptions read whole, beside their picture', async ({ page }) => {
+      watch(page, 'someone with large phone text searching for a tool')
+      await go(page, '/create/tint')
+      await page.getByRole('button', { name: /^Search/ }).first().click()
+      const panel = page.locator('.cp-panel')
+      await expect(panel).toBeVisible()
+      for (const typed of ['', 'colour', 'zzzz']) {
+        await panel.locator('.cp-input').fill(typed)
+        if (typed === 'zzzz') await expect(panel.locator('.cp-empty')).toBeVisible()
+        await doubleText(page)
+        const words = panel.locator('.cp-item-label, .cp-item-desc, .cp-item-cat, .cp-empty, .cp-clear')
+        expect(await words.count(), typed).toBeGreaterThan(3)
+        expect(await tightLines(words), typed).toEqual([])
+        // The name starts on the picture's row, never on a line under it.
+        expect(await panel.locator('.cp-item').evaluateAll((rows) => rows.filter((row) => {
+          const art = row.querySelector('.cp-item-icon').getBoundingClientRect(), body = row.querySelector('.cp-item-body').getBoundingClientRect()
+          return body.top >= art.bottom || body.left < art.right || body.right > innerWidth
+        }).map((row) => row.textContent.slice(0, 30))), typed).toEqual([])
+      }
+    })
+
+    test('Export with nothing to export: the message and both buttons read whole', async ({ page }) => {
+      watch(page, 'someone with large phone text pressing Export too early')
+      await go(page, '/create/font-gallery')
+      await page.getByRole('button', { name: 'Export', exact: true }).first().click()
+      const sheet = page.locator('#pnav-export-pop')
+      await expect(sheet).toContainText('Nothing to export here yet')
+      await doubleText(page)
+      expect(await tightLines(sheet.locator('.pnav-pop-note, .pnav-pop-note b, .pnav-pop-cta'))).toEqual([])
+      expect(await faults(sheet)).toEqual([])
+    })
+
+    test('More on a type tool: the labels keep the bottoms of their letters', async ({ page }) => {
+      watch(page, 'someone with large phone text changing the ground')
+      await go(page, '/create/font-gallery')
+      await page.locator('.tl-more-btn').first().click()
+      const labels = page.locator('.ttb-menu-label').filter({ visible: true })
+      await expect(labels.first()).toBeVisible()
+      await doubleText(page)
+      expect(await tightLines(labels)).toEqual([])
     })
 
     test('Report: the support link is clear of the pinned buttons when it takes focus', async ({ page }) => {

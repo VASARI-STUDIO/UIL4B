@@ -318,7 +318,7 @@ test('the page has a perceived / linear switch that feeds the ramp', () => {
   assert.match(controls, /value: 'linear', label: 'Linear'/)
   const page = stripComments(read('src/pages/TintTool.jsx'))
   assert.match(page, /onSpacing=\{setSpacing\}/)
-  assert.match(page, /tintRampForHex\(s\.hex, steps, curve, \{ spacing, lightness, saturation, at: s\.at \}\)/)
+  assert.match(page, /tintRampForHex\(s\.hex, steps, curve, \{ spacing, lightness, saturation, at: s\.at, shape: /)
 })
 
 test('the grade mark: a tick for a pass, a dash for large text only (never a tick), a cross for a fail', () => {

@@ -4,6 +4,7 @@
 // Drop one `.ta-more{display:none}` or widen a compact size in tool-art.css: "nothing in a picture is cut off" fails.
 // Stretch LINE in ToolArt.jsx back to 22 and 82: "nothing in a picture is cut off" fails at 700.
 // Drop `!important` from a font size in tool-art.css: "words in a picture keep their size" fails.
+// Draw anything inside a Tint step in ToolArt.jsx: "the Tint picture is plain steps" fails.
 // Drop the `max-height:95px` rule in tool-art.css: "nothing in a picture is cut off" fails at 1200.
 // Drop the short window's cover height in home-move.css: "the homepage's dashboard" fails at 1366 x 657.
 // Give Community the kit's cover page (p01) again in ToolArt.jsx: "has no words to cut" fails.
@@ -146,3 +147,13 @@ for (const [width, height] of [[768, 1024], [1024, 768], [1280, 640], [1366, 657
     expect(old).toEqual([])
   })
 }
+
+test('the Tint picture is plain steps, with nothing drawn across them', async ({ page }) => {
+  watch(page, 'someone looking for a tool')
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await go(page, '/projects')
+  await all(page).click()
+  const steps = page.locator('.ws-tools .tool-art[data-art=tint] i')
+  await expect(steps).toHaveCount(11)
+  expect(await steps.locator('*').count()).toBe(0)
+})

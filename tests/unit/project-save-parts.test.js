@@ -5,8 +5,9 @@
 // real emulator in tests/rules/project-save-parts.test.js.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { layFields, migrateToPerProject, stampParts, deleteStamp, nextStamp, designTime, mergeProjects, projectListsEqual, writeRemoteProjects, pullRemoteProjects } from '../../src/utils/projectSync.js'
-import { twoDevices, OFFLINE, T, base, CHANGES } from '../fixtures/project-devices.js'
+import { twoDevices, beforeCovers, OFFLINE, T, base, CHANGES } from '../fixtures/project-devices.js'
 
 const sync = { stampParts, deleteStamp, writeRemoteProjects, pullRemoteProjects, mergeProjects }
 
@@ -390,4 +391,43 @@ test('a date too far ahead to move on counts as no date, and the change still go
   assert.equal(nextStamp('9999-12-31T23:59:59.999Z', T(2)), '9999-12-31T23:59:59.999Z')
   const renamed = { ...strange, name: 'Wharf', ...stampParts(strange, ['name'], T(2)) }
   assert.equal(mergeProjects([renamed], [strange]).list[0].name, 'Wharf')
+})
+
+/* Covers, between two devices: the choice is its own part, like the icon. */
+const older = beforeCovers(readFileSync('src/utils/projectSync.js', 'utf8'))
+const COVER = (d, cover, at) => d.change({ cover, coverAt: at })
+
+for (const first of ['a', 'b']) {
+  test(`two devices that each pick a cover settle on the later pick, ${first} saving first`, async () => {
+    const { a, b, account } = await setup()
+    COVER(a, 'letter', T(2)); COVER(b, 'fields', T(3))
+    for (const d of first === 'a' ? [a, b] : [b, a]) await d.push()
+    await a.pull(); await b.pull()
+    assert.deepEqual([a.list[0].cover, b.list[0].cover, (await account()).list[0].cover], ['fields', 'fields', 'fields'])
+  })
+}
+
+// An older app knows nothing of covers, so its copy has none and what it saves has none. Its work must
+// stand, and the cover must return when the device that chose it next opens: the app reads, then saves.
+for (const seen of [true, false]) {
+  test(`an app from before covers saves its work, ${seen ? 'after' : 'without'} reading the cover: the work stands and the cover returns`, async () => {
+    const { a, b, third, account } = await twoDevices(memoryAccount().fs, sync, undefined, 'u', await older)
+    COVER(a, 'fields', T(2)); await a.push()
+    if (seen) await b.pull()
+    b.edit('NEWER', T(3)); await b.push()
+    await a.pull()
+    assert.deepEqual([a.list[0].design.v, a.list[0].cover], ['NEWER', 'fields'], 'the device that chose it never stops showing it')
+    await a.push()
+    await third.pull(); await b.pull()
+    for (const copy of [(await account()).list[0], third.list[0]]) assert.deepEqual([copy.design.v, copy.cover], ['NEWER', 'fields'])
+    assert.equal(b.list[0].design.v, 'NEWER')
+  })
+}
+
+test('a cover chosen after that older app changed the design does not undo the design', async () => {
+  const { a, b, account } = await twoDevices(memoryAccount().fs, sync, undefined, 'u', await older)
+  b.edit('NEWER', T(2)); await b.push()
+  COVER(a, 'fields', T(3)); await a.push()
+  const saved = (await account()).list[0]
+  assert.deepEqual([saved.design.v, saved.cover, a.list[0].design.v], ['NEWER', 'fields', 'NEWER'])
 })

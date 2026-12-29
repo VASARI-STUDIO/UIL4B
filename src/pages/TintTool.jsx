@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import KitPageSheet from '../components/export/KitPageSheet'
 import { exportProjectName } from '../utils/projectFileName'
 import ExportMenu from '../components/tool/ExportMenu'
@@ -8,13 +8,18 @@ import { useLoginPrompt } from '../contexts/LoginPromptContext'
 import ToolFrame, { FrameButton, FrameMenu, FramePanel, FrameSpace, FrameStrip, FrameWork } from '../components/tool/ToolFrame'
 import TintLevels from '../components/tint/TintLevels'
 import TintStepSheet from '../components/tint/TintStepSheet'
+import TintBarColour from '../components/tint/TintBarColour'
 import TintControls from '../components/tint/TintControls'
+import { TintLineNudge, TintLineStrip } from '../components/tint/TintLine'
 import TintPicker from '../components/tint/TintPicker'
 import TintPreviewPane from '../components/tint/TintPreviewPane'
 import TintScale from '../components/tint/TintScale'
 import TintStrips from '../components/tint/TintStrips'
 import useToastPlace from '../components/tint/useToastPlace'
 import useTintLayout from '../components/tint/useTintLayout'
+import useTintLine from '../components/tint/useTintLine'
+import useMediaQuery from '../hooks/useMediaQuery'
+import { fitShape, readShape } from '../utils/tintLine'
 import useLargeText from '../hooks/useLargeText'
 import { hexToOklchRaw, oklchToHex } from '../components/tool/oklch'
 import { useProject } from '../contexts/ProjectContext'
@@ -50,8 +55,9 @@ function normaliseHex(raw) {
 
 // The longest Save waits for the account to load before asking for one.
 const ACCOUNT_WAIT_MS = 8000
+const placeOf = (steps, at) => TINT_LABELS[steps].indexOf(at)
 let seq = 0
-// `at` is the step the person's colour sits on.
+// `at` is the step the person's colour sits on. A colour whose lightness line was shaped by hand also has a `shape`.
 const mkSource = (hex) => ({ id: ++seq, hex, input: hex, at: SOURCE_STEP })
 
 // onCopy only: Tint has no row in src/config/activationExports.js, so it must
@@ -77,7 +83,7 @@ export default function TintTool({ onCopy, toast }) {
     if (carried) return null
     try { return parseTintWorking(sessionStorage.getItem(TINT_WORKING_KEY), tintBasis(design, projectHex)) } catch { return null }
   })
-  const [sources, setSources] = useState(() => (working ? working.sources.map((s) => ({ ...mkSource(s.hex), at: s.at })) : carried ? carried.colors.map(mkSource) : [{ ...mkSource(opened?.from || projectHex || '#2563EB'), ...(opened && { at: opened.at }) }]))
+  const [sources, setSources] = useState(() => (working ? working.sources.map((s) => ({ ...mkSource(s.hex), at: s.at, shape: s.shape })) : carried ? carried.colors.map(mkSource) : [{ ...mkSource(opened?.from || projectHex || '#2563EB'), ...(opened && { at: opened.at, shape: readShape(opened.tune?.shape, opened.steps) }) }]))
   const [selectedId, setSelectedId] = useState(() => sources[working?.selected || 0].id)
   const [steps, setSteps] = useState(working?.steps || opened?.steps || 11)
   const [curve, setCurve] = useState(working ? working.curve : opened?.curve || 0)
@@ -90,10 +96,14 @@ export default function TintTool({ onCopy, toast }) {
   const big = useLargeText(probe) === 'more'
   const layout = useTintLayout(big)
   const phone = layout === 'phone'
+  // The narrowest phones keep Preview in the menu, so your colour fits in the bar.
+  const slim = useMediaQuery('(max-width: 23.375em)')
   useToastPlace(layout)
   const navigate = useNavigate()
   const [adjusting, setAdjusting] = useState(false)
   const [picking, setPicking] = useState(false)
+  // While the toolbar's field is in use, a wrong code is said there and not at the step as well.
+  const [barTyping, setBarTyping] = useState(false)
   const [sheetStep, setSheetStep] = useState('')
   const [levels, setLevels] = useState(false)
   // Beside the open picker the scale and controls stay usable: the shared popover
@@ -131,19 +141,22 @@ export default function TintTool({ onCopy, toast }) {
   const multi = sources.length > 1
 
   // A saved ramp does not record its sliders, so its own hexes stay on screen until the person changes its colour, step or a control.
-  const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation].join('|')
+  const settings = [sources[0].hex, sources[0].at, steps, curve, spacing, lightness, saturation, ...(sources[0].shape || [])].join('|')
   const [held, setHeld] = useState(() => {
     const own = working ? working.saved : opened?.scale
     return own?.length === steps ? { id: sources[0].id, scale: own, settings } : null
   })
   if (held && held.settings !== settings) setHeld(null)
 
+  // The line being dragged, or tried without Pro: { id, shape }. Drawn, never kept.
+  const [trial, setTrial] = useState(null)
   const scales = useMemo(() => sources.map((s) => {
     const [, C, H] = hexToOklchRaw(s.hex)
-    const drawn = tintRampForHex(s.hex, steps, curve, { spacing, lightness, saturation, at: s.at })
-    const kept = held?.id === s.id && held.settings === settings ? held.scale : null
+    const trying = trial?.id === s.id
+    const drawn = tintRampForHex(s.hex, steps, curve, { spacing, lightness, saturation, at: s.at, shape: trying ? trial.shape : s.shape })
+    const kept = !trying && held?.id === s.id && held.settings === settings ? held.scale : null
     return { id: s.id, hue: H, chroma: C, steps: kept ? drawn.map((t, i) => ({ ...t, hex: kept[i].toUpperCase(), L: hexToOklchRaw(kept[i])[0] })) : drawn }
-  }), [sources, steps, curve, spacing, lightness, saturation, held, settings])
+  }), [sources, steps, curve, spacing, lightness, saturation, held, settings, trial])
   const scale = scales[selIndex] || scales[0]
   const at = sourceStep(steps, selected.at)
   // Pure white and pure black (and colours a shade off them) leave no room on
@@ -184,7 +197,7 @@ export default function TintTool({ onCopy, toast }) {
   }, [keptKey])
 
   // Keep the settings for this tab once the person has changed one (or arrived with a handed-over colour).
-  const everything = JSON.stringify({ sources: sources.map(({ hex, at: step }) => ({ hex, at: step })), selected: selIndex, steps, curve, spacing, lightness, saturation })
+  const everything = JSON.stringify({ sources: sources.map(({ hex, at: step, shape }) => ({ hex, at: step, ...(shape && { shape }) })), selected: selIndex, steps, curve, spacing, lightness, saturation })
   const openedWith = useRef(everything)
   const keeping = useRef(!!working || !!carried)
   const lastKept = useRef(working ? everything : null)
@@ -218,11 +231,23 @@ export default function TintTool({ onCopy, toast }) {
   const setSourceHex = (id, hex) => setSources((prev) => prev.map((s) => (s.id === id ? { ...s, hex, input: hex } : s)))
   const blurSource = (id) => setSources((prev) => prev.map((s) => (s.id === id ? { ...s, input: s.hex } : s)))
 
-  const setSourceStep = (at) => setSources((prev) => prev.map((s) => (s.id === selected.id ? { ...s, at } : s)))
+  const setSourceStep = (at) => setSources((prev) => prev.map((s) => (s.id === selected.id ? { ...s, at, shape: fitShape(s.shape, placeOf(steps, s.at), steps, placeOf(steps, at)) } : s)))
   // A step the new count does not have goes back to 500.
   const pickSteps = (n) => {
     setSteps(n)
-    setSources((prev) => prev.map((s) => ({ ...s, at: sourceStep(n, s.at) })))
+    setSources((prev) => prev.map((s) => {
+      const next = sourceStep(n, s.at)
+      return { ...s, at: next, shape: fitShape(s.shape, placeOf(steps, s.at), n, placeOf(n, next)) }
+    }))
+  }
+  // A shape put back by Undo is fitted to the scale as it is now.
+  const setShape = useCallback((id, shape, fit) => setSources((prev) => prev.map((s) => (s.id === id ? { ...s, shape: fit ? fit(steps, sourceStep(steps, s.at)) : shape } : s))), [steps])
+  const own = !!selected.shape
+  const lineTool = useTintLine({ source: selected, at, ramp: scale.steps, steps, curve, opts: { spacing, lightness, saturation, at }, across: layout !== 'tab', setTrial, setShape, setCurve })
+  // A preset replaces this colour's own line.
+  const pickCurve = (c) => {
+    if (own) lineTool.reset()
+    setCurve(c)
   }
 
   const addSource = () => {
@@ -305,7 +330,7 @@ export default function TintTool({ onCopy, toast }) {
   // saved, so the project keeps exactly what is on screen and copied. Where it
   // goes depends on whose colour it is (see tintSavePatch).
   const saveTints = (name) => {
-    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, tune: { spacing, lightness, saturation }, hasPalette: ownColours, ownTints: ownTintsRef.current })
+    const { kind, patch } = tintSavePatch(design, { hex: selected.hex, scale: scale.steps.map((t) => t.hex), curve, tune: { spacing, lightness, saturation, ...(own && { shape: selected.shape }) }, hasPalette: ownColours, ownTints: ownTintsRef.current })
     saveProject(name, { patch })
     ownTintsRef.current = patch.tints
     setSaveOpen(false)
@@ -332,7 +357,7 @@ export default function TintTool({ onCopy, toast }) {
   }
   const preview = view === 'preview'
   const full = sources.length >= MAX_SOURCES
-  const moved = lightness !== 0 || saturation !== 100 || curve !== 0 || spacing !== 'perceived' || steps !== 11
+  const moved = lightness !== 0 || saturation !== 100 || curve !== 0 || spacing !== 'perceived' || steps !== 11 || own
   const bad = normaliseHex(selected.input) == null
 
   const scaleItems = (s, i) => [
@@ -350,30 +375,8 @@ export default function TintTool({ onCopy, toast }) {
         'sep',
         feedback,
       ]
-    : [meaning, 'sep', feedback]
+    : [...(layout === 'tab' ? [{ id: 'import', label: 'Use your palette', onSelect: importPalette }] : []), meaning, 'sep', feedback]
 
-  const output = <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account\u2026' : undefined} />
-  const previewLabel = preview ? 'Back to scale' : 'Preview'
-  const togglePreview = () => { setAdjusting(false); setView(preview ? 'scale' : 'preview') }
-  const bar = (
-    <>
-      <span className="tn-ttl" aria-hidden="true">Tint</span>
-      <FrameButton className="tn-add" icon="plus" aria-disabled={full || undefined} aria-label={full ? '8 of 8 colours. Add a colour' : undefined} onClick={addSource}>{full ? '8 of 8 colours' : 'Add a colour'}</FrameButton>
-      {!phone && <FrameButton onClick={importPalette}>Use your palette</FrameButton>}
-      <FrameSpace />
-      {!phone && <FrameMenu items={moreItems} />}
-      {!(phone && big) && <FrameButton kind={phone ? 'plain' : 'out'} onClick={togglePreview}>{previewLabel}</FrameButton>}
-      {phone ? <FrameMenu items={big ? [{ key: 'preview', label: previewLabel, onSelect: togglePreview }, ...moreItems] : moreItems} /> : output}
-    </>
-  )
-  const controls = (
-    <TintControls
-      lightness={lightness} saturation={saturation} steps={steps} curve={curve} spacing={spacing}
-      tracks={tracks} thumb="var(--v3-ink)"
-      onLightness={setLightness} onSaturation={setSaturation} onSteps={pickSteps} onCurve={setCurve} onSpacing={setSpacing}
-    />
-  )
-  const open = phone ? scale.steps.find((t) => t.label === sheetStep) : null
   const spread = cramped === 'light' ? scale.steps[0].label : scale.steps[scale.steps.length - 1].label
   const place = {
     input: selected.input,
@@ -385,7 +388,7 @@ export default function TintTool({ onCopy, toast }) {
     more: multi && layout !== 'phone' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
     inline: layout === 'tab',
     folded: phone && adjusting,
-    messages: (bad || (cramped && spread !== at)) && (
+    messages: (bad ? !barTyping : cramped && spread !== at) && (
       <span className="tn-say" role={bad ? 'alert' : undefined} data-err={bad ? '' : undefined}>
         {bad
           ? 'Use a code like #3366FF or 36F.'
@@ -399,6 +402,32 @@ export default function TintTool({ onCopy, toast }) {
     ),
   }
 
+  const output = <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account\u2026' : undefined} />
+  const previewLabel = preview ? 'Scale' : 'Preview'
+  const togglePreview = () => { setAdjusting(false); setView(preview ? 'scale' : 'preview') }
+  const away = phone && (big || slim)
+  const bar = (
+    <>
+      <span className="tn-ttl" aria-hidden="true">Tint</span>
+      <TintBarColour phone={phone} place={place} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} onTyping={setBarTyping} />
+      <FrameButton className="tn-add" icon="plus" aria-disabled={full || undefined} aria-label={full ? '8 of 8 colours. Add a colour' : phone ? 'Add a colour' : undefined} onClick={addSource}>{phone ? null : full ? '8 of 8 colours' : 'Add a colour'}</FrameButton>
+      {layout === 'desk' && <FrameButton onClick={importPalette}>Use your palette</FrameButton>}
+      <FrameSpace />
+      {!phone && <FrameMenu items={moreItems} />}
+      {!away && <FrameButton kind={phone ? 'plain' : 'out'} onClick={togglePreview}>{previewLabel}</FrameButton>}
+      {phone ? <FrameMenu items={away ? [{ key: 'preview', label: previewLabel, onSelect: togglePreview }, ...moreItems] : moreItems} /> : output}
+    </>
+  )
+  const controls = (
+    <TintControls
+      lightness={lightness} saturation={saturation} steps={steps} curve={curve} spacing={spacing}
+      tracks={tracks} thumb="var(--v3-ink)"
+      own={own} linePro={lineTool.isPro} onLineReset={lineTool.reset} onLineUndo={lineTool.undo}
+      strip={phone ? <><TintLineStrip ramp={scale.steps} at={at} line={lineTool.line} /><TintLineNudge ramp={scale.steps} at={at} line={lineTool.line} /></> : null}
+      onLightness={setLightness} onSaturation={setSaturation} onSteps={pickSteps} onCurve={pickCurve} onSpacing={setSpacing}
+    />
+  )
+  const open = phone ? scale.steps.find((t) => t.label === sheetStep) : null
   return (
     <ToolFrame
       title="Tint"
@@ -420,6 +449,7 @@ export default function TintTool({ onCopy, toast }) {
         />
       )}
       {pngSheet && <KitPageSheet tool="tints" design={pngSheet.design} projectName={pngSheet.projectName} onClose={() => setPngSheet(null)} />}
+      {lineTool.popup}
       {levels && <TintLevels onClose={() => setLevels(false)} />}
       <span ref={probe} className="tn-probe" aria-hidden="true">M</span>
       <FrameWork className="tn-main">
@@ -440,6 +470,7 @@ export default function TintTool({ onCopy, toast }) {
                 onOpen={phone ? setSheetStep : undefined}
                 sel={open?.label}
                 place={place}
+                line={lineTool.line}
               />
             </div>
             <TintStrips sources={sources} scales={scales} selected={selected.id} at={at} layout={layout} onSelect={setSelectedId} menuFor={scaleItems} />

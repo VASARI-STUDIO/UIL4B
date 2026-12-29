@@ -128,7 +128,9 @@ export default function CommandPalette({ open, onClose, initialQuery = '' }) {
       const latest = projects.filter(p => !p.archived).sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)).slice(0, 3)
       if (latest.length) out.push({ label: 'Projects', items: latest.map(asRow) })
       if (recentTools.length) out.push({ label: t('cmd.recent'), items: recentTools.map(tl => ({ kind: 'tool', ...tl })) })
-      out.push({ label: t('cmd.allTools'), fallback: true, items: lTools.map(tl => ({ kind: 'tool', ...tl })) })
+      // A tool already under Recent is not listed a second time.
+      const rest = lTools.filter(tl => !recentTools.some(r => r.id === tl.id))
+      out.push({ label: t(recentTools.length ? 'cmd.moreTools' : 'cmd.allTools'), fallback: true, items: rest.map(tl => ({ kind: 'tool', ...tl })) })
       const cats = offerableCategories(lCats).map(c => ({ kind: 'category', id: c.id, label: c.label, path: c.path, description: c.description }))
       if (cats.length) out.push({ label: t('cmd.categories'), items: cats })
       out.push({ label: t('cmd.actions'), items: quickActions.map(a => ({ kind: 'action', ...a })) })
