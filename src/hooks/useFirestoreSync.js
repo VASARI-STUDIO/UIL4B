@@ -213,6 +213,9 @@ export function useFirestoreSync(uid) {
     forgetOrphanedUnsent()
     if (!ls) return undefined
 
+    // Another account's copy is about to be replaced: other open tabs must not take that for edits.
+    const { owner } = readMeta(ls)
+    if (owner && owner !== uid) leaveMark(ls)
     beginVisit()
     let cancelled = false
     const unsubs = []
@@ -354,7 +357,7 @@ export function useFirestoreSync(uid) {
     pull()
 
     // Settings → Clear local data wiped the cache; read the account again.
-    const onReset = () => { pullRef.current?.() }
+    const onReset = () => { beginVisit(); pullRef.current?.() }
     window.addEventListener(RESET_EVENT, onReset)
 
     return () => {

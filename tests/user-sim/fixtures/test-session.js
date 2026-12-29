@@ -298,7 +298,7 @@ class FakeStore {
 
   set(path, data, merge) {
     const prev = merge ? this.docs.get(path) || {} : {}
-    this.docs.set(path, applyFieldOps({ ...prev }, data))
+    this.docs.set(path, applyFieldOps({ ...prev }, merge ? mergeMaps(prev, data) : data))
     this.emit(path)
   }
 
@@ -336,6 +336,15 @@ class FakeStore {
 
 /** Sentinels. `increment()` and `deleteField()` are values until a write reads them. */
 export const FIELD_OP = Symbol.for('uil4b.testSession.fieldOp')
+
+/* A merging write joins maps inside the document too, as Firestore does: a map in the
+ * write replaces only the entries it names. */
+const isMap = (v) => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype && !v[FIELD_OP]
+function mergeMaps(prev, data) {
+  return Object.fromEntries(Object.entries(data || {}).map(([key, value]) => [
+    key, isMap(value) && isMap(prev[key]) ? applyFieldOps({ ...prev[key] }, mergeMaps(prev[key], value)) : value,
+  ]))
+}
 
 function applyFieldOps(target, patch) {
   for (const [key, value] of Object.entries(patch || {})) {
