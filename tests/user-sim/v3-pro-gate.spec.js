@@ -446,3 +446,22 @@ test('the price is part of the dialog’s description, and picking Monthly says 
   await expect(dialog.locator('.pg-main > [role="status"]')).toHaveText('US$7 a month. Billed monthly, no trial. Cancel any time.')
   await ctx.close()
 })
+
+for (const [width, height] of [[844, 390], [740, 360], [667, 375]]) {
+  test(`a sideways phone shows the yearly total, the button and the way out together, ${width}x${height}`, async ({ browser }) => {
+    const { ctx, page, dialog } = await open(browser, width < 768 ? [390, 664] : [width, height])
+    await page.setViewportSize({ width, height })
+    const terms = dialog.locator('[data-offer="yearly"] .pg-terms')
+    const foot = await dialog.locator('.pg-ft').boundingBox()
+    const line = await terms.boundingBox()
+    expect(line.y + line.height, 'the buttons cover the yearly total').toBeLessThanOrEqual(foot.y + 1)
+    for (const el of [pillOf(dialog), dialog.locator('.pg-later')]) await expect(el).toBeInViewport({ ratio: 1 })
+    // The column scrolls under the buttons, so the switch comes up clear of them.
+    const main = dialog.locator('.pg-main')
+    await main.evaluate((el) => { el.scrollTop = el.scrollHeight })
+    await dialog.locator('[data-seg="monthly"]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await dialog.locator('[data-seg="monthly"]').click()
+    await expect(dialog.locator('[data-seg="monthly"]')).toHaveAttribute('aria-checked', 'true')
+    await ctx.close()
+  })
+}
