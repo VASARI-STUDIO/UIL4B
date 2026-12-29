@@ -403,6 +403,8 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
 /* More rows below: the cut row starts to fade. */
 .pal-card[data-more]::after { content: ""; display: block; position: sticky; bottom: -8px; z-index: 1; grid-column: 1 / -1; height: 20px; margin: -20px -8px -8px; pointer-events: none; background: linear-gradient(to bottom, color-mix(in srgb, var(--menu) 0%, transparent), var(--menu)); }
 .pal-cancel { flex: none; height: 54px; border: 0; border-radius: 16px; background: var(--menu); color: inherit; font-size: 16px; font-weight: 600; box-shadow: var(--menu-sh); cursor: pointer; }
+/* The shortest windows keep room for two whole lines of the list. */
+@media (max-height: 299.98px) { .pal-cancel { height: 44px; } }
 .pal-menu--sheet .pal-mi { min-height: 44px; font-size: 16px; }
 .pal-menu--sheet .pal-dir button { min-width: 60px; background: var(--row); }
 .pal-menu--sheet:is(.pal-menu--colour, .pal-menu--more) .pal-card { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }

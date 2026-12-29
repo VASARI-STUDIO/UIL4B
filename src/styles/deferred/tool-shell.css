@@ -327,10 +327,16 @@
      Next while it is open: one X and one way forward on screen. */
   .bkit-rail--name .bkit-rail-next{display:none}
 }
+/* Both columns keep about 7% spare, for letters drawn wider than Switzer. */
+@media(max-width:767px){.bkit-rail:not([data-large]) .bkit-rail-next{padding-inline:var(--s-3)}}
+@media(max-width:429.98px){
+  .bkit-rail:not([data-large]){grid-template-columns:minmax(0,1fr) 188px}
+  .bkit-rail:not([data-large]) .bkit-rail-next{padding-inline:var(--s-2)}
+}
 /* Narrower than that both longest labels don't fit at once: Next is as wide as its own. */
 @media(max-width:389.98px){
-  .bkit-rail{grid-template-columns:minmax(0,1fr) auto}
-  .bkit-rail .bkit-rail-next{min-width:120px;padding-inline:10px;font-size:14px}
+  .bkit-rail:not([data-large]){grid-template-columns:minmax(0,1fr) auto}
+  .bkit-rail .bkit-rail-next{min-width:120px;font-size:14px}
 }
 /* The steps panel: opens upward from the bar's top edge, same ground and hairline,
    rows split by hairlines. Non-modal, so no scrim. It is a .bkit-card so the
