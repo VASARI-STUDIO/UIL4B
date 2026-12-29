@@ -322,6 +322,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // A phone on its side: the bottom bar joins the page (global.css), so the open sheet covers it
   // and carries Copy itself where its header has the room.
   const sideways = useMedia('(max-height: 479px)')
+  // Upright, Copy in the bottom bar stays live beside the open sheet, so the sheet is not the only live thing there.
+  const barCopy = narrow && !sideways
   const copyInSheet = useMedia('(max-height: 479px) and (min-width: 560px)')
   useFitView('.tsc-page .tsc-view', narrow)
   const previewOpener = useRef(null)
@@ -775,7 +777,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   }
   // The settings sheet covers half the screen; the width pills above it stay live,
   // so one tap switches the preview width with the sheet still open.
-  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${sideways ? '' : ', .tl-dock .tsc-copy-primary'}`, tabTo: sideways ? undefined : '.tl-dock .tsc-copy-primary' })
+  const sheetRef = useToolSheet(sheetOpen && phone, closeSheet, { escape: false, returnFocusTo: sheetOpenerRef, keep: `.tl-sheet-scrim, .toast, #tsc-width .tsc-width-btn${barCopy ? ', .tl-dock .tsc-copy-primary' : ''}`, tabTo: barCopy ? '.tl-dock .tsc-copy-primary' : undefined })
   // Each tab opens at its top, and the scroll event measures it again for the fade at its foot.
   useEffect(() => {
     const body = sheetRef.current?.querySelector('.tsc-sheet-body')
@@ -1196,7 +1198,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <ToolPanel label="Type Scale controls" className="tsc-panel tsc-config">
           {!phone && scaleSection}
 
-          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
+          <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen && !barCopy ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
             <div className="tsc-sheet-head">
               <h2 className="sr-only">{codeTab ? 'Code' : fontsTab ? 'Fonts' : 'Type settings'}</h2>
               <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={openTab}>

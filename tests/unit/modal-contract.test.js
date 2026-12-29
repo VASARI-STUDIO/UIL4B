@@ -309,6 +309,7 @@ const loadHook = (dom) => {
   rewrite(/import \{ markScrollContainers \} from '\.\.\/utils\/scrollContainment\.js'/, '',
     'the scrollContainment import')
   rewrite(/import \{ useBackOnPhone \} from '\.\/useCloseOnBack\.js'/, '', 'the Back import')
+  rewrite(/^export const focusables/m, 'const focusables', 'the list of Tab stops')
   rewrite(/^export default function useModalDialog/m, 'function useModalDialog',
     'the hook export')
 

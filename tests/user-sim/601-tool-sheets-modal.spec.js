@@ -4,7 +4,9 @@
 // keyboard or screen reader user. While it is open, at 390x844 (isMobile, hasTouch):
 //   1. it has role="dialog", aria-modal="true" and a non-empty accessible name;
 //   2. focus moves inside it on open;
-//   3. Tab (about 25 presses) and Shift+Tab (about 25) never leave it;
+//   3. Tab (about 25 presses) and Shift+Tab (about 25) never leave it. One sheet names one
+//      control outside it that stays live (`alsoLive`): Tab may reach that and nothing else,
+//      and the sheet then leaves aria-modal off, because it would hide a live control;
 //   4. the page behind is inert (the site header's logo link is inside an
 //      [inert] ancestor, or cannot take focus);
 //   5. Escape closes it and focus returns to the trigger that opened it.
@@ -51,6 +53,8 @@ const SHEETS = [
     route: '/create/type-scale',
     trigger: (p) => p.locator('.tsc-dock-ratio'),
     sheet: (p) => p.locator('#tsc-sheet'),
+    // On a phone Copy CSS in the bottom bar stays live beside the sheet, and Tab reaches that one control too.
+    alsoLive: '.tl-dock .tsc-copy-primary',
   },
   ...[
     ['/create/type-scale', 'Type Scale preview'],
@@ -118,7 +122,7 @@ async function open(page, entry) {
   return { trigger, sheet }
 }
 
-const insideSheet = (sheet) => sheet.evaluate((el) => el.contains(document.activeElement))
+const insideSheet = (sheet, also) => sheet.evaluate((el, live) => el.contains(document.activeElement) || (!!live && document.activeElement.matches(live)), also)
 
 function behaviours(entry, config) {
   test.describe(entry.name + config.suffix, () => {
@@ -131,9 +135,11 @@ function behaviours(entry, config) {
       ;({ trigger, sheet } = await open(page, entry))
     })
 
-    test('is a named, modal dialog', async () => {
+    test('is a named, modal dialog', async ({ page }) => {
       await expect(sheet).toHaveAttribute('role', 'dialog')
-      await expect(sheet).toHaveAttribute('aria-modal', 'true')
+      const live = entry.alsoLive ? await page.locator(entry.alsoLive).isVisible() : false
+      if (live) await expect(sheet).not.toHaveAttribute('aria-modal', 'true')
+      else await expect(sheet).toHaveAttribute('aria-modal', 'true')
       const name = await sheet.evaluate((el) => {
         const by = el.getAttribute('aria-labelledby')
         const fromIds = by ? by.split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' ') : ''
@@ -152,7 +158,7 @@ function behaviours(entry, config) {
       for (const [key, dir] of [['Tab', 'forward'], ['Shift+Tab', 'back']]) {
         for (let i = 1; i <= PRESSES; i++) {
           await page.keyboard.press(key)
-          if (!(await insideSheet(sheet))) {
+          if (!(await insideSheet(sheet, entry.alsoLive))) {
             escapes.push(`${dir} press ${i}: ${await page.evaluate(() => { const a = document.activeElement; return a ? a.tagName + '.' + (a.className || '') : 'none' })}`)
             break
           }

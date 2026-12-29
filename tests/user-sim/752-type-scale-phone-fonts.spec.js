@@ -211,6 +211,7 @@ test('on its side: the sheet leaves the first step whole, lies over the bar and 
   await openFonts(page)
   const box = await sheet(page).boundingBox()
   expect(Math.round(box.height)).toBe(164)
+  await expect(sheet(page)).toHaveAttribute('aria-modal', 'true')
   const step = await page.locator('.tsc-row').first().locator('.is-first, .tsc-row-s, p, span').last().boundingBox()
   expect(step.y + step.height).toBeLessThanOrEqual(box.y)
   // Nothing covers the sheet's own controls.
