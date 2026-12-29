@@ -325,8 +325,9 @@ function ProjectDetail({ id, toast }) {
           </ul>
         </section>
       )}
-      {/* Its room is kept on every plan, so the page's foot stays where it is when the plan arrives. */}
+      {/* The unseen copy holds the line's own room on every plan, at any text size, so the page's foot stays put when the plan arrives. */}
       <div className="pjv-planroom">
+        <p className="pjv-planghost" aria-hidden="true" data-line={`${UPGRADE_LINE} `} data-link="See what Pro adds" />
         {planKnown && !isPro && (
           <p className="pjv-plan">
             <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>

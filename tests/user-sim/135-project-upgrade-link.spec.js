@@ -12,7 +12,8 @@
 // Pointing the link at a price label in ProjectDetail.jsx (the old
 // "Upgrade for A$4.92/mo") fails the text assertion in the priced step.
 // Reading `loading` instead of `planKnown` for the link or for the count fails the held-plan
-// tests: `loading` is already false while a signed-in account's plan is on its way.
+// tests, and a fixed height for .pjv-planroom fails the wider-letters and 200% ones.
+// `loading` is already false while a signed-in account's plan is on its way.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
@@ -61,14 +62,20 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 768, heig
   })
 }
 
+// The line wraps to more rows in a wider font or at a larger text size, and its room has to grow with it.
+const WIDE = { name: 'wider letters', css: '.pjv-planroom{letter-spacing:.08em}' }
+const DOUBLE = { name: 'text at 200%', css: '.pj .pjv-planroom>p{font-size:28px;line-height:40px}' }
+
 for (const plan of ['pro', 'free']) {
-  for (const { width, height } of [{ width: 320, height: 600 }, { width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    test(`the page says nothing about plans until a ${plan} account's plan is known at ${width}`, async ({ page }) => {
+  for (const { width, height, text } of [{ width: 320, height: 600 }, { width: 320, height: 600, text: WIDE }, { width: 390, height: 844 }, { width: 390, height: 844, text: DOUBLE }, { width: 1440, height: 900 }]) {
+    test(`the page says nothing about plans until a ${plan} account's plan is known at ${width}${text ? `, ${text.name}` : ''}`, async ({ page }) => {
       watch(page, `a ${plan} designer opening a project before the plan has answered`)
       await page.setViewportSize({ width, height })
       const projects = [savedProject(), { ...savedProject(), id: 'second', name: 'Tenner' }]
       await signIn(page, { plan, projects, slowReads: [{ path: `users/test-uid-${plan}`, hold: true }] })
       await go(page, '/projects/upgrade-link')
+
+      if (text) await page.addStyleTag({ content: text.css })
 
       const heading = page.getByRole('heading', { name: 'Other projects' })
       const line = page.locator('.pjv-plan')
