@@ -49,8 +49,9 @@
 .tv-btn.tv-sec{background:none;color:var(--p-text);box-shadow:inset 0 0 0 1px var(--p-line-strong)}
 .tv-ph header{padding:28px 18px 22px;border-bottom:1px solid var(--p-line)}
 .tv-ph header .tv-h1{font-size:40px;line-height:1.04;margin:8px 0 12px}
-.tv-ph .tv-lead{font-size:18px}
-.tv-ph .tv-bw{padding:22px 18px}
+/* Wider than a phone, the lines stop at an easy reading length. */
+.tv-ph .tv-lead{font-size:18px;max-width:604px}
+.tv-ph .tv-bw{padding:22px 18px;max-width:640px}
 .tv-ph .tv-h2{font-size:24px;margin:6px 0 10px}
 .tv-ph .tv-b{font-size:17px;line-height:1.6;margin-bottom:14px}
 .tv-ph blockquote{font-size:26px}
@@ -151,6 +152,20 @@
 .tpv-host>.ps--phone .ps-pick{white-space:nowrap;padding-inline:var(--s-3)}
 .tpv-host>.ps--phone .ps-dock :is(.ps-pick,.ps-quiet,.ps-tog){height:44px}
 @media (max-width:767px){.tpv-host{--tpv-h:min(720px,calc(100dvh - 170px))}}
+/* Font Pair's sheets open inside the preview's frame, so they scroll in it rather than lose their top and Close. */
+.tpv-host[data-tool="font-pair"]>.ps--phone>.ps-sheet{max-height:100%}
+/* Font Pair with the reader's text enlarged: the controls and the line-length message wrap instead of running off the
+   edge. On a phone the legend button is its icon (its name is still read out), and where that is not enough the scene
+   picker has a row to itself. */
+.tpv-probe{position:absolute;visibility:hidden;font-size:16px;line-height:1;pointer-events:none}
+.tpv-host[data-large]>.ps--phone>.ps-dock{flex-wrap:wrap}
+.tpv-host[data-large]>.ps--phone>.ps-dock>.ps-pick{flex:1 1 auto}
+.tpv-host[data-large]>.ps--phone>.ps-info .ps-flag{flex:0 1 auto;min-width:0;white-space:normal;line-height:1.2}
+@media (max-width:479.98px){
+  .tpv-host[data-large]>.ps.ps--phone>.ps-dock>.ps-quiet{width:44px;margin-left:auto;padding-inline:0;gap:0;font-size:0;justify-content:center}
+  .tpv-host[data-large="more"]>.ps--phone>.ps-dock>.ps-pick{flex-basis:100%}
+}
+@media (max-width:359.98px){.tpv-host[data-large]>.ps--phone>.ps-dock>.ps-pick{flex-basis:100%}}
 
 /* On the Type Scale page the stage is the page: the Scale / Page switch and the Preview width
    segment share one row from 768, as the page already does on a short screen, so the scene
