@@ -43,14 +43,15 @@ export function dotSize(phone, ratio) {
 }
 
 // `focus` is which part of the picture a narrow box keeps, from 0 (left) to 1 (right).
-// `nameEnd` is where the name stops across the box, from 0 to 1. `covered` is for a box
+// `nameEnd` and `smallEnd` are where the name and the small line stop across the box, from 0
+// to 1. `onDone` runs once the dots are on the canvas. `covered` is for a box
 // whose words run right across it.
 //
 // The work is done in short slices with a pause between them, so a band never holds up the
 // page. The canvas changes once, at the end. Returns a function that stops it.
 const SLICE_MS = 6
 let scratch = null
-export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5, nameEnd = 0.5, covered = false }) {
+export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5, nameEnd = 0.5, smallEnd = 0, covered = false, onDone }) {
   const w = Math.ceil(width / dot)
   const h = Math.ceil(height / dot)
   if (!w || !h) return () => {}
@@ -66,7 +67,7 @@ export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5,
   const p = data.data
   const t = noise()
   const nameAt = Float32Array.from({ length: w }, (_, x) => (phone ? 1 : 1 - ease(nameEnd + 0.02, nameEnd + 0.2, x / w)))
-  const smallAt = Float32Array.from({ length: w }, (_, x) => (covered ? 1 : 1 - ease(phone ? 0.44 : 0.13, phone ? 0.6 : 0.24, x / w)))
+  const smallAt = Float32Array.from({ length: w }, (_, x) => (covered ? 1 : 1 - ease(Math.max(phone ? 0.44 : 0.13, smallEnd + 0.01), Math.max(phone ? 0.6 : 0.24, smallEnd + 0.1), x / w)))
   const perCap = new Float32Array(w)
   let was = -1
   let y = 0
@@ -80,6 +81,7 @@ export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5,
     canvas.style.width = `${w * dot}px`
     canvas.style.height = `${h * dot}px`
     canvas.getContext('2d')?.putImageData(data, 0, 0)
+    onDone?.()
   }
   const drawRow = (y) => {
     const low = covered ? 1 : ease(0.58, 0.72, y / h)

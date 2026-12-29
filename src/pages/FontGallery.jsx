@@ -444,21 +444,25 @@ function GalleryCard({
     io.observe(cardRef.current)
     return () => io.disconnect()
   }, [backdrop])
+  // The band keeps its flat fill until the dots are ready, so it never shows an empty ground.
+  const [drawn, setDrawn] = useState(false)
+  const markDrawn = useCallback(() => setDrawn(true), [])
+  const showing = backdropIn && drawn
   // The picture stays drawn while it fades out, then goes, so a long list never holds many.
   const [printed, setPrinted] = useState(false)
   if (open && backdropIn && !printed) setPrinted(true)
   useEffect(() => {
     if (open || !printed) return undefined
-    const id = setTimeout(() => setPrinted(false), 260)
+    const id = setTimeout(() => { setPrinted(false); setDrawn(false) }, 260)
     return () => clearTimeout(id)
   }, [open, printed])
   // Once the fade has played, later opens swap with no fade.
   const [faded, setFaded] = useState(false)
   useEffect(() => {
-    if (!(open && backdropIn)) return undefined
+    if (!(open && showing)) return undefined
     const id = setTimeout(() => setFaded(true), 340)
     return () => clearTimeout(id)
-  }, [open, backdropIn])
+  }, [open, showing])
   const body = bodyWeight(font)
   const ladder = useMemo(() => ladderWeights(font.variants), [font.variants])
   const [ready, ref, failed, retry] = useFontReady(font, heading, { extraWeights: ladder })
@@ -495,7 +499,7 @@ function GalleryCard({
   if (inCompare) classes.push('fg-card--comparing')
   if (!tiles && open) classes.push('is-open')
   if (!tiles && !backdrop) classes.push('fg-card--own-colours')
-  if (backdropIn) classes.push('has-backdrop')
+  if (showing) classes.push('has-backdrop')
   if (faded) classes.push('has-seen')
   if (typed) classes.push('has-label')
 
@@ -512,7 +516,7 @@ function GalleryCard({
       onBlur={tiles ? undefined : (e) => { if (!e.currentTarget.contains(e.relatedTarget)) bands.blur() }}
     >
       {printed && backdropIn && (
-        <PrintPicture url={backdrop} className="fg-card-print" nameSelector=".fg-card-name" redraw={`${ready}|${typed}|${nameSize}`} />
+        <PrintPicture url={backdrop} className="fg-card-print" nameSelector=".fg-card-name" smallSelector=".fg-card-meta" onDrawn={markDrawn} redraw={`${ready}|${typed}|${nameSize}`} />
       )}
       <button
         type="button"

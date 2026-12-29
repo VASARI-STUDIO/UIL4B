@@ -17,9 +17,10 @@ export function usePictureReady(url, wanted = true) {
 }
 
 // A loaded picture, drawn as print dots to fill its box. It is decoration behind words:
-// `nameSelector` finds the name beside it, which it stays darker under. `redraw` is any
+// `nameSelector` and `smallSelector` find the name and the small line beside it, which it
+// stays darker under. `onDrawn` runs when the dots are first on the page. `redraw` is any
 // value that changes when that name's width does.
-export default function PrintPicture({ url, className, nameSelector, redraw, covered = false }) {
+export default function PrintPicture({ url, className, nameSelector, smallSelector, redraw, covered = false, onDrawn }) {
   const box = useRef(null)
   const canvas = useRef(null)
   useEffect(() => {
@@ -32,14 +33,16 @@ export default function PrintPicture({ url, className, nameSelector, redraw, cov
     const draw = () => {
       const { width, height } = el.getBoundingClientRect()
       const ratio = window.devicePixelRatio
-      const name = nameSelector && el.parentElement?.querySelector(nameSelector)
-      let nameEnd = 0.5
-      if (name && width) {
+      const endOf = (selector, none) => {
+        const line = selector && el.parentElement?.querySelector(selector)
+        if (!line || !width) return none
         const words = document.createRange()
-        words.selectNodeContents(name)
-        nameEnd = (words.getBoundingClientRect().right - el.getBoundingClientRect().left) / width
+        words.selectNodeContents(line)
+        return (words.getBoundingClientRect().right - el.getBoundingClientRect().left) / width
       }
-      const now = [width, height, ratio, nameEnd.toFixed(3)].join()
+      const nameEnd = endOf(nameSelector, 0.5)
+      const smallEnd = endOf(smallSelector, 0)
+      const now = [width, height, ratio, nameEnd.toFixed(3), smallEnd.toFixed(3)].join()
       if (now === last) return
       last = now
       const phone = window.matchMedia(BACKDROP_SMALL).matches
@@ -47,9 +50,9 @@ export default function PrintPicture({ url, className, nameSelector, redraw, cov
       stop()
       try {
         stop = drawPrint(canvas.current, img, {
-          width, height, phone, nameEnd, dot: dotSize(phone, ratio), focus: phone ? backdropFocus(url) : 0.5, covered,
+          width, height, phone, nameEnd, smallEnd, onDone: onDrawn, dot: dotSize(phone, ratio), focus: phone ? backdropFocus(url) : 0.5, covered,
         })
-      } catch { /* decoration only: the words stay readable without it */ }
+      } catch { onDrawn?.() /* decoration only: the words stay readable without it */ }
     }
     // Measured once the band is on the screen, when its size is already known.
     const later = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { frame = requestAnimationFrame(draw) }) }
@@ -57,6 +60,6 @@ export default function PrintPicture({ url, className, nameSelector, redraw, cov
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(later)
     ro?.observe(el)
     return () => { ro?.disconnect(); cancelAnimationFrame(frame); stop() }
-  }, [url, nameSelector, redraw, covered])
+  }, [url, nameSelector, smallSelector, redraw, covered, onDrawn])
   return <span className={className} ref={box} aria-hidden="true"><canvas ref={canvas} /></span>
 }

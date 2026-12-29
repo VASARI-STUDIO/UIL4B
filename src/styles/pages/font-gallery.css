@@ -1120,6 +1120,8 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
    and the type on them is white on both. */
 .fg-page { --fg-wake: #191919; --fg-sel: #272727; }
 [data-theme="light"] .fg-page { --fg-wake: #E3E2DE; --fg-sel: #D9D8D5; }
+/* The small line on light paper is a touch darker than the plain secondary ink. */
+[data-theme="light"] .fg-page .fg-card { --fg-ink-2: color-mix(in srgb, var(--tl-ink) 30%, var(--tl-soft)); }
 .fg-page .fg-card-print {
   position: absolute;
   inset: 0;
@@ -1140,6 +1142,8 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
 .fg-page .fg-card.is-open.has-backdrop :is(.fg-card-copy, .fg-card-compare, .fg-card-totray):focus-visible { outline-color: #fff; }
 .fg-page .fg-card.is-open.has-backdrop .fg-card-print { opacity: 1; animation: fg-fade 320ms var(--fg-ease); }
 .fg-page .fg-card.is-open.has-seen .fg-card-print { transition: none; animation: none; }
+/* As the band closes its type changes ink at the pace the picture fades. */
+.fg-page .fg-card:where(.has-seen:not(.is-open)) :is(.fg-card-name, .fg-card-meta) { transition: color 200ms cubic-bezier(.4, 0, 1, 1); }
 
 /* Copy CSS sits under the pick button, on the same right edge. */
 .fg-page .fg-card-copy {
@@ -1295,12 +1299,12 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page--large .fg-rows { --fg-clamp: none; }
 }
 
-html[data-reduced-motion="true"] .fg-page .fg-card::before,
-html[data-reduced-motion="true"] .fg-page .fg-card.is-open.has-backdrop::before { transition: opacity 120ms linear; }
+html[data-reduced-motion="true"] .fg-page .fg-card .fg-card-print { transition: none; }
+html[data-reduced-motion="true"] .fg-page .fg-card.is-open.has-backdrop .fg-card-print { animation: none; }
 html[data-reduced-motion="true"] .fg-page .fg-card-copy { transition: opacity 120ms linear; }
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-reduced-motion="false"]) .fg-page .fg-card::before,
-  html:not([data-reduced-motion="false"]) .fg-page .fg-card.is-open.has-backdrop::before { transition: opacity 120ms linear; }
+  html:not([data-reduced-motion="false"]) .fg-page .fg-card .fg-card-print { transition: none; }
+  html:not([data-reduced-motion="false"]) .fg-page .fg-card.is-open.has-backdrop .fg-card-print { animation: none; }
   html:not([data-reduced-motion="false"]) .fg-page .fg-card-copy { transition: opacity 120ms linear; transform: none; }
 }
 

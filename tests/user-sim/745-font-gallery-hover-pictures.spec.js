@@ -153,3 +153,28 @@ for (const width of [320, 360, 390]) {
     await expect.poll(faults).toEqual([])
   })
 }
+
+test('a row changes only when its picture is drawn, on the first visit and the next', async ({ page }) => {
+  watch(page, 'someone moving back and forth between two rows')
+  await open(page, 1440, 900, 'light')
+  await page.evaluate(() => {
+    window.__empty = 0
+    window.__shown = 0
+    const look = () => {
+      for (const el of document.querySelectorAll('.fg-card.is-open.has-backdrop')) {
+        // The canvas takes its size when the dots are on it.
+        if (el.querySelector('.fg-card-print canvas')?.style.width) window.__shown++
+        else window.__empty++
+      }
+      requestAnimationFrame(look)
+    }
+    look()
+  })
+  for (const n of [1, 0, 1, 0]) {
+    await page.locator('.fg-card').nth(n).hover()
+    await expect(page.locator('.fg-card').nth(n)).toHaveClass(/is-open.*has-backdrop/)
+    await page.waitForTimeout(350)
+  }
+  // Mutation: add has-backdrop as soon as the file is in, not when it is drawn.
+  expect(await page.evaluate(() => [window.__empty, window.__shown > 0])).toEqual([0, true])
+})
