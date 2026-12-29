@@ -13,8 +13,23 @@ const noise = () => {
 }
 
 const LEVELS = [0, 64, 176, 255]
+const PER_GAP = [256 / 64, 256 / 112, 256 / 79]
 const DARKEN = 0.74
+// Worked out once, because a wide band has some 200,000 dots: how much light each colour
+// value gives, the same split by how much red, green and blue count, and the value with
+// its contrast raised.
 const LINEAR = Float32Array.from({ length: 256 }, (_, i) => ((i * DARKEN) / 255) ** 2.2)
+const RED = LINEAR.map((v) => v * 0.2126)
+const GREEN = LINEAR.map((v) => v * 0.7152)
+const BLUE = LINEAR.map((v) => v * 0.0722)
+const CONTRAST = Float32Array.from({ length: 256 }, (_, i) => Math.max(0, Math.min(255, (i - 128) * 1.12 + 128)))
+// How far to dim a dot, by its light as a share of the cap: untouched up to 0.8 of it,
+// then easing towards the cap and never past it. STEPS entries for each 1.0 of that share.
+const STEPS = 256
+const KEEP = Float32Array.from({ length: 8 * STEPS }, (_, i) => {
+  const share = (i + 0.5) / STEPS
+  return share > 0.8 ? ((0.8 + 0.2 * (1 - Math.exp(-(share - 0.8) / 0.2))) / share) ** (1 / 2.2) : 1
+})
 
 const ease = (from, to, at) => {
   const v = Math.max(0, Math.min(1, (at - from) / (to - from)))
@@ -49,20 +64,20 @@ export function drawPrint(canvas, img, { width, height, dot, phone, focus = 0.5,
   const t = noise()
   const nameAt = Float32Array.from({ length: w }, (_, x) => (phone ? 1 : 1 - ease(nameEnd + 0.02, nameEnd + 0.2, x / w)))
   const smallAt = Float32Array.from({ length: w }, (_, x) => (covered ? 1 : 1 - ease(phone ? 0.44 : 0.13, phone ? 0.6 : 0.24, x / w)))
-  for (let y = 0; y < h; y++) {
+  const perCap = new Float32Array(w)
+  let was = -1
+  for (let y = 0, i = 0; y < h; y++) {
     const low = covered ? 1 : ease(0.58, 0.72, y / h)
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4
-      const cap = 0.5 - 0.306 * nameAt[x] - 0.1 * smallAt[x] * low
-      const light = 0.2126 * LINEAR[p[i]] + 0.7152 * LINEAR[p[i + 1]] + 0.0722 * LINEAR[p[i + 2]]
-      const keep = light > cap * 0.8
-        ? ((cap * 0.8 + cap * 0.2 * (1 - Math.exp(-(light - cap * 0.8) / (cap * 0.2)))) / light) ** (1 / 2.2)
-        : 1
+    if (low !== was) for (let x = 0; x < w; x++) perCap[x] = STEPS / (0.5 - 0.306 * nameAt[x] - 0.1 * smallAt[x] * low)
+    was = low
+    // Each ink reads the noise from its own place, so the three never line up.
+    const rows = [0, 1, 2].map((j) => ((y + j * 23) & 63) * 64)
+    for (let x = 0; x < w; x++, i += 4) {
+      const keep = KEEP[((RED[p[i]] + GREEN[p[i + 1]] + BLUE[p[i + 2]]) * perCap[x]) | 0]
       for (let j = 0; j < 3; j++) {
-        const v = Math.max(0, Math.min(255, (p[i + j] - 128) * 1.12 + 128)) * keep
-        const at = t[((y + j * 23) & 63) * 64 + ((x + j * 37) & 63)]
+        const v = CONTRAST[p[i + j]] * keep
         const a = v > 176 ? 2 : v > 64 ? 1 : 0
-        p[i + j] = (((v - LEVELS[a]) / (LEVELS[a + 1] - LEVELS[a])) * 256 > at + 0.5 ? LEVELS[a + 1] : LEVELS[a]) * DARKEN
+        p[i + j] = ((v - LEVELS[a]) * PER_GAP[a] > t[rows[j] + ((x + j * 37) & 63)] + 0.5 ? LEVELS[a + 1] : LEVELS[a]) * DARKEN
       }
     }
   }
