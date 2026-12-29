@@ -380,7 +380,8 @@ test('a window narrowed while the tools are still being laid out stops that work
   await expect(page.locator('.pho-strip')).toBeAttached()
   await page.setViewportSize({ width: 1440, height: 900 })
   await homeSectionsLoaded(page)
-  await expect.poll(async () => { await page.evaluate(() => window.idleNow()); return page.locator('.mv-tool').count().then(async (n) => n - await skipped(page)) }).toBe(4)
+  // Each look gives the browser one idle moment, which lays out one tool.
+  await expect.poll(async () => { await page.evaluate(() => window.idleNow()); return page.locator('.mv-tool').count().then(async (n) => n - await skipped(page)) }, { intervals: [100], timeout: 15000 }).toBe(4)
   expect(errors).toEqual([])
   await ctx.close()
 })
