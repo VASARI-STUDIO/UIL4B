@@ -130,7 +130,7 @@ for (const [width, height] of [[768, 1024], [1024, 768], [1280, 640], [1366, 657
     await page.setViewportSize({ width, height })
     await go(page, '/')
     await homeSectionsLoaded(page)
-    await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 500, behavior: 'instant' }))
+    await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 370, behavior: 'instant' }))
     await expect(page.locator('.mv-dash')).toHaveCSS('opacity', '1')
     await expect.poll(() => page.locator('.mv-dash').evaluate((el) => el.getBoundingClientRect().width / el.offsetWidth)).toBeCloseTo(1, 1)
     await page.evaluate(() => document.fonts.ready)
