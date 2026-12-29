@@ -4,7 +4,7 @@ import {
   toolRoute,
 } from '../../data/toolTree.js'
 import { AI_LIMITS, FREE_SAVE_LIMITS } from '../../config/plans.js'
-import { LISTED_TOOLS, TOOL_COUNT } from '../../config/planFacts.js'
+import { FREE_TOOL_EXPORT_LINE, LISTED_TOOLS, TOOL_COUNT } from '../../config/planFacts.js'
 import { COLOUR_SYSTEMS } from '../../config/colourSystems.js'
 import { EXPORT_THEMES, freeFormats, proOnlyFormats, unbuiltFormats } from '../../config/exportFormats.js'
 import { freeEditionKitNames } from '../../config/exportThemePicker.js'
@@ -195,7 +195,7 @@ export const EXPORTS = {
 export const FREE_POINTS = [
   `All ${numberWord(TOOL_COUNT)} tools, most without an account`,
   `${AI_LIMITS.free.daily} AI generations a day, ${AI_LIMITS.free.monthly} a month`,
-  'Every code copy, and one image download from each tool',
+  FREE_TOOL_EXPORT_LINE,
   `${FREE_SAVE_LIMITS.projects} saved projects, with ${FREE_SAVE_LIMITS.customIcons} icons in each`,
   `${SYSTEMS_FREE.length} colour systems (${SYSTEMS_FREE.map((s) => s.label).join(' and ')})`,
 ]
@@ -223,7 +223,7 @@ export const COMPARE = [
   { label: 'Colour systems', free: `${SYSTEMS_FREE.length} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus HCT editing` },
   { group: 'YOUR WORK', label: 'Saved projects', free: String(FREE_SAVE_LIMITS.projects), pro: 'Unlimited' },
   { label: 'Icons per project', free: String(FREE_SAVE_LIMITS.customIcons), pro: 'Unlimited' },
-  { label: 'Export formats', free: 'Every code copy, and one image download per tool', pro: 'Every format' },
+  { label: 'Export formats', free: FREE_TOOL_EXPORT_LINE, pro: 'Every format' },
   { label: 'Export mark', free: '“Made with UI L4B” line', pro: 'Removed' },
 ]
 
@@ -311,13 +311,13 @@ export const PROOF = [
  * than a second wording of it — a visitor who reads both pages has to meet one
  * product, not two.
  */
-// The export answer, from the kit registry: the free kit, the Pro kits, and the one-per-tool rule for single files.
+// The export answer, from the kit registry: the free kit, the Pro kits, and what Free saves from the tools.
 const exportFaqAnswer = () => {
   const kits = EXPORT_THEMES.filter((t) => !t.hidden).map((t) => t.name)
   const free = freeEditionKitNames()
   const pro = joinAnd(kits.filter((n) => n !== free))
   const soon = EXPORTS.unbuilt.length ? ` ${EXPORTS.unbuilt.length === 1 ? `One more format (${EXPORTS.unbuiltNames}) is` : `${EXPORTS.unbuilt.length} more formats (${EXPORTS.unbuiltNames}) are`} listed in the export panel as Soon: not built, so nobody has it and Pro does not sell it.` : ''
-  return `${free ? `${free} is the free brand guidelines kit. ${pro} ${kits.length - 1 === 1 ? 'is' : 'are'} Pro. ` : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro. `}Every code copy is free, and each tool gives Free one image download; every other download is Pro.${soon}`
+  return `${free ? `${free} is the free brand guidelines kit. ${pro} ${kits.length - 1 === 1 ? 'is' : 'are'} Pro. ` : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro. `}Every code copy is free, and so are images of your palettes, tints and status colours. Pro adds more formats, sizes and page styles.${soon}`
 }
 
 export const FAQS = [
