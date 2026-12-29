@@ -36,7 +36,9 @@ let holds = 0
 
 /** Move the page while a sheet holds it still, for a sheet that shows part of the page above it. */
 export function moveHeldPage(top) {
+  if (holds) held = { x: window.scrollX, y: top }
   window.scrollTo({ left: window.scrollX, top, behavior: 'instant' })
+  // Where it really stopped: a short page cannot go all the way.
   if (holds) held = { x: window.scrollX, y: window.scrollY }
 }
 
