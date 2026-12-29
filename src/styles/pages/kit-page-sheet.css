@@ -202,7 +202,11 @@ body:has(.kps-layer) .toast { z-index: 130; }
   .kps-grid { gap: 6px; }
   .kps-look-name { font-size: 11px; }
   .kps-bar .kps-pro ~ .kps-cap { display: none; }
-  .kps-two { gap: 6px; }
+  /* One line each in the site's font; a wider font (before ours loads, or without it) takes a second line. */
+  .kps-gives { height: auto; min-height: var(--gives); }
+  .kps-gives strong { white-space: normal; }
+  .kps-dots { flex: none; }
+  .kps-two { flex-wrap: wrap; gap: 6px; }
   .kps-two .kps-btn { padding: 0 6px; font-size: 14px; }
 }
 

@@ -408,14 +408,15 @@ const cutOff = (sheet) => sheet.evaluate((el) => {
   if (two) for (const b of two.children) if (b.getBoundingClientRect().left < two.getBoundingClientRect().left - 1) out.push(`${b.textContent} is past the margin`)
   return out
 })
-for (const [width, height, percent] of [[320, 568], [390, 600], [390, 664], [768, 1024], [1024, 640], [1024, 500], [844, 390], [1440, 900], [390, 664, 200]]) {
-  test.describe(`nothing is cut off at ${width}x${height}${percent ? ` with text at ${percent}%` : ''}`, () => {
+for (const [width, height, percent, font] of [[320, 568], [320, 568, 0, 'Arial, "Liberation Sans"'], [390, 600], [390, 664], [768, 1024], [1024, 640], [1024, 500], [844, 390], [1440, 900], [390, 664, 200]]) {
+  test.describe(`nothing is cut off at ${width}x${height}${percent ? ` with text at ${percent}%` : ''}${font ? ' in a wider font' : ''}`, () => {
     test.use({ viewport: { width, height }, hasTouch: width < 1000, isMobile: !!percent })
 
     for (const tool of TOOLS) {
       test(tool.name, async ({ page }) => {
         await openSheet(page, tool)
         const sheet = page.locator('.kps-sheet') // its title names the page, which changes with the look
+        if (font) await page.addStyleTag({ content: `.kps-layer, .kps-layer button { font-family: ${font} !important }` })
         if (percent) {
           await page.addStyleTag({ content: `.kps-sheet, .kps-sheet * { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important }` })
           await expect(sheet).toHaveAttribute('data-large')
