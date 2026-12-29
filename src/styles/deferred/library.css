@@ -897,10 +897,17 @@ html[data-reduced-motion="true"] .lib-surface .lib-switch[data-slide]::before{tr
 /* At the default the row shows only the sort icon (the name stays "Sort: Recommended"); the panel and a phone keep the word. */
 .lib-surface .lbry-toolbar-sort .lbry-sort--default{width:40px;padding:0;justify-content:center}
 @media(pointer:coarse){.lib-surface .lbry-toolbar-sort .lbry-sort--default{width:44px}}
-.lbry-sort .lbry-sort-icon{display:none}
+.lbry-sort :is(.lbry-sort-icon,.lbry-sort-now){display:none}
 .lib-surface .lbry-toolbar-sort .lbry-sort--default .menu-select-text{flex:none;display:inline-flex;align-items:center;justify-content:center}
 .lib-surface .lbry-toolbar-sort .lbry-sort--default .lbry-sort-icon{display:block;flex:none}
 .lib-surface .lbry-toolbar-sort .lbry-sort--default :is(.lbry-sort-word,.menu-select-caret){display:none}
+/* Emoji's row has the room to say what the order is. */
+@media(min-width:1100px){
+  .lib-surface .emoji-toolbar .lbry-toolbar-sort .lbry-sort--default{width:auto;padding:0 12px}
+  .lib-surface .emoji-toolbar .lbry-toolbar-sort .lbry-sort--default :is(.lbry-sort-word,.lbry-sort-now){display:inline}
+  .lib-surface .emoji-toolbar .lbry-toolbar-sort .lbry-sort--default .menu-select-caret{display:block}
+  .lib-surface .emoji-toolbar .lbry-toolbar-sort .lbry-sort--default .lbry-sort-icon{display:none}
+}
 
 /* The one control the groups collapse into. The same resting affordance as a
    collapsed group trigger (a hairline pill), because it is the same kind of
@@ -948,7 +955,9 @@ html[data-reduced-motion="true"] .lib-surface .lib-switch[data-slide]::before{tr
 .lib-surface .lbry-filterpop-panel[data-pop-align="clamp"]{left:var(--pop-x,0)}
 .lib-surface .lbry-filterpop-panel[data-pop-side="top"]{top:auto;bottom:calc(100% + 8px)}
 .lib-surface .lbry-filterpop-panel:focus-visible{outline:none}
-.lib-surface .lbry-panel-groups{display:flex;flex-direction:column;gap:14px}
+.lib-surface .lbry-panel-groups:empty{display:none}
+.lib-surface .lbry-panel-groups:empty+.lbry-panel-action{padding-top:0;border-top:0}
+.lib-surface .lbry-panel-groups:not(:empty){display:flex;flex-direction:column;gap:14px}
 .lib-surface .lbry-panel-groups>.lbry-filters{flex-wrap:wrap;width:auto}
 .lib-surface .lbry-panel-groups .lbry-select,
 .lib-surface .lbry-panel-action .lbry-select{width:100%;max-width:none}

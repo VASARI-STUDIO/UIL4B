@@ -917,6 +917,27 @@ test.describe('the stop-count limits and the selection when a stop is removed', 
         await expect.poll(async () => (await selection(page)).pressed).toEqual([1])
       })
 
+      test('with reduced motion the list takes its new height at once, so the chosen row is scrolled to in the right place', async ({ page }) => {
+        watch(page, 'a designer with reduced motion deleting the last stop on a long list')
+        // The other tests here ask for it too, but it is not always on by the time the page loads.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await open(page)
+        expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
+        await grow(page, MAX_STOPS)
+        await select(page, MAX_STOPS)
+        const x = panelOf(page).getByRole('button', { name: `Remove stop ${MAX_STOPS}`, exact: true })
+        await windowSettled(page)
+        // Read as the row goes, before a frame has passed, and again once everything has stopped.
+        const now = await x.evaluate((b) => new Promise((resolve) => {
+          const list = document.querySelector('.grd-lst')
+          new MutationObserver(() => resolve(list.clientHeight)).observe(list, { childList: true })
+          b.click()
+        }))
+        await windowSettled(page)
+        expect(now).toBe(await page.locator('.grd-lst').evaluate((el) => el.clientHeight))
+        expect(await activeInView(page), 'the selected last row is in view').toBe(true)
+      })
+
       test('removing the active last row selects the new last row, and the list does not jump to the top', async ({ page }) => {
         watch(page, 'a designer deleting the last stop on a long list')
         await open(page)
