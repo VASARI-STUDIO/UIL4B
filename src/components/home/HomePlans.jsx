@@ -23,55 +23,29 @@ const STACKED = '(max-width: 1199px)'
 // viewport. The fallback figures render before that.
 const NEAR_MARGIN = '600px'
 
-// Two Pro cover pages, as the exports render them. Widths are the encoded
-// files in public/home-plans; the sizes attribute says which one is drawn.
-const FIGURE_PAGES = [
-  {
-    id: '10-inuse',
-    file: 'pro-inuse-cover',
-    widths: [100, 200, 300],
-    width: 100,
-    height: 141,
-    sizes: '(max-width: 767px) 74px, 100px',
-  },
-  {
-    id: '01-presentation',
-    file: 'pro-presentation-cover',
-    widths: [187, 374, 484],
-    width: 242,
-    height: 136,
-    sizes: '(max-width: 767px) 187px, 242px',
-  },
+// One page from each kit the plan gives, drawn by the export kits: Toolbook on Free, and the three Pro adds.
+// The kit names come from the theme data, and a kit that is no longer there is an error, so a
+// picture can't quietly drop out and leave a hole.
+const kitPage = (themeId, src, brand, page, width, height) => {
+  const theme = themeById(themeId)
+  if (!theme) throw new Error(`no export theme ${themeId}`)
+  return { src, width, height, alt: `${page} from the ${brand} brand guidelines, in the ${theme.name} kit` }
+}
+const FREE_PAGE = kitPage('45-uil4b', '/export-kits/toolbook/16x9/p01.webp', 'UI L4B', 'The cover', 1000, 562)
+// The same cover on its portrait page, for where Pro's pictures stand under its price and Free is as tall (home-plans.css).
+const FREE_PAGE_TALL = kitPage('45-uil4b', '/export-kits/toolbook/a4p/p01.webp', 'UI L4B', 'The cover', 640, 905)
+const PRO_PAGES = [
+  kitPage('38-foundry', '/home-showcase/foundry-northern-current/social-t.webp', 'Northern Current', 'Posts and banners', 1067, 600),
+  kitPage('42-fieldwork', '/home-showcase/fieldwork-shallow-end/cover-t.webp', 'Shallow End', 'The cover', 1067, 600),
+  kitPage('43-daybook', '/home-showcase/daybook-saltbush/bags-t.webp', 'Saltbush', 'A carrier bag', 1067, 600),
 ]
 
-const srcSet = (file, widths, ext) => widths.map((w) => `/home-plans/${file}-${w}.${ext} ${w}w`).join(', ')
+function KitPage({ page, shape = '' }) {
+  return <img className={`hpl-fig-img${shape}`} loading="lazy" decoding="async" {...page} />
+}
 
 function PlanFigure() {
-  return (
-    <figure className="hpl-fig">
-      <div className="hpl-fig-row">
-        {FIGURE_PAGES.map((page) => {
-          const theme = themeById(page.id)
-          if (!theme) return null
-          return (
-            <picture key={page.id}>
-              <source type="image/avif" srcSet={srcSet(page.file, page.widths, 'avif')} sizes={page.sizes} />
-              <source type="image/webp" srcSet={srcSet(page.file, page.widths, 'webp')} sizes={page.sizes} />
-              <img
-                className={`hpl-fig-img hpl-fig-img--${page.id}`}
-                src={`/home-plans/${page.file}-${page.widths[1]}.webp`}
-                alt={`Cover of the ${theme.brand} brand guidelines, in the ${theme.name} theme`}
-                width={page.width}
-                height={page.height}
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          )
-        })}
-      </div>
-    </figure>
-  )
+  return <figure className="hpl-fig"><div>{PRO_PAGES.map((page) => <KitPage key={page.src} page={page} />)}</div></figure>
 }
 
 function PlanCards({ children }) {
@@ -120,13 +94,20 @@ export default function HomePlans() {
 
         <PlanCards>
           <div className="hpl-card hpl-free">
-            <h3 className="hpl-plan">Free</h3>
-            <p className="hpl-amount">{freePrice()}</p>
-            <p className="hpl-note">No card, no time limit.</p>
+            <div className="hpl-freehead">
+              <div>
+                <h3 className="hpl-plan">Free</h3>
+                <div className="hpl-freeprice">
+                  <p className="hpl-amount">{freePrice()}</p>
+                  <p className="hpl-note">No card, no time limit.</p>
+                </div>
+              </div>
+              <figure className="hpl-freefig"><KitPage page={FREE_PAGE} shape=" hpl-fig-img--wide" /><KitPage page={FREE_PAGE_TALL} shape=" hpl-fig-img--tall" /></figure>
+            </div>
             <FreeList />
-            <div className="hpl-freefoot">
+            <p className="hpl-account">{FREE_ACCOUNT_LINE}</p>
+            <div className="hpl-foot">
               <Link className="hpl-btn hpl-ghost ui-pill-out" to="/projects">Open the toolkit</Link>
-              <p>{FREE_ACCOUNT_LINE}</p>
             </div>
           </div>
 
@@ -149,7 +130,6 @@ export default function HomePlans() {
                   </>
                 )}
               </div>
-              {/* ships with the export themes */}
               <PlanFigure />
             </div>
 

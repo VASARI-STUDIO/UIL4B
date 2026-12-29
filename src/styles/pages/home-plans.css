@@ -34,7 +34,7 @@
   --hpl-pro-bg: #ECECE7;
 }
 
-.hpl-wrap { max-width: calc(1240px * var(--ws, 1)); margin: 0 auto; }
+.hpl-wrap { max-width: calc(1240px * var(--ws, 1)); margin: 0 auto; container: plans / inline-size; }
 
 /* ── Heading ─────────────────────────────────────────────────────────────── */
 .hpl-head { text-align: center; }
@@ -97,7 +97,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   line-height: 1;
   letter-spacing: -.04em;
 }
-.hpl-free > .hpl-amount { margin-top: 20px; }
+.hpl-free > .hpl-amount, .hpl-freeprice { margin-top: 20px; }
 .hpl-note {
   margin: 10px 0 0;
   font-size:calc(14px * var(--ws-t,1));
@@ -212,13 +212,16 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 [data-theme="light"] .hpl :is(a, button):focus-visible { outline-color: var(--sp-ink); }
 
 /* ── Pro head ────────────────────────────────────────────────────────────── */
-.hpl-prohead { display: flex; justify-content: space-between; gap: 32px; }
-.hpl-protext { min-width: 0; }
+/* The words keep the width the price needs on one line, and the pictures take the rest. Where that would draw the
+   small ones under about 160px, or the text is set larger, the pictures have their own row under the words. */
+.hpl-prohead { display: flex; flex-wrap: wrap; gap: 28px 32px; }
+.hpl-protext { flex: 0 1 max-content; min-width: 0; }
+.hpl-protext > .hpl-tagline { width: 0; min-width: 100%; }
 .hpl-planrow { display: flex; align-items: center; gap: 10px; }
 .hpl-badge {
   display: inline-flex;
   align-items: center;
-  height: 26px;
+  min-height: 26px;
   padding: 0 10px;
   border-radius: 999px;
   background: var(--hpl-ink);
@@ -246,7 +249,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 .hpl-save {
   display: inline-flex;
   align-items: center;
-  height: 24px;
+  min-height: 24px;
   padding: 0 9px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--ok-strong) 45%, transparent);
@@ -261,26 +264,45 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   color: rgba(var(--sp-ink-rgb), .62);
 }
 
-/* The two Pro cover pages. The outline sits inside the edge so it shades the
-   picture instead of growing the box. */
-.hpl-fig {
-  margin: 0;
-  flex: none;
-  width: 352px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+/* A page from each kit: one in the Free card, the three Pro adds in the Pro card. The outline sits
+   inside the edge so it shades the picture instead of growing the box. */
+.hpl-fig { margin: 0; flex: 1 1 508px; container-type: inline-size; }
+.hpl-fig > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.hpl-fig-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; outline: 1px solid rgba(var(--sp-ink-rgb), .1); outline-offset: -1px; object-fit: cover; }
+.hpl-fig-img:first-child:not(:only-child) { grid-column: 1 / -1; }
+/* With room, the first page stands on the left, as tall as the two beside it. */
+@container (min-width: 400px) {
+  .hpl-fig > div { grid-template-columns: minmax(0, 1fr) calc((100% - 27.8px) / 3); }
+  .hpl-fig-img:first-child:not(:only-child) { grid-column: 1; grid-row: 1 / 3; height: 100%; }
 }
-.hpl-fig-row { display: flex; align-items: flex-end; gap: 10px; }
-.hpl-fig-img {
-  display: block;
-  border-radius: 4px;
-  outline: 1px solid oklch(1 0 0 / .1);
-  outline-offset: -1px;
-  object-fit: cover;
+.hpl-freefig { margin: 20px 0 0; }
+.hpl-fig-img--tall { display: none; aspect-ratio: 640 / 870; }
+/* Side by side, a full-width section has room for the first page over the other two. A narrower one gives them their
+   row, and Free shows its cover on a portrait page, so both cards grow by the same. */
+@media (min-width: 1200px) {
+  .hpl-fig { flex-basis: 300px; }
+  @container plans (max-width: 1227px) {
+    .hpl-fig { flex-basis: 100%; }
+    .hpl-fig-img--wide { display: none; }
+    .hpl-fig-img--tall { display: block; }
+  }
 }
-.hpl-fig-img--10-inuse { width: 100px; height: 141px; }
-.hpl-fig-img--01-presentation { width: 242px; height: 136px; }
+.hpl-account { margin: 20px 0 0; font-size: calc(13px * var(--ws-t, 1)); line-height: 1.4; text-wrap: balance; color: rgba(var(--sp-ink-rgb), .62); }
+/* Free's button sits in a row as tall as Pro's, so the two rules and the two buttons line up. */
+.hpl-account + .hpl-foot { min-height: 85px; }
+/* From 768px: the price and its note share a line, as Pro's do, and each icon sits beside its line's first words. */
+@media (min-width: 768px) {
+  .hpl-freeprice { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+  .hpl-freeprice .hpl-note { margin: 0; }
+  #plans :is(.hpl-freelist, .hpl-prolist) svg { align-self: flex-start; margin-top: calc((1lh - 18px) / 2); }
+  #plans .hpl-prolist svg { margin-top: calc((1lh - 20px) / 2); font-size: calc(15px * var(--ws-t, 1)); line-height: 1.35; }
+  #plans .hpl-freelist { margin-bottom: 0; }
+}
+@media (min-width: 1200px) {
+  #plans .hpl-freelist { gap: 16px; }
+  .hpl-account { padding-bottom: 20px; }
+  .hpl-account + .hpl-foot { margin-top: auto; }
+}
 
 /* ── Pro list ────────────────────────────────────────────────────────────── */
 .hpl-prolist {
@@ -330,8 +352,8 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
     gap: 14px 32px;
     margin-bottom: 32px;
   }
-  .hpl-prohead { flex-direction: column; gap: 28px; }
-  .hpl-fig { width: auto; align-items: flex-start; }
+  .hpl-freehead { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
+  .hpl-freefig { flex: none; width: 240px; margin: 0; }
   .hpl-foot { flex-wrap: wrap; }
 }
 
@@ -354,15 +376,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
   .hpl-terms { margin-top: 8px; }
   .hpl-prohead { gap: 24px; }
 
-  .hpl-fig-row { gap: 8px; }
-  .hpl-fig-img--10-inuse { flex: none; width: 74px; height: 105px; }
-  .hpl-fig-img--01-presentation {
-    min-width: 0;
-    width: 187px;
-    max-width: calc(100% - 82px);
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
+  .hpl-fig, .hpl-freefig { display: none; }
 
   .hpl-prolist { margin-top: 24px; padding-top: 20px; grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .hpl-prolist li { gap: 12px; order: var(--hpl-phone-order); }
