@@ -113,3 +113,25 @@ The unprinted coffee pouch and hardware window display are AI-generated illustra
 ## Gradient fills
 
 `gradient-satin.webp` is an AI-generated greyscale textile lighting texture. The generator supplies the colour from the current gradient. The paper folds and halftone screen are original vector drawings.
+
+## kettlebird
+
+`can-wing` · Source: Generated
+
+- Author: Generated with Google Flow
+- Licence: Generated image, made for UI L4B; no person depicted
+- URL: none
+- Changes: Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.
+- Files:
+  - `kettlebird/wing.webp`
+  - `kettlebird/wing-map.webp`
+
+`can-steam` · Source: Generated
+
+- Author: Generated with Google Flow
+- Licence: Generated image, made for UI L4B; no person depicted
+- URL: none
+- Changes: Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.
+- Files:
+  - `kettlebird/steam.webp`
+  - `kettlebird/steam-map.webp`

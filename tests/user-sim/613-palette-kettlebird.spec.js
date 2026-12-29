@@ -129,6 +129,85 @@ test.describe('Kettlebird is the default scene', () => {
   })
 })
 
+// ---- the cans: photographs repainted in the palette ----
+
+/** Every can is painted, and its flat print is the palette colour: light moves most pixels off it, so a twentieth of the can must be within 14 levels of it. */
+const canProblems = (dialog) => dialog.evaluate((root) => {
+  const out = []
+  const kb = root.querySelector('.pps.kb')
+  const cans = [...kb.querySelectorAll('.kb-real')]
+  if (cans.length !== 6) out.push(`${cans.length} cans, not 6`)
+  const want = { 'kb-can-1': '--pv-can-1', 'kb-can-2': '--pv-can-2', 'kb-can-3': '--pv-can-3', 'kb-t1': '--pv-can-1', 'kb-t2': '--pv-can-2', 'kb-t3': '--pv-can-3' }
+  for (const can of cans) {
+    const at = Object.keys(want).find((k) => can.parentElement.classList.contains(k))
+    if (can.dataset.state !== 'ready') { out.push(`${at} is ${can.dataset.state}`); continue }
+    const cv = can.querySelector('canvas')
+    const px = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data
+    const hex = getComputedStyle(kb).getPropertyValue(want[at]).trim()
+    const fill = [1, 3, 5].map((n) => parseInt(hex.slice(n, n + 2), 16))
+    let solid = 0
+    let same = 0
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 250) continue
+      solid++
+      if (fill.every((v, j) => Math.abs(px[i + j] - v) <= 14)) same++
+    }
+    if (same / solid < 0.05) out.push(`${at} is not painted ${hex} (${((same / solid) * 100).toFixed(1)}% of it is)`)
+  }
+  return out
+})
+
+test.describe('the cans are photographs in the palette\'s colours', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test('all six are painted, each in its own colour, and the check can fail', async ({ page }) => {
+    watch(page, 'someone looking at their palette on the cans')
+    const dialog = await open(page)
+    await expect(dialog.locator('.kb-real[data-state="ready"]')).toHaveCount(6)
+    expect(await canProblems(dialog)).toEqual([])
+    await dialog.locator('.pps.kb').evaluate((el) => el.style.setProperty('--pv-can-1', '#ff0000'))
+    expect((await canProblems(dialog)).join(' ')).toMatch(/kb-can-1 is not painted #ff0000/)
+  })
+
+  test('if the can pictures do not load, drawn cans in the same colours stand in, at the same size', async ({ page }) => {
+    await page.route('**/previews/kettlebird/*.webp', (route) => route.abort())
+    const dialog = await open(page)
+    await expect(dialog.locator('.kb-real[data-state="flat"]')).toHaveCount(6)
+    const can = dialog.locator('.kb-stand.kb-can-1')
+    await expect(can.locator('.kb-flat')).toBeVisible()
+    await expect(can.locator('.kb-flat')).toHaveText('KETTLEBIRD')
+    const paint = await dialog.locator('.pps.kb').evaluate((el) => {
+      const probe = document.createElement('i')
+      probe.style.color = 'var(--pv-can-1)'
+      el.append(probe)
+      const want = getComputedStyle(probe).color
+      probe.remove()
+      return { want, got: getComputedStyle(el.querySelector('.kb-can-1 .kb-flat')).backgroundColor, ratio: el.querySelector('.kb-can-1 .kb-real').offsetHeight }
+    })
+    expect(paint.got).toBe(paint.want)
+    expect(paint.ratio).toBe(321)
+  })
+
+  test('one picture that never answers: the whole set is drawn, and the photographs return with the connection', async ({ page }) => {
+    let stuck = true
+    await page.route(/kettlebird\/wing\.webp/, (route) => (stuck ? undefined : route.continue()))
+    const dialog = await open(page)
+    await expect(dialog.locator('.kb-real[data-state="flat"]')).toHaveCount(6, { timeout: 12000 })
+    await expect(dialog.locator('.kb-stand.kb-can-2 .kb-flat')).toBeVisible()
+    stuck = false
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+    await expect(dialog.locator('.kb-real[data-state="ready"]')).toHaveCount(6)
+    expect(await canProblems(dialog)).toEqual([])
+  })
+
+  test('with Reduce motion on, the cans are simply there', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const dialog = await open(page)
+    await expect(dialog.locator('.kb-plate[data-ready="true"]')).toBeVisible()
+    expect(await dialog.locator('.kb-stand .kb-real').evaluateAll((els) => els.flatMap((e) => e.getAnimations()).length)).toBe(0)
+  })
+})
+
 test.describe('the footer is one 56 px row at every width', () => {
   for (const [w, want] of Object.entries(CHIPS)) {
     test(`${w}: ${describeWant(want)}, one row, 56 px tall`, async ({ page }) => {
@@ -210,8 +289,8 @@ test.describe('the phone Colours sheet lists all six roles with where-text', () 
     await dialog.locator('.ps-dock .ps-quiet').last().click()
     const chips = page.locator('.ps-sheet .ps-lg')
     await expect(chips).toHaveCount(6)
-    await expect(chips.nth(0)).toContainText('Red Shift, button')
-    await expect(chips.nth(1)).toContainText('Gold Hour')
+    await expect(chips.nth(0)).toContainText('Extra Time, button')
+    await expect(chips.nth(1)).toContainText('Home Stretch')
     await expect(chips.nth(2)).toContainText('Second Wind')
     await expect(chips.nth(3)).toContainText('text, ticker')
     await expect(chips.nth(4)).toContainText('page, plate')

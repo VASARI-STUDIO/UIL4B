@@ -2,7 +2,7 @@
 // brand slots, then status, in the shape `legendEntries` gives, with the scene's `where` copy.
 // Each chip shows the pair the scene actually sets, not a colour on the page it never sits on:
 //   Primary   text: the brand-as-text colour on the page (the lifted one when Primary alone is too pale or dark)
-//   Secondary fill: the ink on the tile it fills (Gold Hour)
+//   Secondary fill: the ink on the tile it fills (Home Stretch)
 //   Accent    fill: the ink on the tile it fills (Second Wind)
 // Deep and Subtle are surfaces and carry no ratio. The status line reads the same pairs (worstText),
 // so a chip and the status can never disagree. The dialog folds what does not fit into "+N more".
