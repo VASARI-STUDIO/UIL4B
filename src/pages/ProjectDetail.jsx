@@ -16,6 +16,7 @@ import IconPicker from '../components/userhome/IconPicker'
 import ConfirmDialog from '../components/overlay/ConfirmDialog'
 import ProjectLinkGone from '../components/userhome/ProjectLinkGone'
 import { useWasSignedIn } from '../hooks/useWasSignedIn'
+import { FREE_SAVE_LIMITS } from '../config/plans'
 import { UPGRADE_LINE, byRecent, projectSlots4, projectStatus } from '../components/userhome/workspace'
 import ProjectBoard from '../components/project/ProjectBoard'
 import Cover from '../components/workspace/Cover'
@@ -28,7 +29,7 @@ import '../styles/pages/project-board.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for the export dialog
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
-import ProPrice from '../components/ProPrice'
+import ProPrice, { ProPriceRoom } from '../components/ProPrice'
 
 const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 
@@ -58,7 +59,7 @@ export default function ProjectDetailRoute(props) {
 function ProjectDetail({ id, toast }) {
   const navigate = useNavigate()
   const { loading: authLoading } = useAuth()
-  const { isPro, loading: planLoading } = useSubscription()
+  const { isPro, planKnown } = useSubscription()
   const {
     projects, canSaveProjects, projectsLoading, projectLimit,
     loadProject, setProjectCover, renameProject, duplicateProject, archiveProject, deleteProject, sayProjectKept,
@@ -127,7 +128,9 @@ function ProjectDetail({ id, toast }) {
   const savedColours = savedColoursOf(project)
   const complete = digest.done === digest.total
   const others = projects.filter((p) => p.id !== id).sort(byRecent)
-  const freeSlots = Number.isFinite(projectLimit) ? projectLimit : null
+  // The limit is the free plan's until the account's own plan arrives.
+  const freeSlots = planKnown && Number.isFinite(projectLimit) ? projectLimit : null
+  const usedLine = (limit) => `${projects.length} of ${limit} free projects used`
   const nextSlot = digest.next ? slotById[digest.next.id] : null
 
   const view = coverView(project)
@@ -306,7 +309,8 @@ function ProjectDetail({ id, toast }) {
         <section aria-labelledby="pjv-oh">
           <div className="pj-sec">
             <h2 id="pjv-oh">Other projects</h2>
-            {freeSlots !== null && <span>{projects.length} of {freeSlots} free projects used</span>}
+            {/* While it is empty the count's words hold its room, unseen, so it can wrap without moving what is below. */}
+            <span className="pjv-used" data-line={usedLine(FREE_SAVE_LIMITS.projects)}>{freeSlots !== null && usedLine(freeSlots)}</span>
             {others.length > OTHERS && <Link className="ws-txt" to="/projects">See all</Link>}
           </div>
           <ul className="ws-covers">
@@ -325,12 +329,17 @@ function ProjectDetail({ id, toast }) {
           </ul>
         </section>
       )}
-      {!isPro && !planLoading && (
-        <p className="pjv-plan">
-          <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
-          <ProPrice />
-        </p>
-      )}
+      {/* The unseen copy holds the line's own room on every plan, at any text size, so the page's foot stays put when the plan arrives. */}
+      <div className="pjv-planroom">
+        <p className="pjv-planghost" aria-hidden="true" data-line={`${UPGRADE_LINE} `} data-link="See what Pro adds" />
+        {planKnown && !isPro && (
+          <p className="pjv-plan">
+            <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
+          </p>
+        )}
+        <p className="pjv-price"><ProPrice /></p>
+        <p className="pjv-price pjv-priceghost" aria-hidden="true"><ProPriceRoom /></p>
+      </div>
 
       {covering && <CoverDialog project={project} onPick={(kind) => setProjectCover(project.id, kind)} onClose={() => setCovering(false)} />}
       <ConfirmDialog

@@ -28,3 +28,16 @@ export default function ProPrice({ className = '', id }) {
     </span>
   )
 }
+
+/**
+ * The room the price line takes, for a page that must not move when the price arrives: the same shape with zeros for
+ * the figures, drawn from attributes so no amount is ever in the page's text. The page hides it with visibility.
+ */
+export function ProPriceRoom() {
+  return (
+    <span className="pro-price">
+      <span><b data-text="NZ$0.00 a month" /><span data-text=", billed yearly at NZ$00.00." /></span>{' '}
+      <span data-text="0 days free, cancel any time." />
+    </span>
+  )
+}

@@ -54,7 +54,7 @@ test('every lock with its own message carries the price line', () => {
 
 const PATH = 'src/components/ProPrice.jsx'
 const { code } = await transformWithOxc(fs.readFileSync(PATH, 'utf8'), PATH, { lang: 'jsx', jsx: { runtime: 'classic', pragma: 'h' } })
-const body = code.replace(/^import\s[^\n]*\n/gm, '').replace('export default function', 'function').replace('export function', 'function')
+const body = code.replace(/^import\s[^\n]*\n/gm, '').replace(/^export (default )?function/gm, 'function')
 const draw = (account) => vm.runInNewContext(`(function(){${body}\n;return ProPrice({})})()`, {
   h: (type, props, ...children) => ({ type, props, children }),
   useMemo: (make) => make(),
@@ -69,4 +69,5 @@ test('a free account reads the whole line; a Pro account, or one still being rea
   assert.equal(words(draw({ isPro: false, planKnown: true })), 'A$8 a month, billed yearly at A$96. 7 days free, cancel any time.')
   assert.equal(draw({ isPro: true, planKnown: true }), null)
   assert.equal(draw({ isPro: false, planKnown: false }), null)
+  assert.equal(draw(undefined), null, 'a page with no plan provider shows nothing')
 })
