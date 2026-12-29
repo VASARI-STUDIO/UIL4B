@@ -35,6 +35,20 @@ test('the site search forgives a typo and says plainly when nothing matches', as
   await expect(page.locator('.cp-section-label').first()).toHaveText('All tools')
 })
 
+// BREAK: list every tool under Recent's neighbour again in CommandPalette.jsx.
+test('a tool under Recent is not listed a second time below it', async ({ page }) => {
+  watch(page, 'someone coming back to search')
+  await go(page, '/create/palette')
+  await go(page, '/learn')
+  await page.keyboard.press('/')
+  const search = page.getByRole('dialog', { name: /Search/ })
+  await expect(search.getByRole('group', { name: 'Recent' }).locator('.cp-item-label').first()).toBeVisible()
+  const rest = search.getByRole('group', { name: 'More tools' }).locator('.cp-item-label')
+  await expect(rest.first()).toBeVisible()
+  const recent = await search.getByRole('group', { name: 'Recent' }).locator('.cp-item-label').allInnerTexts()
+  expect((await rest.allInnerTexts()).filter((name) => recent.includes(name))).toEqual([])
+})
+
 // Text boxes of the menu that intersect each other, or spill past their own row.
 const clashes = (panel) => panel.evaluate((root) => {
   const boxes = [...root.querySelectorAll('.mx-row .mx-ln, .mx-row .mx-tag, .mx-fam h3, .mx-promo-cta, .mx-side .mx-foot-link')]

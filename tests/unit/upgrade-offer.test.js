@@ -106,8 +106,8 @@ test('workspace does not import the frozen price ladder', () => {
     'workspace.js is back on the USD fallback ladder')
 })
 
-test('the project page links See Pro to /plans with no price, as its board does', () => {
+test('the project page links to /plans with no price, as its board does', () => {
   const src = fs.readFileSync(path.join(process.cwd(), 'src/pages/ProjectDetail.jsx'), 'utf8')
-  assert.match(src, /<Link to="\/plans">See Pro<\/Link>/)
+  assert.match(src, /<Link to="\/plans">See what Pro adds<\/Link>/)
   assert.doesNotMatch(src, /\bUPGRADE\b(?!_LINE)/, 'ProjectDetail.jsx still reads the static UPGRADE')
 })

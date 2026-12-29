@@ -263,8 +263,11 @@ test.describe('icons and names reach the account', () => {
     await projectRendered(page, '/projects/p-done')
 
     const picker = page.getByRole('group', { name: 'Icon for Violet Lime' })
+    const icon = page.getByRole('button', { name: 'Change the icon for Violet Lime' })
+    await icon.click()
     await expect(picker.getByRole('button')).toHaveCount(6)
     await picker.getByRole('button', { name: 'Use the flask icon' }).click()
+    await icon.click()
     await expect(picker.getByRole('button', { name: 'Use the flask icon' })).toHaveAttribute('aria-pressed', 'true')
     // ON THE PROJECT, so it syncs to the account: not a per-browser key beside it.
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('vs-projects') || '{}')['free.user@uil4b.test']?.[0]?.icon))
@@ -276,6 +279,7 @@ test.describe('icons and names reach the account', () => {
     // It survives a reload, and the workspace has no picker of its own.
     await page.reload()
     await projectRendered(page, '/projects/p-done')
+    await icon.click()
     await expect(page.getByRole('button', { name: 'Use the flask icon' })).toHaveAttribute('aria-pressed', 'true')
     await go(page, '/projects')
     await expectRendered(page, '/projects')
@@ -294,6 +298,7 @@ test.describe('icons and names reach the account', () => {
     await go(page, '/projects/p-half')
     await projectRendered(page, '/projects/p-half')
     const before = Date.now()
+    await page.getByRole('button', { name: 'Change the icon for Harbour Rebrand' }).click()
     await page.getByRole('group', { name: 'Icon for Harbour Rebrand' }).getByRole('button', { name: 'Use the flask icon' }).click()
 
     const stored = () => page.evaluate(() => (JSON.parse(localStorage.getItem('vs-projects') || '{}')['free.user@uil4b.test'] || []).find((p) => p.id === 'p-half'))
@@ -507,20 +512,18 @@ test.describe('a project’s own page', () => {
     await expect(page).toHaveURL(/\/projects\/p-done$/)
 
     await expect(page.getByRole('heading', { level: 1, name: 'Violet Lime' })).toBeVisible()
-    await expect(page.locator('.pjv-status')).toHaveText('Complete and ready to export')
+    await expect(page.locator('.pjv-status')).toHaveText(/^Ready to export\. Edited /)
 
-    const meta = (id) => page.locator(`#pjv-${id} .pjv-bm`)
-    await expect(meta('palette')).toHaveText('5 colours')
-    await expect(meta('fonts')).toHaveText('Fraunces over Manrope')
-    await expect(meta('type-scale')).toHaveText('1.333')
-    await expect(page.locator('#pjv-type-scale .pjv-note')).toHaveText('Perfect fourth, 1.333, six steps from 17 px')
-    await expect(meta('semantic')).toHaveText('Success, warning, error and info')
+    await expect(page.locator('.pjv-bm'), 'nothing reads "Not set"').toHaveCount(0)
+    await expect(page.locator('#pjv-palette .pjv-stop')).toHaveCount(5)
+    await expect(page.locator('#pjv-fonts b')).toHaveText('Fraunces')
+    await expect(page.locator('#pjv-fonts .pj-long')).toHaveText(/^Fraunces \d+ for headings, Manrope \d+ for everything else\.$/)
+    await expect(page.locator('#pjv-type-scale .pjv-note .pj-long')).toHaveText('Perfect fourth, 1.333, six steps from 17 px')
+    await expect(page.locator('#pjv-semantic .pjv-stop b')).toHaveText(['Success', 'Warning', 'Error', 'Info'])
     await expect(page.locator('#pjv-tints'), 'tints are derived, not a band of their own').toHaveCount(0)
     await expect(page.locator('.pjv-band .pjv-copy')).toHaveCount(4)
 
-    // THE EXPORT BAR TELLS THE TRUTH: CSS, JSON and Tailwind export are not built.
-    await expect(page.locator('.pjv-exb p')).not.toContainText(/CSS|JSON|Tailwind/)
-    await page.locator('.pjv-rail').getByRole('button', { name: 'Export project' }).click()
+    await page.locator('.pj-head').getByRole('button', { name: 'Export project' }).click()
     await expect(exportPanel(page)).toBeVisible()
     await expect(exportPanel(page).getByRole('heading', { level: 2 }), 'the Export button opens the brand kits menu').toHaveText('Export your brand')
   })
@@ -532,7 +535,6 @@ test.describe('a project’s own page', () => {
     await projectRendered(page, '/projects/p-half')
 
     await expect(page.locator('.pjv-status')).toContainText('1 of 4 parts set.')
-    await expect(page.locator('.pjv-exb p')).toHaveText('3 parts still open.')
     const scale = page.locator('#pjv-type-scale')
     await expect(scale.locator('.pjv-bm')).toHaveText('Not set')
     await scale.getByRole('link', { name: 'Set the scale' }).click()
@@ -552,7 +554,7 @@ test.describe('a project’s own page', () => {
     await expectRendered(page, '/projects')
     await openCard(page, 'p-half').tap()
     await expect(page).toHaveURL(/\/projects\/p-half$/)
-    await page.getByRole('link', { name: 'Continue: set the scale' }).tap()
+    await page.locator('.pjv-go').tap()
     await expect(page).toHaveURL(/\/create\/type-scale$/)
     const current = await page.evaluate(() => JSON.parse(localStorage.getItem('vs-current-design') || '{}'))
     expect(current.palette?.colors).toEqual(half().design.palette.colors)
@@ -569,7 +571,7 @@ test.describe('a project’s own page', () => {
     await expect(page.locator('#pjv-palette .pjv-copy.on')).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('#8B5CF6')
 
-    await expect(page.locator('.pjv-rnm')).toHaveText(['Harbour Rebrand'])
+    await expect(page.locator('.ws-covers .cover-art b')).toHaveText(['Harbour Rebrand'])
     await page.getByRole('link', { name: 'All projects' }).click()
     await expect(page).toHaveURL(/\/projects$/)
   })
@@ -646,6 +648,7 @@ test.describe('a project icon lives on the project', () => {
     await projectRendered(page, '/projects/p-done')
     await expect.poll(() => storedIcon(page)).toBe('compass')
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('vs-project-icons') || '{}')['p-done'])).toBeUndefined()
+    await page.getByRole('button', { name: 'Change the icon for Violet Lime' }).click()
     await expect(page.getByRole('button', { name: 'Use the compass icon' })).toHaveAttribute('aria-pressed', 'true')
   })
 
