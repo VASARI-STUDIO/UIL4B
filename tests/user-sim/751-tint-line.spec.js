@@ -240,7 +240,7 @@ test('on a phone the toolbar is still one row with Preview open', async ({ page 
       await page.getByRole('menuitem', { name: 'Preview' }).click()
     } else {
       await page.getByRole('button', { name: 'Preview', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Back to scale' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Scale', exact: true })).toBeVisible()
     }
     expect((await page.locator('.tf-bar').boundingBox()).height, `${width}`).toBeLessThan(64)
     await page.evaluate(() => sessionStorage.clear())
@@ -286,4 +286,98 @@ test('on a phone the figure being dragged stays whole at the top of the strip', 
   const [tag, strip] = await Promise.all(['.tn-ls[data-line] .tn-lv[data-hot]', '.tn-ls[data-line]'].map((s) => page.locator(s).boundingBox()))
   expect(tag.y).toBeGreaterThanOrEqual(strip.y)
   await page.mouse.up()
+})
+
+const still = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => {}))))
+const nudge = (page, word) => page.locator('.tn-nudge').getByRole('button', { name: new RegExp(`${word}$`) })
+
+test.describe('the chosen step on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true })
+  for (const [width, height] of [[390, 664], [320, 568]]) {
+    for (const count of [9, 11, 13]) {
+      test(`${width}, ${count} steps: a thumb takes the point it is on, moves nothing else by itself, and the page stays put`, async ({ page }) => {
+        await open(page, { width, height, plan: 'pro' })
+        await page.getByRole('radio', { name: String(count), exact: true }).click()
+        await expect(page.locator('.tn-ls[data-line] .tn-ls-c')).toHaveCount(count)
+        await page.locator('.tn-ls[data-line]').evaluate((el) => el.scrollIntoView({ block: 'center' }))
+        await still(page)
+        const top = () => page.locator('.tn-ls[data-line]').evaluate((el) => [el.getBoundingClientRect().top, scrollY])
+        const mine = await page.locator('.tn-ls[data-line] .tn-ls-c').evaluateAll((els) => els.findIndex((el) => el.querySelector('.tn-dot--mine')))
+        for (const i of [0, 1, mine - 1, mine + 1, count - 2, count - 1]) {
+          const at = await top()
+          const was = await hexes(page)
+          const k = await point(page, i).locator('.tn-knob').boundingBox()
+          // Up for the dark side and down for the light one, so there is always room to go. A thumb is rarely dead centre.
+          await swipe(page, k.x + k.width / 2 + 7, k.y + k.height / 2, i < mine ? 24 : -24)
+          await expect(point(page, i), `step ${i}`).toHaveAttribute('data-on', '')
+          const now = await hexes(page)
+          expect(now[i], `step ${i}`).not.toBe(was[i])
+          expect(now[mine]).toBe(MINE)
+          expect(await top()).toEqual(at)
+          await page.getByRole('button', { name: 'Reset the line' }).click()
+        }
+        const row = await page.locator('.tn-nudge > *').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { mid: Math.round(r.top + r.height / 2), h: r.height, w: r.width, tag: el.tagName } }))
+        expect(new Set(row.map((r) => r.mid)).size).toBe(1)
+        for (const r of row.filter((x) => x.tag === 'BUTTON')) { expect(r.h).toBeGreaterThanOrEqual(44); expect(r.w).toBeGreaterThanOrEqual(44) }
+      })
+    }
+  }
+
+  test('Pro: pick a step by name, move it with the buttons, and Undo takes it back', async ({ page }) => {
+    await open(page, { width: 390, height: 664, plan: 'pro' })
+    const before = await hexes(page)
+    await page.locator('#tn-nudge-step').click()
+    await expect(page.getByRole('option')).toHaveCount(10)
+    await page.getByRole('option', { name: '700', exact: true }).click()
+    await nudge(page, 'darker').click()
+    const after = await hexes(page)
+    expect(after[7]).not.toBe(before[7])
+    expect(after.slice(0, 6)).toEqual(before.slice(0, 6))
+    await expect(pro(page)).toBeHidden()
+    await page.getByRole('button', { name: 'Undo the last change to the line' }).click()
+    expect(await hexes(page)).toEqual(before)
+  })
+
+  test('free: one press shows the change and one Pro window, and closing it puts the line back', async ({ page }) => {
+    await open(page, { width: 390, height: 664 })
+    const before = await hexes(page)
+    await point(page, 2).tap()
+    await nudge(page, 'darker').click()
+    await expect(pro(page)).toBeVisible()
+    expect((await hexes(page))[2]).not.toBe(before[2])
+    await page.keyboard.press('Escape')
+    await expect(pro(page)).toBeHidden()
+    expect(await hexes(page)).toEqual(before)
+    await page.waitForTimeout(400)
+    await expect(pro(page)).toBeHidden()
+  })
+})
+
+test('on a phone the keyboard ring clears the figure over its point', async ({ page }) => {
+  await open(page, { width: 390, height: 664, plan: 'pro' })
+  for (const i of [0, 10]) {
+    await point(page, i === 0 ? 1 : 9).focus()
+    await page.keyboard.press(i === 0 ? 'Home' : 'End')
+    await expect(point(page, i)).toBeFocused()
+    await still(page)
+    const gap = await point(page, i).evaluate((el) => {
+      const s = getComputedStyle(el.querySelector('.tn-knob'))
+      const ring = parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset)
+      return el.querySelector('.tn-knob').getBoundingClientRect().top - ring * (parseFloat(s.scale) || 1) - el.closest('.tn-ls-c').querySelector('.tn-lv').getBoundingClientRect().bottom
+    })
+    expect(gap, `step ${i}`).toBeGreaterThanOrEqual(0)
+  }
+})
+
+test('a wrong code is said once: where it is being typed', async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [768, 1024]]) {
+    await open(page, { width, height })
+    const said = page.getByText('Use a code like #3366FF or 36F.')
+    await page.getByRole('textbox', { name: 'Colour code' }).fill('#GG12')
+    await expect(said).toHaveCount(1)
+    await expect(page.locator('.tn-now-say')).toBeVisible()
+    await page.locator('#tn-hex').fill('#GG12')
+    await expect(said).toHaveCount(1)
+    await expect(page.locator('.tn-now-say')).toHaveCount(0)
+  }
 })

@@ -1,6 +1,8 @@
 import { useRef } from 'react'
 import { textColorForBg } from '../../utils/colors'
 import { lineY, linePieces } from '../../utils/tintLine'
+import { FrameButton } from '../tool/ToolFrame'
+import MenuSelect from '../tool/MenuSelect'
 
 const pct = (L) => Math.round(L * 100)
 
@@ -75,6 +77,7 @@ export function LinePoint({ step, i, yours, line }) {
       tabIndex={line.tab === i ? 0 : -1}
       data-i={i}
       data-hot={line.hot === i ? '' : undefined}
+      data-on={line.tab === i ? '' : undefined}
       aria-label={`Step ${step.label}`}
       aria-orientation={across ? 'vertical' : 'horizontal'}
       aria-valuemin={0}
@@ -91,6 +94,36 @@ export function LinePoint({ step, i, yours, line }) {
     >
       <i className="tn-knob" />
     </span>
+  )
+}
+
+/**
+ * A phone's points are narrower than a thumb, so the chosen one can also be picked by name and moved with full-size
+ * buttons. They follow the same rule as a drag.
+ */
+export function TintLineNudge({ ramp, at, line }) {
+  const step = ramp[line.tab]
+  const press = (by) => (
+    <FrameButton kind="out" className="tn-nudge-b" aria-label={`Make step ${step.label} ${by > 0 ? 'lighter' : 'darker'}`} aria-disabled={line.can(line.tab, by) ? undefined : true}
+      onClick={() => { if (line.can(line.tab, by)) line.onPull(line.tab, (pct(step.L) + by) / 100, 'key') }}>
+      {by > 0 ? 'Lighter' : 'Darker'}
+    </FrameButton>
+  )
+  return (
+    <div className="tn-nudge">
+      <MenuSelect
+        id="tn-nudge-step"
+        className="tn-nudge-step"
+        ariaLabel="Step to change"
+        triggerLabel={`Step ${step.label}`}
+        value={step.label}
+        options={ramp.filter((t) => t.label !== at).map((t) => ({ value: t.label, label: t.label, icon: <i className="tn-chip" style={{ '--c': t.hex }} /> }))}
+        onChange={(label) => line.onTab(ramp.findIndex((t) => t.label === label))}
+      />
+      <span className="tn-nudge-v" aria-live="polite">{pct(step.L)}%</span>
+      {press(-2)}
+      {press(2)}
+    </div>
   )
 }
 

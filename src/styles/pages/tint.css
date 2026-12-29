@@ -80,12 +80,24 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 .tn-ls .tn-dot { left: 0; width: 100%; margin: -22px 0 0; border-radius: 0; }
 .tn-ls .tn-knob { width: 12px; height: 12px; margin: -6px 0 0 -6px; }
 .tn.tn .tn-ls .tn-lv { display: block; position: absolute; left: 50%; bottom: calc(100% - var(--y) + 9px); transform: translateX(-50%); font-size: 12px; line-height: 14px; font-weight: 500; }
+/* A point the keyboard is on: its ring clears the figure above it. */
+.tn.tn .tn-ls-c:has(.tn-dot:focus-visible) .tn-lv:not([data-under]) { bottom: calc(100% - var(--y) + 15px); }
+/* The chosen point, which the buttons under the strip move. */
+.tn-ls[data-line] .tn-dot[data-on] .tn-knob { scale: 1.4; background: #fff; border-color: #111317; box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
 .tn.tn .tn-ls .tn-lv[data-hot] { bottom: calc(100% - var(--y) + 14px); font-size: 14px; }
 .tn.tn .tn-ls .tn-lv[data-under] { top: calc(var(--y) + 14px); bottom: auto; }
 /* Thirteen steps on the smallest phones: edge to edge, so each point stays wide enough to press. */
 @media (max-width: 21.5em) { .tn-ls[data-line]:has(> :nth-child(13)) { margin-inline: -16px; border-radius: 0; } }
 .tn.tn .tn-ls-c:first-child .tn-lv { left: 6px; transform: none; }
 .tn.tn .tn-ls-c:last-child .tn-lv { left: auto; right: 6px; transform: none; }
+
+/* Under the strip: the chosen step, and full-size buttons to move it. */
+.tn-nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.tn .menu-select-trigger.tn-nudge-step { height: 44px; padding: 0; border: 0; background: none; color: var(--v3-ink); font: 500 15px/20px var(--font); white-space: nowrap; }
+.tn-nudge-v { margin-right: auto; color: var(--t1); font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.tn .tn-nudge .tn-nudge-b { height: 44px; padding: 0 12px; font-size: 15px; }
+.tn .tn-nudge .tn-nudge-b[aria-disabled] { opacity: .5; cursor: default; }
+@media (max-width: 359px) { .tn-nudge { column-gap: 6px; } .tn .tn-nudge .tn-nudge-b { padding: 0 9px; } }
 
 /* Beside Curve: that the line can be dragged, or was. */
 .tn-note { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--t1); }
@@ -99,8 +111,7 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 .tn .tn-now input:focus-visible { outline: 0; }
 .tn-now:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--v3-ink); }
 .tn-now[data-err], .tn-now[data-err]:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--err-strong); }
-.tn-now-say { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px var(--err-strong), 0 8px 24px rgb(0 0 0 / .16); color: var(--v3-ink); font-size: 14px; line-height: 20px; white-space: nowrap; }
-.tn-now:focus-within .tn-now-say { display: block; }
+.tn-now-say { position: absolute; top: calc(100% + 8px); left: 0; z-index: 5; padding: 8px 12px; border-radius: 10px; background: var(--v3-raised); box-shadow: inset 0 0 0 1px var(--err-strong), 0 8px 24px rgb(0 0 0 / .16); color: var(--v3-ink); font-size: 14px; line-height: 20px; white-space: nowrap; }
 .tn[data-layout="tab"] .tn-now input { height: 44px; line-height: 44px; }
 .tn[data-layout="tab"] .tn-now .tn-ib { position: relative; }
 .tn[data-layout="tab"] .tn-now .tn-ib::after { content: ''; position: absolute; inset: -6px -2px -6px -6px; }

@@ -10,7 +10,7 @@ import TintLevels from '../components/tint/TintLevels'
 import TintStepSheet from '../components/tint/TintStepSheet'
 import TintBarColour from '../components/tint/TintBarColour'
 import TintControls from '../components/tint/TintControls'
-import { TintLineStrip } from '../components/tint/TintLine'
+import { TintLineNudge, TintLineStrip } from '../components/tint/TintLine'
 import TintPicker from '../components/tint/TintPicker'
 import TintPreviewPane from '../components/tint/TintPreviewPane'
 import TintScale from '../components/tint/TintScale'
@@ -102,6 +102,8 @@ export default function TintTool({ onCopy, toast }) {
   const navigate = useNavigate()
   const [adjusting, setAdjusting] = useState(false)
   const [picking, setPicking] = useState(false)
+  // While the toolbar's field is in use, a wrong code is said there and not at the step as well.
+  const [barTyping, setBarTyping] = useState(false)
   const [sheetStep, setSheetStep] = useState('')
   const [levels, setLevels] = useState(false)
   // Beside the open picker the scale and controls stay usable: the shared popover
@@ -386,7 +388,7 @@ export default function TintTool({ onCopy, toast }) {
     more: multi && layout !== 'phone' ? <FrameMenu label={`More for ${selected.hex}`} items={scaleItems(selected, selIndex)} /> : null,
     inline: layout === 'tab',
     folded: phone && adjusting,
-    messages: (bad || (cramped && spread !== at)) && (
+    messages: (bad ? !barTyping : cramped && spread !== at) && (
       <span className="tn-say" role={bad ? 'alert' : undefined} data-err={bad ? '' : undefined}>
         {bad
           ? 'Use a code like #3366FF or 36F.'
@@ -401,18 +403,18 @@ export default function TintTool({ onCopy, toast }) {
   }
 
   const output = <ExportMenu items={exportItems} busy={saveWaiting ? 'Checking your account\u2026' : undefined} />
-  const previewLabel = preview ? 'Back to scale' : 'Preview'
+  const previewLabel = preview ? 'Scale' : 'Preview'
   const togglePreview = () => { setAdjusting(false); setView(preview ? 'scale' : 'preview') }
   const away = phone && (big || slim)
   const bar = (
     <>
       <span className="tn-ttl" aria-hidden="true">Tint</span>
-      <TintBarColour phone={phone} place={place} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} />
+      <TintBarColour phone={phone} place={place} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} onTyping={setBarTyping} />
       <FrameButton className="tn-add" icon="plus" aria-disabled={full || undefined} aria-label={full ? '8 of 8 colours. Add a colour' : undefined} onClick={addSource}>{full ? '8 of 8 colours' : 'Add a colour'}</FrameButton>
       {layout === 'desk' && <FrameButton onClick={importPalette}>Use your palette</FrameButton>}
       <FrameSpace />
       {!phone && <FrameMenu items={moreItems} />}
-      {!away && <FrameButton kind={phone ? 'plain' : 'out'} aria-label={phone && preview ? previewLabel : undefined} onClick={togglePreview}>{phone && preview ? 'Scale' : previewLabel}</FrameButton>}
+      {!away && <FrameButton kind={phone ? 'plain' : 'out'} onClick={togglePreview}>{previewLabel}</FrameButton>}
       {phone ? <FrameMenu items={away ? [{ key: 'preview', label: previewLabel, onSelect: togglePreview }, ...moreItems] : moreItems} /> : output}
     </>
   )
@@ -421,7 +423,7 @@ export default function TintTool({ onCopy, toast }) {
       lightness={lightness} saturation={saturation} steps={steps} curve={curve} spacing={spacing}
       tracks={tracks} thumb="var(--v3-ink)"
       own={own} linePro={lineTool.isPro} onLineReset={lineTool.reset} onLineUndo={lineTool.undo}
-      strip={phone ? <TintLineStrip ramp={scale.steps} at={at} line={lineTool.line} /> : null}
+      strip={phone ? <><TintLineStrip ramp={scale.steps} at={at} line={lineTool.line} /><TintLineNudge ramp={scale.steps} at={at} line={lineTool.line} /></> : null}
       onLightness={setLightness} onSaturation={setSaturation} onSteps={pickSteps} onCurve={pickCurve} onSpacing={setSpacing}
     />
   )

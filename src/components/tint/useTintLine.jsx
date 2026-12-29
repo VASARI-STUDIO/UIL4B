@@ -58,6 +58,12 @@ export default function useTintLine({ source, at, ramp, steps, curve, opts, acro
     }, () => setTrial(null))
   }
 
+  // Whether a small move would change anything: at the ends, or tight against a neighbour, it can't.
+  const can = (i, by) => {
+    const from = ramp.map((t) => t.L)
+    return Math.abs(pullLine(from, k, i, from[i] + by / 100)[i] - from[i]) > 0.004
+  }
+
   const reset = () => { note(); lastKey.current = { i: -1, t: 0 }; setShape(source.id, null) }
   const undo = useCallback(() => {
     const last = past[past.length - 1]
@@ -82,7 +88,7 @@ export default function useTintLine({ source, at, ramp, steps, curve, opts, acro
   }, [past.length, undo])
 
   const stop = tab === k || tab >= steps ? (k === 0 ? 1 : 0) : tab
-  return { isPro, popup, note, reset, undo: past.length ? undo : null, line: { across, hot, tab: stop, onHot: setHot, onTab: setTab, onPull } }
+  return { isPro, popup, note, reset, undo: past.length ? undo : null, line: { across, hot, tab: stop, onHot: setHot, onTab: setTab, onPull, can } }
 }
 
 function TrialStrip({ source, at, steps, curve, opts, shape }) {
