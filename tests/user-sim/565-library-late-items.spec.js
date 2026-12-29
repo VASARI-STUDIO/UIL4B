@@ -29,6 +29,8 @@ for (const size of SIZES) {
         await page.route(QUEUE_CHUNK, async (route) => { await held; await route.continue() })
         await go(page, `/discover/${library}`)
         await page.locator('.vpt-open').first().waitFor()
+        // The first cards are there before the account is read. The full list then takes the loading line's place, which is not what is measured here.
+        await expect(page.getByText(/^Loading the (palette|gradient) library/)).toHaveCount(0)
         await page.evaluate(() => document.fonts.ready)
         if (scroll) await page.mouse.wheel(0, scroll)
         await page.waitForTimeout(800)
