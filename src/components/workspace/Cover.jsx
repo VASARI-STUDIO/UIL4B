@@ -8,12 +8,12 @@ import './cover.css'
 
 const PLACE = { split: 'cv-right', fields: 'cv-band', letter: 'cv-side' }
 
-// A word too long for any cover gets places to break with a hyphen.
+// A word too long for any cover gets places to break. No hyphen shows: it would read as part of the name.
 const soft = (name, wide) => {
   const [least, keep] = wide > 9 ? [9, 4] : [17, 6]
   return name?.replace(/\p{L}+/gu, (word) => {
     const all = [...word]
-    return all.length < least ? word : all.map((c, i) => (i >= keep - 1 && i < all.length - keep ? `${c}\u00AD` : c)).join('')
+    return all.length < least ? word : all.map((c, i) => (i >= keep - 1 && i < all.length - keep ? `${c}\u200B` : c)).join('')
   })
 }
 

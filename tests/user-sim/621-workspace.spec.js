@@ -605,10 +605,13 @@ test.describe('the project menu beside its button', () => {
     await expect(page.locator('.ws-num')).toHaveText('2')
   })
 
-  test('a very long word in a name can break with a hyphen', async ({ page }) => {
+  // BREAK: put the soft hyphen (00AD) back in Cover.jsx.
+  test('a very long word in a name can break, and no hyphen is added to the name', async ({ page }) => {
     watch(page, 'a designer whose client has one very long name')
     await open(page, { projects: [half('p-a', 'Donaudampfschifffahrtsgesellschaft')] })
-    expect(await card(page, 'p-a').locator('.cv-field b').textContent()).toContain('\u00AD')
+    const shown = await card(page, 'p-a').locator('.cv-field b').textContent()
+    expect(shown).toContain('\u200B')
+    expect(shown).not.toMatch(/[-\u00AD]/)
   })
 })
 

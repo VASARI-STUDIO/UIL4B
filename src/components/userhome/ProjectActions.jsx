@@ -72,7 +72,7 @@ export default function ProjectActions({
     // Only when there is something to choose: see the page.
     ...(onCover ? [{ id: 'cover', label: 'Change cover', onSelect: onCover }] : []),
     { id: 'css', label: 'Copy CSS variables', onSelect: () => onExportCss?.(project.id) },
-    ...(project.archived ? [] : [{ id: 'overwrite', label: 'Overwrite with current design', onSelect: () => onOverwrite?.(project.id) }]),
+    ...(project.archived ? [] : [{ id: 'overwrite', label: 'Save current', onSelect: () => onOverwrite?.(project.id) }]),
     'sep',
     { id: 'archive', label: project.archived ? 'Restore' : 'Archive', onSelect: () => onArchive?.(project.id) },
     // Deletion still goes through the card's type-the-name confirmation. This
@@ -112,7 +112,7 @@ export default function ProjectActions({
         items={items}
         viaKeyboard={how.keyboard}
         startAt={how.at}
-        className="uh-menu"
+        className="uh-menu v3m--wrap"
       />
     </div>
   )

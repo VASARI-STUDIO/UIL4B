@@ -113,7 +113,7 @@ test('the menu keeps every action, and Change cover', async ({ page }) => {
   await more(page)
   const names = (await page.getByRole('menuitem').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim())
   // The four tools go by the names they have everywhere else.
-  expect(names).toEqual(['Palette', 'Type Scale', 'Font Pair', 'Semantic Colour', 'Duplicate', 'Rename', 'Change cover', 'Copy CSS variables', 'Overwrite with current design', 'Archive', 'Delete…'])
+  expect(names).toEqual(['Palette', 'Type Scale', 'Font Pair', 'Semantic Colour', 'Duplicate', 'Rename', 'Change cover', 'Copy CSS variables', 'Save current', 'Archive', 'Delete…'])
 })
 
 test('a cover chosen on the project page is on the dashboard, and still there after a reload', async ({ page }) => {

@@ -133,6 +133,21 @@ export default function Menu({
     place()
   }, [present, phone, items, anchor, point, returnTo, width, head, place])
 
+  // A phone sheet with rows below its edge says so: data-more draws the fade at its foot until the end is reached.
+  useEffect(() => {
+    const el = panelRef.current
+    if (!present || !phone || !el) return undefined
+    const read = () => el.toggleAttribute('data-more', el.scrollHeight - el.scrollTop - el.clientHeight > 6)
+    read()
+    el.addEventListener('scroll', read, { passive: true })
+    // The browser leaves a row where it is when any of it shows, so one under the fade is lifted here.
+    const lift = (e) => { if (e.target !== el) e.target.scrollIntoView?.({ block: 'nearest' }) }
+    el.addEventListener('focusin', lift)
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read)
+    size?.observe(el)
+    return () => { el.removeEventListener('scroll', read); el.removeEventListener('focusin', lift); size?.disconnect() }
+  }, [present, phone, items])
+
   // Focus in on open: the keyboard lands on a row, a pointer on the panel itself
   // so no row looks pressed.
   useEffect(() => {

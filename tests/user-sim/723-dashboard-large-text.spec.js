@@ -143,14 +143,15 @@ test.describe('with room for a second row of tools', () => {
   }
 })
 
-test('at 320 a date holds one line', async ({ page }) => {
+test('at 320 the word Edited stays and a date holds one line', async ({ page }) => {
   watch(page, 'someone on a small phone')
   await page.setViewportSize({ width: 320, height: 640 })
   await signIn(page, { plan: 'free', projects: 3 })
   await go(page, '/projects')
   await expect(page.locator('.ws-cover')).toHaveCount(3)
-  // MUTATION: show .ws-ed at this width: "ago" falls to a line of its own.
-  const lines = await page.locator('.ws-cap small').first().evaluate((el) => { el.lastChild.textContent = '2 hours ago'; return el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight) })
+  await expect(page.locator('.ws-cap .ws-ed').first()).toBeVisible()
+  // MUTATION: drop inline-block from .ws-when: "ago" falls to a line of its own.
+  const lines = await page.locator('.ws-cap .ws-when').first().evaluate((el) => { el.textContent = '2 hours ago'; return el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight) })
   expect(Math.round(lines)).toBe(1)
 })
 
