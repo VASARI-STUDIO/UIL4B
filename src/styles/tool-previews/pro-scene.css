@@ -54,7 +54,7 @@
 .psc-words p{margin:var(--s-3) 0 0;font-size:16px;line-height:24px;color:var(--v3-sec);text-wrap:pretty}
 .ps .psc-words .psc-btn{flex:none;min-height:52px;margin-top:var(--s-6);font-size:16px;line-height:1.25;padding-block:10px;text-align:center;text-wrap:balance}
 .psc-terms>span{display:block;text-wrap:balance}
-.psc-words .psc-terms{min-height:36px;margin-top:var(--s-2);font-size:14px;line-height:18px;text-align:center}
+.psc-words .psc-terms{min-height:36px;margin-top:var(--s-2);font-size:14px;line-height:18px}
 .ps .psc-no{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:var(--s-5);padding:0 var(--s-4);border:1px solid color-mix(in srgb,var(--v3-ink) 28%,transparent);border-radius:999px;background:transparent;color:var(--v3-ink);font:500 14px/20px var(--font,inherit);cursor:pointer}
 .ps .psc-no:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
 .ps .psc-no:focus-visible::before{display:none}
@@ -114,7 +114,7 @@
 }
 /* A tablet: a wider card, so very large text leaves the piece its height and Not now stays in view. */
 @container psc (min-width:480px) and (max-width:599.98px) and (min-height:600px){
-  .psc-offer[data-piece="true"]{width:fit-content;min-width:min(100%,420px);max-width:min(100%,540px)}
+  .psc-offer[data-piece="true"]{width:fit-content;min-width:min(100%,420px);max-width:min(100%,600px)}
   .psc-words :is(h3,h3+p){width:0;min-width:100%}
   .psc-piece{flex-basis:396px;min-height:220px}
 }

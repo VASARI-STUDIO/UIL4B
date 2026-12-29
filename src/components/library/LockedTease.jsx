@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 import { reportUpgradeGate } from '../../contexts/ProModalContext'
 
@@ -219,6 +220,7 @@ export function LockedTeaseCta({ gate, heading, body, action }) {
       <div className="lockt-cta-copy">
         <p className="lockt-cta-head">{heading}</p>
         <p className="lockt-cta-body">{body}</p>
+        <ProPrice />
       </div>
       <Link
         className="btn btn-accent lockt-cta-btn"

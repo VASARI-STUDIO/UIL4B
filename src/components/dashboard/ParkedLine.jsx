@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import ProPrice from '../ProPrice'
 import useParkedKit from '../../hooks/useParkedKit'
 import { whenText } from '../../utils/brandKitChooser'
 import { isCountUnknownMessage } from '../../utils/projectCount'
@@ -30,7 +31,7 @@ export default function ParkedLine() {
       {refusal && (
         <p className="ws-pk-err" role="alert" data-testid="parked-save-refusal">
           <span>{refusal}</span>
-          {!isCountUnknownMessage(refusal) && <>{' '}<Link className="ws-txt" to="/plans">See what Pro adds</Link></>}
+          {!isCountUnknownMessage(refusal) && <>{' '}<Link className="ws-txt" to="/plans">See what Pro adds</Link><ProPrice /></>}
         </p>
       )}
     </div>

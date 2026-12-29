@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import ProPrice from './ProPrice'
 import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import { NavLink } from 'react-router-dom'
 import { useSaveTypeSystem } from '../hooks/useSaveTypeSystem'
@@ -157,6 +158,7 @@ export function SaveTypeSystemMenu({
             in <NavLink to="/projects" className="svt-link">your projects</NavLink>. Pro
             gives you room for more.
           </p>
+          <ProPrice />
           <NavLink to="/plans" className="btn btn-accent btn-s svt-wall-btn" onClick={onUpgrade}>
             See what Pro adds
           </NavLink>

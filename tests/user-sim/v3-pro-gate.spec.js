@@ -82,7 +82,7 @@ test.describe('desktop, 1440', () => {
   test('prices, trial and dated stops come from the ladder', async ({ browser }) => {
     const { ctx, dialog } = await open(browser, DESK)
     const perMonth = formatMoney(YEARLY.perMonth, YEARLY.currency, { qualify: true })
-    await expect(dialog.locator('[data-layer="yearly"] .pg-amt')).toHaveText(perMonth)
+    await expect(dialog.locator('[data-offer="yearly"] .pg-amt')).toHaveText(perMonth)
     await expect(dialog.locator('[data-seg="yearly"]')).toContainText(/Save \d+%/)
     await expect(pillOf(dialog)).toHaveText(`Start ${YEARLY.trialDays}-day free trial`)
     const stops = dialog.locator('[data-layer="yearly"] .pg-stops')
@@ -135,7 +135,7 @@ test.describe('desktop, 1440', () => {
     await monthly.click()
     await expect(monthly).toHaveAttribute('aria-checked', 'true')
     await expect(dialog.locator('[data-seg="yearly"]')).toHaveAttribute('aria-checked', 'false')
-    await expect(dialog.locator('[data-layer="monthly"] .pg-amt')).toHaveText(formatMoney(MONTHLY.perMonth, MONTHLY.currency, { qualify: true }))
+    await expect(dialog.locator('[data-offer="monthly"] .pg-amt')).toHaveText(formatMoney(MONTHLY.perMonth, MONTHLY.currency, { qualify: true }))
     await expect(dialog.locator('[data-layer="monthly"] .pg-stops')).toContainText('Monthly has no trial')
     await expect(pillOf(dialog)).toHaveText(MONTHLY.trialDays > 0 ? `Start ${MONTHLY.trialDays}-day free trial` : 'Get Pro')
     await pillOf(dialog).click()
@@ -231,10 +231,12 @@ test.describe('who is asking, and what the money lines say', () => {
   for (const [who, plan] of [['signed out', null], ['signed in', 'free']]) {
     test(`${who}: each cadence says exactly what is charged and that it can be cancelled`, async ({ browser }) => {
       const { ctx, dialog } = await open(browser, DESK, { plan })
-      const note = dialog.locator('.pg-note').filter({ visible: true })
-      await expect(note).toHaveText('Free for 7 days, then US$48 a year. Cancel any time. See all plans')
+      const offer = dialog.locator('.pg-offer .pg-ly:not(.is-off)')
+      await expect(offer.locator('.pg-price')).toHaveText('US$4 a month')
+      await expect(offer.locator('.pg-terms')).toHaveText('Billed yearly at US$48. 7 days free, cancel any time.')
       await dialog.locator('[data-seg="monthly"]').click()
-      await expect(note).toHaveText('US$7 today, then US$7 each month. Cancel any time. See all plans')
+      await expect(offer.locator('.pg-price')).toHaveText('US$7 a month')
+      await expect(offer.locator('.pg-terms')).toHaveText('Billed monthly, no trial. Cancel any time.')
       await ctx.close()
     })
   }
@@ -243,15 +245,15 @@ test.describe('who is asking, and what the money lines say', () => {
     const { ctx, dialog } = await open(browser, DESK, { plan: null })
     await expect(dialog.locator('.pg-sub')).toContainText('You were about to build with the Analogous colour system')
     await expect(dialog.locator('.pg-sub')).toContainText('you’ll come back to this page')
-    await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time.')
-    await expect(dialog.locator('.pg-note').filter({ visible: true })).not.toContainText('Settings')
+    await expect(dialog.locator('[data-offer="yearly"] .pg-terms')).toContainText('cancel any time.')
+    await expect(dialog.locator('.pg-main')).not.toContainText('Settings')
     await expect(dialog.locator('.pg-link').filter({ visible: true })).toHaveAttribute('href', '/plans')
     await ctx.close()
   })
 
-  test('signed in: the note says they can cancel and See all plans goes to plain /plans', async ({ browser }) => {
+  test('signed in: the price block says they can cancel and See all plans goes to plain /plans', async ({ browser }) => {
     const { ctx, page, dialog } = await open(browser, DESK)
-    await expect(dialog.locator('.pg-note').filter({ visible: true })).toContainText('Cancel any time.')
+    await expect(dialog.locator('[data-offer="yearly"] .pg-terms')).toContainText('cancel any time.')
     await dialog.getByRole('link', { name: 'See all plans' }).click()
     await page.waitForURL((u) => u.pathname === '/plans' && !u.search.includes('gate='))
     await ctx.close()
@@ -281,15 +283,15 @@ test.describe('who is asking, and what the money lines say', () => {
     await ctx.close()
   })
 
-  test('phone: the charge line sits with the button, on screen without scrolling', async ({ browser }) => {
+  test('phone: the price, what is billed, the button and the way out are on screen without scrolling', async ({ browser }) => {
     for (const size of [[390, 664], [390, 600], [320, 568]]) {
       const { ctx, dialog } = await open(browser, size)
-      const note = dialog.locator('.pg-note').filter({ visible: true })
-      await expect(note).toContainText('Cancel any time.')
-      for (const [what, el] of [['charge line', note], ['button', pillOf(dialog)], ['dismiss', dialog.locator('.pg-later')]]) {
+      const terms = dialog.locator('[data-offer="yearly"] .pg-terms')
+      await expect(terms).toContainText('Billed yearly at')
+      for (const [what, el] of [['price', dialog.locator('[data-offer="yearly"] .pg-price')], ['billing line', terms], ['button', pillOf(dialog)], ['dismiss', dialog.locator('.pg-later')]]) {
         await expect(el, `${what} at ${size.join('x')}`).toBeInViewport({ ratio: 1 })
       }
-      expect((await note.boundingBox()).y).toBeGreaterThan((await pillOf(dialog).boundingBox()).y)
+      expect((await terms.boundingBox()).y, 'the billing line comes before the button').toBeLessThan((await pillOf(dialog).boundingBox()).y)
       expect(await dialog.locator('.pg-bd').evaluate((el) => el.scrollTop), 'nothing had to be scrolled').toBe(0)
       await ctx.close()
     }
@@ -311,7 +313,7 @@ test.describe('who is asking, and what the money lines say', () => {
     }
   })
 
-  test('sideways phone: the terms under the button can be reached, at normal and double text size', async ({ browser }) => {
+  test('sideways phone: the billing line and the way out can be reached, at normal and double text size', async ({ browser }) => {
     for (const scale of [1, 2]) {
       const { ctx, page, dialog } = await open(browser, [390, 664])
       await page.setViewportSize({ width: 664, height: 360 })
@@ -322,11 +324,12 @@ test.describe('who is asking, and what the money lines say', () => {
       // The sheet itself clips and nobody can scroll it, so nothing may run past its edge.
       const hidden = await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)
       expect(hidden, `content out of reach at ${scale}x text`).toBeLessThanOrEqual(1)
-      const note = dialog.locator('.pg-note').filter({ visible: true })
-      await note.scrollIntoViewIfNeeded()
-      await expect(note, `the terms at ${scale}x text`).toBeInViewport({ ratio: 0.99 })
-      const [n, d] = [await note.boundingBox(), await dialog.boundingBox()]
-      expect(n.y + n.height, 'the terms are cut by the sheet').toBeLessThanOrEqual(d.y + d.height + 1)
+      for (const el of [dialog.locator('[data-offer="yearly"] .pg-terms'), dialog.locator('.pg-later')]) {
+        await el.scrollIntoViewIfNeeded()
+        await expect(el, `in reach at ${scale}x text`).toBeInViewport({ ratio: 0.99 })
+        const [n, d] = [await el.boundingBox(), await dialog.boundingBox()]
+        expect(n.y + n.height, 'cut by the sheet').toBeLessThanOrEqual(d.y + d.height + 1)
+      }
       if (scale === 1) await expect(pillOf(dialog)).toBeInViewport({ ratio: 1 })
       await ctx.close()
     }
@@ -341,7 +344,7 @@ test.describe('who is asking, and what the money lines say', () => {
       })
       const cut = await dialog.evaluate((el) => {
         const bad = []
-        for (const n of el.querySelectorAll('.pg-title, .pg-sub, .pg-fold-btn, .pg-sg, .pg-price, .pg-stop > *, .pg-go, .pg-later, .pg-note')) {
+        for (const n of el.querySelectorAll('.pg-title, .pg-sub, .pg-fold-btn, .pg-sg, .pg-price, .pg-terms, .pg-stop > *, .pg-go, .pg-later, .pg-note')) {
           if (!n.checkVisibility({ checkVisibilityCSS: true })) continue
           const range = document.createRange(); range.selectNodeContents(n)
           const text = range.getBoundingClientRect(); const box = n.getBoundingClientRect()

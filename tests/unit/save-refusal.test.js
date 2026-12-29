@@ -16,6 +16,7 @@ const body = code.replace(/^import\s[^\n]*\n/gm, '').replace('export default fun
 const SaveRefusal = vm.runInNewContext(`(function(){${body}\n;return SaveRefusal})()`, {
   h: (type, props, ...children) => ({ type, props, children }),
   NavLink: 'NavLink',
+  ProPrice: 'ProPrice',
   Fragment: 'Fragment',
   isCountUnknownMessage,
   isNotSavedMessage: sharedStore.isNotSavedMessage,

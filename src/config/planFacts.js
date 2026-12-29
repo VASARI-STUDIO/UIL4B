@@ -32,7 +32,7 @@ import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
 import { ICON_PACK_TIERS } from '../data/iconPackTiers.js'
 import { CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, ICON_SIZE_PRESETS } from '../utils/iconSize.js'
 import { LINE_STYLES } from '../utils/iconLineStyle.js'
-import { PLAN_LADDER, formatMoney, livePriceOf } from './planLadder.js'
+import { PLAN_LADDER, formatMoney, livePriceOf, perMonthOf } from './planLadder.js'
 import { createTools, PROMPT_LIBRARY_OPEN } from '../data/toolTree.js'
 import { toolGroups } from '../data/toolGroups.js'
 import { BILLED_EVERY } from '../utils/billingCadence.js'
@@ -422,8 +422,8 @@ export { BILLED_EVERY }
 // USD prints as "US$" in every offer label, as on /plans, so a bare "$" never reads as the visitor's own dollar.
 const QUALIFIED = Object.freeze({ qualify: true })
 
-/** Rounded once, the way planLadder rounds it: $48/12 is $4, never $3.99. */
-export const perMonth = (total, months) => Math.round((total / months) * 100) / 100
+/** Rounded up to the coin, the way planLadder does it, so it is never less than what is paid. */
+export const perMonth = (total, months, currency) => perMonthOf(total, months, currency)
 
 /**
  * Every buyable cadence resolved against the live prices, carrying exactly

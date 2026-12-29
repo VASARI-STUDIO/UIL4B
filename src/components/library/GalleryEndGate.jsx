@@ -1,4 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 import './GalleryEndGate.css'
 
@@ -97,6 +98,7 @@ export default function GalleryEndGate({
           <Heading id={headId} className="geg-h">{heading}</Heading>
           <p className="geg-p" role={live === 'body' ? 'status' : undefined}>{body}</p>
           {detail && <p className="geg-detail">{detail}</p>}
+          {(kind === 'pro' || kind === 'paid' || primary.to === '/plans' || secondary?.to === '/plans') && <ProPrice className="geg-price" />}
         </div>
         <div className="geg-cta">
           {primary.to

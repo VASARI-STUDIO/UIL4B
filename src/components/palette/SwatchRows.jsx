@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 import { barRef } from '../../utils/paletteBoard'
 import { textColorForBg } from '../../utils/colors'
@@ -174,7 +175,7 @@ export function ProBlock({ heading, body, gate, onOpen, onNavigate }) {
   return (
     <div className="plb-sw-problock">
       <p className="plb-sw-pro-head">{heading}</p>
-      <p className="plb-sw-pro-body">{body}</p>
+      <p className="plb-sw-pro-body">{body} <ProPrice /></p>
       {onOpen
         ? <button type="button" className="tl-btn" onClick={onOpen}>See what Pro adds</button>
         : <Link className="tl-btn" to="/plans" onClick={() => { reportUpgradeGate(gate); onNavigate?.() }}>See what Pro adds</Link>}

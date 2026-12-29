@@ -7,11 +7,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { usePrices, useProPrice } from '../../hooks/usePrices'
-import { resolveOffers } from '../../config/planFacts'
+import { BILLED_EVERY, resolveOffers } from '../../config/planFacts'
 import { useReducedMotion } from '../home/useReducedMotion.js'
 import { useEscapeLayer } from '../palette/escapeLayer'
 import { isPreviewEscape } from '../../utils/previewFrame'
 import { contrastRatio } from '../../utils/colors'
+import ProPrice from '../ProPrice'
 import '../../styles/tool-previews/pro-scene.css'
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -71,10 +72,9 @@ export function proOffer({ prices, currency, loaded }) {
   const { offers } = resolveOffers({ prices, currency, loaded })
   const best = offers.filter((o) => o.trialDays && o.total > 0).sort((a, b) => a.total / a.months - b.total / b.months)[0]
   if (!best) return { cta: 'See plans', terms: '' }
-  const term = best.months === 12 ? 'a year' : best.months === 1 ? 'a month' : `every ${best.months} months`
   return {
     cta: `Start ${best.trialDays}-day free trial`,
-    terms: `Then ${best.totalLabel} ${term}${best.months > 1 ? ` (${best.amountLabel} a month)` : ''}. Cancel any time.`,
+    terms: `${best.amountLabel} a month${best.months > 1 ? `, billed ${BILLED_EVERY[best.id]} at ${best.totalLabel}` : ''}. ${best.trialDays} days free, cancel any time.`,
   }
 }
 
@@ -95,8 +95,8 @@ function LockedCard({ scene, colors, noPiece, onStills, onNoPiece, onDismiss }) 
           <h3 id="psc-offer-title">{scene.title || scene.name}</h3>
           <p>{scene.line}</p>
         </div>
+        {terms && <ProPrice className="psc-terms" />}
         <Link className="psc-btn" to="/plans">{cta}</Link>
-        <p className="psc-terms">{terms.split(/(?<=\.) (?=Cancel)/).map((s, i) => <span key={s}>{i ? ' ' : ''}<span>{s}</span></span>)}</p>
         <button type="button" className="ui-pill-out psc-no" onClick={onDismiss}>Not now</button>
       </div>
     </section>

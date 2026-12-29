@@ -249,8 +249,10 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   text-wrap: balance;
 }
 .pg-sub {
+  flex: none;
   margin: 12px 0 0;
-  max-width: 46ch;
+  padding: 0 32px;
+  max-width: calc(46ch + 64px);
   font-size: 15px;
   line-height: 1.5;
   color: var(--pg-sec);
@@ -325,7 +327,9 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 
 /* Price and the bill in time order. Every layer shares one grid cell, so the
    dialog never changes height when the cadence, loading or outage state does. */
-.pg-blk { display: grid; margin-top: 20px; }
+/* The offer: straight under the words, outside the part that scrolls, so no screen hides it. */
+.pg-offer { flex: none; display: grid; margin: 20px 0 0; padding: 0 32px 4px; }
+.pg-blk { display: grid; margin-top: 16px; }
 .pg-ly {
   grid-area: 1 / 1;
   min-width: 0;
@@ -335,8 +339,10 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 
 .pg-price { display: flex; align-items: baseline; gap: 6px; margin: 0; color: var(--t0); }
 .pg-amt { font-size: 40px; font-weight: 500; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
-.pg-per { font-size: 14px; color: var(--pg-sec); }
-.pg-stops { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
+.pg-per { font-size: 17px; font-weight: 500; color: var(--t0); }
+.pg-terms { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--t0); font-variant-numeric: tabular-nums; }
+.pg-terms > span { display: inline-block; }
+.pg-stops { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .pg-stop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -358,8 +364,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
 /* With no prices the price area is one quiet line: no switch and no hidden layers holding the
    height of a bill that is not there, so the panel does not stand half empty. */
 .pg-dialog.is-out .pg-seg,
+.pg-dialog.is-out .pg-blk,
 .pg-dialog.is-out .pg-ly.is-off { display: none; }
-.pg-dialog.is-out .pg-blk { margin-top: 12px; }
 
 /* The one ink pill */
 .pg-go {
@@ -449,6 +455,7 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-pane { padding: 40px 24px; }
   .pg-title { max-width: 432px; padding: 56px 24px 0; }
   .pg-bd { padding: 0 24px 24px; }
+  .pg-sub, .pg-offer { padding-inline: 24px; }
   .pg-ft { padding: 0 24px 24px; }
 }
 
@@ -491,8 +498,8 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-pane[data-pane="system"] .pg-clip { border-radius: 0; outline: 0; }
   .pg-pane[data-pane="system"] .pg-strip { height: 72px; }
   .pg-pane[data-pane="system"] .pg-blur { height: 56px; }
-  /* The charge line stays under the button; the plans link scrolls with the body. */
-  .pg-note .pg-link { display: none; }
+  /* The plans link scrolls with the body, so the foot is the two buttons alone. */
+  .pg-note { display: none; }
   .pg-more { display: block; margin: 16px 0 0; font-size: 12px; line-height: 1.5; }
   .pg-more .pg-link { padding: 0; }
   .pg-cols-wrap { min-height: 0; max-height: 128px; }
@@ -514,16 +521,19 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
     font-size: 24px;
     background: var(--pg-surface);
   }
-  .pg-sub { margin-top: 4px; }
+  .pg-sub { margin-top: 0; padding: 0 16px; }
+  .pg-offer { position: relative; margin-top: 12px; padding: 0 16px; }
+  .pg-amt { font-size: 34px; }
+  .pg-terms { margin-top: 4px; }
   /* Text fades out where it meets the heading or the buttons, which also shows there is more. */
-  .pg-title::after,
+  .pg-offer::after,
   .pg-ft::before {
     content: "";
     position: absolute;
     inset-inline: 0;
     pointer-events: none;
   }
-  .pg-title::after { top: 100%; height: 12px; background: linear-gradient(var(--pg-surface), transparent); }
+  .pg-offer::after { z-index: 1; top: 100%; height: 12px; background: linear-gradient(var(--pg-surface), transparent); }
   .pg-ft::before { bottom: 100%; height: 12px; background: linear-gradient(transparent, var(--pg-surface)); }
   .pg-pane ~ .pg-main .pg-title { padding-right: 16px; }
   .pg-seg { min-height: 52px; }
@@ -563,9 +573,33 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   .pg-pane[data-pair] .pg-pair-cap { font-size: 12px; }
   .pg-dialog.is-out > .pg-pane[data-pair] { display: none; }
 }
+/* The row of icon sizes stops short of the close button. */
+@media (max-width: 767px) {
+  .pg-pane .vz-size { gap: 8px; margin-right: 44px; }
+  .pg-pane .vz-size .vz-row { gap: 6px; }
+  .pg-pane .vz-size .vz-item { padding-inline: 5px; }
+}
+@media (max-width: 379px) {
+  .pg-pane .vz-size .vz-row .vz-item:nth-child(-n+2) { display: none; }
+}
+/* A short phone gives the picture less height, so the price, the button and the way out all stay on screen. */
+@media (max-width: 767px) and (max-height: 640px) {
+  .pg-dialog > .pg-pane:not([data-pane="proof"]) { height: 100px; padding-block: 12px; }
+  .pg-dialog > .pg-pane[data-pane="system"] { height: 100px; padding: 0; }
+  .pg-pane[data-pane="system"] .pg-strip { height: 54px; }
+  .pg-pane[data-pane="system"] .pg-blur { height: 46px; }
+  .pg-proj li:nth-child(n+2) { display: none; }
+}
+@media (max-width: 767px) and (max-height: 590px) {
+  .pg-dialog > .pg-pane:not([data-pane="proof"]) { height: 72px; padding-block: 10px; }
+  .pg-dialog > .pg-pane[data-pane="system"] { height: 72px; padding: 0; }
+  .pg-pane[data-pane="system"] .pg-strip { height: 32px; }
+  .pg-pane[data-pane="system"] .pg-blur { height: 40px; }
+  .pg-cols-wrap > .pg-lock { bottom: 8px; }
+}
 @media (max-width: 359px) {
   .pg-title { font-size: 22px; }
-  .pg-amt { font-size: 36px; }
+  .pg-amt { font-size: 32px; }
   /* One short heading line: this keeps the first payment row whole above the buttons. */
   .pg-dialog[data-gate="palette-colour-cap"] .pg-blk { margin-top: 12px; }
 }

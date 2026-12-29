@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import ProPrice from './ProPrice'
 import { isCountUnknownMessage } from '../utils/projectCount'
 import { isNotSavedMessage } from '../utils/sharedStore'
 
@@ -28,13 +29,14 @@ export default function SaveRefusal({ message, testId, replaceBelow = false }) {
       <p className="uh-save-refusal" role="alert" data-testid={testId}>
         Your {cap} {cap === '1' ? 'project is' : 'projects are'} saved. Replace one below, or{' '}
         <NavLink to="/plans" className="uh-quota-link">see what Pro adds</NavLink>.
+        <ProPrice />
       </p>
     )
   }
   return (
     <p className="uh-save-refusal" role="alert" data-testid={testId}>
       <span>{message}</span>
-      {isCap && <>{' '}<NavLink to="/plans" className="uh-quota-link">See what Pro adds</NavLink></>}
+      {isCap && <>{' '}<NavLink to="/plans" className="uh-quota-link">See what Pro adds</NavLink><ProPrice /></>}
     </p>
   )
 }

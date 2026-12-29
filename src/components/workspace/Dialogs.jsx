@@ -2,6 +2,7 @@
 // returned by the browser; Back closes them on a phone.
 
 import { useEffect, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import Cover from './Cover'
@@ -58,6 +59,7 @@ export function LimitDialog({ projects, limit, onDelete, onClose }) {
         <>
           <h2 id="ws-dialog-t">{`Your ${projects.length} projects are saved`}</h2>
           <p>{`Pro gives you as many as you like. To stay on Free, delete ${over > 1 ? over : 'one'} to make room.`}</p>
+          <ProPrice className="ws-price" />
           <div className="ws-does">
             <button type="button" className="ws-btn pnav-ring" onClick={() => setPick(true)}>Delete a project</button>
             <Link className="ws-btn ws-solid" to="/plans">Get Pro</Link>

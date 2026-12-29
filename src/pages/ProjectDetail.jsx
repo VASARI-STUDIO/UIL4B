@@ -28,6 +28,7 @@ import '../styles/pages/project-board.css'
 // `lazy` in this file is lazyRoute, not React's: if the file for the export dialog
 // failed to download, it waits for the recovery reload instead of crashing.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
+import ProPrice from '../components/ProPrice'
 
 const ExportDialog = lazy(() => import('../components/export/ExportDialog'))
 
@@ -327,6 +328,7 @@ function ProjectDetail({ id, toast }) {
       {!isPro && !planLoading && (
         <p className="pjv-plan">
           <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
+          <ProPrice />
         </p>
       )}
 

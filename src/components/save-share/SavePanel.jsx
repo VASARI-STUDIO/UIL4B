@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { NavLink } from 'react-router-dom'
 import { useProject } from '../../contexts/ProjectContext'
 import { useSaveOver } from '../../contexts/SaveOverContext'
@@ -332,7 +333,7 @@ export default function Panel({
       {newError && (
         <p className="sav-say is-err" role="alert">
           {newError.message}
-          {/Pro gives you/.test(newError.message) && <> <NavLink to="/plans" onClick={onClose}>See what Pro adds</NavLink></>}
+          {/Pro gives you/.test(newError.message) && <> <NavLink to="/plans" onClick={onClose}>See what Pro adds</NavLink><ProPrice /></>}
         </p>
       )}
       {said && <Say {...said} />}
@@ -341,7 +342,7 @@ export default function Panel({
       {atProjectLimit && (
         <>
           <hr className="sav-line" />
-          <NavLink className="sav-mi" to="/plans" onClick={onClose}><Icon name="lock" /><span className="sav-label">See what Pro adds</span><Icon name="next" /></NavLink>
+          <NavLink className="sav-mi" to="/plans" onClick={onClose}><Icon name="lock" /><span className="sav-label">See what Pro adds<ProPrice className="sav-price" /></span><Icon name="next" /></NavLink>
         </>
       )}
     </>

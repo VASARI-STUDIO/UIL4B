@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
@@ -77,7 +78,7 @@ function ProLock({ title, body, gate, checking }) {
         <p role="status">Checking your plan…</p>
       ) : (
         <>
-          <p>{body}</p>
+          <p>{body} <ProPrice /></p>
           <Link className="ui-pill-out blib-lock-cta" to="/plans" onClick={() => { reportUpgradeGate(gate) }}>
             See what Pro adds
           </Link>

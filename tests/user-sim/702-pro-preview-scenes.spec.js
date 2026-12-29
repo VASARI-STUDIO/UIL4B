@@ -252,7 +252,7 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664]
     const dialog = await setupPiece(page)
     await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
     await dialog.locator('.psc-words').evaluate((el) => {
-      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+      for (const n of el.querySelectorAll('h3, p, a, button, .psc-terms')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = dialog.locator('.psc-offer')
     if (height >= 768) {
@@ -347,12 +347,14 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
 }
 
 for (const [width, height] of [[1440, 900], [390, 664], [320, 568]]) {
-  test(`the price, the monthly figure and Cancel any time sit under the trial button at ${width}x${height}`, async ({ page }) => {
+  test(`the monthly figure, the yearly total and the trial sit just above the trial button at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const offer = (await setupPiece(page)).locator('.psc-offer')
-    await expect(offer.locator('.psc-terms')).toHaveText(/^Then \D*\d+(\.\d\d)? a year \(\D*\d+(\.\d\d)? a month\)\. Cancel any time\.$/)
-    const [go, terms, no] = await Promise.all(['.psc-btn', '.psc-terms', '.psc-no'].map((c) => offer.locator(c).boundingBox()))
-    expect(terms.y - go.y - go.height, 'the price sits closer to its button than to Not now').toBeLessThan(no.y - terms.y - terms.height + 1)
+    await expect(offer.locator('.psc-terms')).toHaveText('US$4 a month, billed yearly at US$48. 7 days free, cancel any time.')
+    const [go, terms] = await Promise.all(['.psc-btn', '.psc-terms'].map((c) => offer.locator(c).boundingBox()))
+    const gap = go.y - terms.y - terms.height
+    expect(gap, 'the price is above its button').toBeGreaterThanOrEqual(0)
+    expect(gap, 'and close to it').toBeLessThanOrEqual(32)
   })
 }
 
@@ -467,7 +469,7 @@ for (const [width, height] of [[390, 600], [320, 568]]) {
     const dialog = await setupPiece(page)
     await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
     await dialog.locator('.psc-words').evaluate((el) => {
-      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+      for (const n of el.querySelectorAll('h3, p, a, button, .psc-terms')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = await dialog.locator('.psc-offer').boundingBox()
     for (const sel of ['.psc-terms', '.psc-no']) {

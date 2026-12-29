@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { useAuth } from '../../contexts/AuthContext'
 import { useSubscription } from '../../contexts/SubscriptionContext'
 import useMediaQuery from '../../hooks/useMediaQuery'
@@ -374,6 +375,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
                     {showGate ? (
                       <section className="xk-gate" aria-labelledby="xk-gate-h">
                         <p id="xk-gate-h" className={phone ? undefined : 'xk-sr'} tabIndex={-1}>Your brand in {kit.name}, with Pro.</p>
+                        <ProPrice className="xk-price" />
                         {!phone && kit.id !== FREE_KIT && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
                       </section>
                     ) : msg && <p className="xk-msg" role="status">{msg}</p>}
