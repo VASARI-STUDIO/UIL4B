@@ -53,6 +53,22 @@ export const PREVIEW_ASSETS = {
       changes: 'Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
     },
   },
+  'can-sunrise': {
+    folder: 'kettlebird',
+    // Drawn on a canvas by RealCan.jsx: the cut-out, and its map (printed area, name and light, side by side).
+    canvas: { files: ['sunrise.webp', 'sunrise-map.webp'] },
+    width: 467,
+    height: 1200,
+    alt: 'A tall drinks can with a raised pattern of a sun with feathers for rays and the name Kettlebird',
+    recolourable: false,
+    credit: {
+      source: 'Generated',
+      author: 'UI L4B, over a can generated with Google Flow',
+      licence: 'Generated image, made for UI L4B; no person depicted',
+      url: '',
+      changes: 'The metal, rim, base and light are the first can\'s; the raised sunrise pattern was drawn for UI L4B with code. Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
+    },
+  },
   'coot-tha-osm': {
     folder: 'ridgeline',
     // Painted back to front: bush and parks, water, streets, then paths.

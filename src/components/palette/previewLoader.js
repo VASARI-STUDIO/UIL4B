@@ -3,7 +3,7 @@
 // The default scene's headline face is fetched at the same time, so the first paint is not a fallback.
 const HEAD_FONT = '/fonts/barlow-condensed/BarlowCondensed-700.latin.woff2'
 // Its cans too: they are painted from these four pictures (RealCan.jsx), and the plate is bare until they arrive.
-const CAN_PICTURES = ['wing', 'wing-map', 'steam', 'steam-map']
+const CAN_PICTURES = ['wing', 'wing-map', 'steam', 'steam-map', 'sunrise', 'sunrise-map']
 let fontHinted = false
 let cansHinted = false
 

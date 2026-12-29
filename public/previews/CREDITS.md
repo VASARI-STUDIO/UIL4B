@@ -135,3 +135,13 @@ The unprinted coffee pouch and hardware window display are AI-generated illustra
 - Files:
   - `kettlebird/steam.webp`
   - `kettlebird/steam-map.webp`
+
+`can-sunrise` · Source: Generated
+
+- Author: UI L4B, over a can generated with Google Flow
+- Licence: Generated image, made for UI L4B; no person depicted
+- URL: none
+- Changes: The metal, rim, base and light are the first can's; the raised sunrise pattern was drawn for UI L4B with code. Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.
+- Files:
+  - `kettlebird/sunrise.webp`
+  - `kettlebird/sunrise-map.webp`

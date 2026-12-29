@@ -22,7 +22,7 @@ import './kettlebird.css'
 const FLAVOURS = [
   { a: 'Extra', b: 'Time', note: 'Bold and full', cls: 'kb-t1', key: 'can-1', can: 'wing' },
   { a: 'Second', b: 'Wind', note: 'Crisp and light', cls: 'kb-t2', key: 'can-2', can: 'steam' },
-  { a: 'Home', b: 'Stretch', note: 'Smooth and dry', cls: 'kb-t3', key: 'can-3', can: 'steam', flip: true },
+  { a: 'Home', b: 'Stretch', note: 'Smooth and dry', cls: 'kb-t3', key: 'can-3', can: 'sunrise' },
 ]
 
 // Where the three stand on the hero's plate, in scene px. The one in the middle is in front and an eighth taller.
@@ -81,13 +81,13 @@ function Stand({ fills, phone, theme, front, onFront, cans: { reports, can } }) 
   // The names under the plate are the real buttons; pressing a can is the same thing for a pointer.
   return (
     <figure className="kb-plate" data-theme={theme} data-ready={ready} data-late={late || undefined} aria-hidden="true">
-      {FLAVOURS.map(({ key, can: kind, flip }) => {
+      {FLAVOURS.map(({ key, can: kind }) => {
         const slot = order.indexOf(key)
         return (
           <div key={key} className={`kb-stand kb-${key}`} data-front={key === front || undefined} onClick={() => onFront(key)}
             style={{ left: 0, top: floor, '--kb-fill': fills[key], transform: `translateX(${x[slot]}px) scale(${slot === 1 ? 1 : back})` }}>
             <i style={{ width: height * (theme === 'dark' ? 0.44 : 0.34) }} />
-            <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} flip={flip} reflect {...can} />
+            <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} reflect {...can} />
           </div>
         )
       })}
@@ -198,7 +198,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
             <article key={f.key} className={`kb-tile ${f.cls}`} data-part={f.key} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
               <h3 className="kb-h" tabIndex={-1}>{f.a}<br />{f.b}</h3>
               <p>{f.note}</p>
-              <RealCan id={`${f.key}-tile`} {...state.can} can={f.can} flip={f.flip} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
+              <RealCan id={`${f.key}-tile`} {...state.can} can={f.can} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
               <div className="kb-buy"><b>$54 / 12</b><button type="button" data-added={added === f.key || undefined} onClick={() => add(f.key)} aria-label={`Add 12 ${f.a} ${f.b} to cart`}><span>Add to cart</span><span aria-hidden="true">Added</span></button></div>
             </article>
           ))}

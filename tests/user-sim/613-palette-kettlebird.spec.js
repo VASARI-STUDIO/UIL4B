@@ -222,8 +222,16 @@ test.describe('the cans are photographs in the palette\'s colours', () => {
     const asked = new Set()
     page.on('request', (r) => { const m = r.url().match(/kettlebird\/([\w-]+)\.webp/); if (m) asked.add(m[1]) })
     await page.getByRole('button', { name: 'Preview', exact: true }).first().hover()
-    await expect.poll(() => [...asked].sort().join()).toBe('steam,steam-map,wing,wing-map')
+    await expect.poll(() => [...asked].sort().join()).toBe('steam,steam-map,sunrise,sunrise-map,wing,wing-map')
     await expect(page.getByRole('dialog', { name: 'Palette preview' })).toHaveCount(0)
+  })
+
+  test('no two flavours share a can', async ({ page }) => {
+    const dialog = await open(page)
+    for (const where of ['.kb-stand', '.kb-tile']) {
+      const cans = await dialog.locator(`${where} .kb-real`).evaluateAll((els) => els.map((el) => el.dataset.can))
+      expect([...cans].sort(), where).toEqual(['steam', 'sunrise', 'wing'])
+    }
   })
 
   test('with Reduce motion on, the cans are simply there', async ({ page }) => {
