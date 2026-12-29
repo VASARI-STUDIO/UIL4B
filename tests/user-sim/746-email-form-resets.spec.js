@@ -62,6 +62,18 @@ test.describe('on a computer', () => {
     await fresh(page)
   })
 
+  test('another account sees nothing of a change still on its way', async ({ page }) => {
+    await open(page)
+    await page.evaluate(() => { window.__UIL4B_TEST_AUTH__.delays.reauthenticate = 1500 })
+    await save(page).click()
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.switchTo({ uid: 'test-uid-next', email: 'next.person@uil4b.test' }))
+    await expect(section(page)).toContainText('next.person@uil4b.test')
+    await page.waitForTimeout(2200)
+    await expect(section(page)).not.toContainText(TO)
+    await expect(section(page).getByRole('alert')).toHaveCount(0)
+    await fresh(page)
+  })
+
   test('a refusal that comes after leaving is there to read, on an empty form', async ({ page }) => {
     await open(page, { authFail: { reauthenticateWithCredential: 'auth/wrong-password' } })
     await page.evaluate(() => { window.__UIL4B_TEST_AUTH__.delays.reauthenticate = 1200 })
