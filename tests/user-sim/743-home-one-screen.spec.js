@@ -334,6 +334,23 @@ test('the tools wait until the browser has nothing else to do, then are laid out
   await ctx.close()
 })
 
+test('a skipped tool fetches what it draws as a visitor comes near, so it never opens part filled', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor coming down to the tools')
+  await page.addInitScript(() => { const real = window.requestIdleCallback.bind(window); window.requestIdleCallback = (fn, options) => (options ? real(fn, options) : 0) })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  // Half way into the section, before any tool shows.
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight / 2, behavior: 'instant' }))
+  const icons = page.locator('#ht-s-1 .ht-ic-t')
+  expect(await icons.count()).toBeGreaterThan(40)
+  // Mutation: watch `ref.current` alone in useNear.js.
+  await expect.poll(() => icons.evaluateAll((els) => els.filter((el) => !el.querySelector('svg > *')).length)).toBe(0)
+  expect(await skipped(page)).toBe(4)
+  await ctx.close()
+})
+
 test('a tool reached before the browser was ever idle is whole as it shows', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
