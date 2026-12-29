@@ -38,7 +38,7 @@
 - [Design Community: Sample Kits and Icons](https://uil4b.com/community): Browse sample brand kits, palettes and icons made by UI L4B, save your favourites and send in your own work for review.
 
 ## Plans
-- Free: 5 AI generations a day and 40 a month; every code copy, and one image download from each tool.
+- Free: 5 AI generations a day and 40 a month; every code copy, plus images of your palettes, tints and status colours.
 - Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format. Same AI model as Free.
 
 ## More

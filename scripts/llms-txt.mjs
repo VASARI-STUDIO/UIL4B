@@ -152,7 +152,7 @@ export function llmsClaims() {
   const free = freeFormats().filter((f) => !f.kit).map(shortName)
   const unbuilt = unbuiltFormats().map((f) => f.name)
   const proPrice = priceLine() || 'priced on the plans page'
-  // Every code copy is free and each tool gives Free one image download; the kits are the
+  // Every code copy is free, and so are the colour tools' images; the kits are the
   // part that is priced by format. A list that comes back empty drops its
   // clause rather than printing "in ." to a crawler.
   const freeKit = [
