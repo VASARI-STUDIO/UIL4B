@@ -113,7 +113,7 @@ for (const [width, height] of [[320, 600], [360, 664], [390, 664]]) {
       const [box, tabs] = [await bar.boundingBox(), await page.locator('.pnav-tabs').boundingBox()]
       expect(box.y + box.height).toBeLessThanOrEqual(tabs.y + 1)
       expect(box.height).toBeLessThan(150)
-      await expect(bar.locator('.fg-compare-tray-nm')).toHaveText('Inter +2')
+      await expect(bar.locator('.fg-compare-tray-first')).toHaveText('Inter +2')
       await bar.getByRole('button', { name: /^Compare/ }).tap()
       const dialog = page.locator('.fg-compare')
       await expect(dialog).toBeVisible()
@@ -176,7 +176,7 @@ test('at 320 the compare bar cuts nothing at normal text', async ({ page }) => {
   await expect.poll(() => faults(bar)).toEqual([])
   await page.locator('.fg-card-compare').nth(1).tap()
   await page.locator('.fg-card-compare').nth(2).tap()
-  await expect(bar.locator('.fg-compare-tray-nm')).toHaveText('Inter +2')
+  await expect(bar.locator('.fg-compare-tray-first')).toHaveText('Inter +2')
   await expect(bar.locator('.fg-compare-tray-ct')).toHaveText('3 of 3 picked')
   await expect.poll(() => faults(bar)).toEqual([])
 })
@@ -197,4 +197,55 @@ test('large text: the first result shows its name above the keyboard while searc
   await field.fill('Lora')
   await expect(page.locator('.fg-card')).toHaveCount(1)
   await expect.poll(nameInView).toBe(true)
+})
+
+test('at 390 the compare bar names every font when they fit', async ({ page }) => {
+  watch(page, 'someone comparing two fonts on a phone')
+  await phone(page, 390, 664)
+  const bar = page.locator('.fg-compare-tray')
+  await page.locator('.fg-card-compare').nth(0).tap()
+  await page.locator('.fg-card-compare').nth(4).tap()
+  await expect(bar.locator('.fg-compare-tray-all')).toBeVisible()
+  await expect(bar.locator('.fg-compare-tray-nm')).toHaveText('Inter, Lora')
+  await page.locator('.fg-card-compare').nth(3).tap()
+  await expect(bar.locator('.fg-compare-tray-first')).toHaveText('Inter +2')
+  await expect.poll(() => faults(bar)).toEqual([])
+})
+
+test('large text: leaving the search field does not move the page', async ({ page }) => {
+  watch(page, 'someone searching with large text')
+  await phone(page, 390, 664)
+  await scaleText(page, 2)
+  await expect(page.locator('.fg-page--large')).toBeVisible()
+  const field = page.locator('.fg-search input')
+  await field.tap()
+  await field.fill('Lora')
+  await expect(page.locator('.fg-card')).toHaveCount(1)
+  await page.waitForTimeout(300)
+  const top = () => page.locator('.fg-card').first().evaluate((el) => Math.round(el.getBoundingClientRect().top))
+  const before = await top()
+  await field.blur()
+  await page.waitForTimeout(300)
+  expect(Math.abs(await top() - before)).toBeLessThanOrEqual(1)
+})
+
+test.describe('with a keyboard at 1440', () => {
+  test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false })
+
+  test('Compare is one stop after the font just picked, and Escape goes back', async ({ page }) => {
+    watch(page, 'someone comparing fonts by keyboard')
+    await phone(page, 1440, 900)
+    for (const n of [0, 1]) {
+      await page.locator('.fg-card-compare').nth(n).focus()
+      await page.keyboard.press('Enter')
+    }
+    await page.keyboard.press('Tab')
+    const link = page.getByRole('button', { name: 'Go to compare' })
+    await expect(link).toBeFocused()
+    expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(36)
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Compare 2', exact: true })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(link).toBeFocused()
+  })
 })

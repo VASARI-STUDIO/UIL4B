@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import LibrarySearch from '../components/library/LibrarySearch'
@@ -418,7 +418,7 @@ function useOpenBand(firstFamily) {
 // flat fill for the family's strip, so showing it never moves a box.
 function GalleryCard({
   font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large, phone,
-  open, ground, bands, onCopy,
+  open, ground, bands, onCopy, onToTray,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
   const heading = headingWeight(font)
@@ -536,6 +536,9 @@ function GalleryCard({
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </button>
+      {onToTray && (
+        <button type="button" className="fg-card-totray" onClick={onToTray}>Go to compare</button>
+      )}
       {!tiles && (
         <button
           type="button"
@@ -548,6 +551,44 @@ function GalleryCard({
         </button>
       )}
     </article>
+  )
+}
+
+// The picked fonts in a phone's bar: every name when they all fit on the line, and
+// the first name with "+2" when they do not.
+function PickedNames({ fonts, short: alwaysShort }) {
+  const ref = useRef(null)
+  const [fits, setFits] = useState(true)
+  const names = fonts.map(f => f.family).join(', ')
+  useLayoutEffect(() => {
+    const line = ref.current
+    if (!line || alwaysShort) return undefined
+    const all = line.querySelector('.fg-compare-tray-all')
+    const measure = () => setFits(all.offsetWidth <= line.clientWidth)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    // Also answers a name whose own font arrives late and is wider.
+    const ro = new ResizeObserver(measure)
+    ro.observe(line)
+    ro.observe(all)
+    return () => ro.disconnect()
+  }, [names, alwaysShort])
+  const face = (f) => <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
+  const short = alwaysShort || !fits
+  return (
+    <span className="fg-compare-tray-nm" ref={ref} aria-hidden="true">
+      {!alwaysShort && (
+        <span className={short ? 'fg-compare-tray-all is-out' : 'fg-compare-tray-all'}>
+          {fonts.map((f, i) => <Fragment key={f.family}>{i > 0 && <i>, </i>}{face(f)}</Fragment>)}
+        </span>
+      )}
+      {short && (
+        <span className="fg-compare-tray-first">
+          {face(fonts[0])}
+          {fonts.length > 1 && <i> +{fonts.length - 1}</i>}
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -965,16 +1006,19 @@ export default function FontGallery({ onCopy, toast }) {
 
   // Large text and a keyboard leave a strip of the screen. While the search field has focus,
   // the title row and the count scroll away and the first result sits right under the field.
-  const toFirstCard = () => {
+  // Tapping the field from far down the list keeps the place; typing goes to the first result.
+  const toFirstCard = (keepPlace) => {
     const bar = document.querySelector('.fg-page .fg-bar2--phone')
     const first = resultsRef.current?.querySelector('.fg-card')
     if (!bar || !first || !bar.contains(document.activeElement)) return
     const pinned = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight
-    window.scrollBy({ top: first.getBoundingClientRect().top - pinned, behavior: 'instant' })
+    const top = first.getBoundingClientRect().top - pinned
+    if (keepPlace && top < 0) return
+    window.scrollBy({ top, behavior: 'instant' })
   }
   useEffect(() => {
     if (!large) return undefined
-    const id = requestAnimationFrame(() => requestAnimationFrame(toFirstCard))
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => toFirstCard()))
     return () => cancelAnimationFrame(id)
   }, [large, query])
 
@@ -991,6 +1035,16 @@ export default function FontGallery({ onCopy, toast }) {
     root.classList.add('fg-tray')
     return () => root.classList.remove('fg-tray')
   }, [trayShown])
+  // The bar comes after every row in the page, so the font just picked offers a way
+  // straight to it, and Escape goes back to that font.
+  const lastPicked = trayShown && compare.length >= 2 ? compare[compare.length - 1].family : null
+  const toTray = useCallback(() => { document.querySelector('.fg-compare-tray .fg-dock-ink')?.focus() }, [])
+  const leaveTray = (e) => {
+    const back = e.key === 'Escape' && document.querySelector('.fg-card-totray')
+    if (!back) return
+    e.stopPropagation()
+    back.focus()
+  }
   // With large text the bar is as tall as its words, so everything that clears it is
   // told the real height.
   const trayRef = useRef(null)
@@ -1254,7 +1308,7 @@ export default function FontGallery({ onCopy, toast }) {
         {categoryChips}
         {filtersButton}
       </div>
-      <div className="fg-bar2 fg-bar2--phone" onFocus={large ? toFirstCard : undefined}>{searchField}</div>
+      <div className="fg-bar2 fg-bar2--phone" onFocus={large ? () => toFirstCard(true) : undefined}>{searchField}</div>
     </>
   ) : (
     <div className="fg-bar2">
@@ -1269,7 +1323,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1285,7 +1339,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${large ? ' fg-page--large' : ''}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1335,6 +1389,7 @@ export default function FontGallery({ onCopy, toast }) {
                   ground={ground}
                   bands={bandHandlers}
                   onCopy={onCopy}
+                  onToTray={font.family === lastPicked ? toTray : undefined}
                 />
               ))}
             </div>
@@ -1354,7 +1409,7 @@ export default function FontGallery({ onCopy, toast }) {
       </section>
 
       {trayShown && (
-        <div className={mode === 'wide' ? 'fg-compare-tray' : 'fg-compare-tray fg-compare-tray--names'} ref={trayRef} role="region" aria-label="Comparison" aria-live="polite">
+        <div className={mode === 'wide' ? 'fg-compare-tray' : 'fg-compare-tray fg-compare-tray--names'} ref={trayRef} onKeyDown={leaveTray} role="region" aria-label="Comparison" aria-live="polite">
           {mode === 'wide' ? (
             <>
               <div className="fg-compare-tray-chips">
@@ -1378,16 +1433,18 @@ export default function FontGallery({ onCopy, toast }) {
             </>
           ) : (
             <>
-              <p className="fg-compare-tray-names" aria-label={`Comparing ${compare.map(f => f.family).join(', ')}${hintUnder ? `. ${NEED_MORE}` : ''}`}>
-                <span className="fg-compare-tray-nm">
-                  {(mode === 'phone' ? compare.slice(0, 1) : compare).map((f, i) => (
-                    <span key={f.family}>
-                      <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
-                      {mode !== 'phone' && i < compare.length - 1 && <i>, </i>}
-                      {mode === 'phone' && compare.length > 1 && <i> +{compare.length - 1}</i>}
-                    </span>
-                  ))}
-                </span>
+              <p className="fg-compare-tray-names">
+                <span className="sr-only">Comparing {compare.map(f => f.family).join(', ')}. </span>
+                {mode === 'phone' ? <PickedNames fonts={compare} short={large} /> : (
+                  <span className="fg-compare-tray-nm" aria-hidden="true">
+                    {compare.map((f, i) => (
+                      <span key={f.family}>
+                        <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
+                        {i < compare.length - 1 && <i>, </i>}
+                      </span>
+                    ))}
+                  </span>
+                )}
                 <span className="fg-compare-tray-ct">{hintUnder ? NEED_MORE : pickedLine}</span>
               </p>
               {compare.length < 2 && !hintUnder && <p className="fg-compare-tray-hint">{NEED_MORE}</p>}

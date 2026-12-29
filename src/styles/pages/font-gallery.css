@@ -632,6 +632,25 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
 .fg-page .fg-card-compare--on .fg-ico-plus { opacity: 0; }
 .fg-page .fg-card-compare--on .fg-ico-check { opacity: 1; }
 .fg-page .fg-card-compare:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
+/* A keyboard's way from the font just picked to the compare bar: shown only on focus. */
+.fg-page .fg-card-totray {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--fg-y) + var(--fg-line) / 2);
+  right: calc(var(--fg-padr) + var(--fg-cmp) + 12px);
+  min-height: 40px;
+  padding: 0 18px;
+  font: 500 calc(14px * var(--ws-t,1))/20px var(--font);
+  white-space: nowrap;
+  color: var(--tl-page);
+  background: var(--tl-ink);
+  border: 0;
+  border-radius: 999px;
+  transform: translateY(-50%);
+}
+.fg-page .fg-card-totray:not(:focus) { width: 1px; min-height: 0; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.fg-page .fg-grid--tiles .fg-card-totray { top: auto; right: 12px; bottom: 12px; transform: none; }
+.fg-page .fg-card-totray:focus-visible { outline: 2px solid var(--tl-ink); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
   .fg-page .fg-card-compare:hover { background: var(--fg-chip-h); }
   .fg-page .fg-card-compare--on:hover { background: var(--fg-chip-on); }
@@ -764,9 +783,11 @@ html.fg-tray { --fg-tray-h: 60px; }
 .fg-page .fg-compare-tray-nm > span > i { font-style: normal; color: var(--tl-soft); }
 /* A long first name shortens before the "+2" beside it does. */
 @media (max-width: 767px) {
-  .fg-page .fg-compare-tray-nm > span { display: flex; align-items: baseline; }
+  .fg-page .fg-compare-tray-nm { position: relative; }
+  .fg-page .fg-compare-tray-all.is-out { position: absolute; visibility: hidden; }
+  .fg-page .fg-compare-tray-first { display: flex; align-items: baseline; }
   .fg-page .fg-compare-tray-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
-  .fg-page .fg-compare-tray-nm > span > i { flex: none; white-space: pre; }
+  .fg-page .fg-compare-tray-first > i { flex: none; white-space: pre; }
 }
 .fg-page .fg-compare-tray-ct { display: block; font-size:calc(12px * var(--ws-t,1)); line-height: 16px; color: var(--tl-soft); font-variant-numeric: tabular-nums; }
 .fg-page .fg-compare-tray-hint { flex: 0 1 auto; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size:calc(13px * var(--ws-t,1)); line-height: 18px; color: var(--tl-soft); }
@@ -925,6 +946,7 @@ html.fg-tray { scroll-padding-bottom: calc(var(--fg-tray-h, 60px) + 8px); }
   /* The meta line may take two lines, clear of the pick button at the bottom right. */
   .fg-page .fg-grid--tiles .fg-card-meta { right: 64px; white-space: normal; text-overflow: clip; text-wrap: pretty; }
   .fg-page .fg-grid--tiles .fg-card-compare { top: auto; bottom: 8px; right: 8px; }
+  .fg-page .fg-grid--tiles .fg-card-totray { right: 8px; bottom: 60px; }
 }
 
 /* ── The Filters sheet ───────────────────────────────────────────────────────
@@ -1222,8 +1244,9 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   html .fg-page--large.fg-page .fg-compare-tray { height: auto; min-height: 60px; flex-wrap: wrap; gap: 8px 12px; padding-block: 8px; }
   .fg-page--large .fg-compare-tray--names .fg-compare-tray-names { flex: 1 0 auto; max-width: 100%; overflow: visible; }
   .fg-page--large .fg-compare-tray-nm { overflow: visible; white-space: normal; line-height: 1.2; }
-  .fg-page--large .fg-compare-tray-nm > span { display: inline; }
-  .fg-page--large:has(.fg-bar2--phone input:focus) .fg-results { min-height: 100dvh; }
+  .fg-page--large .fg-compare-tray-first { display: inline; }
+  /* Held while there is a search, so leaving the field does not move the page. */
+  .fg-page--large:is(.fg-page--searching, :has(.fg-bar2--phone input:focus)) .fg-results { min-height: 100dvh; }
   .fg-page--large .fg-compare-tray .fg-compare-tray-hint {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
