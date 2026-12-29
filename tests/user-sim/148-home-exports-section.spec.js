@@ -73,11 +73,13 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
     await expect(pieces(page)).toHaveCount(4)
     // Red if PIECES loses or reorders a piece, or pickPiece stops swapping the view.
     const expected = [
+      { name: /^Icons/, file: 'uil4b-icons-svg.zip', view: 'icons', count: 24 },
       { name: /^Images/, file: 'uil4b-images-webp.zip', view: 'images', count: 2 },
       { name: /^Palette/, file: 'uil4b-palette.css', view: 'palette', count: 10 },
       { name: /^Type scale/, file: 'uil4b-type-scale.css', view: 'type', count: 6 },
-      { name: /^Icons/, file: 'uil4b-icons-svg.zip', view: 'icons', count: 24 },
     ]
+    // The card opens on the icons.
+    await expect(card(page, 0).locator('[data-view="icons"]')).toBeVisible()
     for (const [i, e] of expected.entries()) {
       const piece = pieces(page).nth(i)
       await expect(piece).toHaveAccessibleName(e.name)
@@ -98,7 +100,7 @@ test('card 1 offers four pieces and each one swaps the file and the picture', as
 test('card 1 palette ramp runs 50 to 900 with L4B Blue as the one primary', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    await pieces(page).nth(1).click()
+    await pieces(page).nth(2).click()
     const rows = card(page, 0).locator('[data-view="palette"] .hx-rrow')
     await expect(rows.first().locator('.hx-step')).toHaveText('50')
     await expect(rows.last().locator('.hx-step')).toHaveText('900')
@@ -115,7 +117,7 @@ test('card 1 palette ramp runs 50 to 900 with L4B Blue as the one primary', asyn
 test('card 1 format segments rename the file, and a new piece starts on its first format', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    await pieces(page).nth(1).click()
+    await pieces(page).nth(2).click()
     await expect(formats(page)).toHaveText(['CSS', 'Tailwind', 'JSON'])
     // Red if TOKEN_FORMATS changes its labels or extensions, or the segments stop driving the file name.
     for (const [label, file] of [['Tailwind', 'uil4b-palette.js'], ['JSON', 'uil4b-palette.json'], ['CSS', 'uil4b-palette.css']]) {
@@ -125,15 +127,16 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
       await expect(fileName(page)).toHaveText(file)
     }
     await formats(page).nth(2).click()
-    await pieces(page).nth(2).click()
+    await pieces(page).nth(3).click()
     // Red if pickPiece stops resetting the format (the type scale would stay on JSON).
     await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
-    // Images and icons make one kind of file each.
-    await pieces(page).nth(0).click()
-    await expect(formats(page)).toHaveText(['WebP'])
+    // Images and icons make one kind of file each, so it is named and there is nothing to press.
+    await pieces(page).nth(1).click()
+    await expect(formats(page)).toHaveCount(0)
+    await expect(card(page, 0).locator('.hx-one')).toHaveText('WebP')
     await expect(card(page, 0).locator('.hx-fsize')).toHaveText('724 KB')
-    await pieces(page).nth(3).click()
-    await expect(formats(page)).toHaveText(['SVG'])
+    await pieces(page).nth(0).click()
+    await expect(card(page, 0).locator('.hx-one')).toHaveText('SVG')
   } finally {
     await ctx.close()
   }
@@ -144,7 +147,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
 test('Copy file puts the chosen format on the clipboard and then says Copied', async ({ browser }) => {
   const { ctx, page } = await open(browser, { permissions: ['clipboard-read', 'clipboard-write'] })
   try {
-    await pieces(page).nth(1).click()
+    await pieces(page).nth(2).click()
     await expect(copyPill(page)).toHaveText('Copy file')
     await copyPill(page).click()
     await expect(copyPill(page)).toHaveText('Copied')
@@ -211,13 +214,12 @@ test('with the clipboard denied, Copy file never says Copied', async ({ browser 
 
 // ── card 2 ─────────────────────────────────────────────────────────────────────
 
-test('card 2 lists the one brand-kit row and carries a caption and a note', async ({ browser }) => {
+test('card 2 names the one brand kit and carries a caption and a note', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
     // Red if the removed export formats come back as rows, or the kit row loses its name or Free tag.
-    await expect(docRows(page)).toHaveCount(1)
-    const rows = (await docRows(page).allInnerTexts()).map(squash)
-    expect(rows[0]).toMatch(/^Brand guidelines Free in Toolbook$/)
+    await expect(docRows(page)).toHaveCount(0)
+    expect(squash(await card(page, 1).locator('.hx-only').innerText())).toMatch(/^Brand guidelines ?Free in Toolbook$/)
     // The copy no longer counts exports or themes: it names the kit and the kit file types.
     const body = squash(await card(page, 1).locator('.hx-say > p').first().innerText())
     expect(body).toMatch(/brand guidelines kit/)
@@ -231,21 +233,18 @@ test('card 2 lists the one brand-kit row and carries a caption and a note', asyn
   }
 })
 
-test('card 2 has one row, picked on load, with the kit book in front and no picture over it', async ({ browser }) => {
+test('card 2 names its one file, with the kit book in front and no picture over it', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
     const front = () => card(page, 1).locator('.hx-obj[data-front="true"]').evaluateAll((els) =>
       els.map((el) => (el.matches('img') ? el : el.querySelector('img')).alt).sort())
     const art = card(page, 1).locator('.hx-art')
     const book = card(page, 1).locator('.kb-view')
-    await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
+    // One file is no choice: nothing to press.
+    await expect(docRows(page)).toHaveCount(0)
     await expect(art).toHaveAttribute('data-show', 'guide')
     await expect(book).toBeVisible()
     expect(await front()).toEqual([])
-    // Clicking the only row keeps it picked and the book on screen.
-    await docRows(page).nth(0).click()
-    await expect(docRows(page).nth(0)).toHaveAttribute('aria-pressed', 'true')
-    await expect(book).toBeVisible()
   } finally {
     await ctx.close()
   }
@@ -255,7 +254,7 @@ test('card 2 has one row, picked on load, with the kit book in front and no pict
 //
 // The first row brings forward one studio kit's guidelines (UI L4B Foundry: all 25 pages, counted from
 // FEATURED_KIT) as a page reader over a strip of thumbnails. Every page shows: no plan switch, no lock.
-// The book opens on the palette page (10).
+// The book opens on the posts page (22).
 
 const book = (page) => card(page, 1).locator('.kb-view')
 const bookPage = (page) => book(page).locator('.kb-page')
@@ -267,18 +266,18 @@ const planSwitch = (page) => card(page, 1).getByRole('group', { name: 'Plan', ex
 const bigPage = (page) => bookPage(page).locator('img[alt]:not([alt=""])')
 const viewer = (page) => page.getByRole('dialog')
 
-test('the book opens on the palette page with every page in the strip and one stop on the current one', async ({ browser }) => {
+test('the book opens on the posts page with every page in the strip and one stop on the current one', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
     // Red if shotPage or the kit's page list changes, or the strip stops marking the current page.
-    await expect(pageNumber(page)).toHaveText('Page 10 of 25')
-    await expect(pageName(page)).toHaveText('Palette')
-    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/uil4b-foundry/p10-l.webp')
-    await expect(bigPage(page)).toHaveAttribute('alt', 'UI L4B visual guidelines, page 10, palette')
+    await expect(pageNumber(page)).toHaveText('Page 22 of 25')
+    await expect(pageName(page)).toHaveText('Social')
+    await expect(bigPage(page)).toHaveAttribute('src', '/home-exports/v2/uil4b-foundry/p22-l.webp')
+    await expect(bigPage(page)).toHaveAttribute('alt', 'UI L4B visual guidelines, page 22, social')
     await expect(strip(page).locator('.kb-th')).toHaveCount(25)
     expect(await strip(page).locator('.kb-th').evaluateAll((els) => els.map((el) => [el.dataset.n, el.getAttribute('aria-current'), el.tabIndex].join(':')).filter((s) => !s.endsWith(':false:-1'))))
-      .toEqual(['10:true:0'])
-    await expect(thumb(page, 10)).toHaveAccessibleName('Page 10 of 25, palette')
+      .toEqual(['22:true:0'])
+    await expect(thumb(page, 22)).toHaveAccessibleName('Page 22 of 25, social')
     // Red if a plan switch or a lock comes back (every page is open, nothing to choose), or the caption stops naming the kit and its page count.
     await expect(planSwitch(page)).toHaveCount(0)
     await expect(strip(page).locator('.kb-th[data-pro], .kb-lk')).toHaveCount(0)
@@ -297,16 +296,16 @@ test('the page steps with Left and Right and stops at the ends; a thumbnail clic
     await bookPage(page).focus()
     // Red if onPageKey stops stepping, or the focus leaves the page for the strip.
     await page.keyboard.press('ArrowRight')
-    await expect(pageNumber(page)).toHaveText('Page 11 of 25')
-    await expect(pageName(page)).toHaveText('System')
+    await expect(pageNumber(page)).toHaveText('Page 23 of 25')
+    await expect(pageName(page)).toHaveText('Imagery')
     await expect(bookPage(page)).toBeFocused()
     await page.keyboard.press('ArrowLeft')
     await page.keyboard.press('ArrowLeft')
-    await expect(pageNumber(page)).toHaveText('Page 9 of 25')
-    await expect(pageName(page)).toHaveText('Open tokens')
-    await expect(bigPage(page), 'the big page follows').toHaveAttribute('src', '/home-exports/v2/uil4b-foundry/p09-l.webp')
-    await expect(thumb(page, 9)).toHaveAttribute('aria-current', 'true')
-    await expect(thumb(page, 10)).toHaveAttribute('aria-current', 'false')
+    await expect(pageNumber(page)).toHaveText('Page 21 of 25')
+    await expect(pageName(page)).toHaveText('Digital')
+    await expect(bigPage(page), 'the big page follows').toHaveAttribute('src', '/home-exports/v2/uil4b-foundry/p21-l.webp')
+    await expect(thumb(page, 21)).toHaveAttribute('aria-current', 'true')
+    await expect(thumb(page, 22)).toHaveAttribute('aria-current', 'false')
     await thumb(page, 1).click()
     await expect(pageNumber(page)).toHaveText('Page 1 of 25')
     await page.keyboard.press('ArrowLeft')
@@ -326,7 +325,7 @@ test('the page steps with Left and Right and stops at the ends; a thumbnail clic
 test('the strip has Home, End and arrows that move focus with the page, and it scrolls to show the current page', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
-    await thumb(page, 10).focus()
+    await thumb(page, 22).focus()
     // Red if onStripKey drops Home or End, or focus stays behind on the thumbnail it left.
     await page.keyboard.press('Home')
     await expect(pageNumber(page)).toHaveText('Page 1 of 25')
@@ -340,8 +339,7 @@ test('the strip has Home, End and arrows that move focus with the page, and it s
     await expect(pageNumber(page)).toHaveText('Page 24 of 25')
     await expect(thumb(page, 24)).toBeFocused()
     expect(await strip(page).locator('.kb-th[tabindex="0"]').evaluateAll((els) => els.map((el) => el.dataset.n)), 'one tab stop, on the current page').toEqual(['24'])
-    // The strip has scrolled to the end, and says which pages it is showing.
-    await expect(book(page).locator('.kb-range')).toHaveText(/ to 25 of 25$/)
+    // The strip has scrolled to the end, on whole thumbnails.
     await expect.poll(() => thumb(page, 24).evaluate((el) => {
       const s = el.parentElement.getBoundingClientRect()
       const r = el.getBoundingClientRect()
@@ -358,12 +356,12 @@ test('the book\'s page opens in the viewer on the page in view, and Esc brings f
     // Red if openAt stops starting the viewer on the page in view, or the viewer stops holding every page of the kit.
     await bookPage(page).click()
     await expect(viewer(page)).toBeVisible()
-    await expect(viewer(page)).toHaveAccessibleName(/^UI L4B visual guidelines, Pro/)
-    await expect(viewer(page).locator('.hsv-count')).toHaveText(/^10 of 25/)
-    await expect(viewer(page).locator('.hsv-brand .hsv-kind')).toHaveText('Palette')
+    await expect(viewer(page)).toHaveAccessibleName(/^UI L4B visual guidelines/)
+    await expect(viewer(page).locator('.hsv-count')).toHaveText(/^22 of 25/)
+    await expect(viewer(page).locator('.hsv-brand .hsv-kind')).toHaveText('Social')
     expect(await page.evaluate(() => document.documentElement.style.overflow), 'the page behind is locked').toBe('hidden')
     await page.keyboard.press('ArrowRight')
-    await expect(viewer(page).locator('.hsv-count')).toHaveText(/^11 of 25/)
+    await expect(viewer(page).locator('.hsv-count')).toHaveText(/^23 of 25/)
     await page.keyboard.press('Escape')
     await expect(viewer(page)).toHaveCount(0)
     await expect(bookPage(page), 'focus is back on the page that opened it').toBeFocused()
@@ -468,7 +466,7 @@ for (const [size, docks] of Object.entries(DOCKS)) {
     try {
       // Red if --hx-base, the 12px step or the media query change (tops), or if the dock line stops following the
       // window height (card 3 would run past the bottom of a short screen).
-      await expect.poll(async () => (await readAt(page, 120)).map((l) => l.top), { timeout: 10_000 }).toEqual(docks)
+      await expect.poll(async () => (await readAt(page, 48)).map((l) => l.top), { timeout: 10_000 }).toEqual(docks)
       const fit = await page.evaluate(() => {
         const last = document.querySelector('#exports .hx-card[data-card="2"]')
         const r = last.getBoundingClientRect()
@@ -492,7 +490,7 @@ for (const [width, height] of [[1440, 900], [1024, 768]]) {
       // changes size as it is covered. Every position is read, so a single frame that differs makes a second look.
       const looks = (await sweep(page)).map((l) => JSON.parse(l))
       expect(looks).toEqual([{ t: 'none', o: '1', f: 'none', s: 'none', w: looks[0].w, h: 640 }])
-      const pile = await readAt(page, 120)
+      const pile = await readAt(page, 48)
       for (const l of pile) expect(l).toMatchObject({ ...STILL, height: 640 })
     } finally {
       await ctx.close()
@@ -507,7 +505,7 @@ test('at 1440 the top 12px of a covered card stays in view, holds no text, and t
     // Read only once the pile has settled: docked at its lines AND the covered cards marked inert. The inert flags arrive a
     // frame or more after the scroll (IntersectionObserver), and an inert card is skipped by elementsFromPoint, so reading
     // before they land finds the cards, and reading after finds nothing: the read must not depend on which.
-    await expect.poll(async () => (await readAt(page, 120)).map((l) => `${l.top}:${l.inert}`), { timeout: 10_000 }).toEqual(['84:true', '96:true', '108:false'])
+    await expect.poll(async () => (await readAt(page, 48)).map((l) => `${l.top}:${l.inert}`), { timeout: 10_000 }).toEqual(['84:true', '96:true', '108:false'])
     const edges = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('#exports .hx-card')]
       // The hit-test is about stacking order, so it is read with the inert flags lifted for this one synchronous pass
@@ -542,14 +540,14 @@ test('at 1440 the top 12px of a covered card stays in view, holds no text, and t
   }
 })
 
-test('at 1440 the finished pile holds still for 240px of scroll, then closes up and leaves as one block', async ({ browser }) => {
+test('at 1440 the finished pile rests for one turn of the wheel, then leaves with its edges as they were', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   try {
     const tops = async (extra) => (await readAt(page, extra)).map((l) => l.top)
-    // Red if .hx-tail drops under 240px, or the nests change so the cards no longer leave together.
-    for (const extra of [2, 120, 238]) await expect.poll(() => tops(extra), { message: `${extra}px into the hold`, timeout: 10_000 }).toEqual([84, 96, 108])
-    await expect.poll(async () => (await tops(280))[2] < 108, { message: 'card 3 never left after the hold' }).toBe(true)
-    await expect.poll(async () => { const t = await tops(300); return t[0] === t[1] && t[1] === t[2] && t[0] < 84 }, { message: 'the pile did not close up into one block' }).toBe(true)
+    // Red if .hx-tail grows past a wheel's turn again, or the lower cards' margins go and the pile closes up as it leaves.
+    for (const extra of [2, 48, 94]) await expect.poll(() => tops(extra), { message: `${extra}px into the hold`, timeout: 10_000 }).toEqual([84, 96, 108])
+    await expect.poll(async () => (await tops(140))[2] < 108, { message: 'card 3 never left after the hold' }).toBe(true)
+    await expect.poll(async () => { const t = await tops(300); return t[1] - t[0] === 12 && t[2] - t[1] === 12 && t[0] < 84 }, { message: 'the pile did not leave as it stood' }).toBe(true)
   } finally {
     await ctx.close()
   }
@@ -559,7 +557,7 @@ test('a covered card is inert and a tab stop is never behind a card', async ({ b
   const { ctx, page } = await open(browser)
   try {
     // Red if the tracker observer stops marking covered cards (the inert flags would stay false), or marks a card early.
-    await expect.poll(async () => (await readAt(page, 120)).map((l) => l.inert), { timeout: 10_000 }).toEqual([true, true, false])
+    await expect.poll(async () => (await readAt(page, 48)).map((l) => l.inert), { timeout: 10_000 }).toEqual([true, true, false])
     await expect.poll(async () => (await readAt(page, -300)).map((l) => l.inert), { timeout: 10_000 }).toEqual([true, false, false])
     await page.locator('#exports-h').focus()
     // The heading is above the pile, so focusing it scrolls up and the covered cards leave their inert state a frame later.
@@ -607,7 +605,7 @@ test('Shift+Tab from card 3 while it slides over card 2 lands on a control that 
       return { card: el.closest('.hx-card')?.dataset.card ?? null, inert: !!el.closest('[inert]'), topmost: !!top && el.contains(top), onScreen: r.top >= 0 && r.bottom <= window.innerHeight }
     })
     expect(await stop()).toMatchObject({ card: '2', topmost: true })
-    for (let n = 0; n < 3; n++) {
+    for (let n = 0; n < 2; n++) {
       await page.keyboard.press('Shift+Tab')
       await page.waitForTimeout(150)
       expect(await stop(), `Shift+Tab stop ${n + 1}`).toEqual({ card: '1', inert: false, topmost: true, onScreen: true })
@@ -623,7 +621,7 @@ for (const [width, height, touch] of [[1023, 768, false], [768, 1024, false], [1
     try {
       // Red if the sticky rules leak outside the 1024x688 media query, or inert is set on a column.
       const first = await page.evaluate(LOOKS)
-      for (const l of first) expect(l).toMatchObject({ ...STILL, position: 'static', inert: false })
+      for (const l of first) expect(l).toMatchObject({ ...STILL, position: 'relative', inert: false })
       const moved = await page.evaluate(async () => {
         const cards = [...document.querySelectorAll('#exports .hx-card')]
         const tops = () => cards.map((c) => c.getBoundingClientRect().top)
@@ -658,9 +656,9 @@ for (const [label, width, height, touch, stacked] of [['1440', 1440, 900, false,
         await go(page, '/')
         await sectionsLoaded(page)
         // Red if the pile starts to need an animation or a script on the scroll (the cards would differ here).
-        if (stacked) await expect.poll(async () => (await readAt(page, 120)).map((l) => l.top), { message: how, timeout: 10_000 }).toEqual([84, 96, 108])
+        if (stacked) await expect.poll(async () => (await readAt(page, 48)).map((l) => l.top), { message: how, timeout: 10_000 }).toEqual([84, 96, 108])
         else await aimPile(page, 120)
-        for (const look of await page.evaluate(LOOKS)) expect(look, `${how} at ${width}`).toMatchObject({ ...STILL, position: stacked ? 'sticky' : 'static' })
+        for (const look of await page.evaluate(LOOKS)) expect(look, `${how} at ${width}`).toMatchObject({ ...STILL, position: stacked ? 'sticky' : 'relative' })
       } finally {
         await ctx.close()
       }
@@ -716,7 +714,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
   try {
     await page.locator('#exports-h').focus()
     const stops = []
-    for (let n = 0; n < 14; n++) {
+    for (let n = 0; n < 13; n++) {
       await page.keyboard.press('Tab')
       stops.push(await page.evaluate(() => {
         const el = document.activeElement
@@ -729,20 +727,19 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
           ink: (() => { const p = document.createElement('span'); p.style.color = 'var(--hm-ink)'; el.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c })(),
         }
       }))
-      if (n === 2) {
-        // The third stop is the Type scale piece; Enter picks it from the keyboard.
+      if (n === 3) {
+        // The fourth stop is the Type scale piece; Enter picks it from the keyboard.
         await page.keyboard.press('Enter')
         await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
       }
     }
-    // Four pieces, three formats and Copy file are card 1. Card 2 is its one row, then the book: the
+    // Four pieces, three formats and Copy file are card 1. Card 2 is the book: the
     // page (one stop) and the thumbnail strip (one stop, on the current page). There is no plan switch.
     // Card 3 is its three rows.
-    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '1', '2', '2', '2'])
-    expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Images WebP ', 'Palette CSS,', 'Type scale C', 'Icons SVG'])
-    expect(stops.slice(8, 11).map((s) => s.label)).toEqual([
-      'Brand guideli',
-      'Enlarge page 10 of 25, palette', 'Page 10 of 25, palette',
+    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '2', '2', '2'])
+    expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Icons SVG', 'Images WebP ', 'Palette CSS,', 'Type scale C'])
+    expect(stops.slice(8, 10).map((s) => s.label)).toEqual([
+      'Enlarge page 22 of 25, social', 'Page 22 of 25, social',
     ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured. The ring is the page ink token, which follows the theme.
     for (const stop of stops) expect(stop.ring).toBe(`solid 2px ${stop.ink}`)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { getLenis } from '../../../hooks/useSmoothScroll'
-import { DASH_AT, HEAD, frameAt, places, settled, toolAt, towards } from './moveModel.js'
+import { DASH_AT, HEAD, follow, frameAt, places, settled, through, toolAt, towards } from './moveModel.js'
 
 // THE SCROLL PLAYS THE MOVE. A sticky box is held under the bar inside a taller track; how far it has been
 // held picks where the move stands, forwards and backwards (moveModel.js). Only the parts named in `draw` are touched on a
@@ -28,8 +28,10 @@ export function useMove({ track, reduced, count }) {
     const p = parts.current
     if (!plan.current || !track) return
     const { at: spots, zoom, hello, fit } = plan.current
-    const goal = settled(scrolled() / zoom, count)
+    const to = scrolled() / zoom
     const r = run.current
+    const goal = reduced || r.snap ? settled(to, count) : follow(to, count)
+    p.side.style.setProperty('--fill', reduced ? 1 : (.2 + .8 * through(to, count)).toFixed(3))
     cancelAnimationFrame(r.id)
     r.id = 0
     const now = performance.now()
@@ -63,10 +65,8 @@ export function useMove({ track, reduced, count }) {
     })
     p.bye.style.opacity = f.bye
     p.hello.style.opacity = f.hello
-    p.hello.style.transform = `translate(${hello.from.x + (hello.to.x - hello.from.x) * f.across}px,${hello.from.y + (hello.to.y - hello.from.y) * f.down}px) scale(${1 + (hello.scale - 1) * f.down})`
+    p.hello.style.transform = `translate(${hello.x}px,${hello.y}px)`
     p.side.style.opacity = f.side
-    p.side.style.transform = `translateY(${(1 - f.side) * 24}px)`
-    p.side.style.setProperty('--gone', Math.min(1, Math.max(0, (y - toolAt(0)) / (toolAt(count - 1) - toolAt(0)))))
     names.current = f.run
     moves.current.forEach((move) => { move.currentTime = f.run * RUN_MS })
     const view = f.run <= 0 ? 'names' : f.names ? 'going' : 'app'
@@ -99,17 +99,11 @@ export function useMove({ track, reduced, count }) {
         if (p.dash.offsetHeight * fit <= room - above - 24 - HEAD) break
       }
       const at = places({ width, room, top, above, card: { w: p.card.offsetWidth, h: p.card.offsetHeight }, stageH: stage.offsetHeight, dashH: p.dash.offsetHeight * fit, wide })
-      const hw = p.hello.offsetWidth
-      const from = { x: (width - hw) / 2, y: (at.above - p.hello.offsetHeight) / 2 + 4 - top }
-      // Beside the tools the heading steps back and the tool on show is the large line.
-      const scale = wide ? .75 : .7
-      const hh = p.hello.offsetHeight * scale
-      const to = wide ? { x: 0, y: at.tool.y + Math.max(8, (at.tool.h - hh - 32 - p.side.offsetHeight) / 2) } : { x: (width - hw * scale) / 2, y: 24 - top }
-      // Upright, the words stand midway between the bar and the screen.
-      if (!wide) to.y += Math.max(0, (at.tool.y - to.y - hh - 16 - p.side.offsetHeight - 24) * .35)
-      const sideY = to.y + hh + (wide ? 32 : 16)
-      p.side.style.top = `${sideY}px`
-      plan.current = { at, zoom, fit, hello: { from, to, scale } }
+      const hello = { x: (width - p.hello.offsetWidth) / 2, y: (at.above - p.hello.offsetHeight) / 2 + 4 - top }
+      // The list stands midway down the screen it is beside, or midway between the bar and the screen under it.
+      const free = at.tool.h - p.side.offsetHeight
+      p.side.style.top = `${wide ? at.tool.y + free / 2 : Math.max(16, (at.tool.y + top - p.side.offsetHeight) / 2) - top}px`
+      plan.current = { at, zoom, fit, hello }
       last.current = null
       run.current.snap = true
       draw()

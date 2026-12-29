@@ -25,6 +25,11 @@
 .hx .hx-card .hx-row .hx-tag { font-size: 13px; font-weight: 400; }
 @media (hover: hover) { .hx .hx-card .hx-row:hover { border-color: rgb(var(--on)); } }
 
+/* One file is named, not offered as a choice. */
+.hx .hx-card .hx-say p.hx-only { display: flex; align-items: baseline; gap: 12px; margin-top: 28px; font-weight: 600; }
+.hx-only span { font-size: 14px; font-weight: 400; color: rgba(var(--on), .8); }
+.hx .hx-card .hx-list[hidden] { display: none; }
+
 /* Card 1 */
 .hx-photo, .hx-full { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hx-full { object-fit: cover; object-position: 0 62%; }
@@ -61,6 +66,8 @@
   .hx-art picture + picture .hx-page--tall { width: 27%; right: 27%; top: 132px; }
   /* The projects stand in one white panel over their pages. */
   .hx .hx-card[data-card="2"] .hx-list { position: absolute; left: 56px; bottom: 40px; display: grid; width: 380px; margin: 0; padding: 8px; gap: 0; border-radius: 24px; background: #FFF; box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 24px 48px -16px rgba(0, 0, 0, .35); }
+  /* The words end before the pictures begin. */
+  .hx .hx-card[data-card="2"] .hx-say p { max-width: min(440px, 84.8% - 32px); }
   .hx .hx-card[data-card="2"] .hx-row { display: flex; justify-content: space-between; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 16px; background: none; font-size: 16px; }
   .hx .hx-card[data-card="2"] .hx-row[aria-pressed="true"] { background: #EEEEEA; box-shadow: none; }
 }
