@@ -12,6 +12,7 @@ import {
   savingsVsMonthly,
 } from '../config/planLadder'
 import useModalDialog from '../hooks/useModalDialog'
+import { useCloseOnBack } from '../hooks/useCloseOnBack'
 import { generateHarmony, autoTonalFromSeed, hexToHsl, hslToHex } from '../utils/colors'
 import { resolvePaletteSeed } from '../utils/paletteSeed'
 import { proGatePane, proGateMeta } from '../utils/proGateProof'
@@ -241,6 +242,9 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     timers.current.push(setTimeout(onClose, CLOSE_MS))
   }, [onClose])
   const dialogRef = useModalDialog(requestClose)
+  // At every width: the popup often sits over another window, and Back must
+  // close the popup, not the window under it.
+  useCloseOnBack(true, requestClose)
 
   // The visitor has left for /plans: fade out.
   const closeAfterLeave = useCallback(() => {
