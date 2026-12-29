@@ -412,6 +412,25 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
   .tn[data-layout="tab"]:not(.tn-large) .tn-entry input { height: 34px; }
 }
 .tn[data-layout="tab"] .tn-cv { width: 16px; }
+/* A phone on its side: each control sits beside its name, and the steps get the room. */
+@media (max-height: 30em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock { gap: 0 16px; min-height: 0; padding-block: 2px 4px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-g { display: flex; align-items: center; gap: 8px; margin: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-sl { gap: 20px; height: 40px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl, .tn-top) { flex: none; align-items: center; margin: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-top > span { min-width: 5ch; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-trk { flex: 1; min-width: 0; margin: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs { padding: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-tabs button { padding-inline: 8px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-note { gap: 0; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-rst { min-height: 44px; padding-inline: 5px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock :is(.tn-gl > small, .tn-note > span, .tn-cv) { display: none; }
+}
+/* On the narrowest, Undo and Reset take the place of the word Curve, so the row stays one row. */
+@media (max-height: 30em) and (max-width: 52em) {
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock { column-gap: 8px; }
+  .tn[data-layout="tab"]:not(.tn-large) .tn-dock .tn-gl:has(.tn-rst) > span:first-child { display: none; }
+}
 
 /* A finger on a tablet gets 44 by 44; a mouse keeps the drawn sizes. Width comes from the lightness bar, height from the row. */
 @media (pointer: coarse) and (min-width: 48em) {
