@@ -435,3 +435,17 @@ test.describe('Font Gallery pop-up: motion', () => {
     }
   })
 })
+
+for (const width of [390, 600, 700, 767, 768]) {
+  test(`at ${width} the Examples preview is as wide as its frame`, async ({ page }) => {
+    watch(page, 'someone looking at a font in use on a phone or small tablet')
+    await page.setViewportSize({ width, height: 900 })
+    await page.route('**/api/fonts', (route) => route.fulfill({ json: CATALOGUE }))
+    await go(page, '/create/font-gallery')
+    await page.locator('.fg-card-open').first().press('Enter')
+    if (width < 768) await page.getByRole('tab', { name: 'Examples' }).click()
+    const gap = () => page.locator('.fgd .tp-stage').first().evaluate((el) => Math.abs(el.clientWidth - el.querySelector('.tp-viewport').getBoundingClientRect().width))
+    // Mutation: put the fixed 390 back in FontInUsePreview.jsx (600, 700 and 767 fail).
+    await expect.poll(gap).toBeLessThanOrEqual(2)
+  })
+}
