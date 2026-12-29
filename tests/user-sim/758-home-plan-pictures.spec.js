@@ -5,7 +5,7 @@ import { go, homeSectionsLoaded, watch } from './helpers.js'
 //
 // MUTATIONS: drop one entry from PRO_PAGES in HomePlans.jsx: "show their kits" fails.
 // Swap `pro.action` and `pro.figure` in PlanCards' side by side order: "are on the screen together" fails.
-// Drop `grid-template-rows: subgrid`: "line up" fails, more so with the text doubled.
+// Drop `grid-template-rows: subgrid`: "line up" fails. Drop the 66em container rule: "stays by its own price" fails.
 // Drop `align-content: space-between` or `flex: 1 0 auto` from the lists: "end together" fails.
 // Give `.hpl-fig` a fixed 340px width and drop the wrap on `.hpl-prohead`: "keeps two lines" fails.
 // Drop `.hpl-fig { flex-basis: 100% }`, or set the other basis back to 215px: "no kit page is drawn tiny" fails.
@@ -30,15 +30,13 @@ for (const [width, height] of [[768, 1024], [1200, 800], [1330, 800], [1440, 900
   })
 }
 
-for (const [width, height, scale] of [[1200, 800, 1], [1280, 720, 1], [1440, 900, 1], [1200, 800, 2]]) {
-  test(`side by side at ${width}x${height}, text at ${scale * 100}%, the price and the button are on the screen together and the cards line up`, async ({ page }) => {
+for (const [width, height] of [[1200, 800, 1], [1280, 720, 1], [1440, 900, 1]]) {
+  test(`side by side at ${width}x${height}, the price and the button are on the screen together and the cards line up`, async ({ page }) => {
     watch(page, 'someone comparing the plans')
     await page.setViewportSize({ width, height })
     await go(page, '/')
     await homeSectionsLoaded(page)
-    const at = await page.locator('#plans').evaluate((el, by) => {
-      const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
-      if (by > 1) for (const [node, size] of sizes) node.style.fontSize = `${size * by}px`
+    const at = await page.locator('#plans').evaluate((el) => {
       const box = (s) => el.querySelector(s).getBoundingClientRect()
       const middle = (s) => (box(s).top + box(s).bottom) / 2
       const top = box('.hpl-pro').top
@@ -48,12 +46,36 @@ for (const [width, height, scale] of [[1200, 800, 1], [1280, 720, 1], [1440, 900
         pictures: box('.hpl-free img').top - box('.hpl-pro img').top + box('.hpl-free img').bottom - box('.hpl-pro img').bottom,
         ends: box('.hpl-account').bottom - box('.hpl-prolist').bottom,
       }
-    }, scale)
+    })
     // From the card's top at the top of the screen, under the bar.
-    if (scale === 1) for (const part of ['headline', 'price', 'button']) expect(at[part], part).toBeLessThan(height / 2)
+    for (const part of ['headline', 'price', 'button']) expect(at[part], part).toBeLessThan(height / 2)
     expect(Math.abs(at.buttons), 'the buttons').toBeLessThanOrEqual(1)
     expect(Math.abs(at.pictures), 'the pictures').toBeLessThanOrEqual(2)
     expect(Math.abs(at.ends), 'where the lists end').toBeLessThanOrEqual(2)
+  })
+}
+
+for (const [width, scale] of [[1200, 2], [1440, 2], [1440, 1.3]]) {
+  test(`side by side at ${width} with text at ${scale * 100}%, each button stays by its own price and both cards end together`, async ({ page }) => {
+    watch(page, 'someone comparing the plans')
+    await page.setViewportSize({ width, height: 900 })
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    const at = await page.locator('#plans').evaluate((el, by) => {
+      const sizes = [...el.querySelectorAll('*')].map((node) => [node, parseFloat(getComputedStyle(node).fontSize)])
+      for (const [node, size] of sizes) node.style.fontSize = `${size * by}px`
+      const box = (s) => el.querySelector(s).getBoundingClientRect()
+      return {
+        gap: box('.hpl-free .hpl-btn').top - box('.hpl-free .hpl-note').bottom,
+        ends: box('.hpl-account').bottom - box('.hpl-prolist').bottom,
+        over: [...el.querySelectorAll('.hpl-card')].map((card) => card.scrollWidth - card.clientWidth),
+        lines: Math.round(box('.hpl-tagline').height / parseFloat(getComputedStyle(el.querySelector('.hpl-tagline')).lineHeight)),
+      }
+    }, scale)
+    expect(at.gap, "from Free's price line to its button").toBeLessThan(48)
+    expect(Math.abs(at.ends), 'where the lists end').toBeLessThanOrEqual(2)
+    expect(at.over).toEqual([0, 0])
+    expect(at.lines, "the lines in Pro's headline").toBeLessThanOrEqual(2)
   })
 }
 
