@@ -408,8 +408,7 @@ test.describe('menus at 390', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
-  // BREAK: two things close a sheet on a tap above it, so remove both: the scrim's onClick `onClose?.()`
-  // and the document pointerdown listener in Menu.jsx. Either one alone leaves this green.
+  // BREAK: in Menu.jsx drop the scrim's onClick `onClose?.()`.
   test('a tap on the dimmed page above the sheet closes it and runs nothing', async ({ page }) => {
     watch(page, 'a phone user tapping away from a sheet')
     await openTintTool(page)
