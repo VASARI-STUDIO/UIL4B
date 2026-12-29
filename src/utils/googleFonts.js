@@ -169,16 +169,26 @@ function adoptCatalog(fonts, source) {
 // down, and that must not replace a richer copy already in hand.
 const hasMetadata = fonts => Array.isArray(fonts?.[0]?.designers)
 
+// A first visit starts from the static file, whose order can be weeks older than the
+// proxy's. `keepOrder` holds that order, so "Popular" does not reshuffle between one page
+// and the next: families new to the list go last until the next daily refresh.
+function inOrderOf(shown, fonts) {
+  const fresh = new Map(fonts.map(f => [f.family, f]))
+  const kept = shown.filter(f => fresh.has(f.family)).map(f => ({ ...fresh.get(f.family), popularity: f.popularity }))
+  const had = new Set(shown.map(f => f.family))
+  return [...kept, ...fonts.filter(f => !had.has(f.family))]
+}
+
 // Replaces the cached catalogue with the proxy's answer without touching what
 // the tool on screen is already showing. Shared, so several tools mounting
 // together make one request. A failure is only noted: a usable copy is in hand.
 let refreshing = null
-function refreshInBackground() {
+function refreshInBackground({ keepOrder = false } = {}) {
   if (!refreshing) {
     refreshing = fetchCatalogueFrom(API_PROXY_URL, { retries: 1 })
       .then(({ fonts, failure }) => {
         if (fonts) {
-          if (hasMetadata(fonts) || !hasMetadata(cache)) adoptCatalog(fonts, 'live')
+          if (hasMetadata(fonts) || !hasMetadata(cache)) adoptCatalog(keepOrder && cache ? inOrderOf(cache, fonts) : fonts, 'live')
         } else console.debug(`[font catalogue] background refresh from ${API_PROXY_URL} failed, keeping the copy in use: ${failure.message}`)
       })
       .catch(() => {})
@@ -214,7 +224,7 @@ async function getRawFonts({ force = false, signal } = {}) {
   const fromStatic = await fetchCatalogueFrom(STATIC_CATALOGUE_URL, { signal })
   if (fromStatic.fonts) {
     adoptCatalog(fromStatic.fonts, 'live')
-    refreshInBackground()
+    refreshInBackground({ keepOrder: true })
     return cache
   }
   failures.push(`${STATIC_CATALOGUE_URL} ${fromStatic.failure.message}`)
