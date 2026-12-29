@@ -734,7 +734,7 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 }
 .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill {
   height: 32px; min-height: 0; padding: 0 14px; border: 0; background: transparent;
-  color: color-mix(in srgb, var(--tl-ink) 56%, var(--tl-page)); font-size: 14px; font-weight: 500; line-height: 20px;
+  color: color-mix(in srgb, var(--tl-ink) 66%, var(--tl-page)); font-size: 14px; font-weight: 500; line-height: 20px;
 }
 .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill.is-on { color: var(--sel-on-solid); background: transparent; }
 .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs):not([data-slide]) .tl-pill.is-on { background: var(--sel-solid); box-shadow: none; }
@@ -744,7 +744,6 @@ html:has(.tsc-page .tsc-dock) { scroll-padding-bottom: 72px; }
 }
 @media (max-width: 1023px) {
   .tsc-page .tsc-width-btn { padding-inline: 6px; }
-  .tsc-page .tl-pills:is(.tsc-width-seg, .tsc-sheet-tabs) .tl-pill:not(.is-on) { color: color-mix(in srgb, var(--tl-ink) 66%, var(--tl-page)); }
 }
 /* Large phone text: the three widths keep their names on one row and drop their sizes. */
 @media (max-width: 767px) {
