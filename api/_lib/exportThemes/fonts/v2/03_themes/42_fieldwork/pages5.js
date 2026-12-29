@@ -316,7 +316,7 @@ export function summary(theme, size, ctx) {
 export function pattern(theme, size, ctx) {
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, field = secondColour(theme), T = tn(field);
   const py = a4 ? 168 : 144, ph = g.footY - py, bx = -4;
-  let s = t(P, { id: 'each-bar-last', f: 'd', x: g.col(0), y: a4 ? 96 : 84, w: g.inner, size: a4 ? 32 : 32, line: 40, c: P.T.ink, h: 'Each bar is 0.8 of the last.' });
+  let s = t(P, { id: 'each-bar-last', f: 'd', x: g.col(0), y: a4 ? 96 : 84, w: g.inner, size: a4 ? 32 : 32, line: 40, c: P.T.ink, h: theme.source ? theme.brand.line || theme.brand.name : 'Each bar is 0.8 of the last.' });
   s += rect(P, { x: 0, y: py, w: g.w, h: ph, bg: field });
   // 14 wide bars, bar and gap equal (27 steps across the page), each 0.8 of the last; the first starts on the left edge, the last ends on the right
   const bw = g.w / 27;

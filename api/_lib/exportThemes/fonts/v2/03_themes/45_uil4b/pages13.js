@@ -194,7 +194,7 @@ PAGES.construction = page((P, g, ctx, th) => {
         .replace(/<text\b([^>]*)>/, (m, a) => `<text${a.replace(/\sfill="[^"]*"/, '')} fill="${C.bone}" stroke="${C.ink}" stroke-width="${(189 / mh).toFixed(3)}" paint-order="stroke" stroke-linejoin="round">`);   // vector-effect is not honoured on text, so the 3 px stroke (half of it hidden by the fill) is set in the 64 unit box: 3 x 63 / mh
     }
     ln(`M${cx0} ${capY}H${cx0 + cw}M${cx0} ${baseY}H${cx0 + cw}`, C.accentText, 1, 'stroke-dasharray="6 4"');
-    L.push(label(P, mx + 6 * u, capY - 18, C.accentText, 'Cap height'), label(P, mx + 6 * u, baseY + 3, C.accentText, 'Baseline'));
+    L.push(label(P, mx + 6 * u, capY - 18, C.ink, 'Cap height'), label(P, mx + 6 * u, baseY + 3, C.ink, 'Baseline'));
     const xl = mx - 26; bv(xl, capY, baseY); labR('8x', xl - 8, (capY + baseY) / 2);
     bh(mx, mx + mw, my + mh + 26); lab(fx(63 / (CAP_UNITS / 8)), mx + mw / 2, my + mh + 26 + 18);
   } else {

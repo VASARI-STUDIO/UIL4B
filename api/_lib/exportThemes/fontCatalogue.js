@@ -31,6 +31,7 @@ export const TTF_FAMILIES = {
   'Geist': { file: 'Geist', weights: [400, 500, 600] },
   'Hanken Grotesk': { file: 'HankenGrotesk', weights: [400, 500, 600] },
   'IBM Plex Sans': { file: 'IBMPlexSans', weights: [400, 500, 600] },
+  'Inter': { file: 'Inter', weights: [400, 500, 600, 700] },
   'Instrument Sans': { file: 'InstrumentSans', weights: [400, 500, 600] },
   'Libre Franklin': { file: 'LibreFranklin', weights: [400, 500, 600] },
   'Manrope': { file: 'Manrope', weights: [400, 500, 600] },

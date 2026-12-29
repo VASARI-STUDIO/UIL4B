@@ -3,7 +3,7 @@
 // Colours: the data block below is the only place a demo hex is written. Pages and hooks read tk(theme), which resolves
 // colours from theme.colours and theme.roles, and every sentence a page prints comes from theme.brand.
 import { rect, t, hr, pill, button, logo, esc, textOn } from '../../08_v2_book/lib/blocks.js';
-import { C, tk, sharePct, swapSample, onFill, brandRules, offPalette, faceNames } from './tokens.js';
+import { C, tk, sharePct, swapSample, onFill, brandRules, offPalette, faceNames, actionOf, CUSTOMER_MISUSE } from './tokens.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { ramp } from '../../08_v2_book/lib/tones.js';
 import { col, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
@@ -468,14 +468,14 @@ export default {
     // A palette with no dark colour (pale, soft) shows its own colour on the opener grounds: its most chromatic colour, with the ink on it. A dark palette keeps the app's dark neutral.
     const paleBook = pal.all.every((c) => c === pal.ink || c.o.l >= 0.8), dark = paleBook ? pal.all.filter((c) => c !== pal.ink && c !== pal.ground).sort((a, b) => b.o.c - a.o.c)[0].hex : R.dark.surface;
     const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], n = pal.all.length;
-    const T = { ...t, ground };
+    const roles = { light: actionOf(R.light, acc, pal), dark: actionOf(R.dark, acc, pal) }, T = { ...t, ground, roles };
     return {
       ground, darkGround: dark, inkDark: R.light.text, inkLight: ground, marker: hl, markerInk: onFill({ pal }, hl),
       panels: { light: R.light.raised, dark },
       button: { fill: ink, label: ground },
       versionGrounds: { light: { bg: '#FFFFFF', fg: ink }, dark: { bg: dark, fg: paleBook ? ink : ground }, brand: { bg: acc, fg: onFill({ pal }, acc) } },
       misuse: { wrong: offPalette(pal, 150), wrong2: offPalette(pal, 220) },
-      rules: brandRules(RULES, T, pal),
+      rules: brandRules({ ...RULES, say: { ...RULES.say, markTint: 'Do not tint it with a colour outside the palette.' } }, T, pal),
       // a customer's book drops the four invoice pages (type-use, states, money, print): 28 pages, and its back half is drawn from bold.js
       pagelist: ((pl) => (k.voice || k.words ? pl : { ...pl, SECTIONS: pl.SECTIONS.map((s) => (s.key === 'parts' ? { ...s, name: 'Components' } : s)) }))(trimList((() => {
         const keep = (l) => l.filter((x) => !CUSTOMER_DROP.includes(x));
@@ -485,9 +485,11 @@ export default {
       // every row of the type scale shows something in its own style: the name, then letters and figures (none of Quarterday's sentences)
       uiType: t.uiType.map((u, i) => ({ ...u, sample: [b.name, b.name, 'Aa Bb Cc Dd Ee Ff Gg', 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'Aa Bb Cc', u.sample][i] })),
       hooks: { pages: { ...t.hooks.pages, ...Object.fromEntries(Object.entries(CUSTOMER_PAGES).map(([k, fn]) => [k, (theme, ...a) => { setBrandColours(theme); return fn(theme, ...a); }])) } },
-      markGrid: { ...t.markGrid, note: 'One quarter carries the highlight.' },
+      markGrid: { ...t.markGrid, note: 'The mark sits on a square grid.' },
+      // the button token is the colour the palette page gives to buttons, wherever it can be told from the page
+      roles,
       // pages that set the line big set the name when the project has no line; lineSaid tells the who and digital pages there was none
-      brand: k.line ? t.brand : { ...t.brand, line: t.brand.name, lineHtml: esc(t.brand.name), lineSaid: false },
+      brand: { ...t.brand, misuse: CUSTOMER_MISUSE, misuseNote: 'The symbol and the name keep their shape, their colour and their space.', ...(k.line ? {} : { line: t.brand.name, lineHtml: esc(t.brand.name), lineSaid: false }) },
     };
   },
   // rings are retired (rules.rings is solid): the shared .ring gradient is switched off; a pill keeps its hairline, a panel its border

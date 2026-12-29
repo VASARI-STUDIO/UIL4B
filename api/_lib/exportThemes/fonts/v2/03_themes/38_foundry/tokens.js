@@ -11,7 +11,7 @@ export function tk(theme) {
   const by = (k, d) => (theme.colours.find((c) => c.key === k) || {}).hex || d;
   const R = theme.roles;
   return {
-    ink: by('ink', R.light.action), paper: theme.ground, hi: by('highlight', R.light.warning), pos: by('positive', R.light.success), warn: by('warning', R.light.danger),
+    ink: by('ink', theme.source && theme.pal ? theme.pal.ink.hex : R.light.action), paper: theme.ground, hi: by('highlight', R.light.warning), pos: by('positive', R.light.success), warn: by('warning', R.light.danger),
     marker: theme.marker, markerInk: theme.markerInk || theme.inkDark,
     // the one big figure: Fern in the Quarterday book; a customer's book uses its own accent, darkened until it reads on the ground (BL1a2)
     money: theme.source && theme.pal ? ensureContrast(theme.pal.accent.hex, theme.ground, 4.5) : by('positive', R.light.success),
@@ -193,6 +193,14 @@ function rolesAt(named, roles, colours) {
   return Object.fromEntries(['light', 'dark'].map((m) => [m, Object.fromEntries(Object.entries(named[m]).map(([k, step]) => [k, find(roles[m][k], step)]))]));
 }
 // The accent gets a scale of its own, named for the brand's accent colour, and takes the place of the Marigold row on the scales page.
+// a customer's action colour is their main colour, with whichever words read on it; one that cannot be seen on the page, or whose label would not read, leaves the action as it was
+export const actionOf = (role, acc, pal) => (contrast(acc, role.surface) >= 3 && contrast(onFill({ pal }, acc), acc) >= 4.5 ? { ...role, action: acc, actionLabel: onFill({ pal }, acc) } : role);
+// six ways to break any mark (the sample's own six speak of its quarters)
+export const CUSTOMER_MISUSE = [
+  { cap: 'Do not tilt it.', kind: 'tilt' }, { cap: 'Do not add a shadow.', kind: 'shadow' }, { cap: 'Do not stretch it. Keep its proportions.', kind: 'stretch' },
+  { cap: 'Do not tint it with a colour outside the palette.', kind: 'tint' }, { cap: 'Do not set it on a ground that swallows it.', kind: 'hide' }, { cap: 'Do not set the name in a serif.', kind: 'serif' },
+];
+
 export function brandRules(R, theme, pal) {
   const L = theme.roles.light;
   const ink = pal.ink.hex, ground = pal.ground.hex, hl = pal.lead.hex;
