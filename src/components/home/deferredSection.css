@@ -28,26 +28,27 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 @media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) { .dsh-move { min-height: calc(1300px + 100svh + 430px); } }
 .dsh-exports    { min-height: 2725px; }
 .dsh-examples   { min-height: 1253px; }
-.dsh-plans      { min-height: 1499px; }
+.dsh-plans      { min-height: 1518px; }
 @media (max-width: 1199px) { .dsh-bookmarks { min-height: 865px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } }
 @media (max-width: 1023px) { .dsh-bookmarks { min-height: 841px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } }
 @media (max-width: 871px) { .dsh-try { min-height: 4603px; } }
 @media (max-width: 807px) { .dsh-try { min-height: 4643px; } }
 /* The plans section: its lines wrap at their own widths, so it has its own steps. */
-@media (max-width: 1278px) { .dsh-plans { min-height: 1520px; } }
-@media (max-width: 1199px) { .dsh-plans { min-height: 1851px; } }
-@media (max-width: 1055px) { .dsh-plans { min-height: 1872px; } }
-@media (max-width: 1039px) { .dsh-plans { min-height: 1893px; } }
-@media (max-width: 1032px) { .dsh-plans { min-height: 1915px; } }
-@media (max-width: 968px) { .dsh-plans { min-height: 1936px; } }
-@media (max-width: 939px) { .dsh-plans { min-height: 1957px; } }
-@media (max-width: 912px) { .dsh-plans { min-height: 1979px; } }
-@media (max-width: 896px) { .dsh-plans { min-height: 2023px; } }
-@media (max-width: 856px) { .dsh-plans { min-height: 2045px; } }
-@media (max-width: 852px) { .dsh-plans { min-height: 2066px; } }
-@media (max-width: 804px) { .dsh-plans { min-height: 2088px; } }
-@media (max-width: 786px) { .dsh-plans { min-height: 2109px; } }
-@media (max-width: 778px) { .dsh-plans { min-height: 2130px; } }
+@media (max-width: 1278px) { .dsh-plans { min-height: 1539px; } }
+@media (max-width: 1199px) { .dsh-plans { min-height: 1886px; } }
+@media (max-width: 1055px) { .dsh-plans { min-height: 1907px; } }
+@media (max-width: 1039px) { .dsh-plans { min-height: 1928px; } }
+@media (max-width: 1032px) { .dsh-plans { min-height: 1950px; } }
+@media (max-width: 968px) { .dsh-plans { min-height: 1971px; } }
+@media (max-width: 939px) { .dsh-plans { min-height: 1992px; } }
+@media (max-width: 912px) { .dsh-plans { min-height: 2014px; } }
+@media (max-width: 896px) { .dsh-plans { min-height: 2058px; } }
+@media (max-width: 856px) { .dsh-plans { min-height: 2080px; } }
+@media (max-width: 852px) { .dsh-plans { min-height: 2101px; } }
+@media (max-width: 804px) { .dsh-plans { min-height: 2123px; } }
+@media (max-width: 786px) { .dsh-plans { min-height: 2144px; } }
+@media (max-width: 781px) { .dsh-plans { min-height: 2162px; } }
+@media (max-width: 778px) { .dsh-plans { min-height: 2183px; } }
 /* The kits section's pages grow with the window, so its height is a straight line in each layout. */
 @media (max-width: 1439px) { .dsh-examples { min-height: calc(713px + 37.5vw); } }
 @media (max-width: 1199px) { .dsh-examples { min-height: calc(690px + 37.5vw); } }
