@@ -70,18 +70,18 @@ export const smallSize = (bytes) => `${(bytes / 1024).toFixed(1)} KB`
 // The five photos: three whole, two crops cut from them. `pos` is the object-position.
 export const PHOTOS = Object.freeze([
   { id: 'blue-jacket', alt: 'A man in a blue jacket walking through a strip of sunlight', pos: '26% 35%' },
-  { id: 'riders', alt: 'Two riders waiting at a city intersection, one in an orange jacket', pos: '80% 50%' },
+  { id: 'white-wall', alt: 'A street lamp’s shadow on a white and blue wall with black shutters', pos: '50% 50%' },
   { id: 'busstop', alt: 'A bus shelter poster panel on a tree-lined street', pos: '50% 50%' },
-  { id: 'riders-jacket', alt: 'The orange jacket and helmet, cropped from the riders photo', pos: '50% 50%' },
+  { id: 'white-wall-lamp', alt: 'The lamp’s shadow, cropped from the white and blue wall photo', pos: '50% 50%' },
   { id: 'busstop-poster', alt: 'The poster panel, cropped from the bus shelter photo', pos: '50% 50%' },
 ])
 // `sizes` per photo, from the width each is drawn at once object-fit: cover has scaled it
 // to fill its cell (the cell's height decides it for most): from 1024, from 768, below.
 export const PHOTO_SIZES = Object.freeze({
   'blue-jacket': '(min-width: 1024px) 960px, (min-width: 768px) 721px, calc(100vw - 34px)',
-  riders: '(min-width: 1024px) 522px, (min-width: 768px) 391px, calc((100vw - 37px) / 2)',
+  'white-wall': '(min-width: 1024px) 522px, (min-width: 768px) 391px, calc((100vw - 37px) / 2)',
   busstop: '(min-width: 1024px) 477px, (min-width: 768px) 357px, calc((100vw - 37px) / 2)',
-  'riders-jacket': '(min-width: 1024px) 264px, (min-width: 768px) 25vw, calc((100vw - 37px) / 2)',
+  'white-wall-lamp': '(min-width: 1024px) 264px, (min-width: 768px) 25vw, calc((100vw - 37px) / 2)',
   'busstop-poster': '(min-width: 1024px) 264px, (min-width: 768px) 25vw, calc((100vw - 37px) / 2)',
 })
 

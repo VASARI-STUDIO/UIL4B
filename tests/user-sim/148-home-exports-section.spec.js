@@ -131,7 +131,7 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
     // Images and icons make one kind of file each.
     await pieces(page).nth(0).click()
     await expect(formats(page)).toHaveText(['WebP'])
-    await expect(card(page, 0).locator('.hx-fsize')).toHaveText('921 KB')
+    await expect(card(page, 0).locator('.hx-fsize')).toHaveText('724 KB')
     await pieces(page).nth(3).click()
     await expect(formats(page)).toHaveText(['SVG'])
   } finally {
