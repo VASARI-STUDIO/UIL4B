@@ -69,6 +69,14 @@ for (const theme of ['dark', 'light']) {
     await expect(row).toHaveClass(/is-open/)
     await page.waitForTimeout(500)
     await expect(row).not.toHaveClass(/has-backdrop/)
+    // Picking it for compare must not put grey under the letters.
+    const ground = () => row.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const plain = theme === 'dark' ? 'rgb(12, 12, 14)' : 'rgb(255, 255, 255)'
+    await expect.poll(ground).toBe(plain)
+    await row.locator('.fg-card-compare').click()
+    await expect(row).toHaveClass(/fg-card--comparing/)
+    await page.waitForTimeout(400)
+    expect(await ground()).toBe(plain)
   })
 }
 

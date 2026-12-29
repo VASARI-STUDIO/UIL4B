@@ -1087,9 +1087,10 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
    takes the AVIF and falls back to the WebP. */
 @media (max-width: 767px) { .fg-page .fg-card::before { background-image: var(--fg-bgimg-m, none); } }
 .fg-page .fg-card.is-open { --fg-ground: var(--fg-wake); }
-/* A colour family has no picture: its letters need the plainest ground there is. */
-.fg-page .fg-card--own-colours.is-open { --fg-ground: #0c0c0e; }
-[data-theme="light"] .fg-page .fg-card--own-colours.is-open:not(.fg-card--comparing) { --fg-ground: #fff; }
+/* A colour family has no picture: its letters need the plainest ground there is,
+   picked or not. The tick says it is picked. */
+.fg-page .fg-card.fg-card--own-colours.is-open { --fg-ground: #0c0c0e; }
+[data-theme="light"] .fg-page .fg-card.fg-card--own-colours.is-open { --fg-ground: #fff; }
 [data-theme="dark"] .fg-page .fg-card.is-open.has-backdrop { --fg-ink-2: var(--fg-ink); }
 .fg-page .fg-card--comparing, .fg-page .fg-card--comparing.is-open { --fg-ground: var(--fg-sel); }
 .fg-page .fg-card.is-open.has-backdrop::before { opacity: 1; transition: opacity 320ms var(--fg-ease); }
