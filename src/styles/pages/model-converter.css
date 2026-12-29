@@ -119,7 +119,8 @@
 .v3d .v3d-frame {
   position: relative;
   /* The screen under the header and the tool toolbar, less the hint line. */
-  height: clamp(360px, calc(100svh - var(--chrome-h, 60px) - 150px), 760px);
+  --v3d-frame-h: clamp(360px, calc(100svh - var(--chrome-h, 60px) - 150px), 760px);
+  height: var(--v3d-frame-h);
   /* Clear the fixed nav and the sticky tool toolbar when scrolled to. */
   scroll-margin-top: calc(var(--chrome-h, 60px) + 76px);
   overflow: hidden;
@@ -230,8 +231,10 @@
 .v3d .v3d-formats[open] summary::after { margin-top: 3px; transform: rotate(-135deg); }
 .v3d .v3d-formats summary:focus-visible { outline: 2px solid var(--tl-focus); outline-offset: 2px; }
 .v3d .v3d-formats-list { margin: 0; font-family: var(--font); font-size: 13px; line-height: 1.7; color: var(--tl-dim); }
-/* Centred while it fits; on a short screen it starts at the top, so nothing is cut off above. */
-.v3d .v3d-empty { overflow-y: auto; justify-content: safe center; }
+/* Centred while it fits. On a short screen, or with large text or the formats open,
+   the box grows to hold everything, so no button is cut in half by its edge. */
+.v3d .v3d-frame:has(> .v3d-empty) { display: grid; grid-template-columns: minmax(0, 1fr); height: auto; min-height: var(--v3d-frame-h); }
+.v3d .v3d-empty { position: relative; inset: auto; }
 .v3d .v3d-empty > * { flex-shrink: 0; }
 
 /* Loading: the file's name, the stage, the bytes, a meter when a total is known. */
@@ -580,7 +583,7 @@
 
 @media (max-width: 900px) {
   .v3d .v3d-grid { grid-template-columns: minmax(0, 1fr); }
-  .v3d .v3d-frame { height: clamp(300px, 62svh, 560px); }
+  .v3d .v3d-frame { --v3d-frame-h: clamp(300px, 62svh, 560px); }
   .v3d .v3d-panel {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -602,7 +605,7 @@
   /* A canvas that fills the screen leaves nothing to scroll the page with, and
      touch on the canvas orbits. Capped well under the viewport so there is
      always page above and below it to grab. */
-  .v3d .v3d-frame { height: clamp(260px, 54svh, 440px); }
+  .v3d .v3d-frame { --v3d-frame-h: clamp(260px, 54svh, 440px); }
   .v3d .v3d-tools { bottom: 8px; }
   /* Icon-only under 640: the four labelled buttons need ~390px and the bar
      must fit a 320px screen. The words stay in the accessibility tree. */
