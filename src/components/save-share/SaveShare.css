@@ -6,6 +6,9 @@
 .sav{position:fixed;z-index:1001;box-sizing:border-box;width:340px;max-width:calc(100vw - 16px);overflow-y:auto;overscroll-behavior:contain;padding:0 8px 8px;border-radius:20px;background:var(--sav-ground);color:var(--sav-ink);box-shadow:var(--sav-shadow);text-align:left;font-size:15px;line-height:1.45}
 .sav *,.sav *::before,.sav *::after{box-sizing:border-box}
 .sav:focus{outline:none}
+/* More rows below (scrollCue sets data-more): the cut row fades into the panel. */
+.sav[data-more="true"]::after{content:"";display:block;position:sticky;bottom:-8px;z-index:1;height:28px;margin:-28px -8px 0;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--sav-ground))}
+@media (max-width:767px){.sav[data-more="true"]::after{bottom:calc(-16px - env(safe-area-inset-bottom))}}
 .sav :is(button,a,input):focus-visible{outline:2px solid var(--sav-ink);outline-offset:2px}
 .sav :is(.sav-mi,.sav-pj):focus-visible{outline-offset:-2px}
 :where(.sav) button{font:inherit;color:inherit;cursor:pointer}

@@ -1699,10 +1699,10 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
 
   const saveRows = [
     { id: 'link', kind: 'copy', icon: 'link', label: 'Copy link', done: 'Link copied', run: copyLink },
-    { id: 'css', kind: 'copy', icon: 'code', label: styledFill && fillStyle !== 'grain' ? 'Copy base gradient CSS' : 'Copy CSS', done: 'CSS copied', run: () => sendExport(cssCode, { quiet: 'all' }) },
-    { id: 'tailwind', kind: 'copy', icon: 'code', label: styledFill ? 'Copy base Tailwind class' : 'Copy Tailwind class', done: 'Class copied', run: () => sendExport(tailwindValue(css), { quiet: 'all' }) },
+    { id: 'css', kind: 'copy', icon: 'code', label: styledFill && fillStyle !== 'grain' ? 'Copy CSS, colours only' : 'Copy CSS', done: 'CSS copied', run: () => sendExport(cssCode, { quiet: 'all' }) },
+    { id: 'tailwind', kind: 'copy', icon: 'code', label: styledFill ? 'Copy Tailwind, colours only' : 'Copy Tailwind class', done: 'Class copied', run: () => sendExport(tailwindValue(css), { quiet: 'all' }) },
     ...(svgAvailable ? [{
-      id: 'svg', kind: 'download', icon: 'download', label: styledFill ? 'Download base SVG' : 'Download SVG', account: true,
+      id: 'svg', kind: 'download', icon: 'download', label: styledFill ? 'Download SVG, colours only' : 'Download SVG', account: true,
       // Signed out, the panel closes for the sign-in; the file follows it.
       run: () => { if (user) return downloadSvg(); downloadSvg(); return 'opened' },
     }] : editLocked ? [] : [{

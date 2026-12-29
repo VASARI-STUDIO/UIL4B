@@ -32,6 +32,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn, openChosenDialog } from './helpers.js'
 import { withAvailability } from './price-payload.js'
+import { startLinear } from './gradient-controls.js'
 
 const EMAIL = 'dana@example.com'
 const PASSWORD = 'a-long-password'
@@ -394,6 +395,8 @@ for (const size of SIZES) {
 
     test('9 the export dialog: kit pane at 768 and up, focus stays inside, Escape, Close, the scrim and Not now all close it', async ({ page }) => {
       watch(page, 'a visitor asked to log in to download')
+      // A mesh has no SVG form, so the gradient here is linear.
+      await startLinear(page)
       await openToolGate(page, '/create/gradient', { name: /Download SVG/ })
       const dialog = page.getByRole('dialog', { name: /create your free account/i })
       await expect(dialog).toBeVisible()
