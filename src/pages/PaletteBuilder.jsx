@@ -2,14 +2,13 @@ import { Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, us
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { backDestination } from '../utils/navOrigin'
 import { useExport } from '../contexts/ExportContext'
-import SnapSlider from '../components/SnapSlider'
 // `lazy` in this file is lazyRoute, not React's: if the dialog's file failed to
 // download, it waits for the recovery reload instead of crashing the page.
 import { lazyRoute as lazy } from '../utils/lazyRoute'
 import { previousBoard } from '../utils/paletteUndo'
 import ColorPickerPop from '../components/ColorPickerPop'
 import {
-  ToolLayout, ToolBack, ToolButton, ToolSelect, ToolSlider, ToolIcon, ToolCode, ToolPills, SlidePills,
+  ToolLayout, 
 } from '../components/tool/ToolLayout'
 import {
   adjustTrackGradientsFromStops, adjustTrackStops, applyAdjust,
@@ -63,11 +62,8 @@ import { boardDraftAge, consumeBoardDraft, readBoardDraft, resetGradientDraft, r
 // colours and the slider values are persisted separately.
 import useModalDialog from '../hooks/useModalDialog'
 import useMediaQuery from '../hooks/useMediaQuery'
-import Menu from '../components/menu/Menu'
-import ChunkBoundary from '../components/home/ChunkBoundary'
 import SaveShare from '../components/save-share/SaveShare'
 import SaveColourDialog from '../components/palette/SaveColourDialog'
-import NearestMatchPanel from '../components/palette/NearestMatchPanel'
 import { useBackOnPhone } from '../hooks/useCloseOnBack'
 import FromImageDialog from '../components/palette/FromImageDialog'
 import useBackClosesDialog from '../hooks/useBackClosesDialog'
@@ -197,7 +193,7 @@ const FREE_SYSTEMS = ['auto', 'monochromatic']
 // Shown in the shortcut hints: the Command key on Apple platforms, Ctrl elsewhere.
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
 
-// The shortcuts list (the ? key, or Extra tools > Keyboard shortcuts). `mod` is the
+// The shortcuts list (the ? key, or More tools > Keyboard shortcuts). `mod` is the
 // modifier key's name; colours sit in rows below 1024, so their arrows turn.
 // Each line of a row is one way to press it.
 const shortcutGroups = (mod, desk) => {
@@ -248,14 +244,6 @@ const ADJUST_FIELDS = [
 ]
 
 // The design's slider tracks (D:2171-2174), shown until the live tracks
-// (what each slider would do to THIS palette) have been computed.
-const ADJUST_TRACKS = {
-  h: 'linear-gradient(90deg,#3FAFA0,#4B7BFF,#A483C5)',
-  s: 'linear-gradient(90deg,#4A4E57,#4B7BFF)',
-  b: 'linear-gradient(90deg,#14224A,#7D9FFF,#FAFAF8)',
-  temp: 'linear-gradient(90deg,#3FAFA0,#8E93A0,#E8845F)',
-}
-
 const HANDLE_KEY = 'vs-community-handle'            // the user's chosen social name
 
 // `vs-palette-session-seed` used to pin the first random seed to sessionStorage
@@ -488,39 +476,6 @@ const nextPaint = () => new Promise((resolve) => {
   setTimeout(resolve, 250)
 })
 
-
-
-// `colRef` / `barRef` moved to utils/paletteBoard.js — the homepage workbench's
-// Palette mode now renders a real `.plb-board` with these same classes, and two
-// private copies of the property contract is how two boards drift apart.
-// Measure the full menu, including its border, even when it is scroll-capped.
-function placeContextMenu(el, { x, y, triggerTop }) {
-  const visibleRect = (selector) => {
-    const node = document.querySelector(selector)
-    if (!node || !node.getClientRects().length || getComputedStyle(node).visibility === 'hidden') return null
-    return node.getBoundingClientRect()
-  }
-  const margin = 8
-  const top = Math.max(0, visibleRect('.pnav')?.bottom ?? 0) + margin
-  const bottom = Math.min(window.innerHeight, visibleRect('.pnav-tabs')?.top ?? window.innerHeight) - margin
-  const available = Math.max(0, bottom - top)
-  const rect = el.getBoundingClientRect()
-  const fullHeight = el.scrollHeight + rect.height - el.clientHeight
-  const height = Math.min(fullHeight, available)
-  const phone = window.innerWidth < 768
-  // Retain the desktop coordinates unless the measured menu crosses a boundary.
-  let left = phone ? x : Math.min(x, window.innerWidth - 220)
-  let menuTop = phone ? y : Math.min(y, window.innerHeight - 330)
-  const above = (triggerTop ?? y) - margin
-  if ((phone || menuTop < top || menuTop + height > bottom) && above - top > bottom - y) {
-    menuTop = above - height
-  }
-  left = Math.max(margin, Math.min(left, window.innerWidth - rect.width - margin))
-  menuTop = Math.max(top, Math.min(menuTop, bottom - height))
-  el.style.setProperty('--plb-mx', `${left}px`)
-  el.style.setProperty('--plb-my', `${menuTop}px`)
-  el.style.setProperty('--plb-menu-max-height', `${available}px`)
-}
 // ── Tiny mono icons (stroke = currentColor, so they inherit the column ink) ──
 function Ico({ size = 15, children }) {
   return (
@@ -529,79 +484,15 @@ function Ico({ size = 15, children }) {
     </svg>
   )
 }
-const IcoLock = ({ open, size }) => (
-  <Ico size={size}>
-    <rect x="5" y="11" width="14" height="9" rx="2" />
-    {open ? <path d="M8 11V7a4 4 0 0 1 7.6-1.7" /> : <path d="M8 11V7a4 4 0 0 1 8 0v4" />}
-  </Ico>
-)
-const IcoSwap = () => (
-  <Ico><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></Ico>
-)
-const IcoArrowLeft = () => <Ico><path d="m15 18-6-6 6-6" /></Ico>
-const IcoArrowRight = () => <Ico><path d="m9 18 6-6-6-6" /></Ico>
-const IcoCopy = () => (
-  <Ico><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h10" /></Ico>
-)
 const IcoX = () => <Ico><path d="M18 6 6 18" /><path d="m6 6 12 12" /></Ico>
-const IcoShuffle = () => (
-  <Ico size={13}><path d="M16 3h5v5" /><path d="M4 20 21 3" /><path d="M21 16v5h-5" /><path d="m15 15 6 6" /><path d="m4 4 5 5" /></Ico>
-)
-const IcoChevron = () => <Ico size={12}><path d="m6 9 6 6 6-6" /></Ico>
-const IcoPlus = ({ size }) => <Ico size={size}><path d="M12 5v14" /><path d="M5 12h14" /></Ico>
-const IcoEye = () => (
-  <Ico size={13}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></Ico>
-)
-const IcoGrip = () => (
-  <Ico><circle cx="9" cy="5" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="19" r="1" /></Ico>
-)
-const IcoMore = () => (
-  <Ico><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></Ico>
-)
-const IcoContrast = () => (
-  <Ico size={13}><circle cx="12" cy="12" r="9" /><path d="M12 3v18" /><path d="M12 7a5 5 0 0 1 0 10" /></Ico>
-)
-const IcoCheck = ({ size = 13 }) => (
-  <Ico size={size}><path d="m20 6-11 11-5-5" /></Ico>
-)
-const IcoDownload = () => (
-  <Ico size={13}><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></Ico>
-)
-const IcoUsers = () => (
-  <Ico size={13}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.9" /><path d="M16 3.1a4 4 0 0 1 0 7.8" /></Ico>
-)
 const IcoDice = () => (
   <Ico size={14}><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8.5" cy="8.5" r="1.1" /><circle cx="15.5" cy="8.5" r="1.1" /><circle cx="12" cy="12" r="1.1" /><circle cx="8.5" cy="15.5" r="1.1" /><circle cx="15.5" cy="15.5" r="1.1" /></Ico>
-)
-const IcoHistory = () => (
-  <Ico size={13}><path d="M3 12a9 9 0 1 0 2.8-6.5" /><path d="M3 4v5h5" /><path d="M12 8v4l3 2" /></Ico>
 )
 // Undo — the arrowhead MUST land on the end of the shaft. The previous glyph
 // pointed at y=12 while its shaft ended at y=10, so the head rendered detached
 // and sitting low. Lucide's `undo-2` geometry, unmodified: head at (4,9), shaft
-// leaving the same point.
-const IcoUndo = () => (
-  <Ico size={13}><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></Ico>
-)
-const IcoReset = () => (
-  <Ico size={13}><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /></Ico>
-)
 // Gradient — a swatch with two parallel diagonal bands (the ramp), matching the
-// stroke weight and 13px optical size of the other toolbar glyphs.
-const IcoGradient = () => (
-  <Ico size={13}><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 15 15 3" /><path d="M9 21 21 9" /></Ico>
-)
 // Sparkle-and-wand glyph for the "Explore" gallery button. Fill-based (not the
-// stroke-based <Ico>), so it's a standalone inline SVG at the same 13px size.
-const IcoExplore = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 56 56" fill="currentColor" aria-hidden="true">
-    <path d="M21.871 15.566c.281 0 .422-.164.469-.421c.797-3.75.75-3.891 4.664-4.688c.281-.047.445-.21.445-.469c0-.281-.164-.445-.445-.492c-3.914-.797-3.867-.937-4.664-4.664c-.047-.258-.188-.445-.469-.445s-.422.187-.492.445c-.774 3.727-.727 3.867-4.664 4.664c-.258.047-.445.211-.445.492c0 .258.187.422.445.469c3.937.797 3.89.938 4.664 4.688c.07.257.21.421.492.421m19.36 8.274c.328 0 .515-.211.562-.516c.82-4.453.844-4.734 5.554-5.555c.305-.046.54-.257.54-.585c0-.329-.235-.516-.54-.586c-4.71-.797-4.734-1.078-5.554-5.532c-.047-.304-.234-.539-.562-.539s-.54.235-.586.54c-.797 4.453-.82 4.734-5.532 5.53c-.328.071-.539.258-.539.587s.211.539.54.585c4.71.82 4.734 1.102 5.53 5.555c.047.305.258.516.587.516M9.027 30.566c.329 0 .516-.234.563-.539c.82-4.453.844-4.734 5.555-5.53c.304-.071.539-.259.539-.587s-.235-.539-.54-.586c-4.71-.82-4.734-1.101-5.554-5.555c-.047-.304-.235-.515-.563-.515s-.539.21-.585.515c-.82 4.454-.82 4.735-5.532 5.555c-.328.047-.539.258-.539.586s.211.516.54.586c4.71.797 4.71 1.078 5.53 5.531c.047.305.258.54.586.54m40.008 20.04c1.008 1.007 2.695 1.007 3.61 0c.984-1.032.984-2.626 0-3.61l-22.266-22.36c-.984-.984-2.672-.984-3.61 0c-.984 1.032-.96 2.65 0 3.634ZM35.418 34.504l-6.867-6.89c-.422-.423-.54-.868-.14-1.29c.398-.375.843-.281 1.288.164l6.89 6.89ZM20.16 50.98c.422 0 .727-.305.774-.75c.773-6.258 1.078-6.422 7.43-7.454c.515-.093.82-.328.82-.797c0-.445-.305-.726-.727-.796c-6.398-1.22-6.75-1.196-7.523-7.453c-.047-.446-.352-.75-.774-.75c-.445 0-.75.304-.797.726c-.82 6.352-1.054 6.563-7.523 7.477c-.422.047-.727.351-.727.797c0 .445.305.703.727.796c6.469 1.242 6.68 1.242 7.523 7.5a.774.774 0 0 0 .797.703" />
-  </svg>
-)
-// Harmony-wheel glyph for the Colour System button (Image 2 "system" graphic).
-const IcoSystem = ({ size = 13 }) => (
-  <Ico size={size}><circle cx="12" cy="12" r="3" /><circle cx="12" cy="4" r="1.5" /><circle cx="19" cy="8.5" r="1.5" /><circle cx="19" cy="15.5" r="1.5" /><circle cx="12" cy="20" r="1.5" /><circle cx="5" cy="15.5" r="1.5" /><circle cx="5" cy="8.5" r="1.5" /></Ico>
-)
 // An eye whose pupil is a dot in the hue that mode loses (a hollow ring for no
 // colour, the text colour for normal). The outline follows currentColor. Each
 // size has its own geometry so the strokes land on whole pixels. The mild mode's
@@ -662,114 +553,6 @@ const VisionStrip = ({ mode, desk, phone, onTurnOff }) => {
         {phone ? ', right side of each colour' : `. The ${desk ? 'top half' : 'right side'} of each colour is how it looks.${desk ? ` ${m.hint}.` : ''}`}
       </span>
       <button type="button" className="pal-strip-off" aria-label="Turn off the colour vision check" onClick={onTurnOff}>Turn off</button>
-    </div>
-  )
-}
-
-// ── HctPicker — per-column Hue·Chroma·Tone editor (the M3 space the whole
-// engine runs in), plus a hex field. It edits the colour it is given, which the
-// caller makes the colour on screen (the adjust lens is baked in before it opens). ──
-export function HctPicker({ hex, label, onChange, onClose }) {
-  const [requested, setRequested] = useState(() => {
-    try {
-      const [h, c, t] = hexToHct(hex)
-      if ([h, c, t].every(Number.isFinite)) return { h: Math.round(h), c: Math.round(c), t: Math.round(t) }
-    } catch { /* HSL approximation below */ }
-    const [h, s, l] = hexToHsl(hex)
-    return { h: Math.round(h), c: Math.round(s * 0.6), t: Math.round(l) }
-  })
-  const [achieved, setAchieved] = useState(requested)
-  const [draft, setDraft] = useState(hex)
-
-  const emit = (request) => {
-    const next = {
-      h: ((request.h % 360) + 360) % 360,
-      c: Math.max(0, Math.min(150, request.c)),
-      t: Math.max(0, Math.min(100, request.t)),
-    }
-    let out
-    try { out = hctToHex(next.h, next.c, next.t) }
-    catch { out = hslToHex(next.h, Math.min(100, next.c), Math.min(95, Math.max(5, next.t))) }
-    const norm = normaliseHex(out)
-    if (norm) {
-      let actual = next
-      try {
-        const [h, c, t] = hexToHct(norm)
-        if ([h, c, t].every(Number.isFinite)) actual = { h: Math.round(h), c: Math.round(c), t: Math.round(t) }
-      } catch { /* keep the clamped request */ }
-      setRequested(next)
-      setAchieved(actual)
-      setDraft(norm)
-      onChange(norm)
-    }
-  }
-  const commitDraft = () => {
-    const norm = normaliseHex(draft)
-    if (!norm) { setDraft(hex); return }
-    setDraft(norm)
-    onChange(norm)
-    try {
-      const [h, c, t] = hexToHct(norm)
-      if ([h, c, t].every(Number.isFinite)) {
-        const actual = { h: Math.round(h), c: Math.round(c), t: Math.round(t) }
-        setRequested(actual)
-        setAchieved(actual)
-      }
-    } catch { /* keep slider state */ }
-  }
-  const limited = requested.c - achieved.c > 1.5 || Math.abs(requested.t - achieved.t) > 1.2
-  // The hue snaps are the colour's own hue when the editor opened and its
-  // complement, so a drag can return to where it started.
-  const [homeHue] = useState(requested.h)
-
-  return (
-    <div className="plb-pop plb-picker" role="dialog" aria-label={`Edit ${label} colour`}>
-      <div className="plb-pop-head">
-        <span className="plb-pop-title">Edit colour</span>
-        <span className="plb-help">
-          <button type="button" className="plb-help-btn" aria-label="What is HCT?" aria-describedby="plb-hct-help">?</button>
-          <span id="plb-hct-help" className="plb-help-tip" role="tooltip">
-            Hue chooses the colour family, Chroma controls colourfulness, and Tone sets perceptual lightness from 0 (black) to 100 (white).
-          </span>
-        </span>
-        <button type="button" className="plb-pop-x" aria-label="Close editor" onClick={onClose}><IcoX /></button>
-      </div>
-      {[
-        { key: 'h', label: 'Hue', min: 0, max: 359, unit: '°', snaps: [homeHue, (homeHue + 180) % 360], snapRadius: 6 },
-        { key: 'c', label: 'Chroma', min: 0, max: 150, unit: '', snaps: [50, 100] },
-        { key: 't', label: 'Tone', min: 0, max: 100, unit: '', snaps: [50], snapRadius: 3 },
-      ].map(f => (
-        <div className="plb-picker-row" key={f.key}>
-          <span className="plb-picker-label">{f.label}</span>
-          <SnapSlider
-            min={f.min}
-            max={f.max}
-            value={requested[f.key]}
-            snaps={f.snaps}
-            snapRadius={f.snapRadius}
-            unit={f.unit}
-            onChange={(v) => emit({ ...requested, [f.key]: Math.round(v) })}
-            ariaLabel={`${f.label} of ${label}`}
-          />
-        </div>
-      ))}
-      <div className="plb-picker-evidence" aria-live="polite">
-        {limited && <strong>This screen can&apos;t show that much chroma. Showing the closest colour.</strong>}
-      </div>
-      <div className="plb-picker-hexrow">
-        <span className="plb-picker-chip" ref={barRef(hex)} aria-hidden="true" />
-        <input
-          type="text"
-          className="plb-picker-hex"
-          value={draft}
-          spellCheck="false"
-          autoComplete="off"
-          aria-label={`Hex value of ${label}`}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commitDraft}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commitDraft() } }}
-        />
-      </div>
     </div>
   )
 }
@@ -1079,14 +862,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const back = panelReturnRef.current
     if (!back) return
     panelReturnRef.current = null
-    columnRefs.current[back.i]?.querySelector(back.opener === 'ramp' ? '.plb-ramp, [data-pal=ramp]' : '.plb-tool--more, [data-pal=more]')?.focus({ preventScroll: true })
+    columnRefs.current[back.i]?.querySelector(back.opener === 'ramp' ? '[data-pal=ramp]' : '[data-pal=more]')?.focus({ preventScroll: true })
   })
   const [pickerIdx, setPickerIdx] = useState(null) // column with the HCT editor open
   const columnRefs = useRef([])
   const removeFocusRef = useRef(null)
   useLayoutEffect(() => {
     if (removeFocusRef.current == null) return
-    columnRefs.current[removeFocusRef.current]?.querySelector('.plb-tool--key, [data-pal=lock]')?.focus({ preventScroll: true })
+    columnRefs.current[removeFocusRef.current]?.querySelector('[data-pal=more]')?.focus({ preventScroll: true })
     removeFocusRef.current = null
   }, [colors.length])
   // A choice in a swatch's "…" menu unmounts the focused item with the menu, so
@@ -1099,99 +882,11 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const at = ctxReturnRef.current
     if (at == null) return
     ctxReturnRef.current = null
-    columnRefs.current[at]?.querySelector('.plb-tool--more, [data-pal=more]')?.focus({ preventScroll: true })
+    columnRefs.current[at]?.querySelector('[data-pal=more]')?.focus({ preventScroll: true })
   })
-  // Absolute coordinates remain relative to the size-contained column. Measure
-  // in viewport space first so even the edge columns keep the whole panel visible.
-  useLayoutEffect(() => {
-    const column = columnRefs.current[pickerIdx ?? tintsIdx ?? valuesIdx ?? matchIdx]
-    const panel = column?.querySelector(pickerIdx != null ? '.plb-picker' : '.plb-tintpop')
-    if (!panel) return
-    const place = (event) => {
-      // Internal scrolling keeps the panel's height cap and scroll position.
-      if (event?.type === 'scroll' && event.target instanceof Node && panel.contains(event.target)) return
-      for (const name of ['--plb-pop-x', '--plb-pop-y', '--plb-pop-max-height']) panel.style.removeProperty(name)
-      const margin = 8
-      const visibleRect = (selector) => {
-        const node = document.querySelector(selector)
-        if (!node || !node.getClientRects().length || getComputedStyle(node).visibility === 'hidden') return null
-        return node.getBoundingClientRect()
-      }
-      const bounds = column.getBoundingClientRect()
-      const tools = column.querySelector('.plb-col-tools').getBoundingClientRect()
-      const ramp = column.querySelector('.plb-ramp').getBoundingClientRect()
-      const trigger = pickerIdx != null || (ramp.width === 0 && ramp.height === 0) ? tools : ramp
-      const top = Math.max(0, visibleRect('.pnav')?.bottom ?? 0) + margin
-      // The panel ends above whatever bar stands under the colours: the phone's tab bar and Save bar, or a wider screen's Adjust sliders.
-      const bars = ['.pnav-tabs', '.plb .tl-dock', window.innerWidth >= 768 && '.plb-adjust'].filter(Boolean).map((bar) => visibleRect(bar)?.top ?? window.innerHeight).filter((y) => y - top > 240)
-      const bottom = Math.min(window.innerHeight, ...bars) - margin
-      const available = Math.max(0, bottom - top)
-      panel.style.setProperty('--plb-pop-max-height', `${available}px`)
-      const rect = panel.getBoundingClientRect()
-      const anchorLeft = window.innerWidth < 768 ? bounds.left + 12 : tools.right - rect.width
-      const left = Math.max(margin, Math.min(anchorLeft, window.innerWidth - rect.width - margin))
-      const y = Math.max(top, Math.min(trigger.bottom + margin, bottom - rect.height))
-      panel.style.setProperty('--plb-pop-x', `${left - bounds.left}px`)
-      panel.style.setProperty('--plb-pop-y', `${y - bounds.top}px`)
-    }
-    place()
-    const observer = new ResizeObserver(place)
-    observer.observe(panel)
-    observer.observe(column)
-    observer.observe(column.querySelector('.plb-col-tools'))
-    for (const node of document.querySelectorAll('.pnav, .pnav-tabs')) observer.observe(node)
-    window.addEventListener('resize', place)
-    window.addEventListener('scroll', place, true)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', place)
-      window.removeEventListener('scroll', place, true)
-    }
-  }, [pickerIdx, tintsIdx, valuesIdx, matchIdx, colors.length])
   const [ctxMenu, setCtxMenu] = useState(null)     // { kind: 'swatch' | 'gap', i, x, y } right-click menu
-  const ctxMenuRef = useRef(null)
-  const ctxTriggerRef = useRef(null)
-  useLayoutEffect(() => {
-    const el = ctxMenuRef.current
-    if (!ctxMenu || !el) return
-    const updateScrollCue = () => {
-      el.dataset.scrollMore = String(el.scrollHeight - el.clientHeight - el.scrollTop > 1)
-    }
-    const place = () => { placeContextMenu(el, ctxMenu); updateScrollCue() }
-    el.scrollTop = 0
-    place()
-    // A key opens onto the first row; a pointer puts focus on the menu itself so
-    // the arrow keys work without any row looking pressed.
-    if (ctxMenu.keyboard) el.querySelector('button[role="menuitem"]')?.focus({ preventScroll: true })
-    else if (ctxMenu.kind !== 'gap') el.focus({ preventScroll: true })
-    el.addEventListener('scroll', updateScrollCue)
-    const observer = new ResizeObserver(place)
-    observer.observe(el)
-    for (const node of document.querySelectorAll('.pnav, .pnav-tabs')) observer.observe(node)
-    window.addEventListener('resize', place)
-    return () => {
-      observer.disconnect()
-      el.removeEventListener('scroll', updateScrollCue)
-      window.removeEventListener('resize', place)
-    }
-  }, [ctxMenu])
-  const [swapIdx, setSwapIdx] = useState(null)     // column with the swap-direction popover open
-  const [toolsIdx, setToolsIdx] = useState(null)   // column whose quick tools a tap has opened (touch)
   const phone = usePhone()
   const [pngSheet, setPngSheet] = useState(null) // the tool PNG sheet: { design, projectName } as the board was when it opened
-  // The bar's height, published as --plb-adjust-h: on a phone the bar is pinned
-  // and the board reserves this much room under the last swatch; at every width
-  // toasts lift by it so they never sit over a slider (palette-builder.css).
-  useLayoutEffect(() => {
-    const bar = document.querySelector('.plb .plb-adjust')
-    if (!bar) return undefined
-    const root = document.documentElement
-    const publish = () => root.style.setProperty('--plb-adjust-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`)
-    publish()
-    const observer = new ResizeObserver(publish)
-    observer.observe(bar)
-    return () => { observer.disconnect(); root.style.removeProperty('--plb-adjust-h') }
-  }, [])
   const [preview, setPreview] = useState(null)     // { mode, scene, compare } dialog
   // The last preview viewed this visit: closing and reopening returns to it. Not saved, so a reload starts on the default.
   const [lastScene, setLastScene] = useState(DEFAULT_SCENE)
@@ -1249,7 +944,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // or a sheet), so nothing positions it from script.
   const galleryRef = useRef(null)
   // Focus goes to the selected tab (or Close) when a panel opens, and back to the
-  // button that opened it, or Extra tools, when it closes with focus nowhere.
+  // button that opened it, or More tools, when it closes with focus nowhere.
   const galleryOpenerRef = useRef({ el: null, pointer: false })
   const wasGalleryOpen = useRef(false)
   // The search field's text, cleared when the panel or its tab changes. At 1024
@@ -1265,7 +960,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (document.activeElement && document.activeElement !== document.body) return
     if (document.querySelector('[aria-modal="true"]')) return
     const { el, pointer } = galleryOpenerRef.current
-    returnMenuFocus(el?.isConnected ? el : document.querySelector('.tl-toolbar .tl-more-btn'), pointer)
+    returnMenuFocus(el?.isConnected ? el : document.querySelector('.pal-bar .pal-b--more'), pointer)
   }, [galleryOpen])
   // Which community palette is currently "imported" (ticked). Clicking that same
   // card again reverts to the pre-import system; any edit clears the tick because
@@ -1296,8 +991,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // bounce between two boards instead of going further back.
   const restoredSigRef = useRef(null)
   const fileRef = useRef(null)
-  const swapTriggerRef = useRef(null) // the open column's Swap button, where focus returns when its menu closes
-  const swapPointerRef = useRef(false)
 
   const [rollTick, setRollTick] = useState(0)
   const undoRef = useRef(null)
@@ -1739,8 +1432,8 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setCoachGone(true)
     if (inside) {
       requestAnimationFrame(() => {
-        const bar = document.querySelector('[data-tool-toolbar]')
-        const target = (coachBeat === 0 ? bar?.querySelector('.plb-seedchip') : bar?.querySelector('.plb-save')) || bar?.querySelector('.tl-more-btn')
+        const bar = document.querySelector('.pal-desk')
+        const target = (coachBeat === 0 ? bar?.querySelector('.plb-seedchip') : bar?.querySelector('.plb-save')) || bar?.querySelector('.pal-b--more')
         target?.focus({ preventScroll: true })
       })
     }
@@ -1763,24 +1456,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     setSaveOpen(true)
   }, [closeAllMenus])
 
-  // The rail-fit measurement that lived here is gone: the shared ToolToolbar
-  // (components/tool/ToolLayout.jsx) measures its own row and moves what does
-  // not fit into the Extra tools overflow.
-  // The swap-direction popover is dismissed by a press outside it or Escape.
   useEffect(() => {
-    if (swapIdx == null) return
-    const onDown = (e) => { if (!e.target.closest('.plb-swappop, .plb-tool--swap')) setSwapIdx(null) }
-    // The focused menu item unmounts with the menu, so focus goes back to the
-    // Swap button first.
-    const onEsc = (e) => { if (e.key === 'Escape') { returnMenuFocus(swapTriggerRef.current, swapPointerRef.current); setSwapIdx(null) } }
-    window.addEventListener('pointerdown', onDown)
-    window.addEventListener('keydown', onEsc)
-    return () => { window.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onEsc) }
-  }, [swapIdx])
-
-  useEffect(() => {
-    if (!anyPopover && toolsIdx == null) return
-    const closePops = () => { setTintsIdx(null); setPickerIdx(null); setCtxMenu(null); setToolsIdx(null) }
+    if (!anyPopover) return
+    const closePops = () => { setTintsIdx(null); setPickerIdx(null); setCtxMenu(null) }
     const onDown = (e) => {
       // The image dialog is a modal of its own (it closes on its scrim), so a
       // drag inside it is not an outside press. Nor is a press in the sign-in
@@ -1793,12 +1471,12 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
       if (!dockedHeld && !e.target.closest('.plb-menuwrap, .plb-modal, .ui-modal-overlay, .pg-layer, [aria-labelledby="ui-login-title"], .v3m-layer, .ov-layer, .toast')) closeAllMenus()
       // A press on the wide board closes an open colour menu but keeps the picked colour.
       if (ctxMenu && e.target.closest('[data-pal-keep]') && !e.target.closest('[data-pal=more], [data-pal-menu]')) setCtxMenu(null)
-      if (!e.target.closest('.plb-pop, .v3m-layer, [data-pal-keep], .pal-pick-pop') && (anyPopover || e.target.closest('.pal-col') !== columnRefs.current[toolsIdx])) {
+      if (!e.target.closest('.plb-pop, .v3m-layer, [data-pal-keep], .pal-pick-pop')) {
         // An open panel that held focus hands it back to its opener, unless the
         // press landed on something that takes focus itself. The press's own
         // focus change comes after this handler, so the hand-back waits a tick.
         const cp = colPanelRef.current
-        const heldFocus = cp && document.activeElement?.closest('.plb-tintpop')
+        const heldFocus = cp && document.activeElement?.closest('.pal-dock.one')
         const opener = panelOpenerRef.current
         closePops()
         const takesFocus = 'a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="menuitem"]'
@@ -1807,7 +1485,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
             // Page furniture (the body, a scroll region) took the press's focus;
             // a real control the person moved to keeps it.
             if (document.activeElement?.matches(takesFocus)) return
-            columnRefs.current[cp.i]?.querySelector(opener === 'ramp' ? '.plb-ramp, [data-pal=ramp]' : '.plb-tool--more, [data-pal=more]')?.focus({ preventScroll: true })
+            columnRefs.current[cp.i]?.querySelector(opener === 'ramp' ? '[data-pal=ramp]' : '[data-pal=more]')?.focus({ preventScroll: true })
           }, 0)
         }
       }
@@ -1815,7 +1493,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     const onEsc = (e) => {
       // An Escape a layer inside the preview dialog already took (its State menu, say) is not ours.
       if (e.key !== 'Escape' || e.defaultPrevented) return
-      if (ctxMenuRef.current?.getAttribute('aria-label') === 'Colour actions') returnMenuFocus(ctxTriggerRef.current, false)
       const cp = colPanelRef.current
       if (cp && !ctxMenu) panelReturnRef.current = { i: cp.i, opener: panelOpenerRef.current }
       closeAllMenus(); closePops(); setPreview(null)
@@ -1823,7 +1500,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     window.addEventListener('pointerdown', onDown)
     window.addEventListener('keydown', onEsc)
     return () => { window.removeEventListener('pointerdown', onDown); window.removeEventListener('keydown', onEsc) }
-  }, [anyPopover, toolsIdx, closeAllMenus, ctxMenu, setTintsIdx, wideDock, galleryOpen, saveOpen, imgOpen, histOpen])
+  }, [anyPopover, closeAllMenus, ctxMenu, setTintsIdx, wideDock, galleryOpen, saveOpen, imgOpen, histOpen])
 
   // Record the board into palette history. Debounced so slider scrubs and
   // rapid randomises collapse into one entry; identical heads are skipped.
@@ -1867,7 +1544,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   const [colourSaveIdx, setColourSaveIdx] = useState(null)
   const returnToSwatch = (i) => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      columnRefs.current[i]?.querySelector('.plb-tool--more, [data-pal=more]')?.focus({ preventScroll: true })
+      columnRefs.current[i]?.querySelector('[data-pal=more]')?.focus({ preventScroll: true })
     }))
   }
   const openSaveColour = async (i) => {
@@ -1896,12 +1573,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
 
   useEffect(() => {
     if (!colPanel) return
-    const panel = columnRefs.current[colPanel.i]?.querySelector('.plb-tintpop')
-    panel?.querySelector('.plb-pop-x')?.focus({ preventScroll: true })
     const hex = String(adjusted[colPanel.i] || '').toUpperCase()
     setLiveMsg(colPanel.kind === 'values' ? `Colour values for ${hex}` : colPanel.kind === 'match' ? `Nearest named colours for ${hex}` : `Tints of ${hex}`)
-  // Only a newly opened panel moves focus; the colours behind an open one can
-  // change without it grabbing focus again.
+  // Only a newly opened tab is announced, not each change to its colour.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colPanel])
 
@@ -1963,9 +1637,9 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     if (colors.length <= 2) { toast?.('A palette needs two colours or more.', 'info'); return }
     if (outIdx != null) return // let the current close animation finish first
     const keyboard = event?.detail === 0
-    const fromMenu = viaMenu || event?.currentTarget?.closest?.('.plb-ctx') != null
+    const fromMenu = viaMenu
     if (!keyboard && !fromMenu) document.activeElement?.blur()
-    setTintsIdx(null); setPickerIdx(null); setCtxMenu(null); setSwapIdx(null); setToolsIdx(null)
+    setTintsIdx(null); setPickerIdx(null); setCtxMenu(null)
     const drop = () => {
       // The next swatch slides into this slot; the last one hands back to the one before.
       if (fromMenu) ctxReturnRef.current = Math.min(i, colors.length - 2)
@@ -3467,7 +3141,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               onGapMenu={(i, pos) => { letGo(); setCtxMenu({ kind: 'gap', i, ...pos }) }}
               onMenu={(i, pos) => {
                 if (!pos) { setCtxMenu(null); return }
-                ctxTriggerRef.current = pos.anchor
                 setCtxMenu({ kind: 'swatch', i, ...pos })
               }}
             />
@@ -3500,7 +3173,6 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
               onGapMenu={(i, pos) => { letGo(); setCtxMenu({ kind: 'gap', i, ...pos }) }}
               onMenu={(i, pos) => {
                 if (!pos) { setCtxMenu(null); return }
-                ctxTriggerRef.current = pos.anchor
                 setCtxMenu({ kind: 'swatch', i, ...pos })
               }}
             />

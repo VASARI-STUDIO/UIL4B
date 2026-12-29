@@ -15,19 +15,6 @@
  * (tests/unit/label-ink-not-dimmed.test.js). The chips on a colour (lock, ⋯,
  * the AA chip) sit on a wash of `--plb-anti` — the OTHER pole — which raises
  * the ink's contrast rather than spending it. */
-
-.plb .plb-file { display: none; }
-.plb .plb-ctx {
-  max-height: var(--plb-menu-max-height);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* keep a scrolled-to item clear of the fade below */
-  scroll-padding-block-end: var(--s-4);
-}
-.plb .plb-ctx[data-scroll-more="true"] {
-  -webkit-mask-image: linear-gradient(to bottom, var(--tl-ink) calc(100% - var(--s-4)), transparent);
-  mask-image: linear-gradient(to bottom, var(--tl-ink) calc(100% - var(--s-4)), transparent);
-}
 .plb .tl-body--bleed { min-height: 0; }
 
 /* The Pro-system notice. */
@@ -74,45 +61,9 @@
   align-items: stretch;
   min-height: min(62vh, 560px);
 }
-.plb .plb-board { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: nowrap; align-items: stretch; }
-.plb .plb-col {
-  container-type: inline-size;
-  position: relative;
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: stretch;
-  gap: 0;
-  padding: 22px clamp(6px, 1.4vw, 18px) 26px;
-  /* A vision check splits the column: the real colour above, the simulated
-     one below. With no check the two stops are the same colour. */
-  background: linear-gradient(var(--plb-c, transparent) 50%, var(--plb-sim, var(--plb-c, transparent)) 50%);
-  color: var(--plb-ink, currentColor);
-  cursor: grab;
-}
 @keyframes plb-col-in { from { opacity: 0; } to { opacity: 1; } }
-
-.plb .plb-col-tools {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: grid;
-  gap: 8px;
-}
 /* Flow reserves room even when a name wraps or text is enlarged. Keep the
    bottom content anchored while the tools occupy the top of the column. */
-@media (min-width: 768px) {
-  .plb .plb-col { padding-top: 16px; }
-  .plb .plb-col-tools { position: relative; top: auto; right: auto; align-self: flex-end; flex-shrink: 0; margin-bottom: auto; }
-  .plb .plb-col > .plb-ramp { margin-top: 16px; flex-shrink: 0; }
-}
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-tool--more { opacity: .6; }
-  .plb .plb-col:hover .plb-tool--more,
-  .plb .plb-col:has(:focus-visible) .plb-tool--more { opacity: 1; }
-}
 
 /* Quick tools (Edit in HCT, Swap, Remove) sit between Lock and More in the
    tools column, with 8px within the group and 16px between groups. At rest with
@@ -127,88 +78,21 @@
    Touch screens keep the stack: five 44px tools need a column about 528px
    tall, which still fits above the ramp on a 700px screen, though the Adjust
    all bar then sits below the fold. */
-/* Floor for every pointer: a landscape phone is 768px or wider but only 390 to
-   430px tall, and the stack would push the name, hex and ramp off screen. */
-.plb .plb-swappop { top: 50%; right: calc(100% + 8px); left: auto; transform: translateY(-50%); pointer-events: auto; }
 /* A tap on the bare swatch (.plb-col--tools) or the keyboard reaching a
    control in it shows the stack. */
 /* No hover, tablet width and up: the quick tools are on show from the start.
    Phones keep the Colour actions menu (the stack is not rendered there). The
    narrow-swatch container rule below hides the whole .plb-col-quick wrapper, so
    it still wins; this block only sets opacity and pointer events on the tools. */
-/* Size containment leaves flex sizing intact (basis and min-width are zero).
-   Narrow swatches use More instead of exposing the quick stack. */
-
-.plb .plb-ramp {
-  display: flex;
-  gap: 3px;
-  align-self: center;
-  width: min(100%, 77px);
-  min-width: 0;
-  margin: 0 0 16px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-.plb .plb-ramp-bar {
-  display: block;
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 13px;
-  height: 34px;
-  border-radius: var(--radius-xs);
-  background: var(--plb-rc, transparent);
-  /* The swatch's own ink at low alpha: a light ring on a dark swatch, a dark one
-     on a light swatch, so a bar close to the swatch colour keeps its edge. */
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--plb-ink, currentColor) 22%, transparent);
-}
 /* Everything about a colour sits on the swatch's centre line. */
 /* A name never breaks inside a word: it takes up to two lines and then ends in an
    ellipsis (the full name is the title). Both lines are always reserved and a short
    name sits on the hex, so the hex and the tint strips line up across the board. */
-.plb .plb-name { display: grid; align-content: end; min-height: 2.4em; min-width: 0; max-width: 100%; font-size: 17px; font-weight: 540; line-height: 1.2; text-wrap: balance; color: var(--plb-ink, currentColor); overflow-wrap: normal; word-break: normal; hyphens: none; }
-@container (width < 120px) {
-  .plb .plb-name { font-size: 14px; }
-}
 /* In a narrow swatch a name may take two lines; reserve both so the tint strip
    and hex sit at the same height across the board. */
-@container (width < 190px) {
-  .plb .plb-name { display: grid; align-content: end; min-height: 2.4em; }
-}
-.plb .plb-hex {
-  justify-self: center;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--plb-ink, currentColor);
-  font-family: var(--mono);
-  font-size: 14px;
-  font-weight: 540;
-  text-align: center;
-  cursor: pointer;
-}
-.plb .plb-role {
-  font: 500 var(--fs-caption)/1.3 var(--font);
-  letter-spacing: 0;
-  /* The role words are stored in capitals (they feed names and exports), so the
-     screen lowercases them and lifts the first letter: "Primary soft". */
-  text-transform: lowercase;
-  color: var(--plb-ink, currentColor);
-}
-.plb .plb-role::first-letter { text-transform: uppercase; }
 /* Ten swatches on a tablet: a column is about 70px. The name, hex and role drop
    to the 12px floor, the edit button stacks under the hex, and a role wraps
    rather than reaching into the next column. After the base rules on purpose. */
-@container (width < 90px) {
-  .plb .plb-name { font-size: 12px; }
-  .plb .plb-hex { font-size: 12px; }
-  .plb .plb-role { font-size: 12px; max-width: 100%; text-align: center; overflow-wrap: anywhere; }
-}
-@media (min-width: 768px) and (max-width: 900px) {
-  .plb .plb-col { padding-inline: 4px; }
-}
 /* Under 1024px the columns are too narrow for the one-line chip: icon and ratio
    only. The words stay in the chip's aria-label for screen readers. */
 
@@ -219,38 +103,8 @@
    edge of the indicator always clears 3:1 (WCAG 1.4.11), whatever the seed. */
 /* Its own rule: a list with a selector the browser can't parse is dropped
    whole. */
-@media (max-width: 767px) {
-  .plb .plb-col:has(:focus-visible) { flex-wrap: wrap; }
-}
-
-.plb .plb-ramp:focus-visible,
-.plb .plb-hex:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 0;
-  box-shadow: 0 0 0 4px rgba(10, 10, 11, .9);
-}
-
-/* The popovers a column opens stay anchored to it. */
-.plb .plb-col .plb-pop { cursor: default; color: var(--tl-ink); }
 
 /* ── The ADD rail (D:1037-1040) ─────────────────────────────────────────── */
-.plb .plb-add {
-  flex: 0 0 clamp(62px, 7vw, 86px);
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 9px;
-  padding: 0;
-  border: 0;
-  border-left: 1px solid var(--tl-hair);
-  background: var(--tl-card2);
-  color: var(--tl-dim);
-  cursor: pointer;
-  transition: background .16s ease, color .16s ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-add:hover { background: var(--tl-card); color: var(--tl-ink); }
-}
 
 /* ── ADJUST BAR ─────────────────────────────────────────────────────────── */
 /* The bar is a size container, broken on its own width, never the window's. W is
@@ -285,10 +139,6 @@
 /* Reset for one field: shown only while it is off zero, but always laid out so
    the label row never reflows under the pointer. */
 /* Laid out while idle so the bar does not reflow on the first nudge. */
-
-/* Pill mode: the pills already name the field, so the row is track, reset, value. Room under the track for Cool / Warm. */
-
-.plb .plb-picker-evidence:empty { margin: 0; }
 /* Undo and redo: two of the toolbar's round icon buttons, held close together. */
 
 /* ── Floating panels: Suggest / Explore, History, Save or share ──────────── */
@@ -318,33 +168,6 @@
    a 56px row, and the adjust bar is one control per row. ───────────────── */
 @media (max-width: 767px) {
   .plb .plb-stage { flex-wrap: wrap; min-height: 0; }
-  .plb .plb-board { flex: 1 1 100%; flex-wrap: wrap; }
-  .plb .plb-col {
-    flex: 1 1 100%;
-    min-height: 104px;
-    padding: 14px 16px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  .plb .plb-col-tools { position: static; display: flex; gap: 8px; order: 0; }
-  .plb .plb-ramp { display: none; }
-  /* Room for two lines of name, always. A two-word name that does not fit the
-     narrow body wraps, and which colours are on the board is random per load, so
-     without the reserve a row was 19px taller on some loads. The name sits on the
-     hex, as a one-line name always did. */
-  .plb .plb-name { display: grid; align-content: end; min-height: 2.4em; }
-  .plb .plb-tool--more { opacity: 1; }
-  .plb .plb-add {
-    flex: 1 1 100%;
-    min-height: 56px;
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    border-left: 0;
-    border-top: 1px solid var(--tl-hair);
-  }
 }
 /* The SPACE keycap is hidden below 1024. It is 62px wide, and at 768 it is what
    pushes Redo off the row; without it undo, redo, Randomise, Suggest, Extra tools
@@ -366,241 +189,20 @@
 }
 
 @media (pointer: coarse) {
-  .plb .plb-hex { min-height: 44px; margin-block: -10px; }
   /* A title never shows on touch, so the hex carries a dotted underline: the
      usual cue that a value can be tapped (here, to copy it). */
-  .plb .plb-hex { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .plb .plb-float .plb-menu-item,
   .plb .plb-float button.plb-varrow { min-height: 44px; }
 }
 /* The on-show quick tools follow the no-hover query, so a no-hover device with
    a fine pointer gets 44px targets too. Phones keep the sizing above. */
-
-:where(html[data-reduced-motion="true"]) .plb .plb-add { transition: none !important; animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-add { transition: none !important; animation: none !important; }
-}
 @media (forced-colors: active) {
-  .plb .plb-col,
-  .plb .plb-ramp-bar,
   :is(.plb, .tl-sheet-layer) .plb-seedchip-sw { forced-color-adjust: none; }
-}
-
-/* ── Colour values: the six notations of one swatch, from its "..." menu. It is
-   a .plb-tintpop too, so it takes that panel's anchoring and dismissal. ───── */
-@media (pointer: coarse) {
-  /* The close button of this panel and of the tints panel it is built on. */
-  .plb .plb-tintpop .plb-pop-x { width: 44px; height: 44px; }
-}
-
-/* ── Nearest named colours: the closest entry of each colour system for one
-   swatch, from its "..." menu. A .plb-tintpop too, so it takes that panel's
-   anchoring and dismissal. The head stays put and the list scrolls under it. ── */
-.plb .plb-matchpop {
-  display: flex;
-  flex-direction: column;
-  width: 400px;
-  padding: 10px 12px 12px;
-  overflow: hidden;
-}
-.plb .plb-matchpop .plb-pop-head { flex: 0 0 auto; }
-.plb .plb-match-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* A short fade pinned to the bottom edge while there is more below, so a cut-off
-   "How this works" reads as "keep scrolling". It rests on the last child's margin
-   once scrolled to the end, so it never covers content there. */
-.plb .plb-match-scroll > :last-child { margin-bottom: 20px; }
-.plb .plb-match-scroll::after {
-  content: "";
-  display: block;
-  position: sticky;
-  bottom: 0;
-  height: 20px;
-  margin-top: -20px;
-  background: linear-gradient(to bottom, transparent, var(--tl-card));
-  pointer-events: none;
-}
-.plb .plb-match-legend { margin: 0 0 8px; font-size: 12px; line-height: 1.4; color: var(--tl-soft); }
-.plb .plb-match-protag { margin-left: 8px; font-size: 12px; vertical-align: middle; }
-.plb .plb-match-protag .lockt-glyph { width: 11px; height: 11px; }
-
-.plb .plb-match-group + .plb-match-group {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--tl-line);
-}
-.plb .plb-match-h { margin: 0 0 4px; font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--tl-soft); }
-/* The caveat sits on its own line, lighter, so no single word is left alone on one. */
-.plb .plb-match-h-note { display: block; font-weight: 400; text-wrap: balance; }
-.plb .plb-match-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
-/* Locked: a dashed edge so it reads as locked, not as a failed load. */
-.plb .plb-match-list--locked { padding: 4px; border: 1px dashed var(--tl-line-on); border-radius: var(--radius-s); }
-
-/* One row: seam chip, name and meta, closeness, copy cue. */
-.plb .plb-match-btn,
-.plb .plb-match-row--locked,
-.plb .plb-match-row--loading,
-.plb .plb-match-row--failed {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 72px 16px;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 4px;
-}
-/* Rows are list rows, not pill buttons: 8px, the same on every state of a row. */
-.plb .plb-match-btn,
-.plb .plb-match-row--locked,
-.plb .plb-match-row--loading,
-.plb .plb-match-row--failed { border-radius: var(--radius-xs); }
-.plb .plb-match-btn {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--tl-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.plb .plb-match-btn:active { background: var(--tl-card2); }
-.plb .plb-match-btn:focus-visible,
-.plb .plb-match-retry:focus-visible,
-.plb .plb-match-how summary:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: -2px; }
-
-/* The seam chip: your colour and the match butted together, no gap. */
-.plb .plb-match-seam { position: relative; display: flex; width: 48px; height: 36px; border-radius: 6px; overflow: hidden; }
-.plb .plb-match-seam > span { flex: 1 1 0; min-width: 0; }
-.plb .plb-match-seam::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.1);
-  pointer-events: none;
-}
-[data-theme="dark"] .plb .plb-match-seam::after { box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1); }
-.plb .plb-match-seam-empty { background: var(--tl-card2); }
-/* clip-path keeps the blur inside its own half, so the seam edge stays crisp. */
-.plb .plb-match-blur { filter: blur(4px); clip-path: inset(0); }
-
-.plb .plb-match-main { display: grid; gap: 2px; min-width: 0; }
-.plb .plb-match-name { font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--tl-ink); overflow-wrap: break-word; }
-.plb .plb-match-btn.is-far .plb-match-name { font-weight: 500; color: var(--tl-soft); }
-.plb .plb-match-meta { font-size: 12px; line-height: 1.35; color: var(--tl-soft); }
-.plb .plb-match-meta code { font-family: var(--mono); font-size: inherit; color: inherit; background: none; padding: 0; }
-.plb .plb-match-near { display: grid; gap: 2px; text-align: right; }
-.plb .plb-match-word { font-size: 12px; font-weight: 500; line-height: 1.3; color: var(--tl-ink); }
-.plb .plb-match-de { font-size: 12px; line-height: 1.35; color: var(--tl-soft); font-variant-numeric: tabular-nums; }
-.plb .plb-match-copy { display: grid; place-items: center; color: var(--tl-dim); }
-.plb .plb-match-copy svg { width: 14px; height: 14px; }
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-match-btn:hover { background: var(--tl-card2); }
-  .plb .plb-match-btn:hover .plb-match-copy { color: var(--tl-ink); }
-  .plb .plb-match-retry:hover { text-decoration-thickness: 2px; }
-}
-
-/* Locked: the bars hold the place of a name and a word. */
-.plb .plb-match-bar { display: block; filter: blur(3px); }
-/* The base fill sinks into the dark card; one step up is the on-line. */
-[data-theme="dark"] .plb .plb-match-bar { background: var(--tl-line-on); }
-.plb .plb-match-bar--short { margin-left: auto; }
-
-/* Loading: the skeleton shows only after 150ms, so a cached load never flashes.
-   It fades in once and does not loop. */
-.plb .plb-match-skel { display: block; width: 60%; height: 10px; margin-block: 3px; border-radius: var(--radius-pill); background: var(--tl-card2); }
-.plb .plb-match-skel--short { width: 40%; margin-left: auto; }
-.plb .plb-match-row--loading .plb-match-skel,
-.plb .plb-match-row--loading .plb-match-seam-empty { animation: plb-match-in 120ms ease-out 150ms both; }
-@keyframes plb-match-in { from { opacity: 0; } to { opacity: 1; } }
-
-/* Failed: the left half of the seam stays; the message and a retry take the row. */
-.plb .plb-match-fail { font-size: 12px; line-height: 1.35; color: var(--tl-ink); }
-.plb .plb-match-retry {
-  justify-self: end;
-  min-height: 32px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: none;
-  color: var(--tl-link);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-.plb .plb-match-allfail { display: grid; justify-items: start; gap: 8px; padding-block: 4px; font-size: 12px; line-height: 1.4; color: var(--tl-ink); }
-.plb .plb-match-allfail p { margin: 0; }
-
-.plb .plb-match-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-
-/* The wall, sized like the gallery popup's. */
-.plb .plb-matchpop .lockt-cta { display: block; margin-top: 12px; padding: 12px 12px 14px; }
-.plb .plb-matchpop .lockt-cta-head { font-size: 13px; }
-.plb .plb-matchpop .lockt-cta-body { font-size: 12px; }
-.plb .plb-matchpop .lockt-cta-btn { width: 100%; margin-top: 10px; }
-
-/* How this works */
-.plb .plb-match-how { margin-top: 12px; padding-top: 4px; border-top: 1px solid var(--tl-line); }
-.plb .plb-match-how summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-  border-radius: 6px;
-  font-size: 12px;
-  color: var(--tl-soft);
-  cursor: pointer;
-  list-style: none;
-}
-.plb .plb-match-how summary::-webkit-details-marker { display: none; }
-.plb .plb-match-caret { display: grid; place-items: center; color: var(--tl-dim); transition: transform 150ms ease-out; }
-.plb .plb-match-caret svg { display: block; }
-.plb .plb-match-how[open] .plb-match-caret { transform: rotate(180deg); }
-@media (hover: hover) and (pointer: fine) {
-  .plb .plb-match-how summary:hover .plb-match-caret { color: var(--tl-ink); }
-}
-.plb .plb-match-how p,
-.plb .plb-match-how li { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--tl-soft); }
-.plb .plb-match-how ul { margin: 4px 0 0; padding-left: 16px; }
-
-@media (pointer: coarse) {
-  .plb .plb-match-btn,
-  .plb .plb-match-row--locked,
-  .plb .plb-match-row--loading,
-  .plb .plb-match-row--failed { min-height: 56px; }
-  .plb .plb-match-retry,
-  .plb .plb-match-allfail .btn { min-height: 44px; }
-  .plb .plb-match-how summary { min-height: 44px; }
-  .plb .plb-matchpop .lockt-cta-btn { min-height: 44px; }
-}
-@media (max-width: 767px) {
-  .plb .plb-matchpop { width: calc(100% - 24px); }
-}
-
-:where(html[data-reduced-motion="true"]) .plb .plb-match-row--loading .plb-match-skel,
-:where(html[data-reduced-motion="true"]) .plb .plb-match-row--loading .plb-match-seam-empty { animation: plb-match-in 1ms linear 150ms both; }
-:where(html[data-reduced-motion="true"]) .plb .plb-match-caret { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-match-row--loading .plb-match-skel,
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-match-row--loading .plb-match-seam-empty { animation: plb-match-in 1ms linear 150ms both; }
-  :where(html:not([data-reduced-motion="false"])) .plb .plb-match-caret { transition: none; }
-}
-@media (forced-colors: active) {
-  .plb .plb-match-seam { forced-color-adjust: none; }
-  .plb .plb-match-seam::after { box-shadow: none; border: 1px solid CanvasText; }
-  .plb .plb-match-skel,
-  .plb .plb-match-bar { outline: 1px solid GrayText; }
 }
 
 /* ── Palette CSS sheet (phone): the .tl-sheet pattern, portalled to <body>, so
    its parts are scoped to the layer and not to .plb. ───────────────────────── */
 .tl-sheet-layer .tl-code { max-height: 40dvh; overflow: auto; }
-.tl-sheet-layer .plb-sheet-copy { width: 100%; justify-content: center; margin-top: 12px; }
 
 /* ── Header: undo and redo sit close, like the one tray they used to be; at 320
    the primary keeps only its icon so the row never wraps. ───────────────── */
@@ -653,30 +255,13 @@ html[data-reduced-motion="true"] .plb-coach { animation-name: plb-coach-fade; }
 /* Another overlay is open: the coach stays mounted, fades out and goes inert. */
 .plb-coach[data-overlay-hidden] { animation: none; opacity: 1; transition: opacity 150ms var(--ease-exit), visibility 0s; }
 .plb-coach[data-overlay-hidden="true"] { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 150ms var(--ease-exit), visibility 0s 150ms; }
-
-.plb-coach-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 20px; }
 .plb-coach-count { margin: 0; font-size: var(--fs-caption); font-weight: 400; line-height: 1.2; color: var(--tl-dim); font-variant-numeric: tabular-nums; }
-.plb-coach-x {
-  position: relative; flex: none; display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box; width: 32px; height: 32px; margin: -6px -6px -6px 0; padding: 0;
-  border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--tl-soft); cursor: pointer;
-  transition: background-color var(--dur-1) var(--ease-standard), border-color var(--dur-1) var(--ease-standard), color var(--dur-1) var(--ease-standard), transform var(--dur-1) var(--ease-out);
-}
 /* A pad wider than the drawn control keeps the target at 44px. */
-.plb-coach-x::after, .plb-coach-hide::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
-.plb-coach-x:active { transform: scale(.97); }
-.plb-coach-x:focus-visible, .plb-coach-hide:focus-visible, .plb-coach-go:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+.plb-coach-hide::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+.plb-coach-hide:focus-visible,.plb-coach-go:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 @media (hover: hover) {
-  .plb-coach-x:hover { border-color: var(--tl-line-on); color: var(--tl-ink); background: var(--tl-wash-2); }
   .plb-coach-hide:hover { color: var(--tl-ink); }
 }
-.plb-coach-title { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; letter-spacing: normal; color: var(--tl-ink); }
-.plb-coach-body {
-  margin: 0; max-width: 60ch; font-size: var(--fs-caption); line-height: 1.5; color: var(--tl-soft);
-  height: calc(1.5em * var(--plb-coach-lines)); overflow: hidden;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--plb-coach-lines); line-clamp: var(--plb-coach-lines);
-}
-.plb-coach-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-top: var(--s-1); }
 .plb-coach-hide {
   position: relative; padding: 0; border: 0; background: none; font-family: var(--font); font-size: var(--fs-caption); font-weight: 500;
   line-height: 1.2; color: var(--tl-dim); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;

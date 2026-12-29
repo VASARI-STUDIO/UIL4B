@@ -209,7 +209,7 @@ test('every wall registers a real gate id rather than falling back to a title', 
   // prop, and `reportUpgradeGate('<id>')` on the Pro links (the overview's
   // closing section, the list's offer, and PromptLockedCard's default gate).
   for (const file of ['src/pages/PaletteGallery.jsx', 'src/pages/PaletteBuilder.jsx', 'src/pages/GradientGallery.jsx',
-    'src/pages/IconGroups.jsx', 'src/components/prompt/PromptGate.jsx', 'src/components/prompt/PromptLockedCard.jsx']) {
+    'src/components/palette/board/BoardExplore.jsx', 'src/pages/IconGroups.jsx', 'src/components/prompt/PromptGate.jsx', 'src/components/prompt/PromptLockedCard.jsx']) {
     const src = stripComments(read(file))
     for (const m of src.matchAll(/gate="([a-z0-9-]+)"/g)) ids.push(m[1])
     for (const m of src.matchAll(/reportUpgradeGate\('([a-z0-9-]+)'\)/g)) ids.push(m[1])

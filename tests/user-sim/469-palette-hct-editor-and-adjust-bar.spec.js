@@ -59,6 +59,22 @@ test.describe('The colour editor', () => {
     await expect(field).toHaveValue('#E0422B')
   })
 
+  test('H2 the hue and chroma asked for are kept while tone passes through black', async ({ page }) => {
+    watch(page, 'a designer dragging tone to its end and back')
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await go(page, BOARD)
+    await editFirst(page)
+    const slider = (name) => dock(page).getByRole('slider', { name: `${name} of Primary` })
+    await slider('Hue').fill('312')
+    await slider('Chroma').fill('120')
+    await slider('Tone').fill('0')
+    await expect(slider('Hue')).toHaveValue('312')
+    await expect(slider('Chroma')).toHaveValue('120')
+    await slider('Tone').fill('50')
+    await expect(slider('Hue')).toHaveValue('312')
+    await expect(slider('Chroma')).toHaveValue('120')
+  })
+
   test('H2 the three sliders move one colour, for free, and nothing reads as a dash', async ({ page }) => {
     watch(page, 'a visitor tuning one colour by eye')
     await page.setViewportSize({ width: 1440, height: 900 })

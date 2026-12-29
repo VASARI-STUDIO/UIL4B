@@ -1,6 +1,6 @@
 // The Palette Builder stylesheet draws its corners from the radius tokens, so a
-// rounding preference and the sheet scale reach it. A literal px radius is only
-// allowed where no token is that size; each such rule is named below.
+// rounding preference and the sheet scale reach it. No rule keeps a literal px
+// radius; one that has to (no token is that size) is named below.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -9,12 +9,8 @@ import { stripCss } from '../helpers/strip-comments.js'
 
 const css = stripCss(fs.readFileSync(path.join(process.cwd(), 'src/styles/pages/palette-builder.css'), 'utf8'))
 
-// Selector -> the literal it keeps. 6px is a small swatch corner, smaller than
-// the smallest token.
-const EXCEPTIONS = {
-  '.plb .plb-match-seam': '6px',
-  '.plb .plb-match-how summary': '6px',
-}
+// Selector -> the literal it keeps.
+const EXCEPTIONS = {}
 
 // Every innermost rule block (media wrappers are skipped by the pattern).
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
@@ -24,6 +20,7 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
 const radii = (body) => [...body.matchAll(/(?:^|[;\s])border(?:-[a-z]+){0,2}-radius\s*:\s*([^;}]+)/g)].map((m) => m[1].trim())
 
 test('palette-builder.css has no literal px border-radius except the listed ones', () => {
+  assert.ok(rules.some((r) => radii(r.body).length), 'the stylesheet still draws corners')
   const found = []
   for (const { selector, body } of rules) {
     for (const value of radii(body)) {

@@ -461,8 +461,7 @@ test.describe('Brand kit walkthrough', () => {
     expect(bar).toMatchObject({ height: 50, bottomGap: 16 + 50, left: 272, right: 272, position: 'fixed' })
     expect(parseFloat(bar.radius), 'a pill, not a strip').toBeGreaterThanOrEqual(25)
 
-    // Colours: the Adjust-all row is the toolbar the pill floats above, so the pill's
-    // bottom edge is 16px above the toolbar's top edge.
+    // Colours: the page keeps a strip free under Adjust all, and the pill floats in it.
     await go(page, '/create/palette')
     await expect(rail(page)).toBeVisible()
     const toolbar = page.locator('.pal-dock.all')
@@ -470,13 +469,13 @@ test.describe('Brand kit walkthrough', () => {
     await expect.poll(async () => {
       const b = await rail(page).boundingBox()
       const t = await toolbar.boundingBox()
-      return Math.abs((t.y - (b.y + b.height)) - 16) <= 1
-    }, { message: 'the pill is not 16px above the Adjust-all row', timeout: 5000 }).toBe(true)
+      return Math.abs((b.y - (t.y + t.height)) - 16) <= 1
+    }, { message: 'the pill is not 16px under the Adjust-all row', timeout: 5000 }).toBe(true)
     const colours = await rail(page).evaluate((el) => ({
       height: el.getBoundingClientRect().height,
-      toolbarBottomGap: window.innerHeight - document.querySelector('.pal-dock').getBoundingClientRect().bottom,
+      bottomGap: window.innerHeight - el.getBoundingClientRect().bottom,
     }))
-    expect(colours).toEqual({ height: 50, toolbarBottomGap: 0 })
+    expect(colours).toEqual({ height: 50, bottomGap: 16 })
   })
 
   test('the Palette page no longer offers Build UI system to anyone', async ({ page }) => {
@@ -533,7 +532,7 @@ test.describe('Brand kit walkthrough: the desktop pill', () => {
     })
   }
 
-  test('on Colours the pill floats 16px above the Adjust-all row, which keeps the foot', async ({ page }) => {
+  test('on Colours the pill floats under the Adjust-all row and covers none of it', async ({ page }) => {
     watch(page, 'designer on the colour board with the bar up')
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.addInitScript(([g, s]) => {
@@ -544,8 +543,8 @@ test.describe('Brand kit walkthrough: the desktop pill', () => {
     await expect.poll(() => page.evaluate(() => {
       const t = document.querySelector('.pal-dock').getBoundingClientRect()
       const r = document.querySelector('.bkit-rail').getBoundingClientRect()
-      return { rowBottomGap: Math.round(window.innerHeight - t.bottom), above: Math.round(t.top - r.bottom) }
-    })).toEqual({ rowBottomGap: 0, above: 16 })
+      return { foot: Math.round(window.innerHeight - r.bottom), under: Math.round(r.top - t.bottom), scrolls: document.documentElement.scrollHeight > window.innerHeight }
+    })).toEqual({ foot: 16, under: 16, scrolls: false })
   })
 
   test('the current step is a 2px accent underline 3px above the link foot, and the pill is solid for reduced transparency', async ({ page }) => {

@@ -20,7 +20,7 @@ import { toProjectStep } from './save-panel.js'
 import { go, watch, signIn, openGradientControls, closeGradientControls } from './helpers.js'
 import { openGeometry } from './gradient-controls.js'
 import { openPresets } from './tool-views.js'
-import { openPaletteTools, clickPaletteAction } from './palette-helpers.js'
+import { clickPaletteAction } from './palette-helpers.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -213,31 +213,6 @@ test.describe('a colour picker opened near the left edge stays on screen', () =>
     expect(m.outside, 'picker parts off the side of the screen').toBe(0)
     expect(m.scroll, 'the page scrolls sideways').toBeLessThanOrEqual(320)
   })
-})
-
-test('/create/palette · the first column’s tints panel stays inside the board at 1024 and 1097', async ({ browser }) => {
-  // `.plb-tintpop` was centred on its column (left:50%; translateX(-50%)),
-  // and a column is narrower than the 206px panel below ~1180px, so on the
-  // FIRST column it sat at x=-10 at 1024 and x=-2 at 1097: the T95 and T90
-  // labels started off screen.
-  //
-  // MUTATION: put `left:50%;transform:translateX(-50%)` back on
-  // `.plb-tintpop,.plb-picker` — 1024 reports -10 and 1097 reports -2.
-  test.setTimeout(60_000)
-  const failures = []
-  for (const width of [1024, 1097]) {
-    const { ctx, page } = await at(browser, width)
-    watch(page, `a designer opening the tints of their primary colour at ${width}px`)
-    await go(page, '/create/palette')
-    await page.locator('.pal-ramp').first().click()
-    const pop = page.locator('.plb-tintpop')
-    await expect(pop).toBeVisible()
-    await settled(page, '.plb-tintpop')
-    const left = await pop.evaluate((el) => Math.round(el.getBoundingClientRect().left))
-    await ctx.close()
-    if (left < 4) failures.push(`${width}px: the panel's left edge is at x=${left}`)
-  }
-  expect(failures, `the tints panel leaves the board:\n  ${failures.join('\n  ')}`).toEqual([])
 })
 
 test.describe('/create/palette · Save / export, signed in on a desktop', () => {
@@ -542,17 +517,16 @@ for (const theme of ['light', 'dark']) {
     // The swatch context menu's Remove: #D64545 measured 4.38:1 in light and
     // 3.97:1 in dark.
     //
-    // MUTATION: `color:#D64545` back on .plb-ctx-item--danger — both themes
-    // fail on Remove.
+    // MUTATION: `color:#D64545` on .pal-mi.danger — both themes fail on Remove.
     const { ctx, page } = await at(browser, 1440, theme)
     watch(page, `a designer reading the palette menus on a ${theme} screen`)
     await go(page, '/create/palette')
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
     await page.locator('.pal-col').first().click({ button: 'right' })
-    await expect(page.locator('.plb-ctx-item--danger')).toBeVisible()
-    await settled(page, '.plb-ctx')
-    const remove = await page.evaluate(contrastOf, '.plb-ctx-item--danger')
+    await expect(page.locator('.pal-mi.danger')).toBeVisible()
+    await settled(page, '.pal-menu')
+    const remove = await page.evaluate(contrastOf, '.pal-mi.danger')
     await ctx.close()
 
     expect(remove.text).toMatch(/remove/i)

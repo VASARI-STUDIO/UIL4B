@@ -64,10 +64,6 @@ const ALLOWED = {
   'deferred/colour-picker.css': {
     '.cpk-hint-value': 'hex',
   },
-  'deferred/colour.css': {
-    '.plb-picker-hex': 'hex',
-    '.plb-tint-hex': 'hex',
-  },
   'deferred/library.css': {
     '.ig-attrib code': 'code',
     '.pl-modal-prompt pre': 'ask',
@@ -302,8 +298,6 @@ const ALLOWED = {
     '.storage-table .storage-key': 'token',
   },
   'pages/palette-builder.css': {
-    '.plb .plb-hex': 'hex',
-    '.plb .plb-match-meta code': 'code',
     ':is(.plb, .tl-sheet-layer) .plb-seedchip-hex': 'hex',
     '.plb .plb-keys kbd': 'kbd',
   },
