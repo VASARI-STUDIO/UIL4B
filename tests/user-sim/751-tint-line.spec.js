@@ -223,7 +223,7 @@ test.describe('with a finger', () => {
       expect(await hexes(page)).toEqual(before)
       await expect(pro(page)).toBeHidden()
       // Back to the top of the panel, clear of its own heading.
-      await swipe(page, 195, 480, 90)
+      await swipe(page, 195, 440, 140)
       await expect.poll(scroller).toBe(top)
       const k = await point(page, 2).locator('.tn-knob').boundingBox()
       await swipe(page, k.x + k.width / 2, k.y + k.height / 2, 30)
