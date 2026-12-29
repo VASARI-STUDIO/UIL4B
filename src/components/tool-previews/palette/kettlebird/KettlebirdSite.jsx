@@ -41,14 +41,24 @@ function useCans() {
   return { reports, can: { attempt, onReport, drawn: Object.values(reports).includes('failed') } }
 }
 
-/** The three cans on their plate. They drop in together, once all three have something to show. */
+/** After this long without the pictures, plain can shapes stand in the palette's colours, so the plate is never bare. */
+const SHAPES_AFTER = 250
+
+/** The three cans on their plate. They drop in together, once all three have something to show. If their shapes were
+ *  already standing there, they fade in where they stand instead. */
 function Stand({ fills, phone, theme, cans: { reports, can } }) {
   const { floor, cans } = STAND[phone ? 'phone' : 'wide']
   const ready = cans.every(([key]) => ['ready', 'failed'].includes(reports[`${key}-${phone ? 'phone' : 'wide'}`]))
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (ready) return undefined
+    const wait = setTimeout(() => setLate(true), SHAPES_AFTER)
+    return () => clearTimeout(wait)
+  }, [ready])
   return (
-    <figure className="kb-plate" data-theme={theme} data-ready={ready} aria-hidden="true">
+    <figure className="kb-plate" data-theme={theme} data-ready={ready} data-late={late || undefined} aria-hidden="true">
       {cans.map(([key, kind, x, height, flip]) => (
-        <div key={key} className={`kb-stand kb-${key}`} style={{ left: x, top: floor }}>
+        <div key={key} className={`kb-stand kb-${key}`} style={{ left: x, top: floor, '--kb-fill': fills[key] }}>
           <i style={{ width: height * (theme === 'dark' ? 0.44 : 0.34) }} />
           <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} flip={flip} reflect {...can} />
         </div>

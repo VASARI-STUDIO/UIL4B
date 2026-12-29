@@ -43,12 +43,21 @@
 .kb-flat{position:absolute;inset:1% 2%;border-radius:12% / 5%;display:grid;place-items:center;font-family:var(--pv-head);font-weight:600;line-height:1}
 .kb-flat span{writing-mode:vertical-rl;transform:rotate(180deg)}
 .kb-plate[data-ready="false"] .kb-stand{visibility:hidden}
+/* Waiting for the pictures: plain can shapes, then the photographs fade in over the same spot. */
+.kb-plate[data-ready="false"][data-late] .kb-stand{visibility:visible}
+.kb-plate[data-ready="false"][data-late] .kb-real>*{visibility:hidden}
+.kb-plate[data-late] .kb-real::before{content:"";position:absolute;inset:1% 2%;border-radius:12% / 5%;background:linear-gradient(90deg,rgb(0 0 0 / .16),transparent 24% 70%,rgb(0 0 0 / .2)),var(--kb-fill);animation:kb-fade .2s both}
 .kb-plate[data-ready="true"] .kb-real{animation:kb-drop .62s both}
 .kb-plate[data-ready="true"] .kb-stand>i{animation:kb-land .62s both}
 .kb-plate .kb-can-3>*{animation-delay:.09s!important}
 .kb-plate .kb-can-1>*{animation-delay:.2s!important}
 @keyframes kb-drop{0%{transform:translateY(-420px) rotate(-2deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}56%{transform:none;animation-timing-function:ease-out}66%{transform:translateY(-5px) rotate(.9deg);animation-timing-function:ease-in}78%{transform:rotate(0)}88%{transform:rotate(-.4deg)}to{transform:none}}
 @keyframes kb-land{0%,30%{opacity:0}}
+@keyframes kb-fade{0%{opacity:0}}
+@keyframes kb-gone{to{opacity:0}}
+.kb-plate[data-ready="true"][data-late] .kb-stand>*{animation:none}
+.kb-plate[data-ready="true"][data-late] .kb-real>canvas:first-child{animation:kb-fade .3s both}
+.kb-plate[data-ready="true"][data-late] .kb-real::before{animation:kb-gone .3s both}
 html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .kb-plate .kb-stand>*{animation:none}}
 .kb-picks{display:flex;justify-content:center;gap:48px;margin-top:16px}
