@@ -94,11 +94,12 @@ const RUNTIME_FAMILIES = [
 //   SystemProofs     --cx-ink --th-ink   (a Principles contrast cell's ink and a theme panel's second ink, SystemProofs.jsx)
 //   GradientFx       --scale --offset   (a Fresnel lens band's background size and position, with --ring and --radius; GradientFx.jsx)
 //   GradientGenerator --pass-paint   (the boarding-pass preview's paint, GradientGenerator.jsx)
+//   TintLine         --y --dot --l   (a step's lightness as a height on the line, the same as a share, and as a distance along a row)
 const RUNTIME_EXACT = new Set(['--i', '--c','--grd-tick', '--grd-wheel-angle', '--ct-bg', '--ct-fg', '--ts-px', '--peek-left', '--peek-w',
   '--g', '--dx', '--dy', '--px', '--chars', '--pos', '--pos-phone', '--w-px', '--w-k', '--w-pxp', '--proj',
   '--hpl-c', '--hpl-c-phone', '--hpl-phone-order', '--ar', '--k', '--ci', '--si', '--fs', '--fp', '--pitch',
   '--ob-hs', '--ob-hs-m', '--lcc-bc', '--cx-ink', '--th-ink',
-  '--at', '--past', '--w', '--scale', '--offset', '--pass-paint', '--mark', '--mark-light'])
+  '--at', '--past', '--w', '--scale', '--offset', '--pass-paint', '--mark', '--mark-light', '--y', '--dot', '--l'])
 
 test('no stylesheet token is used without being defined or set at runtime', () => {
   const defined = definedTokens()

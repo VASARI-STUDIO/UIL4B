@@ -360,6 +360,8 @@ const ALLOWED = {
   'pages/tint.css': {
     '.tn-hex': 'hex',
     '.tn .tn-entry input': 'hex',
+    '.tn .tn-now input': 'hex',
+    '.tn .tn-now .tn-now-all': 'hex',
     '.tn-big': 'hex',
     '.tn-striprow > span:not(.tn-stripmore)': 'hex',
     ':root .tn-pop .cpk-hex': 'hex',

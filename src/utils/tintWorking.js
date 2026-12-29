@@ -6,6 +6,7 @@
 
 import { openedRamp } from './projectTints.js'
 import { tintLabelsFor } from './tintLabels.js'
+import { readShape } from './tintLine.js'
 import { LIGHTNESS_RANGE, SATURATION_MAX, sourceStep } from './tintRamp.js'
 
 export const TINT_WORKING_KEY = 'vs-tint-working'
@@ -26,7 +27,10 @@ export function parseTintWorking(raw, basis) {
   try { r = JSON.parse(raw || 'null') } catch { return null }
   if (!r || r.basis !== basis || !Array.isArray(r.sources) || ![9, 11, 13].includes(r.steps)) return null
   const sources = r.sources.filter((s) => HEX_RE.test(s?.hex)).slice(0, MAX_SOURCES)
-    .map((s) => ({ hex: s.hex, at: sourceStep(r.steps, tintLabelsFor(r.steps).includes(s.at) ? s.at : undefined) }))
+    .map((s) => {
+      const shape = readShape(s.shape, r.steps)
+      return { hex: s.hex, at: sourceStep(r.steps, tintLabelsFor(r.steps).includes(s.at) ? s.at : undefined), ...(shape && { shape }) }
+    })
   if (!sources.length) return null
   return {
     sources,

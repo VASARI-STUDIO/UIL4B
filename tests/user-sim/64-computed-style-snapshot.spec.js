@@ -176,7 +176,7 @@ const ADDED_SELECTORS = {
     '.tl-main', '.tl-pill',
   ],
   // Tint: the scale, its controls and the shared tool frame. State classes and the hidden text probe are left out.
-  '/create/tint': ['.tf', '.tf-b', '.tf-b--icon', '.tf-b--out', '.tf-b--plain', '.tf-bar', '.tf-more', '.tf-space', '.tf-work', '.tn', '.tn-add', '.tn-c', '.tn-entry', '.tn-fit', '.tn-foot', '.tn-half', '.tn-hexp', '.tn-hexrow', '.tn-hit', '.tn-ib', '.tn-main', '.tn-mine', '.tn-pickstep', '.tn-pickwrap', '.tn-r1', '.tn-r2', '.tn-scale', '.tn-stage', '.tn-step', '.tn-ttl', '.tn-yours', '.tf-slide', '.tf-strip', '.tn-crs', '.tn-cv', '.tn-dock', '.tn-g', '.tn-gl', '.tn-graph', '.tn-here', '.tn-hex', '.tn-lo', '.tn-lv', '.tn-lvl', '.tn-lvw', '.tn-ris', '.tn-sl', '.tn-tabs', '.tn-top', '.tn-track', '.tn-trk', '.tn-use', '.tn-who'],
+  '/create/tint': ['.tf', '.tf-b', '.tf-b--icon', '.tf-b--out', '.tf-b--plain', '.tf-bar', '.tf-more', '.tf-space', '.tf-work', '.tn', '.tn-add', '.tn-c', '.tn-entry', '.tn-fit', '.tn-foot', '.tn-half', '.tn-hexp', '.tn-hexrow', '.tn-hit', '.tn-ib', '.tn-main', '.tn-mine', '.tn-now', '.tn-pickstep', '.tn-pickwrap', '.tn-r1', '.tn-r2', '.tn-scale', '.tn-stage', '.tn-step', '.tn-ttl', '.tn-yours', '.tf-slide', '.tf-strip', '.tn-crs', '.tn-curve', '.tn-cv', '.tn-dock', '.tn-dot', '.tn-knob', '.tn-g', '.tn-gl', '.tn-graph', '.tn-here', '.tn-hex', '.tn-lo', '.tn-lv', '.tn-lvw', '.tn-sl', '.tn-tabs', '.tn-top', '.tn-track', '.tn-trk', '.tn-use', '.tn-who'],
   // Contrast: the one-screen frame (`.tf-*`), its own parts (`.cc-*`) and the page nav, on the opening pair. State
   // classes (`.is-*`) and tones are left out because they follow the colours entered.
   '/create/contrast': [

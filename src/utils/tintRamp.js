@@ -160,10 +160,11 @@ const taper = (t) => 1 - Math.abs(t - 0.5) * 0.9
 
 const relativeHeight = (hex) => contrastRatio(hex, '#000000')
 
-// The ramp through a source colour held at step `k`. Each side runs from the
-// source to its end with the same spacing the bare curve has there, so a source
-// that already lies on the curve gives the bare curve back.
-function anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness) {
+// Each side of a source held at step `k` runs from the source to its end with the
+// same spacing the bare curve has there, so a source that already lies on the
+// curve gives the bare curve back. `plain` is every step's lightness, `up` and
+// `down` how much lightness each side covers.
+function sidesOf(source, k, steps, curve, spacing, lightness) {
   const n = steps - 1
   const [Ls] = hexToOklchRaw(source)
   const g = lightnessGamma(lightness)
@@ -185,6 +186,22 @@ function anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness) 
     if (i < k) return out(into(Ls) + ((uk - progress(i)) / uk) * (into(top) - into(Ls)))
     return out(into(Ls) - ((progress(i) - uk) / (1 - uk)) * (into(Ls) - into(bottom)))
   }
+  return { Ls, up: top - Ls, down: Ls - bottom, plain: Array.from({ length: steps }, (_, i) => (i === k ? Ls : lightnessAt(i))) }
+}
+
+/** Those sides for a hex and the settings of `tintRampForHex`, with `k`, the source's place. */
+export function rampSides(hex, steps, curve = 0, { spacing = 'perceived', lightness = 0, at } = {}) {
+  const k = TINT_LABELS[steps].indexOf(sourceStep(steps, at))
+  return { k, ...sidesOf(fullHex(hex), k, steps, curve, spacing, lightness) }
+}
+
+// The ramp through a source colour held at step `k`. `shape` is a person's own
+// lightness line (tintLine.js): how far each step sits from the plain one, as a
+// share of its side.
+function anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness, shape) {
+  const n = steps - 1
+  const { Ls, up, down, plain } = sidesOf(source, k, steps, curve, spacing, lightness)
+  const lightnessAt = (i) => plain[i] + (shape?.[i] || 0) * (i < k ? up : down)
   const hexAt = (L, i) => oklchToHex(L, fitChroma(L, chroma * (taper(i / n) / taper(k / n)), hue), hue)
 
   const ramp = new Array(steps)
@@ -215,7 +232,7 @@ function anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness) 
 
 // The design's lightness and chroma curves (App.dc.html D:1436-1442), with the
 // gamut fit above. `curve` is 0 Even, 1 Soft ends, 2 High contrast. `opts` is
-// { spacing, lightness, saturation, source, at }: `source` is the hex to hold
+// { spacing, lightness, saturation, shape, source, at }: `source` is the hex to hold
 // exactly and `at` the step label it sits on (500 when left out or absent).
 export function buildRamp(hue, chroma, steps, curve, opts = {}) {
   const { spacing = 'perceived', lightness = 0, saturation = 100 } = opts
@@ -225,7 +242,7 @@ export function buildRamp(hue, chroma, steps, curve, opts = {}) {
   const source = fullHex(opts.source)
   if (source) {
     const k = labels.indexOf(sourceStep(steps, opts.at))
-    return anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness)
+    return anchoredRamp(source, k, hue, chroma, steps, curve, spacing, lightness, opts.shape)
       .map((step, i) => ({ label: labels[i], ...step }))
   }
   return labels.map((label, i) => {
@@ -238,7 +255,7 @@ export function buildRamp(hue, chroma, steps, curve, opts = {}) {
 
 /**
  * The ramp of a hex: the hex itself at step 500 (or `opts.at`), the rest around
- * it. `opts` takes buildRamp's spacing, lightness, saturation and at.
+ * it. `opts` takes buildRamp's spacing, lightness, saturation, shape and at.
  */
 export function tintRampForHex(hex, steps = 11, curve = 0, opts = {}) {
   const source = fullHex(hex)
