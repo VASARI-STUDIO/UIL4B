@@ -410,7 +410,7 @@ export default function TintTool({ onCopy, toast }) {
     <>
       <span className="tn-ttl" aria-hidden="true">Tint</span>
       <TintBarColour phone={phone} place={place} step={selected.at} onChange={(hex) => setSourceHex(selected.id, hex)} onOpen={() => setPicking(true)} onClose={() => setPicking(false)} onTyping={setBarTyping} />
-      <FrameButton className="tn-add" icon="plus" aria-disabled={full || undefined} aria-label={full ? '8 of 8 colours. Add a colour' : undefined} onClick={addSource}>{full ? '8 of 8 colours' : 'Add a colour'}</FrameButton>
+      <FrameButton className="tn-add" icon="plus" aria-disabled={full || undefined} aria-label={full ? '8 of 8 colours. Add a colour' : phone ? 'Add a colour' : undefined} onClick={addSource}>{phone ? null : full ? '8 of 8 colours' : 'Add a colour'}</FrameButton>
       {layout === 'desk' && <FrameButton onClick={importPalette}>Use your palette</FrameButton>}
       <FrameSpace />
       {!phone && <FrameMenu items={moreItems} />}

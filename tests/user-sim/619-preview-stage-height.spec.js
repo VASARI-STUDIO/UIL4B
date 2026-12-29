@@ -97,7 +97,11 @@ const PREVIEWS = [
     name: 'Tint', file: 'components/tint/TintPreviewPane.jsx', many: false,
     open: async (page) => {
       await go(page, '/create/tint')
-      await page.getByRole('button', { name: 'Preview', exact: true }).first().click()
+      // The narrowest phones keep it in More, so the bar stays one row.
+      if (page.viewportSize().width < 374) {
+        await page.locator('.tf-bar .tf-more').click()
+        await page.getByRole('menuitem', { name: 'Preview' }).click()
+      } else await page.getByRole('button', { name: 'Preview', exact: true }).first().click()
       return page.locator('.tt')
     },
   },
