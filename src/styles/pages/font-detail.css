@@ -728,7 +728,7 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
   /* Large text (`fg-page--large`): the tabs take two lines, and the foot's buttons one each,
      so every word shows whole. */
   .fg-page--large .fgd .fdx-tabs { flex-wrap: wrap; height: auto; border-radius: 26px; }
-  .fg-page--large .fgd .fdx-tab { flex: 1 0 auto; line-height: calc(20em / 14); }
+  .fg-page--large .fgd .fdx-tab { flex: 1 0 40%; min-width: max-content; padding-inline: 10px; line-height: calc(20em / 14); }
   .fg-page--large .fgd-bar-row { flex-wrap: wrap; }
   .fg-page--large .fgd-bar-row .fgd-btn { flex: 1 0 auto; max-width: 100%; }
   .fg-page--large .fgd-bar-row .fgd-btn--primary { flex: 1 1 100%; }

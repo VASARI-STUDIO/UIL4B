@@ -963,10 +963,27 @@ export default function FontGallery({ onCopy, toast }) {
   // Above-normal text on a phone: rows, bars and dialogs grow and wrap (`fg-page--large`).
   const large = largeText && mode === 'phone'
 
+  // Large text and a keyboard leave a strip of the screen. While the search field has focus,
+  // the title row and the count scroll away and the first result sits right under the field.
+  const toFirstCard = () => {
+    const bar = document.querySelector('.fg-page .fg-bar2--phone')
+    const first = resultsRef.current?.querySelector('.fg-card')
+    if (!bar || !first || !bar.contains(document.activeElement)) return
+    const pinned = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight
+    window.scrollBy({ top: first.getBoundingClientRect().top - pinned, behavior: 'instant' })
+  }
+  useEffect(() => {
+    if (!large) return undefined
+    const id = requestAnimationFrame(() => requestAnimationFrame(toFirstCard))
+    return () => cancelAnimationFrame(id)
+  }, [large, query])
+
   // The tray is a bar fixed to the foot of the screen (on the tab bar at 390).
   // Toasts and the feedback button read this class to ride above it. A phone and
   // a tablet only show it once there is something to compare.
   const trayShown = compare.length > 0 && !showCompare
+  // On a phone the next step takes the count's line, so neither is cut beside Clear.
+  const hintUnder = mode === 'phone' && !large && compare.length < 2
   const pickedLine = `${compare.length} of ${MAX_COMPARE} picked`
   useEffect(() => {
     if (!trayShown) return undefined
@@ -1237,7 +1254,7 @@ export default function FontGallery({ onCopy, toast }) {
         {categoryChips}
         {filtersButton}
       </div>
-      <div className="fg-bar2 fg-bar2--phone">{searchField}</div>
+      <div className="fg-bar2 fg-bar2--phone" onFocus={large ? toFirstCard : undefined}>{searchField}</div>
     </>
   ) : (
     <div className="fg-bar2">
@@ -1361,19 +1378,19 @@ export default function FontGallery({ onCopy, toast }) {
             </>
           ) : (
             <>
-              <p className="fg-compare-tray-names" aria-label={`Comparing ${compare.map(f => f.family).join(', ')}`}>
+              <p className="fg-compare-tray-names" aria-label={`Comparing ${compare.map(f => f.family).join(', ')}${hintUnder ? `. ${NEED_MORE}` : ''}`}>
                 <span className="fg-compare-tray-nm">
-                  {(large ? compare.slice(0, 1) : compare).map((f, i) => (
+                  {(mode === 'phone' ? compare.slice(0, 1) : compare).map((f, i) => (
                     <span key={f.family}>
                       <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
-                      {!large && i < compare.length - 1 && <i>, </i>}
-                      {large && compare.length > 1 && <i> +{compare.length - 1}</i>}
+                      {mode !== 'phone' && i < compare.length - 1 && <i>, </i>}
+                      {mode === 'phone' && compare.length > 1 && <i> +{compare.length - 1}</i>}
                     </span>
                   ))}
                 </span>
-                <span className="fg-compare-tray-ct">{pickedLine}</span>
+                <span className="fg-compare-tray-ct">{hintUnder ? NEED_MORE : pickedLine}</span>
               </p>
-              {compare.length < 2 && <p className="fg-compare-tray-hint">{NEED_MORE}</p>}
+              {compare.length < 2 && !hintUnder && <p className="fg-compare-tray-hint">{NEED_MORE}</p>}
             </>
           )}
           <div className="fg-compare-tray-actions">

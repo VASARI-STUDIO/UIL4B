@@ -11,17 +11,18 @@ const FONTS = ['Inter', 'Nunito Sans', 'Montserrat', 'Roboto Condensed', 'Lora']
   { family, category: 'sans-serif', variants: [400, 700], subsets: ['latin'], popularity }
 ))
 
-const doubleText = async (page) => {
+const scaleText = async (page, times) => {
   // Twice: the page answers larger text with new words (a shorter placeholder) a frame later.
   for (let i = 0; i < 2; i++) {
-    await page.evaluate(() => {
+    await page.evaluate((k) => {
       for (const el of document.querySelectorAll('body *')) el.style?.removeProperty('font-size')
       const all = [...document.querySelectorAll('body *')].filter((el) => el.style).map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])
-      for (const [el, size] of all) el.style.setProperty('font-size', `${size * 2}px`, 'important')
-    })
+      for (const [el, size] of all) el.style.setProperty('font-size', `${size * k}px`, 'important')
+    }, times)
     await page.waitForTimeout(300)
   }
 }
+const doubleText = (page) => scaleText(page, 2)
 
 // Words in `scope` that run off the screen, are cut by a box, or whose own lines overlap.
 const faults = (scope) => scope.evaluate((root) => {
@@ -144,15 +145,56 @@ for (const [width, height] of [[320, 600], [360, 664], [390, 664]]) {
   })
 }
 
-test('at 320 the font window tabs never touch at normal text', async ({ page }) => {
-  watch(page, 'someone on a small phone')
-  await page.setViewportSize({ width: 320, height: 600 })
+const phone = async (page, width, height) => {
+  await page.setViewportSize({ width, height })
   await page.route('**/api/fonts', (route) => route.fulfill({ json: { fonts: FONTS } }))
   await go(page, '/create/font-gallery')
-  await page.locator('.fg-card-open').nth(1).tap()
-  const gaps = await page.getByRole('tab').evaluateAll((all) => {
-    const words = all.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() })
-    return words.slice(1).map((r, i) => r.left - words[i].right)
+  await expect(page.locator('.fg-card-open').first()).toBeVisible()
+}
+
+// Words on one line keep a clear gap; words on different lines are not neighbours.
+for (const times of [1, 1.15, 1.5, 2]) {
+  test(`at 320 the font window tabs never touch at ${Math.round(times * 100)}% text`, async ({ page }) => {
+    watch(page, 'someone on a small phone')
+    await phone(page, 320, 600)
+    await page.locator('.fg-card-open').nth(1).tap()
+    await expect(page.getByRole('tab').first()).toBeVisible()
+    if (times > 1) await scaleText(page, times)
+    await expect.poll(() => page.getByRole('tab').evaluateAll((all) => {
+      const words = all.map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() })
+      return Math.min(...words.slice(1).map((r, i) => (Math.abs(r.top - words[i].top) < 4 ? r.left - words[i].right : 99)))
+    })).toBeGreaterThan(6)
   })
-  for (const gap of gaps) expect(gap).toBeGreaterThan(6)
+}
+
+test('at 320 the compare bar cuts nothing at normal text', async ({ page }) => {
+  watch(page, 'someone comparing fonts on a small phone')
+  await phone(page, 320, 600)
+  const bar = page.locator('.fg-compare-tray')
+  await page.locator('.fg-card-compare').nth(0).tap()
+  await expect(bar.locator('.fg-compare-tray-ct')).toHaveText('Pick 1 or 2 more to compare')
+  await expect.poll(() => faults(bar)).toEqual([])
+  await page.locator('.fg-card-compare').nth(1).tap()
+  await page.locator('.fg-card-compare').nth(2).tap()
+  await expect(bar.locator('.fg-compare-tray-nm')).toHaveText('Inter +2')
+  await expect(bar.locator('.fg-compare-tray-ct')).toHaveText('3 of 3 picked')
+  await expect.poll(() => faults(bar)).toEqual([])
+})
+
+test('large text: the first result shows its name above the keyboard while searching', async ({ page }) => {
+  watch(page, 'someone searching with large text')
+  await phone(page, 320, 374)
+  await scaleText(page, 2)
+  await expect(page.locator('.fg-page--large')).toBeVisible()
+  const field = page.locator('.fg-search input')
+  const nameInView = () => page.evaluate(() => {
+    const name = document.querySelector('.fg-card .fg-card-name').getBoundingClientRect()
+    const under = document.querySelector('.fg-bar2--phone').getBoundingClientRect().bottom
+    return name.top >= under && name.bottom <= window.innerHeight
+  })
+  await field.tap()
+  await expect.poll(nameInView).toBe(true)
+  await field.fill('Lora')
+  await expect(page.locator('.fg-card')).toHaveCount(1)
+  await expect.poll(nameInView).toBe(true)
 })
