@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useMediaQuery from '../../../hooks/useMediaQuery.js'
-import ToolReel from './ToolReel.jsx'
+import ToolArt from '../../ToolArt'
 import Cover from '../../workspace/Cover.jsx'
 import { SECOND_SAMPLE, sampleView } from '../../workspace/coverArt.js'
 import { LIVE_TOOLS, TOOL_COUNT, route } from '../../spectrum/spectrumFacts.js'
@@ -42,9 +42,9 @@ function Dashboard({ shows }) {
       <h3 className="mv-dh">Your workspace</h3>
       <ul role="list" className="mv-tiles">
         {TILES.map((id) => (
-          <li key={id}><Link to={route(id)} tabIndex={tabIndex}><span className="mv-pic"><ToolReel id={id} /></span>{LIVE_TOOLS.find((t) => t.id === id).label}</Link></li>
+          <li key={id}><Link to={route(id)} tabIndex={tabIndex}><span className="mv-pic"><ToolArt id={id} /></span>{LIVE_TOOLS.find((t) => t.id === id).label}</Link></li>
         ))}
-        <li><Link to="/tools" tabIndex={tabIndex}><span className="mv-pic"><ToolReel id="all" /></span>All tools</Link></li>
+        <li><Link to="/tools" tabIndex={tabIndex}><span className="mv-pic"><ToolArt id="all" /></span>All tools</Link></li>
       </ul>
       <p className="mv-dh mv-dh2">Projects <span>Three samples</span></p>
       <div className="mv-covers" aria-hidden="true">{COVERS.map((view) => <Cover key={view.id} view={view} ownFaces />)}</div>
