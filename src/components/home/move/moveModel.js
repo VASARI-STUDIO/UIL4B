@@ -10,8 +10,13 @@
 export const HEAD = 52 // the screen's own bar
 export const TOOL_H = 600 // a tool's frame (home-try.css)
 const RUN = 160
-const GROW = [160, 460]
-const SLIDE = [520, 740]
+const GROW = [160, 360]
+const SLIDE = [380, 600]
+// The scroll that sets the names off, and then the dashboard. It opens to nearly full size at once, and the
+// scroll after that brings it the last of the way, so it never stands small.
+const NAMES_GO = 24
+const GROW_GO = 120
+const OPENED = GROW[0] + (GROW[1] - GROW[0]) * .82
 const FIRST_REST = 40
 const TURN = 140
 const REST = 80
@@ -24,7 +29,7 @@ const ease = (t) => t * t * (3 - 2 * t)
 const mix = (a, b, t) => a + (b - a) * t
 
 /** Where the dashboard rests, and where each tool does. */
-export const DASH_AT = GROW[1] + 40
+export const DASH_AT = GROW[1] + 10
 const turnAt = (i) => SLIDE[1] + FIRST_REST + (i - 1) * (TURN + REST)
 export const toolAt = (i) => (i ? turnAt(i) + TURN : SLIDE[1]) + 30
 export const travelFor = (count) => turnAt(count - 1) + TURN + REST
@@ -39,13 +44,15 @@ export function settled(y, count) {
   return toolAt(i)
 }
 
-// The names into the app, the card for the dashboard, the dashboard aside for Palette, and one tool for the next:
-// where each starts and ends, and how much scroll into it sets it off.
-const swaps = (count) => [[36, RUN, 50], [GROW[0], GROW[0] + 116, 23], [...SLIDE, 33], ...Array.from({ length: count - 1 }, (_, i) => [turnAt(i + 1), turnAt(i + 1) + TURN, TURN / 2])]
+// The dashboard aside for Palette, and one tool for the next: where each starts and ends, and how much scroll
+// into it sets it off.
+const swaps = (count) => [[...SLIDE, 33], ...Array.from({ length: count - 1 }, (_, i) => [turnAt(i + 1), turnAt(i + 1) + TURN, TURN / 2])]
 
 /** Where the move goes for a scroll position: there exactly, or to one end of a swap. */
 export function follow(y, count) {
-  if (y < 8) return 0 // a hair past the start still leaves the names at rest
+  if (y < NAMES_GO) return 0
+  if (y < GROW_GO) return RUN
+  if (y < GROW[1]) return mix(OPENED, GROW[1], part(y, [GROW_GO, GROW[1]]))
   const swap = swaps(count).find(([from, to]) => y > from && y < to)
   if (!swap) return y
   return y < swap[0] + swap[2] ? swap[0] : swap[1]
@@ -119,8 +126,9 @@ export function frameAt(y, { start, dash, tool, k }, count) {
     Object.assign(box, { x: mix(dash.x, tool.x, slide), y: mix(dash.y, mix(tool.y + (tool.h - h) / 2, tool.y, tall), down), w, h: mix(h, tool.h, tall) })
   }
   const s = box.w / dash.w
-  // Palette is laid out once, at its last size, and comes up as the last of the dashboard goes, so the screen is never empty.
-  const pane = { y: HEAD * k, scale: k, w: tool.w / k, h: TOOL_H, show: clamp((open - 0.4) / 0.34) }
+  // Palette is laid out once, at its last size, and comes up over the dashboard as each tool does over the last.
+  const up = ease(clamp((open - 0.08) / 0.92))
+  const pane = { y: mix(box.h, HEAD * k, up), scale: k, w: tool.w / k, h: TOOL_H, show: open > 0 ? 1 : 0 }
   const turns = Array.from({ length: count }, (_, i) => (i ? ease(part(y, [turnAt(i), turnAt(i) + TURN])) : 1))
   let at = 0
   turns.forEach((t, i) => { if (t >= 0.5) at = i })
@@ -134,7 +142,7 @@ export function frameAt(y, { start, dash, tool, k }, count) {
     dashScale: s,
     // One is gone before the other comes, so the two are never seen through each other.
     card: 1 - clamp(grow / 0.12),
-    dash: Math.min(clamp((grow - 0.12) / 0.2), 1 - clamp((open - 0.14) / 0.42)),
+    dash: up === 1 ? 0 : clamp((grow - 0.12) / 0.2),
     bye: 1 - clamp((grow - 0.03) / 0.15),
     // The dashboard's heading stays where it is and goes as the dashboard sets off.
     hello: Math.min(clamp((grow - 0.2) / 0.12), 1 - clamp(gone / 0.2)),
