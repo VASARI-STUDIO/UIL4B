@@ -124,7 +124,7 @@ export function llmsRoutes() {
   // Surfaces the search index declares outside the Create tree, kept only when
   // they render as a page of their own rather than resolving to a Discover or
   // Learn destination those sections already list, or to a page the More or
-  // Browse section lists. Today that is /seo.
+  // Browse section lists.
   for (const entry of TOOL_ENTRIES) {
     const route = entry.path
     if (liveRoutes.has(route) || moreRoutes.has(route) || browseRoutes.has(route) || /^\/(discover|learn)(\/|$)/.test(route)) continue
