@@ -18,7 +18,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, signIn } from './helpers.js'
+import { accountReady, chooseMenuOption, go, watch, signIn } from './helpers.js'
 import { fixturePacks, isLiveIconify, refuseIconify } from './iconify-stub.js'
 import { visiblePacks } from '../../src/data/iconPackTiers.js'
 
@@ -317,6 +317,7 @@ for (const [width, status, body] of [
     await signIn(page, { plan: 'free' })
     await page.route('**/api/ai', (route) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) }))
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await expect(page.locator('.alt-dropzone')).toBeVisible({ timeout: 15000 })
     await page.locator('.alt-dropzone input[type="file"]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await pngBytes(page) })
     await expect(page.locator('.alt-row-ready')).toBeVisible({ timeout: 10000 })
