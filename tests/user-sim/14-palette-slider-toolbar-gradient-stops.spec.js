@@ -128,9 +128,7 @@ test.describe('Palette Builder · toolbar controls', () => {
       const bar = page.locator('.plb .pal-bar')
       await expect(bar).not.toHaveClass(/is-measuring/)
       const rows = await bar.locator('button:visible, a:visible').evaluateAll((els) => els.map((el) => {
-        const words = [...el.querySelectorAll('.tl-btn-label')]
-          .filter((n) => n.getBoundingClientRect().width > 0)
-          .map((n) => n.textContent.trim()).join(' ')
+        const words = el.innerText.trim()
         return { name: el.getAttribute('aria-label') || el.textContent.trim(), words, title: el.getAttribute('data-tip') || el.getAttribute('title') || '' }
       }))
       expect(rows.length, 'the row has controls').toBeGreaterThan(3)

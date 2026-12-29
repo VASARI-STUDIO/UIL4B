@@ -95,6 +95,8 @@ test.describe('focus is visible on controls sitting on a user-chosen colour', ()
     // A locked button is filled, so its ring is checked in that state too.
     await page.locator('.pal-col [data-pal="lock"]').first().click()
     await expect(page.locator('.pal-col .is-locked')).toHaveCount(1)
+    // The ring is for the keyboard, so the last thing used must be a key.
+    await page.keyboard.press('Shift')
 
     const result = await page.evaluate(`(() => {
       ${CONTRAST_FN}

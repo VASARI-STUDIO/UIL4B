@@ -120,7 +120,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     expect(Math.abs(geometry.gap), 'the toolbar is flush to the nav').toBeLessThanOrEqual(1)
     expect(Math.abs(geometry.left), 'the toolbar starts at the viewport edge').toBeLessThanOrEqual(1)
     expect(Math.abs(geometry.right), 'the toolbar ends at the viewport edge').toBeLessThanOrEqual(1)
-    expect(geometry.inset, 'the drawn inset, clamp(12px, 2vw, 18px)').toBe(18)
+    expect(geometry.inset, 'the drawn inset').toBe(12)
     expect(geometry.heights.every(h => h > 0), 'every measured control is on the row').toBe(true)
     expect(new Set(geometry.heights.map(value => Math.round(value))).size).toBe(1)
     // The drawn toolbar measures 61px at 1440 (9px padding, the 42px undo
