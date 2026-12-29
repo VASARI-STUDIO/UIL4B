@@ -144,7 +144,9 @@
   .grd .grd-textbtn { height: 36px; padding: 0 10px; border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink); font-size: 15px; font-weight: 500; }
   .grd .grd-textbtn--icon { display: grid; place-items: center; width: 36px; padding: 0; margin-right: -9px; }
 
-  .grd .grd-lst { --row-h: 44px; --rows: 6; max-height: calc(var(--rows) * var(--row-h)); position: relative; overflow-y: auto; scroll-behavior: auto; scrollbar-width: thin; margin: 0 -12px 0 -8px; padding: 0 12px 0 8px; }
+  /* No transition: reduced motion gives every element a 0.01ms one, so the list would take its new height a frame
+     late, after the chosen row had been scrolled into view for the old height. */
+  .grd .grd-lst { --row-h: 44px; --rows: 6; max-height: calc(var(--rows) * var(--row-h)); transition: none; position: relative; overflow-y: auto; scroll-behavior: auto; scrollbar-width: thin; margin: 0 -12px 0 -8px; padding: 0 12px 0 8px; }
   .grd .grd-lst--six { --row-h: 36px; }
   .grd :is(.grd-side, .grd-sheet-in):has(.grd-msg) .grd-lst { --rows: 5; }
   .grd .grd-lst--six .grd-st { border-radius: 10px; }
