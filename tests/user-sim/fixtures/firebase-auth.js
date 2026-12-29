@@ -126,6 +126,9 @@ export function signInWithCredential(auth, credential) {
 
 export function sendPasswordResetEmail(auth, email, settings) {
   if (!isFakeAuth(auth)) return realSendPasswordResetEmail(auth, email, settings)
+  // `delays.passwordReset` says how long the send takes, and that it works. Nothing is sent.
+  const wait = auth.delays.passwordReset
+  if (wait) return new Promise((resolve) => setTimeout(resolve, wait))
   return refuse('Sending a password reset email')
 }
 
