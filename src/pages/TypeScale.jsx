@@ -946,7 +946,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // On a phone the screen keeps the phone's width whatever is chosen, so the note
   // only speaks when another width is.
   const widthNote = stackedView
-    ? (width !== 'mobile' ? `Sizes are shown as they fall at ${activeWidth.px}px wide. The screen keeps this phone’s width.` : '')
+    ? (width !== 'mobile' ? `Sizes are shown as they fall at ${activeWidth.px}px wide. This screen’s width stays the same.` : '')
     : `Sizes as on a ${activeWidth.px}px screen.`
   // A phone step is never larger than its desktop step, so say why a steeper ratio or a larger base stops moving.
   const ratioHint = mobileShown && (shownRatio > ratio || mobileBase > base)
@@ -1283,7 +1283,12 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
               className="tsc-tuning-toggle"
               aria-expanded={tuning}
               aria-controls="tsc-tuning"
-              onClick={() => setTuning(open => !open)}
+              onClick={(e) => {
+                const toggle = e.currentTarget
+                setTuning(open => !open)
+                // In the sheet the controls would open below its edge, so the heading goes to the top.
+                if (stackedView && !tuning) requestAnimationFrame(() => toggle.scrollIntoView({ block: 'start' }))
+              }}
             >
               {tuning ? 'Hide fine tuning' : 'Fine tuning'}
               <ToolIcon name="caret-right" size={13} className="tsc-tuning-caret" />

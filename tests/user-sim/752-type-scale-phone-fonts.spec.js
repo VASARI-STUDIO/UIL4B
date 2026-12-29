@@ -85,6 +85,18 @@ test('a tablet has room for both in Settings, so it has no Fonts tab', async ({ 
   await expect(sheet(page).getByRole('button', { name: 'Fine tuning', exact: true })).toBeVisible()
 })
 
+test('opening Fine tuning brings its controls into the sheet', async ({ page }) => {
+  watch(page, 'someone opening the fine tuning on a phone')
+  await go(page, '/create/type-scale')
+  await page.locator('.tl-dock .tsc-dock-ratio').tap()
+  await sheet(page).getByRole('button', { name: 'Fine tuning', exact: true }).tap()
+  await expect.poll(async () => {
+    const body = await page.locator('.tsc-sheet-body').boundingBox()
+    const first = await page.locator('#tsc-tuning legend, #tsc-tuning .tsc-slider-row').first().boundingBox()
+    return body.y + body.height - first.y
+  }).toBeGreaterThan(60)
+})
+
 test('Settings fades where it runs on', async ({ page }) => {
   watch(page, 'someone looking for the preview text on a phone')
   await go(page, '/create/type-scale')
