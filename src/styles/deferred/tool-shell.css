@@ -308,6 +308,17 @@
 
 /* ─── Phone, 767px and below ─── */
 @media(max-width:767px){
+  /* Next has room for its longest label and the step's name for its own, so neither is cut and neither
+     moves between steps. */
+  .bkit-rail{grid-template-columns:minmax(0,1fr) 196px}
+  /* Large text (UIKitGuide.jsx measures it): the step, then Next on its own row, on two lines if it needs them.
+     The count shows when it fits beside the name; the strip above always has the position. */
+  .bkit-rail[data-large]{height:auto;grid-template-columns:minmax(0,1fr);row-gap:var(--s-1)}
+  .bkit-rail[data-large] .bkit-rail-steps{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;gap:12px var(--s-2);padding-block:4px 0;padding-inline-end:28px;overflow:hidden}
+  .bkit-rail[data-large] .bkit-rail-steps svg{position:absolute;inset-inline-end:var(--s-2);top:14px}
+  .bkit-rail[data-large] .bkit-rail-next{height:auto;min-height:44px;padding:3px var(--s-3)}
+  .bkit-rail[data-large] .bkit-card-num{width:36px;height:36px}
+  .bkit-rail[data-large] .bkit-rail-next-text{white-space:normal;text-align:center;text-wrap:balance}
   /* No arrow on the phone's Next: the label is the whole message. */
   .bkit-rail .bkit-rail-next svg{display:none}
   /* Under the on-screen keyboard the bar steps aside and the sheet takes the foot. */
@@ -315,6 +326,11 @@
   /* The name sheet has its own Close and its own Save, so the bar gives up its
      Next while it is open: one X and one way forward on screen. */
   .bkit-rail--name .bkit-rail-next{display:none}
+}
+/* Narrower than that both longest labels don't fit at once: Next is as wide as its own. */
+@media(max-width:389.98px){
+  .bkit-rail{grid-template-columns:minmax(0,1fr) auto}
+  .bkit-rail .bkit-rail-next{min-width:120px;padding-inline:10px;font-size:14px}
 }
 /* The steps panel: opens upward from the bar's top edge, same ground and hairline,
    rows split by hairlines. Non-modal, so no scrim. It is a .bkit-card so the

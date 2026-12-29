@@ -20,7 +20,7 @@ export const LOADING_HTML = `<div class="plk" aria-hidden="true">
 <div class="plk-foot">${b('plk-out', 'Adjust all')}${b('plk-out', `${ROLL}Randomise`)}${b('plk-fill', 'Save or share')}</div>
 </div>`
 
-export const LOADING_CSS = `.plk{--plk-g:#F5F5F2;--plk-i:#121418;--plk-l:#C0BDB0;display:flex;flex-direction:column;height:calc(100dvh - var(--chrome-h,56px));overflow:hidden;background:var(--plk-g);color:var(--plk-i);font:500 14px/20px Switzer,'Switzer Fallback',system-ui,sans-serif;text-align:left}
+export const LOADING_CSS = `.plk{--plk-g:#F5F5F2;--plk-i:#121418;--plk-l:#C0BDB0;display:flex;flex-direction:column;height:calc(100dvh - var(--chrome-h,56px));overflow:hidden;background:var(--plk-g);color:var(--plk-i);font:500 14px/20px Switzer,'Switzer Fallback',Arial,system-ui,sans-serif;text-align:left}
 html[data-theme="dark"] .plk{--plk-g:#060607;--plk-i:#EFEEEA;--plk-l:#303136}
 .plk *{box-sizing:border-box}.plk em{font-style:normal}.plk i{display:block;font-style:normal}
 .plk-bar{flex:none;display:flex;align-items:center;gap:4px;height:52px;padding:0 16px 0 12px;overflow:hidden;white-space:nowrap}

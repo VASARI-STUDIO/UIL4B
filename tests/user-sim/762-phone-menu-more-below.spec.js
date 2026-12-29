@@ -1,88 +1,107 @@
 // A PHONE MENU WITH MORE ROWS THAN ROOM.
 //
-// Palette's Colour actions menu has fourteen rows and Remove is the last. It used to end exactly
-// between two rows on common phones, so it read as finished and nobody met Swap, Insert or Remove.
+// Palette's menu for one colour has a dozen actions and Remove is the last. A list that ends exactly
+// between two rows reads as finished, and nobody meets Swap, Insert or Remove. Short actions sit two
+// to a line there, so on most phones the whole list shows; on the shortest it still has to scroll.
 // Now a sheet that cannot show everything ends part way through a row and fades there, and a key
 // that moves to a row out of sight brings it into sight.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
+import { colourMenu, colourMoreButton } from './palette-helpers.js'
 
 test.use({ hasTouch: true, isMobile: true })
 
-const menu = (page) => page.getByRole('menu', { name: 'Colour actions' })
+const menu = colourMenu
 
 /** What the sheet shows: how much of the row at its bottom edge, and whether it says there is more. */
-const edge = (sheet) => sheet.evaluate((el) => {
+const edge = (sheet) => sheet.evaluate((menuEl) => {
+  // Palette's card scrolls inside its menu, above Cancel, and pairs short actions on one line.
+  const el = menuEl.querySelector('.pal-card') || menuEl
   const { top, bottom } = el.getBoundingClientRect()
-  const rows = [...el.querySelectorAll('[data-menu-row]')].map((row) => {
+  const lines = new Map()
+  let whole = 0
+  for (const row of el.querySelectorAll('[data-menu-row], .pal-mi, .pal-dir')) {
     const r = row.getBoundingClientRect()
-    return { name: row.textContent.trim(), shown: (Math.min(bottom, r.bottom) - Math.max(top, r.top)) / r.height }
-  })
+    const shown = (Math.min(bottom, r.bottom) - Math.max(top, r.top)) / r.height
+    if (shown >= 0.98) whole += 1
+    lines.set(Math.round(r.top), { name: row.textContent.trim(), shown })
+  }
+  const rows = [...lines.values()]
   return {
     more: el.hasAttribute('data-more'),
-    whole: rows.filter((r) => r.shown >= 0.98).length,
+    fits: el.scrollHeight - el.clientHeight <= 1,
+    whole,
     hidden: rows.filter((r) => r.shown <= 0).length,
     cut: rows.filter((r) => r.shown > 0.02 && r.shown < 0.98).map((r) => r.shown),
     last: rows.at(-1),
   }
 })
 
-async function openActions(page, width, height) {
+async function openActions(page, width, height, query = '') {
   await page.setViewportSize({ width, height })
   watch(page, `someone changing one colour on a ${width}x${height} phone`)
-  await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(5)
-  await page.getByRole('button', { name: /^More actions for SECONDARY/ }).tap()
+  await go(page, `/create/palette${query}`)
+  await expect(page.locator('.pal-col')).toHaveCount(query ? 10 : 5)
+  await colourMoreButton(page, 1).tap()
   await expect(menu(page)).toBeVisible()
 }
 
-// BREAK: in Menu.jsx make cutSheet return at its first line.
+// BREAK: in BoardMenu.jsx make cutCard return at its first line.
 for (const [width, height] of [[320, 568], [390, 585], [390, 600], [390, 664], [390, 844], [664, 390], [640, 300], [568, 280], [320, 256]]) {
   test(`${width}x${height}: a menu with more below ends part way through a row, and Remove is there to scroll to`, async ({ page }) => {
     await openActions(page, width, height)
     const start = await edge(menu(page))
-    expect(start.hidden, 'this menu does not fit here').toBeGreaterThan(0)
+    if (height < 300) expect(start.fits, 'this menu does not fit here').toBe(false)
+    if (start.fits) {
+      expect(start, 'the whole list shows, with no fade').toMatchObject({ more: false, hidden: 0, cut: [] })
+      await menu(page).getByRole('menuitem', { name: /^Remove/ }).tap()
+      await expect(page.locator('.pal-col')).toHaveCount(4)
+      return
+    }
+    expect(start.hidden + start.cut.length, 'rows out of sight').toBeGreaterThan(0)
     expect(start.more, 'the sheet says there is more').toBe(true)
     expect(start.cut, 'one row is cut by the bottom edge').toHaveLength(1)
     expect(start.cut[0]).toBeGreaterThan(0.5)
     expect(start.cut[0]).toBeLessThan(0.75)
     expect(start.whole, 'at least two whole rows show, however short the window').toBeGreaterThanOrEqual(2)
 
-    await menu(page).evaluate((el) => { el.scrollTop = el.scrollHeight })
+    await menu(page).locator('.pal-card').evaluate((el) => { el.scrollTop = el.scrollHeight })
     await expect.poll(async () => (await edge(menu(page))).more, 'nothing is faded at the end').toBe(false)
     expect((await edge(menu(page))).last.shown).toBeGreaterThan(0.98)
-    await menu(page).getByRole('menuitem', { name: 'Remove' }).tap()
-    await expect(page.locator('.plb-col')).toHaveCount(4)
+    await menu(page).getByRole('menuitem', { name: /^Remove/ }).tap()
+    await expect(page.locator('.pal-col')).toHaveCount(4)
   })
 }
 
-// BREAK: in Menu.jsx drop the resize listener that calls cutSheet.
+// BREAK: in BoardMenu.jsx drop the resize listener that calls cutCard.
 test('turning the phone with the menu open cuts a row again', async ({ page }) => {
   await openActions(page, 390, 664)
-  for (const [width, height] of [[664, 390], [390, 600], [320, 568]]) {
+  for (const [width, height] of [[664, 390], [390, 600], [568, 280], [320, 256]]) {
     await page.setViewportSize({ width, height })
     await expect.poll(async () => {
-      const { more, cut } = await edge(menu(page))
-      return more && cut.length === 1 && cut[0] > 0.5 && cut[0] < 0.75
+      const { more, cut, fits } = await edge(menu(page))
+      return fits ? !more && cut.length === 0 : more && cut.length === 1 && cut[0] > 0.5 && cut[0] < 0.75
     }, `${width}x${height}`).toBe(true)
   }
 })
 
-// BREAK: in Menu.jsx make focusRow only focus.
+// BREAK: in BoardMenu.jsx make focusRow only focus.
 for (const [width, height] of [[390, 600], [320, 256]]) test(`${width}x${height}: keys never move to a row that is out of sight`, async ({ page }) => {
   await openActions(page, width, height)
   const focused = () => page.evaluate(() => {
     const row = document.activeElement
-    const list = row.closest('[role="menu"]')
-    if (!list || !row.matches('[data-menu-row]')) return null
+    const list = row.closest('.pal-card') || row.closest('[role="menu"]')
+    if (!list || !row.matches('[role^="menuitem"]')) return null
     const a = row.getBoundingClientRect()
     const b = list.getBoundingClientRect()
     return { name: row.textContent.trim(), inView: a.top >= b.top - 1 && a.bottom <= b.bottom + 1 }
   })
   await page.keyboard.press('End')
-  expect(await focused()).toEqual({ name: 'Remove', inView: true })
+  expect(await focused(), 'Cancel is the last stop').toEqual({ name: 'Cancel', inView: true })
+  await page.keyboard.press('ArrowUp')
+  expect(await focused()).toEqual({ name: expect.stringMatching(/^Remove/), inView: true })
   await page.keyboard.press('Home')
-  expect(await focused()).toEqual({ name: 'Copy hex', inView: true })
+  expect((await focused())?.inView).toBe(true)
   for (let i = 0; i < 12; i++) {
     await page.keyboard.press('ArrowDown')
     expect((await focused())?.inView, `after ${i + 1} presses`).toBe(true)
@@ -100,7 +119,7 @@ test('a menu that fits is left whole, with no fade', async ({ page }) => {
   expect({ more, hidden, cut }).toEqual({ more: false, hidden: 0, cut: [] })
 })
 
-// BREAK: in Menu.jsx put `.v3m-sheet` back for `.v3m-sheetwrap` in `inside`.
+// BREAK: in BoardMenu.jsx close from the scrim's onPointerDown.
 test('a slow tap on the dimmed page closes the sheet and presses nothing under it', async ({ page }) => {
   await openActions(page, 390, 664)
   const under = await page.getByRole('button', { name: 'Search', exact: false }).first().boundingBox()
@@ -117,32 +136,38 @@ test('a slow tap on the dimmed page closes the sheet and presses nothing under i
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-// BREAK: in v3-menus.css drop touch-action from .v3m-scrim.
+// BREAK: in palette-new.css drop touch-action from .pal-scrim.
 test('a swipe on the dimmed page does not move the page behind the open menu', async ({ page }) => {
-  await openActions(page, 390, 664)
+  // Ten colours, scrolled to the end: a finger coming down would move them back.
+  await signIn(page, { plan: 'pro' })
+  await openActions(page, 390, 585, '?c=54b976,9fcc3e,46fbaf,65c061,8aee16,4beea8,86b757,64bb97,9dc183,68e94b')
+  const board = page.locator('.pal-board')
+  const from = await board.evaluate((el) => { el.scrollTop = el.scrollHeight; return el.scrollTop })
+  expect(from).toBeGreaterThan(20)
   const touch = await page.context().newCDPSession(page)
-  const swipe = async () => {
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 130 }] })
-    for (let y = 120; y >= 20; y -= 10) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y }] })
+  const swipe = async (y0) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: y0 }] })
+    for (let y = y0 + 10; y <= y0 + 120; y += 10) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y }] })
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await page.waitForTimeout(400)
-    return page.evaluate(() => window.scrollY)
+    return [await page.evaluate(() => window.scrollY), await board.evaluate((el) => el.scrollTop)]
   }
-  expect(await swipe()).toBe(0)
+  expect(await page.evaluate(() => { const el = document.elementFromPoint(195, 10); return [el.className, getComputedStyle(el).touchAction] }), 'the finger lands on the dimmed page').toEqual(['pal-scrim', 'none'])
+  expect(await swipe(10)).toEqual([0, from])
   await expect(menu(page)).toBeVisible()
-  // The same swipe with the menu shut does move it, so the zero above means something.
+  // The same swipe with the menu shut does move it, so the still page above means something.
   await page.keyboard.press('Escape')
   await expect(menu(page)).toBeHidden()
-  expect(await swipe()).toBeGreaterThan(20)
+  expect((await swipe(200))[1]).toBeLessThan(from - 20)
 })
 
-// BREAK: in Menu.jsx hand useCloseOnBack `() => live.current.onClose?.()`.
+// BREAK: in BoardMenu.jsx hand useBackOnPhone `onClose`.
 test('Back closes the sheet and focus returns to the button that opened it', async ({ page }) => {
   await openActions(page, 390, 664)
   await page.goBack()
   await expect(menu(page)).toBeHidden()
   await expect(page).toHaveURL(/\/create\/palette/)
-  await expect(page.getByRole('button', { name: /^More actions for SECONDARY/ })).toBeFocused()
+  await expect(colourMoreButton(page, 1)).toBeFocused()
 })
 
 test.describe('on a computer', () => {

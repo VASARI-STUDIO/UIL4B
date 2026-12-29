@@ -91,7 +91,7 @@ for (const theme of THEMES) {
   }
 }
 
-// ─── Phone: the tab bar steps aside; the bar holds the strip, the trigger and Next ───
+// ─── Phone: nothing in the bar'); j=cmd.index('// ─── Phone: the tab bar steps aside; the bar holds the strip, the trigger and Next ───
 test.describe('Brand kit bar on a phone (390px)', () => {
   test('the tab bar is hidden during the walkthrough and comes back after it', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 390, height: 844, theme: 'dark' })

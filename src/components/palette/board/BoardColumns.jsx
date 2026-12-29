@@ -32,13 +32,19 @@ export default function BoardColumns({
       el.removeAttribute('data-stack')
       el.removeAttribute('data-noicon')
       el.removeAttribute('data-snug')
+      el.removeAttribute('data-fine')
       if (!rows || document.documentElement.hasAttribute('data-large-text')) return
       const list = [...el.querySelectorAll('.pal-nm')]
       if (list.some((n) => n.firstChild.scrollWidth > n.firstChild.clientWidth)) el.setAttribute('data-stack', '')
       const wrapped = (n) => { const s = n.querySelector('svg'); return s && s.getBoundingClientRect().width > 0 && s.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 1 }
       if (list.some(wrapped)) el.setAttribute('data-noicon', '')
       // The figures in the narrowest rows: a little closer together before any of them is cut.
-      if ([...el.querySelectorAll('.pal-ct')].some((n) => n.scrollWidth > n.clientWidth)) el.setAttribute('data-snug', '')
+      const cut = () => [...el.querySelectorAll('.pal-ct')].some((n) => {
+        const last = [...n.children].filter((x) => x.getBoundingClientRect().width).pop()
+        return n.scrollWidth > n.clientWidth || last?.getBoundingClientRect().right > n.getBoundingClientRect().right + .25
+      })
+      if (cut()) el.setAttribute('data-snug', '')
+      if (cut()) el.setAttribute('data-fine', '')
     }
     measure()
     document.fonts?.ready.then(measure)

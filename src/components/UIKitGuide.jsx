@@ -656,6 +656,25 @@ export default function UIKitGuide({ step, linked = false }) {
       else root.classList.remove('bkit-on')
     }
   }, [shown, step])
+  // Large text on a phone: the bar puts Next on a row of its own and grows, and says how tall it is, so
+  // everything stacked on it still clears it. The count is drawn on a 16px line at the usual size.
+  useLayoutEffect(() => {
+    const rail = railRef.current
+    const line = shown && phone ? rail?.querySelector('.bkit-rail-steps-count') : null
+    if (!line || typeof ResizeObserver === 'undefined') return undefined
+    const root = document.documentElement
+    const fit = () => {
+      const large = line.offsetHeight >= 18
+      rail.toggleAttribute('data-large', large)
+      if (large) root.style.setProperty('--bkit-h', `${Math.ceil(rail.getBoundingClientRect().height)}px`)
+      else root.style.removeProperty('--bkit-h')
+    }
+    fit()
+    const seen = new ResizeObserver(fit)
+    seen.observe(line)
+    seen.observe(rail)
+    return () => { seen.disconnect(); root.style.removeProperty('--bkit-h') }
+  }, [shown, step, phone])
   useLayoutEffect(() => {
     const rail = railRef.current
     if (!panelOpen || !rail) return undefined
