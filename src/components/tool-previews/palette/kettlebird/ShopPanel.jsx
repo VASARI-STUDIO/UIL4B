@@ -6,7 +6,7 @@ import { stageView } from './usePinnedHeader.js'
 const Cross = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
 
 export default function ShopPanel({ shop, phone, fills, flavours, links, go, weeks, root, opener }) {
-  const { open, setOpen, lines, change, packs, goods, shipping, total, toFree } = shop
+  const { open, setOpen, shown: { kind }, lines, change, packs, goods, shipping, total, toFree } = shop
   const panel = useRef(null)
   const [view, setView] = useState(null)      // the visible part of the stage, in scene px
   const [ended, setEnded] = useState(false)
@@ -15,7 +15,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
   // It covers the part of the page you can see, and the page behind stays where it is.
   useEffect(() => {
     const { box } = stageView(root.current) || {}
-    if (!box) return undefined
+    if (!box || !open) return undefined
     const measure = () => { const now = stageView(root.current); if (now) setView({ top: now.top, height: now.height }) }
     measure()
     const was = box.style.overflowY
@@ -23,14 +23,16 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
     const watch = new ResizeObserver(measure)
     watch.observe(box)
     return () => { watch.disconnect(); box.style.overflowY = was }
-  }, [phone, root])
+  }, [open, phone, root])
 
   // Focus goes into the panel, and back to what opened it (unless a menu link has moved it on).
   useEffect(() => {
+    if (!open) return undefined
     const page = root.current
     const back = opener.current
+    const here = panel.current
     return () => requestAnimationFrame(() => {
-      const lost = !document.activeElement || document.activeElement === document.body
+      const lost = !document.activeElement || document.activeElement === document.body || here?.contains(document.activeElement)
       if (lost && page?.isConnected && page.contains(back)) back.focus({ preventScroll: true })
     })
   }, [open, root, opener])
@@ -39,20 +41,33 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
   const placed = Boolean(view)
   useEffect(() => { if (placed) panel.current?.focus({ preventScroll: true }) }, [placed])
 
-  // Escape closes this panel, not the whole preview.
+  // Escape closes this panel, not the whole preview, and Tab goes round inside it.
   useEffect(() => {
-    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); setOpen(null) } }
+    if (!open) return undefined
+    const key = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); setOpen(null) }
+      if (e.key !== 'Tab' || !panel.current) return
+      const all = [...panel.current.querySelectorAll('button:not(:disabled)')]
+      const at = document.activeElement
+      const wrap = e.shiftKey ? (at === all[0] || at === panel.current) && all.at(-1) : at === all.at(-1) && all[0]
+      if (!wrap) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      wrap.focus()
+    }
     window.addEventListener('keydown', key, true)
     return () => window.removeEventListener('keydown', key, true)
   }, [open, setOpen])
 
+  // Taking the last pack of a line away takes its buttons too, so the panel keeps the focus.
+  const fewer = (id) => { if (lines[id] === 1) panel.current?.focus({ preventScroll: true }); change(id, -1) }
   const named = (id) => { const f = flavours.find((x) => x.key === id); return f ? `${f.a} ${f.b}` : 'Mixed 12' }
   return (
-    <div className="kb-over" style={view || { visibility: 'hidden' }}>
+    <div className="kb-over" style={view || { visibility: 'hidden' }} data-leaving={!open || undefined} inert={!open}>
       <div className="kb-scrim" onClick={close} />
-      <div ref={panel} className="kb-panel" data-kind={open} role="dialog" aria-label={open === 'cart' ? 'Your cart' : 'Menu'} tabIndex={-1}>
-        <div className="kb-phead"><h2 className="kb-h">{open === 'cart' ? 'Your cart' : 'Menu'}</h2><button type="button" className="kb-close" onClick={close} aria-label="Close"><Cross /></button></div>
-        {open === 'menu' ? (
+      <div ref={panel} className="kb-panel" data-kind={kind} role="dialog" aria-modal="true" aria-label={kind === 'cart' ? 'Your cart' : 'Menu'} tabIndex={-1}>
+        <div className="kb-phead"><h2 className="kb-h">{kind === 'cart' ? 'Your cart' : 'Menu'}</h2><button type="button" className="kb-close" onClick={close} aria-label="Close"><Cross /></button></div>
+        {kind === 'menu' ? (
           <nav className="kb-menu" aria-label="Kettlebird menu">{links.map(([label, part]) => <button type="button" key={part} className="kb-h" onClick={go(part)}>{label}</button>)}</nav>
         ) : (
           <>
@@ -60,8 +75,8 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
               {Object.entries(lines).map(([id, n]) => (
                 <li key={id}>
                   <i className="kb-chip" aria-hidden="true">{(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => <s key={k} style={{ background: fills[k] }} />)}</i>
-                  <div><b>{named(id)}</b><span>{id === 'sub' ? `12 cans, every ${weeks} weeks` : '12 cans'}</span></div>
-                  <div className="kb-qty"><button type="button" onClick={() => change(id, -1)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => change(id, 1)} aria-label={`One more ${named(id)}`}>+</button></div>
+                  <div><b>{named(id)}</b><span>{id === 'sub' ? `Every ${weeks} weeks, 10% off` : '12 cans'}</span></div>
+                  <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => change(id, 1)} aria-label={`One more ${named(id)}`}>+</button></div>
                 </li>
               ))}
               {!packs && <li className="kb-none"><div><b>Nothing in here yet.</b><span>Three flavours are waiting.</span></div></li>}

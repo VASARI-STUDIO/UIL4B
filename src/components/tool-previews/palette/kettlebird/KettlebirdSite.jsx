@@ -14,7 +14,7 @@ import { contrastRatio } from '../../../../utils/colors.js'
 import RealCan from './RealCan.jsx'
 import SunMark from './SunMark.jsx'
 import ShopPanel from './ShopPanel.jsx'
-import { useShop } from './useShop.js'
+import { money, SUB_PACK, useShop } from './useShop.js'
 import usePinnedHeader from './usePinnedHeader.js'
 import '../../../../styles/scenes/preview-fonts.css'
 import './kettlebird.css'
@@ -100,15 +100,18 @@ function useGoTo(root) {
   return (name) => {
     const target = root.current?.querySelector(`[data-part="${name}"]`)
     const box = root.current?.closest('.tp-stage')
+    const phone = root.current?.classList.contains('kb--phone')
     if (!target || !box) return
     const scale = root.current.getBoundingClientRect().width / root.current.offsetWidth
     const nav = root.current.querySelector('.kb-nav').offsetHeight * scale
-    // Sections with no space of their own above the heading get some.
-    const gap = parseFloat(getComputedStyle(target).paddingTop) > 24 || target.querySelector('.kb-lead') ? 0 : 32 * scale
+    // Every section heading lands the same way below the header; a flavour's tile fills the space under it.
+    const heading = target.querySelector('h2, h3')
+    const at = target.matches('.kb-tile') ? target : (phone && target.querySelector('.kb-big')) || heading || target
+    const gap = at !== target ? (phone ? 40 : 72) * scale : 0
     const set = document.documentElement.dataset.reducedMotion
     const still = set === 'true' || (set !== 'false' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    box.scrollTo({ top: box.scrollTop + target.getBoundingClientRect().top - box.getBoundingClientRect().top - nav - gap, behavior: still ? 'auto' : 'smooth' })
-    target.querySelector('h2')?.focus({ preventScroll: true })
+    box.scrollTo({ top: name === 'top' ? 0 : box.scrollTop + at.getBoundingClientRect().top - box.getBoundingClientRect().top - nav - gap, behavior: still ? 'auto' : 'smooth' })
+    heading?.focus({ preventScroll: true })
   }
 }
 
@@ -137,7 +140,8 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
   const vars = sceneVars(roles, extras)
   const faint = [vars['--pv-ground'], roles.secondary].some((on) => contrastRatio(roles.primary, on) < 1.25)
   const role = (key) => { const c = cans.find((x) => x.key === key); return c && !c.swapped ? c.role : undefined }
-  const go = (part) => () => { shop.setOpen(null); goTo(part) }
+  // From the menu, the page is live again a frame later, so its heading can take the focus.
+  const go = (part) => () => { if (!shop.open) return goTo(part); shop.setOpen(null); requestAnimationFrame(() => goTo(part)) }
   useEffect(() => {
     if (!added) return undefined
     const wait = setTimeout(() => setAdded(null), 1600)
@@ -154,11 +158,11 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       role="group"
       aria-label={`Kettlebird website preview using your palette, ${theme} theme`}
     >
-      {shop.open && <ShopPanel key={shop.open} shop={shop} phone={phone} fills={fills} flavours={FLAVOURS} links={links} go={go} weeks={weeks} root={root} opener={opener} />}
+      {shop.shown.kind && <ShopPanel key={shop.shown.turn} shop={shop} phone={phone} fills={fills} flavours={FLAVOURS} links={links} go={go} weeks={weeks} root={root} opener={opener} />}
       <div className="kb-page" inert={shop.open ? true : undefined}>
       <div className="kb-bar" data-role="deep">
         <span>Second Wind is out now.<span className="kb-x"> Free shipping on two 12-packs.</span></span>
-        <button type="button" onClick={() => { setFront('can-2'); goTo('flavours') }}>Shop it</button>
+        <button type="button" onClick={() => { setFront('can-2'); goTo('can-2') }}>Shop it</button>
       </div>
       <header className="kb-nav">
         <button type="button" className="kb-logo" onClick={go('top')} aria-label="Kettlebird, back to the top"><SunMark />KETTLEBIRD</button>
@@ -191,8 +195,8 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
         <div className="kb-lead"><h2 className="kb-h" tabIndex={-1}>Three<br />flavours.</h2><p>Same 100 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
         <div className="kb-tiles">
           {FLAVOURS.map((f) => (
-            <article key={f.key} className={`kb-tile ${f.cls}`} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
-              <h3 className="kb-h">{f.a}<br />{f.b}</h3>
+            <article key={f.key} className={`kb-tile ${f.cls}`} data-part={f.key} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
+              <h3 className="kb-h" tabIndex={-1}>{f.a}<br />{f.b}</h3>
               <p>{f.note}</p>
               <RealCan id={`${f.key}-tile`} {...state.can} can={f.can} flip={f.flip} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
               <div className="kb-buy"><b>$54 / 12</b><button type="button" data-added={added === f.key || undefined} onClick={() => add(f.key)} aria-label={`Add 12 ${f.a} ${f.b} to cart`}><span>Add to cart</span><span aria-hidden="true">Added</span></button></div>
@@ -218,7 +222,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </section>
 
       <section className="kb-sub" data-role="secondary" data-part="subscribe">
-        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door. Skip or pause any time.</p></div>
+        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door, {money(SUB_PACK)} a box. Shipping is $9, or free with a second pack. Skip or pause any time.</p></div>
         <div className="kb-plan">
           <div className="kb-areas" role="group" aria-label="How often">{[2, 4].map((n) => <button type="button" key={n} aria-pressed={weeks === n} onClick={() => setWeeks(n)}>Every {n} weeks</button>)}</div>
           <button type="button" className="kb-btn" onClick={() => { if (!shop.lines.sub) shop.change('sub', 1); openPanel('cart') }}>{shop.lines.sub ? 'In your cart' : 'Start a subscription'}</button>

@@ -35,6 +35,16 @@ export default function usePinnedHeader(root) {
     watch.observe(el)
     if (el.closest('.tp-fitted')) watch.observe(el.closest('.tp-fitted'))
     if (!driven) box.addEventListener('scroll', follow, { passive: true })
-    return () => { watch.disconnect(); box.removeEventListener('scroll', follow) }
+    // Tabbing back up the page: a control the header would cover comes out from under it.
+    const uncover = (e) => {
+      const at = e.target
+      if (at.tabIndex < 0 || !at.matches(':focus-visible') || !at.closest('.kb-page') || nav.contains(at)) return
+      requestAnimationFrame(() => {
+        const hidden = nav.getBoundingClientRect().bottom + 12 - at.getBoundingClientRect().top
+        if (hidden > 0 && box.scrollTop > 0) box.scrollTop -= hidden
+      })
+    }
+    el.addEventListener('focusin', uncover)
+    return () => { watch.disconnect(); box.removeEventListener('scroll', follow); el.removeEventListener('focusin', uncover) }
   }, [root])
 }

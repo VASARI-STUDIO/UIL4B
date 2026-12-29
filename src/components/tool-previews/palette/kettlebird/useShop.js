@@ -1,10 +1,12 @@
 // Kettlebird's sample shop: what is in the cart, and the panel that shows it. Nothing here is sold or saved.
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const PACK = 54
 export const FREE_FROM = 2          // 12-packs, any flavours
 const SHIPPING = 9
 const SUB_OFF = 0.1
+export const SUB_PACK = PACK * (1 - SUB_OFF)
+const LEAVE = 220                  // ms the panel takes to slide away, as in kettlebird.css
 
 export const money = (n) => `$${n.toFixed(2).replace(/\.00$/, '')}`
 
@@ -18,7 +20,16 @@ export function cartTotals(lines) {
 
 export function useShop() {
   const [lines, setLines] = useState({ 'can-1': 1 })
-  const [open, setOpen] = useState(null)   // 'cart' | 'menu' | null
+  const [open, setKind] = useState(null)   // 'cart' | 'menu' | null
+  const [shown, setShown] = useState({ kind: null, turn: 0 })   // what is drawn: it stays a moment longer, to slide away
+  const leaving = useRef(0)
+  useEffect(() => () => clearTimeout(leaving.current), [])
+  const setOpen = useCallback((kind) => {
+    clearTimeout(leaving.current)
+    setKind(kind)
+    if (kind) setShown((was) => ({ kind, turn: was.turn + 1 }))
+    else leaving.current = setTimeout(() => setShown((was) => ({ ...was, kind: null })), LEAVE)
+  }, [])
   const [changed, setChanged] = useState(false)
   const change = useCallback((id, by) => { setChanged(true); setLines((was) => {
     const n = Math.min(9, (was[id] || 0) + by)
@@ -26,5 +37,5 @@ export function useShop() {
     if (n <= 0) delete next[id]
     return next
   }) }, [])
-  return { lines, change, changed, open, setOpen, ...cartTotals(lines) }
+  return { lines, change, changed, open, setOpen, shown, ...cartTotals(lines) }
 }

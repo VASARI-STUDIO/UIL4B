@@ -10,7 +10,7 @@
 .kb :where(ul){list-style:none}
 .kb :where(button){appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .kb :where(button,summary):focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.kb :where(h2,.kb-panel):focus{outline:none}
+.kb :where(h2,h3,.kb-panel):focus{outline:none}
 .kb .kb-h{font-family:var(--pv-head);font-weight:700;text-transform:uppercase;letter-spacing:-.005em}
 .kb-bar{height:36px;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--pv-deep);color:var(--pv-on-deep);font-size:14px}
 .kb-bar button{text-decoration:underline;text-underline-offset:3px;padding:6px 4px}
@@ -138,6 +138,9 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-scrim{position:absolute;inset:0;background:rgb(0 0 0 / .5);animation:kb-fade .2s both}
 .kb-panel{position:absolute;top:0;right:0;width:440px;height:100%;padding:24px 32px 28px;background:var(--pv-ground);color:var(--pv-ink);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;animation:kb-slide .34s cubic-bezier(.2,.8,.2,1) both}
 @keyframes kb-slide{0%{transform:translateX(100%)}}
+.kb-over[data-leaving]{pointer-events:none}
+.kb-over[data-leaving] .kb-panel{animation:kb-away .2s cubic-bezier(.5,0,.8,.4) forwards}.kb-over[data-leaving] .kb-scrim{animation:kb-gone .2s forwards}
+@keyframes kb-away{to{transform:translateX(100%)}}
 .kb-phead{display:flex;justify-content:space-between;align-items:center;min-height:48px;flex:none}
 .kb-phead h2{font-size:36px;line-height:1}
 .kb-close{width:44px;height:44px;margin-right:-10px;display:grid;place-items:center}
@@ -166,11 +169,11 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb-sub p{margin-top:12px;font-size:18px;max-width:460px}
 .kb-foot{margin-top:112px;background:var(--pv-deep);color:var(--pv-on-deep);padding:64px var(--g) 32px}
 .kb-fgrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}
-.kb-fgrid h3{font:500 14px/1 var(--pv-body);margin-bottom:16px;opacity:.72}
+.kb-fgrid h3{font:600 14px/1 var(--pv-body);margin-bottom:16px}
 .kb-fgrid li{font-size:16px;line-height:2}.kb-fgrid li button{min-height:32px}
 .pps .kb-fgrid .kb-logo{font-size:40px}
 .kb-fgrid address{font-style:normal;margin-top:20px;font-size:16px;line-height:1.6}
-.kb-legal{margin-top:56px;padding-top:20px;border-top:1px solid color-mix(in oklab,var(--pv-on-deep) 22%,transparent);display:flex;justify-content:space-between;gap:24px;font-size:14px;opacity:.8}
+.kb-legal{margin-top:56px;padding-top:20px;border-top:1px solid color-mix(in oklab,var(--pv-on-deep) 22%,transparent);display:flex;justify-content:space-between;gap:24px;font-size:14px}
 
 /* Phone: the scene is 390 wide. Small text stays at 14 px so a 320 px screen (scale .82) still reads at 12. */
 .pps.kb--phone{--g:20px}
@@ -226,9 +229,14 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 
 /* Pointer: small answers to a hover, one per kind of thing. */
 @media (hover:hover) and (pointer:fine){
+  .pps .kb-btn,.pps .kb-cart,.pps .kb-buy button,.pps .kb-qty button{transition:box-shadow .18s,border-color .18s,transform .12s}
+  .pps .kb-areas button{transition:background .18s,color .18s,border-color .18s,transform .12s}
+  .pps .kb-tl{transition:text-decoration-thickness .18s,text-underline-offset .18s}
+  .kb-foot li button,.kb-bar button{text-decoration:underline 2px transparent;text-underline-offset:4px;transition:text-decoration-color .18s}
+  .kb-bar button{text-decoration:underline 1px currentColor;transition:text-decoration-thickness .18s}
   .pps .kb-links button:hover{background-size:100% 2px}
   .pps .kb-btn:hover{box-shadow:inset 0 0 0 2px currentColor}
-  .kb-tl:hover{text-decoration-thickness:3px}
+  .kb-tl:hover{text-decoration-thickness:3px;text-underline-offset:8px}
   .pps .kb-cart:hover,.pps .kb-areas button:hover{border-color:var(--pv-ink)}
   .kb-cart:hover{box-shadow:inset 0 0 0 1px var(--pv-ink)}
   .pps .kb-picks button:not([aria-pressed="true"]):hover{box-shadow:inset 0 -2px 0 var(--pv-line)}
@@ -237,7 +245,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
   .kb-tile .kb-real{transition:rotate .5s cubic-bezier(.3,1.3,.5,1),translate .5s cubic-bezier(.3,1.3,.5,1)}
   .kb-tile:hover .kb-real{rotate:0deg;translate:0 -10px}
   .kb-buy button:hover,.kb-qty button:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
-  .kb-foot li button:hover,.kb-bar button:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+  .kb-foot li button:hover{text-decoration-color:currentColor}.kb-bar button:hover{text-decoration-thickness:2px}
 }
 .kb-btn:active,.kb-buy button:active,.kb-areas button:active{transform:translateY(1px)}
 /* The ticker and the big number move with the page's own scroll, so nothing moves by itself. */
@@ -248,3 +256,5 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 html[data-reduced-motion="true"] .kb,html[data-reduced-motion="true"] .kb *{animation:none!important;transition:none!important}
 html[data-reduced-motion="true"] .kb-faq details::details-content{transition:none}
 @media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .kb *{animation:none!important;transition:none!important}html:not([data-reduced-motion="false"]) .kb-faq details::details-content{transition:none}}
+html[data-reduced-motion="true"] .kb-over[data-leaving]{visibility:hidden}
+@media (prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .kb-over[data-leaving]{visibility:hidden}}

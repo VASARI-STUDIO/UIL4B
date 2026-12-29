@@ -513,6 +513,45 @@ test.describe('the Kettlebird site works', () => {
     expect(await edge(await open(page, { width: 1440, colours: ['#111111', '#1C1C1C', '#262626', '#0A0A0A', '#333333'] }))).toContain('inset')
   })
 
+  test('the keyboard is never lost: under the header, in the cart, or when a line goes', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    await kb.getByText('How much caffeine is in a can?').focus()
+    const covered = () => kb.evaluate((root) => {
+      const at = document.activeElement
+      return at.closest('.kb-page') && !at.closest('.kb-nav') ? root.querySelector('.kb-nav').getBoundingClientRect().bottom - at.getBoundingClientRect().top : 0
+    })
+    for (let i = 0; i < 12; i++) {
+      await page.keyboard.press('Shift+Tab')
+      await expect.poll(covered, `the header covers stop ${i + 1}`).toBeLessThanOrEqual(0)
+    }
+    await kb.getByRole('button', { name: /^Cart,/ }).click()
+    const panel = kb.getByRole('dialog', { name: 'Your cart' })
+    await expect(panel).toBeFocused()
+    await expect(panel).toHaveAttribute('aria-modal', 'true')
+    for (let i = 0; i < 9; i++) {
+      await page.keyboard.press('Tab')
+      expect(await panel.evaluate((el) => el.contains(document.activeElement)), `Tab ${i + 1} stays in the cart`).toBe(true)
+    }
+    await panel.getByRole('button', { name: 'One fewer Extra Time' }).press('Enter')
+    await expect(panel).toContainText('Nothing in here yet.')
+    await expect(panel).toBeFocused()
+    await panel.getByRole('button', { name: 'See the flavours' }).press('Enter')
+    await expect(panel).toHaveCount(0)
+    await expect(kb.locator('[data-part="flavours"] h2')).toBeFocused()
+  })
+
+  test('"Shop it" goes to the drink it names, and the subscription says what it costs', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    await kb.getByRole('button', { name: 'Shop it' }).click()
+    await expect(kb.getByRole('heading', { name: 'Second Wind' })).toBeFocused()
+    await expect.poll(() => inView(dialog, '.kb-tile[data-part="can-2"] h3')).toBe(true)
+    await expect(kb.locator('.kb-sub')).toContainText('$48.60 a box')
+    await kb.getByRole('button', { name: 'Start a subscription' }).click()
+    await expect(kb.getByRole('dialog', { name: 'Your cart' })).toContainText('Every 2 weeks, 10% off')
+  })
+
   test('the fridge finder and the questions answer', async ({ page }) => {
     const dialog = await open(page, { width: 1440 })
     const kb = dialog.locator('.pps.kb')
@@ -539,6 +578,7 @@ test.describe('the Kettlebird site works', () => {
       await panel.getByRole('button', { name: 'Find a fridge' }).click()
       await expect(panel).toHaveCount(0)
       await expect.poll(() => inView(dialog, '[data-part="fridges"] h2')).toBe(true)
+      await expect(kb.locator('[data-part="fridges"] h2'), 'the menu link takes the focus to its section').toBeFocused()
       await expect.poll(() => navGap(dialog)).toBeLessThanOrEqual(1)
     })
   })
