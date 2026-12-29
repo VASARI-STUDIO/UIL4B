@@ -654,6 +654,8 @@ html:has(.tn.tn-large) :is(.kps-look-name, .kps-label, .kps-cap, .kps-tag, .kps-
 .tn.tn.tn-large .tn-ls-c:first-child .tn-lv { bottom: calc(100% - var(--y) + 8px); }
 .tn.tn.tn-large .tn-ls-c:last-child .tn-lv { bottom: calc(100% - var(--y) + 26px); }
 .tn.tn.tn-large .tn-ls { height: 172px; }
+/* The two buttons stay together, on a line of their own. */
+.tn.tn-large .tn-nudge-v { flex: 1 0 40%; }
 @media (max-width: 767px) {
   .tn.tn.tn-large .stc-try { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
   .tn.tn.tn-large .stc-try .tn-ls { height: 92px; }
