@@ -127,7 +127,9 @@ export function useMove({ track, reduced, count }) {
   // The tools are out of sight until the scroll opens them, and laying them out is most of what the section costs. So
   // the browser skips them at first (home-move.css), and they are laid out one at a time once it has nothing else to do:
   // on a slow device the rest of the page arrives first. One that is reached sooner is laid out as it shows.
-  useEffect(() => {
+  // A layout effect, because React hides the section while the phone's loads: that stops a layout effect and not a plain
+  // one, which would go on to tools it no longer has.
+  useLayoutEffect(() => {
     if (!track) return undefined
     const idle = typeof window.requestIdleCallback === 'function'
     const { tools } = parts.current

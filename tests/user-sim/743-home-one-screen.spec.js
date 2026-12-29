@@ -351,6 +351,42 @@ test('a skipped tool fetches what it draws as a visitor comes near, so it never 
   await ctx.close()
 })
 
+test('a window narrowed while the tools are still being laid out stops that work, and widened again it finishes', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const page = await ctx.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  // Idle work is held until the test asks for it.
+  await page.addInitScript(() => {
+    const real = window.requestIdleCallback.bind(window)
+    const held = new Map()
+    let id = 0
+    window.requestIdleCallback = (fn, options) => { if (options) return real(fn, options); held.set(id += 1, fn); return id }
+    window.cancelIdleCallback = (n) => held.delete(n)
+    window.idleNow = () => [...held].forEach(([n, fn]) => { held.delete(n); setTimeout(fn) })
+  })
+  // The phone's sections are slow to arrive, so the computer's are hidden, not gone, while they load.
+  let arrive
+  const gate = new Promise((done) => { arrive = done })
+  await page.route(/\/assets\/Phone[^/]*\.js/, async (route) => { await gate; await route.continue() })
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  await page.waitForTimeout(1300)
+  await page.setViewportSize({ width: 390, height: 664 })
+  await expect(page.locator('.mv-track')).toBeHidden()
+  // Mutation: make the effect that lays the tools out in useMove.js a plain useEffect.
+  await page.evaluate(() => window.idleNow())
+  await page.waitForTimeout(200)
+  expect(errors).toEqual([])
+  arrive()
+  await expect(page.locator('.pho-strip')).toBeAttached()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await homeSectionsLoaded(page)
+  await expect.poll(async () => { await page.evaluate(() => window.idleNow()); return page.locator('.mv-tool').count().then(async (n) => n - await skipped(page)) }).toBe(4)
+  expect(errors).toEqual([])
+  await ctx.close()
+})
+
 test('a tool reached before the browser was ever idle is whole as it shows', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } })
   const page = await ctx.newPage()
