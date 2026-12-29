@@ -361,6 +361,8 @@ export default function ContrastChecker({ onCopy, toast }) {
 
   const ratio = useMemo(() => contrastRatio(fg, bg), [fg, bg])
   const ratioText = ratioStr(ratio)
+  // The big figure and the row under it print the same decimals. Rounded down, so a failing pair never reads as a pass.
+  const ratioShort = floorTo(ratio, 1).toFixed(1)
   const verdict = verdictOf(ratio)
   const passes = (min) => ratio >= min
 
@@ -742,7 +744,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           aria-label={`${fg} text on ${bg}, ${ratioText} to 1`}
         >
           <div className="cc-sample">
-            <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{floorTo(ratio, 1).toFixed(1)}<i>:1</i></div></div>
+            <div className="cc-num"><div className={`cc-ratio-num${ratio >= 10 ? ' cc-ratio-num--wide' : ''}`} style={{ marginLeft: `${-DIGIT_INSET[ratioText[0]]}em` }} aria-hidden="true">{ratioShort}<i>:1</i></div></div>
             <div className="cc-sample-form">{check && <span className="cc-cap">Edges need 3:1, words 4.5:1{passes(4.5) ? '' : passes(3) ? '. Words fail' : '. Fails'}</span>}<div><span className="cc-sample-field">sam@example.com</span><span className="cc-sample-send">Send</span></div></div>
             <div className="cc-sample-large">{cap('24 px', 3)}Easy to read at a glance?</div>
             <div className="cc-sample-bold">{cap('18.66 px bold', 3)}Bold holds up at a smaller size.</div>
@@ -754,7 +756,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       {phone ? (
         panel === 'details' ? <FramePanel title={verdict.head} note={<>{ratioText}:1. {verdict.note}{roles && <span className="cc-note-roles">{roles}</span>}</>} returnTo="cc-details" onClose={() => setPanel(null)} scroll className="cc-details-panel" tools={<ToolIcon name={verdict.icon} size={20} className={`cc-panel-ico cc-tone--${verdict.tone}`} />}>{fixList}{checks}{levelsButton}</FramePanel> : <>
           <button type="button" id="cc-details" className="cc-details" aria-expanded="false" onClick={() => setPanel('details')}>
-            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioText}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span>{roles && <small>{roles}</small>}</b><span className="cc-row-more">{ratio < 4.5 && fixes.length ? 'Fix it' : 'Details'}<ToolIcon name="caret-right" size={20} /></span>
+            <ToolIcon name={verdict.icon} size={20} className={`cc-tone--${verdict.tone}`} /><b><span className="cc-row-ratio">{ratioShort}:1</span> <span className="cc-row-long">{verdict.head}</span><span className="cc-row-short">{verdict.short}</span>{roles && <small>{roles}</small>}</b><span className="cc-row-more">{ratio < 4.5 && fixes.length ? 'Fix it' : 'Details'}<ToolIcon name="caret-right" size={20} /></span>
           </button>
           {panel === 'edit' ? <FramePanel title={chosenName} note={chosenRole} tools={editField} returnTo={`cc-pick-${target}`} onClose={() => setPanel(null)}>{sliders}</FramePanel> : <div className="cc-phone-actions">{picks}{copyCodes}</div>}
         </>

@@ -174,3 +174,14 @@ test.describe('Contrast Checker · a failing pair and a way out', () => {
     await ctx.close()
   })
 })
+
+// Seen to fail: print `ratioText` in `.cc-row-ratio` again.
+test.describe('390, the figure and the row under it', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
+  test('print the same decimals, rounded down', async ({ page }) => {
+    watch(page, 'someone checking a grey on white')
+    await go(page, '/create/contrast?fg=777777&bg=FFFFFF')
+    await expect(page.locator('.cc-ratio-num')).toHaveText('4.4:1')
+    await expect(page.locator('.cc-row-ratio')).toHaveText('4.4:1')
+  })
+})

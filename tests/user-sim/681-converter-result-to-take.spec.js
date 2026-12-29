@@ -28,8 +28,8 @@ for (const viewport of SIZES) {
       // BREAK: drop `?w=…&h=…` from the Link in FileConverter.jsx `nextLinks`.
       await shown(page).getByRole('link', { name: 'resize with Aspect and Resolution' }).tap()
       await expect(page).toHaveURL(/\/create\/aspect-ratio\?w=1600&h=1200$/)
-      await expect(page.locator('.rc-dim').first()).toHaveText(/1600/)
-      await expect(page.locator('.rc-dim').last()).toHaveText(/1200/)
+      await expect(page.getByRole('textbox', { name: 'Type width' })).toHaveValue(/1600/)
+      await expect(page.getByRole('textbox', { name: 'Type height' })).toHaveValue(/1200/)
       await page.goBack()
       await expect(shown(page).locator('.fc-dl')).toBeVisible()
     })
