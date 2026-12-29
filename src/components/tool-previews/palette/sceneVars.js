@@ -33,8 +33,12 @@ export function sceneVars(roles, extras = []) {
   const dark = roles.mode === 'dark'
   const onDeep = dark ? roles.text : (contrastRatio(ground, deep) >= 4.5 ? ground : roles.onDeep)
   const { cans } = canRoles(roles, extras)
+  // A logo in the raw Primary, unless it would fade into what it sits on; then the lifted one.
+  const mark = (bg) => (contrastRatio(roles.primary, bg) >= 2 ? roles.primary : brandAsText(roles.primary, [bg]).hex)
   const vars = {
     ...pvVars(roles),
+    '--pv-mark': mark(ground),
+    '--pv-mark-on-deep': mark(deep),
     '--pv-ground': ground,
     '--pv-surface': ground === roles.canvas ? roles.surface : roles.subtle,
     '--pv-field': roles.secondary,

@@ -22,7 +22,7 @@ const SOURCES = new Set(['Photo', 'Render', 'Generated', 'Map'])
 const NEEDS_URL = new Set(['Photo', 'Map'])
 
 const KB = 1024
-const BUDGET = { desktop: 300 * KB, phone: 140 * KB, mask: 40 * KB, layer: 50 * KB, vector: 110 * KB }
+const BUDGET = { desktop: 300 * KB, phone: 140 * KB, mask: 40 * KB, layer: 50 * KB, vector: 110 * KB, canvas: 110 * KB }
 
 const entries = Object.entries(PREVIEW_ASSETS)
 
@@ -87,7 +87,7 @@ test('every image has real alt text, its size, and a placeholder that is a small
     assert.ok(a.alt && a.alt.trim().length >= 12, `${id}: alt text is missing or too short`)
     assert.ok(a.width > 0 && a.height > 0, `${id}: width and height are needed so the image reserves its space`)
     // A vector asset has no sized files to wait for, so it has no placeholder and no widths.
-    if (a.vector) continue
+    if (a.vector || a.canvas) continue
     assert.match(a.placeholder, /^data:image\/(webp|jpeg|png|avif);base64,/, `${id}: the placeholder is not a data URI`)
     assert.ok(a.placeholder.length < 1200, `${id}: the placeholder is ${a.placeholder.length} characters; it should be a 16px blur`)
     assert.deepEqual([...a.widths], [...a.widths].sort((x, y) => x - y), `${id}: widths are not ascending`)
@@ -127,6 +127,11 @@ test('the files fit the weight budgets: 300 KB at 1440, 140 KB at 390, masks 40 
       assert.ok(total <= BUDGET.vector, `${id}: its layers are ${total} bytes together, over 110 KB`)
       continue
     }
+    if (a.canvas) {
+      const total = assetFiles(a).map(size).reduce((x, y) => x + y, 0)
+      assert.ok(total <= BUDGET.canvas, `${id}: its pictures are ${total} bytes together, over 110 KB`)
+      continue
+    }
     for (const ext of EXTENSIONS) {
       const widest = size(`${a.folder}/${a.file}-${a.widths[a.widths.length - 1]}.${ext}`)
       const narrowest = size(`${a.folder}/${a.file}-${a.widths[0]}.${ext}`)
@@ -143,7 +148,7 @@ const pngSize = (buf) => [buf.readUInt32BE(16), buf.readUInt32BE(20)]
 
 test('the files are the size the entry says, so the image reserves its space and nothing shifts', () => {
   for (const [id, a] of entries) {
-    if (a.vector) continue
+    if (a.vector || a.canvas) continue
     const widest = a.widths[a.widths.length - 1]
     for (const w of a.widths) {
       const dims = webpSize(fs.readFileSync(path.join(DIR, `${a.folder}/${a.file}-${w}.webp`)))
