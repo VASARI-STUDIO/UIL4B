@@ -67,7 +67,7 @@
 
   /* The picture's points. */
   html[data-large-text] .grd .grd-points { gap: 4px; }
-  html[data-large-text] .grd .grd-points span { background: none; line-height: 1; height: auto; text-shadow: 0 0 2px var(--grd-label), 0 0 2px var(--grd-label), 0 0 4px var(--grd-label); }
+  html[data-large-text] .grd .grd-points span { background: none; color: var(--k); line-height: 1; height: auto; text-shadow: none; }
 
   /* The side panel, as the upright sheets have it. */
   html[data-large-text] .grd .grd-side:not(.is-drill), html[data-large-text] .grd .grd-drill-body { padding-inline: 16px; }

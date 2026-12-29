@@ -253,6 +253,11 @@
   .grd .grd-st:not(.is-on):hover { background: var(--row); }
   .grd .grd-st:hover button.grd-st-end { opacity: 1; }
   .grd .grd-menu-item:hover, .grd .grd-textbtn:hover, .grd .grd-round:hover, .grd .grd-tg:hover { background: var(--row); }
+  .grd .grd-bar .tl-btn.grd-bar-copy:hover { background: color-mix(in srgb, var(--ink) 82%, var(--ground)); }
+  .grd .grd-side .grd-tabs button:not(.is-on):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+  .grd .grd-side .grd-fillrow:hover .grd-fillrow-face { border-radius: 10px; background: var(--row); box-shadow: 0 0 0 6px var(--row); }
+  .grd .grd-side .grd-chips .grd-chip:not([aria-pressed="true"]):hover { outline: 2px solid color-mix(in srgb, var(--ink) 40%, transparent); outline-offset: 2px; }
+  .grd .grd-side .grd-rs button.tl-pill:not(.is-on):not([aria-disabled="true"]):hover { background: var(--row); }
 }
 
 @media (min-width: 1100px) and (max-width: 1279px) {
@@ -323,6 +328,8 @@
 }
 
 .grd .grd-code-note { flex: none; margin: 4px 0 6px; font-size: 13px; line-height: 1.385; color: var(--t86); }
+/* A number on a colour is dark or white, whichever reads on it. */
+.grd .grd-sw > span { color: var(--k, #fff); text-shadow: none; }
 /* A point's place breaks between its two halves, never inside one. */
 .grd .grd-st-at > span { white-space: nowrap; }
 /* The noise tile is one long address. It shows as one line and is still copied whole. */

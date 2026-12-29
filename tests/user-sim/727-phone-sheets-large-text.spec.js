@@ -328,6 +328,15 @@ test.describe('the narrowest phone, at the usual text size', () => {
     const arrow = await page.getByRole('button', { name: 'Random settings', exact: true }).boundingBox()
     expect(arrow.width).toBeGreaterThanOrEqual(43.9)
   })
+
+  // BREAK: widen the choices, so the last one drops to a row alone.
+  test('Gradient: every Tone in Random settings shares one row', async ({ page }) => {
+    watch(page, 'someone on a small phone setting up Random')
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+    const tops = () => page.locator('.grd-sheet .grd-gen-row').filter({ hasText: 'Tone' }).locator('button.tl-pill').evaluateAll((all) => [...new Set(all.map((el) => Math.round(el.getBoundingClientRect().top)))].length)
+    await expect.poll(tops).toBe(1)
+  })
 })
 
 test.describe('Preview on a phone on its side', () => {

@@ -193,3 +193,20 @@ test.describe('a phone on its side', () => {
     await expect(points(page)).toHaveCount(2)
   })
 })
+
+test.describe('a mouse on the panel', () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+  // BREAK: drop any of the panel's hover rules, or paint the point numbers white on every colour.
+  test('what can be pressed answers the pointer, and each number reads on its colour', async ({ page }) => {
+    await arrive(page, 'a person moving the mouse over the panel')
+    const look = (part) => part.evaluate((el) => { const s = getComputedStyle(el); return [s.backgroundColor, s.outlineStyle, s.boxShadow].join() })
+    for (const [over, shows] of [['.grd-bar-copy'], ['.grd-side .grd-tabs button:not(.is-on)'], ['.grd-side .grd-chip:not([aria-pressed="true"])'], ['.grd-side .grd-fill-trigger', '.grd-side .grd-fillrow-face']]) {
+      const part = page.locator(shows || over).first()
+      await page.mouse.move(400, 400)
+      const rest = await look(part)
+      await page.locator(over).first().hover()
+      await expect.poll(() => look(part), over).not.toBe(rest)
+    }
+    await expect(page.locator('.grd-side .grd-sw span').first()).toHaveCSS('color', 'rgb(18, 20, 24)')
+  })
+})
