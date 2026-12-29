@@ -2771,7 +2771,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   })
   useBoardMotion({ colors: adjusted, locked, roll: rollTick, quiet: Boolean(sliding), rows: !desk })
   useSliderTravel(travelTick)
-  useMessageSpot()
+  useMessageSpot(galleryOpen)
   const openGallery = (tab, anchor = null, pointer = false) => {
     galleryOpenerRef.current = { el: anchor, pointer }
     closeAllMenus(); setGalleryTab(tab); setGalleryOpen(true)

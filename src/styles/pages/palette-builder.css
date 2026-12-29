@@ -50,6 +50,7 @@
 @media (max-width: 767px) and (min-height: 616px) and (max-height: 700px) { .plb-seed-pop .cpk-pad { height: 100px; } }
 :is(.plb, .tl-sheet-layer) .plb-seedchip { width: auto; gap: 9px; padding: 0 13px 0 6px; }
 :is(.plb, .tl-sheet-layer) .plb-seedchip-sw { width: 24px; height: 24px; border-radius: 50%; background: var(--plb-rc, transparent); border: 1px solid color-mix(in srgb, var(--tl-ink) 14%, transparent); }
+.plb .plb-file { display: none; }
 :is(.plb, .tl-sheet-layer) .plb-seedchip-hex { font-family: var(--mono); font-size: 13px; color: var(--tl-ink); }
 .plb .plb-menuwrap { position: relative; display: flex; }
 

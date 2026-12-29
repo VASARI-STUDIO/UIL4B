@@ -207,7 +207,7 @@ test.describe('Brand kit walkthrough', () => {
     await expect(guide).toHaveCount(0)
   })
 
-  test('a listbox and the Create menu each hide the orientation card, and it returns when they close', async ({ page }) => {
+  test('the colour system list and the Create menu each hide the orientation card, and it returns when they close', async ({ page }) => {
     watch(page, 'designer opening a dropdown and the nav menu over the walkthrough card')
     await go(page, MENU_ROUTE)
     await pressBrandKit(page)
@@ -215,9 +215,9 @@ test.describe('Brand kit walkthrough', () => {
     await expect(guide).toBeVisible()
     await settle(guide)
 
-    // A listbox (the colour system picker).
+    // The colour system list.
     await page.getByRole('button', { name: /^Colour system/ }).click()
-    const list = page.locator('.menu-select-list[role="listbox"]')
+    const list = page.getByRole('menu', { name: 'Colour system' })
     await expect(list).toBeVisible()
     await expect(guide).toBeHidden()
     await expect(guide).toHaveAttribute('aria-hidden', 'true')

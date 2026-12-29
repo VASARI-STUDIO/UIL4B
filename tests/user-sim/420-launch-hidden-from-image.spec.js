@@ -17,6 +17,8 @@ for (const width of [1440, 390]) {
     const bar = paletteToolbar(page)
     await expect(bar).not.toHaveClass(/is-measuring/)
     await expect(bar.getByRole('button', { name: 'Pull colours from an image' })).toHaveCount(0)
+    // The hidden file field must stay hidden: shown, it reads "Choose File" and pushes the colours down.
+    await expect(page.locator('.plb input[type="file"]').first()).toBeHidden()
     const panel = await openPaletteTools(page)
     await expect(panel.getByRole('menuitem', { name: 'Reset palette', exact: true }), 'the menu is filled').toBeVisible()
     await expect(panel.getByRole('menuitem', { name: /^From image/ })).toHaveCount(0)

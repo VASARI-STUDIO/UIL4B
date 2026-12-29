@@ -93,15 +93,19 @@ export function useSliderTravel(tick) {
 
 // Where messages sit: just above the role line on computers, above the buttons
 // or panel elsewhere. palette-new.css reads the variable.
-export function useMessageSpot() {
+export function useMessageSpot(exploring) {
   useEffect(() => {
     const root = document.documentElement
     const place = () => {
       const tops = [...document.querySelectorAll('.pal-desk :is(.pal-id, .pal-foot, .pal-dock)')]
         .filter((el) => el.offsetHeight && (window.innerWidth >= 1024 ? el.matches('.pal-id') : !el.matches('.pal-id')))
         .map((el) => el.getBoundingClientRect().top)
+      // Under 1024 Explore covers the foot, so a message sits on top of it, never over its tiles.
+      // Its height, not its place: it may still be sliding in.
+      const explore = window.innerWidth < 1024 && document.querySelector('.pal-desk .plb-sx')?.offsetHeight
+      if (explore) root.style.setProperty('--pal-toast-b', `${explore + 8}px`)
       // A tablet's message sits over the dock's top right.
-      if (document.querySelector('.pal-desk.is-tab')) root.style.setProperty('--pal-toast-b', '84px')
+      else if (document.querySelector('.pal-desk.is-tab')) root.style.setProperty('--pal-toast-b', '84px')
       else if (tops.length) root.style.setProperty('--pal-toast-b', `${Math.max(8, Math.round(window.innerHeight - Math.min(...tops) + 8))}px`)
       const panel = window.innerWidth >= 1024 ? document.querySelector('.pal-desk .plb-sx')?.offsetWidth || 0 : 0
       root.style.setProperty('--pal-toast-r', `${16 + panel}px`)
@@ -109,6 +113,9 @@ export function useMessageSpot() {
     const watch = new MutationObserver((list) => { if (list.some((m) => m.target.classList?.contains('toast'))) place() })
     watch.observe(root, { subtree: true, attributes: true, attributeFilter: ['class'] })
     place()
-    return () => { watch.disconnect(); root.style.removeProperty('--pal-toast-b'); root.style.removeProperty('--pal-toast-r') }
-  }, [])
+    const panel = exploring ? document.querySelector('.pal-desk .plb-sx') : null
+    const grown = panel ? new ResizeObserver(place) : null
+    grown?.observe(panel)
+    return () => { watch.disconnect(); grown?.disconnect(); root.style.removeProperty('--pal-toast-b'); root.style.removeProperty('--pal-toast-r') }
+  }, [exploring])
 }

@@ -231,7 +231,8 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
 .pal-mi { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
 .pal-mi.two { align-items: flex-start; padding: 8px 12px; }
 .pal-mi.danger { color: var(--danger, #b3261e); }
-.pal-mi:hover, .pal-mi:focus-visible, .pal-dir button:not(:disabled):hover, .pal-dir button:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
+.pal-mi:focus-visible, .pal-dir button:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); }
+@media (hover: hover) { .pal-mi:hover, .pal-dir button:not(:disabled):hover { background: color-mix(in srgb, currentColor 8%, transparent); } }
 .pal-mi > svg, .pal-dir > svg { flex: none; opacity: .72; }
 .pal-mi-t { flex: 1; min-width: 0; }
 .pal-mi-t em { font-style: normal; font-size: 13px; font-weight: 400; opacity: .72; }
@@ -646,6 +647,8 @@ html[data-large-text] .pal-desk.is-rows .pal-panel .pal-body { height: auto; }
 /* Only while Palette is up: a card in the corner, or above the bottom buttons. Never at the top. */
 html body:has(.pal-desk) .toast.toast { inset-block: auto max(var(--pal-toast-b, 24px), var(--pal-tip-lift, 0px)) !important; left: auto; right: var(--pal-toast-r, 16px); width: auto; max-width: min(420px, calc(100vw - 16px)); margin: 0; translate: none; transform: translateY(12px); display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 8px 6px 16px; border: 0; border-radius: 12px; background: var(--menu); color: var(--ink); box-shadow: var(--menu-sh); }
 html body:has(.pal-desk) .toast.toast.show { transform: none; }
+/* An open menu is what someone is reading: a message waits behind it. */
+html body:has(.pal-menu) .toast.toast { z-index: 998; }
 body:has(.pal-desk) .toast:is(.toast-success, .toast-info)::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 2.8 2.8L16 9.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 2.8 2.8L16 9.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 body:has(.pal-desk) .toast.toast-success::before { background: var(--ok); }
 body:has(.pal-desk) .toast.toast-info::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8v.1'/%3E%3C/svg%3E"); }
