@@ -310,7 +310,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   const [previewOpen, setPreviewOpen] = useState(false)
   const previewBtnRef = useRef(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  // Where the page stood when the sheet opened.
+  // Where the page, and the box the ladder scrolls in, stood when the sheet was asked for. Read then, because
+  // opening it already takes lines away above the ladder.
   const pageFrom = useRef(null)
   const placeRef = useRef(null)
   // The sheet's two tabs: the settings, and the code for the scale.
@@ -747,7 +748,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
 
   const openSheet = (opener) => {
     sheetOpenerRef.current = opener
-    pageFrom.current = window.scrollY
+    pageFrom.current = { page: window.scrollY, view: ladderRef.current?.closest('.tsc-view')?.scrollTop ?? 0 }
     setSheetTab('settings')
     setSheetOpen(true)
   }
@@ -791,7 +792,6 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     if (!sheetOpen || !phone) return undefined
     const ladder = ladderRef.current
     const view = ladder?.closest('.tsc-view')
-    const viewFrom = view?.scrollTop
     const place = () => {
       const text = ladder?.querySelector('.tsc-row-text')
       const bar = document.querySelector('.tsc-page .tl-toolbar')
@@ -830,7 +830,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     let frame = 0
     const turned = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(place) }
     window.addEventListener('resize', turned)
-    return () => { cancelAnimationFrame(frame); ro.disconnect(); placeRef.current = null; window.removeEventListener('resize', turned); ladder?.removeAttribute('data-tight'); if (view) view.scrollTop = viewFrom }
+    return () => { cancelAnimationFrame(frame); ro.disconnect(); placeRef.current = null; window.removeEventListener('resize', turned); ladder?.removeAttribute('data-tight'); if (view && pageFrom.current) view.scrollTop = pageFrom.current.view }
   }, [sheetOpen, phone])
   // Every setting changes the sample, sometimes without changing the ladder's size, so each draw places it again.
   useLayoutEffect(() => { placeRef.current?.() })
@@ -840,9 +840,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   useEffect(() => {
     if (sheetOpen && phone) return lockScroll({ hold: true })
     if (!sheetOpen && pageFrom.current !== null) {
-      const top = pageFrom.current
+      const from = pageFrom.current
+      const view = ladderRef.current?.closest('.tsc-view')
       pageFrom.current = null
-      whenSettled(() => requestAnimationFrame(() => window.scrollTo({ top, behavior: 'instant' })))
+      whenSettled(() => requestAnimationFrame(() => {
+        window.scrollTo({ top: from.page, behavior: 'instant' })
+        if (view) view.scrollTop = from.view
+      }))
     }
     return undefined
   }, [sheetOpen, phone])

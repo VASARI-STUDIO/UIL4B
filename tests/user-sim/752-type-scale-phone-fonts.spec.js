@@ -310,6 +310,29 @@ for (const [from, to] of [[[390, 664], [664, 390]], [[664, 390], [390, 664]], [[
   })
 }
 
+for (const [width, height] of [[320, 568], [390, 664], [768, 600]]) {
+  test(`${width}x${height}: the scale's own scroll is where it was left, however often the sheet opens`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    watch(page, 'someone part way down the scale, opening the settings again and again')
+    await go(page, '/create/type-scale')
+    await expect(page.locator('.tsc-row-text.is-loading')).toHaveCount(0)
+    const view = page.locator('.tsc-view')
+    const from = await view.evaluate((el) => { el.scrollTop = 120; return el.scrollTop })
+    expect(from).toBeGreaterThan(40)
+    for (let i = 0; i < 3; i++) {
+      await page.locator('.tsc-dock-ratio').tap()
+      await expect(sheet(page)).toHaveAttribute('data-open', 'true')
+      await expect.poll(() => view.evaluate((el) => el.scrollTop)).not.toBe(from)
+      await sheet(page).locator('.tsc-sheet-done').tap()
+      await expect(sheet(page)).toHaveAttribute('data-open', 'false')
+      await expect.poll(() => view.evaluate((el) => el.scrollTop)).toBe(from)
+      // It stays there once the step back in history has settled.
+      await page.waitForTimeout(250)
+      expect(await view.evaluate((el) => el.scrollTop)).toBe(from)
+    }
+  })
+}
+
 // A keyboard takes half the screen (index.html lets it shrink the page), and a phone turns with the list open.
 for (const [from, to] of [[[390, 664], [390, 360]], [[390, 664], [664, 390]], [[664, 390], [390, 664]], [[430, 932], [932, 430]]]) {
   test(`${from.join('x')} to ${to.join('x')} with the font list open: the list stays live, and the sheet comes back after it`, async ({ page }) => {
