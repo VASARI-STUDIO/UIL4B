@@ -573,9 +573,9 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
 }
 .fg-page .fg-card-skeleton--sample { width: min(48%, 520px); height: calc(var(--fg-name, 96px) * .7); }
 
-/* The meta line sits straight on the strip, with no ground of its own: at the
-   brightest 0.1% of pixels under it, every dark strip still gives the dim ink
-   4.8:1 or better. */
+/* The meta line sits straight on the strip, with no ground of its own. The strips
+   are real colours, so an open dark band writes it in the full ink: 5:1 or better
+   on every one (see `.is-open.has-backdrop`). */
 .fg-page .fg-card-meta {
   position: absolute;
   left: var(--fg-padl);
@@ -584,13 +584,16 @@ html[data-reduced-motion="true"] .fg-page .fg-card-compare:active { transform: n
   bottom: var(--fg-yb);
   font-family: var(--font);
   font-size:calc(13px * var(--ws-t,1));
-  line-height: 18px;
+  line-height: max(18px, 1.3em);
   white-space: nowrap;
   overflow: hidden;
   color: var(--fg-ink-2);
   font-variant-numeric: tabular-nums;
   transition: color var(--dur-1) var(--ease-standard);
 }
+/* On a phone Copy CSS shares this row. The room left for it is part em, so it grows
+   with large text and the two never overlap. */
+@media (max-width: 767px) { .fg-page .fg-card-meta { max-width: calc(100% - var(--fg-padl) - 4.8em - 56px); text-overflow: ellipsis; } }
 
 /* The pick button: a 36px tonal round on the band's right edge, centred on the
    name. Its plus and tick cross-fade; picked is a deeper tint, not a ring.
@@ -1084,16 +1087,21 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
    takes the AVIF and falls back to the WebP. */
 @media (max-width: 767px) { .fg-page .fg-card::before { background-image: var(--fg-bgimg-m, none); } }
 .fg-page .fg-card.is-open { --fg-ground: var(--fg-wake); }
+/* A colour family has no picture: its letters need the plainest ground there is,
+   picked or not. The tick says it is picked. */
+.fg-page .fg-card.fg-card--own-colours.is-open { --fg-ground: #0c0c0e; }
+[data-theme="light"] .fg-page .fg-card.fg-card--own-colours.is-open { --fg-ground: #fff; }
+[data-theme="dark"] .fg-page .fg-card.is-open.has-backdrop { --fg-ink-2: var(--fg-ink); }
 .fg-page .fg-card--comparing, .fg-page .fg-card--comparing.is-open { --fg-ground: var(--fg-sel); }
 .fg-page .fg-card.is-open.has-backdrop::before { opacity: 1; transition: opacity 320ms var(--fg-ease); }
 .fg-page .fg-card.is-open.has-seen::before { transition: none; }
 .fg-page .fg-grid--tiles .fg-card::before { display: none; }
 
-/* Copy CSS sits in the open band, left of the pick button. */
+/* Copy CSS sits under the pick button, on the same right edge. */
 .fg-page .fg-card-copy {
   position: absolute;
   z-index: 3;
-  right: calc(var(--fg-padr) + 56px);
+  right: var(--fg-padr);
   bottom: var(--fg-yb);
   height: 36px;
   padding: 0 14px;
@@ -1102,7 +1110,7 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   font-weight: 500;
   line-height: 20px;
   color: var(--fg-ink);
-  background: color-mix(in srgb, var(--fg-ink) 8%, transparent);
+  background: transparent;
   border: 0;
   border-radius: 999px;
   opacity: 1;
@@ -1122,9 +1130,22 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
    kept clear by sitting Copy CSS on the 44px footer row the meta line shares. */
 @media (max-width: 767px) { .fg-page .fg-card-copy { right: max(16px, env(safe-area-inset-right, 0px)); padding: 0 16px; } }
 @media (max-width: 767px) and (pointer: coarse) { .fg-page .fg-card-copy { bottom: 8px; } }
-[data-theme="light"] .fg-page .fg-card.is-open :is(.fg-card-copy, .fg-card-compare) {
-  background: var(--bg-3);
-  box-shadow: inset 0 0 0 1px rgba(26, 26, 26, .12);
+/* In the list the pick button and Copy CSS carry no fill at rest, so they do not
+   repeat down the page. They fill on the open band, under the pointer and at focus. */
+.fg-page .fg-grid:not(.fg-grid--tiles) .fg-card:not(.is-open) .fg-card-compare:not(.fg-card-compare--on, :hover, :focus-visible) { background: transparent; }
+.fg-page .fg-card:not(.is-open) .fg-card-copy:focus-visible { background: color-mix(in srgb, var(--fg-ink) 14%, transparent); }
+/* On the open band both sit on a picture, so each brings its own ground and edge. */
+.fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare) {
+  background: rgba(18, 18, 20, .72);
+  box-shadow: inset 0 0 0 1px rgba(239, 238, 234, .22);
+}
+[data-theme="light"] .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare) {
+  background: rgba(255, 255, 255, .86);
+  box-shadow: inset 0 0 0 1px rgba(26, 26, 26, .14);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare):hover { background: #121214; }
+  [data-theme="light"] .fg-page .fg-grid:not(.fg-grid--tiles) .fg-card.is-open :is(.fg-card-copy, .fg-card-compare):hover { background: #fff; }
 }
 
 /* Typed preview text: the family name drops to a small label above the words,
@@ -1152,6 +1173,17 @@ html[data-reduced-motion="true"] .fg-page :is(.fg-view-btn, .fg-sheet-pill, .fg-
   .fg-page .fg-grid--tiles .fg-card-label { right: 12px; }
 }
 @media (max-width: 767px) { .fg-page .fg-card-label { font-size:calc(14px * var(--ws-t,1)); top: 16px; } .fg-page .fg-card.has-label .fg-card-preview { top: calc(var(--fg-y) + 24px); } .fg-page .fg-card.has-label { height: calc(var(--fg-band, 200px) + 24px); } }
+
+/* Large text on a phone (LargeTextProbe): the row grows, and the small line wraps in
+   full above Copy CSS instead of being cut to share its line. */
+.fg-text-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }
+@media (max-width: 767px) {
+  .fg-page .fg-results--large .fg-card, .fg-page .fg-results--large .fg-card.has-label { height: auto; min-height: var(--fg-band, 152px); }
+  .fg-page .fg-results--large .fg-card-open { position: relative; inset: auto; height: auto; padding: calc(var(--fg-y) + var(--fg-line) + 20px) 16px 60px var(--fg-padl); }
+  .fg-page .fg-results--large .fg-card.has-label .fg-card-open { padding-top: calc(var(--fg-y) + 24px + var(--fg-line) + 20px); }
+  .fg-page .fg-results--large .fg-card-meta { position: static; display: block; width: auto; max-width: none; white-space: normal; }
+  .fg-page .fg-results--large .fg-card-copy { bottom: 8px; }
+}
 
 html[data-reduced-motion="true"] .fg-page .fg-card::before,
 html[data-reduced-motion="true"] .fg-page .fg-card.is-open.has-backdrop::before { transition: opacity 120ms linear; }

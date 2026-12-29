@@ -28,6 +28,7 @@ import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, familyMatches, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
+import useLargeText from '../hooks/useLargeText'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
 import { pickFonts } from '../utils/typeSave'
 import {
@@ -401,7 +402,7 @@ function GalleryCard({
   // for when the band first opens (or is about to), so a long list never fetches
   // a strip nobody has seen.
   const backdrop = backdropFor(font.family, font.category, ground)
-  const wantsBackdrop = !tiles && open
+  const wantsBackdrop = !tiles && open && !!backdrop
   const [backdropSeen, setBackdropSeen] = useState(null)
   useEffect(() => {
     if (!wantsBackdrop || backdropReady(backdrop)) return undefined
@@ -409,7 +410,7 @@ function GalleryCard({
     loadBackdrop(backdrop).then(ok => { if (live && ok) setBackdropSeen(backdrop) })
     return () => { live = false }
   }, [wantsBackdrop, backdrop])
-  const backdropIn = !tiles && (backdropSeen === backdrop || backdropReady(backdrop))
+  const backdropIn = !tiles && !!backdrop && (backdropSeen === backdrop || backdropReady(backdrop))
   // Once the fade has played, later opens swap with no fade.
   const [faded, setFaded] = useState(false)
   useEffect(() => {
@@ -450,6 +451,7 @@ function GalleryCard({
   const classes = ['fg-card']
   if (inCompare) classes.push('fg-card--comparing')
   if (!tiles && open) classes.push('is-open')
+  if (!backdrop) classes.push('fg-card--own-colours')
   if (backdropIn) classes.push('has-backdrop')
   if (faded) classes.push('has-seen')
   if (typed) classes.push('has-label')
@@ -493,17 +495,6 @@ function GalleryCard({
           <button type="button" onClick={retry} aria-label={`Retry loading ${font.family}`}>Retry</button>
         </p>
       )}
-      {!tiles && (
-        <button
-          type="button"
-          className={copied ? 'fg-card-copy ui-ring is-done' : 'fg-card-copy ui-ring'}
-          onClick={copyCss}
-          aria-label={`Copy CSS for ${font.family}`}
-          tabIndex={0}
-        >
-          {copied ? 'Copied' : 'Copy CSS'}
-        </button>
-      )}
       <button
         type="button"
         className={inCompare ? 'fg-card-compare fg-card-compare--on' : 'fg-card-compare'}
@@ -519,8 +510,28 @@ function GalleryCard({
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </button>
+      {!tiles && (
+        <button
+          type="button"
+          className={copied ? 'fg-card-copy ui-ring is-done' : 'fg-card-copy ui-ring'}
+          onClick={copyCss}
+          aria-label={`Copy CSS for ${font.family}`}
+          tabIndex={0}
+        >
+          {copied ? 'Copied' : 'Copy CSS'}
+        </button>
+      )}
     </article>
   )
+}
+
+// Says when the reader's own text size is above normal. Its own component, so it
+// is measured from the moment the results are on the page.
+function LargeTextProbe({ onChange }) {
+  const ref = useRef(null)
+  const large = useLargeText(ref) !== ''
+  useEffect(() => { onChange(large) }, [large, onChange])
+  return <span ref={ref} className="fg-text-probe" aria-hidden="true">M</span>
 }
 
 // The reserved band geometry, drawn empty. Shown while the catalogue is still
@@ -950,6 +961,8 @@ export default function FontGallery({ onCopy, toast }) {
     setPreviewText('')
   }
 
+  // A phone's own text size: the rows give the small line a place of its own.
+  const [largeText, setLargeText] = useState(false)
   const layout = LAYOUTS[mode]
   const nameSize = sizeOverride ?? layout.name
   const floor = Math.min(layout.floor, nameSize)
@@ -1225,7 +1238,8 @@ export default function FontGallery({ onCopy, toast }) {
 
       {/* The results are a region named by the live count line, so it stays
           in the landmark list in the empty state too. */}
-      <section className={tiles ? 'fg-results fg-results--tiles' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
+      <section className={tiles ? 'fg-results fg-results--tiles' : largeText && mode === 'phone' ? 'fg-results fg-results--large' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
+        <LargeTextProbe onChange={setLargeText} />
         <p className="fg-count" id="fg-count" aria-live="polite">{countText}</p>
 
         {filtered.length === 0 ? (

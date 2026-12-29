@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import {
-  BACKDROP_BASE, backdropFor, backdropKind, backdropUrls, nameSum,
+  BACKDROP_BASE, backdropFor, COLOUR_FAMILIES, backdropKind, backdropUrls, nameSum,
 } from '../../src/utils/galleryBackdrop.js'
 
 const publicFile = (url) => fileURLToPath(new URL(`../../public${url}`, import.meta.url))
@@ -21,8 +21,8 @@ test('a Google category maps to a kind, and anything unknown reads as sans', () 
 test('the strip is picked by the sum of the name\'s character codes', () => {
   assert.equal(nameSum('Inter'), 73 + 110 + 116 + 101 + 114)
   // Inter: 514 mod 4 is 2, so the third dark sans strip; mod 2 is 0, the first light one.
-  assert.equal(backdropFor('Inter', 'sans-serif', 'dark'), `${BACKDROP_BASE}dark-sans-3.webp`)
-  assert.equal(backdropFor('Inter', 'sans-serif', 'light'), `${BACKDROP_BASE}light-sans-1.webp`)
+  assert.equal(backdropFor('Inter', 'sans-serif', 'dark'), `${BACKDROP_BASE}dark-sans-stars.webp`)
+  assert.equal(backdropFor('Inter', 'sans-serif', 'light'), `${BACKDROP_BASE}light-sans-sky.webp`)
 })
 
 test('the same family always gets the same strip, and a light ground uses the light set', () => {
@@ -62,7 +62,7 @@ test('each kind draws only on its own strips, on both grounds', () => {
 
 // ── The files each strip ships ───────────────────────────────────────────────
 // Four files per strip: AVIF and WebP at the full size, and at the small size
-// the phone layout switches to. The full size is 2048 px wide (the 2K set) and
+// the phone layout switches to. The full size is at least 2048 px wide (the set is 2172) and
 // the small one 1024 px, so this is also a floor: a re-encode at a smaller size,
 // or a missing file, must fail here instead of going soft quietly.
 
@@ -135,7 +135,7 @@ test('all four files of every strip, AVIF and the phone sizes too, stay under 20
 test('the strips keep the higher-quality encode: the 120 files together are far above the old soft ones', () => {
   // The 30 strips are the 2K set, each WebP at the highest quality that stays
   // under the cap. The soft encodes they replaced came to 1.95 MB in all; the
-  // 2K set is 7.8 MB. A floor of 6 MB
+  // set today is 9.4 MB. A floor of 6 MB
   // fails if a later pass squeezes them back down, which no size cap or
   // dimension check would notice.
   let total = 0
@@ -143,4 +143,14 @@ test('the strips keep the higher-quality encode: the 120 files together are far 
     for (const { file } of filesOf(url)) total += statSync(publicFile(file)).size
   }
   assert.ok(total > 6 * 1000 * 1000, `the strips total ${total} bytes, under the 6 MB the higher-quality encode needs`)
+})
+
+test('a colour family has no strip, because its letters ignore the ink', () => {
+  const { fonts } = JSON.parse(readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
+  const names = new Set(fonts.map((f) => f.family))
+  assert.ok(COLOUR_FAMILIES.size >= 21)
+  for (const family of COLOUR_FAMILIES) {
+    assert.ok(names.has(family), `${family} is not in the catalogue: a misspelt name protects nothing`)
+    for (const ground of ['dark', 'light']) assert.equal(backdropFor(family, 'display', ground), null)
+  }
 })

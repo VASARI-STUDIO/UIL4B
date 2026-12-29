@@ -13,7 +13,9 @@ function firstBackdropPreloads() {
   const { fonts } = JSON.parse(readFileSync(new URL('../public/data/font-catalogue.json', import.meta.url), 'utf8'))
   const { family, category } = fonts[0]
   return ['light', 'dark'].map((ground) => {
-    const href = backdropFor(family, category, ground).replace(/\.webp$/, '-m.avif')
+    const strip = backdropFor(family, category, ground)
+    if (!strip) return ''
+    const href = strip.replace(/\.webp$/, '-m.avif')
     return `<link rel="preload" as="image" href="${href}" type="image/avif" media="${BACKDROP_SMALL} and (prefers-color-scheme: ${ground})">`
   }).join('')
 }
