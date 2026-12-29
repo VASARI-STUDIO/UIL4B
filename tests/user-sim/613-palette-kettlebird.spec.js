@@ -595,6 +595,27 @@ test.describe('the Kettlebird site works', () => {
       })
     }
 
+    test('while the cart is open, More below is gone and the page behind stays put', async ({ page }) => {
+      const dialog = await open(page, { width: 320, height: 600 })
+      const more = dialog.getByRole('button', { name: 'Scroll the preview down' })
+      await expect(more).toBeVisible()
+      await dialog.getByRole('button', { name: /^Cart,/ }).click()
+      await expect(more).toBeHidden()
+      await dialog.locator('.kb-close').click()
+      await expect(more).toBeVisible()
+    })
+
+    for (const width of [430, 600]) {
+      test(`a ${width} wide phone leaves no lopsided strip beside the site`, async ({ page }) => {
+        const dialog = await open(page, { width, height: 932 })
+        const room = await dialog.locator('.pps.kb').evaluate((el) => { const a = el.getBoundingClientRect(), b = el.closest('.tp-stage').getBoundingClientRect(); return [a.left - b.left, b.right - a.right] })
+        expect(Math.abs(room[0] - room[1])).toBeLessThan(2)
+        if (width <= 480) expect(room[0]).toBeLessThan(1)
+        const cans = await dialog.locator('.pps.kb').evaluate((el) => { const a = el.querySelector('.kb-stand[data-front] .kb-real').getBoundingClientRect(), b = el.getBoundingClientRect(); return (a.left + a.right - b.left - b.right) / 2 })
+        expect(Math.abs(cans), 'the front can stands in the middle').toBeLessThan(2)
+      })
+    }
+
     test('the menu fills the page you can see and its links work; every control is 44px tall', async ({ page }) => {
       const dialog = await open(page)
       const kb = dialog.locator('.pps.kb')

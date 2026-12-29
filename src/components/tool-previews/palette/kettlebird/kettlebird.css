@@ -5,6 +5,11 @@
 .pps.kb{--g:64px;position:relative;isolation:isolate;overflow:clip;background:var(--pv-ground);color:var(--pv-ink);font:400 16px/1.5 var(--pv-body);-webkit-font-smoothing:antialiased}
 /* clip, not hidden: a hidden box counts as the nearest scroller, and the header would follow that instead of the stage. */
 .tp-viewport:has(>.pps.kb){overflow:clip}
+/* While the cart or menu is open the page is held still, so the frame's "More below" has nothing to do. */
+.tp-frame:has(.pps.kb .kb-over) .tp-more{visibility:hidden}
+/* A phone wider than 390: the site fills it, as a real one would. Past 480 it is a tablet, and the site sits in the middle. */
+@media (min-width:390.02px){.ps--phone .tp-fitted:has(.pps.kb--phone){margin-inline:auto}}
+@media (min-width:390.02px) and (max-width:480px){.ps--phone :is(.tp-fitted,.tp-viewport):has(.pps.kb--phone){width:100%!important}}
 .kb *,.kb *::before,.kb *::after{box-sizing:border-box}
 .kb :where(p,h1,h2,h3,h4,ul,li,figure,address,div,span,b,em){margin:0;padding:0}
 .kb :where(ul){list-style:none}
@@ -188,7 +193,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 /* The headline, the cans and the main button share a phone's first screen; the words follow. */
 .kb--phone .kb-hero{display:flex;flex-direction:column;align-items:stretch;padding:0 0 32px;gap:0}
 .kb--phone .kb-hero>:not(.kb-plate,.kb-picks){margin-left:var(--g);margin-right:var(--g)}
-.kb--phone .kb-plate{width:390px;height:272px}
+.kb--phone .kb-plate{max-width:none;height:272px}.kb--phone .kb-stand{margin-left:calc(50% - 195px)}
 .kb--phone .kb-picks{gap:0;margin:12px 0 0;padding:0 8px;border-bottom:1px solid var(--pv-line)}.pps.kb--phone .kb-picks button{flex:1;min-height:48px;padding:0;display:grid;place-items:center}.kb--phone .kb-picks span{display:none}.pps.kb--phone .kb-picks b{font-size:17px;gap:6px}
 .kb--phone .kb-hero h1{font-size:52px;line-height:.92;height:96px;margin-top:16px;margin-bottom:12px}
 .kb--phone .kb-lede{font-size:15px;line-height:22px;margin-top:24px}
@@ -209,7 +214,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-areas{margin-top:20px}.pps.kb--phone .kb-areas button{flex:1;padding:0 8px;text-align:center}
 .kb--phone .kb-fridges li{grid-template-columns:1fr auto;gap:4px 16px;padding:16px 0}.kb--phone .kb-fridges li b{grid-column:1/-1}
 .kb--phone .kb-faq{grid-template-columns:1fr;gap:24px;padding:64px var(--g) 0}
-.kb--phone .kb-panel{width:390px;padding:8px var(--g) 20px}
+.kb--phone .kb-panel{width:100%;padding:8px var(--g) 20px}
 .kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:0 8px;height:44px}
 .kb--phone .kb-sub{margin:0;flex-direction:column;align-items:stretch;padding:32px var(--g)}.kb--phone .kb-sub h2{font-size:44px}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
@@ -219,8 +224,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 /* A shorter phone (browser bars showing): the headline takes one line and the cans shrink whole, so the button still fits. */
 @media (max-height:799.98px){
   .kb--phone .kb-hero h1{font-size:41px;line-height:40px;height:40px;margin-top:12px;margin-bottom:10px}.kb--phone .kb-hero h1 br{display:none}
-  .kb--phone .kb-plate{--fit:.74;zoom:var(--fit);width:calc(390px / var(--fit));max-width:none}
-  .kb--phone .kb-stand{margin-left:calc(195px / var(--fit) - 195px)}
+  .kb--phone .kb-plate{--fit:.74;zoom:var(--fit)}
 }
 @media (max-height:639.98px) and (min-width:360px),(max-height:599.98px){.kb--phone .kb-plate{--fit:.5}}
 
