@@ -1,5 +1,5 @@
 import { ALT_TEXT, CONTRAST_PAIR, CONTRAST_TEXT, EMOJI, PALETTE, PASSES_AA, TYPE_SCALE } from './bookmarksData.js'
-import { JACKET, RIDERS } from './bookmarkPhotos.js'
+import { JACKET, WALL } from './bookmarkPhotos.js'
 import { ICON_SET, SEMANTIC, TINT } from './bookmarksSample.jsx'
 import { SAMPLE_PAGE, TYPE } from './uil4bKit.js'
 
@@ -67,7 +67,7 @@ const DRAW = {
   emoji: () => <span className="bt bt-paper bt-emoji">{EMOJI.map((e) => <span key={e}>{e}</span>)}</span>,
   convert: () => (
     <span className="bt bt-convert">
-      <Photo of={RIDERS} w={322} h={196} />
+      <Photo of={WALL} w={322} h={196} />
       <span><b>JPG</b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg><b>WebP</b></span>
     </span>
   ),
@@ -79,7 +79,7 @@ const DRAW = {
   ),
   alt: () => (
     <span className="bt bt-alt">
-      <Photo of={RIDERS} w={322} h={196} />
+      <Photo of={WALL} w={322} h={196} />
       <span>{ALT_TEXT}</span>
     </span>
   ),

@@ -155,12 +155,12 @@ function Aspect({ b }) {
 }
 
 // What Alt Text writes for one of the site's own photos.
-const ALT_SAMPLE = 'Two riders waiting at a city intersection, one in an orange jacket'
+const ALT_SAMPLE = 'A street lamp’s shadow on a white and blue wall with black shutters'
 const Alt = () => (
   <div className="dc-demo dc-alt">
     <img
-      src="/hero-loop/riders-800.webp" srcSet="/hero-loop/riders-400.webp 400w, /hero-loop/riders-800.webp 800w" sizes="(min-width: 1100px) 420px, 90vw"
-      width="800" height="487" alt="" loading="lazy" decoding="async"
+      src="/home-try/white-wall-640.webp" srcSet="/home-try/white-wall-640.webp 640w, /home-try/white-wall-1280.webp 1280w" sizes="(min-width: 1100px) 420px, 90vw"
+      width="640" height="389" alt="" loading="lazy" decoding="async"
     />
     <div className="txt">
       <p className="cap">Alt Text writes, for this photo:</p>

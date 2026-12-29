@@ -23,7 +23,7 @@ const DRAW = {
   emoji: () => <span style={{ ...paper, fontSize: 24 }}>🎨✨</span>,
   convert: () => <span style={{ ...paper, flexDirection: 'column', gap: 4, fontSize: 13, fontWeight: 600 }}><span>PNG</span><span style={{ color: '#2A60E8' }}>→ WebP</span></span>,
   ratio: () => <span style={paper}><i style={{ width: 28, height: 35, border: '2px solid #2A60E8', borderRadius: 3 }} /><b style={{ fontSize: 14, fontWeight: 600 }}>4:5</b></span>,
-  alt: () => <img src="/home-bookmarks/riders-322.webp" width="322" height="196" alt="" loading="lazy" decoding="async" style={{ ...fill, objectFit: 'cover' }} />,
+  alt: () => <img src="/home-bookmarks/white-wall-322.webp" width="322" height="196" alt="" loading="lazy" decoding="async" style={{ ...fill, objectFit: 'cover' }} />,
 }
 
 export default function BookmarkSample({ name }) {
