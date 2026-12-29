@@ -5,11 +5,11 @@
 // Stretch LINE in ToolArt.jsx back to 22 and 82: "nothing in a picture is cut off" fails at 700.
 // Drop `!important` from a font size in tool-art.css: "words in a picture keep their size" fails.
 // Drop the `max-height:95px` rule in tool-art.css: "nothing in a picture is cut off" fails at 1200.
-// Put ToolArt back in HomeMove.jsx: "the homepage scene keeps its own moving pictures" fails.
+// Drop the short window's cover height in home-move.css: "the homepage's dashboard" fails at 1366 x 657.
 // Give Community the kit's cover page (p01) again in ToolArt.jsx: "has no words to cut" fails.
 // Drop the doubled class from `.tool-art.tool-art .ta-fill svg`: "a picture fills its place in search" fails.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, homeSectionsLoaded, watch } from './helpers.js'
 
 const all = (page) => page.locator('.ws-go[data-all]')
 const arts = (scope) => scope.locator('.tool-art').evaluateAll((els) => els.map((el) => {
@@ -122,13 +122,27 @@ test('a picture is still: pointing at a tool moves nothing inside its tile', asy
   expect(await tile.locator('.tool-art').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
-test('the homepage scene keeps its own moving pictures', async ({ page }) => {
-  watch(page, 'a first visitor scrolling down')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await go(page, '/')
-  const tiles = page.locator('.mv-tiles')
-  await expect(tiles.locator('.tool-art')).toHaveCount(0)
-  await expect(tiles.locator('.tool-reel')).toHaveCount(7)
-  await tiles.scrollIntoViewIfNeeded()
-  await expect.poll(() => tiles.locator('.tool-reel > img').evaluateAll((els) => els.filter((el) => el.complete && el.naturalWidth).length)).toBe(7)
-})
+for (const [width, height] of [[768, 1024], [1024, 768], [1280, 640], [1366, 657], [1440, 900]]) {
+  test(`the homepage's dashboard shows the same pictures at ${width} x ${height}, whole and at their full size`, async ({ page }) => {
+    watch(page, 'a first visitor scrolling down')
+    const old = []
+    page.on('request', (r) => { if (r.url().includes('/tool-art/')) old.push(r.url()) })
+    await page.setViewportSize({ width, height })
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 500, behavior: 'instant' }))
+    await expect(page.locator('.mv-dash')).toHaveCSS('opacity', '1')
+    await expect.poll(() => page.locator('.mv-dash').evaluate((el) => el.getBoundingClientRect().width / el.offsetWidth)).toBeCloseTo(1, 1)
+    await page.evaluate(() => document.fonts.ready)
+    const tiles = page.locator('.mv-tiles')
+    await expect(tiles.locator('.tool-art')).toHaveCount(7)
+    for (const art of await arts(tiles)) {
+      expect(art.drawn, `${art.id} has a picture`).toBe(true)
+      expect(art.cut, `${art.id} at ${art.w} x ${art.h}`).toEqual([])
+    }
+    // Every name stays on one line.
+    const tall = await tiles.locator('a').evaluateAll((els) => els.map((el) => Math.round(el.offsetHeight - el.querySelector('.mv-pic').offsetHeight)))
+    expect(new Set(tall)).toEqual(new Set([28]))
+    expect(old).toEqual([])
+  })
+}
