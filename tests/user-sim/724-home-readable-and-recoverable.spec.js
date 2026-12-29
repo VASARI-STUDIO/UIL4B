@@ -10,7 +10,7 @@
 //
 // Seen to fail on the build before these changes: all four.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { go, signIn, watch, openTryTool } from './helpers.js'
 import { withAvailability } from './price-payload.js'
 
 // The plans page pill renders only on a live price.
@@ -222,7 +222,7 @@ test('three picked fonts are named in full from 768 to 1440', async ({ page }) =
   await page.setViewportSize({ width: 1024, height: 900 })
   await go(page, '/#try')
   await mountAll(page)
-  await page.locator('#ht-n-2').click()
+  await openTryTool(page, 2)
   const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
   await third.click()
   const line = page.locator('.ht-fn-tray .ht-fn-trn')

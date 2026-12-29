@@ -8,7 +8,7 @@
 // The daily count is seeded in this browser's usage tracker, which the meter
 // reads until the first server response, so no /api/ai call is needed.
 import { test, expect } from './base.js'
-import { go, signIn } from './helpers.js'
+import { accountReady, go, signIn } from './helpers.js'
 import { AI_LIMITS } from '../../src/config/plans.js'
 
 async function exhaustToday(page, used) {
@@ -23,6 +23,7 @@ test('Free at the daily wall: the reset in UTC, and a way to the plans', async (
   await signIn(page, { plan: 'free' })
   await exhaustToday(page, AI_LIMITS.free.daily)
   await go(page, '/create/alt-text')
+  await accountReady(page)
 
   const msg = page.locator('.quota-msg--out')
   await expect(msg).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
@@ -42,6 +43,7 @@ test('Pro at the wall is told when it resets, and is not sold the plan they have
   await signIn(page, { plan: 'pro' })
   await exhaustToday(page, AI_LIMITS.pro.daily)
   await go(page, '/create/alt-text')
+  await accountReady(page, { pro: true })
 
   await expect(page.locator('.quota-msg')).toContainText(/^Your next \d+ AI generations arrive (today|tomorrow) at /)
   await expect(page.locator('.quota-link')).toHaveCount(0)
@@ -56,6 +58,7 @@ test('the wall never promises more than the month still holds', async ({ page })
     body: JSON.stringify({ error: 'Daily limit reached', usage: { used: daily, limit: daily, monthUsed: monthly - 3, monthLimit: monthly } }),
   }))
   await go(page, '/create/alt-text')
+  await accountReady(page)
   await page.locator('input[type="file"]').first().setInputFiles({
     name: 'dot.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),

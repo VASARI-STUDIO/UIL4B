@@ -64,6 +64,8 @@
 .fbd-toolbar{position:static;margin-bottom:12px}
 .fbd-count{margin:0 0 14px;font-family:var(--font);font-size:var(--fs-caption);letter-spacing:normal;text-transform:none;font-variant-numeric:tabular-nums;color:var(--t2)}
 .fbd-body{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+/* The last row fades out, so a cut row reads as more to scroll. The foot padding keeps the end of the list clear of the fade, and the scroll padding a focused row. */
+.fbd-body:has(.fbd-grid){padding-bottom:36px;scroll-padding-bottom:44px;-webkit-mask-image:linear-gradient(to top,transparent 0,#000 28px);mask-image:linear-gradient(to top,transparent 0,#000 28px)}
 .fbd-grid{--lbry-col-min:190px}
 .fbd-tile:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 /* THE SPECIMEN IS THE CONTROL, SO IT MUST NEVER BE TRUNCATED.

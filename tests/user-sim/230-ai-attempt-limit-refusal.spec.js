@@ -12,7 +12,7 @@
 // retryAfter) and the second request below appears; drop the `error` text from
 // the row and the sentence assertion fails.
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 
 const REFUSALS = [
   { scope: 'hour', error: 'You have made a lot of AI requests this hour. Try again in about 40 minutes.' },
@@ -46,6 +46,7 @@ for (const width of [390, 1440]) {
         })
       })
       await go(page, '/create/alt-text')
+      await accountReady(page)
       await page.locator('.alt-dropzone input[type="file"]')
         .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: await pngBytes(page) })
       await expect(page.locator('.alt-row-ready')).toHaveCount(1, { timeout: 10000 })

@@ -5,7 +5,7 @@
 // MUTATIONS these must catch: skip keeper.load in AltTextGenerator.jsx (rows
 // gone); skip keeper.save (same). Each later test names its own.
 import { test, expect } from './base.js'
-import { go, signIn } from './helpers.js'
+import { accountReady, go, signIn } from './helpers.js'
 
 const ALT = 'A solid blue rectangle'
 
@@ -39,6 +39,7 @@ for (const width of [390, 1440]) {
       return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ altText: ALT }) })
     })
     await go(page, '/create/alt-text')
+    await accountReady(page)
     await addPicture(page)
     const home = width < 768 ? '[data-tl-dock]' : '[data-tool-toolbar]'
     await page.locator(home).getByRole('button', { name: /^Write alt text/ }).click()
@@ -134,10 +135,12 @@ test('Clear data empties a second tab, which does not write back', async ({ cont
 test('signing out in a second tab empties this one', async ({ context, page }) => {
   await signIn(page, { plan: 'free' })
   await go(page, '/create/alt-text')
+  await accountReady(page)
   await addPicture(page)
   const other = await context.newPage()
   await signIn(other, { plan: 'free' })
   await go(other, '/create/alt-text')
+  await accountReady(other)
   await expect(other.locator('.alt-row img')).toHaveCount(1)
   await go(other, '/settings')
   await other.locator('#set-account').getByRole('button', { name: 'Log out' }).click()

@@ -78,29 +78,29 @@
 /* pop-ups */
 .stg.stg .stg-scrim { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: color-mix(in srgb, black 50%, transparent); }
 .stg.stg .stg-dlg { width: min(480px, 100%); max-height: calc(100vh - 32px); margin: 0; padding: 28px; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: 20px; background: var(--raised); box-shadow: 0 24px 64px color-mix(in srgb, black 28%, transparent); color: var(--ink); text-align: left; }
-.stg.stg .stg-dlg-h { margin: 0 0 10px; font: 600 1.25rem/1.3 var(--font); letter-spacing: -.01em; text-transform: none; overflow-wrap: anywhere; }
-.stg.stg :is(.stg-dlg-count, .danger-confirm-note) { margin: 0 0 12px; font-size: .9375rem; color: var(--sec); }
+.stg.stg .stg-dlg-h { margin: 0 0 10px; text-wrap: balance; font: 600 1.25rem/1.3 var(--font); letter-spacing: -.01em; text-transform: none; overflow-wrap: anywhere; }
+.stg.stg .danger-confirm-note { margin: 0 0 12px; font-size: .9375rem; color: var(--sec); }
 .stg.stg .danger-confirm-list { margin: 0 0 12px; padding: 0 0 0 1.1em; font-size: .9375rem; }
 .stg.stg .danger-confirm-list li { font-size: inherit; line-height: 1.45; }
 .stg.stg .settings-edit-stack + .settings-edit-actions { margin-top: 12px; }
 .stg.stg .danger-confirm-ack { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; font-size: .9375rem; }
 .stg.stg .danger-confirm-ack input { flex: none; width: 20px; height: 20px; margin-top: .15em; accent-color: var(--ink); }
 .stg.stg .danger-confirm-ack label { min-height: 44px; cursor: pointer; }
-.stg.stg .danger-confirm-input { display: block; margin: 6px 0 12px; max-width: none; }
+.stg.stg .stg-dlg .seg-label { display: block; margin: 0; font: 500 .9375rem/1.4 var(--font); letter-spacing: normal; color: var(--ink); }
+/* Not ready reads as off: no red until both steps are done. It stays pressable and says what is missing. */
+.stg.stg .danger-confirm-go[aria-disabled="true"] { background: var(--wash); border-color: transparent; color: var(--sec); opacity: 1; }
+.stg.stg .stg-dlg input.danger-confirm-input { display: block; margin: 6px 0 12px; max-width: none; }
 .stg.stg .danger-confirm-err { margin: 0 0 12px; font-size: .875rem; color: var(--danger); }
 .stg.stg .danger-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 16px 0 0; }
 
-.stg.stg .stg-credit { margin: 48px 0 0; padding: 0; border: 0; font-size: .875rem; color: var(--sec); }
-.stg.stg .stg-credit a { display: inline-block; min-height: 44px; padding: 10px 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) {
-  .stg.stg :is(.sub-signin-note a, .settings-facts a, .stg-credit a):hover { text-decoration-thickness: 2px; }
+  .stg.stg :is(.sub-signin-note a, .settings-facts a):hover { text-decoration-thickness: 2px; }
   .stg.stg .settings-sync-alert button:not(:disabled):hover { background: var(--wash-h); }
   .stg.stg button.flairpick-chip:hover { filter: brightness(.95); }
 }
 
 @media (max-width: 767.98px) {
   .stg.stg .stg-group > .settings-card-body { padding: 4px 16px; }
-  .stg.stg #acct-h-profile { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .stg.stg .settings-card-body .settings-row.settings-profile { display: flex; flex-wrap: wrap; }
   .stg.stg .stg-photo-label { display: none; }
   .stg.stg .settings-profile-avatar { width: 56px; height: 56px; }
@@ -116,8 +116,17 @@
   .stg.stg .stg-facts-list { display: block; }
   .stg.stg .stg-facts-list .settings-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; min-height: 0; padding: 4px 0; }
   .stg.stg .stg-scrim { align-items: flex-end; padding: 0; }
-  .stg.stg .stg-dlg { width: 100%; max-height: 94vh; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
+  .stg.stg .stg-dlg { width: 100%; max-height: 94dvh; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
   .stg.stg .danger-confirm-actions { flex-direction: column-reverse; align-items: stretch; }
+  /* The delete box writes its buttons in the order they stack, so Tab goes where the eye does. */
+  .stg.stg .stg-dlg--del .danger-confirm-actions { flex-direction: column; }
+}
+/* A short phone, or one with its browser bars out: the two share a line, so both show at once. */
+@media (max-width: 767.98px) and (max-height: 640px) {
+  .stg.stg .stg-dlg--del { padding-top: 14px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .stg.stg .stg-dlg--del .danger-confirm-ack label { min-height: 0; }
+  .stg.stg .stg-dlg--del .danger-confirm-actions { flex-flow: row wrap; margin-top: 12px; }
+  .stg.stg .stg-dlg--del .danger-confirm-actions .btn { flex: 1 1 auto; }
 }
 /* The chosen section's name is already marked in the menu beside it. */
 @media (min-width: 768px) {
@@ -131,3 +140,20 @@ html[data-reduced-motion="true"] .stg.stg .stg-xf-in, html[data-reduced-motion="
 }
 @keyframes stg-xf-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes stg-xf-out { from { opacity: 1; } to { opacity: 0; } }
+/* Contrast themes drop every fill and shadow here, so what is on, chosen, off or on top gets a line or a system colour. */
+@media (forced-colors: active) {
+  .stg.stg .toggle-switch { border: 1px solid ButtonText; }
+  .stg.stg .toggle-switch::after { top: 2px; left: 2px; background: ButtonText; forced-color-adjust: none; }
+  .stg.stg .toggle-switch.on { border-color: Highlight; background: Highlight; forced-color-adjust: none; }
+  .stg.stg .toggle-switch.on::after { background: HighlightText; }
+  .stg.stg :is(.settings-nav-item.active, .settings-suggest-item.on, .theme-seg-btn[aria-pressed="true"], .lang-tile[aria-pressed="true"], .sub-billing-toggle button[aria-selected="true"], .flairpick-chip.is-on) { background: Highlight; forced-color-adjust: none; }
+  .stg.stg :is(.settings-nav-item.active, .settings-suggest-item.on, .theme-seg-btn[aria-pressed="true"], .lang-tile[aria-pressed="true"], .sub-billing-toggle button[aria-selected="true"], .flairpick-chip.is-on), .stg.stg .settings-nav-item.active .stg-lv { color: HighlightText; }
+  .stg.stg :is(.stg-dlg, .settings-suggest, .settings-card, .stg-group > .settings-card-body) { border: 1px solid CanvasText; }
+  .stg.stg .settings-card.stg-group { border: 0; }
+  .stg.stg .btn { border: 1px solid ButtonText; }
+  .stg.stg .btn:is(:disabled, [aria-disabled="true"]), .stg.stg .danger-confirm-go[aria-disabled="true"] { border-color: GrayText; color: GrayText; }
+}
+@media (forced-colors: active) and (max-width: 767.98px) {
+  /* The phone list opens a section; none is chosen. */
+  .stg.stg.stg.stg .settings-nav-item.active, .stg.stg.stg.stg .settings-nav-item.active .stg-lv { background: Canvas; color: ButtonText; forced-color-adjust: auto; }
+}
