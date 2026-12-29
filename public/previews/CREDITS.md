@@ -145,3 +145,13 @@ The unprinted coffee pouch and hardware window display are AI-generated illustra
 - Files:
   - `kettlebird/sunrise.webp`
   - `kettlebird/sunrise-map.webp`
+
+`can-tray` · Source: Render
+
+- Author: Tray made for UI L4B in Blender; cardboard surface Cardboard002 by ambientCG
+- Licence: CC0 1.0
+- URL: https://ambientcg.com/a/Cardboard002
+- Changes: The surface was made paler and used on a tray built for UI L4B, with the sample brand's own logo printed on it.
+- Files:
+  - `kettlebird/tray-back.webp`
+  - `kettlebird/tray-front.webp`

@@ -69,6 +69,22 @@ export const PREVIEW_ASSETS = {
       changes: 'The metal, rim, base and light are the first can\'s; the raised sunrise pattern was drawn for UI L4B with code. Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
     },
   },
+  'can-tray': {
+    folder: 'kettlebird',
+    // Drawn on a canvas by CanPack.jsx: the tray and its shadow, then the cans, then the tray's front wall.
+    canvas: { files: ['tray-back.webp', 'tray-front.webp'] },
+    width: 1200,
+    height: 728,
+    alt: 'An open cardboard tray with the Kettlebird name on its front',
+    recolourable: false,
+    credit: {
+      source: 'Render',
+      author: 'Tray made for UI L4B in Blender; cardboard surface Cardboard002 by ambientCG',
+      licence: 'CC0 1.0',
+      url: 'https://ambientcg.com/a/Cardboard002',
+      changes: 'The surface was made paler and used on a tray built for UI L4B, with the sample brand\'s own logo printed on it.',
+    },
+  },
   'coot-tha-osm': {
     folder: 'ridgeline',
     // Painted back to front: bush and parks, water, streets, then paths.

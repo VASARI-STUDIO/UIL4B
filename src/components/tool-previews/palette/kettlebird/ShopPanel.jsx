@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { money } from './useShop.js'
 import { stageView } from './usePinnedHeader.js'
+import CanPack from './CanPack.jsx'
 
 const Cross = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
 
@@ -11,6 +12,10 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
   const [view, setView] = useState(null)      // the visible part of the stage, in scene px
   const [ended, setEnded] = useState(false)
   const [last, setLast] = useState(null)      // the line just changed, for a screen reader
+  const list = useRef(null)
+  const [below, setBelow] = useState(false)   // more of the cart is waiting under the total
+  const look = () => { const el = list.current; if (el) setBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 6) }
+  useEffect(look, [lines, view, ended])
   const close = () => setOpen(null)
 
   // It covers the part of the page you can see, and the page behind stays where it is.
@@ -23,7 +28,9 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
     box.style.overflowY = 'hidden'
     const watch = new ResizeObserver(measure)
     watch.observe(box)
-    return () => { watch.disconnect(); box.style.overflowY = was }
+    box.addEventListener('scroll', measure, { passive: true })   // a focus can still move a locked page
+    // The frame hides "More below" while nothing can scroll; the event tells it to look again.
+    return () => { watch.disconnect(); box.removeEventListener('scroll', measure); box.style.overflowY = was; box.dispatchEvent(new Event('scroll')) }
   }, [open, phone, root])
 
   // Focus goes into the panel, and back to what opened it (unless a menu link has moved it on).
@@ -72,25 +79,35 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
           <nav className="kb-menu" aria-label="Kettlebird menu">{links.map(([label, part]) => <button type="button" key={part} className="kb-h" onClick={go(part)}>{label}</button>)}</nav>
         ) : (
           <>
-            <ul className="kb-lines">
-              {Object.entries(lines).map(([id, n]) => (
-                <li key={id}>
-                  <i className="kb-chip" aria-hidden="true">{(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => <s key={k} style={{ background: fills[k] }} />)}</i>
-                  <div><b>{named(id)}</b><span>{id === 'sub' ? `Every ${weeks} weeks, 10% off` : '12 cans'}</span></div>
-                  <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => { change(id, 1); setLast(id) }} aria-label={`One more ${named(id)}`}>+</button></div>
-                </li>
-              ))}
-              {!packs && <li className="kb-none"><div><b>Nothing in here yet.</b><span>Three flavours are waiting.</span></div></li>}
-            </ul>
+            <div ref={list} className="kb-list" onScroll={look}>
+              <ul className="kb-lines">
+                {Object.entries(lines).map(([id, n]) => (
+                  <li key={id}>
+                    <CanPack snug width={phone ? 84 : 96} cans={(id === 'sub' ? ['can-2', 'can-1', 'can-3'] : [id]).map((k) => ({ can: flavours.find((f) => f.key === k).can, fill: fills[k] }))} />
+                    <div><b>{named(id)}</b><span>{id === 'sub' ? `Every ${weeks} weeks, 10% off` : '12 cans'}</span></div>
+                    <div className="kb-qty"><button type="button" onClick={() => fewer(id)} aria-label={`One fewer ${named(id)}`}>−</button><span>{n}</span><button type="button" disabled={n >= 9} onClick={() => { change(id, 1); setLast(id) }} aria-label={`One more ${named(id)}`}>+</button></div>
+                  </li>
+                ))}
+                {!packs && <li className="kb-none"><div><b>Nothing in here yet.</b><span>Three flavours are waiting.</span></div></li>}
+              </ul>
+              {packs > 0 && (
+                <div className="kb-sum">
+                  <p className="kb-free">{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>
+                  <dl><dt>Subtotal</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd></dl>
+                </div>
+              )}
+            </div>
             <p className="kb-say" aria-live="polite">{last ? `${named(last)}, ${lines[last] || 'removed'}. Total ${money(total)}.` : ''}</p>
-            {packs > 0 ? (
-              <div className="kb-sum">
-                <p className="kb-free">{toFree ? `Add ${toFree} more 12-pack for free shipping.` : 'Shipping is free on this order.'}<i aria-hidden="true"><u style={{ transform: `scaleX(${toFree ? 0.5 : 1})` }} /></i></p>
-                <dl><dt>Subtotal</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd><dt>Total</dt><dd>{money(total)}</dd></dl>
-                <button type="button" className="kb-btn" onClick={() => setEnded(true)}>Check out</button>
-                <p className="kb-end" role="status">{ended ? 'Kettlebird is a sample brand, so the shop stops here.' : ''}</p>
-              </div>
-            ) : <div className="kb-sum"><button type="button" className="kb-btn" onClick={go('flavours')}>See the flavours</button></div>}
+            {/* The total and the button stay at the foot, however long the cart is. */}
+            <div className="kb-pay" data-below={(packs > 0 && below) || undefined}>
+              {packs > 0 ? (
+                <>
+                  <dl><dt>Total</dt><dd>{money(total)}</dd></dl>
+                  <button type="button" className="kb-btn" onClick={() => setEnded(true)}>Check out</button>
+                  <p className="kb-end" role="status">{ended ? 'Kettlebird is a sample brand, so the shop stops here.' : ''}</p>
+                </>
+              ) : <button type="button" className="kb-btn" onClick={go('flavours')}>See the flavours</button>}
+            </div>
           </>
         )}
       </div>

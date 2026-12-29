@@ -160,7 +160,12 @@ const canProblems = (dialog) => dialog.evaluate((root) => {
 test('the caffeine figure is the same everywhere and within the Australian limit', async ({ page }) => {
   // Food Standards Code, Standard 2.6.4: at most 320 mg a litre in a formulated caffeinated beverage.
   const dialog = await open(page)
-  const words = (await dialog.locator('.pps.kb').innerText()).replace(/\s+/g, ' ')
+  // The other drinks in the comparison have their own figures.
+  const others = await dialog.locator('.kb-mg li:not([data-ours])').allInnerTexts()
+  expect(others).toHaveLength(3)
+  let words = await dialog.locator('.pps.kb').innerText()
+  for (const row of others) words = words.replace(row, '')
+  words = words.replace(/\s+/g, ' ')
   const litres = Number(words.match(/(\d+) mL/)[1]) / 1000
   const can = [...words.matchAll(/(\d+) ?mg/gi)].map((m) => Number(m[1])).filter((mg) => mg !== 80) // 80: the cup of instant
   expect(can.length).toBeGreaterThanOrEqual(4)
@@ -508,10 +513,11 @@ test.describe('the Kettlebird site works', () => {
     await cart.click()
     const panel = kb.getByRole('dialog', { name: 'Your cart' })
     await expect(panel).toBeFocused()
+    // The sums scroll with the lines; the total sits under them, in its own list.
     const sum = panel.locator('dl')
-    await expect(sum).toHaveText('Subtotal$54Shipping$9Total$63')
+    await expect(sum).toHaveText(['Subtotal$54Shipping$9', 'Total$63'])
     await panel.getByRole('button', { name: 'One more Extra Time' }).click()
-    await expect(sum).toHaveText('Subtotal$108ShippingFreeTotal$108')
+    await expect(sum).toHaveText(['Subtotal$108ShippingFree', 'Total$108'])
     await expect(panel.locator('[aria-live="polite"].kb-say')).toHaveText('Extra Time, 2. Total $108.')
     await panel.getByRole('button', { name: 'Check out' }).click()
     await expect(panel.getByRole('status')).toHaveText(/sample brand/)
@@ -521,7 +527,7 @@ test.describe('the Kettlebird site works', () => {
     await expect(cart).toBeFocused()
     expect(await moves()).toBe('kb-bump')
     await kb.getByRole('button', { name: 'Start a subscription' }).click()
-    await expect(panel.locator('dl')).toHaveText('Subtotal$156.60ShippingFreeTotal$156.60')
+    await expect(panel.locator('dl')).toHaveText(['Subtotal$156.60ShippingFree', 'Total$156.60'])
     for (const name of ['Extra Time', 'Extra Time', 'Mixed 12']) await panel.getByRole('button', { name: `One fewer ${name}` }).click()
     await expect(panel).toContainText('Nothing in here yet.')
   })
@@ -572,6 +578,38 @@ test.describe('the Kettlebird site works', () => {
     await expect(kb.getByRole('dialog', { name: 'Your cart' })).toContainText('Every 2 weeks, 10% off')
   })
 
+  test('the 12-packs are pictures of the real cans, in the shop and in every cart line', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    const pack = kb.getByRole('img', { name: /^Twelve cans in an open cardboard tray/ })
+    await pack.scrollIntoViewIfNeeded()
+    await expect(pack).toHaveAttribute('data-state', 'ready')
+    await kb.getByRole('button', { name: 'Start a subscription' }).click()
+    const small = kb.locator('.kb-lines li canvas')
+    await expect(small).toHaveCount(2)
+    for (const one of await small.all()) await expect(one).toHaveAttribute('data-state', 'ready')
+    // The cans are there, not only the tray: the middle of the front row is painted.
+    expect(await small.first().evaluate((cv) => cv.getContext('2d').getImageData(cv.width * 0.5, cv.height * 0.4, 1, 1).data[3])).toBeGreaterThan(240)
+  })
+
+  test('the 12-pack still stands there when its pictures do not load', async ({ page }) => {
+    await page.route('**/previews/kettlebird/tray-*.webp', (r) => r.abort())
+    const dialog = await open(page, { width: 1440 })
+    const pack = dialog.getByRole('img', { name: /^Twelve cans in an open cardboard tray/ })
+    await pack.scrollIntoViewIfNeeded()
+    await expect(pack).toHaveAttribute('data-state', 'flat')
+  })
+
+  test('the caffeine comparison draws each amount to scale', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const rows = await dialog.locator('.kb-mg li').evaluateAll((all) => all.map((li) => {
+      const bar = li.querySelector('u').getBoundingClientRect(), full = li.querySelector('i').getBoundingClientRect(), mg = li.querySelector('b').getBoundingClientRect()
+      return { mg: parseInt(li.querySelector('b').textContent, 10), drawn: Math.round((bar.width / full.width) * 100), high: bar.height > 4, right: Math.abs(mg.right - full.right) < 1 }
+    }))
+    expect(rows.map((r) => r.mg)).toEqual([100, 80, 80, 36])
+    for (const r of rows) expect(r).toEqual({ mg: r.mg, drawn: r.mg, high: true, right: true })
+  })
+
   test('the fridge finder and the questions answer', async ({ page }) => {
     const dialog = await open(page, { width: 1440 })
     const kb = dialog.locator('.pps.kb')
@@ -605,6 +643,47 @@ test.describe('the Kettlebird site works', () => {
         expect(cart, 'cart controls under 44px either way').toEqual([])
       })
     }
+
+    for (const [width, height] of [[390, 600], [390, 664], [320, 600]]) {
+      test(`${width} x ${height}: the total and Check out stay on screen with one, three and six packs, and the reply shows whole`, async ({ page }) => {
+        const dialog = await open(page, { width, height })
+        const kb = dialog.locator('.pps.kb')
+        const hidden = () => kb.evaluate((root) => {
+          const stage = root.closest('.tp-stage').getBoundingClientRect()
+          const panel = root.querySelector('.kb-panel')
+          const parts = [['total', [...panel.querySelectorAll('dt')].find((el) => el.textContent === 'Total')], ['check out', [...panel.querySelectorAll('button')].find((el) => el.textContent === 'Check out')], ['reply', panel.querySelector('.kb-end')]]
+          const cut = parts.filter(([, el]) => { const r = el.getBoundingClientRect(); return r.height && (r.bottom > stage.bottom + 0.5 || r.top < stage.top) }).map(([name]) => name)
+          const line = panel.querySelector('.kb-lines li').getBoundingClientRect(), foot = parts[0][1].getBoundingClientRect()
+          if (line.bottom > foot.top) cut.push('no whole line above the total')
+          if (stage.bottom - panel.getBoundingClientRect().bottom > 2) cut.push(`a strip under the cart: ${Math.round(stage.bottom - panel.getBoundingClientRect().bottom)}`)
+          const under = root.closest('.tp-frame').querySelector('.tp-more-band')
+          if (under?.getBoundingClientRect().height) cut.push('an empty strip under the cart')
+          return cut
+        })
+        await kb.getByRole('button', { name: /^Cart,/ }).click()
+        const panel = kb.getByRole('dialog', { name: 'Your cart' })
+        await expect(panel).toBeFocused()
+        await expect.poll(hidden, 'one pack').toEqual([])
+        for (let i = 0; i < 2; i++) await panel.getByRole('button', { name: 'One more Extra Time' }).click()
+        await expect.poll(hidden, 'three packs').toEqual([])
+        await panel.getByRole('button', { name: 'Close' }).click()
+        for (const add of await kb.locator('.kb-tile .kb-buy button').all()) await add.click()
+        await kb.getByRole('button', { name: 'Start a subscription' }).click()
+        await expect(panel.locator('.kb-lines li')).toHaveCount(4)
+        await expect.poll(hidden, 'every line').toEqual([])
+        await panel.getByRole('button', { name: 'Check out' }).click()
+        await expect(panel.getByRole('status').filter({ hasText: 'the shop stops here' })).toBeVisible()
+        await expect.poll(hidden, 'after Check out').toEqual([])
+        // The rest is reached by scrolling the lines, and the foot does not move.
+        await panel.locator('.kb-lines li').last().scrollIntoViewIfNeeded()
+        await expect.poll(hidden, 'scrolled').toEqual([])
+      })
+    }
+
+    test('390 x 600: the hero cans are big enough to read', async ({ page }) => {
+      const dialog = await open(page, { width: 390, height: 600 })
+      await expect.poll(() => dialog.locator('.kb-stand[data-front] .kb-real').evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(135)
+    })
 
     test('while the cart is open, More below is gone and the page behind stays put', async ({ page }) => {
       const dialog = await open(page, { width: 320, height: 600 })

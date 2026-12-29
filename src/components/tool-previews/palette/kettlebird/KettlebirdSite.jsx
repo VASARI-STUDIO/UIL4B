@@ -12,6 +12,7 @@ import { canRoles } from '../../../../utils/palettePreviewRoles.js'
 import { sceneVars } from '../sceneVars.js'
 import { contrastRatio } from '../../../../utils/colors.js'
 import RealCan from './RealCan.jsx'
+import CanPack from './CanPack.jsx'
 import SunMark from './SunMark.jsx'
 import ShopPanel from './ShopPanel.jsx'
 import { money, SUB_PACK, useShop } from './useShop.js'
@@ -37,11 +38,16 @@ function lineUp(front) {
   return LINE_UP.map((key) => (key === 'can-1' ? front : key === front ? 'can-1' : key))
 }
 
+// Kinds of place, not shop names: a made-up name could belong to a real shop.
 const FRIDGES = {
-  Brunswick: [['Halfpenny Grocer', 'By the station', 'Until 9 pm'], ['Slow Lane Cycles', 'Fridge by the counter', 'Until 5 pm'], ['Dot & Daughter', 'Corner cafe', 'Until 4 pm']],
-  Fitzroy: [['Paper Moon Records', 'Fridge at the back', 'Until 6 pm'], ['Tall Order', 'Sandwich bar', 'Until 3 pm'], ['Marlow Street Pantry', 'Next to the park', 'Until 8 pm']],
-  Footscray: [['Second Shift Gym', 'Front desk', 'Until 10 pm'], ['Good Egg Diner', 'Opposite the market', 'Until 4 pm'], ['Tenpin Laundry', 'While you wait', 'Until 9 pm']],
+  Brunswick: [['The station grocer', 'By the front door', 'Until 9 pm'], ['The bike shop', 'Beside the counter', 'Until 5 pm'], ['The corner cafe', 'Under the window', 'Until 4 pm']],
+  Fitzroy: [['The record shop', 'At the back', 'Until 6 pm'], ['The sandwich bar', 'Next to the till', 'Until 3 pm'], ['The park kiosk', 'By the hatch', 'Until 8 pm']],
+  Footscray: [['The gym', 'At the front desk', 'Until 10 pm'], ['The market diner', 'Inside the door', 'Until 4 pm'], ['The laundromat', 'Beside the dryers', 'Until 9 pm']],
 }
+
+/** Typical caffeine in a serve, in mg: instant coffee from Food Standards Australia New Zealand, the others from the
+ *  Australian Institute of Sport. */
+const CAFFEINE = [['This can, 355 mL', 100], ['Instant coffee, a cup', 80], ['Energy drink, 250 mL', 80], ['Cola, 375 mL', 36]]
 
 const QUESTIONS = [
   ['How much caffeine is in a can?', '100 mg, from yerba maté and green tea. That is a little more than a cup of instant coffee, so one can is plenty for most afternoons.'],
@@ -154,7 +160,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
   const headline = <h1 className="kb-h">Own the<br />{' '}second half.</h1>
   const lede = <p className="kb-lede">100 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and three flavours that taste like a drink, not a dare.</p>
   const buy = <button type="button" className="kb-btn" data-role="primary" onClick={go('flavours')}>Shop the 12-pack, $54</button>
-  const fridge = <button type="button" className="kb-tl" onClick={go('fridges')}>Find a fridge near you</button>
+  const fridge = <button type="button" className="kb-tl" onClick={go('fridges')}>Find a Melbourne fridge</button>
   const facts = <ul className="kb-facts"><li><b>100 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
   const stand = <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} front={front} onFront={setFront} cans={state} />
   const picks = (
@@ -209,7 +215,8 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </section>
 
       <section className="kb-why" data-part="why">
-        <div className="kb-big" data-role="primary">100<small>mg</small><em>In every 355 mL can. A cup of instant coffee is about 80 mg.</em></div>
+        <div className="kb-big" data-role="primary">100<small>mg</small><em>In every 355 mL can. Here is how that sits beside other drinks.</em>
+          <ul className="kb-mg" aria-label="Typical caffeine in each drink">{CAFFEINE.map(([name, mg], n) => <li key={name} data-ours={n === 0 || undefined}><span>{name}</span><b>{mg} mg</b><i aria-hidden="true"><u style={{ width: `${mg}%` }} /></i></li>)}</ul></div>
         <div>
           <h2 className="kb-h" tabIndex={-1}>A cup of coffee, near enough, from a leaf.</h2>
           <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week.</p>
@@ -219,12 +226,14 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
 
       <section className="kb-fridges" data-part="fridges">
         <div><h2 className="kb-h" tabIndex={-1}>Cold ones,<br />close by.</h2>
+          <p>Three Melbourne suburbs so far. Anywhere else in Australia, we ship to your door.</p>
           <div className="kb-areas" role="group" aria-label="Suburb">{Object.keys(FRIDGES).map((name) => <button type="button" key={name} aria-pressed={area === name} onClick={() => setArea(name)}>{name}</button>)}</div></div>
         <ul key={area}>{FRIDGES[area].map(([name, where, hours]) => <li key={name}><b>{name}</b><span>{where}</span><span>{hours}</span></li>)}</ul>
       </section>
 
       <section className="kb-sub" data-role="secondary" data-part="subscribe">
         <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door, {money(SUB_PACK)} a box. Shipping is $9, or free with a second box or 12-pack. Skip or pause any time.</p></div>
+        <CanPack width={phone ? 390 : 560} label="Twelve cans in an open cardboard tray, four of each flavour" cans={LINE_UP.map((key) => ({ can: FLAVOURS.find((f) => f.key === key).can, fill: fills[key] }))} />
         <div className="kb-plan">
           <div className="kb-areas" role="group" aria-label="How often">{[2, 4].map((n) => <button type="button" key={n} aria-pressed={weeks === n} onClick={() => setWeeks(n)}>Every {n} weeks</button>)}</div>
           <button type="button" className="kb-btn" onClick={() => { if (!shop.lines.sub) shop.change('sub', 1); openPanel('cart') }}>{shop.lines.sub ? 'In your cart' : 'Start a subscription'}</button>
