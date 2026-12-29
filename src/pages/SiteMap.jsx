@@ -50,7 +50,6 @@ const FLAT_SECTIONS = [
       { label: 'Help and getting started', route: '/learn/help', note: 'What each tool opens with, and what the free plan covers.' },
       { label: 'Design principles', route: '/learn/principles', note: 'The rules the tools enforce, with the measurements beside them.' },
       { label: 'Information Centre', route: '/info', note: 'Every tool, shortcuts and a screen inspector.' },
-      { label: 'SEO Inspector', route: '/seo', note: 'Live SERP preview and an instant SEO score.' },
       { label: 'Community', route: '/community', note: 'Browse sample designs and send in your work for review.' },
       { label: 'Feedback', route: '/feedback', note: 'Report a bug or request a feature.' },
       ...(TOOL_VOTES_ON ? [{ label: 'Roadmap', route: '/roadmap', note: 'Vote on the tools in beta and in the workshop.' }] : []),

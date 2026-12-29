@@ -60,12 +60,12 @@ test.describe('/seo · the three tools are a real tablist', () => {
     await go(page, '/seo')
 
     await page.locator('#seo-tab-meta').focus()
-    await expect(page.locator('h1')).toHaveText('Meta & SERP Inspector')
+    await expect(page.locator('h1')).toHaveText('SEO Investigator')
 
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('#seo-tab-schema')).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => focused(page)).toBe('button#seo-tab-schema.seo-tab')
-    await expect(page.locator('h1')).toHaveText('Structured Data Generator')
+    await expect(page.locator('h1')).toHaveText('SEO Investigator')
 
     // Three tabs, so ArrowRight wraps rather than stopping.
     await page.keyboard.press('ArrowRight')
@@ -78,7 +78,7 @@ test.describe('/seo · the three tools are a real tablist', () => {
 
     await page.keyboard.press('Home')
     await expect(page.locator('#seo-tab-meta')).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('h1')).toHaveText('Meta & SERP Inspector')
+    await expect(page.locator('h1')).toHaveText('SEO Investigator')
   })
 
   test('the strip is one tab stop, and no tab points at a panel that is absent', async ({ page }) => {
