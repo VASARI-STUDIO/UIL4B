@@ -36,6 +36,8 @@ export default function LargeText({ editing }) {
     const row = document.querySelector('.sc-colour[data-selected]')
     if (!row || typeof ResizeObserver === 'undefined') return undefined
     const grow = new ResizeObserver(() => row.scrollIntoView({ block: 'nearest' }))
+    // The list itself gets shorter when the editor below it opens.
+    grow.observe(row.parentElement)
     for (const each of row.parentElement.children) grow.observe(each)
     return () => grow.disconnect()
   }, [editing])

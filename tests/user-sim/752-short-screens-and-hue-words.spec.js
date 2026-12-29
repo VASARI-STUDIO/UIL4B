@@ -32,13 +32,15 @@ test.describe('a phone on its side', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
   })
 
-  for (const [width, height] of [[844, 390], [780, 360], [915, 412]]) test(`${width}x${height}: the colour being changed stays in view with its way back, whichever is opened`, async ({ page }) => {
+  for (const reducedMotion of ['no-preference', 'reduce']) for (const [width, height] of [[844, 390], [780, 360], [768, 390], [915, 412]]) test(`${width}x${height}, motion ${reducedMotion}: the colour being changed stays in view with its way back, whichever is opened`, async ({ page }) => {
     await page.setViewportSize({ width, height })
+    await page.emulateMedia({ reducedMotion })
     watch(page, 'someone holding a phone sideways')
     await go(page, '/create/semantic-color')
-    const clear = () => page.locator('.sc-colour[data-selected]').evaluate((row) => {
+    // How many pixels of the open row, or of its way back, the list cuts off.
+    const cut = () => page.locator('.sc-colour[data-selected]').evaluate((row) => {
       const list = row.closest('.sc-colours').getBoundingClientRect()
-      return [row, row.querySelector('.sc-all-four')].every((el) => { const b = el?.getBoundingClientRect(); return b && b.top >= list.top - 1 && b.bottom <= list.bottom + 1 })
+      return Math.max(...[row, row.querySelector('.sc-all-four')].map((el) => { const b = el.getBoundingClientRect(); return Math.max(list.top - b.top, b.bottom - list.bottom) }))
     })
     const settled = () => page.locator('.sc-colours').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
     for (const name of ['Information', 'Error', 'Success', 'Warning']) {
@@ -46,7 +48,17 @@ test.describe('a phone on its side', () => {
       await row.locator('button').first().click()
       await expect(page.locator('.sc-colour[data-selected]')).toContainText(name)
       await settled()
-      expect(await clear(), name).toBe(true)
+      await expect.poll(cut, name).toBeLessThanOrEqual(1)
+    }
+    // Each one opened from rest, too.
+    for (const name of ['Information', 'Success']) {
+      await page.locator('.sc-all-four').click()
+      await expect(page.locator('.sc-colour[data-selected]')).toHaveCount(0)
+      await settled()
+      await page.locator('.sc-colour', { hasText: name }).locator('button').first().click()
+      await expect(page.locator('.sc-colour[data-selected]')).toContainText(name)
+      await settled()
+      await expect.poll(cut, `${name} from rest`).toBeLessThanOrEqual(1)
     }
   })
 
