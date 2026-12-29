@@ -149,7 +149,8 @@ test('sideways, every action in the right-click menu is above Cancel', async ({ 
   const rows = page.locator('.emoji-menu [role="menuitem"]')
   await expect(rows).toHaveCount(3)
   await expect.poll(async () => { const r = await rows.last().boundingBox(); const c = await page.locator('.v3m-cancel').boundingBox(); return r.y + r.height <= c.y }).toBe(true)
-  expect((await rows.last().boundingBox()).height).toBeGreaterThanOrEqual(44)
+  // The laid-out height: a box read while the sheet slides up can round to 43.99998.
+  expect(await rows.last().evaluate((el) => el.offsetHeight)).toBeGreaterThanOrEqual(44)
 })
 
 // BREAK: drop the .lbry-filtermenu rules from the forced-colors block.

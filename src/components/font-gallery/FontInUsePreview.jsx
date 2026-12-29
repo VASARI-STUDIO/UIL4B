@@ -3,7 +3,7 @@
 // Code scene, set in UI L4B's exported CSS tokens. The scenes are Font Pair's and Type Scale's;
 // every number printed comes from utils/fontInUse.js. Scene headings are divs, never h1 to h6:
 // the dialog already has its title.
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { ArticleScene } from '../tool-previews/font-pair/scenes.jsx'
 import { AppScene } from '../tool-previews/type-scale/scenes.jsx'
@@ -15,6 +15,7 @@ import '../../styles/pages/font-in-use.css'
 import '../../styles/tool-previews/font-in-use-scenes.css'
 
 const noop = () => {}
+const PHONE_W = 390
 // The scene theme starts on the site's, as Font Pair's inline preview does.
 const siteTheme = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark')
 const PHONE_QUERY = '(max-width: 767px)'
@@ -63,6 +64,18 @@ export default function FontInUsePreview({ font, layout: given }) {
   const [sceneId, setSceneId] = useState('article')
   const [theme, setTheme] = useState(siteTheme)
   const [check, setCheck] = useState(false)
+  // On the phone layout a scene is as wide as its frame, and never drawn narrower than 390.
+  const hostRef = useRef(null)
+  const [stageW, setStageW] = useState(PHONE_W)
+  useLayoutEffect(() => {
+    const el = phone && hostRef.current?.querySelector('.tp-stage')
+    if (!el) return undefined
+    const read = () => setStageW(el.clientWidth)
+    read()
+    const size = new ResizeObserver(read)
+    size.observe(el)
+    return () => size.disconnect()
+  }, [phone])
   const [chars, setChars] = useState(0)
   const onMeasure = useCallback((n) => setChars((prev) => (prev === n ? prev : n)), [])
   const id = ids.includes(sceneId) ? sceneId : 'article'
@@ -95,14 +108,14 @@ export default function FontInUsePreview({ font, layout: given }) {
     if (long) flag = { tone: 'error', text: long }
   }
 
-  const viewport = phone ? { width: 390, height: 700 } : { width: 1280, height: 800 }
+  const viewport = phone ? { width: Math.max(PHONE_W, stageW), height: 700 } : { width: 1280, height: 800 }
   let node
   if (id === 'article') node = <ArticleScene theme={theme} fonts={fonts} faces={faces} text="" phone={phone} onMeasure={onMeasure} />
   else if (id === 'app') node = <AppScene theme={theme} fonts={fonts} steps={steps} text="" width={viewport.width} onLines={noop} />
   else node = <CodeScene theme={theme} fonts={fonts} />
 
   return (
-    <div className="tpv-host fg-use-host" data-tool="font-gallery" data-scene={id} data-ck={check ? 'on' : undefined}>
+    <div className="tpv-host fg-use-host" ref={hostRef} data-tool="font-gallery" data-scene={id} data-ck={check ? 'on' : undefined}>
       <PreviewStage
         title="Preview"
         onClose={noop}
