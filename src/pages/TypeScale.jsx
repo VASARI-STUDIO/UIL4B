@@ -315,6 +315,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   useFitPanel('.tsc-page .tsc-config')
   // On a phone the Preview button is a toolbar item; focus returns to whichever control opened the dialog.
   const narrow = useMedia('(max-width: 767px)')
+  const short = useMedia('(max-height: 699px)')
   useFitView('.tsc-page .tsc-view', narrow)
   const previewOpener = useRef(null)
   const ladderRef = useRef(null)
@@ -930,10 +931,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     '--tsc-body-ls': `${bodyTrack}em`,
   }
   const activeWidth = WIDTHS.find(w => w.id === width) || DESKTOP
-  const codeTab = stackedView && sheetTab === 'code'
   // On a phone the families have a tab of their own, so neither is below the sheet's edge.
-  const fontsTab = stackedView && sheetTab === 'fonts'
-  const offFonts = stackedView && !fontsTab ? ' is-off' : ''
+  // A tablet's sheet holds them with the settings, and nothing there is out of sight.
+  const ownFontsTab = stackedView && (narrow || short)
+  const openTab = sheetTab === 'fonts' && !ownFontsTab ? 'settings' : sheetTab
+  const codeTab = stackedView && openTab === 'code'
+  const fontsTab = ownFontsTab && openTab === 'fonts'
+  const offFonts = ownFontsTab && !fontsTab ? ' is-off' : ''
   const offScale = fontsTab ? ' is-off' : ''
   const fontNotice = (
     <FontCatalogNotice online={online} degraded={degraded} onRetry={retry} retrying={retrying} count={catalog.length} compact />
@@ -1187,13 +1191,13 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
           <div id="tsc-sheet" ref={sheetRef} className="tsc-sheet" role={phone && sheetOpen ? "dialog" : "group"} aria-modal={phone && sheetOpen ? "true" : undefined} tabIndex={phone && sheetOpen ? -1 : undefined} aria-label="Scale, families, preview text and fine tuning" data-open={sheetOpen ? 'true' : 'false'} data-tab={codeTab ? 'code' : fontsTab ? 'fonts' : 'settings'}>
             <div className="tsc-sheet-head">
               <h2 className="sr-only">{codeTab ? 'Code' : fontsTab ? 'Fonts' : 'Type settings'}</h2>
-              <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={sheetTab}>
-                {[['settings', 'Settings'], ['fonts', 'Fonts'], ['code', 'Code']].map(([id, label]) => (
+              <SlidePills className="tsc-sheet-tabs tl-pills" role="group" aria-label="Sheet" value={openTab}>
+                {[['settings', 'Settings'], ...(ownFontsTab ? [['fonts', 'Fonts']] : []), ['code', 'Code']].map(([id, label]) => (
                   <button
                     key={id}
                     type="button"
-                    className={sheetTab === id ? 'tsc-sheet-tab tl-pill is-on' : 'tsc-sheet-tab tl-pill'}
-                    aria-pressed={sheetTab === id}
+                    className={openTab === id ? 'tsc-sheet-tab tl-pill is-on' : 'tsc-sheet-tab tl-pill'}
+                    aria-pressed={openTab === id}
                     onClick={() => setSheetTab(id)}
                   >
                     {label}

@@ -69,8 +69,20 @@ test('the weights open in view, and picking one keeps the tab', async ({ page })
   await openFonts(page)
   await sheet(page).getByRole('button', { name: /^Body weight/ }).tap()
   expect(await whole(page, '.tsc-fr-tray button')).not.toContain(false)
+  // At the end of the scroll, so the fade is not over the weights.
+  await expect(page.locator('.tsc-sheet-body')).toHaveAttribute('data-more', 'false')
   await page.locator('.tsc-fr-tray').getByRole('option', { name: '500' }).tap()
   await expect(sheet(page).getByRole('button', { name: 'Body weight: 500' })).toBeFocused()
+})
+
+test('a tablet has room for both in Settings, so it has no Fonts tab', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 })
+  watch(page, 'someone looking for the fonts on a tablet')
+  await go(page, '/create/type-scale')
+  await page.locator('[aria-controls="tsc-sheet"]:visible').first().tap()
+  await expect(sheet(page).getByRole('group', { name: 'Heading family' })).toBeVisible()
+  await expect(sheet(page).getByRole('button', { name: 'Fonts', exact: true })).toHaveCount(0)
+  await expect(sheet(page).getByRole('button', { name: 'Fine tuning', exact: true })).toBeVisible()
 })
 
 test('Settings fades where it runs on', async ({ page }) => {
