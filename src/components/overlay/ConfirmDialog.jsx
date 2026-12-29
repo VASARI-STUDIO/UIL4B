@@ -1,5 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import Dialog from './Dialog'
+import useMediaQuery from '../../hooks/useMediaQuery'
 import './confirm-dialog.css'
 
 // A confirm that names the thing being destroyed, and asks for its name
@@ -20,6 +21,11 @@ import './confirm-dialog.css'
 function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, strip = null, error = '' }) {
   const [typed, setTyped] = useState('')
   const errorId = useId()
+  const fieldRef = useRef(null)
+  // The field has focus on opening, so it is in view on opening, however tall the title is.
+  useEffect(() => { fieldRef.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  // A phone stacks the buttons with the action on top, so it is written first there and Tab goes where the eye does.
+  const stacked = useMediaQuery('(max-width: 767px)')
   // An empty name never arms: an empty field would otherwise match it.
   const armed = !!name && typed === name
 
@@ -31,12 +37,13 @@ function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, stri
         Type <strong>{name}</strong> to delete it. <span style={{ display: 'inline-block' }}>This cannot be undone.</span>
       </p>
       <input
+        ref={fieldRef}
         className="ov-dialog-field"
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         // Enter while an input method is composing picks a candidate; it is not a confirm.
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); submit() } }}
-        placeholder={name}
+        placeholder="Project name"
         aria-label={fieldLabel}
         aria-describedby={error ? errorId : undefined}
         aria-invalid={error ? true : undefined}
@@ -46,10 +53,13 @@ function ConfirmBody({ onClose, onConfirm, name, title, action, fieldLabel, stri
       />
       <p className="ov-dialog-error" id={errorId} role={error ? 'alert' : undefined}>{error}</p>
       <div className="ov-dialog-foot">
-        <button type="button" className="ui-pill ui-pill-out" onClick={onClose}>Cancel</button>
-        <button type="button" className="ui-pill ov-act-danger" disabled={!armed} onClick={submit}>
-          {error ? 'Try again' : action}
-        </button>
+        {(stacked ? ['act', 'keep'] : ['keep', 'act']).map((which) => which === 'act' ? (
+          <button key="act" type="button" className="ui-pill ov-act-danger" disabled={!armed} onClick={submit}>
+            {error ? 'Try again' : action}
+          </button>
+        ) : (
+          <button key="keep" type="button" className="ui-pill ui-pill-out" onClick={onClose}>Cancel</button>
+        ))}
       </div>
     </Dialog>
   )

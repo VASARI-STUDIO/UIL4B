@@ -604,7 +604,7 @@ test.describe('the project menu', () => {
       await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible()
     }
     await expect(menu.getByRole('menuitem', { name: /Delete/ })).toBeVisible()
-    await expect(menu.getByRole('menuitem', { name: /Type scale/ })).toContainText('Not set')
+    await expect(menu.getByRole('menuitem', { name: /Type Scale/ })).toContainText('Not set')
     await expect(menu.getByRole('menuitem', { name: /^Palette/ })).not.toContainText('Not set')
   })
 

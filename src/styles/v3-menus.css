@@ -14,7 +14,7 @@
   --menu-bg:#FFFFFF;--menu-ring:0 0 0 1px rgba(18,20,24,.1);--menu-shadow:0 12px 32px -12px rgba(18,20,24,.22);
 }
 .v3m-layer{
-  position:fixed;inset:0;z-index:1000;isolation:isolate;pointer-events:none;
+  position:fixed;inset:0;z-index:1000;isolation:isolate;pointer-events:none;--menu-row-fs:.9375rem;
   --m-ink:rgb(var(--ink-rgb));
   --m-t86:rgba(var(--ink-rgb),.86);--m-t72:rgba(var(--ink-rgb),.72);--m-t62:rgba(var(--ink-rgb),.62);--m-t56:rgba(var(--ink-rgb),.56);
   --m-hl08:rgba(var(--ink-rgb),.08);
@@ -22,7 +22,7 @@
   --m-edge:rgba(239,238,234,.28);--m-hover:rgba(239,238,234,.06);--m-press:rgba(239,238,234,.1);
   --m-danger:#FF8A7A;--m-scrim:rgba(6,6,7,.6);--m-on-ink:#060607;
   --m-ease:cubic-bezier(.23,1,.32,1);
-  font-family:var(--font,'Geist',system-ui,sans-serif);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  font-family:var(--font,'Geist',system-ui,sans-serif);font-size:.9375rem;line-height:1.5;-webkit-font-smoothing:antialiased;
 }
 :root[data-theme="light"] .v3m-layer{
   --m-edge:rgba(18,20,24,.22);--m-hover:rgba(18,20,24,.05);--m-press:rgba(18,20,24,.08);
@@ -51,20 +51,20 @@
 .v3m-chip{display:block;width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 1px var(--m-edge);forced-color-adjust:none}
 .v3m-ht{flex:1;min-width:0}
 .fbx-menu .v3m-t,.fbx-menu [data-fbx-cancel] .v3m-l{white-space:normal;overflow-wrap:anywhere}
-.v3m-t{display:block;font-size:15px;line-height:24px;font-weight:600;color:var(--m-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.v3m-s{display:block;font-size:13px;line-height:18px;color:var(--m-t62);font-family:var(--mono);font-variant-numeric:tabular-nums}
-.v3m-sec{height:28px;padding:0 12px;display:flex;align-items:flex-end;font-size:13px;line-height:18px;font-weight:500;color:var(--m-t62)}
+.v3m-t{display:block;font-size:.9375rem;line-height:1.5rem;font-weight:600;color:var(--m-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3m-s{display:block;font-size:.8125rem;line-height:1.125rem;color:var(--m-t62);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.v3m-sec{min-height:28px;padding:0 12px;display:flex;align-items:flex-end;font-size:.8125rem;line-height:1.125rem;font-weight:500;color:var(--m-t62)}
 .v3m-ln{height:9px;padding:4px 0 0}
 .v3m-ln::before{content:'';display:block;height:1px;background:var(--m-hl08)}
 .v3m-ln::after{content:'';display:block;height:4px}
 .v3m-foot{position:sticky;bottom:-8px;z-index:1;margin:4px -8px -8px;padding:8px;background:var(--m-bg);box-shadow:0 -1px 0 var(--m-hl08)}
 .v3m--sheet .v3m-foot{bottom:-4px;margin:4px -4px -4px}
-.v3m-note{padding:6px 12px;font-size:13px;line-height:18px;color:var(--m-t62)}
+.v3m-note{padding:6px 12px;font-size:.8125rem;line-height:1.125rem;color:var(--m-t62)}
 
 /* ---- rows ---- */
 .v3m-i{
   position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:var(--menu-row-h);padding:6px var(--menu-row-px);
-  border:0;border-radius:var(--menu-row-r);background:none;text-align:left;color:var(--m-t86);font:inherit;font-size:var(--menu-row-fs);line-height:24px;font-weight:var(--menu-row-fw);
+  border:0;border-radius:var(--menu-row-r);background:none;text-align:left;color:var(--m-t86);font:inherit;font-size:var(--menu-row-fs);line-height:1.5rem;font-weight:var(--menu-row-fw);
   cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;
   transition:background-color 150ms ease,color 150ms ease;
 }
@@ -81,10 +81,10 @@
 .v3m-ic{flex:none;display:inline-flex;color:var(--m-t72);transition:color 150ms ease}
 .v3m-tx{flex:1;min-width:0;display:block}
 .v3m-l{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v3m-l2{display:block;font-size:13px;line-height:18px;font-weight:400;color:var(--m-t62)}
-.v3m-tr{flex:none;display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:500;color:var(--m-t72)}
+.v3m-l2{display:block;font-size:.8125rem;line-height:1.125rem;font-weight:400;color:var(--m-t62)}
+.v3m-tr{flex:none;display:flex;align-items:center;gap:6px;font-size:.8125rem;line-height:1.125rem;font-weight:500;color:var(--m-t72)}
 .v3m-hint{font-weight:400;color:var(--m-t56)}
-.v3m-val{font-family:var(--mono);font-size:13px;line-height:18px;font-weight:400;color:var(--m-t62);font-variant-numeric:tabular-nums}
+.v3m-val{font-family:var(--mono);font-size:.8125rem;line-height:1.125rem;font-weight:400;color:var(--m-t62);font-variant-numeric:tabular-nums}
 .v3m-val.bl{filter:blur(4px)}
 .v3m-tick{flex:none;color:var(--m-ink)}
 .v3m-lk{flex:none}
@@ -117,6 +117,11 @@
 .v3m--sheet{
   position:static;width:auto;max-width:none;flex:0 1 auto;min-height:0;max-height:max(100dvh - 176px,min(100dvh - 104px,193px));padding:4px;border-radius:16px;animation:none;
 }
+/* The project menu is the longest: it may use the whole height above Cancel, so Delete shows on most phones. */
+.v3m--sheet.uh-menu{max-height:calc(100dvh - 80px)}
+/* On a computer it gets its own cue: a soft edge at the foot, covered by the surface once the last row is reached. */
+.v3m.uh-menu:not(.v3m--sheet){background:linear-gradient(var(--m-bg),var(--m-bg)) 0 100%/100% 24px no-repeat local,linear-gradient(transparent,color-mix(in srgb,rgb(var(--ink-rgb)) 14%,transparent)) 0 100%/100% 12px no-repeat scroll,var(--m-bg)}
+.v3m--wrap .v3m-l{white-space:normal}
 .v3m--sheet.out{animation:none}
 /* More rows below (Menu.jsx sets data-more): the cut row starts to fade. A sheet with a closing button keeps its own edge. */
 .v3m--sheet[data-more]:not(:has(.v3m-foot))::after{
@@ -125,19 +130,21 @@
 }
 /* The keyboard ring runs along the same edge. */
 .v3m--sheet[data-more]:focus-visible::after{display:none}
+/* Contrast themes drop the fade, so the project menu gets a line and an arrow instead. */
+@media (forced-colors:active){.v3m.uh-menu{border:1px solid}.uh-menu .v3m-ln::before{background:CanvasText}.v3m--sheet.uh-menu[data-more]::after{display:block;height:24px;margin-top:-24px;border-top:1px solid;background:Canvas url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") center/16px no-repeat}}
 .v3m--sheet .v3m-h{min-height:52px;padding:6px 12px;margin-bottom:0}
 .v3m--sheet .v3m-chip{width:20px;height:20px}
-.v3m--sheet .v3m-t{font-size:15px;line-height:20px;font-weight:500}
-.v3m--sheet .v3m-s{font-size:13px}
-.v3m--sheet .v3m-i{min-height:52px;padding:8px 12px;border-radius:12px;font-size:17px}
+.v3m--sheet .v3m-t{font-size:.9375rem;line-height:1.25rem;font-weight:500}
+.v3m--sheet .v3m-s{font-size:.8125rem}
+.v3m--sheet .v3m-i{min-height:52px;padding:8px 12px;border-radius:12px;font-size:1.0625rem}
 .v3m--sheet .v3m-i--two{min-height:68px;padding-top:12px;padding-bottom:12px}
 .v3m--sheet .v3m-i--compact{min-height:44px}
 .v3m--sheet .v3m-ln{height:9px}
-.v3m--sheet .v3m-sec{height:36px;align-items:center}
+.v3m--sheet .v3m-sec{min-height:36px;align-items:center}
 .v3m--sheet .v3m-note{padding:8px 12px}
 .v3m-cancel{
-  flex:none;height:56px;border:0;border-radius:16px;background:var(--m-bg);color:var(--m-ink);box-shadow:var(--m-ring),var(--m-shadow);
-  font:inherit;font-size:17px;font-weight:500;cursor:default;-webkit-tap-highlight-color:transparent;transition:background-color 150ms ease;
+  flex:none;min-height:56px;border:0;border-radius:16px;background:var(--m-bg);color:var(--m-ink);box-shadow:var(--m-ring),var(--m-shadow);
+  font:inherit;font-size:1.0625rem;font-weight:500;cursor:default;-webkit-tap-highlight-color:transparent;transition:background-color 150ms ease;
 }
 .v3m-cancel:active{background:var(--m-press)}
 .v3m-cancel:focus-visible{outline:2px solid var(--m-ink);outline-offset:2px}
