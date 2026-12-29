@@ -2,7 +2,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { openPaletteTools } from './palette-helpers.js'
-import { editPanel, editTab, openColourMenu } from './palette-helpers.js'
+import { editPanel, editTab, openColourMenu, openExplore } from './palette-helpers.js'
 
 const URL = '/create/palette?c=1E3A5F,2A9D8F,E9C46A,F4A261,E76F51'
 const outside = (panel) => panel.evaluate((el) => {
@@ -346,4 +346,168 @@ test('ten colours on the shortest sideways phone: the last row in view is cut pa
   await page.locator('.pal-col').last().scrollIntoViewIfNeeded()
   await expect(page.locator('.pal-col').last()).toBeInViewport({ ratio: 0.95 })
   await context.close()
+})
+
+// Letters wider than the site's own: its font is late or blocked, or the stand-in is a wider one.
+// MUTATION: take data-stack out of BoardColumns.
+for (const [width, height] of [[320, 568], [360, 640], [375, 553], [390, 664], [430, 739], [568, 320], [667, 375], [740, 360], [844, 390]]) {
+  test(`with wider letters the longest names are still whole at ${width}x${height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    watch(page, 'someone whose font has not arrived')
+    await page.route('**/fonts/switzer/**', (route) => route.abort())
+    await signIn(page, { plan: 'pro' })
+    for (const n of [5, 10]) {
+      await go(page, `/create/palette?c=${LONG.slice(0, n).join(',')}`)
+      await expect(page.locator('.pal-col')).toHaveCount(n)
+      await page.addStyleTag({ content: "@font-face{font-family:'Switzer Fallback';font-weight:100 599;src:local('Arial'),local('Liberation Sans');size-adjust:107%}@font-face{font-family:'Switzer Fallback';font-weight:600 900;src:local('Arial Bold'),local('Liberation Sans Bold');size-adjust:102%}" })
+      await expect.poll(() => cutNames(page), `${n} colours`).toEqual([])
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/wide-${width}-${n}.png` })
+      const off = await page.locator('.pal-bar button, .pal-foot button').evaluateAll((els) => els.filter((el) => el.offsetWidth && (el.getBoundingClientRect().right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1)).map((el) => el.textContent))
+      expect(off, 'buttons cut or off the screen').toEqual([])
+    }
+    await context.close()
+  })
+}
+
+// MUTATION: give the code's button 44px again where the name has a line to itself.
+for (const [width, height] of [[320, 568], [360, 640], [375, 553], [390, 664], [568, 320], [667, 375], [844, 390]]) {
+  test(`a press on a long name opens Edit, to its last letter, at ${width}x${height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    watch(page, 'someone pressing the end of a name')
+    await go(page, `/create/palette?c=${LONG.slice(0, 5).join(',')}`)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
+    const wrong = await page.evaluate(() => [...document.querySelectorAll('.pal-col')].flatMap((col) => {
+      const range = document.createRange()
+      range.selectNodeContents(col.querySelector('.pal-nm span'))
+      const r = range.getBoundingClientRect()
+      const hex = col.querySelector('.pal-hex').getBoundingClientRect()
+      const more = col.querySelector('.pal-i--more').getBoundingClientRect()
+      // A name with the line to itself: the empty end of that line as well.
+      const own = hex.top > r.top + r.height / 2
+      const xs = [r.left + 4, r.right - 12, r.right - 2, ...(own ? [(r.right + more.left) / 2, more.left - 6] : [])]
+      return xs.flatMap((x) => { const hit = document.elementFromPoint(x, r.top + r.height / 2); return hit?.matches('.pal-hit') ? [] : [`${range} at ${Math.round(x)}: ${hit?.className}`] })
+    }))
+    expect(wrong).toEqual([])
+    const small = await page.locator('.pal-hex').evaluateAll((els) => els.filter((el) => el.getBoundingClientRect().height < 23.5 || el.getBoundingClientRect().width < 44).length)
+    expect(small, 'codes too small to press').toBe(0)
+    await context.close()
+  })
+}
+
+// MUTATION: put `bottom: -6px` back on .pal-hint, or `position: static` on it in the panel.
+for (const [width, height] of [[1440, 900], [1280, 800], [1024, 768], [961, 700], [768, 1024], [430, 739], [390, 664], [390, 600], [360, 640], [320, 568], [844, 390], [667, 375], [568, 320]]) {
+  test(`the line about chroma is whole and moves nothing at ${width}x${height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 })
+    const page = await context.newPage()
+    watch(page, 'someone pushing a colour past what the screen shows')
+    await go(page, URL)
+    await (await openColourMenu(page, 1)).getByRole('menuitem', { name: /^Edit/ }).click()
+    const chroma = editPanel(page).getByRole('slider', { name: /^Chroma/ })
+    const before = await chroma.boundingBox()
+    await chroma.fill('140')
+    const line = page.locator('.pal-hint')
+    await expect(line).toBeVisible()
+    await expect(line).toContainText('This screen can\'t show more chroma.')
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/hint-${width}x${height}.png` })
+    const bad = await line.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el.firstChild)
+      const r = range.getBoundingClientRect()
+      const dock = el.closest('.pal-dock').getBoundingClientRect()
+      const thumbs = [...el.parentElement.querySelectorAll('.pal-sl')].map((x) => x.querySelector('input').getBoundingClientRect())
+      const low = Math.max(...thumbs.map((x) => (x.top + x.bottom) / 2 + 12))
+      return [r.bottom > Math.min(innerHeight, dock.bottom) && 'below the screen', r.right > Math.min(innerWidth, dock.right) && 'past the edge', r.top < low - 1 && `over a slider by ${low - r.top}`, document.documentElement.scrollHeight > innerHeight + 1 && 'the page grew'].filter(Boolean)
+    })
+    expect(bad).toEqual([])
+    const after = await chroma.boundingBox()
+    expect(Math.abs(after.y - before.y), 'the slider moved').toBeLessThan(1)
+    await context.close()
+  })
+}
+
+// MUTATION: drop the `side` lines from useMessageSpot in boardMotion.js.
+for (const [width, height] of [[844, 390], [740, 360], [667, 375], [568, 320]]) {
+  test(`the shared palette message is whole beside Explore at ${width}x${height}, and goes`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    watch(page, 'someone opening a shared palette on a sideways phone')
+    await page.addInitScript(() => { localStorage.setItem('vs-palette-coach', '1') })
+    await go(page, '/create/palette')
+    await page.getByRole('button', { name: 'Randomise', exact: true }).first().click()
+    await page.waitForTimeout(600)
+    await go(page, URL)
+    const message = page.locator('.toast.show', { hasText: 'Opened the shared palette' })
+    await expect(message).toBeVisible()
+    const explore = await openExplore(page)
+    await expect.poll(async () => {
+      const e = await explore.boundingBox()
+      return message.evaluate((el, edge) => [el, ...el.querySelectorAll('.toast-msg, button')].filter((x) => { const r = x.getBoundingClientRect(); return r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > edge + 1 }).map((x) => x.className), e.x)
+    }, 'parts of the message cut off or over Explore').toEqual([])
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/msg-${width}.png` })
+    await expect(message).toBeHidden({ timeout: 14000 })
+    await context.close()
+  })
+}
+
+// MUTATION: drop the `.pal-lead:has(.pal-bad)` rule.
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [360, 640], [320, 568], [844, 390], [568, 320]]) {
+  test(`a code that cannot be read says so without covering anything at ${width}x${height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000 })
+    const page = await context.newPage()
+    watch(page, 'someone typing a code wrong')
+    await go(page, URL)
+    await (await openColourMenu(page, 1)).getByRole('menuitem', { name: /^Edit/ }).click()
+    const field = editPanel(page).getByRole('textbox', { name: /^Hex value/ })
+    await field.fill('zzz')
+    await field.press('Enter')
+    const said = page.locator('.pal-bad')
+    await expect(said).toBeVisible()
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/bad-${width}.png` })
+    const bad = await said.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      const lines = [...range.getClientRects()]
+      const dock = el.closest('.pal-dock').getBoundingClientRect()
+      const over = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1
+      const others = [...el.closest('.pal-dock').querySelectorAll('button, input, h2, .pal-sl-name')].filter((x) => x.offsetWidth > 1 && getComputedStyle(x).clipPath === 'none')
+      return [...lines.filter((r) => r.bottom > Math.min(innerHeight, dock.bottom) + 1 || r.top < dock.top || r.right > innerWidth).map(() => 'cut'), ...others.filter((x) => lines.some((l) => over(l, x.getBoundingClientRect()))).map((x) => x.getAttribute('aria-label') || x.textContent)]
+    })
+    expect(bad).toEqual([])
+    await context.close()
+  })
+}
+
+// MUTATION: take the walkthrough rule out of the end of palette-new.css.
+for (const [width, height] of [[390, 844], [390, 664], [360, 640], [320, 568]]) {
+  test(`the walkthrough leaves Save or share and a colour in view at ${width}x${height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    watch(page, 'a new account starting a brand kit on a phone')
+    await signIn(page, { plan: 'free', projects: 0 })
+    await go(page, '/projects')
+    await page.locator('.ws [data-new]').click()
+    await expect(page.locator('.bkit-card')).toBeVisible()
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kit-${width}-${height}.png` })
+    await page.locator('.pal-foot').getByRole('button', { name: 'Save or share', exact: true }).click({ trial: true })
+    await page.locator('.pal-hex').first().click({ trial: true })
+    await context.close()
+  })
+}
+
+test.describe('Values with text at 200% on the smallest phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+  // MUTATION: drop the large text `code` rule at the end of palette-new.css.
+  test('the longest value is whole', async ({ page }) => {
+    watch(page, 'someone who reads with large text, copying a value')
+    await go(page, URL)
+    await page.addStyleTag({ content: 'html { -webkit-text-size-adjust: 200% !important; text-size-adjust: 200% !important }' })
+    await expect(page.locator('html')).toHaveAttribute('data-large-text')
+    await (await openColourMenu(page, 0)).getByRole('menuitem', { name: /^Edit/ }).click()
+    await editTab(page, 'Values').click()
+    const cut = await editPanel(page).locator('.pal-vals code').evaluateAll((els) => els.filter((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right > innerWidth - 8 || el.scrollWidth > el.clientWidth + 1 }).map((el) => el.textContent))
+    expect(cut).toEqual([])
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/cmyk-320.png`, fullPage: true })
+  })
 })

@@ -103,11 +103,14 @@ export function useMessageSpot(exploring) {
       // Under 1024 Explore covers the foot, so a message sits on top of it, never over its tiles.
       // Its height, not its place: it may still be sliding in.
       const explore = window.innerWidth < 1024 && document.querySelector('.pal-desk .plb-sx')?.offsetHeight
-      if (explore) root.style.setProperty('--pal-toast-b', `${explore + 8}px`)
+      // On its side a phone has Explore beside the rows, so the message sits beside it, at the foot.
+      const side = explore && document.querySelector('.pal-desk.is-side')
+      if (side) root.style.setProperty('--pal-toast-b', '8px')
+      else if (explore) root.style.setProperty('--pal-toast-b', `${explore + 8}px`)
       // A tablet's message sits over the dock's top right.
       else if (document.querySelector('.pal-desk.is-tab')) root.style.setProperty('--pal-toast-b', '84px')
       else if (tops.length) root.style.setProperty('--pal-toast-b', `${Math.max(8, Math.round(window.innerHeight - Math.min(...tops) + 8))}px`)
-      const panel = window.innerWidth >= 1024 ? document.querySelector('.pal-desk .plb-sx')?.offsetWidth || 0 : 0
+      const panel = window.innerWidth >= 1024 || side ? document.querySelector('.pal-desk .plb-sx')?.offsetWidth || 0 : 0
       root.style.setProperty('--pal-toast-r', `${16 + panel}px`)
     }
     const watch = new MutationObserver((list) => { if (list.some((m) => m.target.classList?.contains('toast'))) place() })

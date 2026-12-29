@@ -119,7 +119,7 @@
 .pal-dock .pal-sl .snapv-input { width: 56px; background: var(--field); box-shadow: 0 0 0 1.5px var(--ink); outline: 0; }
 @media (hover: hover) { .pal-dock .pal-sl .snapv-value:hover { background: var(--row); } }
 .pal-hint, .pal-bad { position: absolute; margin: 0; font-size: 13px; line-height: 16px; }
-.pal-hint { grid-column: 1 / -1; bottom: -6px; }
+.pal-hint { grid-column: 1 / -1; bottom: 4px; }
 .pal-bad { top: 100%; left: 0; color: var(--err); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .pal-field { display: flex; align-items: center; gap: 4px; height: 40px; margin-top: 6px; padding: 0 3px 0 7px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); }
 .pal-field:has([aria-invalid]) { border-color: var(--err); }
@@ -364,7 +364,13 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
   .pal-desk .pal-dock.pal-panel .pal-sl .snapv input[type="range"] { height: 44px; margin: 0; }
   .pal-desk .pal-dock.pal-panel .pal-sl :is(.snapv-value, .snapv-input) { top: 50%; right: 0; height: 44px; line-height: 44px; transform: translateY(-50%); }
   .pal-desk .pal-dock.pal-panel .pal-sl .snapv-input { font-size: 16px; }
-  .pal-desk .pal-panel :is(.pal-hint, .pal-bad) { position: static; white-space: normal; }
+  /* A code that can't be read is said under the field, on a line of its own. */
+  .pal-desk:is(.is-ph, .is-side) .pal-dock.pal-panel.one .pal-lead:has(.pal-bad) { flex-wrap: wrap; height: auto; padding: 8px 0 4px; row-gap: 4px; }
+  .pal-desk .pal-panel .pal-bad { position: static; order: 1; flex: 1 1 100%; white-space: normal; line-height: 18px; }
+  /* The line about chroma keeps its place under the sliders, so nothing moves when it comes and goes. */
+  .pal-desk .pal-dock.pal-panel.one .pal-sliders { position: relative; padding-bottom: 18px; }
+  .pal-desk .pal-panel .pal-hint { bottom: 0; white-space: nowrap; }
+  .pal-desk .pal-panel .pal-hint span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pal-desk .pal-panel .pal-tints { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px 6px; height: 100%; padding-top: 4px; align-content: start; }
   .pal-desk .pal-panel .pal-tints button span { height: 40px; margin-bottom: 2px; }
   .pal-desk .pal-panel .pal-tints button.pal-go { align-self: stretch; white-space: nowrap; }
@@ -887,8 +893,8 @@ html:has(.pal-desk .pal-pickwrap [aria-expanded="true"]) .cpk-scrim { background
   .pal-desk.is-side .pal-dock.pal-panel.one .pal-lead { height: 48px; min-height: 48px; }
   .pal-desk.is-side .pal-panel.one .pal-tabs { padding-block: 0; }
   .pal-desk.is-side .pal-dock.pal-panel.one .pal-body { height: auto; }
-  .pal-desk.is-side .pal-dock.pal-panel.one .pal-sliders { height: 118px; }
-  .pal-desk.is-side .pal-dock.pal-panel.one .pal-sl .snapv input[type="range"] { height: 44px; margin: -1px 0; }
+  .pal-desk.is-side .pal-dock.pal-panel.one .pal-sliders { height: 124px; }
+  .pal-desk.is-side .pal-dock.pal-panel.one .pal-sl .snapv input[type="range"] { height: 44px; margin: -5px 0; }
 }
 
 /* Enlarged text on a phone: the three main actions stay in reach. */
@@ -970,11 +976,19 @@ html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-ct { ali
   .pal-desk.is-ph .pal-nm svg { display: none; }
 }
 /* The narrowest rows: the name has the width to itself, and the code sits level with the figures. */
+/* A press on the name's line opens Edit, all the way across: the code's button is its own line and what is under it. */
 @media (max-width: 359.98px), (min-width: 560px) and (max-width: 599.98px) and (max-height: 499.98px) {
   html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-col .pal-nm { grid-column: 1 / -1; }
   html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-col .pal-ct { gap: 5px; }
-  html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-col .pal-hex { align-items: flex-end; padding-bottom: 3px; line-height: 18px; }
+  html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-col .pal-hex { grid-row: 2; align-self: start; height: 24px; margin: -3px 0 -4px; padding-bottom: 4px; line-height: 18px; }
 }
+html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-board[data-stack] .pal-nm { grid-column: 1 / -1; }
+html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-board[data-stack] .pal-ct { gap: 5px; letter-spacing: -.01em; }
+html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-board[data-stack] .pal-hex { grid-row: 2; align-self: start; height: 24px; margin: -3px 0 -4px; padding-bottom: 4px; line-height: 18px; }
+.pal-desk.is-rows .pal-board[data-noicon] .pal-nm svg { display: none; }
+html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-board[data-snug] .pal-id { column-gap: 2px; }
+html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-board[data-snug] .pal-col .pal-ct { gap: 3px; letter-spacing: -.035em; }
+html:not([data-large-text]) .pal-desk.is-rows:is(.is-ph, .is-side) .pal-board[data-snug] .pal-hex { padding-inline: 0; letter-spacing: -.035em; }
 @media (min-width: 1024px) and (max-width: 1279.98px) {
   html:not([data-large-text]) .pal-desk:not(.is-rows) .pal-board.n10 .pal-nm[data-long] { margin-right: -10px; padding-right: 0; font-size: 13px; letter-spacing: -.01em; }
 }
@@ -1041,6 +1055,7 @@ html[data-large-text] .pal-desk.is-rows .pal-panel .pal-near :is(.n, .m) { line-
 }
 @container pal-col (max-width: 256px) { .pal-hov { flex-basis: 100%; width: 100%; } }
 @container pal-col (max-width: 150px) { .pal-hov { display: none; } }
+@container pal-col (max-width: 132px) { .pal-board.n8 .pal-hex { gap: 5px; padding-right: 0; } }
 @container pal-col (max-width: 112px) {
   .pal-top > .pal-i:first-child { display: none; }
   .pal-id { padding-inline: 4px 0; }
@@ -1056,3 +1071,24 @@ html[data-large-text] .pal-desk.is-rows .pal-panel .pal-near :is(.n, .m) { line-
 @media (min-width: 560px) and (max-width: 899.98px) and (max-height: 339.98px) {
   html:not([data-large-text]) .pal-desk.is-side .pal-board:is(.n8, .n10) .pal-col { flex-basis: 49px; }
 }
+/* The three buttons at the foot stay whole at 320 with wider letters. */
+@media (max-width: 374px) {
+  html:not([data-large-text]) .pal-desk.is-ph .pal-foot { gap: 4px; padding-inline: 6px; }
+  html:not([data-large-text]) .pal-desk.is-ph .pal-foot .pal-b { gap: 4px; padding: 0 2px; }
+}
+/* On its side, a message beside Explore keeps to the rows' half. */
+@media (min-width: 560px) and (max-width: 899.98px) and (max-height: 499.98px) {
+  html body:has(.pal-desk.is-side .pal-ex) .toast.toast { left: 8px; right: calc(var(--pal-toast-r, 16px) - 8px); max-width: none; flex-wrap: wrap; row-gap: 4px; }
+  body:has(.pal-desk.is-side .pal-ex) .toast .toast-msg { flex: 1 1 60%; min-width: 0; }
+  body:has(.pal-desk.is-side .pal-ex) .toast .toast-x { order: 1; }
+  body:has(.pal-desk.is-side .pal-ex) .toast .toast-action { order: 2; flex: 1 1 100%; }
+}
+/* The walkthrough's list on a phone stops above the three buttons, so Save or share stays in reach. */
+@media (max-width: 767px) {
+  html.bkit-on:not([data-large-text]):has(.pal-desk.is-ph .pal-foot) .bkit-card { bottom: var(--bkit-dock-bottom, calc(var(--bkit-h) + 60px)); max-height: calc(var(--bkit-vvh, 100dvh) - var(--nav-clear) - var(--bkit-h) - 60px - 116px); }
+}
+/* Enlarged text: a long value takes a second line. */
+html[data-large-text] .pal-desk .pal-panel .pal-vals button code { white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+html[data-large-text] .pal-desk .pal-panel .pal-hint { position: static; white-space: normal; line-height: 1.3; }
+.pal-desk .pal-bar.is-words .pal-pv { padding: 0 10px; }
+.pal-desk .pal-bar.is-words .pal-pw { display: none; }

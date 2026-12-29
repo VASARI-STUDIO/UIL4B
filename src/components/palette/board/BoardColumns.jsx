@@ -26,6 +26,19 @@ export default function BoardColumns({
     const measure = () => {
       const two = [...el.querySelectorAll('.pal-nm')].some((n) => n.scrollHeight > parseFloat(getComputedStyle(n).lineHeight) * 1.5)
       el.toggleAttribute('data-two', two)
+      // Rows: letters are not the same width everywhere (a font that is late or blocked is wider). When one
+      // name in the list runs out of room, every row gives its name a line to itself; when one has no room
+      // for the edit icon, none shows it.
+      el.removeAttribute('data-stack')
+      el.removeAttribute('data-noicon')
+      el.removeAttribute('data-snug')
+      if (!rows || document.documentElement.hasAttribute('data-large-text')) return
+      const list = [...el.querySelectorAll('.pal-nm')]
+      if (list.some((n) => n.firstChild.scrollWidth > n.firstChild.clientWidth)) el.setAttribute('data-stack', '')
+      const wrapped = (n) => { const s = n.querySelector('svg'); return s && s.getBoundingClientRect().width > 0 && s.getBoundingClientRect().top >= n.getBoundingClientRect().bottom - 1 }
+      if (list.some(wrapped)) el.setAttribute('data-noicon', '')
+      // The figures in the narrowest rows: a little closer together before any of them is cut.
+      if ([...el.querySelectorAll('.pal-ct')].some((n) => n.scrollWidth > n.clientWidth)) el.setAttribute('data-snug', '')
     }
     measure()
     document.fonts?.ready.then(measure)

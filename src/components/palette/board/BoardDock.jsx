@@ -84,7 +84,7 @@ function OneSliders({ hex, role, onChange, onDrag }) {
         <Slider key={key} name={name} label={`${name} of ${role}`} onDrag={onDrag} min={0} max={max} step={1} value={asked[key]} unit={unit}
           trackGradient={gradient} handleColor={hex} onChange={(v) => emit({ [key]: Math.round(v) })} />
       ))}
-      {limited && <p className="pal-hint" role="status">This screen can&apos;t show that much chroma. Showing the closest colour.</p>}
+      {limited && <p className="pal-hint" role="status">This screen can&apos;t show more chroma. <span>Showing the closest colour.</span></p>}
     </div>
   )
 }

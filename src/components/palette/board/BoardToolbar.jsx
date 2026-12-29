@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import BoardIcon from './BoardIcon'
 
 // The order things give up their place when the row runs out of room.
-const STEPS = ['vision', 'back-icon', 'add-icon', 'system', 'explore', 'add', 'back']
+const STEPS = ['vision', 'back-icon', 'add-icon', 'system', 'preview-icon', 'explore', 'add', 'back']
 
 // `parts` holds each control's node; `menuFor[id]` the More row that stands in
 // for it once it has left the row. `measureKey` changes when a label does.
@@ -51,7 +51,7 @@ export default function BoardToolbar({ parts, menuFor, onMore, moreOpen, measure
   const folded = () => ['back', 'system', 'vision', 'add', 'explore'].filter((id) => gone.has(id) && menuFor[id]).map((id) => menuFor[id])
 
   return (
-    <div className="pal-bar" role="toolbar" aria-label="Palette tools" ref={barRef}>
+    <div className={gone.has('preview-icon') ? 'pal-bar is-words' : 'pal-bar'} role="toolbar" aria-label="Palette tools" ref={barRef}>
       {show('back')}{show('seed')}{show('system')}{show('add')}
       <span className="pal-bar-pair">{parts.undo()}{parts.redo()}</span>
       {!phone && parts.roll()}
