@@ -325,11 +325,14 @@ function ProjectDetail({ id, toast }) {
           </ul>
         </section>
       )}
-      {planKnown && !isPro && (
-        <p className="pjv-plan">
-          <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
-        </p>
-      )}
+      {/* Its room is kept on every plan, so the page's foot stays where it is when the plan arrives. */}
+      <div className="pjv-planroom">
+        {planKnown && !isPro && (
+          <p className="pjv-plan">
+            <span>{UPGRADE_LINE}</span> <Link to="/plans">See what Pro adds</Link>
+          </p>
+        )}
+      </div>
 
       {covering && <CoverDialog project={project} onPick={(kind) => setProjectCover(project.id, kind)} onClose={() => setCovering(false)} />}
       <ConfirmDialog

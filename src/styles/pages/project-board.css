@@ -141,6 +141,7 @@
 .pj .pjv-chip i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--swr);forced-color-adjust:none}
 .pj .pjv-mono{font:400 13px/18px var(--mono)}
 .pj .ws-cap{padding-right:0}
+.pj .pjv-planroom{display:flow-root;min-height:68px}
 .pj .pjv-plan{margin-top:28px;font-size:14px;line-height:20px;color:var(--t1)}
 .pj .pjv-plan a{display:inline-block;padding:12px 4px;margin:-12px -4px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w-edge)}
 
@@ -189,6 +190,7 @@
 .pj .pj-unset{padding-bottom:20px}
 .pj .pj-unset p{font-size:16px;line-height:24px}
 .pj .pj-sec{margin:36px 0 14px}
+.pj .pjv-planroom{min-height:56px}
 .pj .pjv-plan{margin-top:36px}
 /* The faint sizes in a scale not set yet. */
 .pj .pj-type-scale .pj-unset{justify-content:stretch;padding-inline:0}

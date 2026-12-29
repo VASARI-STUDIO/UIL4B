@@ -79,8 +79,9 @@ for (const plan of ['pro', 'free']) {
 
       // Where the parts already on the page sit, read again once the plan has arrived.
       await page.evaluate(() => document.fonts.ready)
-      const places = () => page.evaluate(() => [...document.querySelectorAll('.pj h1, .pj h2, .pj .ws-covers > li')]
+      const places = () => page.evaluate(() => [...document.querySelectorAll('.pj h1, .pj h2, .pj .ws-covers > li, footer')]
         .map((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top + window.scrollY)] }))
+      await expect(page.locator('footer')).toHaveCount(1)
       const before = await places()
       expect(before.length).toBeGreaterThan(2)
       await page.evaluate(() => window.__UIL4B_TEST_HOLD__.release())
