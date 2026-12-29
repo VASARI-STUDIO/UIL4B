@@ -309,6 +309,24 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
   .fpr-page .fpr-dock-save { display: none; }
   .fpr-page .fpr-pill { padding-inline: 10px 6px; }
 }
+/* Enlarged text on a phone (the preview measures it and sets data-large). A little larger, a pill grows with its lines.
+   Much larger, the switcher and the pills keep the words that say what they open; each button's name still has the family. */
+@media (max-width: 767px) {
+  .fpr-page:has(.tpv-host[data-large]) .fpr-pill { height: auto; min-height: 44px; }
+  .fpr-page:has(.tpv-host[data-large="more"]) :is(.ttn-vs, .fpr-pill-n, .fpr-copy-disc) { display: none; }
+  .fpr-page:has(.tpv-host[data-large="more"]) .ttn { grid-template-columns: repeat(3, auto); }
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock { gap: 6px; }
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-pill { flex: 1 1 auto; align-items: center; padding-inline: 4px; }
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-pill-l { max-width: 100%; overflow: hidden; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 12px; }
+}
+@media (max-width: 389px) {
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-pill-l { font-size: 11px; }
+  .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 8px; font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .fpr-page:has(.tpv-host[data-large="more"]) .ttn-ls { font-size: 11px; }
+}
 
 /* Nothing in the page scrolls sideways. */
 .fpr-page .fpr-grid, .fpr-page .fpr-output, .fpr-page .fpr-stage { min-width: 0; max-width: 100%; }

@@ -1,0 +1,71 @@
+// Font Pair's two bars stay readable when a phone draws text larger.
+//
+// 1. At 200% the words in the Gallery / Pair / Scale switcher ran into each other and out of their pills.
+// 2. "Heading" and "Body" in the bottom bar were cut off.
+// 3. On a phone held sideways, the line-length message ended up under the header at the foot of the page.
+import { test, expect } from './base.js'
+import { go, watch } from './helpers.js'
+
+const enlarge = (page, percent) => page.addStyleTag({ content: `html { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important }` })
+// How far any word reaches outside the button it sits in, in px, with the words measured as drawn.
+const spill = (buttons) => Math.max(...buttons.flatMap((button) => {
+  const box = button.getBoundingClientRect()
+  const walk = document.createTreeWalker(button, NodeFilter.SHOW_TEXT)
+  const over = []
+  while (walk.nextNode()) {
+    const range = document.createRange()
+    range.selectNodeContents(walk.currentNode)
+    for (const r of range.getClientRects()) {
+      // Hidden words, and a long family name, which ends in an ellipsis on purpose.
+      if (getComputedStyle(walk.currentNode.parentElement).clipPath !== 'none' || walk.currentNode.parentElement.closest('.fam-word')) continue
+      over.push(box.left - r.left, r.right - box.right, box.top - r.top - 4, r.bottom - box.bottom - 4)
+    }
+  }
+  return over
+}))
+
+test.describe('Font Pair bars with larger text', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  for (const [width, height] of [[320, 600], [360, 640], [390, 664], [430, 740], [664, 390]]) for (const percent of [130, 200]) {
+    test(`at ${width}x${height} with text at ${percent}% every word stays inside its button`, async ({ page }) => {
+      watch(page, 'someone who reads with larger text')
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/font-pair')
+      const word = page.locator('.ttn .ttn-ls').first()
+      const before = await word.evaluate((el) => el.getBoundingClientRect().height)
+      await enlarge(page, percent)
+      // Positive control: the words really are drawn larger.
+      await expect.poll(() => word.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(before * 1.15)
+      const links = page.getByRole('navigation', { name: 'Type tools' }).getByRole('link')
+      await expect(links).toHaveCount(3)
+      // Mutation: keep the family names and three equal columns.
+      await expect.poll(() => links.evaluateAll(spill), 'switcher words outside their pill, px').toBeLessThanOrEqual(1)
+      const dock = page.getByRole('group', { name: 'Pair actions' })
+      for (const name of ['Heading', 'Body']) await expect(dock.getByText(name, { exact: true })).toBeVisible()
+      // Mutation: keep the pills at a fixed 44px with two lines in them.
+      await expect.poll(() => dock.locator('button:visible').evaluateAll(spill), 'bottom bar words outside their button, px').toBeLessThanOrEqual(1)
+      // A word cut with an ellipsis is inside its button too, so the labels are measured as well.
+      expect(await dock.locator('.fpr-pill-l').evaluateAll((all) => Math.max(...all.map((el) => el.scrollWidth - el.clientWidth)))).toBeLessThanOrEqual(1)
+      const boxes = await dock.locator('button:visible').evaluateAll((all) => all.map((el) => el.getBoundingClientRect()).map(({ left, right, height: h }) => ({ left, right, h })))
+      boxes.forEach((b, i) => {
+        expect(b.h, 'touch height').toBeGreaterThanOrEqual(44)
+        if (i) expect(b.left).toBeGreaterThanOrEqual(boxes[i - 1].right)
+      })
+      expect(boxes.at(-1).right).toBeLessThanOrEqual(width)
+    })
+  }
+
+  test('sideways with text at 200% the line-length message shows at the foot of the page', async ({ page }) => {
+    await page.setViewportSize({ width: 664, height: 390 })
+    await go(page, '/create/font-pair')
+    await enlarge(page, 200)
+    const message = page.locator('.tpv-host .ps-flag')
+    await expect(message).toBeVisible()
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+    await expect.poll(() => message.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return [r.top + 2, r.bottom - 2].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+    })).toBe(true)
+  })
+})
