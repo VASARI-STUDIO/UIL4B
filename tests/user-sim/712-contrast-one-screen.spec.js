@@ -2,7 +2,7 @@
 // Expected numbers are worked out here from the WCAG formula, never read from the page.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { colourMenu, openPaletteTools } from './palette-helpers.js'
 
 const PALETTE = ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220']
 const NINE = [...PALETTE, '#9F1239', '#65A30D', '#7C2D12', '#6D28D9']
@@ -538,7 +538,7 @@ test.describe('palette and hand-off', () => {
     watch(page, 'a designer checking a palette and going back to it')
     await seed(page)
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+    await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
     const panel = await openPaletteTools(page)
     await panel.getByRole('menuitem', { name: 'Check contrast' }).or(panel.getByRole('button', { name: 'Check contrast' })).first().click()
     await expect(page).toHaveURL(/from=palette/)
@@ -560,15 +560,13 @@ test.describe('palette and hand-off', () => {
     await seed(page)
     const check = async (name) => {
       await go(page, '/create/palette')
-      const col = page.getByRole('group', { name: new RegExp(`^${name} #`, 'i') })
-      await col.hover()
-      await col.getByRole('button', { name: `More actions for ${name}` }).click()
-      await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Check contrast' }).click()
+      await page.getByRole('group', { name: new RegExp(`^${name} #`) }).getByRole('button', { name: new RegExp(`^Options for ${name}`) }).click()
+      await colourMenu(page).getByRole('menuitem', { name: 'Check contrast' }).click()
       await expect(page).toHaveURL(/\/create\/contrast\?/)
     }
-    await check('PRIMARY')
+    await check('Primary')
     await expectPair(page, '#1E3A8A', '#F7F7F4')
-    await check('SECONDARY')
+    await check('Secondary')
     await expectPair(page, '#0B0C0E', '#F59E0B')
   })
 
@@ -1184,9 +1182,9 @@ test.describe('the whole palette and its fixes', () => {
     const back = page.getByRole('link', { name: 'Back to palette' })
     await expect(back).toHaveAttribute('title', 'Back to your palette. 1 change applied.')
     await back.click()
-    const second = page.locator('.plb-col').nth(1).locator('.plb-hex').first()
+    const second = page.locator('.pal-col').nth(1).locator('.pal-hex').first()
     await expect(second).toHaveText(new RegExp(hex.slice(1), 'i'))
-    await page.locator('.plb-undo').click()
+    await page.locator('.plb').getByRole('button', { name: 'Undo', exact: true }).click()
     await expect(second).toHaveText(/F59E0B/i)
   })
 

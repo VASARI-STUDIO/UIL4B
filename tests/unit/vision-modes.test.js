@@ -74,7 +74,7 @@ test('the note under the list says what the 1 in 12 figure counts', () => {
 // MUTATION: drop the case or the sentence from the "on" message in visionAnnouncement.
 test('the live message names the mode, and turning it off says so', () => {
   assert.equal(visionAnnouncement('normal'), 'Colour vision check off.')
-  assert.equal(visionAnnouncement('deuteranopia'), 'Colour vision check on: green-blind (deuteranopia). The bottom half of each colour shows how it looks.')
+  assert.equal(visionAnnouncement('deuteranopia'), 'Colour vision check on: green-blind (deuteranopia). Part of each colour shows how it looks.')
 })
 
 // The two card colours are read from the stylesheet, not copied here.

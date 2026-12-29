@@ -56,8 +56,8 @@
 // Everything numeric is imported from the config that enforces it; nothing
 // here types a price, a cap or a route.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch, signIn, openProjectFromDashboard } from './helpers.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { go, watch, signIn, openProjectFromDashboard } from './helpers.js'
+import { openPaletteList } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { FIRST_WINS } from '../../src/utils/firstWin.js'
@@ -180,19 +180,18 @@ test.describe('2 — the save menu and the colour-system menu take the tap at 39
       await page.keyboard.press('Escape')
       await expect(menu).toHaveCount(0)
 
-      // The colour system, which a phone reaches in the Extra tools sheet: the
-      // select must take the tap over the adjust footer, and the choice holds.
-      let tools = await openPaletteTools(page)
-      const system = tools.getByRole('button', { name: 'Colour system' })
-      const current = await system.getAttribute('value')
-      const pick = COLOUR_SYSTEMS.find((s) => s.free && s.id !== current)
-      await expect.poll(() => hitWithin(system, '.tl-sheet').then((h) => h.inside),
-        'a tap on the colour system must reach the Extra tools sheet, not the adjust footer').toBe(true)
-      await chooseMenuOption(page, system, pick.id)
-      await expect(tools).toHaveCount(0)
-      tools = await openPaletteTools(page)
-      await expect(tools.getByRole('button', { name: 'Colour system' })).toHaveAttribute('value', pick.id)
-      await expect(tools.getByRole('button', { name: 'Colour system' })).toHaveAccessibleName(new RegExp(`Colour system: ${pick.label}`))
+      // The colour system, which a phone reaches from More tools: the list must
+      // take the tap over the buttons at the foot, and the choice holds.
+      let list = await openPaletteList(page, 'Colour system')
+      const current = await list.getByRole('menuitemradio', { checked: true }).innerText()
+      const pick = COLOUR_SYSTEMS.find((s) => s.free && !current.startsWith(s.label))
+      const row = list.getByRole('menuitemradio', { name: new RegExp(`^${pick.label}`) })
+      await expect.poll(() => hitWithin(row, '.pal-menu').then((h) => h.inside),
+        'a tap on a colour system must reach the list, not the buttons under it').toBe(true)
+      await row.click()
+      await expect(page.locator('.pal-menu')).toHaveCount(0)
+      list = await openPaletteList(page, 'Colour system')
+      await expect(list.getByRole('menuitemradio', { name: new RegExp(`^${pick.label}`) })).toHaveAttribute('aria-checked', 'true')
       await context.close()
     })
   }

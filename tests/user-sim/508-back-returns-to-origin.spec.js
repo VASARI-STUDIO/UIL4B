@@ -62,14 +62,15 @@ for (const width of [390, 768, 1440]) {
       await expect(page.locator(`[data-tool-row="${id}"]`), 'the row that was opened has focus').toBeFocused({ timeout: 2500 })
     })
 
-    // KNOWN PRODUCT GAP (expected to fail): in the palette tool's overflow menu, Back is a fixed navigate('/tools').
-    test('palette: the overflow-menu Back returns to the origin', async ({ page }) => {
-      test.skip(width >= 1440, 'the Back control is on the bar at 1440')
+    test('palette: Back, on the bar or in its menu, returns to the origin', async ({ page }) => {
       await go(page, '/tools/?q=pal')
       await page.locator('[data-tool-row="palette"]').click()
       await expect(page).toHaveURL(/\/create\/palette/)
-      await page.getByRole('button', { name: 'Extra tools' }).click()
-      await page.locator('[data-tl-menu-item="back"]').click()
+      if (width >= 768) await page.locator('.plb .pal-bar').getByRole('link', { name: /^Back to / }).click()
+      else {
+        await page.getByRole('button', { name: 'More tools', exact: true }).click()
+        await page.getByRole('menuitem', { name: /^Back to / }).click()
+      }
       await expect.poll(() => pathAndSearch(page), { timeout: 2500 }).toBe('/tools?q=pal')
     })
 

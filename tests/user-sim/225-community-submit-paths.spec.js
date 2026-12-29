@@ -91,6 +91,8 @@ test.describe('Palette Builder: Submit to the community…', () => {
         await openPaletteForm(page)
         const dialog = paletteDialog(page)
         if (screen.touch) {
+          // It grows a little as it opens: measure where it comes to rest.
+          await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished)))
           const small = []
           for (const [what, loc] of [
             ['name field', dialog.getByLabel('Palette name for the community')],

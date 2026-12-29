@@ -77,7 +77,7 @@ test('the homepage asks for its demo faces once, however many sections draw them
 test('/create/palette marks tool-ready once, after the tool itself has rendered', async ({ page }) => {
   watch(page, 'a person opening the palette tool, with the wait being measured')
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col').first()).toBeVisible()
+  await expect(page.locator('.pal-col').first()).toBeVisible()
   await expect.poll(() => page.evaluate(() => performance.getEntriesByName('tool-ready').length), {
     message: 'tool-ready marks once the tool is on screen',
   }).toBe(1)

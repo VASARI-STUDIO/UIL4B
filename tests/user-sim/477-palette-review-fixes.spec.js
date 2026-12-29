@@ -37,8 +37,8 @@
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
 import { newProjectField } from './save-panel.js'
-import { go, signIn, watch, chooseMenuOption } from './helpers.js'
-import { clickPaletteAction, paletteToolbar } from './palette-helpers.js'
+import { go, signIn, watch } from './helpers.js'
+import { chooseColourSystem, clickPaletteAction, everyColour, paletteToolbar } from './palette-helpers.js'
 import { generateHarmony } from '../../src/utils/colors.js'
 
 const FIVE = ['14224A', '249EAF', 'F2C14E', '2563EB', 'C0392B']
@@ -50,7 +50,7 @@ const lower = (list) => list.map((h) => h.trim().toLowerCase())
 const asHex = (list) => list.map((h) => `#${h}`.toLowerCase())
 
 /** The hexes the board's columns show, left to right. */
-const boardHexes = async (page) => lower(await page.locator('.plb-hex').allTextContents())
+const boardHexes = async (page) => lower(await page.locator('.pal-hex').allTextContents())
 
 /** The toolbar has measured itself, so a control is where it will stay. */
 const settled = (page) => expect(paletteToolbar(page)).not.toHaveClass(/is-measuring/)
@@ -92,7 +92,7 @@ test.describe('From image on a free board that is full', () => {
 
 /** A real drag-reorder: the page's own dragstart, dragover and drop handlers, with a DataTransfer. */
 async function dragColumn(page, from, to) {
-  const cols = page.locator('.plb-col')
+  const cols = page.locator('.pal-col')
   const transfer = await page.evaluateHandle(() => new DataTransfer())
   await cols.nth(from).dispatchEvent('dragstart', { dataTransfer: transfer })
   await cols.nth(to).dispatchEvent('dragover', { dataTransfer: transfer })
@@ -101,7 +101,7 @@ async function dragColumn(page, from, to) {
 }
 
 async function removeColumn(page, at) {
-  const col = page.locator('.plb-col').nth(at)
+  const col = page.locator('.pal-col').nth(at)
   await col.hover()
   await col.getByRole('button', { name: /^Remove / }).click()
 }
@@ -143,7 +143,7 @@ test.describe('The colour system starts from the first colour', () => {
 
       // Monochromatic is free and its first colour IS the generator seed, so the first
       // column after the switch names the seed the page held.
-      await chooseMenuOption(page, page.getByRole('button', { name: 'Colour system' }), 'monochromatic')
+      await chooseColourSystem(page, 'Monochromatic')
       const regenerated = generateHarmony(`#${order[0]}`, 'monochromatic').map((h) => h.toLowerCase()).slice(0, order.length)
       await expect.poll(() => boardHexes(page), `${what}: the system regenerated from the new first colour`).toEqual(regenerated)
       expect((await boardHexes(page))[0], `${what}: not from the colour that used to lead`).not.toBe(`#${FIVE[0]}`.toLowerCase())
@@ -171,7 +171,7 @@ test.describe('Saving straight after an edit', () => {
       window.setTimeout = (fn, ms, ...rest) => realSetTimeout(fn, ms === 200 ? 6000 : ms, ...rest)
     })
 
-    await page.locator('#plb-h').fill('20')
+    await everyColour(page, 'Hue').fill('20')
     const edited = await boardHexes(page)
     expect(edited, 'the hue shift changed the colours on screen').not.toEqual(asHex(FIVE))
     expect(lower(await workingColours()), 'the working design is still waiting to take the edit').toEqual(asHex(FIVE))

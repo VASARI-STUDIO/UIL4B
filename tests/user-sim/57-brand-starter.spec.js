@@ -352,7 +352,7 @@ test.describe('the result reaches the real tools', () => {
     // THE ARRIVAL. The generated colours are on the board, not merely in the URL.
     for (const swatch of STARTER.palette) {
       await expect(
-        page.locator('.plb-col').filter({ hasText: swatch.hex }),
+        page.locator('.pal-col').filter({ hasText: swatch.hex }),
         `${swatch.hex} (${swatch.role}) did not arrive in the Palette Builder`,
       ).toHaveCount(1)
     }

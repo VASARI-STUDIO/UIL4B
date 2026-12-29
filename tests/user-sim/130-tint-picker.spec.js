@@ -60,9 +60,8 @@ test.describe('the Tint back arrow', () => {
   test('back arrow from palette -> tint still goes to the tools index', async ({ page }) => {
     watch(page, 'designer sending a palette colour to the Tint tool and changing their mind')
     await go(page, '/create/palette')
-    await page.locator('.plb-ramp').first().click()
-    await expect(page.locator('.plb-tintpop')).toBeVisible()
-    await page.getByRole('button', { name: 'Open in Tint Generator' }).click()
+    await page.locator('.pal-ramp').first().click()
+    await page.locator('.pal-dock.one').getByRole('button', { name: 'Open in Tint', exact: true }).click()
     await expect(page).toHaveURL(/\/create\/tint$/)
 
     // Always the tools index, not the browser history.

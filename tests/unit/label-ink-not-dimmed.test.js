@@ -50,7 +50,7 @@ function rulesFor(cls) {
     while ((m = re.exec(bare)) !== null) {
       const selector = m[1].trim().split(/\s+/).slice(-8).join(' ')
       const body = m[2]
-      // Word-boundary match so `.plb-name` is not found inside `.plb-names`.
+      // Word-boundary match so `.pal-nm` is not found inside a longer name.
       const hit = new RegExp('\\' + cls + '(?![\\w-])').test(m[1])
       if (hit) out.push({ file, selector, body })
     }
@@ -60,7 +60,7 @@ function rulesFor(cls) {
 
 // The labels whose ink is computed, not chosen. Adding a class here is how a
 // new computed-ink label joins the guarantee.
-const COMPUTED_INK_LABELS = ['.plb-name', '.plb-role']
+const COMPUTED_INK_LABELS = ['.pal-nm', '.pal-role']
 
 test('no Palette Builder board label dims its computed ink', () => {
   for (const cls of COMPUTED_INK_LABELS) {
@@ -83,7 +83,7 @@ test('no Palette Builder board label dims its computed ink', () => {
         + '2,097,152 grounds is exactly 4.500:1, so there is no headroom to dim: '
         + 'any value below 1 puts the label under AA on a share of the colour '
         + 'space (.95 → 10.41%, .6 → 89.51%). Use size, weight or tracking for '
-        + 'hierarchy instead — see the note above .plb-role in global.css.')
+        + 'hierarchy instead — the board labels are in palette-new.css.')
     }
   }
 })

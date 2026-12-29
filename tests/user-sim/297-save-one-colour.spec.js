@@ -21,6 +21,7 @@
 //   closeSaveColour does not set ctxReturnRef                     -> "focus returns to the swatch"
 //   the empty state's button is left out, or saves without the menu -> "every project archived"
 import { test, expect } from './base.js'
+import { colourMenu, colourMoreButton } from './palette-helpers.js'
 import { go, signIn, watch } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
 
@@ -46,30 +47,23 @@ const seedBoard = (page) => page.addInitScript((colors) => {
   }))
 }, PALETTE)
 
-const menuFor = (page) => page.getByRole('menu', { name: 'Colour actions', exact: true })
 const pickerFor = (page) => page.getByRole('dialog', { name: 'Save to a project', exact: true })
 
-/** Open a swatch's Colour actions menu, the way the screen allows: a tap on the
- *  swatch first where there is no hover, a hover where there is. */
+/** Open a swatch's Colour actions menu, with a tap or a mouse press. */
 async function openActions(page, touch, index = 0) {
-  const col = page.locator('.plb-col').nth(index)
+  const col = page.locator('.pal-col').nth(index)
   await expect(col).toBeVisible()
-  const more = col.getByRole('button', { name: /^More actions for / })
-  if (touch) {
-    await col.locator('.plb-name').tap()
-    await more.tap()
-  } else {
-    await col.hover()
-    await more.click()
-  }
-  const menu = menuFor(page)
+  const more = colourMoreButton(page, index)
+  if (touch) await more.tap()
+  else { await col.hover(); await more.click() }
+  const menu = colourMenu(page)
   await expect(menu).toBeVisible()
   return { col, more, menu }
 }
 
 async function saveSwatchTo(page, touch, projectName, index = 0) {
   const { col, more, menu } = await openActions(page, touch, index)
-  const hex = (await col.locator('.plb-hex').textContent()).trim()
+  const hex = (await col.locator('.pal-hex').textContent()).trim()
   await menu.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
   const picker = pickerFor(page)
   await expect(picker).toBeVisible()
@@ -98,10 +92,10 @@ for (const width of [390, 1440]) {
       const account = await signIn(page, { plan: 'free', projects: PROJECTS })
       await seedBoard(page)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+      await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
 
       const { col, more, menu } = await openActions(page, touch)
-      const hex = (await col.locator('.plb-hex').textContent()).trim()
+      const hex = (await col.locator('.pal-hex').textContent()).trim()
       expect(hex).toBe(PALETTE[0])
       await menu.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
 
@@ -153,7 +147,7 @@ for (const width of [390, 1440]) {
       const account = await signIn(page, { plan: 'free', projects: PROJECTS })
       await seedBoard(page)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+      await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
 
       const { hex } = await saveSwatchTo(page, touch, 'Quarry')
       await expect(toastText(page)).toHaveText(`Saved ${hex} to Quarry.`)
@@ -181,7 +175,7 @@ for (const width of [390, 1440]) {
       const account = await signIn(page, { plan: 'free', projects: PROJECTS })
       await seedBoard(page)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+      await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
 
       await saveSwatchTo(page, touch, 'Harbour')
       const { hex } = await saveSwatchTo(page, touch, 'Harbour', 1)
@@ -203,7 +197,7 @@ for (const width of [390, 1440]) {
       await signIn(page, { plan: 'pro', projects: archived })
       await seedBoard(page)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+      await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
 
       const { menu } = await openActions(page, touch)
       await menu.getByRole('menuitem', { name: 'Save to project', exact: true }).click()
@@ -231,7 +225,7 @@ for (const width of [390, 1440]) {
       watch(page, `signed-out palette visitor saving one colour at ${width}px`)
       await seedBoard(page)
       await go(page, '/create/palette')
-      await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+      await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
 
       const { menu } = await openActions(page, touch)
       await menu.getByRole('menuitem', { name: 'Save to project', exact: true }).click()

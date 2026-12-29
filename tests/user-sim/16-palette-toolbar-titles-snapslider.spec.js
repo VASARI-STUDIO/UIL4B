@@ -4,8 +4,8 @@
 // shipped once because nothing measured the RENDERED result. These tests
 // measure the rendered result.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, watch } from './helpers.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { go, watch } from './helpers.js'
+import { chooseColourSystem, openPaletteTools } from './palette-helpers.js'
 
 /* ── 1 · DELETED: 'Palette Builder · toolbar labels expand the button' ────────
  *
@@ -14,7 +14,7 @@ import { openPaletteTools } from './palette-helpers.js'
  * 961px, and showed full words in the collapsed cluster. The palette's toolbar
  * is now the drawn one (D:947-1015) on the shared ToolToolbar: its buttons
  * carry their words at rest, collapse to icons below 768px, and what does not
- * fit goes to the Extra tools overflow rather than into a label animation. What those
+ * fit goes to the More tools menu rather than into a label animation. What those
  * tests protected — a single row, nothing clipped, every action reachable by
  * name — is held for every tool by 100-tool-toolbar-one-row.spec.js, and "no
  * blank chip on the row" by 14-palette-slider-toolbar-gradient-stops.spec.js.
@@ -79,20 +79,18 @@ test.describe('Palette Builder · colour titles', () => {
     // and therefore the titles — are the same on every run. A random session
     // palette would make this test's outcome depend on the seed.
     await go(page, '/create/palette?c=4338E0,3881E0,9738E0,8494DB,A084DB')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
 
-    const titles = page.locator('.plb-name')
-    const hexes = page.locator('.plb-hex')
+    const titles = page.locator('.pal-nm')
+    const hexes = page.locator('.pal-hex')
     await expect(titles).toHaveCount(5)
 
     const before = { names: await titles.allInnerTexts(), hexes: await hexes.allInnerTexts() }
     expect(before.names.every((n) => n.trim().length > 0)).toBe(true)
 
     // Monochromatic is a FREE system, so this runs signed-out without a modal.
-    const system = page.getByRole('button', { name: 'Colour system' })
-    await chooseMenuOption(page, system, 'monochromatic')
-    await expect(system).toHaveAttribute('value', 'monochromatic')
-    await expect(system).toHaveAccessibleName(/Colour system: Monochromatic/)
+    await chooseColourSystem(page, 'Monochromatic')
+    await expect(page.getByRole('button', { name: 'Colour system: Monochromatic' })).toBeVisible()
     await expect.poll(async () => (await hexes.allInnerTexts()).join()).not.toBe(before.hexes.join())
 
     // Read both in ONE evaluation, so a title can never be compared against a
@@ -100,8 +98,8 @@ test.describe('Palette Builder · colour titles', () => {
     // sits under — that is the whole point of the fix, not a happy accident of
     // when the assertion happened to run.
     const after = await page.evaluate(() => ({
-      names: [...document.querySelectorAll('.plb-name')].map(e => e.textContent),
-      hexes: [...document.querySelectorAll('.plb-hex')].map(e => e.textContent),
+      names: [...document.querySelectorAll('.pal-nm')].map(e => e.textContent),
+      hexes: [...document.querySelectorAll('.pal-hex')].map(e => e.textContent),
     }))
 
     let changed = 0
@@ -127,28 +125,28 @@ test.describe('Palette Builder · colour titles', () => {
     // exports, tints and the UI preview key off is unchanged underneath — see
     // tests/unit/palette-roles.test.js, which checks each label against the
     // colour the generator actually put in that slot.
-    const eyebrow = page.locator('.plb-role').first()
+    const eyebrow = page.locator('.pal-role').first()
     await expect(eyebrow).toBeVisible()
     await expect(eyebrow, 'the caption must name a real role, not sit blank').not.toHaveText('')
     // This spec switched to monochromatic, where every output is one hue at a
     // different tone — so a label claiming a second hue would be the bug.
-    await expect(eyebrow).toHaveText(/BASE|LIGHT|DARK/)
+    await expect(eyebrow).toHaveText(/Base|Light|Dark/i)
   })
 
   test('a re-render that does not change the palette does not churn the titles', async ({ page }) => {
     watch(page, 'designer opening and closing a toolbar menu')
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
 
-    const titles = page.locator('.plb-name')
+    const titles = page.locator('.pal-nm')
     const before = await titles.allInnerTexts()
 
     // A real React state change that touches no colour: open a toolbar menu…
-    await (await openPaletteTools(page)).getByRole('button', { name: 'History' }).click()
+    await (await openPaletteTools(page)).getByRole('menuitem', { name: 'History' }).click()
     await expect(page.getByRole('menu', { name: 'Palette history' })).toBeVisible()
     await page.keyboard.press('Escape')
     // …and a lens round-trip that returns the palette to exactly where it was.
-    const hue = page.getByRole('slider', { name: 'Hue adjustment' })
+    const hue = page.getByRole('slider', { name: 'Hue, every colour' })
     await hue.focus()
     await page.keyboard.press('ArrowRight')
     await expect(hue).toHaveValue('1')
@@ -165,44 +163,25 @@ test.describe('Palette Builder · colour titles', () => {
  * yielded `snap + step`, inside snapRadius, so it snapped straight back —
  * forever. A keyboard user could not move these sliders at all. */
 
-/* THE EDITED-VALUE WEIGHT IS READ AS A DIFFERENCE, NOT AS A LITERAL.
- *
- * This used to assert `fontWeight === '800'`, and the Spectrum foundation
- * commit made that false everywhere in one stroke: Manrope ran 200..800, Geist
- * runs 300..700, and a weight outside a variable font's axis is not an error —
- * the browser clamps it and draws something nobody chose. So all twenty-one
- * call sites at 720/750/800/900 were REMAPPED to 700 on purpose, because a
- * remap is a decision an author made and a clamp is one the renderer makes
- * invisibly. `.snapv--edited .snapv-value` is one of them.
- *
- * The guarantee was never the number. It is that an edited value is visibly
- * heavier than a resting one, so a keyboard user can see which tracks they have
- * moved — and a literal could only ever be re-typed to whatever shipped, which
- * is how a test stops being evidence. Read as resting-vs-edited it survives the
- * next family change, and it FAILS if the rule is emptied rather than remapped:
- * equal weights are not a visible difference. */
-const editedWeight = (slider) => slider.evaluate(
-  (el) => Number(getComputedStyle(el.closest('.tl-slider').querySelector('.tl-slider-v')).fontWeight),
-)
-
 test.describe('Adjust sliders · keyboard stepping', () => {
   test('THE TRAP: an arrow key moves the slider off a snap point and it stays there', async ({ page }) => {
     watch(page, 'keyboard-only designer adjusting a palette')
     await go(page, '/create/palette')
 
-    const hue = page.getByRole('slider', { name: 'Hue adjustment' })
+    const hue = page.getByRole('slider', { name: 'Hue, every colour' })
     await expect(hue).toBeVisible()
     await hue.focus()
     await expect(hue).toBeFocused()
     await expect(hue, '0 is a snap point on this track').toHaveValue('0')
-    const resting = await editedWeight(hue)
+    const shown = page.locator('.pal-dock.all .snapv-value').first()
+    await expect(page.getByRole('group', { name: 'Adjust every colour' }).getByRole('button', { name: /^Reset/ })).toHaveCount(0)
 
     await page.keyboard.press('ArrowRight')
     await expect(hue, 'one step off the snap').toHaveValue('1')
-    await expect(hue.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," tl-slider ")][1]'), 'the shared slider exposes its edited state').toHaveAttribute('data-edited', 'true')
-    await expect.poll(() => editedWeight(hue),
-      { message: `an edited value is visibly bolder than the ${resting} it rests at` })
-      .toBeGreaterThan(resting)
+    // A changed value says which way it went, and Reset appears.
+    await expect(shown).toHaveText('1°')
+    expect(await shown.evaluate((el) => getComputedStyle(el, '::before').content)).toContain('+')
+    await expect(page.getByRole('group', { name: 'Adjust every colour' }).getByRole('button', { name: /^Reset/ })).toBeVisible()
     // It must STAY moved. The old behaviour re-snapped on the same event, so a
     // value of 1 never survived to the next frame.
     await page.waitForTimeout(400)
@@ -217,14 +196,14 @@ test.describe('Adjust sliders · keyboard stepping', () => {
     await expect(hue).toHaveValue('9')
 
     // The readout the user reads agrees with the track.
-    await expect(page.locator('.plb-adjust .tl-slider-v').first()).toHaveText('+9°')
+    await expect(page.locator('.pal-dock.all .snapv-value').first()).toHaveText(/^\+?9°$/)
   })
 
   test('Home, End and Page keys behave sensibly', async ({ page }) => {
     watch(page, 'keyboard-only designer jumping across a track')
     await go(page, '/create/palette')
 
-    const hue = page.getByRole('slider', { name: 'Hue adjustment' })
+    const hue = page.getByRole('slider', { name: 'Hue, every colour' })
     await hue.focus()
 
     // The hue track is ±50, not ±180 — past about a fifth of the wheel the
@@ -246,7 +225,7 @@ test.describe('Adjust sliders · keyboard stepping', () => {
     watch(page, 'designer dragging the adjust sliders')
     await go(page, '/create/palette')
 
-    const hue = page.getByRole('slider', { name: 'Hue adjustment' })
+    const hue = page.getByRole('slider', { name: 'Hue, every colour' })
     await expect(hue).toBeVisible()
 
     // Drive the input the way a real drag does — pointer down on the track,
@@ -266,37 +245,15 @@ test.describe('Adjust sliders · keyboard stepping', () => {
     // Just off the 0 snap → pulled onto it.
     await dragTo(1)
     await expect(hue, 'a drag near a snap is still magnetic').toHaveValue('0')
-    // Just off the ±25 snap → pulled onto it. (Was 89 → 90, before the track
-    // narrowed from ±180 to ±50.)
-    await dragTo(24)
-    await expect(hue).toHaveValue('25')
-    // Well clear of every snap → left exactly where it was dropped.
+    // Well clear of it → left exactly where it was dropped.
     await dragTo(40)
     await expect(hue, 'a drag between snaps stays free').toHaveValue('40')
 
-    // THE CENTRE DETENT (batch 4): zero reaches further than its neighbours, so
-    // returning to "this palette, unlensed" no longer needs pixel precision.
-    // Stated as the asymmetry itself — the SAME three-degree offset is still
-    // being pulled at zero (radius 8) and already free at ±25 (radius 6). That
-    // difference is the feature, and it is only expressible because a snap
-    // point may now carry its own radius (see snapPoints in utils/sliderKeys.js).
-    await dragTo(3)
-    await expect(hue, 'three out of zero is pulled toward it').toHaveValue('2')
-    await dragTo(28)
-    await expect(hue, 'the same offset from ±25 is left alone').toHaveValue('28')
-
-    // The pull FADES OUT across the radius rather than switching off at it.
-    // This assertion changed in batch 3: it used to read `dragTo(6) → 0`, i.e.
-    // the whole 8° radius collapsed onto the snap, so the value leapt by 8 the
-    // moment the pointer crossed the boundary. That discontinuity is exactly
-    // what was seen on Temperature (7 → 0 → −7). Mid-radius values are
-    // now nudged toward the snap, and the radius itself is the identity.
-    await dragTo(3)
-    await expect(hue, 'mid-radius is nudged, not swallowed').toHaveValue('2')
-    await dragTo(8)
-    await expect(hue, 'at the radius the pull is exactly zero').toHaveValue('8')
-    await dragTo(9)
-    await expect(hue, 'and outside it nothing happens at all').toHaveValue('9')
+    // Zero is the only stop, and it holds on for about a step: two is left alone.
+    await dragTo(2)
+    await expect(hue, 'two is outside the stop').toHaveValue('2')
+    await dragTo(-2)
+    await expect(hue).toHaveValue('-2')
 
     // …and the very same value, arrived at by KEYBOARD, is not snapped. This
     // pair is the whole fix: one input modality is magnetic, the other exact.

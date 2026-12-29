@@ -55,11 +55,9 @@ import { partsPresent } from '../utils/userHome'
 const EXIT_SHIELD_MS = 500
 
 // Each tool's own bottom toolbar, which keeps the screen's bottom edge while the
-// bar sits directly on it: [the page root, the toolbar inside it]. Colours' Adjust
-// row is pinned from 768px; Font Pair's and Type scale's docks are pinned below
+// bar sits directly on it: [the page root, the toolbar inside it]. Font Pair's and Type scale's docks are pinned below
 // 1024px (from there they sit above the floating pill instead).
 const BOTTOM_TOOLBAR = {
-  color: ['.plb', '.plb-adjust'],
   fonts: ['.fpr-page', '.fpr-dock'],
   typescale: ['.tsc-page', '.tsc-dock'],
 }
