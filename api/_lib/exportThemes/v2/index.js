@@ -127,6 +127,8 @@ export { svgLogo }
 // the font really drawn is the one the face's stylesheet query names ("Young+Serif:wght@400")
 const drawnFont = (face) => String(face.css).split(':')[0].replace(/\+/g, ' ')
 const ROLE_OF = { display: 'Display', body: 'Text', mono: 'Values' }
+// a typed font name can be one long word, which a narrow note cannot wrap: such a word is cut short
+const fits = (name) => name.split(' ').map((w) => ([...w].length > 22 ? `${[...w].slice(0, 21).join('')}…` : w)).join(' ')
 function faceInfoFor(faces, files) {
   if (!['display', 'body', 'mono'].some((r) => faces[r].standIn || faces[r].asked)) return null
   const fams = [...new Set(['display', 'body', 'mono'].map((r) => faces[r].family))]
@@ -135,7 +137,7 @@ function faceInfoFor(faces, files) {
     const face = faces[roles[0]]
     const row = { role: roles.map((r) => ROLE_OF[r]).join(' and '), family: fam, weights: files.filter((x) => x.family === fam).map((x) => x.weight).join(', ') }
     const asked = [...new Set(roles.map((r) => faces[r].asked).filter(Boolean))]
-    return face.standIn || asked.length ? { ...row, source: '', licence: '', note: `Shown in ${[...new Set(roles.map((r) => drawnFont(faces[r])))].join(' and ')}. Your font is ${asked.join(' and ') || fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
+    return face.standIn || asked.length ? { ...row, source: '', licence: '', note: `Shown in ${[...new Set(roles.map((r) => drawnFont(faces[r])))].join(' and ')}. Your font is ${asked.map(fits).join(' and ') || fam}.` } : { ...row, source: 'Supplied with the brand', licence: 'SIL Open Font Licence 1.1' }
   })
 }
 

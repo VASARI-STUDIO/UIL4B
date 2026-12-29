@@ -34,6 +34,14 @@ test('a font name that is not plain words is never printed', async () => {
   for (const kit of KITS) assert.doesNotMatch((await book(kit, 'Zorgon <b>x</b>')).html, /Zorgon/, kit)
 })
 
+test('one very long word in a font name is cut short, so it stays inside its note', async () => {
+  for (const kit of KITS) {
+    const { html } = await book(kit, 'W'.repeat(60))
+    assert.match(html, /Your font is W{21}…\./, kit)
+    assert.doesNotMatch(html, /W{23}/, kit)
+  }
+})
+
 test("Foundry's faces page names each font once", async () => {
   assert.equal((await book('38-foundry', 'Inter')).text('faces').filter((l) => l === 'IBM Plex Mono').length, 1)
 })
