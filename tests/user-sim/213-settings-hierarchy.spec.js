@@ -456,9 +456,6 @@ test.describe('settings hierarchy: type', () => {
     const tier = await style('#set-support .stg-plan-h')
     expect(tier.family).not.toMatch(/mono/i)
     expect(tier.transform).toBe('none')
-
-    const credit = await style('.stg-credit')
-    expect(credit.family, 'the credit line is still mono').not.toMatch(/mono/i)
   })
 
   test('settings.css holds no raw #fff or rgba()', () => {

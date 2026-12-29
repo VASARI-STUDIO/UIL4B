@@ -142,6 +142,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
   const errId = useId()
   const inputId = useId()
   const countId = useId()
+  const listId = useId()
 
   // Suggestions only exist while the user is typing: the list opens on input,
   // never on focus, and an exact match (i.e. a just-picked option) yields none.
@@ -283,13 +284,16 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
             role={options ? 'combobox' : undefined}
             aria-expanded={options ? matches.length > 0 : undefined}
             aria-autocomplete={options ? 'list' : undefined}
+            aria-controls={matches.length > 0 ? listId : undefined}
+            aria-activedescendant={matches[hi] ? `${listId}-${hi}` : undefined}
           />
           {matches.length > 0 && (
-            <ul className="settings-suggest" role="listbox">
+            <ul id={listId} className="settings-suggest" role="listbox" aria-label={`${label} suggestions`}>
               {matches.map((o, i) => (
-                <li key={o}>
+                <li key={o} role="presentation">
                   {/* mousedown (not click) so picking wins over the input's blur */}
                   <button
+                    id={`${listId}-${i}`}
                     type="button"
                     role="option"
                     aria-selected={i === hi}
@@ -791,6 +795,7 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   const ackRef = useRef(null)
   const pwRef = useRef(null)
   const titleId = useId()
+  const lossId = useId()
 
   // A password account cannot delete with an empty password (Firebase refuses
   // the re-authentication), and every account must tick the box. The button
@@ -810,10 +815,9 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   }, [shown])
 
   // Focus trap, Escape, scroll lock and focus back to "Delete account" come from
-  // the app's modal hook. Focus opens on the password field where there is one
-  // (the next thing to do), else on the dialog itself so its heading is read
-  // before the destructive button is reached. Never on the button.
-  const dialogRef = useModalDialog(() => { if (!busy) closePanel() }, { enabled: open && shown, initialFocus: '#del-confirm-pw' })
+  // the app's modal hook. Focus opens on the tick box, the first thing to do and
+  // right under what will be lost. Never on the button.
+  const dialogRef = useModalDialog(() => { if (!busy) closePanel() }, { enabled: open && shown, initialFocus: '#del-ack' })
 
   const handleDelete = async (e) => {
     e?.preventDefault()
@@ -835,7 +839,7 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   const ackErr = attempt === 'ack' && !ack
   const pwErr = attempt === 'pw' && needsPassword
   const fieldErr = pwErr ? 'Enter your password to confirm.' : error
-  const counts = projectCount > 0 ? `${projectCount} project${projectCount === 1 ? '' : 's'} ${projectCount === 1 ? 'is' : 'are'} deleted.` : ''
+  const saved = projectCount > 0 ? `${projectCount} saved project${projectCount === 1 ? '' : 's'}` : 'saved projects'
 
   return (
     <>
@@ -846,12 +850,11 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
       </button>
       {open && (
         <div className="stg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) { e.preventDefault(); closePanel() } }}>
-          <form className="danger-confirm stg-dlg" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} noValidate onSubmit={handleDelete}>
+          <form className="danger-confirm stg-dlg" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lossId} tabIndex={-1} noValidate onSubmit={handleDelete}>
             <h2 id={titleId} className="stg-dlg-h">Delete {email} and everything in it?</h2>
-            {counts && <p className="stg-dlg-count">{counts}</p>}
-            <ul className="danger-confirm-list">
+            <ul id={lossId} className="danger-confirm-list">
               {isPro && <li>Pro is cancelled straight away, and you won&rsquo;t be billed again.</li>}
-              <li>Your profile, saved projects, icons and synced designs are deleted.</li>
+              <li>Your profile, {saved}, icons and synced designs are deleted.</li>
               <li>Prompts you submitted to the community, and any media with them, are removed.</li>
               <li>You can sign up again with the same email, but it starts as a new, empty account.</li>
             </ul>
@@ -1579,7 +1582,8 @@ export default function Settings({ toast }) {
   const noBillingNote = isAdmin && !subscription && !lifetimeEntitlement ? 'Admin account, Pro included, no billing'
     : lifetimeEntitlement?.active && !subscription ? 'One-off Pro access, no subscription or renewal'
       : ''
-  const longDate = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  // Dates follow the spelling chosen under Language.
+  const longDate = (ms) => new Date(ms).toLocaleDateString(lang === 'en-US' ? 'en-US' : 'en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
   const trialing = subscription?.status === 'trialing' && Number.isFinite(subscription?.trialEndsAt)
   const cancelling = !!subscription?.cancelAtPeriodEnd
   const endsOn = cancelling && subscription?.currentPeriodEnd ? longDate(subscription.currentPeriodEnd) : ''
@@ -2257,9 +2261,6 @@ export default function Settings({ toast }) {
         </div>
       </div>
 
-      <div className="stg-credit">
-        UI L4B · <a href="https://dylan-coleman.com/" target="_blank" rel="noopener noreferrer">Dylan Coleman</a>
-      </div>
     </div>
   )
 }
