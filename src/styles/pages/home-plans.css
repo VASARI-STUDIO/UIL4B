@@ -213,7 +213,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 
 /* ── Pro head ────────────────────────────────────────────────────────────── */
 /* The words keep the width the price needs on one line, and the pictures take the rest. Where that would draw the
-   small ones under about 160px, or the text is set larger, the pictures have their own row under the words. */
+   small ones under about 180px, or the text is set larger, the pictures have their own row under the words. */
 .hpl-prohead { display: flex; flex-wrap: wrap; gap: 28px 32px; }
 .hpl-protext { flex: 0 1 max-content; min-width: 0; }
 .hpl-protext > .hpl-tagline { width: 0; min-width: 100%; }
@@ -266,7 +266,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 
 /* A page from each kit: one in the Free card, the three Pro adds in the Pro card. The outline sits
    inside the edge so it shades the picture instead of growing the box. */
-.hpl-fig { margin: 0; flex: 1 1 508px; container-type: inline-size; }
+.hpl-fig { margin: 0; flex: 1 1 568px; container-type: inline-size; }
 .hpl-fig > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .hpl-fig-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; outline: 1px solid rgba(var(--sp-ink-rgb), .1); outline-offset: -1px; object-fit: cover; }
 .hpl-fig-img:first-child:not(:only-child) { grid-column: 1 / -1; }
@@ -281,6 +281,8 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
    row, and Free shows its cover on a portrait page, so both cards grow by the same. */
 @media (min-width: 1200px) {
   .hpl-fig { flex-basis: 300px; }
+  /* Enough of the width for Pro's small pictures to stay at 180px beside the price. */
+  @container plans (min-width: 1227.02px) { .hpl-grid { grid-template-columns: minmax(0, 3.67fr) minmax(0, 8.33fr); } }
   @container plans (max-width: 1227px) {
     .hpl-fig { flex-basis: 100%; }
     .hpl-fig-img--wide { display: none; }
@@ -300,6 +302,7 @@ html[data-reduced-motion="true"] .hpl-pro { animation: none; --chroma-angle: 140
 }
 @media (min-width: 1200px) {
   #plans .hpl-freelist { gap: 16px; }
+  @container plans (min-width: 1227.02px) { #plans .hpl-freelist { gap: 19px; } }
   .hpl-account { padding-bottom: 20px; }
   .hpl-account + .hpl-foot { margin-top: auto; }
 }

@@ -56,7 +56,7 @@ test('no kit page is drawn tiny in the Pro card, and they reach its edge, at any
       const wide = [...el.querySelectorAll('img')].map((img) => img.getBoundingClientRect())
       return { least: Math.min(...wide.map((r) => r.width)), short: el.getBoundingClientRect().right - Math.max(...wide.map((r) => r.right)) }
     })
-    expect(at.least, `the smallest page at ${width}`).toBeGreaterThanOrEqual(158)
+    expect(at.least, `the smallest page at ${width}`).toBeGreaterThanOrEqual(178)
     expect(Math.abs(at.short), `the gap to the edge at ${width}`).toBeLessThanOrEqual(1)
   }
 })

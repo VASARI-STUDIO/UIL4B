@@ -28,7 +28,7 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 @media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) { .dsh-move { min-height: calc(1300px + 100svh + 430px); } }
 .dsh-exports    { min-height: 2725px; }
 .dsh-examples   { min-height: 1253px; }
-.dsh-plans      { min-height: 1510px; }
+.dsh-plans      { min-height: 1538px; }
 @media (max-width: 1199px) { .dsh-bookmarks { min-height: 865px; } .dsh-try { min-height: 4314px; } .dsh-exports { min-height: 2677px; } }
 @media (max-width: 1023px) { .dsh-bookmarks { min-height: 841px; } .dsh-try { min-height: 4583px; } .dsh-exports { min-height: 3271px; } }
 @media (max-width: 871px) { .dsh-try { min-height: 4603px; } }
@@ -37,7 +37,7 @@ html:is([data-reduced-motion="true"], [data-large-text]) .spectrum-home { --bm-t
 @media (max-width: 1331px) { .dsh-plans { min-height: 1735px; } }
 @media (max-width: 1278px) { .dsh-plans { min-height: 1737px; } }
 @media (max-width: 1199px) { .dsh-plans { min-height: 1932px; } }
-@media (max-width: 1065px) { .dsh-plans { min-height: 2295px; } }
+@media (max-width: 1125px) { .dsh-plans { min-height: 2295px; } }
 @media (max-width: 1055px) { .dsh-plans { min-height: 2310px; } }
 @media (max-width: 1039px) { .dsh-plans { min-height: 2305px; } }
 @media (max-width: 968px) { .dsh-plans { min-height: 2315px; } }
