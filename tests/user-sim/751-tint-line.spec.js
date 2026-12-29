@@ -384,3 +384,19 @@ test('a wrong code is said once: where it is being typed', async ({ page }) => {
     await expect(page.locator('.tn-now-say')).toHaveCount(0)
   }
 })
+
+test('on a tablet the pencil has a 44px press area, and its keyboard ring stays inside the code field', async ({ page }) => {
+  await open(page, { width: 768, height: 1024 })
+  await page.locator('.tn-now input').first().focus()
+  await page.keyboard.press('Tab')
+  const { size, ring, field } = await page.evaluate(() => {
+    const at = document.activeElement
+    const box = at.getBoundingClientRect()
+    const style = getComputedStyle(at)
+    const out = style.outlineStyle === 'none' ? NaN : parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth)
+    const f = document.querySelector('.tn-now').getBoundingClientRect()
+    return { size: [box.width, box.height], ring: [box.left - out, box.top - out, -(box.right + out), -(box.bottom + out)], field: [f.left, f.top, -f.right, -f.bottom] }
+  })
+  expect(size).toEqual([44, 44])
+  ring.forEach((edge, i) => expect(edge).toBeGreaterThanOrEqual(field[i]))
+})

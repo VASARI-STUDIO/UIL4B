@@ -117,6 +117,8 @@ html[data-reduced-motion="true"] .tn-knob { transition: none; }
 .tn .tn-now .tn-ib { width: 32px; height: 32px; color: var(--v3-ink); }
 /* A tablet's button is a full 44px to press, drawn at 32px. */
 .tn[data-layout="tab"] .tn-now .tn-ib { box-sizing: border-box; width: 44px; height: 44px; margin: -6px; border: 6px solid transparent; background-clip: padding-box; }
+/* The ring goes round the drawn button, inside the field, not round the larger press area. */
+.tn[data-layout="tab"] .tn-now .tn-ib:focus-visible { outline-offset: -8px; }
 .tn .tn-now :is(.tn-pickwrap, .cpk-wrap) { align-items: center; }
 .tn .tn-now .tn-now-all { display: inline-flex; width: auto; align-items: center; gap: 8px; box-sizing: border-box; height: 44px; min-height: 0; margin: 0 -2px 0 -6px; padding: 0 10px 0 6px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--v3-ink); font: 500 13px/1 var(--mono); cursor: pointer; }
 
