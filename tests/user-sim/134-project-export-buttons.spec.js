@@ -1,13 +1,7 @@
-// A COMPLETE PROJECT HAS ONE PRIMARY EXPORT BUTTON AND ONE SECONDARY.
-//
-// The rail's (or, below 1200px, the bottom bar's) next action and the export band
-// both start the export. Both read "Export project"; only the first is filled with
-// the ink colour, the band's is the quiet outlined button, so the page has a single
-// primary action.
+// A COMPLETE PROJECT HAS ONE EXPORT BUTTON, AND IT IS THE ONE FILLED BUTTON ON THE PAGE.
 //
 // ── MUTATION ────────────────────────────────────────────────────────────────
-// Giving the export band's button the pjv-go class makes both fills the same and
-// fails the secondary-fill assertion.
+// Give Save current the ws-solid class in ProjectDetail.jsx: two fills, and the count fails.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { DEFAULT_DESIGN } from '../../src/data/designDefaults.js'
@@ -26,29 +20,22 @@ function completeProject() {
 }
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-  test(`the next action is primary and the export band's button is secondary at ${width}`, async ({ page }) => {
+  test(`one filled button, Export project, at ${width}`, async ({ page }) => {
     watch(page, 'a designer with a finished project')
     await page.setViewportSize({ width, height })
     await signIn(page, { plan: 'free', projects: [completeProject()] })
     await go(page, '/projects/two-buttons')
     await expect(page.getByRole('heading', { level: 1, name: 'Harbour' })).toBeVisible()
 
-    const primary = page.locator('.pjv-go').getByText('Export project', { exact: true })
-    const primaryButton = page.locator('button.pjv-go', { hasText: 'Export project' })
-    const band = page.locator('.pjv-exb').getByRole('button', { name: 'Export project', exact: true })
-    await expect(primary).toBeVisible()
-    await expect(band).toBeVisible()
-
-    const ink = await page.evaluate(() => {
+    await expect(page.locator('#main').getByRole('button', { name: 'Export project', exact: true })).toHaveCount(1)
+    const filled = await page.locator('.pj').evaluate((root) => {
       const probe = document.createElement('span')
-      probe.style.background = 'var(--pj-ink)'
-      document.querySelector('.pjv').appendChild(probe)
-      const colour = getComputedStyle(probe).backgroundColor
+      probe.style.background = 'var(--t0)'
+      root.append(probe)
+      const ink = getComputedStyle(probe).backgroundColor
       probe.remove()
-      return colour
+      return [...root.querySelectorAll('a, button')].filter((el) => getComputedStyle(el).backgroundColor === ink).map((el) => el.textContent)
     })
-    const fill = (loc) => loc.evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(await fill(primaryButton)).toBe(ink)
-    expect(await fill(band)).not.toBe(ink)
+    expect(filled).toEqual(['Export project'])
   })
 }

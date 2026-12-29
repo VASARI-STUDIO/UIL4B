@@ -48,7 +48,7 @@ function Dots() {
  *                   be working on this design, not on whatever was there before.
  */
 export default function ProjectActions({
-  project, digest, onOpenIn, onDuplicate, onRename, onExportCss, onOverwrite, onArchive, onDelete,
+  project, digest, onOpenIn, onDuplicate, onRename, onExportCss, onCover, onOverwrite, onArchive, onDelete,
 }) {
   const [open, setOpen] = useState(false)
   const [trigger, setTrigger] = useState(null)
@@ -67,6 +67,8 @@ export default function ProjectActions({
     'sep',
     { id: 'duplicate', label: 'Duplicate', onSelect: () => onDuplicate?.(project.id) },
     { id: 'rename', label: 'Rename', onSelect: () => onRename?.(project.id) },
+    // Only when there is something to choose: see the page.
+    ...(onCover ? [{ id: 'cover', label: 'Change cover', onSelect: onCover }] : []),
     { id: 'css', label: 'Copy CSS variables', onSelect: () => onExportCss?.(project.id) },
     ...(project.archived ? [] : [{ id: 'overwrite', label: 'Overwrite with current design', onSelect: () => onOverwrite?.(project.id) }]),
     'sep',
@@ -75,7 +77,7 @@ export default function ProjectActions({
     // row only ARMS it: a one-click destroy inside a menu that also holds
     // "Rename" is how people lose work.
     { id: 'delete', label: 'Delete…', danger: true, onSelect: () => onDelete?.(project.id) },
-  ], [project.id, project.archived, digest, onOpenIn, onDuplicate, onRename, onExportCss, onOverwrite, onArchive, onDelete])
+  ], [project.id, project.archived, digest, onOpenIn, onDuplicate, onRename, onExportCss, onCover, onOverwrite, onArchive, onDelete])
 
   const onTriggerKey = (e) => {
     const at = menuOpenKey(e)
@@ -91,7 +93,7 @@ export default function ProjectActions({
       <button
         type="button"
         ref={setTrigger}
-        className="uh-actions-trigger"
+        className="ws-btn uh-actions-trigger pnav-ring"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Actions for ${project.name}`}

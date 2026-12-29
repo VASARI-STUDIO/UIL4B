@@ -5,6 +5,7 @@ const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
   down: <path d="m6 9 6 6 6-6" />,
+  back: <path d="m15 6-6 6 6 6" />,
   dots: <><circle cx="5.5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="18.5" cy="12" r="1.8" /></>,
 }
 

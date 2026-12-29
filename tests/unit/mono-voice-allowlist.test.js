@@ -324,13 +324,9 @@ const ALLOWED = {
     '.prn-ty-px': 'value',
     '.prn-ty-x': 'value',
   },
-  'pages/project-v3.css': {
-    '.pjv-mono': 'value',
-    '.pjv-stop': 'hex',
-    '.pjv-tmk span': 'value',
-    '.pjv-ts-px': 'value',
-  },
-  'pages/projects.css': {
+  'pages/project-board.css': {
+    '.pj .pjv-mono': 'value',
+    '.pj .pjv-stop': 'hex',
   },
   'pages/semantic-color.css': {
     '.stc code': 'code',

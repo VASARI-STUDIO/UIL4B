@@ -428,13 +428,12 @@ test.describe('an account that already has a Default Project keeps it', () => {
       await expect(page.locator('.ws-covers li').filter({ hasText: 'Sample' }), 'real work is not shown beside samples').toHaveCount(0)
 
       await openProjectFromDashboard(page, 'Default Project')
-      const meta = (id) => page.locator(`#pjv-${id} .pjv-bm`)
-      await expect(meta('palette')).toHaveText('5 colours')
-      await expect(meta('fonts')).toContainText('Fraunces')
-      await expect(meta('fonts')).toContainText('Manrope')
+      await expect(page.locator('#pjv-palette .pjv-stop')).toHaveCount(5)
+      await expect(page.locator('#pjv-fonts')).toContainText('Fraunces')
+      await expect(page.locator('#pjv-fonts')).toContainText('Manrope')
       await expect(page.locator('#pjv-type-scale .pjv-note')).toContainText('from 17 px')
-      await expect(meta('semantic')).toHaveText('Success, warning, error and info')
-      await expect(page.locator('.pjv-status')).toHaveText('Complete and ready to export')
+      await expect(page.locator('#pjv-semantic .pjv-stop')).toHaveCount(4)
+      await expect(page.locator('.pjv-status')).toHaveText(/^Ready to export\./)
 
       await context.close()
     })

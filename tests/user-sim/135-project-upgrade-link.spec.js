@@ -1,9 +1,9 @@
 // THE PROJECT PAGE'S UPGRADE LINE: ONE LINK TO /plans, NO PRICE, IN ONE PLACE.
 //
-// For a free account the page ends with a sentence and a "See Pro" link to /plans.
+// For a free account the page ends with a sentence and a "See what Pro adds" link to /plans.
 // The link carries no price, so it reads the same while the price service has not
 // answered, when it has nothing live and when it has a live price, and it keeps one
-// place in every state: beside its sentence on a wide screen, under it on a phone.
+// place in every state: at the end of its sentence.
 // A Pro account sees neither.
 //
 // ── MUTATION ────────────────────────────────────────────────────────────────
@@ -32,30 +32,27 @@ function savedProject() {
 test.use({ locale: 'en-AU' })
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 768, height: 900 }, { width: 1440, height: 900 }]) {
-  test(`the upgrade link is See Pro to /plans and keeps its place with and without a live price at ${width}`, async ({ page }) => {
+  test(`the upgrade link goes to /plans and keeps its place with and without a live price at ${width}`, async ({ page }) => {
     watch(page, 'a free designer reading the foot of a project page')
     await page.setViewportSize({ width, height })
     await signIn(page, { plan: 'free', projects: [savedProject()] })
 
-    const line = page.locator('.pjv-plan span')
     const link = page.locator('.pjv-plan a')
     const place = async () => {
-      const [sentence, anchor] = [await line.boundingBox(), await link.boundingBox()]
-      return { underSentence: anchor.y >= sentence.y + sentence.height - 1 }
+      const [line, anchor] = [await page.locator('.pjv-plan').boundingBox(), await link.boundingBox()]
+      return [Math.round(anchor.x - line.x), Math.round(anchor.y - line.y)]
     }
 
     await page.route('**/api/get-prices*', answer({ ...LIVE_AUD, source: { monthly: 'fallback', yearly: 'fallback' } }))
     await go(page, '/projects/upgrade-link')
-    await expect(link).toHaveText('See Pro')
+    await expect(link).toHaveText('See what Pro adds')
     await expect(link).toHaveAttribute('href', '/plans')
     const noPrice = await place()
 
     await page.unroute('**/api/get-prices*')
     await page.route('**/api/get-prices*', answer(LIVE_AUD))
     await page.reload()
-    await expect(link).toHaveText('See Pro')
+    await expect(link).toHaveText('See what Pro adds')
     expect(await place()).toEqual(noPrice)
-    if (width < 768) expect(noPrice.underSentence, 'the link sits under its sentence on a phone').toBe(true)
-    else expect(noPrice.underSentence, 'the link sits beside its sentence on a wide screen').toBe(false)
   })
 }

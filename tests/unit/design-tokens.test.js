@@ -97,6 +97,7 @@ const RUNTIME_FAMILIES = [
 const RUNTIME_EXACT = new Set(['--i', '--c','--grd-tick', '--grd-wheel-angle', '--ct-bg', '--ct-fg', '--ts-px', '--peek-left', '--peek-w',
   '--g', '--dx', '--dy', '--px', '--chars', '--pos', '--pos-phone', '--w-px', '--w-k', '--w-pxp', '--proj',
   '--hpl-c', '--hpl-c-phone', '--hpl-phone-order', '--ar', '--k', '--ci', '--si', '--fs', '--fp', '--pitch',
+  '--lines', '--top', '--least', '--over', '--sum', '--top-s', '--sum-s', // ProjectBoard.jsx
   '--ob-hs', '--ob-hs-m', '--lcc-bc', '--cx-ink', '--th-ink',
   '--at', '--past', '--w', '--scale', '--offset', '--pass-paint', '--mark', '--mark-light'])
 

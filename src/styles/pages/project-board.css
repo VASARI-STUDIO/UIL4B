@@ -1,0 +1,259 @@
+/* /projects/:id. The page frame, buttons, covers and dialogs are the workspace's (workspace.css); this
+   file is the project's own header and the board of its four parts. */
+.pj{--pj-gap:6px;--pj-r:14px;--pj-pad:14px}
+.app-page > .pj.pj{padding-top:4px}
+.pj .pjv-load{min-height:40vh;display:grid;place-items:center;color:var(--t1)}
+.pj .pjv-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-left:-4px;padding-right:8px;border-radius:8px;font-size:14px;line-height:20px;color:var(--t1)}
+.pj .pjv-back svg{width:18px;height:18px;transition:transform 200ms var(--ease)}
+
+/* Header */
+.pj .pj-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px}
+.pj .pj-title{flex:1;min-width:0}
+.pj h1.pjv-name{display:block;min-height:0;font-size:26px;line-height:30px;overflow-wrap:anywhere;text-wrap:balance}
+.pj h1.pjv-name:focus:not(:focus-visible){outline:0}
+.pj h1.pjv-name{border-radius:4px}
+.pj h1.pjv-name:focus-visible{outline:2px solid var(--t0);outline-offset:4px;width:fit-content;max-width:100%}
+.pj .is-long h1.pjv-name{font-size:18px;line-height:22px;letter-spacing:-.01em}
+.pj .pjv-status{margin-top:2px;font-size:14px;line-height:20px;color:var(--t1)}
+.pj .pj-acts{display:flex;gap:8px;width:100%}
+.pj .pj-acts .pjv-go{flex:1;min-width:0;white-space:normal;text-align:center;text-wrap:balance;padding-block:6px}
+.pj .uh-actions{display:flex;flex:none}
+.pj .uh-actions-trigger{width:44px;padding:0}
+.pj .uh-actions-trigger svg{fill:currentColor;stroke:none}
+.pj .uh-actions-trigger[aria-expanded=true]{background:var(--mat)}
+.pj .is-renaming{align-items:flex-start}
+.pj .pjv-rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pj .pjv-rn{flex:1 0 100%;min-width:0;height:44px;padding:0 12px;border:0;border-radius:var(--r-field);background:var(--card);box-shadow:inset 0 0 0 2px var(--t0);font-size:20px;font-weight:600;outline:0}
+.pj .pjv-rename .ws-txt{min-width:44px;padding:0 8px}
+.pj .pjv-rnerr{width:100%;font-size:14px;line-height:20px;color:var(--t0)}
+
+/* The project's icon, and the choices it opens */
+.pj .uh-iconpick{position:relative;flex:none}
+.pj .uh-iconpick-now{display:grid;place-items:center;overflow:hidden;width:48px;height:48px;border-radius:12px;background:var(--mat);color:var(--t0);box-shadow:inset 0 0 0 1px var(--outl);forced-color-adjust:none;transition:transform 150ms var(--ease)}
+.pj .uh-iconpick-now:active{transform:scale(.96)}
+.pj .uh-iconpick svg{fill:currentColor;stroke:none}
+.pj .uh-iconpick-now img{display:block;width:100%;height:100%;object-fit:cover}
+.pj .uh-iconpick-pop{position:absolute;z-index:70;top:calc(100% + 8px);left:0;display:grid;grid-template-columns:repeat(6,44px);padding:6px;border-radius:var(--r-l);background:var(--card);box-shadow:var(--pop);animation:ws-rise 180ms var(--ease)}
+.pj .uh-iconpick-btn{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-field)}
+.pj .uh-iconpick-btn:focus-visible{outline-offset:-3px}
+.pj .uh-iconpick-btn[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--t0)}
+
+/* The board. Phone and tablet: colours across, fonts beside the scale, status colours across. */
+.pj .pj-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pj-gap)}
+.pj .pjv-band{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:var(--pj-r);background:var(--card);isolation:isolate}
+/* Drawn over the colours, so the edge is there round a white swatch too. */
+.pj .pjv-band::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--outl);pointer-events:none}
+.pj .pj-palette,.pj .pj-semantic{grid-column:1/-1}
+.pj .pj-palette{min-height:236px}
+.pj :is(.pj-fonts,.pj-type-scale){min-height:204px}
+.pj .pj-semantic{min-height:132px}
+.pj .pj-board .pjv-empty{min-height:0;background:none}
+.pj .pjv-band.is-painted{forced-color-adjust:none}
+.pj .pjv-bh{display:flex;flex:none;align-items:center;gap:0 4px;min-height:46px;padding:0 4px 0 var(--pj-pad)}
+.pj .pjv-bh h2{flex:1;min-width:0;white-space:nowrap;font-size:15px;line-height:20px;font-weight:500;letter-spacing:0}
+.pj .pjv-bm{padding-right:10px;font-size:13px;line-height:18px;color:var(--t2)}
+/* The link is the whole tile; Copy and the button that sets a part stand above it. */
+.pj .pjv-open{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%}
+.pj .pjv-open::after{content:"";position:absolute;inset:0;z-index:2;border-radius:var(--pj-r)}
+.pj .pjv-open:focus-visible{outline:0}
+.pj .pjv-open:focus-visible::after{outline:2px solid var(--t0);outline-offset:-4px}
+.pj .is-painted .pjv-open:focus-visible::after{outline-color:currentColor}
+.pj .pjv-open svg{width:18px;height:18px;transition:transform 200ms var(--ease)}
+.pj .pjv-copy{position:relative;z-index:3;display:grid;place-items:center;flex:none;min-width:44px;height:44px;padding:0 10px;border-radius:var(--btn-radius);font-size:14px;line-height:20px}
+.pj .pjv-copy:focus-visible{outline-color:currentColor;outline-offset:-4px}
+.pj .pjv-copy>span{grid-area:1/1;transition:opacity 150ms linear}
+.pj .pjv-copy .pjv-copied,.pj .pjv-copy.on>span{opacity:0}
+.pj .pjv-copy.on .pjv-copied{opacity:1}
+
+/* Colours */
+.pj .pjv-pal{display:flex;flex:1;min-height:128px;forced-color-adjust:none}
+.pj .pjv-stop{display:flex;flex:1;align-items:flex-end;min-width:0;padding:10px 8px;overflow-wrap:anywhere;font:500 12px/16px var(--mono)}
+.pj .pjv-pal .pjv-stop:first-child{flex-grow:1.7;padding-left:var(--pj-pad)}
+/* Five on a phone, and six or more anywhere, are rows: every value stays whole. */
+.pj .pjv-pal:is(.pal-5,.is-many){flex-direction:column}
+.pj .pjv-pal:is(.pal-5,.is-many) .pjv-stop{align-items:center;min-height:30px;padding:4px var(--pj-pad)}
+.pj .pjv-tn{display:flex;flex:none;height:32px;forced-color-adjust:none}
+.pj .pjv-tn>span{display:grid;place-items:center;flex:1;min-width:0}
+.pj .pjv-tn i{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* Font pair: the heading font's name as large as the tile allows, on the project's light colour. */
+.pj .pj-fit{display:flex;flex:1;align-items:flex-end;min-height:72px;padding:0 var(--pj-pad);container:fit / size}
+.pj .pj-fit b{overflow-wrap:break-word;font-size:min(var(--most,54px),100cqi/(var(--w)*var(--big,1)),100cqb/(var(--lines)*1.05*var(--big,1)));line-height:1.05;letter-spacing:-.02em}
+.pj .pj-body{padding:4px var(--pj-pad) 14px;font-size:14px;line-height:20px;overflow-wrap:break-word;text-wrap:pretty}
+.pj .pj-long{display:none}
+
+/* Type scale: true sizes. When the largest does not fit the steps close up towards the smallest, which stays readable. */
+.pj .pj-steps{--t:var(--top-s);--s:var(--sum-s);display:flex;flex:1;flex-direction:column;justify-content:space-between;min-height:96px;container:steps / size}
+.pj .pj-steps>div{display:flex;align-items:baseline;gap:10px;padding:0 var(--pj-pad);--room:calc((100cqi - var(--side,62px))/(var(--w)*var(--big,1)));--b:min(var(--least)*1px,var(--room));font-size:min(var(--px)*1px,var(--b) + (var(--room) - var(--b))*var(--over)/var(--t),var(--b) + max(0px,100cqb/(1.16*var(--big,1)) - var(--b)*var(--rows,4))*var(--over)/var(--s));line-height:1.1;white-space:nowrap}
+.pj .is-sample{display:none}
+.pj .pj-steps small{flex:none;width:24px;font-size:13px;line-height:16px;font-variant-numeric:tabular-nums;color:var(--t1)}
+.pj .pj-steps>div:nth-child(-n+2){display:none}
+.pj .pjv-note{padding:4px var(--pj-pad) 14px;font-size:13px;line-height:18px;color:var(--t1)}
+
+/* Status colours */
+.pj .pjv-sem{display:grid;flex:1;grid-template-columns:repeat(4,minmax(0,1fr));forced-color-adjust:none}
+.pj .pjv-sem .pjv-stop{flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:10px 4px 10px 8px;font-weight:400}
+.pj .pjv-sem .pjv-stop:first-child{padding-left:var(--pj-pad)}
+.pj .pjv-sem b{font:500 13px/18px var(--font)}
+
+/* Not set yet */
+.pj .pj-unset{display:flex;flex:1;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:12px;padding:0 var(--pj-pad) 14px}
+.pj .pj-unset p{max-width:26em;font-size:14px;line-height:20px;color:var(--t1);text-wrap:pretty}
+.pj .pj-unset .ws-btn{z-index:3;max-width:100%;white-space:normal;text-align:center}
+@media(max-width:767px){
+.pj .pjv-empty .pjv-open{display:none}
+.pj :is(.pj-fonts,.pj-type-scale).pjv-empty p{display:none}
+.pj :is(.pj-fonts,.pj-type-scale) .pj-unset .ws-btn{padding-inline:12px}
+/* The arrow goes on half a phone; the tile is still the link. */
+.pj .pjv-open{position:static;width:0}
+.pj .pjv-open svg{display:none}
+.pj .ws-covers .ws-cap{padding-right:0}
+}
+@media(max-width:359px){
+/* Three buttons share the row until the first one's words are too long for it. */
+.pj .pj-acts>.ws-btn{padding-inline:12px}
+.pj .pj-acts:has(.is-wordy){flex-wrap:wrap}
+.pj .pj-acts .is-wordy{flex:1 0 100%}
+.pj .pj-acts .is-wordy+.pj-save{flex:1}
+.pj .pjv-bh{gap:0;padding-right:0}
+.pj .pjv-bh h2{font-size:13px;line-height:18px}
+.pj .pjv-pal.pal-4{flex-direction:column}
+.pj .pjv-pal.pal-4 .pjv-stop{align-items:center;min-height:30px;padding:4px var(--pj-pad)}
+.pj{--pj-pad:12px}
+.pj .pjv-copy{padding-inline:4px 8px}
+.pj .pjv-sem .pjv-stop{padding-left:6px}
+.pj .pjv-sem .pjv-stop:first-child{padding-left:10px}
+}
+
+/* A long name gives back what it takes from the board. */
+@media(max-width:767px){
+.app-page > .pj.pj:has(.is-long){padding-top:0}
+.pj .is-long{gap:8px 12px;margin-bottom:10px}
+}
+
+/* Below the board */
+.pj .pj-sec{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin:28px 0 12px}
+.pj .pj-sec span{font-size:14px;line-height:20px;color:var(--t1)}
+.pj .pj-sec .ws-txt{display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;margin:-12px 0 -12px auto}
+.pj .pjv-sv ul{display:flex;flex-wrap:wrap;gap:8px}
+.pj .pjv-chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:var(--btn-radius);box-shadow:inset 0 0 0 1px var(--w-edge);transition:transform 150ms var(--ease),background-color 120ms linear}
+.pj .pjv-chip:active{transform:scale(.97)}
+.pj .pjv-chip i{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--swr);forced-color-adjust:none}
+.pj .pjv-mono{font:400 13px/18px var(--mono)}
+.pj .ws-cap{padding-right:0}
+.pj .pjv-plan{margin-top:28px;font-size:14px;line-height:20px;color:var(--t1)}
+.pj .pjv-plan a{display:inline-block;padding:12px 4px;margin:-12px -4px;color:var(--t0);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--w-edge)}
+
+@media(hover:hover){
+.pj .pjv-back:hover{color:var(--t0)}
+.pj .pjv-back:hover svg{transform:translateX(-2px)}
+.pj .pjv-band:has(.pjv-open:hover) .pjv-open svg{transform:translate(2px,-2px)}
+.pj .pjv-band:has(.pjv-open:hover)::after{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 45%,transparent)}
+.pj .pjv-copy:hover{background:color-mix(in srgb,currentColor 9%,transparent)}
+.pj .pjv-chip:hover,.pj .uh-iconpick-btn:hover{background:var(--hvr)}
+}
+
+@media(min-width:768px){
+.pj{--pj-gap:10px;--pj-pad:20px}
+.app-page > .pj.pj{padding-top:12px}
+.pj .pj-head{flex-wrap:nowrap;gap:16px;margin-bottom:20px}
+.pj .uh-iconpick-now{width:56px;height:56px;border-radius:14px}
+.pj h1.pjv-name{font-size:30px;line-height:36px}
+.pj .is-long h1.pjv-name{font-size:22px;line-height:28px}
+.pj .pjv-status{font-size:15px;line-height:22px}
+.pj .pj-acts{flex:none;width:auto;max-width:50%}
+.pj .pjv-rn{flex:1 1 200px;max-width:480px;font-size:24px}
+.pj .pjv-rename{display:grid;grid-template-columns:minmax(0,480px) auto auto;justify-content:start}
+.pj .pjv-rnerr{grid-area:2/1/3/4}
+.pj .pjv-bh{min-height:52px;padding-right:6px}
+.pj .pj-palette{min-height:320px}
+.pj :is(.pj-fonts,.pj-type-scale){min-height:300px}
+.pj .pj-semantic{min-height:168px}
+.pj .pj-fit{--most:128px}
+.pj .pj-body{padding:12px var(--pj-pad) 20px;font-size:16px;line-height:24px}
+.pj .pj-long{display:inline}
+.pj .pj-short{display:none}
+.pj .pj-steps{--t:var(--top);--s:var(--sum)}
+.pj .pj-steps>div:nth-child(-n+2){display:flex}
+.pj .pj-steps>div{--side:76px;--rows:6}
+.pj .pjv-note{padding:12px var(--pj-pad) 20px;font-size:14px;line-height:20px}
+.pj .pjv-stop{padding:20px 12px;font-size:14px;line-height:20px}
+.pj .pjv-pal.pal-5{flex-direction:row}
+.pj .pjv-pal.pal-5 .pjv-stop{align-items:flex-end;padding:20px 10px}
+.pj .pjv-pal.pal-5 .pjv-stop:first-child{padding-left:var(--pj-pad)}
+.pj .pjv-tn{height:64px}
+.pj .pjv-tn~.pjv-tn{height:40px}
+.pj .pjv-tn i{width:10px;height:10px}
+.pj .pjv-sem .pjv-stop{padding:14px 8px 16px 14px;font-size:13px;line-height:18px}
+.pj .pjv-sem b{font-size:14px}
+.pj .pj-unset{padding-bottom:20px}
+.pj .pj-unset p{font-size:16px;line-height:24px}
+.pj .pj-sec{margin:36px 0 14px}
+.pj .pjv-plan{margin-top:36px}
+/* The faint sizes in a scale not set yet. */
+.pj .pj-type-scale .pj-unset{justify-content:stretch;padding-inline:0}
+.pj .pj-type-scale .pj-unset>:not(.pj-steps){margin-inline:var(--pj-pad)}
+.pj .is-sample{display:flex;align-self:stretch;color:var(--t0);opacity:.2}
+.pj .is-sample small{color:inherit}
+}
+/* Between a tablet and a computer the buttons say less, and the other projects stay on one row. */
+@media(min-width:768px) and (max-width:1023px){
+.pj .pjv-go .pj-long{display:none}
+.pj .pjv-go .pj-short{display:inline}
+.pj .ws-covers.ws-covers{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+/* As on a phone, these small covers name the heading font alone. */
+.pj .cv-field small i{max-height:none;white-space:normal}
+.pj .cv-field small span+span{display:none}
+}
+@media(min-width:1024px){
+.pj h1.pjv-name{font-size:36px;line-height:40px}
+.pj .is-long h1.pjv-name{font-size:26px;line-height:32px}
+}
+/* The whole project on one screen. */
+@media(min-width:1200px){
+/* 520px of tiles, or what the window has left under the header, down to 400. */
+.pj{--left:clamp(400px,100svh - var(--chrome-h) - 172px,520px)}
+.pj:has(.is-long){--left:clamp(400px,100svh - var(--chrome-h) - 198px,520px)}
+.pj .pj-board{grid-template-columns:5fr 4fr 3fr;grid-template-rows:minmax(calc(var(--left)*.62),auto) minmax(calc(var(--left)*.38),auto)}
+.pj .pj-board .pjv-band{min-height:0}
+.pj .pj-palette{grid-area:1/1/3/2}
+.pj .pj-fonts{grid-area:1/2}
+.pj .pj-type-scale{grid-area:1/3/3/4}
+.pj .pj-semantic{grid-area:2/2}
+.pj .pjv-tn{height:76px}
+.pj .pjv-pal .pjv-stop:first-child{flex-grow:2}
+.pj .pjv-pal.pal-5 .pjv-stop:first-child{flex-grow:1.4}
+}
+@media(min-width:1200px) and (max-height:760px){
+.pj .pjv-tn{height:52px}
+.pj .pjv-tn~.pjv-tn{height:32px}
+.pj .pjv-pal:is(.pal-5,.is-many) .pjv-stop{min-height:26px;padding-block:2px}
+.pj .pj-body,.pj .pjv-note{padding-block:8px 16px}
+}
+/* Text enlarged by the phone or the browser: one thing to a row, and every value whole. */
+.pj[data-big] .pjv-bh{flex-wrap:wrap}
+.pj[data-big] .pjv-bh h2{white-space:normal}
+.pj[data-big] .pj-acts{flex-wrap:wrap}
+.pj[data-big] .is-sample{display:none}
+.pj[data-big] .pjv-sem{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pj[data-big] .pjv-pal{flex-direction:column}
+.pj[data-big] .pjv-pal .pjv-stop{align-items:center;padding:8px var(--pj-pad)}
+@media(max-width:1199px){
+.pj[data-big] .pj-board{grid-template-columns:minmax(0,1fr)}
+.pj[data-big] .pj-head{flex-wrap:wrap}
+.pj[data-big] .pj-acts{width:100%;max-width:none}
+.pj[data-big] .ws-covers.ws-covers{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+}
+@media(max-width:767px){
+.pj[data-big] .pj-acts .pjv-go{flex:1 0 100%}
+/* The name has the whole width, so its words stay whole, and the samples have the height to differ in size. */
+.pj[data-big] .pj-title{flex:1 0 100%}
+.pj[data-big] .pj-fit{min-height:calc(110px*var(--big,1))}
+.pj[data-big] .pj-steps{min-height:calc(136px*var(--big,1))}
+.pj[data-big] .pj-acts .pj-save{flex:1}
+}
+@media(min-width:1200px){.pj[data-big]{--left:680px}}
+@media(forced-colors:active){
+.pj .pjv-band,.pj .pjv-chip,.pj .uh-iconpick-now,.pj .uh-iconpick-pop,.pj .pjv-rn{border:1px solid}
+.pj .uh-iconpick-btn[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-3px}
+}
