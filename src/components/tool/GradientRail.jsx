@@ -6,10 +6,11 @@ import { inkOn } from '../../utils/gradientStage'
 /**
  * The colour bar under the picture: always straight and the same length, so it is the place for exact
  * positions and for ends. A mesh with a point per stop shows its points instead.
+ * `remove` is the phone's Remove button, at the end of the bar.
  */
 export default function GradientRail({
   barRef, handleRef, type, background, stops, points, active, picked, multi, locked, full, dragIdx, nameOf,
-  onRailDown, onHandleDown, onSelect, onPress, onStopKey, onTints, onEscape,
+  onRailDown, onHandleDown, onSelect, onPress, onStopKey, onTints, onEscape, remove,
 }) {
   const [ghost, setGhost] = useState(null)
   const escape = (e) => { if (e.key === 'Escape') onEscape(e) }
@@ -29,6 +30,7 @@ export default function GradientRail({
             )
           })}
         </div>
+        {remove}
       </div>
     )
   }
@@ -77,6 +79,7 @@ export default function GradientRail({
         ))}
         {ghost != null && <span className="grd-ghost" aria-hidden="true" style={{ left: `${ghost}%` }}><ToolIcon name="plus" size={12} /></span>}
       </div>
+      {remove}
     </div>
   )
 }

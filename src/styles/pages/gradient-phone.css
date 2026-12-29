@@ -141,6 +141,26 @@
   .grd .grd-pmsg .grd-msg-ok { color: var(--ok); }
 }
 
+/* Remove, at the end of the colour bar and in the picker's header. */
+@media (max-width: 767px) {
+  .grd .grd-rm {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0 10px;
+    border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink); font: 500 14px/1 var(--font); white-space: nowrap; cursor: pointer;
+  }
+  .grd .grd-rm svg { flex: none; }
+  .grd .grd-rm[aria-disabled="true"] { color: var(--t62); }
+  .grd .grd-rm:active { background: var(--row); }
+  .grd .grd-rm:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .grd .grd-rail-wrap .grd-rm { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+  .grd.tl .tl-main > .grd-rail-wrap:has(.grd-rm) { padding-right: 126px; }
+  .grd.tl .tl-main > .grd-rail-wrap.is-many:has(.grd-rm) { padding-right: 76px; }
+  .grd .grd-rail-wrap.is-many .grd-rm span { display: none; }
+}
+@media (max-width: 359.98px) {
+  .grd.tl .tl-main > .grd-rail-wrap:has(.grd-rm) { padding-right: 76px; }
+  .grd .grd-rail-wrap .grd-rm span { display: none; }
+}
+
 /* The hidden letter useLargeText measures. It hangs off the body, so it can't sit under .grd. */
 .phone-text-probe { position: absolute; top: 0; left: 0; display: block; visibility: hidden; pointer-events: none; font: 400 16px/1 sans-serif; }
 

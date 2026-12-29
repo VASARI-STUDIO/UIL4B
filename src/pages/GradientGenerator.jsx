@@ -1316,6 +1316,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
   // it can and says why the rest stayed.
   // `holdList` is set when Remove was pressed in the list: the list then stays put,
   // so the next press is on the row that moved up, not wherever the selected stop is.
+  const removedRef = useRef(null)
   const removeStops = useCallback((idxs, keyRow = null, holdList = false) => {
     if (!guardEdit()) return
     const { remove, blocked } = removable(stops.length, idxs, MIN_STOPS)
@@ -1336,9 +1337,25 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     anchorRef.current = next
     setPicked([])
     setSelMode(false)
+    // On a phone the way back is right under the thumb, for as long as this is the last change.
+    if (phoneBar) {
+      removedRef.current = { at: null }
+      toast?.(remove.length > 1 ? `Removed ${remove.length} colours` : `Removed ${stops[remove[0]].color.toUpperCase()}`, 'success',
+        { passing: true, action: { label: 'Undo', onAction: () => { removedRef.current = null; stepRef.current.goBack() } } })
+    }
     if (blocked) say('A gradient needs at least two stops.')
     else if (remove.length > 1) say(`${remove.length} stops removed`)
-  }, [guardEdit, stops.length, activeStop, toast, say, beginEdit])
+  }, [guardEdit, stops, activeStop, toast, say, beginEdit, phoneBar])
+
+  // Undo in that message is for the removal only: any other change takes the message away.
+  const { dismiss: dismissMessage } = messages
+  useEffect(() => {
+    const removed = removedRef.current
+    if (!removed) return
+    if (!removed.at) { removed.at = true; return }
+    removedRef.current = null
+    dismissMessage()
+  }, [stops, type, angle, space, layouts, dismissMessage])
 
   const flip = useCallback(() => {
     if (!guardEdit()) return
@@ -2233,6 +2250,19 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     setSheet(sheet === kind ? null : kind)
   }
   const stopsWord = type === 'Mesh' && stops.length < 6 ? 'Points' : 'Stops'
+  // The phone's Remove: at the end of the colour bar whatever is open, and in the picker, which hides the bar.
+  const removeLabel = `Remove ${multi ? `${targets.length} selected colours` : roleOf(activeStop)}`
+  const removeButton = (
+    <button type="button" className="grd-rm" aria-label={removeLabel} aria-disabled={stops.length <= MIN_STOPS || undefined} onClick={() => removeStops(targets)}>
+      <ToolIcon name="trash" size={18} /><span>Remove</span>
+    </button>
+  )
+  const pickRemove = (
+    <button type="button" className="grd-rm grd-sheet-more" aria-label={removeLabel} aria-disabled={stops.length <= MIN_STOPS || undefined}
+      onClick={() => { removeStops(targets); if (stops.length > MIN_STOPS) backSheet() }}>
+      <ToolIcon name="trash" size={18} /><span>Remove</span>
+    </button>
+  )
   const pickTitle = multi && !(isMesh && stops.length < 6) ? 'Selected colours' : `${panelName(labelFor((stops[activeStop] || stops[0]).color, roleDesign), stops, activeStop, isMesh)} colour`
   const pickProps = {
     title: pickTitle, value: (stops[activeStop] || stops[0]).color, groups: pickGroups, onClose: () => setInner(null),
@@ -2257,7 +2287,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
         moot: shapeMoot,
   }
   const stopsProps = {
-        stops, points: isMesh && stops.length < 6 ? meshPoints : null, message: !!messages.message, painting: !!noteNow, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
+        stops, points: isMesh && stops.length < 6 ? meshPoints : null, message: !phoneBar && !!messages.message, painting: !!noteNow, roleOf, ownName, targets, active: activeStop, picked, multi, selecting: selMode, full: stops.length >= MAX_STOPS,
         locked: editLocked, onLockedPress: guardEdit, listRef: stopListRef, reveal: revealRef, onListKey: onStopListKey, note: pickNote,
         HexInput: StopHexInput,
         onHex: (i, v) => updateStops(targetsFor(i), { color: v }, false),
@@ -2508,6 +2538,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
             onStopKey={stopKey}
             onTints={openTintMenu}
             onEscape={(e) => { if (multi || selMode) { e.preventDefault(); clearSelection() } }}
+            remove={phoneBar && !editLocked && removeButton}
           />
 
         </ToolMain>
@@ -2517,7 +2548,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
       {phoneBar && sheetOpen && (
         <GradientSheet key={phonePick ? 'pick' : sheet} sheetRef={sheetRef} kind={phonePick ? 'pick' : sheet} count={stops.length} part={paintTab} bodyRef={scrollCue} onClose={backSheet}
           title={phonePick ? pickTitle : { shape: 'Shape', random: 'Random settings', code: 'Code', fill: 'Fill style', presets: 'Presets' }[sheet]}
-          aside={!phonePick && sheet === 'random' && <button type="button" className="grd-textbtn grd-sheet-more" aria-expanded={moreOpen} aria-controls="grd-gen-more" onClick={toggleMore}>{moreOpen ? 'Fewer options' : 'More options'}</button>}
+          aside={phonePick ? !editLocked && pickRemove : sheet === 'random' && <button type="button" className="grd-textbtn grd-sheet-more" aria-expanded={moreOpen} aria-controls="grd-gen-more" onClick={toggleMore}>{moreOpen ? 'Fewer options' : 'More options'}</button>}
           foot={!phonePick && sheet === 'code' && <button type="button" className="tl-btn tl-btn--accent" onClick={copyCode}>{copied ? 'Copied' : `Copy ${fmtLabel}`}</button>}
           onFocus={(e) => { const f = isEditingField(e.target); setInField(f); if (e.target !== escTarget.current) setEscArmed(false); escTarget.current = f ? e.target : null }}
           onBlur={() => setInField(false)}

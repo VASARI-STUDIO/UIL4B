@@ -47,6 +47,9 @@ const Line = ({ d, guide }) => (
   </>
 )
 
+// How long a finger rests on the line before it holds a new stop.
+const HOLD_MS = 280
+
 /**
  * The picture you edit on. The paint comes in as children; everything here is the handles over it.
  * `bare` shows the gradient alone; `locked` leaves the picture unedited.
@@ -115,17 +118,19 @@ export default function GradientStage({
   }
 
   // One gesture: nothing changes until the pointer has travelled, so a plain press stays a press.
-  const gesture = (e, { move, tap, what }) => {
+  const gesture = (e, { move, tap, what: kind, stop }) => {
+    const what = () => (typeof kind === 'function' ? kind() : kind)
     if (e.cancelable) e.preventDefault()
     const from = { x: e.clientX, y: e.clientY }
     let moved = false
     const onMove = (ev) => {
       if (!moved && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 3) return
-      if (!moved) { moved = true; setDrag(what); setHidden(false) }
+      if (!moved) { moved = true; setDrag(what()); setHidden(false) }
       if (ev.cancelable) ev.preventDefault()
       move?.(ev)
     }
     const end = () => {
+      stop?.()
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', end)
@@ -135,7 +140,7 @@ export default function GradientStage({
     }
     const up = () => {
       end()
-      if (moved) onRelease?.(what)
+      if (moved) onRelease?.(what())
       else tap?.()
     }
     endRef.current?.()
@@ -145,9 +150,9 @@ export default function GradientStage({
     window.addEventListener('pointercancel', end)
   }
 
-  const dragStopTo = (i, geometry) => (ev) => {
+  const dragStopTo = (i, geometry) => (ev, at = i) => {
     const p = local(ev)
-    onStop(i, percentFromPointer(geometry, p.x, p.y))
+    onStop(at, percentFromPointer(geometry, p.x, p.y))
   }
   const dragCentre = (ev) => {
     const p = local(ev)
@@ -189,7 +194,7 @@ export default function GradientStage({
     if (locked) { if (tap) gesture(e, { tap }); return }
     const p = local(e)
     const pct = view && !multi ? pressOnLine(view.geometry, p.x, p.y, phone) : null
-    if (pct != null) {
+    if (pct != null && !tap) {
       const i = onAdd(pct)
       if (i == null) return
       setGhost(null)
@@ -197,7 +202,27 @@ export default function GradientStage({
       return
     }
     const move = type === 'Linear' ? turn(e) : mesh ? undefined : dragCentre
-    gesture(e, { what: type === 'Linear' ? 'turn' : 'centre', move, tap })
+    const what = type === 'Linear' ? 'turn' : 'centre'
+    if (pct != null) {
+      // By touch, a tap on the line adds a stop, and a hold adds one to drag. A swipe that only
+      // crosses the line is a swipe like any other: it used to leave a stop nobody asked for.
+      let added = null
+      const add = () => { added = onAdd(pct); setGhost(null) }
+      const place = dragStopTo(0, geometryNow())
+      const hold = setTimeout(add, HOLD_MS)
+      gesture(e, {
+        what: () => (added == null ? what : 'stop'),
+        move: (ev) => {
+          clearTimeout(hold)
+          if (added == null) move?.(ev)
+          else place(ev, added)
+        },
+        tap: () => { clearTimeout(hold); if (added == null) add() },
+        stop: () => clearTimeout(hold),
+      })
+      return
+    }
+    gesture(e, { what, move, tap })
   }
 
   const hover = (e) => {
