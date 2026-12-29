@@ -74,7 +74,7 @@ export const PREVIEW_ASSETS = {
     // Drawn on a canvas by CanPack.jsx: the tray and its shadow, then the cans, then the tray's front wall.
     canvas: { files: ['tray-back.webp', 'tray-front.webp'] },
     width: 1200,
-    height: 741,
+    height: 643,
     alt: 'An open cardboard tray with the Kettlebird name on its front',
     recolourable: false,
     credit: {

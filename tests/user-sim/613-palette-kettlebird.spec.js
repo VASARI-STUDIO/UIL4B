@@ -593,10 +593,12 @@ test.describe('the Kettlebird site works', () => {
     expect(await small.first().evaluate((cv) => cv.getContext('2d').getImageData(cv.width * 0.5, cv.height * 0.4, 1, 1).data[3])).toBeGreaterThan(240)
   })
 
-  test('all twelve cans can be counted: the back six stand clear of the front six', async () => {
+  test('all twelve cans can be counted, and the back six still read as one tray with the front six', async () => {
     const pack = fs.readFileSync('src/components/tool-previews/palette/kettlebird/CanPack.jsx', 'utf8')
     const [back, front] = [...pack.matchAll(/foot: ([\d.]+), height: ([\d.]+)/g)].map((m) => ({ top: m[1] - m[2], height: Number(m[2]) }))
-    expect((front.top - back.top) / back.height, 'how much of a back can shows above the front row').toBeGreaterThan(0.4)
+    const shows = (front.top - back.top) / back.height
+    expect(shows, 'too little of a back can shows to count it').toBeGreaterThan(0.24)
+    expect(shows, 'so much shows that the back row looks like a second layer').toBeLessThan(0.32)
   })
 
   test('the tray hides no part of the name on any can', async ({ page }) => {
@@ -651,7 +653,7 @@ test.describe('the Kettlebird site works', () => {
     })
   }
 
-  for (const [width, height] of [[320, 568], [390, 600], [390, 664], [844, 390]]) {
+  for (const [width, height] of [[320, 568], [390, 600], [390, 664], [844, 390], [740, 360], [568, 320]]) {
     test(`${width} x ${height}: the night photograph is never taller than the screen under the header`, async ({ page }) => {
       const dialog = await open(page, { width, height })
       const [night, room, words] = await dialog.locator('.kb-night').evaluate((el) => {
@@ -662,6 +664,62 @@ test.describe('the Kettlebird site works', () => {
       expect(words, 'its words are whole').toBe(true)
     })
   }
+
+  for (const [width, height] of [[844, 390], [740, 360], [568, 320]]) {
+    test(`${width} x ${height}, a phone on its side: whole players, and a cart that shows whole lines, the offer and the sums`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const kb = dialog.locator('.pps.kb')
+      // The six players' boots end 96% of the way down the photograph and their heads start 78% of the way down.
+      const photo = await kb.locator('.kb-night').evaluate((el) => {
+        const band = el.getBoundingClientRect(), img = el.querySelector('img').getBoundingClientRect()
+        return { boots: band.bottom - (img.top + img.height * 0.96), heads: img.top + img.height * 0.78 - band.top }
+      })
+      expect(photo.boots, 'the players are cut at the legs').toBeGreaterThan(0)
+      expect(photo.heads, 'the players are cut at the head').toBeGreaterThan(0)
+      const [page390, more] = await dialog.evaluate((el) => ['.pps.kb', '.tp-more'].map((s) => { const r = el.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right } }))
+      expect(more.left, '"More below" is on the page').toBeGreaterThanOrEqual(page390.right)
+
+      const whole = async (packs) => {
+        const at = await kb.locator('.kb-panel').evaluate((el) => {
+          const box = (s) => { const r = el.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right } }
+          const words = document.createRange()
+          words.selectNodeContents(el.querySelector('.kb-free'))
+          const w = words.getBoundingClientRect()
+          return { end: el.getBoundingClientRect().bottom, list: box('.kb-list'), pay: box('.kb-pay'), title: box('.kb-phead h2'), close: box('.kb-close'), offer: { top: w.top, bottom: w.bottom, left: w.left, right: w.right }, lines: [...el.querySelectorAll('.kb-lines li')].map((li) => li.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })) }
+        })
+        expect(at.lines).toHaveLength(packs)
+        const cut = at.lines.filter((l) => l.top < at.list.bottom - 1 && l.bottom > at.list.bottom + 1)
+        expect(cut, 'a line of the cart is cut').toEqual([])
+        expect(at.lines[0].bottom).toBeLessThanOrEqual(at.list.bottom + 1)
+        expect(at.list.bottom).toBeLessThanOrEqual(at.pay.top + 1)
+        expect(at.pay.bottom).toBeLessThanOrEqual(at.end + 1)
+        expect(at.offer.left).toBeGreaterThan(at.title.right)
+        expect(at.offer.right).toBeLessThanOrEqual(at.close.left)
+        expect(at.offer.bottom).toBeLessThanOrEqual(at.list.top)
+      }
+      await kb.getByRole('button', { name: /^Cart,/ }).click()
+      await expect(kb.getByRole('dialog', { name: 'Your cart' })).toBeVisible()
+      await whole(1)
+      await page.keyboard.press('Escape')
+      for (const name of ['Home Stretch', 'Second Wind']) await kb.getByRole('button', { name: `Add 12 ${name} to cart` }).first().click()
+      await kb.getByRole('button', { name: 'Start a subscription' }).click()
+      await expect(kb.locator('.kb-lines li')).toHaveCount(4)
+      await page.waitForTimeout(500)
+      await whole(4)
+      await kb.getByRole('button', { name: 'Check out' }).click()
+      await expect(kb.locator('.kb-end')).toBeInViewport({ ratio: 1 })
+      await whole(4)
+    })
+  }
+
+  test('320 x 568: with four lines in the cart no strip of the page shows under the panel', async ({ page }) => {
+    const dialog = await open(page, { width: 320, height: 568 })
+    const kb = dialog.locator('.pps.kb')
+    for (const name of ['Home Stretch', 'Second Wind']) await kb.getByRole('button', { name: `Add 12 ${name} to cart` }).first().click()
+    await kb.getByRole('button', { name: 'Start a subscription' }).click()
+    await expect(kb.locator('.kb-lines li')).toHaveCount(4)
+    await expect.poll(() => kb.evaluate((el) => el.closest('.tp-stage').getBoundingClientRect().bottom - el.querySelector('.kb-over').getBoundingClientRect().bottom)).toBeLessThanOrEqual(0)
+  })
 
   test('the 12-pack still stands there when its pictures do not load', async ({ page }) => {
     await page.route('**/previews/kettlebird/tray-*.webp', (r) => r.abort())

@@ -1,19 +1,19 @@
 // Twelve Kettlebird cans in their open tray: the same photographed cans as the rest of the site, repainted in the palette's
 // colours and stood between the tray's back and its front wall (scripts/previews/pack-tray.py made both). The back six
-// stand on a step, so all twelve can be counted.
+// stand on a low step, so all twelve can be counted and it still reads as one tray.
 import { useEffect, useRef, useState } from 'react'
 import { CANS, canInk, paintCan } from './canPaint.js'
 import { picture, readLayers } from './canPictures.js'
 
-const SIZE = { width: 1200, height: 741 }
+const SIZE = { width: 1200, height: 643 }
 // Where each row stands in the tray's picture, from the back: the first can's middle, the gap to the next, the floor,
 // the can's height, and how much light reaches it.
 const ROWS = [
-  { x: 172, step: 164.6, foot: 447.8, height: 437, light: 0.9 },
-  { x: 156.6, step: 170.8, foot: 675.1, height: 453.3, light: 1 },
+  { x: 172, step: 164.6, foot: 441.7, height: 437, light: 0.9 },
+  { x: 156.6, step: 170.8, foot: 576.9, height: 453.3, light: 1 },
 ]
 const ACROSS = 6
-const SNUG = { x: 40, y: 6, width: 1088, height: 704 }   // the tray without the floor round it, for a small picture
+const SNUG = { x: 40, y: 6, width: 1088, height: 606 }   // the tray without the floor round it, for a small picture
 const PAINT_AT = 600                                       // px tall: each can is painted once and drawn four times
 
 async function painted(can, fill) {
@@ -113,7 +113,7 @@ export default function CanPack({ cans, width, snug = false, label }) {
         ctx.stroke()
       }
       ctx.fillStyle = '#c4a27e'
-      ctx.fillRect(48, 653, 1070, 48)
+      ctx.fillRect(48, 555, 1070, 48)
       setState('flat')
     })
     return () => { live = false }

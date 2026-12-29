@@ -10,7 +10,7 @@ from PIL import Image, ImageFilter
 
 SRC, OUT, WIDTH = sys.argv[1], 'public/previews/kettlebird', 1200
 where = json.load(open(f'{SRC}/where.json'))
-LEFT, TOP, RIGHT, FOOT = 130, 157, 2330, 1515            # the part of the render that is kept
+LEFT, TOP, RIGHT, FOOT = 130, 337, 2330, 1515            # the part of the render that is kept
 k = WIDTH / (RIGHT - LEFT)
 size = (WIDTH, round((FOOT - TOP) * k))
 layers = {n: Image.open(f'{SRC}/{n}.png').convert('RGBA') for n in ('back', 'front')}
