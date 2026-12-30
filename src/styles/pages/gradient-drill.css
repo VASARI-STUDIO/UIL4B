@@ -113,3 +113,13 @@
   body:has(.grd) .menu-select-list:is([aria-label="Colour source"], [aria-label="Colour blend"], [aria-label="Colour format"]) { min-width: 260px; }
   body:has(.grd) .menu-select-list:is([aria-label="Colour source"], [aria-label="Colour blend"], [aria-label="Colour format"]) [role="option"], body:has(.grd) .menu-select-list:is([aria-label="Colour source"], [aria-label="Colour blend"], [aria-label="Colour format"]) .menu-select-text { font-size: 14px; }
 }
+
+html[data-large-text] .grd .grd-ps .grd-ps-tile :is(.grd-ps-name, small), html[data-large-text] .grd .grd-ps .grd-gh { line-height: 1.3; }
+html[data-large-text] .grd .grd-ps .grd-ps-name { white-space: normal; }
+html[data-large-text] .grd .grd-ps-grid { align-items: start; }
+/* The moods follow the list, so they never stand over the presets on a short panel. */
+@media (min-width: 768px) {
+  html[data-large-text] .grd .grd-side .grd-ps { overflow-y: auto; }
+  html[data-large-text] .grd .grd-side .grd-ps > :is(.grd-dh, .grd-drill-body, .grd-ps-foot) { flex: none; overflow: visible; min-height: 0; }
+  html[data-large-text] .grd .grd-side .grd-ps > .grd-drill-body { max-height: none; }
+}
