@@ -1,42 +1,52 @@
-// The image an open Font Gallery band shows behind its family name.
+// The picture an open Font Gallery band shows behind its family name.
 //
-// There are 30 strips under public/gallery-bg: 20 for a dark ground (four each
-// for sans, serif, display, script and mono) and 10 for a light one (two each).
-// A family picks one from its kind, then from the sum of its name's character
-// codes, so the same family always gets the same strip.
+// There are 30 under public/gallery-bg, one subject each, used on both grounds. A
+// family has its own picture, from its name. A list shows it unless a row just above has it.
 //
-// Every strip is one plain subject at the right and one plain colour at the left,
-// where the family name sits, with the same soft light and film grain on all 30.
-//
-// Each strip ships four files: `<name>.avif` and `<name>.webp` at 2172 x 650, and
-// `<name>-m.avif` and `<name>-m.webp` at 1170 x 350 for a phone, where the band is
-// 390 wide. A strip is named by its `<name>.webp` url, and every other file is
-// worked out from that.
+// Each is a small base picture, 1086 x 325, as `print-<name>.avif` and `print-<name>.webp`.
+// The page draws the print dots over it (printPicture.js), so one size serves every width.
+// Where each photo came from is in public/gallery-bg/SOURCES.md.
 
 export const BACKDROP_BASE = '/gallery-bg/'
 
-// The width up to which the gallery uses its phone layout, and so the small files.
+// The width up to which the gallery uses its phone layout.
 export const BACKDROP_SMALL = '(max-width: 767px)'
 
-// Each kind draws only on its own strips, on both grounds. The order inside each
-// list is part of the choice: it is what the index lands on, so reordering a list
-// changes which family gets which strip.
-const SETS = {
-  dark: {
-    sans: ['dark-sans-metal', 'dark-sans-pebble', 'dark-sans-stars', 'dark-sans-dune'],
-    serif: ['dark-serif-water', 'dark-serif-paper', 'dark-serif-pear', 'dark-serif-shell'],
-    display: ['dark-display-velvet', 'dark-display-balloon', 'dark-display-tulip', 'dark-display-chilli'],
-    script: ['dark-script-silk', 'dark-script-feather', 'dark-script-ribbon', 'dark-script-ink'],
-    mono: ['dark-mono-ball', 'dark-mono-light', 'dark-mono-cube', 'dark-mono-spring'],
-  },
-  light: {
-    sans: ['light-sans-sky', 'light-sans-metal'],
-    serif: ['light-serif-leaf', 'light-serif-paper'],
-    display: ['light-display-lemon', 'light-display-balloon'],
-    script: ['light-script-silk', 'light-script-feather'],
-    mono: ['light-mono-ball', 'light-mono-light'],
-  },
+// The number is the part of the picture a phone keeps, from 0 (left) to 1 (right). The
+// order is part of the choice: reordering the list changes which family gets which.
+const PICTURES = {
+  jellyfish: 0.65,
+  frog: 0.8,
+  strawberry: 0.8,
+  turtle: 0.75,
+  snail: 0.7,
+  kiwi: 0.5,
+  marble: 0.6,
+  clownfish: 0.8,
+  owl: 0.5,
+  peacock: 0.3,
+  fern: 0.5,
+  maple: 0.5,
+  sunflower: 0.5,
+  chillies: 0.5,
+  cat: 0.7,
+  tiger: 0.4,
+  tulip: 0.2,
+  zebra: 0.35,
+  ladybird: 0.6,
+  butterfly: 0.3,
+  eye: 0.5,
+  toadstool: 0.5,
+  poppy: 0.25,
+  flamingo: 0.25,
+  lemon: 0.85,
+  chameleon: 1,
+  orange: 0.8,
+  balloon: 0.6,
+  greek: 0.7,
+  giraffe: 0.6,
 }
+const NAMES = Object.keys(PICTURES)
 
 // Google's colour families. Their letters carry their own colours and ignore the
 // band's ink, so a coloured picture can hide them: they open on the plain ground.
@@ -49,108 +59,87 @@ export const COLOUR_FAMILIES = new Set([
   'Sixtyfour Convergence',
 ])
 
-const KIND_OF_CATEGORY = {
-  'sans-serif': 'sans',
-  serif: 'serif',
-  display: 'display',
-  handwriting: 'script',
-  monospace: 'mono',
-}
+const urlOf = (name) => `${BACKDROP_BASE}print-${name}.webp`
+const avifOf = (url) => url.replace(/\.webp$/, '.avif')
 
-const urlOf = (name) => `${BACKDROP_BASE}${name}.webp`
-
-// The file for a strip's url in one format and size.
-const fileOf = (url, ext, small) => url.replace(/\.webp$/, `${small ? '-m' : ''}.${ext}`)
-
-const isSmall = () => typeof window !== 'undefined' && !!window.matchMedia?.(BACKDROP_SMALL).matches
-
-// A CSS image for a strip: the browser takes the AVIF where it can read it and
-// the WebP where it cannot.
-export function backdropImage(url, small = false) {
-  return `image-set(url(${fileOf(url, 'avif', small)}) type("image/avif"), url(${fileOf(url, 'webp', small)}) type("image/webp"))`
-}
-
-// The custom properties a band carries: the full size, and the small one the
-// phone layout switches to in CSS.
-export const backdropVars = (url) => ({
-  '--fg-bgimg': backdropImage(url),
-  '--fg-bgimg-m': backdropImage(url, true),
-})
-
-// The kind a Google category maps to; anything unknown reads as sans.
-export function backdropKind(category) {
-  return KIND_OF_CATEGORY[category] || 'sans'
-}
-
-// The sum of a name's UTF-16 character codes, the stable number a family's
-// strip is picked by.
-export function nameSum(family) {
-  let sum = 0
+// A number from a family's name.
+const SEED = 19129
+export function nameNumber(family) {
+  let n = SEED
   const name = String(family || '')
-  for (let i = 0; i < name.length; i++) sum += name.charCodeAt(i)
-  return sum
+  for (let i = 0; i < name.length; i++) n = (Math.imul(n, 31) + name.charCodeAt(i)) >>> 0
+  return (n ^ (n >>> 15)) >>> 0
 }
 
-// `ground` is 'dark' or 'light'; anything else is dark. A colour family has none.
-export function backdropFor(family, category, ground) {
+// A family's own picture, named by its WebP. A colour family has none.
+export function backdropFor(family) {
   if (COLOUR_FAMILIES.has(family)) return null
-  const set = SETS[ground === 'light' ? 'light' : 'dark'][backdropKind(category)]
-  return urlOf(set[nameSum(family) % set.length])
+  return urlOf(NAMES[nameNumber(family) % NAMES.length])
 }
 
-// Every strip for a ground, or just the four or two of one kind.
-export function backdropUrls(ground, kind) {
-  const set = SETS[ground === 'light' ? 'light' : 'dark']
-  const lists = kind && set[kind] ? [set[kind]] : Object.values(set)
-  return lists.flat().map(urlOf)
-}
-
-const loaded = new Set()
-const queued = new Set()
-
-// A strip is in per size, so a window resized across the phone breakpoint
-// does not count the other size as fetched.
-const keyOf = (url) => `${url}|${isSmall() ? 'm' : 'w'}`
-
-// Fetches a strip and resolves once it can paint. It goes through a detached
-// <picture> so the browser makes the same format choice the band's CSS makes,
-// and the file it fetches is the one the band paints. A strip that is already
-// in resolves at once; one that fails resolves false so a caller can carry on
-// to the next.
-export function loadBackdrop(url) {
-  const key = keyOf(url)
-  if (loaded.has(key)) return Promise.resolve(true)
-  if (typeof document === 'undefined') return Promise.resolve(false)
-  const small = isSmall()
-  return new Promise((resolve) => {
-    const picture = document.createElement('picture')
-    const source = document.createElement('source')
-    source.type = 'image/avif'
-    source.srcset = fileOf(url, 'avif', small)
-    const img = document.createElement('img')
-    img.decoding = 'async'
-    picture.append(source, img)
-    const done = (ok) => {
-      if (ok) loaded.add(key)
-      resolve(ok)
+// The pictures for a list, in its order. A family keeps its own unless one of the last
+// ROWS_APART pictures is the same: then it takes the next one in the list that is free.
+export const ROWS_APART = 12
+export function backdropsFor(families) {
+  const pictures = new Map()
+  const last = []
+  for (const family of families) {
+    let url = backdropFor(family)
+    if (url) {
+      for (let at = nameNumber(family); last.includes(url); at++) url = urlOf(NAMES[(at + 1) % NAMES.length])
+      last.push(url)
+      if (last.length > ROWS_APART) last.shift()
     }
-    img.onload = () => done(true)
-    img.onerror = () => done(false)
-    img.src = fileOf(url, 'webp', small)
-  })
+    pictures.set(family, url)
+  }
+  return pictures
 }
 
-export const backdropReady = (url) => loaded.has(keyOf(url))
+export const backdropUrls = () => NAMES.map(urlOf)
 
-// Loads strips one after another, so a phone on a slow link never has several
-// in flight at once. A url that is already queued or in is skipped.
-export async function loadBackdropsInTurn(urls, shouldStop) {
-  for (const url of urls) {
-    if (shouldStop?.()) return
-    const key = keyOf(url)
-    if (loaded.has(key) || queued.has(key)) continue
-    queued.add(key)
-    await loadBackdrop(url)
-    queued.delete(key)
+export const backdropFocus = (url) => PICTURES[/print-(.+)\.webp$/.exec(url || '')?.[1]] ?? 0.5
+
+const loaded = new Map()
+const loading = new Map()
+
+// The picture's <img>, once it is in and decoded.
+export const backdropReady = (url) => loaded.get(url)
+
+// Fetches a picture once, however many bands ask for it. A <picture> makes the browser's
+// own choice of format. One that fails resolves false, and a later ask tries again.
+export function loadBackdrop(url) {
+  if (loaded.has(url)) return Promise.resolve(true)
+  if (typeof document === 'undefined') return Promise.resolve(false)
+  if (loading.has(url)) return loading.get(url)
+  const picture = document.createElement('picture')
+  const source = document.createElement('source')
+  source.type = 'image/avif'
+  source.srcset = avifOf(url)
+  const img = document.createElement('img')
+  picture.append(source, img)
+  // Decoded before it is used, so drawing it never waits on the main thread.
+  const job = new Promise((resolve) => {
+    img.onload = () => img.decode().catch(() => {}).then(() => { loaded.set(url, img); resolve(true) })
+    img.onerror = () => resolve(false)
+    img.src = url
+  }).finally(() => loading.delete(url))
+  loading.set(url, job)
+  return job
+}
+
+// Fetches ahead for the bands on the screen: when the page is idle, one at a time, and
+// never for someone saving data.
+const queue = new Set()
+let running = false
+export function queueBackdrop(url) {
+  if (loaded.has(url) || typeof window === 'undefined' || navigator.connection?.saveData) return
+  queue.add(url)
+  if (running) return
+  running = true
+  const run = async () => {
+    for (const next of queue) { queue.delete(next); await loadBackdrop(next) }
+    running = false
   }
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 2000 })
+  else setTimeout(run, 600)
 }

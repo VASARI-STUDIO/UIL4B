@@ -7,17 +7,13 @@ import { BACKDROP_SMALL, backdropFor } from '../src/utils/galleryBackdrop.js'
 const FONT_TOOLS = new Set(['/create/font-gallery', '/create/font-pair'])
 
 // The picture behind the gallery's first card is the biggest thing on a phone's first screen, and
-// the app only asked for it once everything else had run. One per ground; the browser fetches the
-// one that matches. No fetchpriority: it must not push ahead of the page's own styles.
+// the app only asked for it once everything else had run. The same picture serves both grounds.
+// No fetchpriority: it must not push ahead of the page's own styles.
 function firstBackdropPreloads() {
   const { fonts } = JSON.parse(readFileSync(new URL('../public/data/font-catalogue.json', import.meta.url), 'utf8'))
-  const { family, category } = fonts[0]
-  return ['light', 'dark'].map((ground) => {
-    const strip = backdropFor(family, category, ground)
-    if (!strip) return ''
-    const href = strip.replace(/\.webp$/, '-m.avif')
-    return `<link rel="preload" as="image" href="${href}" type="image/avif" media="${BACKDROP_SMALL} and (prefers-color-scheme: ${ground})">`
-  }).join('')
+  const picture = backdropFor(fonts[0].family)
+  if (!picture) return ''
+  return `<link rel="preload" as="image" href="${picture.replace(/\.webp$/, '.avif')}" type="image/avif" media="${BACKDROP_SMALL}">`
 }
 
 export function extraPreloads(route) {
