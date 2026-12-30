@@ -9,6 +9,7 @@ const DIFF_ALPHA = 96 // a pixel counts once its opacity moves by more than this
 const DIFF_MIN = 24 // fewer changed pixels than this read as no change; one right angle at a 2px line changes about 50
 const SPOT = 1 / 3 // the busiest spot is looked for in windows of this share of the icon
 const CLOSE_UP = 1 / 2 // a close-up shows this share of it (12 of its 24 units), so the lines around the spot still read as the icon
+const LEAN = 1 / 4 // how far a close-up may move off the spot, as a share of itself, to hold more of the icon and less empty edge
 
 /** The pixels of `b` that differ from `a`, as indexes. Both are opacity values, 0 to 255. */
 export function changedPixels(a, b) {
@@ -66,7 +67,8 @@ export function closeUp(svg, spot) {
     if (![x, y, w, h].every(Number.isFinite)) return whole
     const cw = w * CLOSE_UP, ch = h * CLOSE_UP
     const r = (n) => Math.round(n * 1000) / 1000
-    return `viewBox="${r(x + spot.x * w - cw / 2)} ${r(y + spot.y * h - ch / 2)} ${r(cw)} ${r(ch)}"`
+    const lean = (at, size, crop) => at * size + Math.max(-crop * LEAN, Math.min(crop * LEAN, (0.5 - at) * size)) - crop / 2
+    return `viewBox="${r(x + lean(spot.x, w, cw))} ${r(y + lean(spot.y, h, ch))} ${r(cw)} ${r(ch)}"`
   })
 }
 
@@ -93,8 +95,12 @@ export async function changeSpot(now, next) {
   } catch { return null }
 }
 
+/** Whether anything in the drawing is a curve. */
+export const hasCurves = (svg) => /<(circle|ellipse)\b|<rect[^>]*\sr[xy]=|\sd="[^"]*[acqst]/i.test(svg)
+
 /**
- * Whether other ends, and other corners, would change an icon. `draw(cap, join)` returns its SVG.
+ * Whether other ends, and other corners, would change an icon, and whether it has curves: a corner can
+ * be drawn as one, which no setting sharpens. `draw(cap, join)` returns its SVG.
  * Rejects when a drawing cannot be read, so the caller keeps both rows on show.
  */
 export async function lineEffect(draw) {
@@ -107,5 +113,6 @@ export async function lineEffect(draw) {
   return {
     ends: await any([['butt', 'round'], ['square', 'round']]),
     corners: await any([['round', 'miter'], ['round', 'bevel']]),
+    curved: hasCurves(first),
   }
 }

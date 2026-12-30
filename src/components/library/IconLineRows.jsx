@@ -65,14 +65,14 @@ function Row({ kind, title, options, value, isPro, none, Pic, onPick, onKeyDown 
   )
 }
 
-/** `effect` is { ends, corners } from utils/iconLineEffect, or null while it is not known. */
+/** `effect` is { ends, corners, curved } from utils/iconLineEffect, or null while it is not known. */
 export default function IconLineRows({ cap, join, isPro, effect, onEnds, onCorners, onKeyDown }) {
   return (
     <>
       <Row kind="ends" title="Ends" options={LINE_ENDS} value={cap} isPro={isPro} Pic={EndPic} onPick={onEnds} onKeyDown={onKeyDown}
         none={effect && !effect.ends ? 'No open ends on this icon' : ''} />
       <Row kind="corners" title="Corners" options={LINE_CORNERS} value={join} isPro={isPro} Pic={CornerPic} onPick={onCorners} onKeyDown={onKeyDown}
-        none={effect && !effect.corners ? 'No corners to change on this icon' : ''} />
+        none={effect && !effect.corners ? (effect.curved ? 'Drawn as curves, so no corners to change' : 'No corners on this icon') : ''} />
     </>
   )
 }

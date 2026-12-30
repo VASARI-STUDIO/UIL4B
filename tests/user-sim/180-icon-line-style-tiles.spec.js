@@ -164,7 +164,7 @@ test('a plain circle has no ends or corners to change, and its rows keep their h
   await other.ctx.close()
   const { ctx, page } = await openAs(browser, null, CIRCLE)
   await expect(page.getByText('No open ends on this icon', { exact: true })).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByText('No corners to change on this icon', { exact: true })).toBeVisible()
+  await expect(page.getByText('Drawn as curves, so no corners to change', { exact: true })).toBeVisible()
   await expect(page.locator('.ied-ln-b')).toHaveCount(0)
   expect(await heights(page)).toEqual(before)
   await ctx.close()

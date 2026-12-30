@@ -60,6 +60,12 @@ test('a small ring keeps a round end, so its middle stays filled as the pack dre
   assert.equal(ring.getAttribute('stroke-linecap'), 'round')
 })
 
+test('a small ring another line stops on keeps its filled middle with bevel corners', () => {
+  const ring = 'M12 10a1.5 1.5 0 0 1 0 3m0-3a1.5 1.5 0 0 0 0 3m0-3V4' // two halves, as Heroicons draws it
+  const d = paths(bake(`<path d="${ring}"/>`, { cap: 'round', join: 'bevel' })).find((p) => p.includes('A'))
+  assert.ok(d && !/z/i.test(d), `${d} is closed, so nothing fills its middle`)
+})
+
 test('a sharp point under 60 degrees is drawn whole and has room for it', () => {
   assert.equal(MITER_LIMIT, 4)
   // A 53 degree point at the top edge of the box.
@@ -67,6 +73,17 @@ test('a sharp point under 60 degrees is drawn whole and has room for it', () => 
   assert.equal(svg.querySelectorAll('*')[0].getAttribute('stroke-miterlimit'), '4')
   const reach = 2 / Math.sin(Math.atan(0.5))
   assert.ok(frame(svg)[1] <= 1 - reach + 1e-3, `${frame(svg)[1]} leaves no room for ${1 - reach}`)
+})
+
+test('a point longer than the line that makes it is cut off, and leaves the longer points alone', () => {
+  const limit = (d) => bake(`<path d="${d}"/>`).querySelectorAll('*')[0].getAttribute('stroke-miterlimit')
+  assert.equal(limit('M5 12H3L12 3L21 12H19'), '2') // the eaves of a house: a 2-unit line folded under the roof
+  assert.equal(limit('M9 12H3L12 3L21 12H15'), '4')
+})
+
+test('with bevel corners a round-ended line stops on the corner, so it does not fill the bevel in', () => {
+  const [d] = paths(bake(TABLER_ARROW, { cap: 'round', join: 'bevel' }))
+  assert.match(d, /^M5 12L19 12L18\.99 12/)
 })
 
 test('round ends with round corners keep the pack\'s own paths', () => {

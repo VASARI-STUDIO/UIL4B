@@ -15,6 +15,7 @@ import { canPinWithVectorEffect, parseViewBoxRect, roundAttr, strokeAttrForPx, t
 
 /** Where a mitred corner is cut to a bevel: 4, as SVG has it, keeps every point down to 29 degrees. */
 export const MITER_LIMIT = 4
+const STUB_LIMIT = 2 // for a shape with a point longer than the line that makes it
 // The room every sharp-cornered icon gets, enough for a 60 degree point. One figure for all keeps the
 // icons of a set at one size; an icon whose own point goes past it gets what that point needs.
 const MITER_ROOM = 2
@@ -109,6 +110,15 @@ function strokedRows(svg) {
 }
 
 /**
+ * How far a sharp corner of this shape may reach. The eaves of a house can be a 2-unit line folded
+ * back under the roof; a full point there would be longer than the line itself and read as a barb.
+ */
+export function miterLimitOf({ el, w0 }) {
+  if (String(el.localName).toLowerCase() !== 'path') return MITER_LIMIT
+  return sharpCorners(el.getAttribute('d'), MITER_LIMIT).some((c) => c.reach > STUB_LIMIT && c.arm < (c.reach * w0) / 2) ? STUB_LIMIT : MITER_LIMIT
+}
+
+/**
  * What the edits do to this drawing, without changing it.
  *
  * `svg` is a parsed or live <svg> element. Returns the elements that draw a stroke with the
@@ -122,7 +132,7 @@ export function measureBake(svg, { size, stroke, absStroke = false, cap, join, r
   const shapes = rows.filter((r) => SHAPE_TAGS.has(String(r.el.localName).toLowerCase()))
   const ceiling = Math.max(base.w, base.h)
   const points = join !== 'miter' ? [] : shapes.map((r) => (String(r.el.localName).toLowerCase() === 'path' && r.k === 1
-    ? sharpCorners(r.el.getAttribute('d'), MITER_LIMIT).filter((c) => c.reach > MITER_ROOM) : []))
+    ? sharpCorners(r.el.getAttribute('d'), miterLimitOf(r)).filter((c) => c.reach > MITER_ROOM) : []))
   const frameFor = (pad) => framedBox(base, pad, rotate)
   let pad = 0
   // A Fixed stroke is pixels, so its width in units depends on the frame it is drawn in, which
@@ -320,9 +330,10 @@ const SMALL_LOOP = 0.6 // of the box, measured round the loop: a circle a stroke
 
 /**
  * The circles and other smooth loops in `svg`, in paths of their own. They always take a round end,
- * which never shows on a loop and fills the middle of a small one.
+ * which never shows on a loop and fills the middle of a small one. `closedOnly` leaves the open ones
+ * where they are, for lines that have round ends already.
  */
-export function takeLoops(svg, rows = strokedRows(svg).rows) {
+export function takeLoops(svg, rows = strokedRows(svg).rows, { closedOnly = false } = {}) {
   const box = parseViewBoxRect(svg.getAttribute('data-ig-vb') || svg.getAttribute('viewBox'))
   const size = Math.max(box.w, box.h)
   let read = null
@@ -330,7 +341,7 @@ export function takeLoops(svg, rows = strokedRows(svg).rows) {
     if (read?.d !== d) read = { d, lines: parseLines(d) }
     const line = read.lines?.[i]
     if (!line || !isLoop(line, size * NEAR)) return null
-    if (!p.closed) return partText(p)
+    if (!p.closed) return closedOnly ? null : partText(p)
     // Closed for good, a small loop loses the end that fills it, so it is left open where it meets.
     return p.length < size * SMALL_LOOP ? partText(p).replace(/z\s*$/i, '') : null
   })
@@ -338,7 +349,8 @@ export function takeLoops(svg, rows = strokedRows(svg).rows) {
 
 /**
  * Make lines that meet one line with a real corner, so a flat or square end never shows at a
- * meeting point (src/utils/iconJoins.js). `turnBack` is only needed for square ends. Returns the
+ * meeting point (src/utils/iconJoins.js). `turnBack` keeps an end that stops on a corner from showing
+ * past it: a square end always would, and a round one fills a bevel back in. Returns the
  * rows that are still in the drawing.
  */
 export function joinStrokes(svg, rows = strokedRows(svg).rows, { turnBack = true } = {}) {
@@ -357,15 +369,15 @@ export function dotCap(cap) {
 /** Write a measured bake into `svg`: width, ends, corners and the miter limit, on stroked elements only. */
 export function applyBake(svg, plan, { cap, join }) {
   const { rows } = plan
-  for (const { el, attr } of rows) {
+  for (const [i, { el, attr }] of rows.entries()) {
     if (attr != null) el.setAttribute('stroke-width', String(attr))
     if (plan.pin && SHAPE_TAGS.has(String(el.localName).toLowerCase())) el.setAttribute('vector-effect', 'non-scaling-stroke')
     if (cap) el.setAttribute('stroke-linecap', cap)
     if (join) el.setAttribute('stroke-linejoin', join)
-    if (join === 'miter') el.setAttribute('stroke-miterlimit', String(MITER_LIMIT))
+    if (join === 'miter') el.setAttribute('stroke-miterlimit', String(miterLimitOf(rows[i])))
   }
   // After the writes, so a dot split from its path carries them too.
-  if (cap && cap !== 'round') for (const el of takeLoops(svg, rows)) el.setAttribute('stroke-linecap', 'round')
+  if (cap && (cap !== 'round' || join === 'bevel')) for (const el of takeLoops(svg, rows, { closedOnly: cap === 'round' })) el.setAttribute('stroke-linecap', 'round')
   if (cap === 'butt') for (const el of takeDots(svg, rows)) el.setAttribute('stroke-linecap', dotCap(cap))
   if (plan.frame) svg.setAttribute('viewBox', viewBoxText(plan.frame))
 }
@@ -377,7 +389,7 @@ export function applyBake(svg, plan, { cap, join }) {
  */
 export function bakeStroke(svg, opts) {
   const { cap = 'round', join = 'round' } = opts
-  if (cap !== 'round' || join !== 'round') joinStrokes(svg, undefined, { turnBack: cap === 'square' })
+  if (cap !== 'round' || join !== 'round') joinStrokes(svg, undefined, { turnBack: cap === 'square' || (cap === 'round' && join === 'bevel') })
   const plan = measureBake(svg, opts)
   applyBake(svg, plan, opts)
   return plan

@@ -270,6 +270,7 @@ html[data-large-text] .ied .ied-ln-l{display:flex;flex-wrap:wrap;align-items:bas
 html[data-large-text] .ied .ied-ln-l small{line-height:1.3}
 html[data-large-text] .ied .ied-ln-none{line-height:1.4}
 html[data-large-text] .ied .ied-ln-b{line-height:1.3;padding:8px 4px}
+@media (max-width:359px){html[data-large-text] .ied .ied-ln-b{padding:8px 0;font-size:11px}}
 .ied-disc{display:flex;align-items:center;gap:8px;width:100%;height:44px;padding:0;border:0;background:transparent;text-align:left;font-size:13px;font-weight:500;line-height:20px;color:var(--ied-ink)}
 .ied-disc[aria-disabled="true"]{opacity:.56}
 .ied-disc .ied-bytes{margin-left:auto}

@@ -24,6 +24,7 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
 import AccountHint from '../components/tool/AccountHint'
+import { useLargeText } from '../components/home/phone/useLargeText'
 import SplitDownload from '../components/library/SplitDownload'
 import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
@@ -57,7 +58,7 @@ import {
   parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
-import { MITER_LIMIT, bakeStroke, dotCap, joinStrokes, measureBake, namesAStroke, takeDots, takeLoops, viewBoxText } from '../utils/iconBake'
+import { MITER_LIMIT, bakeStroke, dotCap, joinStrokes, measureBake, miterLimitOf, namesAStroke, takeDots, takeLoops, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
@@ -2159,7 +2160,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     // A dot takes the end the exported file gives it.
     const art = host.querySelector('svg')
     // Lines that meet share a corner, as in the exported file.
-    if (art && isStroke) joinStrokes(art)
+    if (art && isStroke) for (const r of joinStrokes(art)) if (miterLimitOf(r) !== MITER_LIMIT) r.el.style.setProperty('--ig-miter', String(miterLimitOf(r)))
     if (art && isStroke) for (const el of takeLoops(art)) el.style.setProperty('--ig-cap', 'round')
     if (art) for (const el of takeDots(art)) el.style.setProperty('--ig-cap', 'var(--ig-dot-cap)')
   }, [rendersInline, baseSvgText, color, isColoredPack, isStroke])
@@ -5655,6 +5656,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const gateCopy = gated ? (gated.need === 'free' ? ICON_GATE_COPY.lockedFree : anonOnPro ? GATE_COPY_PRO_ANON : ICON_GATE_COPY.lockedPro) : null
   const gateSample = gated ? gateSampleKind({ category, group, pack }) : null
   const phone = useMediaQuery('(max-width: 640px)')
+  useLargeText()
   const tablet = useMediaQuery('(max-width: 1099px)')
   const tinyPhone = useMediaQuery('(max-width: 359px)')
   const barMode = phone ? 'phone' : tablet ? 'tablet' : 'wide'

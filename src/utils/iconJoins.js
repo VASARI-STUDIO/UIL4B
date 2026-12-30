@@ -299,21 +299,23 @@ export function joinSubpaths(input, { near, turnBack }) {
 
 /**
  * The sharp corners of path data: where each is, the way its point faces, and how far the point
- * reaches as a multiple of half the stroke. Corners past `limit` are cut off, so they are left out.
+ * reaches as a multiple of half the stroke, with the shorter of its two lines as `arm`. Corners past
+ * `limit` are cut off, so they are left out.
  */
 export function sharpCorners(d, limit) {
   const out = []
   for (const sub of parseLines(d) || []) {
     const n = sub.segs.length
     for (let i = sub.closed ? 0 : 1; i < n; i += 1) {
-      const into = heading([reversed(sub.segs[(i - 1 + n) % n])])
-      const away = heading([sub.segs[i]])
+      const [before, after] = [sub.segs[(i - 1 + n) % n], sub.segs[i]]
+      const into = heading([reversed(before)])
+      const away = heading([after])
       const half = Math.abs(Math.atan2(Math.sin(into - away), Math.cos(into - away))) / 2
       const reach = 1 / Math.sin(half)
       if (reach > limit || reach < 1.01) continue
       const x = -(Math.cos(into) + Math.cos(away))
       const y = -(Math.sin(into) + Math.sin(away))
-      out.push({ at: sub.segs[i].a, face: [x / Math.hypot(x, y), y / Math.hypot(x, y)], reach })
+      out.push({ at: after.a, face: [x / Math.hypot(x, y), y / Math.hypot(x, y)], reach, arm: Math.min(dist(before.a, before.b), dist(after.a, after.b)) })
     }
   }
   return out
