@@ -156,3 +156,34 @@ for (const [width, height] of [[390, 664], [768, 1024], [1440, 900]]) {
     })).toBe(true)
   })
 }
+
+// Mutation: let the phone's cans fall from above the headline again.
+for (const [width, height] of [[320, 568], [390, 664], [430, 932], [568, 320], [844, 390], [932, 430], [768, 1024], [1440, 900]]) {
+  test(`opening at ${width}x${height}: no can crosses the headline on its way in`, async ({ page }) => {
+    watch(page, 'someone watching the preview open')
+    await page.addInitScript(() => {
+      window.canFrames = { moving: 0, crossed: 0 }
+      const look = () => {
+        const words = document.querySelector('.tsd [data-headline]')
+        if (words) {
+          const range = document.createRange()
+          range.selectNodeContents(words)
+          const lines = [...range.getClientRects()]
+          for (const can of document.querySelectorAll('.tsd .kb-plate[data-ready="true"] .kb-real')) {
+            if (can.getAnimations().some((a) => a.playState === 'running')) window.canFrames.moving += 1
+            const c = can.getBoundingClientRect()
+            if (lines.some((l) => l.left < c.right && l.right > c.left && l.top < c.bottom && l.bottom > c.top)) window.canFrames.crossed += 1
+          }
+        }
+        requestAnimationFrame(look)
+      }
+      requestAnimationFrame(look)
+    })
+    await page.setViewportSize({ width, height })
+    await go(page, '/create/type-scale')
+    const dialog = await openTypeScalePreview(page)
+    await expect(dialog.locator('.kb-plate[data-ready="true"]').first()).toBeAttached()
+    await page.waitForTimeout(1200)
+    expect(await page.evaluate(() => window.canFrames.crossed)).toBe(0)
+  })
+}
