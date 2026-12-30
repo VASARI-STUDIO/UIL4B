@@ -1920,7 +1920,7 @@
   "faces.weights": {
    "type": "text",
    "default": "Display and body. Weights 400, 500, 600.",
-   "size": 16,
+   "size": 22,
    "lines": 1,
    "width": 1184,
    "limit": 71,
@@ -1934,8 +1934,8 @@
   },
   "faces.weights2": {
    "type": "text",
-   "default": "Values and specs. Weights 400.",
-   "size": 16,
+   "default": "Values and specs. Weight 400.",
+   "size": 22,
    "lines": 1,
    "width": 1184,
    "limit": 71,
@@ -1949,8 +1949,8 @@
   },
   "faces.weights3": {
    "type": "text",
-   "default": "Values. Weights 400.",
-   "size": 16,
+   "default": "Values. Weight 400.",
+   "size": 22,
    "lines": 1,
    "width": 1184,
    "limit": 71,
@@ -2612,7 +2612,16 @@
     "mark"
    ],
    "shapes": [
-    "sample",
+    "sample"
+   ]
+  },
+  "mark.mark-large": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -4619,10 +4628,10 @@
   "palette.job": {
    "type": "text",
    "default": "The page ground, and text on Ledger",
-   "size": 16,
+   "size": 20,
    "lines": 1,
    "width": 640,
-   "limit": 64,
+   "limit": 51,
    "pages": [
     "palette"
    ],
@@ -4634,9 +4643,9 @@
   "palette.job-b": {
    "type": "text",
    "default": "Due dates and warnings",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 40,
    "pages": [
     "palette"
@@ -4649,9 +4658,9 @@
   "palette.job-b2": {
    "type": "text",
    "default": "Money set aside and success",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 40,
    "pages": [
     "palette"
@@ -4664,9 +4673,9 @@
   "palette.job-b3": {
    "type": "text",
    "default": "Danger and overdue",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 40,
    "pages": [
     "palette"
@@ -4679,9 +4688,9 @@
   "palette.job-b4": {
    "type": "text",
    "default": "The highlight, behind words",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 41,
    "pages": [
     "palette"
@@ -4693,10 +4702,10 @@
   "palette.job2": {
    "type": "text",
    "default": "Ink, the mark and every action",
-   "size": 16,
+   "size": 20,
    "lines": 1,
    "width": 640,
-   "limit": 64,
+   "limit": 51,
    "pages": [
     "palette"
    ],
@@ -4724,9 +4733,9 @@
   "palette.text-b": {
    "type": "text",
    "default": "Marigold",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4740,9 +4749,9 @@
   "palette.text-b2": {
    "type": "text",
    "default": "Fern",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4756,9 +4765,9 @@
   "palette.text-b3": {
    "type": "text",
    "default": "Clay",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4772,9 +4781,9 @@
   "palette.text-b4": {
    "type": "text",
    "default": "Lime",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -5561,7 +5570,7 @@
   },
   "social.banner-wide": {
    "type": "text",
-   "default": "Banner, wide",
+   "default": "Banner, 2:1",
    "size": 12,
    "lines": 1,
    "width": 160,
@@ -5799,7 +5808,7 @@
   },
   "social.post-square": {
    "type": "text",
-   "default": "Post, square",
+   "default": "Post, 1:1",
    "size": 12,
    "lines": 1,
    "width": 160,
@@ -5881,8 +5890,7 @@
    "shapes": [
     "sample",
     "project"
-   ],
-   "brand": "line"
+   ]
   },
   "social.text-c": {
    "type": "text",

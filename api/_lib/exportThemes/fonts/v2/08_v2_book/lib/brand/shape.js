@@ -2,7 +2,7 @@
 // Plain JS, no canvas: the page build is synchronous. Used by the pages that show the mark very large (Toolbook's Field, and the graphics pages).
 import { esc } from '../blocks.js';
 import { contrast } from '../tones.js';
-import { drawPaints, layout, svgBox } from './logo.js';
+import { drawPaints, layout, paintCount, svgBox } from './logo.js';
 import { faceFor } from './fit.js';
 
 function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2, fine) {
@@ -243,6 +243,12 @@ export function pieces(th) {
   // two rings and a square repeat as ring, square
   const all = { ...art, count: polys.length, path: (k, x, y, fine = 1) => (fine === 1 ? polys : art.polys(fine)).map((p) => 'M' + p.map(([u, v]) => `${num(x + (u - B.x) * k)} ${num(y + (v - B.y) * k)}`).join('L') + 'Z').join('') };
   return { whole: all, list: list.filter((q, i) => list.findIndex((o) => twin(o, q)) === i), lead: list.reduce((a, b) => (b.count > a.count ? b : a)) };
+}
+// whether a logo of several colours would lose one of them on a ground: it then sits on a panel of its own
+export function losesColour(th, ground) {
+  const svg = th.logo?.svg;
+  if (!svg || paintCount(svg) < 2) return !!th.logo?.image;
+  return [...String(svg).matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map((m) => '#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1])).some((c) => contrast(c, '#FFFFFF') > 1.15 && contrast(c, ground) < 1.6);
 }
 // the whole mark in a box: its own colours where they read on the ground, tight to its ink. A picture or a badge is drawn as the kit draws it everywhere (layout).
 export function wholeMark(th, w, h, fg, ground, id) {

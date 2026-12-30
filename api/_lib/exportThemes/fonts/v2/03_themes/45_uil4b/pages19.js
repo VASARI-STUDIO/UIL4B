@@ -162,10 +162,10 @@ PAGES.palette = page((P, g, ctx, th) => {
   const k = inkOn(ground), added = [[th.pal?.ink?.hex, 'Text and lines'], [th.pal?.ground?.hex, 'Most pages']].flatMap(([hex, job]) => { const c = all.find((x) => x.added && x.hex === String(hex).toUpperCase()); return c ? [{ ...c, job }] : []; });
   const f = { x: 0, y: H - foot, w: W, h: foot, hex: ground }, gap = a4 ? 10 : 12, before = a4 ? 14 : 32;
   const both = added.length === 2 ? `${ratio(contrast(added[0].hex, added[1].hex))} together` : '', room = W - side - (a4 && ctx.single ? side : 150) - added.length * (32 + before + 2 * gap);
-  let z = 16; while (z > 11 && wide(th, 'Added by the kit', z) + added.reduce((a, c) => a + Math.max(wide(th, c.name, z, 600) + z * 4.6, wide(th, c.job, z)), 0) > room) z -= 1;
+  let z = 16; while (z > 11 && wide(th, 'Also in use', z) + added.reduce((a, c) => a + Math.max(wide(th, c.name, z, 600) + z * 4.6, wide(th, c.job, z)), 0) > room) z -= 1;
   const entry = (c) => `<i style="flex:none;box-sizing:border-box;width:32px;height:32px;border-radius:50%;margin-left:${before}px;background:${c.hex};${contrast(c.hex, ground) < 1.5 ? `border:1px solid ${k}3D;` : ''}"></i>`
     + col(`<div style="display:flex;gap:4px">${p(P, k, z, 22, c.name, { id: 'name', wt: 600 })}${val(P, k, z, 22, c.hex)}</div>${calc(P, k, z, 22, c.job)}`);
-  body += area(P, f, added.length ? col(calc(P, k, z, 22, 'Added by the kit') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k);
+  body += area(P, f, added.length ? col(calc(P, k, z, 22, 'Also in use') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k);
   boxes.push(f);
   const html = section(g, ctx, ground, k, body + seams(P, boxes));
   if (!ctx.single) return html;

@@ -5,7 +5,7 @@ import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, second
 import { bigLine } from './pages.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';
-import { bandWindow, markArt } from '../../08_v2_book/lib/brand/shape.js';
+import { bandWindow, losesColour, markArt } from '../../08_v2_book/lib/brand/shape.js';
 import { infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -83,14 +83,18 @@ function voice(theme, size, ctx) {
 // ---- construction: one mark, large, on its nine-by-nine grid
 function construct(theme, size, ctx) {
   const field = firstColour(theme), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink;
-  const H = a4 ? 560 : 504, u = H / 9, x0 = g.col(0), y0 = a4 ? 168 : 120;
+  const O = a4 ? 616 : 528, u = O / 11, H = u * 9, bx = g.col(0), by = a4 ? 152 : 104, x0 = bx + u, y0 = by + u, B = markArt(theme).bbox, wide = B.w > B.h * 1.05;   // the mark on its nine by nine grid, with one X clear all round
   let s = '', grid = '';
   for (let i = 0; i <= 9; i++) grid += `<line x1="${i * u}" y1="0" x2="${i * u}" y2="${H}" stroke="${tt}" stroke-opacity=".28" stroke-width="1"/><line x1="0" y1="${i * u}" x2="${H}" y2="${i * u}" stroke="${tt}" stroke-opacity=".28" stroke-width="1"/>`;
   s += rect(P, { id: 'box', x: x0, y: y0, w: H, h: H, html: `<svg width="${H}" height="${H}" viewBox="0 0 ${H} ${H}" fill="none">${grid}</svg>` });
   s += rect(P, { id: 'box-b', x: x0, y: y0, w: H, h: H, html: markFor(theme, H, tt, 'cn') });
-  s += t(P, { fixed: true, f: 'm', x: x0, y: y0 - 24, size: 12, c: tt, h: '9 X' });
-  const tx = a4 ? x0 : g.col(7), ty = a4 ? y0 + H + 24 : y0;
-  [['X', 'One ninth of the mark\'s height.'], ['Grid', 'Nine by nine X.'], ['Clear space', 'One X on every side.']].forEach(([k, v], i) => {
+  // a mark with a panel of its own hides the lines under it, so they are drawn again over it
+  if (losesColour(theme, field)) s += rect(P, { id: 'box', x: x0, y: y0, w: H, h: H, html: `<svg width="${H}" height="${H}" viewBox="0 0 ${H} ${H}" fill="none">${grid.split(tt).join(C.ink)}</svg>` });
+  s += rect(P, { id: 'box', x: bx, y: by, w: O, h: O, html: `<svg width="${O}" height="${O}" viewBox="0 0 ${O} ${O}" fill="none"><rect x=".75" y=".75" width="${O - 1.5}" height="${O - 1.5}" stroke="${tt}" stroke-width="1.5" stroke-dasharray="6 6"/></svg>` });
+  const nz = a4 ? 14 : 18;
+  s += t(P, { fixed: true, f: 'm', x: x0, y: by + Math.round((u - nz * 1.3) / 2), w: H, ta: 'center', size: nz, line: Math.round(nz * 1.3), c: tt, h: '9 X' }) + t(P, { fixed: true, f: 'm', x: bx, y: by + Math.round((u - nz * 1.3) / 2), w: u, ta: 'center', size: nz, line: Math.round(nz * 1.3), c: tt, h: '1 X' });
+  const tx = a4 ? bx : g.col(7), ty = a4 ? by + O + 24 : by;
+  [['X', `One ninth of the mark's ${wide ? 'width' : 'height'}.`], ['Grid', 'Nine by nine X.'], ['Clear space', 'One X on every side.']].forEach(([k, v], i) => {
     const y = ty + i * (a4 ? 56 : 96);
     s += t(P, { id: 'text', f: 'd', x: tx, y, size: a4 ? 24 : 40, line: a4 ? 32 : 48, c: tt, h: k }) + t(P, { id: 'text-b', x: tx, y: y + (a4 ? 28 : 48), w: a4 ? g.inner : g.span(5), size: 16, line: 24, c: tt, h: v });
   });
@@ -146,6 +150,24 @@ function pictures(theme, size, ctx) {
   const wide = grounds.map((_, i) => Math.round((W * 0.8 ** i) / u / 6) * 6); wide[n - 1] = W - wide.slice(0, -1).reduce((a, v) => a + v, 0);
   const cutsOf = (l) => l.slice(0, -1).map((_, i) => l.slice(0, i + 1).reduce((a, v) => a + v, 0) / W), vb = bandWindow(art, W, h + 2, [cutsOf(wide), cutsOf([...wide].reverse())]); if (vb.set) { wide.reverse(); grounds.reverse(); }   // the largest view of the mark whose pieces all read
   let s = '', x = 0;
+  // a letter, or a wide logo of letters, is broken by five bands: it stands whole across the two widest, cut once, and the thinner bands run plain beside it
+  const B = art.bbox, ar = B.w / B.h;
+  if (a4 || !art.own || ar > 1.9) {   // a tall page has no room for five bands and a whole mark side by side
+    const rows = a4 || ar > 1.25, H = h + 2, len = rows ? H : W;
+    const k = rows ? Math.min((W - 2 * (a4 ? 40 : 48)) / B.w, (H * 0.72) / B.h) : Math.min((H * 0.84) / B.h, (W * 0.5) / B.w), mk = (rows ? B.h : B.w) * k, air = rows ? 0.12 : 0.24;
+    const zone = Math.min(len * 0.9, Math.max(mk * (1 + 2 * air), len * (rows ? 0.4 : 0.52))), rest = len - zone, tail = [1, 0.8, 0.64].map((v) => Math.round((rest * v) / 2.44));
+    const a = Math.round(zone / 1.8), parts = [a, len - a - tail[0] - tail[1] - tail[2], ...tail], ends = parts.map((_, i) => parts.slice(0, i).reduce((q, v) => q + v, 0));
+    // the cut keeps clear of the letter's own edges: the letter slides a little until the most of its outline is away from it
+    const mid = (parts[0] + parts[1] - mk) / 2, slide = [0, 8, -8, 16, -16, 24, -24, 32, -32].filter((d) => Math.abs(d) <= mid * 0.6), hits = (d) => { const c = (rows ? B.y : B.x) + (a - mid - d) / k; let q = 0; for (let j = 0; j < 40; j++) { const f = (j + 0.5) / 40, at = (o) => (rows ? art.ink(B.x + f * B.w, c + o / k) : art.ink(c + o / k, B.y + f * B.h)); for (const o of [6, 14, 24]) if (at(-o) !== at(o)) q++; } return q; };
+    const off = mid + slide.reduce((b, d) => (hits(d) < hits(b) ? d : b), slide[0]);
+    // the two halves: strong on their own grounds, and never in the other half's ground
+    const pick = (bg, other) => pool.filter((c) => c !== bg && c !== other && contrast(c, bg) >= 3).sort((p, q) => contrast(q, bg) - contrast(p, bg))[0] ?? [C.paper, C.ink].map(up).filter((c) => contrast(c, other) >= 1.5 && contrast(c, bg) >= 3)[0] ?? T(bg).ink;
+    const gs = grounds, vw = { w: W / k, h: H / k, x: B.x - (rows ? (W - B.w * k) / 2 : off) / k, y: B.y - (rows ? off : (H - B.h * k) / 2) / k };
+    return fwFrame(P, parts.map((len0, i) => {
+      const bg = gs[i], fg = pick(bg, gs[i === 0 ? 1 : 0]), at = rows ? { x: 0, y: y0 - 1 + ends[i], w: W, h: len0 } : { x: ends[i], y: y0 - 1, w: Math.min(len0 + 1, W - ends[i]), h: H };
+      return rect(P, { id: 'mark-band' + (i + 1), kind: 'logo', ...at, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="position:absolute;left:${rows ? 0 : -ends[i]}px;top:${rows ? -ends[i] : 0}px;background:${bg}">${art.draw(vw, W, H, fg, bg, 'pc' + i, 2.4)}</div>` });
+    }).join(''), { footLine: false });
+  }
   grounds.forEach((bg, i) => {
     const w = wide[i], tt = T(bg).ink, next = grounds[(i + 1) % n], fg = contrast(next, bg) >= 3 ? next : pool.find((c) => contrast(c, bg) >= 3) ?? tt;
     s += rect(P, { id: 'mark-band' + (i + 1), kind: 'logo', x, y: y0 - 1, w: Math.min(w + 1, W - x), h: h + 2, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="position:absolute;left:${-x}px;top:0;background:${bg}">${art.draw(vb, W, h + 2, fg, bg, 'pc' + i, 2.4)}</div>` });
@@ -200,8 +222,10 @@ function shares(theme, size, ctx) {
   cs.slice().sort((a, b) => b.share - a.share).forEach((c, i, arr) => {
     const bh = i === arr.length - 1 ? y0 + h - y : Math.round((c.share / tot) * h), tt = T(c.hex).ink;
     s += rect(P, { x: 0, y, w: g.w, h: bh, bg: c.hex });
-    const lab = `${c.name}   ${Math.round((c.share / tot) * 100)}%`, big = bh >= 120, mid = bh >= 48;
-    s += big ? t(P, { id: 'text', f: 'd', x: g.col(0), y: y + 16, size: a4 ? 48 : 64, line: a4 ? 56 : 72, c: tt, h: lab }) : mid ? t(P, { id: 'text-b', f: 'd', x: g.col(0), y: y + Math.round((bh - 40) / 2), size: 32, line: 40, c: tt, h: lab }) : t(P, { id: 'text-c', f: 'm', x: g.col(0), y: y + Math.max(0, (bh - 16) / 2), size: 12, c: tt, h: lab });
+    const lab = `${c.name}   ${Math.round((c.share / tot) * 100)}%`, big = bh >= 120, mid = bh >= 42, small = Math.max(12, Math.min(24, Math.floor(bh * 0.6)));
+    s += big ? t(P, { id: 'text', f: 'd', x: g.col(0), y: y + 16, size: a4 ? 48 : 64, line: a4 ? 56 : 72, c: tt, h: lab }) : mid ? t(P, { id: 'text-b', f: 'd', x: g.col(0), y: y + Math.round((bh - 40) / 2), size: 32, line: 40, c: tt, h: lab }) : t(P, { id: 'text-c', f: 'd', x: g.col(0), y: y + Math.max(0, Math.round((bh - small * 1.25) / 2)), size: small, line: Math.round(small * 1.25), c: tt, h: lab });
+    const hz = big ? (a4 ? 16 : 24) : mid ? (a4 ? 14 : 20) : Math.max(12, small - 4);
+    s += t(P, { fixed: true, f: 'm', right: g.right, y: big ? y + (a4 ? 34 : 32) : y + Math.round((bh - hz * 1.25) / 2), size: hz, line: Math.round(hz * 1.25), c: tt, h: c.hex.toUpperCase() });
     y += bh;
   });
   return fwFrame(P, s);
@@ -209,11 +233,11 @@ function shares(theme, size, ctx) {
 // ---- scale: the brand name at each size
 function scale(theme, size, ctx) {
   const field = secField(5), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink, sizes = (theme.uiType.some((u) => u.draw !== undefined) ? [...new Set(theme.uiType.map((u) => u.size))].sort((a, b) => b - a) : [144, 96, 48, 24, 16, 12]).map((v) => g.display(v) > 12 && v > 24 ? g.display(v) : v);
-  const name = theme.brand.name, first = name.split(' ')[0];
+  const name = theme.brand.name;
   let y = g.liveTop - 8, s = '';
   sizes.forEach((sz) => {
-    const w = g.inner - 120, txt = name.length * sz * 0.56 > w ? (measure(first, faceFor(theme, 'display'), sz) > g.inner - 72 ? 'Aa Bb Cc' : first) : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
-    s += t(P, { id: 'text', f: 'm', x: g.col(0), y: y + Math.round(line / 2) - 8, size: 12, c: tt, h: String(sz) });
+    const w = g.inner - 120, txt = measure(name, faceFor(theme, 'display'), sz) > g.inner - 84 ? 'Aa Bb Cc' : name, line = Math.round(sz * 1.06) + (sz <= 24 ? 8 : 0);
+    s += t(P, { id: 'text', f: 'm', x: g.col(0), y: y + Math.round(line / 2) - (a4 ? 8 : 12), size: a4 ? 12 : 18, line: a4 ? 16 : 24, c: tt, h: String(sz) });
     s += t(P, { id: 'text-b', f: 'd', x: g.col(0) + 72, y, w: g.inner - 72, size: sz, line, c: tt, h: txt });
     y += line + (a4 ? 88 : sz > 48 ? 8 : 12);
   });

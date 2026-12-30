@@ -6,6 +6,7 @@
 import { stampOn, t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab, mix, onGround, inkOn, firstColour } from './tokens.js';
 import { cpMark } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
+import { paintCount } from '../../08_v2_book/lib/brand/logo.js';
 import { faceFor, fitName, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
@@ -149,8 +150,8 @@ export const bags = page((P0, g, ctx, th) => {
   s += rect(P, { id: 'box', x: bx + Math.round((bodyW - mw) / 2), y: my, w: mw, h: mh, html: drawMark(th, mh, onBag, 'bg1') });
   const line = br ? th.brand.line || '' : 'Made in North Hobart, printed in one ink.';
   if (line) s += t(P, { id: 'text-b', x: bx + 40, y: my + mh + 32, w: bodyW - 80, ta: 'center', size: 24, line: 32, wt: 600, c: onBag, h: line });
-  const sy = a4 ? 192 : 268, sw = a4 ? 300 : 320;
-  [['Stock', `${num(P, '90 gsm')} paper, light, uncoated.`], ['Print', 'One ink on one stock.']].forEach(([k, v], i) => {
+  const inks = br && th.logo?.svg ? paintCount(th.logo.svg) : 1, sy = a4 ? 192 : 268, sw = a4 ? 300 : 320;
+  [['Stock', br ? '90 gsm paper, uncoated.' : `${num(P, '90 gsm')} paper, light, uncoated.`], ['Print', inks > 1 ? `${['', '', 'Two', 'Three', 'Four'][inks] || inks} inks on one stock.` : 'One ink on one stock.']].forEach(([k, v], i) => {
     const y = sy + i * 96;
     s += rule(P, m, y, sw, ink);
     s += t(P, { id: 'text-c', x: m, y: y + 12, size: 16, line: 24, wt: 600, c: ink, h: k });

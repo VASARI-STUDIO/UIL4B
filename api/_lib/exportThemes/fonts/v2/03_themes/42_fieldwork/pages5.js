@@ -382,7 +382,7 @@ function outdoors(theme, size, ctx) {
   // the billboard: two legs, the panel in the first colour, the line on the left, the mark on the right
   s += rect(P, { x: bx + Math.round(bw * 0.14), y: by + ah, w: lw, h: ry - by - ah, bg: C.ink }) + rect(P, { x: bx + bw - Math.round(bw * 0.14) - lw, y: by + ah, w: lw, h: ry - by - ah, bg: C.ink });
   s += rect(P, { x: bx, y: by, w: bw, h: ah, bg: bf });
-  const tw = Math.round(bw * 0.52), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.082 * 1.0), min: 14, maxLines: 4 }), lh1 = Math.round(l1.size * 1.0);
+  const tw = Math.round(bw * 0.61), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.088), min: 14, maxLines: 3 }), lh1 = Math.round(l1.size * 1.0);
   s += t(P, { id: 'text', f: 'd', x: bx + Math.round(bw * 0.045), y: by + Math.round(bw * 0.045), w: tw, size: l1.size, line: lh1, c: TB.ink, html: l1.rows.map(esc).join('<br>') });
   const mh = Math.round(ah * 0.56);
   s += rect(P, { id: 'box', x: bx + bw - mh - Math.round(bw * 0.07), y: by + Math.round((ah - mh) / 2), w: mh, h: mh, html: markFor(theme, mh, TB.ink, 'ob1') });

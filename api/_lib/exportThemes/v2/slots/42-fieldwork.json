@@ -2500,16 +2500,6 @@
     "sample"
    ]
   },
-  "mark.box2": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "mark.box3": {
    "type": "logo",
    "default": "",
@@ -2517,7 +2507,8 @@
     "mark"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "mark.runhead": {
@@ -8123,10 +8114,10 @@
   "social.text": {
    "type": "text",
    "default": "Plain Co",
-   "size": 62,
+   "size": 67,
    "lines": 1,
-   "width": 395,
-   "limit": 9,
+   "width": 464,
+   "limit": 10,
    "pages": [
     "social"
    ],

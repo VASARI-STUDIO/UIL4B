@@ -1150,16 +1150,6 @@
     "sample"
    ]
   },
-  "contact.mark3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "contact"
-   ],
-   "shapes": [
-    "sample"
-   ]
-  },
   "contact.text-b": {
    "type": "text",
    "default": "uil4b.com",
@@ -1207,27 +1197,6 @@
    ],
    "shapes": [
     "sample",
-    "project"
-   ]
-  },
-  "cover.mark3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "cover"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "cover.mark4": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "cover"
-   ],
-   "shapes": [
     "project"
    ]
   },
@@ -3069,11 +3038,11 @@
   },
   "slides.box3": {
    "type": "text",
-   "default": "To whole design systems.UI L4B",
+   "default": "To whole design systems.BoneWhiteInkText 3AccentUI L4B",
    "size": 16,
-   "lines": 2,
+   "lines": 3,
    "width": 197,
-   "limit": 30,
+   "limit": 61,
    "pages": [
     "slides"
    ],
@@ -3099,11 +3068,11 @@
   },
   "slides.lead": {
    "type": "text",
-   "default": "Four slides at 16:9, built from the cover and part opener of this book.",
+   "default": "Four slides at 16:9: one to open, one to start a part, one to show something, one to close.",
    "size": 15,
-   "lines": 3,
+   "lines": 4,
    "width": 200,
-   "limit": 71,
+   "limit": 91,
    "pages": [
     "slides"
    ],
@@ -3114,11 +3083,11 @@
   },
   "slides.lead-b": {
    "type": "text",
-   "default": "Four slides at 16:9, built from the cover and part opener of this book.",
+   "default": "Four slides at 16:9: one to open, one to start a part, one to show something, one to close.",
    "size": 13,
-   "lines": 1,
+   "lines": 2,
    "width": 520,
-   "limit": 71,
+   "limit": 104,
    "pages": [
     "slides"
    ],
@@ -3144,7 +3113,7 @@
   },
   "slides.text-b": {
    "type": "text",
-   "default": "The cover, in miniature",
+   "default": "Opens the deck",
    "size": 12,
    "lines": 1,
    "width": 640,
@@ -3159,11 +3128,11 @@
   },
   "slides.text-b2": {
    "type": "text",
-   "default": "A part opener, in miniature",
+   "default": "Starts each part",
    "size": 12,
    "lines": 1,
    "width": 197,
-   "limit": 27,
+   "limit": 19,
    "pages": [
     "slides"
    ],
@@ -3174,11 +3143,11 @@
   },
   "slides.text-b3": {
    "type": "text",
-   "default": "A heading and text lines",
+   "default": "Shows one thing",
    "size": 12,
    "lines": 1,
    "width": 197,
-   "limit": 24,
+   "limit": 19,
    "pages": [
     "slides"
    ],
@@ -3189,7 +3158,7 @@
   },
   "slides.text-b4": {
    "type": "text",
-   "default": "The cover, reversed",
+   "default": "Ends the deck",
    "size": 12,
    "lines": 1,
    "width": 197,
@@ -3267,8 +3236,8 @@
    "default": "UI L4BYour UI and brandkit, from one app.",
    "size": 16,
    "lines": 1,
-   "width": 430,
-   "limit": 43,
+   "width": 564,
+   "limit": 45,
    "pages": [
     "social"
    ],
@@ -3282,7 +3251,7 @@
    "default": "UI L4BYour UI and brand kit, from one app.",
    "size": 16,
    "lines": 1,
-   "width": 387,
+   "width": 508,
    "limit": 42,
    "pages": [
     "social"
@@ -3292,13 +3261,13 @@
     "project"
    ]
   },
-  "social.lead-b": {
+  "social.lead": {
    "type": "text",
-   "default": "All three images are drawn at one scale.",
+   "default": "A link preview, a profile image and a square post.",
    "size": 15,
-   "lines": 1,
-   "width": 1120,
-   "limit": 112,
+   "lines": 2,
+   "width": 260,
+   "limit": 52,
    "pages": [
     "social"
    ],
@@ -3309,7 +3278,7 @@
   },
   "social.lead-c": {
    "type": "text",
-   "default": "All three images are drawn at one scale.",
+   "default": "A link preview, a profile image and a square post.",
    "size": 13,
    "lines": 1,
    "width": 635,
@@ -3326,8 +3295,8 @@
    "type": "text",
    "default": "Shared images, in their real proportions",
    "size": 44,
-   "lines": 1,
-   "width": 1120,
+   "lines": 3,
+   "width": 360,
    "limit": 40,
    "pages": [
     "social"
@@ -3342,8 +3311,8 @@
    "default": "Link preview",
    "size": 12,
    "lines": 1,
-   "width": 430,
-   "limit": 43,
+   "width": 564,
+   "limit": 45,
    "pages": [
     "social"
    ],
@@ -3357,8 +3326,8 @@
    "default": "Square post",
    "size": 12,
    "lines": 1,
-   "width": 387,
-   "limit": 38,
+   "width": 508,
+   "limit": 41,
    "pages": [
     "social"
    ],
@@ -3372,8 +3341,8 @@
    "default": "Profile image",
    "size": 12,
    "lines": 1,
-   "width": 143,
-   "limit": 14,
+   "width": 104,
+   "limit": 13,
    "pages": [
     "social"
    ],
@@ -3460,7 +3429,7 @@
   "type.label": {
    "type": "text",
    "default": "Job",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 1152,
    "limit": 67,
@@ -3475,7 +3444,7 @@
   "type.label2": {
    "type": "text",
    "default": "Source",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 872,
    "limit": 34,
@@ -3490,7 +3459,7 @@
   "type.label3": {
    "type": "text",
    "default": "Licence",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 592,
    "limit": 59,
@@ -3505,7 +3474,7 @@
   "type.label4": {
    "type": "text",
    "default": "Link",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 312,
    "limit": 31,
@@ -3535,8 +3504,8 @@
   "type.text-b": {
    "type": "text",
    "default": "Headlines, words and every label",
-   "size": 15,
-   "lines": 1,
+   "size": 18,
+   "lines": 2,
    "width": 256,
    "limit": 32,
    "pages": [
@@ -3550,8 +3519,8 @@
   "type.text-b2": {
    "type": "text",
    "default": "Vercel, the Geist Project Authors",
-   "size": 15,
-   "lines": 1,
+   "size": 18,
+   "lines": 2,
    "width": 256,
    "limit": 33,
    "pages": [
@@ -3565,7 +3534,7 @@
   "type.text-b3": {
    "type": "text",
    "default": "SIL Open Font Licence 1.1",
-   "size": 15,
+   "size": 18,
    "lines": 1,
    "width": 256,
    "limit": 25,
@@ -3580,10 +3549,10 @@
   "type.text-d": {
    "type": "text",
    "default": "Geist",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 19,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3595,10 +3564,10 @@
   "type.text-d2": {
    "type": "text",
    "default": "Geist",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 20,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3610,10 +3579,10 @@
   "type.text-d3": {
    "type": "text",
    "default": "Geist",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 19,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3625,10 +3594,10 @@
   "type.text-d4": {
    "type": "text",
    "default": "Geist Mono",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 20,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3640,10 +3609,10 @@
   "type.text-d5": {
    "type": "text",
    "default": "IBM Plex Mono",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 200,
-   "limit": 20,
+   "width": 216,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3654,9 +3623,9 @@
   "type.text-e": {
    "type": "text",
    "default": "Values: colour codes, ratios, file names",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
+   "width": 296,
    "limit": 40,
    "pages": [
     "type"
@@ -3669,7 +3638,7 @@
   "type.text10": {
    "type": "text",
    "default": "Body 15",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 152,
    "limit": 7,
@@ -3684,7 +3653,7 @@
   "type.text11": {
    "type": "text",
    "default": "Label 12",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 152,
    "limit": 8,
@@ -3699,7 +3668,7 @@
   "type.text12": {
    "type": "text",
    "default": "Label 12",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 152,
    "limit": 8,
@@ -3713,8 +3682,8 @@
   "type.text2": {
    "type": "text",
    "default": "github.com/vercel/geist-font",
-   "size": 12,
-   "lines": 1,
+   "size": 15,
+   "lines": 2,
    "width": 256,
    "limit": 34,
    "pages": [
@@ -3728,10 +3697,10 @@
   "type.text3": {
    "type": "text",
    "default": "Regular 400",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 19,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3743,10 +3712,10 @@
   "type.text4": {
    "type": "text",
    "default": "Medium 500",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 20,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3758,10 +3727,10 @@
   "type.text5": {
    "type": "text",
    "default": "Semibold 600",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 19,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3773,10 +3742,10 @@
   "type.text6": {
    "type": "text",
    "default": "Regular 400",
-   "size": 12,
+   "size": 16,
    "lines": 1,
-   "width": 280,
-   "limit": 20,
+   "width": 296,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3788,7 +3757,7 @@
   "type.text7": {
    "type": "text",
    "default": "Regular 400",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 232,
    "limit": 15,
@@ -3803,7 +3772,7 @@
   "type.text8": {
    "type": "text",
    "default": "Title 44",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 152,
    "limit": 8,
@@ -3818,7 +3787,7 @@
   "type.text9": {
    "type": "text",
    "default": "Lead 20",
-   "size": 12,
+   "size": 16,
    "lines": 1,
    "width": 152,
    "limit": 7,

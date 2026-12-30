@@ -4,7 +4,7 @@
 import { t, num, rect, esc, page, C, contrast, CREDIT, demo } from './tokens.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID, _debug } from './pages12.js';
-import { layout } from '../../08_v2_book/lib/brand/logo.js';
+import { drawPaints, layout } from '../../08_v2_book/lib/brand/logo.js';
 
 export const PAGES = {};
 const { markModel, fieldColours } = _debug;
@@ -31,6 +31,8 @@ export const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.se
 // the mark from the brand's hook, re-boxed to the ink's own bounding box (as in pages12.js)
 function markHtml(th, M, h, fg, id) {
   const b = M.bbox, w = (h * b.w) / b.h;
+  // a drawing of several colours keeps those that read on the field, with no plate behind it; the rest take the mark's colour
+  if (th.source && th.logo?.svg && th.logo.mono === false && !M.est) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
   return th.hooks.mark(h, fg, fg, id).replace(/<svg[^>]*>/i, (o) => o.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`).replace(/viewBox="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`));
 }
 // a whole mark of height h with its top-left at (x, y); `box` is the square (side) it is centred in when given
@@ -163,28 +165,6 @@ function metrics(face) {
 }
 // the book's type scale as the openers and sheets use it (pages12.js TYPE, the page titles at 44 / 36, labels at 12); keep in step with those, and do not read the older `type` array in index.js
 const SCALE = { wide: [['Display', 104], ['Title', 44], ['Lead', 20], ['Body', 15], ['Label', 12]], a4: [['Display', 88], ['Title', 36], ['Lead', 18], ['Body', 13], ['Label', 12]] };
-// the narrowest piece of the "a" on a crop line: the outline is flattened (8 steps a curve), cut along y = -c (c px above the baseline), and the ink runs and the gaps ink bounds on both sides are measured
-function narrowest(font, S, c) {
-  const edges = []; let cx = 0, cy = 0, sx = 0, sy = 0;
-  const to = (x, y) => { edges.push([cx, cy, x, y]); cx = x; cy = y; };
-  for (const d of font.getPath('a', 0, 0, S).commands) {
-    if (d.type === 'M') { cx = sx = d.x; cy = sy = d.y; }
-    else if (d.type === 'L') to(d.x, d.y);
-    else if (d.type === 'Q') { const x0 = cx, y0 = cy; for (let i = 1; i <= 8; i++) { const u = i / 8, v = 1 - u; to(v * v * x0 + 2 * v * u * d.x1 + u * u * d.x, v * v * y0 + 2 * v * u * d.y1 + u * u * d.y); } }
-    else if (d.type === 'C') { const x0 = cx, y0 = cy; for (let i = 1; i <= 8; i++) { const u = i / 8, v = 1 - u; to(v * v * v * x0 + 3 * v * v * u * d.x1 + 3 * v * u * u * d.x2 + u * u * u * d.x, v * v * v * y0 + 3 * v * v * u * d.y1 + 3 * v * u * u * d.y2 + u * u * u * d.y); } }
-    else if (d.type === 'Z') to(sx, sy);
-  }
-  const y = -c, hits = [];
-  for (const [x0, y0, x1, y1] of edges) if ((y0 <= y) !== (y1 <= y)) hits.push([x0 + ((y - y0) * (x1 - x0)) / (y1 - y0), y1 > y0 ? 1 : -1]);
-  hits.sort((a, b) => a[0] - b[0]);
-  let wind = 0, start = 0, best = Infinity, lastEnd = null;
-  for (const [x, d] of hits) {
-    const was = wind; wind += d;
-    if (was === 0 && wind !== 0) { start = x; if (lastEnd != null) best = Math.min(best, x - lastEnd); }
-    else if (was !== 0 && wind === 0) { best = Math.min(best, x - start); lastEnd = x; }
-  }
-  return best;
-}
 PAGES.type = page((P, g, ctx, th) => {
   const a4 = g.a4, k = a4 ? 'a4' : 'wide', G = GRID[k], Ty = TYPE[k], faces = facesOf(th), prime = faces[0];
   const fc = (() => { try { return fieldColours('accent'); } catch { return { field: C.ink, mark: C.bone }; } })();
@@ -197,40 +177,37 @@ PAGES.type = page((P, g, ctx, th) => {
   body += hair(P, G.m, ruleY, w, 1, C.ink);
   const facts = [['Job', prime.info.role], ['Note', prime.info.note], ['Source', prime.info.source], ['Licence', prime.info.licence], prime.info.link ? ['Link', prime.info.link, true] : prime.files.length ? ['Files', prime.files.join(' '), true] : null].filter((f) => f && f[1]);
   const perRow = a4 ? 2 : Math.max(1, facts.length), cw = (w + (a4 ? 24 : 0)) / perRow, tw = Math.floor(cw - 24);
+  const fz = a4 ? Ty.body : 18, fl = a4 ? Ty.bl : 24, lz = a4 ? 12 : 16, ll = a4 ? 16 : 20;   // the wide page's small print reads on a tablet
   let fy = ruleY + 16, rowBottom = fy;
   facts.forEach(([label, val, lit], i) => {
     const cx = G.m + (i % perRow) * cw, cy = fy + Math.floor(i / perRow) * (a4 ? 64 : 0);
-    body += T(P, { id: 'label', x: cx, y: cy, size: 12, line: 16, wt: 500, c: C.t2, h: label });
-    const text = lit ? val : clipLines(th, val, Ty.body, tw, 3), n = lit ? Math.max(1, Math.ceil((val.length * 7.3) / tw)) : nLinesC(th, text, Ty.body, tw);
-    body += lit ? t(P, { id: 'text', f: 'm', x: cx, y: cy + 20, w: tw, size: 12, line: 16, wt: 400, c: C.ink, h: text, st: 'overflow-wrap:anywhere;' }) : T(P, { id: 'text-b', x: cx, y: cy + 20, w: tw, size: Ty.body, line: Ty.bl, wt: 400, c: C.ink, h: text });
-    rowBottom = Math.max(rowBottom, cy + 20 + (lit ? n * 16 : n * Ty.bl));
+    body += T(P, { id: 'label', x: cx, y: cy, size: lz, line: ll, wt: 500, c: C.t2, h: label });
+    const text = lit ? val : clipLines(th, val, fz, tw, 3), n = lit ? Math.max(1, ...[Math.ceil((val.length * lz * 0.608) / tw)], prime.info.link ? 0 : prime.files.length) : nLinesC(th, text, fz, tw);
+    body += lit ? t(P, { id: 'text', f: 'm', x: cx, y: cy + ll + 4, w: tw, size: a4 ? 12 : 15, line: ll, wt: 400, c: C.ink, h: text, st: 'overflow-wrap:anywhere;' }) : T(P, { id: 'text-b', x: cx, y: cy + ll + 4, w: tw, size: fz, line: fl, wt: 400, c: C.ink, h: text });
+    rowBottom = Math.max(rowBottom, cy + ll + 4 + (lit ? n * ll : n * fl));
   });
-  // the columns: one giant "a" per weight that has a file, in each face, cropped by the foot row
+  // the columns: one large "a" per weight that has a file, in each face, standing whole on a line of its own
   const cols = [];
   faces.forEach((f) => f.weights.forEach(([wt, nm]) => cols.push({ f, wt, nm })));
   cols.splice(a4 ? 6 : 8);
   // A4 with more than three columns sets them in two rows, so the glyphs can be larger and there is no dead band between the facts and the specimens
-  const n = cols.length, MODS = a4 ? 10 : 16, crop = a4 ? 13 * G.m : 8 * G.m, RN = a4 && n > 3 ? 2 : 1, per = Math.ceil(n / RN);
+  const n = cols.length, MODS = a4 ? 10 : 16, crop = a4 ? 13 * G.m : 652, RN = a4 && n > 3 ? 2 : 1, per = Math.ceil(n / RN);
   const fam = (c) => (c.f.role === 'display' ? 'd' : c.f.role === 'mono' ? 'm' : 'b');
   const faceOf = (c) => faceFor(th, c.f.role, c.wt);
   const gl = (c) => (c.f.role === 'mono' ? '0' : 'a'), gk = (c) => (c.f.role === 'mono' ? 0.73 : 1);   // the mono column shows its slashed zero (its "a" looks like the other faces'), scaled so the digit stands as tall as their x-height
   const adv = cols.map((c) => measure(gl(c), faceOf(c), 1, 0) * gk(c));
-  const mt = metrics(faceOf(cols[0])), labelZone = 78;
-  const yMin = Math.ceil((rowBottom + 160) / G.m) * G.m;   // the scale row sits between the facts and the specimens, in the 144 px above yMin - 8
+  const mt = metrics(faceOf(cols[0])), labelZone = a4 ? 78 : 88;
+  const yMin = a4 ? Math.ceil((rowBottom + 160) / G.m) * G.m : rowBottom + 148;   // the scale row sits between the facts and the specimens, in the 144 px above yMin - 8
   const rowsOf = Array.from({ length: RN }, (_, r) => {
     const idx = cols.map((c, i) => i).slice(r * per, (r + 1) * per), nr = idx.length, mods = Math.round((crop - yMin) / G.m / RN);
     return { idx, nr, edge: (j) => Math.round((j * MODS) / nr) * G.m, top: yMin + r * mods * G.m, end: r === RN - 1 ? crop : yMin + (r + 1) * mods * G.m };
   });
   const sW = Math.min(...rowsOf.flatMap((R) => R.idx.map((ci, j) => ((R.edge(j + 1) - R.edge(j)) * 0.84) / adv[ci])));
   const solveS = (B) => Math.floor(Math.min(sW, ...rowsOf.map((R) => (R.end - R.top - labelZone) / (mt.xh - B)), 760));
-  // the crop line sits c = BASE x S above each baseline. Find the least c at which no ink run, or gap between two ink runs, of the "a" is narrower than 12 px on that line, in every column's face
-  // (the largest c, so the baselines stay level); S depends on BASE and BASE on S, so they are solved in turn until the crop at the final S holds
-  const hasFont = cols.some((c) => faceOf(c).font);   // a face with no readable file is only estimated, so its crop is a plain 0.12
-  const cropFor = (S) => Math.max(0.06 * S, ...cols.map((c) => { const f = faceOf(c).font; if (!f) return 0; let cc = 0.06 * S; while (cc < 0.2 * S && narrowest(f, S, cc) < 12) cc += 4; return Math.min(cc, 0.2 * S); }));
-  let BASE = hasFont ? 0.06 : 0.12, S = solveS(BASE);
-  if (hasFont) for (let it = 0; it < 6; it++) { const c = cropFor(S); if (c <= BASE * S + 0.5) break; BASE = c / S; S = solveS(BASE); }
+  // each letter stands BASE x S above the foot of its cell
+  const BASE = -0.13, S = solveS(BASE);
   const hot = cols.findIndex((c) => c.f === prime && c.wt === dwt) >= 0 ? cols.findIndex((c) => c.f === prime && c.wt === dwt) : cols.findIndex((c) => c.f === prime);
-  let stripTop = 0;
+  let stripTop = 0; const cz = a4 ? 12 : n > 6 ? 13 : 16;
   rowsOf.forEach((R, r) => {
     const baseline = R.end + BASE * S, xtop = baseline - mt.xh * S, boxTop = (Sg) => baseline - (Sg * (1 + mt.asc - mt.desc)) / 2;
     const Y0 = r === 0 ? Math.max(R.top, Math.floor((xtop - labelZone) / G.m) * G.m) : R.top;
@@ -241,9 +218,9 @@ PAGES.type = page((P, g, ctx, th) => {
       let s = on ? rect(P, { x, y: Y0, w: cwid, h: R.end - Y0, bg: fc.field }) : '';
       if (j > 0 && !on && ci - 1 !== hot) s += hair(P, x, Y0, 1, R.end - Y0);
       s += nc(rect(P, { id: 'box', x, y: Y0, w: cwid, h: R.end - Y0, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${(cwid - adv[ci] * S) / 2}px;top:${boxTop(S * gk(c)) - Y0}px;line-height:0">${t(P, { id: 'text-c', f: fam(c), x: 0, y: 0, size: S * gk(c), line: S * gk(c), wt: c.wt, ls: 0, c: ink, h: gl(c), st: 'white-space:nowrap;' })}</div>` }));
-      s += T(P, { fixed: true, x: x + 20, y: Y0 + 20, w: cwid - 40, size: 12, line: 16, wt: 500, c: ink, html: `<span>${esc(c.nm)}</span> ${num(P, String(c.wt))}`, st: 'white-space:nowrap;' });
-      if (faces.length > 1) s += T(P, { id: 'text-d', x: x + 20, y: Y0 + 36, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: ((c.f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || c.f.fam, st: 'white-space:nowrap;overflow:hidden;' });
-      if (c.f.role === 'mono' && c.f.info.role) s += T(P, { id: 'text-e', x: x + 20, y: Y0 + 52, w: cwid - 40, size: 12, line: 16, wt: 400, c: soft, h: clipLines(th, c.f.info.role, 12, cwid - 40, 2) });   // its job, in its own cell
+      s += T(P, { fixed: true, x: x + 20, y: Y0 + 16, w: cwid - 24, size: cz, line: ll, wt: 500, c: ink, html: `<span>${esc(c.nm)}</span> ${num(P, String(c.wt))}`, st: 'white-space:nowrap;' });
+      if (faces.length > 1) s += T(P, { id: 'text-d', x: x + 20, y: Y0 + 16 + ll, w: cwid - 24, size: cz, line: ll, wt: 400, c: soft, h: ((c.f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || c.f.fam, st: 'white-space:nowrap;overflow:hidden;' });
+      if (c.f.role === 'mono' && c.f.info.role) s += T(P, { id: 'text-e', x: x + 20, y: Y0 + 16 + 2 * ll, w: cwid - 24, size: cz, line: ll, wt: 400, c: soft, h: clipLines(th, c.f.info.role, cz, cwid - 24, 1) });   // its job, in its own cell
       body += s;
     });
   });
@@ -267,7 +244,7 @@ PAGES.type = page((P, g, ctx, th) => {
     });
   } else SC.forEach(([nm, z, tz], i) => {
     const x = stepX[i] * G.m, sf = stepFace(nm, z), m = metrics(sf.face);
-    body += T(P, { fixed: true, x, y: yMin - 144, w: stepW[i] * G.m - 8, size: 12, line: 16, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
+    body += T(P, { fixed: true, x, y: a4 ? yMin - 144 : yMin - 136, w: stepW[i] * G.m - 8, size: lz, line: ll, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
     body += nc(t(P, { id: 'aa-b', f: sf.f, x, y: sBase - (z * (1 + m.asc - m.desc)) / 2, size: z, line: z, wt: sf.wt, ls: sf.ls, c: C.ink, h: 'Aa', st: 'white-space:nowrap;' }));
   });
   body += folio(P, ctx, G, C.ink) + credit(P, ctx, G.m, (a4 ? 1123 - 90.8 / 2 : G.h - G.m / 2) - 8, C.t3);

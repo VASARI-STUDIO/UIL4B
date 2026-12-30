@@ -8,7 +8,8 @@ import { faceFor, fitName, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { tk } from './tokens.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { chrome } from './pages.js';
-import { crops, markArt, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
+import { drawPaints, paintCount } from '../../08_v2_book/lib/brand/logo.js';
+import { crops, losesColour, markArt, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 
 const up = (h) => h.toUpperCase();
 export const accents = (theme) => {
@@ -29,7 +30,12 @@ const inkOn = (theme, hex) => tones(hex, theme.inkDark, theme.inkLight);
 export const mark = page(firstColour, (P, g, theme, K, ctx) => {
   const a4 = g.a4, ink = P.T.ink, S = 900, m = g.margin;
   const mx = a4 ? g.w - 520 : g.w - 640, my = a4 ? 380 : 96;
-  let s = clip(P, mx, my, g.w - mx, g.h - my, `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(S, ink, ink, 'bm')}</div>`);
+  let s = '';
+  if (theme.source) {   // a customer's mark is shown whole, on a panel of the page's ground when the first colour would hide one of its own
+    const [bx, by, bw, bh] = a4 ? [m, 400, g.inner, 640] : [m + 520, 96, g.right - m - 520, 560], plate = losesColour(theme, P.ground), on = plate ? theme.ground : P.ground;
+    const k = !theme.logo?.svg && !theme.logo?.image ? { html: theme.hooks.mark(Math.min(bw, bh), ink, ink, 'bm') } : wholeMark(theme, bw * (plate ? 0.72 : 1), bh * (plate ? 0.72 : 0.94), plate ? K.ink : ink, on, 'bm');
+    s = rect(P, { id: 'mark-large', kind: 'logo', x: bx, y: by, w: bw, h: bh, bg: plate ? on : undefined, r: plate ? 24 : undefined, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: k.html });
+  } else s = clip(P, mx, my, g.w - mx, g.h - my, `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(S, ink, ink, 'bm')}</div>`);
   if (!ctx.single) s += rect(P, { fixed: true, x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, r: 999, bg: P.ground });
   s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : 520, size: a4 ? 24 : 32, line: a4 ? 32 : 40, c: ink, h: theme.brand.markNote });
   const ry = a4 ? 300 : g.h - 152;
@@ -57,14 +63,14 @@ export const palette = page((theme) => theme.ground, (P, g, theme, K) => {
     if (h >= 120) {
       const ns = h >= 280 ? (a4 ? 56 : 72) : 40;
       s += t(P, { id: 'text', f: 'd', x: m, y: y + 24, size: ns, line: Math.round(ns * 1.1), c: T.ink, h: c.name });
-      s += t(P, { id: 'job', x: m, y: y + 24 + Math.round(ns * 1.1) + 8, w: a4 ? g.inner : 640, size: 16, line: 24, c: T.ink, html: job });
-      s += t(P, { fixed: true, f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + 40, size: 12, c: T.ink, h: hex });
+      s += t(P, { id: 'job', x: m, y: y + 24 + Math.round(ns * 1.1) + 8, w: a4 ? g.inner : 640, size: a4 ? 16 : 20, line: a4 ? 24 : 28, c: T.ink, html: job });
+      s += t(P, { fixed: true, f: 'm', x: m, y: y + 24 + Math.round(ns * 1.1) + (a4 ? 40 : 44), size: a4 ? 14 : 18, line: a4 ? 16 : 24, c: T.ink, h: hex });
     } else {
       const ty = y + Math.round((h - 24) / 2);
-      const nw = a4 ? 150 : 200, face = faceFor(theme, 'body', 500), ns = [16, 15, 14, 13, 12].find((z) => measure(c.name, face, z) <= nw - 2), nl = ns ? 24 : 16;   // a long name is set smaller to stay on one line; past 12 px it takes two
+      const nw = a4 ? 150 : 300, face = faceFor(theme, 'body', 500), ns = (a4 ? [16, 15, 14, 13, 12] : [20, 18, 16, 14, 12]).find((z) => measure(c.name, face, z) <= nw - 2), nl = ns ? 24 : 16;   // a long name is set smaller to stay on one line; past 12 px it takes two
       s += t(P, { id: 'text-b', x: m, y: ns ? ty : y + Math.round((h - 32) / 2), w: nw, size: ns || 12, line: nl, st: ns ? 'white-space:nowrap;' : undefined, wt: 500, c: T.ink, h: c.name });
-      s += t(P, { id: 'job-b', x: m + (a4 ? 160 : 260), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 640, size: a4 ? 12 : 16, line: a4 ? 16 : 24, c: T.ink, html: job });
-      s += t(P, { fixed: true, f: 'm', right: g.right, y: y + Math.round((h - 16) / 2), size: 12, c: T.ink, h: hex });
+      s += t(P, { id: 'job-b', x: m + (a4 ? 160 : 320), y: a4 ? y + Math.round((h - 16) / 2) : ty, w: a4 ? 400 : 700, size: a4 ? 12 : 20, line: a4 ? 16 : 24, c: T.ink, html: job });
+      s += t(P, { fixed: true, f: 'm', right: g.right, y: y + Math.round((h - (a4 ? 16 : 24)) / 2), size: a4 ? 14 : 18, line: a4 ? 16 : 24, c: T.ink, h: hex });
     }
   });
   return s;
@@ -80,7 +86,7 @@ export const faces = page((theme) => tk(theme).ink, (P, g, theme, K) => {
   F.forEach((f, i) => {
     const y = top + i * rowH, m = mono(f);
     s += t(P, { id: 'family', f: m ? 'm' : 'd', x: g.margin - Math.round(size * 0.03), y, size, line: Math.round(size * 1.05), c: P.T.ink, ls: m ? -0.02 : undefined, st: `font-family:'${f.family}',${m ? 'monospace' : 'sans-serif'};`, h: f.family });
-    s += t(P, { id: 'weights', x: g.margin, y: y + Math.round(size * 1.05) + 8, w: W, size: 16, line: 24, c: P.T.quiet, h: `${f.role}. Weights ${f.weights}.${f.note ? ` ${f.note}` : ""}` });
+    s += t(P, { id: 'weights', x: g.margin, y: y + Math.round(size * 1.05) + 8, w: W, size: a4 ? 16 : 22, line: a4 ? 24 : 28, c: P.T.ink, h: `${f.role}. ${/[,\s]/.test(String(f.weights).trim()) ? 'Weights' : 'Weight'} ${f.weights}.${f.note ? ` ${f.note}` : ""}` });
   });
   return s;
 });
@@ -246,16 +252,18 @@ export const cSocial = page((theme) => theme.ground, (P, g, theme, K) => {
   const post = a4 ? 660 : 536, py = 96, bh = a4 ? 240 : 300, bx = a4 ? m : m + post + 32, bw = a4 ? W : g.right - bx, by = a4 ? py + post + 32 : py + Math.round((post - bh) / 2);
   const line = (w, sizes, ml) => fitLines(theme, theme.brand.line, w, sizes, ml);
   let s = rect(P, { x: m, y: py, w: post, h: post, bg: first, r: FR });
-  s += rect(P, { id: 'mark', x: m + 40, y: py + 40, w: 144, h: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') });
+  const lost = losesColour(theme, first), none = !theme.logo?.svg && !theme.logo?.image, pm = none ? { w: 144, html: theme.hooks.mark(144, TF.ink, TF.ink, 'bsp') } : wholeMark(theme, 240, lost ? 112 : 144, lost ? K.ink : TF.ink, lost ? theme.ground : first, 'bsp');   // a logo with a colour the post would hide sits on a panel
+  s += rect(P, { id: 'mark', x: m + 40, y: py + 40, w: Math.round(pm.w) + (lost ? 48 : 0), h: lost ? 160 : 144, bg: lost ? theme.ground : undefined, r: lost ? FR : undefined, st: `display:flex;align-items:center;justify-content:${lost ? 'center' : 'flex-start'};line-height:0;`, html: pm.html });
   const pl = line(post - 80, [64, 56, 48, 44, 40], 4), pn = Math.round(pl.size * 1.05);
   s += t(P, { id: 'text', f: 'd', x: m + 40, y: py + post - 40 - pl.lines.length * pn, w: post - 80, size: pl.size, line: pn, c: TF.ink, html: lines_(pl.lines) });
-  s += t(P, { id: 'post-square', f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, square' });
+  s += t(P, { id: 'post-square', f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, 1:1' });
   s += rect(P, { x: bx, y: by, w: bw, h: bh, bg: K.ink, r: FR });
   const ms = a4 ? 120 : 140;
-  s += rect(P, { id: 'mark-b', x: bx + 40, y: by + Math.round((bh - ms) / 2), w: ms, h: ms, html: theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') });
-  const bl = line(bw - ms - 120, [48, 44, 40, 36, 32], 3), bn = Math.round(bl.size * 1.1);
-  s += t(P, { id: 'text-b', f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
-  s += t(P, { id: 'banner-wide', f: 'm', x: bx + bw - 40 - 160, w: 160, ta: 'right', y: by + 24, size: 12, c: TI.ink, h: 'Banner, wide' });
+  const art = markArt(theme), ak = Math.min(ms / art.bbox.w, ms / art.bbox.h), alone = !none && !!theme.hooks.whole && art.bbox.w > art.bbox.h * 1.15, mw = alone ? bw - 200 : ms;   // a wide logo already holds the name, so it stands alone
+  s += rect(P, { id: 'mark-b', x: bx + 40, y: by + Math.round((bh - ms) / 2), w: mw, h: ms, st: 'display:flex;align-items:center;line-height:0;', html: none ? theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') : theme.logo?.svg && paintCount(theme.logo.svg) > 1 && art.own ? drawPaints(theme.logo.svg, { vb: art.bbox, w: art.bbox.w * ak, h: art.bbox.h * ak, fg: TI.ink, ground: K.ink, uid: 'bsb' }) : wholeMark(theme, mw, ms, TI.ink, K.ink, 'bsb').html });
+  const bl = fitLines(theme, theme.brand.name, bw - ms - 120, [64, 56, 48, 44, 40, 36, 32, 28], 3), bn = Math.round(bl.size * 1.1);
+  if (!alone) s += t(P, { id: 'text-b', f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
+  s += t(P, { id: 'banner-wide', f: 'm', x: bx + bw - 40 - 160, w: 160, ta: 'right', y: by + 24, size: 12, c: TI.ink, h: `Banner, ${Math.round(bw / bh)}:1` });
   return s;
 });
 

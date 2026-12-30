@@ -13,21 +13,21 @@ const money = (P, o, price) => t(P, { fixed: true, ...o, size: 24, line: 32, wt:
 // ================================================================== type
 // ink ground. "Aa" in the heading face, huge, cut by the right edge; the faces named at left with what each is for. The foot is the chalk strip (the tag never sits on ink).
 export const type = page((P0, g, ctx, th) => {
-  const P = onGround(P0, C.iron), ink = inkOn(C.iron), a4 = g.a4, m = g.margin, info = th.faceInfo.slice(0, 3);
-  const df = faceFor(th, 'display'), s0 = a4 ? 600 : 620, w0 = measure('Aa', df, s0), size = Math.round(Math.min(s0, (s0 * (a4 ? 640 : 820)) / w0)), w = measure('Aa', df, size), base = g.h - 88 - 24;
-  const ax = Math.max(a4 ? 230 : 400, Math.round(g.w - w * 0.82));
+  const P = onGround(P0, C.iron), ink = inkOn(C.iron), a4 = g.a4, m = g.margin, info = th.faceInfo.filter((f, i, L) => L.findIndex((q) => q.family === f.family) === i).slice(0, 3);
+  const df = faceFor(th, 'display'), s0 = a4 ? 600 : 620, w0 = measure('Aa', df, s0), size = Math.round(Math.min(s0, (s0 * (th.source ? (a4 ? g.inner : g.right - 400) : a4 ? 640 : 820)) / w0)), w = measure('Aa', df, size), base = g.h - 88 - 24;
+  const ax = th.source ? Math.round(g.right - w) : Math.max(a4 ? 230 : 400, Math.round(g.w - w * 0.82)), fz = th.source && !a4 ? 22 : 16;   // a customer's "Aa" stands whole
   const big = [...(th.source ? [firstColour(th), secondColour(th)] : []), C.straw].find((h) => contrast(h, C.iron) >= 3) || ink;   // a customer's own colour first, so a pale or dark palette is not a grey "Aa"
   let s = t(P, { id: 'text', f: 'd', x: m, y: 56, w: g.inner, size: 48, line: 52, c: ink, h: th.source ? 'The typefaces' : 'Anybody leads, sans reads' });
-  s += t(P, { id: 'aa', f: 'd', x: ax, base, size, line: size, c: big, h: 'Aa', st: 'white-space:nowrap;' }).replace('class="t ', 'data-nocheck class="t ');
+  s += t(P, { id: 'aa', f: 'd', x: ax, base, size, line: size, c: big, h: 'Aa', st: 'white-space:nowrap;', asc: th.source && df.font?.unitsPerEm ? (df.font.ascender + df.font.descender) / 2 / df.font.unitsPerEm : undefined }).replace('class="t ', 'data-nocheck class="t ');
   const first = (stack) => stack.replace(/["']/g, '').split(',')[0].trim();
   const kindOf = (f) => (f.family === first(th.fonts.display) ? 'display' : f.family === first(th.fonts.mono) && f.family !== first(th.fonts.body) ? 'mono' : 'body');
   const pitch = a4 ? 104 : 112, y0 = a4 ? 176 : 160;
   info.forEach((f, i) => {
     const kind = kindOf(f), y = y0 + i * pitch, wt = kind === 'display' ? th.type.displayWeight : /\b600\b/.test(f.weights) ? 600 : 400;
     s += rect(P, { x: m, y, w: a4 ? g.inner : 300, h: 1, bg: C.iron6, cls: 'hl' });
-    s += t(P, { id: 'family', f: kind === 'display' ? 'd' : kind === 'mono' ? 'm' : 'b', x: m, y: y + 14, size: 16, line: 24, wt, c: ink, h: f.family, st: `font-family:'${f.family}', ${kind === 'mono' ? 'monospace' : 'sans-serif'};` });
-    s += t(P, { id: 'text-b', x: m, y: y + 40, w: a4 ? 300 : 300, size: 16, line: 24, c: ink, h: f.role });
-    s += lab(P, { id: 'label', x: m, y: y + 64, w: 300, c: ink, h: f.weights });
+    s += t(P, { id: 'family', f: kind === 'display' ? 'd' : kind === 'mono' ? 'm' : 'b', x: m, y: y + 14, size: fz, line: fz > 16 ? 28 : 24, wt, c: ink, h: f.family, st: `font-family:'${f.family}', ${kind === 'mono' ? 'monospace' : 'sans-serif'};` });
+    s += t(P, { id: 'text-b', x: m, y: y + (fz > 16 ? 44 : 40), w: a4 ? 300 : 300, size: fz > 16 ? 18 : 16, line: 24, c: ink, h: f.role });
+    s += lab(P, { id: 'label', ...(fz > 16 ? { size: 18, line: 24 } : {}), x: m, y: y + (fz > 16 ? 70 : 64), w: 300, c: ink, h: th.source ? `${/[,\s]/.test(String(f.weights).trim()) ? 'Weights' : 'Weight'} ${f.weights}` : f.weights });
   });
   return frame(P, s, { ink, strip: true });
 });

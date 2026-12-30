@@ -4,8 +4,8 @@
 // pages.js spreads PAGES last, so these ids win over the older placeholders. Owned by one builder at a time.
 import { t, num, rect, esc, page, C, contrast, mix, CREDIT, MARK_PATHS } from './tokens.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
-import { svgBox, aspectOf, layout as logoLayout } from '../../08_v2_book/lib/brand/logo.js';
-import { flatten, fromPolys } from '../../08_v2_book/lib/brand/shape.js';
+import { drawPaints, svgBox, aspectOf, layout as logoLayout } from '../../08_v2_book/lib/brand/logo.js';
+import { flatten, fromPolys, markArt, pieces as markPieces, svgPolys } from '../../08_v2_book/lib/brand/shape.js';
 import { pages as pageLists } from '../../08_v2_book/lib/pagelist.js';
 
 export const PAGES = {};
@@ -44,6 +44,8 @@ function markModel(th) {
       else if (k === 'circle') { const cx = +at('cx') || 0, cy = +at('cy') || 0, rr = +at('r'); polys.push(Array.from({ length: 48 }, (_, q) => [cx + rr * Math.cos((q * Math.PI) / 24), cy + rr * Math.sin((q * Math.PI) / 24)])); }
       else if (k === 'polygon' && at('points')) { const nn = at('points').trim().split(/[\s,]+/).map(Number); polys.push(Array.from({ length: nn.length >> 1 }, (_, q) => [nn[2 * q], nn[2 * q + 1]])); }
     }
+    // outlines drawn as strokes (a ring, a frame) are read by the shared reader, so the mark's box holds all of it
+    const lined = readable && /fill\s*=\s*["']none["']/.test(svg) ? svgPolys(svg) : null; if (lined) polys.splice(0, polys.length, ...lined);
     const good = polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite)));
     if (good.length) m = fromPolys(good);
     else { const b = svgBox(svg); m = { bbox: { x: b.x, y: b.y, w: b.w, h: b.h }, ink: (u, v) => (Math.floor(u / 3) + Math.floor(v / 3)) % 2 === 0, est: true }; }
@@ -60,6 +62,8 @@ function markModel(th) {
 // the mark from the brand's hook, re-boxed to the ink's own bounding box so that x = height / 8 is the mark's, not its file's
 function markHtml(th, M, h, fg, id) {
   const b = M.bbox, w = (h * b.w) / b.h;
+  // a drawing of several colours keeps those that read on the field, with no plate behind it; the rest take the mark's colour
+  if (th.source && th.logo?.svg && th.logo.mono === false && !M.est) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
   return th.hooks.mark(h, fg, fg, id).replace(/<svg[^>]*>/i, (o) => o.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`).replace(/viewBox="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`));
 }
 
@@ -67,6 +71,18 @@ function markHtml(th, M, h, fg, id) {
 function cropMark(th, M, h, fg, id) {
   const s = markHtml(th, M, h, fg, id);
   return M.focus ? s.replace(/<rect\b[^>]*\/>/i, '') : s;
+}
+
+// a brand whose logo is letters, or that has none: the first large cell holds the whole of it, the next its first letter from the top left at the cell's full height, so a cell never reads as a blank slab
+// (a very narrow drawing does the same: whole, then its foot, large)
+const slimMark = (th) => { const b = markModel(th).bbox; return b.w < b.h * 0.5; };
+export const lettered = (th) => { if (!th.source || wholeOwn(th)) return false; const M = markModel(th); return !!M.focus || slimMark(th) || (!!th.hooks.whole && M.bbox.w > M.bbox.h * 1.15); };
+export function letterCell(th, boxes, heights, i, fg, bg, id) {
+  const art = markArt(th), B = art.bbox, { w, h } = boxes[i], lead = markPieces(th)?.list?.[0]?.bbox || B, q = i ? lead : B;
+  if (i && slimMark(th)) { const k = Math.min((w * 1.2) / B.w, h / (B.h * 0.42)), vh = h / k; return art.draw({ x: B.x + B.w / 2 - w / k / 2, y: B.y + B.h * 1.04 - vh, w: w / k, h: vh }, w, h, fg, bg, id, 2.4); }
+  const tall = i && w > h && q.w > B.w * 0.98, k = i ? (h * (tall ? 1.7 : 0.84)) / q.h : Math.min((w * 0.8) / q.w, (h * 0.8) / q.h), vw = w / k, vh = h / k;
+  const x = i ? (q.w < vw * 0.9 ? q.x + q.w / 2 - vw / 2 : q.x - vw * 0.12) : q.x + q.w / 2 - vw / 2;
+  return art.draw({ x, y: tall ? q.y - vh * 0.12 : q.y + q.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, bg, id, 2.4);
 }
 
 // ---- the picker's own copy of the mark (the exported markModel is left as it was). It differs in one thing: the neutral monogram's letter, when it is an N or a P, is drawn as a polygon
@@ -447,10 +463,15 @@ function strip(P, th, o) {   // o: cells, heights, ai (anchor index), fg, bg, id
   const M = markModel(th), b = M.bbox, PM = pickModel(th);
   return nc(o.cells.map((cell, n) => {
     if (wholeOwn(th)) return rect(P, { id: 'box', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: wholeBox(th, cell.w, cell.h, o.heights[n]) });
-    if (cell.whole && o.heights[n] === STRIP_H[1] && !PM.mono) {   // the 180 px cell is an app icon: a 180 px tile (22% corner), Ink (or the ground when Ink is under 3:1 on the field) with the mark inside it at 60% of the tile, so the mark has clear space
-      const inkTile = contrast(C.ink, o.bg) >= 3, tile = inkTile ? C.ink : o.fg, fg = inkTile ? o.fg : o.bg, bx = 108, w = Math.min(bx, (bx * b.w) / b.h), h = (w * b.h) / b.w;
-      return rect(P, { id: 'box-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${markHtml(th, M, h, fg, `${o.id}s${n}`)}</div>` });
+    if (cell.whole && o.heights[n] === STRIP_H[0]) {   // the 16 px cell is a browser tab, so the smallest size is seen where it is used
+      const inkTab = contrast(C.ink, o.bg) >= 1.5, bg = inkTab ? C.ink : o.fg, fg = inkTab ? (contrast(o.fg, C.ink) >= 3 ? o.fg : C.bone) : o.bg, tw = Math.min(208, cell.w - 40), mw = Math.min(20, (16 * b.w) / b.h), mh = (mw * b.h) / b.w;
+      return rect(P, { fixed: true, x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - tw / 2, y: cell.h / 2 - 22, w: tw, h: 44, bg, r: 12 }) + `<div style="position:absolute;left:${cell.w / 2 - tw / 2 + 24 - mw / 2}px;top:${cell.h / 2 - mh / 2}px;line-height:0">${markHtml(th, M, mh, fg, `${o.id}s${n}`)}</div>${t(P, { fixed: true, x: cell.w / 2 - tw / 2 + 44, y: cell.h / 2 - 10, w: tw - 80, size: 14, line: 20, wt: 500, c: fg, h: th.brand.name, st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' })}<svg width="10" height="10" viewBox="0 0 10 10" style="position:absolute;left:${cell.w / 2 + tw / 2 - 26}px;top:${cell.h / 2 - 5}px"><path d="M1 1 9 9M9 1 1 9" stroke="${fg}" stroke-width="1.5" fill="none"/></svg>` });
     }
+    if (cell.whole && o.heights[n] === STRIP_H[1] && (!PM.mono || M.focus)) {   // the 180 px cell is an app icon: a 180 px tile (22% corner), Ink (or the ground when Ink is under 3:1 on the field) with the mark inside it at 60% of the tile, so the mark has clear space
+      const inkTile = contrast(C.ink, o.bg) >= 3, tile = inkTile ? C.ink : o.fg, fg = !inkTile ? o.bg : contrast(o.fg, C.ink) >= 3 ? o.fg : C.bone, bx = M.focus ? 190 : 108, w = Math.min(bx, (bx * b.w) / b.h), h = (w * b.h) / b.w;
+      return rect(P, { id: 'box-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${cropMark(th, M, h, fg, `${o.id}s${n}`)}</div>` });
+    }
+    if (!cell.whole && lettered(th)) { const big = o.cells.map((q, k) => [q, o.heights[k]]).filter(([q]) => !q.whole), at = big.findIndex(([q]) => q === cell); return rect(P, { id: 'mark', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;line-height:0;', html: letterCell(th, big.map(([q]) => q), big.map(([, z]) => z), at, o.fg, o.bg, `${o.id}s${n}`) }); }
     const [c, r] = ORDER[cell.whole ? 0 : o.ai], s = o.heights[n] / b.h, pt = o.pick && o.pick[n], ax = pt ? (pt.au - b.x) * s : ((b.w * (2 * c + 1)) / 6) * s, ay = pt ? (pt.av - b.y) * s : ((b.h * (2 * r + 1)) / 6) * s;
     return rect(P, { id: 'mark', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${cell.w / 2 - ax}px;top:${cell.h / 2 - ay}px;line-height:0">${cropMark(th, M, o.heights[n], o.fg, `${o.id}s${n}`)}</div>` });
   }).join(''));
