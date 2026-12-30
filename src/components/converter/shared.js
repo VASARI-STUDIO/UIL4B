@@ -94,7 +94,8 @@ export function revealClip(node) {
   const top = stickyTopOffset()
   const free = window.innerHeight - top - height(document.querySelector('.pnav-tabs'))
     - height(bench?.querySelector('.fc-actionbar')) - height(bench?.querySelector('.fc-rail--bar'))
-  const r = node.getBoundingClientRect()
+  // The panel itself has no box on a phone, so its first part marks the top.
+  const r = node.firstElementChild.getBoundingClientRect()
   const s = stage.getBoundingClientRect()
   // Room to spare leaves a small gap above. Too little, and the switch over the
   // picture goes under the toolbar first, so the picture itself still shows whole.

@@ -39,6 +39,7 @@ import { COLOURS_MAX, COLOURS_MIN, encodeIndexedPng, quantise } from '../utils/p
 import { KB_MAX, KB_MIN, fitSummary, fitUnderBytes, targetBytes } from '../utils/fitUnderBytes'
 import Segmented from '../components/converter/Segmented'
 import ToolRail from '../components/converter/ToolRail'
+import usePinnedPicture from '../components/converter/usePinnedPicture'
 import { SIZE_DEFAULTS, activeOf, groupMarks, presentGroups, railPanelId } from '../components/converter/railGroups'
 import CropBox from '../components/converter/CropBox'
 import ResultPreview from '../components/converter/ResultPreview'
@@ -1267,38 +1268,40 @@ function VideoSource({ srcUrl, videoRef, imgRef, onLoadedMetadata, onError, fact
     <div className="fc-source">
       {toggle}
       {editor ? (
-        <div className="fc-vstage" hidden={editor.hidden} style={size ? { '--src-w': size.w, '--src-h': size.h } : undefined}>
-          {editor.isImage ? (
-            <img
-              ref={imgRef}
-              src={srcUrl}
-              alt="Animation preview"
-              onLoad={e => editor.onImageLoad(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
-              onError={onError}
-            />
-          ) : (
-            <video ref={videoRef} src={srcUrl} controls muted playsInline aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} onError={onError} />
-          )}
-          {editor.censor && size && (
-            <CropBox
-              box={editor.censor.box} size={size} onChange={editor.censor.onBox} disabled={editor.disabled}
-              ariaLabel="Censor box. Arrow keys move it, Alt with the arrow keys resizes it." tone="censor"
-            />
-          )}
-          {!editor.censor && editor.box && size ? (
-            <CropBox box={editor.box} size={size} onChange={editor.onBox} disabled={editor.disabled} />
-          ) : crop && size && (
-            <div
-              className="fc-crop-keep"
-              aria-hidden="true"
-              style={{
-                left: `${(crop.x / size.w) * 100}%`,
-                top: `${(crop.y / size.h) * 100}%`,
-                width: `${(crop.w / size.w) * 100}%`,
-                height: `${(crop.h / size.h) * 100}%`,
-              }}
-            />
-          )}
+        <div className="fc-hold" hidden={editor.hidden}>
+          <div className="fc-vstage" hidden={editor.hidden} style={size ? { '--src-w': size.w, '--src-h': size.h } : undefined}>
+            {editor.isImage ? (
+              <img
+                ref={imgRef}
+                src={srcUrl}
+                alt="Animation preview"
+                onLoad={e => editor.onImageLoad(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
+                onError={onError}
+              />
+            ) : (
+              <video ref={videoRef} src={srcUrl} controls muted playsInline aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} onError={onError} />
+            )}
+            {editor.censor && size && (
+              <CropBox
+                box={editor.censor.box} size={size} onChange={editor.censor.onBox} disabled={editor.disabled}
+                ariaLabel="Censor box. Arrow keys move it, Alt with the arrow keys resizes it." tone="censor"
+              />
+            )}
+            {!editor.censor && editor.box && size ? (
+              <CropBox box={editor.box} size={size} onChange={editor.onBox} disabled={editor.disabled} />
+            ) : crop && size && (
+              <div
+                className="fc-crop-keep"
+                aria-hidden="true"
+                style={{
+                  left: `${(crop.x / size.w) * 100}%`,
+                  top: `${(crop.y / size.h) * 100}%`,
+                  width: `${(crop.w / size.w) * 100}%`,
+                  height: `${(crop.h / size.h) * 100}%`,
+                }}
+              />
+            )}
+          </div>
         </div>
       ) : (
         <video ref={videoRef} src={srcUrl} controls muted className="fc-video" aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} onError={onError} />
@@ -1912,6 +1915,9 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
   // the page; on a tablet the panels sit under the rail and the Convert bar
   // is pinned below them. Either way a picked group is brought into view
   // clear of what is pinned (each panel's scroll-margin-bottom says how much).
+  // The picture stays in view above the controls until its finished file is on the page.
+  const benchRef = useRef(null)
+  const pinnedTop = usePinnedPicture(benchRef, railLayout === 'bar' && !!srcSize && !isAudio && !downloadInBar)
   const selectGroup = (id) => {
     setGroup(id)
     if (railLayout === 'side') return
@@ -1928,7 +1934,7 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
       // The panel's scroll-margin-bottom is the height of the pinned stack.
       const r = el.getBoundingClientRect()
       const bottomLimit = window.innerHeight - (parseFloat(getComputedStyle(el).scrollMarginBottom) || 0)
-      const topLimit = stickyTopOffset() + 12
+      const topLimit = pinnedTop() + 12
       let delta = r.bottom > bottomLimit ? r.bottom - bottomLimit : 0
       if (r.top - delta < topLimit) delta = r.top - topLimit
       if (Math.abs(delta) > 1) scrollDocTo(window.scrollY + delta)
@@ -1951,7 +1957,7 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
           formats={['MP4', 'WebM', 'MOV', 'AVI', 'GIF', 'WebP']}
         />
       ) : (
-        <div className="fc-bench fc-bench--rail">
+        <div className="fc-bench fc-bench--rail" ref={benchRef} data-bare={openGroup === 'clip' || openGroup === 'time' ? undefined : ''}>
           {railLayout === 'side' && rail}
           <div className="fc-bench-main">
             <VideoSource

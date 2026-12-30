@@ -1302,6 +1302,40 @@
   .fc .fc-bench--rail .fc-stage-canvas { max-height: max(120px, min(52vh, 480px, var(--fc-free) - 82px)); }
 }
 
+/* The holder round the picture. It draws nothing until a phone pins it. */
+.fc .fc-hold { display: contents; }
+.fc .fc-hold[hidden] { display: none; }
+
+/* On an upright phone the picture stays under the toolbar while its controls are
+   used (usePinnedPicture.js). The holder sticks for the length of the bench, so
+   the boxes between them step aside. */
+@media (max-width: 767px) and (min-height: 480px) {
+  .fc .fc-bench--rail :is(.fc-bench-main, .fc-source, .fc-preview) { display: contents; }
+  .fc .fc-bench--rail .fc-hold:not([hidden]) {
+    display: grid;
+    align-items: end;
+    margin: 0 calc(-1 * var(--fc-pad));
+    padding: 0 var(--fc-pad);
+  }
+  .fc .fc-bench--rail .fc-hold[data-pin] { position: sticky; z-index: 18; }
+  .fc .fc-bench--rail .fc-hold[data-small] {
+    background: var(--tl-page);
+    box-shadow: 0 8px 0 var(--tl-page), 0 9px 0 var(--tl-hair);
+  }
+  .fc .fc-bench--rail .fc-hold[data-small] .fc-vstage {
+    width: min(100%, calc(var(--fc-pic-h) * var(--src-w, 16) / var(--src-h, 9)));
+  }
+  .fc .fc-bench--rail .fc-hold[data-small] .fc-stage-view {
+    box-sizing: border-box;
+    min-height: 0;
+    height: var(--fc-pic-h);
+    padding: 6px;
+  }
+  .fc .fc-bench--rail .fc-hold[data-small] .fc-stage-canvas { max-height: calc(var(--fc-pic-h) - 12px); }
+  /* A focused control must not end up behind the picture. */
+  .fc .fc-bench--rail .fc-inspector :is(button, input, [tabindex]) { scroll-margin-top: calc(var(--fc-pin-top, var(--chrome-h)) + 12px); }
+}
+
 /* On a phone the fixed tab bar covers the bottom edge, so the pinned action bar
    rests on top of it. The tab bar already pads for the home indicator. */
 @media (max-width: 767px) {

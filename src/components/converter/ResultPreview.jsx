@@ -146,11 +146,13 @@ export default function ResultPreview({
 
   return (
     <div className="fc-preview">
-      <div className="fc-stage-view">
-        <canvas
-          ref={canvasRef} className="fc-stage-canvas" width={cw} height={ch} role="img" aria-label="Preview of the saved file"
-          style={filter ? { filter } : undefined}
-        />
+      <div className="fc-hold">
+        <div className="fc-stage-view">
+          <canvas
+            ref={canvasRef} className="fc-stage-canvas" width={cw} height={ch} role="img" aria-label="Preview of the saved file"
+            style={filter ? { filter } : undefined}
+          />
+        </div>
       </div>
       <div className="fc-scrub-row">
         <button type="button" className="fc-btn" onClick={() => setPlaying((p) => !p)} disabled={!canPlay}>
