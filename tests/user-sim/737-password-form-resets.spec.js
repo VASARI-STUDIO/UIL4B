@@ -92,3 +92,57 @@ for (const next of [null, { uid: 'test-uid-next', email: 'next.person@uil4b.test
     if (next) await empty(page)
   })
 }
+
+test.describe('the reset link', () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+  const takes = (page, ms) => page.evaluate((wait) => { window.__UIL4B_TEST_AUTH__.delays.passwordReset = wait }, ms)
+  const link = (page) => section(page).getByRole('button', { name: /password reset link|Sending/ })
+  const sent = (page) => section(page).getByText('Reset link sent.')
+
+  test('focus stays on the link while it sends and after', async ({ page }) => {
+    watch(page, 'someone who forgot their password and uses a keyboard')
+    await open(page)
+    await takes(page, 600)
+    await link(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(link(page)).toHaveText('Sending…')
+    await expect(link(page)).toBeFocused()
+    await expect(sent(page)).toBeVisible()
+    await expect(link(page)).toBeFocused()
+  })
+
+  test('one press sends one email, held down or pressed again while it sends', async ({ page }) => {
+    await open(page)
+    await takes(page, 300)
+    const sends = () => page.evaluate(() => window.__UIL4B_TEST_AUTH__.calls.filter((c) => (c.name || c) === 'sendPasswordResetEmail').length)
+    await link(page).focus()
+    await page.keyboard.down('Enter')
+    for (let i = 0; i < 12; i++) { await page.keyboard.down('Enter'); await page.waitForTimeout(80) }
+    await page.keyboard.up('Enter')
+    await expect(sent(page)).toBeVisible()
+    expect(await sends()).toBe(1)
+    await link(page).evaluate((el) => { el.click(); el.click() })
+    await page.waitForTimeout(700)
+    expect(await sends()).toBe(2)
+  })
+
+  test('an answer that comes after Cancel says nothing on a new form', async ({ page }) => {
+    await open(page)
+    await takes(page, 1200)
+    await link(page).click()
+    await section(page).getByRole('button', { name: 'Cancel' }).click()
+    await change(page).click()
+    await expect(link(page)).toHaveText('Email me a password reset link')
+    await page.waitForTimeout(1800)
+    await expect(sent(page)).toHaveCount(0)
+  })
+
+  test('a refused send says so and can be tried again', async ({ page }) => {
+    await open(page)
+    await link(page).click()
+    await expect(section(page).getByRole('alert')).toContainText('could not be sent')
+    await takes(page, 50)
+    await link(page).click()
+    await expect(sent(page)).toBeVisible()
+  })
+})
