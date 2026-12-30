@@ -797,7 +797,7 @@
       ]
     },
     {
-      "source": "/(locked-images|locked-previews|scene-stills|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|tool-art|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
+      "source": "/(locked-images|locked-previews|scene-stills|export-themes|export-kits|export-templates|home-showcase|home-exports|home-plans|home-bookmarks|home-try|hero-loop|gallery-bg|auth-wall|auth-panel|plans|samples|spectrum|mobile-screens|tool-art|palette-rail|brand/uil4b)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
       "headers": [
         {
           "key": "Cross-Origin-Resource-Policy",

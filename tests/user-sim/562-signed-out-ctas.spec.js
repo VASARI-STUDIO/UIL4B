@@ -83,7 +83,7 @@ const GROUPS = [
   {
     route: '/create/palette',
     families: [
-      { id: 'tool bar', sel: 'main .tl-btn, main .plb-tool--more, main .cpk-trigger', kind: 'free' },
+      { id: 'tool bar', sel: 'main .pal-bar button, main [data-pal="more"], main .cpk-trigger', kind: 'free' },
     ],
   },
   {

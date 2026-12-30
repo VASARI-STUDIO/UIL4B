@@ -1,9 +1,9 @@
-// For launch, From Image is off the Palette Builder: no toolbar button, no Extra
+// For launch, From Image is off the Palette Builder: no toolbar button, no More
 // tools row, and an image pasted on the board does not open it. The sign-up line
 // and the Terms agree on the age (18).
 //
 // To make it fail: set FROM_IMAGE_LIVE to true in src/pages/PaletteBuilder.jsx
-// (the button, the Extra tools row and the paste all come back); put "16" back in
+// (the button, the More tools row and the paste all come back); put "16" back in
 // the `legal` string in src/locales/en.json (the sign-up line and Terms disagree).
 import { readFileSync } from 'node:fs'
 import { test, expect } from './base.js'
@@ -11,15 +11,17 @@ import { go } from './helpers.js'
 import { paletteToolbar, openPaletteTools } from './palette-helpers.js'
 
 for (const width of [1440, 390]) {
-  test(`at ${width} the Palette Builder offers no From image, on the row or in Extra tools`, async ({ page }) => {
+  test(`at ${width} the Palette Builder offers no From image, on the row or in More tools`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await go(page, '/create/palette')
     const bar = paletteToolbar(page)
     await expect(bar).not.toHaveClass(/is-measuring/)
     await expect(bar.getByRole('button', { name: 'Pull colours from an image' })).toHaveCount(0)
+    // The hidden file field must stay hidden: shown, it reads "Choose File" and pushes the colours down.
+    await expect(page.locator('.plb input[type="file"]').first()).toBeHidden()
     const panel = await openPaletteTools(page)
-    await expect(panel.getByRole('button', { name: 'Reset palette', exact: true }), 'the panel is filled').toBeVisible()
-    await expect(panel.getByRole('button', { name: /^From image/ })).toHaveCount(0)
+    await expect(panel.getByRole('menuitem', { name: 'Reset palette', exact: true }), 'the menu is filled').toBeVisible()
+    await expect(panel.getByRole('menuitem', { name: /^From image/ })).toHaveCount(0)
   })
 }
 

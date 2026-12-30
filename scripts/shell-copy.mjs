@@ -22,6 +22,7 @@
 
 const row = (h1, size, w, intro) => ({ h1, size, w, ...(intro ? { intro } : {}) })
 
+import { LOADING_CSS, LOADING_HTML } from '../src/components/palette/board/loadingMarkup.js'
 import { TOOLS_LEAD } from '../src/data/toolsLead.js'
 import { PAGE_HEADINGS } from '../src/data/pageHeadings.js'
 
@@ -56,7 +57,11 @@ export const SHELL_COPY = {
   '/create/gradient': row('Gradient', 'label', 1312),
   '/create/icons': row('Icon Library', 'heading', 1312, 'Recolour, resize and restyle any icon: adjust the stroke, set the colour, then copy clean SVG or export in a click.'),
   '/create/icons/groups': row('Icon Groups', 'heading', 1312, 'Sets of icons from multiple packs that follow a similar style and fit a theme or task.'),
-  '/create/palette': row('Palette Generator', 'heading', 1312),
+  // `lead`: the page's own first screen, so nothing jumps when the app arrives.
+  // The heading stays in the document but out of sight, as it is on the page.
+  '/create/palette': { ...row('Palette Generator', 'heading', 1312), lead: `<style>${LOADING_CSS}
+#boot-shell.boot-shell{min-height:0;padding:0}#boot-shell .boot-nav{max-width:none;height:56px;margin:0;border-width:0 0 1px;border-radius:0}
+#boot-shell .boot-page,#boot-shell .boot-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}</style>${LOADING_HTML}` },
   '/create/semantic-color': row('Semantic Colour', 'label', 1312),
   '/create/tint': row('Tint', 'label', 1312),
   '/create/type-scale': row('Type Scale', 'heading', 1312),

@@ -8,9 +8,9 @@
 // The visitor is in Great Britain (en-GB), prices are stubbed live in GBP, and
 // every amount asserted comes from that stub, never from a literal in the page.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { chooseColourSystem } from './palette-helpers.js'
 
 test.use({ locale: 'en-GB', timezoneId: 'Europe/London' })
 
@@ -51,13 +51,8 @@ for (const [width, height] of VIEWPORTS) {
       await prepare(page)
       await go(page, '/create/palette')
 
-      // A Pro colour system raises the wall; the control is on the toolbar or in Extra tools.
-      let system = page.getByRole('button', { name: 'Colour system' }).first()
-      if (!(await system.isVisible())) {
-        const tools = await openPaletteTools(page)
-        system = tools.getByRole('button', { name: 'Colour system' })
-      }
-      await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
+      // A Pro colour system raises the wall; the control is on the toolbar or in More tools.
+      await chooseColourSystem(page, 'Analogous')
       const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
       await expect(modal).toBeVisible()
 
