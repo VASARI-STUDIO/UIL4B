@@ -1,0 +1,170 @@
+/* Large text, on a phone, a tablet or a computer: every row in the panel and the sheets wraps instead of
+   printing over the next. Loaded last. Only spacing and wrapping change; the phone sets the type size. */
+@media all {
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keeprow { flex-wrap: wrap; gap: 6px; padding-block: 8px; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keep-words { flex: 1 0 100%; line-height: 1.3; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keep-words br { display: none; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keeprow > .grd-grow { display: none; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keeprow .grd-tg { flex: 0 0 auto; width: auto; min-width: 0; height: 44px; padding: 0 12px; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-sec > .grd-sech { flex-wrap: wrap; height: auto; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-sec > .grd-sech > .grd-grow { display: none; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-ptabs { flex: 1 0 100%; flex-wrap: nowrap; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-ptabs > * { min-height: 44px; line-height: 1.2; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-src.menu-select-trigger { flex: none; width: auto; max-width: none; height: auto; min-height: 44px; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-src :is(.menu-select-text, .menu-select-text *) { overflow: visible; white-space: nowrap; line-height: 1.2; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-sec .grd-sub { flex-wrap: wrap; gap: 0 16px; height: auto; line-height: 1.3; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-sec .grd-sub > [role="status"] { flex: 0 1 auto; overflow: visible; white-space: normal; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-sec .grd-sub > .grd-grow { display: none; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-stops-sec > .grd-sech { gap: 0; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-stops-sec > .grd-sech .grd-textbtn:not(.grd-add) { margin-left: 8px; padding-inline: 0; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-stops-sec > .grd-sech .grd-add { flex: none; width: 44px; height: 44px; margin-right: 0; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-shape:has(.grd-blend) { flex-wrap: wrap; gap: 12px 8px; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-blend { flex: 1 0 100%; order: 9; }
+  /* The lightest, middle and darkest tint keep their numbers; eleven no longer fit apart. */
+  html[data-large-text] .grd .grd-tnl { display: flex; justify-content: space-between; line-height: 1.3; }
+  html[data-large-text] .grd .grd-tnl > :not(:nth-child(5n + 1)) { display: none; }
+  html[data-large-text] body:has(.grd) .menu-select-sheet-title { overflow: visible; white-space: normal; line-height: 1.2; }
+  html[data-large-text] .gpv .ps-list .ps-tab { height: auto; min-height: 48px; padding-block: 6px; line-height: 1.25; }
+  html[data-large-text] .gpv .ps-list .ps-tab small { flex: none; }
+  /* Preview's bottom row: words before pictures, so its last switch stays whole. */
+  html[data-large-text] .gpv .ps--phone .ps-dock .gpv-copy > svg { display: none; }
+  html[data-large-text] .gpv .ps--phone .ps-dock :is(.gpv-copy, .ps-pick) { padding-inline: 10px; }
+  html[data-large-text] .gpv .ps--phone .ps-dock .ps-tog { padding-inline: 0; }
+  /* A point's place breaks between its halves only. */
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-stop-select .grd-st-at > span { white-space: nowrap; }
+}
+@media (max-width: 767px) {
+  /* The pinned heading covers the full width of the rows that pass under it. */
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-stops-sec > .grd-sech { margin-inline: -8px; padding: 0 48px 0 8px; }
+  html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-chips, .grd-shades .grd-chips) { justify-content: start; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-ang .grd-angle-num { width: 104px; height: 48px; }
+  html[data-large-text] .gpv .ps--phone .ps-dock { gap: 6px; padding-inline: 8px; }
+  html[data-large-text] .gpv .ps--phone .ps-dock-act { gap: 6px; }
+  html[data-large-text] .gpv .ps--phone .ps-dock .ps-pick { min-width: 0; }
+  /* The words beside a sheet's title line up with it. */
+  html[data-large-text] .grd .grd-sheet .grd-sheet-more { padding-inline: 0; }
+}
+
+/* The narrowest phones: a colour code and its place take a line each. */
+@media (max-width: 379px), (min-width: 768px) {
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st-pos { order: 8; margin-left: 52px; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st-pos .grd-num { text-align: left; }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st:has(.grd-st-pos) .grd-st-hex { flex: 1 0 calc(100% - 112px); }
+  html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st:has(.grd-st-pos) .grd-stop-select { flex: 1 0 40%; padding-left: 0; }
+}
+
+/* The side panel: a phone on its side, a tablet or a computer. */
+@media (min-width: 768px) {
+  /* One line: the arrow, Random and Preview keep their pictures or words only, all inside their buttons. */
+  html[data-large-text] .grd .grd-bar .tl-btn { width: auto; padding: 0 10px; line-height: 1; white-space: nowrap; }
+  html[data-large-text] .grd .grd-bar :is(.grd-bar-back, .grd-random) .tl-btn-label, html[data-large-text] .grd .grd-bar :is(.grd-bar-rest, .grd-bar-long, .grd-bar-short) { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-large-text] .grd .grd-bar :is(.grd-bar-back .tl-btn, .tl-btn.grd-random, .tl-btn.grd-bar-tune, .tl-btn.grd-bar-more) { flex: none; width: 44px; padding: 0; justify-content: center; }
+  html[data-large-text] .grd .grd-bar .tl-btn:is(.grd-bar-presets, .grd-bar-save) { width: auto; padding: 0 8px; }
+  html[data-large-text] .grd .grd-bar .tl-btn:is(.grd-bar-preview, .grd-bar-copy) { width: auto; margin-left: 6px; padding: 0 12px; }
+  html[data-large-text] .grd .grd-bar-history { gap: 0; }
+  html[data-large-text] .grd .grd-bar .tl-btn[title="Flip the stops"] { width: auto; padding: 0 8px; }
+  html[data-large-text] .grd .grd-bar-name { line-height: 1.2; }
+
+  /* The picture's points. */
+  html[data-large-text] .grd .grd-points { gap: 4px; }
+  html[data-large-text] .grd .grd-points span { background: none; color: var(--k); line-height: 1; height: auto; text-shadow: none; }
+
+  /* The side panel, as the upright sheets have it. */
+  html[data-large-text] .grd .grd-side:not(.is-drill), html[data-large-text] .grd .grd-drill-body { padding-inline: 16px; }
+  html[data-large-text] .grd .grd-side .grd-tabs { flex-wrap: wrap; border-radius: 26px; }
+  html[data-large-text] .grd .grd-side .grd-tabs button { flex: 1 0 40%; height: 44px; }
+  html[data-large-text] .grd .grd-side .grd-shape { flex-wrap: wrap; gap: 12px 8px; }
+  html[data-large-text] .grd .grd-side .grd-shape > .grd-nf { width: calc(50% - 4px); }
+  html[data-large-text] .grd .grd-side :is(.grd-lab, .grd-moot) { line-height: 1.3; }
+  html[data-large-text] .grd .grd-side :is(.grd-num, .grd-round) { height: 44px; }
+  html[data-large-text] .grd .grd-side .grd-round { width: 44px; }
+  html[data-large-text] .grd .grd-side .grd-shape--blend .grd-blend { flex-wrap: wrap; gap: 4px; }
+  html[data-large-text] .grd .grd-side .grd-shape--blend .grd-blend > * { flex: 1 0 100%; }
+  html[data-large-text] .grd .grd-side .grd-blend :is(.menu-select, .grd-blend-sel, .grd-blend-sel.menu-select-trigger) { height: 44px; min-height: 44px; }
+  html[data-large-text] .grd .grd-side .grd-blend-sel .menu-select-text { line-height: 1.3; }
+  html[data-large-text] .grd .grd-side .grd-ang .grd-angle-num { width: 120px; height: 44px; }
+
+  html[data-large-text] .grd .grd-side .grd-sech { height: auto; min-height: 44px; }
+  html[data-large-text] .grd .grd-side .grd-sech :is(b, .grd-ct, .grd-textbtn) { line-height: 1.2; }
+  html[data-large-text] .grd .grd-side .grd-lst { max-height: none; overflow: visible; }
+  html[data-large-text] .grd .grd-side .grd-st { flex-wrap: wrap; gap: 4px 8px; height: auto; margin-bottom: 8px; padding-block: 6px; }
+  html[data-large-text] .grd .grd-side .grd-st-hex { flex: 1; width: auto; min-width: 0; }
+  html[data-large-text] .grd .grd-side .grd-st-hex .grd-hex { height: 40px; padding: 0 1px; }
+  html[data-large-text] .grd .grd-side .grd-st-pos { width: 88px; margin-left: 38px; }
+  html[data-large-text] .grd .grd-side .grd-st-pos .grd-num { padding: 0 1px; text-align: left; }
+  html[data-large-text] .grd .grd-side .grd-stop-select { order: 9; flex: 1 0 100%; height: auto; min-height: 40px; padding-left: 40px; }
+  html[data-large-text] .grd .grd-side .grd-st-role { overflow: visible; white-space: normal; line-height: 1.3; }
+
+  html[data-large-text] .grd .grd-side .grd-fillrow-face { height: auto; min-height: 60px; }
+  html[data-large-text] .grd .grd-side .grd-fillrow > :not(.grd-fillrow-face) { bottom: 16px; height: auto; }
+  html[data-large-text] .grd .grd-side .grd-fillrow-words :is(b, small) { line-height: 1.3; }
+  html[data-large-text] .grd .grd-side :is(.grd-fmt, .grd-fmt-tabs) { height: auto; }
+  html[data-large-text] .grd .grd-side .grd-fmt-tabs { flex-wrap: wrap; gap: 0 16px; }
+  html[data-large-text] .grd .grd-side .grd-fmt-btn { height: 44px; line-height: 1.2; }
+  html[data-large-text] .grd .grd-side .grd-code-text { max-height: none; line-height: 1.4; }
+  html[data-large-text] .grd .grd-side .grd-code-ln > span { white-space: normal; overflow-wrap: anywhere; }
+
+  /* What opens inside it. */
+  html[data-large-text] .grd .grd-side .grd-dh { height: auto; min-height: 44px; padding: 4px 8px 4px 16px; }
+  html[data-large-text] .grd .grd-side .grd-dh h2 { line-height: 1.2; }
+  html[data-large-text] .grd .grd-side .grd-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-large-text] .grd .grd-side .grd-top1 { grid-template-columns: 1fr; gap: 12px; }
+  html[data-large-text] .grd .grd-side .grd-fill-tile { align-self: start; }
+  html[data-large-text] .grd .grd-side .grd-fill-name { overflow: visible; white-space: normal; line-height: 1.3; }
+  html[data-large-text] .grd .grd-side :is(.grd-gh, .grd-str, .grd-gen-k, .grd-shuf-k, .grd-gen-help, .grd-pk h3) { line-height: 1.3; }
+  html[data-large-text] .grd .grd-side .grd-vals { flex-wrap: wrap; }
+  html[data-large-text] .grd .grd-side .grd-vals .grd-val { flex: 1 0 100%; }
+  html[data-large-text] .grd .grd-side .grd-vals .grd-nota { width: 140px; }
+  html[data-large-text] .grd .grd-menu-pop .grd-menu-item { height: auto; line-height: 1.3; }
+  html[data-large-text] .grd .grd-menu-item > svg { flex: none; }
+
+  /* Presets: what each is for reads whole. */
+  html[data-large-text] .grd .grd-ps .grd-ps-tile small { overflow: visible; white-space: normal; }
+
+  /* Preview: the scene is a picture of a page, so its headline keeps close to its drawn size. */
+  html[data-large-text] .gpv .gp-hero:not(.is-phone) h1 { font-size: 32px; }
+  html[data-large-text] .gpv .gp-hero:not(.is-phone) p { font-size: 12px; }
+  html[data-large-text] .gpv .gp-hero:not(.is-phone) .gp-btn { font-size: 11px; }
+  /* The check's result stands beside the headline it is about, never on it. */
+  html[data-large-text] .gpv .gpv-tag { inset: auto 8px 8px auto !important; width: 43%; max-width: 43%; box-sizing: border-box; }
+  html[data-large-text] .gpv .gpv-fixes { flex-wrap: wrap; }
+  html[data-large-text] .gpv .ps:not(.ps--phone):has(.gpv-tag) .tp-more { visibility: hidden; }
+  html[data-large-text] .gpv .ps-foot .ps-label { display: none; }
+  html[data-large-text] .gpv .gpv-method { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html[data-large-text] .gpv .ps-foot .ps-flag { white-space: normal; line-height: 1.3; }
+  html[data-large-text] .gpv .ps--tabs .ps-bar { flex-wrap: wrap; gap: 8px; }
+  html[data-large-text] .gpv .ps-list .ps-tab { height: auto; }
+}
+
+/* A small phone on its side: the page is held still under an open sheet, so the tool takes just the height that
+   shows, and the sheet stands above the tab bar with the picture over it. */
+@media (max-width: 767px) and (max-height: 479px) {
+  .grd.tl:has(.grd-sheet) { height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom, 0px)); min-height: 0; }
+  .grd.tl:has(.grd-sheet) :is(.grd-pbar, .tl-main > .grd-rail-wrap) { display: none; }
+  .grd.tl:has(.grd-sheet) .tl-grid > .tl-main { grid-template-rows: minmax(0, 1fr); }
+  /* More options shares the title's row, so the choices get the height. */
+  html[data-large-text] .grd .grd-sheet .grd-sheet-more { position: absolute; top: 4px; right: 60px; margin: 0; }
+}
+/* The smallest of them, with large text: the switch stands beside the result it turns on. */
+@media (max-width: 599px) and (max-height: 479px) {
+  html[data-large-text] .gpv .ps--phone .ps-dock { position: relative; }
+  html[data-large-text] .gpv .ps--phone .ps-dock .ps-tog { position: absolute; left: 8px; bottom: 100%; height: 44px; }
+}
+
+/* The narrowest tablets: the toolbar gives up its spare room so its last button stays whole. */
+@media (min-width: 768px) and (max-width: 899px) {
+  html[data-large-text] .grd .grd-bar { gap: 0; padding-inline: 8px 12px; }
+  html[data-large-text] .grd .grd-bar .tl-btn:is(.grd-bar-preview, .grd-bar-copy) { margin-left: 4px; padding: 0 10px; }
+}
+
+/* An upright tablet keeps the panel under the picture, taller, and each half scrolls. */
+@media (min-width: 768px) and (max-width: 1099px) and (min-height: 900px) {
+  html[data-large-text] .grd.tl .tl-body > .tl-grid:has(.grd-side) { grid-template-rows: minmax(0, 1fr) 62%; }
+  html[data-large-text] .grd .grd-side .grd-fgw .grd-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html[data-large-text] .grd .grd-side .grd-stops-sec .grd-ct { display: none; }
+}
+
+/* Preview on a phone held sideways: the cue keeps to the end of the scene, clear of its words. */
+@media (min-width: 540px) and (max-height: 499px) {
+  html[data-large-text] .gpv .ps--phone .tp-more-anchor .tp-more { right: 12px; left: auto; transform: none; }
+}

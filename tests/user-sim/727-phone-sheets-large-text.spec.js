@@ -72,6 +72,77 @@ for (const [width, height] of SIZES) {
       }).toBeLessThanOrEqual(1)
     })
 
+    // BREAK: give the preset names or the Save title a line height in px.
+    test('Gradient: the presets and the Save title keep their lines apart', async ({ page }) => {
+      watch(page, 'someone with large phone text picking a preset')
+      await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'More', exact: true }).first().click()
+      await page.getByRole('menuitem', { name: 'Presets' }).click()
+      await expect(page.locator('.grd-ps-tile').first()).toBeVisible()
+      await doubleText(page)
+      await expect(page.locator('html')).toHaveAttribute('data-large-text', '')
+      await expect.poll(() => tightLines(page.locator('.grd-ps-name, .grd-ps-tile small, .grd-ps .grd-gh'))).toEqual([])
+      // The strip runs on past the right edge, so only words lying over words count.
+      await expect.poll(async () => (await faults(page.locator('.grd-ps'))).filter((f) => f.includes(' is over '))).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: /^Save/ }).first().click()
+      await expect(page.locator('.sav-head h2')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => tightLines(page.locator('.sav-head h2'))).toEqual([])
+    })
+
+    // BREAK: let More options' press area spread over the sheet.
+    test('Gradient: a choice in Random settings can be tapped', async ({ page }) => {
+      watch(page, 'someone with large phone text choosing warm colours for Random')
+      await go(page, '/create/gradient')
+      await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.locator('.grd-sheet--random')).toBeVisible()
+      await doubleText(page)
+      const warm = page.locator('.grd-sheet--random').getByText('Warm', { exact: true })
+      await warm.click({ timeout: 5000 })
+      await expect(warm).toHaveClass(/is-on/)
+    })
+
+    // BREAK: keep the shape fields on one row.
+    test('Gradient: the shape fields and the code read whole', async ({ page }) => {
+      watch(page, 'someone with large phone text checking the shape and the code')
+      await go(page, '/create/gradient')
+      await page.locator('.grd-m--shape').click()
+      await expect(page.locator('.grd-sheet--shape')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => cutValues(page.locator('.grd-sheet--shape .grd-num'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-sheet--shape'))).toEqual([])
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'More', exact: true }).first().click()
+      await page.getByRole('menuitem', { name: 'See the code' }).click()
+      await expect(page.locator('.grd-sheet .grd-code-text')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => tightLines(page.locator('.grd-sheet .grd-code-text'))).toEqual([])
+    })
+
+    // BREAK: give a row in the Points or Stops sheet a set height, or its words a line height in px.
+    test('Gradient: every row of the points, the colours and Keep reads whole', async ({ page }) => {
+      watch(page, 'someone with large phone text changing points')
+      await go(page, '/create/gradient')
+      for (const type of ['Mesh', 'Linear']) {
+        await page.locator('.grd-m--shape').click()
+        await page.locator('.grd-sheet .grd-tabs button', { hasText: type }).click()
+        await page.locator('.grd-sheet-x').click()
+        await page.locator('.grd-m').first().click()
+        await expect(page.locator('.grd-sheet--stops')).toBeVisible()
+        await doubleText(page)
+        await expect.poll(() => faults(page.locator('.grd-sheet .grd-paint-sec'))).toEqual([])
+        await expect.poll(() => faults(page.locator('.grd-sheet .grd-keeprow').last())).toEqual([])
+        await expect.poll(() => faults(page.locator('.grd-sheet .grd-lst'))).toEqual([])
+        await expect.poll(() => tightLines(page.locator('.grd-sheet .grd-keep-words, .grd-sheet .grd-sub, .grd-sheet .grd-st-role'))).toEqual([])
+        await expect.poll(() => cutValues(page.locator('.grd-sheet .grd-lst input:not([type=checkbox])'))).toEqual([])
+        const add = await page.locator('.grd-sheet .grd-add').boundingBox()
+        expect(Math.min(add.width, add.height)).toBeGreaterThanOrEqual(43.9)
+        await page.locator('.grd-sheet-x, .grd-sheet [aria-label="Close"]').first().click()
+        await page.evaluate(() => { for (const el of document.querySelectorAll('body *')) el.style?.removeProperty('font-size') })
+      }
+    })
+
     test('Aspect ratio: the message for an empty field sits whole under the toolbar', async ({ page }) => {
       watch(page, 'someone with large phone text finding a size')
       await go(page, '/create/aspect-ratio')
@@ -207,3 +278,75 @@ for (const [width, height] of SIZES) {
     })
   })
 }
+
+for (const [width, height] of [[780, 360], [844, 390], [768, 1024], [1024, 768], [1366, 600]]) {
+  test.describe(`${width}x${height}, the side panel with text at double size`, () => {
+    test.use({ viewport: { width, height } })
+
+    // BREAK: give a toolbar button a set width, or a side panel row a set height.
+    test('Gradient: the toolbar and the side panel read whole', async ({ page }) => {
+      watch(page, 'someone with large text on a wider screen')
+      await go(page, '/create/gradient')
+      await page.locator('.grd-side .grd-tabs button', { hasText: 'Mesh' }).click()
+      await expect(page.locator('.grd-points')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => faults(page.locator('.grd-bar'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-pcol--a'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-paint-sec'))).toEqual([])
+      await expect.poll(() => cutValues(page.locator('.grd-side input:not([type=checkbox])'))).toEqual([])
+      const copy = await page.locator('.grd-bar-copy').boundingBox()
+      expect(copy.x + copy.width).toBeLessThanOrEqual(width)
+      expect(await page.locator('.grd-points span').first().evaluate((el) => {
+        const word = document.createRange()
+        word.selectNodeContents(el)
+        const a = word.getBoundingClientRect(), b = el.closest('button').getBoundingClientRect()
+        return Math.round(Math.abs((a.left + a.right - b.left - b.right) / 2))
+      }), 'a number sits in the middle of its colour').toBeLessThanOrEqual(2)
+    })
+
+    // BREAK: keep a name in the Fill style or Presets panel on one line, or let it break inside a word.
+    test('Gradient: the fills, the presets and Random settings read whole', async ({ page }) => {
+      watch(page, 'someone with large text choosing a look')
+      await go(page, '/create/gradient')
+      const cut = (all) => all.evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))
+      await page.locator('.grd-fill-trigger').first().click()
+      await expect(page.locator('.grd-drill .grd-fill-name').first()).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => cut(page.locator('.grd-drill .grd-fill-name'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-drill'))).toEqual([])
+      await page.getByRole('button', { name: 'Presets', exact: true }).first().click()
+      await expect(page.locator('.grd-ps-tile').first()).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => cut(page.locator('.grd-ps-name, .grd-ps-tile small'))).toEqual([])
+      await expect.poll(() => faults(page.locator('.grd-ps'))).toEqual([])
+      await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+      await expect(page.locator('.grd-rs')).toBeVisible()
+      await doubleText(page)
+      await expect.poll(() => faults(page.locator('.grd-rs'))).toEqual([])
+    })
+  })
+}
+
+test.describe('a small phone on its side', () => {
+  test.use({ viewport: { width: 640, height: 360 } })
+
+  // BREAK: leave a sheet under the fold when it opens.
+  test('Gradient: a sheet opens where it can be seen', async ({ page }) => {
+    watch(page, 'someone holding a small phone sideways')
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+    await expect.poll(async () => { const b = await page.locator('.grd-sheet').boundingBox(); return b.y + b.height }).toBeLessThanOrEqual(300)
+  })
+
+  // BREAK: give More options a row of its own here.
+  test('Gradient: Random settings keeps room for its choices at double size', async ({ page }) => {
+    watch(page, 'someone with large phone text holding a small phone sideways')
+    await go(page, '/create/gradient')
+    await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+    await expect(page.locator('.grd-sheet')).toBeVisible()
+    await doubleText(page)
+    await expect.poll(() => page.locator('.grd-sheet-body').evaluate((el) => el.clientHeight)).toBeGreaterThanOrEqual(130)
+    const title = await page.locator('.grd-sheet-t').evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right })
+    expect((await page.locator('.grd-sheet-more').boundingBox()).x).toBeGreaterThanOrEqual(title)
+  })
+})
