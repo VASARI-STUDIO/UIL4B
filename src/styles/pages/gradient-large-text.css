@@ -46,10 +46,15 @@
 }
 
 /* Text a little larger than usual: a point's place takes two short lines, on every row alike. */
-@media (max-width: 429px) {
-  /* No room for the tool's name beside Random: the arrow stands alone. */
-  html[data-text-grown] .grd .grd-pbar-back .tl-btn { width: 44px; }
-  html[data-text-grown] .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
+/* No room for the tool's name beside Random: the arrow stands alone. Large text turns Random into its picture, so
+   the name fits on narrower phones there. */
+@media (max-width: 419px) {
+  html[data-text-grown]:not([data-large-text]) .grd .grd-pbar-back .tl-btn { width: 44px; }
+  html[data-text-grown]:not([data-large-text]) .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
+}
+@media (max-width: 399px) {
+  html[data-large-text] .grd .grd-pbar-back .tl-btn { width: 44px; }
+  html[data-large-text] .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
 }
 @media (max-width: 479px) {
   html[data-text-grown] .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; line-height: 1.2; }
@@ -80,6 +85,13 @@ html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-i
 @media (max-width: 429px) {
   /* More options stands under the sheet's title, not over it. */
   html[data-text-grown]:not([data-large-text]) .grd .grd-sheet .grd-sheet-more { position: relative; top: auto; right: auto; flex: none; align-self: flex-start; margin: 0 20px; padding-inline: 0; }
+}
+@media (max-width: 339px) {
+  html[data-text-grown]:not([data-large-text]) .grd .grd-pbar-duo .grd-random { padding-inline: 2px; }
+  /* A point's place borrows the blank around the remove cross, which keeps its full touch size. */
+  html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st .grd-st-hex { margin-right: -10px; }
+  html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st .grd-stop-select { margin-right: -8px; }
+  html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st .grd-stop-x { position: relative; margin-right: -14px; }
 }
 @media (max-width: 359px) {
   html[data-text-grown]:not([data-large-text]) .grd .grd-m { padding-inline: 4px; }

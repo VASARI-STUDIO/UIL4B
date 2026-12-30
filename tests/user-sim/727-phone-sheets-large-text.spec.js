@@ -351,10 +351,18 @@ test.describe('every phone width, at the usual text size', () => {
     watch(page, 'someone on a phone of any width')
     await go(page, '/create/gradient')
     await expect(page.locator('.grd-pbar')).toBeVisible()
+    // Letters a little wider than the site's own, as a stand-in font draws them.
+    await page.addStyleTag({ content: '.grd-pbar *{letter-spacing:.3px!important}' })
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 740 })
       const past = () => page.locator('.grd-pbar button, .grd-modes button').evaluateAll((all) => all.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > window.innerWidth).map((el) => el.textContent || el.ariaLabel))
       await expect.poll(past, `${width}px`).toEqual([])
+      // With the site's own font or a stand-in, the top row is never on the edge.
+      const spare = () => page.locator('.grd-pbar').evaluate((bar) => {
+        const [back, next, ...rest] = [...bar.querySelectorAll('button, a')].filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect())
+        return window.innerWidth - rest.at(-1).right + next.left - back.right
+      })
+      await expect.poll(spare, `${width}px`).toBeGreaterThanOrEqual(8)
     }
   })
 

@@ -248,16 +248,21 @@
   .grd.tl .grd-sheet-in .grd-rs .grd-gen-chips:has(> [data-v="background"]) { max-width: 240px; }
 }
 /* The name, Random and four full buttons share one row. */
-@media (max-width: 369px) {
+@media (max-width: 374px) {
   .grd .grd-pbar { padding-inline: 6px 4px; }
   .grd .grd-pbar-back .tl-btn { padding-inline: 6px 4px; }
+}
+@media (max-width: 369px) {
   .grd.tl .grd-sheet-in .grd-st { gap: 2px; }
-  .grd .grd-pbar-duo .grd-random { padding-inline: 8px; }
+  .grd .grd-pbar-duo .grd-random { padding-inline: 6px; }
   .grd .grd-m-deg { display: none; }
 }
-@media (max-width: 349px) {
+/* The row keeps 8px to spare, which a wider stand-in font needs: below this the arrow stands alone. */
+@media (max-width: 359px) {
   .grd .grd-pbar-back .tl-btn { width: 44px; }
   .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
+}
+@media (max-width: 349px) {
   .grd.tl .grd-sheet-in .grd-st { gap: 5px; }
   /* The narrowest phones: the live shape says its type only, so no label runs into the next. */
   .grd .grd-modes { gap: 0; }
