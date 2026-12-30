@@ -70,6 +70,8 @@ function titleBlock(P, th, text, a4, G, top, w, colour) {
 
 // the whole mark of height h with its top-left at (x, y), inside drawn art
 const markAt = (th, x, y, h, fg, id) => `<div style="position:absolute;left:${x}px;top:${y}px;line-height:0">${markHtml(th, markModel(th), h, fg, id)}</div>`;
+// a very wide logo is set lower, so it never leaves the room it has
+export const markFit = (th, h, w) => Math.min(h, (w * markModel(th).bbox.h) / markModel(th).bbox.w);
 const markW = (th, h) => (h * markModel(th).bbox.w) / markModel(th).bbox.h;
 
 // ---- the Field's crop and the Strip, copied from pages12.js: the anchor candidate whose crop inks 35 to 65% of the window (else the nearest)
@@ -165,7 +167,7 @@ function socialArt(th, kind, id, kk = 0.36) {
   const M = markModel(th), cl = fieldColours('accent'), ink = fieldColours('ink'), b = M.bbox, d = th.fonts.display, bf = th.fonts.body, dw = dispWt(th), tr = th.type.track, name = th.brand.name, line = th.brand.line;
   const fd = faceFor(th, 'display', dw), fb = faceFor(th, 'body', 600);
   if (kind === 'link') {   // 1200 x 630: a sheet and a Field of 480 x 630; mark and name at the top of the sheet, the line at its foot
-    const W = 1200, H = 630, FX = 720, pd = 60, MH = 64, mw = markW(th, MH);
+    const W = 1200, H = 630, FX = 720, pd = 60, MH = markFit(th, 64, FX - 2 * pd), mw = markW(th, MH);
     const nm = fitLines(fb, name, [36, 32, 28], FX - 2 * pd - mw - 24, 2), nlh = Math.round(nm.size * 1.25);
     let h = abs(0, 0, FX, H, `background:${C.bone};`) + abs(FX, 0, W - FX, H, `background:${cl.field};`);
     const fh = Math.min(H * 0.78, ((W - FX) * 0.74 * b.h) / b.w), fw = markW(th, fh); h += markAt(th, FX + (W - FX - fw) / 2, (H - fh) / 2, fh, cl.mark, `${id}f`);   // the mark whole, never a piece of it
@@ -226,7 +228,7 @@ PAGES.social = page((P, g, ctx, th) => {
 // =========================================================== email
 // The email header and signature in a window, and an A4 letter cover with the Strip across its foot (794 x 1123 units, the A4 page at 96 dpi).
 function letterArt(th, id, tk) {   // tk: the page scale the letter is drawn at, so its 16 px cell becomes a label when the mark would be a speck
-  const cl = fieldColours('accent'), W = 794, H = 1123, pd = 64, MH = 64, mw = markW(th, MH), cw = W / 4, STH = 280, d = th.fonts.display, bf = th.fonts.body, mono = th.fonts.mono, dw = dispWt(th), tr = th.type.track;
+  const cl = fieldColours('accent'), W = 794, H = 1123, pd = 64, MH = markFit(th, 64, W - 2 * pd), mw = markW(th, MH), cw = W / 4, STH = 280, d = th.fonts.display, bf = th.fonts.body, mono = th.fonts.mono, dw = dispWt(th), tr = th.type.track;
   const fd = faceFor(th, 'display', dw), fb = faceFor(th, 'body', 600), contact = contactOf(th), hs = [16, 96, 360, 720];
   const nm = fitLines(fb, th.brand.name, [28, 26, 24, 22], W - 2 * pd - mw - 24, 2), nlh = Math.round(nm.size * 1.25);
   let h = abs(0, 0, W, H, `background:${C.bone};`) + markAt(th, pd, pd, MH, C.ink, id) + block(pd + mw + 24, pd + (MH - nm.lines.length * nlh) / 2, nm.lines, nm.size, nlh, bf, 600, C.ink);
@@ -239,7 +241,7 @@ function letterArt(th, id, tk) {   // tk: the page scale the letter is drawn at,
 }
 // the window: a band with the mark and name, a subject row, grey lines for a message nobody has written, then the signature (mark, name, line, the contact fields)
 function emailWindow(P, th, x, y, w, h, two, lab, bod) {
-  const cl = fieldColours('accent'), iw = w - 2, ih = h - 2, PX = 24, BAND_H = 64, fb = faceFor(th, 'body', 600), fl = faceFor(th, 'body', 400), contact = contactOf(th), MKH = 28;
+  const cl = fieldColours('accent'), iw = w - 2, ih = h - 2, PX = 24, BAND_H = 64, fb = faceFor(th, 'body', 600), fl = faceFor(th, 'body', 400), contact = contactOf(th), MKH = markFit(th, 28, (iw - 2 * PX) * 0.6);
   const nm = clampLines(fb, th.brand.name, bod.size, iw - 2 * PX - markW(th, MKH) - 12, 1);
   let s = rect(P, { x: 0, y: 0, w: iw, h: BAND_H, bg: cl.field })
     + nc(markAt(th, PX, (BAND_H - MKH) / 2, MKH, cl.mark, 'p17ew')) + t(P, { id: 'text', x: PX + markW(th, MKH) + 12, y: (BAND_H - bod.line) / 2, w: iw - 2 * PX - markW(th, MKH) - 12, size: bod.size, line: bod.line, wt: 600, c: cl.text, html: rows(nm, bod.line), st: 'white-space:nowrap;' });

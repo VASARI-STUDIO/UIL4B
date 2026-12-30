@@ -46,6 +46,8 @@ function markModel(th) {
     }
     // outlines drawn as strokes (a ring, a frame) are read by the shared reader, so the mark's box holds all of it
     const lined = readable && /fill\s*=\s*["']none["']/.test(svg) ? svgPolys(svg) : null; if (lined) polys.splice(0, polys.length, ...lined);
+    // words, lines and moved parts are read by the shared reader too; what it cannot measure is taken at its file's own box, never by the one part that could be read
+    if (readable && /\stransform\s*=|<(?:text|use|image|line|polyline|ellipse)\b/i.test(svg)) polys.splice(0, polys.length, ...(svgPolys(svg) || []));
     const good = polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite)));
     if (good.length) m = fromPolys(good);
     else { const b = svgBox(svg); m = { bbox: { x: b.x, y: b.y, w: b.w, h: b.h }, ink: (u, v) => (Math.floor(u / 3) + Math.floor(v / 3)) % 2 === 0, est: true }; }
@@ -63,7 +65,7 @@ function markModel(th) {
 function markHtml(th, M, h, fg, id) {
   const b = M.bbox, w = (h * b.w) / b.h;
   // a drawing of several colours keeps those that read on the field, with no plate behind it; the rest take the mark's colour
-  if (th.source && th.logo?.svg && th.logo.mono === false && !M.est) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
+  if (th.source && th.logo?.svg && th.logo.mono === false) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
   return th.hooks.mark(h, fg, fg, id).replace(/<svg[^>]*>/i, (o) => o.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`).replace(/viewBox="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`));
 }
 
@@ -75,11 +77,13 @@ function cropMark(th, M, h, fg, id) {
 
 // a brand whose logo is letters, or that has none: the first large cell holds the whole of it, the next its first letter from the top left at the cell's full height, so a cell never reads as a blank slab
 // (a very narrow drawing does the same: whole, then its foot, large)
+// a browser tab shows as many whole words of a long name as fit; one word too long for it fades out at the tab's edge
+const tabName = (th, w) => { const face = faceFor(th, 'body', 500), all = String(th.brand.name).trim().split(/\s+/), said = (n) => (n < all.length ? all.slice(0, n).join(' ') + '\u2026' : th.brand.name); let n = all.length; while (n > 1 && measure(said(n), face, 14) > w) n--; return said(n); };
 const slimMark = (th) => { const b = markModel(th).bbox; return b.w < b.h * 0.5; };
 export const lettered = (th) => { return !!th.source && !wholeOwn(th); };   // every customer's mark stands whole on the cover: a close cut of it said nothing
 export function letterCell(th, boxes, heights, i, fg, bg, id) {
   const art = markArt(th), B = art.bbox, { w, h } = boxes[i], q = B;
-  if (asSupplied(th)) return supplied(th, w, h, fg, bg, id, 0.8);
+  if (asSupplied(th, bg)) return supplied(th, w, h, fg, bg, id, 0.8);
   if (i && slimMark(th)) { const k = Math.min((w * 1.2) / B.w, h / (B.h * 0.42)), vh = h / k; return art.draw({ x: B.x + B.w / 2 - w / k / 2, y: B.y + B.h * 1.04 - vh, w: w / k, h: vh }, w, h, fg, bg, id, 2.4); }
   const tall = i && w > h && q.w > B.w * 0.98, k = tall && slimMark(th) ? (h * 1.7) / q.h : Math.min((w * (i || boxes.length === 1 ? 0.84 : 0.56)) / q.w, (h * 0.84) / q.h), vw = w / k, vh = h / k;
   const x = q.x + q.w / 2 - vw / 2;   // a letter stands whole at every size: cut, it reads as a bar
@@ -466,7 +470,7 @@ function strip(P, th, o) {   // o: cells, heights, ai (anchor index), fg, bg, id
     if (wholeOwn(th)) return rect(P, { id: 'box', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: wholeBox(th, cell.w, cell.h, o.heights[n]) });
     if (cell.whole && o.heights[n] === STRIP_H[0]) {   // the 16 px cell is a browser tab, so the smallest size is seen where it is used
       const inkTab = contrast(C.ink, o.bg) >= 1.5, bg = inkTab ? C.ink : o.fg, fg = inkTab ? (contrast(o.fg, C.ink) >= 3 ? o.fg : C.bone) : o.bg, tw = Math.min(208, cell.w - 40), mw = Math.min(20, (16 * b.w) / b.h), mh = (mw * b.h) / b.w;
-      return rect(P, { fixed: true, x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - tw / 2, y: cell.h / 2 - 22, w: tw, h: 44, bg, r: 12 }) + `<div style="position:absolute;left:${cell.w / 2 - tw / 2 + 24 - mw / 2}px;top:${cell.h / 2 - mh / 2}px;line-height:0">${markHtml(th, M, mh, fg, `${o.id}s${n}`)}</div>${t(P, { fixed: true, x: cell.w / 2 - tw / 2 + 44, y: cell.h / 2 - 10, w: tw - 80, size: 14, line: 20, wt: 500, c: fg, h: th.brand.name, st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' })}<svg width="10" height="10" viewBox="0 0 10 10" style="position:absolute;left:${cell.w / 2 + tw / 2 - 26}px;top:${cell.h / 2 - 5}px"><path d="M1 1 9 9M9 1 1 9" stroke="${fg}" stroke-width="1.5" fill="none"/></svg>` });
+      return rect(P, { fixed: true, x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - tw / 2, y: cell.h / 2 - 22, w: tw, h: 44, bg, r: 12 }) + `<div style="position:absolute;left:${cell.w / 2 - tw / 2 + 24 - mw / 2}px;top:${cell.h / 2 - mh / 2}px;line-height:0">${markHtml(th, M, mh, fg, `${o.id}s${n}`)}</div>${t(P, { fixed: true, x: cell.w / 2 - tw / 2 + 44, y: cell.h / 2 - 10, w: tw - 80, size: 14, line: 20, wt: 500, c: fg, h: tabName(th, tw - 80), st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' })}<svg width="10" height="10" viewBox="0 0 10 10" style="position:absolute;left:${cell.w / 2 + tw / 2 - 26}px;top:${cell.h / 2 - 5}px"><path d="M1 1 9 9M9 1 1 9" stroke="${fg}" stroke-width="1.5" fill="none"/></svg>` });
     }
     if (cell.whole && o.heights[n] === STRIP_H[1] && (!PM.mono || M.focus)) {   // the 180 px cell is an app icon: a 180 px tile (22% corner), Ink (or the ground when Ink is under 3:1 on the field) with the mark inside it at 60% of the tile, so the mark has clear space
       const inkTile = contrast(C.ink, o.bg) >= 3, tile = inkTile ? C.ink : o.fg, fg = !inkTile ? o.bg : contrast(o.fg, C.ink) >= 3 ? o.fg : C.bone, bx = M.focus ? 190 : 108, w = Math.min(bx, (bx * b.w) / b.h), h = (w * b.h) / b.w;

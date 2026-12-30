@@ -69,3 +69,36 @@ test('a pattern holds whole marks only', async () => {
   assert.ok(at.length > 4)
   for (const [, x, , w] of at) assert.ok(+x >= 0 && +x + +w <= 400.5, `${x} + ${w}`)
 })
+// A white letter on a gradient badge became a solid disc, and a gradient lost on its ground was painted flat black.
+test('a gradient badge keeps its letter and is never flattened to one colour', async () => {
+  const { asSupplied, markArt, pieces, repeat, supplied, wholeMark } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/shape.js')
+  const { manyPaints } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/logo.js')
+  const badge = (kind, a, b, letter) => `${open}<defs><${kind}Gradient id="g"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></${kind}Gradient></defs><circle cx="60" cy="60" r="56" fill="url(#g)"/><path fill="${letter}" d="M38 30H56V74H86V90H38Z"/></svg>`
+  for (const [svg, ground, letter] of [[badge('radial', '#F97316', '#7C2D12', '#FFFFFF'), '#F97316', '#FFFFFF'], [badge('linear', '#BE185D', '#1E3A8A', '#FDE047'), '#BE185D', '#FDE047']]) {
+    const th = { brand: { name: 'Ledger Lane' }, logo: { type: 'symbol', mono: false, svg }, colours: [{ hex: ground }, { hex: '#FFF7ED' }], fonts: {}, type: {} }
+    assert.equal(manyPaints(svg), true)
+    assert.equal(markArt(th).own, true)
+    assert.equal(pieces(th), null, 'one part lies on another, so it is never cut in one colour')
+    for (const html of [wholeMark(th, 300, 300, '#000000', ground, 'a').html, repeat(th, 300, 300, '#000000', ground, 'b'), supplied(th, 300, 300, '#000000', ground, 'c')]) {
+      assert.match(html, /<circle[^>]*fill="url\(#/, 'the gradient is still a gradient')
+      assert.match(html, new RegExp(`<path[^>]*fill="${letter}"`, 'i'), 'the letter keeps its colour')
+    }
+  }
+  const flat = { brand: { name: 'Ledger Lane' }, logo: { type: 'symbol', mono: true, svg: `${open}<circle cx="60" cy="60" r="56" fill="#1D4ED8"/><path fill="#FFFFFF" d="M38 30H56V74H86V90H38Z"/></svg>` }, colours: [], fonts: {}, type: {} }
+  assert.equal(pieces(flat), null, 'a white letter on one flat colour is a part on top of another too')
+  assert.equal(asSupplied(flat, '#1D4ED8'), false)
+})
+// Toolbook sized a wordmark set as words from the one bar beside it, and a moved shape from where it was before the move.
+test('Toolbook measures a logo of words, or of moved parts, whole', async () => {
+  const { markModel } = await import('../../api/_lib/exportThemes/fonts/v2/03_themes/45_uil4b/pages12.js')
+  const box = (vb, body) => { const { x, y, w, h } = markModel({ source: true, brand: { name: 'Ledger Lane' }, logo: { type: 'symbol', mono: false, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${body}</svg>` } }).bbox; return [x, y, w, h].map(Math.round) }
+  assert.deepEqual(box('0 0 800 60', '<text x="0" y="40" font-size="40" fill="#0F172A">LEDGER</text><rect x="0" y="48" width="800" height="8" fill="#DC2626"/>'), [0, 0, 800, 60])
+  assert.deepEqual(box('0 0 120 120', '<g transform="translate(60 60)"><rect x="-50" y="-50" width="100" height="100" fill="#065F46"/></g>'), [10, 10, 100, 100])
+})
+// One machine's last digit is not another's: the kit pages were drawn a hair apart on Windows and Linux.
+test('outlines are kept to a millionth of a unit', async () => {
+  const { flatten, svgPolys } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/shape.js')
+  const kept = (polys) => polys.flat(2).every((v) => v === Math.round(v * 1e6) / 1e6)
+  assert.ok(kept(flatten('M0 0C10 20 30.3 40.7 50 60Q70 80 90 13A20 20 0 0 1 12 17Z')))
+  assert.ok(kept(svgPolys(`${open}<g transform="rotate(33)"><circle cx="60" cy="60" r="33.3"/><rect x="3" y="4" width="50" height="20" rx="7"/></g></svg>`)))
+})

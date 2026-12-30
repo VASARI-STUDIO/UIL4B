@@ -5,6 +5,8 @@ import { contrast } from '../tones.js';
 import { drawPaints, gradients, layout, manyPaints, paintCount, svgBox } from './logo.js';
 import { faceFor, measure, wrap } from './fit.js';
 
+// The last digits of a power, a sine or a cosine differ between machines. Points are kept to a millionth of a unit, so one book is drawn the same everywhere.
+const fix6 = (v) => Math.round(v * 1e6) / 1e6, steady = (polys) => polys.map((p) => p.map(([x, y]) => [fix6(x), fix6(y)]));
 function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2, fine) {
   if (!rx || !ry) { out.push([x2, y2]); return; }
   rx = Math.abs(rx); ry = Math.abs(ry);
@@ -25,7 +27,7 @@ export function flatten(d, fine = 1) {   // an SVG path (M L H V C S Q T A Z, ab
   const tk = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [], polys = [];
   let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, cur = null, lcx = 0, lcy = 0, lastC = '';
   const nx = () => parseFloat(tk[i++]), go = (px, py) => { cur.push([px, py]); x = px; y = py; };
-  const bez = (pts) => { const steps = 12 * fine; for (let k = 1; k <= steps; k++) { const u = k / steps, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, e = u ** 3; cur.push([a * pts[0][0] + b * pts[1][0] + c * pts[2][0] + e * pts[3][0], a * pts[0][1] + b * pts[1][1] + c * pts[2][1] + e * pts[3][1]]); } };
+  const bez = (pts) => { const steps = 12 * fine; for (let k = 1; k <= steps; k++) { const u = k / steps, v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, e = u * u * u; cur.push([a * pts[0][0] + b * pts[1][0] + c * pts[2][0] + e * pts[3][0], a * pts[0][1] + b * pts[1][1] + c * pts[2][1] + e * pts[3][1]]); } };
   while (i < tk.length) {
     if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++]; else if (cmd === 'M') cmd = 'L'; else if (cmd === 'm') cmd = 'l';
     const rel = cmd === cmd.toLowerCase(), K = cmd.toUpperCase(), ox = rel ? x : 0, oy = rel ? y : 0;
@@ -44,7 +46,7 @@ export function flatten(d, fine = 1) {   // an SVG path (M L H V C S Q T A Z, ab
     else break;
     lastC = K;
   }
-  return polys.filter((p) => p.length > 2);
+  return steady(polys.filter((p) => p.length > 2));
 }
 // a model: { bbox, ink(u, v), est } in the mark's own units. ink() is the nonzero winding test over every outline.
 export function fromPolys(polys) {
@@ -111,7 +113,7 @@ export function svgPolys(svg, fine = 1, seen = null) {
       polys.push(round(rx + e, ry + e)); if (!filled && rx > e) polys.push(round(rx - e, ry - e).reverse());
     } else if (k === 'polygon' && at('points')) { const p = at('points').trim().split(/[\s,]+/).map(Number); polys.push(Array.from({ length: p.length >> 1 }, (_, q) => [p[2 * q], p[2 * q + 1]])); }
     else if (/^(use|image|text|line|polyline)$/.test(k)) return null;   // a drawing this reader cannot measure
-    const own = polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite))).map((p) => p.map(([x, y]) => [here.m[0] * x + here.m[2] * y + here.m[4], here.m[1] * x + here.m[3] * y + here.m[5]]));
+    const own = steady(polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite))).map((p) => p.map(([x, y]) => [here.m[0] * x + here.m[2] * y + here.m[4], here.m[1] * x + here.m[3] * y + here.m[5]])));
     // every shape runs the same way round, so where two overlap in one colour they join up instead of cutting a hole
     const turn = (p) => p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0), most = own.map(turn).reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
     const put = most < 0 ? own.map((p) => [...p].reverse()) : own; out.push(...put);
@@ -253,7 +255,7 @@ export function bandWindow(m, w, h, sets) {
 // `lead`. A mark that is one drawing, or a line of many letters, is one piece. Each: { bbox, ink, path(k, x, y, fine) }, path() being its outline in page units.
 export function pieces(th) {
   const art = markArt(th), polys = art.polys?.(1);
-  if (!polys || (art.own && manyPaints(th.logo.svg) && paintLayers(th.logo.svg).over.length)) return null;   // one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
+  if (!polys || (art.own && paintLayers(th.logo.svg).over.length)) return null;   // one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
   const box = (list) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of list) for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return { x: a, y: b, w: c - a, h: d - b }; };
   const items = polys.map((p) => ({ b: box([p]) })).sort((p, q) => p.b.x - q.b.x), B = art.bbox, groups = [];
   for (const { b } of items) { const g = groups[groups.length - 1]; if (g && b.x < g.x1 + B.h * 0.05) g.x1 = Math.max(g.x1, b.x + b.w); else groups.push({ x0: b.x, x1: b.x + b.w }); }
@@ -291,12 +293,16 @@ export function fillText(th, text, w, h, { max = 160, min = 14, lead = 1.02, rol
   for (let v = w * 0.96; n > 1 && v > w * 0.4; v -= w * 0.04) { const r = wrap(String(text), face, z, v); if (r.length > n || r.some((q) => measure(q, face, z) > w)) break; rows = r; }
   return { size: z, rows, line: Math.round(z * lead) };
 }
+// A gradient that would be lost on a ground is never flattened to one colour: the logo sits on a plate there instead.
+const onPlate = (th, ground) => !!(ground && th.logo?.svg && Object.keys(gradients(th.logo.svg)).length && losesColour(th, ground));
 // A logo of fine lines, or a picture, has no outline to cut or repeat: it stands whole, as supplied, and is never swapped for a letter.
-export const asSupplied = (th) => !!(th.logo?.svg || th.logo?.image) && !markArt(th).own;
+export const asSupplied = (th, ground) => (!!(th.logo?.svg || th.logo?.image) && !markArt(th).own) || onPlate(th, ground);
 export const supplied = (th, w, h, fg, ground, id, share = 0.7) => `<div style="width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;line-height:0">${wholeMark(th, w * share, h * share, fg, ground, id).html}</div>`;
+// A mark more than six times as tall as it is wide: a close cut of it is a bar.
+export const needle = (th) => { const b = markArt(th).bbox; return !!(th.logo?.svg || th.logo?.image) && b.w * 6 < b.h; };
 // The whole mark in staggered rows. It is never cut: the rows between hold one fewer.
 export function repeat(th, w, h, fg, ground, id, { rows = 3, fill = 0.62, gap = 0.55 } = {}) {
-  if (asSupplied(th)) return supplied(th, w, h, fg, ground, id);
+  if (asSupplied(th, ground)) return supplied(th, w, h, fg, ground, id);
   const art = markArt(th), B = art.bbox, row = h / rows, z = Math.min((row * fill) / B.h, (w * 0.8) / B.w), mw = B.w * z, mh = B.h * z;
   const n = Math.max(1, Math.floor(w / (mw + mh * gap) + 0.2)), step = w / n, one = art.draw(B, mw, mh, fg, ground, id, 2.4); let s = '';
   for (let j = 0; j < rows; j++) for (let i = 0; i < Math.max(1, n - (j & 1)); i++) s += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 && n > 1 ? 1 : 0.5)) * step - mw / 2)}" y="${Math.round((j + 0.5) * row - mh / 2)}" `);
@@ -326,7 +332,7 @@ export function losesColour(th, ground) {
 // the whole mark in a box: its own colours where they read on the ground, tight to its ink. A picture or a badge is drawn as the kit draws it everywhere (layout).
 export function wholeMark(th, w, h, fg, ground, id) {
   const art = markArt(th);
-  if (art.own || !(th.logo?.svg || th.logo?.image)) {
+  if ((art.own && !onPlate(th, ground)) || !(th.logo?.svg || th.logo?.image)) {
     const b = art.bbox, k = Math.min(w / b.w, h / b.h), mw = b.w * k, mh = b.h * k;
     return { html: art.draw(b, mw, mh, fg, ground, id, contrast(ground, '#FFFFFF') > 7 ? 2.4 : undefined), w: mw, h: mh };
   }

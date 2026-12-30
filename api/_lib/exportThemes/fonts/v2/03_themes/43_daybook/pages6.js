@@ -5,7 +5,7 @@
 // receipt a single tall object with callouts, window a large elevation with a detail. The tag stays the folio (the pages draw no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio, mix, contrast, onGround, inkOn, firstColour, secondColour } from './tokens.js';
 import { cpMark } from './pages3.js';
-import { asSupplied, inked, markArt, pieces, supplied, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
+import { asSupplied, inked, markArt, needle, pieces, supplied, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, fitName, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
@@ -222,11 +222,11 @@ function graphics(P, g, ctx, th) {
   // on A4 the three fields stack, and the one under the large cut is never its colour
   const y2 = top + big.h, hp = Math.round(H * 0.31), first2 = contrast(fgBig, dark) < 1.3;
   const pat = a4 ? { x: 0, y: first2 ? y2 : bot - hp, w: W, h: hp } : { x: 736, y: top, w: W - 736, h: 372 }, own3 = a4 ? { x: 0, y: first2 ? y2 + hp : y2, w: W, h: H - big.h - hp } : { x: 736, y: top + 372, w: W - 736, h: H - 372 };
-  let s = box(big, first, 'mark-large', asSupplied(th) ? supplied(th, big.w, big.h, fgBig, first, 'gdl') : set ? svg(big, `<path fill="${fgBig}" d="${lead.path(k, (lead.bbox.x - v.x) * k, (lead.bbox.y - v.y) * k, 6)}"/>`) : art.draw(v, big.w, big.h, fgBig, first, 'gdl', 2.4));
+  let s = box(big, first, 'mark-large', asSupplied(th, first) || needle(th) ? supplied(th, big.w, big.h, fgBig, first, 'gdl') : set ? svg(big, `<path fill="${fgBig}" d="${lead.path(k, (lead.bbox.x - v.x) * k, (lead.bbox.y - v.y) * k, 6)}"/>`) : art.draw(v, big.w, big.h, fgBig, first, 'gdl', 2.4));
   // the repeat: rows half a step apart, the pieces in turn, every one whole
   // three pieces or more are a word: it repeats whole
   const list = set ? (set.list.length > 2 ? [set.whole] : set.list) : null, inks = [read(second, [dark, first]), read(second, [first, dark])], rows = Math.max(2, Math.round(pat.h / 124)), row = pat.h / rows, ph = row * 0.68; let body = '';
-  if (asSupplied(th)) body = supplied(th, pat.w, pat.h, inks[0], second, 'gdp');
+  if (asSupplied(th, second)) body = supplied(th, pat.w, pat.h, inks[0], second, 'gdp');
   else if (list) {
     const widest = Math.max(...list.map((q) => (q.bbox.w * ph) / q.bbox.h)), kk = Math.min(1, (list.length > 1 ? 150 : 210) / widest), want = Math.max(widest * kk, ph * 0.5) + ph * 0.42, d = list.map(() => '');
     // a whole number of steps across: every other row stands whole, the rows between hold one fewer

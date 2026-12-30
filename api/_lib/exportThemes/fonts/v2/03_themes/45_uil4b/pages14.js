@@ -33,7 +33,7 @@ export const partName = (ctx) => (ctx.sections || []).find((s) => s.n === ctx.se
 function markHtml(th, M, h, fg, id) {
   const b = M.bbox, w = (h * b.w) / b.h;
   // a drawing of several colours keeps those that read on the field, with no plate behind it; the rest take the mark's colour
-  if (th.source && th.logo?.svg && th.logo.mono === false && !M.est) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
+  if (th.source && th.logo?.svg && th.logo.mono === false) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
   return th.hooks.mark(h, fg, fg, id).replace(/<svg[^>]*>/i, (o) => o.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`).replace(/viewBox="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`));
 }
 // a whole mark of height h with its top-left at (x, y); `box` is the square (side) it is centred in when given

@@ -4,7 +4,7 @@
 import { kit, frame, t, rect, esc } from '../../08_v2_book/lib/blocks.js';
 import { tones, oklch, contrast, ramp, rgbText, cmykText } from '../../08_v2_book/lib/tones.js';
 import { rule } from '../../08_v2_book/lib/rules.js';
-import { faceFor, fitName, measure } from '../../08_v2_book/lib/brand/fit.js';
+import { faceFor, fitName, measure, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { tk } from './tokens.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { chrome } from './pages.js';
@@ -37,7 +37,9 @@ export const mark = page(firstColour, (P, g, theme, K, ctx) => {
     s = rect(P, { id: 'mark-large', kind: 'logo', x: bx, y: by, w: bw, h: bh, bg: plate ? on : undefined, r: plate ? 24 : undefined, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: k.html });
   } else s = clip(P, mx, my, g.w - mx, g.h - my, `<div class="a lg" style="left:0;top:0">${theme.hooks.mark(S, ink, ink, 'bm')}</div>`);
   if (!ctx.single) s += rect(P, { fixed: true, x: g.right - 68, y: a4 ? 1088 : 684, w: 68, h: 24, r: 999, bg: P.ground });
-  s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : 520, size: a4 ? 24 : 32, line: a4 ? 32 : 40, c: ink, h: theme.brand.markNote });
+  // a long name sets the sentence smaller, so it stays clear of the panel and the sizes under it
+  const nw = theme.source ? 492 : 520, nz = theme.source ? [32, 28, 24, 20, 16].find((z) => wrap(theme.brand.markNote, faceFor(theme, 'body'), z, nw).length * z * 1.25 <= 140) ?? 14 : 32;
+  s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : nw, size: a4 ? 24 : nz, line: a4 ? 32 : Math.round(nz * 1.25), c: ink, h: theme.brand.markNote });
   const ry = a4 ? 300 : g.h - 152;
   if (theme.source && !a4) {   // the same mark at the sizes it is used at, on one foot, and the room it keeps
     const none = !theme.logo?.svg && !theme.logo?.image, B = markArt(theme).bbox, ar = none ? 1 : B.w / B.h, plate = losesColour(theme, P.ground), hs = ar > 1.9 ? [56, 32, 16] : [96, 48, 16]; let x = m; const foot = 420;
@@ -335,7 +337,7 @@ export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
   const inkFor = (hex, i) => [...(i === 1 ? [first] : []), dark, second, third, step(200), step(100)].find((c) => contrast(c, hex) >= 3 && contrast(c, theme.ground) >= 1.12) ?? clr(theme, hex).ink;
   return B.map(([x, y, w, h], i) => {
     const hex = grounds[i], fg = inkFor(hex, i), id = 'gi' + i;
-    if ((i === 0 || i === 3) && asSupplied(theme)) return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${supplied(theme, w, h, fg, hex, id)}</div>` });
+    if ((i === 0 || i === 3) && asSupplied(theme, hex)) return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${supplied(theme, w, h, fg, hex, id)}</div>` });
     if (i === 0) {   // most of the mark in view, so the picture is always theirs; a line of letters repeats whole
       const b = art.bbox, wide = b.w > b.h * 1.5, own1 = art.own, k = own1 ? Math.min((w * 0.96) / b.w, (h * 1.02) / b.h) : Math.min((w * 0.84) / b.w, (h * 0.84) / b.h), vw = w / k, vh = h / k;   // a letter stands whole
       return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${wide ? repeat(theme, w, h, fg, hex, id, { rows: 3, fill: 0.7, gap: 0.4 }) : art.draw(own1 ? { x: b.x - vw * 0.09, y: b.y - vh * 0.09, w: vw, h: vh } : { x: b.x + b.w / 2 - vw / 2, y: b.y + b.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, hex, id, 2.4)}</div>` });

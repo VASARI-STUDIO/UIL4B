@@ -83,7 +83,7 @@ function coverArt(P, g, th, b) {
   const first = firstColour(th), art = markArt(th), set = pieces(th), hexes = [secondColour(th), ...(th.colours || []).map((c) => c.hex)].filter((h) => h.toUpperCase() !== first.toUpperCase());
   const fg = hexes.find((h) => contrast(h, first) >= 2.6) ?? textOn(first, C.iron, C.chalk), svg = (inner) => `<svg width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}" style="display:block">${inner}</svg>`;
   const word = set && set.list.length > 2, q = set ? (word ? set.whole : set.lead) : art, B = q.bbox; let html;
-  if (asSupplied(th)) html = supplied(th, b.w, b.h, fg, first, 'cva');
+  if (asSupplied(th, first)) html = supplied(th, b.w, b.h, fg, first, 'cva');
   else if (b.w > b.h) {
     const h = b.h * 0.62, k = h / B.h, w = B.w * k, n = Math.max(1, Math.round(b.w / (w + h * 0.5))), step = b.w / n;
     html = set ? svg(`<path fill="${fg}" d="${Array.from({ length: n }, (_, i) => q.path(k, (i + 0.5) * step - w / 2, (b.h - h) / 2)).join('')}"/>`) : art.draw({ x: B.x + B.w / 2 - b.w / 2 / k, y: B.y + B.h / 2 - b.h / 2 / k, w: b.w / k, h: b.h / k }, b.w, b.h, fg, first, 'cva', 2.4);

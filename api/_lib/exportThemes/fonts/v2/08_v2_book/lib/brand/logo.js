@@ -153,14 +153,15 @@ export function gradients(svg) {
   }
   return out;
 }
-export const manyPaints = (svg) => paintCount(svg) > 1 || (paintCount(svg) > 0 && Object.keys(gradients(svg)).length > 0);
+export const manyPaints = (svg) => paintCount(svg) > 1 || (Object.keys(gradients(svg)).length > 0 && (paintCount(svg) > 0 || hasWhite(String(svg).replace(/<(linear|radial)Gradient\b[\s\S]*?<\/\1Gradient>/gi, ''))));
 export function drawPaints(svg, { vb, w, h, fg, ground, uid, least = 1.6 }) {
   const ink = fg, many = manyPaints(svg), box = `${n(vb.x)} ${n(vb.y)} ${n(vb.w)} ${n(vb.h)}`;
   // a part whose own colour is lost here takes the logo's own strongest colour that reads, else fg
   const own = many ? [...new Set([...String(svg).matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?(#[0-9a-f]{3,6})/gi)].map((m) => hexOf(m[1])).filter((v) => v && !nearWhite(v)))].sort((a, b) => contrast(b, ground) - contrast(a, ground))[0] : null;
   if (own && contrast(own, ground) >= 4.5) fg = own;
+  const shaded = Object.keys(gradients(svg)).length > 0;   // on a gradient a white part is a colour of its own: the ground showing through it could match the gradient
   const flatParts = !/stroke/i.test(String(svg));   // parts that now share a colour are closed up, or a hairline shows where they touch
-  const plain = (v) => { const x = hexOf(v); return !x ? v : nearWhite(v) ? ground : contrast(x, ground) >= least ? x : fg; };
+  const plain = (v) => { const x = hexOf(v); return !x ? v : nearWhite(v) ? (shaded ? v : ground) : contrast(x, ground) >= least ? x : fg; };
   const kept = many ? keepParts(svg, plain, [ink, own, contrast(ground, '#FFFFFF') < 3 ? '#111111' : '#FFFFFF'].map(hexOf).filter(Boolean), hexOf(ground) || '#FFFFFF', least) : null, one = (v) => { const g = kept && Object.keys(kept).find((k) => k.startsWith('url(#') && v === k.replace('url(#', `url(#${uid}-`)); return g ? (kept[g] === g ? v : kept[g]) : kept?.[hexOf(v)?.toUpperCase()] ?? plain(v); };
   let out = placeSvg(svg, { w, h, fg, mono: !many, uid });
   if (many) out = out.replace(/\b(fill|stroke)="([^"]*)"/g, (m, a, v) => { const c = one(v); return a === 'fill' && c === fg && flatParts && !kept ? `fill="${c}" stroke="${c}" stroke-width="1" vector-effect="non-scaling-stroke"` : `${a}="${c}"`; }).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => `${a}:${one(v.trim())}`);
