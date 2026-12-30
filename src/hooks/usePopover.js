@@ -277,7 +277,7 @@ function focusableAfter(trigger, panel) {
   return all.slice(at + 1).find(el => !panel.contains(el)) || null
 }
 
-export default function usePopover(open, onClose, { initialFocus = null, autoFocus = true, arrowNav = false, portalled = false, closeWhenAnchorLeaves = false, rovingTab = false, openAtTop = false, modal = false, arrowSkip = null } = {}) {
+export default function usePopover(open, onClose, { initialFocus = null, autoFocus = true, arrowNav = false, portalled = false, closeWhenAnchorLeaves = false, rovingTab = false, openAtTop = false, modal = false, arrowSkip = null, holdTab = false } = {}) {
   const triggerRef = useRef(null)
   const popRef = useRef(null)
   const closeRef = useRef(onClose)
@@ -445,6 +445,13 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       // Let the Tab through — the browser moves focus onward on its own. We just
       // close behind it, which is what "disclosure" means as opposed to "modal".
       if (!leavingForward && !leavingBack) return
+      if (holdTab) {
+        // A sheet over a dimmed page: Tab goes round inside it, never to what is behind.
+        const stops = list.filter(el => el.tabIndex >= 0)
+        e.preventDefault()
+        stops[leavingForward ? 0 : stops.length - 1]?.focus()
+        return
+      }
       if (portalled) {
         // A portalled panel is not next to its trigger in the document, so the
         // browser's own next stop is the skip link (forward) or the page's last
@@ -466,7 +473,7 @@ export default function usePopover(open, onClose, { initialFocus = null, autoFoc
       document.removeEventListener('keydown', onKey, true)
       unmark()
     }
-  }, [open, initialFocus, autoFocus, arrowNav, portalled, rovingTab, openAtTop, modal, arrowSkip, closeToTrigger])
+  }, [open, initialFocus, autoFocus, arrowNav, portalled, rovingTab, openAtTop, modal, arrowSkip, holdTab, closeToTrigger])
 
   return { triggerRef, popRef, closeToTrigger }
 }

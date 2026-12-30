@@ -16,7 +16,7 @@ test.describe('toolbar controls share a height and a radius', () => {
     watch(page, 'designer scanning a toolbar')
     for (const route of ['/create/palette', '/create/type-scale', '/create/font-pair']) {
       await go(page, route)
-      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-tool-toolbar] .tl-btn, [data-tool-toolbar] .tl-select')]
+      const rows = await page.evaluate(() => [...document.querySelectorAll('[data-tool-toolbar] .tl-btn, [data-tool-toolbar] .tl-select, .pal-bar .pal-b')]
         .filter((el) => el.offsetWidth > 0)
         .map((el) => ({ h: Math.round(el.getBoundingClientRect().height), r: parseFloat(getComputedStyle(el).borderTopLeftRadius) > 17 })))
       expect(rows.length, route).toBeGreaterThan(1)

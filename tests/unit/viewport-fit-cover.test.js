@@ -174,10 +174,10 @@ const SIDE_GUTTERS = [
   ['.app-page', 'padding'],
   ['.tl-toolbar', 'padding'],
   ['.tl-toolbar', 'padding-inline'],
+  ['.pal-bar', 'padding'],
   ['.sp-footer-inner', 'padding'],
   ['.pop.cpk-pop[data-pop-fixed="true"]', 'padding'],
   ['.bkit-card.is-lifted', 'inset-inline'],
-  ['html.bkit-on .plb .plb-adjust', 'padding-inline'],
 ]
 
 for (const [sel, prop] of SIDE_GUTTERS) {

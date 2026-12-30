@@ -19,8 +19,8 @@ async function openPalette(page) {
   const row = page.getByRole('button', { name: 'Preview', exact: true })
   if (await row.first().isVisible().catch(() => false)) await row.first().click()
   else {
-    await page.getByRole('button', { name: 'Extra tools' }).click()
-    await page.getByRole('dialog', { name: 'Extra tools' }).getByRole('button', { name: 'Preview', exact: true }).click()
+    await page.getByRole('button', { name: 'More tools', exact: true }).click()
+    await page.getByRole('menu', { name: 'More tools' }).getByRole('menuitem', { name: 'Preview', exact: true }).click()
   }
   await expect(page.getByRole('dialog', { name: 'Palette preview' })).toBeVisible()
 }

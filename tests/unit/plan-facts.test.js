@@ -67,7 +67,7 @@ test('the lines are derived from what the product enforces', () => {
 test('Pro has six ticks, in the order the card prints them, and the checkout reads the same array', () => {
   assert.equal(PRO_POINTS.length, 6)
   assert.match(PRO_POINTS[0], new RegExp(`^${AI_LIMITS.pro.daily} AI generations a day, ${AI_LIMITS.pro.monthly} a month$`))
-  assert.match(PRO_POINTS[1], /^All \d+ colour systems, plus HCT editing$/)
+  assert.match(PRO_POINTS[1], /^All \d+ colour systems, plus nearest named colours$/)
   // Prompts are only promised while the Prompt Library is open to everyone.
   assert.equal(PRO_POINTS[2], PROMPT_LIBRARY_OPEN ? 'Every palette, gradient and prompt, brand palettes included' : 'Every palette and gradient, brand palettes included')
   assert.match(PRO_POINTS[3], /icons, in any size and line style$/)

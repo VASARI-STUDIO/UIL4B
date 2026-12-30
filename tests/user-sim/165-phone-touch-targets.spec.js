@@ -95,13 +95,13 @@ test.describe('tool fixes with a mouse', () => {
 
 test.describe('tool cues on touch', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: PHONE })
-  test('Palette hex values carry an underline cue that they can be tapped', async ({ page }) => {
-    watch(page, 'someone copying a hex on a phone')
+  test('A Palette row shows a caret and a three-dots button, so it reads as something to open', async ({ page }) => {
+    watch(page, 'someone opening a colour on a phone')
     await go(page, '/create/palette')
     await expectRendered(page)
-    const hex = page.locator('.plb-col .plb-hex').first()
-    await expect(hex).toBeVisible()
-    expect(await hex.evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline')
+    const row = page.locator('.pal-col').first()
+    await expect(row.locator('.pal-nm svg')).toBeVisible()
+    await expect(row.locator('[data-pal="more"]')).toBeVisible()
   })
   test('Font Gallery More has a fill like the rest of its row', async ({ page }) => {
     watch(page, 'someone browsing fonts on a phone')

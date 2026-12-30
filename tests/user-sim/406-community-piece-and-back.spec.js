@@ -79,7 +79,7 @@ test.describe('Community piece page', () => {
     await go(page, `/community/${EXPORT.id}`)
     await page.getByRole('link', { name: 'Open in Palette' }).first().click()
     await expect(page).toHaveURL(/\/create\/palette/)
-    await expect(page.locator('.plb-col .plb-hex'), 'the builder shows the piece\'s colours, in order').toHaveText(EXPORT.colours.map((hex) => new RegExp(hex.replace('#', ''), 'i')))
+    await expect(page.locator('.pal-col .pal-hex'), 'the builder shows the piece\'s colours, in order').toHaveText(EXPORT.colours.map((hex) => new RegExp(hex.replace('#', ''), 'i')))
   })
 
   test('3. the maker name opens their profile and the Community link returns to the hub', async ({ page }) => {

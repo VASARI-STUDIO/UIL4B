@@ -264,16 +264,14 @@ test.describe('Brand kit walkthrough on a phone', () => {
     expect(transitions).toEqual(['background-color, border-color, color, transform', 'background-color, border-color, color, transform'])
   })
 
-  test('1440px: on Colours the rail and card sit on top of the Adjust-all row', async ({ page }) => {
+  test('1440px: on Colours the rail and card sit at the foot, clear of the Adjust-all row', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await seed(page, { seen: false })
     await go(page, '/create/palette')
     await expect(introCard(page)).toBeVisible()
-    const toolbarH = await page.locator('.plb-adjust').evaluate((el) => el.getBoundingClientRect().height)
-    expect(toolbarH, 'the Adjust-all row has no height').toBeGreaterThan(0)
     await expect.poll(async () => {
       const o = await desktopOffsets(page)
-      return { rail: Math.round(parseFloat(o.rail) - toolbarH), card: Math.round(parseFloat(o.card) - toolbarH), help: o.help, gap: o.gap }
+      return { rail: Math.round(parseFloat(o.rail)), card: Math.round(parseFloat(o.card)), help: o.help, gap: o.gap }
     }).toEqual({ rail: 16, card: 74, help: 'absolute', gap: 8 })
   })
 
@@ -814,13 +812,13 @@ test.describe('Brand kit walkthrough: rail polish and leaving', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await seed(page)
     await go(page, '/create/palette')
-    const before = await page.locator('.plb-col').count()
+    const before = await page.locator('.pal-col').count()
     const x = rail(page).getByRole('button', { name: 'Leave the walkthrough' })
     const box = await x.boundingBox()
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
     await expect(rail(page)).toBeHidden()
-    expect(await page.locator('.plb-col').count(), 'the second press added a colour').toBe(before)
+    expect(await page.locator('.pal-col').count(), 'the second press added a colour').toBe(before)
     await expect(page.locator('.bkit-exit-shield')).toHaveCount(0, { timeout: 3000 })
   })
 

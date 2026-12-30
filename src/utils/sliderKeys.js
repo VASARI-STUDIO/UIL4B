@@ -96,7 +96,7 @@ function snapPoints(snaps, fallbackRadius) {
  *
  * Keyboard input never comes here — see the modality note above.
  */
-export function snapToTarget(raw, { snaps = [], snapRadius, min, max, step = 1 } = {}) {
+export function snapToTarget(raw, { snaps = [], snapRadius, firm = false, min, max, step = 1 } = {}) {
   const points = snapPoints(snaps, snapRadius ?? (max - min) * 0.06)
   if (!points.length) return raw
   // Resolve by PULL, not by proximity. With one shared radius the nearest snap
@@ -114,6 +114,9 @@ export function snapToTarget(raw, { snaps = [], snapRadius, min, max, step = 1 }
     if (weight > bestWeight) { best = value; bestWeight = weight }
   }
   if (best === null) return raw
+  // A stop only a step or two wide holds outright: a pull that fades with
+  // distance rounds away to nothing there.
+  if (firm) return best
   return quantise(raw + (best - raw) * bestWeight, min, step > 0 ? step : 1)
 }
 

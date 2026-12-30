@@ -188,9 +188,8 @@ test('the /info Preview link goes to the tool that has a Preview control', () =>
   const builder = stripComments(read('src/pages/PaletteBuilder.jsx'))
   // The control is real. Other colour tools have a Preview of their own, so what makes this link right is its
   // sentence: Space rolls a new set "on the palette", which only the Palette Builder does.
-  // The control is the Preview button on the toolbar row (a row in Extra tools if it ever leaves) since the drawn
-  // toolbar.
-  assert.ok(builder.includes("label: 'Preview', icon: 'eye'"), 'PaletteBuilder.jsx has lost its Preview control')
+  // The control is the Preview button on the toolbar row, which opens the preview dialog.
+  assert.match(builder, /preview: \(\) => barButton\('Preview', \{[^}]*onClick: openPreview/, 'PaletteBuilder.jsx has lost its Preview control')
   assert.match(INFO, /<kbd>Space<\/kbd> on the palette[^<]*<Link/, 'the Preview link has left the sentence about the palette')
 
   const link = INFO.match(/<Link to=(\{[^}]+\}|"[^"]+")>Preview<\/Link>/)

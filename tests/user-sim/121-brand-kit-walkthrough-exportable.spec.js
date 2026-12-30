@@ -15,7 +15,7 @@ const nameForm = (page) => page.getByRole('dialog', { name: 'Name your project' 
 const nameField = (page) => nameForm(page).getByRole('textbox', { name: 'Project name' })
 
 /** The hexes the palette board is showing, in board order. */
-const boardColours = (page) => page.locator('.plb-col').evaluateAll(
+const boardColours = (page) => page.locator('.pal-col').evaluateAll(
   (cols) => cols.map((c) => (c.innerText.match(/#[0-9A-F]{6}/i) || [])[0]?.toUpperCase()),
 )
 
@@ -32,7 +32,7 @@ async function walk(page) {
     await page.locator('#pnav-mega .mx-promo-cta').click()
   }
   await expect(rail(page)).toBeVisible()
-  await expect(page.locator('.plb-col')).toHaveCount(5)
+  await expect(page.locator('.pal-col')).toHaveCount(5)
   const board = await boardColours(page)
 
   for (const [button, url] of [

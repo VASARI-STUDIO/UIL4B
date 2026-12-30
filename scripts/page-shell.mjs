@@ -171,11 +171,12 @@ export function shellContentFor(route, guideBodies = {}) {
     prose: toolSlugFor(r) ? toolProseFor(toolSlugFor(r)) : hubProseFor(r) || guideBodies[r] || '',
     size: own?.size || DEFAULT_LAYOUT.size,
     w: own?.w || DEFAULT_LAYOUT.w,
+    lead: own?.lead || '',
   }
 }
 
 /** The `#root` contents for a route's shell. */
-export function pageShellRoot({ h1, intro, prose, size = DEFAULT_LAYOUT.size, w = DEFAULT_LAYOUT.w }) {
+export function pageShellRoot({ h1, intro, prose, size = DEFAULT_LAYOUT.size, w = DEFAULT_LAYOUT.w, lead = '' }) {
   return `${ROOT_OPEN}
   <div class="boot-shell boot-shell-page" id="boot-shell">
     <span class="boot-status" role="status" aria-live="polite">Loading UI L4B</span>
@@ -186,7 +187,7 @@ export function pageShellRoot({ h1, intro, prose, size = DEFAULT_LAYOUT.size, w 
         <span class="boot-actions"><i class="boot-action"></i><i class="boot-action"></i></span>
       </div>
     </div>
-    <div class="boot-page boot-page--${size}" style="--boot-w:${Number(w)}px">
+    ${lead}<div class="boot-page boot-page--${size}" style="--boot-w:${Number(w)}px">
       <h1 class="boot-h1">${text(h1)}</h1>
       <p class="boot-intro">${text(intro)}</p>${prose ? `
       <div class="boot-prose" aria-hidden="true">${prose}</div>` : ''}

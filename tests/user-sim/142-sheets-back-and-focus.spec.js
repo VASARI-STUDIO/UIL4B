@@ -22,11 +22,11 @@ import { go, signIn, watch } from './helpers.js'
 const PHONE = { width: 390, height: 844 }
 
 const SHEETS = [
-  { name: 'toolbar More sheet', open: (p) => p.locator('.tl-more-btn').first().click(), sheet: '.tl-sheet' },
+  { name: 'toolbar More sheet', open: (p) => p.locator('.pal-bar').getByRole('button', { name: 'More tools' }).click(), sheet: '.pal-menu--more' },
   { name: 'seed colour picker', open: (p) => p.locator('.plb-seedchip').first().click(), sheet: '.cpk-pad' },
   { name: 'Save or share', open: (p) => p.locator('[aria-label="Save or share"]').first().click(), sheet: '.sav' },
   { name: 'Explore', open: (p) => p.getByRole('button', { name: 'Explore palettes and brands' }).first().click(), sheet: '.plb-sx' },
-  { name: "a swatch's More actions", open: (p) => p.locator('[aria-label^="More actions for"]').first().click(), sheet: '.v3m--sheet' },
+  { name: "a swatch's More actions", open: (p) => p.locator('.pal-col [data-pal="more"]').first().click(), sheet: '.pal-menu--colour' },
 ]
 
 for (const s of SHEETS) {
@@ -52,10 +52,10 @@ test('/create/palette at 390, Pro: Back closes the colour editor and the edit st
   watch(page, 'a Pro designer pressing Back after moving a hue')
   await signIn(page, { plan: 'pro' })
   await go(page, '/create/palette?c=1D6D20,28A474,54C151,DEE4D8,09390B')
-  const hex = page.locator('.plb-col .plb-hex').first()
-  await page.locator('[aria-label^="More actions for"]').first().click()
-  await page.getByRole('menuitem', { name: 'Edit in HCT', exact: true }).click()
-  const editor = page.locator('.plb-picker')
+  const hex = page.locator('.pal-col .pal-hex').first()
+  await page.locator('.pal-col [data-pal="more"]').first().click()
+  await page.getByRole('menuitem', { name: 'Edit colour', exact: true }).click()
+  const editor = page.locator('.pal-dock.one')
   await expect(editor).toBeVisible()
   await editor.locator('input[type=range]').first().focus()
   for (let n = 0; n < 5; n++) await page.keyboard.press('ArrowRight')
@@ -128,10 +128,10 @@ test('/create/palette at 390: closing a sheet with Escape leaves no extra histor
   // history.length never shrinks on Back, so read the router's own entry index and the overlay stack instead.
   const entry = () => page.evaluate(() => ({ idx: history.state?.idx, overlays: (history.state?.__overlays || []).length }))
   const before = await entry()
-  await page.locator('.tl-more-btn').first().click()
-  await expect(page.locator('.tl-sheet').first()).toBeVisible()
+  await page.locator('.pal-bar').getByRole('button', { name: 'More tools', exact: true }).click()
+  await expect(page.locator('.pal-menu--more')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.tl-sheet').first()).toBeHidden()
+  await expect(page.locator('.pal-menu--more')).toHaveCount(0)
   await expect.poll(entry, 'a closed sheet left its history entry on top').toEqual(before)
   await ctx.close()
 })

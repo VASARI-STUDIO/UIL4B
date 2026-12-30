@@ -210,7 +210,7 @@ export { FREE_EXCLUSION } from '../../config/planFacts.js'
 
 export const PRO_POINTS = [
   `${AI_LIMITS.pro.daily} AI generations a day, ${AI_LIMITS.pro.monthly} a month`,
-  `All ${SYSTEMS_TOTAL} colour systems, plus HCT editing`,
+  `All ${SYSTEMS_TOTAL} colour systems, plus nearest named colours`,
   EXPORTS.proNames,
   'Unlimited saved projects and custom icons',
   'Style guides with no “Made with UI L4B” line',
@@ -220,7 +220,7 @@ export const COMPARE = [
   { group: 'THE TOOLS', label: `All ${numberWord(TOOL_COUNT)} tools`, free: 'Included', pro: 'Included' },
   { label: 'Where the work happens', free: 'Your browser', pro: 'Your browser' },
   { group: 'AI AND CONTROLS', label: 'AI generations', free: `${AI_LIMITS.free.daily} a day, ${AI_LIMITS.free.monthly} a month`, pro: `${AI_LIMITS.pro.daily} a day, ${AI_LIMITS.pro.monthly} a month` },
-  { label: 'Colour systems', free: `${SYSTEMS_FREE.length} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus HCT editing` },
+  { label: 'Colour systems', free: `${SYSTEMS_FREE.length} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus nearest named colours` },
   { group: 'YOUR WORK', label: 'Saved projects', free: String(FREE_SAVE_LIMITS.projects), pro: 'Unlimited' },
   { label: 'Icons per project', free: String(FREE_SAVE_LIMITS.customIcons), pro: 'Unlimited' },
   { label: 'Export formats', free: FREE_TOOL_EXPORT_LINE, pro: 'Every format' },

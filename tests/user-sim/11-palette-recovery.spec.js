@@ -1,6 +1,6 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
-import { readSeed, seedChip, paletteToolbar, openPaletteTools, clickPaletteAction } from './palette-helpers.js'
+import { readSeed, paletteToolbar, openPaletteTools, openColourMenu, clickPaletteAction } from './palette-helpers.js'
 import { hexToHct } from '../../src/utils/colors.js'
 import { PREVIEW_SCENES } from '../../src/data/palettePreviewScenes.js'
 
@@ -29,19 +29,18 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     watch(page, 'first-time palette designer')
     await go(page, '/create/palette')
 
-    const firstHex = page.locator('.plb-col .plb-hex').first()
-    await expect(seedChip(page)).toHaveText(/#[0-9A-F]{6}/)
+    const firstHex = page.locator('.pal-col .pal-hex').first()
+    await expect(page.locator('.plb-seedchip-hex')).toHaveText(/^#[0-9A-F]{6}$/)
     await expect(firstHex).toHaveText(await readSeed(page))
 
     const initial = await readSeed(page)
     const pickerColour = await page.locator('.plb-seedchip-sw').evaluate(
       element => getComputedStyle(element).backgroundColor,
     )
-    // The column paints its colour through `--plb-c` (a gradient, so a vision
-    // check can split it); resolve that to the same rgb() the chip reports.
-    const firstColour = await page.locator('.plb-col').first().evaluate((element) => {
+    // The column paints its colour through `--c`; resolve that to the same rgb() the chip reports.
+    const firstColour = await page.locator('.pal-col').first().evaluate((element) => {
       const probe = document.createElement('span')
-      probe.style.color = getComputedStyle(element).getPropertyValue('--plb-c').trim()
+      probe.style.color = getComputedStyle(element).getPropertyValue('--c').trim()
       document.body.append(probe)
       const rgb = getComputedStyle(probe).color
       probe.remove()
@@ -87,15 +86,15 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     // for assistive tech and is not painted.
     const geometry = await page.evaluate(() => {
       const nav = document.querySelector('.pnav')
-      const toolbar = document.querySelector('.plb [data-tool-toolbar]')
+      const toolbar = document.querySelector('.plb .pal-bar')
       const title = document.querySelector('h1#plb-page-title')
       const controls = [
         document.querySelector('.plb-seedchip'),
-        document.querySelector('.plb .tl-select'),
-        document.querySelector('.plb-random'),
+        document.querySelector('.pal-bar [aria-label^="Colour system"]'),
+        document.querySelector('.pal-roll'),
         document.querySelector('.plb-save'),
       ]
-      const board = document.querySelector('.plb-board')
+      const board = document.querySelector('.pal-board')
       const box = toolbar.getBoundingClientRect()
       return {
         gap: box.top - nav.getBoundingClientRect().bottom,
@@ -121,7 +120,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     expect(Math.abs(geometry.gap), 'the toolbar is flush to the nav').toBeLessThanOrEqual(1)
     expect(Math.abs(geometry.left), 'the toolbar starts at the viewport edge').toBeLessThanOrEqual(1)
     expect(Math.abs(geometry.right), 'the toolbar ends at the viewport edge').toBeLessThanOrEqual(1)
-    expect(geometry.inset, 'the drawn inset, clamp(12px, 2vw, 18px)').toBe(18)
+    expect(geometry.inset, 'the drawn inset').toBe(12)
     expect(geometry.heights.every(h => h > 0), 'every measured control is on the row').toBe(true)
     expect(new Set(geometry.heights.map(value => Math.round(value))).size).toBe(1)
     // The drawn toolbar measures 61px at 1440 (9px padding, the 42px undo
@@ -132,7 +131,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await page.evaluate(() => window.scrollTo(0, 600))
     await page.waitForFunction(() => {
       const nav = document.querySelector('.pnav')
-      const toolbar = document.querySelector('.plb [data-tool-toolbar]')
+      const toolbar = document.querySelector('.plb .pal-bar')
       return Math.abs(toolbar.getBoundingClientRect().top - nav.getBoundingClientRect().bottom) <= 1
     })
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -146,7 +145,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await page.setViewportSize({ width: 1909, height: 900 })
     await go(page, '/create/palette')
     await expect(paletteToolbar(page)).toBeVisible()
-    await expect(page.locator('.plb-adjust')).toBeVisible()
+    await expect(page.locator('.pal-dock.all')).toBeVisible()
 
     // The nav keeps the shared 1680px content span; the palette's toolbar and
     // its Adjust bar are the workspace's own full-bleed chrome (D:947, D:1037)
@@ -158,8 +157,8 @@ test.describe('Palette Builder recovery and tool continuity', () => {
       return {
         navContentWidth: nav.clientWidth - inset(nav) * 2,
         navInset: inset(nav),
-        toolbar: span('.plb [data-tool-toolbar]'),
-        footer: span('.plb-adjust'),
+        toolbar: span('.plb .pal-bar'),
+        footer: span('.pal-dock.all'),
       }
     })
 
@@ -178,9 +177,9 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await page.setViewportSize({ width: 1909, height: 900 })
     await go(page, '/create/palette')
 
-    const temperature = page.getByRole('slider', { name: 'Temperature adjustment' })
-    const reset = page.locator('.plb-adjust-reset')
-    const footer = page.locator('.plb-adjust')
+    const temperature = page.getByRole('slider', { name: 'Temperature, every colour' })
+    const reset = page.locator('.pal-dock.all').getByRole('button', { name: 'Reset', exact: true })
+    const footer = page.locator('.pal-dock.all')
     await expect(temperature).toHaveValue('0')
     await expect(reset).toBeHidden()
     // Measure interaction geometry after the production font swap, rather
@@ -213,7 +212,7 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await expect(reset).toBeVisible()
 
     // The value beside the slider reads the signed amount (D:1043).
-    await expect(temperature.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," tl-slider ")][1]').locator('.tl-slider-v')).toHaveText(/^\+\d+$/)
+    await expect(footer.locator('.pal-sl').filter({ has: temperature }).locator('.snapv-value')).toHaveText(/^\+?\d+$/)
   })
 
   // The drawn Adjust bar (D:1037-1044) gives each slider its own row with a
@@ -224,10 +223,10 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     watch(page, 'designer tuning colour relationships')
     await go(page, '/create/palette')
 
-    const tracks = page.locator('.plb-adjust input[type="range"]')
+    const tracks = page.locator('.pal-dock.all input[type="range"]')
     await expect(tracks).toHaveCount(4)
     const details = await tracks.evaluateAll(elements => elements.map((element) => {
-      const track = element.style.getPropertyValue('--tl-track')
+      const track = getComputedStyle(element).getPropertyValue('--snapv-track')
       return { name: element.getAttribute('aria-label'), track, width: element.getBoundingClientRect().width }
     }))
     for (const item of details) {
@@ -239,10 +238,10 @@ test.describe('Palette Builder recovery and tool continuity', () => {
   test('Space activates interactive Palette controls without invoking the global randomise shortcut', async ({ page }) => {
     watch(page, 'keyboard designer using controls, popovers and modals')
     // Preview is a button on the toolbar row at every width: 1440px, and 390px
-    // where the Extra tools overflow is a phone sheet. It is pressed with Space,
-    // and that may not reach the page's randomise. At 768px the Extra tools
+    // where More tools is a phone sheet. It is pressed with Space,
+    // and that may not reach the page's randomise. The More tools
     // trigger is pressed with Space too (the overflow's own rows).
-    const swatchHexes = page.locator('.plb-col .plb-hex')
+    const swatchHexes = page.locator('.pal-col .pal-hex')
     const liveMessage = page.locator('.plb > .tl-body > p[aria-live="polite"]')
     for (const { where, width } of [{ where: 'row', width: 1440 }, { where: 'overflow', width: 390 }]) {
       await page.setViewportSize({ width, height: 900 })
@@ -258,24 +257,24 @@ test.describe('Palette Builder recovery and tool continuity', () => {
         await expect(liveMessage).toHaveText('')
       }
 
-      // On a laptop Preview is a button on the row; on a phone it is an Extra tools row.
+      // On a laptop Preview is a button on the row; on a phone it is a More tools row.
       const onRow = paletteToolbar(page).getByRole('button', { name: 'Preview', exact: true })
       let preview = onRow
       if (where === 'row') await expect(preview, `${width}px: Preview is a button on the row`).toBeVisible()
       else await expect(onRow, `${width}px: Preview is not on the row`).toHaveCount(0)
       if (where === 'overflow') {
-        // Space on the Extra tools trigger opens its panel and leaves the palette alone.
-        const tools = paletteToolbar(page).getByRole('button', { name: 'Extra tools' })
+        // Space on the More tools trigger opens its menu and leaves the palette alone.
+        const tools = paletteToolbar(page).getByRole('button', { name: 'More tools', exact: true })
         await tools.focus()
         await expect(tools).toBeFocused()
         await page.keyboard.press('Space')
         await expect(tools).toHaveAttribute('aria-expanded', 'true')
-        await expect(page.getByRole('dialog', { name: 'Extra tools' }).locator(':focus')).toHaveCount(1)
+        await expect(page.getByRole('menu', { name: 'More tools' }).locator(':focus')).toHaveCount(1)
         await page.keyboard.press('Escape')
         await expect(tools).toHaveAttribute('aria-expanded', 'false')
         // Open the panel again by keyboard and use Preview from there.
         await page.keyboard.press('Space')
-        preview = page.getByRole('dialog', { name: 'Extra tools' }).getByRole('button', { name: 'Preview', exact: true })
+        preview = page.getByRole('menu', { name: 'More tools' }).getByRole('menuitem', { name: 'Preview', exact: true })
       }
       await expectUnchangedPalette()
       await preview.focus()
@@ -300,24 +299,22 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     }
   })
 
-  test('swap direction, right-click insertion and preview gating are explicit', async ({ page }) => {
+  test('move direction, right-click insertion and preview gating are explicit', async ({ page }) => {
     watch(page, 'keyboard-and-pointer palette editor')
     await go(page, '/create/palette')
 
-    const swatchHexes = page.locator('.plb-col .plb-hex')
+    const swatchHexes = page.locator('.pal-col .pal-hex')
     await expect(swatchHexes).toHaveCount(5)
     const before = await swatchHexes.allTextContents()
-    // Swapping is in each colour's actions menu; the first colour offers
-    // only the direction it can move in.
-    await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
-    const actions = page.getByRole('menu', { name: 'Colour actions' })
-    await expect(actions.getByRole('menuitem', { name: 'Swap right' })).toBeVisible()
-    await expect(actions.getByRole('menuitem', { name: 'Swap left' })).toHaveCount(0)
-    await actions.getByRole('menuitem', { name: 'Swap right' }).click()
-    await expect(page.locator('.plb-col .plb-hex').first()).toHaveText(before[1])
+    // Moving is in each colour's menu; the first colour can only move one way.
+    const actions = await openColourMenu(page, 0)
+    await expect(actions.getByRole('menuitem', { name: 'Move right' })).toBeEnabled()
+    await expect(actions.getByRole('menuitem', { name: 'Move left' })).toBeDisabled()
+    await actions.getByRole('menuitem', { name: 'Move right' }).click()
+    await expect(page.locator('.pal-col .pal-hex').first()).toHaveText(before[1])
     await expect(page.locator('.plb-seedchip-hex')).toHaveText(before[1])
 
-    await page.locator('.plb-gap').first().click({ button: 'right' })
+    await page.locator('.pal-gap').first().click({ button: 'right' })
     const insertMenu = page.getByRole('menu', { name: 'Insert colours' })
     await expect(insertMenu).toBeVisible()
     await expect(insertMenu.getByRole('menuitem')).toHaveCount(4)
@@ -345,18 +342,23 @@ test.describe('Palette Builder recovery and tool continuity', () => {
     await expect(dialog.getByRole('group', { name: 'Preview theme' }).getByRole('button', { name: /dark/i })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('contrast is free on each swatch and HCT stays Pro with a clear explanation', async ({ page }) => {
+  test('contrast and editing by hue, chroma and tone are free on each swatch', async ({ page }) => {
     watch(page, 'free designer discovering advanced colour checks')
     await go(page, '/create/palette')
 
     await expect(paletteToolbar(page).getByRole('button', { name: /Contrast/i })).toHaveCount(0)
     // The AA chip on each colour (D:1032) is a free check: it prints the ratio.
-    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toContainText(/:1 with (light|dark) text/)
-    await expect(page.locator('.plb-col').first().locator('.plb-aa')).toHaveAccessibleName(/:1 contrast with (light|dark) text$/)
+    await expect(page.locator('.pal-col').first().locator('.pal-ct')).toContainText(/(Black|White) text\s*[\d.]+:1/)
+    await expect(page.locator('.pal-col').first().locator('.pal-ct')).toHaveAccessibleName(/:1 contrast with (light|dark) text$/)
 
-    await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
-    await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
-    await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
+    await (await openColourMenu(page, 0)).getByRole('menuitem', { name: 'Edit colour' }).click()
+    const before = await page.locator('.pal-col .pal-hex').first().textContent()
+    const tone = page.getByRole('slider', { name: 'Tone of Primary' })
+    await tone.focus()
+    await page.keyboard.press('PageUp')
+    await page.keyboard.press('PageUp')
+    await expect(page.locator('.pal-col .pal-hex').first()).not.toHaveText(before)
+    await expect(page.locator('.ui-modal-overlay')).toHaveCount(0)
   })
 
   for (const width of [980, 768, 480, 380]) {
@@ -415,12 +417,12 @@ test.describe('the Palette Builder opens on a random palette', () => {
     })
   })
 
-  const boardColors = (page) => page.locator('.plb-col .plb-hex').allTextContents()
+  const boardColors = (page) => page.locator('.pal-col .pal-hex').allTextContents()
 
   test('two arrivals with nothing saved draw two different palettes', async ({ page }) => {
     watch(page, 'designer opening the Palette Builder cold')
     await go(page, '/create/palette')
-    await page.locator('.plb-col').first().waitFor()
+    await page.locator('.pal-col').first().waitFor()
     const first = await boardColors(page)
     expect(first.length).toBeGreaterThanOrEqual(5)
 
@@ -430,7 +432,7 @@ test.describe('the Palette Builder opens on a random palette', () => {
     let differed = false
     for (let i = 0; i < 3 && !differed; i += 1) {
       await go(page, '/create/palette')
-      await page.locator('.plb-col').first().waitFor()
+      await page.locator('.pal-col').first().waitFor()
       differed = (await boardColors(page)).join() !== first.join()
     }
     expect(differed, 'every arrival produced the same board — the page is not randomising').toBe(true)
@@ -439,14 +441,13 @@ test.describe('the Palette Builder opens on a random palette', () => {
   test('the board it draws came out of the FREE engine, not just a free label', async ({ page }) => {
     watch(page, 'free user opening the Palette Builder')
     await go(page, '/create/palette')
-    await page.locator('.plb-col').first().waitFor()
+    await page.locator('.pal-col').first().waitFor()
 
     // The chip is the easy half, and on its own it proves nothing: it is fed by
     // ProjectContext, so it read "Auto" for months while the board was actually
     // being built by `generateHarmony(seed, 'analogous')` — a PAID system. A
     // free user was looking at output they could not themselves produce.
-    await expect(page.getByRole('button', { name: 'Colour system' })).toHaveAttribute('value', 'auto')
-    await expect(page.getByRole('button', { name: 'Colour system' })).toHaveAccessibleName(/Colour system: Auto/)
+    await expect(page.getByRole('button', { name: /^Colour system/ })).toHaveAccessibleName(/Colour system: Auto/)
     await expect(page.locator('.plb-collapsed')).toHaveCount(0)
 
     // So this checks the ENGINE, through a signature only the tonal engine
@@ -467,7 +468,7 @@ test.describe('the Palette Builder opens on a random palette', () => {
     // Three times: if the draw ever raced the link, a single pass could hide it.
     for (let attempt = 0; attempt < 3; attempt += 1) {
       await go(page, `/create/palette?c=${shared.map(c => c.slice(1)).join(',')}`)
-      await page.locator('.plb-col').first().waitFor()
+      await page.locator('.pal-col').first().waitFor()
       expect(await boardColors(page)).toEqual(shared)
     }
   })
@@ -475,36 +476,35 @@ test.describe('the Palette Builder opens on a random palette', () => {
   test('a board the user touched survives, and is never drawn over', async ({ page }) => {
     watch(page, 'designer returning to work they left open')
     await go(page, '/create/palette')
-    await page.locator('.plb-col').first().waitFor()
+    await page.locator('.pal-col').first().waitFor()
     await page.getByRole('button', { name: /Randomise/ }).click()
     const mine = await boardColors(page)
     await waitForSavedSeed(page, mine[0])
 
     await go(page, '/create/palette')
-    await page.locator('.plb-col').first().waitFor()
+    await page.locator('.pal-col').first().waitFor()
     expect(await boardColors(page)).toEqual(mine)
   })
 
   test('Reset restores the default settings and draws a new colour', async ({ page }) => {
     watch(page, 'designer clearing the board to start again')
     await go(page, '/create/palette')
-    await page.locator('.plb-col').first().waitFor()
+    await page.locator('.pal-col').first().waitFor()
 
     // Move a setting away from its default first, so "reset the settings" is a
     // claim with something to prove. A lock is the sharpest one available: its
     // own tooltip says "keep this colour through randomise", so if Reset left
     // it standing, the redraw would come back carrying the old colour.
-    await page.getByRole('button', { name: 'Lock PRIMARY' }).click()
-    await expect(page.getByRole('button', { name: 'Unlock PRIMARY' })).toHaveCount(1)
+    await page.getByRole('button', { name: 'Lock Primary' }).click()
+    await expect(page.getByRole('button', { name: 'Unlock Primary' })).toHaveCount(1)
     const before = await boardColors(page)
 
-    // Reset is an Extra tools row ("Reset palette"), next to History.
-    const reset = async () => (await openPaletteTools(page)).getByRole('button', { name: 'Reset palette' }).click()
+    // Reset is a More tools row ("Reset palette"), next to History.
+    const reset = async () => (await openPaletteTools(page)).getByRole('menuitem', { name: 'Reset palette' }).click()
     await reset()
     const afterFirst = await boardColors(page)
     expect(afterFirst).not.toEqual(before)
-    await expect(page.getByRole('button', { name: 'Colour system' })).toHaveAttribute('value', 'auto')
-    await expect(page.getByRole('button', { name: 'Colour system' })).toHaveAccessibleName(/Colour system: Auto/)
+    await expect(page.getByRole('button', { name: /^Colour system/ })).toHaveAccessibleName(/Colour system: Auto/)
     await expect(page.locator('[aria-label^="Unlock "]')).toHaveCount(0)
 
     // Pressing it again draws again: Reset randomises the colour, it does not

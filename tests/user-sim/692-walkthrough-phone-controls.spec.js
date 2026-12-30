@@ -1,9 +1,8 @@
 // THE BRAND KIT WALKTHROUGH ON A PHONE: EVERY CONTROL IT NEEDS CAN BE SEEN AND TAPPED.
 //
 // MUTATIONS (each makes a test below go red):
-//   - PaletteBuilder.jsx: the seed chip in Extra tools without `portal` -> "seed colour"
+//   - PaletteBuilder.jsx: the seed chip without `portal` -> "seed colour"
 //   - semantic-color.css: let the toolbar or the phone action row run past the screen -> "toolbar"
-//   - usePopover.js: drop inPanelOpenedHere from onKey -> "seed colour", in the walkthrough
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
@@ -24,14 +23,12 @@ const lands = (locator) => locator.evaluate((el) => {
 
 for (const [width, height] of SIZES) {
   for (const inKit of [true, false]) {
-    test(`the seed colour can be typed at ${width}x${height}, ${inKit ? 'from Extra tools in the walkthrough' : 'from the toolbar'}`, async ({ page }) => {
+    test(`the seed colour can be typed at ${width}x${height}, ${inKit ? 'in the walkthrough' : 'on its own'}`, async ({ page }) => {
       watch(page, PERSONA)
       if (inKit) await guided(page)
       await page.setViewportSize({ width, height })
       await go(page, '/create/palette')
-      // The walkthrough's bar takes the chip's room in the toolbar, so it moves into Extra tools.
-      if (inKit) await page.getByRole('button', { name: 'Extra tools' }).first().click()
-      const chip = page.locator(inKit ? '.plb-menu-seed .plb-seedchip' : '.plb-seedchip')
+      const chip = page.locator('.plb-seedchip')
       await chip.click()
       const picker = page.getByRole('dialog', { name: 'Pick seed colour' })
       const hex = picker.getByRole('textbox', { name: 'Colour value' })
@@ -44,8 +41,6 @@ for (const [width, height] of SIZES) {
       await expect(chip.locator('.plb-seedchip-hex')).toHaveText('#1D3557')
       await page.keyboard.press('Escape')
       await expect(picker).toBeHidden()
-      if (!inKit) return
-      await expect(chip, 'Escape closes the picker and leaves the menu open').toBeVisible()
       await expect(chip).toBeFocused()
     })
   }

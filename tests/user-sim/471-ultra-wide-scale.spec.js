@@ -31,7 +31,8 @@ const AT_1440 = {
   // 46-1394 column; it widens the ink, not the layout (it was 1282 before that row).
   '/create/icons': 1300,
   '/plans': 1240,
-  '/create/palette': 1422,
+  // Edge to edge: the colours, the toolbar and the row of sliders all run the width of the screen.
+  '/create/palette': 1440,
 }
 // Pages that need a session to render.
 const SIGNED_IN = new Set(['/projects'])
