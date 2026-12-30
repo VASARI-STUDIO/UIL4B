@@ -782,6 +782,10 @@ html[data-reduced-motion="true"] .ied-sty-real::before{transition:none}
   .vz-size .vz-rule{width:1px;height:48px}
   .vz-size .vz-lab{display:none}
   .vz-item--drawn img{width:40px;height:40px}
+  /* clear of the close button, which sits over the right of the picture */
+  .vz-size{gap:8px;margin-right:52px}
+  .vz-size .vz-row{gap:4px}
+  .vz-size .vz-item{padding:6px}
   .vz-file{width:56px;min-height:72px}
   .vz-file .vz-mono{display:none}
 }

@@ -50,6 +50,22 @@ test('custom size: five free sizes as icons, then any size drawn', async ({ brow
   await ctx.close()
 })
 
+// MUTATION: drop the right margin on .vz-size at phone widths -> the drawn size sits under the close button.
+test('custom size on a phone: no size sits under the close button', async ({ browser }) => {
+  const { ctx, page } = await openEditor(browser)
+  await pressCustom(page)
+  const box = dialog(page, 'custom-size')
+  for (const [width, height] of [[320, 568], [360, 640], [390, 664], [767, 900]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(() => box.evaluate((el) => {
+      const x = el.querySelector('.pg-x').getBoundingClientRect()
+      return [...el.querySelectorAll('.vz-item')].map((i) => i.getBoundingClientRect())
+        .filter((r) => r.width && r.right > x.left && r.left < x.right && r.top < x.bottom && r.bottom > x.top).length
+    }), `sizes under the close button at ${width}`).toBe(0)
+  }
+  await ctx.close()
+})
+
 test('PNG export: an SVG card against PNG 1x, 2x and 4x', async ({ browser }) => {
   const { ctx, page } = await openEditor(browser)
   await pressPng(page)
