@@ -87,6 +87,28 @@ test('kept: Undo back to the link\'s colours, and on from there', async ({ brows
   await ctx.close()
 })
 
+test('kept: a phone reloaded with the edit sheet open, then Back', async ({ browser }) => {
+  const { ctx, page } = await visit(browser, [390, 664], '/discover/palettes')
+  await go(page, BOARD)
+  await expect.poll(() => codes(page)).toEqual(LINK)
+  await CHANGES['editing one colour'](page)
+  await expect(editPanel(page)).toBeVisible()
+  await expect.poll(() => search(page)).toBe('')
+  await page.waitForTimeout(400)
+  const mine = await codes(page)
+  await page.reload()
+  await expect.poll(() => codes(page)).toEqual(mine)
+  // The entry under the sheet was made by the link. Back lands on it.
+  await page.goBack()
+  await expect(page).toHaveURL(/\/create\/palette/)
+  await expect.poll(() => search(page), 'Back brought the old colours into the address').toBe('')
+  await page.reload()
+  await expect.poll(() => codes(page), 'the change was lost').toEqual(mine)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/discover\/palettes$/)
+  await ctx.close()
+})
+
 test('a link nobody has changed stays a link, and opening it again shows its colours', async ({ browser }) => {
   const { ctx, page } = await visit(browser, [1440, 900])
   await expect.poll(() => codes(page)).toEqual(LINK)
