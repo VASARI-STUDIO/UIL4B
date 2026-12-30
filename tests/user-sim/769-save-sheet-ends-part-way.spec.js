@@ -1,6 +1,6 @@
 // On a phone, the Save or share sheet with more rows than room ends part way through a line of
 // words, so nobody takes what shows for the whole list. It used to end between two rows at some sizes, and a
-// row on two lines cut between them looks finished too.
+// row on two lines, or a name with small words under it, cut between them looks finished too.
 //
 // MUTATION: take the sheetEdge effect out of SavePanel.jsx, or the fade out of SaveShare.css, and the size
 // tests fail.
@@ -21,7 +21,7 @@ const measure = (sheet) => sheet.evaluate((el) => {
   el.scrollTop = 0
   const edge = el.getBoundingClientRect().bottom
   const all = [...el.querySelectorAll('.sav-mi, .sav-pj, .sav-sizes')]
-  const lines = [...el.querySelectorAll('.sav-label, .sav-pjname b, .sav-sizes button')].flatMap((label) => {
+  const lines = [...el.querySelectorAll('.sav-label, .sav-mi small, .sav-pjname b, .sav-pjname small, .sav-sizes label')].flatMap((label) => {
     const range = document.createRange()
     range.selectNodeContents(label)
     return [...range.getClientRects()].map((r) => (edge - r.top) / r.height)
@@ -52,12 +52,12 @@ async function fadeShows(page, sheet) {
 async function everyHeight(page, width) {
   const sheet = page.locator('.sav')
   let cut = 0
-  for (let height = 480; height <= 700; height += 20) {
+  for (let height = 480; height <= 700; height += 10) {
     const at = `at ${width}x${height}`
     await page.setViewportSize({ width, height })
     await expect.poll(async () => { const m = await measure(sheet); return !m.hidden || m.partWay }, `more rows below, and the edge does not show it ${at}`).toBe(true)
     const now = await measure(sheet)
-    expect(now.rows, 'the rows were found').toBeGreaterThan(3)
+    expect(now.rows, 'the rows were found').toBeGreaterThan(1)
     if (now.hidden) {
       expect(now.flag, `the edge fades ${at}`).toBe('true')
       if (!cut) expect(await fadeShows(page, sheet), `the fade falls on a row ${at}`).toBe(true)
@@ -86,15 +86,19 @@ for (const width of [320, 360, 390, 430]) {
         })
       }
 
-      test('a long list of projects', async ({ page }) => {
-        watch(page, 'someone with nine projects saving on a phone')
-        await signIn(page, { plan: 'pro', projects })
-        await go(page, '/create/palette')
-        await page.getByRole('button', { name: 'Save or share', exact: true }).filter({ visible: true }).first().tap()
-        await page.locator('.sav').getByRole('button', { name: 'Save to a project' }).tap()
-        await expect(page.locator('.sav .sav-pj')).toHaveCount(NAMES.length)
-        expect(await everyHeight(page, width), 'nine projects never fit').toBeGreaterThan(0)
-      })
+      // A short list too: there the small words under the last name are what gets lost.
+      for (const count of [2, 3, 4, NAMES.length]) {
+        test(`a list of ${count} projects`, async ({ page }) => {
+          watch(page, `someone with ${count} projects saving on a phone`)
+          await signIn(page, { plan: 'pro', projects: projects.slice(0, count) })
+          await go(page, '/create/palette')
+          await page.getByRole('button', { name: 'Save or share', exact: true }).filter({ visible: true }).first().tap()
+          await page.locator('.sav').getByRole('button', { name: 'Save to a project' }).tap()
+          await expect(page.locator('.sav .sav-pj')).toHaveCount(count)
+          const cut = await everyHeight(page, width)
+          if (count === NAMES.length) expect(cut, 'nine projects never fit').toBeGreaterThan(0)
+        })
+      }
     })
   }
 }

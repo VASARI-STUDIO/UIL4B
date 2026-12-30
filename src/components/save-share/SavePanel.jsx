@@ -13,6 +13,8 @@ import RowList, { CodeStep, useRowRunner } from './Rows'
 import './SaveShare.css'
 
 const WIDTH = 340
+// Every line of words a row can hold, the small ones too.
+const WORDS = '.sav-label, .sav-mi small, .sav-pjname b, .sav-pjname small, .sav-sizes label'
 
 const Say = ({ text, warn }) => (
   <p className={warn ? 'sav-say is-warn' : 'sav-say'} role="status">{warn && <Icon name="warn" />}<span>{text}</span></p>
@@ -87,7 +89,7 @@ export default function Panel({
   const panelRef = useRef(null)
   // Rows below the edge of a short screen: the edge fades until the end is reached.
   useEffect(() => scrollCue(panelRef.current), [])
-  useLayoutEffect(() => (sheet ? sheetEdge(panelRef.current, '.sav-label, .sav-pjname b, .sav-sizes button') : undefined), [sheet])
+  useLayoutEffect(() => (sheet ? sheetEdge(panelRef.current, WORDS) : undefined), [sheet])
   useModalDialog(() => backRef.current(), { enabled: sheet, ref: panelRef, back: false })
 
   // A popover: Escape, a press outside, and focus back to the button.
