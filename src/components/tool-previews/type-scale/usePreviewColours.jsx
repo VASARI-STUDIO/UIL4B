@@ -92,7 +92,7 @@ export default function usePreviewColours(palette, { heading, theme, toast }) {
     </div>
   )
   const dock = empty ? null : (
-    <button type="button" className="ps-quiet tsd-dock-cols" aria-label={locked ? 'Your colours, Pro' : 'Your colours'} aria-pressed={locked ? undefined : showOwn} aria-haspopup={locked ? 'dialog' : undefined}
+    <button type="button" className="ps-quiet tsd-dock-cols" aria-label={locked ? 'Yours: your own colours, Pro' : 'Yours: your own colours'} aria-pressed={locked ? undefined : showOwn} aria-haspopup={locked ? 'dialog' : undefined}
       onClick={showOwn ? () => setChoice('sample') : pickOwn}>
       {has && <Dots colours={own.slice(0, 3)} />}<span>Yours</span>{locked ? <ToolIcon name="lock-simple" size={14} /> : null}
     </button>

@@ -255,7 +255,8 @@
 .tsd-d-icon{display:none;min-width:44px;height:44px;align-items:center;justify-content:center;border:1px solid var(--pv-border);border-radius:8px}
 .tsd-d-crumbbar{display:none}
 .tsd-d-page{display:grid;grid-template-columns:220px minmax(0,1fr) 400px;grid-template-rows:auto 1fr;column-gap:32px;padding:0 var(--g)}
-.tsd-scene[data-marks="on"]:not(.is-narrow) .tsd-d-page{padding-left:var(--mg)}
+/* The Docs page is marked on the right of its text, so that is where the room goes: clear of the code. */
+.tsd-scene[data-marks="on"].is-wide .tsd-d-prose{margin-right:112px}
 .tsd-d-side{grid-column:1;grid-row:1/span 2;align-self:start;padding:32px 0 48px;border-right:1px solid var(--pv-border);margin-right:-1px}
 .tsd-d-grp+.tsd-d-grp{margin-top:28px}
 .tsd-d-gl{color:var(--pv-text);font-weight:600!important;margin-bottom:4px;padding-left:14px}
@@ -308,6 +309,7 @@
 .tsd-scene.is-mid .tsd-d-side{grid-row:1/span 3}
 .tsd-scene.is-mid .tsd-d-prose{max-width:none}
 .tsd-scene.is-mid .tsd-d-codecol{grid-column:2;grid-row:auto;padding-top:32px}
+.tsd-scene[data-marks="on"].is-mid .tsd-d-page{padding-right:calc(var(--g) + 104px)}
 .tsd-scene.is-mid .tsd-d-b{grid-row:auto}
 .tsd-scene.is-mid .tsd-d-search{width:200px}
 .tsd-scene.is-mid .tsd-d-topin{gap:24px}
@@ -446,9 +448,12 @@
 /* Under 1440 the count of outlined places, "Not used here" and a warning take the scale label's room, and the count none when
    it is empty, so a size chip always fits beside "+N more". */
 @media (min-width:768px) and (max-width:1439.98px){
-  .tsd .ps--index .ps-lrow~.ps-trace:empty{width:0}
+  .tsd .ps--index .ps-lrow~.ps-trace{width:auto}
+  .tsd .ps--index .ps-foot:has(.ps-trace:not(:empty)) .ps-fnote{display:none}
   .tsd .ps--index .ps-foot:has(.ps-trace:not(:empty),.ps-fnote,.ps-flag:not(.is-ok)) [data-scale-label]{display:none}
 }
+/* Narrower still, a warning keeps its place and the count is only spoken: the outlines show it. */
+@media (min-width:768px) and (max-width:1023.98px){.tsd .ps--index .ps-foot:has(.ps-flag:not(.is-ok)) .ps-trace{position:absolute;width:1px;clip-path:inset(50%)}}
 /* Under 1024 the footer chip is `name px` only, so one chip fits beside "+N more". */
 @media (min-width:768px) and (max-width:1023px){.tsd .ps-chips .tsd-lg-j{display:none}}
 

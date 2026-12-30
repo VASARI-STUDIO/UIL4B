@@ -216,6 +216,19 @@ for (const [width, height] of [[768, 1024], [900, 1000], [1024, 768], [1440, 900
         return [...el.querySelectorAll('.tsd-mk')].filter((m) => m.getClientRects().length).map((m) => m.getBoundingClientRect())
           .filter((b) => b.left < page.left || b.right > page.right).length
       }), `scene ${i + 1}`).toBe(0)
+      // Nor does a mark sit behind the Docs page's code, on any device it is drawn for.
+      for (const device of ['Tablet', 'Desktop']) {
+        await dialog.getByRole('button', { name: device, exact: true }).click()
+        await expect(dialog.locator(`.tsd-scene.${device === 'Tablet' ? 'is-mid' : 'is-wide'}`)).toBeVisible()
+        expect(await dialog.locator('.tsd-scene').evaluate((el) => {
+          const page = el.getBoundingClientRect()
+          const code = [...el.querySelectorAll('.tsd-d-code')].map((c) => c.getBoundingClientRect())
+          return [...el.querySelectorAll('.tsd-mk')].filter((m) => m.getClientRects().length).filter((m) => {
+            const b = m.getBoundingClientRect()
+            return b.left < page.left || b.right > page.right || code.some((c) => b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top)
+          }).map((m) => m.textContent)
+        }), `scene ${i + 1}, ${device}: marks covered or cut`).toEqual([])
+      }
       // The margin the marks stand in never squeezes a headline until it breaks inside a word.
       expect(await dialog.locator('.tsd-scene').evaluate((el) => [...el.querySelectorAll('h1,h2')].filter((h) => {
         const text = [...h.childNodes].find((n) => n.nodeType === 3 && n.data.trim())
@@ -246,6 +259,8 @@ for (const [width, height] of [[768, 1024], [900, 1000], [1024, 768], [1280, 720
       await expect.poll(() => chip.evaluate((el) => el.offsetWidth >= 60 && [el, ...el.children].every((c) => c.scrollWidth <= c.clientWidth + 1 || getComputedStyle(c).display === 'inline')), `${device}, scene ${i + 1}`).toBe(true)
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
+      const whole = () => chip.evaluate((el) => el.offsetWidth >= 60 && [el, ...el.children].every((c) => c.scrollWidth <= c.clientWidth + 1 || getComputedStyle(c).display === 'inline'))
+      await expect.poll(whole, `${device}, scene ${i + 1}, pressed`).toBe(true)
       await chip.click()
     }
   })
