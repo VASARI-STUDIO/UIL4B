@@ -269,7 +269,8 @@ export function pieces(th) {
   });
   // two rings and a square repeat as ring, square
   const all = { ...art, count: polys.length, path: (k, x, y, fine = 1) => (fine === 1 ? polys : art.polys(fine)).map((p) => 'M' + p.map(([u, v]) => `${num(x + (u - B.x) * k)} ${num(y + (v - B.y) * k)}`).join('L') + 'Z').join('') };
-  return { whole: all, list: list.filter((q, i) => list.findIndex((o) => twin(o, q)) === i), lead: list.reduce((a, b) => (b.count > a.count ? b : a)) };
+  // parts: every piece as it stands, twins too; word: three or more side by side, so it is shown whole, never as one of its letters
+  return { whole: all, parts: list, word: list.length > 2, list: list.filter((q, i) => list.findIndex((o) => twin(o, q)) === i), lead: list.reduce((a, b) => (b.count > a.count ? b : a)) };
 }
 // ---- parts every kit's pages share, so a page has something to say whatever the person made
 // A face shown in full: capitals, small letters, figures and signs, broken where it stands largest in the box. { rows, size, line }
@@ -313,8 +314,8 @@ export function repeat(th, w, h, fg, ground, id, { rows = 3, fill = 0.62, gap = 
 export function letters(th) {
   const art = markArt(th), num = (v) => Math.round(v * 10) / 10;
   if (art.own) {
-    const set = pieces(th); if (!set || set.list.length < 3) return null;
-    return set.list.map((q) => ({ w: q.bbox.w, h: q.bbox.h, draw: (k, x, y, fill) => `<path fill="${fill}" d="${q.path(k, x, y, 6)}"/>` }));
+    const set = pieces(th); if (!set?.word) return null;
+    return set.parts.map((q) => ({ w: q.bbox.w, h: q.bbox.h, draw: (k, x, y, fill) => `<path fill="${fill}" d="${q.path(k, x, y, 6)}"/>` }));
   }
   if (th.logo?.svg || th.logo?.image) return null;
   const words = String(th.brand.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean), fits = (v) => v.length >= 3 && v.length <= 7, pick = [[...(words[0] || '')], words.map((x) => [...x][0])].find(fits);

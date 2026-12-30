@@ -42,8 +42,17 @@ export const mark = page(firstColour, (P, g, theme, K, ctx) => {
   s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : nw, size: a4 ? 24 : nz, line: a4 ? 32 : Math.round(nz * 1.25), c: ink, h: theme.brand.markNote });
   const ry = a4 ? 300 : g.h - 152;
   if (theme.source && !a4) {   // the same mark at the sizes it is used at, on one foot, and the room it keeps
-    const none = !theme.logo?.svg && !theme.logo?.image, B = markArt(theme).bbox, ar = none ? 1 : B.w / B.h, plate = losesColour(theme, P.ground), hs = ar > 1.9 ? [56, 32, 16] : [96, 48, 16]; let x = m; const foot = 420;
-    hs.forEach((h, i) => {
+    const none = !theme.logo?.svg && !theme.logo?.image, B = markArt(theme).bbox, ar = none ? 1 : B.w / B.h, plate = losesColour(theme, P.ground), hs = ar > 1.9 ? [56, 32, 16] : [96, 48, 16]; let x = m; const foot = 420, room = 492, pad = (h) => (plate ? Math.round(h * 0.2) : 0);
+    // side by side where they fit; a wide logo stacks its sizes, each label at its right, and one too wide even at 16 px leaves them to the line below
+    const across = hs.reduce((a, h) => a + Math.max(Math.round(h * ar) + 2 * pad(h), 56) + 40, -40) <= room, down = across ? [] : [48, 32, 24, 16].filter((h) => h * ar + 2 * pad(h) <= room - 64).slice(0, 3);
+    let y = foot + 16 - down.reduce((a, h) => a + h + 2 * pad(h) + 20, -20);
+    down.forEach((h, i) => {
+      const w = Math.round(h * ar), p = pad(h);
+      s += rect(P, { fixed: true, x: m, y, w: w + 2 * p, h: h + 2 * p, bg: plate ? theme.ground : undefined, r: plate ? 8 : undefined, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: `<div data-nocheck>${wholeMark(theme, w, h, plate ? K.ink : ink, plate ? theme.ground : P.ground, 'bz' + i).html}</div>` });
+      s += t(P, { fixed: true, f: 'm', x: m + w + 2 * p + 16, y: y + p + Math.round((h - 20) / 2), size: 14, line: 20, c: ink, h: `${h} px` });
+      y += h + 2 * p + 20;
+    });
+    if (across) hs.forEach((h, i) => {
       const w = Math.round(h * ar), mk = none ? theme.hooks.mark(h, ink, ink, 'bz' + i) : wholeMark(theme, w, h, plate ? K.ink : ink, plate ? theme.ground : P.ground, 'bz' + i).html, p = plate ? Math.round(h * 0.2) : 0;
       s += rect(P, { fixed: true, x, y: foot - h - 2 * p, w: w + 2 * p, h: h + 2 * p, bg: plate ? theme.ground : undefined, r: plate ? 8 : undefined, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: `<div data-nocheck>${mk}</div>` });
       s += t(P, { fixed: true, f: 'm', x, y: foot + 16, size: 14, line: 20, c: ink, h: `${h} px` });
@@ -348,9 +357,8 @@ export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
       return rect(P, { fixed: true, x, y, w, h, bg: hex, r: FR }) + t(P, { fixed: true, f: 'd', x: x + 28, y: y + h - 26 - q.rows.length * lh, w: w - 40, size: q.size, line: lh, c: T.ink, st: 'white-space:nowrap;', html: lines_(q.rows) });
     }
     if (i === 3) {   // one part they would know: three quarters of the mark. A letter, or a word of letters, stays whole: cut, it reads as broken
-      const b = art.bbox, set = art.own && b.w > b.h * 1.25 ? letters(theme) : null, all = set || !art.own;
+      const b = art.bbox, set = art.own && b.w > b.h * 1.25 ? letters(theme) : null, all = set || !art.own || b.w > b.h * 1.5;   // a wide logo may be a long word: it stays whole too
       if (all) { const k = Math.min((w * 0.86) / b.w, (h * 0.8) / b.h), vw = w / k, vh = h / k; return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${art.draw({ x: b.x + b.w / 2 - vw / 2, y: b.y + b.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, hex, id, 2.4)}</div>` }); }
-      if (b.w > b.h * 1.5) { const vw = b.w / 1.2, k = w / vw, vh = h / k; return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${art.draw({ x: b.x - vw * 0.09, y: b.y + b.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, hex, id, 2.4)}</div>` }); }
       { const k = Math.max((w * 0.98) / b.w, (h * 0.98) / b.h), vw = w / k, vh = h / k; return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${art.draw({ x: b.x + b.w * 1.08 - vw, y: b.y + b.h * 1.08 - vh, w: vw, h: vh }, w, h, fg, hex, id, 2.4)}</div>` }); }
     }
     if (i === 2) {

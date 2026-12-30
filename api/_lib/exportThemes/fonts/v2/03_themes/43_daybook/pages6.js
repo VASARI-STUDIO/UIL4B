@@ -216,7 +216,7 @@ function graphics(P, g, ctx, th) {
     if (!best || score > best.score) best = { score, q, v, k: big.w / w };
   }
   if (!art.own || art.bbox.w > art.bbox.h * 1.25) {   // a letter is always shown whole: cut, it says nothing
-    const q = set ? (set.list.length > 2 ? set.whole : set.lead) : art, B = q.bbox, k = Math.min((big.w * 0.78) / B.w, (big.h * 0.82) / B.h), w = big.w / k, h = big.h / k; best = { q, k, v: { x: B.x + B.w / 2 - w / 2, y: B.y + B.h / 2 - h / 2, w, h } };
+    const q = set ? (set.word ? set.whole : set.lead) : art, B = q.bbox, k = Math.min((big.w * 0.78) / B.w, (big.h * 0.82) / B.h), w = big.w / k, h = big.h / k; best = { q, k, v: { x: B.x + B.w / 2 - w / 2, y: B.y + B.h / 2 - h / 2, w, h } };
   }
   const { q: lead, v, k } = best;
   // on A4 the three fields stack, and the one under the large cut is never its colour
@@ -225,7 +225,7 @@ function graphics(P, g, ctx, th) {
   let s = box(big, first, 'mark-large', asSupplied(th, first) || needle(th) ? supplied(th, big.w, big.h, fgBig, first, 'gdl') : set ? svg(big, `<path fill="${fgBig}" d="${lead.path(k, (lead.bbox.x - v.x) * k, (lead.bbox.y - v.y) * k, 6)}"/>`) : art.draw(v, big.w, big.h, fgBig, first, 'gdl', 2.4));
   // the repeat: rows half a step apart, the pieces in turn, every one whole
   // three pieces or more are a word: it repeats whole
-  const list = set ? (set.list.length > 2 ? [set.whole] : set.list) : null, inks = [read(second, [dark, first]), read(second, [first, dark])], rows = Math.max(2, Math.round(pat.h / 124)), row = pat.h / rows, ph = row * 0.68; let body = '';
+  const list = set ? (set.word ? [set.whole] : set.list) : null, inks = [read(second, [dark, first]), read(second, [first, dark])], rows = Math.max(2, Math.round(pat.h / 124)), row = pat.h / rows, ph = row * 0.68; let body = '';
   if (asSupplied(th, second)) body = supplied(th, pat.w, pat.h, inks[0], second, 'gdp');
   else if (list) {
     const widest = Math.max(...list.map((q) => (q.bbox.w * ph) / q.bbox.h)), kk = Math.min(1, (list.length > 1 ? 150 : 210) / widest), want = Math.max(widest * kk, ph * 0.5) + ph * 0.42, d = list.map(() => '');

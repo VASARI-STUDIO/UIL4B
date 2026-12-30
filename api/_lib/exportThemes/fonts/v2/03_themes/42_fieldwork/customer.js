@@ -150,7 +150,7 @@ function pictures(theme, size, ctx) {
   const up = (x) => x.toUpperCase(), near = (a, b) => [1, 3, 5].reduce((s, k) => s + (parseInt(a.slice(k, k + 2), 16) - parseInt(b.slice(k, k + 2), 16)) ** 2, 0) < 32 ** 2, list = [...new Set([f, ...chapterColours(theme, C.ink, C.paper), ...own(theme).map((c) => c.hex)].map(up))].filter((x) => contrast(x, C.paper) >= 1.12).filter((x, i, l) => l.findIndex((y) => near(x, y)) === i), pool = list.length > 1 ? list : [...list, up(C.ink), stepOf(f, 200)];
   const grounds = []; let left = [...pool];
   for (let i = 0; i < n; i++) { if (!left.length) left = [...pool]; const prev = grounds[i - 1], k = i ? left.reduce((b, x, q) => (prev && contrast(x, prev) > contrast(left[b], prev) ? q : b), 0) : 0; grounds.push(left.splice(k, 1)[0]); }
-  if (needle(theme) || [0, 1].some((i) => asSupplied(theme, grounds[i]))) {   // two fields, the logo whole on each
+  if (needle(theme) || art.bbox.w > art.bbox.h * 6 || [0, 1].some((i) => asSupplied(theme, grounds[i]))) {   // two fields, the logo whole on each
     return fwFrame(P, [0, 1].map((i) => {
       const at = a4 ? { x: 0, y: y0 - 1 + Math.round((i * (h + 2)) / 2), w: W, h: Math.round((h + 2) / 2) } : { x: (i * W) / 2, y: y0 - 1, w: W / 2, h: h + 2 };
       return rect(P, { id: 'mark-band' + (i + 1), kind: 'logo', ...at, bg: grounds[i], st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck>${supplied(theme, at.w, at.h, T(grounds[i]).ink, grounds[i], 'ps' + i)}</div>` });
