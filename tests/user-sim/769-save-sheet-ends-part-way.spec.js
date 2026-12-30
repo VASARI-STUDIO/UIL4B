@@ -55,7 +55,8 @@ async function everyHeight(page, width) {
   for (let height = 480; height <= 700; height += 10) {
     const at = `at ${width}x${height}`
     await page.setViewportSize({ width, height })
-    await expect.poll(async () => { const m = await measure(sheet); return !m.hidden || m.partWay }, `more rows below, and the edge does not show it ${at}`).toBe(true)
+    // The sheet and its fade follow the new height a frame later.
+    await expect.poll(async () => { const m = await measure(sheet); return m.top >= 55 && (!m.hidden || (m.partWay && m.flag === 'true')) }, `more rows below, and the edge does not show it ${at}`).toBe(true)
     const now = await measure(sheet)
     expect(now.rows, 'the rows were found').toBeGreaterThan(1)
     if (now.hidden) {
