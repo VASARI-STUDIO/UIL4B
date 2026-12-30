@@ -89,7 +89,7 @@ export function GradientPhoneDock({
         <span>{type}{turns && <span className="grd-m-deg"> {angle}°</span>}</span>
       </button>
       {fill}
-      <button ref={saveRef} type="button" className="grd-m grd-dock-save" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={onSave} aria-label="Save or share">
+      <button ref={saveRef} data-sav-opener="" type="button" className="grd-m grd-dock-save" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={onSave} aria-label="Save or share">
         <ToolIcon name="bookmark-simple" size={22} /><span>Save</span>
       </button>
       <button type="button" className="tl-btn tl-btn--accent grd-dock-copy" onClick={onCopy} onKeyDown={onCopyKey}>{copied ? 'Copied' : `Copy ${copyLabel}`}</button>
