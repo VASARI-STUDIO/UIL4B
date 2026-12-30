@@ -72,6 +72,7 @@ export default function SnapSlider({
   defaultValue,
   snaps = [],
   snapRadius,
+  snapFirm = false,
   unit = '',
   inputMin,
   inputMax,
@@ -104,7 +105,7 @@ export default function SnapSlider({
 
   const fmt = v => (decimals > 0 ? (+v).toFixed(decimals).replace(/\.?0+$/, '') : String(Math.round(+v)))
 
-  const snapValue = raw => snapToTarget(raw, { snaps, snapRadius, min, max, step })
+  const snapValue = raw => snapToTarget(raw, { snaps, snapRadius, firm: snapFirm, min, max, step })
 
   const commitDraft = () => {
     setEditing(false)

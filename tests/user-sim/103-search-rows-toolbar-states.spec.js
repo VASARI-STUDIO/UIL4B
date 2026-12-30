@@ -179,7 +179,7 @@ test.describe('header · Dashboard is one target and one label', () => {
 // Palette toolbar
 
 async function oneRow(page) {
-  return page.locator('[data-tool-toolbar]').evaluate((bar) => {
+  return page.locator('.pal-bar').evaluate((bar) => {
     const kids = [...bar.children].filter((k) => k.getBoundingClientRect().width > 0)
     const centres = kids.map((k) => Math.round(k.getBoundingClientRect().top + k.getBoundingClientRect().height / 2))
     return {
@@ -199,12 +199,12 @@ test.describe('Palette Builder toolbar fits on one line', () => {
     test(`the toolbar stays on one line at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/create/palette')
-      const bar = page.locator('[data-tool-toolbar]')
+      const bar = page.locator('.pal-bar')
       await expect(bar).toBeVisible()
       await expect(bar).not.toHaveClass(/is-measuring/)
 
       // POSITIVE CONTROL: the row is the real one, with its siblings on it.
-      await expect(bar.getByRole('button', { name: 'Randomise' })).toBeAttached()
+      await expect(bar.getByRole('button', { name: 'Undo', exact: true })).toBeVisible()
 
       const row = await oneRow(page)
       expect(row.kids, 'the toolbar rendered its controls').toBeGreaterThanOrEqual(3)
@@ -212,13 +212,13 @@ test.describe('Palette Builder toolbar fits on one line', () => {
       expect(row.right, `${width}px: the toolbar runs past the screen`).toBeLessThanOrEqual(row.vw)
       expect(row.height, `${width}px: the toolbar is ${row.height}px tall — a second row`).toBeLessThan(72)
 
-      // Extra tools remains reachable and lists the palette actions.
-      const tools = bar.getByRole('button', { name: 'Extra tools', exact: true })
+      // More tools remains reachable and lists the palette actions.
+      const tools = bar.getByRole('button', { name: 'More tools', exact: true })
       await expect(tools).toBeVisible()
       await tools.click()
-      const panel = page.getByRole('dialog', { name: 'Extra tools' })
+      const panel = page.getByRole('menu', { name: 'More tools' })
       await expect(panel).toBeVisible()
-      await expect(panel.getByRole('button', { name: 'Reset palette', exact: true }), 'the menu is the real one').toBeVisible()
+      await expect(panel.getByRole('menuitem', { name: 'Reset palette', exact: true }), 'the menu is the real one').toBeVisible()
     })
   }
 })

@@ -161,12 +161,12 @@ test('/: a tap beside an icon tile picks that tile, not its neighbour', async ({
 
 // A hairline between groups in the tools sheet runs straight: the row under it
 // squares its top corners instead of bending the line into its radius.
-test('/create/palette: the tools sheet dividers run straight', async ({ browser }) => {
+test('/create/font-pair: the tools sheet dividers run straight', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   const page = await ctx.newPage()
-  watch(page, 'someone on a phone opening the palette tools')
-  await go(page, '/create/palette')
-  await page.locator('.tl-more-btn').first().tap()
+  watch(page, 'someone on a phone opening the font pair tools')
+  await go(page, '/create/font-pair')
+  await page.locator('.tl-more-btn').filter({ visible: true }).first().tap()
   await expect(page.locator('.tl-sheet-layer .tl-sheet')).toBeVisible()
   const divided = await page.evaluate(() => [...document.querySelectorAll('.tl-sheet-layer .tl-menu-row')]
     .filter((el) => parseFloat(getComputedStyle(el).borderTopWidth) > 0)

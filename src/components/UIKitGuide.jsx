@@ -8,6 +8,7 @@ import useMediaQuery from '../hooks/useMediaQuery'
 import { getRecentIcons } from '../utils/recentIcons'
 import { IDENTITY_NAME_MAX } from '../utils/kitIdentity'
 import SaveRefusal from './SaveRefusal'
+import { panelCut } from './menu/menuModel'
 import { hasOpenOverlays, suspendGuideForOverlays } from '../utils/openOverlays'
 import {
   BRAND_KIT_STEPS,
@@ -55,11 +56,9 @@ import { partsPresent } from '../utils/userHome'
 const EXIT_SHIELD_MS = 500
 
 // Each tool's own bottom toolbar, which keeps the screen's bottom edge while the
-// bar sits directly on it: [the page root, the toolbar inside it]. Colours' Adjust
-// row is pinned from 768px; Font Pair's and Type scale's docks are pinned below
+// bar sits directly on it: [the page root, the toolbar inside it]. Font Pair's and Type scale's docks are pinned below
 // 1024px (from there they sit above the floating pill instead).
 const BOTTOM_TOOLBAR = {
-  color: ['.plb', '.plb-adjust'],
   fonts: ['.fpr-page', '.fpr-dock'],
   typescale: ['.tsc-page', '.tsc-dock'],
 }
@@ -658,6 +657,25 @@ export default function UIKitGuide({ step, linked = false }) {
       else root.classList.remove('bkit-on')
     }
   }, [shown, step])
+  // Large text on a phone: the bar puts Next on a row of its own and grows, and says how tall it is, so
+  // everything stacked on it still clears it. The count is drawn on a 16px line at the usual size.
+  useLayoutEffect(() => {
+    const rail = railRef.current
+    const line = shown && phone ? rail?.querySelector('.bkit-rail-steps-count') : null
+    if (!line || typeof ResizeObserver === 'undefined') return undefined
+    const root = document.documentElement
+    const fit = () => {
+      const large = line.offsetHeight >= 18
+      rail.toggleAttribute('data-large', large)
+      if (large) root.style.setProperty('--bkit-h', `${Math.ceil(rail.getBoundingClientRect().height)}px`)
+      else root.style.removeProperty('--bkit-h')
+    }
+    fit()
+    const seen = new ResizeObserver(fit)
+    seen.observe(line)
+    seen.observe(rail)
+    return () => { seen.disconnect(); root.style.removeProperty('--bkit-h') }
+  }, [shown, step, phone])
   useLayoutEffect(() => {
     const rail = railRef.current
     if (!panelOpen || !rail) return undefined
@@ -739,6 +757,33 @@ export default function UIKitGuide({ step, linked = false }) {
     if (c.right > s.right) strip.scrollLeft += c.right - s.right
     else if (c.left < s.left) strip.scrollLeft -= s.left - c.left
   }, [active, step])
+
+  // A phone's steps panel with more below ends part way through a row and fades there.
+  const stepsOpen = phone && active && showIntro && !showChooser
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    if (!stepsOpen || !card) return undefined
+    const mark = () => card.toggleAttribute('data-more', card.scrollHeight - card.clientHeight - card.scrollTop > 8)
+    const cut = () => {
+      const from = card.scrollTop
+      card.style.maxHeight = ''
+      const top = card.getBoundingClientRect().top + card.clientTop - card.scrollTop
+      const rows = [...card.querySelectorAll('.bkit-card-steps li, .bkit-sheet-close')].map((row) => {
+        const r = row.getBoundingClientRect()
+        return { top: r.top - top, height: r.height }
+      })
+      const edge = panelCut(rows, card.clientHeight)
+      if (edge) card.style.maxHeight = `${edge + card.offsetHeight - card.clientHeight}px`
+      card.scrollTop = from
+      mark()
+    }
+    cut()
+    const seen = new ResizeObserver(cut)
+    for (const el of [card.querySelector('.bkit-sheet-help'), card.querySelector('.bkit-card-steps'), railRef.current]) if (el) seen.observe(el)
+    window.addEventListener('resize', cut)
+    card.addEventListener('scroll', mark, { passive: true })
+    return () => { seen.disconnect(); window.removeEventListener('resize', cut); card.removeEventListener('scroll', mark) }
+  }, [stepsOpen, step])
 
   // Keep the panel mounted so opening a tool menu cannot consume the intro or
   // discard a name draft. Observe portals too, including the phone sheets.

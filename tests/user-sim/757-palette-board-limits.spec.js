@@ -3,11 +3,12 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { kitRail } from './kit-bar.js'
+import { openColourMenu } from './palette-helpers.js'
 
 const TEN = ['14224A', '249EAF', 'F2C14E', '2563EB', 'C0392B', '6B7280', '10B981', 'F97316', 'D651A6', '7C3AED']
 const link = (n) => `/create/palette?c=${TEN.slice(0, n).join(',')}`
-const cols = (page) => page.locator('.plb-col')
-const codes = (page) => page.locator('.plb-hex').allTextContents()
+const cols = (page) => page.locator('.pal-col')
+const codes = (page) => page.locator('.pal-hex').allTextContents()
 const saved = (page) => page.evaluate(() => (JSON.parse(localStorage.getItem('vs-current-design') || '{}').palette?.colors || []).length)
 const start = async (page, who, path) => {
   watch(page, `${who} on the Palette page`)
@@ -50,7 +51,7 @@ for (const who of ['signed out', 'free']) {
       const offer = page.getByRole('dialog', { name: /Keep all 9 colours/ })
       await expect(offer).toBeVisible()
       await expect(cols(page)).toHaveCount(9)
-      await expect(page.getByLabel('Code comes with Pro')).toHaveCount(1)
+      await expect(cols(page).filter({ has: page.getByLabel('Code comes with Pro') })).toHaveCount(1)
       expect((await said(page)).filter((c) => !before.includes(c)), 'a tried code is on the page').toEqual([])
       await page.keyboard.press('Escape')
       await expect(cols(page)).toHaveCount(8)
@@ -61,19 +62,19 @@ for (const who of ['signed out', 'free']) {
       await page.setViewportSize({ width: 1440, height: 900 })
       await start(page, who, link(5))
       const before = await codes(page)
-      await cols(page).nth(1).locator('.plb-ramp').click()
-      await expect(page.locator('.plb-tintpop')).toBeVisible()
+      await (await openColourMenu(page, 1)).getByRole('menuitem', { name: /^Tints/ }).click()
+      await expect(page.locator('.pal-dock.one')).toBeVisible()
       // Without a pointer: a press on the control would close the panel by itself.
-      await page.getByRole('button', { name: /^(Colour system|System)/ }).first().focus()
+      await page.locator('.pal-bar').getByRole('button', { name: /^System|Colour system/ }).focus()
       await page.keyboard.press('Enter')
       const system = page.getByRole('menuitemradio', { name: /^Triadic/ }).or(page.getByRole('option', { name: /^Triadic/ })).first()
       await expect(system).toBeVisible()
-      await expect(page.locator('.plb-tintpop'), 'the panel is still open here').toBeVisible()
+      await expect(page.locator('.pal-dock.one'), 'the panel is still open here').toBeVisible()
       await system.evaluate((el) => el.click()) // chosen without a pointer press
       const offer = page.getByRole('dialog', { name: /Keep your Triadic palette/ })
       await expect(offer).toBeVisible()
       await expect(page.getByLabel('Code comes with Pro').first()).toBeAttached()
-      await expect(page.locator('.plb-tintpop')).toHaveCount(0)
+      await expect(page.locator('.pal-dock.one')).toHaveCount(0)
       expect((await said(page)).filter((c) => !before.includes(c)), 'a tried code is on the page').toEqual([])
       await page.keyboard.press('Escape')
       await expect(offer).toHaveCount(0)

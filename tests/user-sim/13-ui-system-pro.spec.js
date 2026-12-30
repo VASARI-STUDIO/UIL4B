@@ -9,25 +9,6 @@ async function openPro(page) {
 }
 
 test.describe('UI System Pro acceptance fixture', () => {
-  test('legacy Palette HCT keeps requested hue and chroma through gamut endpoints', async ({ page }) => {
-    watch(page, 'Pro Palette designer crossing a gamut endpoint')
-    await openPro(page)
-
-    const fixture = page.getByRole('region', { name: 'Legacy Palette HCT acceptance fixture' })
-    const hue = fixture.getByRole('slider', { name: 'Hue of FIXTURE' })
-    const chroma = fixture.getByRole('slider', { name: 'Chroma of FIXTURE' })
-    const tone = fixture.getByRole('slider', { name: 'Tone of FIXTURE' })
-    await hue.fill('312')
-    await chroma.fill('120')
-    await tone.fill('0')
-    await expect(fixture.getByText(/can.t show that much chroma/)).toBeVisible()
-    await expect(hue).toHaveValue('312')
-    await expect(chroma).toHaveValue('120')
-    await tone.fill('50')
-    await expect(hue).toHaveValue('312')
-    await expect(chroma).toHaveValue('120')
-  })
-
   test('seed, neutral mode, overrides, rebalance and reset preserve the Brand 500 contract', async ({ page }) => {
     watch(page, 'Pro designer tuning a functional UI colour system')
     await openPro(page)

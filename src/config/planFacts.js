@@ -209,7 +209,7 @@ export const proValue = () => Object.freeze([
     { label: AI_ROW_LABEL, free: `${AI.free.daily} a day, ${AI.free.monthly} a month`, pro: `${AI.pro.daily} a day, ${AI.pro.monthly} a month` },
   ] },
   { group: 'Colour', rows: [
-    { label: 'Colour systems', free: `${SYSTEMS_FREE_COUNT} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus sliders to tune each colour` },
+    { label: 'Colour systems', free: `${SYSTEMS_FREE_COUNT} of ${SYSTEMS_TOTAL}`, pro: `All ${SYSTEMS_TOTAL}, plus nearest named colours` },
   ] },
   { group: 'Libraries', rows: [
     { label: 'Brand palettes', free: `${LIBRARY_TOTALS.freeBrandPalettes} of ${LIBRARY_TOTALS.brandPalettes}`, pro: `All ${LIBRARY_TOTALS.brandPalettes}` },
@@ -264,7 +264,7 @@ export const proDocumentsLine = () => `All ${numberWord(THEME_COUNT)} kits, with
 /** What Pro adds — /plans' Pro card, Checkout, Settings and the upgrade modal, in order. */
 export const PRO_POINTS = Object.freeze([
   `${AI.pro.daily} AI generations a day, ${AI.pro.monthly} a month`,
-  `All ${SYSTEMS_TOTAL} colour systems, plus HCT editing`,
+  `All ${SYSTEMS_TOTAL} colour systems, plus nearest named colours`,
   PROMPT_LIBRARY_OPEN ? 'Every palette, gradient and prompt, brand palettes included' : 'Every palette and gradient, brand palettes included',
   `${capitalise(joinAnd(PAID_PACK_WORDS))} icons, in any size and line style`,
   'Unlimited saved projects and custom icons',
@@ -336,7 +336,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
     Number.isInteger(AI_MULTIPLE) ? `${capitalise(numberWord(AI_MULTIPLE))} times the AI` : 'More AI',
     `${AI.pro.daily} generations a day and ${AI.pro.monthly} a month, up from ${AI.free.daily} and ${AI.free.monthly}.`,
   ),
-  proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus sliders to tune each colour.`),
+  proRow('colour-systems', 'colour-wheel', 'Every colour system', `All ${SYSTEMS_TOTAL}, adding ${joinAnd(PRO_SYSTEM_ADDS)}, plus nearest named colours.`),
   proRow('library', 'grid', 'The full library', `All ${LIBRARY_TOTALS.palettes} palettes, ${LIBRARY_TOTALS.brandPalettes} of them brand palettes, and ${LIBRARY_TOTALS.gradients} gradients.`),
   proRow('prompts', 'compass', 'Every prompt', `All ${LIBRARY_TOTALS.prompts} starting directions in the Prompt Library.`),
   proRow('saves', 'infinity', 'Unlimited saves', 'Projects and custom icons, kept in your account with no cap.'),

@@ -119,9 +119,10 @@ test.describe('header right side', () => {
 
   // MUTATION: drop the short-screen block from nav-bar.css: the bar is 0 tall.
   test('on a short screen the tabs keep their height at the foot of the page', async ({ page }) => {
-    for (const [width, height] of [[720, 450], [390, 440]]) {
+    // Palette on its side gives the tabs' room to the colours, so that shape is read on Type scale.
+    for (const [width, height, route] of [[720, 450, '/create/type-scale'], [390, 440, '/create/type-scale'], [390, 440, '/create/palette']]) {
       await page.setViewportSize({ width, height })
-      await go(page, '/create/palette')
+      await go(page, route)
       const tabs = await page.locator('.pnav-tab').evaluateAll((els) => els.map((el) => ({
         tall: el.getBoundingClientRect().height,
         clear: el.querySelector('span').getBoundingClientRect().top >= el.querySelector('svg').getBoundingClientRect().bottom,

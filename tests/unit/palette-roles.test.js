@@ -123,7 +123,7 @@ test('export token names stay fixed while the caption varies', () => {
   const src = read('src/pages/PaletteBuilder.jsx')
   assert.match(src, /const role = ROLES\[i\]\.toLowerCase\(\)|ROLES\[i\]\.toLowerCase\(\)/,
     'the export path must still use the stable ROLES array')
-  assert.match(src, /const role = roleLabel\(harmony, i\)/,
+  assert.match(src, /roles=\{adjusted\.map\(\(_, i\) => sentence\(roleLabel\(harmony, i\)\)\)\}/,
     'the displayed caption must come from the per-system map')
   assert.match(src, /const ROLES = \['PRIMARY', 'SECONDARY', 'ACCENT', 'SUBTLE', 'DEEP'\]/,
     'the stable slot identity must not have been redefined')

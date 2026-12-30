@@ -157,7 +157,7 @@ export const UPGRADE_LINE = `As many projects as you like, and ${AI_LIMITS.pro.d
 /** The design's four perks, each held to what Pro actually changes (see /plans). */
 export const PRO_PERKS = Object.freeze([
   { icon: 'lightning', label: `${AI_LIMITS.pro.daily} generations a day`, note: `${AI_LIMITS.pro.monthly} a month` },
-  { icon: 'sliders-horizontal', label: 'Sliders to tune each colour', note: 'Tune lightness and chroma per stop' },
+  { icon: 'sliders-horizontal', label: 'Every colour system', note: 'Plus nearest named colours' },
   { icon: 'seal-check', label: 'No mark on exports', note: 'Plus all four export kits' },
   { icon: 'clock-counter-clockwise', label: 'Unlimited projects', note: 'Plus unlimited custom icons' },
 ])

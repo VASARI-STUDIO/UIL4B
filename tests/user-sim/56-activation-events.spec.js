@@ -29,6 +29,7 @@
 // copy under test and cannot be satisfied by the previous one.
 
 import { test, expect } from './base.js'
+import { chooseColourSystem } from './palette-helpers.js'
 import { go, watch, ready } from './helpers.js'
 import { showTypeScaleCode } from './type-scale-view.js'
 
@@ -64,16 +65,15 @@ test.describe('upgrade gates report under their own name', () => {
 
     // POSITIVE CONTROL 2: the control exists and opening it really raises the
     // canonical modal. Contrast is a free check and has no wall of its own.
-    await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
-    await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
-    await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
+    await chooseColourSystem(page, 'Analogous')
+    await expect(page.locator('.pg-dialog')).toBeVisible()
 
-    await counter(page, 'gate:palette-hct-picker').toBe(1)
+    await counter(page, 'gate:palette-harmony-system').toBe(1)
 
     // THE POINT. The id is an identifier, not the heading the visitor read, so a
     // copy edit cannot rename the counter.
     expect(
-      Object.keys(await usage(page)).filter(k => k.includes('Tune this')),
+      Object.keys(await usage(page)).filter(k => /analogous|keep your|build this/i.test(k)),
       'the wall must not be counted under its display copy',
     ).toEqual([])
     expect(
@@ -99,10 +99,7 @@ test.describe('activation fires from the export, not from its neighbours', () =>
     // the one number meant to say whether the product was useful would be
     // measuring fidgeting.
     //
-    // Selected by its title, not by `.plb-tool--key.first()`: the lock toggle
-    // carries the same class and comes first in the DOM, so a positional
-    // selector would click a control that copies nothing and this test would
-    // pass without proving anything.
+    // Selected by its title, so a control that copies nothing cannot stand in for it.
     const copyHex = page.locator('button[title="Copy hex"]').first()
     await expect(copyHex, 'the per-swatch hex copy is on the page').toBeVisible()
     await copyHex.click()

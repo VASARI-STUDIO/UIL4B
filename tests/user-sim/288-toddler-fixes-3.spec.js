@@ -30,7 +30,7 @@
 //       -> "a Soon tool redirects and says so"
 import { test, expect } from './base.js'
 import { go, goRaw, ready, signIn, watch } from './helpers.js'
-import { clickPaletteAction } from './palette-helpers.js'
+import { clickPaletteAction, readSeed } from './palette-helpers.js'
 import { createTools, soonRedirect } from '../../src/data/toolTree.js'
 
 // ── 1. Suggest's upgrade button goes to /plans ───────────────────────────────
@@ -50,7 +50,7 @@ test.describe('Suggest variations: the Pro button', () => {
         const panel = page.getByRole(width >= 1024 ? 'complementary' : 'dialog', { name: 'Explore palettes and brands', exact: true })
         await expect(panel).toBeVisible()
 
-        const block = panel.locator('.plb-sw-problock')
+        const block = panel.locator('.pal-expro')
         await expect(block, 'Free sees the Pro block at the end of the list').toBeVisible()
         await block.getByRole('link', { name: 'See what Pro adds' }).click()
 
@@ -110,9 +110,7 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
     await go(page, EIGHT)
     await clickPaletteAction(page, 'Randomise')
 
-    const chip = page.locator('.plb-seedchip-hex')
-    await expect(chip).toBeVisible()
-    const onScreen = ((await chip.textContent()) || '').trim()
+    const onScreen = await readSeed(page)
     expect(onScreen).toMatch(/^#[0-9a-f]{6}$/i)
 
     // Put an older palette at the head of the saved history, as an undo or redo
@@ -135,8 +133,8 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
     // Read off the columns: the ninth colour's code is not shown until Pro.
     let board = []
     await expect.poll(async () => {
-      board = await page.locator('.plb-col').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage.match(/rgb\([^)]*\)/)?.[0] || ''))
-      return board.every((c) => c.startsWith('rgb('))
+      board = await page.locator('.pal-col').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))
+      return board.every((c) => c.startsWith('rgb'))
     }, 'the ninth colour has settled on the board').toBe(true)
     expect(board.length, 'the board shows its eight colours and the ninth the catch is asking about').toBe(9)
     const drawn = (await pane.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))).slice(0, board.length)

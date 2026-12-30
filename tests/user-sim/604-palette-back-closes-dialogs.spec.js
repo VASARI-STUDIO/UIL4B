@@ -8,7 +8,7 @@
 //   4. one more Back then leaves the page, so no history entry was left behind.
 //
 // Overlays: Save colour ("Save to a project"), Submit to the community, Keyboard
-// shortcuts, the Extra tools sheet, and the guards that already worked: Save or share,
+// shortcuts, the More tools menu, a colour's menu, Explore, Adjust all, and the guards that already worked: Save or share,
 // Palette CSS, Preview. (From image is left out: it is switched off the toolbar, so a
 // phone user cannot open it. Add a case when FROM_IMAGE_LIVE is turned on.)
 //
@@ -20,7 +20,7 @@
 //   drop the Back hook (useBackClosesDialog / useCloseOnBack) from the Save colour dialog -> "Save colour"
 //   drop it from the Submit to the community dialog                                       -> "Submit to the community"
 //   drop it from the Keyboard shortcuts dialog                                            -> "Keyboard shortcuts"
-//   drop it from the Extra tools sheet (ToolLayout)                                       -> "Extra tools"
+//   drop it from the menus (BoardMenu)                                                    -> "More tools", "a colour's menu"
 //   drop it from SaveShareMenu, the Palette CSS sheet or PalettePreviewDialog             -> the case of that name
 //   onSavePalette stops waiting for the dialog's pop (afterDialogBack removed)           -> "hands over to the Save sheet"
 //   the Save colour dialog's entry is not taken off on Escape or Close                    -> "closing Save colour with"
@@ -43,7 +43,7 @@ const PROJECTS = [{
   updatedAt: '2026-10-01T09:00:00.000Z',
 }]
 
-const toolsButton = (page) => paletteToolbar(page).getByRole('button', { name: 'Extra tools' })
+const toolsButton = (page) => paletteToolbar(page).getByRole('button', { name: 'More tools', exact: true })
 const saveButton = (page) => page.locator('button[aria-label="Save or share"]').first()
 
 async function openSaveMenu(page) {
@@ -54,19 +54,18 @@ async function openSaveMenu(page) {
 }
 async function openToolsRow(page, label) {
   const panel = await openPaletteTools(page)
-  await panel.getByRole('button', { name: new RegExp(`^${label}`) }).tap()
+  await panel.getByRole('menuitem', { name: new RegExp(`^${label}`) }).tap()
 }
 
 const CASES = [
   {
     name: 'Save colour (Save to a project)',
     dialog: (p) => p.getByRole('dialog', { name: 'Save to a project', exact: true }),
-    opener: (p) => p.locator('.plb-col').first().getByRole('button', { name: /^More actions for / }),
+    opener: (p) => p.locator('.pal-col').first().locator('[data-pal="more"]'),
     async open(p) {
-      const col = p.locator('.plb-col').first()
-      await col.locator('.plb-name').tap()
-      await col.getByRole('button', { name: /^More actions for / }).tap()
-      const menu = p.getByRole('menu', { name: 'Colour actions', exact: true })
+      const col = p.locator('.pal-col').first()
+      await col.locator('[data-pal="more"]').tap()
+      const menu = p.locator('.pal-menu--colour')
       await expect(menu).toBeVisible()
       await menu.getByRole('menuitem', { name: 'Save to project', exact: true }).tap()
     },
@@ -81,8 +80,8 @@ const CASES = [
     },
   },
   {
-    name: 'Extra tools',
-    dialog: (p) => p.getByRole('dialog', { name: 'Extra tools', exact: true }),
+    name: 'More tools',
+    dialog: (p) => p.getByRole('menu', { name: 'More tools', exact: true }),
     opener: toolsButton,
     open: (p) => toolsButton(p).tap(),
   },
@@ -109,6 +108,30 @@ const CASES = [
     opener: toolsButton,
     open: (p) => openToolsRow(p, 'Preview'),
   },
+  {
+    name: 'History',
+    dialog: (p) => p.getByRole('menu', { name: 'Palette history' }),
+    opener: toolsButton,
+    open: (p) => openToolsRow(p, 'History'),
+  },
+  {
+    name: 'a colour\'s menu',
+    dialog: (p) => p.locator('.pal-menu--colour'),
+    opener: (p) => p.locator('.pal-col').first().locator('[data-pal="more"]'),
+    open: (p) => p.locator('.pal-col').first().locator('[data-pal="more"]').tap(),
+  },
+  {
+    name: 'Explore',
+    dialog: (p) => p.locator('.plb-sx'),
+    opener: (p) => p.getByRole('button', { name: 'Explore palettes and brands', exact: true }).first(),
+    open: (p) => p.getByRole('button', { name: 'Explore palettes and brands', exact: true }).first().tap(),
+  },
+  {
+    name: 'Adjust all',
+    dialog: (p) => p.getByRole('group', { name: 'Adjust every colour' }),
+    opener: (p) => p.getByRole('button', { name: 'Adjust all', exact: true }),
+    open: (p) => p.getByRole('button', { name: 'Adjust all', exact: true }).tap(),
+  },
 ]
 
 /** Signed in, palette seeded, on /create/palette having come from /, so a last Back has a page to land on. */
@@ -121,7 +144,7 @@ async function start(page, projects = PROJECTS) {
   await signIn(page, { plan: 'pro', projects })
   await go(page, '/')
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+  await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
   await expect(paletteToolbar(page)).not.toHaveClass(/is-measuring/)
   return page.url()
 }

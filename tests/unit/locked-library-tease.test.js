@@ -170,11 +170,14 @@ test('the builder brand list renders the split output, never the raw library', (
   const src = stripComments(read('src/pages/PaletteBuilder.jsx'))
   // The bug this pins: reverting to BRAND_PALETTES.map(...) in the brands panel
   // puts every paid brand's colours back into barRef and back into the DOM.
-  // The panel searches the split output (`openBrands.filter(...)` -> shownBrands) and
-  // renders only that; locked brands render as static rows from `lockedBrands`.
-  assert.ok(/shownBrands\s*=\s*openBrands\.filter\(/.test(src), 'the brands panel must build its rows from the split output')
-  assert.ok(src.includes('shownBrands.map('), 'the brands panel must map the filtered split output')
-  assert.ok(/shownLocked\s*=\s*lockedBrands\.filter\(/.test(src), 'the locked brand rows must come from the stub list')
+  // The page hands Explore the split output (`openBrands`) and the stub list (`lockedBrands`);
+  // Explore searches and draws only those.
+  const explore = stripComments(read('src/components/palette/board/BoardExplore.jsx'))
+  assert.ok(src.includes('brands={openBrands}'), 'the brands panel must be handed the split output')
+  assert.ok(src.includes('lockedBrands={lockedBrands}'), 'the locked brand names must come from the stub list')
+  assert.ok(/rows\s*=\s*brand \? brands\.filter\(/.test(explore), 'the brands panel must build its rows from what it is handed')
+  assert.ok(/lockedBrands\.filter\(\(p\) => match\(p\.label\)\)/.test(explore), 'a locked brand must be searched by its name only')
+  assert.ok(!/BRAND_PALETTES|LIBRARY_PALETTES|brandRows/.test(explore), 'the panel must never reach for the raw library')
   assert.ok(!src.includes('BRAND_PALETTES.map(') && !src.includes('brandRows.map('), 'the brands panel must not map the raw library')
 })
 
@@ -206,11 +209,13 @@ test('every wall registers a real gate id rather than falling back to a title', 
   // prop, and `reportUpgradeGate('<id>')` on the Pro links (the overview's
   // closing section, the list's offer, and PromptLockedCard's default gate).
   for (const file of ['src/pages/PaletteGallery.jsx', 'src/pages/PaletteBuilder.jsx', 'src/pages/GradientGallery.jsx',
-    'src/pages/IconGroups.jsx', 'src/components/prompt/PromptGate.jsx', 'src/components/prompt/PromptLockedCard.jsx']) {
+    'src/components/palette/board/BoardExplore.jsx', 'src/pages/IconGroups.jsx', 'src/components/prompt/PromptGate.jsx', 'src/components/prompt/PromptLockedCard.jsx']) {
     const src = stripComments(read(file))
     for (const m of src.matchAll(/gate="([a-z0-9-]+)"/g)) ids.push(m[1])
     for (const m of src.matchAll(/reportUpgradeGate\('([a-z0-9-]+)'\)/g)) ids.push(m[1])
     for (const m of src.matchAll(/gate = '([a-z0-9-]+)'/g)) ids.push(m[1])
+    // The Palette page opens its walls with openProModal({ gate: 'id' }), or one of two ids.
+    for (const m of src.matchAll(/gate: (?:name \? '([a-z0-9-]+)' : )?'([a-z0-9-]+)'/g)) ids.push(...[m[1], m[2]].filter(Boolean))
   }
   // Every Pro control of the shared end gate reports a gate: no bare link to
   // /plans. A Pro `primary` is `{ label, to: '/plans', onClick }`, and the
@@ -235,6 +240,7 @@ test('every wall registers a real gate id rather than falling back to a title', 
   assert.ok(ids.includes('palette-library-tier-lock'), 'the Palette Library wall must name its gate')
   assert.ok(ids.includes('gradient-library-tier-lock'), 'the Gradient Library wall must name its gate')
   assert.ok(ids.includes('palette-builder-brand-lock'), 'the Palette Builder wall must name its gate')
+  assert.ok(ids.includes('palette-builder-community-lock'), 'the Palette Builder palettes wall must name its gate')
   assert.ok(ids.includes('prompt-library-community-lock'), 'the Prompt Library wall must name its gate')
   for (const id of ids) {
     assert.ok(id.length <= 48, `gate id ${id} is truncated at 48 chars by trackUpgradeGate`)

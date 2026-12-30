@@ -39,19 +39,26 @@ const TOOLS = [
     route: '/create/palette',
     title: 'Palette Generator',
     primary: /^Save or share/,
+    // The page's own bar. Its phone buttons hold Randomise and Save or share, and its overflow is a menu.
+    bar: '.pal-bar',
+    dockBar: '.pal-foot',
     phoneDock: true,
-    overflow: 'Extra tools',
+    docked: ['Randomise'],
+    dockedBelow: 768,
+    menu: true,
+    overflow: 'More tools',
     actions: [
-      // Lower-priority buttons (icon-only below 768px): on the row where there is room, else in Extra tools.
+      // Lower-priority buttons (icon-only below 768px): on the row where there is room, else in More tools.
       // Explore (it opens on Suggested) is the one gallery button; there is no separate Suggest.
-      { row: 'Explore palettes and brands', menu: 'Explore palettes and brands' },
+      { row: 'Explore palettes and brands', menu: 'Explore' },
       'Preview',
       'Undo',
       'Redo',
       'Randomise',
     ],
     selects: ['Colour system', 'Colour vision check'],
-    menuOnly: ['Open in Gradient', 'History', 'Reset palette'],
+    menuSelects: { 'Colour system': 'System', 'Colour vision check': 'Vision' },
+    menuOnly: ['Open in Gradient', 'Check contrast', 'History', 'Reset palette', 'Send feedback'],
   },
   // Tint is a one-screen tool frame with its own bar: 737 holds its one-row check.
   // Studio tools. The converter's and the Brand Starter's run actions live
@@ -137,8 +144,8 @@ const TOOLS = [
   { route: '/create/aspect-ratio', actions: ['Swap width and height'], primary: /^Copy size/, title: 'Aspect & Resolution', phoneDock: true },
 ]
 
-async function readRow(page) {
-  return page.locator('[data-tool-toolbar]').first().evaluate((bar) => {
+async function readRow(page, tool) {
+  return page.locator(tool.bar || '[data-tool-toolbar]').first().evaluate((bar) => {
     const kids = [...bar.children].filter((el) => {
       const r = el.getBoundingClientRect()
       return r.width > 0 && r.height > 0 && getComputedStyle(el).position !== 'absolute'
@@ -164,13 +171,14 @@ for (const tool of TOOLS) {
         await page.setViewportSize({ width, height: 900 })
         await go(page, tool.route)
         await expect(page.getByRole('heading', { level: 1, name: tool.title })).toBeAttached()
-        const bar = page.locator('[data-tool-toolbar]').first()
+        const bar = page.locator(tool.bar || '[data-tool-toolbar]').first()
         await expect(bar).toBeVisible()
+        const dockBar = page.locator(tool.dockBar || '[data-tl-dock]')
         // Where an action can sit while it is still "on the row": the toolbar, or
         // the tool's own second row when it names one.
         const scope = tool.secondRow ? page.locator(`[data-tool-toolbar], ${tool.secondRow}`) : bar
 
-        const row = await readRow(page)
+        const row = await readRow(page, tool)
         // POSITIVE CONTROL: the row really has its parts on it. A phone's row has one
         // part fewer where the primary is in the dock (back and the name remain).
         const primaryInDock = Boolean(tool.phoneDock) && width < 768
@@ -199,10 +207,10 @@ for (const tool of TOOLS) {
             await expect(page.getByRole('button', { name: /^Drop images here/ })).toBeVisible()
             await expect(bar.getByRole('button', { name: tool.primary }), `${width}px: a second Add images in the toolbar`).toHaveCount(0)
           } else await expect(docked
-            ? page.locator('[data-tl-dock]').getByRole('button', { name: tool.primary })
+            ? dockBar.getByRole('button', { name: tool.primary })
             : bar.getByRole('button', { name: tool.primary })).toBeVisible()
           if (docked) await expect(bar.getByRole('button', { name: tool.primary }), `${width}px: the primary is in the dock, not also on the row`).toHaveCount(0)
-          if (!layoutDock) await expect(page.locator('[data-tl-dock]'), `${width}px: a dock for a primary that is on the row`).toHaveCount(0)
+          if (!layoutDock) await expect(dockBar, `${width}px: a dock for a primary that is on the row`).toHaveCount(0)
         }
 
         // Every action: on the row, or in the overflow.
@@ -306,13 +314,13 @@ for (const tool of TOOLS) {
           const more = (tool.secondRow ? page.locator('[data-tool-toolbar]').last() : bar).getByRole('button', { name: spillName, exact: true })
           await expect(more, `${width}px: ${[...inOverflow, ...overflowSelects, ...overflowSliders, ...overflowFields].join(', ')} are off the row and there is no ${spillName}`).toBeVisible()
           await more.click()
-          const panel = page.getByRole('dialog', { name: spillName })
+          const panel = page.getByRole(tool.menu ? 'menu' : 'dialog', { name: spillName })
           await expect(panel).toBeVisible()
           for (const name of inOverflow) {
-            await expect(panel.getByRole('button', { name: startsWith(name) }).first(), `${width}px: "${name}" is not in the overflow`).toBeVisible()
+            await expect(panel.getByRole(tool.menu ? 'menuitem' : 'button', { name: startsWith(name) }).first(), `${width}px: "${name}" is not in the overflow`).toBeVisible()
           }
           for (const name of overflowSelects) {
-            await expect(panel.getByRole('button', { name }), `${width}px: the "${name}" select is not in the overflow`).toBeVisible()
+            await expect((tool.menu ? panel.getByRole('menuitem', { name: startsWith(tool.menuSelects[name]) }) : panel.getByRole('button', { name })), `${width}px: the "${name}" select is not in the overflow`).toBeVisible()
           }
           for (const name of overflowFields) {
             await expect(panel.getByRole('textbox', { name }).first(), `${width}px: the "${name}" field is not in the overflow`).toBeVisible()
@@ -402,19 +410,19 @@ test('/create/gradient · an action run from the phone overflow still does its j
   await expect.poll(readStops).toBe(initial)
 })
 
-test('/create/palette · Reset run from the phone Extra tools sheet still resets', async ({ page }) => {
+test('/create/palette · Reset run from the phone More menu still resets', async ({ page }) => {
   watch(page, 'a designer resetting a palette from the bottom sheet')
   await page.setViewportSize({ width: 390, height: 844 })
   await go(page, '/create/palette')
-  const hexes = page.locator('.plb-col .plb-hex')
+  const hexes = page.locator('.pal-col .pal-hex')
   await expect(hexes).toHaveCount(5)
   const before = (await hexes.allTextContents()).join()
-  await page.getByRole('button', { name: 'Extra tools', exact: true }).click()
-  const sheet = page.getByRole('dialog', { name: 'Extra tools' })
+  await page.locator('.pal-bar').getByRole('button', { name: 'More tools', exact: true }).click()
+  const sheet = page.getByRole('menu', { name: 'More tools' })
   await expect(sheet).toBeVisible()
   const box = await sheet.boundingBox()
-  expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(843)
-  await sheet.getByRole('button', { name: 'Reset palette', exact: true }).click()
-  await expect(sheet).toBeHidden()
+  expect(Math.round(box.y + box.height), 'the menu is at the foot of the screen').toBeGreaterThanOrEqual(828)
+  await sheet.getByRole('menuitem', { name: 'Reset palette', exact: true }).click()
+  await expect(sheet).toHaveCount(0)
   await expect.poll(async () => (await hexes.allTextContents()).join()).not.toBe(before)
 })

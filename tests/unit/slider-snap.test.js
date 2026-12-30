@@ -192,3 +192,10 @@ test('the nearest snap wins when two are in range', () => {
   assert.equal(snapToTarget(48, field), 49)   // nearer 50 — pulled up
   assert.equal(snapToTarget(45, field), 45)   // dead centre — neither wins
 })
+
+test('a firm stop holds outright inside its reach and lets go outside it', () => {
+  const hue = { snaps: [0], snapRadius: 1.2, firm: true, min: -50, max: 50 }
+  assert.deepEqual([-2, -1, 0, 1, 2].map((v) => snapToTarget(v, hue)), [-2, 0, 0, 0, 2])
+  const wide = { snaps: [0], snapRadius: 2.4, firm: true, min: -100, max: 100 }
+  assert.deepEqual([-3, -2, 1, 3].map((v) => snapToTarget(v, wide)), [-3, 0, 0, 3])
+})

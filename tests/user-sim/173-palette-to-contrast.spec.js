@@ -45,7 +45,7 @@ async function field(page, side) {
 }
 async function checkFromExtraTools(page) {
   await go(page, '/create/palette')
-  await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+  await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
   const panel = await openPaletteTools(page)
   await panel.getByRole('menuitem', { name: 'Check contrast' }).or(panel.getByRole('button', { name: 'Check contrast' })).first().click()
   await expect(page).toHaveURL(/\/create\/contrast\?/)
@@ -63,7 +63,7 @@ test.describe('the way back', () => {
     await expect(backLink(page)).toBeVisible()
     await backLink(page).click()
     await expect(page).toHaveURL(/\/create\/palette$/)
-    await expect(page.locator('.plb-col')).toHaveCount(PALETTE.length)
+    await expect(page.locator('.pal-col')).toHaveCount(PALETTE.length)
     expect(await saved()).toEqual({ colors: PALETTE, harmony: 'monochromatic', locked: [1, 3], extraColors: [] })
     await expect(page.getByRole('button', { name: /^Unlock / })).toHaveCount(2)
   })
