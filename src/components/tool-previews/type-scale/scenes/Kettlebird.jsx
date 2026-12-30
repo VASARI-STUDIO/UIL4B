@@ -12,7 +12,6 @@ import { T, Root, resolveJobs } from './common.jsx'
 
 export const JOBS = {
   headline: ['Headline', (t) => t],
-  figure: ['Figure', (t) => t],
   section: ['Section', (t) => Math.min(3, t)],
   flavour: ['Flavour, subhead', (t) => Math.min(2, t)],
   price: ['Name, price', (t) => Math.min(1, t)],
@@ -125,7 +124,7 @@ export default function Kettlebird({ steps, vars, theme, marks, layout, roles, e
 
         <div className="tsd-wrap tsd-kb-why">
           <div>
-            <T s={j.figure} mark="l" className="tsd-kb-fig tsd-num">100 mg</T>
+            <T s={j.headline} mark="l" className="tsd-kb-fig tsd-num">100 mg</T>
             <T s={j.small} mark="l" className="tsd-muted">of caffeine in every can. A cup of instant coffee has about 80 mg.</T>
           </div>
           <div>
