@@ -129,13 +129,14 @@
   .psc-words .psc-terms{min-height:18px;font-size:13px}
   .ps .psc-no{margin-top:var(--s-2)}
 }
-/* The smallest phone on its side: a narrower piece, so the price fits on one line. */
+/* The smallest phone on its side: the two buttons share a row, so a price that wraps onto a second line still fits. */
 @container psc (max-height:229.98px){
   .psc-offer[data-piece="true"]{grid-template-columns:min(30cqw,70cqh) minmax(0,1fr)}
-  .ps .psc-words .psc-btn{margin-top:var(--s-1)}
+  .psc-words{flex-flow:row wrap;align-content:center;gap:0 var(--s-2);padding-block:var(--s-2)}
+  .psc-words>:is(.psc-say,.psc-terms){flex:0 0 100%}
   .psc-terms>span{display:inline}
-  .ps .psc-no{margin-top:var(--s-1)}
-  .psc-words .psc-terms{margin-top:2px}
+  .ps .psc-words .psc-btn{flex:1 1 auto;width:auto}
+  .ps .psc-no{flex:0 1 auto;width:auto}
 }
 /* The same with a little more height, as on a computer zoomed to 200%: the words get their margins back. */
 @container psc (max-height:379.98px) and (min-height:230px){.psc-words{padding:14px var(--s-4)}}

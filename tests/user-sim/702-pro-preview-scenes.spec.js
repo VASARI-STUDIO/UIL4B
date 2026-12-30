@@ -246,6 +246,27 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
   })
 }
 
+// New Zealand has the longest price, and the wider letters stand in for a typeface that has not loaded.
+for (const [width, height] of [[844, 340], [667, 325], [568, 320], [700, 400], [320, 568]]) {
+  test(`the longest price keeps every button inside the card at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const offer = (await setupPiece(page)).locator('.psc-offer')
+    await expect(offer.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+    await offer.locator('.psc-terms').evaluate((el) => {
+      el.firstElementChild.textContent = 'NZ$10.50 a month, billed yearly at NZ$126.'
+      el.style.letterSpacing = '.03em'
+    })
+    const card = await offer.boundingBox()
+    for (const c of ['.psc-terms', '.psc-btn', '.psc-no']) {
+      const b = await offer.locator(c).boundingBox()
+      expect(b.y + b.height, `${c} is inside the card`).toBeLessThanOrEqual(card.y + card.height)
+      expect(b.x + b.width, `${c} is inside the card`).toBeLessThanOrEqual(card.x + card.width)
+      if (c !== '.psc-terms') expect(b.height, `${c} is big enough to press`).toBeGreaterThanOrEqual(44)
+    }
+    expect(await offer.locator('.psc-words').evaluate((el) => el.scrollHeight - el.clientHeight), 'nothing to scroll').toBe(0)
+  })
+}
+
 for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [320, 568]]) {
   test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
