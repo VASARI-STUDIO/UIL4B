@@ -8,7 +8,7 @@
 //   .sp-footer-links a   the footer nav        94.8 x 21.4   every surface, every width
 //   (the old footer's .app-footer-start "Start with colour" was 133 x 23.1; that footer is retired)
 //   .seo-seg button    Desktop / Mobile      67.6/59.1 x 21  /seo, every width
-//   .plb-hex           copy-a-hex             67.5 x 21      /, 320 through 768
+//   .pal-hex           copy-a-hex             67.5 x 21      /, 320 through 768
 //
 // The footer three are the shell, so they were on every page in the product.
 //
@@ -27,7 +27,7 @@ import { go, watch, expectRendered } from './helpers.js'
 const PERSONA = 'someone using this on a phone, pressing with a thumb'
 
 // The widths each fixed control was measured failing at, not a round-number
-// selection: 320 is where `.plb-hex` is trimmed hardest, 768 is the last width
+// selection: 320 is where `.pal-hex` is trimmed hardest, 768 is the last width
 // the narrow rule applies at, 1440 is the standard desktop.
 const CASES = [
   { route: '/', widths: [320, 390, 768, 1440] },

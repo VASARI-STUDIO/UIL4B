@@ -8,9 +8,9 @@
 // The wall is raised from the palette's colour-system menu (Analogous is a
 // Pro system), the one gate every width reaches without extra setup.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { chooseColourSystem } from './palette-helpers.js'
 import { resolvePlanLadder, formatMoney } from '../../src/config/planLadder.js'
 
 test.use({ locale: 'en-US' })
@@ -35,15 +35,7 @@ async function context(browser, [w, h], opts = {}) {
 
 // Raise the colour-system wall at whatever width the page is.
 async function raiseWall(page) {
-  const width = page.viewportSize().width
-  if (width < 768) {
-    const tools = await openPaletteTools(page)
-    await chooseMenuOption(page, tools.getByRole('button', { name: 'Colour system' }), 'analogous')
-  } else {
-    const system = page.getByRole('button', { name: 'Colour system' }).first()
-    if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
-    await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-  }
+  await chooseColourSystem(page, 'Analogous')
   const dialog = page.getByRole('dialog', { name: TITLE })
   await expect(dialog).toBeVisible()
   return dialog

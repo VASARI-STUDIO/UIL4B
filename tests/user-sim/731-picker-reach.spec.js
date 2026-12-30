@@ -16,7 +16,7 @@ const TOOLS = {
     url: '/create/palette',
     async open(page) {
       const chip = page.locator('.plb .plb-seedchip').filter({ visible: true })
-      await expect(chip.or(page.getByRole('button', { name: 'Extra tools' })).first()).toBeVisible()
+      await expect(chip.or(page.getByRole('button', { name: 'More tools' })).first()).toBeVisible()
       await expect(page.locator('.plb .is-measuring')).toHaveCount(0)
       if (await chip.count()) return chip.first().click()
       const tools = await openPaletteTools(page)

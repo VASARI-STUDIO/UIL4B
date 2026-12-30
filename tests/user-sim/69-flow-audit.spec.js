@@ -54,9 +54,9 @@
 // here types a price, a cap or a route.
 import { chooseFormat, exportPanel, primaryButton } from './export-rows.js'
 import { test, expect } from './base.js'
-import { accountReady, chooseMenuOption, go, watch, signIn, projectLink } from './helpers.js'
+import { accountReady, go, watch, signIn, projectLink } from './helpers.js'
 import { withAvailability } from './price-payload.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { chooseColourSystem } from './palette-helpers.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
 import { resolvePlanLadder, formatMoney } from '../../src/config/planLadder.js'
 import { mockThemeApi } from './export-theme-mock.js'
@@ -99,7 +99,7 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       await go(page, '/create/palette')
 
       // The VALUE is on screen before the ask: a real palette, not a pitch.
-      expect(await page.locator('.plb-col').count(), 'the palette must be visible before the gate').toBeGreaterThanOrEqual(3)
+      expect(await page.locator('.pal-col').count(), 'the palette must be visible before the gate').toBeGreaterThanOrEqual(3)
 
       // Keyboard-only: the control is reached and pressed without a pointer.
       // THE GATE MOVED, 2026-09-15, and this test moved with it rather than
@@ -140,7 +140,7 @@ test.describe('flow 1 — the sign-in gate, at the moment of saving', () => {
       // control that raises it has moved.
       await expect.poll(() => focused(page), 'closing must return focus to what opened it').toMatch(/Log in to save/)
       // …and nothing was taken away.
-      expect(await page.locator('.plb-col').count()).toBeGreaterThanOrEqual(3)
+      expect(await page.locator('.pal-col').count()).toBeGreaterThanOrEqual(3)
       await context.close()
     })
   }
@@ -166,6 +166,14 @@ test.describe('flow 1 — keeping it: the first project, by keyboard', () => {
       await page.keyboard.press('Enter')
       await expect(page).toHaveURL(/\/create\/palette$/)
 
+      // On a phone the walkthrough opens as a sheet over the foot of the page, where Save is: fold it first.
+      const steps = page.locator('.bkit-rail-steps')
+      if (size[0] < 700) {
+        await expect(steps).toHaveAttribute('aria-expanded', 'true')
+        await steps.focus()
+        await page.keyboard.press('Enter')
+        await expect(steps).toHaveAttribute('aria-expanded', 'false')
+      }
       await page.getByRole('button', { name: /^Save or share/ }).click()
       const field = await newProjectField(page)
       await field.fill('Brand v1')
@@ -238,11 +246,9 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
   // export test in flow 4. Keyboard activation for the reason the phone test
   // above gives.
   async function raiseWall(page) {
-    // The colour system is a select on the toolbar, or in its Extra tools overflow
+    // The colour system is on the toolbar, or in its More tools menu
     // when the row has no room; a Pro system raises the wall.
-    const system = page.getByRole('button', { name: 'Colour system' }).first()
-    if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
-    await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
+    await chooseColourSystem(page, 'Analogous')
     const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
     await expect(modal).toBeVisible()
     return modal
@@ -286,11 +292,10 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       await page.route('**/api/get-prices*', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }))
       await signIn(page, { plan: 'free' })
       await go(page, '/create/palette')
-      // On a phone the System select is in the palette's Extra tools sheet; its
+      // On a phone the systems open from the palette's More tools menu; its
       // Paid options carry a Pro mark and choosing one raises the wall.
-      const tools = await openPaletteTools(page)
-      await chooseMenuOption(page, tools.getByRole('button', { name: 'Colour system' }), 'analogous')
-      await expect(tools).toHaveCount(0)
+      await chooseColourSystem(page, 'Analogous')
+      await expect(page.locator('.pal-menu')).toHaveCount(0)
       const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
       await expect(modal).toBeVisible()
       const err = modal.locator('.pg-out')

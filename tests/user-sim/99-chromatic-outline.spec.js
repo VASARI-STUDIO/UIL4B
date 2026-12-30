@@ -4,7 +4,7 @@
 // Keyboard focus draws the one ink outline and the colour band on top (the band also shows on :focus-visible since nav PR 4).
 //
 // Read off the ring itself: the ::before opacity and animation name, in the
-// real app, on the Palette Builder toolbar (a quiet ToolButton beside the
+// real app, on the Gradient toolbar (a quiet ToolButton beside the
 // accent Save) and on Settings (a default .btn).
 import { test, expect } from './base.js'
 import { go, watch, expectRendered, signIn } from './helpers.js'
@@ -15,20 +15,19 @@ const ring = (loc) => loc.evaluate((el) => {
   return { opacity: Number(cs.opacity), animation: cs.animationName, width: cs.getPropertyValue('--chroma-w').trim(), angle: cs.getPropertyValue('--chroma-angle').trim(), content: cs.content, w: box.width, h: box.height, x: box.x, y: box.y }
 })
 
-async function openPalette(page) {
-  await go(page, '/create/palette')
-  await expectRendered(page, '/create/palette')
-  const bar = page.locator('.plb [data-tool-toolbar]')
-  await expect(bar).not.toHaveClass(/is-measuring/)
-  return bar
+async function openTool(page) {
+  await go(page, '/create/gradient')
+  await expectRendered(page, '/create/gradient')
+  await expect(page.locator('.tl .is-measuring')).toHaveCount(0)
+  return page.locator('.tl')
 }
 
 test.describe('the chromatic outline', () => {
   test('an outline button rings on hover without moving; a filled one does not', async ({ page }) => {
     watch(page, 'a designer pointing at the toolbar')
-    const bar = await openPalette(page)
+    const bar = await openTool(page)
     const quiet = bar.locator('.tl-btn--quiet:visible').first()
-    const accent = page.locator('.plb .tl-btn--accent:visible').first()
+    const accent = page.locator('.tl .tl-btn--accent:visible').first()
     await expect(quiet).toBeVisible()
     await expect(accent).toBeVisible()
 
@@ -79,7 +78,7 @@ test.describe('the chromatic outline', () => {
     const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
     const page = await context.newPage()
     watch(page, 'a designer who asked for less motion')
-    const bar = await openPalette(page)
+    const bar = await openTool(page)
     const quiet = bar.locator('.tl-btn--quiet:visible').first()
     await quiet.hover()
     await expect.poll(async () => (await ring(quiet)).opacity).toBeCloseTo(0.92, 2)
@@ -92,12 +91,15 @@ test.describe('the chromatic outline', () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
     const page = await context.newPage()
     watch(page, 'a phone user tapping a toolbar button')
-    const bar = await openPalette(page)
-    const btn = bar.locator('.tl-btn--quiet:visible:not([disabled]), .tl-btn--square:visible:not([disabled])').first()
+    // Gradient's only quiet button on a phone leaves the page, so this uses one that stays.
+    await go(page, '/create/font-pair')
+    await expectRendered(page, '/create/font-pair')
+    const btn = page.locator('.tl').getByRole('button', { name: 'More', exact: true })
     await expect(btn).toBeVisible()
     // A tap leaves the touch point over the button; on a touch screen that
     // must not count as hover.
     await btn.tap()
+    await expect(btn, 'still on the page after the tap').toBeVisible()
     // The :active ring fades out over 280ms once the finger lifts; wait for it to settle at 0,
     // which a hover ring stuck on by the touch point never would.
     await expect.poll(async () => (await ring(btn)).opacity, { message: 'the hover ring showed on a touch screen' }).toBe(0)

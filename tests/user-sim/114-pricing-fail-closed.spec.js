@@ -12,7 +12,8 @@
 //
 // Amounts come from the stubbed answer, never typed into an assertion.
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, signIn, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
+import { chooseColourSystem } from './palette-helpers.js'
 import { withAvailability } from './price-payload.js'
 
 test.use({ locale: 'en-US' })
@@ -116,9 +117,7 @@ test.describe('the upgrade modal offers only live cadences', () => {
   const STEP_LAYERS = '.pg-bd .pg-ly:not([data-layer="ld"]):not([data-layer="er"])'
   // The modal is raised from the palette's colour-system wall.
   async function raiseWall(page) {
-    const system = page.getByRole('button', { name: 'Colour system' }).first()
-    if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
-    await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
+    await chooseColourSystem(page, 'Analogous')
     const modal = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
     await expect(modal).toBeVisible()
     return modal

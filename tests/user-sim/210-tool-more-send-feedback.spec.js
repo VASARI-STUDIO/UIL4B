@@ -91,13 +91,14 @@ async function newPage(browser, view, persona) {
   return { ctx, page }
 }
 
-// Tint and Gradient have their own bars: their More and menu rows are not the shared tool toolbar's.
+// Palette, Tint and Gradient have their own bars: their More and menu rows are not the shared tool toolbar's.
 const OWN_BAR = {
+  '/create/palette': (page) => page.locator('.pal-bar'),
   '/create/tint': (page) => page.getByRole('group', { name: 'Tint actions' }),
   '/create/gradient': (page) => page.getByRole('toolbar', { name: 'Gradient' }),
 }
 const moreButton = (page, route) => (OWN_BAR[route]
-  ? OWN_BAR[route](page).getByRole('button', { name: 'More', exact: true })
+  ? OWN_BAR[route](page).getByRole('button', { name: /^More( tools)?$/ })
   : page.locator('.tl-more-btn').first())
 const feedbackRow = (page) => page.locator('[data-tl-menu-item="feedback"]').or(page.getByRole('menuitem', { name: 'Send feedback', exact: true }))
 
@@ -121,11 +122,12 @@ for (const view of VIEWS) {
         const row = feedbackRow(page)
         await expect(row).toBeVisible()
         await expect(row).toContainText('Send feedback')
-        if (tool.id === 'tint' || tool.id === 'gradient') await expect(page.getByRole('menu').getByRole('menuitem').last(), 'the feedback row is the last thing in the menu').toHaveText('Send feedback')
+        // On a phone Palette's Cancel sits under the card, so it is not one of the menu's rows.
+        if (['tint', 'gradient', 'palette'].includes(tool.id)) await expect((tool.id === 'palette' ? page.locator('.pal-menu .pal-mi') : page.getByRole('menu').getByRole('menuitem')).last(), 'the feedback row is the last thing in the menu').toHaveText('Send feedback')
         else await expect(page.locator('.tl-menu-list > :last-child'), 'the feedback row is the last thing in the menu').toHaveAttribute('data-tl-menu-item', 'feedback')
         if (view.phone) {
-          const box = await row.boundingBox()
-          expect(box.height, 'a touch target of at least 44px').toBeGreaterThanOrEqual(44)
+          // Polled: the phone sheet is still scaling up when the row first shows.
+          await expect.poll(async () => (await row.boundingBox()).height, { message: 'a touch target of at least 44px' }).toBeGreaterThanOrEqual(44)
         }
 
         await press(view, row)
@@ -255,7 +257,7 @@ for (const sq of SQUARE) {
   // Type Scale joins on a touch screen. With a mouse at 600 and 767 its two
   // folding actions fit on the row, so it has no More to measure.
   for (const tool of sq.context.hasTouch ? [...TOOLS, TYPE_SCALE] : TOOLS) {
-    test(`${tool.id}: More is a ${sq.side}px square at ${sq.name}`, async ({ browser }) => {
+    test(`${tool.id}: More is a ${tool.id === 'palette' ? 44 : sq.side}px square at ${sq.name}`, async ({ browser }) => {
       const ctx = await browser.newContext(sq.context)
       const page = await ctx.newPage()
       watch(page, `someone on the ${tool.id} tool at ${sq.name}`)
@@ -263,11 +265,11 @@ for (const sq of SQUARE) {
       const more = moreButton(page, tool.route)
       await expect(more).toBeVisible()
       const b = await more.boundingBox()
-      // Tint's and Gradient's own bars draw it at 44 whatever the pointer.
-      const side = tool.id === 'tint' || tool.id === 'gradient' ? 44 : sq.side
+      // Palette's, Tint's and Gradient's own bars draw it at 44 whatever the pointer.
+      const side = ['tint', 'gradient', 'palette'].includes(tool.id) ? 44 : sq.side
       expect([Math.round(b.width), Math.round(b.height)], 'More is a square').toEqual([side, side])
       await expect(more.locator('.tl-btn-label--collapse'), 'its label is gone below 768px').toBeHidden()
-      if (tool.id === 'gradient') await expect(more, 'an icon only').toHaveText('')
+      if (tool.id === 'gradient' || tool.id === 'palette') await expect(more, 'an icon only').toHaveText('')
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'the page scrolls sideways').toBeLessThanOrEqual(0)
       await ctx.close()
     })
@@ -297,12 +299,13 @@ for (const tool of DOCK_TOOLS) {
     const view = VIEWS[0]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a phone`)
     await go(page, tool.route)
-    // Gradient has its own bottom row and top row; the others use the shared dock and toolbar.
+    // Gradient and Palette have their own bottom row and top row; the others use the shared dock and toolbar.
     const own = tool.id === 'gradient'
-    const dockSelector = own ? '.grd-modes' : '[data-tl-dock]'
+    const palette = tool.id === 'palette'
+    const dockSelector = own ? '.grd-modes' : palette ? '.pal-foot' : '[data-tl-dock]'
     const dock = page.locator(dockSelector)
     await expect(dock, 'the primary has moved to the dock').toBeVisible()
-    await expect(own ? page.locator('.grd-pbar').getByRole('button', { name: /^Copy/ }) : page.locator('[data-tool-toolbar] .tl-primary'), 'and is not also on the toolbar').toHaveCount(0)
+    await expect(own ? page.locator('.grd-pbar').getByRole('button', { name: /^Copy/ }) : page.locator(palette ? '.pal-bar .plb-save' : '[data-tool-toolbar] .tl-primary'), 'and is not also on the toolbar').toHaveCount(0)
     await expect(moreButton(page, tool.route), 'More is on the toolbar all the same').toBeVisible()
 
     await sendFeedbackFromMore(page, view, tool.route)
@@ -312,7 +315,7 @@ for (const tool of DOCK_TOOLS) {
       const r = button.getBoundingClientRect()
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return hit && !hit.closest(dockSel) ? 'covered' : 'reachable'
-    }, [dockSelector, own ? '.grd-modes .grd-dock-copy' : '[data-tl-dock] button'])
+    }, [dockSelector, own ? '.grd-modes .grd-dock-copy' : `${dockSelector} button`])
     expect(await underDialog(), 'a tap on the dock button under the open dialog').toBe('covered')
 
     await page.keyboard.press('Escape')
@@ -361,7 +364,7 @@ for (const tool of TOOLS) {
     const view = VIEWS[1]
     const { ctx, page } = await newPage(browser, view, `someone on the ${tool.id} tool on a desktop`)
     await go(page, tool.route)
-    await expect(page.locator('[data-tl-dock], .grd-modes')).toHaveCount(0)
+    await expect(page.locator('[data-tl-dock], .grd-modes, .pal-foot')).toHaveCount(0)
     await sendFeedbackFromMore(page, view, tool.route)
     await ctx.close()
   })

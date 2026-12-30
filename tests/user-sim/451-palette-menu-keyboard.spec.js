@@ -10,8 +10,8 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const more = (page) => page.getByRole('button', { name: 'More actions for PRIMARY' })
-const colourMenu = (page) => page.getByRole('menu', { name: 'Colour actions' })
+const more = (page) => page.locator('.pal-col').first().locator('[data-pal="more"]')
+const colourMenu = (page) => page.locator('.pal-menu--colour')
 
 test('Enter on More lands on the first row, ArrowDown moves to the second', async ({ page }) => {
   watch(page, 'a keyboard user opening a swatch menu')
@@ -38,16 +38,18 @@ test('Escape returns focus to the More button', async ({ page }) => {
 test('right-click then ArrowDown lands on a row', async ({ page }) => {
   watch(page, 'a designer right-clicking then using the arrow keys')
   await go(page, '/create/palette')
-  await page.locator('.plb-col .plb-name').first().click({ button: 'right' })
+  await page.locator('.pal-col [data-pal="hit"]').first().click({ button: 'right' })
   await expect(colourMenu(page)).toBeVisible()
-  await page.keyboard.press('ArrowDown')
+  // It opens with the first row focused, and the arrow goes on from there.
   await expect(colourMenu(page).getByRole('menuitem').first()).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(colourMenu(page).getByRole('menuitem').nth(1)).toBeFocused()
 })
 
 test('Escape after a right-click focuses the swatch\'s More button', async ({ page }) => {
   watch(page, 'a designer dismissing a right-click menu')
   await go(page, '/create/palette')
-  await page.locator('.plb-col .plb-name').first().click({ button: 'right' })
+  await page.locator('.pal-col [data-pal="hit"]').first().click({ button: 'right' })
   await expect(colourMenu(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(colourMenu(page)).toHaveCount(0)

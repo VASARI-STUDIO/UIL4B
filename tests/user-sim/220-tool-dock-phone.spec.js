@@ -42,7 +42,7 @@ const PHONES = [
 // is a tap that makes it appear first (Type Scale keeps Preview text in the settings
 // sheet its dock's scale button opens); `sheet` opens the tool's own sheet where it has one.
 const TOOLS = [
-  { route: '/create/palette', title: 'Palette Generator', primary: /^Save or share/, sheet: 'Extra tools' },
+  // Palette draws its own foot row: 143, 507 and 36 check it on a phone.
   // Tint has no layout dock: its phone bottom bar is checked in 737.
   { route: '/create/aspect-ratio', title: 'Aspect & Resolution', primary: /^Copy size/, field: (page) => page.getByRole('spinbutton', { name: 'Known width in pixels' }) },
   { route: '/create/alt-text', title: 'Alt Text', primary: /^Add images/, dropBoxPrimaryFrom: 768, field: (page) => page.locator('.alt-field').first() },
@@ -429,7 +429,7 @@ for (const tool of NO_PRIMARY_ON_A_PHONE) {
   })
 }
 
-test('the brand kit walkthrough owns the foot of the screen: the primary is in the toolbar and one fixed bar shows', async ({ page }) => {
+test('the brand kit walkthrough owns the foot of the screen: the buttons on the page sit above it and one fixed bar shows', async ({ page }) => {
   watch(page, 'designer building a brand kit on a phone')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.addInitScript(() => {
@@ -445,7 +445,10 @@ test('the brand kit walkthrough owns the foot of the screen: the primary is in t
   await expect(rail).toBeVisible()
   await expect(page.locator('html')).toHaveClass(/bkit-on/)
   await expect(dock(page), 'a dock under the walkthrough').toHaveCount(0)
-  await expect(toolbar(page).getByRole('button', { name: /^Save or share/ }), 'the primary is back on the toolbar').toBeVisible()
+  const save = page.locator('.pal-desk').getByRole('button', { name: /^Save or share/ })
+  await expect(save, 'the main button is on the page').toBeVisible()
+  const [mine, guide] = [await save.boundingBox(), await rail.boundingBox()]
+  expect(mine.y + mine.height, 'the walkthrough covers the main button').toBeLessThanOrEqual(guide.y + 1)
   // Every element pinned to the foot of the screen and as wide as it: exactly one.
   const bars = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => {
     const cs = getComputedStyle(el)

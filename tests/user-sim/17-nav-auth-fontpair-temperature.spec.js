@@ -277,9 +277,9 @@ test.describe('Palette Builder · Temperature crosses zero continuously', () => 
     watch(page, 'designer warming a palette by hand')
     await go(page, '/create/palette')
 
-    const slider = page.locator('input[type=range][aria-label*="Temperature" i]').first()
+    const slider = page.getByRole('slider', { name: 'Temperature, every colour' })
     await expect(slider).toBeVisible()
-    const readout = page.locator('.plb-adjust-field', { has: slider }).locator('.tl-slider-v').first()
+    const readout = page.locator('.pal-sl', { has: slider }).locator('.snapv-value')
     await expect(readout).toBeVisible()
 
     const box = await slider.boundingBox()
@@ -317,7 +317,7 @@ test.describe('Palette Builder · Temperature crosses zero continuously', () => 
     watch(page, 'keyboard user tuning temperature')
     await go(page, '/create/palette')
 
-    const slider = page.locator('input[type=range][aria-label*="Temperature" i]').first()
+    const slider = page.getByRole('slider', { name: 'Temperature, every colour' })
     await slider.focus()
     await page.keyboard.press('Home')
     await page.keyboard.press('End')

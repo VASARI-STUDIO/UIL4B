@@ -329,8 +329,10 @@ for (const width of [320, 360, 390]) {
         const rail = document.querySelector('.fc-rail--bar').getBoundingClientRect()
         if (r.top < 0) return `top ${Math.round(r.top)} is off the screen`
         // A group taller than the room above the rail starts at the top of that
-        // room, under the pinned header, so its first controls are in view.
-        const header = (document.querySelector('[data-tool-toolbar]') ?? document.querySelector('.pnav'))?.getBoundingClientRect().bottom ?? 0
+        // room, under the picture pinned below the header, so its first controls are in view.
+        const header = document.querySelector('.fc-hold:not([hidden])').firstElementChild.getBoundingClientRect().bottom
+        if (rail.top - header < 88) return `only ${Math.round(rail.top - header)} is left for the controls`
+        if (r.top < header - 1) return `the picture covers the top of the group`
         const tooTall = r.height > rail.top - header
         if (tooTall && r.top > header + 48) return `a tall group starts at ${Math.round(r.top)}, not under the header at ${Math.round(header)}`
         if (!tooTall && r.bottom > rail.top + 1) return `bottom ${Math.round(r.bottom)} is under the rail at ${Math.round(rail.top)}`

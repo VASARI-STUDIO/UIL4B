@@ -251,7 +251,7 @@ const SECTIONS = [
         {/* ", and advanced previews" is deleted from the end of the first
             sentence. Nothing in the product gates a preview on Pro: the Pro
             deltas /plans derives are AI capacity, the two Pro export
-            documents, the colour systems and HCT editing, the brand palettes
+            documents, the colour systems, nearest colours, the brand palettes
             and unlimited saves. The phrase appeared nowhere else in src/.
 
             "Settings → Support" is corrected to "Settings → Plan and billing",

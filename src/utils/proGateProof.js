@@ -30,7 +30,7 @@
 //     colour". ExportPanel passes design.palette.colors[0] because the export
 //     it is gating is a document about that palette.
 //   · a `gate` id in the palette family — the walls where colour systems, the
-//     colour cap, HCT editing, contrast and brand systems are the product.
+//     colour cap, contrast and brand systems are the product.
 //
 // Anything else gets no rail, and ProUpgradeModal narrows to a single column
 // (`.ui-pro--norail`) rather than showing a 900px dialog with an empty half.

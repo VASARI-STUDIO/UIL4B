@@ -7,7 +7,7 @@
 // items only (never Close), and Escape or Close hands focus back to the More button. A tap or click open leaves
 // focus on the first item with no focus ring; a keyboard open keeps the ring.
 //
-//   1. At 390 touch, on Font Gallery, Type Scale and the Palette Builder: Enter on More
+//   1. At 390 touch, on Font Gallery and Type Scale: Enter on More
 //      focuses the first menu item (or something inside it), Shift+Tab reaches Close, ArrowDown moves on to the
 //      next item, Escape and the Close button both return focus to More.
 //   2. At 1440: Enter on More lands on the first item and Escape returns focus to More. Clicking outside
@@ -26,7 +26,6 @@ import { go, watch } from './helpers.js'
 const TOOLS = [
   { name: 'Font Gallery', url: '/create/font-gallery' },
   { name: 'Type Scale', url: '/create/type-scale' },
-  { name: 'Palette Builder', url: '/create/palette' },
 ]
 
 const PHONE = { width: 390, height: 844 }
@@ -169,8 +168,7 @@ for (const t of TOOLS) {
       const { first, count } = await usableRange(page)
       test.skip(count < 2, `${t.name}'s More has one item, so there is no next item to move to`)
       await expect.poll(async () => (await where(page)).itemIndex).toBe(first)
-      // A select row (the Palette's Colour system) opens its own list on ArrowDown, so step from the last item back
-      // with ArrowUp there; every other tool steps forward from the first.
+      // A select row opens its own list on ArrowDown, so step from the last item back with ArrowUp there.
       const ownsKeys = await page.evaluate(() => !!document.activeElement.getAttribute('aria-haspopup'))
       if (ownsKeys) {
         await page.keyboard.press('End')
@@ -256,7 +254,6 @@ for (const t of TOOLS) {
     test('ArrowDown reaches every row once and never Close', async () => {
       await openByKeyboard(page)
       const { total, visited } = await lapByArrow(page)
-      if (t.name === 'Palette Builder') expect(total, 'the Palette panel has nine rows').toBe(9)
       expect([...visited].sort((a, b) => a - b), 'each stop visited exactly once').toEqual([...Array(total).keys()])
     })
 
@@ -397,7 +394,7 @@ test.describe('More popover at 1440', () => {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
     const page = await ctx.newPage()
     watch(page, 'a mouse user dismissing More at 1440')
-    await go(page, '/create/palette')
+    await go(page, '/create/type-scale')
     const more = page.locator('.tl-more-btn:visible').first()
     test.skip(await more.count() === 0, 'no More at 1440')
     await more.click()

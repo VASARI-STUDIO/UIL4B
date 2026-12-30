@@ -32,13 +32,13 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 const TABLET = { viewport: { width: 768, height: 1024 }, hasTouch: true }
 const PRESSES = 25
 
-// Palette: the preview dialog is under the toolbar's Extra tools on a phone.
+// Palette: the preview dialog is under the toolbar's More tools on a phone.
 async function openPalettePreview(page) {
   await go(page, '/create/palette')
   const row = page.getByRole('button', { name: 'Preview', exact: true })
   if (!(await row.first().isVisible().catch(() => false))) {
-    await page.getByRole('button', { name: 'Extra tools' }).click()
-    await page.getByRole('dialog', { name: 'Extra tools' }).getByRole('button', { name: 'Preview', exact: true }).click()
+    await page.getByRole('button', { name: 'More tools', exact: true }).click()
+    await page.getByRole('menu', { name: 'More tools' }).getByRole('menuitem', { name: 'Preview', exact: true }).click()
   } else {
     await row.first().click()
   }
