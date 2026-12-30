@@ -7,8 +7,9 @@ import { prefersReducedMotion } from '../spectrum/reducedMotion'
 // How long the row has to be still before it counts as stopped.
 const STILL_MS = 120
 
-/** `at` is the page in the middle; `go(i)` moves to one. `start` is the one shown first. */
-export default function usePageSlider(count, start) {
+/** `at` is the page in the middle; `go(i)` moves to one. `start` is the one shown first. `onChange(i)` runs when another page
+    has become the middle one, however it was moved. */
+export default function usePageSlider(count, start, onChange) {
   const trackRef = useRef(null)
   const atRef = useRef(start)
   // The page a press is on its way to. Until it lands, the pages it passes don't count as the current one.
@@ -16,9 +17,11 @@ export default function usePageSlider(count, start) {
   const [at, setAt] = useState(start)
 
   const settle = useCallback((i) => {
+    if (i === atRef.current) return
     atRef.current = i
     setAt(i)
-  }, [])
+    onChange(i)
+  }, [onChange])
 
   // Where the row has to be for page i to sit in the middle. The first and last stop at the page's own margin.
   const leftOf = useCallback((i) => {
@@ -84,17 +87,32 @@ export default function usePageSlider(count, start) {
     }
     // A hand on the row takes over from a press.
     const onHand = () => { aim.current = null }
+    // One swipe, one page. Scroll-snap sees to a flick; a finger drawn right across the row carries it further than that, so when
+    // it lifts the row goes to the page next to the one the swipe began on.
+    let from = null
+    const onTouch = () => {
+      onHand()
+      from = atRef.current
+    }
+    const onLift = (event) => {
+      if (event.touches.length || from === null) return
+      const by = nearest() - from
+      if (Math.abs(by) > 1) go(from + Math.sign(by))
+      from = null
+    }
     track.addEventListener('scroll', onScroll, { passive: true })
-    track.addEventListener('touchstart', onHand, { passive: true })
+    track.addEventListener('touchstart', onTouch, { passive: true })
+    track.addEventListener('touchend', onLift, { passive: true })
     track.addEventListener('wheel', onHand, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
       window.clearTimeout(still)
       track.removeEventListener('scroll', onScroll)
-      track.removeEventListener('touchstart', onHand)
+      track.removeEventListener('touchstart', onTouch)
+      track.removeEventListener('touchend', onLift)
       track.removeEventListener('wheel', onHand)
     }
-  }, [count, leftOf, settle])
+  }, [count, go, leftOf, settle])
 
   return { trackRef, at, atRef, go }
 }

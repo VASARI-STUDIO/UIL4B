@@ -114,7 +114,8 @@
 .hsc-panel { margin: 12px calc(var(--gutter-x) * -1) 0; }
 .hsc-row {
   display: flex;
-  align-items: flex-end;
+  /* By their tops, so a caption that takes an extra line leaves its page in line with the others. */
+  align-items: flex-start;
   gap: 20px;
   margin: 0;
   /* Top and bottom: room for the hover shadow and the focus ring, which the row would cut off. */
@@ -126,7 +127,7 @@
   scrollbar-width: none;
 }
 .hsc-row::-webkit-scrollbar { display: none; }
-.hsc-row > li { flex: none; width: calc(var(--hsc-ph) * var(--ar)); margin: 0; scroll-snap-align: center; }
+.hsc-row > li { flex: none; width: calc(var(--hsc-ph) * var(--ar)); margin: 0; scroll-snap-align: center; scroll-snap-stop: always; }
 .hsc-fig { margin: 0; }
 .hsc-open {
   position: relative;
@@ -197,18 +198,18 @@
 }
 .hsc-zoom {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  /* Beside the caption, so it covers nothing on the page. Still part of the button, so a tap on it opens the page. */
+  top: calc(100% + 10px);
+  right: 0;
   z-index: 4;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--hsc-line-cta);
   border-radius: 999px;
-  background: rgba(6, 6, 7, .72);
-  /* Light in both themes: the disc under it is always dark. */
-  color: rgb(239, 238, 234);
-  pointer-events: none;
+  color: var(--hsc-ink);
 }
 @media (hover: hover) {
   .hsc-zoom { opacity: 0; transition: opacity 150ms ease; }
@@ -228,7 +229,7 @@
 }
 
 /* Captions: "<Theme> · <tier>" over the brand. Free reads stronger than Pro. */
-.hsc-cap { display: block; margin-top: 10px; }
+.hsc-cap { display: block; margin-top: 10px; padding-right: 48px; }
 .hsc-cap1 { display: block; font-size:calc(14px * var(--ws-t,1)); line-height: 1.3; }
 .hsc-name { font-weight: 500; color: var(--hsc-ink); }
 .hsc-tier { font-size:calc(13px * var(--ws-t,1)); color: var(--hsc-ink-3); }
@@ -237,7 +238,8 @@
 .hsc-cap2 { display: block; margin-top: 2px; font-size:calc(13px * var(--ws-t,1)); line-height: 1.4; color: var(--hsc-ink-3); }
 
 /* Previous and next */
-.hsc-steps { display: flex; justify-content: center; gap: 12px; }
+.hsc-steps { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.hsc-at { margin: 0; min-width: 5ch; text-align: center; font-size:calc(14px * var(--ws-t,1)); line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--hsc-ink-2); }
 .hsc-step {
   display: grid;
   place-items: center;
@@ -282,8 +284,7 @@
   .hsc-tab { min-height: 44px; }
 }
 
-/* Phone: left-aligned header and a 3 x 2 picker of 44px cells. A wide page takes the width and an A4 page stands taller, so both
-   can be read; they share a bottom edge, so the captions line up. */
+/* Phone: left-aligned header and a 3 x 2 picker of 44px cells. */
 @media (max-width: 767px) {
   .hsc-head { text-align: left; }
   .hsc-h { margin: 0; max-width: none; font-size: clamp(28px, 8vw, 36px); }
@@ -296,23 +297,10 @@
   .hsc-tab, .hsc-tab[aria-selected="true"] { transition: transform 120ms var(--hsc-ease); }
   .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); background: var(--hsc-ink); color: var(--hsc-on-ink); }
   .hsc-note { margin: 16px 0 0; max-width: none; text-align: left; }
-  .hsc { --hsc-ph: calc((100vw - 56px) / 1.778); --hsc-tall: min(calc((100vw - 110px) * 1.414), max(260px, calc(100svh - 220px))); }
+  .hsc { --hsc-ph: calc((100vw - 56px) / 1.778); }
   .hsc-panel { margin-top: 8px; }
   .hsc-row { gap: 12px; padding-block: 16px; }
-  .hsc-row > li[data-tall] { width: calc(var(--hsc-tall) * .7071); }
-  /* Beside the caption, so it covers nothing on the page. Still part of the button, so a tap on it opens the page. */
-  .hsc-zoom {
-    top: calc(100% + 8px);
-    right: 0;
-    bottom: auto;
-    width: 32px;
-    height: 32px;
-    box-sizing: border-box;
-    border: 1px solid var(--hsc-line-cta);
-    background: transparent;
-    color: var(--hsc-ink);
-    pointer-events: auto;
-  }
+  .hsc-zoom { top: calc(100% + 8px); width: 32px; height: 32px; }
   .hsc-cap { padding-right: 40px; min-height: 40px; }
   .hsc-cap1 { font-size:calc(13px * var(--ws-t,1)); }
   .hsc-cap2 { font-size:calc(12px * var(--ws-t,1)); }

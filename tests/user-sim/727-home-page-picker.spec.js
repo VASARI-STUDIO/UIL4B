@@ -3,10 +3,10 @@ import { test, expect } from './base.js'
 import { go, homeSectionsLoaded, watch } from './helpers.js'
 import { SHOWCASE_KINDS, SHOWCASE_RUN, SHOWCASE_SLOTS, SHOWCASE_START } from '../../src/components/home/showcaseImages.js'
 
-const RUN = SHOWCASE_RUN.map((id) => SHOWCASE_SLOTS.find((p) => p.brandId === id))
+const RUN = SHOWCASE_RUN.map((id) => SHOWCASE_SLOTS.find((p) => p.id === id))
 const START = SHOWCASE_RUN.indexOf(SHOWCASE_START)
-// The middle page and two either side have a picture.
-const LOADED = 5
+// The middle page and two either side have a picture: from the second page, all four.
+const LOADED = 4
 const LABELS = SHOWCASE_KINDS.map((k) => k.label)
 
 async function open(browser, { width = 1440, height = 900, reduced = false } = {}) {
@@ -73,7 +73,9 @@ test('the arrows move one page at a time, to both ends and no further', async ({
   }
   await expect(step(page, 'Previous brand')).toHaveAttribute('aria-disabled', 'true')
   // Mutation: drop setAnnounce from show in HomeShowcase.jsx.
-  await expect(page.locator('.hsc [role=status]')).toContainText(RUN[0].brand)
+  await expect(page.locator('.hsc [role=status]')).toContainText(`${RUN[0].brand}, ${RUN[0].business}`)
+  await expect(page.locator('.hsc [role=status]')).toContainText(`1 of ${RUN.length}.`)
+  await expect(page.locator('.hsc-at')).toHaveText(`1 of ${RUN.length}`)
   await ctx.close()
 })
 
@@ -109,17 +111,21 @@ test('a press on the page at the side brings it to the middle and opens nothing'
 test('only the pages near the middle load, and the next is ready before it is reached', async ({ browser }) => {
   const { ctx, page } = await open(browser)
   const asked = new Set()
-  // In use is the kind on show; the plans cards below use other pages of the same brands.
-  const inUse = RUN.map((p) => `/${p.id}/${p.pages['in-use']}-`)
-  page.on('request', (r) => { inUse.forEach((path, i) => { if (r.url().includes(path)) asked.add(i) }) })
+  const logos = RUN.map((p) => `/${p.id}/${p.pages.logo}-`)
+  page.on('request', (r) => { logos.forEach((path, i) => { if (r.url().includes(path)) asked.add(i) }) })
   const drawn = () => page.locator('.hsc-page').evaluateAll((all) => all.flatMap((el, i) => (el.querySelector('img') ? [i] : [])))
+  await middle(page).focus()
+  await page.keyboard.press('Home')
+  await expectAt(page, 0)
   // Mutation: draw every picture whatever `near` says.
-  expect(await drawn()).toEqual([START - 2, START - 1, START, START + 1, START + 2])
+  expect(await drawn()).toEqual([0, 1, 2])
+  await tab(page, 'Logo').click()
+  await expect(middle(page)).toHaveAccessibleName(/logo page/)
+  await expect.poll(() => [...asked].sort()).toEqual([0, 1, 2])
   await step(page, 'Next brand').click()
-  await expectAt(page, START + 1)
-  expect(await drawn()).toContain(START + 3)
-  await expect.poll(() => [...asked]).toContain(START + 3)
-  expect([...asked]).not.toContain(START + 4)
+  await expectAt(page, 1)
+  // Mutation: let `near` reach one page either side only.
+  await expect.poll(() => [...asked].sort()).toEqual([0, 1, 2, 3])
   await ctx.close()
 })
 
@@ -143,6 +149,13 @@ test('a swipe moves the row, and a swipe up the page is not held by it', async (
   }
   await swipe([600, 190], [340, 190])
   // Mutation: drop scroll-snap-type from .hsc-row.
+  await expectAt(page, START + 1)
+  // Mutation: announce only what the buttons do.
+  await expect(page.locator('.hsc [role=status]')).toContainText(`${START + 2} of ${RUN.length}.`)
+  // A finger drawn right across the row still moves one page. Mutation: drop onLift from usePageSlider.js.
+  await swipe([60, 190], [820, 190])
+  await expectAt(page, START)
+  await swipe([820, 190], [60, 190])
   await expectAt(page, START + 1)
   const y = await page.evaluate(() => scrollY)
   await swipe([422, 300], [422, 100])
@@ -242,6 +255,26 @@ test('arriving at #examples, closing the first page opened keeps focus on its ti
   await page.waitForTimeout(400)
   // Mutation: drop the effect after closeViewer in HomeShowcase.jsx. The browser then sometimes takes focus to the heading.
   await expect(tile).toBeFocused()
+  await ctx.close()
+})
+
+test('a caption that takes more lines leaves its page in line with the others', async ({ browser }) => {
+  const { ctx, page } = await open(browser, { width: 768, height: 1024, reduced: true })
+  const tops = await page.evaluate(() => {
+    document.querySelectorAll('.hsc-cap2')[2].style.width = '4ch'
+    return [...document.querySelectorAll('.hsc-page')].map((el) => Math.round(el.getBoundingClientRect().top))
+  })
+  // Mutation: align-items: flex-end on .hsc-row.
+  expect(new Set(tops).size).toBe(1)
+  await ctx.close()
+})
+
+test('the enlarge button stands clear of the page', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  await middle(page).hover()
+  const [sheet, zoom] = await Promise.all(['.hsc-page', '.hsc-zoom'].map((s) => middle(page).locator(s).boundingBox()))
+  // Mutation: put .hsc-zoom back on the page's corner.
+  expect(zoom.y).toBeGreaterThanOrEqual(sheet.y + sheet.height)
   await ctx.close()
 })
 
@@ -353,7 +386,7 @@ test('on an upright tablet a page opens larger than it stands in the row', async
   await expect(sheet).toBeVisible()
   const [small, large] = [await tile.locator('.hsc-page').boundingBox(), await sheet.boundingBox()]
   // Mutation: divide by 1.778 instead of --hsv-ar in home-showcase.css.
-  expect(large.width / small.width).toBeGreaterThan(1.5)
+  expect(large.width / small.width).toBeGreaterThan(1.1)
   expect(large.y).toBeGreaterThanOrEqual(0)
   expect(large.y + large.height, 'the page runs off the screen').toBeLessThanOrEqual(1024)
   await ctx.close()

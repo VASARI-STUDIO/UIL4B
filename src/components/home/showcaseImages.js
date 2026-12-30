@@ -1,4 +1,4 @@
-// The pages the homepage showcase shows: six kinds of page, each drawn by today's guideline kits for ten sample brands.
+// The pages the homepage showcase shows: six kinds of page, each drawn by today's guideline kits for a sample brand.
 // scripts/render-home-showcase.mjs draws them with the export engine and scripts/shrink-home-showcase.py makes the files,
 // public/home-showcase/<slot id>/<page id>-<t|l>.webp: a thumbnail and the size the page viewer opens.
 
@@ -20,7 +20,7 @@ export const DEFAULT_KIND_ID = 'in-use'
 const THUMB_H = 600
 const LARGE_H = 1080
 
-// One place in the two rows: a kit, the sample brand filled into it, the page size, and the kit's page for each kind, in order.
+// One place: a kit, the sample brand filled into it, the page size, and the kit's page for each kind, in order.
 function slot(kitId, brandId, brand, business, page, ids) {
   const kit = EXPORT_THEMES.find((t) => t.id === kitId)
   if (!kit) throw new Error(`no export kit ${kitId}`)
@@ -34,10 +34,11 @@ function slot(kitId, brandId, brand, business, page, ids) {
 }
 
 export const SHOWCASE_SLOTS = Object.freeze([
+  slot('45-uil4b', 'plumbline', 'Plumbline', 'builder', '16x9', ['cover', 'open-mark', 'palette', 'type', 'social', 'slides']),
   slot('45-uil4b', 'kerbside', 'Kerbside', 'bike courier', '16x9', ['cover', 'mark', 'palette', 'type', 'open-expression', 'social']),
-  slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'tints', 'faces', 'imagery', 'social']),
-  slot('42-fieldwork', 'shallow-end', 'Shallow End', 'swim school', '16x9', ['cover', 'mark', 'proportion', 'faces', 'imagery', 'social']),
-  slot('43-daybook', 'saltbush', 'Saltbush', 'grocer', '16x9', ['cover', 'mark', 'palette', 'type', 'stamp', 'bags']),
+  slot('38-foundry', 'northern-current', 'Northern Current', 'rooftop solar', '16x9', ['cover', 'mark', 'palette', 'faces', 'imagery', 'social']),
+  slot('42-fieldwork', 'shallow-end', 'Shallow End', 'swim school', '16x9', ['cover', 'mark', 'proportion', 'scale', 'imagery', 'social']),
+  slot('43-daybook', 'saltbush', 'Saltbush', 'grocer', '16x9', ['cover', 'mark', 'palette', 'type', 'window', 'bags']),
   slot('38-foundry', 'encore', 'Encore', 'gig tickets', 'a4-portrait', ['cover', 'open-logo', 'palette', 'weights', 'device', 'digital']),
   slot('42-fieldwork', 'long-room', 'Long Room', 'art space', 'a4-portrait', ['cover', 'space', 'tints', 'open-type', 'device', 'assets']),
   slot('43-daybook', 'plumbline', 'Plumbline', 'builder', 'a4-portrait', ['cover', 'space', 'tone-scale', 'type-roles', 'who', 'merch']),
@@ -46,10 +47,10 @@ export const SHOWCASE_SLOTS = Object.freeze([
   slot('43-daybook', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'misuse', 'pairs', 'price-board', 'boxes', 'job-sheet']),
 ])
 
-/** The order the brands slide past in, left to right, and the one in the middle on load. To change a brand or one of its pages,
-    change its line above. Margin and Offcut are left out until they have pages that hold up at this size. */
-export const SHOWCASE_RUN = Object.freeze(['kerbside', 'encore', 'shallow-end', 'plumbline', 'northern-current', 'long-room', 'two-shores', 'saltbush'])
-export const SHOWCASE_START = 'shallow-end'
+/** The places in the row, left to right, by id, and the one in the middle on load: one for each kit, all wide, so that every page
+    is large when it reaches the middle. To change a brand or one of its pages, change its line above. */
+export const SHOWCASE_RUN = Object.freeze(['uil4b-plumbline', 'fieldwork-shallow-end', 'foundry-northern-current', 'daybook-saltbush'])
+export const SHOWCASE_START = 'fieldwork-shallow-end'
 
 /** One page's picture at a size: `t` for the row on an ordinary screen, `l` for the viewer and for sharper screens. */
 export function showcaseImage(place, kindId, size = 't') {

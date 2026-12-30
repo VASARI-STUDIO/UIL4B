@@ -34,34 +34,27 @@ test('no file is shipped that the picker cannot show', () => {
   assert.equal(files.length, used.size)
 })
 
-test('no page of a kit appears twice under one pill, bar the cover and the free kit\'s one type page', () => {
-  for (const { id } of SHOWCASE_KINDS.filter((k) => k.id !== 'cover')) {
-    const shown = SHOWCASE_SLOTS.map((p) => `${p.kit}/${p.pages[id]}`)
-    // The free kit has a single page about type, so both of its brands show it, each in its own typeface.
-    const again = id === 'type' ? 1 : 0
-    // Mutation: give both Toolbook brands the palette page.
-    assert.equal(new Set(shown).size, shown.length - again, `${id}: ${shown.join(' ')}`)
-  }
+test('the free kit shows its one page about type under Typography', () => {
   for (const p of SHOWCASE_SLOTS.filter((s) => s.tier === 'free')) {
     // Mutation: file the kit's colour opener under Typography.
     assert.equal(p.pages.type, 'type', p.id)
   }
-  // Mutation: put Two Shores beside Kerbside in SHOWCASE_RUN.
-  const free = SHOWCASE_RUN.flatMap((id, i) => (SHOWCASE_SLOTS.find((s) => s.brandId === id).tier === 'free' ? [i] : []))
-  assert.ok(free.every((at, i) => !i || at - free[i - 1] > 1), 'the two type pages meet')
 })
 
-test('the row runs through real places once each, shows every kit, and starts where both sides have a page', () => {
-  assert.equal(new Set(SHOWCASE_RUN).size, SHOWCASE_RUN.length)
-  const places = SHOWCASE_RUN.map((id) => SHOWCASE_SLOTS.find((s) => s.brandId === id))
-  // Mutation: misspell a brand in SHOWCASE_RUN.
+test('the row shows one wide place for each kit, and starts where both sides have a page', () => {
+  assert.equal(SHOWCASE_RUN.length, KIT_MENU.length)
+  const places = SHOWCASE_RUN.map((id) => SHOWCASE_SLOTS.find((s) => s.id === id))
+  // Mutation: misspell a place in SHOWCASE_RUN.
   assert.ok(places.every(Boolean))
-  assert.deepEqual([...new Set(places.map((p) => p.kit))].sort(), KIT_MENU.map((k) => k.name).sort())
+  // Mutation: put an A4 place in the row. It is small beside the wide ones when it reaches the middle.
+  assert.ok(places.every((p) => p.ratio > 1))
+  assert.equal(new Set(places.map((p) => p.brand)).size, places.length)
+  assert.deepEqual(places.map((p) => p.kit).sort(), KIT_MENU.map((k) => k.name).sort())
   const start = SHOWCASE_RUN.indexOf(SHOWCASE_START)
   // Mutation: start on the first or the last brand.
   assert.ok(start > 0 && start < SHOWCASE_RUN.length - 1)
   // The line above the row says how many brands there are.
-  const said = fs.readFileSync('src/components/home/HomeShowcase.jsx', 'utf8').match(/(\w+) sample brands, each/)[1]
+  const said = fs.readFileSync('src/components/home/HomeShowcase.jsx', 'utf8').match(/(\w+) sample brands, one in each/)[1]
   // Mutation: add a brand to the row and leave the line as it was.
   assert.equal(said, ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][SHOWCASE_RUN.length])
 })
@@ -77,7 +70,7 @@ test('all four kits on sale are shown, in both shapes, and only the free one say
     const shown = new Set(SHOWCASE_SLOTS.filter((p) => (p.ratio > 1) === wide).map((p) => p.kit))
     assert.deepEqual([...shown].sort(), [...byName.keys()].sort())
   }
-  assert.equal(new Set(SHOWCASE_SLOTS.map((p) => p.brand)).size, SHOWCASE_SLOTS.length, 'each place has its own brand')
+  assert.equal(new Set(SHOWCASE_SLOTS.map((p) => p.id)).size, SHOWCASE_SLOTS.length, 'each place is its own kit and brand')
 })
 
 test('the viewer opens on the picked page and calls the brand a sample', () => {

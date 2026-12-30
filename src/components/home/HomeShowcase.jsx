@@ -10,7 +10,7 @@ import '../../styles/pages/home-showcase.css'
 
 // "Pick a page, compare the kits": a sliding pill of page kinds over one row of large pages, one in the middle and the next
 // showing at each side. Each page belongs to a sample brand in one of today's kits (showcaseImages.js), so a pick shows the same
-// page as eight brands would have it. The row is the browser's own sideways scroll (usePageSlider.js); a press on a page at the side
+// page as each brand would have it. The row is the browser's own sideways scroll (usePageSlider.js); a press on a page at the side
 // brings it to the middle, and on the middle one opens it large.
 // Only the pages near the middle have a picture in the DOM, and only of the picked kind (bar the old page for a moment while it
 // fades out). A pick swaps them in one commit, once every new page has loaded, or after SLOW_SWAP_MS with the ones that have.
@@ -19,8 +19,8 @@ import '../../styles/pages/home-showcase.css'
 const capitalise = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
 // The brands in the order they slide past; `index` is the place's own number in SHOWCASE_SLOTS.
-const RUN = SHOWCASE_RUN.map((brandId) => {
-  const index = SHOWCASE_SLOTS.findIndex((p) => p.brandId === brandId)
+const RUN = SHOWCASE_RUN.map((id) => {
+  const index = SHOWCASE_SLOTS.findIndex((p) => p.id === id)
   return { place: SHOWCASE_SLOTS[index], index }
 })
 const START = SHOWCASE_RUN.indexOf(SHOWCASE_START)
@@ -61,7 +61,7 @@ function rowImage(place, kindId) {
   return {
     ...small,
     srcSet: `${small.webp} ${small.width}w, ${large.webp} ${large.width}w`,
-    sizes: wide + (place.ratio > 1 ? `(max-width: 1002px) calc(100vw - 114px), ${width}px` : `${width}px`),
+    sizes: `${wide}(max-width: 1002px) calc(100vw - 114px), ${width}px`,
   }
 }
 
@@ -107,7 +107,6 @@ const ShowcaseTile = memo(function ShowcaseTile({ slot, pos, current, near, away
   const out = leaving !== null && !failed ? rowImage(place, leaving) : null
   return (
     <li
-      data-tall={place.ratio < 1 ? '' : undefined}
       style={{
         '--ar': place.ratio,
         '--fade-delay': `${away * FADE_STEP_MS}ms`,
@@ -197,7 +196,12 @@ export default function HomeShowcase() {
   // held back until the panel scrolls near), in (tiles moving), done (all at rest).
   const [reveal, setReveal] = useState('off')
   const revealed = useRef(false)
-  const { trackRef, at, atRef, go } = usePageSlider(RUN.length, START)
+  // However the row was moved, the brand now in the middle and its number are read out.
+  const announceAt = useCallback((pos) => {
+    const { place } = RUN[pos]
+    setAnnounce(`${place.brand}, ${place.business}. ${place.kit} kit, ${capitalise(place.tier)}. ${pos + 1} of ${RUN.length}.`)
+  }, [])
+  const { trackRef, at, atRef, go } = usePageSlider(RUN.length, START, announceAt)
   // Until the row is on screen or has been moved, its pictures wait for the browser to need them.
   const eager = reveal === 'in' || reveal === 'done' || at !== START
 
@@ -298,7 +302,7 @@ export default function HomeShowcase() {
       setFailed((prev) => prev.map((f, i) => (results[i] ? false : f)))
     }
     // A page out of reach has no picture to wait for: it takes the new kind now and loads it when it comes near.
-    const waits = SHOWCASE_SLOTS.map((p) => SHOWCASE_RUN.includes(p.brandId) && isNear(SHOWCASE_RUN.indexOf(p.brandId), atRef.current))
+    const waits = SHOWCASE_SLOTS.map((p) => SHOWCASE_RUN.includes(p.id) && isNear(SHOWCASE_RUN.indexOf(p.id), atRef.current))
     if (SHOWCASE_SLOTS.every((p, i) => !waits[i] || ready.has(pageKey(p, id)))) {
       apply(SHOWCASE_SLOTS.map(() => true))
       return
@@ -362,8 +366,6 @@ export default function HomeShowcase() {
     const to = RUN[pos]
     if (!to || pos === atRef.current) return
     go(pos)
-    const { place } = to
-    setAnnounce(`${place.brand}, ${place.business}. ${place.kit} kit, ${capitalise(place.tier)}.`)
     if (focus) document.getElementById(`hsc-tile-${to.index}`)?.focus({ preventScroll: true })
   }, [atRef, go])
 
@@ -423,7 +425,7 @@ export default function HomeShowcase() {
             {SHOWCASE_KINDS.map((kind) => <span key={kind.id} className="hsc-tab">{kind.label}</span>)}
           </span>
         </div>
-        <p className="hsc-note">Eight sample brands, each in one of our four kits. Toolbook guidelines are free.</p>
+        <p className="hsc-note">Four sample brands, one in each of our four kits. Toolbook guidelines are free.</p>
         <p className="sr-only" role="status" aria-live="polite">{announce}</p>
       </div>
 
@@ -448,6 +450,7 @@ export default function HomeShowcase() {
         </ul>
         <div className="hsc-steps">
           {step(-1, 'Previous brand', 'M15 5l-7 7 7 7')}
+          <p className="hsc-at">{at + 1} of {RUN.length}</p>
           {step(1, 'Next brand', 'M9 5l7 7-7 7')}
         </div>
       </div>
