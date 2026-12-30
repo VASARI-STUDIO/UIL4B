@@ -5,7 +5,7 @@
 // receipt a single tall object with callouts, window a large elevation with a detail. The tag stays the folio (the pages draw no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio, mix, contrast, onGround, inkOn, firstColour, secondColour } from './tokens.js';
 import { cpMark } from './pages3.js';
-import { inked, markArt, pieces, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
+import { asSupplied, inked, markArt, pieces, supplied, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, fitName, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
@@ -215,26 +215,30 @@ function graphics(P, g, ctx, th) {
     const score = Math.min(1, h / q.bbox.h) * 0.6 - Math.abs(inked(q, v) - 0.48) + f * 0.5 + (q.count === most ? 0.4 : 0) + (at === 'top' ? 0.28 : 0) - (Math.abs((h - q.bbox.h) / 2 / h - 0.01) < 0.06 ? 0.5 : 0);   // clear air above and below, or a plain cut: never nearly touching
     if (!best || score > best.score) best = { score, q, v, k: big.w / w };
   }
+  if (!art.own || art.bbox.w > art.bbox.h * 1.25) {   // a letter is always shown whole: cut, it says nothing
+    const q = set ? (set.list.length > 2 ? set.whole : set.lead) : art, B = q.bbox, k = Math.min((big.w * 0.78) / B.w, (big.h * 0.82) / B.h), w = big.w / k, h = big.h / k; best = { q, k, v: { x: B.x + B.w / 2 - w / 2, y: B.y + B.h / 2 - h / 2, w, h } };
+  }
   const { q: lead, v, k } = best;
   // on A4 the three fields stack, and the one under the large cut is never its colour
   const y2 = top + big.h, hp = Math.round(H * 0.31), first2 = contrast(fgBig, dark) < 1.3;
   const pat = a4 ? { x: 0, y: first2 ? y2 : bot - hp, w: W, h: hp } : { x: 736, y: top, w: W - 736, h: 372 }, own3 = a4 ? { x: 0, y: first2 ? y2 + hp : y2, w: W, h: H - big.h - hp } : { x: 736, y: top + 372, w: W - 736, h: H - 372 };
-  let s = box(big, first, 'mark-large', set ? svg(big, `<path fill="${fgBig}" d="${lead.path(k, (lead.bbox.x - v.x) * k, (lead.bbox.y - v.y) * k, 6)}"/>`) : art.draw(v, big.w, big.h, fgBig, first, 'gdl', 2.4));
-  // the repeat: rows half a step apart, the pieces in turn, run off every edge
+  let s = box(big, first, 'mark-large', asSupplied(th) ? supplied(th, big.w, big.h, fgBig, first, 'gdl') : set ? svg(big, `<path fill="${fgBig}" d="${lead.path(k, (lead.bbox.x - v.x) * k, (lead.bbox.y - v.y) * k, 6)}"/>`) : art.draw(v, big.w, big.h, fgBig, first, 'gdl', 2.4));
+  // the repeat: rows half a step apart, the pieces in turn, every one whole
   // three pieces or more are a word: it repeats whole
   const list = set ? (set.list.length > 2 ? [set.whole] : set.list) : null, inks = [read(second, [dark, first]), read(second, [first, dark])], rows = Math.max(2, Math.round(pat.h / 124)), row = pat.h / rows, ph = row * 0.68; let body = '';
-  if (list) {
+  if (asSupplied(th)) body = supplied(th, pat.w, pat.h, inks[0], second, 'gdp');
+  else if (list) {
     const widest = Math.max(...list.map((q) => (q.bbox.w * ph) / q.bbox.h)), kk = Math.min(1, (list.length > 1 ? 150 : 210) / widest), want = Math.max(widest * kk, ph * 0.5) + ph * 0.42, d = list.map(() => '');
-    // a whole number of steps across: every other row stands whole, the rows between are halved evenly at both sides
+    // a whole number of steps across: every other row stands whole, the rows between hold one fewer
     const n = Math.max(2, Math.round(pat.w / (want * list.length))) * list.length, step = pat.w / n;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < n + (j & 1); i++) {
-      const at = (((i + j * (list.length > 1 ? 1 : 0)) % list.length) + list.length) % list.length, q = list[at], z = (ph * kk) / q.bbox.h, cx = (i + (j & 1 ? 0 : 0.5)) * step, cy = j * row + row * 0.5;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) {
+      const at = (((i + j * (list.length > 1 ? 1 : 0)) % list.length) + list.length) % list.length, q = list[at], z = (ph * kk) / q.bbox.h, cx = (i + (j & 1 ? 1 : 0.5)) * step, cy = j * row + row * 0.5;
       d[at] += q.path(z, cx - (q.bbox.w * z) / 2, cy - (q.bbox.h * z) / 2);
     }
     body = svg(pat, d.map((p, i) => `<path fill="${inks[i % 2]}" d="${p}"/>`).join(''));
   } else if (art.own) {   // a logo with one part on top of another repeats whole, in its own colours
     const B = art.bbox, z = Math.min(ph / B.h, 210 / B.w), w = B.w * z, h = B.h * z, n = Math.max(2, Math.round(pat.w / (Math.max(w, ph * 0.5) + ph * 0.42))), step = pat.w / n, one = art.draw(B, w, h, inks[0], second, 'gdp');
-    for (let j = 0; j < rows; j++) for (let i = 0; i < n + (j & 1); i++) body += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 ? 0 : 0.5)) * step - w / 2)}" y="${Math.round((j + 0.5) * row - h / 2)}" `);
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) body += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 ? 1 : 0.5)) * step - w / 2)}" y="${Math.round((j + 0.5) * row - h / 2)}" `);
     body = svg(pat, body);
   }
   s += box(pat, second, 'mark-pattern', body);

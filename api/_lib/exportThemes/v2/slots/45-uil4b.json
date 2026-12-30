@@ -3042,7 +3042,7 @@
    "size": 16,
    "lines": 3,
    "width": 197,
-   "limit": 61,
+   "limit": 59,
    "pages": [
     "slides"
    ],
@@ -3351,6 +3351,20 @@
     "project"
    ]
   },
+  "type.aa": {
+   "type": "text",
+   "default": "Aa",
+   "size": 223.29216384062522,
+   "lines": 1,
+   "width": 1152,
+   "limit": 7,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "type.aa-b": {
    "type": "text",
    "default": "Aa",
@@ -3417,7 +3431,7 @@
    "size": 12,
    "lines": 1,
    "width": 432,
-   "limit": 27,
+   "limit": 21,
    "pages": [
     "type"
    ],
@@ -3552,7 +3566,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 21,
+   "limit": 17,
    "pages": [
     "type"
    ],
@@ -3567,7 +3581,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 21,
+   "limit": 17,
    "pages": [
     "type"
    ],
@@ -3582,7 +3596,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 21,
+   "limit": 17,
    "pages": [
     "type"
    ],
@@ -3597,7 +3611,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 21,
+   "limit": 30,
    "pages": [
     "type"
    ],
@@ -3609,10 +3623,10 @@
   "type.text-d5": {
    "type": "text",
    "default": "IBM Plex Mono",
-   "size": 16,
+   "size": 12,
    "lines": 1,
-   "width": 216,
-   "limit": 21,
+   "width": 373,
+   "limit": 37,
    "pages": [
     "type"
    ],
@@ -3668,9 +3682,9 @@
   "type.text12": {
    "type": "text",
    "default": "Label 12",
-   "size": 16,
+   "size": 12,
    "lines": 1,
-   "width": 152,
+   "width": 71,
    "limit": 8,
    "pages": [
     "type"
@@ -3715,7 +3729,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 21,
+   "limit": 29,
    "pages": [
     "type"
    ],
@@ -3745,7 +3759,7 @@
    "size": 16,
    "lines": 1,
    "width": 296,
-   "limit": 21,
+   "limit": 30,
    "pages": [
     "type"
    ],
@@ -3756,7 +3770,7 @@
   },
   "type.text7": {
    "type": "text",
-   "default": "Regular 400",
+   "default": "Display 104",
    "size": 16,
    "lines": 1,
    "width": 232,

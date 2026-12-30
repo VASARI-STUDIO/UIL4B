@@ -5,7 +5,7 @@
 import { t, num, rect, esc, page, C, contrast, mix, CREDIT, MARK_PATHS } from './tokens.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { drawPaints, svgBox, aspectOf, layout as logoLayout } from '../../08_v2_book/lib/brand/logo.js';
-import { flatten, fromPolys, markArt, pieces as markPieces, svgPolys } from '../../08_v2_book/lib/brand/shape.js';
+import { asSupplied, flatten, fromPolys, markArt, supplied, svgPolys } from '../../08_v2_book/lib/brand/shape.js';
 import { pages as pageLists } from '../../08_v2_book/lib/pagelist.js';
 
 export const PAGES = {};
@@ -76,13 +76,14 @@ function cropMark(th, M, h, fg, id) {
 // a brand whose logo is letters, or that has none: the first large cell holds the whole of it, the next its first letter from the top left at the cell's full height, so a cell never reads as a blank slab
 // (a very narrow drawing does the same: whole, then its foot, large)
 const slimMark = (th) => { const b = markModel(th).bbox; return b.w < b.h * 0.5; };
-export const lettered = (th) => { if (!th.source || wholeOwn(th)) return false; const M = markModel(th); return !!M.focus || slimMark(th) || (!!th.hooks.whole && M.bbox.w > M.bbox.h * 1.15); };
+export const lettered = (th) => { return !!th.source && !wholeOwn(th); };   // every customer's mark stands whole on the cover: a close cut of it said nothing
 export function letterCell(th, boxes, heights, i, fg, bg, id) {
-  const art = markArt(th), B = art.bbox, { w, h } = boxes[i], lead = markPieces(th)?.list?.[0]?.bbox || B, q = i ? lead : B;
+  const art = markArt(th), B = art.bbox, { w, h } = boxes[i], q = B;
+  if (asSupplied(th)) return supplied(th, w, h, fg, bg, id, 0.8);
   if (i && slimMark(th)) { const k = Math.min((w * 1.2) / B.w, h / (B.h * 0.42)), vh = h / k; return art.draw({ x: B.x + B.w / 2 - w / k / 2, y: B.y + B.h * 1.04 - vh, w: w / k, h: vh }, w, h, fg, bg, id, 2.4); }
-  const tall = i && w > h && q.w > B.w * 0.98, k = i ? (h * (tall ? 1.7 : 0.84)) / q.h : Math.min((w * 0.8) / q.w, (h * 0.8) / q.h), vw = w / k, vh = h / k;
-  const x = i ? (q.w < vw * 0.9 ? q.x + q.w / 2 - vw / 2 : q.x - vw * 0.12) : q.x + q.w / 2 - vw / 2;
-  return art.draw({ x, y: tall ? q.y - vh * 0.12 : q.y + q.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, bg, id, 2.4);
+  const tall = i && w > h && q.w > B.w * 0.98, k = tall && slimMark(th) ? (h * 1.7) / q.h : Math.min((w * (i || boxes.length === 1 ? 0.84 : 0.56)) / q.w, (h * 0.84) / q.h), vw = w / k, vh = h / k;
+  const x = q.x + q.w / 2 - vw / 2;   // a letter stands whole at every size: cut, it reads as a bar
+  return art.draw({ x, y: tall && slimMark(th) ? q.y - vh * 0.12 : q.y + q.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, bg, id, 2.4);
 }
 
 // ---- the picker's own copy of the mark (the exported markModel is left as it was). It differs in one thing: the neutral monogram's letter, when it is an N or a P, is drawn as a polygon
@@ -528,11 +529,14 @@ function coverOrBack(P, g, ctx, th, back) {
   let body = '', cells = [];
   if (!g.a4) {   // 4 cells of 4 modules; the crop cells fill rows 1 to 7, the two small cells (16 and 180 px) rows 1 to 4 and show the whole mark, so the title sits clear under them
     cells = heights.map((h, n) => ({ x: n * 320 + 1, y: 80, w: 318, h: SMALL(h) ? 320 : 560, whole: SMALL(h) }));
-    body += strip(P, th, { cells, heights, ai: stripAnchor(th, false, cells.find((c) => !c.whole)), pick: pickFor(cells, heights, th), fg: cl.mark, bg: cl.field, id: 'c' + ctx.folio });
+    const one = lettered(th) && !slimMark(th), at = cells.findIndex((c) => !c.whole);   // a letter or a name gets one large cell in place of two, and stands whole in it
+    if (one) { cells = cells.filter((c, i) => c.whole || i === at).map((c) => (c.whole ? c : { ...c, w: 638 })); }
+    const hs2 = one ? cells.map((c) => (c.whole ? heights[Math.round((c.x - 1) / 320)] : STRIP_H[3])) : heights;
+    body += strip(P, th, { cells, heights: hs2, ai: stripAnchor(th, false, cells.find((c) => !c.whole)), pick: pickFor(cells, hs2, th), fg: cl.mark, bg: cl.field, id: 'c' + ctx.folio });
     // every cell is framed in one solid hairline in the mark colour, on each edge that is not a page edge (where it crosses a crop's cream it disappears into it)
     const xs = back ? 640 : 0, xb = back ? 0 : 640, hl = (x, y, w, h) => rect(P, { x, y, w, h, bg: cl.mark, cls: 'hl' });
-    body += hl(0, 80, 1280, 1) + hl(xs, 399, 640, 1) + hl(xb, 639, 640, 1) + hl(xs + 319.5, 80, 1, 320) + hl(xb + 319.5, 80, 1, 560) + hl(639.5, 80, 1, 560);
-    labels.forEach((n, i) => { body += stripLabel(P, n, i * 320 + 20, cells[i].whole ? 80 + 320 - 20 - 16 : 672, cl.text); });
+    body += hl(0, 80, 1280, 1) + hl(xs, 399, 640, 1) + hl(xb, 639, 640, 1) + hl(xs + 319.5, 80, 1, 320) + (one ? '' : hl(xb + 319.5, 80, 1, 560)) + hl(639.5, 80, 1, 560);
+    labels.forEach((n, i) => { const small = SMALL(heights[i]); if (one && !small && n !== 3) return; body += stripLabel(P, n, (one && !small ? xb : i * 320) + 20, small ? 80 + 320 - 20 - 16 : 672, cl.text); });
     body += T(P, { id: 'all.name', x: G.m, y: 40 - 10, size: Ty.body, line: 20, wt: 500, c: cl.text, h: th.brand.name });
     if (back) body += credit(P, ctx, 0, 32, cl.text, G.w - G.m);
     else body += t(P, { fixed: true, right: G.w - G.m, y: 32, size: 12, line: 16, wt: 400, c: cl.text, html: `${ctx.free ? `<span>${esc(CREDIT)}</span>` : ''}<span>${esc(th.brand.version)}</span>`, st: 'display:flex;gap:24px;white-space:nowrap;' });

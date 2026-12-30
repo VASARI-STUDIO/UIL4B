@@ -5,6 +5,7 @@ import { t, num, rect, esc, page, C, contrast, CREDIT, demo } from './tokens.js'
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID, _debug } from './pages12.js';
 import { drawPaints, layout } from '../../08_v2_book/lib/brand/logo.js';
+import { alphabet } from '../../08_v2_book/lib/brand/shape.js';
 
 export const PAGES = {};
 const { markModel, fieldColours } = _debug;
@@ -186,6 +187,30 @@ PAGES.type = page((P, g, ctx, th) => {
     body += lit ? t(P, { id: 'text', f: 'm', x: cx, y: cy + ll + 4, w: tw, size: a4 ? 12 : 15, line: ll, wt: 400, c: C.ink, h: text, st: 'overflow-wrap:anywhere;' }) : T(P, { id: 'text-b', x: cx, y: cy + ll + 4, w: tw, size: fz, line: fl, wt: 400, c: C.ink, h: text });
     rowBottom = Math.max(rowBottom, cy + ll + 4 + (lit ? n * ll : n * fl));
   });
+  // the scale's steps, the person's own sizes printed true
+  const steps = SCALE[k].map(([nm, z]) => { const u = (th.uiType || []).find((x) => x.name === nm && x.draw !== undefined); return u ? [nm, Math.min(u.draw, z), u.size] : [nm, z, z]; });
+  if (th.source && !a4) {   // the heading face's "Aa" on the field, each face's whole alphabet beside it, and the scale along the foot
+    const top = Math.max(268, Math.round(rowBottom + 20)), h = 564 - top, fw = 400, x0 = fw + 40, aw = G.w - G.m - x0, big = faceFor(th, 'display', dwt), z = Math.min(300, h, (320 * 100) / measure('Aa', big, 100, 0)), mb = metrics(big), base = Math.round(top + h / 2 + z * 0.35);
+    body += rect(P, { x: 0, y: top, w: fw, h, bg: fc.field }) + nc(t(P, { id: 'aa', f: 'd', x: G.m, y: base - (z * (1 + mb.asc - mb.desc)) / 2, size: z, line: z, wt: dwt, ls: 0, c: fc.mark, h: 'Aa', st: 'white-space:nowrap;' }));
+    const n = faces.length, part = faces.map((f, i) => (i ? 1 : n > 1 ? 1.25 : 1)), sum = part.reduce((a, b) => a + b, 0); let y = top;
+    faces.forEach((f, i) => {
+      const fh = (h * part[i]) / sum, wt = i ? 400 : dwt, ff = f.role === 'display' ? 'd' : f.role === 'mono' ? 'm' : 'b', shown = ((f.info?.note || '').match(/^Shown in (.+?)\. Your font is/) || [])[1] || f.fam, A = alphabet(th, f.role, wt, aw - 230, fh - 20, { max: 60, lead: 1.12 });
+      if (i) body += hair(P, x0, Math.round(y), aw, 1, C.hair);
+      const ty = Math.round(y + (i ? 12 : 0));
+      body += T(P, { id: 'text-d', x: x0, y: ty, w: 214, size: 18, line: 24, wt: 600, c: C.ink, h: shown }) + T(P, { fixed: true, x: x0, y: ty + 24, w: 214, size: 14, line: 20, wt: 400, c: C.t1, html: f.weights.slice(0, 4).map(([v, nm]) => `<span>${esc(nm)}</span> ${num(P, String(v))}`).join(', ') });
+      body += nc(t(P, { fixed: true, f: ff, x: x0 + 230, y: ty - 3, size: A.size, line: A.line, wt, ls: 0, c: C.ink, st: 'white-space:nowrap;', html: A.rows.map(esc).join('<br>') }));
+      y += fh;
+    });
+    const sf = (nm) => (nm === 'Display' || nm === 'Title' ? { f: 'd', role: 'display', wt: dwt } : { f: 'b', role: 'body', wt: nm === 'Label' ? 500 : 400 }), at = [0, 0.28, 0.49, 0.67, 0.84];
+    steps.forEach(([nm, q, tz], i) => {
+      const o = sf(nm), mm = metrics(faceFor(th, o.role, o.wt)), x = G.m + Math.round(at[i] * w);
+      body += nc(t(P, { id: 'aa-b', f: o.f, x, y: 664 - (q * (1 + mm.asc - mm.desc)) / 2, size: q, line: q, wt: o.wt, ls: 0, c: C.ink, h: 'Aa', st: 'white-space:nowrap;' }));
+      const ax = x + (measure('Aa', faceFor(th, o.role, o.wt), q, 0) + 14);
+      body += T(P, { fixed: true, x: ax, y: 646, size: 16, line: 20, wt: 500, c: C.t2, html: `<span>${nm}</span> ${num(P, String(tz))}`, st: 'white-space:nowrap;' });
+    });
+    body += folio(P, ctx, G, C.ink) + credit(P, ctx, G.m, G.h - G.m / 2 - 8, C.t3);
+    return section(g, ctx, C.bone, C.ink, body);
+  }
   // the columns: one large "a" per weight that has a file, in each face, standing whole on a line of its own
   const cols = [];
   faces.forEach((f) => f.weights.forEach(([wt, nm]) => cols.push({ f, wt, nm })));

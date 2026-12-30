@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { esc } from '../blocks.js';
 import { mix } from '../tones.js';
 import { normalise, rolesFrom } from './palette.js';
-import { aspectOf, cleanSvg, layout, paintCount } from './logo.js';
+import { aspectOf, cleanSvg, layout, manyPaints } from './logo.js';
 
 export const KITS = new URL('../../../', import.meta.url);      // 24_studio_kits/ : font paths in a brand are relative to this
 const KITS_DIR = fileURLToPath(KITS);
@@ -133,7 +133,7 @@ export function themeBrand(b, pal, lp, markerStyle) {
     supports: b.lines.supports.map((s) => ({ t: s.text, use: s.use })),
     voice: b.voice.map((v) => ({ t: v.title, ex: v.example })),
     words: b.words,
-    markNote: c.markNote || (b.logo ? `The ${name} ${b.logo.image ? "logo, drawn as supplied" : (b.logo.mono !== false && paintCount(b.logo.svg) < 2 ? "mark, drawn as supplied and shown in one colour" : "mark, drawn as supplied in its own colours")}.` : `A monogram: the first letter of ${name}.${b.sparse ? '' : ' It stands in until a mark is supplied.'}`),
+    markNote: c.markNote || (b.logo ? `The ${name} ${b.logo.image ? "logo, drawn as supplied" : (b.logo.mono !== false && !manyPaints(b.logo.svg) ? "mark, drawn as supplied and shown in one colour" : "mark, drawn as supplied in its own colours")}.` : `A monogram: the first letter of ${name}.${b.sparse ? '' : ' It stands in until a mark is supplied.'}`),
     harmony: c.harmony || `${num(pal.all.length)} colours: ${neu ? `${num(neu).toLowerCase()} ${neu === 1 ? 'neutral' : 'neutrals'}` : 'no neutrals'} and ${hue ? `${num(hue).toLowerCase()} ${hue === 1 ? 'hue' : 'hues'}` : 'no hues'}.`,
     faceSample: c.faceSample || b.lines.primary,
     typeUse: c.typeUse || { heading: name, standfirst: first, body: b.description, caption: 'Figures are tabular, so columns line up.' },
@@ -167,7 +167,7 @@ export function applyBrand(theme, brandIn) {
     fonts, type: { ...theme.type, displayWeight: b.fonts.displayWeight ?? theme.type.displayWeight, wordmarkStyle: b.fonts.wordmarkStyle },
     colours: pal.all.map((k) => ({ name: k.name, hex: k.hex, role: k.role, share: k.share, ...(k.main ? { main: true } : {}) })),
     roles, faceInfo: info, weightNames: wn.length ? wn : theme.weightNames, chars: theme.chars,
-    logo: b.logo ? (b.logo.image ? { type: b.logo.type, svg: null, image: b.logo.image, mono: false } : { type: b.logo.type, svg: cleanSvg(b.logo.svg), mono: b.logo.mono !== false && paintCount(b.logo.svg) < 2 }) : { type: null, svg: null },
+    logo: b.logo ? (b.logo.image ? { type: b.logo.type, svg: null, image: b.logo.image, mono: false } : { type: b.logo.type, svg: cleanSvg(b.logo.svg), mono: b.logo.mono !== false && !manyPaints(b.logo.svg) }) : { type: null, svg: null },
     brand: themeBrand(b, pal, lp, markerStyle), source: b,
     hooks: { ...theme.hooks, pages: theme.hooks.pages },
     ...(b.pins?.theme || {}),

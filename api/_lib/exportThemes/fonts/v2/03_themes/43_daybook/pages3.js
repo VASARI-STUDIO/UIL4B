@@ -6,7 +6,7 @@ import { t, frame, page, C, sv, demo, ratio, verdictWord, rect, esc, textOn, con
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap, measure, fitWord } from '../../08_v2_book/lib/brand/fit.js';
-import { paintCount } from '../../08_v2_book/lib/brand/logo.js';
+import { manyPaints } from '../../08_v2_book/lib/brand/logo.js';
 import { wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { ico } from './pages1.js';
 
@@ -192,7 +192,7 @@ export const mark = page((P, g, ctx, th) => {
   const mw = a4 ? 480 : 480, mh = br ? 160 : 160, bw = br ? mh : mw;   // the big mark: 480 x 160 (tag) or 160 x 160 (symbol)
   const draw = (h, fg, id, role) => (br ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', role ? '<svg data-role="mark" ' : '<svg ')}</div>` : cpMark(h, fg, role));
   const w3 = (h) => (br ? h : h * 3);
-  const multi = br && !!th.logo?.svg && paintCount(th.logo.svg) > 1;
+  const multi = br && !!th.logo?.svg && manyPaints(th.logo.svg);
   const hw = a4 ? g.inner : 560;
   let s = head(P, th, 'mark', hw);
   const hy = 56 + est(title(th, 'mark'), hw) * 52;

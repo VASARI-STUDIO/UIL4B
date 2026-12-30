@@ -7659,7 +7659,7 @@
    "size": 12,
    "lines": 1,
    "width": 1104,
-   "limit": 10,
+   "limit": 8,
    "pages": [
     "scale"
    ],
@@ -7674,7 +7674,7 @@
    "size": 12,
    "lines": 1,
    "width": 1104,
-   "limit": 16,
+   "limit": 12,
    "pages": [
     "scale"
    ],
@@ -7696,49 +7696,53 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "scale.text-b4": {
    "type": "text",
    "default": "Plain Co",
    "size": 24,
    "lines": 1,
-   "width": 1112,
+   "width": 790,
    "limit": 39,
    "pages": [
     "scale"
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "scale.text-b5": {
    "type": "text",
    "default": "Plain Co",
    "size": 16,
    "lines": 1,
-   "width": 1112,
+   "width": 790,
    "limit": 58,
    "pages": [
     "scale"
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "scale.text-b6": {
    "type": "text",
    "default": "Plain Co",
    "size": 12,
    "lines": 1,
-   "width": 1112,
+   "width": 790,
    "limit": 58,
    "pages": [
     "scale"
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "scale.text-c": {
    "type": "text",
@@ -8114,10 +8118,10 @@
   "social.text": {
    "type": "text",
    "default": "Plain Co",
-   "size": 67,
+   "size": 160,
    "lines": 1,
-   "width": 464,
-   "limit": 10,
+   "width": 750,
+   "limit": 8,
    "pages": [
     "social"
    ],

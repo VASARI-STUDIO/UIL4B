@@ -160,10 +160,8 @@
     "bags"
    ],
    "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "line"
+    "sample"
+   ]
   },
   "bags.text-c": {
    "type": "text",
@@ -195,6 +193,20 @@
     "project"
    ]
   },
+  "bags.text-c3": {
+   "type": "text",
+   "default": "Sizes",
+   "size": 18,
+   "lines": 1,
+   "width": 1184,
+   "limit": 98,
+   "pages": [
+    "bags"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "bags.text-d": {
    "type": "text",
    "default": "90 gsm paper, light, uncoated.",
@@ -216,12 +228,26 @@
    "size": 16,
    "lines": 1,
    "width": 320,
-   "limit": 30,
+   "limit": 23,
    "pages": [
     "bags"
    ],
    "shapes": [
     "sample",
+    "project"
+   ]
+  },
+  "bags.text-d3": {
+   "type": "text",
+   "default": "Large and small, one layout.",
+   "size": 18,
+   "lines": 1,
+   "width": 270,
+   "limit": 28,
+   "pages": [
+    "bags"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -6269,7 +6295,7 @@
    "size": 13,
    "lines": 1,
    "width": 418,
-   "limit": 40,
+   "limit": 33,
    "pages": [
     "palette"
    ],
@@ -6653,9 +6679,9 @@
   "palette.reads": {
    "type": "text",
    "default": "Dark text 18.7:1",
-   "size": 16,
+   "size": 13,
    "lines": 1,
-   "width": 485,
+   "width": 180,
    "limit": 17,
    "pages": [
     "palette"
@@ -6667,9 +6693,9 @@
   "palette.reads2": {
    "type": "text",
    "default": "Light text 6.1:1",
-   "size": 16,
+   "size": 13,
    "lines": 1,
-   "width": 239,
+   "width": 180,
    "limit": 17,
    "pages": [
     "palette"
@@ -6681,9 +6707,9 @@
   "palette.reads3": {
    "type": "text",
    "default": "Light text 19.4:1",
-   "size": 16,
-   "lines": 2,
-   "width": 110,
+   "size": 13,
+   "lines": 1,
+   "width": 180,
    "limit": 17,
    "pages": [
     "palette"
@@ -6695,9 +6721,9 @@
   "palette.reads4": {
    "type": "text",
    "default": "Light text 16.2:1",
-   "size": 16,
-   "lines": 2,
-   "width": 110,
+   "size": 13,
+   "lines": 1,
+   "width": 180,
    "limit": 17,
    "pages": [
     "palette"
@@ -6709,9 +6735,9 @@
   "palette.reads5": {
    "type": "text",
    "default": "Dark text 17.7:1",
-   "size": 16,
-   "lines": 2,
-   "width": 110,
+   "size": 13,
+   "lines": 1,
+   "width": 180,
    "limit": 17,
    "pages": [
     "palette"
@@ -6830,7 +6856,7 @@
    "size": 16,
    "lines": 1,
    "width": 418,
-   "limit": 40,
+   "limit": 21,
    "pages": [
     "palette"
    ],
@@ -6862,7 +6888,7 @@
    "size": 16,
    "lines": 1,
    "width": 145,
-   "limit": 12,
+   "limit": 14,
    "pages": [
     "palette"
    ],

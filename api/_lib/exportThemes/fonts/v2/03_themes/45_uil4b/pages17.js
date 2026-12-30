@@ -6,6 +6,7 @@ import { t, num, rect, esc, page, C } from './tokens.js';
 import { faceFor, measure, wrap, fitName } from '../../08_v2_book/lib/brand/fit.js';
 import { layout } from '../../08_v2_book/lib/brand/logo.js';
 import { contrast } from '../../08_v2_book/lib/tones.js';
+import { fillText } from '../../08_v2_book/lib/brand/shape.js';
 import { GRID, TYPE, ORDER, BAND, T, nc, runHead, folio, credit, crop, coverage, fieldColours, markModel, markHtml, cropMark, cropInk, dispWt, letterCell, lettered, section, wholeOwn, wholeBox } from './pages12.js';
 
 export const PAGES = {};
@@ -170,7 +171,7 @@ function socialArt(th, kind, id, kk = 0.36) {
     const fh = Math.min(H * 0.78, ((W - FX) * 0.74 * b.h) / b.w), fw = markW(th, fh); h += markAt(th, FX + (W - FX - fw) / 2, (H - fh) / 2, fh, cl.mark, `${id}f`);   // the mark whole, never a piece of it
     h += markAt(th, pd, pd, MH, C.ink, id);
     if (!(th.source && th.hooks.whole && b.w > b.h * 1.6)) h += block(pd + mw + 24, pd + (MH - nm.lines.length * nlh) / 2, nm.lines, nm.size, nlh, bf, 600, C.ink);   // a wide logo already holds the name
-    if (line) { const ln = fitLines(fd, line, [64, 56, 48, 44, 40], FX - 2 * pd, 3, tr), lh = Math.round(ln.size * 1.08); h += block(pd, H - pd - ln.lines.length * lh, ln.lines, ln.size, lh, d, dw, C.ink, tr(ln.size)); }
+    if (line) { const F = th.source ? fillText(th, line, FX - 2 * pd, 330, { max: 116 }) : null, ln = F ? { size: F.size, lines: F.rows } : fitLines(fd, line, [64, 56, 48, 44, 40], FX - 2 * pd, 3, tr), lh = Math.round(ln.size * 1.08); h += block(pd, H - pd - ln.lines.length * lh, ln.lines, ln.size, lh, d, dw, C.ink, tr(ln.size)); }
     return { w: W, h: H, html: h };
   }
   if (kind === 'post') {   // 1080 x 1080: the Strip on the top 8 modules of 135 px, the name and line on Ink below
@@ -183,6 +184,10 @@ function socialArt(th, kind, id, kk = 0.36) {
       h += markAt(th, W - pd - mw, pd, q, cl.mark, `${id}s`) + block(pd, SHt - pd - ln.lines.length * lh, ln.lines, ln.size, lh, d, dw, cl.text, tr(ln.size));
       const nm = fitLines(fd, name, [104, 92, 80, 68, 56, 44], W - 2 * pd, 1, tr), nl = Math.round(nm.size * 1.05);
       return { w: W, h: W, html: h + block(pd, SHt + (W - SHt - nl) / 2, nm.lines, nm.size, nl, d, dw, ink.text, tr(nm.size)) };
+    }
+    if (th.source && line) {   // the mark at the top left, the line filling the foot of the post, the name on the strip
+      const SH = 936, q = Math.min(230, (560 * b.h) / b.w), F = fillText(th, line, W - 2 * pd, SH - 3 * pd - q, { max: 230 }), nm = fitLines(fb, name, [44, 40, 36, 32], W - 2 * pd, 1), nl = Math.round(nm.size * 1.25);
+      return { w: W, h: W, html: abs(0, 0, W, W, `background:${ink.field};`) + abs(0, 0, W, SH, `background:${cl.field};`) + markAt(th, pd, pd, q, cl.mark, `${id}s`) + block(pd, SH - pd + 10 - F.rows.length * F.line, F.rows, F.size, F.line, d, dw, cl.text, tr(F.size)) + block(pd, SH + (W - SH - nl) / 2, nm.lines, nm.size, nl, bf, 600, ink.text) };
     }
     { const q = Math.min(580, ((W - 2 * pd) * 0.86 * b.h) / b.w); h += markAt(th, (W - markW(th, q)) / 2, (SHt - q) / 2, q, cl.mark, `${id}s`); }
     const nm = fitLines(fb, name, [40, 36, 32], W - 2 * pd, 1), nlh = Math.round(nm.size * 1.25);
@@ -292,9 +297,19 @@ function slideArt(th, kind, id, k = 1) {   // k: the page scale this art is draw
   // 1 page px hairlines on the two small cells' outer edges, in the mark colour as on the cover: from y 80 down to y 640, or to 24 above the text block where it spans the line
   const hairs = (xs, left, right, top) => xs.map((x) => abs(x - 0.5 / k, 80, 1 / k, (x >= left - 16 && x <= right + 16 ? top - 24 : 640) - 80, `background:${cl.mark};`)).join('');
   const textW = (lines, face, size, ls) => Math.max(0, ...lines.map((l) => measure(l, face, size, ls))) * padOf(face);
+  // a customer's deck opens and closes on one large mark, whole, with the line set large beside it
+  const mb = markModel(th).bbox, solo = lettered(th) && mb.w >= mb.h * 0.5, soloMark = (x, w) => { const h = Math.min(460, (w * mb.h) / mb.w); return markAt(th, x + (w - markW(th, h)) / 2, (H - h) / 2, h, cl.mark, `${id}s`); };
+  if (kind === 'title' && solo) {
+    const F = fillText(th, line, 540, 400, { max: 128 });
+    return { w: W, h: H, html: abs(0, 0, W, H, `background:${cl.field};`) + soloMark(700, 500) + nameAt(cl.text) + block(M, 652 - F.rows.length * F.line, F.rows, F.size, F.line, d, dw, cl.text, tr(F.size)) };
+  }
   if (kind === 'title') {   // the cover: the Strip fills the slide, the line sits over its two quiet cells, the name at the head
     const hd = th.source ? head(line, [64, 56, 52, 48, 44], 520, 2, 648, cl.text, 0.98, true) : head(line, [104, 88, 72, 60, 52], 640, 3, 648, cl.text, 0.95, true);   // under the two small cells' marks (they end by y 510) and clear of the 1,080 px cell at x 640
     return { w: W, h: H, html: stripArt(th, 0, 0, 320, 720, STRIP_H, cl, `${id}s`, so) + hairs([320, 640], M, M + textW(hd.f.lines, fd, hd.f.size, tr(hd.f.size)), 648 - hd.f.lines.length * hd.lh) + nameAt(cl.text) + hd.html };
+  }
+  if (kind === 'section' && lettered(th)) {   // the same sheet, with the mark whole in its field
+    const h = Math.min(400, (420 * mb.h) / mb.w);
+    return { w: W, h: H, html: abs(0, 0, 720, H, `background:${C.stone};`) + abs(720, 0, 560, H, `background:${cl.field};`) + markAt(th, 720 + (560 - markW(th, h)) / 2, (H - h) / 2, h, cl.mark, `${id}f`) + nameAt(C.ink) + head(sup[0] || name, [104, 88, 72, 60], 560, 2, 320, C.ink).html };
   }
   if (kind === 'section') {   // the part opener: a Stone sheet with the title from row 4, a Field of 7 x 9 modules to the right
     const sheet = C.stone;
@@ -304,12 +319,13 @@ function slideArt(th, kind, id, k = 1) {   // k: the page scale this art is draw
     const text = th.source ? line : (sup[1] || sup[0] || line);
     const hd = head(text, [64, 56, 48, 44], 960, 2, M + 40, C.ink, 1.05);
     let h = abs(0, 0, W, H, `background:${C.bone};`) + hd.html;
-    const cs = (th.colours || []).slice(0, 5), by = M + 40 + hd.f.lines.length * hd.lh + 48, cw = (W - 2 * M - (cs.length - 1) * 16) / Math.max(cs.length, 1), sh = 552 - by - 44;
+    const every = th.allColours || [], chosen = every.filter((c) => !c.added), base = [th.pal?.ink?.hex, th.pal?.ground?.hex].map((h) => String(h).toUpperCase());   // the colours page's own list: a brand of one colour shows the text and page colours with it
+    const picked = chosen.length > 1 ? chosen : every.filter((c) => !c.added || base.includes(String(c.hex).toUpperCase())), cs = (th.source && picked.length ? [...picked].sort((x, y) => (Number(y.share) || 0) - (Number(x.share) || 0)) : th.colours || []).slice(0, 5), by = M + 40 + hd.f.lines.length * hd.lh + 48, cw = (W - 2 * M - (cs.length - 1) * 16) / Math.max(cs.length, 1), sh = 552 - by - 44;
     cs.forEach((c, i) => { const n = fitLines(fb, c.name, [24, 22, 20, 18, 16], cw, 1); h += abs(M + i * (cw + 16), by, cw, sh, `box-sizing:border-box;background:${c.hex};border:2px solid ${contrast(c.hex, C.bone) < 1.3 ? C.hair : c.hex};`) + block(M + i * (cw + 16), by + sh + 10, n.lines, n.size, 32, bf, 600, C.ink); });
     return { w: W, h: H, html: h + abs(M, 600, W - 2 * M, 2, `background:${C.hair};`) + ((n) => block(M, 640 - 4, n.lines, n.size, 32, bf, 600, C.ink))(fitLines(fb, name, [24, 22, 20], 800, 1)) + markAt(th, W - M - markW(th, 40), 640 - 10, 40, C.ink, id) };
   }
   const hs = [...STRIP_H].reverse();   // the close: the cover reversed, the contact fields over the two quiet cells on the right
-  let h = stripArt(th, 0, 0, 320, 720, hs, cl, `${id}s`, so), tb;   // tb: the text block's right edge and top, for the hairlines
+  let h = solo ? abs(0, 0, W, H, `background:${cl.field};`) + soloMark(M, 480) : stripArt(th, 0, 0, 320, 720, hs, cl, `${id}s`, so), tb;   // tb: the text block's right edge and top, for the hairlines
   if (contact.length) {
     const sz = [28, 24, 20].find((s) => Math.max(...contact.map((v) => measure(v, fm, s))) * padOf(fm) <= 520) || 20, lh = Math.round(sz * 1.5);
     h += block(680, 648 - contact.length * lh, contact, sz, lh, mono, 400, cl.text);
@@ -319,7 +335,7 @@ function slideArt(th, kind, id, k = 1) {   // k: the page scale this art is draw
     h += hd.html.replace(`left:${M}px`, 'left:680px');
     tb = [680 + textW(hd.f.lines, fd, hd.f.size, tr(hd.f.size)), 648 - hd.f.lines.length * hd.lh];
   }
-  return { w: W, h: H, html: h + hairs([640, 960], 680, tb[0], tb[1]) + nameAt(cl.text, 680, 520) };
+  return { w: W, h: H, html: h + (solo ? '' : hairs([640, 960], 680, tb[0], tb[1])) + nameAt(cl.text, 680, 520) };
 }
 
 // the running head on the narrow Bone sheet: one row when name and part fit before the Ink Field, else the name (on two lines if it must) and the part under it

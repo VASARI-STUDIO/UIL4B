@@ -2,8 +2,9 @@
 // and neutral slots in place of Marlow Studio's sample. Geometry: tag at y footY - 48; live area ends 24 px above it.
 // Type on every page: 48 (headline), 24, 16, 13 at most. Mono only on a literal value (time, hex, ratio, size); every word beside it is Instrument Sans.
 import { stampOn, t, frame, page, C, TAG_W, sv, demo, hair, ratio, verdictWord, rect, esc, mix, contrast, textOn, stampOf, tagH, PARTS, num, lab, inkOn, firstColour, secondColour, accents } from './tokens.js';
+import { rgbText, cmykText } from '../../08_v2_book/lib/tones.js';
 import { normalise, infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
-import { markArt, pieces } from '../../08_v2_book/lib/brand/shape.js';
+import { asSupplied, fillText, markArt, pieces, supplied } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, measure, widestWord, wrap } from '../../08_v2_book/lib/brand/fit.js';
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 
@@ -75,14 +76,15 @@ function tagObject(P, { x, y, s, fs, d, lines }) {
   return demo('3d', rect(P, { id: 'box', x: x - d, y, w: W0 + d, h: H0 + d, html: svg }));
 }
 
-// a customer's cover carries their own mark, very large, on their first colour: the fullest piece of it standing whole, a line of letters turned to run up the panel,
+// a customer's cover carries their own mark, very large, on their first colour: the fullest piece of it standing whole, a line of letters repeated down the panel,
 // and on A4, where the panel is a low band, a row of it
 function coverArt(P, g, th, b) {
   if (b.h < 72) return '';
   const first = firstColour(th), art = markArt(th), set = pieces(th), hexes = [secondColour(th), ...(th.colours || []).map((c) => c.hex)].filter((h) => h.toUpperCase() !== first.toUpperCase());
   const fg = hexes.find((h) => contrast(h, first) >= 2.6) ?? textOn(first, C.iron, C.chalk), svg = (inner) => `<svg width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}" style="display:block">${inner}</svg>`;
   const word = set && set.list.length > 2, q = set ? (word ? set.whole : set.lead) : art, B = q.bbox; let html;
-  if (b.w > b.h) {
+  if (asSupplied(th)) html = supplied(th, b.w, b.h, fg, first, 'cva');
+  else if (b.w > b.h) {
     const h = b.h * 0.62, k = h / B.h, w = B.w * k, n = Math.max(1, Math.round(b.w / (w + h * 0.5))), step = b.w / n;
     html = set ? svg(`<path fill="${fg}" d="${Array.from({ length: n }, (_, i) => q.path(k, (i + 0.5) * step - w / 2, (b.h - h) / 2)).join('')}"/>`) : art.draw({ x: B.x + B.w / 2 - b.w / 2 / k, y: B.y + B.h / 2 - b.h / 2 / k, w: b.w / k, h: b.h / k }, b.w, b.h, fg, first, 'cva', 2.4);
   } else {
@@ -100,6 +102,20 @@ export const cover = page((P, g, ctx, th) => {
   const fit = heroSize ? { size: heroSize, lines: wrap(name, faceFor(th, 'display'), heroSize, g.inner, th.type.track(heroSize)) } : null;
   const size = fit ? fit.size : a4 ? (long ? 32 : br ? 56 : 76) : long ? 48 : 96, line = long ? Math.round(size * 1.08 / 4) * 4 : size;
   const lines = fit ? fit.lines.length : wrap(name, faceFor(th, 'display'), size, iw, th.type.track(size)).length;
+  if (br && !a4) {   // the mark at the top, the name as large as its column holds, and the book's six parts along the foot
+    const foot = 566, N = fillText(th, name, iw - 8, 250, { max: 176 }), nTop = foot - 92 - N.rows.length * N.line;
+    let s = rect(P, { id: 'mark', x: m, y: 56, w: 72, h: 72, html: `<div data-nocheck>${th.hooks.mark(72, C.iron, C.iron, 'cv').replace('<svg ', '<svg data-role="mark" ')}</div>` });
+    s += t(P, { id: 'all.name', f: 'd', x: m, y: nTop, w: iw, size: N.size, line: N.line, c: C.iron, h: name });
+    s += t(P, { id: 'text', x: m, y: foot - 76, w: iw, size: 24, line: 32, c: C.iron6, h: th.brand.version ? `Visual guidelines, ${th.brand.version}` : 'Visual guidelines' });
+    s += rect(P, { x: m, y: foot, w: iw, h: 1, bg: C.iron, cls: 'hl' });
+    PARTS.forEach(([,], i) => {
+      const x = m + Math.round((i * iw) / 6), cw = Math.round(iw / 6) - 8;
+      s += rect(P, { x, y: foot - 8, w: 1, h: 8, bg: C.iron, cls: 'hl' }) + t(P, { id: 'text-b', x, y: foot + 14, w: cw, size: 20, line: 28, wt: 600, c: C.iron, h: NEUTRAL_PARTS[i] }) + t(P, { id: 'part', x, y: foot + 42, size: 20, line: 28, c: C.iron6, h: `Part ${i + 1}` });
+    });
+    s += coverArt(P, g, th, { x: g.w - art0, y: 0, w: art0, h: g.h });
+    if (!ctx.free && !ctx.single) s += lab(P, { fixed: true, f: 'm', right: g.w - art0 - m, y: 20, wt: 400, cls: 'folio', h: `${String(ctx.folio).padStart(2, '0')} / ${ctx.total}` });
+    return frame(P, s, { head: false, tag: false, folio: ctx.free ? 'left' : false, foot: (name + ' Visual guidelines').length * 6.8 <= iw - 60 ? `${name} Visual guidelines` : 'Visual guidelines' });
+  }
   // a customer's book opens on its own mark (the logo hook: the brand's symbol, or the monogram); Marlow Studio's mark is the tag object itself
   const mk = a4 ? 64 : 72, my = 56, ny = br ? my + mk + 24 : 56, vy = ny + lines * line + 16;
   let s = br ? rect(P, { id: 'mark', x: m, y: my, w: mk, h: mk, html: `<div data-nocheck>${th.hooks.mark(mk, C.iron, C.iron, 'cv').replace('<svg ', '<svg data-role="mark" ')}</div>` }) : '';
@@ -160,6 +176,29 @@ export const cover = page((P, g, ctx, th) => {
 });
 
 // ================================================================== palette
+// A customer's colours as large swatches in rows, the main ones largest, each with its codes for screen and print listed on it.
+function swatches(P, g, th, list) {
+  const m = g.margin, n = list.length, y0 = 128, H = 604 - y0, face = faceFor(th, 'body', 600), mono = faceFor(th, 'mono', 400);
+  const split = n <= 3 ? [n] : n === 4 ? [2, 2] : n === 5 ? [2, 3] : n <= 7 ? [n - 4, 4].map((v, i) => (n === 6 ? 3 : i ? 4 : 3)) : n === 8 ? [4, 4] : [Math.ceil(n / 3), Math.ceil((n - Math.ceil(n / 3)) / 2), Math.floor((n - Math.ceil(n / 3)) / 2)];
+  const part = split.length === 1 ? [1] : split.length === 2 ? [0.56, 0.44] : [0.36, 0.32, 0.32]; let s = head(P, th, 'palette', false), y = y0, at = 0;
+  split.forEach((cols, r) => {
+    const h = r === split.length - 1 ? y0 + H - y : Math.round(H * part[r]);
+    for (let i = 0; i < cols; i++, at++) {
+      const c = list[at], hex = c.hex.toUpperCase(), x = m + Math.round((i * g.inner) / cols), w = m + Math.round(((i + 1) * g.inner) / cols) - x, ink = textOn(hex, C.iron, C.chalk), pad = 20, iw = w - 2 * pad;
+      const top = r ? [24, 22, 20, 18, 16, 14] : [36, 32, 28, 24, 20, 18, 16], ns = top.find((z) => measure(c.name, face, z) <= iw - 54) ?? 14, codes = [hex, `RGB ${rgbText(hex)}`, `CMYK ${cmykText(hex)}`].slice(0, h >= 170 ? 3 : 2), cz = [18, 17, 16, 15, 14, 13, 12].find((z) => codes.every((q) => measure(q, mono, z) <= iw)) ?? 12, cl = cz + 7;
+      const rz = 16, room = h - 32 - ns * 1.25 - 6 - codes.length * cl - 8, role = list.slice(0, list.indexOf(c)).some((q) => q.role === c.role) ? '' : String(c.role || ''), rl2 = role ? wrap(role, faceFor(th, 'body', 400), rz, Math.min(iw, 330)).length : 0;
+      let b = rect(P, { x, y, w, h, bg: hex });
+      b += t(P, { id: 'text-d', x: x + pad, y: y + 16, w: iw - 50, size: ns, line: Math.round(ns * 1.25), wt: 600, c: ink, st: 'white-space:nowrap;', h: c.name }) + t(P, { id: 'text-c', x: x + w - pad - 60, w: 60, ta: 'right', y: y + 16 + Math.round((ns * 1.25 - 24) / 2), size: 18, line: 24, c: ink, h: `${Math.round(c.share)}%`, st: 'font-variant-numeric:tabular-nums;' });
+      if (role && rl2 * 22 <= room) b += t(P, { id: 'label-b', x: x + pad, y: y + 16 + Math.round(ns * 1.25) + 4, w: Math.min(iw, 330), size: rz, line: 22, c: ink, h: role });
+      b += t(P, { fixed: true, f: 'm', x: x + pad, y: y + h - 14 - codes.length * cl, size: cz, line: cl, c: ink, html: codes.join('<br>') });
+      s += same(hex, C.flare) ? demo('swatch', b) : b;
+    }
+    y += h;
+  });
+  s += rect(P, { x: m, y: y0, w: g.inner, h: H, bd: C.iron });
+  s += lab(P, { id: 'band-size-follows', size: 16, line: 21, x: m, y: 616, w: 760, h: 'The figure on each colour is its share of use.' });
+  return frame(P, s);
+}
 export const palette = page((P, g, ctx, th) => {
   const a4 = g.a4, br = !!th.source, m = g.margin, list = br ? normalise(th.colours).all.slice().sort((a, b) => b.share - a.share) : th.colours;
   const y0 = a4 ? 176 : 144, y1 = a4 ? 1000 : 600, total = a4 ? y1 - y0 : g.inner, floor = Math.min(a4 ? 80 : br && list.length < 7 ? 132 : 96, Math.floor(total / (list.length + 2))), big = br && !a4;   // more colours, lower floor: the largest band always keeps room for its own text
@@ -171,6 +210,7 @@ export const palette = page((P, g, ctx, th) => {
   const words = (n) => n.replace(/-(?=\S)/g, '- '), narrow = a4 ? [] : list.map((c, i) => [words(c.name), out[i]]).filter(([, w]) => w < 150), nameW = (w) => w - (list.length > 8 && w < 100 ? 12 : w < 130 ? 16 : 22);
   const small = [18, 16, 15, 14, 13].find((z) => narrow.every(([n, w]) => measure(n, face, z) <= nameW(w))) ?? [18, 16, 15, 14, 13, 12, 11, 10].find((z) => narrow.every(([n, w]) => widestWord(n, face, z) <= nameW(w))) ?? 10, nameSize = (w) => (w < 150 ? small : 18);
   const lines0 = Math.max(1, ...narrow.map(([n, w]) => (measure(n, face, small) <= nameW(w) ? 1 : wrap(n, face, small, nameW(w)).length)));   // the names start on one line across the narrow bands
+  if (big) return swatches(P, g, th, list);
   let s = head(P, th, 'palette', a4), at = a4 ? y0 : m;
   list.forEach((c, i) => {
     const hex = c.hex.toUpperCase(), ink = textOn(hex, C.iron, C.chalk), w = a4 ? g.inner : out[i], h = a4 ? out[i] : y1 - y0, x = a4 ? m : at, y = a4 ? at : y0;

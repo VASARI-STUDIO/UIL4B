@@ -1891,9 +1891,9 @@
   "faces.family3": {
    "type": "text",
    "default": "IBM Plex Mono",
-   "size": 121,
+   "size": 44,
    "lines": 1,
-   "width": 1188,
+   "width": 1184,
    "limit": 18,
    "pages": [
     "faces"
@@ -1923,7 +1923,7 @@
    "size": 22,
    "lines": 1,
    "width": 1184,
-   "limit": 71,
+   "limit": 40,
    "pages": [
     "faces"
    ],
@@ -1938,7 +1938,7 @@
    "size": 22,
    "lines": 1,
    "width": 1184,
-   "limit": 71,
+   "limit": 29,
    "pages": [
     "faces"
    ],
@@ -1950,10 +1950,10 @@
   "faces.weights3": {
    "type": "text",
    "default": "Values. Weight 400.",
-   "size": 22,
+   "size": 18,
    "lines": 1,
-   "width": 1184,
-   "limit": 71,
+   "width": 340,
+   "limit": 29,
    "pages": [
     "faces"
    ],
@@ -2529,16 +2529,6 @@
    ]
   },
   "imagery.mark3": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "imagery"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
-  "imagery.mark4": {
    "type": "logo",
    "default": "",
    "pages": [
@@ -4815,7 +4805,7 @@
    "size": 40,
    "lines": 1,
    "width": 1184,
-   "limit": 26,
+   "limit": 21,
    "pages": [
     "palette"
    ],
@@ -5570,11 +5560,11 @@
   },
   "social.banner-wide": {
    "type": "text",
-   "default": "Banner, 2:1",
+   "default": "Banner, profile image and cover",
    "size": 12,
    "lines": 1,
-   "width": 160,
-   "limit": 21,
+   "width": 460,
+   "limit": 31,
    "pages": [
     "social"
    ],
@@ -5792,6 +5782,16 @@
     "project"
    ]
   },
+  "social.mark-c": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "social.name": {
    "type": "text",
    "default": "quarterday",
@@ -5811,7 +5811,7 @@
    "default": "Post, 1:1",
    "size": 12,
    "lines": 1,
-   "width": 160,
+   "width": 300,
    "limit": 21,
    "pages": [
     "social"
@@ -5865,10 +5865,10 @@
   "social.text": {
    "type": "text",
    "default": "Plain Co",
-   "size": 64,
+   "size": 116,
    "lines": 1,
-   "width": 456,
-   "limit": 10,
+   "width": 500,
+   "limit": 8,
    "pages": [
     "social"
    ],

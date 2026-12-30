@@ -2,8 +2,8 @@
 // Plain JS, no canvas: the page build is synchronous. Used by the pages that show the mark very large (Toolbook's Field, and the graphics pages).
 import { esc } from '../blocks.js';
 import { contrast } from '../tones.js';
-import { drawPaints, layout, paintCount, svgBox } from './logo.js';
-import { faceFor } from './fit.js';
+import { drawPaints, gradients, layout, manyPaints, paintCount, svgBox } from './logo.js';
+import { faceFor, measure, wrap } from './fit.js';
 
 function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2, fine) {
   if (!rx || !ry) { out.push([x2, y2]); return; }
@@ -124,10 +124,10 @@ export function svgPolys(svg, fine = 1, seen = null) {
 const LAYERS = new Map();
 export function paintLayers(svg) {
   const key = String(svg); if (LAYERS.has(key)) return LAYERS.get(key);
-  const name = (v) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v); return m ? ('#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1])).toUpperCase() : v.toLowerCase(); };
+  const name = (v) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v); return m ? ('#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1])).toUpperCase() : /^url\(/i.test(v) ? v : v.toLowerCase(); };
   const shapes = [], polys = key.length <= 60000 && !/<style\b|<clipPath\b|<mask\b/i.test(key) ? svgPolys(key, 1, shapes) : null, over = new Map(), bare = new Set(); let paints;
   if (!polys) {
-    paints = [...new Set([...key.matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map((m) => name(m[1])))];
+    paints = [...new Set([...key.matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?(#[0-9a-f]{6}|#[0-9a-f]{3}\b|url\(#[^)]+\))/gi)].map((m) => name(m[1])))];
     for (const a of paints) { bare.add(a); for (const b of paints) if (a < b) over.set(a + b, [a, b]); }
   } else {
     for (const s of shapes) { s.paint = name(s.paint); const xs = s.polys.flat(); s.x0 = Math.min(...xs.map((q) => q[0])); s.x1 = Math.max(...xs.map((q) => q[0])); s.y0 = Math.min(...xs.map((q) => q[1])); s.y1 = Math.max(...xs.map((q) => q[1])); }
@@ -139,7 +139,7 @@ export function paintLayers(svg) {
       const top = at.pop(); let q = at.length - 1; while (q >= 0 && at[q] === top) q--;
       if (q < 0) hits.set(top, (hits.get(top) || 0) + 1); else over.set(top + at[q], [top, at[q]]);
     }
-    for (const p of hits.keys()) bare.add(p);
+    const all = [...hits.values()].reduce((a, v) => a + v, 0); for (const [p, v] of hits) if (v > all * 0.004) bare.add(p);   // a hair of a part past the edge is not standing on the page
   }
   const r = { paints, over: [...over.values()], bare }; if (LAYERS.size > 60) LAYERS.clear(); LAYERS.set(key, r); return r;
 }
@@ -253,7 +253,7 @@ export function bandWindow(m, w, h, sets) {
 // `lead`. A mark that is one drawing, or a line of many letters, is one piece. Each: { bbox, ink, path(k, x, y, fine) }, path() being its outline in page units.
 export function pieces(th) {
   const art = markArt(th), polys = art.polys?.(1);
-  if (!polys || (art.own && paintCount(th.logo.svg) > 1 && paintLayers(th.logo.svg).over.length)) return null;   // one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
+  if (!polys || (art.own && manyPaints(th.logo.svg) && paintLayers(th.logo.svg).over.length)) return null;   // one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
   const box = (list) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of list) for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return { x: a, y: b, w: c - a, h: d - b }; };
   const items = polys.map((p) => ({ b: box([p]) })).sort((p, q) => p.b.x - q.b.x), B = art.bbox, groups = [];
   for (const { b } of items) { const g = groups[groups.length - 1]; if (g && b.x < g.x1 + B.h * 0.05) g.x1 = Math.max(g.x1, b.x + b.w); else groups.push({ x0: b.x, x1: b.x + b.w }); }
@@ -269,10 +269,58 @@ export function pieces(th) {
   const all = { ...art, count: polys.length, path: (k, x, y, fine = 1) => (fine === 1 ? polys : art.polys(fine)).map((p) => 'M' + p.map(([u, v]) => `${num(x + (u - B.x) * k)} ${num(y + (v - B.y) * k)}`).join('L') + 'Z').join('') };
   return { whole: all, list: list.filter((q, i) => list.findIndex((o) => twin(o, q)) === i), lead: list.reduce((a, b) => (b.count > a.count ? b : a)) };
 }
+// ---- parts every kit's pages share, so a page has something to say whatever the person made
+// A face shown in full: capitals, small letters, figures and signs, broken where it stands largest in the box. { rows, size, line }
+export function alphabet(th, role, wt, w, h, { max = 96, lead = 1.14 } = {}) {
+  const face = faceFor(th, role, wt), sets = [
+    ['ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ', 'abcdefghijklm', 'nopqrstuvwxyz', '0123456789&?!'],
+    ['ABCDEFGHI', 'JKLMNOPQR', 'STUVWXYZ', 'abcdefghij', 'klmnopqrs', 'tuvwxyz', '0123456789'],
+    ['ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz', '0123456789 &?!@%()'],
+  ];
+  const all = sets.map((rows) => ({ rows, size: Math.floor(Math.min(max, (w * 98) / Math.max(...rows.map((r) => measure(r, face, 100, 0))), h / (rows.length * lead))) }));
+  const best = all.reduce((a, b) => (b.size > a.size ? b : a));
+  return { ...best, line: Math.round(best.size * lead) };
+}
+// A line set as large as its box holds, no word broken. { size, rows, line }
+export function fillText(th, text, w, h, { max = 160, min = 14, lead = 1.02, role = 'display' } = {}) {
+  const face = faceFor(th, role), words = String(text).split(/\s+/).filter(Boolean); let z = max;
+  for (; z > min; z -= z > 40 ? 4 : 2) if (words.every((q) => measure(q, face, z) <= w) && wrap(String(text), face, z, w).length * z * lead <= h) break;
+  z = Math.max(z, min);
+  // the rows are evened out, so the last is never one word alone when the line can be shared better
+  let rows = wrap(String(text), face, z, w); const n = rows.length;
+  for (let v = w * 0.96; n > 1 && v > w * 0.4; v -= w * 0.04) { const r = wrap(String(text), face, z, v); if (r.length > n || r.some((q) => measure(q, face, z) > w)) break; rows = r; }
+  return { size: z, rows, line: Math.round(z * lead) };
+}
+// A logo of fine lines, or a picture, has no outline to cut or repeat: it stands whole, as supplied, and is never swapped for a letter.
+export const asSupplied = (th) => !!(th.logo?.svg || th.logo?.image) && !markArt(th).own;
+export const supplied = (th, w, h, fg, ground, id, share = 0.7) => `<div style="width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;line-height:0">${wholeMark(th, w * share, h * share, fg, ground, id).html}</div>`;
+// The whole mark in staggered rows. It is never cut: the rows between hold one fewer.
+export function repeat(th, w, h, fg, ground, id, { rows = 3, fill = 0.62, gap = 0.55 } = {}) {
+  if (asSupplied(th)) return supplied(th, w, h, fg, ground, id);
+  const art = markArt(th), B = art.bbox, row = h / rows, z = Math.min((row * fill) / B.h, (w * 0.8) / B.w), mw = B.w * z, mh = B.h * z;
+  const n = Math.max(1, Math.floor(w / (mw + mh * gap) + 0.2)), step = w / n, one = art.draw(B, mw, mh, fg, ground, id, 2.4); let s = '';
+  for (let j = 0; j < rows; j++) for (let i = 0; i < Math.max(1, n - (j & 1)); i++) s += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 && n > 1 ? 1 : 0.5)) * step - mw / 2)}" y="${Math.round((j + 0.5) * row - mh / 2)}" `);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${s}</svg>`;
+}
+// The letters a brand without a symbol is made of: the pieces of a logo of letters, or the first word of the name (its initials when that is too long or short) in its own
+// heading face. Three to seven of them, or null. Each: { w, h, draw(k, x, y, fill) }, x and y the letter's top left.
+export function letters(th) {
+  const art = markArt(th), num = (v) => Math.round(v * 10) / 10;
+  if (art.own) {
+    const set = pieces(th); if (!set || set.list.length < 3) return null;
+    return set.list.map((q) => ({ w: q.bbox.w, h: q.bbox.h, draw: (k, x, y, fill) => `<path fill="${fill}" d="${q.path(k, x, y, 6)}"/>` }));
+  }
+  if (th.logo?.svg || th.logo?.image) return null;
+  const words = String(th.brand.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean), fits = (v) => v.length >= 3 && v.length <= 7, pick = [[...(words[0] || '')], words.map((x) => [...x][0])].find(fits);
+  const face = faceFor(th, 'display'); if (!pick || !face.font?.getPath) return null;
+  const list = pick.map((c) => { const p = face.font.getPath(c.toUpperCase(), 0, 0, 100), d = p.toPathData(2), b = d ? fromPolys(flatten(d)).bbox : null; return b && b.w > 0 && b.h > 0 ? { w: b.w, h: b.h, draw: (k, x, y, fill) => `<path fill="${fill}" transform="translate(${num(x - b.x * k)} ${num(y - b.y * k)}) scale(${Math.round(k * 1e4) / 1e4})" d="${d}"/>` } : null; });
+  return list.every(Boolean) ? list : null;
+}
 // whether a logo of several colours would lose one of them on a ground: it then sits on a panel of its own
 export function losesColour(th, ground) {
   const svg = th.logo?.svg;
-  if (!svg || paintCount(svg) < 2) return !!th.logo?.image;
+  if (!svg || !manyPaints(svg)) return !!th.logo?.image;
+  if (Object.values(gradients(svg)).some((c) => contrast(c, ground) < 1.6)) return true;
   return [...String(svg).matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?#([0-9a-f]{6}|[0-9a-f]{3})\b/gi)].map((m) => '#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1])).some((c) => contrast(c, '#FFFFFF') > 1.15 && contrast(c, ground) < 1.6);
 }
 // the whole mark in a box: its own colours where they read on the ground, tight to its ink. A picture or a badge is drawn as the kit draws it everywhere (layout).

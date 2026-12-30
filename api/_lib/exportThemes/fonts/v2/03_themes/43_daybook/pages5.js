@@ -6,7 +6,8 @@
 import { stampOn, t, frame, page, C, demo, ratio, rect, esc, contrast, num, lab, mix, onGround, inkOn, firstColour } from './tokens.js';
 import { cpMark } from './pages3.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
-import { paintCount } from '../../08_v2_book/lib/brand/logo.js';
+import { gradients, paintCount } from '../../08_v2_book/lib/brand/logo.js';
+import { fillText, losesColour, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, fitName, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
@@ -135,7 +136,47 @@ const tagBig = (P, x, y, w) => tag(P, { x, y, s: w / TAG_W });
 
 // ================================================================== bags
 // one bag, flat colour, standing on the bottom edge, on the brand's first colour; the mark large on it. Stock and Print as two lines at left.
+// a paper carrier seen a little from its left: front, folded side, turned top, twisted handles front and back, the light from the left and a soft shadow on the floor. No words in it.
+function carrier(w, h, gus, colour, id) {
+  const lift = contrast(colour, '#000000') < 3, dk = (v) => mix(colour, '#000000', v), lt = (v) => mix(colour, '#FFFFFF', v), W = w + gus, x1 = w * 0.3, x2 = w * 0.7, d = gus * 0.5, up = Math.round(w * 0.27), T = up + 10, B = T + h, s = Math.max(5, w * 0.017), cord = lift ? lt(0.3) : dk(0.32), hi = lift ? lt(0.5) : dk(0.16);
+  const loop = (ox, oy) => `M${x1 + ox} ${T + 26 + oy}C${x1 + ox} ${T - up * 0.9 + oy} ${x1 + w * 0.06 + ox} ${10 + oy} ${w / 2 + ox} ${10 + oy}S${x2 + ox} ${T - up * 0.9 + oy} ${x2 + ox} ${T + 26 + oy}`;
+  const g = (n, x, y, stops) => `<linearGradient id="${id}${n}" x1="0" y1="0" x2="${x}" y2="${y}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  const defs = `<defs>${g('f', 1, 0.18, lift ? [[0, lt(0.13)], [0.5, lt(0.05)], [1, colour]] : [[0, colour], [0.6, dk(0.02)], [1, dk(0.07)]])}${g('a', 1, 0, lift ? [[0, dk(0.25)], [1, dk(0.45)]] : [[0, dk(0.2)], [1, dk(0.13)]])}${g('b', 1, 0, lift ? [[0, dk(0.6)], [1, dk(0.38)]] : [[0, dk(0.27)], [1, dk(0.17)]])}<radialGradient id="${id}s"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".6" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
+  const drop = gus * 0.3, c = gus * 0.5, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W + 80}" height="${B + 40}" viewBox="-20 0 ${W + 80} ${B + 40}" style="display:block;overflow:visible">${defs}`
+    + `<ellipse cx="${W * 0.54}" cy="${B - 4}" rx="${W * 0.6}" ry="${gus * 0.34}" fill="url(#${id}s)"/>`
+    + `<path d="${loop(d * 0.7, -drop * 0.7)}" fill="none" stroke="${dk(0.42)}" stroke-width="${s}" stroke-linecap="round"/>`
+    + `<path fill="${dk(lift ? 0.5 : 0.34)}" d="M0 ${T}L${gus} ${T - drop}H${W}L${w} ${T}Z"/>`
+    + `<path fill="${dk(lift ? 0.5 : 0.34)}" d="M${w} ${T}L${W} ${T - drop}L${w + c} ${T - drop / 2 + gus * 0.18}Z"/>`
+    + `<path fill="url(#${id}f)" d="M0 ${T}H${w}V${B}H0Z"/>`
+    + `<path fill="url(#${id}a)" d="M${w} ${T}L${w + c} ${T - drop / 2 + gus * 0.16}V${B - gus * 0.62}L${w} ${B}Z"/><path fill="url(#${id}b)" d="M${w + c} ${T - drop / 2 + gus * 0.16}L${W} ${T - drop}V${B - gus * 0.34}L${w + c} ${B - gus * 0.62}Z"/><path fill="${lift ? dk(0.5) : dk(0.22)}" d="M${w} ${B}L${w + c} ${B - gus * 0.62}L${W} ${B - gus * 0.34}Z"/>`
+    + `<path stroke="${lift ? lt(0.16) : dk(0.1)}" stroke-width="1" d="M0 ${T + 40}H${w}" fill="none"/><path stroke="${lt(lift ? 0.2 : 0.4)}" stroke-width="1.5" d="M0 ${T + 0.75}H${w}" fill="none"/>`
+    + [x1, x2].map((v) => `<circle cx="${v}" cy="${T + 22}" r="${s * 0.95}" fill="${dk(lift ? 0.6 : 0.45)}"/>`).join('')
+    + `<path d="${loop(0, 0)}" fill="none" stroke="${cord}" stroke-width="${s}" stroke-linecap="round"/><path d="${loop(-s * 0.2, -s * 0.15)}" fill="none" stroke="${hi}" stroke-width="${s * 0.3}" stroke-linecap="round" stroke-dasharray="${s * 1.1} ${s * 0.7}"/></svg>`;
+  return { svg, top: T, w: W, h: B };
+}
+// a customer's bags: a large carrier and a small one in two of their colours, standing on one floor
+function carriers(P0, g, ctx, th) {
+  const ground = mix(C.chalk, C.iron, 0.09), P = onGround(P0, ground), ink = C.iron, m = g.margin, first = firstColour(th), own = [first, ...normalise(th.colours).all.map((c) => c.hex)].map((h) => h.toUpperCase()).filter((h, i, l) => l.indexOf(h) === i && contrast(h, ground) >= 1.25), free = own.filter((h) => !losesColour(th, h));
+  const c1 = free[0] ?? C.chalk, c2 = free.find((h) => h !== c1 && contrast(h, c1) >= 1.4) ?? own.find((h) => contrast(h, c1) >= 1.4) ?? C.iron, none = !th.logo?.svg && !th.logo?.image, line = th.brand.line || th.brand.name;
+  const mk = (w, h, fg, bg, id) => (none ? th.hooks.mark(Math.min(w, h), fg, fg, id) : wholeMark(th, w, h, fg, bg, id).html);
+  let s = rect(P, { fixed: true, x: 0, y: 560, w: g.w, h: g.h - 560, bg: mix(C.chalk, C.iron, 0.15) });
+  s += t(P, { id: 'text', f: 'd', x: m, y: 56, w: 300, size: 48, line: 52, c: ink, h: 'Bags' });
+  const inks = th.logo?.svg ? paintCount(th.logo.svg) + Object.keys(gradients(th.logo.svg)).length : 1;
+  [['Stock', '90 gsm paper, uncoated.'], ['Print', inks > 1 ? `${['', '', 'Two', 'Three', 'Four'][inks] || inks} inks on one stock.` : 'One ink on one stock.'], ['Sizes', 'Large and small, one layout.']].forEach(([k, v], i) => {
+    const y = 190 + i * 96; s += rule(P, m, y, 250, ink) + t(P, { id: 'text-c', x: m, y: y + 12, size: 18, line: 24, wt: 600, c: ink, h: k }) + t(P, { id: 'text-d', x: m, y: y + 40, w: 270, size: 18, line: 24, c: ink, h: v });
+  });
+  const one = (x, floor, w, h, gus, colour, id, words) => {
+    const on = inkOn(colour), b = carrier(w, h, gus, colour, id), y = floor - b.h, face = y + b.top, mw = w * 0.62, mh = words ? h * 0.36 : h * 0.4;
+    let q = rect(P, { fixed: true, x: x - 20, y, w: b.w + 80, h: b.h + 40, st: 'line-height:0;', html: `<div data-nocheck>${b.svg}</div>` });
+    q += rect(P, { id: 'box', x: x + (w - mw) / 2, y: face + h * (words ? 0.17 : 0.3), w: mw, h: mh, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: `<div data-nocheck>${mk(mw, mh, on, colour, id)}</div>` });
+    if (words) { const L = fillText(th, line, w * 0.8, h * 0.24, { max: 52 }); q += t(P, { fixed: true, f: 'd', x: x + w * 0.08, y: face + h * 0.9 - L.rows.length * L.line, w: w * 0.84, ta: 'center', size: L.size, line: L.line, c: on, html: L.rows.map(esc).join('<br>') }).replace('class="t', 'data-nocheck class="t'); }
+    return q;
+  };
+  s += one(410, 622, 380, 444, 84, c1, 'bga', true) + one(930, 600, 212, 262, 52, c2, 'bgb', false);
+  return frame(P, s, { ink });
+}
 export const bags = page((P0, g, ctx, th) => {
+  if (th.source && !g.a4) return carriers(P0, g, ctx, th);
   const ground = firstColour(th), P = onGround(P0, ground), ink = inkOn(ground), a4 = g.a4, br = !!th.source, m = g.margin;
   const bag = contrast(C.chalk, ground) >= contrast(C.iron, ground) ? C.chalk : C.iron, onBag = inkOn(bag);
   const strip = a4 || ground.toUpperCase() === C.iron.toUpperCase(), floor = strip ? g.h - 88 : g.h;
@@ -150,7 +191,7 @@ export const bags = page((P0, g, ctx, th) => {
   s += rect(P, { id: 'box', x: bx + Math.round((bodyW - mw) / 2), y: my, w: mw, h: mh, html: drawMark(th, mh, onBag, 'bg1') });
   const line = br ? th.brand.line || '' : 'Made in North Hobart, printed in one ink.';
   if (line) s += t(P, { id: 'text-b', x: bx + 40, y: my + mh + 32, w: bodyW - 80, ta: 'center', size: 24, line: 32, wt: 600, c: onBag, h: line });
-  const inks = br && th.logo?.svg ? paintCount(th.logo.svg) : 1, sy = a4 ? 192 : 268, sw = a4 ? 300 : 320;
+  const inks = br && th.logo?.svg ? paintCount(th.logo.svg) + Object.keys(gradients(th.logo.svg)).length : 1, sy = a4 ? 192 : 268, sw = a4 ? 300 : 320;
   [['Stock', br ? '90 gsm paper, uncoated.' : `${num(P, '90 gsm')} paper, light, uncoated.`], ['Print', inks > 1 ? `${['', '', 'Two', 'Three', 'Four'][inks] || inks} inks on one stock.` : 'One ink on one stock.']].forEach(([k, v], i) => {
     const y = sy + i * 96;
     s += rule(P, m, y, sw, ink);
