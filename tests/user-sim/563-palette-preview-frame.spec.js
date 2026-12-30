@@ -150,8 +150,8 @@ test.describe('desktop', () => {
 
   test('chrome targets are 44px and text is 12px or more', async ({ page }) => {
     const dialog = await open(page)
-    // It opens with a small zoom: measure once that has finished.
-    await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
+    // It opens with a small zoom: measure once that has finished. What follows the scroll has no end to wait for.
+    await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))))
     const bad = await dialog.evaluate((root) => {
       const out = []
       for (const el of root.querySelectorAll('.ps button, .ps [role="tab"]')) {
