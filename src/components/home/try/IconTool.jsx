@@ -105,8 +105,8 @@ export default function IconTool() {
     const el = grid.current
     if (!el) return undefined
     const measure = () => setShown(gridShape(el).shown)
-    measure()
-    if (typeof ResizeObserver === 'undefined') return undefined
+    // The observer reports as soon as it is laid out; reading it here would make the browser lay it out now.
+    if (typeof ResizeObserver === 'undefined') { measure(); return undefined }
     const watcher = new ResizeObserver(measure)
     watcher.observe(el)
     return () => watcher.disconnect()
@@ -334,7 +334,7 @@ export default function IconTool() {
             className="ht-ic-stage"
             role="img"
             aria-label={`${sel}, ${WEIGHTS[weight][0]}, ${col || 'two tones'}`}
-            style={{ background: dark ? '#EFEEEA' : '#16171A', color: col || undefined }}
+            style={{ background: !dark ? '#16171A' : ratio('#16171A', col) < 3 ? '#EFEEEA' : 'var(--ht-mid, #EFEEEA)', color: col || undefined }}
           >
             <PhIcon body={drawing(sel, weight)} className="ht-ic-big" />
           </div>

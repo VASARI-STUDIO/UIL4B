@@ -7,9 +7,18 @@
 
 const NEUTRAL_INITIAL = '?'
 
-const defaultSegmenter = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
-  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-  : null
+// Made the first time there is text to split, not when the file loads. The header brings this
+// file to every page and asks for initials when nobody is signed in, and making one is slow
+// enough on a phone to hold the page up.
+let shared
+function sharedSegmenter() {
+  if (shared === undefined) {
+    shared = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+      ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+      : null
+  }
+  return shared
+}
 
 // A cluster that opens with a letter or a digit, so "e" + U+0301 counts and an
 // emoji or a lone mark does not.
@@ -24,15 +33,16 @@ const CODE_POINT_AND_MARKS = /[\s\S]\p{M}*/gu
  * The grapheme clusters of `str`. `segmenter` is injectable so the fallback
  * can be exercised where Intl.Segmenter exists; pass `null` to force it.
  */
-export function graphemes(str, segmenter = defaultSegmenter) {
+export function graphemes(str, segmenter) {
   const s = typeof str === 'string' ? str : ''
   if (!s) return []
-  if (segmenter) return Array.from(segmenter.segment(s), (part) => part.segment)
+  const by = segmenter === undefined ? sharedSegmenter() : segmenter
+  if (by) return Array.from(by.segment(s), (part) => part.segment)
   return s.match(CODE_POINT_AND_MARKS) || Array.from(s)
 }
 
 /** The first grapheme cluster of `str`, whole (a ZWJ family stays one), or ''. */
-export function firstGrapheme(str, segmenter = defaultSegmenter) {
+export function firstGrapheme(str, segmenter) {
   return graphemes(str, segmenter)[0] || ''
 }
 
@@ -54,7 +64,7 @@ function wordLetters(src, segmenter) {
  * glyph. A name with no letter in it at all (only emoji or punctuation) falls
  * back to the email rather than printing the emoji.
  */
-export function initialsOf(name, email, segmenter = defaultSegmenter) {
+export function initialsOf(name, email, segmenter) {
   let letters = wordLetters(name, segmenter)
   if (!letters.length) letters = wordLetters(email, segmenter)
   if (!letters.length) return NEUTRAL_INITIAL
@@ -62,6 +72,6 @@ export function initialsOf(name, email, segmenter = defaultSegmenter) {
 }
 
 /** A single initial, for the larger avatar. */
-export function initialOf(name, email, segmenter = defaultSegmenter) {
+export function initialOf(name, email, segmenter) {
   return firstGrapheme(initialsOf(name, email, segmenter), segmenter) || NEUTRAL_INITIAL
 }

@@ -82,3 +82,17 @@ test('every place that printed an initial uses the helper', () => {
   assert.doesNotMatch(read('src/pages/Settings.jsx'), /\|\| 'U'\)\[0\]/, 'Settings went back to indexing the string')
   assert.doesNotMatch(read('src/components/PillNav.jsx'), /parts\[0\]\?\.\[0\]/, 'PillNav went back to indexing the string')
 })
+
+test('nothing is set up until there is a name to split', async () => {
+  const Real = Intl.Segmenter
+  let made = 0
+  Intl.Segmenter = class extends Real { constructor(...args) { super(...args); made += 1 } }
+  try {
+    const fresh = await import('../../src/utils/initials.js?fresh')
+    assert.equal(fresh.initialsOf(undefined, undefined), '?', 'signed out')
+    assert.equal(made, 0, 'loading the file and asking with no name costs nothing')
+    assert.equal(fresh.initialsOf('Ada Byron'), 'AB')
+    assert.equal(fresh.initialsOf('Bo Yi'), 'BY')
+    assert.equal(made, 1, 'one is made, then kept')
+  } finally { Intl.Segmenter = Real }
+})

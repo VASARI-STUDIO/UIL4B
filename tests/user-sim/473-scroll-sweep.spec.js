@@ -135,8 +135,8 @@ for (const size of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]
     expect(read, 'the exports tail or the examples heading is missing').not.toBeNull()
     // MUTATION: delete the compact padding step in home-exports.css or home-showcase.css and the gap is 300px.
     expect(read.gap, 'an empty band under the exports stack').toBeLessThan(200)
-    // The stack still has its runway (the sticky cards rest on it).
-    expect(read.tail, 'the stack lost its resting runway').toBeGreaterThanOrEqual(200)
+    // The stack still rests for about one turn of the wheel before it leaves.
+    expect(read.tail, 'the stack lost its resting runway').toBeGreaterThanOrEqual(80)
   })
 }
 

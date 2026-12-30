@@ -14,8 +14,8 @@ import { isNotSavedMessage } from '../utils/sharedStore'
 //
 // Lived in Projects.jsx (#436) until the Palette Builder's save menu needed the
 // same treatment — its doSave was still sending the refusal out as the success
-// toast. Its two rules are in global.css, because pages/projects.css only ships
-// with the /projects chunk and the homepage renders the palette tool.
+// toast. Its two rules are in global.css, because the homepage renders
+// the palette tool and loads no page sheet of the workspace's.
 //
 // `replaceBelow`: the refusal sits above a list of saved projects that can be
 // overwritten (the Save or share menu), so the cap names both ways out.

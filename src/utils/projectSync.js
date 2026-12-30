@@ -107,7 +107,7 @@ export function newerSide(localAt, remoteAt) {
 
 const PARTS = { name: 'nameAt', archived: 'archivedAt', design: 'designAt' }
 // Changed without counting as an edit: each has its own time and never moves `updatedAt`.
-const SIDE_PARTS = { icon: 'iconAt' }
+const SIDE_PARTS = { icon: 'iconAt', cover: 'coverAt' }
 
 const laterStamp = (a, b) => (newerSide(a, b) === 'remote' ? b : a) || b || null
 const latestOf = (stamps) => stamps.reduce(laterStamp, null)

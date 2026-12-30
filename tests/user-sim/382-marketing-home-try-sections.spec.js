@@ -18,19 +18,10 @@
 //   - make a converter tab render the Image card in ConverterTool.jsx -> the tabs test
 //   - change an entry of MODE_IDS in ConverterTool.jsx -> the link test
 import { test, expect } from './base.js'
-import { go, watch, wheelToRest, restingScrollY, homeSectionsLoaded, toTry } from './helpers.js'
+import { go, watch, wheelToRest, restingScrollY, homeSectionsLoaded, toTry, openTryTool as openTool } from './helpers.js'
 
 const PERSONA = 'a visitor scrolling the home page to try the tools'
 const NAMES = ['Palette', 'Icon Library', 'Font Gallery', 'File Converter']
-
-async function openTool(page, i) {
-  await toTry(page)
-  await page.locator(`#ht-n-${i}`).click()
-  await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
-  await expect(page.locator(`#ht-s-${i}`)).toBeInViewport()
-  // The page glides to the tool. A click made on the way has Playwright scroll the page off it again.
-  await expect(page.locator(`#ht-s-${i}`)).toHaveCSS('transform', 'none')
-}
 
 for (const [width, height] of [[1440, 636], [1024, 636], [768, 890]]) {
   test.describe(`home try section at ${width}`, () => {
@@ -481,7 +472,7 @@ test.describe('home converter tabs', () => {
   // [tab, mode id in the link, text its spec line carries at the start]
   const TABS = [
     ['Animation', 'animation', /GIF · 6 frames · 200 ms each · 1\.2 s/],
-    ['Video', 'video', /0:08 to 0:08/],
+    ['Video', 'video', /^0:08$/],
     ['Extract frames', 'frames', /4 frames, one every 2 s, as PNG/],
   ]
 

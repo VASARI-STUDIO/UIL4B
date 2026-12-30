@@ -4,12 +4,13 @@
 // Drop one `.ta-more{display:none}` or widen a compact size in tool-art.css: "nothing in a picture is cut off" fails.
 // Stretch LINE in ToolArt.jsx back to 22 and 82: "nothing in a picture is cut off" fails at 700.
 // Drop `!important` from a font size in tool-art.css: "words in a picture keep their size" fails.
+// Draw anything inside a Tint step in ToolArt.jsx: "the Tint picture is plain steps" fails.
 // Drop the `max-height:95px` rule in tool-art.css: "nothing in a picture is cut off" fails at 1200.
-// Put ToolArt back in HomeMove.jsx: "the homepage scene keeps its own moving pictures" fails.
+// Drop the short window's cover height in home-move.css: "the homepage's dashboard" fails at 1366 x 657.
 // Give Community the kit's cover page (p01) again in ToolArt.jsx: "has no words to cut" fails.
 // Drop the doubled class from `.tool-art.tool-art .ta-fill svg`: "a picture fills its place in search" fails.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, homeSectionsLoaded, watch } from './helpers.js'
 
 const all = (page) => page.locator('.ws-go[data-all]')
 const arts = (scope) => scope.locator('.tool-art').evaluateAll((els) => els.map((el) => {
@@ -122,13 +123,45 @@ test('a picture is still: pointing at a tool moves nothing inside its tile', asy
   expect(await tile.locator('.tool-art').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
-test('the homepage scene keeps its own moving pictures', async ({ page }) => {
-  watch(page, 'a first visitor scrolling down')
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await go(page, '/')
-  const tiles = page.locator('.mv-tiles')
-  await expect(tiles.locator('.tool-art')).toHaveCount(0)
-  await expect(tiles.locator('.tool-reel')).toHaveCount(7)
-  await tiles.scrollIntoViewIfNeeded()
-  await expect.poll(() => tiles.locator('.tool-reel > img').evaluateAll((els) => els.filter((el) => el.complete && el.naturalWidth).length)).toBe(7)
+for (const [width, height] of [[768, 1024], [1023, 900], [1024, 768], [1199, 900], [1200, 800], [1280, 640], [1366, 657], [1440, 900]]) {
+  test(`the homepage's dashboard shows the same pictures at ${width} x ${height}, whole and at their full size`, async ({ page }) => {
+    watch(page, 'a first visitor scrolling down')
+    const old = []
+    page.on('request', (r) => { if (r.url().includes('/tool-art/')) old.push(r.url()) })
+    await page.setViewportSize({ width, height })
+    await go(page, '/')
+    await homeSectionsLoaded(page)
+    await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 370, behavior: 'instant' }))
+    await expect(page.locator('.mv-dash')).toHaveCSS('opacity', '1')
+    await expect.poll(() => page.locator('.mv-dash').evaluate((el) => el.getBoundingClientRect().width / el.offsetWidth)).toBeCloseTo(1, 1)
+    await page.evaluate(() => document.fonts.ready)
+    const tiles = page.locator('.mv-tiles')
+    await expect(tiles.locator('.tool-art')).toHaveCount(7)
+    for (const art of await arts(tiles)) {
+      expect(art.drawn, `${art.id} has a picture`).toBe(true)
+      expect(art.cut, `${art.id} at ${art.w} x ${art.h}`).toEqual([])
+    }
+    // The box round the picked icon stands clear of the icons beside it. Mutation: drop its width in home-move.css.
+    const clear = await tiles.locator('.ta-grid').evaluate((el) => {
+      const [before, box, after] = [...el.querySelectorAll('i')].slice(0, 3).map((i) => (i.hasAttribute('data-on') ? i : i.querySelector('svg')).getBoundingClientRect())
+      return Math.min(box.left - before.right, after.left - box.right)
+    })
+    expect(clear).toBeGreaterThan(4.4)
+    // A picture says the same at every width. Mutation: drop the short words in home-move.css: fails at 1023 and 1199.
+    expect(await tiles.locator('.ta-ratio, .ta-pair, .ta-tag').evaluateAll((els) => els.map((el) => el.innerText.replace(/\s+/g, ' ').trim()))).toEqual(['5.2:1 Easy to read', 'Bread Open at seven', expect.stringMatching(/^WebP \d+ KB$/)])
+    // Every name stays on one line.
+    const tall = await tiles.locator('a').evaluateAll((els) => els.map((el) => Math.round(el.offsetHeight - el.querySelector('.mv-pic').offsetHeight)))
+    expect(new Set(tall)).toEqual(new Set([28]))
+    expect(old).toEqual([])
+  })
+}
+
+test('the Tint picture is plain steps, with nothing drawn across them', async ({ page }) => {
+  watch(page, 'someone looking for a tool')
+  await page.setViewportSize({ width: 1440, height: 800 })
+  await go(page, '/projects')
+  await all(page).click()
+  const steps = page.locator('.ws-tools .tool-art[data-art=tint] i')
+  await expect(steps).toHaveCount(11)
+  expect(await steps.locator('*').count()).toBe(0)
 })

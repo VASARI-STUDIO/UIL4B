@@ -640,6 +640,23 @@ export async function go(page, url) {
   return res
 }
 
+/**
+ * Wait until the page knows who is signed in.
+ *
+ * Auth answers after the first paint, in the app and in the test double alike, so a
+ * route can be on screen while its account is still being read. A button that needs an
+ * account treats a press in that gap as signed out and opens the sign-up dialog. Call
+ * this after `go()` and before pressing one. The header's account button is drawn only
+ * once there is a user; `pro` also waits for the plan, which arrives after the user.
+ *
+ * To see which tests need it, give `authDelay` in signIn() a default of 2500.
+ */
+export async function accountReady(page, { pro = false } = {}) {
+  const button = page.locator('.pnav-avatar-btn')
+  await expect(button, 'the page never learned who is signed in').toBeAttached({ timeout: 15000 })
+  if (pro) await expect(button, 'the page never learned the account is Pro').toHaveClass(/is-pro/, { timeout: 15000 })
+}
+
 /** The homepage sections that load after the first screen, by id. */
 export const HOME_LAZY_SECTIONS = ['bookmarks', 'try', 'exports', 'examples', 'plans']
 
@@ -674,6 +691,25 @@ export async function toTry(page) {
   await homeSectionsLoaded(page)
   await page.locator('#try').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
   await expect(page.locator('#ht-n-0')).toBeInViewport()
+}
+
+/**
+ * Open the homepage's tool `i` by its name, and wait until it stands still. Returns the tool.
+ *
+ * The scroll plays the move, so the tool slides in as the page glides to it. A click made on the way finds
+ * its target moving, and Playwright then scrolls the page itself to reach it. The page follows that scroll
+ * and closes the tool, and the click never lands. The tool takes focus once it is the one on show.
+ */
+export async function openTryTool(page, i) {
+  await toTry(page)
+  await page.locator(`#ht-n-${i}`).click()
+  const tool = page.locator(`#ht-s-${i}`)
+  await expect(page.locator(`#ht-n-${i}`)).toHaveAttribute('aria-current', 'true')
+  await expect(tool).toBeFocused()
+  // In a narrow or short window the tools are a plain list: focus comes at once and the page glides there after.
+  await expect(tool).toBeInViewport()
+  await expect(tool).toHaveCSS('transform', 'none')
+  return tool
 }
 
 export async function homeSectionsLoaded(page) {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import useMediaQuery from '../../../hooks/useMediaQuery.js'
-import ToolReel from './ToolReel.jsx'
+import ToolArt from '../../ToolArt'
 import Cover from '../../workspace/Cover.jsx'
 import { SECOND_SAMPLE, sampleView } from '../../workspace/coverArt.js'
 import { LIVE_TOOLS, TOOL_COUNT, route } from '../../spectrum/spectrumFacts.js'
@@ -17,11 +17,12 @@ import '../../../styles/pages/home-move.css'
 //
 // There is one screen from start to end. The bookmark names run into it as a small app card, it grows into
 // the dashboard, then slides aside and opens Palette there, and it opens each of the four tools in
-// turn beside one short list. The scroll plays it, both ways (moveModel.js, useMove.js). The tools are the
+// turn beside one short list. The scroll moves it, both ways (moveModel.js, useMove.js). The tools are the
 // real ones, so whichever shows can be used.
 //
 // - The names and the list are always in the tab order: focus on either brings its part of the move on.
-//   The dashboard and the tools can be used while they show, and only then.
+//   The tools can be used while they show, and only then. The dashboard can be read from the start; its
+//   links join the tab order while it shows.
 // - With reduced motion the scroll steps between the rests.
 // - A window too small to hold it has the bookmarks and the tools as two sections, as they were.
 
@@ -34,15 +35,16 @@ const COVERS = [
 ]
 const NAV = ['Tools', 'Discover', 'Learn', 'Dashboard']
 
-function Dashboard() {
+function Dashboard({ shows }) {
+  const tabIndex = shows ? undefined : -1
   return (
     <>
       <h3 className="mv-dh">Your workspace</h3>
       <ul role="list" className="mv-tiles">
         {TILES.map((id) => (
-          <li key={id}><Link to={route(id)}><span className="mv-pic"><ToolReel id={id} /></span>{LIVE_TOOLS.find((t) => t.id === id).label}</Link></li>
+          <li key={id}><Link to={route(id)} tabIndex={tabIndex}><span className="mv-pic"><ToolArt id={id} /></span>{LIVE_TOOLS.find((t) => t.id === id).label}</Link></li>
         ))}
-        <li><Link to="/tools"><span className="mv-pic"><ToolReel id="all" /></span>All tools</Link></li>
+        <li><Link to="/tools" tabIndex={tabIndex}><span className="mv-pic"><ToolArt id="all" /></span>All tools</Link></li>
       </ul>
       <p className="mv-dh mv-dh2">Projects <span>Three samples</span></p>
       <div className="mv-covers" aria-hidden="true">{COVERS.map((view) => <Cover key={view.id} view={view} ownFaces />)}</div>
@@ -103,8 +105,8 @@ function Move() {
     <>
       <h2 id="try-h" ref={part('hello')} className="mv-hello" tabIndex={-1}>Say hello to UI L4B.</h2>
       <div ref={part('screen')} className="mv-screen">
-        <div ref={part('dash')} id="mv-dash" className="mv-dash" inert={phase !== 'dash'} onKeyDown={dashKey} role="group" aria-label="The dashboard"><Dashboard /></div>
         <div ref={part('card')} id="mv-card" className="mv-card" inert={phase !== 'names'} onPointerEnter={take} onKeyDown={cardKey} onFocus={(e) => { take(); if (shows(e)) toNames() }}>{card}</div>
+        <div ref={part('dash')} id="mv-dash" className="mv-dash" inert={phase === 'tools'} onKeyDown={dashKey} onFocus={() => { if (phase === 'names') jumpTo(-1) }} role="group" aria-label="The dashboard"><Dashboard shows={phase === 'dash'} /></div>
         <div ref={part('pane')} className="mv-pane ht">
           {TRY_TOOLS.map((t, i) => (
             <article

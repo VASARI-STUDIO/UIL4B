@@ -124,7 +124,7 @@ export function llmsRoutes() {
   // Surfaces the search index declares outside the Create tree, kept only when
   // they render as a page of their own rather than resolving to a Discover or
   // Learn destination those sections already list, or to a page the More or
-  // Browse section lists. Today that is /seo.
+  // Browse section lists.
   for (const entry of TOOL_ENTRIES) {
     const route = entry.path
     if (liveRoutes.has(route) || moreRoutes.has(route) || browseRoutes.has(route) || /^\/(discover|learn)(\/|$)/.test(route)) continue
@@ -152,7 +152,7 @@ export function llmsClaims() {
   const free = freeFormats().filter((f) => !f.kit).map(shortName)
   const unbuilt = unbuiltFormats().map((f) => f.name)
   const proPrice = priceLine() || 'priced on the plans page'
-  // Every code copy is free and each tool gives Free one image download; the kits are the
+  // Every code copy is free, and so are the colour tools' images; the kits are the
   // part that is priced by format. A list that comes back empty drops its
   // clause rather than printing "in ." to a crawler.
   const freeKit = [

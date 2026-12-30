@@ -132,11 +132,16 @@ test.describe('palette Pro walls: the colour preview follows the board', () => {
     // The wall's pane draws the colours on the board: the free eight solid, then the ninth
     // leading the blurred Pro side. None is the stale one.
     const pane = wall.locator('[data-pane="colours"] .pg-cols span')
-    const board = (await page.locator('.plb-hex').allTextContents()).map((t) => t.trim().toLowerCase())
+    // Read off the columns: the ninth colour's code is not shown until Pro.
+    let board = []
+    await expect.poll(async () => {
+      board = await page.locator('.plb-col').evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage.match(/rgb\([^)]*\)/)?.[0] || ''))
+      return board.every((c) => c.startsWith('rgb('))
+    }, 'the ninth colour has settled on the board').toBe(true)
     expect(board.length, 'the board shows its eight colours and the ninth the catch is asking about').toBe(9)
     const drawn = (await pane.evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor))).slice(0, board.length)
     const toRgb = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})` }
-    expect(drawn, 'the wall drew the colours on the board').toEqual(board.map(toRgb))
+    expect(drawn, 'the wall drew the colours on the board').toEqual(board)
     expect(drawn, 'the wall drew the stale history').not.toContain(toRgb(STALE))
   })
 })

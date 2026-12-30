@@ -45,6 +45,7 @@
   color: var(--tl-ink);
 }
 .plb .plb-collapsed strong { font-weight: 560; }
+@media (max-width: 480px) { .plb .plb-trimmed { gap: 0 12px; padding: 4px 4px 4px 12px; line-height: 1.3; } .plb .plb-trimmed > span { flex: 1 1 120px; } .plb .plb-trimmed .plb-collapsed-cta { flex: none; padding-inline: 12px; } }
 
 /* The colour-vision strip: says a check is on and turns it off. One fixed
    height whatever the mode, and a neutral card so the state is told in words. */
@@ -293,6 +294,7 @@ html[data-reduced-motion="true"] .plb .plb-vision { animation: none; }
 @container (width < 190px) {
   .plb .plb-name { display: grid; align-content: end; min-height: 2.4em; }
 }
+.plb .plb-hex--held { display: inline-flex; align-items: center; gap: 4px; cursor: default; }
 .plb .plb-hex {
   justify-self: center;
   min-height: 24px;

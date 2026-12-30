@@ -3,7 +3,7 @@
 //
 // Colour comes from `roles` (derivePaletteRoles) through sceneVars(): the three cans are Primary, Accent
 // and Secondary (canRoles moves one off a fill that is too close to the can in front), Deep is the ticker
-// and footer, Secondary as a tint is the subscribe band, and Primary as text is the "160". The cans are
+// and footer, Secondary as a tint is the subscribe band, and Primary as text is the "100". The cans are
 // photographs repainted live (RealCan). Flavour names never say a colour or a fruit, because the palette
 // changes the can.
 import { useCallback, useEffect, useState } from 'react'
@@ -41,14 +41,24 @@ function useCans() {
   return { reports, can: { attempt, onReport, drawn: Object.values(reports).includes('failed') } }
 }
 
-/** The three cans on their plate. They drop in together, once all three have something to show. */
+/** After this long without the pictures, plain can shapes stand in the palette's colours, so the plate is never bare. */
+const SHAPES_AFTER = 250
+
+/** The three cans on their plate. They drop in together, once all three have something to show. If their shapes were
+ *  already standing there, they fade in where they stand instead. */
 function Stand({ fills, phone, theme, cans: { reports, can } }) {
   const { floor, cans } = STAND[phone ? 'phone' : 'wide']
   const ready = cans.every(([key]) => ['ready', 'failed'].includes(reports[`${key}-${phone ? 'phone' : 'wide'}`]))
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (ready) return undefined
+    const wait = setTimeout(() => setLate(true), SHAPES_AFTER)
+    return () => clearTimeout(wait)
+  }, [ready])
   return (
-    <figure className="kb-plate" data-theme={theme} data-ready={ready} aria-hidden="true">
+    <figure className="kb-plate" data-theme={theme} data-ready={ready} data-late={late || undefined} aria-hidden="true">
       {cans.map(([key, kind, x, height, flip]) => (
-        <div key={key} className={`kb-stand kb-${key}`} style={{ left: x, top: floor }}>
+        <div key={key} className={`kb-stand kb-${key}`} style={{ left: x, top: floor, '--kb-fill': fills[key] }}>
           <i style={{ width: height * (theme === 'dark' ? 0.44 : 0.34) }} />
           <RealCan id={`${key}-${phone ? 'phone' : 'wide'}`} can={kind} fill={fills[key]} height={height} flip={flip} reflect {...can} />
         </div>
@@ -93,9 +103,9 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       <section className="kb-hero" data-role="subtle">
         <div className="kb-copy">
           <h1 className="kb-h">Own the<br />second half.</h1>
-          <p className="kb-lede">160 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and nothing waiting for you at 4 pm.</p>
+          <p className="kb-lede">100 mg of caffeine from yerba maté and green tea. Ten calories, no sugar, and nothing waiting for you at 4 pm.</p>
           <div className="kb-ctas"><span className="kb-btn" data-role="primary">Shop the 12-pack, $54</span><span className="kb-tl">Find a fridge near you</span></div>
-          <ul className="kb-facts"><li><b>160 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
+          <ul className="kb-facts"><li><b>100 mg</b><span>caffeine</span></li><li><b>0 g</b><span>sugar</span></li><li><b>10</b><span>calories</span></li><li><b>355 mL</b><span>can</span></li></ul>
         </div>
         <div>
           <Stand key={phone ? 'phone' : 'wide'} fills={fills} phone={phone} theme={theme} cans={state} />
@@ -109,7 +119,7 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       <div className="kb-ticker" data-role="deep"><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span><s>●</s><span>Second Wind, crisp and light</span><s>●</s><span>Cold-brewed in Brunswick</span><s>●</s><span>Extra Time</span></div>
 
       <section>
-        <div className="kb-lead"><h2 className="kb-h">Three<br />flavours.</h2><p>Same 160 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
+        <div className="kb-lead"><h2 className="kb-h">Three<br />flavours.</h2><p>Same 100 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
         <div className="kb-tiles">
           {FLAVOURS.map((f) => (
             <article key={f.key} className={`kb-tile ${f.cls}`} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
@@ -123,9 +133,9 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       </section>
 
       <section className="kb-why">
-        <div className="kb-big" data-role="primary">160<small>mg</small><em>In every 355 mL can. A long black is about 110 mg.</em></div>
+        <div className="kb-big" data-role="primary">100<small>mg</small><em>In every 355 mL can. A cup of instant coffee is about 80 mg.</em></div>
         <div>
-          <h2 className="kb-h">About a long black and a half, from a leaf.</h2>
+          <h2 className="kb-h">A cup of coffee, near enough, from a leaf.</h2>
           <p>Yerba maté and green tea, cold-brewed overnight in Brunswick and canned the same week. It comes on slower than coffee and leaves slower too.</p>
           <ul><li><span>Caffeine from</span><span>Yerba maté, green tea</span></li><li><span>Sugar</span><span>0 g</span></li><li><span>Energy</span><span>42 kJ</span></li><li><span>Brewed to canned</span><span>5 days</span></li></ul>
         </div>

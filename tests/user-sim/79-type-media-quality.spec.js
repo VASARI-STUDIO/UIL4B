@@ -25,7 +25,7 @@
 // Tap is stubbed on the browser fixture and the Iconify catalogue is served from
 // tests/user-sim/fixtures/iconify/.
 import { test, expect } from './base.js'
-import { go, watch, signIn } from './helpers.js'
+import { accountReady, go, watch, signIn } from './helpers.js'
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -60,12 +60,12 @@ test.describe('/seo · the three tools are a real tablist', () => {
     await go(page, '/seo')
 
     await page.locator('#seo-tab-meta').focus()
-    await expect(page.locator('h1')).toHaveText('Meta & SERP Inspector')
+    await expect(page.locator('h1')).toHaveText('SEO Investigator')
 
     await page.keyboard.press('ArrowRight')
     await expect(page.locator('#seo-tab-schema')).toHaveAttribute('aria-selected', 'true')
     await expect.poll(() => focused(page)).toBe('button#seo-tab-schema.seo-tab')
-    await expect(page.locator('h1')).toHaveText('Structured Data Generator')
+    await expect(page.locator('h1')).toHaveText('SEO Investigator')
 
     // Three tabs, so ArrowRight wraps rather than stopping.
     await page.keyboard.press('ArrowRight')
@@ -78,7 +78,7 @@ test.describe('/seo · the three tools are a real tablist', () => {
 
     await page.keyboard.press('Home')
     await expect(page.locator('#seo-tab-meta')).toHaveAttribute('aria-selected', 'true')
-    await expect(page.locator('h1')).toHaveText('Meta & SERP Inspector')
+    await expect(page.locator('h1')).toHaveText('SEO Investigator')
   })
 
   test('the strip is one tab stop, and no tab points at a panel that is absent', async ({ page }) => {
@@ -364,6 +364,7 @@ test.describe('/create/alt-text · a refused generation is announced', () => {
       }),
     )
     await go(page, '/create/alt-text')
+    await accountReady(page)
 
     await page.locator('.alt-dropzone input[type=file]')
       .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG })

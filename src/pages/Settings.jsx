@@ -142,6 +142,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
   const errId = useId()
   const inputId = useId()
   const countId = useId()
+  const listId = useId()
 
   // Suggestions only exist while the user is typing: the list opens on input,
   // never on focus, and an exact match (i.e. a just-picked option) yields none.
@@ -152,10 +153,20 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
 
   const pick = (o) => { setVal(o); setSuggestOpen(false); setHi(-1) }
 
+  // A row reached by an arrow key is brought into view, clear of the fixed bars. The pointer
+  // is already on the row it points at, so that never scrolls.
+  const hiByKey = useRef(false)
+  useEffect(() => {
+    if (!hiByKey.current || hi < 0) return
+    hiByKey.current = false
+    document.getElementById(`${listId}-${hi}`)?.scrollIntoView({ block: 'nearest' })
+  }, [hi, listId])
+
   const onSuggestKey = (e) => {
+    if (e.key === 'ArrowDown' && !suggestOpen && q) { e.preventDefault(); setSuggestOpen(true); return }
     if (!matches.length) return
-    if (e.key === 'ArrowDown') { e.preventDefault(); setHi(h => (h + 1) % matches.length) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi(h => (h <= 0 ? matches.length - 1 : h - 1)) }
+    if (e.key === 'ArrowDown') { e.preventDefault(); hiByKey.current = true; setHi(h => (h + 1) % matches.length) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); hiByKey.current = true; setHi(h => (h <= 0 ? matches.length - 1 : h - 1)) }
     else if (e.key === 'Enter' && hi >= 0 && matches[hi]) { e.preventDefault(); pick(matches[hi]) }
     else if (e.key === 'Escape') { setSuggestOpen(false); setHi(-1) }
   }
@@ -215,6 +226,11 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
     else if (e.key === 'Escape' && !savingRef.current) { closeEdit(); setError('') }
   }
 
+  // Escape on Save or Cancel leaves the edit, as it does in the field.
+  const onButtonKey = (e) => {
+    if (e.key === 'Escape' && e.target.tagName === 'BUTTON' && !savingRef.current) { e.preventDefault(); closeEdit(); setError('') }
+  }
+
   if (!editing) {
     return (
       <div className={`settings-row settings-row--field${value ? '' : ' is-empty'}`}>
@@ -251,11 +267,11 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
           <span>{val.length.toLocaleString('en-AU')} / {Number(maxLength).toLocaleString('en-AU')}</span>
           <span>{MOD_KEY}+Enter to save</span>
         </div>
-        <div className="settings-edit-actions">
+        {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
+        <div className="settings-edit-actions" onKeyDown={onButtonKey}>
           <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
           <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
         </div>
-        {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
       </div>
     )
   }
@@ -263,7 +279,7 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
   return (
     <div className="settings-row settings-row--open">
       <label htmlFor={inputId} className="settings-row-label">{label}</label>
-      <div className="settings-edit-line">
+      <div className="settings-edit-line" onKeyDown={onButtonKey}>
         <div className="settings-suggest-wrap">
           <input
             id={inputId}
@@ -283,19 +299,22 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
             role={options ? 'combobox' : undefined}
             aria-expanded={options ? matches.length > 0 : undefined}
             aria-autocomplete={options ? 'list' : undefined}
+            aria-controls={matches.length > 0 ? listId : undefined}
+            aria-activedescendant={matches[hi] ? `${listId}-${hi}` : undefined}
           />
           {matches.length > 0 && (
-            <ul className="settings-suggest" role="listbox">
+            <ul id={listId} className="settings-suggest" role="listbox" aria-label={`${label} suggestions`}>
               {matches.map((o, i) => (
-                <li key={o}>
+                <li key={o} role="presentation">
                   {/* mousedown (not click) so picking wins over the input's blur */}
                   <button
+                    id={`${listId}-${i}`}
                     type="button"
                     role="option"
                     aria-selected={i === hi}
                     className={`settings-suggest-item${i === hi ? ' on' : ''}`}
                     onMouseDown={e => { e.preventDefault(); pick(o) }}
-                    onMouseEnter={() => setHi(i)}
+                    onMouseMove={() => setHi(i)}
                     tabIndex={-1}
                   >
                     {markMatch(o)}
@@ -304,11 +323,11 @@ function EditField({ label, value, onSave, type = 'text', placeholder, options, 
               ))}
             </ul>
           )}
+          {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
         </div>
         <button type="button" className="btn btn-accent btn-s" onClick={handleSave} disabled={saving}>{saveLabel}</button>
         <button type="button" className="btn btn-s" onClick={() => { closeEdit(); setError('') }} disabled={saving}>Cancel</button>
       </div>
-      {error && <div id={errId} className="settings-field-err" role="alert">{error}</div>}
     </div>
   )
 }
@@ -794,6 +813,7 @@ function deleteErrorText(e) {
 }
 
 function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending, email, projectCount, shown }) {
+  const stacked = useMediaQuery('(max-width: 767.98px)')
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
   // The acknowledgement every account type must tick before the action runs.
@@ -805,6 +825,7 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   const ackRef = useRef(null)
   const pwRef = useRef(null)
   const titleId = useId()
+  const lossId = useId()
 
   // A password account cannot delete with an empty password (Firebase refuses
   // the re-authentication), and every account must tick the box. The button
@@ -824,10 +845,9 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   }, [shown])
 
   // Focus trap, Escape, scroll lock and focus back to "Delete account" come from
-  // the app's modal hook. Focus opens on the password field where there is one
-  // (the next thing to do), else on the dialog itself so its heading is read
-  // before the destructive button is reached. Never on the button.
-  const dialogRef = useModalDialog(() => { if (!busy) closePanel() }, { enabled: open && shown, initialFocus: '#del-confirm-pw' })
+  // the app's modal hook. Focus opens on the tick box, the first thing to do and
+  // right under what will be lost. Never on the button.
+  const dialogRef = useModalDialog(() => { if (!busy) closePanel() }, { enabled: open && shown, initialFocus: '#del-ack' })
 
   const handleDelete = async (e) => {
     e?.preventDefault()
@@ -849,7 +869,9 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
   const ackErr = attempt === 'ack' && !ack
   const pwErr = attempt === 'pw' && needsPassword
   const fieldErr = pwErr ? 'Enter your password to confirm.' : error
-  const counts = projectCount > 0 ? `${projectCount} project${projectCount === 1 ? '' : 's'} ${projectCount === 1 ? 'is' : 'are'} deleted.` : ''
+  // A long address breaks at the @ before it breaks anywhere else.
+  const mailParts = String(email || '').split(/(?=@)/)
+  const saved = projectCount > 0 ? `${projectCount} saved project${projectCount === 1 ? '' : 's'}` : 'saved projects'
 
   return (
     <>
@@ -860,12 +882,11 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
       </button>
       {open && (
         <div className="stg-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) { e.preventDefault(); closePanel() } }}>
-          <form className="danger-confirm stg-dlg" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} noValidate onSubmit={handleDelete}>
-            <h2 id={titleId} className="stg-dlg-h">Delete {email} and everything in it?</h2>
-            {counts && <p className="stg-dlg-count">{counts}</p>}
-            <ul className="danger-confirm-list">
+          <form className="danger-confirm stg-dlg stg-dlg--del" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={lossId} tabIndex={-1} noValidate onSubmit={handleDelete}>
+            <h2 id={titleId} className="stg-dlg-h">Delete {mailParts[0]}{mailParts[1] && <><wbr />{mailParts[1]}</>} and everything in it?</h2>
+            <ul id={lossId} className="danger-confirm-list">
               {isPro && <li>Pro is cancelled straight away, and you won&rsquo;t be billed again.</li>}
-              <li>Your profile, saved projects, icons and synced designs are deleted.</li>
+              <li>Your profile, {saved}, icons and synced designs are deleted.</li>
               <li>Prompts you submitted to the community, and any media with them, are removed.</li>
               <li>You can sign up again with the same email, but it starts as a new, empty account.</li>
             </ul>
@@ -917,12 +938,16 @@ function DeleteAccount({ onDelete, onExportFirst, googleOnly, isPro, planPending
             {googleOnly && error && <div id="del-confirm-err" className="danger-confirm-err" role="alert">{error}</div>}
 
             <div className="danger-confirm-actions">
-              <button type="button" className="btn btn-s" onClick={closePanel} disabled={busy}>
-                Cancel
-              </button>
-              <button type="submit" className="btn danger-confirm-go" disabled={busy} aria-disabled={notReady || undefined}>
-                {busy ? 'Deleting…' : 'Permanently delete'}
-              </button>
+              {/* A phone stacks these with delete on top, so it is written first there. */}
+              {(stacked ? ['go', 'keep'] : ['keep', 'go']).map((which) => which === 'go' ? (
+                <button key="go" type="submit" className="btn danger-confirm-go" disabled={busy} aria-disabled={notReady || undefined}>
+                  {busy ? 'Deleting…' : 'Permanently delete'}
+                </button>
+              ) : (
+                <button key="keep" type="button" className="btn btn-s" onClick={closePanel} disabled={busy}>
+                  Cancel
+                </button>
+              ))}
             </div>
           </form>
         </div>
@@ -1593,7 +1618,8 @@ export default function Settings({ toast }) {
   const noBillingNote = isAdmin && !subscription && !lifetimeEntitlement ? 'Admin account, Pro included, no billing'
     : lifetimeEntitlement?.active && !subscription ? 'One-off Pro access, no subscription or renewal'
       : ''
-  const longDate = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  // Dates follow the spelling chosen under Language.
+  const longDate = (ms) => new Date(ms).toLocaleDateString(lang === 'en-US' ? 'en-US' : 'en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
   const trialing = subscription?.status === 'trialing' && Number.isFinite(subscription?.trialEndsAt)
   const cancelling = !!subscription?.cancelAtPeriodEnd
   const endsOn = cancelling && subscription?.currentPeriodEnd ? longDate(subscription.currentPeriodEnd) : ''
@@ -1883,7 +1909,7 @@ export default function Settings({ toast }) {
           <section id="set-accessibility" className="settings-section" role="tabpanel" aria-labelledby="settab-accessibility" hidden={active !== 'accessibility'}>
             <div className="settings-section-h">
               <h2 tabIndex={-1}>Appearance</h2>
-              <p>Both are also in the menu at the top of every page.</p>
+              {user && <p>Theme is also in your account menu.</p>}
             </div>
             <div className="settings-card">
               <div className="settings-card-body">
@@ -2202,22 +2228,20 @@ export default function Settings({ toast }) {
                     {exporting ? 'Preparing…' : 'Download my data'}
                   </button>
                 </div>
-                <div className={`settings-row${confirmClear ? ' settings-row--open' : ''}`}>
+                <div
+                  className={`settings-row${confirmClear ? ' settings-row--open' : ''}`}
+                  {...(confirmClear ? { role: 'group', 'aria-labelledby': 'set-clear-q', 'aria-describedby': 'set-clear-what' } : {})}
+                >
                   <div className="settings-row-main">
-                    <div className="settings-row-label">{confirmClear ? 'Clear this browser?' : 'This browser'}</div>
-                    <div className="settings-row-meta">
+                    <div className="settings-row-label" id="set-clear-q">{confirmClear ? 'Clear this browser?' : 'This browser'}</div>
+                    <div className="settings-row-meta" id="set-clear-what">
                       {user
-                        ? 'Removes what’s saved here. What’s in your account stays, and comes back when the page next loads.'
+                        ? `Removes ${confirmClear ? `${localKeyCount} saved item${localKeyCount === 1 ? '' : 's'} from this browser` : 'what’s saved here'}. What’s in your account stays, and comes back when the page next loads.`
                         : localIsTemporary
                           ? 'Deletes your projects, palettes and preferences from this tab. They go when it reloads or closes, so export first if you want to keep them.'
                           : 'Deletes your saved projects, palettes and preferences from this browser. This browser holds the only copy, so export first if you want to keep them.'}
+                      {confirmClear && !user && ` ${localKeyCount} item${localKeyCount === 1 ? '' : 's'} will go for good.`}
                     </div>
-                    {confirmClear && (
-                      <div className="settings-row-meta settings-clear-warn" role="status">
-                        {`This clears ${localKeyCount} item${localKeyCount === 1 ? '' : 's'} from this browser. `}
-                        {user ? 'Your account copy is not affected.' : 'This deletes them for good.'}
-                      </div>
-                    )}
                   </div>
                   {confirmClear ? (
                     <div
@@ -2271,9 +2295,6 @@ export default function Settings({ toast }) {
         </div>
       </div>
 
-      <div className="stg-credit">
-        UI L4B · <a href="https://dylan-coleman.com/" target="_blank" rel="noopener noreferrer">Dylan Coleman</a>
-      </div>
     </div>
   )
 }

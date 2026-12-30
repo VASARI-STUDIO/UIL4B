@@ -3,33 +3,23 @@
 import { useEffect, useState } from 'react'
 import { loadFont } from '../../utils/googleFonts'
 import { coverPlan, headingWeight } from './coverArt'
+import { guess, measure, wholeWords } from './measure'
 import './cover.css'
 
 const PLACE = { split: 'cv-right', fields: 'cv-band', letter: 'cv-side' }
 
-// A word too long for any cover gets places to break with a hyphen.
+// A word too long for any cover gets places to break. No hyphen shows: it would read as part of the name.
 const soft = (name, wide) => {
   const [least, keep] = wide > 9 ? [9, 4] : [17, 6]
   return name?.replace(/\p{L}+/gu, (word) => {
     const all = [...word]
-    return all.length < least ? word : all.map((c, i) => (i >= keep - 1 && i < all.length - keep ? `${c}\u00AD` : c)).join('')
+    return all.length < least ? word : all.map((c, i) => (i >= keep - 1 && i < all.length - keep ? `${c}\u200B` : c)).join('')
   })
 }
 
-// The words that have to stay whole. Scripts that break between any two characters do not count.
-const wholeWords = (name = '') => name.split(/[\s\-/]+/).map((word) => (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u.test(word) ? [...word][0] : [...word].slice(0, 20).join('')))
-// The widest word in ems: a safe guess until its font has arrived, then measured.
-const guess = (words) => Math.max(1, ...words.map((word) => [...word].reduce((sum, c) => sum + (c === c.toLowerCase() ? 0.6 : 0.8), 0)))
-let ruler
-const measure = (words, face) => {
-  ruler ??= document.createElement('canvas').getContext('2d')
-  ruler.font = face
-  return Math.max(1, ...words.map((word) => ruler.measureText(word).width / 100))
-}
-
-/** `view` is coverView(project) or a sample. `ownFaces`: the page serves the sample's face itself, so Google Fonts is not asked. */
-export default function Cover({ view, className = '', ownFaces = false }) {
-  const { name, long, full, layout, font, pair, field, ink, blocks } = coverPlan(view)
+/** `view` is coverView(project) or a sample, `kind` a layout to show instead of its own. `ownFaces`: the page serves the sample's face itself, so Google Fonts is not asked. */
+export default function Cover({ view, kind, className = '', ownFaces = false }) {
+  const { name, long, full, layout, font, pair, field, ink, blocks } = coverPlan(view, kind)
   const face = `${font ? headingWeight(font) : 600} 100px ${font ? `'${font}',` : ''}Switzer,sans-serif`
   const [measured, setMeasured] = useState(null)
   useEffect(() => {

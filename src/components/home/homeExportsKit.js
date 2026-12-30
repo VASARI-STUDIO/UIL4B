@@ -1,7 +1,6 @@
 // Card 1's content, Card 3's projects and the docking maths for the homepage exports
 // section. Plain functions, so a unit test can run them without a browser.
 
-import { HOME_FACES_URL } from './homeFaces.js'
 import { formatBytes } from '../spectrum/spectrumKit.js'
 import { BLUE, BLUE_700, INK, IVORY, STONE, TYPE, WHITE } from './uil4bKit.js'
 
@@ -104,7 +103,7 @@ export const ICONS = Object.freeze([
   'M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.4 6.6 19.4l1.2-6L3.4 9.3l6-.7z', 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', 'M12 3v12M7 10l5 5 5-5M5 21h14', 'M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4',
   'M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', 'M3 6h18v12H3zM3 7l9 6 9-6',
-  'M5 17a3 3 0 1 0 0.01 0M19 17a3 3 0 1 0 0.01 0M5 17l4-8h6l4 8M9 9l3 8h4M14 6h3', 'M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
+  'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', 'M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
   'M3 4h2l2.5 11h11L21 7H6.5M9 20h.01M18 20h.01', 'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2', 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4',
   'M4 5h16v11H9l-5 4z', 'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2', 'M21 3L10 14M21 3l-7 18-4-7-7-4z',
   'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4', 'M3 12V4h8l10 10-8 8zM7.5 7.5h.01', 'M3 6h18v12H3zM3 10h18M7 15h3',
@@ -149,6 +148,3 @@ export const PROJECTS = Object.freeze([
 export function artCaption() {
   return 'The UI L4B kit as a brand guidelines kit. Set in Instrument Sans and Geist Mono.'
 }
-
-// The faces the cards draw, loaded when the section is near.
-export const FACES_URL = HOME_FACES_URL

@@ -102,6 +102,8 @@
 
 /* Phone: header, scene at actual size, one info line, the bottom bar. */
 .ps--phone{background:var(--v3-raised)}
+.ps-head-in{display:contents}
+.ps--keyed .ps-head-in{flex:1 1 0;min-width:0;min-height:50px;display:flex;align-items:center;gap:inherit}
 .ps--phone .ps-head{height:60px;padding:0 var(--s-2) 0 6px;border-bottom:1px solid var(--v3-hair);gap:6px;justify-content:flex-start}
 .ps--phone .ps-title{flex:1;font-size:17px}
 .ps--phone .ps-seg button{min-width:56px;padding:0 var(--s-3)}
@@ -264,16 +266,43 @@ html[data-theme="dark"] .ps--index .ps-list .ps-tab.is-on{background:color-mix(i
   .ps--keyed .ps-title--keyed:not(.ps-title--stack){white-space:normal;line-height:18px}
   .ps--keyed .ps-title--keyed:not(.ps-title--stack) b{flex:1 1 auto;max-width:100%}
   .ps--keyed .ps-title--keyed:not(.ps-title--stack) small{display:none}
+  /* Large text: the name keeps its longest word whole, and the theme switch drops under it when both no longer fit. */
+  .ps--keyed.ps--phone .ps-head{height:auto;min-height:60px;align-items:flex-start;padding-block:4.5px}
+  .ps--keyed.ps--phone .ps-head-in{flex-wrap:wrap}
+  .ps--keyed.ps--phone .ps-head>.ps-x{margin-block:3px}
+  .ps--keyed .ps-title--keyed:not(.ps-title--stack){flex:1 1 0;min-width:min-content;min-height:50px;align-items:center;line-height:1.2}
 }
-.ps--keyed .ps-dock--2{display:grid;grid-template-columns:1.35fr 1fr}
+.ps--keyed.ps--phone .ps-info .ps-flag{max-width:100%;white-space:normal}
+.ps--keyed.ps--phone .ps-info{flex-wrap:wrap;row-gap:2px}
+/* The part being pointed at shortens before it pushes the check to a second row. */
+.ps--keyed.ps--phone .ps-info .ps-trace{flex:1 1 6em}
+.ps--keyed.ps--phone .ps-info[data-two] .ps-flag{margin-inline-start:0}
+.ps--keyed.ps--phone .ps-info [data-scale-label]{flex:0 0 auto;max-width:100%}
+/* A narrow phone: the theme switch gives up its side padding, so the scene's name stays whole beside it. */
+@media (max-width:374.98px){
+  .ps--keyed.ps--phone .ps-seg button{min-width:48px;padding:0 3px}
+  /* A thin space each side grows with a phone's own text size, which padding does not. */
+  .ps--keyed.ps--phone .ps-seg button::before,.ps--keyed.ps--phone .ps-seg button::after{content:"\2005" / ""}
+}
+/* A scene is a picture of a page at its own size: a larger text setting enlarges the frame's words, not the picture's. */
+.pps{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* 1.35 to 1 side by side. Large text: when a button can no longer hold its longest word, the two stack. */
+.ps--keyed .ps-dock--2{flex-wrap:wrap}
+.ps--keyed.ps--phone .ps-dock--2>.ps-pick,.ps--keyed.ps--phone .ps-dock--2>.ps-quiet{height:auto;min-height:48px;min-width:min-content}
+.ps--keyed .ps-dock--2>.ps-pick{flex:1.35 1 0}
+.ps--keyed .ps-dock--2>.ps-quiet{flex:1 1 0}
 .ps--keyed .ps-key{position:relative;flex:none;display:block;overflow:hidden}
 .ps--keyed .ps-key-art{position:absolute;inset:0;display:block}
 .ps--keyed .ps-key::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px oklch(0 0 0 / .1)}
 html[data-theme="dark"] .ps--keyed .ps-key::after{box-shadow:inset 0 0 0 1px oklch(1 0 0 / .16)}
 .ps--keyed .ps-key--dock{width:40px;height:30px;border-radius:6px}
 .ps--keyed .ps-pick{justify-content:flex-start;gap:var(--s-2);padding:0 var(--s-3)}
-.ps--keyed .ps-pick .ps-pick-n{flex:1;min-width:0;text-align:left;overflow:hidden;line-height:18px;white-space:normal}
+.ps--keyed .ps-pick .ps-pick-n{flex:1;min-width:0;text-align:left;overflow:hidden;line-height:1.2;white-space:normal}
 .ps--keyed .ps-quiet{min-width:0;justify-content:center;padding:0 var(--s-3)}
+.ps--keyed.ps--phone .ps-dock[data-two]{row-gap:0}
+.ps--keyed.ps--phone .ps-dock[data-two]>.ps-quiet{position:relative;justify-content:flex-start}
+.ps--keyed.ps--phone .ps-dock[data-two]>.ps-quiet::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--v3-hair)}
+.ps--keyed.ps--phone .ps-dock[data-two]>.ps-quiet:focus-visible::before{content:none}
 .ps-swatches{display:inline-flex;flex:none;padding-left:6px}
 .ps-swatches s{width:18px;height:18px;margin-left:-6px;border-radius:50%;box-shadow:0 0 0 2px var(--v3-wash);text-decoration:none}
 .ps--keyed .ps-sheet .ps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-3);padding:0 var(--s-3)}
@@ -317,3 +346,10 @@ html[data-theme="dark"] .ps--keyed .ps-rows .ps-tab.is-on{background:color-mix(i
 /* A scene's row answers a press, by mouse or finger: darker than hover, and darker again on the open row. */
 html .ps.ps :is(.ps-list,.ps-grid,.ps-rows) .ps-tab:active{background:color-mix(in srgb,var(--v3-ink) 12%,transparent)}
 html .ps.ps :is(.ps-list,.ps-grid,.ps-rows) .ps-tab.is-on:active{background:color-mix(in srgb,var(--v3-ink) 20%,transparent)}
+
+/* The gradient preview at large phone text: the warning wraps in place of the scale beside it. */
+html[data-large-text] .gpv .ps--phone .ps-info:has(.ps-flag) [data-scale-label]{display:none}
+html[data-large-text] .gpv .ps--phone .ps-info .ps-flag{flex:0 1 auto;margin-inline-start:0;white-space:normal;line-height:1.3}
+/* The theme switch drops under the name when both no longer fit. */
+html[data-large-text] .gpv .ps--phone .ps-head{height:auto;align-items:flex-start;padding-block:4px}
+html[data-large-text] .gpv .ps--phone .ps-head-in{flex:1 1 0;min-width:0;min-height:50px;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}

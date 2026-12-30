@@ -184,6 +184,8 @@
 }
 
 .fbd-overlay .lbry-search input { font-size: 14px; }
+/* The whole pill is the field for a finger, its hairline included. */
+@media (pointer: coarse) { .fbd-overlay .lbry-search input { min-height: 44px; margin-block: -1px; } }
 /* The pill around it draws the focus ring; one ring, not two. */
 :root .fbd-overlay .lbry-search input:focus-visible { outline: none; }
 

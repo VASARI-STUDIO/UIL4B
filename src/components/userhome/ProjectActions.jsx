@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import Menu from '../menu/Menu'
 import { menuOpenKey } from '../menu/menuModel'
 import { SYSTEM_PARTS } from '../../utils/userHome'
+import { routeLabel } from '../../data/toolTree'
 
 // Everything you can do to one project, from the ⋯ beside Save on its page
 // (/projects/:id). It sat on every row of the old list; the rows are gone.
@@ -48,7 +49,7 @@ function Dots() {
  *                   be working on this design, not on whatever was there before.
  */
 export default function ProjectActions({
-  project, digest, onOpenIn, onDuplicate, onRename, onExportCss, onOverwrite, onArchive, onDelete,
+  project, digest, onOpenIn, onDuplicate, onRename, onExportCss, onCover, onOverwrite, onArchive, onDelete,
 }) {
   const [open, setOpen] = useState(false)
   const [trigger, setTrigger] = useState(null)
@@ -60,22 +61,25 @@ export default function ProjectActions({
     // rather than left for the user to discover after the navigation.
     ...SYSTEM_PARTS.map((part) => ({
       id: `open-${part.id}`,
-      label: part.label,
+      // These rows open tools, so they carry the tools' own names.
+      label: routeLabel(part.tool) || part.label,
       hint: digest?.parts?.find((p) => p.id === part.id)?.done ? undefined : 'Not set',
       onSelect: () => onOpenIn?.(project.id, part.tool),
     })),
     'sep',
     { id: 'duplicate', label: 'Duplicate', onSelect: () => onDuplicate?.(project.id) },
     { id: 'rename', label: 'Rename', onSelect: () => onRename?.(project.id) },
+    // Only when there is something to choose: see the page.
+    ...(onCover ? [{ id: 'cover', label: 'Change cover', onSelect: onCover }] : []),
     { id: 'css', label: 'Copy CSS variables', onSelect: () => onExportCss?.(project.id) },
-    ...(project.archived ? [] : [{ id: 'overwrite', label: 'Overwrite with current design', onSelect: () => onOverwrite?.(project.id) }]),
+    ...(project.archived ? [] : [{ id: 'overwrite', label: 'Save current', onSelect: () => onOverwrite?.(project.id) }]),
     'sep',
     { id: 'archive', label: project.archived ? 'Restore' : 'Archive', onSelect: () => onArchive?.(project.id) },
     // Deletion still goes through the card's type-the-name confirmation. This
     // row only ARMS it: a one-click destroy inside a menu that also holds
     // "Rename" is how people lose work.
     { id: 'delete', label: 'Delete…', danger: true, onSelect: () => onDelete?.(project.id) },
-  ], [project.id, project.archived, digest, onOpenIn, onDuplicate, onRename, onExportCss, onOverwrite, onArchive, onDelete])
+  ], [project.id, project.archived, digest, onOpenIn, onDuplicate, onRename, onExportCss, onCover, onOverwrite, onArchive, onDelete])
 
   const onTriggerKey = (e) => {
     const at = menuOpenKey(e)
@@ -91,7 +95,7 @@ export default function ProjectActions({
       <button
         type="button"
         ref={setTrigger}
-        className="uh-actions-trigger"
+        className="ws-btn uh-actions-trigger pnav-ring"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Actions for ${project.name}`}
@@ -108,7 +112,7 @@ export default function ProjectActions({
         items={items}
         viaKeyboard={how.keyboard}
         startAt={how.at}
-        className="uh-menu"
+        className="uh-menu v3m--wrap"
       />
     </div>
   )

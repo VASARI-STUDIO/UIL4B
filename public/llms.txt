@@ -17,7 +17,6 @@
 - [Aspect Ratio and Resolution Calculator](https://uil4b.com/create/aspect-ratio): Free aspect ratio and resolution calculator. Pick a device, screen, social format or ratio for exact dimensions, PPI, and diagonal with a live shape preview.
 - [3D Model Converter for STEP, FBX, OBJ and STL (beta)](https://uil4b.com/create/3d-converter): View STEP, IGES, FBX, OBJ, STL and 19 more 3D formats in your browser and convert them to GLB, OBJ, PLY, STL, 3MF, glTF, GLB (compressed) and USDZ.
 - [AI Alt Text Generator for Images](https://uil4b.com/create/alt-text): Generate accessible alt text for images using AI. Improve SEO and screen-reader support in seconds.
-- [Meta & SERP Inspector](https://uil4b.com/seo): Free SEO Meta & SERP Inspector. Preview your Google search snippet and social card live, and get an instant, actionable SEO score as you type.
 
 ## Learn
 8 published reference guides. Neutral and factual: design education, not documentation for these tools.
@@ -39,7 +38,7 @@
 - [Design Community: Sample Kits and Icons](https://uil4b.com/community): Browse sample brand kits, palettes and icons made by UI L4B, save your favourites and send in your own work for review.
 
 ## Plans
-- Free: 5 AI generations a day and 40 a month; every code copy, and one image download from each tool.
+- Free: 5 AI generations a day and 40 a month; every code copy, plus images of your palettes, tints and status colours.
 - Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format. Same AI model as Free.
 
 ## More

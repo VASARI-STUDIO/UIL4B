@@ -56,7 +56,7 @@ function VideoScreen({ v, items, text }) {
   const speed = SPEEDS[v[2]]
   const reversed = v[3] === 1
   const out = CLIP_S / speed
-  const parts = [`${clock(CLIP_S)} to ${clock(out)}`]
+  const parts = [out === CLIP_S ? clock(CLIP_S) : `${clock(CLIP_S)} to ${clock(out)}`]
   if (crop !== 'Free') parts.push(`crop ${crop}`)
   if (v[1] !== 0) parts.push(`turned ${turn}`)
   if (reversed) parts.push('reversed')

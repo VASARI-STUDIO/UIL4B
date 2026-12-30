@@ -172,8 +172,10 @@
   font-size: 20px;
   line-height: 1.2;
   letter-spacing: -.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* ── Hero ────────────────────────────────────────────────────────────────── */
@@ -186,10 +188,11 @@
   padding: var(--s-6) 56px var(--s-4) 0;
 }
 
-/* On a phone the hero carries its family's strip behind the name, edge to edge:
+/* On a phone the hero carries its family's picture behind the name, edge to edge:
    a decorative layer that fades in once over 320ms and holds. */
 .fgd-hero--bg {
   position: relative;
+  background: #1b151a;
   isolation: isolate;
   margin-inline: calc(-1 * var(--fgd-pad));
   padding-inline: var(--fgd-pad) calc(var(--fgd-pad) + 56px);
@@ -199,11 +202,13 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: var(--fgd-bgimg, none) center / cover no-repeat;
+  overflow: hidden;
   animation: fgd-bg-in 320ms cubic-bezier(.23, 1, .32, 1) both;
 }
-/* On a coloured picture the small line takes the full ink, so it reads on every one. */
-.fgd-hero--bg .fgd-meta { color: var(--v3-ink); }
+/* The bright dots are real pixels, so they must not be smoothed. */
+.fgd-hero-bg canvas { position: absolute; top: 0; left: 0; max-width: none; image-rendering: pixelated; }
+/* White on both grounds: the picture is drawn dark enough under all of it. */
+.fgd-hero--bg :is(.fgd-name, .fgd-meta) { color: #fff; }
 @keyframes fgd-bg-in { from { opacity: 0; } to { opacity: 1; } }
 html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; animation-timing-function: linear; }
 @media (prefers-reduced-motion: reduce) {
@@ -363,11 +368,11 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 .fgd-weight-tag {
   color: var(--v3-sec);
   font-size: 13px;
-  line-height: 18px;
+  line-height: calc(18em / 13);
   font-variant-numeric: tabular-nums;
 }
 
-.fgd-weights-more { margin: var(--s-2) 0 0; color: var(--v3-sec); font-size: 13px; line-height: 18px; }
+.fgd-weights-more { margin: var(--s-2) 0 0; color: var(--v3-sec); font-size: 13px; line-height: calc(18em / 13); }
 
 .fgd-weight-tag strong { color: rgba(var(--v3-ink-rgb), .86); font-weight: 560; }
 
@@ -466,6 +471,12 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 }
 
 .fgd-bar-row { display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s-2); min-width: 0; }
+/* Large text on a wider screen: the buttons take a second line rather than leave the window. */
+.fg-page--large-wide .fgd-bar-row { flex-wrap: wrap; }
+.fg-page--large-wide .fgd-bar-row .fgd-btn { max-width: 100%; }
+.fg-page--large-wide .fgd-pair-foot { flex-wrap: wrap; }
+.fg-page--large-wide .fgd-pair-name { flex: 1 0 auto; max-width: 100%; white-space: normal; }
+.fg-page--large-wide .fgd .ps-bar { flex-wrap: wrap; }
 
 .fgd-btn {
   display: inline-flex;
@@ -528,7 +539,7 @@ html[data-reduced-motion="true"] .fgd-hero-bg { animation-duration: 120ms; anima
 }
 
 /* More: a menu that opens upward over the bar. */
-.fgd-more { position: relative; flex: 0 0 auto; }
+.fgd-more { position: relative; display: flex; flex: 0 0 auto; }
 
 .fgd-menu {
   position: absolute;
@@ -640,6 +651,8 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     transition: background-color 150ms var(--ease-standard);
   }
   .fgd .fdx-tab--on { color: var(--v3-ink); background: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
+  /* The narrowest phones: each tab is as wide as its word needs, so neighbours never touch. */
+  @media (max-width: 359px) { .fgd .fdx-tab { flex: 1 1 auto; padding: 0; font-size: 13px; } }
   .fgd .fdx-tabs[data-slide]::after,
   .fgd .fdx-tab--on::after { content: none; }
   .fgd .fdx-tab:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
@@ -647,11 +660,11 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
   .fgd-spec { padding-top: var(--s-2); }
   .fgd-spec:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
   .fgd-spec-sec + .fgd-spec-sec { margin-top: var(--s-6); }
-  .fgd-spec .fgd-h { margin: 0 0 var(--s-2); color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; font-weight: 500; line-height: 18px; }
+  .fgd-spec .fgd-h { margin: 0 0 var(--s-2); color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; font-weight: 500; line-height: calc(18em / 13); }
 
   /* A weight reads as its line, then its number and name under it. */
   .fgd-spec .fgd-weight { gap: 0; padding: 10px 0; }
-  .fgd-spec .fgd-weight-line { font-size: 24px; line-height: 30px; letter-spacing: 0; }
+  .fgd-spec .fgd-weight-line { font-size: 24px; line-height: 1.25; letter-spacing: 0; }
   .fgd-spec .fgd-weights-more { margin-top: var(--s-1); }
   .fgd-spec .fgd-weight-tag strong { font-family: var(--mono); font-weight: 400; }
 
@@ -686,17 +699,17 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     color: var(--v3-ink);
     font-family: var(--mono);
     font-size: 12px;
-    line-height: 20px;
+    line-height: calc(20em / 12);
     background: var(--v3-ground);
     border-radius: 12px;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
   .fgd-code code { font: inherit; }
-  .fgd-carries { margin: var(--s-2) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .fgd-carries { margin: var(--s-2) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: calc(18em / 13); font-variant-numeric: tabular-nums; }
 
   .fgd-acts { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
-  .fgd-bodyset { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-3) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: 18px; }
+  .fgd-bodyset { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-3) 0 0; color: rgba(var(--v3-ink-rgb), .86); font-size: 13px; line-height: calc(18em / 13); }
   .fgd-link,
   .fgd-golink {
     min-height: 44px;
@@ -709,7 +722,7 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     cursor: pointer;
   }
   .fgd-link { padding: 0 var(--s-2); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-  .fgd-golink { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: 14px; line-height: 20px; }
+  .fgd-golink { display: inline-flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: 14px; line-height: calc(20em / 14); }
   .fgd-golink span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .fgd-link:focus-visible,
   .fgd-golink:focus-visible { outline: 2px solid var(--v3-ink); outline-offset: 2px; }
@@ -722,4 +735,21 @@ html[data-reduced-motion="true"] :is(.fgd-btn, .fgd-close):active { transform: n
     background: color-mix(in srgb, var(--v3-ground) 12%, transparent);
     border-radius: 50%;
   }
+
+  /* Large text (`fg-page--large`): the tabs take two lines, and the foot's buttons one each,
+     so every word shows whole. */
+  .fg-page--large .fgd .fdx-tabs { flex-wrap: wrap; height: auto; border-radius: 26px; }
+  .fg-page--large .fgd .fdx-tab { flex: 1 0 40%; min-width: max-content; padding-inline: 10px; line-height: calc(20em / 14); }
+  .fg-page--large .fgd-bar-row { flex-wrap: wrap; }
+  .fg-page--large .fgd-bar-row .fgd-btn { flex: 1 0 auto; max-width: 100%; }
+  .fg-page--large .fgd-bar-row .fgd-btn--primary { flex: 1 1 100%; }
+  .fg-page--large .fgd-wpills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* About: a fact's name over its value. Examples: the picker and the switch each take a line. */
+  .fg-page--large .fgd .fdx-facts { grid-template-columns: minmax(0, 1fr); }
+  .fg-page--large .fgd .fdx-fact dt { padding-bottom: 0; white-space: normal; border-bottom: 0; }
+  .fg-page--large .fgd .fdx-fact dd { grid-column: 1; padding-top: 2px; overflow-wrap: anywhere; }
+  .fg-page--large .fgd .ps .ps-dock { flex-wrap: wrap; height: auto; }
+  .fg-page--large .fgd .ps .ps-dock :is(.ps-pick, .ps-pick-n) { flex: 0 0 auto; max-width: 100%; overflow: visible; }
+  .fg-page--large .fgd-name { overflow-wrap: normal; zoom: var(--word-fit, 1); }
+  .fg-page--large .fgd-btn { max-width: 100%; padding-block: 6px; white-space: normal; }
 }

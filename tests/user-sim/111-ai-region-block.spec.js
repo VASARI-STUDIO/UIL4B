@@ -21,7 +21,7 @@
 // (and the open state at 1440) into <dir>; unset, no file is written.
 import path from 'node:path'
 import { test, expect } from './base.js'
-import { go, signIn, watch } from './helpers.js'
+import { accountReady, go, signIn, watch } from './helpers.js'
 
 const BRIEF = 'A booking app for independent dog groomers. Calm and practical, readable all day.'
 const REFUSAL = {
@@ -170,6 +170,7 @@ test('1440px · Alt Text: a signed-in visitor the server refuses with 451 is sho
     return route.fulfill({ status: 451, contentType: 'application/json', body: JSON.stringify(REFUSAL) })
   })
   await go(page, '/create/alt-text')
+  await accountReady(page)
   await settled(page, asked)
   await expect(page.locator('.alt-dropzone')).toBeVisible()
 
@@ -208,6 +209,7 @@ async function refusedWith451(page) {
   const asked = await stubRegion(page, { body: { blocked: false } })
   await page.route(isAiPost, (route) => route.fulfill({ status: 451, contentType: 'application/json', body: JSON.stringify(REFUSAL) }))
   await go(page, '/create/alt-text')
+  await accountReady(page)
   await settled(page, asked)
   const png = await pngBytes(page)
   await page.locator('.alt-dropzone input[type="file"]').setInputFiles([

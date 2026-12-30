@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { FontCatalogLoading, FontCatalogNotice } from '../components/FontCatalogState'
 import LibrarySearch from '../components/library/LibrarySearch'
@@ -28,12 +28,12 @@ import { BRAND, TYPE } from '../components/home/uil4bKit'
 import { GALLERY_CATEGORIES, categoryWord, familyMatches, filterGalleryListTypefaces, importWeights, ladderWeights } from '../utils/fontGallery'
 import { FONT_STYLES, fontStyleCounts, matchesFontStyle } from '../utils/fontStyles'
 import { bandHeight } from '../utils/galleryBand'
+import useWordFit from '../hooks/useWordFit'
 import useLargeText from '../hooks/useLargeText'
 import { ownFont, ownTypeScale, setPairDraft, setScaleDraft } from '../utils/typeHandoff'
 import { pickFonts } from '../utils/typeSave'
-import {
-  backdropFor, backdropKind, backdropReady, backdropUrls, backdropVars, loadBackdrop, loadBackdropsInTurn,
-} from '../utils/galleryBackdrop'
+import { backdropFor, backdropsFor, queueBackdrop } from '../utils/galleryBackdrop'
+import PrintPicture, { usePictureReady } from '../components/PrintPicture'
 // The stylesheet families this surface needs, split out of the one
 // render-blocking global sheet (see src/styles/deferred/). They ride this
 // route's own lazy chunk, so they arrive with it and never with the homepage.
@@ -146,10 +146,10 @@ function runFits() {
   fitFrame = 0
   const queued = Array.from(pendingFits).filter(job => !job.dead)
   pendingFits.clear()
-  const tileJobs = queued.filter(job => job.tile)
-  const jobs = queued.filter(job => !job.tile)
+  const tileJobs = queued.filter(job => job.tile || job.wrap)
+  const jobs = queued.filter(job => !job.tile && !job.wrap)
   if (tileJobs.length) fitTiles(tileJobs)
-  jobs.forEach(job => job.el.style.setProperty('--fg-fit', '1'))
+  jobs.forEach(job => { job.el.classList.remove('fg-card-name--lines'); job.el.style.removeProperty('overflow-wrap'); job.el.style.setProperty('--fg-fit', '1') })
   jobs.forEach(job => {
     job.room = job.box.clientWidth
     job.natural = job.el.scrollWidth
@@ -171,6 +171,32 @@ function runFits() {
       job.el.style.setProperty('--fg-fit', String(job.scale))
     })
   }
+  fitLines(jobs)
+  markMore(queued)
+}
+// Words still wider than the row at the smallest size fade at its edge, and words past a
+// tile's two lines end in an ellipsis, so nobody sees half a letter.
+function markMore(jobs) {
+  const more = jobs.map(job => !job.wrap && (job.tile
+    ? nameLines(job.el) > 2
+    : job.el.scrollWidth > job.box.clientWidth + 1))
+  jobs.forEach((job, i) => { job.box.classList.toggle('has-more', more[i]) })
+}
+// On a phone, a name or typed words still too wide at the floor take more than one line
+// inside the same box, at the largest size that shows them whole. The row keeps its height.
+function fitLines(jobs) {
+  const cut = jobs.filter(job => job.lines && job.room > 0 && job.el.scrollWidth > job.room + 1)
+  cut.forEach(job => { job.el.classList.add('fg-card-name--lines') })
+  let open = cut
+  for (let pass = 0; pass < 24 && open.length; pass++) {
+    open = open.filter(job => job.el.scrollWidth > job.el.clientWidth + 1 || job.el.offsetHeight > job.box.clientHeight + 1)
+    open.forEach(job => {
+      job.scale *= 0.94
+      job.el.style.setProperty('--fg-fit', String(job.scale))
+      // One very long word: break it rather than shrink it out of reading.
+      if (job.scale < 0.32) job.el.style.setProperty('overflow-wrap', 'anywhere')
+    })
+  }
 }
 // How many lines a name wraps to. The text's own line fragments are counted, not the
 // element's scroll height: a face with tall ascent and descent metrics (Anek Bangla,
@@ -185,17 +211,21 @@ function nameLines(el) {
 // in small steps until the name wraps to no more than two lines and no word is
 // wider than the box, never below the floor. Each tile fits on its own, so one long
 // family name does not shrink the other tiles on a page of two dozen.
+// With large text (`wrap`) a name takes the lines it needs, so only its longest word counts.
 function fitTiles(jobs) {
-  jobs.forEach(job => { job.scale = 1; job.el.style.setProperty('--fg-fit', '1') })
+  jobs.forEach(job => { job.scale = 1; job.el.style.removeProperty('overflow-wrap'); job.el.style.setProperty('--fg-fit', '1') })
   let open = jobs
-  for (let pass = 0; pass < 14 && open.length; pass++) {
+  for (let pass = 0; pass < 20 && open.length; pass++) {
     open = open.filter(job => job.scale > job.floor
-      && (nameLines(job.el) > 2 || job.el.scrollWidth > job.el.clientWidth + 1))
+      && ((!job.wrap && nameLines(job.el) > 2) || job.el.scrollWidth > job.el.clientWidth + 1))
     open.forEach(job => {
       job.scale = Math.max(job.scale * 0.94, job.floor)
       job.el.style.setProperty('--fg-fit', String(job.scale))
     })
   }
+  // One typed word can be wider than the row at any readable size. It breaks, rather than being cut.
+  jobs.filter(job => job.wrap && job.el.scrollWidth > job.el.clientWidth + 1)
+    .forEach(job => job.el.style.setProperty('overflow-wrap', 'anywhere'))
 }
 // `now` fits synchronously, for the first measure after a name mounts, so it
 // never paints at the wrong size.
@@ -216,7 +246,7 @@ function queueFit(job, now) {
 // once its face is confirmed, so it is measured in the right face.
 // In the grid view `size` is the tile's name size and the cell's width is the
 // room, so a long name shrinks to its cell rather than breaking mid-word.
-function useFitName(active, label, size, floor, tile) {
+function useFitName(active, label, size, floor, tile, wrap, lines) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -225,10 +255,12 @@ function useFitName(active, label, size, floor, tile) {
     const job = {
       el,
       box,
-      floor: Math.min(floor, size) / size,
+      floor: wrap ? 0.3 : Math.min(floor, size) / size,
       natural: 0,
       room: 0,
       tile: !!tile,
+      wrap: !!wrap,
+      lines: !!lines,
     }
     const fit = () => queueFit(job)
 
@@ -263,7 +295,7 @@ function useFitName(active, label, size, floor, tile) {
       if (fonts) fonts.removeEventListener?.('loadingdone', onLoaded)
       if (ro) ro.disconnect()
     }
-  }, [active, label, size, floor, tile])
+  }, [active, label, size, floor, tile, wrap, lines])
   return ref
 }
 
@@ -393,31 +425,37 @@ function useOpenBand(firstFamily) {
 // along the bottom, and a pick button on the right. The open band swaps its
 // flat fill for the family's strip, so showing it never moves a box.
 function GalleryCard({
-  font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles,
-  open, ground, bands, onCopy,
+  font, rank, onOpen, inCompare, onToggleCompare, previewText, nameSize, gridName, floor, tiles, large, phone,
+  open, bands, onCopy, onToTray, backdrop,
 }) {
   // No hover on a touch screen or a phone-width window: Copy CSS shows on every row.
   const heading = headingWeight(font)
-  // The open band's image fades in once it is in, then holds. It is only asked
-  // for when the band first opens (or is about to), so a long list never fetches
-  // a strip nobody has seen.
-  const backdrop = backdropFor(font.family, font.category, ground)
-  const wantsBackdrop = !tiles && open && !!backdrop
-  const [backdropSeen, setBackdropSeen] = useState(null)
+  // The open band's picture is fetched when it is first needed: when its band opens, or
+  // ahead of that once the band is on the screen and the page is idle.
+  const backdropIn = usePictureReady(backdrop, open)
+  const cardRef = useRef(null)
   useEffect(() => {
-    if (!wantsBackdrop || backdropReady(backdrop)) return undefined
-    let live = true
-    loadBackdrop(backdrop).then(ok => { if (live && ok) setBackdropSeen(backdrop) })
-    return () => { live = false }
-  }, [wantsBackdrop, backdrop])
-  const backdropIn = !tiles && !!backdrop && (backdropSeen === backdrop || backdropReady(backdrop))
-  // Once the fade has played, later opens swap with no fade.
-  const [faded, setFaded] = useState(false)
+    if (!backdrop || typeof IntersectionObserver === 'undefined') return undefined
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some(e => e.isIntersecting)) return
+      io.disconnect()
+      queueBackdrop(backdrop)
+    })
+    io.observe(cardRef.current)
+    return () => io.disconnect()
+  }, [backdrop])
+  // The band keeps its flat fill until the dots are ready, so it never shows an empty ground.
+  const [drawn, setDrawn] = useState(false)
+  const markDrawn = useCallback(() => setDrawn(true), [])
+  const showing = backdropIn && drawn
+  // The picture stays drawn while it fades out, then goes, so a long list never holds many.
+  const [printed, setPrinted] = useState(false)
+  if (open && backdropIn && !printed) setPrinted(true)
   useEffect(() => {
-    if (!(open && backdropIn)) return undefined
-    const id = setTimeout(() => setFaded(true), 340)
+    if (open || !printed) return undefined
+    const id = setTimeout(() => { setPrinted(false); setDrawn(false) }, 260)
     return () => clearTimeout(id)
-  }, [open, backdropIn])
+  }, [open, printed])
   const body = bodyWeight(font)
   const ladder = useMemo(() => ladderWeights(font.variants), [font.variants])
   const [ready, ref, failed, retry] = useFontReady(font, heading, { extraWeights: ladder })
@@ -429,6 +467,8 @@ function GalleryCard({
     tiles ? gridName : nameSize,
     tiles ? Math.max(18, Math.round(gridName * 0.6)) : floor,
     tiles,
+    large,
+    phone && !tiles,
   )
   const weightLabel = `${weights} weight${weights === 1 ? '' : 's'}`
   // With the reader's own words in the name, the family name moves to the meta
@@ -437,7 +477,7 @@ function GalleryCard({
     rank != null ? String(rank).padStart(2, '0') : null,
     sentence(catWord(font.category)),
     weightLabel,
-  ].filter(Boolean).join(' · ')
+  ].filter(Boolean)
   const [copied, setCopied] = useState(false)
   const copyCss = () => {
     const url = getFontImportUrl([{ family: font.family, weights: importWeights(font) }])
@@ -451,25 +491,25 @@ function GalleryCard({
   const classes = ['fg-card']
   if (inCompare) classes.push('fg-card--comparing')
   if (!tiles && open) classes.push('is-open')
-  if (!backdrop) classes.push('fg-card--own-colours')
-  if (backdropIn) classes.push('has-backdrop')
-  if (faded) classes.push('has-seen')
+  if (!tiles && !backdrop) classes.push('fg-card--own-colours')
+  if (showing) classes.push('has-backdrop')
   if (typed) classes.push('has-label')
 
   return (
     <article
       className={classes.join(' ')}
-      ref={varsRef({
-        '--fg-ff': fontStack(font),
-        '--fg-fw-h': String(heading),
-        '--fg-fw-b': String(body),
-        ...(backdropIn ? backdropVars(backdrop) : { '--fg-bgimg': 'none', '--fg-bgimg-m': 'none' }),
-      })}
+      ref={(el) => {
+        cardRef.current = el
+        varsRef({ '--fg-ff': fontStack(font), '--fg-fw-h': String(heading), '--fg-fw-b': String(body) })(el)
+      }}
       onMouseEnter={tiles ? undefined : () => bands.enter(font.family)}
       onMouseLeave={tiles ? undefined : bands.leave}
       onFocus={tiles ? undefined : (e) => { if (e.target.matches?.(':focus-visible')) bands.focus(font.family) }}
       onBlur={tiles ? undefined : (e) => { if (!e.currentTarget.contains(e.relatedTarget)) bands.blur() }}
     >
+      {printed && backdropIn && (
+        <PrintPicture url={backdrop} className="fg-card-print" nameSelector=".fg-card-name:not(.fg-card-name--pending)" smallSelector=".fg-card-meta" onDrawn={markDrawn} redraw={`${ready}|${typed}|${nameSize}`} />
+      )}
       <button
         type="button"
         className="fg-card-open"
@@ -487,7 +527,15 @@ function GalleryCard({
             : <span className="fg-card-name fg-card-name--pending">{typed || font.family}</span>}
         </span>
         {typed && <span className="fg-card-label" aria-hidden="true">{font.family}</span>}
-        <span className="fg-card-meta" aria-hidden="true">{meta}</span>
+        {/* Each part stays on one line, so a narrow tile breaks between them, not inside. */}
+        <span className="fg-card-meta" aria-hidden="true">
+          {meta.map((part, i) => (
+            <Fragment key={part}>
+              <span className={rank != null && i === 0 ? 'fg-card-part fg-card-rank' : 'fg-card-part'}>{part}{i < meta.length - 1 && ' ·'}</span>
+              {i < meta.length - 1 && ' '}
+            </Fragment>
+          ))}
+        </span>
       </button>
       {failed && (
         <p className="fg-card-fail">
@@ -510,6 +558,9 @@ function GalleryCard({
           <polyline points="20 6 9 17 4 12" />
         </svg>
       </button>
+      {onToTray && (
+        <button type="button" className="fg-card-totray" onClick={onToTray}>Go to compare</button>
+      )}
       {!tiles && (
         <button
           type="button"
@@ -523,6 +574,53 @@ function GalleryCard({
       )}
     </article>
   )
+}
+
+// The picked fonts in a phone's bar: every name when they all fit on the line, and
+// the first name with "+2" when they do not.
+function PickedNames({ fonts, short: alwaysShort }) {
+  const ref = useRef(null)
+  const [fits, setFits] = useState(true)
+  const names = fonts.map(f => f.family).join(', ')
+  useLayoutEffect(() => {
+    const line = ref.current
+    if (!line || alwaysShort) return undefined
+    const all = line.querySelector('.fg-compare-tray-all')
+    const measure = () => setFits(all.offsetWidth <= line.clientWidth)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    // Also answers a name whose own font arrives late and is wider.
+    const ro = new ResizeObserver(measure)
+    ro.observe(line)
+    ro.observe(all)
+    return () => ro.disconnect()
+  }, [names, alwaysShort])
+  const face = (f) => <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
+  const short = alwaysShort || !fits
+  return (
+    <span className="fg-compare-tray-nm" ref={ref} aria-hidden="true">
+      {!alwaysShort && (
+        <span className={short ? 'fg-compare-tray-all is-out' : 'fg-compare-tray-all'}>
+          {fonts.map((f, i) => <Fragment key={f.family}>{i > 0 && <i>, </i>}{face(f)}</Fragment>)}
+        </span>
+      )}
+      {short && (
+        <span className="fg-compare-tray-first">
+          {face(fonts[0])}
+          {fonts.length > 1 && <i> +{fonts.length - 1}</i>}
+        </span>
+      )}
+    </span>
+  )
+}
+
+// The first pick button in view, clear of the bars pinned at the top and bottom.
+function pickOnScreen() {
+  const all = [...document.querySelectorAll('.fg-page .fg-card-compare')]
+  return all.find(el => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+  }) || all[0]
 }
 
 // Says when the reader's own text size is above normal. Its own component, so it
@@ -565,9 +663,15 @@ function prefersStill() {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+function CompareName({ font, large, onOpen }) {
+  const ref = useRef(null)
+  useWordFit(ref, large, font.family)
+  return <button type="button" className="fg-row-name" ref={ref} onClick={() => onOpen(font)}>{font.family}</button>
+}
+
 // Specimen rows: one row per face (name and meta, then the sample at the chosen
 // size), divided by a hairline. No cards.
-function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
+function CompareDialog({ large, fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
   const ref = useModal(onClose)
   const [text, setText] = useState('')
   const [size, setSize] = useState(24)
@@ -617,7 +721,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
             className="fg-compare-input"
             type="text"
             value={text}
-            placeholder="Type to preview…"
+            placeholder={large ? 'Your words' : 'Type to preview…'}
             maxLength={60}
             aria-label="Comparison preview text"
             onChange={e => setText(e.target.value)}
@@ -648,9 +752,7 @@ function CompareDialog({ fonts, onClose, onRemove, onOpen, onCopy, onClear }) {
               })}
             >
               <div className="fg-row-meta">
-                <button type="button" className="fg-row-name" onClick={() => onOpen(font)}>
-                  {font.family}
-                </button>
+                <CompareName font={font} large={large} onOpen={onOpen} />
                 <span className="fg-row-cat">{sentence(catWord(font.category))} · {font.variants.length} weight{font.variants.length === 1 ? '' : 's'}</span>
               </div>
               <p className="fg-row-sample">{text.trim() || PANGRAM}</p>
@@ -800,6 +902,7 @@ export default function FontGallery({ onCopy, toast }) {
 
   const paged = useMemo(() => filtered.slice(0, page * PAGE_SIZE), [filtered, page])
   const hasMore = paged.length < filtered.length
+  const pictures = useMemo(() => backdropsFor(paged.map(f => f.family)), [paged])
   const ground = useGround()
   const openBand = useOpenBand(paged[0]?.family)
   const bandHandlers = useMemo(
@@ -907,32 +1010,53 @@ export default function FontGallery({ onCopy, toast }) {
     loadFont(switchBody.family, [switchBody.weight])
   }, [switchHeading.family, switchHeading.weight, switchBody.family, switchBody.weight])
 
-  // Once the page is idle the rest of the ground's strips come in one at a
-  // time, the first band's kind first, so a hover never meets a blank band and
-  // a phone on a slow link never has several in flight. Switching ground
-  // restarts it with the other set.
-  const firstCategory = paged[0]?.category
+  const [largeText, setLargeText] = useState(false)
+  // Above-normal text on a phone: rows, bars and dialogs grow and wrap (`fg-page--large`).
+  const large = largeText && mode === 'phone'
+  // On a wider screen only the rows, the tiles and the font window's foot need to grow.
+  const largeClass = large ? ' fg-page--large' : largeText ? ' fg-page--large-wide' : ''
+
+  // Large text and a keyboard leave a strip of the screen. While the search field has focus,
+  // the title row and the count scroll away and the first result sits right under the field.
+  // Tapping the field from far down the list keeps the place; typing goes to the first result.
+  const toFirstCard = (keepPlace) => {
+    const bar = document.querySelector('.fg-page .fg-bar2--phone')
+    const first = resultsRef.current?.querySelector('.fg-card')
+    if (!bar || !first || !bar.contains(document.activeElement)) return
+    const pinned = parseFloat(getComputedStyle(bar).top) + bar.offsetHeight
+    const top = first.getBoundingClientRect().top - pinned
+    if (keepPlace && top < 0) return
+    window.scrollBy({ top, behavior: 'instant' })
+  }
   useEffect(() => {
-    if (!ready) return undefined
-    const dark = ground === 'light' ? 'light' : 'dark'
-    const urls = [...new Set([
-      ...(firstCategory ? backdropUrls(dark, backdropKind(firstCategory)) : []),
-      ...backdropUrls(dark),
-    ])]
-    let stopped = false
-    const start = () => { loadBackdropsInTurn(urls, () => stopped) }
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(start)
-      return () => { stopped = true; window.cancelIdleCallback(id) }
+    if (!large) return undefined
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => toFirstCard()))
+    return () => cancelAnimationFrame(id)
+  }, [large, query])
+
+  // A keyboard shrinks the window. The results keep the full window's height, so when it
+  // closes the page is still long enough to stay where it is.
+  useEffect(() => {
+    if (!large) return undefined
+    const root = document.documentElement
+    let width = 0
+    let tallest = 0
+    const measure = () => {
+      if (window.innerWidth !== width) { width = window.innerWidth; tallest = 0 }
+      tallest = Math.max(tallest, window.innerHeight)
+      root.style.setProperty('--fg-window-h', `${tallest}px`)
     }
-    const id = setTimeout(start, 1200)
-    return () => { stopped = true; clearTimeout(id) }
-  }, [ready, ground, firstCategory])
+    measure()
+    window.addEventListener('resize', measure)
+    return () => { window.removeEventListener('resize', measure); root.style.removeProperty('--fg-window-h') }
+  }, [large])
 
   // The tray is a bar fixed to the foot of the screen (on the tab bar at 390).
   // Toasts and the feedback button read this class to ride above it. A phone and
   // a tablet only show it once there is something to compare.
   const trayShown = compare.length > 0 && !showCompare
+  // On a phone the next step takes the count's line, so neither is cut beside Clear.
+  const hintUnder = mode === 'phone' && !large && compare.length < 2
   const pickedLine = `${compare.length} of ${MAX_COMPARE} picked`
   useEffect(() => {
     if (!trayShown) return undefined
@@ -940,6 +1064,60 @@ export default function FontGallery({ onCopy, toast }) {
     root.classList.add('fg-tray')
     return () => root.classList.remove('fg-tray')
   }, [trayShown])
+  // The bar comes after every row in the page, so the font just picked offers a way
+  // straight to it, and Escape goes back to that font.
+  // A search or filter can hide that font, and then the first one shown has it.
+  const newest = compare[compare.length - 1]?.family
+  const toTrayFrom = trayShown && compare.length >= 2
+    ? (paged.some(f => f.family === newest) ? newest : paged[0]?.family)
+    : null
+  const toTray = useCallback(() => { document.querySelector('.fg-compare-tray .fg-dock-ink')?.focus() }, [])
+  const leaveTray = (e) => {
+    const back = e.key === 'Escape' && document.querySelector('.fg-card-totray')
+    if (!back) return
+    e.stopPropagation()
+    back.focus()
+  }
+  // The bar is off the page while the Compare window is open, so the window has no
+  // button to hand focus back to. Once the bar is back, its button takes it: also
+  // when a font was opened from the window and then closed.
+  const comparedRef = useRef(false)
+  useEffect(() => {
+    if (showCompare) { comparedRef.current = true; return undefined }
+    if (!comparedRef.current || selected) return undefined
+    const id = requestAnimationFrame(() => {
+      comparedRef.current = false
+      const next = document.querySelector('.fg-compare-tray .fg-dock-ink')
+        || document.querySelector('.fg-compare-tray button')
+        || pickOnScreen()
+      next?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(id)
+  }, [showCompare, selected])
+  // Taking a font out of the bar takes its button too. Focus goes to the next font's
+  // cross, and a keyboard with nothing left in the bar goes to that font's card.
+  const focusAfterRemoving = (event, family, at) => {
+    const byKeyboard = event.detail === 0
+    requestAnimationFrame(() => {
+      const crosses = document.querySelectorAll('.fg-compare-chip-x')
+      if (crosses.length) { crosses[Math.min(at, crosses.length - 1)].focus(); return }
+      if (!byKeyboard) return
+      const open = document.querySelector(`.fg-card-open[title="${CSS.escape(family)}"]`)
+      const card = open?.closest('.fg-card') || document.querySelector('.fg-page .fg-card')
+      card?.querySelector('.fg-card-compare')?.focus()
+    })
+  }
+  // With large text the bar is as tall as its words, so everything that clears it is
+  // told the real height.
+  const trayRef = useRef(null)
+  useEffect(() => {
+    const el = trayRef.current
+    if (!trayShown || !largeText || !el || typeof ResizeObserver === 'undefined') return undefined
+    const root = document.documentElement
+    const ro = new ResizeObserver(() => root.style.setProperty('--fg-tray-h', `${el.offsetHeight}px`))
+    ro.observe(el)
+    return () => { ro.disconnect(); root.style.removeProperty('--fg-tray-h') }
+  }, [trayShown, largeText])
 
   const tiles = view === 'grid'
   // The sheet is a phone and tablet surface, so growing to the wide layout closes it.
@@ -962,7 +1140,6 @@ export default function FontGallery({ onCopy, toast }) {
   }
 
   // A phone's own text size: the rows give the small line a place of its own.
-  const [largeText, setLargeText] = useState(false)
   const layout = LAYOUTS[mode]
   const nameSize = sizeOverride ?? layout.name
   const floor = Math.min(layout.floor, nameSize)
@@ -1016,7 +1193,7 @@ export default function FontGallery({ onCopy, toast }) {
       className="fg-search"
       value={query}
       onChange={setQuery}
-      placeholder={searchPlaceholder}
+      placeholder={largeText ? 'Search fonts' : searchPlaceholder}
       label="Search font families"
     />
   )
@@ -1031,7 +1208,7 @@ export default function FontGallery({ onCopy, toast }) {
         value={previewText}
         maxLength={72}
         spellCheck="false"
-        placeholder="Type your own words"
+        placeholder={largeText ? 'Your words' : 'Type your own words'}
         aria-label={labelled === true ? undefined : 'Preview text'}
         onChange={e => setPreviewText(e.target.value)}
       />
@@ -1193,7 +1370,7 @@ export default function FontGallery({ onCopy, toast }) {
         {categoryChips}
         {filtersButton}
       </div>
-      <div className="fg-bar2 fg-bar2--phone">{searchField}</div>
+      <div className="fg-bar2 fg-bar2--phone" onFocus={large ? () => toFirstCard(true) : undefined}>{searchField}</div>
     </>
   ) : (
     <div className="fg-bar2">
@@ -1208,7 +1385,7 @@ export default function FontGallery({ onCopy, toast }) {
   // filters never run over an empty list.
   if (!ready) {
     return (
-      <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+      <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${largeClass}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
         {row2}
         {bar2}
         <FontCatalogLoading label="Opening the Font Gallery" />
@@ -1224,7 +1401,7 @@ export default function FontGallery({ onCopy, toast }) {
     + `${sort === 'popularity' ? ', most popular first' : ''}`
 
   return (
-    <ToolLayout className={tiles ? 'fg-page lib-surface fg-page--grid' : 'fg-page lib-surface'} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
+    <ToolLayout className={`fg-page lib-surface${tiles ? ' fg-page--grid' : ''}${largeClass}${large && query ? ' fg-page--searching' : ''}`} title="Font Gallery" titleId="fg-title" showTitle back={false} items={items} overflowLabel="More" feedback={mode !== 'phone'}>
       {row2}
       <FontCatalogNotice
         online={online}
@@ -1238,7 +1415,7 @@ export default function FontGallery({ onCopy, toast }) {
 
       {/* The results are a region named by the live count line, so it stays
           in the landmark list in the empty state too. */}
-      <section className={tiles ? 'fg-results fg-results--tiles' : largeText && mode === 'phone' ? 'fg-results fg-results--large' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
+      <section className={tiles ? 'fg-results fg-results--tiles' : large ? 'fg-results fg-results--large' : 'fg-results'} aria-labelledby="fg-count" ref={(el) => { resultsRef.current = el; bandVars(el) }}>
         <LargeTextProbe onChange={setLargeText} />
         <p className="fg-count" id="fg-count" aria-live="polite">{countText}</p>
 
@@ -1268,10 +1445,13 @@ export default function FontGallery({ onCopy, toast }) {
                   gridName={gridName}
                   floor={floor}
                   tiles={tiles}
+                  backdrop={tiles ? null : pictures.get(font.family)}
+                  large={largeText}
+                  phone={mode === 'phone'}
                   open={openBand.openFamily === font.family}
-                  ground={ground}
                   bands={bandHandlers}
                   onCopy={onCopy}
+                  onToTray={font.family === toTrayFrom ? toTray : undefined}
                 />
               ))}
             </div>
@@ -1291,17 +1471,17 @@ export default function FontGallery({ onCopy, toast }) {
       </section>
 
       {trayShown && (
-        <div className={mode === 'wide' ? 'fg-compare-tray' : 'fg-compare-tray fg-compare-tray--names'} role="region" aria-label="Comparison" aria-live="polite">
+        <div className={mode === 'wide' ? 'fg-compare-tray' : 'fg-compare-tray fg-compare-tray--names'} ref={trayRef} onKeyDown={leaveTray} role="region" aria-label="Comparison" aria-live="polite">
           {mode === 'wide' ? (
             <>
               <div className="fg-compare-tray-chips">
-                {compare.map(f => (
+                {compare.map((f, i) => (
                   <span key={f.family} className="fg-compare-chip" ref={varsRef({ '--fg-ff': fontStack(f) })}>
                     <span className="fg-compare-chip-name">{f.family}</span>
                     <button
                       type="button"
                       className="fg-compare-chip-x"
-                      onClick={() => toggleCompare(f)}
+                      onClick={(e) => { toggleCompare(f); focusAfterRemoving(e, f.family, i) }}
                       aria-label={`Remove ${f.family} from comparison`}
                     >
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -1315,22 +1495,25 @@ export default function FontGallery({ onCopy, toast }) {
             </>
           ) : (
             <>
-              <p className="fg-compare-tray-names" aria-label={`Comparing ${compare.map(f => f.family).join(', ')}`}>
-                <span className="fg-compare-tray-nm">
-                  {compare.map((f, i) => (
-                    <span key={f.family}>
-                      <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
-                      {i < compare.length - 1 && <i>, </i>}
-                    </span>
-                  ))}
-                </span>
-                <span className="fg-compare-tray-ct">{pickedLine}</span>
+              <p className="fg-compare-tray-names">
+                <span className="sr-only">Comparing {compare.map(f => f.family).join(', ')}. </span>
+                {mode === 'phone' ? <PickedNames fonts={compare} short={large} /> : (
+                  <span className="fg-compare-tray-nm" aria-hidden="true">
+                    {compare.map((f, i) => (
+                      <span key={f.family}>
+                        <span className="fg-compare-tray-name" ref={varsRef({ '--fg-ff': fontStack(f) })}>{f.family}</span>
+                        {i < compare.length - 1 && <i>, </i>}
+                      </span>
+                    ))}
+                  </span>
+                )}
+                <span className="fg-compare-tray-ct">{hintUnder ? NEED_MORE : pickedLine}</span>
               </p>
-              {compare.length < 2 && <p className="fg-compare-tray-hint">{NEED_MORE}</p>}
+              {compare.length < 2 && !hintUnder && <p className="fg-compare-tray-hint">{NEED_MORE}</p>}
             </>
           )}
           <div className="fg-compare-tray-actions">
-            <button type="button" className="fg-more-btn ui-ring fg-dock-ghost" onClick={() => setCompare([])}>Clear</button>
+            <button type="button" className="fg-more-btn ui-ring fg-dock-ghost" onClick={(e) => { setCompare([]); focusAfterRemoving(e, newest, 0) }}>Clear</button>
             {compare.length >= 2 && (
               <button type="button" className="fg-more-btn fg-dock-ink" onClick={() => setShowCompare(true)}>
                 Compare {compare.length}
@@ -1342,6 +1525,7 @@ export default function FontGallery({ onCopy, toast }) {
 
       {showCompare && compare.length >= 2 && (
         <CompareDialog
+          large={large}
           fonts={compare}
           onClose={() => setShowCompare(false)}
           onRemove={(f) => {
@@ -1382,17 +1566,18 @@ export default function FontGallery({ onCopy, toast }) {
           count={filtered.length}
           canClear={sheetDirty}
           onClear={clearSheet}
-          previewFirst={mode === 'phone'}
+          previewFirst={mode === 'phone'} large={large}
         />
       )}
 
       {selected && (
         <FontDetailDialog
+          large={large}
           font={selected}
           previewText={previewText}
           categoryLabel={sentence(catWord(selected.category))}
           layout={mode}
-          backdrop={mode === 'phone' ? backdropFor(selected.family, selected.category, ground) : null}
+          backdrop={mode === 'phone' ? pictures.get(selected.family) ?? backdropFor(selected.family) : null}
           onClose={() => setSelected(null)}
           onCopy={onCopy}
           onCompare={compareFromDetail}

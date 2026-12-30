@@ -64,13 +64,11 @@ test('a piece preloads its page file and picture; only the font tools preload th
   assert.match(extraPreloads('/community/uil4b-icon-set'), /as="image" href="\/[^"]+" type="image\/(avif|webp)"/)
   assert.match(extraPreloads('/create/font-gallery'), /font-catalogue\.json" crossorigin/)
   assert.match(extraPreloads('/create/font-pair'), /font-catalogue\.json/)
-  // The Font Gallery also asks for its first card's picture, on phones only, one per ground, and a file that exists.
-  const strips = [...extraPreloads('/create/font-gallery').matchAll(/as="image" href="([^"]+-m\.avif)" type="image\/avif" media="\(max-width: 767px\) and \(prefers-color-scheme: (light|dark)\)"/g)]
-  assert.deepEqual(strips.map((m) => m[2]), ['light', 'dark'])
-  for (const [, href, ground] of strips) {
-    assert.ok(href.includes(`/${ground}-`), href)
-    assert.ok(existsSync(new URL(`../../public${href}`, import.meta.url)), href)
-  }
+  // The Font Gallery also asks for its first card's picture, on phones only, once, and a file that exists.
+  const pictures = [...extraPreloads('/create/font-gallery').matchAll(/as="image" href="([^"]+)" type="image\/avif" media="\(max-width: 767px\)"/g)]
+  assert.equal(pictures.length, 1)
+  assert.match(pictures[0][1], /\/gallery-bg\/print-[a-z]+\.avif$/)
+  assert.ok(existsSync(new URL(`../../public${pictures[0][1]}`, import.meta.url)), pictures[0][1])
   assert.doesNotMatch(extraPreloads('/create/font-pair'), /as="image"/)
   for (const r of ['/create/palette', '/community', '/community/nobody', '/mobile']) assert.equal(extraPreloads(r), '')
 })
@@ -78,7 +76,7 @@ test('a piece preloads its page file and picture; only the font tools preload th
 test('the phone screens are WebP, and the old JPEGs are still served', () => {
   const src = read('src/pages/SpectrumMobile.jsx')
   assert.doesNotMatch(src, /mobile-screens\/[a-z-]+\.jpg/)
-  for (const name of ['palette-dark', 'palette-light', 'icons-dark', 'icons-light', 'projects-dark']) {
+  for (const name of ['palette-dark', 'palette-light', 'icons-dark', 'icons-light', 'projects-dark', 'projects-light']) {
     for (const ext of ['webp', 'jpg']) assert.ok(existsSync(new URL(`../../public/mobile-screens/${name}.${ext}`, import.meta.url)), `${name}.${ext}`)
   }
 })

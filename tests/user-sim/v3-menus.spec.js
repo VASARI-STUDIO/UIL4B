@@ -197,10 +197,10 @@ test.describe('menus at 1440', () => {
     await expect(menu).toBeHidden()
 
     // The buffer is cleared on every open, so "ty" is a fresh two letter search: "t"
-    // alone would stop on Tints, and the "y" must carry on to Type scale.
+    // alone would stop on Tints, and the "y" must carry on to Type Scale.
     await open()
     await page.keyboard.type('ty')
-    await expect(row(menu, 'Type scale'), 'ty narrows past Tints to Type scale').toBeFocused()
+    await expect(row(menu, 'Type Scale'), 'ty narrows past Tints to Type Scale').toBeFocused()
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
 
@@ -408,8 +408,7 @@ test.describe('menus at 390', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
-  // BREAK: two things close a sheet on a tap above it, so remove both: the scrim's onClick `onClose?.()`
-  // and the document pointerdown listener in Menu.jsx. Either one alone leaves this green.
+  // BREAK: in Menu.jsx drop the scrim's onClick `onClose?.()`.
   test('a tap on the dimmed page above the sheet closes it and runs nothing', async ({ page }) => {
     watch(page, 'a phone user tapping away from a sheet')
     await openTintTool(page)

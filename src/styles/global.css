@@ -1890,7 +1890,7 @@ main[tabindex="-1"]:focus-visible{outline:none}
 .ic-acc-body.is-open{grid-template-rows:1fr}
 .ic-acc-body.is-open .ic-acc-body-inner{padding:0 18px 18px;border-top:1px solid var(--border)}
 
-/* SEO Specialist — Meta & SERP Inspector */
+/* SEO Investigator */
 /* The Desktop/Mobile switch measured 67.6x21 and 59.1x21 at every one of the
    twenty widths swept on 2026-09-06 — the only control on /seo, and the one a
    visitor presses to see the thing the page exists to show. `padding:3px`

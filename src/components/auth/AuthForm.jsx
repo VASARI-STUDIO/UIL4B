@@ -131,6 +131,10 @@ export default function AuthForm({
   const onPassword = isEntry && step === 2
   const onEmail = isEntry && step === 1
 
+  // The password step starts empty each time it's reached. Log in and sign up share the step and the
+  // email, so moving between them keeps what was typed.
+  useEffect(() => { if (!onPassword) { setPassword(''); setShowPw(false) } }, [onPassword])
+
   // A new screen moves focus: the password on step 2, the email on reset,
   // otherwise the title. A failed attempt then moves it to the error line
   // (declared second, so it wins when both change together).

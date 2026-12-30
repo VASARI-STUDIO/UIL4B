@@ -75,6 +75,8 @@
 .ht .ht-ic-t[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--hm-ink); }
 .ht .ht-ic-g { width: 26px; height: 26px; }
 .ht .ht-ic-pv { width: 42%; max-width: 296px; padding: 0 16px 16px 0; }
+/* A colour that reads on either ground takes the one nearer the theme. */
+[data-theme="dark"] .ht { --ht-mid: #16171A; }
 .ht .ht-ic-stage { position: relative; width: 100%; height: auto; aspect-ratio: 1; border-radius: 16px; overflow: hidden; }
 .ht .ht-ic-stage::before {
   content: ""; position: absolute; inset: 14%; border-radius: 6px; opacity: .12; border: 1px solid #808080;

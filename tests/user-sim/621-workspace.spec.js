@@ -307,6 +307,23 @@ test.describe('pinning, renaming, archiving and covers', () => {
     await expect(first).toBeFocused()
   })
 
+  test('a chosen cover is still chosen after a reload', async ({ page }) => {
+    watch(page, 'a designer changing a project cover')
+    await open(page)
+    const dialog = page.locator('dialog.ws-kindly')
+    await menuItem(page, 'p-done', 'Change cover')
+    const kinds = dialog.locator('.ws-kinds button')
+    await expect(kinds.first()).toBeVisible()
+    const chosen = await kinds.evaluateAll((els) => els.findIndex((el) => el.getAttribute('aria-pressed') !== 'true'))
+    await kinds.nth(chosen).click()
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    await expect(dialog).toHaveCount(0)
+    await page.reload()
+    await expectRendered(page, '/projects')
+    await menuItem(page, 'p-done', 'Change cover')
+    await expect(kinds.nth(chosen)).toHaveAttribute('aria-pressed', 'true')
+    await expect(dialog.locator('button[aria-pressed="true"]')).toHaveCount(1)
+  })
 })
 
 test.describe('changing one project', () => {
@@ -496,18 +513,28 @@ test.describe('recent exports, samples and the first project', () => {
     expect(Math.abs((await heading.boundingBox()).y - before)).toBeLessThanOrEqual(1)
   })
 
+  test('a project with no colours is not offered a cover to change', async ({ page }) => {
+    watch(page, 'someone who has only named a project')
+    await open(page, { projects: [{ id: 'p-name', name: 'Only a name', updatedAt: new Date().toISOString() }] })
+    await page.getByRole('button', { name: 'More for Only a name' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Change cover' })).toHaveCount(0)
+  })
+
   // MUTATION: give .tool-art a fixed width or height.
   test('a tool picture fills its tile and is never cut off, from phone to desktop', async ({ page }) => {
     watch(page, 'someone resizing the window')
     await go(page, '/projects')
     for (const width of [390, 512, 600, 720, 767, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 })
-      const over = await page.locator('.ws-tools .ws-pic').evaluateAll((els) => els.map((el) => {
-        const art = el.querySelector('.tool-art')
-        return art ? art.getBoundingClientRect().height / el.getBoundingClientRect().height : 0
-      }))
-      expect(Math.min(...over), `at ${width}`).toBeGreaterThan(0.99)
-      expect(Math.max(...over), `at ${width}`).toBeLessThanOrEqual(1.01)
+      await expect(async () => {
+        const over = await page.locator('.ws-tools .ws-pic').evaluateAll((els) => els.map((el) => {
+          const art = el.querySelector('.tool-art')
+          return art ? art.getBoundingClientRect().height / el.getBoundingClientRect().height : 0
+        }))
+        expect(Math.min(...over), `at ${width}`).toBeGreaterThan(0.99)
+        expect(Math.max(...over), `at ${width}`).toBeLessThanOrEqual(1.01)
+      }).toPass({ timeout: 5000 })
     }
   })
 
@@ -578,10 +605,13 @@ test.describe('the project menu beside its button', () => {
     await expect(page.locator('.ws-num')).toHaveText('2')
   })
 
-  test('a very long word in a name can break with a hyphen', async ({ page }) => {
+  // BREAK: put the soft hyphen (00AD) back in Cover.jsx.
+  test('a very long word in a name can break, and no hyphen is added to the name', async ({ page }) => {
     watch(page, 'a designer whose client has one very long name')
     await open(page, { projects: [half('p-a', 'Donaudampfschifffahrtsgesellschaft')] })
-    expect(await card(page, 'p-a').locator('.cv-field b').textContent()).toContain('\u00AD')
+    const shown = await card(page, 'p-a').locator('.cv-field b').textContent()
+    expect(shown).toContain('\u200B')
+    expect(shown).not.toMatch(/[-\u00AD]/)
   })
 })
 

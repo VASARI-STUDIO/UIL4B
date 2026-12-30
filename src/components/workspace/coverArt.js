@@ -2,6 +2,9 @@
 // other colours. Pure: this file decides what a cover shows, Cover.jsx draws it.
 
 import { partsPresent } from '../../utils/userHome.js'
+import { KIND, coverChoice } from './coverKinds.js'
+
+export { KIND, coverChoice }
 
 /* ── Colour: OKLCH, so steps are even to the eye and stay in one hue ── */
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
@@ -52,9 +55,9 @@ export const grow = (c) => { const [, C, H] = lch(c); return [c, hex(0.95, Math.
 
 /* ── Sample brands ── */
 export const PICKS = ['#6B2E4F', '#B8452E', '#D9A22B', '#4C7A3F', '#23395D', '#7A5BD0']
-const sample = (name, colours, font, layout) => ({ id: 'sample', name, colours, fonts: [font, 'Inter'], scale: null, layout })
+const sample = (name, colours, font, cover) => ({ id: 'sample', name, colours, fonts: [font, 'Inter'], scale: null, cover })
 /** The labelled sample brand, redrawn in a held colour when there is one. */
-export const sampleView = (held, font = 'Outfit', layout = 'split') => sample('Juniper Row', grow(toHex(held) || PICKS[0]), font, layout)
+export const sampleView = (held, font = 'Outfit', cover = 'split') => sample('Juniper Row', grow(toHex(held) || PICKS[0]), font, cover)
 /** One name in three typefaces, for someone signed out. */
 export const TYPEFACES = [['Round sans', 'Outfit', 'split'], ['Soft serif', 'Fraunces', 'fields'], ['Wide sans', 'Archivo', 'letter']]
 export const SECOND_SAMPLE = Object.freeze({ ...sample('Marlow and Finch', ['#23395D', '#F3EFE4', '#D9A22B', '#141C2B'], 'Fraunces', 'fields'), id: 'sample2' })
@@ -83,18 +86,21 @@ export function coverView(project) {
     colours,
     fonts: set.fonts && heading && body ? [heading, body] : null,
     scale: set['type-scale'] && base >= 4 && base <= 96 && step >= 1 && step <= 2 ? [base, step] : null,
+    cover: coverChoice(project?.cover),
   }
 }
 
 /* ── Layout ── */
-// Three places for the colour blocks: right, below and left.
-export const LAYOUTS = Object.freeze(['split', 'fields', 'letter'])
+// Three places for the colour blocks. Every stored choice draws as one of them.
+export const LAYOUTS = Object.freeze({ split: 'Colours right', fields: 'Colours below', letter: 'Colours left' })
+const DRAWN_AS = { split: 'split', page: 'split', type: 'split', fields: 'fields', poster: 'fields', letter: 'letter', crop: 'letter' }
 
-/** A sample names its layout. A project's comes from its id, so it stays put when it is renamed. */
-export function layoutOf(view) {
-  if (LAYOUTS.includes(view.layout)) return view.layout
+/** The chosen layout, else one picked from the id, so it stays put when the project is renamed. */
+export function kindOf(view) {
+  const chosen = coverChoice(view.cover)
+  if (chosen) return DRAWN_AS[chosen]
   const sum = [...String(view.id ?? '')].reduce((n, c) => n + c.codePointAt(0), 0)
-  return LAYOUTS[sum % 3]
+  return Object.keys(LAYOUTS)[sum % 3]
 }
 
 /** The weight a heading family is drawn (and so loaded) at. */
@@ -106,12 +112,15 @@ const INK = '#17171A'
  * What one cover shows. The field is the lightest colour; the name takes the first colour (then any
  * other) that reads at 4.5:1 on it, else ink, white or black. `field` is null when no colours are saved.
  */
-export function coverPlan(view) {
+export function coverPlan(view, kind) {
   const colours = (view.colours || []).map(toHex).filter(Boolean)
   const name = cleanName(view.name)
-  const plan = { name, long: name.length > 28, full: name.length > 60, layout: layoutOf(view), font: safeFamily(view.fonts?.[0]), pair: [...new Set((view.fonts || []).map(safeFamily).filter(Boolean))].join(', '), field: null, ink: null, blocks: [] }
+  const plan = { name, long: name.length > 28, full: name.length > 60, layout: DRAWN_AS[coverChoice(kind)] || kindOf(view), font: safeFamily(view.fonts?.[0]), pair: [...new Set((view.fonts || []).map(safeFamily).filter(Boolean))].join(', '), field: null, ink: null, blocks: [] }
   if (!colours.length) return plan
   const field = [...colours].sort((a, b) => lum(b) - lum(a))[0]
   const ink = colours.find((c) => ratio(field, c) >= 4.5) || (ratio(field, INK) >= 4.5 ? INK : on(field))
   return { ...plan, field, ink, blocks: colours.filter((c) => c !== field) }
 }
+
+/** The choices move the colours beside the name, so one colour on its own has nothing to choose. */
+export const hasCoverChoice = (view) => coverPlan(view).blocks.length > 0

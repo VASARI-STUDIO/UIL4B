@@ -63,11 +63,11 @@ test.describe('Brand kit walkthrough: the saved project can be exported', () => 
       await page.setViewportSize({ width, height: width < 500 ? 844 : 900 })
       const board = await walk(page)
 
-      await expect(page.locator('.pjv-status')).toHaveText('Complete and ready to export')
-      await expect(page.getByText('Fill the gaps')).toHaveCount(0)
-      await expect(page.locator('.pjv-rail').getByText('Export project', { exact: true })).toBeVisible()
-      await expect(page.getByText('5 colours')).toBeVisible()
-      await expect(page.locator('.pjv-bm').getByText('Success, warning, error and info', { exact: true })).toBeVisible()
+      await expect(page.locator('.pjv-status')).toHaveText(/^Ready to export\./)
+      await expect(page.locator('.pjv-bm')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Export project', exact: true })).toBeVisible()
+      await expect(page.locator('#pjv-palette .pjv-stop')).toHaveCount(5)
+      await expect(page.locator('#pjv-semantic .pjv-stop')).toHaveCount(4)
 
       const saved = await page.evaluate(() => {
         const all = Object.values(JSON.parse(localStorage.getItem('vs-projects') || '{}')).flat()
