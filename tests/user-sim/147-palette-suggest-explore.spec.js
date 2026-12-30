@@ -1033,6 +1033,21 @@ test.describe('Suggest at 900', () => {
   })
 })
 
+// MUTATION: delete the (max-width: 640px) and (max-height: 480px) block in palette-builder.css: no row shows.
+test.describe('Suggest on a small phone held sideways', () => {
+  test.use({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
+
+  test('the rows show, and the end of the list can be reached', async ({ page }) => {
+    watch(page, 'someone opening Suggest with the phone on its side')
+    const panel = await openPanel(page, 'suggest', { role: 'dialog' })
+    await settled(panel)
+    await expect(rowsOf(panel).first()).toBeInViewport({ ratio: 0.9 })
+    const end = panel.locator('.plb-sw-problock').first()
+    await end.scrollIntoViewIfNeeded()
+    await expect(end.getByText('See what Pro adds')).toBeInViewport({ ratio: 0.9 })
+  })
+})
+
 test.describe('Suggest on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
 

@@ -1234,6 +1234,11 @@ html:has(.plb .plb-adjust) { --toast-dock: var(--plb-adjust-h, 0px); }
   .plb .plb-sw-strip { height: 28px; }
   .plb .plb-sx-search input { font-size: 16px; }
 }
+/* A phone on its side: 48% of the screen holds the head and no rows, so Peek is as tall as Full and there is nothing to expand. */
+@media (max-width: 640px) and (max-height: 480px) {
+  .plb .plb-sx { --plb-sx-peek: 88dvh; }
+  .plb .plb-sx-handle { display: none; }
+}
 @media (max-width: 640px) and (pointer: coarse) { .plb .plb-sx-head .plb-pop-x { width: 44px; height: 44px; } }
 @media (max-width: 340px) { .plb .plb-sx-head .plb-menu-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 340px) { .plb .plb-sg-tabs .tl-pill { padding-inline: 10px; } }

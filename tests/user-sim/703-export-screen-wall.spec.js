@@ -1092,6 +1092,22 @@ test.describe('larger text on a phone, upright and on its side', () => {
     })
   }
 
+  // MUTATION: delete the `position:static` rule for .xk-ft under (max-width:639px) and (max-height:520px).
+  for (const percent of [115, 200]) test(`at 568x320 and ${percent}%, the price and its button never lie over the kits`, async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 })
+    await routeKitPage(page)
+    const { panel } = await openExport(page)
+    await kitCard(panel, 'Foundry').evaluate((el) => el.click())
+    await expect(panel.locator('#xk-gate-h')).toBeVisible()
+    await larger(page, percent)
+    await expect(panel).toHaveAttribute('data-large', percent < 135 ? 'some' : 'more')
+    for (const part of [kitCard(panel, 'Fieldwork'), panel.locator('.xk-gate'), panel.getByRole('link', { name: 'See what Pro adds' }).or(panel.getByRole('button', { name: 'See what Pro adds' })).first()]) {
+      await part.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+      const hit = await part.evaluate((el) => { const r = el.getBoundingClientRect(); const on = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return Boolean(on) && (el.contains(on) || on.contains(el) || on.closest('label') === el.closest('label') && Boolean(el.closest('label'))) })
+      expect(hit, 'nothing covers it once it is scrolled to').toBe(true)
+    }
+  })
+
   test('at 200%, the About box is whole on screen when it has the focus', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 664 })
     await routeKitPage(page)

@@ -334,6 +334,8 @@ html[data-reduced-motion="true"] .xk,html[data-reduced-motion="true"] .xk *{anim
   .xk[data-large="some"]:not([data-signin],[data-full]) .xk-ft{position:static;gap:4px}.xk[data-large="some"]:not([data-signin],[data-full]) .xk-go{flex-direction:row}.xk[data-large="some"]:not([data-signin],[data-full]) .xk-go>*{flex:1 1 auto!important;width:auto;padding-inline:10px!important;text-wrap:balance}
   .xk[data-large="some"]:not([data-signin],[data-full]) .xk-go svg{display:none}
 }
+/* a small phone on its side with larger text: the footer scrolls with the rest, so it cannot lie over the kits */
+@media (max-width:639px) and (max-height:520px){.xk[data-large="some"] .xk-ft,.xk[data-large="more"] .xk-ft{position:static;box-shadow:none}}
 /* on a computer with much larger text the progress panel needs the whole column, so the choices behind it step back */
 @media (min-width:1024px){.xk[data-large="more"][data-run] .xk-pk{visibility:hidden}.xk[data-large="more"][data-run] .xk-run{inset:0;box-shadow:none}}
 @media (max-width:379px){.xk[data-large="more"] input[type="email"]::placeholder{font-size:.68em}}
