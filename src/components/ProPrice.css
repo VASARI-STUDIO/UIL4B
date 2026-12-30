@@ -1,5 +1,5 @@
 /* The one price line every Pro lock shows: the monthly figure, then what is billed. */
-span.pro-price{display:block;margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--t1);font-variant-numeric:tabular-nums;text-wrap:pretty}
+span.pro-price{display:block;margin:8px 0 0;font-size:.8125rem;line-height:1.5;color:var(--t1);font-variant-numeric:tabular-nums;text-wrap:pretty}
 .pro-price b{font-weight:600;color:var(--t0)}
 .pro-price>span{display:inline-block}
 .pro-price [data-text]::before{content:attr(data-text)}
