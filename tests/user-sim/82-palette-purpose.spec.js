@@ -101,7 +101,7 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
     // so prove the five columns are really on screen before believing the
     // absence below. The board is the page — if this is 0 the route did not
     // arrive and nothing further here means anything.
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     await expect(page.locator('h1#plb-page-title')).toHaveText('Palette Generator')
 
     const nodes = await axNodes(page)
@@ -119,7 +119,7 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
 
   test('/create/palette: the board carries the page heading as its name', async ({ page }) => {
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
 
     const nodes = await axNodes(page)
     // The board borrows the h1 rather than typing a second string, so this
@@ -131,18 +131,15 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
 
   test('/create/palette: the adjust strip announces the name it was given', async ({ page }) => {
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-adjust')).toBeVisible()
+    await expect(page.locator('.pal-dock.all')).toBeVisible()
 
-    // The strip is named "Adjust every colour" (an aria-label: the bar has no
-    // caption, a sliders icon carries the meaning on screen), and the name says
+    // The strip is named "Adjust every colour" (an aria-label), and the name says
     // the scope, because every other control on this page acts on one swatch and
     // these move the whole board.
     const nodes = await axNodes(page)
     const strip = nodes.find((n) => n.name === 'Adjust every colour')
     expect(strip, 'the strip reaches a reader under its name').toBeTruthy()
     expect(strip.role).toBe('group')
-    await expect(page.locator('.plb-adjust-title'), 'no caption floats above the bar').toHaveCount(0)
-    await expect(page.getByText('Adjust all', { exact: true })).toHaveCount(0)
   })
 
   test('signed in, at the free cap, the board is still not five landmarks', async ({ page }) => {
@@ -150,7 +147,7 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
     // semantics must not depend on who is looking at it.
     await signIn(page, { plan: 'free', projects: 3 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col')).toHaveCount(5)
+    await expect(page.locator('.pal-col')).toHaveCount(5)
     const nodes = await axNodes(page)
     const landmarked = nodes.filter((n) => HEX_NAME.test(n.name) && LANDMARKS.includes(n.role))
     expect(landmarked.map((n) => `${n.role}("${n.name}")`)).toEqual([])
@@ -167,7 +164,7 @@ test.describe('the palette board is a named set, not a list of landmarks', () =>
   // Why it is gone: the board is gone. `/` and `/home` render
   // src/pages/Spectrum.jsx since the route swap and src/pages/Home.jsx is
   // deleted, taking HomeWorkbench with it — measured on the built front door,
-  // `.hw-board` and `.plb-col` both have count 0, so there is no second copy of
+  // `.hw-board` and `.pal-col` both have count 0, so there is no second copy of
   // the board anywhere in the app. The board's own semantics are still pinned
   // by the four /create/palette tests above, which is where the board now
   // exclusively lives.

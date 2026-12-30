@@ -45,14 +45,14 @@ const settle = async (page) => {
 
 test.describe('Palette Builder toolbar, 961–1080px', () => {
   // The colour system is the drawn System select (D:990). Where the row has
-  // room it sits on the row; where it does not, it is the Extra tools overflow's
-  // select. Either way it must take the pointer at every width in the band —
+  // room it sits on the row; where it does not, it is a row in the More
+  // menu. Either way it must take the pointer at every width in the band —
   // the audit found a trigger here that nothing could click.
   test('the colour system is reachable and takes the pointer at every width in the band', async ({ page }) => {
     watch(page, 'a designer choosing a colour harmony on a small laptop')
     await page.setViewportSize({ width: TOOLBAR_WIDTHS[0], height: 900 })
     await go(page, '/color/palette')
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).toBeVisible()
     await settle(page)
 
@@ -62,48 +62,48 @@ test.describe('Palette Builder toolbar, 961–1080px', () => {
       await expect(bar).not.toHaveClass(/is-measuring/)
       await page.waitForTimeout(150)
       let scope = bar
-      const inline = bar.getByRole('button', { name: 'Colour system' })
+      const inline = bar.getByRole('button', { name: /^Colour system/ })
       if (!(await inline.count() && await inline.isVisible())) {
-        await bar.getByRole('button', { name: 'Extra tools' }).click()
-        scope = page.getByRole('dialog', { name: 'Extra tools' })
+        await bar.getByRole('button', { name: 'More tools', exact: true }).click()
+        scope = page.getByRole('menu', { name: 'More tools' })
         await expect(scope).toBeVisible()
       }
-      const select = scope.getByRole('button', { name: 'Colour system' })
+      const select = scope === bar ? inline : scope.getByRole('menuitem', { name: /^System/ })
       // Five points across the drawn control must all land on it.
       const covered = await select.evaluate((el) => {
-        const box = el.closest('.tl-select').getBoundingClientRect()
+        const box = el.getBoundingClientRect()
         return [0.05, 0.2, 0.5, 0.8, 0.95]
           .filter((f) => {
             const hit = document.elementFromPoint(box.left + box.width * f, box.top + box.height / 2)
-            return !(hit && hit.closest('.tl-select') === el.closest('.tl-select'))
+            return !(hit && el.contains(hit))
           })
           .map((f) => `${f * 100}%`)
       })
       if (covered.length) failures.push(`${width}px: covered at ${covered.join(', ')}`)
       if (scope !== bar) {
         await page.keyboard.press('Escape')
-        await expect(page.getByRole('dialog', { name: 'Extra tools' })).toHaveCount(0)
+        await expect(page.getByRole('menu', { name: 'More tools' })).toHaveCount(0)
       }
     }
     expect(failures, `the colour system is unreachable:\n  ${failures.join('\n  ')}`).toEqual([])
   })
 
-  test('the Extra tools overflow opens as a popover, not a bottom sheet, above 767px', async ({ page }) => {
+  test('the More menu opens under its button, not a bottom sheet, above 767px', async ({ page }) => {
     // What the row cannot hold goes to the overflow, a popover
     // under its button from 768px and a bottom sheet below. Nothing may paint
     // over the open popover.
     watch(page, 'a designer on a small laptop')
     await page.setViewportSize({ width: 1000, height: 900 })
     await go(page, '/color/palette')
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
     await settle(page)
 
-    await bar.getByRole('button', { name: 'Extra tools' }).click()
-    const menu = page.getByRole('dialog', { name: 'Extra tools' })
+    await bar.getByRole('button', { name: 'More tools', exact: true }).click()
+    const menu = page.getByRole('menu', { name: 'More tools' })
     await expect(menu).toBeVisible()
-    await expect(menu).toHaveClass(/tl-pop/)
-    await expect(page.locator('.tl-sheet')).toHaveCount(0)
+    await expect(menu).not.toHaveClass(/pal-menu--sheet/)
+    await expect(page.locator('.pal-scrim')).toHaveCount(0)
 
     // And nothing paints over it: sixteen points across the open menu.
     const behind = await menu.evaluate((pop) => {

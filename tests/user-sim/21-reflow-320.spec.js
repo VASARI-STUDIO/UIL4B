@@ -146,91 +146,48 @@ test.describe('reflow at 320px', () => {
   })
 
   test('the palette row keeps its controls at a usable target size', async ({ page }) => {
-    // The tools wrap onto their own line rather than shrinking into the ~206px
-    // left beside the hex. Squeezing five buttons in there would have traded a
-    // 1.4.10 failure for a 2.5.8 one.
     await page.setViewportSize(NARROW)
     watch(page, 'a designer editing a palette on a phone')
     await go(page, '/create/palette')
-    // `.first()` used to resolve to `.plb-tool--grip`, and the grip is
-    // `display:none` below 769px now — HTML5 drag does not fire from a touch, so
-    // at this width it was a slot spent on a gesture that cannot happen. Wait on
-    // the first tool that is actually painted instead of on a fixed index.
-    await expect(page.locator('.plb-tool:visible').first()).toBeVisible()
-
-    // RENDERED tools only. `.plb-tool--more` is the touch-band overflow control
-    // [palette-swatch-actions-tablet]: it is in the markup at every width but
-    // `display:none` outside @media(min-width:769px) and (hover:none), so here
-    // it measures 0x0. That is not a 2.5.8 failure — a display:none element is
-    // out of the accessibility tree and cannot be tapped, which is a different
-    // thing from the invisible-but-live target 24-mobile-overhaul hunts (opacity
-    // 0 WITH pointer-events auto, a live 32x32 hit area painting nothing).
-    // `offsetParent` is the cheap test for it and matches how that spec skips
-    // zero-box elements.
-    //
-    // The Edit / Swap / Remove quick tools are a tablet-and-up feature: below
-    // 768px the swatch shows only the lock and the "more actions" button, and
-    // the quick tools are `display:none`.
-    // They are asserted ABSENT below, and the same three actions are asserted
-    // REACHABLE through each swatch's menu, which is what 1.4.10 cares about:
-    // nothing a person needs is clipped away or lost at this width.
-    const probe = () => page.evaluate(() => {
-      const state = (t) => {
-        let opacity = 1
-        for (let n = t; n && n !== document.body; n = n.parentElement) opacity *= parseFloat(getComputedStyle(n).opacity)
+    // A row shows two tools, the lock and the colour's actions; Edit, Move and
+    // Remove are in the actions menu. They are asserted absent from the row and
+    // reachable in the menu: nothing a person needs is lost at this width.
+    await expect(page.locator('.pal-col [data-pal="more"]').first()).toBeVisible()
+    const tools = await page.evaluate(() => [...document.querySelectorAll('.pal-col .pal-top button')]
+      .filter((t) => t.offsetParent !== null)
+      .map((t) => {
         const r = t.getBoundingClientRect()
-        return { quick: !!t.closest('.plb-col-quick'), rendered: t.offsetParent !== null, opacity,
-          pointer: getComputedStyle(t).pointerEvents, w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right) }
-      }
-      return [...document.querySelectorAll('.plb-tool')].map(state)
-    })
-    const all = await probe()
-    const quick = all.filter(t => t.quick && t.rendered)
-    // Usable now: laid out, visible, and able to take a pointer.
-    const tools = all.filter(t => t.rendered && t.opacity > 0 && t.pointer !== 'none')
-
-    // The phone contract: no quick tool takes any space, and none is in the
-    // accessibility tree. Both halves matter: `rendered` alone would pass if
-    // the probe had missed the buttons, so the role query checks the same fact
-    // by a different route.
-    expect(quick, 'no quick tool is rendered below 768px').toEqual([])
-    expect(tools.some(t => t.quick), 'no quick tool counts as usable on a phone').toBe(false)
-    for (const label of [/^Edit .+ in HCT$/, /^Choose a direction to swap /, /^Remove /]) {
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+        return { name: t.getAttribute('aria-label'), w: Math.round(r.width), h: Math.round(r.height), right: Math.round(r.right), takesPress: !!hit && t.contains(hit) }
+      }))
+    for (const label of [/^Edit Primary$/, /^Move left/, /^Remove /]) {
       await expect(page.getByRole('button', { name: label }), `${label} is not exposed on a phone`).toHaveCount(0)
     }
-
-    // A floor the filter cannot sneak under: five columns each render a row of
-    // tools at this width, so a result that collapsed to a handful would mean
-    // the filter ate the population rather than that everything passed.
-    // Five columns x two usable tools (the drawn lock, and the colour's
-    // actions menu) = 10; it was three per column before the drawn board.
-    expect(tools.length, 'the per-colour tools render').toBeGreaterThan(6)
-    expect(tools.length, 'every column contributes its row').toBe(10)
+    expect(tools.length, 'every row has its lock and its actions').toBe(10)
     const vw = await page.evaluate(() => document.documentElement.clientWidth)
     for (const t of tools) {
+      expect(t.takesPress, `${t.name} takes a press`).toBe(true)
       expect(t.right, 'every tool is on screen').toBeLessThanOrEqual(vw + 1)
       expect(Math.min(t.w, t.h), `a tool is ${t.w}x${t.h}, under the 24px minimum`).toBeGreaterThanOrEqual(24)
     }
 
-    // Edit, Swap and Remove have moved into each swatch's "..." menu. Open it on
-    // every swatch and check the menu is on screen horizontally and offers all
-    // three (Swap is a direction: the first swatch has no left, the last no
-    // right). A menu clipped past the viewport edge, or one missing an item,
+    // Open every colour's menu and check it is on screen horizontally and offers
+    // Edit, Move and Remove (the first colour cannot move up, the last cannot move down). A menu clipped past the viewport edge, or one missing an item,
     // would be those actions lost at 320px, not moved.
-    const cols = page.locator('.plb-col')
+    const cols = page.locator('.pal-col')
     const count = await cols.count()
     expect(count, 'the five palette columns render').toBe(5)
-    const menu = page.getByRole('menu', { name: 'Colour actions', exact: true })
+    const menu = page.locator('.pal-menu--colour')
     for (let i = 0; i < count; i++) {
-      const more = cols.nth(i).getByRole('button', { name: /^More actions for / })
+      const more = cols.nth(i).locator('[data-pal="more"]')
       await more.scrollIntoViewIfNeeded()
       await more.click()
       await expect(menu, `swatch ${i + 1}: the menu opens`).toBeVisible()
       const names = (await menu.getByRole('menuitem').allTextContents()).map(s => s.trim())
-      expect(names, `swatch ${i + 1}: Edit is in the menu`).toContain('Edit in HCT')
+      expect(names, `swatch ${i + 1}: Edit is in the menu`).toContain('Edit colour')
       expect(names, `swatch ${i + 1}: Remove is in the menu`).toContain('Remove')
-      expect(names.includes('Swap left'), `swatch ${i + 1}: Swap left is offered unless it is the first`).toBe(i > 0)
-      expect(names.includes('Swap right'), `swatch ${i + 1}: Swap right is offered unless it is the last`).toBe(i < count - 1)
+      await expect(menu.getByRole('menuitem', { name: 'Move up' }), `swatch ${i + 1}: Move up works unless it is the first`)[i > 0 ? 'toBeEnabled' : 'toBeDisabled']()
+      await expect(menu.getByRole('menuitem', { name: 'Move down' }), `swatch ${i + 1}: Move down works unless it is the last`)[i < count - 1 ? 'toBeEnabled' : 'toBeDisabled']()
       const box = await menu.boundingBox()
       expect(box.x, `swatch ${i + 1}: the menu starts on screen`).toBeGreaterThanOrEqual(-1)
       expect(box.x + box.width, `swatch ${i + 1}: the menu ends on screen`).toBeLessThanOrEqual(vw + 1)

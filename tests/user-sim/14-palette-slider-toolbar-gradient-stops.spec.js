@@ -11,31 +11,25 @@ test.beforeEach(({ page }) => startLinear(page))
 
 
 /* ── 1 · The adjust tracks preview the palette they would produce ─────────────
- * The drawn Adjust bar (D:1037-1044) paints each slider as a 20px gradient
- * pill (the 24px control around it is taller; the focus ring is drawn on the
- * pill itself, see 143-palette-colour-values-css-sheet-adjust) with an ink
- * 15px thumb centred in it, edged in the raised ground. The earlier "lens"
- * thumb, which sampled the track colour into its centre, went with that
- * redraw; what these tests keep is that the tracks are painted from the
- * palette, follow each other, never rebuild under their own thumb, and that
- * the thumb stays visible at both ends of any track. */
+ * The tracks are painted from the palette, follow each other, never rebuild
+ * under their own thumb, and the thumb stays visible at both ends of any track. */
 
 const setRange = (locator, value) => locator.evaluate((el, v) => {
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
   setter.call(el, v)
   el.dispatchEvent(new Event('input', { bubbles: true }))
 }, value)
-const trackOf = (page, id) => page.locator(`#${id}`).evaluate((el) => el.style.getPropertyValue('--tl-track'))
+const trackOf = (page, name) => page.getByRole('slider', { name: `${name}, every colour` }).evaluate((el) => getComputedStyle(el).getPropertyValue('--snapv-track'))
 
 test.describe('Palette Builder · global-adjust slider tracks', () => {
   test('the track is painted from the palette, and does not rebuild under its own drag', async ({ page }) => {
     watch(page, 'designer tuning a palette')
     await go(page, '/create/palette')
 
-    const hue = page.getByRole('slider', { name: 'Hue adjustment' })
+    const hue = page.getByRole('slider', { name: 'Hue, every colour' })
     await expect(hue).toBeVisible()
-    await expect.poll(() => trackOf(page, 'plb-h'), 'the track is painted').toContain('linear-gradient')
-    const atZero = await trackOf(page, 'plb-h')
+    await expect.poll(() => trackOf(page, 'Hue'), 'the track is painted').toContain('linear-gradient')
+    const atZero = await trackOf(page, 'Hue')
 
     // Drag the slider (driven through the input's own value + input event,
     // which is exactly what a drag emits). No track is ever a function of its
@@ -43,88 +37,62 @@ test.describe('Palette Builder · global-adjust slider tracks', () => {
     await setRange(hue, '40')
     await expect(hue).toHaveValue('40')
     await page.waitForTimeout(200)
-    expect(await trackOf(page, 'plb-h'), 'the track itself does not rebuild while dragging').toBe(atZero)
+    expect(await trackOf(page, 'Hue'), 'the track itself does not rebuild while dragging').toBe(atZero)
   })
 
   test('BATCH 4: dragging one slider repaints the other three tracks', async ({ page }) => {
     watch(page, 'designer pulling hue and reading the other three bars')
     await go(page, '/create/palette')
 
-    const hue = page.getByRole('slider', { name: 'Hue adjustment' })
+    const hue = page.getByRole('slider', { name: 'Hue, every colour' })
     await expect(hue).toBeVisible()
 
     // Changing the hue slider to orange must recolour the other sliders' tracks
     // too. The tracks were memoised on the base
     // palette alone, so three of the four bars previewed a palette that had
     // already been replaced on screen.
-    await expect.poll(() => trackOf(page, 'plb-s')).toContain('linear-gradient')
-    const before = { s: await trackOf(page, 'plb-s'), b: await trackOf(page, 'plb-b'), temp: await trackOf(page, 'plb-temp') }
+    await expect.poll(() => trackOf(page, 'Saturation')).toContain('linear-gradient')
+    const before = { Saturation: await trackOf(page, 'Saturation'), Lightness: await trackOf(page, 'Lightness'), Temperature: await trackOf(page, 'Temperature') }
 
     await setRange(hue, '45')
     await expect(hue).toHaveValue('45')
 
     // The stops are rebuilt from a deferred value, so give React the frame it
     // is explicitly allowed to take before reading.
-    for (const key of ['s', 'b', 'temp']) {
+    for (const key of Object.keys(before)) {
       await expect
-        .poll(() => trackOf(page, `plb-${key}`), `the ${key} track follows the hue slider`)
+        .poll(() => trackOf(page, key), `the ${key} track follows the hue slider`)
         .not.toBe(before[key])
     }
   })
 
   test('the thumb stays visible against the lightest and darkest track colours, in both themes', async ({ page }) => {
     watch(page, 'designer checking the handle against extreme track colours')
-    await go(page, '/create/palette')
-    await expect(page.getByRole('slider', { name: 'Lightness adjustment' })).toBeVisible()
-
-    // Chrome does not expose ::-webkit-slider-thumb through getComputedStyle,
-    // so read the authored rules. The thumb is a round 15px disc filled with
-    // --range-thumb and edged with 2px of --range-thumb-edge; those two tokens
-    // are the ink and the raised ground, so one of them always contrasts with
-    // a light track and the other with a dark one.
-    const thumbRules = await page.evaluate(() => {
-      const out = []
-      for (const sheet of document.styleSheets) {
-        let rules
-        try { rules = sheet.cssRules } catch { continue }
-        for (const rule of rules || []) {
-          if (rule.selectorText && /tl-slider/.test(rule.selectorText) && /slider-thumb/.test(rule.selectorText)) {
-            out.push({ selector: rule.selectorText, css: rule.style.cssText })
-          }
-        }
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      await go(page, '/create/palette')
+      // Tone runs from black to white, so its two ends are the hardest tracks there are.
+      await page.locator('.pal-col [data-pal="hit"]').first().click()
+      const tone = page.getByRole('slider', { name: 'Tone of Primary' })
+      for (const value of ['0', '100']) {
+        await setRange(tone, value)
+        await expect(tone).toHaveValue(value)
+        await page.mouse.move(5, 5)
+        // The thumb and the track either side of it, along the middle of the slider.
+        const b = await tone.boundingBox()
+        const x = value === '0' ? b.x - 6 : b.x + b.width - 40
+        const png = await page.screenshot({ clip: { x, y: b.y + b.height / 2, width: 46, height: 1 } })
+        const spread = await page.evaluate(async (b64) => {
+          const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))]))
+          const cx = new OffscreenCanvas(bmp.width, 1).getContext('2d')
+          cx.drawImage(bmp, 0, 0)
+          const d = cx.getImageData(0, 0, bmp.width, 1).data
+          const lin = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
+          const l = Array.from({ length: bmp.width }, (_, i) => 0.2126 * lin(d[i * 4]) + 0.7152 * lin(d[i * 4 + 1]) + 0.0722 * lin(d[i * 4 + 2]))
+          return (Math.max(...l) + 0.05) / (Math.min(...l) + 0.05)
+        }, png.toString('base64'))
+        expect(spread, `${colorScheme}, tone ${value}: the thumb's edge against the track`).toBeGreaterThanOrEqual(3)
       }
-      return out
-    })
-    const base = thumbRules.filter(r => /background/.test(r.css))
-    expect(base.length, 'the thumb is styled').toBeGreaterThanOrEqual(1)
-    for (const rule of base) {
-      expect(rule.css, `${rule.selector}: ink core`).toMatch(/background(?:-color)?:\s*var\(--range-thumb\)/)
-      expect(rule.css, `${rule.selector}: ground edge`).toMatch(/border:\s*2px solid var\(--range-thumb-edge\)/)
-      expect(rule.css, `${rule.selector}: round`).toMatch(/border-radius:\s*(?:999px|50%)/)
-    }
-    expect(base.some(r => /slider-thumb/.test(r.selector) && /width:\s*15px/.test(r.css) && /height:\s*15px/.test(r.css)), 'the WebKit thumb is 15px').toBe(true)
-
-    // The core and the edge must contrast with each other in both themes: that is what keeps the
-    // thumb readable on the lightest and darkest stops of a track.
-    for (const theme of ['light', 'dark']) {
-      const ratio = await page.evaluate((t) => {
-        const root = document.documentElement
-        const was = root.getAttribute('data-theme')
-        root.setAttribute('data-theme', t)
-        const probe = document.createElement('i')
-        document.body.appendChild(probe)
-        const lum = (token) => {
-          probe.style.background = `var(${token})`
-          const [r, g, b] = getComputedStyle(probe).backgroundColor.match(/[\d.]+/g).slice(0, 3).map(Number)
-            .map(v => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b
-        }
-        const a = lum('--range-thumb'), b = lum('--range-thumb-edge')
-        probe.remove()
-        if (was === null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', was)
-        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-      }, theme)
-      expect(ratio, `${theme}: thumb core against its edge`).toBeGreaterThanOrEqual(7)
     }
   })
 
@@ -150,9 +118,7 @@ test.describe('Palette Builder · global-adjust slider tracks', () => {
 })
 
 /* ── 2 · Every toolbar control can be read ────────────────────────────────────
- * The hover-reveal labels went with the drawn toolbar (D:947-1015), whose
- * buttons carry their words (collapsed to icons below 768px) and whose undo /
- * redo are icon squares. The guarantee kept: no control on the row is a blank
+ * No control on the row is a blank
  * chip — each has a name, and one that shows no words explains itself on
  * hover. */
 
@@ -162,12 +128,10 @@ test.describe('Palette Builder · toolbar controls', () => {
       watch(page, 'keyboard user in the toolbar')
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/create/palette')
-      const bar = page.locator('.plb [data-tool-toolbar]')
+      const bar = page.locator('.plb .pal-bar')
       await expect(bar).not.toHaveClass(/is-measuring/)
       const rows = await bar.locator('button:visible, a:visible').evaluateAll((els) => els.map((el) => {
-        const words = [...el.querySelectorAll('.tl-btn-label, .plb-seedchip-hex, .tl-select-k, .tl-select-v')]
-          .filter((n) => n.getBoundingClientRect().width > 0)
-          .map((n) => n.textContent.trim()).join(' ')
+        const words = el.innerText.trim()
         return { name: el.getAttribute('aria-label') || el.textContent.trim(), words, title: el.getAttribute('data-tip') || el.getAttribute('title') || '' }
       }))
       expect(rows.length, 'the row has controls').toBeGreaterThan(3)

@@ -308,6 +308,17 @@
 
 /* ─── Phone, 767px and below ─── */
 @media(max-width:767px){
+  /* Next has room for its longest label and the step's name for its own, so neither is cut and neither
+     moves between steps. */
+  .bkit-rail{grid-template-columns:minmax(0,1fr) 196px}
+  /* Large text (UIKitGuide.jsx measures it): the step, then Next on its own row, on two lines if it needs them.
+     The count shows when it fits beside the name; the strip above always has the position. */
+  .bkit-rail[data-large]{height:auto;grid-template-columns:minmax(0,1fr);row-gap:var(--s-1)}
+  .bkit-rail[data-large] .bkit-rail-steps{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:baseline;gap:12px var(--s-2);padding-block:4px 0;padding-inline-end:28px;overflow:hidden}
+  .bkit-rail[data-large] .bkit-rail-steps svg{position:absolute;inset-inline-end:var(--s-2);top:14px}
+  .bkit-rail[data-large] .bkit-rail-next{height:auto;min-height:44px;padding:3px var(--s-3)}
+  .bkit-rail[data-large] .bkit-card-num{width:36px;height:36px}
+  .bkit-rail[data-large] .bkit-rail-next-text{white-space:normal;text-align:center;text-wrap:balance}
   /* No arrow on the phone's Next: the label is the whole message. */
   .bkit-rail .bkit-rail-next svg{display:none}
   /* Under the on-screen keyboard the bar steps aside and the sheet takes the foot. */
@@ -316,10 +327,28 @@
      Next while it is open: one X and one way forward on screen. */
   .bkit-rail--name .bkit-rail-next{display:none}
 }
+/* Both columns keep about 7% spare, for letters drawn wider than Switzer. */
+@media(max-width:767px){.bkit-rail:not([data-large]) .bkit-rail-next{padding-inline:var(--s-3)}}
+@media(max-width:429.98px){
+  .bkit-rail:not([data-large]){grid-template-columns:minmax(0,1fr) 188px}
+  .bkit-rail:not([data-large]) .bkit-rail-next{padding-inline:var(--s-2)}
+}
+/* Narrower than that both longest labels don't fit at once: Next is as wide as its own. */
+@media(max-width:389.98px){
+  .bkit-rail:not([data-large]){grid-template-columns:minmax(0,1fr) auto}
+  .bkit-rail .bkit-rail-next{min-width:120px;font-size:14px}
+}
 /* The steps panel: opens upward from the bar's top edge, same ground and hairline,
    rows split by hairlines. Non-modal, so no scrim. It is a .bkit-card so the
    overlay rules (utils/openOverlays.js) treat it as the guide's own. */
-.bkit-rail .bkit-card--steps{position:absolute;inset-inline:0;bottom:100%;max-height:min(60dvh,440px);padding-block:0;background:var(--bg-0);border-inline:0;border-radius:0}
+.bkit-rail .bkit-card--steps{position:absolute;inset-inline:0;bottom:100%;max-height:min(60dvh,440px,100dvh - var(--nav-clear) + 8px - var(--bkit-h) - var(--bkit-toolbar-h,0px));padding-block:0;background:var(--bg-0);border-inline:0;border-radius:0}
+.bkit-rail .bkit-card--steps{scroll-padding-bottom:28px;transition-property:opacity,transform,visibility}
+/* Enlarged text: the steps come before the words about them, so opening it always shows a step. */
+.bkit-rail[data-large] .bkit-card--steps{display:flex;flex-direction:column}
+.bkit-rail[data-large] .bkit-card--steps>*{flex:none}
+.bkit-rail[data-large] .bkit-sheet-help{order:1;margin-block:var(--s-2)}
+.bkit-rail[data-large] .bkit-sheet-close,.bkit-rail[data-large] .bkit-card--steps::after{order:2}
+.bkit-card--steps[data-more]::after{content:"";display:block;flex:none;position:sticky;bottom:0;height:24px;margin-top:-24px;pointer-events:none;background:linear-gradient(to bottom,color-mix(in srgb,var(--bg-0) 0%,transparent),var(--bg-0))}
 .bkit-sheet-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s-3);min-height:48px;padding-block:var(--s-3) var(--s-2);box-sizing:border-box}
 .bkit-sheet-title{margin:0;font-size:17px;font-weight:600;line-height:1.25;color:var(--t0)}
 .bkit-sheet-title:focus-visible{outline:none}
@@ -361,10 +390,6 @@
   .bkit-rail-help-icon{width:16px;height:16px}
   .bkit-rail-close svg{width:14px;height:14px}
   .bkit-rail .bkit-rail-next{flex:none;width:auto;min-width:160px;height:44px;font-size:var(--fs-caption)}
-  /* A tool's own bottom toolbar keeps the screen's bottom edge and the bar sits
-     directly on it as one stack: the bar's bottom and the spacer read the
-     toolbar's measured height. Colours' Adjust row is that toolbar. */
-  html.bkit-on .plb .plb-adjust{position:fixed;inset-inline:0;bottom:0;z-index:40;padding-inline:max(clamp(12px,2vw,20px),env(safe-area-inset-left,0px)) max(clamp(12px,2vw,20px),env(safe-area-inset-right,0px));padding-bottom:calc(13px + env(safe-area-inset-bottom,0px))}
 }
 @media(min-width:768px) and (hover:hover){
   .bkit-step:hover{background:var(--hvr);color:var(--t0)}
@@ -711,7 +736,6 @@ html[data-reduced-motion="true"] .bkit-step::before{transition:none}
 .snapv--grad input[type="range"]:disabled{opacity:.5;cursor:not-allowed}
 .plb-pop-x{display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex-shrink:0;color:var(--t1);background:none;border:none;border-radius:var(--btn-radius);cursor:pointer;transition:color var(--t),background-color var(--t),border-color var(--t)}
 .plb-pop-x:hover{color:var(--t0);background:var(--bg-2)}
-.plb-picker-row .snapv{flex:1;min-width:0}
 .ui-modal-sub{margin:7px 0 0;font-size:14px;line-height:1.5;color:var(--t2)}
 .ui-modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:18px}
 .ui-modal-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px;background:transparent;border:none;color:var(--t2);font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;transition:color var(--t)}
@@ -757,8 +781,6 @@ html[data-reduced-motion="true"] .bkit-step::before{transition:none}
 /* Owner tooltip — hidden until the name is hovered or keyboard-focused. */
 .uname-tip{position:absolute;bottom:calc(100% + 7px);left:0;z-index:60;padding:4px 9px;border-radius:var(--radius-s);background:var(--t0);color:var(--bg-1);font-size:var(--fs-caption);font-weight:600;letter-spacing:normal;white-space:nowrap;box-shadow:var(--shadow-m);opacity:0;transform:translateY(3px);pointer-events:none;transition:opacity var(--dur-2,.14s) var(--ease-out,ease),transform var(--dur-2,.14s) var(--ease-out,ease)}
 .uname-tip::after{content:"";position:absolute;top:100%;left:14px;border:5px solid transparent;border-top-color:var(--t0)}
-
-.plb--ui-system{background:var(--bg-0)}
 .uis{width:100%;min-width:0;padding-bottom:var(--s-8);color:var(--t0);background:var(--bg-0)}
 .uis-header{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--s-5);padding:var(--s-6) var(--page-inline) var(--s-5);border-bottom:1px solid var(--border)}
 .uis-title-block{max-width:760px}
@@ -1037,9 +1059,6 @@ html[data-reduced-motion="true"] .bkit-step::before{transition:none}
   .uis-docs-scene>div{grid-template-columns:150px minmax(0,1fr)}
   .uis-docs-scene>div>aside{display:none}
 }
-
-@media(max-width:640px){
-  .plb--ui-system{margin-right:calc(-1*var(--page-inline));margin-left:calc(-1*var(--page-inline))}}
 
 @media(max-width:640px){
   .uis-header{flex-direction:column;padding:var(--s-5) var(--page-gutter) var(--s-4)}

@@ -142,13 +142,14 @@ test('not-a-hex input does not produce NaN colours', () => {
   for (const h of strip) assert.ok(!/NaN/.test(h), h)
 })
 
-test('PaletteBuilder.jsx takes both its ramps from utils/tintRamp, not a ramp of its own', () => {
+test('the Palette page takes both its ramps from utils/tintRamp, not a ramp of its own', () => {
   const src = stripComments(read('src/pages/PaletteBuilder.jsx'))
-  assert.match(src, /import \{[^}]*\bswatchStripHexes\b[^}]*\} from '\.\.\/utils\/tintRamp'/)
-  assert.match(src, /import \{[^}]*\btintRampForHex\b[^}]*\} from '\.\.\/utils\/tintRamp'/)
-  assert.match(src, /ramp: swatchStripHexes\(c\)/, 'the strip is built by the shared function')
-  assert.match(src, /tintRampForHex\(adjusted\[i\]\)/, 'the Tints popover is built by the shared function')
-  assert.ok(!/tonalRamp|TINT_TONES/.test(src), 'the HCT ramp and its T-labels are gone from the builder')
+  const columns = stripComments(read('src/components/palette/board/BoardColumns.jsx'))
+  const dock = stripComments(read('src/components/palette/board/BoardDock.jsx'))
+  for (const part of [columns, dock]) assert.match(part, /import \{[^}]*\btintRampForHex\b[^}]*\} from '\.\.\/\.\.\/\.\.\/utils\/tintRamp'/)
+  assert.match(columns, /tintRampForHex\(raw, 9\)/, 'the strip under a colour is built by the shared function')
+  assert.match(dock, /tintRampForHex\(hex\)/, 'the Tints tab is built by the shared function')
+  for (const part of [src, columns, dock]) assert.ok(!/tonalRamp|TINT_TONES/.test(part), 'the HCT ramp and its T-labels are gone from the page')
 })
 
 test('TintTool.jsx imports tintRampForHex from the util and defines no ramp of its own', () => {

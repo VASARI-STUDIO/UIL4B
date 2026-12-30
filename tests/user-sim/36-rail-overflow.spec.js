@@ -92,19 +92,19 @@ test.describe('the primary action is reachable on a tablet (A4)', () => {
   test.use({ viewport: TABLET })
 
   // The drawn toolbar is one row that never scrolls: what does
-  // not fit goes to the Extra tools overflow, lowest priority first. Randomise is
+  // not fit goes to the More menu, lowest priority first. Randomise is
   // the page's own action, so at 834px it is on the row, whole, at rest.
   test('Randomise is fully visible on the toolbar row at 834px', async ({ page }) => {
     watch(page, 'a designer opening Palette Builder on an iPad')
     await go(page, '/create/palette')
     await expectRendered(page)
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
-    const random = bar.locator('.plb-random')
+    const random = bar.getByRole('button', { name: 'Randomise', exact: true })
     await expect(random).toBeVisible()
 
     const report = await random.evaluate((btn) => {
-      const row = btn.closest('[data-tool-toolbar]')
+      const row = btn.closest('.pal-bar')
       const g = row.getBoundingClientRect()
       const b = btn.getBoundingClientRect()
       return {
@@ -213,22 +213,16 @@ test.describe('the journey can be finished, and undone, on a touch device (A5)',
   // with Undo and Reset alongside it. Save is the only route from a finished
   // palette to a file, and Undo is how a mis-tap is taken back.
   //
-  // The drawn toolbar keeps them on its one row by priority: Save or share is
-  // the primary and never leaves the row, undo/redo are the last actions to
-  // go, then Randomise. Reset palette is an Extra tools row, one named tap away with
-  // no swipe. What is asserted is exactly that, at the audit's widths.
-  // Redo (priority 4) leaves the row before Undo and Randomise (5) do: on the
-  // row from 360 (measured: the row has room for it from between 340 and 360 now
-  // that Save or share is in the dock), in Extra tools at 320.
-  // Below 768 Save or share is not on the row at all: it is the button in the
-  // dock fixed to the foot of the screen (`[data-tl-dock]`), which is where the
-  // thumb is, and still whole on screen.
+  // From 768 Save or share, Undo, Redo and Randomise are always on the one row.
+  // Below 768 Save or share and Randomise are in the bar fixed to the foot of the
+  // screen (`.pal-foot`), where the thumb is, and still whole on screen. Reset
+  // palette is a row in More, one named tap away with no swipe.
   const ON_ROW = [
-    ['Randomise', '.plb-random'],
-    ['Undo', '.plb-undo'],
+    ['Randomise', '.pal-roll, .pal-go-roll'],
+    ['Undo', '[aria-label="Undo"]'],
+    ['Redo', '[aria-label="Redo"]'],
     ['Save or share', '.plb-save'],
   ]
-  const REDO_ON_ROW_FROM = 360
 
   for (const width of [320, 390, 640, 641, 834]) {
     test(`Save, Undo and Randomise need no swipe, and Reset is one named tap, at ${width}px`, async ({ page }) => {
@@ -236,66 +230,56 @@ test.describe('the journey can be finished, and undone, on a touch device (A5)',
       watch(page, `someone finishing a palette on a ${width}px screen`)
       await go(page, '/create/palette')
       await expectRendered(page)
-      const bar = page.locator('.plb [data-tool-toolbar]')
+      const bar = page.locator('.plb .pal-bar')
       await expect(bar).not.toHaveClass(/is-measuring/)
 
       const report = await bar.evaluate((el, pairs) => {
         const vw = document.documentElement.clientWidth
         const out = {}
         for (const [name, sel] of pairs) {
-          // The primary is in the dock on a phone, and then must not also be on the row.
-          const inDock = name === 'Save or share' && vw < 768
+          // Randomise and the primary are in the bar at the foot of a phone, and then must not also be on the row.
+          const inDock = (name === 'Save or share' || name === 'Randomise') && vw < 768
           if (inDock && el.querySelector(sel)) { out[name] = { missing: true, doubled: true }; continue }
-          const btn = (inDock ? document.querySelector('[data-tl-dock]') : el).querySelector(sel)
+          const btn = (inDock ? document.querySelector('.pal-foot') : el).querySelector(sel)
           if (!btn || btn.offsetParent === null) { out[name] = { missing: true }; continue }
           const b = btn.getBoundingClientRect()
           out[name] = { inside: b.left >= -1 && b.right <= vw + 1 && b.width > 0, box: [Math.round(b.left), Math.round(b.right)] }
         }
         return { vw, controls: out, scrolls: el.scrollWidth > el.clientWidth + 1 }
-      }, width >= REDO_ON_ROW_FROM ? [...ON_ROW, ['Redo', '.plb-redo']] : ON_ROW)
+      }, ON_ROW)
 
       expect(report.scrolls, 'the toolbar is a row, never a scroller').toBe(false)
       for (const name of Object.keys(report.controls)) {
         const c = report.controls[name]
-        expect(c.missing, `${name} should be ${name === 'Save or share' && width < 768 ? 'in the dock only' : 'on the toolbar row'} at ${width}px${c.doubled ? ' (it is also on the row)' : ''}`).toBeFalsy()
+        expect(c.missing, `${name} should be ${width < 768 && /Save|Random/.test(name) ? 'in the dock only' : 'on the toolbar row'} at ${width}px${c.doubled ? ' (it is also on the row)' : ''}`).toBeFalsy()
         expect(c.inside, `${name} must be whole on screen at ${width}px: ${JSON.stringify(c.box)} of ${report.vw}`).toBe(true)
       }
 
       // Reset: the overflow names it, and pressing it resets.
-      const before = await page.locator('.plb-col .plb-hex').allTextContents()
-      await bar.getByRole('button', { name: 'Extra tools' }).click()
-      const tools = page.getByRole('dialog', { name: 'Extra tools' })
-      // Redo is never lost: where it is off the row, it is a named row here.
-      if (width < REDO_ON_ROW_FROM) await expect(tools.getByRole('button', { name: 'Redo', exact: true }), `Redo is off the row at ${width}px, so Extra tools must list it`).toBeVisible()
-      await tools.getByRole('button', { name: 'Reset palette' }).click()
-      await expect.poll(async () => (await page.locator('.plb-col .plb-hex').allTextContents()).join()).not.toBe(before.join())
+      const before = await page.locator('.pal-col .pal-hex').allTextContents()
+      await bar.getByRole('button', { name: 'More tools', exact: true }).click()
+      const tools = page.getByRole('menu', { name: 'More tools' })
+      await tools.getByRole('menuitem', { name: 'Reset palette' }).click()
+      await expect.poll(async () => (await page.locator('.pal-col .pal-hex').allTextContents()).join()).not.toBe(before.join())
     })
   }
 
   test('the icon-only controls keep their accessible names on a phone', async ({ page }) => {
-    // Below 768px the row's buttons drop their words for their icons, which is
-    // what buys the room. That trades a visible word for a visible BUTTON and
-    // must not trade away the name a screen reader reads.
+    // An icon with no word must still have the name a screen reader reads.
     await page.setViewportSize({ width: 390, height: 844 })
     watch(page, 'a screen-reader user on a phone')
     await go(page, '/create/palette')
     await expectRendered(page)
-    const bar = page.locator('.plb [data-tool-toolbar]')
+    const bar = page.locator('.plb .pal-bar')
     await expect(bar).not.toHaveClass(/is-measuring/)
 
-    for (const name of ['Undo', 'Randomise', 'Explore palettes and brands', 'Extra tools']) {
+    for (const name of ['Undo', 'Redo', 'Add a colour', 'Explore palettes and brands', 'More tools']) {
       await expect(bar.getByRole('button', { name, exact: true })).toHaveCount(1)
     }
-    // Save or share is the dock's button on a phone, under the same name, and not on the row.
-    await expect(page.locator('[data-tl-dock]').getByRole('button', { name: 'Save or share', exact: true })).toHaveCount(1)
+    // Randomise and Save or share are at the foot of a phone, under the same names, and not on the row.
+    await expect(page.locator('.pal-foot').getByRole('button', { name: 'Randomise', exact: true })).toHaveCount(1)
+    await expect(bar.getByRole('button', { name: 'Randomise', exact: true })).toHaveCount(0)
+    await expect(page.locator('.pal-foot').getByRole('button', { name: 'Save or share', exact: true })).toHaveCount(1)
     await expect(bar.getByRole('button', { name: 'Save or share', exact: true })).toHaveCount(0)
-    // Redo is on the row at 390 under the same name; at 320 it is in Extra tools (above).
-    await expect(bar.getByRole('button', { name: 'Redo', exact: true })).toHaveCount(1)
-    const labelHidden = await bar.evaluate((el) => ({
-      randomise: getComputedStyle(el.querySelector('.plb-random .tl-btn-label')).display,
-      tools: getComputedStyle(el.querySelector('.tl-more-btn .tl-btn-label')).display,
-    }))
-    expect(labelHidden.randomise, 'Randomise should be icon-only at 390px').toBe('none')
-    expect(labelHidden.tools, 'Extra tools should be icon-only at 390px').toBe('none')
   })
 })

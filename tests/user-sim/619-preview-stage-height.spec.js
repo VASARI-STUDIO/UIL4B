@@ -49,16 +49,16 @@ const MIN_SHARE = 0.3
 const MIN_STAGE_PX = 150
 const MIN_CHARS = 20
 
-const visible = (page, sel) => page.locator(`${sel}:visible`).first()
+const visible = (page, sel) => page.locator(sel).filter({ visible: true }).first()
 
 // The preview button on the row, or "Preview" in the More menu when the row has no room.
 async function pressPreview(page, cls) {
   const direct = typeof cls === 'function' ? cls(page) : visible(page, cls)
-  const more = visible(page, '.tl-more-btn')
+  const more = visible(page, '.tl-more-btn, .pal-b--more')
   await expect(direct.or(more).first(), 'the page offers Preview or More').toBeVisible()
   if (await direct.count()) return direct.click()
   await more.click()
-  await page.locator('[data-tl-menu-item="preview"]:visible').click()
+  await page.locator('[data-tl-menu-item="preview"]:visible').or(page.getByRole('menuitem', { name: 'Preview', exact: true })).click()
 }
 
 async function dialogPreview(page, url, cls) {
@@ -92,7 +92,7 @@ async function contrastPreview(page) {
 // `file` is the source file that renders <PreviewStage>. `many`: the preview has more than one scene, so a
 // missing tablist is a failure rather than a one-scene preview.
 const PREVIEWS = [
-  { name: 'Palette', file: 'components/palette/PalettePreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/palette', '.plb-preview-btn') },
+  { name: 'Palette', file: 'components/palette/PalettePreviewDialog.jsx', many: true, open: (p) => dialogPreview(p, '/create/palette', (pg) => pg.locator('.plb').getByRole('button', { name: /^Preview/ }).filter({ visible: true })) },
   {
     name: 'Tint', file: 'components/tint/TintPreviewPane.jsx', many: false,
     open: async (page) => {

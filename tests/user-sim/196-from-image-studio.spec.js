@@ -46,7 +46,7 @@ const stripHexes = async (page) => upper(await page.locator('.plb-imgslot-hex').
 /** Each marker's style position, in order (the percentages the marker is drawn at). */
 const markerPlaces = (page) => page.locator(MARKER).evaluateAll((els) => els.map((el) => `${el.style.left} ${el.style.top}`))
 /** The board's hexes, read off each column's group label ("PRIMARY #8B5000"). */
-const boardHexes = async (page) => upper(await page.locator('.plb-col').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label').split(' ').pop())))
+const boardHexes = async (page) => upper(await page.locator('.pal-col').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label').split(' ').pop())))
 
 // From Image is off the toolbar for launch (FROM_IMAGE_LIVE in PaletteBuilder.jsx).
 // These run again when it comes back with its redesign.
@@ -57,7 +57,7 @@ test.describe('From image studio', () => {
     watch(page, 'designer building a palette from a sample photo')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
   })
 
   test('a sample photo shows one marker and one swatch for every colour the stepper counts', async ({ page }) => {
@@ -102,8 +102,8 @@ test.describe('From image studio', () => {
   test('Replace palette puts the strip on the board and keeps a locked colour where it was', async ({ page }) => {
     const before = await boardHexes(page)
     const lockedAt = 1
-    await page.locator('.plb-col').nth(lockedAt).getByRole('button', { name: /^Lock / }).click()
-    await expect(page.locator('.plb-col').nth(lockedAt).getByRole('button', { name: /^Unlock / })).toBeVisible()
+    await page.locator('.pal-col').nth(lockedAt).getByRole('button', { name: /^Lock / }).click()
+    await expect(page.locator('.pal-col').nth(lockedAt).getByRole('button', { name: /^Unlock / })).toBeVisible()
 
     const dialog = await openWithSample(page)
     await expect(dialog.getByText('1 locked colour stays where it is.')).toBeVisible()
@@ -113,7 +113,7 @@ test.describe('From image studio', () => {
 
     const after = await boardHexes(page)
     expect(after[lockedAt], 'the locked colour did not move').toBe(before[lockedAt])
-    await expect(page.locator('.plb-col').nth(lockedAt).getByRole('button', { name: /^Unlock / })).toBeVisible()
+    await expect(page.locator('.pal-col').nth(lockedAt).getByRole('button', { name: /^Unlock / })).toBeVisible()
     const unlocked = after.filter((_, i) => i !== lockedAt)
     expect(unlocked.length, 'the other columns are still there').toBeGreaterThanOrEqual(2)
     for (const h of unlocked) expect(strip, `${h} on the board came from the photo`).toContain(h)
@@ -182,7 +182,7 @@ test.describe('From image studio at 390', () => {
     watch(page, 'designer on a phone building a palette from a sample photo')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
   })
 
   const noSideways = (page, what) => page.evaluate(() => ({
@@ -259,7 +259,7 @@ test.describe('From image studio: files that cannot be used', () => {
     watch(page, 'designer dropping a broken or empty file into the From image dialog')
     await page.setViewportSize({ width: 1440, height: 900 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col').first()).toBeVisible()
+    await expect(page.locator('.pal-col').first()).toBeVisible()
   })
 
   /** Open the dialog, watch for the photo ever appearing, then hand it the file. */

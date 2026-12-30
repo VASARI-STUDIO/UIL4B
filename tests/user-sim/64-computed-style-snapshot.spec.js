@@ -29,7 +29,7 @@
 // Two exclusions, both measured rather than assumed:
 //
 //   · Properties the element sets INLINE. The palette surfaces paint a fresh
-//     random palette on every load, so `.plb-col`'s background is a different
+//     random palette on every load, so `.pal-col`'s background is a different
 //     colour each time and is not the stylesheet's doing.
 //   · Colour properties on any element under an inline CUSTOM PROPERTY. A
 //     swatch carries `--col` inline and the stylesheet reads it, so `el.style`
@@ -141,7 +141,7 @@ const ADDED_SELECTORS = {
     '.cm-btn-ink', '.cm-btn-line', '.cm-btn-tonal', '.cm-toolbar', '.cm-search', '.cm-search-ic', '.cm-input', '.cm-count',
     '.cm-selects', '.cm-select', '.cm-seg', '.cm-grid', '.cm-tile', '.cm-frame', '.cm-frame-link', '.cm-tile-meta',
     '.cm-tile-title', '.cm-discs', '.cm-disc', '.cm-heart', '.cm-more', '.cm-maker-link', '.cm-sample'],
-  '/create/palette': ['.tl-dock'],
+  '/create/palette': ['.pal-bar', '.pal-b', '.pal-b--icon', '.pal-b--more', '.pal-pv', '.plb-seedchip', '.plb-save', '.pal-board', '.pal-hex', '.pal-ct', '.pal-role', '.pal-dock', '.pal-sl', '.pal-foot'],
   // The one-screen page: the action row, the four colours, the sample orders page, Your colour, and on a phone the
   // colour rows and the actions under them. The old lead, stage, role rail, pairs table and dock are gone from the page.
   '/create/semantic-color': [
@@ -555,13 +555,6 @@ async function openSettled(browser, route, width, selectors) {
  * per-selector on purpose: widening it to every `margin-top` would blind the
  * snapshot to authored vertical spacing everywhere.
  *
- * `.plb-col-tools` is the same case: from 768px up the Palette Builder swatch's
- * tool stack is `margin-bottom: auto` in the swatch's flex column, which pins
- * it to the top and leaves the name and contrast badge anchored at the bottom.
- * The computed value (270.312px here) is the height the column's text left
- * over, not a number anyone wrote. Its `position`, `display`, `gap` and the
- * swatch's own padding are still compared.
- *
  * `.hpl-freefoot` on /plans is the same case again: the Free card's bottom row
  * is `margin-top: auto` in the card's flex column, and the card is as tall as
  * the Pro card beside it, so the computed value is the height the two cards'
@@ -569,7 +562,7 @@ async function openSettled(browser, route, width, selectors) {
  * stylesheet since). Below 768px the row's margin is an authored 24px, so
  * AUTO_FROM keeps that width compared. `.pa-price` is `margin-top: auto` from
  * 1200, where the height left in the Pro head goes above the price. */
-const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.plb-col-tools': ['margin-bottom'], '.hpl-freefoot': ['margin-top'], '.pa-price': ['margin-top'] }
+const AUTO_VERTICAL_MARGIN = { '.fpr-card-foot': ['margin-top'], '.hpl-freefoot': ['margin-top'], '.pa-price': ['margin-top'] }
 /** The narrowest width at which a margin above is `auto`; narrower widths are still compared. */
 const AUTO_FROM = { '.hpl-freefoot': 768, '.pa-price': 1200 }
 

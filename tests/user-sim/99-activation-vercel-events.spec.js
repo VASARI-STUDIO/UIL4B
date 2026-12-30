@@ -9,6 +9,7 @@
 // checkout_started (needs Stripe's embedded checkout). Both are held to their
 // call sites by tests/unit/product-events.test.js.
 import { test, expect } from './base.js'
+import { chooseColourSystem } from './palette-helpers.js'
 import { go } from './helpers.js'
 
 const events = (page) => page.evaluate(() => (window.vaq || [])
@@ -44,9 +45,8 @@ test('a signed-out visitor: first tool use and first export, once each', async (
 
 test('a signed-out visitor meeting a Pro gate is counted with the gate id', async ({ page }) => {
   await go(page, '/create/palette')
-  await page.getByRole('button', { name: 'More actions for PRIMARY' }).click()
-  await page.getByRole('menu', { name: 'Colour actions' }).getByRole('menuitem', { name: 'Edit in HCT' }).click()
-  await expect(page.getByRole('dialog', { name: 'Tune this colour by eye' })).toBeVisible()
+  await chooseColourSystem(page, 'Analogous')
+  await expect(page.locator('.pg-dialog')).toBeVisible()
   await expect.poll(() => named(page, 'upgrade_gate_shown'))
-    .toContainEqual({ name: 'upgrade_gate_shown', data: { gate: 'palette-hct-picker' } })
+    .toContainEqual({ name: 'upgrade_gate_shown', data: { gate: 'palette-harmony-system' } })
 })

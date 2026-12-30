@@ -92,7 +92,11 @@ test.describe('focus is visible on controls sitting on a user-chosen colour', ()
   test('every palette control clears 3:1 on at least one ring edge', async ({ page }) => {
     watch(page, 'a keyboard user editing a palette')
     await go(page, '/create/palette')
-    await expect(page.locator('button.plb-tool').first()).toBeVisible()
+    // A locked button is filled, so its ring is checked in that state too.
+    await page.locator('.pal-col [data-pal="lock"]').first().click()
+    await expect(page.locator('.pal-col .is-locked')).toHaveCount(1)
+    // The ring is for the keyboard, so the last thing used must be a key.
+    await page.keyboard.press('Shift')
 
     const result = await page.evaluate(`(() => {
       ${CONTRAST_FN}
@@ -107,19 +111,15 @@ test.describe('focus is visible on controls sitting on a user-chosen colour', ()
       }
       const bad = []
       let checked = 0
-      for (const el of document.querySelectorAll('.plb-col button.plb-tool, .plb-col .plb-ramp, .plb-col .plb-hex')) {
+      for (const el of document.querySelectorAll('.pal-col button')) {
         el.focus()
         if (!el.matches(':focus-visible')) continue
         checked++
         const cs = getComputedStyle(el)
-        const bg = bgOf(el)
+        // The ring is drawn outside the button, on the colour itself.
+        const bg = bgOf(el.closest('.pal-col'))
         const inner = ratio(cs.outlineColor, bg)
-        const outerCol = (cs.boxShadow.match(/rgba?\\([^)]+\\)/) || ['rgb(10,10,11)'])[0]
-        const outer = ratio(outerCol, bg)
-        // 1.4.11 needs ONE edge of the indicator to reach 3:1 against what it
-        // sits on. A dual ring works precisely because every colour is far from
-        // at least one of white and near-black.
-        if (Math.max(inner, outer) < 3) bad.push({ bg, inner, outer })
+        if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2 || inner < 3) bad.push({ name: el.getAttribute('aria-label'), bg, inner, style: cs.outlineStyle, width: cs.outlineWidth })
       }
       return { checked, bad }
     })()`)
@@ -128,20 +128,18 @@ test.describe('focus is visible on controls sitting on a user-chosen colour', ()
     expect(result.bad, `controls whose focus ring is invisible on their own swatch:\n${JSON.stringify(result.bad, null, 2)}`).toEqual([])
   })
 
-  test('the ring is a dual ring, not a single accent that happens to pass here', async ({ page }) => {
-    // The seed colour is user-chosen, so a single-colour ring that passes
-    // against today's default is luck rather than a fix.
+  test('the ring takes the text colour of the colour it sits on, light or dark', async ({ page }) => {
+    // The colour is the person's choice, so one fixed ring colour would pass by luck.
     watch(page, 'a keyboard user on a palette')
-    await go(page, '/create/palette')
-    const el = page.locator('button.plb-tool').first()
-    await el.focus()
-
-    const ring = await el.evaluate((n) => {
-      const cs = getComputedStyle(n)
-      return { outline: cs.outlineColor, shadow: cs.boxShadow }
-    })
-    expect(ring.outline, 'the inner ring is white').toMatch(/255,\s*255,\s*255/)
-    expect(ring.shadow, 'a dark outer ring backs it').not.toBe('none')
+    await go(page, '/create/palette?c=FFFFFF,000000,777777,FFE600,1D2A6B')
+    await expect(page.locator('.pal-col')).toHaveCount(5)
+    const rings = await page.evaluate(() => [...document.querySelectorAll('.pal-col')].map((col) => {
+      const more = col.querySelector('[data-pal="more"]')
+      more.focus()
+      return { seen: more.matches(':focus-visible'), ring: getComputedStyle(more).outlineColor, ink: getComputedStyle(more).color }
+    }))
+    for (const r of rings) { expect(r.seen).toBe(true); expect(r.ring).toBe(r.ink) }
+    expect(new Set(rings.map((r) => r.ring)).size, 'both a light and a dark ring are used').toBe(2)
   })
 })
 

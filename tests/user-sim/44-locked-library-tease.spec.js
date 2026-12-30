@@ -64,7 +64,7 @@
 //     goes red.
 import { test, expect } from './base.js'
 import { go, watch, signIn } from './helpers.js'
-import { clickPaletteAction } from './palette-helpers.js'
+import { clickPaletteAction, columns } from './palette-helpers.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
 import { LIBRARY_PALETTES } from '../../api/_lib/library/paletteLibrary.js'
 import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
@@ -410,15 +410,15 @@ test.describe('the same gate in the Palette Builder Explore Brands tab', () => {
     await go(page, '/create/palette')
     await clickPaletteAction(page, 'Explore palettes and brands')
     await page.locator('button[role="tab"]', { hasText: 'Brands' }).click()
-    await expect(page.locator('.plb-sx-body .plb-sw-row').first()).toBeVisible()
+    await expect(page.locator('.plb-sx-body button.plb-sw-row').first()).toBeVisible()
   })
 
-  test('the panel lists the free brands, three placeholders and one wall', async ({ page }) => {
+  test('the panel lists the free brands and one Pro block, and names no colour of the rest', async ({ page }) => {
     const body = page.locator('.plb-sx')
-    // Free brands are real, loadable rows; the locked tail is placeholders.
-    await expect(body.locator('.plb-sw-row.is-static')).toHaveCount(3)
-    await expect(body.locator('.plb-sw-problock a.tl-btn')).toHaveCount(1)
-    expect(await body.locator('button.plb-sw-row:not(.is-locked)').count(),
+    // Free brands are real, loadable tiles; the rest are a count and a few names.
+    await expect(body.locator('.pal-exmore')).toHaveCount(1)
+    await expect(body.locator('.pal-exmore')).toContainText(/\d+ more brands with Pro/)
+    expect(await body.locator('button.plb-sw-row').count(),
       'the free brand rows are missing — the panel did not render').toBe(FREE.length)
   })
 
@@ -432,19 +432,22 @@ test.describe('the same gate in the Palette Builder Explore Brands tab', () => {
       .toContain(rgbOf(CONTROL_HEX))
   })
 
-  test('a locked placeholder row cannot be activated', async ({ page }) => {
-    const rows = page.locator('.plb-sx .plb-sw-row.is-static')
-    // Positive control: the locked rows are really there, so "no controls" means something.
-    await expect(rows).toHaveCount(3)
-    // The row itself counts too: the placeholder is the element a click or Tab would land on.
-    const CONTROL_SEL = 'button, a, [tabindex]'
-    expect(await rows.evaluateAll((els, sel) => els.filter((el) => el.matches(sel) || el.querySelector(sel)).length, CONTROL_SEL),
-      'a locked row carries a control that would load a brand').toBe(0)
+  test('a locked brand found by search opens the Pro pop-up, and loads nothing', async ({ page }) => {
+    const before = await columns(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
+    const named = (await page.locator('.pal-exmore p').textContent()).split(',')[0].trim()
+    await page.getByRole('searchbox', { name: /^Search/ }).or(page.getByRole('textbox', { name: /^Search/ })).fill(named)
+    const locked = page.locator('.pal-exlocked')
+    await expect(locked.first()).toBeVisible()
+    // The row carries a name and "Pro", never a colour.
+    expect(await locked.first().evaluate((el) => [el, ...el.querySelectorAll('*')].some((n) => n.style.background || n.style.backgroundColor))).toBe(false)
+    await locked.first().click()
+    await expect(page.locator('.pg-dialog')).toBeVisible()
+    expect(await columns(page).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).toEqual(before)
   })
 
   test('the panel wall goes to /plans', async ({ page }) => {
     // The panel's Pro block is a link to /plans; it raises no modal here.
-    await page.locator('.plb-sw-problock a.tl-btn').click()
+    await page.locator('.pal-exmore').getByRole('link', { name: 'See what Pro adds' }).click()
     await expect(page).toHaveURL(/\/plans$/)
   })
 })

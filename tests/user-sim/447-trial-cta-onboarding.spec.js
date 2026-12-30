@@ -8,9 +8,9 @@
 //   5  the cadence rides in the URL: a reload of ?up=2&upplan=monthly keeps Monthly
 //   6  only one layer node is ever in the document
 import { test, expect } from './base.js'
-import { chooseMenuOption, go, homeSectionsLoaded, signIn, watch } from './helpers.js'
+import { go, homeSectionsLoaded, signIn, watch } from './helpers.js'
 import { withAvailability } from './price-payload.js'
-import { openPaletteTools } from './palette-helpers.js'
+import { chooseColourSystem } from './palette-helpers.js'
 
 test.use({ locale: 'en-US' })
 
@@ -85,14 +85,7 @@ for (const size of [{ name: '1440', width: 1440, height: 900 }, { name: '390', w
       await signIn(page, { plan: 'free' })
       await stubPrices(page)
       await go(page, '/create/palette')
-      if (size.width < 768) {
-        const tools = await openPaletteTools(page)
-        await chooseMenuOption(page, tools.getByRole('button', { name: 'Colour system' }), 'analogous')
-      } else {
-        const system = page.getByRole('button', { name: 'Colour system' }).first()
-        if (!(await system.isVisible())) await page.getByRole('button', { name: /^Extra tools/ }).click()
-        await chooseMenuOption(page, system, { label: 'Analogous, Pro' })
-      }
+      await chooseColourSystem(page, 'Analogous')
       const dialog = page.getByRole('dialog', { name: /Keep your Analogous palette/i })
       await expect(dialog).toBeVisible()
       await dialog.locator('.pg-go').click()

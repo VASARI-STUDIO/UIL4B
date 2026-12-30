@@ -14,14 +14,14 @@
 //     height. It sits on the adjust bar, not under the phone tab bar.
 //   · STOPPING: the X, Hide tips and Escape each write vs-palette-coach=1 and it never returns;
 //     Escape is ignored while a popover is open.
-//   · SAVING: Save palette opens the save menu with "My first palette" selected; the save toasts
+//   · SAVING: Save or share, on the second tip, opens with "My first palette" selected; the save toasts
 //     "Saved to your projects." with a way on to /create/font-pair. Signed out, Save asks to sign in.
 //   · NOT SHOWN: while the brand-kit walkthrough runs. Reduced motion fades; it never moves.
 //
 // MUTATIONS (each made in one build, the named test went red, then restored; see the commit message):
 //   PaletteBuilder  the beat-1 effect fires on mount (`!==` -> `===`)            -> "does not move on from beat 1 on its own"
 //   PaletteCoach    drop the hasOpenOverlays() guard on Escape                    -> "Escape is ignored while the save menu is open"
-//   PaletteBuilder  selectOnFocus={saveFromCoach} -> {false}                      -> "Save palette opens the save menu with My first palette selected" (both widths)
+//   PaletteBuilder  selectOnFocus={saveFromCoach} -> {false}                      -> "Save or share, on the second tip, opens with My first palette selected" (both widths)
 //   palette-builder.css  drop the fixed body height (height: calc(1.5em * ...))   -> "both beats are one height"
 import fs from 'node:fs'
 import path from 'node:path'
@@ -66,6 +66,7 @@ const coach = (page) => page.locator('.plb-coach')
 const count = (page) => coach(page).locator('.plb-coach-count')
 const stored = (page) => page.evaluate((k) => localStorage.getItem(k), KEY)
 const toolbar = paletteToolbar
+const saveButton = (page) => page.locator('.pal-desk .plb-save')
 
 /** Console errors and uncaught exceptions on a page, for the assertion at the end of a flow. */
 function errorsOf(page) {
@@ -175,9 +176,8 @@ test.describe('the first-palette coach', () => {
     await arriveWithCoach(page)
     await expect(coach(page).getByRole('heading', { name: 'Make it yours' })).toBeVisible()
     await expect(count(page)).toHaveText('1 of 2')
-    await expect(coach(page)).toContainText('Change the first colour to your brand colour. Every other colour updates with it.')
+    await expect(coach(page)).toContainText('Start from your brand colour. The rest of the palette follows it.')
     await expect(coach(page).getByRole('button', { name: 'Hide tips' })).toBeVisible()
-    await expect(coach(page).getByRole('button', { name: 'Close' })).toBeVisible()
     expect(await stored(page), 'showing the coach wrote the dismissal').toBeNull()
   })
 
@@ -198,7 +198,8 @@ test.describe('the first-palette coach', () => {
     await expect(count(page)).toHaveText('2 of 2')
     await expect(coach(page).getByRole('heading', { name: 'Keep it' })).toBeVisible()
     await expect(coach(page)).toContainText('Save puts this palette in your projects, on any device.')
-    await expect(coach(page).getByRole('button', { name: 'Save palette' })).toBeVisible()
+    await expect(coach(page).getByRole('button', { name: 'Got it' })).toBeVisible()
+    await expect(saveButton(page), 'the tip is about this button').toHaveClass(/is-coached/)
     expect(await stored(page), 'moving on is not a dismissal').toBeNull()
   })
 
@@ -218,20 +219,15 @@ test.describe('the first-palette coach', () => {
     expect(await readSeed(page), 'Next changed the board').toBe(seed)
   })
 
-  // BEAT 1'S RING, per width: on the seed chip where the toolbar draws it, and on the Extra tools button
-  // (the way to the chip) where the toolbar has moved the chip into that sheet. Which one a width gets
-  // follows from the toolbar's room, so the test reads it from the page rather than from a breakpoint.
+  // BEAT 1'S RING: on the seed chip, which is on the row at every width.
   for (const size of SIZES) {
     test(`${size.width}px: beat 1's ring is on a control the person can see`, async ({ browser }) => {
       const { context, page } = await open(browser, size)
       watch(page, `a new account reading beat 1 on a ${size.name}`)
       await arriveWithCoach(page)
-      const seed = page.locator('.plb .plb-seedchip')
-      const onRow = (await seed.count()) > 0 && await seed.first().isVisible()
-      if (size.width >= 768) expect(onRow, 'the seed chip is on the toolbar row from 768px up').toBe(true)
-      const chip = onRow ? seed.first() : page.locator('.plb .tl-more-btn')
+      const chip = page.locator('.plb .plb-seedchip')
       await expect(chip, 'the ring points at nothing').toBeVisible({ timeout: 2000 })
-      if (onRow) await expect(chip).toHaveClass(/is-coached/)
+      await expect(chip).toHaveClass(/is-coached/)
       const ring = await chip.evaluate((el) => {
         const cs = getComputedStyle(el)
         const r = el.getBoundingClientRect()
@@ -256,7 +252,7 @@ test.describe('the first-palette coach', () => {
       expect(phoneTabs, 'the tab bar is only on a phone').toBe(size.width < 768)
       const one = await rect(coach(page))
       if (phoneTabs) expect(one.bottom, 'the coach runs under the tab bar').toBeLessThanOrEqual((await rect(tabs.first())).top + 1)
-      for (const name of ['Next', 'Hide tips', 'Close']) {
+      for (const name of ['Next', 'Hide tips']) {
         const hit = await coach(page).getByRole('button', { name }).evaluate((el) => {
           const r = el.getBoundingClientRect()
           const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
@@ -272,12 +268,13 @@ test.describe('the first-palette coach', () => {
   // dispatchEvent: the two tests above own the question of whether a person can reach the buttons.)
   for (const size of SIZES) {
     for (const theme of THEMES) {
-      test(`${size.width}px ${theme}: both beats are one height and one place, on the adjust bar, and the toolbar does not move`, async ({ browser }) => {
+      test(`${size.width}px ${theme}: each tip sits by the button it is about, and the toolbar does not move`, async ({ browser }) => {
         const { context, page, mobile } = await open(browser, size, theme)
         watch(page, `a new account in the builder on a ${size.name}, ${theme}`)
         await arriveWithCoach(page)
 
         const bar1 = await rect(toolbar(page))
+        const chip = await rect(page.locator('.pal-desk .plb-seedchip'))
         const one = await rect(coach(page))
         await capture(page, `s3-coach-beat1-${size.width}-${theme}.png`, { mobile })
 
@@ -287,24 +284,16 @@ test.describe('the first-palette coach', () => {
         const two = await rect(coach(page))
         await capture(page, `s3-coach-beat2-${size.width}-${theme}.png`, { mobile })
 
-        // One height across the beats, and one place.
-        expect(two.height, `beat 1 is ${one.height}px, beat 2 is ${two.height}px`).toBe(one.height)
-        expect(two.bottom).toBe(one.bottom)
-        expect(two.left).toBe(one.left)
-        expect(two.width).toBe(one.width)
-
-        // Flush on the adjust bar: a bar the full width on a phone, a card 8px clear of it from 768. (On a
-        // real phone the bar is below the fold; the tab-bar test above covers where the coach rests then.)
-        const adjust = await rect(page.locator('.plb-adjust'))
-        if (size.width < 768) {
-          expect(one.width, 'on a phone the coach is the width of the screen').toBe(size.width)
-          if (adjust.top < size.height) expect(Math.abs(one.bottom - adjust.top), `the coach ends at y=${one.bottom}, the adjust bar starts at y=${adjust.top}`).toBeLessThanOrEqual(1.5)
-        } else {
-          expect(adjust.top - one.bottom, `the coach ends at y=${one.bottom}, the adjust bar starts at y=${adjust.top}`).toBeGreaterThanOrEqual(6)
-          expect(adjust.top - one.bottom).toBeLessThanOrEqual(10)
-          expect(one.width, 'the card is 420px at most').toBeLessThanOrEqual(420)
+        // Beside its own button, 8px off it, and whole on the screen.
+        for (const [tip, aim] of [[one, chip], [two, await rect(saveButton(page))]]) {
+          const gap = tip.top >= aim.bottom ? tip.top - aim.bottom : aim.top - tip.bottom
+          expect(Math.abs(gap - 8), `the tip is ${gap}px from its button`).toBeLessThanOrEqual(1.5)
+          expect(tip.left < aim.right && tip.right > aim.left, 'the tip is not in line with its button').toBe(true)
+          expect(tip.left).toBeGreaterThanOrEqual(7)
+          expect(tip.right).toBeLessThanOrEqual(size.width - 7)
+          expect(tip.top).toBeGreaterThan(0)
+          expect(tip.bottom).toBeLessThanOrEqual(size.height)
         }
-        expect(one.top, 'the coach would be cut off at the top').toBeGreaterThan(0)
 
         // The toolbar does not move for it.
         await coach(page).getByRole('button', { name: 'Hide tips' }).dispatchEvent('click')
@@ -319,7 +308,7 @@ test.describe('the first-palette coach', () => {
 
   // Dismissal: three ways, each writes the flag, and it never comes back.
   for (const [how, act] of [
-    ['the X', (p) => coach(p).getByRole('button', { name: 'Close' }).click()],
+    ['Got it', async (p) => { await coach(p).getByRole('button', { name: 'Next' }).click(); await coach(p).getByRole('button', { name: 'Got it' }).click() }],
     ['Hide tips', (p) => coach(p).getByRole('button', { name: 'Hide tips' }).click()],
     ['Escape', (p) => p.keyboard.press('Escape')],
   ]) {
@@ -366,7 +355,7 @@ test.describe('the first-palette coach', () => {
     watch(page, 'a new account pressing Escape in the save menu')
     await arriveWithCoach(page)
     await coach(page).getByRole('button', { name: 'Next' }).click()
-    await coach(page).getByRole('button', { name: 'Save palette' }).click()
+    await saveButton(page).click()
     // It opens on the second step, for the name: Escape walks back a step, then closes.
     await expect(page.locator('.sav')).toHaveAttribute('aria-label', 'Save to a project')
     await page.keyboard.press('Escape')
@@ -379,7 +368,7 @@ test.describe('the first-palette coach', () => {
   })
 
   for (const size of [SIZES[0], SIZES[2]]) {
-    test(`${size.width}px: Save palette opens the save menu with "My first palette" selected, and the save offers the next step`, async ({ browser }) => {
+    test(`${size.width}px: Save or share, on the second tip, opens with "My first palette" selected, and the save offers the next step`, async ({ browser }) => {
       // A 390px window rather than a phone's metrics: on a phone the coach's buttons sit under the tab
       // bar (the test above holds that bug), and this test is about the save.
       const { context, page, mobile } = await open(browser, size, 'light', { isMobile: false, hasTouch: false })
@@ -391,7 +380,7 @@ test.describe('the first-palette coach', () => {
       await expect(toolbar(page)).not.toHaveClass(/is-measuring/)
 
       await coach(page).getByRole('button', { name: 'Next' }).click()
-      await coach(page).getByRole('button', { name: 'Save palette' }).click()
+      await saveButton(page).click()
       const menu = page.locator('.sav')
       await expect(menu).toBeVisible()
       const field = menu.getByLabel('New project')
@@ -417,13 +406,13 @@ test.describe('the first-palette coach', () => {
     })
   }
 
-  test('signed out, Save palette asks for a sign-in and leaves the board where it was', async ({ page }) => {
-    watch(page, 'a visitor who reached the coach and pressed Save palette')
+  test('signed out, Save or share on the second tip asks for a sign-in and leaves the board where it was', async ({ page }) => {
+    watch(page, 'a visitor who reached the second tip and pressed Save or share')
     await arriveWithState(page)
     await expect(coach(page)).toBeVisible()
     await expect(toolbar(page)).not.toHaveClass(/is-measuring/)
     await coach(page).getByRole('button', { name: 'Next' }).click()
-    await coach(page).getByRole('button', { name: 'Save palette' }).click()
+    await saveButton(page).click()
     const menu = page.locator('.sav')
     await expect(menu).toBeVisible()
     await menu.getByLabel('New project').press('Enter')
@@ -441,18 +430,18 @@ test.describe('the first-palette coach', () => {
     await expect(coach(page)).toHaveCount(0)
   })
 
-  test('reduced motion fades the coach in and never moves it', async ({ browser }) => {
+  test('with reduced motion the coach is simply there and never moves', async ({ browser }) => {
     const calm = await open(browser, SIZES[2], 'light', { reducedMotion: 'reduce' })
     watch(calm.page, 'a new account that asked for reduced motion')
     await arriveWithCoach(calm.page)
-    expect(await coach(calm.page).evaluate((el) => getComputedStyle(el).animationName), 'reduced motion still slides').toBe('plb-coach-fade')
+    expect(await coach(calm.page).evaluate((el) => getComputedStyle(el).animationName), 'reduced motion still slides').toBe('none')
     await calm.context.close()
 
     // The positive control: without the preference it rises.
     const lively = await open(browser, SIZES[2], 'light', { reducedMotion: 'no-preference' })
     watch(lively.page, 'a new account with no motion preference')
     await arriveWithCoach(lively.page)
-    expect(await coach(lively.page).evaluate((el) => getComputedStyle(el).animationName)).toBe('plb-coach-in')
+    expect(await coach(lively.page).evaluate((el) => getComputedStyle(el).animationName)).toBe('pal-rise')
     await lively.context.close()
   })
 

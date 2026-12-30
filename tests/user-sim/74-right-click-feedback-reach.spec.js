@@ -205,7 +205,7 @@ test.describe('a local menu still wins', () => {
     watch(page, 'someone rearranging a palette')
     await go(page, '/create/palette')
 
-    const col = page.locator('.plb-col').first()
+    const col = page.locator('.pal-col').first()
     await expect(col).toBeVisible()
     await col.click({ button: 'right' })
 

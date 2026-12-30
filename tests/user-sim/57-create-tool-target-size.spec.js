@@ -28,6 +28,7 @@
 // defect fix.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { everyColour, openAdjustAll } from './palette-helpers.js'
 import { openGeometry, startLinear } from './gradient-controls.js'
 
 const MIN = 24
@@ -144,58 +145,33 @@ test.describe('the type-tools switcher meets the 44px target on all three tools'
 })
 
 test.describe('Palette Builder adjustment sliders are draggable on a phone', () => {
-  // MUTATION: put `height:14px` back on `.tl-slider input[type="range"]` in
-  // tool-layout.css and all four go red at 14px.
-  const SLIDERS = [
-    ['#plb-h', 'Hue'],
-    ['#plb-s', 'Saturation'],
-    ['#plb-b', 'Lightness'],
-    ['#plb-temp', 'Temperature'],
-  ]
-
-  // The Adjust bar shows one slider at a time on a phone, the one a pill picks
-  // (Hue to begin with), so each slider is measured once its pill is chosen, and
-  // the pills are held to the same floor.
+  // MUTATION: in palette-new.css set the height of `.pal-sl input[type="range"]` to 14px on phones.
   test('all four are at least 24px tall at 390px', async ({ page }) => {
     watch(page, 'a designer nudging a palette one-handed on a phone')
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/palette')
-    await expect(page.locator('#plb-h')).toBeVisible()
+    await openAdjustAll(page)
     await settle(page)
-
-    const short = []
-    const pills = page.getByRole('group', { name: 'Adjustment to show' })
-    for (const [selector, label] of SLIDERS) {
-      await pills.getByRole('button', { name: label }).click()
-      const el = page.locator(selector)
-      await expect(el).toBeVisible()
-      const pill = await pills.getByRole('button', { name: label }).boundingBox()
-      if (pill.height < MIN) short.push(`${label} pill: ${pill.height.toFixed(1)}px`)
-      // POSITIVE CONTROL: it is the range input the label names, not a wrapper.
-      await expect(el).toHaveAttribute('type', 'range')
-      const box = await el.boundingBox()
-      expect(box, `${selector} (${label}) has no box`).not.toBeNull()
-      expect(box.width, `${selector} should span the row`).toBeGreaterThan(80)
-      if (box.height < MIN) short.push(`${label} (${selector}): ${box.height.toFixed(1)}px`)
+    for (const label of ['Hue', 'Saturation', 'Lightness', 'Temperature']) {
+      const box = await everyColour(page, label).boundingBox()
+      expect(box.width, `${label} should span the row`).toBeGreaterThan(80)
+      expect(box.height, `${label} is under the ${MIN}px target floor`).toBeGreaterThanOrEqual(MIN)
     }
-    expect(short, `sliders under the ${MIN}px target floor:\n  ${short.join('\n  ')}`).toEqual([])
   })
 })
 
 test.describe('the small in-page controls that actually do something', () => {
   // Three controls that act on a click and were 3, 4 and 9px short. Measured
   // signed out across 320-1920 before the fix:
-  //   button.plb-hex      67.5 x 21   the hex on a palette swatch; copies it
+  //   button.pal-hex      67.5 x 21   the hex on a palette swatch; copies it
   //   button.snapv-value    56 x 23   the number beside a slider; click to type
   //   button.ggn-copy     28.5 x 15   copies the gradient's CSS
   //
   // MUTATION: drop min-height:24px from either rule and the matching case goes
   // red at its measured height above.
   const CASES = [
-    ['/create/palette', '.plb-hex', 'the hex on a swatch'],
-    // Not listed: '.snapv-value — the value beside a slider'. The drawn
-    // Adjust bar's value is a readout (D:1043), not a click-to-type control,
-    // so it is no longer a target; its alignment is held below.
+    ['/create/palette', '.pal-hex', 'the hex on a swatch'],
+    ['/create/palette', '.pal-dock.all .snapv-value', 'the value beside a slider'],
     // A phone's Shape sheet has the angle as a number only, with no dial.
     ['/create/gradient', '.grd-dock-copy', 'the Copy CSS button'],
     ['/create/gradient', '.grd-angle-input', 'the angle number field'],
@@ -209,6 +185,7 @@ test.describe('the small in-page controls that actually do something', () => {
       await go(page, route)
       // On a phone the angle field is in the Shape sheet.
       if (selector === '.grd-angle-input') await openGeometry(page)
+      if (selector.startsWith('.pal-dock.all')) await openAdjustAll(page)
       const el = page.locator(selector).first()
       await expect(el).toBeVisible()
       await settle(page)
@@ -229,63 +206,20 @@ test.describe('the small in-page controls that actually do something', () => {
     })
   }
 
-  test('the slider value keeps its right edge after being made taller', async ({ page }) => {
-    // The value sits in a fixed 34px column of the slider's grid, and
-    // `text-align:right` is what keeps the digits flush to its right edge: set
-    // it to `center` and every number drifts into the middle of the column.
-    //
-    // ASSERTED AT 390px, AND ONLY THERE, because that is the only width where
-    // "a column of digits" exists: below 720px the bar shows one slider at a time,
-    // so each field's value is measured in turn (its pill is chosen first) and the
-    // four must end on one right edge. From 720px the four sit side by side and
-    // having four different right edges is correct.
+  test('the four slider values end on one right edge on a phone', async ({ page }) => {
+    // Measures the digits, not the box: re-centring the text leaves the box where it was.
     await page.setViewportSize({ width: 390, height: 844 })
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-adjust .plb-adjust-one .tl-slider.is-chosen .tl-slider-v')).toBeVisible()
+    const panel = await openAdjustAll(page)
+    for (const [name, value] of [['Hue', '20'], ['Saturation', '-5'], ['Temperature', '100']]) await everyColour(page, name).fill(value)
     await settle(page)
-
-    // MEASURE THE TEXT, NOT THE BOX. The box is a fixed 34px and never moves,
-    // so `text-align:center` would re-centre every number while leaving
-    // every bounding rect identical — an assertion on the element's own rect
-    // CANNOT FAIL for the thing this test exists to defend. The first draft did
-    // exactly that, and the mutation proved it: re-centring the values left the
-    // test green. A Range over the text node reports where the digits actually
-    // sit.
-    const readValue = () => page.evaluate(() => {
-      const v = document.querySelector('.plb-adjust .plb-adjust-one .tl-slider.is-chosen .tl-slider-v')
-      const box = v.getBoundingClientRect()
-      // Hue's degree sign hangs past the column on purpose (.plb-deg), so
-      // measure up to the end of the digits, not the end of the element.
+    const rights = await panel.locator('.pal-sl .snapv-value').evaluateAll((els) => els.map((el) => {
       const range = document.createRange()
-      range.selectNodeContents(v)
-      const deg = v.querySelector('.plb-deg')
-      if (deg) range.setEndBefore(deg)
-      const text = range.getBoundingClientRect()
-      return {
-        right: Math.round(text.right),
-        // how far the digits stop short of the box's right edge
-        inset: Math.round(box.right - text.right),
-      }
-    })
-    const vals = []
-    for (const name of ['Hue', 'Saturation', 'Lightness', 'Temperature']) {
-      await page.getByRole('group', { name: 'Adjustment to show' }).getByRole('button', { name }).click()
-      vals.push(await readValue())
-    }
-    expect(vals.length, 'the four adjustment sliders each have a value').toBe(4)
-    expect(
-      new Set(vals.map((v) => v.right)).size,
-      `the digits no longer share a right edge: ${vals.map((v) => v.right).join(', ')}`,
-    ).toBe(1)
-    // And they are flush right inside their box, not floating in the middle of
-    // it. The box has no padding, so the digits should touch its right edge;
-    // anything past ~8px means the text has been re-centred.
-    for (const v of vals) {
-      expect(
-        v.inset,
-        `the value sits ${v.inset}px in from its own right edge — it has been re-centred`,
-      ).toBeLessThanOrEqual(8)
-    }
+      range.selectNodeContents(el)
+      return Math.round(range.getBoundingClientRect().right)
+    }))
+    expect(rights).toHaveLength(4)
+    expect(Math.max(...rights) - Math.min(...rights), `the digits no longer share a right edge: ${rights}`).toBeLessThanOrEqual(1)
   })
 })
 

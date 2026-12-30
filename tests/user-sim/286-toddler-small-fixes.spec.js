@@ -27,7 +27,7 @@ import { SHOWCASE_PIECES, isInspiration } from '../../src/data/communityShowcase
 // Inspiration is offered only once a piece is in it.
 const KINDS_ON_OFFER = ['All', 'Kits', 'Exports', 'Icons', ...(SHOWCASE_PIECES.some(isInspiration) ? ['Inspiration'] : [])]
 
-const LOCKED_MSG = 'Every colour is locked. Unlock one to shuffle.'
+const LOCKED_MSG = 'Every colour is locked. Unlock one to randomise.'
 const HEX_HINT = 'Couldn’t read that. Try #1A2B3C, rgb(), hsl() or oklch().'
 // The contrast checker has its own field and its own wording; D19 did not touch it.
 const CONTRAST_HINT = 'Try #1A2B3C'
@@ -44,8 +44,6 @@ async function openPhone(browser, route, width) {
 
 // ── 1 ────────────────────────────────────────────────────────────────────────
 test.describe('Randomise with everything locked', () => {
-  const swatches = (page) => page.locator('.plb-col .plb-tool--key')
-
   test('says why nothing moved, and still shuffles once one swatch is free', async ({ page }) => {
     watch(page, 'someone who locked every colour and pressed Randomise')
     await go(page, '/create/palette')
@@ -56,15 +54,15 @@ test.describe('Randomise with everything locked', () => {
     await expect(page.getByRole('button', { name: /^Lock / })).toHaveCount(0)
 
     const before = await readSeed(page)
-    await page.locator('.plb-random').click()
+    await page.locator('.pal-roll').click()
     await expect(page.locator('.toast.show')).toContainText(LOCKED_MSG)
     expect(await readSeed(page), 'a locked palette does not move').toBe(before)
 
     // Unlock one: the message is gone from the path, and the palette shuffles.
-    await page.getByRole('button', { name: /^Unlock / }).last().click()
+    await page.locator('.pal-col').getByRole('button', { name: /^Unlock / }).last().click()
     await expect(page.locator('.toast.show'), 'the first toast leaves on its own').toHaveCount(0, { timeout: 10000 })
     // The seed stays locked, so only the freed column may change.
-    const cols = page.locator('.plb-col')
+    const cols = page.locator('.pal-col')
     const free = cols.filter({ has: page.getByRole('button', { name: /^Lock / }) })
     const frozen = cols.filter({ hasNot: page.getByRole('button', { name: /^Lock / }) })
     await expect(free).toHaveCount(1)
@@ -76,12 +74,11 @@ test.describe('Randomise with everything locked', () => {
     // 42984819347 hit it, every column identical). Roll again until it moves; a
     // swatch that never moves in 10 seconds of rolls is a real fault, not chance.
     await expect.poll(async () => {
-      await page.locator('.plb-random').click()
+      await page.locator('.pal-roll').click()
       return free.textContent()
     }, { message: 'one free swatch shuffles', intervals: [100], timeout: 10000 }).not.toBe(heldFree)
     await expect(page.locator('.toast.show', { hasText: LOCKED_MSG })).toHaveCount(0)
     expect(await frozen.allTextContents(), 'the locked swatches did not move').toEqual(heldFrozen)
-    await expect(swatches(page).first()).toBeVisible()
   })
 })
 
