@@ -197,10 +197,10 @@ test.describe('menus at 1440', () => {
     await expect(menu).toBeHidden()
 
     // The buffer is cleared on every open, so "ty" is a fresh two letter search: "t"
-    // alone would stop on Tints, and the "y" must carry on to Type scale.
+    // alone would stop on Tints, and the "y" must carry on to Type Scale.
     await open()
     await page.keyboard.type('ty')
-    await expect(row(menu, 'Type scale'), 'ty narrows past Tints to Type scale').toBeFocused()
+    await expect(row(menu, 'Type Scale'), 'ty narrows past Tints to Type Scale').toBeFocused()
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
 

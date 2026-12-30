@@ -58,7 +58,7 @@ export function LimitDialog({ projects, limit, onDelete, onClose }) {
       ) : (
         <>
           <h2 id="ws-dialog-t">{`Your ${projects.length} projects are saved`}</h2>
-          <p>{`Pro gives you as many as you like. To stay on Free, delete ${over > 1 ? over : 'one'} to make room.`}</p>
+          <p>{`Free holds ${limit}. Pro gives you as many as you like. To stay on Free, delete ${over > 1 ? over : 'one'} to make room.`}</p>
           <ProPrice className="ws-price" />
           <div className="ws-does">
             <button type="button" className="ws-btn pnav-ring" onClick={() => setPick(true)}>Delete a project</button>

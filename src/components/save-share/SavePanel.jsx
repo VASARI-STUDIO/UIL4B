@@ -6,6 +6,7 @@ import { useSaveOver } from '../../contexts/SaveOverContext'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import useModalDialog from '../../hooks/useModalDialog'
 import useMediaQuery from '../../hooks/useMediaQuery'
+import scrollCue from '../../utils/scrollCue'
 import { asksFirst, goneWords, hasPart, heldWords, placePanel, replaceQuestion } from './saveShareModel'
 import { Icon, Spinner } from './icons'
 import RowList, { CodeStep, useRowRunner } from './Rows'
@@ -84,6 +85,8 @@ export default function Panel({
   }, [pending, savedId, newError])
 
   const panelRef = useRef(null)
+  // Rows below the edge of a short screen: the edge fades until the end is reached.
+  useEffect(() => scrollCue(panelRef.current), [])
   useModalDialog(() => backRef.current(), { enabled: sheet, ref: panelRef, back: false })
 
   // A popover: Escape, a press outside, and focus back to the button.

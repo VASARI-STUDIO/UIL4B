@@ -90,7 +90,7 @@ export default function ProjectCard({ project, editing, menuOpen, onMenu, onRena
     <li className="ws-cover" data-project={project.id}>
       <Link to={href} title={name.length > 28 ? name : undefined} aria-label={`${name}${edited ? `, edited ${edited}` : ''}`}>
         <Cover view={view} />
-        <span className="ws-cap"><small>{edited && <><span className="ws-ed">Edited </span>{edited}</>}</small></span>
+        <span className="ws-cap"><small>{edited && <><span className="ws-ed">Edited </span><span className="ws-when">{edited}</span></>}</small></span>
       </Link>
       <button type="button" className="ws-more" aria-haspopup="menu" aria-expanded={menuOpen} aria-label={`More for ${name}`} onClick={(e) => onMenu(project, e.currentTarget)}>
         <Icon name="dots" />
