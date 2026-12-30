@@ -14,6 +14,7 @@ import Menu from '../menu/Menu'
 import { menuOpenKey } from '../menu/menuModel'
 import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import { requestFeedbackDialog } from '../../utils/errorReport'
+import focusIfLost from '../../utils/focusIfLost'
 import { ToolBack } from './ToolLayout'
 import ToolIcon from './ToolIcon'
 import '../../styles/pages/tool-frame.css'
@@ -78,7 +79,7 @@ export function FrameMenu({ label = 'More', name, items, feedback = false, class
   // focus goes back to the button.
   useEffect(() => {
     if (!open) return undefined
-    return () => { window.setTimeout(() => { if (document.activeElement === document.body) anchor?.focus({ preventScroll: true }) }, 200) }
+    return () => focusIfLost(anchor, 200)
   }, [open, anchor])
   const rows = feedback
     ? [...items, 'sep', ...(Array.isArray(feedback) ? feedback : []), { id: 'feedback', label: 'Send feedback', onSelect: () => { if (requestFeedbackDialog()) navigate('/feedback') } }]

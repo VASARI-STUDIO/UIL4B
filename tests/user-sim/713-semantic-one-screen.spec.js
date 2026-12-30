@@ -512,6 +512,30 @@ test.describe('j · focus and structure', () => {
       }
     })
   }
+  // A dialog hands focus back a frame after it closes. That frame is stretched here, so the wait More starts when its
+  // menu closes ends inside it. A machine too slow for that finds the dialog still open then, and still passes.
+  test('a dialog closed straight after the More menu hands focus to its own button, not to More', async ({ page }) => {
+    await open(page)
+    await page.evaluate(async () => {
+      const wait = (ms) => new Promise((done) => { setTimeout(done, ms) })
+      const until = async (ready) => { for (let i = 0; i < 1000 && !ready(); i += 1) await wait(5) }
+      const named = (name) => [...document.querySelectorAll('button')].find((b) => b.checkVisibility() && (b.getAttribute('aria-label') || b.textContent.trim()) === name)
+      const escape = () => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      named('More').focus()
+      named('More').click()
+      await until(() => document.activeElement.closest('[role="menu"]'))
+      escape()
+      await until(() => named('More').getAttribute('aria-expanded') === 'false')
+      named('Text pairs').focus()
+      named('Text pairs').click()
+      await until(() => document.activeElement.closest('[role="dialog"]'))
+      window.requestAnimationFrame = (fn) => setTimeout(() => fn(performance.now()), 400)
+      escape()
+      await wait(600)
+    })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Text pairs', exact: true }).filter({ visible: true })).toBeFocused()
+  })
   test('one main landmark, one h1, named regions, and no focusable sample control', async ({ page }) => {
     await open(page)
     await expect(page.getByRole('main')).toHaveCount(1)
