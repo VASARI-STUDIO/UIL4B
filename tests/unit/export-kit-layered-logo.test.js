@@ -159,3 +159,29 @@ test('Daybook: a wide logo is whole inside the band on the A4 cover', async () =
     assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= +art[1] && +art[1] <= w, `${n} letters run from ${Math.min(...xs)} to ${Math.max(...xs)} of ${art[1]}`)
   }
 })
+test('a logo that is only a gradient keeps it on the pages that show the logo large', async () => {
+  const { asSupplied, losesColour } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/shape.js')
+  const { gradients, manyPaints } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/logo.js')
+  const body = (defs) => `<defs>${defs}</defs><path fill="url(#g)" d="M60 6L114 108H6Z"/>`
+  for (const defs of [`<linearGradient id="g">${STOPS}</linearGradient>`, `<linearGradient id="g" xlink:href="#a"/><linearGradient id="a">${STOPS}</linearGradient>`, '<linearGradient id="g"><stop offset="0" stop-color="rgb(37, 99, 235)"/><stop offset="1" stop-color="rgb(16, 185, 129)"/></linearGradient>']) {
+    const svg = `${open}${body(defs)}</svg>`, th = { brand: { name: 'Ledger Lane' }, logo: { type: 'symbol', mono: false, svg }, colours: [], fonts: {}, type: {} }
+    assert.equal(gradients(svg).g, '#1B8EB6')
+    assert.equal(manyPaints(svg), true)
+    assert.equal(losesColour(th, '#1B8EB6'), true)
+    assert.equal(asSupplied(th, '#1B8EB6'), true)
+  }
+  for (const id of ['cover', 'window']) {
+    const { html } = await page('43-daybook', id, '16x9', '0 0 120 120', body(`<linearGradient id="g">${STOPS}</linearGradient>`))
+    // the triangle cut in one ink is a path of three points; the kit's own tag is not
+    assert.deepEqual(html.match(/<path\b[^>]*fill="#[^"]+"[^>]*d="M[\d.]+ [\d.]+(?:L[\d.]+ [\d.]+){2}Z"/g) || [], [], `${id}: the shape is filled with one ink`)
+    assert.match(html, /fill="url\(#/)
+  }
+})
+test('a logo that cannot be measured is sized by its own shape, not by a letter of the name', async () => {
+  const { shapeOf } = await import('../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/shape.js')
+  const { html } = await page('38-foundry', 'mark', '16x9', '0 0 240 60', '<text x="0" y="46" font-family="Arial" font-size="48" font-weight="700" fill="#0F172A">LEDGERLANE</text>')
+  const sizes = [...html.matchAll(/>(\d+) px</g)].map((m) => +m[1]), at = boxes(html)
+  assert.ok(sizes.length >= 2)
+  for (const z of sizes) assert.ok(at.some(([, , w, h]) => h >= z && h <= z * 1.5 && w >= z * 3.5), `${z} px: the sample is not as wide as the logo`)
+  assert.deepEqual(shapeOf({ brand: { name: 'L' }, logo: { type: 'lockup', image: { src: 'x', w: 300, h: 100 } }, fonts: { display: 'Inter', body: 'Inter' }, type: { displayWeight: 700, track: () => 0 } }), { w: 300, h: 100 })
+})

@@ -9,7 +9,7 @@ import { tk } from './tokens.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { chrome } from './pages.js';
 import { drawPaints, manyPaints } from '../../08_v2_book/lib/brand/logo.js';
-import { alphabet, asSupplied, crops, fillText, letters, losesColour, markArt, repeat, supplied, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
+import { alphabet, asSupplied, crops, fillText, letters, losesColour, markArt, needle, repeat, shapeOf, supplied, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 
 const up = (h) => h.toUpperCase();
 export const accents = (theme) => {
@@ -42,7 +42,7 @@ export const mark = page(firstColour, (P, g, theme, K, ctx) => {
   s += t(P, { id: 'text', x: m, y: a4 ? 120 : 128, w: a4 ? g.inner : nw, size: a4 ? 24 : nz, line: a4 ? 32 : Math.round(nz * 1.25), c: ink, h: theme.brand.markNote });
   const ry = a4 ? 300 : g.h - 152;
   if (theme.source && !a4) {   // the same mark at the sizes it is used at, on one foot, and the room it keeps
-    const none = !theme.logo?.svg && !theme.logo?.image, B = markArt(theme).bbox, ar = none ? 1 : B.w / B.h, plate = losesColour(theme, P.ground), hs = ar > 1.9 ? [56, 32, 16] : [96, 48, 16]; let x = m; const foot = 420, room = 492, pad = (h) => (plate ? Math.round(h * 0.2) : 0);
+    const none = !theme.logo?.svg && !theme.logo?.image, B = shapeOf(theme), ar = none ? 1 : B.w / B.h, plate = losesColour(theme, P.ground), hs = ar > 1.9 ? [56, 32, 16] : [96, 48, 16]; let x = m; const foot = 420, room = 492, pad = (h) => (plate ? Math.round(h * 0.2) : 0);
     // side by side where they fit; a wide logo stacks its sizes, each label at its right, and one too wide even at 16 px leaves them to the line below
     const across = hs.reduce((a, h) => a + Math.max(Math.round(h * ar) + 2 * pad(h), 56) + 40, -40) <= room, down = across ? [] : [48, 32, 24, 16].filter((h) => h * ar + 2 * pad(h) <= room - 64).slice(0, 3);
     let y = foot + 16 - down.reduce((a, h) => a + h + 2 * pad(h) + 20, -20);
@@ -298,7 +298,7 @@ export const cSocial = page((theme) => theme.ground, (P, g, theme, K) => {
   s += t(P, { id: 'post-square', f: 'm', x: m + post - 40 - 160, w: 160, ta: 'right', y: py + 40, size: 12, c: TF.ink, h: 'Post, 1:1' });
   s += rect(P, { x: bx, y: by, w: bw, h: bh, bg: K.ink, r: FR });
   const ms = a4 ? 120 : 140;
-  const art = markArt(theme), ak = Math.min(ms / art.bbox.w, ms / art.bbox.h), alone = !none && !!theme.hooks.whole && art.bbox.w > art.bbox.h * 1.15, mw = alone ? bw - 200 : ms;   // a wide logo already holds the name, so it stands alone
+  const art = markArt(theme), B0 = shapeOf(theme), ak = Math.min(ms / art.bbox.w, ms / art.bbox.h), alone = !none && !!theme.hooks.whole && B0.w > B0.h * 1.15, mw = alone ? bw - 200 : ms;   // a wide logo already holds the name, so it stands alone
   s += rect(P, { id: 'mark-b', x: bx + 40, y: by + Math.round((bh - ms) / 2), w: mw, h: ms, st: 'display:flex;align-items:center;line-height:0;', html: none ? theme.hooks.mark(ms, TI.ink, TI.ink, 'bsb') : theme.logo?.svg && manyPaints(theme.logo.svg) && art.own ? drawPaints(theme.logo.svg, { vb: art.bbox, w: art.bbox.w * ak, h: art.bbox.h * ak, fg: TI.ink, ground: K.ink, uid: 'bsb' }) : wholeMark(theme, mw, ms, TI.ink, K.ink, 'bsb').html });
   const bl = fitLines(theme, theme.brand.name, bw - ms - 120, [64, 56, 48, 44, 40, 36, 32, 28], 3), bn = Math.round(bl.size * 1.1);
   if (!alone) s += t(P, { id: 'text-b', f: 'd', x: bx + 40 + ms + 40, y: by + Math.round((bh - bl.lines.length * bn) / 2), w: bw - ms - 120, size: bl.size, line: bn, c: TI.ink, html: lines_(bl.lines) });
@@ -319,7 +319,7 @@ function postWall(P, g, theme, K) {
   let s = tile(m, top, H, H, A) + box('mark', m + 40, top + 40, 260, 112, A, mk(260, 112, TA.ink, A, 'bsp'));
   s += t(P, { id: 'text', f: 'd', x: m + 40 - Math.round(pl.size * 0.04), y: top + H - 36 - pl.rows.length * pn, w: H - 60, size: pl.size, line: pn, c: TA.ink, st: 'white-space:nowrap;', html: lines_(pl.rows) });
   // the banner: the mark, and the name beside it unless the logo already holds it
-  const art = markArt(theme), alone = !none && !!theme.hooks.whole && art.bbox.w > art.bbox.h * 1.15, mh = alone ? 150 : 176, mw = alone ? w2 - 96 : Math.min(240, none ? mh : (mh * art.bbox.w) / art.bbox.h);
+  const B0 = shapeOf(theme), alone = !none && !!theme.hooks.whole && B0.w > B0.h * 1.15, mh = alone ? 150 : 176, mw = alone ? w2 - 96 : Math.min(240, none ? mh : (mh * B0.w) / B0.h);
   s += tile(x2, top, w2, bh, B) + box('mark-b', x2 + 48, top, mw, bh, B, mk(mw, mh, TB.ink, B, 'bsb'), alone ? 'justify-content:center;' : '');
   if (!alone) { const nw = w2 - 48 - mw - 40 - 32, bl = fitLines(theme, theme.brand.name, nw, [96, 88, 80, 72, 64, 56, 48, 44, 40, 36, 32, 28], 3), bn = Math.round(bl.size * 1.04); s += t(P, { id: 'text-b', f: 'd', x: x2 + 48 + mw + 40, y: top + Math.round((bh - bl.lines.length * bn) / 2), w: nw + 8, size: bl.size, line: bn, c: TB.ink, st: 'white-space:nowrap;', html: lines_(bl.lines) }); }
   // under it: the round profile image, and a post that is all pattern
@@ -346,7 +346,7 @@ export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
   const inkFor = (hex, i) => [...(i === 1 ? [first] : []), dark, second, third, step(200), step(100)].find((c) => contrast(c, hex) >= 3 && contrast(c, theme.ground) >= 1.12) ?? clr(theme, hex).ink;
   return B.map(([x, y, w, h], i) => {
     const hex = grounds[i], fg = inkFor(hex, i), id = 'gi' + i;
-    if ((i === 0 || i === 3) && asSupplied(theme, hex)) return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${supplied(theme, w, h, fg, hex, id)}</div>` });
+    if ((i === 0 || i === 3) && (needle(theme) || asSupplied(theme, hex))) return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${supplied(theme, w, h, fg, hex, id)}</div>` });
     if (i === 0) {   // most of the mark in view, so the picture is always theirs; a line of letters repeats whole
       const b = art.bbox, wide = b.w > b.h * 1.5, own1 = art.own, k = own1 ? Math.min((w * 0.96) / b.w, (h * 1.02) / b.h) : Math.min((w * 0.84) / b.w, (h * 0.84) / b.h), vw = w / k, vh = h / k;   // a letter stands whole
       return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${wide ? repeat(theme, w, h, fg, hex, id, { rows: 3, fill: 0.7, gap: 0.4 }) : art.draw(own1 ? { x: b.x - vw * 0.09, y: b.y - vh * 0.09, w: vw, h: vh } : { x: b.x + b.w / 2 - vw / 2, y: b.y + b.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, hex, id, 2.4)}</div>` });

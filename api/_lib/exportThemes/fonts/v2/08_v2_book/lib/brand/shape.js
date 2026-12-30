@@ -255,7 +255,7 @@ export function bandWindow(m, w, h, sets) {
 // `lead`. A mark that is one drawing, or a line of many letters, is one piece. Each: { bbox, ink, path(k, x, y, fine) }, path() being its outline in page units.
 export function pieces(th) {
   const art = markArt(th), polys = art.polys?.(1);
-  if (!polys || (art.own && paintLayers(th.logo.svg).over.length)) return null;   // one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
+  if (!polys || (art.own && (Object.keys(gradients(th.logo.svg)).length || paintLayers(th.logo.svg).over.length))) return null;   // a gradient, or one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
   const box = (list) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of list) for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return { x: a, y: b, w: c - a, h: d - b }; };
   const items = polys.map((p) => ({ b: box([p]) })).sort((p, q) => p.b.x - q.b.x), B = art.bbox, groups = [];
   for (const { b } of items) { const g = groups[groups.length - 1]; if (g && b.x < g.x1 + B.h * 0.05) g.x1 = Math.max(g.x1, b.x + b.w); else groups.push({ x0: b.x, x1: b.x + b.w }); }
@@ -299,8 +299,10 @@ const onPlate = (th, ground) => !!(ground && th.logo?.svg && Object.keys(gradien
 // A logo of fine lines, or a picture, has no outline to cut or repeat: it stands whole, as supplied, and is never swapped for a letter.
 export const asSupplied = (th, ground) => (!!(th.logo?.svg || th.logo?.image) && !markArt(th).own) || onPlate(th, ground);
 export const supplied = (th, w, h, fg, ground, id, share = 0.7) => `<div style="width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;line-height:0">${wholeMark(th, w * share, h * share, fg, ground, id).html}</div>`;
+// The width and height the whole logo is drawn at. markArt's own box is a letter's when the logo can't be measured (a picture, live words, fine lines), so a page that sizes a logo asks here.
+export const shapeOf = (th) => { const a = markArt(th), L = th.logo; return a.own || !(L?.svg || L?.image) ? { w: a.bbox.w, h: a.bbox.h } : { w: 100 * (L.type !== 'lockup' ? 1 : L.image ? L.image.w / L.image.h : svgBox(L.svg).aspect), h: 100 }; };
 // A mark more than six times as tall as it is wide: a close cut of it is a bar.
-export const needle = (th) => { const b = markArt(th).bbox; return !!(th.logo?.svg || th.logo?.image) && b.w * 6 < b.h; };
+export const needle = (th) => { const b = shapeOf(th); return !!(th.logo?.svg || th.logo?.image) && b.w * 6 < b.h; };
 // The whole mark in staggered rows. It is never cut: the rows between hold one fewer.
 export function repeat(th, w, h, fg, ground, id, { rows = 3, fill = 0.62, gap = 0.55 } = {}) {
   if (asSupplied(th, ground)) return supplied(th, w, h, fg, ground, id);

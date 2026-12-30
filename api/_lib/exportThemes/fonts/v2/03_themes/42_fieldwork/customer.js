@@ -5,7 +5,7 @@ import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, second
 import { bigLine } from './pages.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch, rgbText, cmykText } from '../../08_v2_book/lib/tones.js';
-import { asSupplied, bandWindow, inked, letters, losesColour, markArt, needle, supplied } from '../../08_v2_book/lib/brand/shape.js';
+import { asSupplied, bandWindow, inked, letters, losesColour, markArt, needle, shapeOf, supplied } from '../../08_v2_book/lib/brand/shape.js';
 import { infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -84,7 +84,7 @@ function voice(theme, size, ctx) {
 // ---- construction: one mark, large, on its nine-by-nine grid
 function construct(theme, size, ctx) {
   const field = firstColour(theme), P = kit(theme, size, ctx, field), g = P.g, a4 = g.a4, tt = T(field).ink;
-  const O = a4 ? 616 : 528, u = O / 11, H = u * 9, bx = g.col(0), by = a4 ? 152 : 104, x0 = bx + u, y0 = by + u, B = markArt(theme).bbox, wide = B.w > B.h * 1.05;   // the mark on its nine by nine grid, with one X clear all round
+  const O = a4 ? 616 : 528, u = O / 11, H = u * 9, bx = g.col(0), by = a4 ? 152 : 104, x0 = bx + u, y0 = by + u, B = shapeOf(theme), wide = B.w > B.h * 1.05;   // the mark on its nine by nine grid, with one X clear all round
   // a wide logo has a grid and a clear space of its own height, not a square one
   const flat = B.w > B.h * 1.25 && !losesColour(theme, field), hh = flat ? (H * B.h) / B.w : H, gy = (H - hh) / 2, dy = by + gy, OH = hh + 2 * u;
   let s = '', grid = '';
