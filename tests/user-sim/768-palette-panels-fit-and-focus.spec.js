@@ -15,8 +15,9 @@ async function fadeShows(page, panel) {
   const box = await panel.boundingBox()
   const clip = { x: Math.ceil(box.x), y: Math.floor(box.y + box.height) - 24, width: Math.floor(box.width) - 1, height: 24 }
   const shot = () => page.screenshot({ clip })
-  const [first, again] = [await shot(), await shot()]
-  if (!first.equals(again)) throw new Error('the panel is still moving')
+  // Two pictures alike: the panel has settled.
+  let first = await shot()
+  await expect.poll(async () => { const before = first; first = await shot(); return first.equals(before) }, 'the panel settles').toBe(true)
   const off = await page.addStyleTag({ content: '.bkit-card--steps::after{background:none!important}' })
   const plain = await shot()
   await off.evaluate((el) => el.remove())
@@ -145,8 +146,7 @@ for (const width of [320, 360, 390]) {
             return a.top >= header - 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1
           }), `${route}, ${height} high: Close the walkthrough is whole, and the panel stays under the header`).toBe(true)
         }
-        await panel.evaluate((el) => { el.scrollTop = el.scrollHeight })
-        await expect(panel).not.toHaveAttribute('data-more')
+        await expect.poll(() => panel.evaluate((el) => { el.scrollTop = el.scrollHeight; return el.hasAttribute('data-more') }), `${route}: the fade goes at the end of the list`).toBe(false)
         await expect(panel.getByRole('button', { name: /^Close the walkthrough/ })).toBeInViewport({ ratio: 0.95 })
       }
       await ctx.close()
