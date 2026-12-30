@@ -12,13 +12,20 @@ import { dragBox } from '../../utils/mediaEncode'
 // are a layer of their own, clipped to the picture. The stage is the positioned
 // parent, and touch-action is off on the box so a drag moves the box instead of
 // scrolling the page.
+//
+// A corner can lie over the clip, where a tap means play. With `onTap`, a corner
+// waits until the pointer has travelled SLOP before it crops; a press that never
+// does is a tap. From there the corner follows the pointer from where it went
+// down, so a drag ends where it always did.
 
 const CORNERS = ['nw', 'ne', 'sw', 'se']
 const KEY_STEP = 2
 const KEY_STEP_BIG = 20
+// How far, in screen pixels, a press may wobble and still be a tap: a finger rolls, a mouse hardly moves.
+const SLOP = { mouse: 3, other: 8 }
 
 export default function CropBox({
-  box, size, onChange, disabled = false,
+  box, size, onChange, onTap, disabled = false,
   ariaLabel = 'Crop box. Arrow keys move it, Alt with the arrow keys resizes it.', tone,
 }) {
   const drag = useRef(null)
@@ -31,15 +38,27 @@ export default function CropBox({
     e.preventDefault()
     e.stopPropagation()
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    drag.current = { handle, x: e.clientX, y: e.clientY, box, kx: size.w / rect.width, ky: size.h / rect.height }
+    drag.current = {
+      handle, x: e.clientX, y: e.clientY, box, kx: size.w / rect.width, ky: size.h / rect.height,
+      slop: onTap && handle !== 'move' ? SLOP[e.pointerType] ?? SLOP.other : 0,
+      // A second finger is a pinch, never a tap.
+      alone: !drag.current,
+    }
   }
   const move = (e) => {
     const d = drag.current
     if (!d) return
+    if (d.slop && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= d.slop) return
+    d.slop = 0
     const next = dragBox(d.box, d.handle, (e.clientX - d.x) * d.kx, (e.clientY - d.y) * d.ky, size.w, size.h)
     if (next) onChange(next)
   }
   const end = () => { drag.current = null }
+  const lift = () => {
+    const d = drag.current
+    end()
+    if (d?.slop && d.alone) onTap()
+  }
 
   const onKeyDown = (e) => {
     if (disabled) return
@@ -70,7 +89,7 @@ export default function CropBox({
       style={place}
       onPointerDown={(e) => begin(e, 'move')}
       onPointerMove={move}
-      onPointerUp={end}
+      onPointerUp={lift}
       onPointerCancel={end}
       onKeyDown={onKeyDown}
     >
