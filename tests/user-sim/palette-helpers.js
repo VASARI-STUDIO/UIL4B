@@ -29,6 +29,9 @@ export const paletteToolbar = (page) => page.locator('.plb .pal-bar')
 export const columns = (page) => page.locator('.plb .pal-board .pal-col')
 export const column = (page, i) => columns(page).nth(i)
 
+/** After a move the columns slide to their new places. A pointer aimed at one that is still sliding ends up over the next. */
+export const columnsStill = (page) => expect.poll(() => columns(page).evaluateAll((all) => all.flatMap((c) => c.getAnimations()).length), { message: 'the columns stop sliding' }).toBe(0)
+
 /** A colour's three-dots button. */
 export const colourMoreButton = (page, i) => column(page, i).locator('[data-pal="more"]')
 

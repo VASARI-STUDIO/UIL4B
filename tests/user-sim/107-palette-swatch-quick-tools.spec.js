@@ -14,6 +14,7 @@
 //   `disabled: count <= 2` removed from the Remove button                -> "never goes under two colours"
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { columnsStill } from './palette-helpers.js'
 
 const FIVE = '/create/palette?c=1D6D20,28A474,54C151,DEE4D8,09390B'
 const TWO = '/create/palette?c=1D6D20,DEE4D8'
@@ -45,9 +46,8 @@ test.describe('the tools on a colour, on a computer', () => {
     await expect.poll(() => showing(page)).toEqual([1])
     await cols.nth(1).getByRole('button', { name: /^Move right: / }).click()
     await expect.poll(() => codes(page)).toEqual([start[0], start[2], start[1], start[3], start[4]])
-    // The columns slide to their new places. The pointer stays where it pressed, as a hand does: aimed at a
-    // column that is still sliding, it would end up over the next one.
-    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.pal-col')].flatMap((c) => c.getAnimations()).length)).toBe(0)
+    // The pointer stays where it pressed, as a hand does.
+    await columnsStill(page)
     await expect.poll(() => showing(page), { message: 'the tools come back under a pointer that has not moved' }).toEqual([1])
     await cols.nth(1).getByRole('button', { name: /^Remove / }).click()
     await expect.poll(() => codes(page), { message: 'exactly the colour pressed went' }).toEqual([start[0], start[1], start[3], start[4]])
