@@ -332,6 +332,8 @@
 .grd .grd-sw > span { color: var(--k, #fff); text-shadow: none; }
 /* A point's place breaks between its two halves, never inside one. */
 .grd .grd-st-at > span { white-space: nowrap; }
+/* The longest place, 100 across and 100 down, runs into the empty edge of the remove button. */
+.grd .grd-side .grd-stop-select:has(.grd-st-at) { margin-right: -8px; }
 /* The noise tile is one long address. It shows as one line and is still copied whole. */
 .grd .grd-code-url { display: inline-block; text-indent: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 

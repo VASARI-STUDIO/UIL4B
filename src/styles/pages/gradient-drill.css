@@ -72,7 +72,7 @@
   .grd .grd-side .grd-rs button.tl-pill.is-on { border-color: var(--ink); background: var(--ink); color: var(--ground); }
   .grd .grd-side .grd-rs button.tl-pill[aria-disabled="true"], .grd .grd-side .grd-rs [data-locked] button.tl-pill:not(.is-on) { border-style: dashed; color: var(--t62); cursor: not-allowed; }
   .grd .grd-side .grd-rs button.tl-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .grd .grd-rs :is(.grd-gen-help, .grd-shuf-lock, .grd-shuf-hint, .grd-pool-count) { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--t72); }
+  .grd .grd-rs :is(.grd-gen-help, .grd-shuf-lock, .grd-shuf-hint, .grd-pool-count) { margin: 8px 0 0; font-size: 13px; line-height: 1.3846154; color: var(--t72); }
   .grd .grd-rs .grd-shuf-lock { order: 2; }
   .grd .grd-side .grd-rs .grd-linkbtn { min-height: 32px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font: 400 14px var(--font); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .grd .grd-rs .grd-pool { display: grid; grid-template-columns: repeat(10, 24px); justify-content: space-between; gap: 8px 3px; max-height: none; margin: 10px 0 0; padding: 0; border: 0; overflow: visible; }

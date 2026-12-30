@@ -16,7 +16,11 @@
   .grd .grd-pbar-gap { flex: 1; }
   .grd .grd-pbar-duo { display: inline-flex; align-items: center; }
   .grd .grd-pbtn, .grd .grd-pbar-back .tl-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 44px; min-height: 44px; min-width: 0; padding: 0 10px; border: 0; border-radius: var(--btn-radius); background: none; box-shadow: none; color: var(--ink); font: 500 15px var(--font); cursor: pointer; }
-  .grd .grd-pbar-back .tl-btn { width: 98px; justify-content: flex-start; gap: 4px; padding: 0 0 0 8px; font-size: 16px; font-weight: 600; }
+  /* The name shows whole or not at all: with no room for it, it wraps to a second line that the button hides. */
+  .grd .grd-pbar-back { display: flex; flex: 0 1 auto; min-width: 44px; }
+  .grd .grd-pbar-back .tl-btn { flex: 0 1 auto; width: auto; min-width: 44px; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; gap: 0 4px; overflow: hidden; padding: 0 7px 0 8px; font-size: 16px; font-weight: 600; }
+  .grd .grd-pbar-back .tl-btn > svg { flex: none; margin-block: 14.5px; }
+  .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: block; line-height: 44px; }
   .grd .grd-pbar-back .tl-back-sq { display: none; }
   .grd .grd-pbar-back .tl-back-pill { display: inline-flex; }
   .grd .grd-pbtn > span { font-size: 15px; }
@@ -226,7 +230,7 @@
 }
 @media (max-width: 379px) {
   html[data-large-text] .grd .grd-pbar-back .tl-btn { width: 44px; }
-  html[data-large-text] .grd .grd-pbar-back .tl-btn span { display: none; }
+  html[data-large-text] .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
   html[data-large-text] .grd.tl .grd-sheet--stops .grd-sech .grd-ct { display: none; }
 }
 
@@ -250,17 +254,20 @@
 /* The name, Random and four full buttons share one row. */
 @media (max-width: 369px) {
   .grd .grd-pbar { padding-inline: 6px 4px; }
-  .grd .grd-pbar-back .tl-btn { width: 94px; padding-left: 6px; }
+  .grd .grd-pbar-back .tl-btn { padding-inline: 6px 4px; }
+  .grd.tl .grd-sheet-in .grd-st { gap: 2px; }
   .grd .grd-pbar-duo .grd-random { padding-inline: 8px; }
   .grd .grd-m-deg { display: none; }
 }
 @media (max-width: 349px) {
   .grd .grd-pbar-back .tl-btn { width: 44px; }
-  .grd .grd-pbar-back .tl-btn span { display: none; }
+  .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
+  .grd.tl .grd-sheet-in .grd-st { gap: 5px; }
   /* The narrowest phones: the live shape says its type only, so no label runs into the next. */
   .grd .grd-modes { gap: 0; }
   .grd .grd-m { padding-inline: 7px; }
-  /* A point's place takes two short lines. */
+  /* A point's place takes two short lines, on every row alike. */
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at > span { display: block; }
   .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; font-size: 14px; line-height: 1.2; }
   .grd.tl .grd-sheet-in .grd-rs .tl-pills { gap: 4px; }
   .grd.tl .grd-sheet-in .grd-rs button.tl-pill { padding: 0 7px; }
@@ -287,7 +294,7 @@
   .grd.tl .grd-rs button.tl-pill.is-on { border-color: var(--ink); background: var(--ink); color: var(--ground); }
   .grd.tl .grd-rs button.tl-pill[aria-disabled="true"], .grd.tl .grd-rs [data-locked] button.tl-pill:not(.is-on) { border-style: dashed; color: var(--t62); opacity: 1; }
   .grd.tl .grd-rs button.tl-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .grd.tl .grd-rs :is(.grd-gen-help, .grd-shuf-lock, .grd-shuf-hint, .grd-pool-count) { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--t72); }
+  .grd.tl .grd-rs :is(.grd-gen-help, .grd-shuf-lock, .grd-shuf-hint, .grd-pool-count) { margin: 8px 0 0; font-size: 13px; line-height: 1.3846154; color: var(--t72); }
   .grd.tl .grd-rs .grd-shuf-lock { order: 2; }
   .grd.tl .grd-rs .grd-linkbtn { min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font: 400 14px var(--font); text-decoration: underline; }
   .grd.tl .grd-rs .grd-pool { display: flex; flex-wrap: wrap; gap: 0; max-height: none; margin: 10px -20px 0; padding: 0; border: 0; overflow: visible; }

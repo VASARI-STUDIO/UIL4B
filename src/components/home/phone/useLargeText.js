@@ -5,6 +5,8 @@ import { useEffect } from 'react'
 // home-phone-large.css give the two-column parts a single column.
 const DRAWN_AT = 16
 const LARGE = 1.4
+// From here up, <html data-text-grown> lets a row that only just fits take a second line.
+const GROWN = 1.1
 
 export function useLargeText() {
   useEffect(() => {
@@ -17,12 +19,14 @@ export function useLargeText() {
     document.body.append(letter)
     const watch = new ResizeObserver(() => {
       root.toggleAttribute('data-large-text', letter.offsetHeight >= DRAWN_AT * LARGE)
+      root.toggleAttribute('data-text-grown', letter.offsetHeight >= DRAWN_AT * GROWN)
     })
     watch.observe(letter)
     return () => {
       watch.disconnect()
       letter.remove()
       root.removeAttribute('data-large-text')
+      root.removeAttribute('data-text-grown')
     }
   }, [])
 }

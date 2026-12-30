@@ -45,6 +45,15 @@
   html[data-large-text] .grd .grd-sheet .grd-sheet-more { padding-inline: 0; }
 }
 
+/* Text a little larger than usual: a point's place takes two short lines, on every row alike. */
+@media (max-width: 479px) {
+  html[data-text-grown] .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; line-height: 1.2; }
+  html[data-text-grown] .grd.tl .grd-sheet-in .grd-st .grd-st-at > span { display: block; }
+}
+html[data-text-grown]:not([data-large-text]) .grd .grd-side .grd-st .grd-st-at { white-space: normal; line-height: 1.15; }
+html[data-text-grown]:not([data-large-text]) .grd .grd-side .grd-st .grd-st-at > span { display: block; }
+html[data-text-grown]:not([data-large-text]) .grd .grd-side .grd-lst { --row-h: 46px; }
+
 /* The narrowest phones: a colour code and its place take a line each. */
 @media (max-width: 379px), (min-width: 768px) {
   html[data-large-text] .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st-pos { order: 8; margin-left: 52px; }
