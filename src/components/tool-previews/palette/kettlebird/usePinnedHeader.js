@@ -7,7 +7,9 @@ import { useEffect } from 'react'
 export function stageView(root) {
   const box = root?.closest('.tp-stage')
   if (!box) return null
-  const scale = root.getBoundingClientRect().width / root.offsetWidth || 1
+  // Measured against the stage, so a preview still growing open (a scale on its dialog) does not count.
+  const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth
+  const scale = drawn(root) / drawn(box) || 1
   return { box, scale, top: box.scrollTop / scale, height: box.clientHeight / scale }
 }
 

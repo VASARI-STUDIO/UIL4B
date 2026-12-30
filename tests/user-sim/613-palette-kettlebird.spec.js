@@ -504,6 +504,20 @@ test.describe('the Kettlebird site works', () => {
     await expect(kb.locator('.kb-stand[data-front]')).toHaveCount(1)
   })
 
+  // The dialog grows a little as it opens. Measured then, the header slid down the page by up to 160px.
+  for (const [width, height] of [[390, 664], [844, 390]]) {
+    test(`${width} x ${height}: the header stays at the top to the end of the page`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const stage = dialog.locator('.tp-stage')
+      await page.waitForTimeout(600)
+      for (const part of [0.5, 1]) {
+        await stage.evaluate((el, p) => { el.scrollTop = (el.scrollHeight - el.clientHeight) * p }, part)
+        await expect.poll(() => navGap(dialog), `${part * 100}% of the way down`).toBeLessThanOrEqual(1)
+      }
+      expect(await stage.evaluate((el) => el.scrollTop), 'the page scrolled').toBeGreaterThan(500)
+    })
+  }
+
   test('the cart adds up, shipping turns free at two packs, and Escape closes only the cart', async ({ page }) => {
     const dialog = await open(page, { width: 1440 })
     const kb = dialog.locator('.pps.kb')
