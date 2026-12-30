@@ -130,9 +130,10 @@ function useGoTo(root) {
     if (!target || !box) return
     const scale = root.current.getBoundingClientRect().width / root.current.offsetWidth
     const nav = root.current.querySelector('.kb-nav').offsetHeight * scale
-    // Every section heading lands the same way below the header; a flavour's tile fills the space under it.
+    // Every section lands the same way below the header, from its big figure where it opens with one; a flavour's tile
+    // fills the space under it.
     const heading = target.querySelector('h2, h3')
-    const at = target.matches('.kb-tile') ? target : (phone && target.querySelector('.kb-big')) || heading || target
+    const at = target.matches('.kb-tile') ? target : target.querySelector('.kb-big') || heading || target
     const gap = at !== target ? (phone ? 40 : 72) * scale : 0
     const set = document.documentElement.dataset.reducedMotion
     const still = set === 'true' || (set !== 'false' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)

@@ -504,6 +504,17 @@ test.describe('the Kettlebird site works', () => {
     await expect(kb.locator('.kb-stand[data-front]')).toHaveCount(1)
   })
 
+  test('at 1440: Why yerba and Caffeine, explained both land with the whole big figure under the header', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    const room = () => kb.evaluate((el) => Math.round(el.querySelector('.kb-why .kb-big').getBoundingClientRect().top - el.querySelector('.kb-nav').getBoundingClientRect().bottom))
+    for (const link of [kb.locator('.kb-links').getByRole('button', { name: 'Why yerba', exact: true }), kb.getByRole('button', { name: 'Caffeine, explained' })]) {
+      await link.click()
+      // Read once the page has come to rest: on its way it can pass the right place.
+      await expect.poll(async () => { const was = await room(); await page.waitForTimeout(300); const now = await room(); return was === now && now >= 0 && now < 120 }, 'the figure is whole, just under the header').toBe(true)
+    }
+  })
+
   // The dialog grows a little as it opens. Measured then, the header slid down the page by up to 160px.
   for (const [width, height] of [[390, 664], [844, 390]]) {
     test(`${width} x ${height}: the header stays at the top to the end of the page`, async ({ page }) => {
@@ -905,6 +916,8 @@ test.describe('the Kettlebird site works', () => {
         await panel.getByRole('button', { name: 'Check out' }).click()
         await expect(panel.getByRole('status').filter({ hasText: 'the shop stops here' })).toBeVisible()
         await expect.poll(hidden, 'after Check out').toEqual([])
+        // Only the lines scroll. With a pixel to spare the whole cart moved up by it.
+        if (height > 315) expect(await panel.evaluate((el) => el.scrollHeight - el.clientHeight), 'the cart itself can scroll').toBe(0)
         // The rest is reached by scrolling the lines, and the foot does not move.
         await panel.locator('.kb-lines li').last().scrollIntoViewIfNeeded()
         await expect.poll(hidden, 'scrolled').toEqual([])
