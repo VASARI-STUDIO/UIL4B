@@ -10,6 +10,19 @@ const LARGE = () => document.addEventListener('DOMContentLoaded', () => { docume
 const dock = (page) => page.locator('.pal-dock.one')
 const swatch = (page) => page.locator('.pal-col').nth(1).locator('[data-pal=hit]')
 
+/** The panel's bottom edge, drawn with its fade and without: the words under it must look different. */
+async function fadeShows(page, panel) {
+  const box = await panel.boundingBox()
+  const clip = { x: Math.ceil(box.x), y: Math.floor(box.y + box.height) - 24, width: Math.floor(box.width) - 1, height: 24 }
+  const shot = () => page.screenshot({ clip })
+  const [first, again] = [await shot(), await shot()]
+  if (!first.equals(again)) throw new Error('the panel is still moving')
+  const off = await page.addStyleTag({ content: '.bkit-card--steps::after{background:none!important}' })
+  const plain = await shot()
+  await off.evaluate((el) => el.remove())
+  return !first.equals(plain)
+}
+
 async function openEdit(page) {
   await colourMoreButton(page, 1).click()
   await colourMenu(page).getByRole('menuitem', { name: /^Edit/ }).first().click()
@@ -61,12 +74,12 @@ test.describe('on a phone', () => {
   })
 })
 
-for (const width of [320, 360]) {
+for (const width of [320, 360, 390]) {
   for (const large of [false, true]) {
     const what = `${width}px${large ? ' with text at 200%' : ''}`
     // BREAK: in boardFit.js drop the line that gives a thin strip to the rows; in BoardRows.jsx drop
     // the second scrollIntoView.
-    test(`${what}: Edit cuts neither its heading nor the picture's button, from 480 to 700 high`, async ({ browser }) => {
+    if (width < 390) test(`${what}: Edit cuts neither its heading nor the picture's button, from 480 to 700 high`, async ({ browser }) => {
       test.setTimeout(90000)
       const ctx = await browser.newContext({ viewport: { width, height: 568 }, isMobile: true, hasTouch: true })
       if (large) await ctx.addInitScript(LARGE)
@@ -91,29 +104,38 @@ for (const width of [320, 360]) {
       await ctx.close()
     })
 
-    // BREAK: in menuModel.js make panelCut return 0.
+    // BREAK: in menuModel.js make panelCut return 0; or in tool-shell.css drop the panel's fade.
     test(`${what}: the walkthrough's list ends part way through a row while there is more, from 480 to 700 high`, async ({ browser }) => {
-      test.setTimeout(90000)
+      test.setTimeout(120000)
       // Reduced motion too: its near-zero transitions once made the sheet measure its old height.
       const ctx = await browser.newContext({ viewport: { width, height: 568 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
       if (large) await ctx.addInitScript(LARGE)
       await ctx.addInitScript(() => { localStorage.setItem('vs-uikit-guide', '1'); localStorage.setItem('vs-uikit-guide-seen', '1') })
       const page = await ctx.newPage()
       watch(page, `someone in the walkthrough at ${what}`)
-      for (const route of ['palette', 'semantic-color', 'font-pair', 'icons']) {
+      for (const route of ['palette', 'semantic-color', 'font-pair', 'icons', 'type-scale']) {
         await go(page, `/create/${route}`)
         await page.locator('.bkit-rail-steps').tap()
         const panel = page.locator('.bkit-card--steps')
         await expect(panel).toBeVisible()
-        for (const height of [480, 520, 560, 568, 600, 640, 670, 700]) {
+        await expect(page.locator('.pnav'), 'the site header is what the panel stays under').toBeVisible()
+        let faded = false
+        for (const height of [480, 520, 560, 568, 600, 640, 664, 700]) {
           await page.setViewportSize({ width, height })
           await expect.poll(() => panel.evaluate((el) => {
             const edge = el.getBoundingClientRect().bottom
-            const shown = [...el.querySelectorAll('.bkit-card-steps li, .bkit-sheet-close')].map((row) => { const r = row.getBoundingClientRect(); return (edge - r.top) / r.height })
+            const part = (row) => { const r = row.getBoundingClientRect(); return (edge - r.top) / r.height }
+            const steps = [...el.querySelectorAll('.bkit-card-steps li')].map(part)
+            const shown = [...steps, part(el.querySelector('.bkit-sheet-close'))]
+            if (!steps.some((x) => x > 0.3)) return false
             const whole = shown.at(-1) > 0.98
             const more = el.hasAttribute('data-more')
             return whole ? !more : more && shown.some((x) => x > 0.3 && x < 0.75)
           }), `${route}, ${height} high`).toBe(true)
+          if (!faded && await panel.evaluate((el) => el.hasAttribute('data-more'))) {
+            expect(await fadeShows(page, panel), `${route}, ${height} high: the fade can be seen over the cut row`).toBe(true)
+            faded = true
+          }
           // At the end of the list its last button is whole, however short the screen.
           expect(await panel.evaluate((el) => {
             el.scrollTop = el.scrollHeight
