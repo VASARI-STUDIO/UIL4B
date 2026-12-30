@@ -6,10 +6,12 @@ import { dragBox } from '../../utils/mediaEncode'
 // change goes through dragBox() so a drag, a key press and a typed number all
 // land on the same kind of box (whole pixels, even sides, inside the picture).
 //
-// The body moves the box; the four corner dots resize it. Each dot is drawn
-// small and has a 44 px hit area, so a finger can take it. The stage is the
-// positioned parent, and touch-action is off on the box so a drag moves the box
-// instead of scrolling the page.
+// The body moves the box; the four corner dots resize it. Each dot is a 44 px
+// hit area with nothing drawn in it: on a small box it reaches out past the
+// picture, so the middle stays free. The outline, the dimming and the brackets
+// are a layer of their own, clipped to the picture. The stage is the positioned
+// parent, and touch-action is off on the box so a drag moves the box instead of
+// scrolling the page.
 
 const CORNERS = ['nw', 'ne', 'sw', 'se']
 const KEY_STEP = 2
@@ -50,20 +52,22 @@ export default function CropBox({
     if (next) onChange(next)
   }
 
+  const place = {
+    left: `${(box.x / size.w) * 100}%`,
+    top: `${(box.y / size.h) * 100}%`,
+    width: `${(box.w / size.w) * 100}%`,
+    height: `${(box.h / size.h) * 100}%`,
+  }
+
   return (
+    <>
     <div
-      className="fc-crop-keep fc-crop-box"
+      className="fc-crop-box"
       role="group"
       tabIndex={disabled ? -1 : 0}
       aria-label={ariaLabel}
-      data-tone={tone}
       data-disabled={disabled || undefined}
-      style={{
-        left: `${(box.x / size.w) * 100}%`,
-        top: `${(box.y / size.h) * 100}%`,
-        width: `${(box.w / size.w) * 100}%`,
-        height: `${(box.h / size.h) * 100}%`,
-      }}
+      style={place}
       onPointerDown={(e) => begin(e, 'move')}
       onPointerMove={move}
       onPointerUp={end}
@@ -79,5 +83,11 @@ export default function CropBox({
         />
       ))}
     </div>
+    <div className="fc-crop-draw" aria-hidden="true">
+      <div className="fc-crop-keep" data-tone={tone} style={place}>
+        {CORNERS.map((c) => <span key={c} className={`fc-crop-mark fc-crop-mark--${c}`} />)}
+      </div>
+    </div>
+    </>
   )
 }

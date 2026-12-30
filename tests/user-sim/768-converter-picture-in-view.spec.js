@@ -128,6 +128,34 @@ for (const [shape, w, h] of [['wide', 160, 90], ['tall', 180, 320]]) {
   })
 }
 
+for (const [w, h] of [[390, 664], [390, 600], [320, 568]]) {
+  test(`a tall picture's crop corners are 44px to touch at ${w}x${h}`, async ({ page }) => {
+    await load(page, w, h, [180, 320])
+    await openGroup(page, 'Crop')
+    await page.getByRole('radio', { name: 'Custom' }).click()
+    await expect(page.locator('.fc-crop-box')).toBeVisible()
+    await still(page)
+    expect(await page.locator(HOLD).getAttribute('data-small'), 'the picture is not small here').toBe('')
+    // Every edge and the middle of each corner's area must answer a finger.
+    const corners = await page.evaluate(() => ['nw', 'ne', 'sw', 'se'].map((c) => {
+      const dot = document.querySelector(`.fc-crop-dot--${c}`)
+      const r = dot.getBoundingClientRect()
+      const spots = [[.5, .5], [.03, .5], [.97, .5], [.5, .03], [.5, .97]]
+      return [c, Math.round(r.width), Math.round(r.height), spots.every(([x, y]) => document.elementFromPoint(r.left + r.width * x, r.top + r.height * y) === dot)]
+    }))
+    expect(corners).toEqual(['nw', 'ne', 'sw', 'se'].map((c) => [c, 44, 44, true]))
+    // From the outer edge of a corner, well off the picture, a finger still resizes.
+    const wide = page.locator('#fc-vid-box-w')
+    const was = Number(await wide.inputValue())
+    const r = await page.locator('.fc-crop-dot--se').boundingBox()
+    await page.mouse.move(r.x + r.width - 3, r.y + r.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(r.x + r.width - 13, r.y + r.height / 2, { steps: 4 })
+    await page.mouse.up()
+    expect(Number(await wide.inputValue()), 'the corner did not resize the box').toBeLessThan(was)
+  })
+}
+
 test('a computer keeps the picture where it was', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await go(page, '/create/file-converter')

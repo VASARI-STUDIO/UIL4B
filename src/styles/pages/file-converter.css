@@ -900,47 +900,61 @@
 }
 
 /* The custom crop box. It takes the pointer (the plain keep outline above does
-   not) and turns off touch scrolling, so a finger drags the box and not the page. */
+   not) and turns off touch scrolling, so a finger drags the box and not the page.
+   What is drawn sits in .fc-crop-draw, so the corners can reach past the picture. */
 .fc .fc-crop-box {
-  pointer-events: auto;
+  position: absolute;
+  z-index: 1;
   cursor: move;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.fc .fc-crop-box:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 0; }
-
-/* The censor box marks a patch, not what is kept, so it does not dim the rest of the picture. */
-.fc .fc-crop-box[data-tone="censor"] { outline-style: dashed; outline-width: 2px; box-shadow: none; }
-
+.fc .fc-crop-box:focus-visible { outline: none; }
+.fc .fc-crop-box:focus-visible + .fc-crop-draw .fc-crop-keep { outline: 2px solid var(--focus-ink); outline-offset: 0; }
 .fc .fc-crop-box[data-disabled] { cursor: not-allowed; }
 
-/* Four corner handles. Each is a 44 px hit area sitting inside its corner, so
-   the stage's clipping never cuts one in half; the drawn mark is the bracket. */
+.fc .fc-crop-draw {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.fc .fc-vstage:has(> .fc-crop-box) { overflow: visible; }
+.fc .fc-vstage:has(> .fc-crop-box) > :is(video, img, canvas) { border-radius: inherit; }
+
+/* The censor box marks a patch, not what is kept, so it does not dim the rest of the picture. */
+.fc .fc-crop-keep[data-tone="censor"] { outline-style: dashed; outline-width: 2px; box-shadow: none; }
+
+/* Four corner handles, each 44 px across. They take a quarter of the box's width
+   at most and the rest reaches outside it, so half the width is left for moving.
+   Up and down they reach out 8 px at most, to stay off the controls below. */
 .fc .fc-crop-dot {
+  --out-x: min(0px, 24% - 44px);
+  --out-y: max(-8px, min(0px, 50% - 44px));
   position: absolute;
   width: 44px;
-  height: 44px;
+  height: min(44px, 50% + 8px);
   touch-action: none;
 }
+.fc .fc-crop-dot--nw { top: var(--out-y); left: var(--out-x); cursor: nwse-resize; }
+.fc .fc-crop-dot--ne { top: var(--out-y); right: var(--out-x); cursor: nesw-resize; }
+.fc .fc-crop-dot--sw { bottom: var(--out-y); left: var(--out-x); cursor: nesw-resize; }
+.fc .fc-crop-dot--se { bottom: var(--out-y); right: var(--out-x); cursor: nwse-resize; }
 
-.fc .fc-crop-dot::after {
-  content: "";
+.fc .fc-crop-mark {
   position: absolute;
   width: 14px;
   height: 14px;
   border: 0 solid var(--tl-ink);
 }
-
-.fc .fc-crop-dot--nw { top: 0; left: 0; cursor: nwse-resize; }
-.fc .fc-crop-dot--ne { top: 0; right: 0; cursor: nesw-resize; }
-.fc .fc-crop-dot--sw { bottom: 0; left: 0; cursor: nesw-resize; }
-.fc .fc-crop-dot--se { bottom: 0; right: 0; cursor: nwse-resize; }
-.fc .fc-crop-dot--nw::after { top: 0; left: 0; border-width: 3px 0 0 3px; }
-.fc .fc-crop-dot--ne::after { top: 0; right: 0; border-width: 3px 3px 0 0; }
-.fc .fc-crop-dot--sw::after { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
-.fc .fc-crop-dot--se::after { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+.fc .fc-crop-mark--nw { top: 0; left: 0; border-width: 3px 0 0 3px; }
+.fc .fc-crop-mark--ne { top: 0; right: 0; border-width: 3px 3px 0 0; }
+.fc .fc-crop-mark--sw { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+.fc .fc-crop-mark--se { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
 
 /* Left / Top / Width / Height: two by two at every width. */
 .fc .fc-box-grid {
@@ -1352,8 +1366,6 @@
   }
   .fc .fc-hold-play svg { width: 20px; height: 20px; }
   .fc .fc-hold-play:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-  /* On a small picture the corners leave the middle of the box free to move it. */
-  .fc .fc-bench--rail .fc-hold[data-small] .fc-crop-dot { width: min(44px, 34%); height: min(44px, 34%); }
   /* A focused control must not end up behind the picture. */
   .fc .fc-bench--rail .fc-inspector :is(button, input, [tabindex]) { scroll-margin-top: calc(var(--fc-pin-top, var(--chrome-h)) + 12px); }
 }
