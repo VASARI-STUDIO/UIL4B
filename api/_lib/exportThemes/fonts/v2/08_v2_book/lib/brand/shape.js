@@ -91,7 +91,7 @@ function matrixOf(text) {
   }
   return m;
 }
-export function svgPolys(svg, fine = 1) {
+export function svgPolys(svg, fine = 1, seen = null) {
   const body = String(svg).replace(/<(defs|clipPath|mask|symbol|style)\b[\s\S]*?<\/\1>/gi, ''), out = [], stack = [{ m: [1, 0, 0, 1, 0, 0], fill: '', stroke: 'none', sw: 1 }];
   for (const [, close, tag, attrs, self] of body.matchAll(/<(\/?)([a-z]+)\b((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/gi)) {
     const k = tag.toLowerCase(), group = k === 'svg' || k === 'g';
@@ -114,9 +114,34 @@ export function svgPolys(svg, fine = 1) {
     const own = polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite))).map((p) => p.map(([x, y]) => [here.m[0] * x + here.m[2] * y + here.m[4], here.m[1] * x + here.m[3] * y + here.m[5]]));
     // every shape runs the same way round, so where two overlap in one colour they join up instead of cutting a hole
     const turn = (p) => p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0), most = own.map(turn).reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
-    out.push(...(most < 0 ? own.map((p) => [...p].reverse()) : own));
+    const put = most < 0 ? own.map((p) => [...p].reverse()) : own; out.push(...put);
+    if (seen && put.length) seen.push({ paint: (filled ? here.fill : here.stroke).trim() || '#000000', polys: put });
   }
   return out.length ? out : null;
+}
+// The paints of a logo and how they lie: over = pairs [a, b] where a is drawn on top of b, bare = the paints that also stand on the page itself. A drawing that cannot be
+// measured is read as every paint on every other, so none is ever run into another.
+const LAYERS = new Map();
+export function paintLayers(svg) {
+  const key = String(svg); if (LAYERS.has(key)) return LAYERS.get(key);
+  const name = (v) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v); return m ? ('#' + (m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1])).toUpperCase() : v.toLowerCase(); };
+  const shapes = [], polys = key.length <= 60000 && !/<style\b|<clipPath\b|<mask\b/i.test(key) ? svgPolys(key, 1, shapes) : null, over = new Map(), bare = new Set(); let paints;
+  if (!polys) {
+    paints = [...new Set([...key.matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?(#[0-9a-f]{6}|#[0-9a-f]{3})\b/gi)].map((m) => name(m[1])))];
+    for (const a of paints) { bare.add(a); for (const b of paints) if (a < b) over.set(a + b, [a, b]); }
+  } else {
+    for (const s of shapes) { s.paint = name(s.paint); const xs = s.polys.flat(); s.x0 = Math.min(...xs.map((q) => q[0])); s.x1 = Math.max(...xs.map((q) => q[0])); s.y0 = Math.min(...xs.map((q) => q[1])); s.y1 = Math.max(...xs.map((q) => q[1])); }
+    paints = [...new Set(shapes.map((s) => s.paint))];
+    const has = (s, x, y) => { if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) return false; let w = 0; for (const p of s.polys) for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[j], [c, d] = p[i]; if ((b <= y) !== (d <= y)) { const side = (c - a) * (y - b) - (x - a) * (d - b); if (d > b ? side > 0 : side < 0) w += d > b ? 1 : -1; } } return w !== 0; };
+    const n = shapes.length > 60 ? 28 : 56, hits = new Map(), X0 = Math.min(...shapes.map((s) => s.x0)), Y0 = Math.min(...shapes.map((s) => s.y0)), WW = Math.max(...shapes.map((s) => s.x1)) - X0, HH = Math.max(...shapes.map((s) => s.y1)) - Y0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = X0 + ((i + 0.5) * WW) / n, y = Y0 + ((j + 0.5) * HH) / n, at = shapes.filter((s) => has(s, x, y)).map((s) => s.paint); if (!at.length) continue;
+      const top = at.pop(); let q = at.length - 1; while (q >= 0 && at[q] === top) q--;
+      if (q < 0) hits.set(top, (hits.get(top) || 0) + 1); else over.set(top + at[q], [top, at[q]]);
+    }
+    for (const p of hits.keys()) bare.add(p);
+  }
+  const r = { paints, over: [...over.values()], bare }; if (LAYERS.size > 60) LAYERS.clear(); LAYERS.set(key, r); return r;
 }
 
 // ---- the shape a page may crop. The customer's mark when it is a drawing with open ground in it; otherwise (a picture, a solid badge, no logo) the first letter of
@@ -228,7 +253,7 @@ export function bandWindow(m, w, h, sets) {
 // `lead`. A mark that is one drawing, or a line of many letters, is one piece. Each: { bbox, ink, path(k, x, y, fine) }, path() being its outline in page units.
 export function pieces(th) {
   const art = markArt(th), polys = art.polys?.(1);
-  if (!polys) return null;
+  if (!polys || (art.own && paintCount(th.logo.svg) > 1 && paintLayers(th.logo.svg).over.length)) return null;   // one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
   const box = (list) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of list) for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return { x: a, y: b, w: c - a, h: d - b }; };
   const items = polys.map((p) => ({ b: box([p]) })).sort((p, q) => p.b.x - q.b.x), B = art.bbox, groups = [];
   for (const { b } of items) { const g = groups[groups.length - 1]; if (g && b.x < g.x1 + B.h * 0.05) g.x1 = Math.max(g.x1, b.x + b.w); else groups.push({ x0: b.x, x1: b.x + b.w }); }

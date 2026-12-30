@@ -232,6 +232,10 @@ function graphics(P, g, ctx, th) {
       d[at] += q.path(z, cx - (q.bbox.w * z) / 2, cy - (q.bbox.h * z) / 2);
     }
     body = svg(pat, d.map((p, i) => `<path fill="${inks[i % 2]}" d="${p}"/>`).join(''));
+  } else if (art.own) {   // a logo with one part on top of another repeats whole, in its own colours
+    const B = art.bbox, z = Math.min(ph / B.h, 210 / B.w), w = B.w * z, h = B.h * z, n = Math.max(2, Math.round(pat.w / (Math.max(w, ph * 0.5) + ph * 0.42))), step = pat.w / n, one = art.draw(B, w, h, inks[0], second, 'gdp');
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n + (j & 1); i++) body += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 ? 0 : 0.5)) * step - w / 2)}" y="${Math.round((j + 0.5) * row - h / 2)}" `);
+    body = svg(pat, body);
   }
   s += box(pat, second, 'mark-pattern', body);
   const m = wholeMark(th, own3.w * 0.6, own3.h * 0.62, C.chalk, dark, 'gdw');
