@@ -86,8 +86,15 @@ html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-i
   /* More options stands under the sheet's title, not over it. */
   html[data-text-grown]:not([data-large-text]) .grd .grd-sheet .grd-sheet-more { position: relative; top: auto; right: auto; flex: none; align-self: flex-start; margin: 0 20px; padding-inline: 0; }
 }
+/* The toolbar keeps its spare room at each size of text. */
+@media (max-width: 429px) {
+  html[data-text-grown]:not([data-large-text]) .grd .grd-pbar-duo .grd-random { padding-inline: 6px; }
+}
+@media (max-width: 409px) {
+  html[data-large-text] .grd .grd-pbar { padding-inline: 6px 4px; }
+}
 @media (max-width: 339px) {
-  html[data-text-grown]:not([data-large-text]) .grd .grd-pbar-duo .grd-random { padding-inline: 2px; }
+  html[data-text-grown]:not([data-large-text]) .grd .grd-pbar-duo .grd-random { padding-inline: 0; }
   /* A point's place borrows the blank around the remove cross, which keeps its full touch size. */
   html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st .grd-st-hex { margin-right: -10px; }
   html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st .grd-stop-select { margin-right: -8px; }

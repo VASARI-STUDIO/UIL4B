@@ -248,13 +248,15 @@
   .grd.tl .grd-sheet-in .grd-rs .grd-gen-chips:has(> [data-v="background"]) { max-width: 240px; }
 }
 /* The name, Random and four full buttons share one row. */
-@media (max-width: 374px) {
+@media (max-width: 384px) {
   .grd .grd-pbar { padding-inline: 6px 4px; }
   .grd .grd-pbar-back .tl-btn { padding-inline: 6px 4px; }
+  .grd .grd-pbar-duo .grd-random { padding-inline: 6px; }
 }
 @media (max-width: 369px) {
   .grd.tl .grd-sheet-in .grd-st { gap: 2px; }
-  .grd .grd-pbar-duo .grd-random { padding-inline: 6px; }
+  .grd .grd-pbar-back .tl-btn { gap: 2px; }
+  .grd .grd-pbar-duo .grd-random { padding-inline: 4px; }
   .grd .grd-m-deg { display: none; }
 }
 /* The row keeps 8px to spare, which a wider stand-in font needs: below this the arrow stands alone. */
