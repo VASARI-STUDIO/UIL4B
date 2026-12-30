@@ -712,6 +712,67 @@ test.describe('the Kettlebird site works', () => {
     })
   }
 
+  for (const [width, height] of [[844, 390], [667, 375], [568, 320]]) {
+    test(`${width} x ${height}, a phone on its side: every part of the page fits the space under the header`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const kb = dialog.locator('.pps.kb')
+      await expect(kb.locator('.kb-plate[data-ready="true"]')).toBeVisible()
+      await kb.locator('.kb-plate').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))   // the cans have landed
+      const within = (sel) => kb.evaluate((el, s) => {
+        const stage = el.closest('.tp-stage').getBoundingClientRect(), nav = el.querySelector('.kb-nav').getBoundingClientRect()
+        return [...el.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).map((r) => ({ top: Math.round(r.top - nav.bottom), bottom: Math.round(stage.bottom - r.bottom), height: r.height, room: stage.bottom - nav.bottom }))
+      }, sel)
+      // The first screen, before any scroll: the headline, the shop button and all three cans.
+      const first = await within('.kb-hero h1, .kb-hero > .kb-btn, .kb-plate .kb-real')
+      expect(first).toHaveLength(5)
+      for (const at of first) {
+        expect(at.top, 'cut by the header').toBeGreaterThanOrEqual(-1)
+        expect(at.bottom, 'cut by the foot of the screen').toBeGreaterThanOrEqual(-1)
+      }
+      // Further down, nothing that is one picture is taller than the screen, and every flavour's can is whole on its card.
+      for (const at of await within('.kb-tile, .kb-night, .kb-sub .kb-pack')) expect(at.height).toBeLessThanOrEqual(at.room + 1)
+      const cut = await kb.locator('.kb-tile').evaluateAll((tiles) => tiles.filter((t) => {
+        const card = t.getBoundingClientRect(), can = t.querySelector('.kb-real').getBoundingClientRect(), buy = t.querySelector('.kb-buy button').getBoundingClientRect()
+        return can.top < card.top - 1 || can.bottom > card.bottom + 1 || buy.bottom > card.bottom || buy.right > can.left
+      }).map((t) => t.textContent))
+      expect(cut).toEqual([])
+      await kb.getByRole('button', { name: 'Menu' }).click()
+      const links = kb.getByRole('navigation', { name: 'Kettlebird menu' }).getByRole('button')
+      await expect(links).toHaveCount(5)
+      for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 })
+    })
+  }
+
+  test('844 x 390: the arrow in a long cart goes on to the last line and back to the first', async ({ page }) => {
+    const dialog = await open(page, { width: 844, height: 390 })
+    const kb = dialog.locator('.pps.kb')
+    await kb.getByRole('button', { name: /^Cart,/ }).click()
+    await expect(kb.getByRole('dialog', { name: 'Your cart' })).toBeVisible()
+    await expect(kb.locator('.kb-turn'), 'one line needs no arrow').toHaveCount(0)
+    await page.keyboard.press('Escape')
+    for (const name of ['Home Stretch', 'Second Wind']) await kb.getByRole('button', { name: `Add 12 ${name} to cart` }).first().click()
+    await kb.getByRole('button', { name: 'Start a subscription' }).click()
+    const last = kb.locator('.kb-lines li').last()
+    await expect(last).toContainText('Mixed 12')
+    await expect(last).not.toBeInViewport()
+    await kb.getByRole('button', { name: 'More in your cart' }).click()
+    await expect(last).toBeInViewport({ ratio: 0.95 })
+    await kb.getByRole('button', { name: 'Back to the top of your cart' }).click()
+    await expect(kb.locator('.kb-lines li').first()).toBeInViewport({ ratio: 0.95 })
+  })
+
+  test('a question answers the mouse, and headings keep their spaces', async ({ page }) => {
+    const dialog = await open(page, { width: 1440 })
+    const kb = dialog.locator('.pps.kb')
+    const question = kb.locator('.kb-faq summary').first()
+    const line = () => question.evaluate((el) => getComputedStyle(el).textDecorationColor)
+    await question.scrollIntoViewIfNeeded()
+    const before = await line()
+    await question.hover()
+    await expect.poll(line).not.toBe(before)
+    expect(await kb.locator('h2, h3').evaluateAll((all) => all.filter((h) => h.querySelector('br') && !/\s/.test(h.textContent)).map((h) => h.textContent))).toEqual([])
+  })
+
   test('320 x 568: with four lines in the cart no strip of the page shows under the panel', async ({ page }) => {
     const dialog = await open(page, { width: 320, height: 568 })
     const kb = dialog.locator('.pps.kb')

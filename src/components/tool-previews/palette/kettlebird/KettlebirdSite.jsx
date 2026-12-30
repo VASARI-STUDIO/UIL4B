@@ -220,11 +220,11 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       <div className="kb-ticker" data-role="deep" aria-hidden="true"><div><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span><s>●</s><span>Second Wind, crisp and light</span><s>●</s><span>Cold-brewed in Brunswick</span><s>●</s><span>Extra Time, bold and full</span><s>●</s><span>Home Stretch, smooth and dry</span></div></div>
 
       <section data-part="flavours">
-        <div className="kb-lead"><h2 className="kb-h" tabIndex={-1}>Three<br />flavours.</h2><p>Same 100 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
+        <div className="kb-lead"><h2 className="kb-h" tabIndex={-1}>Three<br />{' '}flavours.</h2><p>Same 100 mg in every can. Pick by taste: Second Wind is crisp, Extra Time is bold, Home Stretch is smooth.</p></div>
         <div className="kb-tiles">
           {FLAVOURS.map((f) => (
             <article key={f.key} className={`kb-tile ${f.cls}`} data-part={f.key} data-role={role(f.key)} data-night={contrastRatio(fills[f.key], '#000000') < 1.6 || undefined}>
-              <h3 className="kb-h" tabIndex={-1}>{f.a}<br />{f.b}</h3>
+              <h3 className="kb-h" tabIndex={-1}>{f.a}<br />{' '}{f.b}</h3>
               <p>{f.note}</p>
               <RealCan id={`${f.key}-tile`} {...state.can} can={f.can} fill={fills[f.key]} height={phone ? 330 : f.cls === 'kb-t1' ? 470 : 416} />
               <div className="kb-buy"><b>$54 / 12</b><button type="button" data-added={added === f.key || undefined} onClick={() => add(f.key)} aria-label={`Add 12 ${f.a} ${f.b} to cart`}><span>Add to cart</span><span aria-hidden="true">Added</span></button></div>
@@ -250,14 +250,14 @@ export default function KettlebirdSite({ roles, extras = [], theme = 'light', ph
       <Night phone={phone} />
 
       <section className="kb-fridges" data-part="fridges">
-        <div><h2 className="kb-h" tabIndex={-1}>Cold ones,<br />close by.</h2>
+        <div><h2 className="kb-h" tabIndex={-1}>Cold ones,<br />{' '}close by.</h2>
           <p>Three Melbourne suburbs so far. Anywhere else in Australia, we ship to your door.</p>
           <div className="kb-areas" role="group" aria-label="Suburb">{Object.keys(FRIDGES).map((name) => <button type="button" key={name} aria-pressed={area === name} onClick={() => setArea(name)}>{name}</button>)}</div></div>
         <ul key={area}>{FRIDGES[area].map(([name, where, hours]) => <li key={name}><b>{name}</b><span>{where}</span><span>{hours}</span></li>)}</ul>
       </section>
 
       <section className="kb-sub" data-role="secondary" data-part="subscribe">
-        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />10% off.</h2><p>Four of each flavour at your door, {money(SUB_PACK)} a box. Shipping is $9, or free with a second box or 12-pack. Skip or pause any time.</p></div>
+        <div><h2 className="kb-h" tabIndex={-1}>A mixed 12,<br />{' '}10% off.</h2><p>Four of each flavour at your door, {money(SUB_PACK)} a box. Shipping is $9, or free with a second box or <span className="kb-whole">12-pack</span>. Skip or pause any time.</p></div>
         <CanPack width={phone ? 390 : 660} label="Twelve cans in an open cardboard tray, four of each flavour" cans={LINE_UP.map((key) => ({ can: FLAVOURS.find((f) => f.key === key).can, fill: fills[key] }))} />
         <div className="kb-plan">
           <div className="kb-areas" role="group" aria-label="How often">{[2, 4].map((n) => <button type="button" key={n} aria-pressed={weeks === n} onClick={() => setWeeks(n)}>Every {n} weeks</button>)}</div>

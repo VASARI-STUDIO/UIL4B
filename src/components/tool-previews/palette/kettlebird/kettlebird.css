@@ -191,6 +191,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .pps .kb-menu button{min-height:64px;font-size:34px;line-height:1;border-bottom:1px solid var(--pv-line)}
 .kb-sub{margin:0 var(--g);padding:48px 0 48px 56px;background:var(--pv-field-tint);display:grid;grid-template-columns:minmax(0,1fr) 660px;gap:32px 0;align-content:center}
 .kb-sub>div:first-child{align-self:end}.kb-sub p{text-wrap:pretty}.kb-sub .kb-pack{grid-area:1/2/3/3;align-self:center}.kb-plan{justify-self:start;align-self:start;min-width:300px}
+.kb-whole{white-space:nowrap}
 .kb-sub h2{font-size:64px;line-height:.92}
 .kb-sub p{margin-top:12px;font-size:18px;max-width:460px}
 .kb-foot{margin-top:112px;background:var(--pv-deep);color:var(--pv-on-deep);padding:64px var(--g) 32px}
@@ -239,6 +240,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 .kb--phone .kb-panel{width:100%;padding:8px var(--g) 16px;--edge:var(--g)}.kb--phone .kb-list{margin-top:8px}.kb--phone .kb-lines li{gap:12px;padding:12px 0}.kb--phone .kb-pay{padding-top:10px}.kb--phone .kb-sum{padding-top:12px}.kb--phone .kb-sum{padding-bottom:6px}.kb--phone .kb-free[data-done] i{display:none}.kb--phone .kb-pay dl{margin-bottom:8px}
 /* One line on a phone, so shipping is always there above the total. */
 .kb--phone .kb-pay .kb-made{grid-template-columns:auto 1fr auto auto;gap:0 8px;margin-bottom:4px;font-size:15.4px}.kb--phone .kb-made dd:first-of-type{text-align:left}
+.kb-turn{display:none}
 .kb--phone .kb-fgrid li button{min-height:44px}.kb--phone .kb-bar button{padding:0 8px;height:44px}
 .kb--phone .kb-sub{margin:0;display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:40px var(--g) 32px}.kb--phone .kb-sub .kb-pack{align-self:center;margin:0 calc(var(--g) * -1)}.kb--phone .kb-sub>div:first-child,.kb--phone .kb-plan{align-self:stretch}.kb--phone .kb-sub h2{font-size:44px}
 .kb--phone .kb-foot{margin-top:64px;padding:40px var(--g) 24px}
@@ -266,10 +268,28 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
   .kb--phone .kb-sum{padding:0}.kb--phone .kb-pay{position:static;margin-top:auto}.kb--phone .kb-pay::before{display:none}
   .kb--phone .kb-lines li{box-sizing:border-box;height:52px;padding:0}.kb--phone .kb-lines .kb-pack{width:76px!important;height:auto!important}
   .kb--phone .kb-list{flex:none;height:round(down,calc(100% - 96px),52px)}
-  /* More lines below: an arrow just under the list, in the gap between the sums. */
-  .kb--phone .kb-panel:has(.kb-pay[data-below])::before,.kb--phone .kb-panel:has(.kb-pay[data-below])::after{content:"";position:absolute;z-index:1;left:135px;bottom:33px;width:20px;height:20px;border-radius:50%;pointer-events:none}
-  .kb--phone .kb-panel:has(.kb-pay[data-below])::before{background:var(--pv-ground);border:1px solid var(--pv-line);box-sizing:border-box}
-  .kb--phone .kb-panel:has(.kb-pay[data-below])::after{background:var(--pv-ink);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='m8 10.5 4 4 4-4'/%3E%3C/svg%3E") center/20px}
+  /* More lines: an arrow in the gap between the sums turns to them, and back again from the last. */
+  .pps.kb--phone .kb-turn{display:grid;place-items:center;position:absolute;left:123px;bottom:20px;width:44px;height:44px}.kb-turn svg{border:1px solid var(--pv-line);border-radius:50%;transition:rotate .2s}.kb-turn[data-back] svg{rotate:180deg}
+  /* All five links of the menu at once. */
+  .kb--phone .kb-menu{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:0}.pps.kb--phone .kb-menu button{flex:none;width:auto;min-height:44px;height:44px;padding:0;border:0;font-size:20px}
+  /* The first screen: words and the shop button beside three whole cans, as tall as the space under the header. */
+  .kb--phone .kb-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:stretch}.kb--phone .kb-hero>:not(h1,.kb-plate,.kb-btn){grid-column:1/-1}
+  .pps.kb--phone .kb-hero h1{grid-area:1/1;align-self:end;margin:0 0 0 var(--g);font-size:36px;line-height:1;height:auto}.kb--phone .kb-hero h1 br{display:inline}
+  .pps.kb--phone .kb-hero>.kb-btn{grid-area:2/1;align-self:start;margin:10px 0 0 var(--g);height:44px;padding:0 10px;font-size:17px;letter-spacing:.01em}
+  .kb--phone .kb-plate{grid-area:1/2/3/3;width:272px;--fit:min(.7,tan(atan2(var(--kb-view,155px),272px)))}
+  /* The rest of the page keeps to the same height: a slimmer header, one-line headings, less air, and each flavour whole. */
+  .kb--phone .kb-nav{height:48px}
+  .kb--phone .kb-lead{gap:6px;padding:28px var(--g) 16px}.kb--phone .kb-lead h2,.kb--phone .kb-fridges h2,.kb--phone .kb-faq h2{font-size:38px;line-height:1}.kb--phone :is(.kb-lead,.kb-fridges) h2 br{display:none}
+  .kb--phone .kb-tile{box-sizing:border-box;height:clamp(97px,var(--kb-view,167px),230px);padding:14px 20px}.kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:34px;line-height:1}.kb--phone .kb-tile h3 br{display:none}.kb .kb--phone .kb-tile p,.pps.kb--phone .kb-tile p{margin-top:2px;font-size:16px}
+  .kb--phone .kb-buy{gap:8px}.pps.kb--phone .kb-buy b{font-size:22px}
+  .kb--phone .kb-tile .kb-real{right:60px;bottom:26px;zoom:min(.6,tan(atan2(calc(var(--kb-view,167px) - 8px),390px)))}
+  .kb--phone .kb-why{padding:28px var(--g);gap:24px}.kb--phone .kb-big{font-size:84px}.kb--phone .kb-why h2{margin-top:10px;font-size:32px}
+  .kb--phone .kb-fridges{gap:12px;padding:28px var(--g)}.kb--phone .kb-fridges li{padding:10px 0}
+  .kb--phone .kb-sub{gap:14px;padding:24px var(--g)}.kb--phone .kb-sub h2{font-size:38px;line-height:1}.pps.kb--phone .kb-sub p{margin-top:6px;font-size:16px}.kb--phone .kb-plan .kb-areas{margin:0 0 10px}
+  .kb--phone .kb-faq{gap:12px;padding:28px var(--g) 0}.kb--phone .kb-faq summary{min-height:52px}.kb--phone .kb-foot{margin-top:28px;padding:24px var(--g) 20px}
+  .kb--phone .kb-facts{margin-top:10px;padding-top:12px}.kb--phone .kb-lede{margin-top:14px}.kb--phone .kb-hero{padding-bottom:20px}
+  /* The 12-pack is seen whole. */
+  .kb--phone .kb-sub .kb-pack{width:auto!important;height:min(209px,calc(var(--kb-view,155px) - 8px))!important}
   /* The page is narrower than the screen here, so "More below" stands beside it and never on the photo. */
   .tp-frame:has(.pps.kb--phone) .tp-more-band{display:contents}.tp-frame:has(.pps.kb--phone) .tp-more-band:empty{display:none}
   .tp-frame:has(.pps.kb--phone) .tp-more{position:absolute;left:auto;right:12px;bottom:12px;transform:none}
@@ -279,7 +299,9 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
 /* The shortest phones on their side: one whole line of the cart, and only the arrow beside the page. */
 @media (max-height:339.98px){
   .kb--phone .kb-panel{padding-bottom:4px}.kb--phone .kb-pay{padding-top:0}.kb--phone .kb-lines li{height:44px}.kb--phone .kb-lines .kb-pack{width:66px!important}.kb--phone .kb-list{height:round(down,calc(100% - 92px),44px)}
-  .kb--phone .kb-panel:has(.kb-pay[data-below])::before,.kb--phone .kb-panel:has(.kb-pay[data-below])::after{bottom:29px}
+  .pps.kb--phone .kb-turn{bottom:16px}
+  .kb--phone .kb-tile{padding:8px 20px}.kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:26px}.pps.kb--phone .kb-tile p{margin-top:0;font-size:14px;line-height:1.1}.kb--phone .kb-buy{gap:0 12px;grid-template-columns:auto auto;align-items:center}
+  .pps.kb--phone .kb-hero h1{font-size:22px}.kb--phone .kb-hero h1 br{display:none}.pps.kb--phone .kb-hero>.kb-btn{margin-top:4px}
   /* The photo is as tall as the space it has, with the words beside the players and not over them. */
   .kb--phone .kb-night img{width:644px;left:-120px}.pps.kb--phone .kb-night h2{top:12px;font-size:19px}.kb--phone .kb-night h2 br{display:inline}
 }
@@ -309,6 +331,7 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
   .kb-stand:not([data-front]):hover .kb-real>canvas:first-child{translate:0 -8px}
   .kb-tile .kb-real{transition:rotate .5s cubic-bezier(.3,1.3,.5,1),translate .5s cubic-bezier(.3,1.3,.5,1)}
   .kb-tile:hover .kb-real{rotate:0deg;translate:0 -10px}
+  .kb-faq summary{text-decoration:underline 2px transparent;text-underline-offset:6px;transition:text-decoration-color .18s}.kb-faq summary:hover{text-decoration-color:currentColor}
   .kb-buy button:hover,.kb-qty button:not(:disabled):hover{box-shadow:inset 0 0 0 1px currentColor}
   .kb-foot li button:hover{text-decoration-color:currentColor}.kb-bar button:hover{text-decoration-thickness:2px}
 }

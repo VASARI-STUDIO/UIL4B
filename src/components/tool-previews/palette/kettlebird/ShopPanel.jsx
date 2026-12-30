@@ -14,7 +14,19 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
   const [last, setLast] = useState(null)      // the line just changed, for a screen reader
   const list = useRef(null)
   const [below, setBelow] = useState(false)   // more of the cart is waiting under the total
-  const look = () => { const el = list.current; if (el) setBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 6) }
+  const [long, setLong] = useState(false)     // the cart is longer than its list
+  const look = () => {
+    const el = list.current
+    if (!el) return
+    setBelow(el.scrollHeight - el.scrollTop - el.clientHeight > 6)
+    setLong(el.scrollHeight - el.clientHeight > 6)
+  }
+  // On a phone held sideways: on by a screenful of lines, and from the last back to the first.
+  const turn = () => {
+    const el = list.current
+    const calm = document.documentElement.dataset.reducedMotion === 'true' || matchMedia('(prefers-reduced-motion:reduce)').matches
+    el.scrollTo({ top: below ? el.scrollTop + el.clientHeight : 0, behavior: calm ? 'instant' : 'smooth' })
+  }
   useEffect(look, [lines, view, ended])
   const close = () => setOpen(null)
 
@@ -103,6 +115,7 @@ export default function ShopPanel({ shop, phone, fills, flavours, links, go, wee
                 <>
                   <dl className="kb-made"><dt>Subtotal</dt><dd>{money(goods)}</dd><dt>Shipping</dt><dd>{shipping ? money(shipping) : 'Free'}</dd></dl>
                   <dl><dt>Total</dt><dd>{money(total)}</dd></dl>
+                  {phone && long && <button type="button" className="kb-turn" data-back={!below || undefined} onClick={turn} aria-label={below ? 'More in your cart' : 'Back to the top of your cart'}><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><path d="m5 7.5 5 5 5-5" /></svg></button>}
                   <button type="button" className="kb-btn" onClick={() => setEnded(true)}>Check out</button>
                   <p className="kb-end" role="status">{ended ? 'Kettlebird is a sample brand, so the shop stops here.' : ''}</p>
                 </>
