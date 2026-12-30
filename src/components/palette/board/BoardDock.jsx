@@ -207,7 +207,8 @@ function DockNearest({ hex, isPro, planKnown, copied, onCopy }) {
   if (planKnown && !isPro) {
     return (
       <div className="pal-lockline">
-        <p>With Pro, match {hex} to Tailwind, Material and Munsell<small>Your colour beside the closest named one in five systems, ready to copy.</small><ProPrice /></p>
+        <p>With Pro, match {hex} to Tailwind, Material and Munsell<small>Your colour beside the closest named one in five systems, ready to copy.</small></p>
+        <ProPrice />
         <Link className="tl-btn pal-b pal-done" to="/plans" onClick={() => { reportUpgradeGate('palette-nearest-match') }}>See what Pro adds</Link>
       </div>
     )

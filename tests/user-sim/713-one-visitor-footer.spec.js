@@ -5,7 +5,7 @@
 // and the pages fail. Put an icon back in `.sp-footer-cta` and the plain-button
 // check fails.
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, homeSectionsLoaded, watch } from './helpers.js'
 
 const VISITOR = ['/', '/plans', '/tools', '/learn', '/learn/help', '/discover', '/sitemap', '/privacy']
 const HAS_ITS_OWN_CALL = new Set(['/', '/plans', '/tools'])
@@ -133,23 +133,35 @@ for (const [how, css, fault] of [
 for (const [width, height] of [[390, 664], [320, 600]]) {
   test(`${width}x${height}: a footer row stays where it was tapped`, async ({ page }) => {
     watch(page, 'someone opening the footer rows on a phone')
+    test.setTimeout(90000)
     await page.setViewportSize({ width, height })
     for (const route of ['/', '/learn', '/privacy', '/tools', '/create/emoji']) {
       await go(page, route)
+      // What fills in after the page opens: the homepage's lower sections and the emoji grid.
+      if (route === '/') await homeSectionsLoaded(page)
+      if (route === '/create/emoji') await expect(page.locator('.emoji-cell').first()).toBeVisible({ timeout: 20000 })
       for (const name of ['Tools', 'Learn', 'Community', 'Support']) {
         const row = page.locator('.sp-fold').getByRole('button', { name })
-        // At the foot of the page, where the text under the rows is on screen too.
-        const foot = () => page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight) })
-        await foot()
-        await page.waitForTimeout(300)
-        await foot()
-        if ((await row.boundingBox()).y < 70) await row.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 200))
-        const before = (await row.boundingBox()).y
-        await row.focus()
-        await page.keyboard.press('Enter')
-        await expect(row).toHaveAttribute('aria-expanded', 'true')
-        await page.waitForTimeout(150)
-        expect(Math.abs((await row.boundingBox()).y - before), `${name} on ${route}`).toBeLessThanOrEqual(2)
+        // Where the row is on the screen, and how tall the page is above the footer (the footer is sticky, so its own place cannot say).
+        const places = () => row.evaluate((el) => [el.getBoundingClientRect().top, document.documentElement.scrollHeight - el.closest('.sp-footer').offsetHeight])
+        let moved
+        // A page still loading grows above the footer and takes every row with it. That is not the row opening, so it is measured again.
+        await expect(async () => {
+          if (await row.getAttribute('aria-expanded') === 'true') await row.press('Enter')
+          await expect(row).toHaveAttribute('aria-expanded', 'false')
+          // At the foot of the page, where the text under the rows is on screen too.
+          await page.evaluate(() => { window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }) })
+          if ((await row.boundingBox()).y < 70) await row.evaluate((el) => window.scrollBy({ top: el.getBoundingClientRect().top - 200, behavior: 'instant' }))
+          await row.focus()
+          const [before, above] = await places()
+          await page.keyboard.press('Enter')
+          await expect(row).toHaveAttribute('aria-expanded', 'true')
+          await page.waitForTimeout(150)
+          const [after, aboveNow] = await places()
+          expect(Math.abs(aboveNow - above), `${route} was still loading above the footer`).toBeLessThanOrEqual(1)
+          moved = Math.abs(after - before)
+        }).toPass({ timeout: 20000 })
+        expect(moved, `${name} on ${route}`).toBeLessThanOrEqual(2)
       }
     }
   })

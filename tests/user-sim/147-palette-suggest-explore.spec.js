@@ -24,6 +24,7 @@
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction, explorePanel, openAdjustAll, paletteToolbar, readSeed } from './palette-helpers.js'
+import { withAvailability } from './price-payload.js'
 import { BRAND_PALETTES } from '../../api/_lib/library/brandPalettes.js'
 
 // A fixed five-colour board, so "the original colours" is a known thing.
@@ -385,6 +386,7 @@ test.describe('searching, and what comes with Pro', () => {
   for (const on of ['Suggested', 'Palettes', 'Brands']) {
     test(`${on}: Pro is said once, at the end, and leads to the plans page`, async ({ page }) => {
       watch(page, 'a free visitor reading the panel')
+      await page.route('**/api/get-prices*', (r) => r.fulfill({ json: withAvailability({ monthly: { usd: 7 }, yearly: { usd: 48 } }) }))
       const panel = await openPanel(page, on)
       const stray = await panel.evaluate((root) => {
         const out = []
@@ -394,6 +396,8 @@ test.describe('searching, and what comes with Pro', () => {
       })
       expect(stray, 'Pro on a tile').toEqual([])
       if (on === 'Palettes') await expect(panel.locator('.pal-exmore')).toContainText(/Free covers \d+ of the \d+ curated palettes\./)
+      // Seen to fail with <ProPrice /> taken off the block.
+      await expect(panel.locator('.pro-price'), 'the price sits beside the way to Pro').toHaveText(/a month, billed yearly at .+cancel any time\.$/)
       const link = panel.getByRole('link', { name: 'See what Pro adds' })
       await expect(link).toHaveCount(1)
       await link.click()

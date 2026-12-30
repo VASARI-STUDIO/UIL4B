@@ -1,6 +1,7 @@
 // The panel for one colour holds everything in it: nothing over the colours, nothing past the edge of the screen.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { withAvailability } from './price-payload.js'
 import { openPaletteTools } from './palette-helpers.js'
 import { editPanel, editTab, openColourMenu, openExplore } from './palette-helpers.js'
 
@@ -33,6 +34,21 @@ for (const [width, height, touch] of [[1440, 900], [1280, 720], [1024, 768], [10
           expect(tops, 'rows of matches').toBe([568, 667].includes(width) ? 5 : width < 1024 && width !== 768 ? 3 : 1)
         }
         await expect.poll(() => outside(panel), tab).toEqual([])
+      }
+    })
+    // MUTATION: take <ProPrice /> off the locked line in BoardDock.jsx, or give the line a fixed height.
+    test('on Free, the Nearest offer is whole with its price and its button', async ({ page }) => {
+      watch(page, 'a free designer looking for the nearest named colour')
+      await page.route('**/api/get-prices*', (r) => r.fulfill({ json: withAvailability({ monthly: { usd: 14 }, yearly: { usd: 128 } }) }))
+      await signIn(page, { plan: 'free' })
+      await go(page, URL)
+      await (await openColourMenu(page, 1)).getByRole('menuitem', { name: /^Nearest/ }).click()
+      const offer = editPanel(page).locator('.pal-lockline')
+      await expect(offer.locator('.pro-price')).toHaveText(/10\.67 a month, billed yearly at .*128\. 7 days free, cancel any time\.$/)
+      await expect.poll(() => outside(editPanel(page))).toEqual([])
+      for (const part of [offer.locator('.pro-price'), offer.getByRole('link', { name: 'See what Pro adds' })]) {
+        await part.scrollIntoViewIfNeeded()
+        await expect(part).toBeInViewport({ ratio: 0.99 })
       }
     })
   })
