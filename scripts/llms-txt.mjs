@@ -166,7 +166,7 @@ export function llmsClaims() {
     freePlan: `Free: ${AI_LIMITS.free.daily} AI generations a day and ${AI_LIMITS.free.monthly} a month; `
       + `${[FREE_TOOL_EXPORT_LINE, ...freeKit].join('; ')}.`,
     proPlan: `Pro, ${proPrice}: ${AI_LIMITS.pro.daily} AI generations a day and ${AI_LIMITS.pro.monthly} a month; `
-      + `${proAdds}${free.length ? '; removes the footer line' : ''}. Same AI model as Free.`,
+      + `${proAdds}; Type Scale previews in your own colours${free.length ? '; removes the footer line' : ''}. Same AI model as Free.`,
     notBuilt: unbuilt.length ? `Not built, on any plan, and not for sale: ${listNames(unbuilt)}.` : '',
   }
 }

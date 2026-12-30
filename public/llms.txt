@@ -39,7 +39,7 @@
 
 ## Plans
 - Free: 5 AI generations a day and 40 a month; CSS from every colour and type tool, plus images of your palettes, tints and status colours.
-- Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format. Same AI model as Free.
+- Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format; Type Scale previews in your own colours. Same AI model as Free.
 
 ## More
 - [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. Every tool is free forever. Pro adds three more kits, more AI and removes the “Made with UI L4B” line from exports.

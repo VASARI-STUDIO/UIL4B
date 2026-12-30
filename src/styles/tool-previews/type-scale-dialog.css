@@ -24,6 +24,11 @@
 .tsd-mk b{font-weight:600}
 .tsd-mk{text-transform:none;letter-spacing:normal;font-weight:400}
 .tsd-mk::after{content:"";position:absolute;top:50%;left:calc(100% + 6px);width:16px;height:1px;background:currentColor;opacity:.55}
+/* Marks stay 12 px on screen, so on a page drawn at about half size or less they say whole pixels, to fit. */
+.tsd-mk .is-near,.tsd-scene[data-small] .tsd-mk .is-exact{display:none}
+.tsd-scene[data-small] .tsd-mk .is-near{display:inline}
+.tsd-scene[data-small] .tsd-mk{right:calc(100% + 14px)}
+.tsd-scene[data-small] .tsd-mk::after{display:none}
 .tsd-mk.is-r{right:auto;left:calc(100% + 28px)}.tsd-mk.is-r::after{left:auto;right:calc(100% + 6px)}
 .tsd-scene[data-marks="on"] .tsd-mk{display:inline-flex}
 .tsd-scene.is-narrow[data-marks="on"] .tsd-mk{position:static;transform:none;display:flex;margin:8px 0 4px}
@@ -35,7 +40,8 @@
 .tsd-scene.is-narrow{--g:20px;--cg:16px}
 .tsd-wrap{padding-inline:var(--g)}
 /* Check sizes puts the marks in the left margin, so the content steps in to make room for them. */
-.tsd-scene[data-marks="on"]:not(.is-narrow) .tsd-wrap{padding-left:calc(var(--g) + 104px)}
+.tsd-scene{--mg:calc(var(--g) + 104px)}
+.tsd-scene[data-marks="on"]:not(.is-narrow) .tsd-wrap{padding-left:var(--mg)}
 .tsd-g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--cg)}
 .tsd-muted{color:var(--pv-muted)}
 .tsd-num{font-variant-numeric:lining-nums}
@@ -146,7 +152,7 @@
 .tsd-o-w6{font-weight:600!important}
 .tsd-o-help{margin-left:auto;display:inline-flex;align-items:center;min-height:44px;font-weight:600!important}
 .tsd-o-panel{grid-column:1;grid-row:2;padding:40px var(--g) 32px;min-width:0}
-.tsd-scene[data-marks="on"]:not(.is-narrow) :is(.tsd-o-bar,.tsd-o-panel){padding-left:calc(var(--g) + 104px)}
+.tsd-scene[data-marks="on"]:not(.is-narrow) :is(.tsd-o-bar,.tsd-o-panel){padding-left:var(--mg)}
 .tsd-o-map{--ground:color-mix(in oklab,var(--pv-canvas),var(--pv-text) 7%);--roads:invert(1);--park-o:.08;--water-o:.14;--case:color-mix(in oklab,var(--pv-canvas),white 60%);
   --shadow:0 1px 2px color-mix(in oklab,var(--pv-text) 12%,transparent),0 8px 24px color-mix(in oklab,var(--pv-text) 10%,transparent);
   grid-column:2;grid-row:1/span 2;position:relative;overflow:hidden;background:var(--ground);isolation:isolate;container-type:size}
@@ -249,7 +255,7 @@
 .tsd-d-icon{display:none;min-width:44px;height:44px;align-items:center;justify-content:center;border:1px solid var(--pv-border);border-radius:8px}
 .tsd-d-crumbbar{display:none}
 .tsd-d-page{display:grid;grid-template-columns:220px minmax(0,1fr) 400px;grid-template-rows:auto 1fr;column-gap:32px;padding:0 var(--g)}
-.tsd-scene[data-marks="on"]:not(.is-narrow) .tsd-d-page{padding-left:calc(var(--g) + 104px)}
+.tsd-scene[data-marks="on"]:not(.is-narrow) .tsd-d-page{padding-left:var(--mg)}
 .tsd-d-side{grid-column:1;grid-row:1/span 2;align-self:start;padding:32px 0 48px;border-right:1px solid var(--pv-border);margin-right:-1px}
 .tsd-d-grp+.tsd-d-grp{margin-top:28px}
 .tsd-d-gl{color:var(--pv-text);font-weight:600!important;margin-bottom:4px;padding-left:14px}
@@ -373,6 +379,10 @@
 .tsd-hfoot{border-top:1px solid var(--pv-border);padding:24px 0 32px}
 .tsd-hfrow{display:flex;flex-wrap:wrap;gap:8px 24px}
 /* Tablet */
+/* The marks' margin takes room from the headline, so it gets a column back and never breaks inside a word. */
+.tsd-scene.is-wide[data-marks="on"] .tsd-hcopy{grid-column:1/span 7;padding-right:0}
+.tsd-scene.is-wide[data-marks="on"] .tsd-hvisual{grid-column:8/span 5}
+.tsd-scene.is-wide[data-marks="on"] .tsd-rcard{left:-24px;width:calc(100% + 24px)}
 .tsd-scene.is-mid .tsd-hcopy{grid-column:1/span 7;padding-right:0}
 .tsd-scene.is-mid .tsd-hvisual{grid-column:8/span 5}
 .tsd-scene.is-mid .tsd-rcard{left:-24px;width:calc(100% + 24px)}
@@ -433,6 +443,12 @@
 .tsd .ps--index .ps-sub::before{content:"\00b7\00a0"}
 .tsd .ps--index .ps-sub{margin-left:-4px}
 .tsd .ps-title--keyed small{display:none}
+/* Under 1440 the count of outlined places, "Not used here" and a warning take the scale label's room, and the count none when
+   it is empty, so a size chip always fits beside "+N more". */
+@media (min-width:768px) and (max-width:1439.98px){
+  .tsd .ps--index .ps-lrow~.ps-trace:empty{width:0}
+  .tsd .ps--index .ps-foot:has(.ps-trace:not(:empty),.ps-fnote,.ps-flag:not(.is-ok)) [data-scale-label]{display:none}
+}
 /* Under 1024 the footer chip is `name px` only, so one chip fits beside "+N more". */
 @media (min-width:768px) and (max-width:1023px){.tsd .ps-chips .tsd-lg-j{display:none}}
 
@@ -523,27 +539,40 @@
   .tsd .ps.ps--phone .ps-dock>.ps-pick>svg{display:none}
   .tsd .ps.ps--phone .ps-dock>.ps-quiet{padding-inline:6px}
 }
+/* Very large text on a small phone: the bar's words stop growing where a scene's name would be cut. */
+.tsd .ps.ps--phone .ps-dock>:is(.ps-pick,.ps-quiet){font-size:min(1rem,5.8cqi)}
 .tsd-dock-cols>svg{flex:none}
 @media (min-width:481px){.tsd .tp-fitted{margin-inline:auto}}
 /* A phone a little wider than the scene: the page fills it, as a real one would. */
 @media (min-width:391px) and (max-width:480px){.tsd .tp-fitted:has(.tsd-scene.is-narrow),.tsd .tp-viewport:has(.tsd-scene.is-narrow){width:100%!important}}
-/* A phone held sideways: the frame's own rows give up height, the notice bar goes and the headline sits at
-   the top, so the whole headline shows before anyone scrolls. */
+/* A phone held sideways: the frame's own rows give up height, the notice bar goes, the page runs the full
+   width as it would on the phone, and whole cans stand beside the headline. "More below" is a round button in
+   the corner instead of a band. */
 @media (max-height:480px){
   .tsd .ps.ps--phone .ps-head{height:52px}
   .tsd .ps.ps--phone .ps-info{min-height:28px;padding-block:2px}
   .tsd .ps.ps--phone .ps-dock{padding-block:4px calc(4px + env(safe-area-inset-bottom))}
   .tsd .ps.ps--phone .ps-dock>:is(.ps-pick,.ps-quiet){height:44px;min-height:44px}
-  .tsd[data-layout="strip"] .tp-more-anchor:not([aria-hidden]){height:48px;margin-top:-48px}
-  .tsd[data-layout="strip"] .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:2px}
+  .tsd[data-layout="strip"] .tp-frame{position:relative}
+  .tsd[data-layout="strip"] .tp-more-band{position:absolute;inset:auto 0 0;min-height:0;pointer-events:none;z-index:2}
+  .tsd[data-layout="strip"] .tp-more-anchor:not([aria-hidden]){height:0;margin:0;background:none;box-shadow:none}
+  .tsd[data-layout="strip"] :is(.tp-more-band,.tp-more-anchor) .tp-more{position:absolute;left:auto;right:8px;bottom:8px;transform:none;width:44px;padding:0;justify-content:center;pointer-events:auto}
+  .tsd[data-layout="strip"] .tp-more>span{display:none}
+  .tsd[data-layout="strip"] :is(.tp-fitted,.tp-viewport):has(.tsd-kb){width:100%!important}
   .tsd[data-layout="strip"] .tsd-scene .tsd-kb-bar{display:none}
   .tsd[data-layout="strip"] .tsd-scene .tsd-kb-nav{min-height:52px}
-  .tsd[data-layout="strip"] .tsd-scene.is-narrow .tsd-kb-hgrid{padding-top:12px}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb-hgrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(190px,30%,300px);grid-template-rows:auto 1fr;column-gap:16px;min-height:0;padding:12px 60px 32px var(--g)}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb-h1{grid-row:1;grid-column:1;align-self:center}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb-copy{grid-row:2;grid-column:1;margin-top:12px}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb .kb-plate{grid-column:2;grid-row:1/-1;height:336px;min-height:0;margin:0;zoom:var(--kb-z)}
+  .tsd[data-layout="strip"] .tsd-scene.is-narrow .tsd-kb .kb-plate{height:280px;zoom:calc(var(--kb-z) * 1.15)}
+  .tsd[data-layout="strip"] .tsd-scene.is-mid[data-marks="on"] .tsd-kb-hgrid{padding-left:var(--mg)}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb .kb-stand{top:calc(100% - 34px)}
+  .tsd[data-layout="strip"]{--kb-z:.42}
 }
-.tsd[data-layout="strip"] .is-mid .tsd-kb-bar{display:none}
-.tsd[data-layout="strip"] .is-mid .tsd-kb-hgrid{grid-template-rows:auto 1fr;padding-top:12px}
-.tsd[data-layout="strip"] .is-mid .tsd-kb-h1{grid-row:1;grid-column:1/-1;z-index:1}
-.tsd[data-layout="strip"] .is-mid .tsd-kb-copy{grid-row:2}
+@media (min-height:350px) and (max-height:480px){.tsd[data-layout="strip"]{--kb-z:.5}}
+@media (min-height:385px) and (max-height:480px){.tsd[data-layout="strip"]{--kb-z:.58}}
+@media (min-height:410px) and (max-height:480px){.tsd[data-layout="strip"]{--kb-z:.68}}
 /* Where the headline runs above the cans they settle a few pixels, so none falls through the words. */
 html:not([data-reduced-motion="true"]) :is(.tsd-scene.is-narrow,.tsd[data-layout="strip"] .is-mid) .kb-plate[data-ready="true"]:not([data-late]) .kb-real{animation:tsd-settle .5s cubic-bezier(.2,.7,.2,1) both}
 @keyframes tsd-settle{0%{opacity:0;transform:translateY(-14px)}}

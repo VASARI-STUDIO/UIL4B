@@ -60,7 +60,7 @@ export default function usePreviewColours(palette, { heading, theme, toast }) {
         ? 'Pro paints every preview in your own palette, with the fonts and sizes you set here.'
         : 'Make a palette and Pro paints every preview in it, with the fonts and sizes you set here.',
       lock: 'Your colours come with Pro',
-      reason: 'preview your own colours',
+      reason: 'see your own colours here, which comes with Pro',
       visualRight: true,
       proof: <CansProof colours={has ? own : SAMPLE_COLOURS} heading={heading} theme={theme} />,
     })

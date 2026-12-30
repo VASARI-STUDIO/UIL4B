@@ -112,7 +112,7 @@ for (const text of [100, 200]) {
           apart: boxes.every((b, i) => i === 0 || b.left >= boxes[i - 1].right),
           inside: boxes[boxes.length - 1].right <= el.getBoundingClientRect().right,
           big: boxes.every((b) => b.width >= 43.5 && b.height >= 43.5),
-          cut: [...el.querySelectorAll('.ps-quiet')].some((c) => c.scrollWidth > c.clientWidth + 1),
+          cut: [...el.querySelectorAll('.ps-quiet,.ps-pick,.ps-pick span')].some((c) => c.scrollWidth > c.clientWidth + 1),
         }
       })
       await expect.poll(read).toEqual({ count: 3, oneRow: true, apart: true, inside: true, big: true, cut: false })
@@ -136,6 +136,16 @@ for (const [width, height] of [[568, 320], [640, 360], [667, 375], [740, 360], [
       const box = el.getBoundingClientRect()
       return box.top >= stage.top && box.bottom <= (more ? more.top : stage.bottom)
     }), 'nothing covers or cuts it').toBe(true)
+    // Each can shows at least two thirds of itself, clear of the words.
+    await expect(dialog.locator('.kb-plate[data-ready="true"]')).toBeAttached()
+    await page.waitForTimeout(800)
+    const cans = await dialog.locator('.kb-plate .kb-real').evaluateAll((els) => els.map((el) => {
+      const c = el.getBoundingClientRect()
+      const s = el.closest('.tp-stage').getBoundingClientRect()
+      return { shown: Math.round((100 * (Math.min(c.bottom, s.bottom) - Math.max(c.top, s.top))) / c.height), inside: c.left >= s.left && c.right <= s.right }
+    }))
+    expect(cans.length).toBe(3)
+    for (const can of cans) { expect(can.shown).toBeGreaterThanOrEqual(66); expect(can.inside).toBe(true) }
   })
 }
 
@@ -185,5 +195,58 @@ for (const [width, height] of [[320, 568], [390, 664], [430, 932], [568, 320], [
     await expect(dialog.locator('.kb-plate[data-ready="true"]').first()).toBeAttached()
     await page.waitForTimeout(1200)
     expect(await page.evaluate(() => window.canFrames.crossed)).toBe(0)
+  })
+}
+
+// Mutation: put a fixed margin back beside the scene, whatever its scale.
+for (const [width, height] of [[768, 1024], [900, 1000], [1024, 768], [1440, 900]]) {
+  test(`Check sizes on the desktop page at ${width}: every mark is whole and clear of the words, in every scene`, async ({ page }) => {
+    watch(page, 'someone checking the sizes on a tablet')
+    await page.addInitScript(() => sessionStorage.setItem('tsd-check-sizes', '1'))
+    await page.setViewportSize({ width, height })
+    await go(page, '/create/type-scale')
+    const dialog = await openTypeScalePreview(page)
+    const tabs = dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')
+    for (let i = 0; i < await tabs.count(); i += 1) {
+      await tabs.nth(i).click()
+      await dialog.getByRole('button', { name: 'Desktop', exact: true }).click()
+      await expect(dialog.locator('.tsd-scene.is-wide[data-marks="on"]')).toBeVisible()
+      await expect.poll(() => dialog.locator('.tsd-scene').evaluate((el) => {
+        const page = el.getBoundingClientRect()
+        return [...el.querySelectorAll('.tsd-mk')].filter((m) => m.getClientRects().length).map((m) => m.getBoundingClientRect())
+          .filter((b) => b.left < page.left || b.right > page.right).length
+      }), `scene ${i + 1}`).toBe(0)
+      // The margin the marks stand in never squeezes a headline until it breaks inside a word.
+      expect(await dialog.locator('.tsd-scene').evaluate((el) => [...el.querySelectorAll('h1,h2')].filter((h) => {
+        const text = [...h.childNodes].find((n) => n.nodeType === 3 && n.data.trim())
+        if (!text) return false
+        return [...text.data.matchAll(/\S+/g)].some((m) => {
+          const range = document.createRange()
+          range.setStart(text, m.index)
+          range.setEnd(text, m.index + m[0].length)
+          return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1
+        })
+      }).map((h) => h.textContent)), `scene ${i + 1}: words broken`).toEqual([])
+    }
+  })
+}
+
+// Mutation: keep room in the footer for the count of places while nothing is outlined.
+for (const [width, height] of [[768, 1024], [900, 1000], [1024, 768], [1280, 720]]) {
+  test(`the preview footer at ${width}: a whole size chip shows in every scene and outlines its lines`, async ({ page }) => {
+    watch(page, 'someone looking up a size on a tablet')
+    await page.setViewportSize({ width, height })
+    await go(page, '/create/type-scale')
+    const dialog = await openTypeScalePreview(page)
+    const tabs = dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')
+    for (const device of ['Phone', 'Desktop']) for (let i = 0; i < await tabs.count(); i += 1) {
+      await tabs.nth(i).click()
+      await dialog.getByRole('button', { name: device, exact: true }).click()
+      const chip = dialog.locator('.ps-chips .ps-lg:visible').first()
+      await expect.poll(() => chip.evaluate((el) => el.offsetWidth >= 60 && [el, ...el.children].every((c) => c.scrollWidth <= c.clientWidth + 1 || getComputedStyle(c).display === 'inline')), `${device}, scene ${i + 1}`).toBe(true)
+      await chip.click()
+      await expect(chip).toHaveAttribute('aria-pressed', 'true')
+      await chip.click()
+    }
   })
 }
