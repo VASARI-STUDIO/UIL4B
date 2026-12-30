@@ -16,7 +16,7 @@ function Root({ theme, fonts, className, name, children }) {
   )
 }
 
-/** Re-measure the body line whenever the faces, words or width change, and once fonts arrive. */
+/** Re-measure the body line whenever the faces, words, width or text size change, and once fonts arrive. */
 function useLineLength(ref, onMeasure, deps) {
   useLayoutEffect(() => {
     const el = ref.current
@@ -26,7 +26,13 @@ function useLineLength(ref, onMeasure, deps) {
     const fonts = document.fonts
     fonts?.ready?.then(run)
     fonts?.addEventListener?.('loadingdone', run)
-    return () => fonts?.removeEventListener?.('loadingdone', run)
+    // Turning the phone, or a larger text size, changes the paragraph and nothing in `deps`.
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(run)
+    size?.observe(el)
+    return () => {
+      fonts?.removeEventListener?.('loadingdone', run)
+      size?.disconnect()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
 }

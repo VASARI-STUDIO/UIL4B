@@ -325,6 +325,9 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock-save { display: none; }
 }
 @media (max-width: 389px) {
+  /* Copy CSS gives up its arrow, so "Heading" keeps clear of its pill's edge, in a wider font too. */
+  .fpr-page:has(.tpv-host[data-large]) .fpr-copy-disc { display: none; }
+  .fpr-page:has(.tpv-host[data-large]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 12px; }
   .fpr-page:has(.tpv-host[data-large="more"]) :is(.ttn-ls, .fpr-pill-l) { font-size: 11px; }
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 8px; font-size: 12px; }
 }
