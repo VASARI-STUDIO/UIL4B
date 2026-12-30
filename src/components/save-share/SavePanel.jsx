@@ -6,6 +6,7 @@ import { useCloseOnBack } from '../../hooks/useCloseOnBack'
 import useModalDialog from '../../hooks/useModalDialog'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import scrollCue from '../../utils/scrollCue'
+import sheetEdge from '../../utils/sheetEdge'
 import { asksFirst, goneWords, hasPart, heldWords, placePanel, replaceQuestion } from './saveShareModel'
 import { Icon, Spinner } from './icons'
 import RowList, { CodeStep, useRowRunner } from './Rows'
@@ -86,6 +87,7 @@ export default function Panel({
   const panelRef = useRef(null)
   // Rows below the edge of a short screen: the edge fades until the end is reached.
   useEffect(() => scrollCue(panelRef.current), [])
+  useLayoutEffect(() => (sheet ? sheetEdge(panelRef.current, '.sav-label, .sav-pjname b, .sav-sizes button') : undefined), [sheet])
   useModalDialog(() => backRef.current(), { enabled: sheet, ref: panelRef, back: false })
 
   // A popover: Escape, a press outside, and focus back to the button.
