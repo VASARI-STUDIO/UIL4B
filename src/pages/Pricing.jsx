@@ -66,7 +66,7 @@ const STACKED_LEAD = `, with all ${numberWord(TOOL_COUNT)} tools. Pro adds all $
 const CANCEL_LINE = 'Cancel Pro any time. Keep every export you made.'
 const STRIPE_LINE = 'Secure checkout by Stripe.'
 
-const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. Every code copy, plus images of your palettes, tints and status colours, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
+const SAME_ON_BOTH = `All ${numberWord(TOOL_COUNT)} tools. CSS from every colour and type tool, plus images of your palettes, tints and status colours, as often as you like. The same AI model. Files stay in your browser. ${comingLine()}`.trim()
 
 // The offer with a free trial and the one without, from the ladder.
 const TRIAL_OFFER = BILLING_OPTIONS.find((o) => o.trialDays)

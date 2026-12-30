@@ -487,7 +487,7 @@ for (const width of [390, 1440]) {
     const root = await openStage(page, PREVIEWS.find((p) => p.name === 'Type Scale dialog'))
     const count = await sceneCount(page, root)
     if (await hasCheck(page, root)) await pressCheck(page, root)
-    const sizes = root.locator('.ps--phone .ps-quiet:visible')
+    const sizes = root.locator('.ps--phone .ps-quiet[aria-expanded]:visible')
     if (await sizes.count()) await sizes.click()
     await page.locator('.ps-lg:visible').first().click()
     const close = page.getByRole('button', { name: 'Close colours' })

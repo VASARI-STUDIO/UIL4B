@@ -200,6 +200,13 @@
 .tsc-page .tsc-developer-view { display: grid; gap: 10px; min-width: 0; }
 .tsc-page .tsc-export { max-height: 420px; overflow: auto; font-size: 12px; }
 
+/* The Pro pop-up's picture: each size by name, a bar where its value goes. */
+.tsc-pro-code { display: grid; gap: 10px; width: 100%; max-width: 240px; padding: 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--pg-hl, currentColor); text-align: left; }
+.tsc-pro-code p { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--mono, monospace); font-size: 13px; line-height: 18px; color: var(--pg-ink, inherit); }
+.tsc-pro-code i { height: 8px; border-radius: 4px; background: currentColor; opacity: .28; }
+@media (max-width: 767px) { .tsc-pro-code { gap: 2px; padding: 8px 14px; } .tsc-pro-code p:last-child { display: none; } }
+.tsc-page .tsc-fmt-btn svg { flex: none; margin-inline-start: 5px; }
+
 /* ── Code beside the scale ───────────────────────────────────────────────────
    In the split the right half switches between the page and the code. The code
    fills the half; the format pills sit above it. */

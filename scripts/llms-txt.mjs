@@ -152,7 +152,7 @@ export function llmsClaims() {
   const free = freeFormats().filter((f) => !f.kit).map(shortName)
   const unbuilt = unbuiltFormats().map((f) => f.name)
   const proPrice = priceLine() || 'priced on the plans page'
-  // Every code copy is free, and so are the colour tools' images; the kits are the
+  // CSS from the tools is free, and so are the colour tools' images; the kits are the
   // part that is priced by format. A list that comes back empty drops its
   // clause rather than printing "in ." to a crawler.
   const freeKit = [
@@ -164,7 +164,7 @@ export function llmsClaims() {
   return {
     summary: `${line(SURFACE_LINE.llmsSummary)} ${pricingSentence()}`,
     freePlan: `Free: ${AI_LIMITS.free.daily} AI generations a day and ${AI_LIMITS.free.monthly} a month; `
-      + `${[FREE_TOOL_EXPORT_LINE.toLowerCase(), ...freeKit].join('; ')}.`,
+      + `${[FREE_TOOL_EXPORT_LINE, ...freeKit].join('; ')}.`,
     proPlan: `Pro, ${proPrice}: ${AI_LIMITS.pro.daily} AI generations a day and ${AI_LIMITS.pro.monthly} a month; `
       + `${proAdds}${free.length ? '; removes the footer line' : ''}. Same AI model as Free.`,
     notBuilt: unbuilt.length ? `Not built, on any plan, and not for sale: ${listNames(unbuilt)}.` : '',

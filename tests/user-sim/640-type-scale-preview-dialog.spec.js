@@ -4,7 +4,7 @@
 // the page behind it does not scroll.
 //
 // MUTATIONS (each should turn the named test red):
-//   scenes          drop role="tab" from the rail buttons, or add a fifth scene: the scene-order test fails
+//   scenes          drop role="tab" from the rail buttons, or move a scene: the scene-order test fails
 //   check sizes     draw `.tsd-mk` at rest, or at under 12 px on screen: the Check sizes tests fail
 //   pin             hide `.ps-ring`, or show `.ps-rtag`: the pin test fails
 //   not used here   render the line as a `.ps-lg` chip or make it focusable: the plain-line test fails
@@ -17,7 +17,7 @@ import { go, watch } from './helpers.js'
 import { closeTypeScalePreview, openTypeScalePreview, settleTypeScaleView } from './type-scale-view.js'
 
 const ROUTE = '/create/type-scale'
-const SCENES = [/Editorial article/, /Docs page/, /Order tracking/, /Landing hero/]
+const SCENES = [/^Kettlebird/, /Landing hero/, /Editorial article/, /Docs page/, /Order tracking/]
 const SCREENS = [
   { width: 390, height: 844 },
   { width: 768, height: 1024 },
@@ -36,7 +36,7 @@ test.describe('Type Scale preview dialog', () => {
     await expect(page.getByRole('dialog', { name: 'Type scale preview' }), 'shut until Preview is pressed').toHaveCount(0)
     const dialog = await openTypeScalePreview(page)
     await expect(dialog).toHaveAttribute('aria-modal', 'true')
-    await expect(dialog.getByRole('tab', { name: /Editorial article/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(dialog.getByRole('tab', { name: /^Kettlebird/ })).toHaveAttribute('aria-selected', 'true')
   })
 
   test('the scenes are tabs in a "Previews" tablist, in rail order, and the arrows move between them', async ({ page }) => {
@@ -108,7 +108,7 @@ test.describe('Type Scale preview dialog', () => {
     await go(page, ROUTE)
     const dialog = await openTypeScalePreview(page)
     const stage = dialog.locator('.tp-stage').first()
-    // The Editorial quote sits well below the fold: the second legend chip.
+    // Kettlebird's section heading sits below the fold: the second legend chip.
     const chip = dialog.locator('.ps-lg:visible').nth(1)
     const step = (await chip.textContent()).trim().split(/\s+/)[0]
     const el = dialog.locator(`.tsd-t[data-step="${step}"]`)
@@ -379,7 +379,7 @@ for (const w of [320, 340]) {
     await go(page, ROUTE)
     const dialog = await openTypeScalePreview(page)
     await expect(dialog.getByText('Every step is 12 px or more').first()).toBeVisible()
-    for (const name of ['Docs page', 'Order tracking', 'Landing hero', 'Editorial article']) {
+    for (const name of ['Docs page', 'Order tracking', 'Landing hero', 'Editorial article', 'Kettlebird']) {
       await dialog.locator('.ps-pick').click()
       await page.getByRole('tab', { name: new RegExp(`^${name}`) }).click()
       const title = dialog.locator('.ps-title b')

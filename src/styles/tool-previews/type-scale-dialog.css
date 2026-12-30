@@ -244,7 +244,7 @@
 .tsd-d-search{width:280px;height:36px;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;border:1px solid var(--pv-border);border-radius:8px;background:var(--pv-surface);color:var(--pv-muted)}
 .tsd-d-search svg{flex:none}
 .tsd-d-search .tsd-t:first-of-type{flex:1}
-.tsd-d-search kbd{min-width:22px;height:22px;display:inline-grid;place-items:center;border:1px solid var(--pv-border);border-radius:5px;background:var(--pv-canvas);color:var(--pv-text)}
+.tsd-d-search kbd{flex:none!important;min-width:22px;height:22px;display:inline-grid;place-items:center;border:1px solid var(--pv-border);border-radius:5px;background:var(--pv-canvas);color:var(--pv-text)}
 .tsd-d-dash{display:inline-flex;align-items:center;height:36px;padding:0 14px;border:1px solid var(--pv-border);border-radius:8px;font-weight:600!important;white-space:nowrap}
 .tsd-d-icon{display:none;min-width:44px;height:44px;align-items:center;justify-content:center;border:1px solid var(--pv-border);border-radius:8px}
 .tsd-d-crumbbar{display:none}
@@ -435,3 +435,101 @@
 .tsd .ps-title--keyed small{display:none}
 /* Under 1024 the footer chip is `name px` only, so one chip fits beside "+N more". */
 @media (min-width:768px) and (max-width:1023px){.tsd .ps-chips .tsd-lg-j{display:none}}
+
+/* Kettlebird: a full-width pale field with the headline on the left and the three cans on the right. */
+.tsd-kb{background:var(--pv-ground);color:var(--pv-ink)}
+.tsd-kb-bar{background:var(--pv-deep);color:var(--pv-on-deep);text-align:center;padding:8px var(--g)}
+.tsd-kb-nav{min-height:72px;display:flex;align-items:center;gap:40px}
+.tsd-kb-logo,.tsd-kb-buy .tsd-num{font-weight:600!important}
+.tsd-kb-logo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tsd-kb-logo svg{width:1.3em;height:1.3em;flex:none}
+.tsd-kb-links{display:flex;gap:28px;margin-right:auto}
+.tsd-kb-out{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid currentColor;border-radius:4px;white-space:nowrap}
+.tsd-kb-hero{background:var(--pv-field-tint);overflow:hidden;isolation:isolate}
+.tsd-kb-fact{color:var(--pv-ink)}
+.tsd-kb-hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:1fr auto auto 1fr;column-gap:32px;min-height:580px;padding-block:40px}
+.tsd-kb-h1{grid-column:1;grid-row:2;text-wrap:balance}
+.tsd-kb-copy{grid-column:1;grid-row:3;margin-top:24px;max-width:460px}
+.tsd-kb-cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 28px;margin-top:32px}
+.tsd-kb-btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border-radius:4px;background:var(--pv-primary);color:var(--pv-on-primary);font-weight:600!important}
+.tsd-kb-link{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px;font-weight:500!important}
+.tsd-kb-fact{margin-top:24px}
+.tsd-kb .kb-plate{--pv-head:var(--sf);grid-column:2;grid-row:1/-1;width:100%;max-width:none;height:auto;min-height:500px;margin-block:-40px;background:none;overflow:visible;isolation:auto}
+.tsd-kb .kb-plate[data-theme="dark"]::before{inset:0 -40%;z-index:-1}
+.tsd-kb .kb-stand{top:calc(100% - 64px)}
+.tsd-kb-lead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 40px;padding-block:96px 32px}
+.tsd-kb-lead h2{text-wrap:balance}
+.tsd-kb-lead h2+.tsd-t{max-width:26ch}
+.tsd-kb-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tsd-kb-tile{position:relative;isolation:isolate;overflow:hidden;min-height:520px;padding:32px;display:flex;flex-direction:column}
+.tsd-kb-tile.is-can-1{background:var(--pv-can-1);color:var(--pv-can-1-ink)}
+.tsd-kb-tile.is-can-2{background:var(--pv-can-2);color:var(--pv-can-2-ink)}
+.tsd-kb-tile.is-can-3{background:var(--pv-can-3);color:var(--pv-can-3-ink)}
+.tsd-kb-tile h3+.tsd-t{margin-top:8px}
+.tsd-kb-tile .kb-real{position:absolute;z-index:-1;right:28px;bottom:28px;rotate:7deg;filter:drop-shadow(-12px 18px 16px color-mix(in oklab,#000 32%,transparent))}
+.tsd-kb-buy{margin-top:auto;display:grid;gap:12px;justify-items:start}
+.tsd-kb-why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 48px;padding-block:96px}
+.tsd-kb-fig{color:var(--pv-primary-text)}
+.tsd-kb-fig+.tsd-t{margin-top:12px;max-width:34ch}
+.tsd-kb-p{margin-top:16px!important;max-width:52ch}
+.tsd-kb-why ul{list-style:none;margin-top:28px;border-top:1px solid var(--pv-line)}
+.tsd-kb-why li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--pv-line)}
+.tsd-kb-foot{background:var(--pv-deep);color:var(--pv-on-deep);padding:48px 0 40px}
+.tsd-kb-foot .tsd-wrap{display:grid;gap:8px}
+.tsd-kb-foot .tsd-kb-logo{margin-bottom:8px}
+.tsd-scene.is-mid .tsd-kb-hgrid{min-height:480px;column-gap:16px}
+.tsd-scene.is-mid[data-marks="on"] .tsd-kb-hgrid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.tsd-scene.is-mid .tsd-kb .kb-plate{min-height:440px}
+.tsd-scene.is-mid .tsd-kb-tile{min-height:440px;padding:24px 20px}
+.tsd-scene.is-mid .tsd-kb-tile .kb-real{right:14px;bottom:86px}
+/* Phone: the headline, then the cans across the whole width, then the words. */
+.tsd-scene.is-narrow .tsd-kb-x,.tsd-scene.is-narrow .tsd-kb-links{display:none}
+.tsd-scene.is-narrow .tsd-kb-nav{min-height:64px;justify-content:space-between;gap:12px}
+.tsd-scene.is-narrow .tsd-kb-hgrid{display:block;padding-block:24px 40px}
+.tsd-scene.is-narrow .tsd-kb .kb-plate{width:auto;height:288px;min-height:0;margin:0 calc(-1 * var(--g))}
+.tsd-scene.is-narrow .tsd-kb .kb-stand{top:calc(100% - 28px)}
+.tsd-scene.is-narrow .tsd-kb-copy{margin-top:16px;max-width:none}
+.tsd-scene.is-narrow .tsd-kb-cta{flex-direction:column;align-items:stretch;text-align:center;margin-top:24px;gap:20px}
+.tsd-scene.is-narrow .tsd-kb-lead{display:grid;padding-block:64px 24px}
+.tsd-scene.is-narrow .tsd-kb-lead h2+.tsd-t{max-width:none}
+.tsd-scene.is-narrow .tsd-kb-tiles{grid-template-columns:minmax(0,1fr)}
+.tsd-scene.is-narrow .tsd-kb-tile{min-height:360px;padding:24px var(--g)}
+.tsd-scene.is-narrow .tsd-kb-why{grid-template-columns:minmax(0,1fr);gap:40px;padding-block:64px}
+
+/* Whose colours: under the scene list, and one button in the phone's bottom bar. */
+.tsd .ps--index .ps-ifoot{display:flex;flex-direction:column;margin-top:auto}
+@media (max-width:1023.98px){.tsd .ps--index .ps-ifoot .ps-note{display:none}}
+.tsd-cols{display:grid;gap:2px;padding-top:var(--s-3)}
+.tsd-cols-h{margin:0;padding:0 var(--s-3) var(--s-1);font-size:13px;font-weight:500;color:var(--v3-sec)}
+.tsd-cols button,.tsd-cols a{display:flex;align-items:center;gap:var(--s-2);min-height:44px;padding:4px var(--s-3);border-radius:12px;font-size:14px;text-align:left;color:var(--v3-ink)}
+.tsd-cols button[aria-pressed="true"]{background:var(--v3-wash);font-weight:600}
+.tsd-cols .tsd-dots{margin-left:auto}
+.tsd-lock{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--v3-sec)}
+.tsd-dots{display:inline-flex;flex:none}
+.tsd-dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .14),0 0 0 2px var(--v3-raised)}
+.tsd-dots i+i{margin-left:-5px}
+@media (max-width:374.98px){.tsd-dock-w{display:none}}
+.tsd .ps.ps--phone .ps-dock>.tsd-dock-cols{gap:6px;padding-inline:10px;white-space:nowrap}
+.tsd-dock-cols>svg{flex:none}
+@media (min-width:481px){.tsd .tp-fitted{margin-inline:auto}}
+/* A phone held sideways shows about 200px of the scene: the notice bar goes and the headline sits at the top. */
+.tsd[data-layout="strip"] .is-mid .tsd-kb-bar{display:none}
+.tsd[data-layout="strip"] .is-mid .tsd-kb-hgrid{grid-template-rows:auto 1fr;padding-top:20px}
+.tsd[data-layout="strip"] .is-mid .tsd-kb-h1{grid-row:1}
+.tsd[data-layout="strip"] .is-mid .tsd-kb-copy{grid-row:2}
+.tsd-dock-cols[aria-pressed="true"]{border-color:var(--v3-ink)}
+@media (hover:hover){.tsd-cols button:not([aria-pressed="true"]):hover,.tsd-cols a:hover{background:var(--v3-rowh)}}
+/* The Pro pop-up's picture. */
+.tsd-pro{width:100%;border-radius:16px;overflow:hidden;padding:24px 16px 20px;display:grid;gap:16px;justify-items:center;text-align:center}
+.tsd-pro p{margin:0;font-size:24px;line-height:1.15;text-wrap:balance}
+.tsd-pro-cans{display:flex;align-items:flex-end;justify-content:center}
+.tsd-pro-cans .kb-real+.kb-real{margin-left:-6px}
+.tsd-pro-key{display:flex;gap:6px}
+.tsd-pro-key i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(128 128 128 / .4)}
+/* A phone's pop-up shows the picture in a short strip: the line on the left, whole cans on the right. */
+@media (max-width:767.98px){
+  .tsd-pro{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:4px 56px 4px 16px;text-align:left;justify-items:start}
+  .tsd-pro p{font-size:19px}
+  .tsd-pro-cans{zoom:.36}
+  .tsd-pro-key{display:none}
+}

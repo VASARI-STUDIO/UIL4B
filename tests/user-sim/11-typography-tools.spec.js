@@ -108,7 +108,7 @@ test.describe('Type Scale Generator', () => {
     // The page preview is a dialog now: Preview opens it, closing it leaves the ladder as it was, and the
     // steps the controls above just moved are still there.
     const dialog = await openTypeScalePreview(page)
-    await expect(dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')).toHaveText([/Editorial article/, /Docs page/, /Order tracking/, /Landing hero/])
+    await expect(dialog.getByRole('tablist', { name: 'Previews' }).getByRole('tab')).toHaveText([/^Kettlebird/, /Landing hero/, /Editorial article/, /Docs page/, /Order tracking/])
     await closeTypeScalePreview(page)
     await showTypeScaleLadder(page)
     await expect(largest).toHaveText(/^102\.8 \//)
@@ -137,18 +137,10 @@ test.describe('Type Scale Generator', () => {
     await expect(code).toContainText('--font-heading:')
     await expect(page.getByRole('button', { name: /^Copy CSS$/ })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Tailwind v3' }).click()
-    await expect(code).toContainText('fontSize: {')
-    await expect(code).toContainText("'3xl': ['clamp(")
-
-    await page.getByRole('button', { name: 'SCSS' }).click()
-    await expect(code).toContainText('$text-3xl: clamp(')
-
     // Fixed mode is the other honest answer, for teams whose specs are stated
     // per breakpoint. Mobile-first: the base :root carries the SMALL ladder and
     // a single media query raises it, rather than desktop values being the
     // default and mobile an override.
-    await page.getByRole('button', { name: 'CSS variables' }).click()
     // The open drawer covers the foot of the page, where the panel's Fine tuning
     // controls sit, so close it, change the mode, and open it again to read.
     await hideTypeScaleCode(page)
@@ -179,21 +171,21 @@ test.describe('Type Scale Generator', () => {
 
     // The scenes are ONE tablist inside the dialog; the arrows move focus and selection together.
     const scenes = dialog.getByRole('tablist', { name: 'Previews' })
-    const article = scenes.getByRole('tab', { name: /Editorial article/ })
-    const docs = scenes.getByRole('tab', { name: /Docs page/ })
-    const order = scenes.getByRole('tab', { name: /Order tracking/ })
-    await expect(article).toHaveAttribute('aria-selected', 'true')
-    await article.focus()
+    const first = scenes.getByRole('tab', { name: /^Kettlebird/ })
+    const second = scenes.getByRole('tab', { name: /Landing hero/ })
+    const third = scenes.getByRole('tab', { name: /Editorial article/ })
+    await expect(first).toHaveAttribute('aria-selected', 'true')
+    await first.focus()
     await page.keyboard.press('ArrowDown')
-    await expect(docs).toBeFocused()
-    await expect(docs).toHaveAttribute('aria-selected', 'true')
+    await expect(second).toBeFocused()
+    await expect(second).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('ArrowDown')
-    await expect(order).toBeFocused()
-    await expect(order).toHaveAttribute('aria-selected', 'true')
+    await expect(third).toBeFocused()
+    await expect(third).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('ArrowUp')
     await page.keyboard.press('ArrowUp')
-    await expect(article).toBeFocused()
-    await expect(article).toHaveAttribute('aria-selected', 'true')
+    await expect(first).toBeFocused()
+    await expect(first).toHaveAttribute('aria-selected', 'true')
 
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)

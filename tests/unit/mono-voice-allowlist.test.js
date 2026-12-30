@@ -372,6 +372,8 @@ const ALLOWED = {
     '.tsc-page .tsk-tag': 'value',
   },
   'pages/type-scale.css': {
+    // The first lines of the chosen code format, drawn in the Pro pop-up.
+    '.tsc-pro-code p': 'code',
     '.tsc-page .tsc-dock-ratio-v': 'value',
     '.tsc-page .tsc-ratio-v': 'value',
     '.tsc-page .tsc-fr-chip': 'value',

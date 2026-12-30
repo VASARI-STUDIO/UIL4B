@@ -109,18 +109,18 @@ export const TOOL_CONTENT = {
   'type-scale': {
     name: 'Type Scale',
     promise: 'Pick a ratio, preview it, copy the CSS',
-    opener: 'Build a type scale for a website or app. Set a base size and a ratio, such as 1.25 for major third, and the tool works out every heading and text size, with line heights, then shows them in a real layout. Copy the result as CSS variables, Tailwind or SCSS. It is free to use.',
+    opener: 'Build a type scale for a website or app. Set a base size and a ratio, such as 1.25 for major third, and the tool works out every heading and text size, with line heights, then shows them in a real layout. Copy the result as CSS variables, free. Pro adds Tailwind and SCSS.',
     facts: [
       'Ten named ratios from 1.067 (minor second) to 2 (octave), plus a custom ratio.',
-      'Copies as CSS variables, Tailwind v4, Tailwind v3 or SCSS.',
+      'Copies as CSS variables. Pro adds Tailwind v4, Tailwind v3 and SCSS.',
       'Sizes are given in px and rem, with rounding options and a fluid mobile-to-desktop option.',
-      'Free to build and copy, no account. Saving to a project needs an account, and the free plan holds 3 projects.',
+      'Free to build and to copy as CSS, no account. Saving to a project needs an account, and the free plan holds 3 projects.',
     ],
     faq: [
       ['What is a type scale ratio?', 'It is the number each size is multiplied by to get the next one up. With a 16px base and a ratio of 1.25, the steps run 16, 20, 25, 31 and so on.'],
       ['Which ratio should I use?', 'The tool’s own hints: 1.2 (minor third) is a safe default for apps, 1.25 (major third) is the common web default, 1.333 (perfect fourth) suits marketing pages, and 1.067 to 1.125 suit dense interfaces.'],
-      ['Can I copy it into Tailwind?', 'Yes. Choose Tailwind v4 or v3 and copy the config. CSS variables and SCSS are also offered.'],
-      ['Is it free, and do I need an account?', 'It is free and works without an account. An account is asked for only when you save the scale into a project.'],
+      ['Can I copy it into Tailwind?', 'Yes, with Pro. Choose Tailwind v4 or v3 and copy the config. SCSS comes with Pro too, and CSS variables are free.'],
+      ['Is it free, and do I need an account?', 'Building a scale and copying it as CSS is free, with no account. Tailwind and SCSS come with Pro. Saving the scale into a project needs a free account.'],
     ],
     learn: ['type-scales'],
     siblings: ['font-pair', 'font-gallery', 'palette'],

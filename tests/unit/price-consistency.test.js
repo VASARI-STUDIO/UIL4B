@@ -289,6 +289,13 @@ const NOT_A_PLAN_PRICE = [
     why: 'Kettlebird is a made-up drinks brand: the 12-pack price is sample copy so a palette can be tried '
       + 'on a real shop page, not a tier of UIL4B.',
   },
+  // The same page set in a type scale: the hero button and the price on each flavour.
+  {
+    file: 'src/components/tool-previews/type-scale/scenes/Kettlebird.jsx',
+    context: /Shop the 12-pack|j\.price/,
+    why: 'The same made-up drinks brand in the Type Scale preview: the 12-pack price is sample copy, not a '
+      + 'tier of UIL4B.',
+  },
   // FOUR MORE ENTRIES CAME OFF for the same reason:
   // src/pages/DocsDesign.jsx, DocsMarketing.jsx, DocsSocial.jsx and
   // DocsThemes.jsx. They were unrouted, unimported draft Learn pages — absent

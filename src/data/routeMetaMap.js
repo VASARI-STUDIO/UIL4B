@@ -150,7 +150,7 @@ export const PAGE_DESCRIPTIONS = {
   '/create/gradient': 'Design CSS gradients across your palette. Linear, radial, conic and mesh, with editable stops and angle. Copy production-ready CSS in one click.',
   '/create/contrast': 'Free WCAG colour contrast checker. Test text and background pairs against AA and AAA, preview the pair live, and get one-click fixes that pass.',
   '/create/typography': 'Typography tools for designers and developers. Pair fonts, build type scales, and browse the Google Fonts catalogue.',
-  '/create/type-scale': 'Free modular type scale generator. Set a base size and a ratio, preview the whole scale in a real layout, and copy CSS custom properties, Tailwind or SCSS.',
+  '/create/type-scale': 'Free modular type scale generator. Set a base size and a ratio, preview it in a real layout and copy the CSS. Tailwind and SCSS come with Pro.',
   '/create/font-pair': 'Free font pairing tool. Pick a heading face and see which body faces work under it, with the reasoning, previewed as a real page. Copy the import and CSS.',
   '/create/font-gallery': 'Browse the Google Fonts catalogue with full specimens, category filters and side-by-side comparison, then carry a family into a pairing or a type scale.',
   '/create/icons': 'Search icons from popular packs. Preview, customise colours, and copy SVG or JSX code instantly.',

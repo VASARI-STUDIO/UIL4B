@@ -397,6 +397,7 @@ function markTwoRows(bar) {
  *   (rings, tags, fix buttons); pointer events are on for its children only
  * @param {import('react').ReactNode} [props.footerActions] the left of the footer row (a "Copy CSS"
  *   button); on phones it moves into the dock when a 44 px control fits, otherwise it is hidden
+ * @param {import('react').ReactNode} [props.dockAction] phones: one small host control between the scene picker and the legend button, whatever else the dock holds
  * @param {string} [props.legendLabel] the phone dock button that opens the legend (default "Colours")
  * @param {boolean} [props.inline] no dialog title, no close button, no scrim: the stage fills its parent
  * @param {import('react').ReactNode} [props.footerNote] one plain line after the footer trace (index layout, desktop;
@@ -417,7 +418,7 @@ export default function PreviewStage({
   phoneTitle,
   themeLabel,
   title = 'Preview', onClose, layout, scenes, sceneId, onScene, theme, onTheme, checkLabel = 'Show roles',
-  defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, inline = false, legendLabel = 'Colours',
+  defaultCheck = false, traceOnCheck = true, pinSetsCheck = true, pinHolds = false, ringsEnd = 0, flagShort = 'Pass as text', footerNote, check, onCheckChange, overlay, footerActions, dockAction, inline = false, legendLabel = 'Colours',
   panes, viewport, fill = true, railHeading = 'Scenes', legendTitle, legend = [], flag, note, noteWithScenes, moreBand = false, legendCloseLabel = 'Close colours', extra, sceneName, siteTheme,
   subtitle, renderKey, devices, device, onDevice, medium, phoneFrame = false, legendFold = false, legendKeepWhere = 0, legendButton, frame, cover, themes = true, traceNamed = false,
 }) {
@@ -756,6 +757,7 @@ export default function PreviewStage({
               <span className="ps-pick-n">{keyed ? sceneName : pickLabel}</span><ToolIcon name="caret-up-down" size={16} />
             </button>
           )}
+          {dockAction}
           {dockActions && <div className="ps-dock-act">{footerActions}</div>}
           {dockCheck && (
             <button type="button" className="ps-tog" aria-pressed={rolesOn} onClick={() => setRolesOn(!rolesOn)}>
