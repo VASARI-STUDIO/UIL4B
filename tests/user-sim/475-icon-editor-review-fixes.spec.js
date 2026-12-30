@@ -38,8 +38,8 @@ test('free at 390: Custom opens the Pro popup, as it does wider', async ({ brows
 
 test('Tab inside the Pro popup stays in the popup', async ({ browser }) => {
   const { ctx, page } = await openAs(browser, 'free', { width: 1440, height: 900 })
-  await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })
+  await page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: /^Sharp/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })
   await expect(dialog).toBeVisible()
   // The popup takes focus a beat after it shows; a Tab sent before that starts from the editor behind it.
   await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement)), { message: 'focus never moved into the Pro popup' }).toBe(true)

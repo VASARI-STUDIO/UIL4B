@@ -121,7 +121,8 @@ const heaviest = (page) => page.getByRole('textbox', { name: 'Stroke width in pi
 async function setHeaviestSharp(page) {
   await heaviest(page).fill('8')
   await heaviest(page).press('Enter')
-  await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
+  await page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: /^Square/ }).click()
+  await page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: /^Sharp/ }).click()
   await expect(heaviest(page)).toHaveValue('8')
 }
 
@@ -154,7 +155,7 @@ test.describe('stroke edits stay inside the file', () => {
       const dot = svg.match(/<circle\b[^>]*>/)[0]
       expect(dot).not.toMatch(/stroke-width/)
       expect(dot).not.toMatch(/stroke-linecap|stroke-linejoin|stroke-miterlimit/)
-      expect(svg).toMatch(/stroke-miterlimit="2"/)
+      expect(svg).toMatch(/stroke-miterlimit="4"/)
 
       const { rows } = await drawAndCheck(page, [{ label: `max-sharp-${mode}`, svg }])
       expect(rows[0].shapes, 'the check saw the stroked shapes').toBeGreaterThanOrEqual(2)
@@ -231,5 +232,5 @@ test('a filled icon has no Stroke control or Line style, and the reason is said 
   await expect(page.getByText(reason), 'the reason is said once').toHaveCount(1)
   await expect(heaviest(page), 'no stroke width control on a filled icon').toHaveCount(0)
   await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
-  await expect(page.getByRole('radiogroup', { name: 'Line style' }), 'Line style is absent, not dimmed').toHaveCount(0)
+  await expect(page.getByRole('radiogroup', { name: 'Corners' }), 'Line style is absent, not dimmed').toHaveCount(0)
 })

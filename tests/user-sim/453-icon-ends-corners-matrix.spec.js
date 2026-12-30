@@ -17,7 +17,7 @@
 //
 // The editor's "code" format is the same string as Copy SVG, so one check covers both. The Copy SVG,
 // the code block and the saved file are one string; the last test checks the code block
-// and the clipboard agree for each of the three line styles the buttons reach.
+// and the clipboard agree for three mixes of ends and corners.
 //
 // HOW TO SEE EACH FAIL (src/):
 //   iconBake.js strokeReach returns w / 2                         -> 1 (square ends and mitres reach out of the frame)
@@ -183,7 +183,7 @@ test('every end x corner x pack shape x stroke weight x mode x PNG scale draws i
       if (a.stroked) {
         if (a.cap !== r.cap) wrong.push(`${label}: a stroked shape has end ${a.cap}`)
         if (a.join !== r.join) wrong.push(`${label}: a stroked shape has corner ${a.join}`)
-        if ((a.limit === '2') !== (r.join === 'miter')) wrong.push(`${label}: miter limit ${a.limit} for a ${r.join} corner`)
+        if ((a.limit === '4') !== (r.join === 'miter')) wrong.push(`${label}: miter limit ${a.limit} for a ${r.join} corner`)
         if (!(Number(a.width) > 0)) wrong.push(`${label}: a stroked shape has width ${a.width}`)
       } else if (a.cap || a.join || a.limit || a.width) {
         wrong.push(`${label}: a shape that draws no stroke gained a stroke attribute`)
@@ -193,7 +193,7 @@ test('every end x corner x pack shape x stroke weight x mode x PNG scale draws i
   expect(wrong, 'cells whose attributes are wrong').toEqual([])
 })
 
-test('the code block, Copy SVG and the file agree for each line style', async ({ page }) => {
+test('the code block, Copy SVG and the file agree for each mix of ends and corners', async ({ page }) => {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
   await open(page)
   await chooseIconPack(page, 'lucide')
@@ -203,15 +203,23 @@ test('the code block, Copy SVG and the file agree for each line style', async ({
   await expect(page.locator('.ied-pri.ied-pr')).toBeEnabled({ timeout: 20_000 })
   const disc = page.locator('#ied-sec-code .ied-disc')
   if ((await disc.getAttribute('aria-expanded')) !== 'true') await disc.click()
-  const tiles = page.getByRole('radiogroup', { name: 'Line style' })
-  for (const [name, cap, join] of [['Round', 'round', 'round'], ['Sharp', 'square', 'miter'], ['Crisp', 'butt', 'bevel']]) {
-    await tiles.getByRole('radio', { name: new RegExp(`^${name}`) }).click()
+  // A row that would change nothing on this icon has no choices, so only the rows on show are pressed.
+  const press = async (row, name) => {
+    const choice = page.getByRole('radiogroup', { name: row }).getByRole('radio', { name: new RegExp(`^${name}`) })
+    if (await choice.count() === 0) return false
+    await choice.click()
+    return true
+  }
+  await expect(page.locator('.ied-ln-b').first()).toBeVisible({ timeout: 20_000 })
+  for (const [name, end, corner, cap, join] of [['round', 'Round', 'Round', 'round', 'round'], ['square and sharp', 'Square', 'Sharp', 'square', 'miter'], ['flat and bevel', 'Flat', 'Bevel', 'butt', 'bevel']]) {
+    const [hasEnds, hasCorners] = [await press('Ends', end), await press('Corners', corner)]
+    expect(hasEnds || hasCorners, 'the icon has a line row to press').toBe(true)
     await page.locator('.ied-pri.ied-pr').click()
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), { timeout: 10_000 }).toMatch(/^<svg/)
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     const shown = (await page.locator('#ied-code code').innerText()).replace(/\s+/g, ' ').trim()
     expect(shown, `${name}: the code block is the copied file`).toBe(copied.replace(/\s+/g, ' ').trim())
-    expect(copied).toContain(`stroke-linecap="${cap}"`)
-    expect(copied).toContain(`stroke-linejoin="${join}"`)
+    if (hasEnds) expect(copied).toContain(`stroke-linecap="${cap}"`)
+    if (hasCorners) expect(copied).toContain(`stroke-linejoin="${join}"`)
   }
 })

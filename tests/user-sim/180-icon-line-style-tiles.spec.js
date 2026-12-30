@@ -1,25 +1,30 @@
-// THE LINE STYLE IS THREE TILES, AND A PRO ONE OPENS THE PRO POPUP FOR A FREE VIEWER.
+// ENDS AND CORNERS: TWO ROWS OF THREE CHOICES, BOTH ON SHOW.
 //
-// Round, Sharp and Crisp are a radiogroup of tiles, each drawing the icon being edited in its own
-// ends and corners. Arrow keys steer through them. "Set ends and corners separately" opens two rows
-// of words; a mix no tile draws leaves every tile unselected and keeps the rows open. For a free or
-// signed-out viewer, pressing Sharp, Crisp or a Pro pair changes nothing and opens the shared Pro
-// popup with that feature's heading (the popup is covered in 464-icon-pro-control-cta.spec.js);
-// Copy SVG and the rest stay live. Pro viewers see no hint and export the style.
+// A person sees how a line ends (Round, Flat, Square) and how a corner turns (Round, Sharp, Bevel) without
+// opening anything. For Pro, every one of the nine mixes is two presses at most. For Free, the other choices
+// carry a lock; pressing one changes nothing and opens a prompt with two close-ups of this icon. A row that
+// would change nothing on this icon says so.
 //
-// HOW TO SEE EACH FAIL (src/utils/iconLineStyle.js, src/pages/IconLibrary.jsx):
-//   pickLineStyle drops its `!isPro && s.pro` guard -> "pressing Sharp opens the Sharp popup"
-//   drop `onKeyDown={steerRadios}` from the tiles  -> "arrow keys steer through the tiles"
-//   LINE_STYLES crisp gets join 'miter'            -> "each tile draws its own style"
-//   the `lineStyle` guard on the row's `.t` text is dropped -> "a mix no tile draws names itself on the row"
-//   the Pro hint shows for Pro viewers             -> "a Pro viewer sees no hint"
+// HOW TO SEE EACH FAIL (src/pages/IconLibrary.jsx, src/components/library/IconLineRows.jsx, src/utils/iconLineEffect.js):
+//   pickEnds drops its `locked` guard                   -> "a locked choice changes nothing"
+//   drop `data-opens-popup` from a locked choice        -> "arrow keys reach a locked choice without opening the prompt"
+//   closeUp returns its input                           -> "the prompt zooms in on this icon"
+//   sameFrame returns its input                         -> "a plain circle has no ends or corners to change"
+//   CornerPic draws arms of two lengths                 -> "the corner pictures are true right angles"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
+import { ICONIFY_HOSTS, ICONIFY_STUB_HEADER, isLiveIconify } from './iconify-stub.js'
+
+test.skip(isLiveIconify(), 'the artwork is served here so its ends and corners are known')
+
+const drawing = (inner) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">${inner}</g></svg>`
+const CHECK = drawing('<path d="M4 13l5 5L20 7"/>')
+const CIRCLE = drawing('<circle cx="12" cy="12" r="9"/>')
 
 const PERSONA = 'someone choosing a line style for an icon'
 
 /** Open the customiser as a signed-in free viewer, a signed-out one, or Pro. */
-async function openAs(browser, plan) {
+async function openAs(browser, plan, body = CHECK) {
   const ctx = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1440, height: 900 } })
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {})
   const page = await ctx.newPage()
@@ -29,6 +34,9 @@ async function openAs(browser, plan) {
     const orig = navigator.clipboard.writeText.bind(navigator.clipboard)
     navigator.clipboard.writeText = (text) => { window.__clipboardWrites.push(text); return orig(text) }
   })
+  await page.route((u) => ICONIFY_HOSTS.includes(u.hostname) && /^\/[^/]+\/[^/]+\.svg$/.test(u.pathname), (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml; charset=utf-8', headers: { 'access-control-allow-origin': '*', [ICONIFY_STUB_HEADER]: '1' }, body,
+  }).catch(() => { /* page closed mid-flight */ }))
   if (plan) await signIn(page, { plan })
   await go(page, '/create/icons')
   const cell = page.locator('.ig .ic').first()
@@ -37,179 +45,127 @@ async function openAs(browser, plan) {
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   // The code sits in a closed disclosure; open it so its Copy can be reached.
   await page.locator('#ied-sec-code .ied-disc').click()
-  await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-lns')).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 
-const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })
-const tile = (page, name) => group(page).getByRole('radio', { name: new RegExp(`^${name}`) })
-/** Copy SVG, then Upgrade to Pro: the one node, found by class because its name changes. */
+const ends = (page, name) => page.getByRole('radiogroup', { name: 'Ends' }).getByRole('radio', { name: new RegExp(`^${name}`) })
+const corners = (page, name) => page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: new RegExp(`^${name}`) })
+const NAMES = { round: 'Round', butt: 'Flat', square: 'Square', miter: 'Sharp', bevel: 'Bevel' }
 const primary = (page) => page.locator('.ied-pri.ied-pr')
-/** The ones that dim (aria-disabled) while a Pro setting is previewed. */
-const dimmable = (page) => ({
-  'the code Copy': page.locator('#ied-code .ied-tn'),
-  'Download SVG': page.getByRole('button', { name: 'Download SVG', exact: true }),
-  'Download formats': page.getByRole('button', { name: 'Download formats', exact: true }),
-  'Save to project': page.getByRole('button', { name: 'Save to project', exact: true }),
+const prompt = (page) => page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })
+const drawn = (page) => page.locator('.ied-ground svg').first().evaluate((svg) => {
+  const cs = getComputedStyle(svg.querySelector('path, line, polyline, polygon, circle, ellipse, rect'))
+  return `${cs.strokeLinecap} ${cs.strokeLinejoin}`
 })
-const reason = (page) => page.locator('#ied-preview-line')
-const stageCap = (page) => page.locator('.ied-ground').evaluate((el) => el.style.getPropertyValue('--ig-cap'))
-const toggle = (page) => page.getByRole('button', { name: /^Ends and corners/ })
-const pairCell = (page, name) => page.getByRole('radiogroup', { name: 'Ends across, corners down' }).getByRole('radio', { name })
+const written = async (page) => {
+  await primary(page).click()
+  await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)
+  return page.evaluate(() => window.__clipboardWrites.at(-1))
+}
 
-test('three tiles, Round selected, and each draws its own ends and corners at 20px', async ({ browser }) => {
-  const { ctx, page } = await openAs(browser, null)
-  await expect(group(page).getByRole('radio')).toHaveCount(3)
-  await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
-  await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'false')
-  await expect(tile(page, 'Crisp')).toHaveAttribute('aria-checked', 'false')
-  for (const name of ['Round', 'Sharp', 'Crisp']) await expect(tile(page, name), 'every style tile carries its name as text').toContainText(name)
-
-  const drawn = async (id) => page.locator(`.ied-tile[data-style="${id}"] svg`).first().evaluate((svg) => {
-    const box = svg.getBoundingClientRect()
-    // Ends and corners are written on the stroked shapes, so read what the first one draws.
-    const shape = svg.querySelector('path, line, polyline, polygon, circle, ellipse, rect')
-    const cs = getComputedStyle(shape)
-    return { cap: cs.strokeLinecap, join: cs.strokeLinejoin, w: Math.round(box.width), h: Math.round(box.height) }
-  })
-  expect(await drawn('round')).toEqual({ cap: 'round', join: 'round', w: 20, h: 20 })
-  expect(await drawn('sharp')).toEqual({ cap: 'square', join: 'miter', w: 20, h: 20 })
-  expect(await drawn('crisp')).toEqual({ cap: 'butt', join: 'bevel', w: 20, h: 20 })
-  for (const name of ['Round', 'Sharp', 'Crisp']) {
-    await expect(tile(page, name), `${name} tile width`).toHaveCSS('width', /^135\.3\d*px$/)
-    await expect(tile(page, name), `${name} tile height`).toHaveCSS('height', '46px')
+test('for Pro, all nine mixes are two presses at most, drawn on the icon and copied', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'pro')
+  for (const cap of ['round', 'butt', 'square']) {
+    for (const join of ['round', 'miter', 'bevel']) {
+      await ends(page, NAMES[cap]).click()
+      await corners(page, NAMES[join]).click()
+      await expect(ends(page, NAMES[cap])).toHaveAttribute('aria-checked', 'true')
+      await expect(corners(page, NAMES[join])).toHaveAttribute('aria-checked', 'true')
+      await expect.poll(() => drawn(page)).toBe(`${cap} ${join}`)
+    }
   }
+  await expect(page.locator('.ied-lns'), 'nothing is locked for Pro').not.toContainText('Pro')
+  await expect(ends(page, 'Square')).toHaveAccessibleName('Square')
+  const file = await written(page)
+  expect(file).toMatch(/stroke-linecap="square"/)
+  expect(file).toMatch(/stroke-linejoin="bevel"/)
+  await ctx.close()
+})
+
+test('for Pro, arrows, Home and End move through a row and choose', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'pro')
+  await corners(page, 'Round').focus()
+  for (const [key, name] of [['ArrowRight', 'Sharp'], ['End', 'Bevel'], ['ArrowRight', 'Round'], ['ArrowLeft', 'Bevel'], ['Home', 'Round']]) {
+    await page.keyboard.press(key)
+    await expect(corners(page, name), key).toBeFocused()
+    await expect(corners(page, name), key).toHaveAttribute('aria-checked', 'true')
+  }
+  await expect(ends(page, 'Round'), 'the other row stays as it was').toHaveAttribute('aria-checked', 'true')
   await ctx.close()
 })
 
 for (const [who, plan] of [['a signed-in free viewer', 'free'], ['a signed-out viewer', null]]) {
-  test.describe(who, () => {
-    test('is told which styles are Pro: a lock and "Pro" on Sharp and Crisp, nothing on Round', async ({ browser }) => {
-      const { ctx, page } = await openAs(browser, plan)
-      await expect(page.getByText('Sharp and Crisp are Pro', { exact: true }), 'the text hint is gone').toHaveCount(0)
-      await expect(page.locator('.ied-tile .ied-tag'), 'two tiles carry the mark').toHaveCount(2)
-      for (const name of ['Sharp', 'Crisp']) {
-        const mark = tile(page, name).locator('.ied-tag')
-        await expect(mark, `${name} says Pro`).toHaveText('Pro')
-        await expect(mark.locator('svg'), `${name} has a lock`).toBeVisible()
-      }
-      await expect(tile(page, 'Round').locator('.ied-tag'), 'Round is free').toHaveCount(0)
-      await expect(tile(page, 'Sharp')).toHaveAccessibleName('Sharp, Pro')
-      await expect(tile(page, 'Round')).toHaveAccessibleName('Round')
-      await ctx.close()
-    })
-
-    test('pressing Sharp opens the Sharp popup and changes nothing: Round stays, Copy SVG and the rest stay live', async ({ browser }) => {
-      const { ctx, page } = await openAs(browser, plan)
-      await expect(primary(page)).toHaveAccessibleName('Copy SVG', { timeout: 20_000 })
-      await expect(reason(page), 'no reason line: nothing is previewed any more').toHaveCount(0)
-
-      await tile(page, 'Sharp').click()
-      await expect(page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })).toBeVisible()
-      await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
-      await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'false')
-      expect(await stageCap(page), 'the stage did not change').toBe('round')
-      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
-      for (const [label, button] of Object.entries(dimmable(page))) {
-        await expect(button, `${label} stays live`).toBeEnabled()
-        await expect(button, `${label} is not aria-disabled`).not.toHaveAttribute('aria-disabled', 'true')
-      }
-      await ctx.close()
-    })
-
-    test('after Crisp is refused, Copy SVG still writes the round file', async ({ browser }) => {
-      const { ctx, page } = await openAs(browser, plan)
-      await tile(page, 'Crisp').click()
-      await expect(page.getByRole('dialog', { name: 'Keep the Crisp look', exact: true })).toBeVisible()
+  test(`${who}: a locked choice changes nothing, and Copy SVG writes the round file`, async ({ browser }) => {
+    const { ctx, page } = await openAs(browser, plan)
+    await expect(page.getByText('More in Pro', { exact: true }), 'each row says it once').toHaveCount(2)
+    for (const [row, name] of [[ends, 'Flat'], [ends, 'Square'], [corners, 'Sharp'], [corners, 'Bevel']]) {
+      await expect(row(page, name)).toHaveAccessibleName(`${name}, Pro`)
+      await expect(row(page, name).locator('.ied-ln-n svg'), `${name} has a lock`).toBeVisible()
+      await row(page, name).click()
+      await expect(prompt(page)).toBeVisible()
       await page.keyboard.press('Escape')
-      await expect(page.getByRole('dialog', { name: 'Keep the Crisp look', exact: true })).toHaveCount(0)
-      await primary(page).click()
-      await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)
-      const written = await page.evaluate(() => window.__clipboardWrites.at(-1))
-      expect(written).toMatch(/stroke-linecap="round"/)
-      expect(written).not.toMatch(/stroke-linecap="(square|butt)"/)
-      await ctx.close()
-    })
-
-    test('a Pro ends-and-corners pair opens the custom ends popup, and the rows stay as they were', async ({ browser }) => {
-      const { ctx, page } = await openAs(browser, plan)
-      await toggle(page).click()
-      await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-      await pairCell(page, 'Square ends, round corners, Pro').click()
-      await expect(page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })).toBeVisible()
-      await expect(pairCell(page, 'Round ends, round corners')).toHaveAttribute('aria-checked', 'true')
-      await expect(tile(page, 'Round'), 'the pair did not change').toHaveAttribute('aria-checked', 'true')
-      await expect(primary(page)).toHaveAccessibleName('Copy SVG')
-      await ctx.close()
-    })
+      await expect(prompt(page)).toHaveCount(0)
+      await expect(row(page, name), 'focus did not come back').toBeFocused()
+      await expect(row(page, name)).toHaveAttribute('aria-checked', 'false')
+      await expect(row(page, 'Round')).toHaveAttribute('aria-checked', 'true')
+    }
+    expect(await drawn(page)).toBe('round round')
+    const file = await written(page)
+    expect(file).toMatch(/stroke-linecap="round"/)
+    expect(file).not.toMatch(/stroke-linecap="(square|butt)"/)
+    await ctx.close()
   })
 }
 
-test('for Pro, a mix no tile draws leaves every tile unselected, keeps the rows open, and completing the pair lands on a tile', async ({ browser }) => {
-  const { ctx, page } = await openAs(browser, 'pro')
-  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.locator('#ied-line-split')).toBeHidden()
-  await toggle(page).click()
-  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-
-  await pairCell(page, 'Square ends, round corners').click()
-  for (const name of ['Round', 'Sharp', 'Crisp']) await expect(tile(page, name), `${name} is selected at a mix`).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByRole('dialog', { name: /is Pro$|are Pro$/ })).toHaveCount(0)
-  await expect(toggle(page), 'the row does not name the mix').toContainText('Square, round')
-
-  await pairCell(page, 'Square ends, mitre corners').click()
-  await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
-  await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true')
-  await page.keyboard.press('Escape')
-  await expect(toggle(page), 'Escape did not close the grid').toHaveAttribute('aria-expanded', 'false')
-  await expect(toggle(page), 'focus did not return to the row').toBeFocused()
-  await expect(page.locator('.ied'), 'Escape closed the whole dialog').toBeVisible()
-  await ctx.close()
-})
-
-test('for Pro, arrow keys steer through the tiles, and focus stays in the group', async ({ browser }) => {
-  const { ctx, page } = await openAs(browser, 'pro')
-  await tile(page, 'Round').focus()
+test('arrow keys reach a locked choice without opening the prompt', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, 'free')
+  await ends(page, 'Round').focus()
   await page.keyboard.press('ArrowRight')
-  await expect(tile(page, 'Sharp')).toBeFocused()
-  await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('ArrowRight')
-  await expect(tile(page, 'Crisp')).toBeFocused()
-  await expect(tile(page, 'Crisp')).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('ArrowLeft')
-  await page.keyboard.press('ArrowLeft')
-  await expect(tile(page, 'Round')).toBeFocused()
-  await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
-  expect(await stageCap(page)).toBe('round')
+  await expect(ends(page, 'Flat')).toBeFocused()
+  await page.waitForTimeout(300)
+  await expect(prompt(page)).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(prompt(page)).toBeVisible()
   await ctx.close()
 })
 
-test('for Pro, End and Home jump to the last and first tile', async ({ browser }) => {
-  const { ctx, page } = await openAs(browser, 'pro')
-  await tile(page, 'Round').focus()
-  await page.keyboard.press('End')
-  await expect(tile(page, 'Crisp')).toBeFocused()
-  await expect(tile(page, 'Crisp')).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Home')
-  await expect(tile(page, 'Round')).toBeFocused()
-  await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
+test('the prompt zooms in on this icon: now, and with the choice pressed', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, null)
+  await corners(page, 'Sharp').click()
+  await expect(prompt(page)).toContainText('With sharp corners')
+  const imgs = page.locator('.pg-pair-art img')
+  await expect(imgs).toHaveCount(2)
+  const text = async (n) => page.evaluate(async (s) => (await fetch(s)).text(), await imgs.nth(n).getAttribute('src'))
+  const [now, next] = [await text(0), await text(1)]
+  const frame = (svg) => /viewBox="([^"]+)"/.exec(svg)[1]
+  expect(Number(frame(now).split(' ')[2]), 'half of the icon’s 24 units').toBe(12)
+  expect(frame(next), 'both pictures show the same spot').toBe(frame(now))
+  expect(now).toContain('stroke-linejoin="round"')
+  expect(next).toContain('stroke-linejoin="miter"')
   await ctx.close()
 })
 
-test('a Pro viewer sees no hint, no reason, and exports the style', async ({ browser }) => {
-  const { ctx, page } = await openAs(browser, 'pro')
-  await expect(page.getByText('Sharp and Crisp are Pro', { exact: true }), 'a Pro viewer sees no hint').toHaveCount(0)
-  await expect(page.locator('.ied-tile'), 'the tiles are there to be tagged').toHaveCount(3)
-  await expect(page.locator('.ied-tile .ied-tag'), 'a Pro viewer sees no Pro tag on a tile').toHaveCount(0)
-  await expect(tile(page, 'Sharp')).toHaveAccessibleName('Sharp')
-  await tile(page, 'Sharp').click()
-  await expect(reason(page), 'a Pro viewer is told nothing').toHaveCount(0)
-  await expect(primary(page)).toHaveAccessibleName('Copy SVG')
-  for (const [label, button] of Object.entries(dimmable(page))) await expect(button, `${label} is dimmed for Pro`).toBeEnabled()
-  await primary(page).click()
-  await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)
-  const written = await page.evaluate(() => window.__clipboardWrites.at(-1))
-  expect(written).toMatch(/stroke-linecap="square"/)
-  expect(written).toMatch(/stroke-linejoin="miter"/)
+test('the corner pictures are true right angles with equal arms and the point in the middle', async ({ browser }) => {
+  const { ctx, page } = await openAs(browser, null)
+  const pics = await page.locator('.ied-ln[data-line="corners"] .ied-ln-pic').evaluateAll((els) => els.map((svg) => {
+    const [ax, ay, px, py, bx, by] = svg.querySelector('path').getAttribute('d').match(/[\d.]+/g).map(Number)
+    return { dot: (ax - px) * (bx - px) + (ay - py) * (by - py), arms: Math.hypot(ax - px, ay - py) - Math.hypot(bx - px, by - py), middle: px - svg.viewBox.baseVal.width / 2 }
+  }))
+  expect(pics).toEqual([0, 1, 2].map(() => ({ dot: 0, arms: 0, middle: 0 })))
+  await ctx.close()
+})
+
+test('a plain circle has no ends or corners to change, and its rows keep their height', async ({ browser }) => {
+  const heights = (page) => page.locator('.ied-ln').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))
+  const other = await openAs(browser, null)
+  await expect(other.page.locator('.ied-ln-b')).toHaveCount(6)
+  const before = await heights(other.page)
+  await other.ctx.close()
+  const { ctx, page } = await openAs(browser, null, CIRCLE)
+  await expect(page.getByText('No open ends on this icon', { exact: true })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('No corners to change on this icon', { exact: true })).toBeVisible()
+  await expect(page.locator('.ied-ln-b')).toHaveCount(0)
+  expect(await heights(page)).toEqual(before)
   await ctx.close()
 })
