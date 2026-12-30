@@ -4,7 +4,7 @@
 const LEAF = 'M0 0 C9 -7 9 -22 0 -32 C-9 -22 -9 -7 0 0 Z';
 // [y on the stem, angle from vertical, scale]: pairs low to high, then the leaf at the tip
 const LEAVES = [[86, -58, 0.95], [86, 58, 0.95], [70, -54, 0.9], [70, 58, 0.9], [54, -50, 0.82], [54, 52, 0.82], [40, -42, 0.72], [40, 44, 0.72], [32, 0, 0.9]];
-const STEM = 'M27.5 100 H32.5 V30 H27.5 Z';
+const STEM = 'M27.5 100 H32.5 V27 H27.5 Z';
 
 export default function saltbushLogo({ brand, font, outline, capHeight }) {
   const size = 100, track = -0.01;

@@ -271,17 +271,17 @@ export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
   for (let i = 0; i < 4; i++) B.push([bx + (i % 2) * (bw + gap), by + (i >> 1) * (bh + gap), bw, bh]);
   // big crop, crop, whole mark, crop, crop
   const dark = own.find((h) => contrast(h, theme.ground) >= 12) ?? K.ink;
-  const grounds = [first, dark, theme.ground, second, third], cs = crops(art, [0, 1, 3, 4].map((i) => ({ w: B[i][2], h: B[i][3] })), [art.bbox.w / art.bbox.h > 1.9 ? [0.55, 0.68, 0.8] : [0.8, 0.95, 1.1], [0.5, 0.62, 0.75], [0.5, 0.62, 0.75], [0.55, 0.7, 0.85]]), at = { 0: cs[0], 1: cs[1], 3: cs[2], 4: cs[3] };
+  const grounds = [first, dark, theme.ground, second, third], cs = crops(art, [0, 1, 3, 4].map((i) => ({ w: B[i][2], h: B[i][3] })), [art.bbox.w / art.bbox.h > 1.9 ? [0.55, 0.68, 0.8] : [0.8, 0.95, 1.1], [0.5, 0.62, 0.75], [0.42, 0.52, 0.64], [0.55, 0.7, 0.85]]), at = { 0: cs[0], 1: cs[1], 3: cs[2], 4: cs[3] };
   // a tile's art: ink or paper, whichever reads; on the ink tile the first colour when it reads there
   // never the page's own ground, or the tile's corners would melt into the page
   const inkFor = (hex, i) => [...(i === 1 ? [first] : []), dark, second, third, step(200), step(100)].find((c) => contrast(c, hex) >= 3 && contrast(c, theme.ground) >= 1.12) ?? clr(theme, hex).ink;
   return B.map(([x, y, w, h], i) => {
     const hex = grounds[i], fg = inkFor(hex, i), id = 'gi' + i;
     if (i === 2) {
-      const m = wholeMark(theme, w * 0.62, h * 0.56, K.ink, hex, id);
-      return rect(P, { id: 'mark-whole', x, y, w, h, bg: hex, r: FR, st: `box-shadow:inset 0 0 0 1.5px ${P.T.hair};display:flex;align-items:center;justify-content:center;line-height:0;`, html: m.html });
+      const m = wholeMark(theme, w * 0.62, h * 0.56, dark, hex, id);
+      return rect(P, { id: 'mark-whole', x, y, w, h, bg: hex, r: FR, st: `box-shadow:inset 0 0 0 1px ${K.ink}22;display:flex;align-items:center;justify-content:center;line-height:0;`, html: m.html });
     }
-    return rect(P, { id: 'mark', x, y, w, h, bg: hex, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck>${art.draw(at[i], w, h, fg, hex, id, 2.4)}</div>` });
+    return rect(P, { id: 'mark', x, y, w, h, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="background:${hex}">${art.draw(at[i], w, h, fg, hex, id, 2.4)}</div>` });
   }).join('');
 });
 

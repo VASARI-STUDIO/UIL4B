@@ -15,7 +15,7 @@ export const PARTS_NEUTRAL = { titles: {
   cover: 'Cover', contents: 'The book in six parts', who: 'The brand', mark: 'The mark', palette: 'The brand colours', pairs: 'Which colours read on a label', 'tone-scale': 'Five steps of one colour',
   type: 'The typefaces', 'type-roles': 'Type, set as it is used', space: 'Space around the mark', misuse: 'Ways to spoil the mark', stamp: 'The stamp', status: 'Open, busy, closed', labels: 'Labels and stickers',
   bags: 'Bags and mailers', boxes: 'Packaging', 'job-sheet': 'The order or job sheet', 'price-board': 'Prices and services', receipt: 'Receipt and invoice', stationery: 'Card, letterhead, envelope',
-  merch: 'Cup, tote and tee', uniform: 'Name badge and workwear', signs: 'Signs', window: 'Door and window', socials: 'Posts', booking: 'Booking and ordering ahead', newsletter: 'The email',
+  merch: 'Cup, tote and tee', uniform: 'Name badge and workwear', signs: 'Signs', window: 'Graphics', socials: 'Posts', booking: 'Booking and ordering ahead', newsletter: 'The email',
   event: 'A stand at an event', rules: 'The rules sheet', files: 'Files and formats', contact: 'Questions before a print run',
 } };
 

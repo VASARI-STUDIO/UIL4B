@@ -139,15 +139,16 @@ function space(theme, size, ctx) {
 function pictures(theme, size, ctx) {
   const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), art = markArt(theme), n = 5, f = firstColour(theme), W = g.w;
   // the bands' grounds: the first colour, ink, then the brand's others; two of a kind never sit side by side
-  const up = (x) => x.toUpperCase(), list = [...new Set([f, ...chapterColours(theme, C.ink, C.paper), ...own(theme).map((c) => c.hex)].map(up))].filter((x) => contrast(x, C.paper) >= 1.12), pool = list.length > 1 ? list : [...list, up(C.ink), stepOf(f, 200)];
+  const up = (x) => x.toUpperCase(), near = (a, b) => [1, 3, 5].reduce((s, k) => s + (parseInt(a.slice(k, k + 2), 16) - parseInt(b.slice(k, k + 2), 16)) ** 2, 0) < 32 ** 2, list = [...new Set([f, ...chapterColours(theme, C.ink, C.paper), ...own(theme).map((c) => c.hex)].map(up))].filter((x) => contrast(x, C.paper) >= 1.12).filter((x, i, l) => l.findIndex((y) => near(x, y)) === i), pool = list.length > 1 ? list : [...list, up(C.ink), stepOf(f, 200)];
   const grounds = []; let left = [...pool];
   for (let i = 0; i < n; i++) { if (!left.length) left = [...pool]; const prev = grounds[i - 1], k = i ? left.reduce((b, x, q) => (prev && contrast(x, prev) > contrast(left[b], prev) ? q : b), 0) : 0; grounds.push(left.splice(k, 1)[0]); }
   let u = 0; for (let i = 0; i < n; i++) u += 0.8 ** i;
-  const cuts = grounds.slice(1).map((_, i) => { let q = 0; for (let k = 0; k <= i; k++) q += 0.8 ** k; return q / u; }), vb = bandWindow(art, W, h, cuts);   // the largest view of the mark whose pieces all read
+  const wide = grounds.map((_, i) => Math.round((W * 0.8 ** i) / u / 6) * 6); wide[n - 1] = W - wide.slice(0, -1).reduce((a, v) => a + v, 0);
+  const cutsOf = (l) => l.slice(0, -1).map((_, i) => l.slice(0, i + 1).reduce((a, v) => a + v, 0) / W), vb = bandWindow(art, W, h + 2, [cutsOf(wide), cutsOf([...wide].reverse())]); if (vb.set) { wide.reverse(); grounds.reverse(); }   // the largest view of the mark whose pieces all read
   let s = '', x = 0;
   grounds.forEach((bg, i) => {
-    const w = i === n - 1 ? W - x : Math.round((W * 0.8 ** i) / u / 6) * 6, tt = T(bg).ink, next = grounds[(i + 1) % n], fg = contrast(next, bg) >= 3 ? next : pool.find((c) => contrast(c, bg) >= 3) ?? tt;
-    s += rect(P, { id: 'mark-band' + (i + 1), kind: 'logo', x, y: y0 - 1, w: Math.min(w + 1, W - x), h: h + 2, bg, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="position:absolute;left:${-x}px;top:1px">${art.draw(vb, W, h, fg, bg, 'pc' + i, 2.4)}</div>` });
+    const w = wide[i], tt = T(bg).ink, next = grounds[(i + 1) % n], fg = contrast(next, bg) >= 3 ? next : pool.find((c) => contrast(c, bg) >= 3) ?? tt;
+    s += rect(P, { id: 'mark-band' + (i + 1), kind: 'logo', x, y: y0 - 1, w: Math.min(w + 1, W - x), h: h + 2, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="position:absolute;left:${-x}px;top:0;background:${bg}">${art.draw(vb, W, h + 2, fg, bg, 'pc' + i, 2.4)}</div>` });
     x += w;
   });
   return fwFrame(P, s, { footLine: false });

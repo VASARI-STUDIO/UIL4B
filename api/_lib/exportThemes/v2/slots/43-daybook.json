@@ -12482,7 +12482,7 @@
     "sample"
    ]
   },
-  "window.mark": {
+  "window.mark-large": {
    "type": "logo",
    "default": "",
    "pages": [
@@ -12492,7 +12492,17 @@
     "project"
    ]
   },
-  "window.mark-board": {
+  "window.mark-pattern": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "window.mark-whole": {
    "type": "logo",
    "default": "",
    "pages": [
@@ -12514,6 +12524,20 @@
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "window.text": {
+   "type": "text",
+   "default": "Graphics",
+   "size": 13,
+   "lines": 1,
+   "width": 472,
+   "limit": 34,
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
    ]
   }
  }

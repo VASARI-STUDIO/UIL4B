@@ -5,7 +5,7 @@ import { contrast } from '../tones.js';
 import { drawPaints, layout, svgBox } from './logo.js';
 import { faceFor } from './fit.js';
 
-function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2) {
+function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2, fine) {
   if (!rx || !ry) { out.push([x2, y2]); return; }
   rx = Math.abs(rx); ry = Math.abs(ry);
   const p = (phi * Math.PI) / 180, cp = Math.cos(p), sp = Math.sin(p), dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
@@ -18,14 +18,14 @@ function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2) {
   const a0 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
   let da = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
   if (!fs && da > 0) da -= 2 * Math.PI; if (fs && da < 0) da += 2 * Math.PI;
-  const n = Math.max(4, Math.ceil(Math.abs(da) / (Math.PI / 16)));
+  const n = Math.max(4, Math.ceil((Math.abs(da) * fine) / (Math.PI / 16)));
   for (let i = 1; i <= n; i++) { const a = a0 + (da * i) / n; out.push([cp * rx * Math.cos(a) - sp * ry * Math.sin(a) + cx, sp * rx * Math.cos(a) + cp * ry * Math.sin(a) + cy]); }
 }
-export function flatten(d) {   // an SVG path (M L H V C S Q T A Z, absolute or relative) as closed polylines
+export function flatten(d, fine = 1) {   // an SVG path (M L H V C S Q T A Z, absolute or relative) as closed polylines. fine: more points a curve, for a shape drawn very large
   const tk = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [], polys = [];
   let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, cur = null, lcx = 0, lcy = 0, lastC = '';
   const nx = () => parseFloat(tk[i++]), go = (px, py) => { cur.push([px, py]); x = px; y = py; };
-  const bez = (pts) => { for (let k = 1; k <= 12; k++) { const u = k / 12, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, e = u ** 3; cur.push([a * pts[0][0] + b * pts[1][0] + c * pts[2][0] + e * pts[3][0], a * pts[0][1] + b * pts[1][1] + c * pts[2][1] + e * pts[3][1]]); } };
+  const bez = (pts) => { const steps = 12 * fine; for (let k = 1; k <= steps; k++) { const u = k / steps, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, e = u ** 3; cur.push([a * pts[0][0] + b * pts[1][0] + c * pts[2][0] + e * pts[3][0], a * pts[0][1] + b * pts[1][1] + c * pts[2][1] + e * pts[3][1]]); } };
   while (i < tk.length) {
     if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++]; else if (cmd === 'M') cmd = 'L'; else if (cmd === 'm') cmd = 'l';
     const rel = cmd === cmd.toLowerCase(), K = cmd.toUpperCase(), ox = rel ? x : 0, oy = rel ? y : 0;
@@ -39,7 +39,7 @@ export function flatten(d) {   // an SVG path (M L H V C S Q T A Z, absolute or 
     } else if (K === 'Q' || K === 'T') {
       const c = K === 'Q' ? [nx() + ox, nx() + oy] : (lastC === 'Q' || lastC === 'T' ? [2 * x - lcx, 2 * y - lcy] : [x, y]), e = [nx() + ox, nx() + oy];
       bez([[x, y], [x + (2 / 3) * (c[0] - x), y + (2 / 3) * (c[1] - y)], [e[0] + (2 / 3) * (c[0] - e[0]), e[1] + (2 / 3) * (c[1] - e[1])], e]); lcx = c[0]; lcy = c[1]; x = e[0]; y = e[1];
-    } else if (K === 'A') { const rx = nx(), ry = nx(), ph = nx(), fa = nx(), fs = nx(), ex = nx() + ox, ey = nx() + oy; arcTo(cur, x, y, rx, ry, ph, fa, fs, ex, ey); x = ex; y = ey; }
+    } else if (K === 'A') { const rx = nx(), ry = nx(), ph = nx(), fa = nx(), fs = nx(), ex = nx() + ox, ey = nx() + oy; arcTo(cur, x, y, rx, ry, ph, fa, fs, ex, ey, fine); x = ex; y = ey; }
     else if (K === 'Z') { x = sx; y = sy; cur = [[x, y]]; polys.push(cur); }
     else break;
     lastC = K;
@@ -91,7 +91,7 @@ function matrixOf(text) {
   }
   return m;
 }
-export function svgPolys(svg) {
+export function svgPolys(svg, fine = 1) {
   const body = String(svg).replace(/<(defs|clipPath|mask|symbol|style)\b[\s\S]*?<\/\1>/gi, ''), out = [], stack = [{ m: [1, 0, 0, 1, 0, 0], fill: '', stroke: 'none', sw: 1 }];
   for (const [, close, tag, attrs, self] of body.matchAll(/<(\/?)([a-z]+)\b((?:"[^"]*"|'[^']*'|[^'">])*?)(\/?)>/gi)) {
     const k = tag.toLowerCase(), group = k === 'svg' || k === 'g';
@@ -100,15 +100,21 @@ export function svgPolys(svg) {
     const top = stack[stack.length - 1], here = { m: mul(top.m, matrixOf(at('transform'))), fill: css('fill') ?? at('fill') ?? top.fill, stroke: css('stroke') ?? at('stroke') ?? top.stroke, sw: parseFloat(css('stroke-width') ?? at('stroke-width') ?? top.sw) || 0 };
     if (group) { if (!self) stack.push(here); continue; }
     const v = (n) => parseFloat(at(n)) || 0, polys = [], filled = !/^\s*(none|transparent)/.test(here.fill), lined = !/^\s*(none|transparent)/.test(here.stroke) && here.sw > 0;
-    const round = (rx, ry) => Array.from({ length: 64 }, (_, q) => [v('cx') + rx * Math.cos((q * Math.PI) / 32), v('cy') + ry * Math.sin((q * Math.PI) / 32)]);
-    if (k === 'path' && at('d')) { if (filled) polys.push(...flatten(at('d'))); else if (lined) return null; }
-    else if (k === 'rect') { const x = v('x'), y = v('y'), w = v('width'), h = v('height'), e = lined ? here.sw / 2 : 0; if (!filled) return null; polys.push([[x - e, y - e], [x + w + e, y - e], [x + w + e, y + h + e], [x - e, y + h + e]]); }
+    const round = (rx, ry) => Array.from({ length: 64 * fine }, (_, q) => [v('cx') + rx * Math.cos((q * Math.PI) / (32 * fine)), v('cy') + ry * Math.sin((q * Math.PI) / (32 * fine))]);
+    if (k === 'path' && at('d')) { if (filled) polys.push(...flatten(at('d'), fine)); else if (lined) return null; }
+    else if (k === 'rect') { const x = v('x'), y = v('y'), w = v('width'), h = v('height'), e = lined ? here.sw / 2 : 0; if (!filled) return null;
+      const r0 = at('rx') ?? at('ry'), r = r0 ? Math.min((parseFloat(r0) || 0) + e, w / 2 + e, h / 2 + e) : 0, q = 8 * fine, turn = (cx, cy, a) => Array.from({ length: q + 1 }, (_, j) => [cx + r * Math.cos(a + (j * Math.PI) / (2 * q)), cy + r * Math.sin(a + (j * Math.PI) / (2 * q))]);
+      const l = x - e, u = y - e, R = x + w + e, d = y + h + e;
+      polys.push(r ? [...turn(l + r, u + r, Math.PI), ...turn(R - r, u + r, -Math.PI / 2), ...turn(R - r, d - r, 0), ...turn(l + r, d - r, Math.PI / 2)] : [[l, u], [R, u], [R, d], [l, d]]); }
     else if (k === 'circle' || k === 'ellipse') {
       const rx = k === 'circle' ? v('r') : v('rx'), ry = k === 'circle' ? v('r') : v('ry'), e = lined ? here.sw / 2 : 0;
       polys.push(round(rx + e, ry + e)); if (!filled && rx > e) polys.push(round(rx - e, ry - e).reverse());
     } else if (k === 'polygon' && at('points')) { const p = at('points').trim().split(/[\s,]+/).map(Number); polys.push(Array.from({ length: p.length >> 1 }, (_, q) => [p[2 * q], p[2 * q + 1]])); }
     else if (/^(use|image|text|line|polyline)$/.test(k)) return null;   // a drawing this reader cannot measure
-    out.push(...polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite))).map((p) => p.map(([x, y]) => [here.m[0] * x + here.m[2] * y + here.m[4], here.m[1] * x + here.m[3] * y + here.m[5]])));
+    const own = polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite))).map((p) => p.map(([x, y]) => [here.m[0] * x + here.m[2] * y + here.m[4], here.m[1] * x + here.m[3] * y + here.m[5]]));
+    // every shape runs the same way round, so where two overlap in one colour they join up instead of cutting a hole
+    const turn = (p) => p.reduce((a, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return a + x * v - u * y; }, 0), most = own.map(turn).reduce((a, v) => (Math.abs(v) > Math.abs(a) ? v : a), 0);
+    out.push(...(most < 0 ? own.map((p) => [...p].reverse()) : own));
   }
   return out.length ? out : null;
 }
@@ -122,13 +128,13 @@ export function markArt(th) {
   let art = null;
   if (polys) {
     const m = fromPolys(polys), c = inked(m, { x: m.bbox.x, y: m.bbox.y, w: m.bbox.w, h: m.bbox.h });
-    if (m.bbox.w > 0 && m.bbox.h > 0 && c > 0.04 && c < 0.86) art = { ...m, own: true, draw: (b, w, h, fg, ground, id, least) => drawPaints(L.svg, { vb: b, w, h, fg, ground, uid: id, least }) };
+    if (m.bbox.w > 0 && m.bbox.h > 0 && c > 0.04 && c < 0.86) art = { ...m, own: true, polys: (fine) => svgPolys(L.svg, fine), draw: (b, w, h, fg, ground, id, least) => drawPaints(L.svg, { vb: b, w, h, fg, ground, uid: id, least }) };
   }
   if (!art) {
     const ch = ([...String(th.brand.name).trim()].find((c) => /[\p{L}\p{N}]/u.test(c)) || 'A').toUpperCase(), face = faceFor(th, 'display'), path = face.font?.getPath?.(ch, 0, 0, 100);
     const d = path?.toPathData?.(2), p = d ? flatten(d) : [];
     const open = (b, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" preserveAspectRatio="xMidYMid slice">`;
-    if (p.length) art = { ...fromPolys(p), own: false, draw: (b, w, h, fg) => `${open(b, w, h)}<path d="${d}" fill="${fg}"/></svg>` };
+    if (p.length) art = { ...fromPolys(p), own: false, polys: (fine) => flatten(d, fine), draw: (b, w, h, fg) => `${open(b, w, h)}<path d="${d}" fill="${fg}"/></svg>` };
     else art = { bbox: { x: 6, y: -72, w: 60, h: 72 }, own: false, ink: (u, v) => u > 6 && u < 66 && v > -72 && v < 0 && (Math.floor(u / 4) + Math.floor(v / 4)) % 2 === 0,
       draw: (b, w, h, fg) => `${open(b, w, h)}<text x="36" y="0" text-anchor="middle" font-family="${esc(th.fonts.display)}" font-weight="${th.type.displayWeight}" font-size="100" fill="${fg}">${esc(ch)}</text></svg>` };
   }
@@ -150,12 +156,29 @@ export function thinness(on, n, least, cuts = []) {
   }
   return bad / (2 * n);
 }
+// A window whose side just clips a corner of the shape shows a tiny nick there: an outline that turns, or starts, within a few hundredths of the side.
+function nicked(m, b) {
+  const N = 600, line = (side, d) => { const out = []; let was; for (let q = 0; q < N; q++) { const f = (q + 0.5) / N, e = side % 2 ? 1 - d : d, on = side < 2 ? m.ink(b.x + e * b.w, b.y + f * b.h) : m.ink(b.x + f * b.w, b.y + e * b.h); if (q && on !== was) out.push(f); was = on; } return out; };
+  for (let side = 0; side < 4; side++) { const [p, q, r] = [0.001, 0.02, 0.039].map((d) => line(side, d)); if (p.length !== q.length || q.length !== r.length || p.some((v, i) => Math.abs(r[i] - 2 * q[i] + v) > 0.0035 && Math.abs(q[i] - v) < 0.03)) return true; }
+  return false;
+}
+// The small scraps in a window: how many joined-up patches of ink or ground are under `least` of it. cuts: upright edges that part two patches.
+function scraps(on, n, least, cuts = []) {
+  const seen = new Uint8Array(n * n), stop = new Set(cuts.map((c) => Math.round(c * n))), todo = []; let found = 0;
+  for (let s = 0; s < n * n; s++) {
+    if (seen[s]) continue;
+    let size = 0; seen[s] = 1; todo.push(s);
+    while (todo.length) { const c = todo.pop(), x = c % n; size++; for (const [ok, d] of [[x > 0 && !stop.has(x), c - 1], [x < n - 1 && !stop.has(x + 1), c + 1], [c >= n, c - n], [c < n * n - n, c + n]]) if (ok && !seen[d] && on[d] === on[s]) { seen[d] = 1; todo.push(d); } }
+    if (size < least * n * n) found++;
+  }
+  return found;
+}
 // The windows of a w x h box that crop the shape best: near half inked, no thin leftovers (a piece under a tenth of the tile), and each unlike the ones already used.
 // zoom: the box's height as a share of the shape's height; one list for all, or one list a box.
 export function crops(m, boxes, zoom = [0.45, 0.58, 0.72]) {
   const B = m.bbox, used = [], n = 30;
   return boxes.map(({ w, h }, k) => {
-    let best = null; const ar = w / h, unit = Math.min(B.h, B.w * 1.6);
+    const all = []; const ar = w / h, unit = Math.min(B.h, B.w * 1.6);
     for (const z of Array.isArray(zoom[0]) ? zoom[k] : zoom) {
       const bh = unit * z * (ar < 1 ? 1 : 1 / Math.sqrt(ar)), bw = bh * ar;
       for (let j = 0; j <= 12; j++) for (let i = 0; i <= 12; i++) {
@@ -166,36 +189,67 @@ export function crops(m, boxes, zoom = [0.45, 0.58, 0.72]) {
         let like = 0; for (const u of used) { let e = 0; for (let q = 0; q < n * n; q++) if (u[q] === on[q]) e++; e /= n * n; like = Math.max(like, e, 1 - e); }
         // a sliver on the very edge falls between the samples: the shape changes between the edge and just inside it
         let edge = 0; for (let q = 0; q < n; q++) { const f = (q + 0.5) / n; for (const [e, d] of [[0.003, 0.04], [0.997, 0.96]]) { if (m.ink(x + e * bw, y + f * bh) !== m.ink(x + d * bw, y + f * bh)) edge++; if (m.ink(x + f * bw, y + e * bh) !== m.ink(x + f * bw, y + d * bh)) edge++; } }
-        const score = -edge * 0.05 - thinness(on, n, 0.1) * 3.2 - Math.abs(c - 0.5) * 1.1 - Math.max(0, lines - 1.6) * 0.5 - Math.max(0, 1.05 - lines) * 1.2 - Math.max(0, like - 0.6) * 2.4;
-        if (!best || score > best.score) best = { score, x, y, w: bw, h: bh, on };
+        // the first and largest cut of a drawn figure keeps its head
+        const score = -(m.own && !k && B.w < B.h * 1.2 ? (Math.max(0, y - B.y) / B.h) * 2 : 0) - scraps(on, n, 0.09) * 0.3 - edge * 0.08 - thinness(on, n, 0.13) * 3.2 - Math.abs(c - 0.5) * 1.1 - Math.max(0, lines - 1.6) * 0.5 - Math.max(0, 1.15 - lines) * 1.8 - Math.max(0, like - 0.55) * 3.4;
+        all.push({ score, x, y, w: bw, h: bh, on });
       }
     }
+    // the best of them, or the next best that clips no corner
+    all.sort((a, b) => b.score - a.score); let best = all.slice(0, 40).find((b) => b.score > all[0].score - 0.35 && !nicked(m, b)) || all[0];
     if (!best) { const bh = B.h * 1.1, bw = bh * ar; best = { x: B.x + B.w / 2 - bw / 2, y: B.y + B.h / 2 - bh / 2, w: bw, h: bh, on: new Uint8Array(n * n) }; }
     used.push(best.on);
     return best;
   });
 }
-// The window for a drawing cut into upright bands: as much of the mark as reads, and no thin piece either side of a cut.
-export function bandWindow(m, w, h, cuts) {
-  const B = m.bbox, n = 56; let best = null;
-  const top = Math.max(1.12, (B.h * 1.12 * w) / h / B.w), scales = top <= 1.5 ? [1.1, 1.18, 1.26, 1.34, 1.42] : [1.12, 1.24, 1.36, 1.5, 1.68, 1.86];
+// The window for a drawing cut into upright bands: as much of the mark as reads, no thin piece either side of a cut, and no wide band left empty.
+// sets: the ways the bands may run (widest first, or widest last); the window says which it chose (set).
+export function bandWindow(m, w, h, sets) {
+  const B = m.bbox, n = 80; let best = null;
+  const top = Math.max(1.12, (B.h * 1.12 * w) / h / B.w), scales = top <= 1.5 ? [1.06, 1.1, 1.14, 1.18, 1.22, 1.26, 1.3, 1.36, 1.42] : [1.12, 1.24, 1.36, 1.5, 1.68, 1.86, 2.1, 2.35, 2.7, 3.1];
   for (const k of scales) {
     const vw = B.w * k, vh = (vw * h) / w, tall = vh < B.h;
-    for (let i = 0; i <= 8; i++) for (let j = 0; j <= (tall ? 6 : 0); j++) {
-      const x = B.x + B.w - vw + ((vw - B.w) * i) / 8, y = tall ? B.y - vh * 0.1 + ((B.h - vh * 0.8) * j) / 6 : B.y + B.h / 2 - vh / 2, on = sample(m, x, y, vw, vh, n);
+    for (let i = 0; i <= 14; i++) for (let j = 0; j <= (tall ? 6 : 0); j++) {
+      const x = B.x + B.w - vw + ((vw - B.w) * i) / 14, y = tall ? B.y - vh * 0.1 + ((B.h - vh * 0.8) * j) / 6 : B.y + B.h / 2 - vh / 2, on = sample(m, x, y, vw, vh, n);
       const c = on.reduce((a, v) => a + v, 0) / (n * n), seen = Math.min(1, vh / B.h), off = Math.abs(x + vw / 2 - (B.x + B.w / 2)) / vw;
-      const score = -thinness(on, n, 0.034, cuts) * 2 - Math.abs(c - 0.48) * 0.9 + seen * 0.9 - off * 0.8;
-      if (!best || score > best.score) best = { score, x, y, w: vw, h: vh };
+      const base = -Math.abs(c - 0.48) * 0.9 + seen * 3.2 - off * 0.8 - (top <= 1.5 && Math.min(B.x - x, x + vw - B.x - B.w) < vw * 0.045 ? 0.8 : 0) - (m.own ? (tall ? Math.max(0, y - B.y) / B.h : 0) : Math.abs(y + vh / 2 - (B.y + B.h / 2)) / B.h) * 1.6;   // a letter cut at its foot reads as another letter, so it is cut evenly; a drawing keeps its head
+      sets.forEach((cuts, set) => {
+        const ends = [0, ...cuts, 1].map((v) => Math.round(v * n)); let empty = 0;
+        for (let b = 1; b < ends.length; b++) { let s = 0; for (let q = 0; q < n; q++) for (let p = ends[b - 1]; p < ends[b]; p++) s += on[q * n + p]; s /= n * (ends[b] - ends[b - 1]); if (s < 0.1 || s > 0.94) empty += (ends[b] - ends[b - 1]) / n; }
+        // an upright edge of the mark that lands just beside a cut leaves a hairline there, thinner than the samples see: look close to each cut
+        let near = 0; for (const c0 of cuts) for (const d of [0.004, 0.012, 0.028, -0.004, -0.012, -0.028]) for (let q = 0; q < 16; q++) { const v = y + ((q + 0.5) * vh) / 16; if (m.ink(x + c0 * vw, v) !== m.ink(x + (c0 + d) * vw, v)) near++; }
+        const score = base - thinness(on, n, 0.045, cuts) * 2 - empty * 1.6 - (near / (96 * cuts.length)) * 10 - Math.min(5, scraps(on, n, 0.006, cuts)) * 0.12;
+        if (!best || score > best.score) best = { score, x, y, w: vw, h: vh, set };
+      });
     }
   }
   return best;
+}
+// The pieces of a mark that stand side by side with clear ground between them (a letter and an ear of wheat; two rings and a square), left to right, the fullest one first in
+// `lead`. A mark that is one drawing, or a line of many letters, is one piece. Each: { bbox, ink, path(k, x, y, fine) }, path() being its outline in page units.
+export function pieces(th) {
+  const art = markArt(th), polys = art.polys?.(1);
+  if (!polys) return null;
+  const box = (list) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of list) for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return { x: a, y: b, w: c - a, h: d - b }; };
+  const items = polys.map((p) => ({ b: box([p]) })).sort((p, q) => p.b.x - q.b.x), B = art.bbox, groups = [];
+  for (const { b } of items) { const g = groups[groups.length - 1]; if (g && b.x < g.x1 + B.h * 0.05) g.x1 = Math.max(g.x1, b.x + b.w); else groups.push({ x0: b.x, x1: b.x + b.w }); }
+  const cut = (g) => (p) => { const b = box([p]), m = b.x + b.w / 2; return m >= g.x0 && m <= g.x1; }, rough = groups.map((g) => polys.filter(cut(g)));
+  const twin = (a, b) => a.count === b.count && Math.abs(a.bbox.w - b.bbox.w) < B.h * 0.02 && Math.abs(a.bbox.h - b.bbox.h) < B.h * 0.02;
+  const ok = groups.length > 1 && groups.length <= 4 && rough.every((l) => { const b = box(l); return b.h > B.h * 0.5 && b.w > B.h * 0.2; }), sets = ok ? groups : [{ x0: -Infinity, x1: Infinity }];
+  const num = (v) => Math.round(v * 10) / 10;
+  const list = sets.map((g) => {
+    const mine = polys.filter(cut(g)), m = fromPolys(mine);
+    return { ...m, count: mine.length, path: (k, x, y, fine = 1) => (fine === 1 ? mine : art.polys(fine).filter(cut(g))).map((p) => 'M' + p.map(([u, v]) => `${num(x + (u - m.bbox.x) * k)} ${num(y + (v - m.bbox.y) * k)}`).join('L') + 'Z').join('') };
+  });
+  // two rings and a square repeat as ring, square
+  const all = { ...art, count: polys.length, path: (k, x, y, fine = 1) => (fine === 1 ? polys : art.polys(fine)).map((p) => 'M' + p.map(([u, v]) => `${num(x + (u - B.x) * k)} ${num(y + (v - B.y) * k)}`).join('L') + 'Z').join('') };
+  return { whole: all, list: list.filter((q, i) => list.findIndex((o) => twin(o, q)) === i), lead: list.reduce((a, b) => (b.count > a.count ? b : a)) };
 }
 // the whole mark in a box: its own colours where they read on the ground, tight to its ink. A picture or a badge is drawn as the kit draws it everywhere (layout).
 export function wholeMark(th, w, h, fg, ground, id) {
   const art = markArt(th);
   if (art.own || !(th.logo?.svg || th.logo?.image)) {
     const b = art.bbox, k = Math.min(w / b.w, h / b.h), mw = b.w * k, mh = b.h * k;
-    return { html: art.draw(b, mw, mh, fg, ground, id), w: mw, h: mh };
+    return { html: art.draw(b, mw, mh, fg, ground, id, contrast(ground, '#FFFFFF') > 7 ? 2.4 : undefined), w: mw, h: mh };
   }
   const ar = th.logo.image ? th.logo.image.w / th.logo.image.h : svgBox(th.logo.svg).aspect, mh = Math.min(h, w / (th.logo.type === 'lockup' ? ar : 1));
   const l = layout({ theme: th, T: { ink: fg } }, th.logo.type === 'lockup' ? 'lockup' : 'symbol', { h: mh, fg, ac: fg, id, ground, whole: true, maxW: w });
