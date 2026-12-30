@@ -78,6 +78,7 @@ import '../styles/pages/gradient-fill.css'
 import '../styles/pages/gradient.css'
 import '../styles/pages/gradient-panel.css'
 import '../styles/pages/gradient-phone.css'
+import '../styles/pages/gradient-large-text.css'
 import '../styles/pages/gradient-touch.css'
 
 // ── Gradient ──
