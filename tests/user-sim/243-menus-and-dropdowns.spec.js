@@ -2,19 +2,18 @@
 // PageUp / PageDown / Home / End, the phone sheet, the lock on Pro marks, the
 // focus ring, and a right-click menu that is built to the same row.
 //
-// The System list on the Palette Generator is the long list (every harmony, with
-// a Pro mark on the locked ones); Rounding in the Type Scale's fine tuning is the
-// plain one that carries no icon or hint, so its rows are the dropdown's base row.
+// Ratio in the Type Scale's fine tuning is the long list. The Palette Generator's
+// own menus (its keys, its Pro marks, its rows) are checked in 261 and 134.
 //
 // Each test names the code to break to see it fail (MUTATION lines).
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { colourMenu, column, columns, openColourMenu } from './palette-helpers.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
-const SYSTEM = 'button[aria-label^="Colour system"]'
 
 /** A context at an exact width: touch metrics on a phone, a mouse above it. */
-async function at(browser, width, { theme = 'light', path = '/create/palette' } = {}) {
+async function at(browser, width, { theme = 'light', path } = {}) {
   const ctx = await browser.newContext(width < 700
     ? { viewport: { width, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: IOS_UA }
     : { viewport: { width, height: 900 } })
@@ -23,29 +22,6 @@ async function at(browser, width, { theme = 'light', path = '/create/palette' } 
   watch(page, `menus visitor at ${width}px`)
   await go(page, path)
   return { ctx, page }
-}
-
-/** The Colour system trigger, through Extra tools when it is not on the row. */
-async function systemTrigger(page) {
-  if (!(await page.locator(`[data-tool-toolbar] ${SYSTEM}`).count())) {
-    await page.getByRole('button', { name: 'Extra tools', exact: true }).click()
-    const panel = page.getByRole('dialog', { name: 'Extra tools' })
-    await expect(panel).toBeVisible()
-    // the panel moves focus to its first control a frame after it opens
-    await expect.poll(() => panel.evaluate((el) => el.contains(document.activeElement)), { message: 'Extra tools has taken focus' }).toBe(true)
-  }
-  return page.locator(`${SYSTEM}:visible`).first()
-}
-
-async function openSystem(page) {
-  await expect(page.locator('.plb-col')).toHaveCount(5)
-  await (await systemTrigger(page)).click()
-  const list = page.getByRole('listbox', { name: 'Colour system' })
-  await expect(list).toBeVisible()
-  // the phone sheet slides in; wait for it to stop
-  const bottom = () => list.evaluate((el) => el.getBoundingClientRect().bottom)
-  await expect.poll(async () => { const first = await bottom(); await page.waitForTimeout(120); return first === await bottom() }, { message: 'the list has settled' }).toBe(true)
-  return list
 }
 
 /** Which row the list has highlighted (its data-option-index), or -1. */
@@ -58,8 +34,8 @@ for (const width of [1440, 390]) {
   test.describe(`Dropdown keys at ${width}px`, () => {
     // MUTATION: in listboxKeys.js take 'PageUp' and 'PageDown' out of the 'move' list in listboxKeyAction.
     test(`Home, End, PageDown and PageUp move the highlight and clamp at the ends (${width})`, async ({ browser }) => {
-      const { ctx, page } = await at(browser, width)
-      const list = await openSystem(page)
+      const { ctx, page } = await at(browser, width, { path: '/create/type-scale' })
+      const list = await openRatio(page)
       const count = await list.locator('[role="option"]').count()
       expect(count, 'a list long enough to page').toBeGreaterThan(5)
       await expect(list.locator('[role="option"][aria-disabled="true"]'), 'no disabled rows, so a page is plain').toHaveCount(0)
@@ -94,44 +70,15 @@ for (const width of [1440, 390]) {
 
       // The page keys do not choose anything: Escape leaves the value alone.
       // (the list is open and its scrim covers the page, so read the trigger without clicking anything)
-      const trigger = page.locator(`${SYSTEM}:visible`).first()
-      const before = await trigger.getAttribute('aria-label')
+      const trigger = page.locator('#tsc-ratio').first()
+      const before = await trigger.innerText()
       await page.keyboard.press('Escape')
       await expect(list).toBeHidden()
-      expect(await page.locator(SYSTEM).first().getAttribute('aria-label')).toBe(before)
+      expect(await trigger.innerText()).toBe(before)
       await ctx.close()
     })
   })
 }
-
-test.describe('Dropdown phone sheet at 390px', () => {
-  // MUTATION: in global.css set the sheet's `bottom:0` to `bottom:8px` on the phone
-  // `.pop.menu-select-list` rule (the safe-area inset itself is read from the rule text by
-  // tests/unit/menu-select-sheet-css.test.js, as env() is 0 in a test browser).
-  for (const theme of ['light', 'dark']) {
-    test(`a list opened from Extra tools sits on the screen edge, with 44px rows (${theme})`, async ({ browser }) => {
-      const { ctx, page } = await at(browser, 390, { theme })
-      const list = await openSystem(page)
-      const r = await list.evaluate((el) => {
-        const b = el.getBoundingClientRect()
-        const cs = getComputedStyle(el)
-        return {
-          bottom: b.bottom, vh: window.innerHeight, inSheet: el.hasAttribute('data-in-sheet'),
-          padBottom: parseFloat(cs.paddingBottom), left: b.left, right: b.right, vw: window.innerWidth,
-          rows: [...el.querySelectorAll('[role="option"]')].map((o) => Math.round(o.getBoundingClientRect().height)),
-        }
-      })
-      expect(r.inSheet, 'it knows it was opened from a sheet').toBe(true)
-      expect(Math.abs(r.bottom - r.vh), 'no lift gap under the list').toBeLessThanOrEqual(1)
-      expect(r.padBottom, 'the bottom padding is 16px plus the inset (0 here), once').toBe(16)
-      expect(r.left, 'full width').toBe(0)
-      expect(r.right).toBe(r.vw)
-      expect(Math.min(...r.rows), 'every row is a 44px target').toBeGreaterThanOrEqual(44)
-      await page.screenshot({ path: `.claude/scratch/menus1/dropdown-sheet-390-${theme}.png` })
-      await ctx.close()
-    })
-  }
-})
 
 /** The Scale ratio dropdown (11 rows, the longest plain list on a phone), open and settled. */
 async function openRatio(page) {
@@ -219,26 +166,7 @@ test.describe('The chosen row of a dropdown', () => {
   })
 })
 
-test.describe('Pro marks and the focus ring', () => {
-  // MUTATION: in MenuSelect.jsx make proMark return the bare span without the ToolIcon.
-  test('a Pro row in the dropdown carries the app lock icon, a free row has none', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 1440)
-    const list = await openSystem(page)
-    const pro = list.locator('[role="option"]').filter({ has: page.locator('.menu-select-mark') })
-    expect(await pro.count(), 'a free visitor has locked systems').toBeGreaterThan(0)
-    for (const row of await pro.all()) {
-      const mark = row.locator('.menu-select-mark')
-      await expect(mark).toHaveText('Pro')
-      await expect(mark.locator('svg.tl-ico'), 'the lock drawn by ToolIcon').toHaveCount(1)
-      // the same outline as the lock beside every other Pro cue (ToolIcon "lock-simple")
-      await expect(mark.locator('svg.tl-ico rect')).toHaveCount(1)
-      await expect(mark.locator('svg')).toHaveAttribute('aria-hidden', 'true')
-      await expect(row, 'the spoken name still ends in Pro').toHaveAccessibleName(/, Pro$/)
-    }
-    await expect(list.locator('.menu-select-mark svg')).toHaveCount(await pro.count())
-    await ctx.close()
-  })
-
+test.describe('The focus ring', () => {
   // MUTATION: in tool-layout.css set `--tl-focus` back to `var(--accent)`.
   test('the closed trigger ring is the tool frame focus ink, like the toolbar', async ({ browser }) => {
     const { ctx, page } = await at(browser, 1440, { path: '/create/type-scale' })
@@ -264,84 +192,32 @@ test.describe('Pro marks and the focus ring', () => {
   })
 })
 
-test.describe('Right-click menu and the dropdown share one row', () => {
-  // MUTATION: in colour.css set `min-height` back to 7px padding with no min-height on `.plb-ctx-item`,
-  // or `font-size:12.5px` / `border-radius:8px` on it.
-  test('the swatch menu matches a plain dropdown row: height, radius, type, surface (1440)', async ({ browser }) => {
-    // the dropdown's base row
-    const a = await at(browser, 1440, { path: '/create/type-scale' })
-    await a.page.getByRole('button', { name: 'Fine tuning' }).click()
-    await a.page.locator('#tsc-round').click()
-    const list = a.page.getByRole('listbox', { name: 'Rounding' })
-    await expect(list).toBeVisible()
-    // offsetHeight, not getBoundingClientRect: a menu opens with a scale-in animation and a
-    // transform would shrink the measured box (39 for a 40px row) while it plays.
-    const read = (el) => {
-      const cs = getComputedStyle(el)
-      return { h: el.offsetHeight, radius: cs.borderRadius, size: cs.fontSize, weight: cs.fontWeight, family: cs.fontFamily, padL: cs.paddingLeft, gap: cs.columnGap }
-    }
-    const surface = (el) => {
-      const cs = getComputedStyle(el)
-      return { radius: cs.borderRadius, bg: cs.backgroundColor, border: `${cs.borderTopWidth} ${cs.borderTopColor}`, pad: cs.paddingTop }
-    }
-    const row = await list.locator('[role="option"]').first().evaluate(read)
-    const listSurface = await list.evaluate(surface)
-    await a.ctx.close()
-
-    const b = await at(browser, 1440)
-    await expect(b.page.locator('.plb-col')).toHaveCount(5)
-    await b.page.locator('.plb-col').nth(1).click({ button: 'right' })
-    const menu = b.page.getByRole('menu', { name: 'Colour actions' })
-    await expect(menu).toBeVisible()
-    const item = await menu.getByRole('menuitem').first().evaluate(read)
-    const menuSurface = await menu.evaluate(surface)
-    expect(item.h, 'row height').toBe(row.h)
-    expect(item.radius, 'row radius').toBe(row.radius)
-    expect(item.size, 'row type size').toBe(row.size)
-    expect(item.weight, 'row type weight').toBe(row.weight)
-    expect(item.family, 'row typeface').toBe(row.family)
-    expect(item.padL, 'row padding').toBe(row.padL)
-    expect(menuSurface.radius, 'menu radius').toBe(listSurface.radius)
-    expect(menuSurface.bg, 'menu background').toBe(listSurface.bg)
-    expect(menuSurface.border, 'menu border').toBe(listSurface.border)
-    expect(menuSurface.pad, 'menu padding').toBe(listSurface.pad)
-    // a hairline between groups, drawn as the dropdown's separator is
-    const sep = await menu.locator('.plb-ctx-sep').first().evaluate((el) => { const cs = getComputedStyle(el); return { h: el.offsetHeight, bg: cs.backgroundColor } })
-    expect(sep.h).toBe(1)
-    // keyboard focus ring on a row: a 2px ink outline inside the row, like `.v3m-i` and the dropdown's active row
-    // (a mouse-opened menu leaves focus on the page and the arrow keys are handled on the menu, so
-    // put focus on its first row, as a keyboard-opened menu does, then step to the next)
-    await menu.getByRole('menuitem').first().focus()
-    await b.page.keyboard.press('ArrowDown')
-    const ring = await b.page.evaluate(() => {
+test.describe('A colour\'s menu on the Palette Generator', () => {
+  // MUTATION: in palette-new.css take the `:focus-visible` outline off `.pal-mi`.
+  test('a row focused by keyboard has a ring inside it, in the menu\'s own ink (1440)', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 1440, { path: '/create/palette' })
+    await expect(columns(page)).toHaveCount(5)
+    await column(page, 1).click({ button: 'right' })
+    await expect(colourMenu(page)).toBeVisible()
+    await page.keyboard.press('ArrowDown')
+    const ring = await page.evaluate(() => {
       const el = document.activeElement
-      const probe = document.createElement('span')
-      probe.style.color = 'rgb(var(--ink-rgb))'
-      document.body.append(probe)
-      const ink = getComputedStyle(probe).color
-      probe.remove()
       const cs = getComputedStyle(el)
-      return { role: el.getAttribute('role'), ink, color: cs.outlineColor, offset: cs.outlineOffset, visible: el.matches(':focus-visible') }
+      return { role: el.getAttribute('role'), visible: el.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), offset: parseFloat(cs.outlineOffset) }
     })
-    expect(ring.role).toBe('menuitem')
-    expect(ring.visible).toBe(true)
-    // MUTATION: in colour.css set the `.plb-ctx-item:focus-visible` outline colour back to `var(--link)`.
-    expect(ring.color, 'the ring is the ink colour').toBe(ring.ink)
-    expect(ring.offset, 'the ring sits inside the row').toBe('-2px')
-    await b.page.screenshot({ path: '.claude/scratch/menus1/ctx-menu-1440.png' })
-    await b.ctx.close()
+    expect(ring).toMatchObject({ role: 'menuitem', visible: true, style: 'solid' })
+    expect(ring.width).toBeGreaterThanOrEqual(2)
+    expect(ring.offset, 'the ring sits inside the row').toBeLessThan(0)
+    await ctx.close()
   })
 
-  test('on a phone the swatch menu rows are 44px targets (390)', async ({ browser }) => {
-    const { ctx, page } = await at(browser, 390)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    await page.locator('.plb-col').nth(1).locator('.plb-tool--more').click()
-    const menu = page.getByRole('menu', { name: 'Colour actions' })
-    await expect(menu).toBeVisible()
-    const rows = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => el.offsetHeight))
+  test('on a phone everything to press in it is a 44px target (390)', async ({ browser }) => {
+    const { ctx, page } = await at(browser, 390, { path: '/create/palette' })
+    await expect(columns(page)).toHaveCount(5)
+    const menu = await openColourMenu(page, 1)
+    const rows = await menu.getByRole('menuitem').evaluateAll((els) => els.map((el) => Math.min(el.offsetHeight, el.offsetWidth)))
     expect(rows.length).toBeGreaterThan(6)
     expect(Math.min(...rows), 'every row is at least 44px').toBeGreaterThanOrEqual(44)
-    await page.screenshot({ path: '.claude/scratch/menus1/ctx-menu-390.png' })
     await ctx.close()
   })
 })

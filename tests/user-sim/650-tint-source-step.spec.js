@@ -3,6 +3,7 @@
 // hexes: the cells, the copied CSS, the Preview view and Palette's tints popover.
 import { test, expect } from './base.js'
 import { go, watch, openTintControls, tintStepButton, tintHexField, tintCells, tintYours, closeTintControls, tintExport, tintOption } from './helpers.js'
+import { openColourMenu } from './palette-helpers.js'
 
 const trigger = (page) => tintStepButton(page)
 const hexInput = (page) => tintHexField(page)
@@ -168,26 +169,17 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
     })
   })
 
-  test(`at ${width}, Palette's tints popover shows the ramp the Tint tool opens with`, async ({ page }) => {
+  test(`at ${width}, Palette's Tints tab shows the ramp the Tint tool opens with`, async ({ page }) => {
     watch(page, `palette visitor checking tints at ${width}px`)
     await page.setViewportSize({ width, height })
     await go(page, '/create/palette')
-    const col = page.locator('.plb-col').nth(2)
-    await expect(page.locator('.plb-col')).toHaveCount(5)
-    if (width < 700) {
-      await col.getByRole('button', { name: /more/i }).click()
-      await page.getByRole('menu', { name: 'Colour actions', exact: true })
-        .getByRole('menuitem', { name: 'View tints', exact: true }).click()
-    } else {
-      await col.locator('.plb-ramp').click()
-    }
-    const pop = col.locator('.plb-tintpop')
-    await expect(pop.locator('.plb-tint-row')).toHaveCount(11)
-    const tones = await pop.locator('.plb-tint-tone').allTextContents()
-    const hexes = await pop.locator('.plb-tint-hex').allTextContents()
-    const popover = Object.fromEntries(tones.map((t, i) => [t, hexes[i].toUpperCase()]))
+    await expect(page.locator('.pal-col')).toHaveCount(5)
+    await (await openColourMenu(page, 2)).getByRole('menuitem', { name: 'Tints', exact: true }).click()
+    const steps = page.locator('.pal-tints').getByRole('button', { name: /^Copy \d+, #/ })
+    await expect(steps).toHaveCount(11)
+    const popover = Object.fromEntries((await steps.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).map((n) => n.match(/^Copy (\d+), (#\w{6})$/).slice(1)).map(([k, v]) => [k, v.toUpperCase()]))
 
-    await pop.getByRole('button', { name: 'Open in Tint Generator' }).click()
+    await page.getByRole('button', { name: 'Open in Tint', exact: true }).click()
     await expect(cells(page)).toHaveCount(11)
     await expect(yours(page)).toHaveAttribute('data-step', '500')
     expect(await ramp(page)).toEqual(popover)

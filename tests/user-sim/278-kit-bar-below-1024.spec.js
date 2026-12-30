@@ -91,6 +91,54 @@ for (const theme of THEMES) {
   }
 }
 
+// ─── Phone: nothing in the bar is cut, at any step, at the usual text size and at 200% ───
+// MUTATION: give `.bkit-rail` its old phone columns back, minmax(112px,1fr) minmax(150px,18rem); or make
+// the large-text effect in UIKitGuide.jsx return at its first line.
+const STEPS = [['palette', 'Colours', 'Next: Semantic colours'], ['semantic-color', 'Semantic colours', 'Next: Fonts'], ['font-pair', 'Fonts', 'Next: Type scale'], ['type-scale', 'Type scale', 'Next: Icons'], ['icons', 'Icons', 'Name your project']]
+for (const [width, height] of [[320, 568], [360, 640], [390, 664]]) {
+  for (const large of [false, true]) {
+    test(`${width}px${large ? ' with text at 200%' : ''}: the step and Next are whole at all five steps`, async ({ browser }) => {
+      test.setTimeout(90000)
+      const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+      await ctx.addInitScript(({ guide, seen, large }) => {
+        localStorage.setItem(guide, '1')
+        localStorage.setItem(seen, '1')
+        if (large) document.addEventListener('DOMContentLoaded', () => { document.head.insertAdjacentHTML('beforeend', '<style>html{-webkit-text-size-adjust:200%!important;text-size-adjust:200%!important}</style>') })
+      }, { guide: GUIDE_KEY, seen: SEEN_KEY, large })
+      const page = await ctx.newPage()
+      watch(page, `designer on a ${width}px phone${large ? ' with large text' : ''}`)
+      for (const [route, name, next] of STEPS) {
+        await go(page, `/create/${route}`)
+        const rail = kitRail(page)
+        await expect(rail.locator('.bkit-rail-steps-name')).toHaveText(name)
+        await expect(rail.locator('.bkit-rail-next-text')).toHaveText(next)
+        // The bar's own letters are drawn larger, so 200% is real here.
+        if (large) await expect(rail).toHaveAttribute('data-large')
+        await expect.poll(() => rail.evaluate((el) => {
+          const bar = el.getBoundingClientRect()
+          const bad = []
+          for (const text of el.querySelectorAll('.bkit-rail-steps-name, .bkit-rail-next-text')) {
+            const button = text.closest('button').getBoundingClientRect()
+            const r = text.getBoundingClientRect()
+            if (text.scrollWidth > text.clientWidth) bad.push(`${text.textContent}: cut`)
+            if (r.left < button.left || r.right > button.right + 1 || r.top < button.top - 1 || r.bottom > button.bottom + 1) bad.push(`${text.textContent}: outside its button`)
+          }
+          const [a, b] = [...el.querySelectorAll('.bkit-rail-steps, .bkit-rail-next')].map((x) => x.getBoundingClientRect())
+          if (a.right > b.left + 1 && a.bottom > b.top + 1) bad.push('the step and Next overlap')
+          if (a.height < 44 || b.height < 44) bad.push('under 44px')
+          if (a.top < bar.top || b.bottom > bar.bottom || a.left < 0 || b.right > innerWidth) bad.push('a button hangs out of the bar')
+          if (bar.bottom > innerHeight + 1 || bar.right > innerWidth + 1) bad.push('off the screen')
+          // The page leaves room for as much bar as there is.
+          const space = el.nextElementSibling.getBoundingClientRect().height
+          if (space < bar.height - 1) bad.push(`the bar is ${bar.height} tall and the page leaves ${space}`)
+          return bad
+        }), route).toEqual([])
+      }
+      await ctx.close()
+    })
+  }
+}
+
 // ─── Phone: the tab bar steps aside; the bar holds the strip, the trigger and Next ───
 test.describe('Brand kit bar on a phone (390px)', () => {
   test('the tab bar is hidden during the walkthrough and comes back after it', async ({ browser }) => {

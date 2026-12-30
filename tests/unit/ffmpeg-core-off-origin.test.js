@@ -187,6 +187,9 @@ test('dist/assets stays within a few MB, not tens', { skip }, () => {
   // measures 9,540,518 bytes in a test-mode build. Its own chunk is 88 KB of script
   // and styles; the rest is growth already on main. No single file is most of it.
   //
+  // Moved from 9,750,000 on 2026-12-29. The branch with the new Palette page
+  // measures 9,753,839 bytes in a test-mode build. Its own chunk is 257 KB of script
+  // and styles; the rest is growth already on main. No single file is most of it.
   // Moved from 9,750,000 on 2026-12-30. Main was already at 9,736,802 bytes in a test-mode build; with the working
   // Kettlebird preview site it is 9,783,039. No single file is most of it.
   const CEILING = 10_000_000

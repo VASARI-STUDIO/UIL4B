@@ -71,12 +71,12 @@ test.describe('a file needs a free account', () => {
     // free account, copying a value never does.
     watch(page, PERSONA)
     await go(page, '/create/palette')
-    await page.waitForSelector('.plb-col', { timeout: 15000 })
+    await page.waitForSelector('.pal-col', { timeout: 15000 })
     await watchDownloads(page)
 
     // POSITIVE CONTROL: the board is really on screen, so this is a rendered
     // tool and not an empty route that would satisfy every assertion below.
-    expect(await page.locator('.plb-col').count(),
+    expect(await page.locator('.pal-col').count(),
       'the palette board did not render').toBeGreaterThan(2)
 
     await page.getByRole('button', { name: 'Save or share' }).click()

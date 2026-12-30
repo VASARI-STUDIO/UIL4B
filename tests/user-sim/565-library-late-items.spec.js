@@ -254,8 +254,10 @@ test.describe('palette filters on touch', () => {
 
 test('a palette link written with dashes opens like one with commas', async ({ page }) => {
   await go(page, '/create/palette?c=264653-2a9d8f-e9c46a-f4a261-e76f51')
-  await expect(page.getByText(/#?264653/i).first()).toBeVisible()
-  await expect(page.getByText(/#?E76F51/i).first()).toBeVisible()
+  // Every code in the link, in its order, each one on show on its own colour.
+  const codes = page.locator('.pal-col .pal-hex')
+  await expect(codes).toHaveText(['#264653', '#2A9D8F', '#E9C46A', '#F4A261', '#E76F51'])
+  for (const code of await codes.all()) await expect(code).toBeVisible()
 })
 
 test.describe('reduced motion', () => {

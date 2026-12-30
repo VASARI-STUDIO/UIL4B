@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
+import PaletteLoading from './palette/board/PaletteLoading'
 
 // The Suspense fallback for every lazy page: a skeleton of the page's top (a
 // heading bar and two intro lines, where the prerendered shell puts them), and
@@ -37,11 +38,13 @@ export default function RouteLoading({ onPending }) {
 
   return (
     <div className="page-loading" aria-busy="true">
-      <div className="page-loading-skel" aria-hidden="true">
-        <i className="pls-h1" />
-        <i className="pls-line" />
-        <i className="pls-line pls-line-short" />
-      </div>
+      {window.location.pathname.replace(/\/+$/, '') === '/create/palette' ? <PaletteLoading /> : (
+        <div className="page-loading-skel" aria-hidden="true">
+          <i className="pls-h1" />
+          <i className="pls-line" />
+          <i className="pls-line pls-line-short" />
+        </div>
+      )}
       {/* Always in the document, so a screen reader is already listening when
           the text arrives. */}
       <div className="page-loading-slow" role="status">

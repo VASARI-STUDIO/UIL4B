@@ -1,5 +1,5 @@
 import MenuSelect from './tool/MenuSelect'
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import usePopover, { popoverGridTarget, topObstruction } from '../hooks/usePopover'
 import { useClipboard } from '../hooks/useClipboard'
@@ -311,11 +311,12 @@ export default function ColorPickerPop({
     window.addEventListener('resize', rotate)
     return () => { window.clearTimeout(timer); window.removeEventListener('resize', rotate) }
   }, [open])
-  useCloseOnBack(open && (phone || side), close)
   const scrimRef = useRef(null)
   const { triggerRef, popRef } = usePopover(open, close, {
-    initialFocus: '.cpk-pad', portalled, closeWhenAnchorLeaves: dock === 'float', rovingTab: true, openAtTop: true,
+    initialFocus: '.cpk-pad', portalled, closeWhenAnchorLeaves: dock === 'float', rovingTab: true, openAtTop: true, holdTab: dock === 'sheet' || side,
   })
+  // Back closes it as Escape and the X do: focus goes back to its button.
+  useCloseOnBack(open && (phone || side), () => { triggerRef.current?.focus({ preventScroll: true }); close() })
   const restRef = useRef('')
   const fitRef = usePickerDock({ open, dock, panelRef: popRef, triggerRef, restRef })
 
@@ -403,8 +404,11 @@ export default function ColorPickerPop({
   // changes while closed) so it always starts from the live colour.
   useEffect(() => {
     if (!open && !draggingRef.current) {
-      setHsv(hexToHsv(current))
-      setHexText(formatColor(current, format))
+      // Nobody sees this while it is closed, so it waits behind whatever is changing the colour.
+      startTransition(() => {
+        setHsv(hexToHsv(current))
+        setHexText(formatColor(current, format))
+      })
     }
   }, [current, open, format])
 

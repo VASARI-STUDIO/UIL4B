@@ -26,11 +26,11 @@ export async function makeFrames(page) {
   ]
 }
 
-export async function clip(page) {
-  const data = await page.evaluate(async () => {
+export async function clip(page, width = 160, height = 90) {
+  const data = await page.evaluate(async ([w, h]) => {
     const c = document.createElement('canvas')
-    c.width = 160
-    c.height = 90
+    c.width = w
+    c.height = h
     const x = c.getContext('2d')
     const rec = new MediaRecorder(c.captureStream(20), { mimeType: 'video/webm' })
     const parts = []
@@ -39,14 +39,14 @@ export async function clip(page) {
     rec.start()
     for (let i = 0; i < 30; i++) {
       x.fillStyle = i % 2 ? '#c33' : '#33c'
-      x.fillRect(0, 0, 160, 90)
+      x.fillRect(0, 0, w, h)
       await new Promise(r => setTimeout(r, 60))
     }
     rec.stop()
     await done
     const bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
     return btoa(String.fromCharCode(...bytes))
-  })
+  }, [width, height])
   return { name: 'clip.webm', mimeType: 'video/webm', buffer: Buffer.from(data, 'base64') }
 }
 

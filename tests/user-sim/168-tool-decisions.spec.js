@@ -31,7 +31,7 @@ test.describe('Palette: Explore opens on Suggested', () => {
       watch(page, 'designer opening the palette gallery')
       await page.setViewportSize({ width, height: 900 })
       await go(page, '/create/palette?c=14224A,249EAF,F2C14E,2563EB,C0392B')
-      const bar = page.locator('.plb [data-tool-toolbar]')
+      const bar = page.locator('.plb .pal-bar')
       await expect(bar.getByRole('button', { name: 'Suggest variations' })).toHaveCount(0)
       await expect(bar.getByRole('button', { name: 'Explore palettes and brands', exact: true })).toHaveCount(1)
       await bar.getByRole('button', { name: 'Explore palettes and brands', exact: true }).click()

@@ -51,7 +51,7 @@ test.describe.skip('UI System Builder', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await go(page, '/create/palette')
     const seed = await readSeed(page)
-    const palette = await page.locator('.plb-col .plb-hex').allTextContents()
+    const palette = await page.locator('.pal-col .pal-hex').allTextContents()
 
     await page.getByRole('button', { name: 'Open UI System Pro mode' }).click()
     await expect(page.getByRole('heading', { name: 'UI System Builder' })).toBeVisible()
@@ -68,7 +68,7 @@ test.describe.skip('UI System Builder', () => {
 
     await page.getByRole('button', { name: 'Back to palette' }).click()
     await expect(page.locator('.plb-seedchip-hex')).toHaveText(seed)
-    expect(await page.locator('.plb-col .plb-hex').allTextContents()).toEqual(palette)
+    expect(await page.locator('.pal-col .pal-hex').allTextContents()).toEqual(palette)
   })
 
   test('all 54 shades, role evidence and the core Component Lab remain visible to free users', async ({ page }) => {
@@ -179,14 +179,14 @@ test.describe.skip('UI System Builder', () => {
   test('free preview cannot apply nine editable Brand shades or bypass the palette cap', async ({ page }) => {
     watch(page, 'free designer reaching the Pro hand-back boundary')
     await go(page, '/create/palette')
-    await expect(page.locator('.plb-col .plb-hex').first()).toBeVisible()
-    const original = await page.locator('.plb-col .plb-hex').allTextContents()
+    await expect(page.locator('.pal-col .pal-hex').first()).toBeVisible()
+    const original = await page.locator('.pal-col .pal-hex').allTextContents()
     await page.getByRole('button', { name: 'Build UI system' }).click()
     await page.getByRole('button', { name: 'Apply Brand scale to palette' }).click()
     await expect(page.getByRole('dialog', { name: 'Apply a complete Brand scale' })).toBeVisible()
     await page.getByRole('button', { name: 'Close', exact: true }).click()
     await page.getByRole('button', { name: 'Back to palette' }).click()
-    expect(await page.locator('.plb-col .plb-hex').allTextContents()).toEqual(original)
+    expect(await page.locator('.pal-col .pal-hex').allTextContents()).toEqual(original)
     expect(original.length).toBeLessThanOrEqual(8)
   })
 

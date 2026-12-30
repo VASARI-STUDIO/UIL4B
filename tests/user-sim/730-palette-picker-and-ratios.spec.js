@@ -39,7 +39,7 @@ for (const [width, height] of [[390, 664], [390, 600], [360, 740]]) {
     expect(covered).toEqual([])
     // The colour being changed stays in sight above the sheet.
     const top = (await panel.boundingBox()).y
-    const first = await page.locator('.plb-col .plb-hex').first().boundingBox()
+    const first = await page.locator('.pal-col .pal-hex').first().boundingBox()
     expect(first.y + first.height).toBeLessThanOrEqual(top)
     await page.context().close()
   })
@@ -95,8 +95,8 @@ test('no contrast figure on the board is higher than the measured one', async ({
   await go(page, '/create/palette')
   let seen = 0
   for (let round = 0; round < 4; round += 1) {
-    const rows = await page.locator('.plb-col').evaluateAll((cols) => cols.map((col) => ({
-      hex: col.querySelector('.plb-hex').textContent.trim(), title: col.querySelector('.plb-aa').title, chip: col.querySelector('.plb-aa').textContent,
+    const rows = await page.locator('.pal-col').evaluateAll((cols) => cols.map((col) => ({
+      hex: col.querySelector('.pal-hex').textContent.trim(), title: col.querySelector('.pal-ct').getAttribute('aria-label'), chip: col.querySelector('.pal-ct').lastElementChild.textContent,
     })))
     for (const { hex, title, chip } of rows) {
       const l = light(hex)
