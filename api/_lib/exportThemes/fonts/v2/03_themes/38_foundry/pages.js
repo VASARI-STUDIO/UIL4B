@@ -25,7 +25,7 @@ export function setBrandColours(theme) {
 }
 
 // the theme's own titles (theme.pagelist.TITLES, read through pages(theme)); the rail has 244 px, so a few long ones are cut here
-const RAIL_NAME = { system: 'Colour tokens', 'type-use': 'The invoice list', imagery: 'Pictures', social: 'Store listing and posts' };
+const RAIL_NAME = { system: 'Colour tokens', 'type-use': 'The invoice list', imagery: 'Graphics', social: 'Store listing and posts' };
 const titleOf = (theme, id) => pageList(theme).TITLES[id] || id;
 const railName = (theme, id) => RAIL_NAME[id] || titleOf(theme, id);
 const range = (x) => (x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`);

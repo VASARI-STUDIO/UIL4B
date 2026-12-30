@@ -2335,6 +2335,16 @@
     "sample"
    ]
   },
+  "imagery.box": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "imagery.box3": {
    "type": "logo",
    "default": "",
@@ -2342,17 +2352,12 @@
     "imagery"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
-  "imagery.label": {
-   "type": "text",
-   "default": "On ink",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 97,
+  "imagery.mark-band1": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "imagery"
    ],
@@ -2360,13 +2365,39 @@
     "project"
    ]
   },
-  "imagery.label2": {
-   "type": "text",
-   "default": "On Muted Malachite",
-   "size": 12,
-   "lines": 1,
-   "width": 544,
-   "limit": 74,
+  "imagery.mark-band2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark-band3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark-band4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark-band5": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "imagery"
    ],

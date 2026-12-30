@@ -5,6 +5,7 @@
 // receipt a single tall object with callouts, window a large elevation with a detail. The tag stays the folio (the pages draw no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio, mix, contrast, onGround, inkOn, firstColour, secondColour } from './tokens.js';
 import { cpMark } from './pages3.js';
+import { wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, fitName, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
@@ -193,7 +194,51 @@ export const receipt = page((P, g, ctx, th) => {
 
 // ================================================================== window
 // the window fills the page. Fascia with the name across the top, dark glass in frames of the first colour, a door; the mark large on the glass. Opening hours only in the sample.
+// A customer's shopfront, in elevation: the front painted in the first colour, the name on the fascia, a striped awning, their mark on the glass, a door and a board on the pavement.
+// The pavement is the page's ground, so the foot and the stamp sit on it. No hours: a project holds none.
+function shopfront(P0, g, ctx, th) {
+  const a4 = g.a4, m = g.margin, W = g.w, first = firstColour(th), second = secondColour(th), pave = C.chalk, P = onGround(P0, pave), ink = inkOn(first);
+  const front = contrast(first, pave) >= 1.25 ? first : mix(first, C.iron, 0.22), deep = mix(front, contrast(front, C.iron) > 1.6 ? C.iron : C.chalk, 0.2), fink = inkOn(deep), line = mix(front, contrast(front, C.iron) > 1.6 ? C.iron : C.chalk, 0.45);
+  const others = [second, ...(th.colours || []).map((c) => c.hex), C.iron], stripe = others.find((h) => contrast(h, front) >= 1.35 && contrast(h, C.chalk) >= 1.5) ?? C.iron;
+  const road = a4 ? 984 : 612, fy = a4 ? 64 : 52, fh = a4 ? 128 : 104, ay = fy + fh + (a4 ? 20 : 14), ah = a4 ? 96 : 74, gy = ay + (a4 ? 40 : 30), gb = road - (a4 ? 128 : 74);
+  const dw = a4 ? 212 : 268, gap = a4 ? 28 : 44, ww = W - 2 * m - dw - gap, dx = W - m - dw, fr = a4 ? 12 : 14;
+  const glass = mix(C.chalk, stripe === C.iron ? first : stripe, 0.1), shade = mix(glass, C.iron, 0.16), shine = mix(glass, '#FFFFFF', 0.6);
+  const R1 = (x, y, w, h, c, r = 0) => `<rect x="${R(x)}" y="${R(y)}" width="${R(w)}" height="${R(h)}" fill="${c}"${r ? ` rx="${r}"` : ''}/>`;
+  // a pane: frame, glass, the light across it, and the awning's shade along its top
+  const pane = (x, y, w, h, id) => { const ix = x + fr, iy = y + fr, iw = w - 2 * fr, ih = h - 2 * fr, k = Math.min(iw * 0.5, ih * 0.7);
+    return R1(x, y, w, h, line) + `<clipPath id="${id}"><rect x="${ix}" y="${iy}" width="${iw}" height="${ih}"/></clipPath><g clip-path="url(#${id})">${R1(ix, iy, iw, ih, glass)}<path fill="${shine}" d="M${ix + iw - k * 0.2} ${iy}h${-k * 0.55}l${-k} ${ih}h${k * 0.55}zM${ix + iw - k * 0.95} ${iy}h${-k * 0.16}l${-k} ${ih}h${k * 0.16}z"/>${R1(ix, iy, iw, ay + ah + (a4 ? 34 : 28) - iy, shade)}</g>`; };
+  let a = R1(0, 0, W, road, front);
+  // pilasters either side, the fascia between mouldings
+  a += R1(0, fy, W, fh, deep) + R1(0, fy - 6, W, 6, line) + R1(0, fy + fh, W, 6, line);
+  // the window, on its panelled base
+  a += pane(m, gy, ww, gb - gy, 'shw') + R1(m - 10, gb, ww + 20, 12, line);
+  const np = a4 ? 2 : 3, pg = 20, bw = (ww - (np - 1) * pg) / np, bt = gb + 12 + (a4 ? 24 : 14), bh = road - bt - (a4 ? 26 : 14);
+  for (let i = 0; i < np; i++) a += R1(m + i * (bw + pg), bt, bw, bh, deep);
+  // the door: a tall pane, a kick plate, a long handle, a step
+  a += pane(dx, gy, dw, road - gy - 8, 'shd') + R1(dx + fr, road - (a4 ? 132 : 84), dw - 2 * fr, a4 ? 112 : 64, line) + R1(dx + fr + 14, road - (a4 ? 118 : 72), dw - 2 * fr - 28, a4 ? 84 : 40, deep);
+  a += R1(dx + fr + 16, gy + (road - gy) * 0.42, 9, a4 ? 170 : 116, C.iron, 4) + R1(dx - 12, road - 10, dw + 24, 10, mix(C.fog, C.iron, 0.25));
+  // the awning: stripes that widen toward the street, then the scalloped edge
+  const x0 = m - 6, x1 = W - m + 6, n = a4 ? 15 : 23, fl = a4 ? 14 : 22, sw = (x1 - x0) / n, bwid = (x1 - x0 + 2 * fl) / n, vy = ay + ah, vh = a4 ? 26 : 22; let v = '';
+  for (let i = 0; i < n; i++) { const c = i % 2 ? C.chalk : stripe, p = x0 + i * sw, q = x0 - fl + i * bwid; a += `<path fill="${c}" d="M${p.toFixed(1)} ${ay}h${(sw + 0.4).toFixed(1)}L${(q + bwid + 0.4).toFixed(1)} ${vy}H${q.toFixed(1)}z"/>`; v += `<path fill="${mix(c, C.iron, 0.14)}" d="M${q.toFixed(1)} ${vy}h${(bwid + 0.3).toFixed(1)}v${vh - bwid / 4}a${(bwid / 2).toFixed(1)} ${(bwid / 3).toFixed(1)} 0 0 1 ${-bwid.toFixed(1)} 0z"/>`; }
+  a += v + R1(x0 - 4, ay - 8, x1 - x0 + 8, 8, line);
+  // the pavement's edge, in the shade of the wall
+  a += R1(0, road, W, 8, mix(pave, C.iron, 0.18));
+  let s = clipBox(P, 0, 0, W, road + 8, a);
+  s += t(P, { fixed: true, x: m, y: a4 ? 24 : 18, size: 13, line: 17, wt: 600, c: ink, h: ctx.secName ? `Part ${ctx.secN}  ${ctx.secName}` : ctx.title });
+  const nf = fitName(th.brand.name, faceFor(th, 'display'), W - 2 * m, a4 ? [72, 64, 56, 48, 40, 36, 32, 28, 24, 20, 16] : [76, 68, 60, 52, 44, 36, 32, 28, 24, 20, 16], { maxLines: 1 }), nl = R(nf.size * 1.1);
+  s += t(P, { id: 'all.name', f: 'd', x: m, y: fy + R((fh - nl) / 2), w: W - 2 * m, ta: 'center', size: nf.size, line: nl, c: fink, st: 'white-space:nowrap;', h: th.brand.name });
+  // the mark on the glass, clear of the shade and of the board on the pavement
+  const bdw = a4 ? 150 : 164, bdh = a4 ? 230 : 214, bx = m + ww - bdw - (a4 ? -6 : 26), by = road + (a4 ? 36 : 30) - bdh, gt = vy + vh + 24, aw = a4 ? ww - 2 * fr - 50 : 2 * (bx - 24 - (m + ww / 2)), ahh = (a4 ? by - 20 : gb - fr - 24) - gt;
+  const mk = wholeMark(th, Math.min(aw, 520), Math.min(ahh, a4 ? 360 : 270), C.iron, glass, 'shm');
+  s += rect(P, { id: 'mark', x: R(m + (ww - mk.w) / 2), y: R(gt + (ahh - mk.h) / 2), w: R(mk.w), h: R(mk.h), st: 'line-height:0;', html: `<div data-nocheck>${mk.html}</div>` });
+  // the board: the whole mark, in the awning's colour
+  const bg = stripe, bi = contrast(C.chalk, bg) >= 3 ? C.chalk : C.iron, pw = bdw - 20, ph = bdh - 44, bm = wholeMark(th, pw - 28, ph - 40, bi, bg, 'shb'), sh = mix(pave, C.iron, 0.18);
+  s += clipBox(P, bx - 10, by, bdw + 50, bdh + 6, `<path fill="${sh}" d="M14 ${bdh}l30 -14h${bdw}l-28 16z"/><path fill="${mix(C.iron, C.chalk, 0.25)}" d="M34 0h${bdw - 48}l22 ${bdh - 14}h-9z"/><rect x="10" width="${bdw}" height="${bdh - 20}" fill="${C.iron}"/><rect x="16" y="${bdh - 22}" width="9" height="22" fill="${C.iron}"/><rect x="${bdw - 5}" y="${bdh - 22}" width="9" height="22" fill="${C.iron}"/>`);
+  s += rect(P, { id: 'mark-board', kind: 'logo', x: bx + 10, y: by + 10, w: pw, h: ph + 4, bg, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: `<div data-nocheck>${bm.html}</div>` });
+  return frame(P, s, { head: false });
+}
 export const windowPage = page((P0, g, ctx, th) => {
+  if (th.source) return shopfront(P0, g, ctx, th);
   const br = !!th.source, a4 = g.a4, m = g.margin, ground = br ? firstColour(th) : C.rust, P = onGround(P0, ground), ink = inkOn(ground);
   const glass = C.iron, gk = inkOn(glass), fas = glass;
   const fh = a4 ? 150 : 112, floor = a4 ? g.h - 88 : g.h, top = fh + (a4 ? 40 : 28), bot = a4 ? 940 : 604;

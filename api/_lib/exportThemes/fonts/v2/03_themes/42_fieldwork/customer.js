@@ -5,6 +5,7 @@ import { rect, t, kit, C, tones, secField, fwFrame, markFor, firstColour, second
 import { bigLine } from './pages.js';
 import { faceFor, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { ramp, ownRamp, contrast, oklch } from '../../08_v2_book/lib/tones.js';
+import { bandWindow, markArt } from '../../08_v2_book/lib/brand/shape.js';
 import { infoColourFrom } from '../../08_v2_book/lib/brand/palette.js';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -19,7 +20,7 @@ const colourName = (theme, hex) => (theme.colours.find((c) => c.hex.toUpperCase(
 
 export const CUSTOMER_TITLES = {
   who: 'What we do', voice: 'How we sound', versions: 'Lockups', space: 'Clear space', mark: 'Construction, in X',
-  imagery: 'Pictures', tints: 'Ramps', pairs: 'Status colours', proportion: 'Shares of use', scale: 'Scale', social: 'Outdoors',
+  imagery: 'Graphics', tints: 'Ramps', pairs: 'Status colours', proportion: 'Shares of use', scale: 'Scale', social: 'Outdoors',
 };
 const DROP = ['summary', 'grid', 'type-use', 'report', 'print', 'digital', 'terminal'];
 const RENAME = { Terms: 'The line', Meter: 'Pattern', Fields: 'Colour', 'Type and readings': 'Type', Documents: 'In use', Summary: 'Start' };
@@ -134,16 +135,22 @@ function space(theme, size, ctx) {
   return fwFrame(P, s, { mk: tt });
 }
 // ---- pictures: the mark on ink, the mark on the first colour, two halves to the edges
+// The mark, very large, read across the meter: one drawing cut into upright bands, each band 0.8 of the one before (the kit's own step) and in its own pair of colours.
 function pictures(theme, size, ctx) {
-  const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), f = firstColour(theme);
-  const hw = a4 ? g.w : g.w / 2, hh = a4 ? h / 2 : h, mh = a4 ? 280 : 320;
-  let s = '';
-  [[C.ink, 'On ink'], [f, 'On ' + colourName(theme, f)]].forEach(([bg, label], i) => {
-    const x = a4 ? 0 : i * hw, y = a4 ? y0 + i * hh : y0, tt = T(bg).ink;
-    s += rect(P, { x, y, w: hw, h: hh, bg }) + rect(P, { id: 'box', x: x + (hw - mh) / 2, y: y + (hh - mh) / 2, w: mh, h: mh, html: markFor(theme, mh, tt, 'pc' + i) });
-    s += t(P, { id: 'label', f: 'm', x: x + (a4 ? 40 : 48), y: y + hh - 32, size: 12, c: tt, h: label });
+  const P = kit(theme, size, ctx, C.paper), g = P.g, a4 = g.a4, { y0, h } = band(g), art = markArt(theme), n = 5, f = firstColour(theme), W = g.w;
+  // the bands' grounds: the first colour, ink, then the brand's others; two of a kind never sit side by side
+  const up = (x) => x.toUpperCase(), list = [...new Set([f, ...chapterColours(theme, C.ink, C.paper), ...own(theme).map((c) => c.hex)].map(up))].filter((x) => contrast(x, C.paper) >= 1.12), pool = list.length > 1 ? list : [...list, up(C.ink), stepOf(f, 200)];
+  const grounds = []; let left = [...pool];
+  for (let i = 0; i < n; i++) { if (!left.length) left = [...pool]; const prev = grounds[i - 1], k = i ? left.reduce((b, x, q) => (prev && contrast(x, prev) > contrast(left[b], prev) ? q : b), 0) : 0; grounds.push(left.splice(k, 1)[0]); }
+  let u = 0; for (let i = 0; i < n; i++) u += 0.8 ** i;
+  const cuts = grounds.slice(1).map((_, i) => { let q = 0; for (let k = 0; k <= i; k++) q += 0.8 ** k; return q / u; }), vb = bandWindow(art, W, h, cuts);   // the largest view of the mark whose pieces all read
+  let s = '', x = 0;
+  grounds.forEach((bg, i) => {
+    const w = i === n - 1 ? W - x : Math.round((W * 0.8 ** i) / u / 6) * 6, tt = T(bg).ink, next = grounds[(i + 1) % n], fg = contrast(next, bg) >= 3 ? next : pool.find((c) => contrast(c, bg) >= 3) ?? tt;
+    s += rect(P, { id: 'mark-band' + (i + 1), kind: 'logo', x, y: y0 - 1, w: Math.min(w + 1, W - x), h: h + 2, bg, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck style="position:absolute;left:${-x}px;top:1px">${art.draw(vb, W, h, fg, bg, 'pc' + i, 2.4)}</div>` });
+    x += w;
   });
-  return fwFrame(P, s);
+  return fwFrame(P, s, { footLine: false });
 }
 // ---- ramps: each colour's steps as one full-width row
 function ramps(theme, size, ctx) {

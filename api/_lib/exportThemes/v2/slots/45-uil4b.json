@@ -2335,8 +2335,8 @@
    "default": "The mark and",
    "size": 44,
    "lines": 1,
-   "width": 512,
-   "limit": 17,
+   "width": 1152,
+   "limit": 27,
    "pages": [
     "mark"
    ],
@@ -2350,8 +2350,8 @@
    "default": "the lockup",
    "size": 44,
    "lines": 1,
-   "width": 512,
-   "limit": 17,
+   "width": 1152,
+   "limit": 38,
    "pages": [
     "mark"
    ],
@@ -2365,38 +2365,8 @@
    "default": "The symbol stands alone where space is tight. The lockup adds the name beside it.",
    "size": 15,
    "lines": 2,
-   "width": 440,
+   "width": 360,
    "limit": 81,
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark.text4": {
-   "type": "text",
-   "default": "Lockup",
-   "size": 12,
-   "lines": 1,
-   "width": 572,
-   "limit": 33,
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "mark.text5": {
-   "type": "text",
-   "default": "Lockup",
-   "size": 12,
-   "lines": 1,
-   "width": 252,
-   "limit": 25,
    "pages": [
     "mark"
    ],

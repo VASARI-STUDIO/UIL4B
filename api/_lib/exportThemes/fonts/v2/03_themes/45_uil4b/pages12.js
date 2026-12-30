@@ -5,6 +5,7 @@
 import { t, num, rect, esc, page, C, contrast, mix, CREDIT, MARK_PATHS } from './tokens.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { svgBox, aspectOf, layout as logoLayout } from '../../08_v2_book/lib/brand/logo.js';
+import { flatten, fromPolys } from '../../08_v2_book/lib/brand/shape.js';
 import { pages as pageLists } from '../../08_v2_book/lib/pagelist.js';
 
 export const PAGES = {};
@@ -28,78 +29,6 @@ const ORDER = [[1, 1, 'centre'], [1, 2, 'bottom-middle'], [2, 0, 'top-right'], [
 const OPENERS = ['open-mark', 'open-colour', 'open-expression', 'open-in-use'];
 const OPEN_TITLE = { 'open-mark': 'Logo', 'open-colour': 'Colour and type', 'open-expression': 'Expression', 'open-in-use': 'In use' };
 
-// ---- the mark as a shape: flattened outlines, so coverage can be counted in plain JS (the page build is synchronous)
-function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2) {
-  if (!rx || !ry) { out.push([x2, y2]); return; }
-  rx = Math.abs(rx); ry = Math.abs(ry);
-  const p = (phi * Math.PI) / 180, cp = Math.cos(p), sp = Math.sin(p), dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
-  const x1p = cp * dx + sp * dy, y1p = -sp * dx + cp * dy, lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
-  if (lam > 1) { const s = Math.sqrt(lam); rx *= s; ry *= s; }
-  const num2 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p, den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
-  let co = Math.sqrt(Math.max(0, num2 / den)); if (fa === fs) co = -co;
-  const cxp = (co * rx * y1p) / ry, cyp = (-co * ry * x1p) / rx, cx = cp * cxp - sp * cyp + (x1 + x2) / 2, cy = sp * cxp + cp * cyp + (y1 + y2) / 2;
-  const ang = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
-  const a0 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
-  let da = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
-  if (!fs && da > 0) da -= 2 * Math.PI; if (fs && da < 0) da += 2 * Math.PI;
-  const n = Math.max(4, Math.ceil(Math.abs(da) / (Math.PI / 16)));
-  for (let i = 1; i <= n; i++) { const a = a0 + (da * i) / n; out.push([cp * rx * Math.cos(a) - sp * ry * Math.sin(a) + cx, sp * rx * Math.cos(a) + cp * ry * Math.sin(a) + cy]); }
-}
-function flatten(d) {   // an SVG path (M L H V C S Q T A Z, absolute or relative) as closed polylines
-  const tk = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [], polys = [];
-  let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, cur = null, lcx = 0, lcy = 0, lastC = '';
-  const nx = () => parseFloat(tk[i++]), go = (px, py) => { cur.push([px, py]); x = px; y = py; };
-  const bez = (pts) => { for (let k = 1; k <= 12; k++) { const u = k / 12, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, e = u ** 3; cur.push([a * pts[0][0] + b * pts[1][0] + c * pts[2][0] + e * pts[3][0], a * pts[0][1] + b * pts[1][1] + c * pts[2][1] + e * pts[3][1]]); } };
-  while (i < tk.length) {
-    if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++]; else if (cmd === 'M') cmd = 'L'; else if (cmd === 'm') cmd = 'l';
-    const rel = cmd === cmd.toLowerCase(), K = cmd.toUpperCase(), ox = rel ? x : 0, oy = rel ? y : 0;
-    if (K === 'M') { cur = []; polys.push(cur); const px = nx() + ox, py = nx() + oy; go(px, py); sx = px; sy = py; }
-    else if (K === 'L') go(nx() + ox, nx() + oy);
-    else if (K === 'H') go(nx() + ox, y);
-    else if (K === 'V') go(x, nx() + oy);
-    else if (K === 'C' || K === 'S') {
-      const c1 = K === 'C' ? [nx() + ox, nx() + oy] : (lastC === 'C' || lastC === 'S' ? [2 * x - lcx, 2 * y - lcy] : [x, y]), c2 = [nx() + ox, nx() + oy], e = [nx() + ox, nx() + oy];
-      bez([[x, y], c1, c2, e]); lcx = c2[0]; lcy = c2[1]; x = e[0]; y = e[1];
-    } else if (K === 'Q' || K === 'T') {
-      const c = K === 'Q' ? [nx() + ox, nx() + oy] : (lastC === 'Q' || lastC === 'T' ? [2 * x - lcx, 2 * y - lcy] : [x, y]), e = [nx() + ox, nx() + oy];
-      bez([[x, y], [x + (2 / 3) * (c[0] - x), y + (2 / 3) * (c[1] - y)], [e[0] + (2 / 3) * (c[0] - e[0]), e[1] + (2 / 3) * (c[1] - e[1])], e]); lcx = c[0]; lcy = c[1]; x = e[0]; y = e[1];
-    } else if (K === 'A') { const rx = nx(), ry = nx(), ph = nx(), fa = nx(), fs = nx(), ex = nx() + ox, ey = nx() + oy; arcTo(cur, x, y, rx, ry, ph, fa, fs, ex, ey); x = ex; y = ey; }
-    else if (K === 'Z') { x = sx; y = sy; cur = [[x, y]]; polys.push(cur); }
-    else break;
-    lastC = K;
-  }
-  return polys.filter((p) => p.length > 2);
-}
-// a model: { bbox, ink(u, v), est } in the mark's own units. ink() is the nonzero winding test over every outline.
-function fromPolys(polys) {
-  const E = []; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of polys) for (let k = 0; k < p.length; k++) {
-    const a = p[k], b = p[(k + 1) % p.length]; E.push(a[0], a[1], b[0], b[1]);
-    x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]);
-  }
-  // a point only meets the edges at its own height, so the edges are kept in bands down the mark: a detailed logo costs no more than a plain one
-  const N = 256, step = (y1 - y0) / N || 1, band = (v) => Math.min(N - 1, Math.max(0, Math.floor((v - y0) / step))), bands = Array.from({ length: N }, () => []);
-  for (let k = 0; k < E.length; k += 4) for (let q = band(Math.min(E[k + 1], E[k + 3])), z = band(Math.max(E[k + 1], E[k + 3])); q <= z; q++) bands[q].push(k);
-  // where the outline crosses one row, left to right, with the winding to the right of each crossing; samples come row by row, so the last row is kept
-  let row = NaN, xs = [], sum = [];
-  const cross = (py) => {
-    const hits = [];
-    if (py >= y0 && py <= y1) for (const k of bands[band(py)]) {
-      const ay = E[k + 1], by = E[k + 3], up = ay <= py;
-      if (up !== (by <= py)) hits.push([E[k] + ((E[k + 2] - E[k]) * (py - ay)) / (by - ay), up ? 1 : -1]);
-    }
-    hits.sort((a, b) => a[0] - b[0]); xs = hits.map((h) => h[0]); sum = new Array(hits.length + 1).fill(0);
-    for (let q = hits.length - 1; q >= 0; q--) sum[q] = sum[q + 1] + hits[q][1];
-    row = py;
-  };
-  const ink = (px, py) => {
-    if (py !== row) cross(py);
-    let lo = 0, hi = xs.length;   // the first crossing to the right of the point
-    while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] > px) hi = m; else lo = m + 1; }
-    return sum[lo] !== 0;
-  };
-  return { bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, est: false };
-}
 const MODELS = new WeakMap();
 function markModel(th) {
   if (MODELS.has(th)) return MODELS.get(th);

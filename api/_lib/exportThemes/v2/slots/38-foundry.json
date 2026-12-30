@@ -2508,7 +2508,37 @@
     "project"
    ]
   },
+  "imagery.mark-whole": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "imagery.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark4": {
    "type": "logo",
    "default": "",
    "pages": [

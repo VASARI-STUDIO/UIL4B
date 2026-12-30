@@ -2,12 +2,13 @@
 // Both books draw these (sample and customer). Pages read colour through tk(theme) and P.T, never a fixed hex, so any palette holds.
 // "First colour" = the palette's first colour that is not a grey, paper or ink.
 import { kit, frame, t, rect, esc } from '../../08_v2_book/lib/blocks.js';
-import { tones, oklch, contrast } from '../../08_v2_book/lib/tones.js';
+import { tones, oklch, contrast, ramp } from '../../08_v2_book/lib/tones.js';
 import { rule } from '../../08_v2_book/lib/rules.js';
 import { faceFor, fitName, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { tk } from './tokens.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { chrome } from './pages.js';
+import { crops, markArt, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 
 const up = (h) => h.toUpperCase();
 export const accents = (theme) => {
@@ -258,14 +259,30 @@ export const cSocial = page((theme) => theme.ground, (P, g, theme, K) => {
   return s;
 });
 
-// ---- imagery: the mark cropped very large over two colour halves, split by one join
+// ---- imagery: the graphics. A wall of tiles cut from the mark: one very large crop, three smaller ones, and the whole mark in its own colours.
+// Each tile takes its own colour of the brand; the crops are picked by how they fill the tile (shape.js), so any logo gives a bold set. No logo: the first letter of the name.
 export const cImagery = page((theme) => theme.ground, (P, g, theme, K) => {
-  const a4 = g.a4, top = 72, bot = g.h - 48, x0 = 24, W = g.w - 2 * x0, gap = 16, first = firstColour(theme), TF = clr(theme, first), TI = clr(theme, K.ink);
-  const A = a4 ? { x: x0, y: top, w: W, h: Math.floor((bot - top - gap) / 2) } : { x: x0, y: top, w: Math.floor((W - gap) / 2), h: bot - top };
-  const B = a4 ? { x: x0, y: A.y + A.h + gap, w: W, h: bot - A.y - A.h - gap } : { x: A.x + A.w + gap, y: top, w: W - A.w - gap, h: bot - top };
-  const S = a4 ? 1500 : 1000, cx = g.w / 2, cy = a4 ? A.y + A.h + gap / 2 + 120 : (top + bot) / 2 + 40;
-  const mk = (box, bg, fg, id) => rect(P, { id: 'mark', x: box.x, y: box.y, w: box.w, h: box.h, bg, r: FR, st: 'overflow:hidden', html: `<div class="a lg" style="left:${Math.round(cx - S / 2 - box.x)}px;top:${Math.round(cy - S / 2 - box.y)}px">${theme.hooks.mark(S, fg, fg, id)}</div>` });
-  return mk(A, first, TF.ink, 'bi1') + mk(B, K.ink, TI.ink, 'bi2');
+  const a4 = g.a4, x0 = a4 ? 24 : 24, y0 = 72, W = g.w - 2 * x0, H = (a4 ? g.h - 56 : g.h - 48) - y0, gap = 12, first = firstColour(theme), art = markArt(theme), up1 = up(first);
+  const others = accents(theme).filter((h) => h !== up1), own = theme.colours.map((c) => up(c.hex)).filter((h) => h !== up1 && h !== up(K.ink) && h !== up(theme.ground)), steps = ramp(first).steps, step = (n) => steps.find((q) => q.step === n).hex;
+  const free = [...new Set([...others, ...own])].filter((h) => contrast(h, theme.ground) >= 1.18), second = free[0] ?? step(200), third = free.find((h) => h !== second && contrast(h, second) >= 1.25) ?? step(contrast(first, theme.ground) > 6 ? 100 : 800);
+  const c3 = Math.floor((W - 2 * gap) / 4), r2 = Math.floor((H - gap) / 2);
+  const B = a4 ? [[x0, y0, W, Math.round(H * 0.46)]] : [[x0, y0, W - 2 * c3 - 2 * gap, H]];
+  const bx = a4 ? x0 : x0 + B[0][2] + gap, by = a4 ? y0 + B[0][3] + gap : y0, bw = a4 ? Math.floor((W - gap) / 2) : c3, bh = a4 ? Math.floor((H - B[0][3] - 2 * gap) / 2) : r2;
+  for (let i = 0; i < 4; i++) B.push([bx + (i % 2) * (bw + gap), by + (i >> 1) * (bh + gap), bw, bh]);
+  // big crop, crop, whole mark, crop, crop
+  const dark = own.find((h) => contrast(h, theme.ground) >= 12) ?? K.ink;
+  const grounds = [first, dark, theme.ground, second, third], cs = crops(art, [0, 1, 3, 4].map((i) => ({ w: B[i][2], h: B[i][3] })), [art.bbox.w / art.bbox.h > 1.9 ? [0.55, 0.68, 0.8] : [0.8, 0.95, 1.1], [0.5, 0.62, 0.75], [0.5, 0.62, 0.75], [0.55, 0.7, 0.85]]), at = { 0: cs[0], 1: cs[1], 3: cs[2], 4: cs[3] };
+  // a tile's art: ink or paper, whichever reads; on the ink tile the first colour when it reads there
+  // never the page's own ground, or the tile's corners would melt into the page
+  const inkFor = (hex, i) => [...(i === 1 ? [first] : []), dark, second, third, step(200), step(100)].find((c) => contrast(c, hex) >= 3 && contrast(c, theme.ground) >= 1.12) ?? clr(theme, hex).ink;
+  return B.map(([x, y, w, h], i) => {
+    const hex = grounds[i], fg = inkFor(hex, i), id = 'gi' + i;
+    if (i === 2) {
+      const m = wholeMark(theme, w * 0.62, h * 0.56, K.ink, hex, id);
+      return rect(P, { id: 'mark-whole', x, y, w, h, bg: hex, r: FR, st: `box-shadow:inset 0 0 0 1.5px ${P.T.hair};display:flex;align-items:center;justify-content:center;line-height:0;`, html: m.html });
+    }
+    return rect(P, { id: 'mark', x, y, w, h, bg: hex, r: FR, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck>${art.draw(at[i], w, h, fg, hex, id, 2.4)}</div>` });
+  }).join('');
 });
 
 export const BOLD = { mark, palette, faces, weights, digital };

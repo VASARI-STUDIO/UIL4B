@@ -7,6 +7,7 @@
 import { esc, logoHtml as baseLogoHtml, slotAttr } from '../blocks.js';
 const LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };
 import { faceFor, fitName, measure } from './fit.js';
+import { contrast } from '../tones.js';
 
 const n = (v) => Math.round(v * 100) / 100;
 
@@ -118,6 +119,20 @@ function placeColour(th, L, { w, h, fg, ground, uid }) {
     inner = `<svg x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid meet"${rf ? ` fill="${rf[1]}"` : ''}>${body}</svg>`;
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${pale ? (lum(dark) < 0.45 ? dark : '#111111') : paper}"/>` : ''}${inner}</svg>`;
+}
+// A window of the logo's drawing (vb, in its own units) at a size. One paint: drawn in fg. Several paints: each keeps its colour where it reads on the ground (least, 1.6:1 unless given), else takes fg;
+// a near-white part is a hole and takes the ground.
+export function drawPaints(svg, { vb, w, h, fg, ground, uid, least = 1.6 }) {
+  const many = paintCount(svg) > 1, box = `${n(vb.x)} ${n(vb.y)} ${n(vb.w)} ${n(vb.h)}`;
+  // a part whose own colour is lost here takes the logo's own strongest colour that reads, else fg
+  const own = many ? [...new Set([...String(svg).matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?(#[0-9a-f]{3,6})/gi)].map((m) => hexOf(m[1])).filter((v) => v && !nearWhite(v)))].sort((a, b) => contrast(b, ground) - contrast(a, ground))[0] : null;
+  if (own && contrast(own, ground) >= 4.5) fg = own;
+  const flatParts = !/stroke/i.test(String(svg));   // parts that now share a colour are closed up, or a hairline shows where they touch
+  const one = (v) => { const x = hexOf(v); return !x ? v : nearWhite(v) ? ground : contrast(x, ground) >= least ? x : fg; };
+  let out = placeSvg(svg, { w, h, fg, mono: !many, uid });
+  if (many) out = out.replace(/\b(fill|stroke)="([^"]*)"/g, (m, a, v) => { const c = one(v); return a === 'fill' && c === fg && flatParts ? `fill="${c}" stroke="${c}" stroke-width="1" vector-effect="non-scaling-stroke"` : `${a}="${c}"`; }).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => `${a}:${one(v.trim())}`);
+  if (!many && flatParts && !/<mask\b/.test(out) && (out.match(/<(path|rect|circle|ellipse|polygon)\b/g) || []).length > 1) out = out.replace(/fill="currentColor"/g, 'fill="currentColor" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"');
+  return out.replace(/viewBox="[^"]*"/, `viewBox="${box}"`);
 }
 export const aspectOf = (L) => (L.image ? L.image.w / L.image.h : svgBox(L.svg).aspect);
 const hasLogo = (L) => !!(L && (L.svg || L.image));

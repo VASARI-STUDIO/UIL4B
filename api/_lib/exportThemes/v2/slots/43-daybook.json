@@ -12482,6 +12482,26 @@
     "sample"
    ]
   },
+  "window.mark": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "window.mark-board": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "window.open-closed": {
    "type": "text",
    "default": "Open 09:00, closed 17:00.",
