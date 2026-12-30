@@ -132,7 +132,7 @@
 /* The smallest phone on its side: the two buttons share a row, so a price that wraps onto a second line still fits. */
 @container psc (max-height:229.98px){
   .psc-offer[data-piece="true"]{grid-template-columns:min(30cqw,70cqh) minmax(0,1fr)}
-  .psc-words{flex-flow:row wrap;align-content:center;gap:0 var(--s-2);padding-block:var(--s-2)}
+  .psc-words{flex-flow:row wrap;align-content:safe center;gap:0 var(--s-2);padding-block:var(--s-2)}
   .psc-words>:is(.psc-say,.psc-terms){flex:0 0 100%}
   .psc-terms>span{display:inline}
   .ps .psc-words .psc-btn{flex:1 1 auto;width:auto}

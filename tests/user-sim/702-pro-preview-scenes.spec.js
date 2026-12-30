@@ -267,7 +267,7 @@ for (const [width, height] of [[844, 340], [667, 325], [568, 320], [700, 400], [
   })
 }
 
-for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [320, 568]]) {
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [320, 568], [667, 325], [568, 320]]) {
   test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const dialog = await setupPiece(page)
@@ -290,9 +290,14 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664]
       const say = el.querySelector('.psc-say')
       const under = (list) => { const kids = list.filter((n) => n.getClientRects().length); return kids.slice(1).map((n, i) => { const r = document.createRange(); r.selectNodeContents(kids[i]); return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom) }) }
       const rest = [...el.children].slice(1)
-      return [...under([...say.children]), ...under(rest), Math.round(rest[0].getBoundingClientRect().top - say.getBoundingClientRect().bottom)]
+      // On a phone held sideways the two buttons may share a row, so only one of them is under the price.
+      const [go, no] = ['.psc-btn', '.psc-no'].map((s) => el.querySelector(s).getBoundingClientRect())
+      const column = no.top < go.bottom && no.left >= go.right ? rest.slice(0, -1) : rest
+      return [...under([...say.children]), ...under(column), Math.round(rest[0].getBoundingClientRect().top - say.getBoundingClientRect().bottom)]
     })
     expect(Math.min(...gaps), 'gaps between the lines').toBeGreaterThanOrEqual(0)
+    const cut = await card.locator('.psc-words').evaluate((el) => { el.scrollTop = 0; return el.getBoundingClientRect().top - el.querySelector('h3').getBoundingClientRect().top })
+    expect(cut, 'the heading can be scrolled back to').toBeLessThanOrEqual(0)
     for (const sel of ['.psc-terms', '.psc-no']) {
       await card.locator(sel).evaluate((el) => { const w = el.closest('.psc-words'); w.scrollTop = w.scrollHeight })
       const [c, b] = [await card.boundingBox(), await card.locator(sel).boundingBox()]
