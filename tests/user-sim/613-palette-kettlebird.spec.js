@@ -249,13 +249,14 @@ test.describe('the footer is one 56 px row at every width', () => {
   for (const [w, want] of Object.entries(CHIPS)) {
     test(`${w}: ${describeWant(want)}, one row, 56 px tall`, async ({ page }) => {
       const dialog = await open(page, { width: Number(w) })
-      expect(await footerProblems(dialog, want)).toEqual([])
+      // The preview grows a little as it opens, and is under its full size until then.
+      await expect.poll(() => footerProblems(dialog, want)).toEqual([])
     })
   }
 
   test('the footer check can fail: a taller footer, and a hidden legend, are both reported', async ({ page }) => {
     const dialog = await open(page, { width: 1440 })
-    expect(await footerProblems(dialog, CHIPS[1440])).toEqual([])
+    await expect.poll(() => footerProblems(dialog, CHIPS[1440])).toEqual([])
     const tall = await page.addStyleTag({ content: '.ps-foot { min-height: 90px !important; }' })
     expect((await footerProblems(dialog, CHIPS[1440])).join(' ')).toMatch(/footer is \d+(\.\d+)?px, not 56/)
     await tall.evaluate((el) => el.remove())

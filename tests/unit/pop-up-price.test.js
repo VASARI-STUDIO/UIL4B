@@ -44,7 +44,7 @@ const PLACES = [
   'src/components/export/ExportKitMenu.jsx', 'src/components/export/PaletteExport.jsx',
   'src/components/library/ButtonLibraryDialog.jsx', 'src/components/library/GalleryEndGate.jsx',
   'src/components/library/GroupSavePicker.jsx', 'src/components/library/LockedTease.jsx',
-  'src/components/palette/SwatchRows.jsx', 'src/components/save-share/SavePanel.jsx',
+  'src/components/palette/board/BoardExplore.jsx', 'src/components/palette/board/BoardDock.jsx', 'src/components/save-share/SavePanel.jsx',
   'src/components/tool-previews/ProScene.jsx', 'src/components/workspace/Dialogs.jsx',
   'src/pages/BrandStarter.jsx', 'src/pages/ProjectDetail.jsx',
 ]
