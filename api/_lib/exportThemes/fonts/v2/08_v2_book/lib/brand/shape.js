@@ -255,7 +255,7 @@ export const bandWindow = (m, w, h, sets) => ({ ...found(m, 'band ' + JSON.strin
 function bandOf(m, w, h, sets) {
   const B = m.bbox, n = 80, tries = []; let best = null;
   const top = Math.max(1.12, (B.h * 1.12 * w) / h / B.w), scales = top <= 1.5 ? [1.06, 1.1, 1.14, 1.18, 1.22, 1.26, 1.3, 1.36, 1.42] : [1.12, 1.24, 1.36, 1.5, 1.68, 1.86, 2.1, 2.35, 2.7, 3.1];
-  const fast = m.points > 4000 ? 2 : 1;   // a drawing of thousands of points: half the places, half the sizes, so it is found in a quarter of the time
+  const fast = detailed(m) ? 2 : 1;   // a drawing of thousands of points: half the places, half the sizes, so it is found in a quarter of the time
   for (const k of scales.filter((_, q) => q % fast === 0)) {
     const vw = B.w * k, vh = (vw * h) / w, tall = vh < B.h;
     for (let i = 0; i <= 14; i += fast) for (let j = 0; j <= (tall ? 6 : 0); j++) {
@@ -343,9 +343,12 @@ export const shapeOf = (th) => { const a = markArt(th), L = th.logo; return a.ow
 // A mark more than six times as tall as it is wide: a close cut of it is a bar.
 export const needle = (th) => { const b = shapeOf(th); return !!(th.logo?.svg || th.logo?.image) && b.w * 6 < b.h; };
 // The whole mark in staggered rows. It is never cut: the rows between hold one fewer.
+// a drawing of thousands of points: it reads better large, and every copy of it is slow to draw, so a pattern holds fewer
+export const detailed = (art) => art.points > 4000;
 export function repeat(th, w, h, fg, ground, id, { rows = 3, fill = 0.62, gap = 0.55 } = {}) {
   if (asSupplied(th, ground)) return supplied(th, w, h, fg, ground, id);
-  const art = markArt(th), B = art.bbox, row = h / rows, z = Math.min((row * fill) / B.h, (w * 0.8) / B.w), mw = B.w * z, mh = B.h * z;
+  const art = markArt(th), B = art.bbox; if (detailed(art)) rows = Math.min(rows, 2);
+  const row = h / rows, z = Math.min((row * fill) / B.h, (w * 0.8) / B.w), mw = B.w * z, mh = B.h * z;
   const n = Math.max(1, Math.floor(w / (mw + mh * gap) + 0.2)), step = w / n, one = art.draw(B, mw, mh, fg, ground, id, 2.4); let s = '';
   for (let j = 0; j < rows; j++) for (let i = 0; i < Math.max(1, n - (j & 1)); i++) s += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 && n > 1 ? 1 : 0.5)) * step - mw / 2)}" y="${Math.round((j + 0.5) * row - mh / 2)}" `);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block">${s}</svg>`;
