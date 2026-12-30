@@ -62,6 +62,21 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 768, heig
   })
 }
 
+test('the price line doubles with the sentence above it when the browser text size is doubled', async ({ page }) => {
+  watch(page, 'a designer who sets larger text in the browser')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.route('**/api/get-prices*', answer(LIVE_AUD))
+  await signIn(page, { plan: 'free', projects: [savedProject()] })
+  await go(page, '/projects/upgrade-link')
+  const price = page.locator('.pjv-price .pro-price').filter({ hasText: 'a month' })
+  await expect(price).toBeVisible()
+  const size = () => price.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const before = await size()
+  await page.addStyleTag({ content: 'html{font-size:200%!important}' })
+  expect(await size()).toBeCloseTo(before * 2, 1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page scrolled sideways').toBeLessThanOrEqual(0)
+})
+
 // The line and the count wrap to more rows in a wider font or at a larger text size, and their room has to grow with them.
 const WIDE = { name: 'wider letters', css: '.pj :is(.pjv-planroom,.pj-sec){letter-spacing:.08em}' }
 const DOUBLE = { name: 'text at 200%', css: '.pj :is(.pjv-planroom>p,.pj-sec span){font-size:28px;line-height:40px}.pj .pj-sec h2{font-size:36px;line-height:48px}.pj .pjv-price .pro-price{font-size:26px;line-height:39px}' }
