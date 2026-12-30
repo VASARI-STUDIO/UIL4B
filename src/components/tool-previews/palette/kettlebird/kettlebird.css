@@ -266,10 +266,11 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
   /* The shipping offer, then the end of the sample shop, take the space between the title and the close button. */
   .kb--phone .kb-free,.pps.kb--phone .kb-pay .kb-end:not(:empty){position:absolute;top:0;left:148px;right:58px;height:44px;margin:0!important;display:flex;align-items:center;font-size:14px;line-height:1.2;text-wrap:balance}.kb--phone .kb-free i{display:none}.kb--phone .kb-panel:has(.kb-end:not(:empty)) .kb-free{visibility:hidden}
   .kb--phone .kb-sum{padding:0}.kb--phone .kb-pay{position:static;margin-top:auto}.kb--phone .kb-pay::before{display:none}
-  .kb--phone .kb-lines li{box-sizing:border-box;height:52px;padding:0}.kb--phone .kb-lines .kb-pack{width:76px!important;height:auto!important}
-  .kb--phone .kb-list{flex:none;height:round(down,calc(100% - 96px),52px)}
+  /* As many whole lines as fit, none under 44px, share the height of the list, so no phone leaves a gap above the sums. */
+  .kb--phone .kb-lines li{box-sizing:border-box;height:calc((100cqh - 1px) / max(1,round(down,tan(atan2(100cqh - 1px,43.9px)),1)));padding:0}.kb--phone .kb-lines .kb-pack{width:min(76px,calc((100cqh - 1px) / max(1,round(down,tan(atan2(100cqh - 1px,43.9px)),1)) * 1.3))!important;height:auto!important}.pps.kb--phone .kb-lines b{line-height:1}.kb--phone .kb-lines div>span{line-height:17px}
+  .kb--phone .kb-list{flex:none;height:calc(100% - 96px);container-type:size}.kb--phone .kb-pay[data-below]{border-color:transparent}
   /* More lines: an arrow in the gap between the sums turns to them, and back again from the last. */
-  .pps.kb--phone .kb-turn{display:grid;place-items:center;position:absolute;left:123px;bottom:20px;width:44px;height:44px}.kb-turn svg{border:1px solid var(--pv-line);border-radius:50%;transition:rotate .2s}.kb-turn[data-back] svg{rotate:180deg}
+  .pps.kb--phone .kb-turn{display:grid;place-items:center;position:absolute;left:128px;bottom:20px;width:44px;height:44px}.pps.kb--phone .kb-turn:focus-visible{outline:none}.kb-turn:focus-visible svg{outline:2px solid currentColor;outline-offset:1px}.kb-turn svg{border:1px solid var(--pv-line);border-radius:50%;transition:rotate .2s}.kb-turn[data-back] svg{rotate:180deg}
   /* All five links of the menu at once. */
   .kb--phone .kb-menu{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:0}.pps.kb--phone .kb-menu button{flex:none;width:auto;min-height:44px;height:44px;padding:0;border:0;font-size:20px}
   /* The first screen: words and the shop button beside three whole cans, as tall as the space under the header. */
@@ -296,10 +297,16 @@ html[data-reduced-motion="true"] .kb-plate .kb-stand>*{animation:none}
   .kb--phone .kb-pay .kb-btn{grid-area:1/2/3/3;height:44px;padding:0 14px;font-size:18px}.kb--phone .kb-pay .kb-end{grid-column:1/-1}
 }
 
-/* The shortest phones on their side: one whole line of the cart, and only the arrow beside the page. */
+/* Up to 383 high, the cart gives its spare edges to the lines. */
+@media (max-height:383.98px){
+  .kb--phone .kb-panel{padding-bottom:4px}.kb--phone .kb-pay{padding-top:0}.kb--phone .kb-list{height:calc(100% - 92px)}.pps.kb--phone .kb-turn{bottom:16px}
+}
+/* Under 316 high there is no room for a line and the sums together, so the whole cart scrolls. */
+@media (max-height:315.98px){
+  .kb--phone .kb-list{height:auto;container-type:normal;overflow:visible}.kb--phone .kb-lines li{height:52px}.kb--phone .kb-lines .kb-pack{width:66px!important}
+}
+/* The shortest phones on their side: only the arrow beside the page. */
 @media (max-height:339.98px){
-  .kb--phone .kb-panel{padding-bottom:4px}.kb--phone .kb-pay{padding-top:0}.kb--phone .kb-lines li{height:44px}.kb--phone .kb-lines .kb-pack{width:66px!important}.kb--phone .kb-list{height:round(down,calc(100% - 92px),44px)}
-  .pps.kb--phone .kb-turn{bottom:16px}
   .kb--phone .kb-tile{padding:8px 20px}.kb--phone .kb-tile h3,.kb--phone .kb-t1 h3{font-size:26px}.pps.kb--phone .kb-tile p{margin-top:0;font-size:14px;line-height:1.1}.kb--phone .kb-buy{gap:0 12px;grid-template-columns:auto auto;align-items:center}
   .pps.kb--phone .kb-hero h1{font-size:22px}.kb--phone .kb-hero h1 br{display:none}.pps.kb--phone .kb-hero>.kb-btn{margin-top:4px}
   /* The photo is as tall as the space it has, with the words beside the players and not over them. */

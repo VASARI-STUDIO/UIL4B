@@ -743,6 +743,32 @@ test.describe('the Kettlebird site works', () => {
     })
   }
 
+  // The lines of a long cart share the height there is: whole lines, 44px or more each, with no gap left above the sums.
+  for (const [width, height] of [[568, 320], [640, 360], [667, 331], [667, 375], [732, 412], [844, 340], [844, 390], [932, 430]]) {
+    test(`${width} x ${height}, a phone on its side: a full cart fills its space and its arrow clears the sums`, async ({ page }) => {
+      const dialog = await open(page, { width, height })
+      const kb = dialog.locator('.pps.kb')
+      for (const name of ['Home Stretch', 'Second Wind']) await kb.getByRole('button', { name: `Add 12 ${name} to cart` }).first().click()
+      await kb.getByRole('button', { name: 'Start a subscription' }).click()
+      await expect(kb.locator('.kb-lines li')).toHaveCount(4)
+      for (const more of await kb.locator('.kb-qty button[aria-label^="One more"]').all()) await more.evaluate((el) => { for (let i = 0; i < 8; i++) el.click() })
+      await expect(kb.locator('.kb-qty span').last()).toHaveText('9')
+      await page.waitForTimeout(500)
+      const at = await kb.locator('.kb-panel').evaluate((el) => {
+        const list = el.querySelector('.kb-list').getBoundingClientRect(), arrow = el.querySelector('.kb-turn svg').getBoundingClientRect()
+        const words = [...el.querySelectorAll('.kb-made :is(dt,dd)')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect() })
+        const seen = [...el.querySelectorAll('.kb-lines li')].map((e) => e.getBoundingClientRect()).filter((r) => r.top < list.bottom - 1)
+        return { heights: seen.map((r) => r.height), cut: seen.filter((r) => r.bottom > list.bottom + 1).length, gap: Math.min(...words.map((r) => r.top)) - Math.min(list.bottom, seen.at(-1).bottom),
+          clear: Math.min(...words.map((r) => Math.max(r.left - arrow.right, arrow.left - r.right))) }
+      })
+      expect(at.cut, 'a line of the cart is cut').toBe(0)
+      expect(Math.min(...at.heights), 'a line is too short to tap').toBeGreaterThanOrEqual(43.5)
+      expect(Math.max(...at.heights), 'one line has the space of two').toBeLessThan(88)
+      expect(at.gap, 'an empty gap above the sums').toBeLessThanOrEqual(10)
+      expect(at.clear, 'the arrow touches the sums').toBeGreaterThanOrEqual(4)
+    })
+  }
+
   test('844 x 390: the arrow in a long cart goes on to the last line and back to the first', async ({ page }) => {
     const dialog = await open(page, { width: 844, height: 390 })
     const kb = dialog.locator('.pps.kb')
