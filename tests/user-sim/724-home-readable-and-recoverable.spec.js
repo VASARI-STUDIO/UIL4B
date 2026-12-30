@@ -197,16 +197,21 @@ for (const widths of PARTS) test(`no line in Try the tools is cut from ${widths[
     await page.setViewportSize({ width, height: 800 })
     cut.push(...await page.evaluate(async (w) => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-      const seen = [...document.querySelectorAll('.ht-fn-spec, .ht-ln')].filter((el) => el.offsetWidth)
-      return seen.length < 3 ? [`${w}: the lines are not on the page`] : seen
+      const shown = (what) => [...document.querySelectorAll(what)].filter((el) => el.offsetWidth)
+      const samples = shown('.ht-fn-spec')
+      const status = shown('.ht-ln')
+      // Each of the four tools has a status line. The list of sample lines is on show above 1024.
+      const missing = [status.length !== 4 && `${w}: ${status.length} status lines`, w > 1024 && !samples.length && `${w}: no sample line`]
+      return [...missing.filter(Boolean), ...[...samples, ...status]
         .filter((el) => el.scrollWidth > el.clientWidth)
-        .map((el) => `${w}: ${el.innerText.trim()} (${getComputedStyle(el).fontFamily.split(',')[0]})`)
+        .map((el) => `${w}: ${el.innerText.trim()} (${getComputedStyle(el).fontFamily.split(',')[0]})`)]
     }, width))
   }
   expect(cut).toEqual([])
 })
 
 test('the narrowest tool cards take slightly wider letters without a cut line', async ({ page }) => {
+  watch(page, 'a visitor whose letters are drawn a little wider')
   await page.setViewportSize({ width: 1024, height: 800 })
   await openFonts(page)
   // A little wider than this machine draws them.
