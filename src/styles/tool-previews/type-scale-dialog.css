@@ -490,6 +490,9 @@
 .tsd-scene.is-narrow .tsd-kb .kb-stand{top:calc(100% - 28px)}
 .tsd-scene.is-narrow .tsd-kb-copy{margin-top:16px;max-width:none}
 .tsd-scene.is-narrow .tsd-kb-cta{flex-direction:column;align-items:stretch;text-align:center;margin-top:24px;gap:20px}
+/* The button fills the row, so its size mark stands above it, not on its label. */
+.tsd-scene.is-narrow[data-marks="on"] .tsd-kb-cta{margin-top:44px}
+.tsd-scene.is-narrow[data-marks="on"] .tsd-kb-btn .tsd-mk{position:absolute;inset:auto auto calc(100% + 8px) 0!important;margin:0}
 .tsd-scene.is-narrow .tsd-kb-lead{display:grid;padding-block:64px 24px}
 .tsd-scene.is-narrow .tsd-kb-lead h2+.tsd-t{max-width:none}
 .tsd-scene.is-narrow .tsd-kb-tiles{grid-template-columns:minmax(0,1fr)}
@@ -508,14 +511,38 @@
 .tsd-dots{display:inline-flex;flex:none}
 .tsd-dots i{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0 / .14),0 0 0 2px var(--v3-raised)}
 .tsd-dots i+i{margin-left:-5px}
-@media (max-width:374.98px){.tsd-dock-w{display:none}}
-.tsd .ps.ps--phone .ps-dock>.tsd-dock-cols{gap:6px;padding-inline:10px;white-space:nowrap}
+/* The bottom bar is one row at every width and text size. As room runs out the dots go, then the picker's
+   arrows, then the scene's name shortens (the header has it in full). The words and the lock stay. */
+.tsd .ps.ps--phone .ps-dock{flex-wrap:nowrap;container-type:inline-size}
+.tsd .ps.ps--phone .ps-dock>.ps-pick{min-width:44px;flex:1 1 0}
+.tsd .ps.ps--phone .ps-dock>.ps-quiet{flex:none;white-space:nowrap}
+.tsd .ps.ps--phone .ps-dock>.tsd-dock-cols{gap:6px;padding-inline:10px}
+@container (max-width:21.5rem){.tsd-dock-cols .tsd-dots{display:none}}
+@container (max-width:16rem){
+  .tsd .ps.ps--phone .ps-dock>.ps-pick{padding-inline:8px 0}
+  .tsd .ps.ps--phone .ps-dock>.ps-pick>svg{display:none}
+  .tsd .ps.ps--phone .ps-dock>.ps-quiet{padding-inline:6px}
+}
 .tsd-dock-cols>svg{flex:none}
 @media (min-width:481px){.tsd .tp-fitted{margin-inline:auto}}
-/* A phone held sideways shows about 200px of the scene: the notice bar goes and the headline sits at the top. */
+/* A phone a little wider than the scene: the page fills it, as a real one would. */
+@media (min-width:391px) and (max-width:480px){.tsd .tp-fitted:has(.tsd-scene.is-narrow),.tsd .tp-viewport:has(.tsd-scene.is-narrow){width:100%!important}}
+/* A phone held sideways: the frame's own rows give up height, the notice bar goes and the headline sits at
+   the top, so the whole headline shows before anyone scrolls. */
+@media (max-height:480px){
+  .tsd .ps.ps--phone .ps-head{height:52px}
+  .tsd .ps.ps--phone .ps-info{min-height:28px;padding-block:2px}
+  .tsd .ps.ps--phone .ps-dock{padding-block:4px calc(4px + env(safe-area-inset-bottom))}
+  .tsd .ps.ps--phone .ps-dock>:is(.ps-pick,.ps-quiet){height:44px;min-height:44px}
+  .tsd[data-layout="strip"] .tp-more-anchor:not([aria-hidden]){height:48px;margin-top:-48px}
+  .tsd[data-layout="strip"] .tp-more-anchor:not([aria-hidden]) .tp-more{bottom:2px}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb-bar{display:none}
+  .tsd[data-layout="strip"] .tsd-scene .tsd-kb-nav{min-height:52px}
+  .tsd[data-layout="strip"] .tsd-scene.is-narrow .tsd-kb-hgrid{padding-top:12px}
+}
 .tsd[data-layout="strip"] .is-mid .tsd-kb-bar{display:none}
-.tsd[data-layout="strip"] .is-mid .tsd-kb-hgrid{grid-template-rows:auto 1fr;padding-top:20px}
-.tsd[data-layout="strip"] .is-mid .tsd-kb-h1{grid-row:1}
+.tsd[data-layout="strip"] .is-mid .tsd-kb-hgrid{grid-template-rows:auto 1fr;padding-top:12px}
+.tsd[data-layout="strip"] .is-mid .tsd-kb-h1{grid-row:1;grid-column:1/-1;z-index:1}
 .tsd[data-layout="strip"] .is-mid .tsd-kb-copy{grid-row:2}
 .tsd-dock-cols[aria-pressed="true"]{border-color:var(--v3-ink)}
 @media (hover:hover){.tsd-cols button:not([aria-pressed="true"]):hover,.tsd-cols a:hover{background:var(--v3-rowh)}}

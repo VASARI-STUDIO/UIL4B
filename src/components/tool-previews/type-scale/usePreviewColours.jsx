@@ -7,16 +7,15 @@ import { Link } from 'react-router-dom'
 import { useSubscription } from '../../../contexts/SubscriptionContext'
 import { useProModal } from '../../../contexts/ProModalContext'
 import { canRoles, derivePaletteRoles } from '../../../utils/palettePreviewRoles.js'
-import { defaultPaletteBoard } from '../../../utils/paletteDefaults.js'
 import { previewColours, SAMPLE_COLOURS } from './previewColours.js'
 import ToolIcon from '../../tool/ToolIcon'
 import RealCan from '../palette/kettlebird/RealCan.jsx'
 import '../palette/kettlebird/kettlebird.css'
 
-const NO_PALETTE_YET = defaultPaletteBoard(() => []).colors
 const noReport = () => {}
 
-// The pop-up's picture: the three cans in the palette the person has, under a line in their own font.
+// The pop-up's picture: the three cans in the palette the person has, or the sample's own colours if they have
+// none yet, under a line in their own font.
 function CansProof({ colours, heading, theme }) {
   const roles = derivePaletteRoles(colours, { mode: theme })
   const fills = Object.fromEntries(canRoles(roles, colours.slice(5)).cans.map((c) => [c.key, c.fill]))
@@ -57,11 +56,13 @@ export default function usePreviewColours(palette, { heading, theme, toast }) {
     openProModal({
       gate: 'type-preview-colours',
       title: 'See your fonts and colours together',
-      subtitle: 'Pro paints every preview in your own palette, with the fonts and sizes you set here.',
+      subtitle: has
+        ? 'Pro paints every preview in your own palette, with the fonts and sizes you set here.'
+        : 'Make a palette and Pro paints every preview in it, with the fonts and sizes you set here.',
       lock: 'Your colours come with Pro',
       reason: 'preview your own colours',
       visualRight: true,
-      proof: <CansProof colours={has ? own : NO_PALETTE_YET} heading={heading} theme={theme} />,
+      proof: <CansProof colours={has ? own : SAMPLE_COLOURS} heading={heading} theme={theme} />,
     })
   }, [planError, toast, openProModal, has, own, heading, theme])
 
@@ -93,7 +94,7 @@ export default function usePreviewColours(palette, { heading, theme, toast }) {
   const dock = empty ? null : (
     <button type="button" className="ps-quiet tsd-dock-cols" aria-label={locked ? 'Your colours, Pro' : 'Your colours'} aria-pressed={locked ? undefined : showOwn} aria-haspopup={locked ? 'dialog' : undefined}
       onClick={showOwn ? () => setChoice('sample') : pickOwn}>
-      <Dots colours={has ? own.slice(0, 3) : NO_PALETTE_YET.slice(0, 3)} /><span className="tsd-dock-w">Yours</span>{locked ? <ToolIcon name="lock-simple" size={14} /> : null}
+      {has && <Dots colours={own.slice(0, 3)} />}<span>Yours</span>{locked ? <ToolIcon name="lock-simple" size={14} /> : null}
     </button>
   )
   return { colours, list, dock }
