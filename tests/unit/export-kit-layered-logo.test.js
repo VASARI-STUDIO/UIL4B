@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { drawPaints } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/logo.js'
-import { paintLayers } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/shape.js'
+import { bandWindow, fromPolys, paintLayers } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/brand/shape.js'
 import { contrast } from '../../api/_lib/exportThemes/fonts/v2/08_v2_book/lib/tones.js'
 
 const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">'
@@ -184,4 +184,19 @@ test('a logo that cannot be measured is sized by its own shape, not by a letter 
   assert.ok(sizes.length >= 2)
   for (const z of sizes) assert.ok(at.some(([, , w, h]) => h >= z && h <= z * 1.5 && w >= z * 3.5), `${z} px: the sample is not as wide as the logo`)
   assert.deepEqual(shapeOf({ brand: { name: 'L' }, logo: { type: 'lockup', image: { src: 'x', w: 300, h: 100 } }, fonts: { display: 'Inter', body: 'Inter' }, type: { displayWeight: 700, track: () => 0 } }), { w: 300, h: 100 })
+})
+
+test('the quick row reader says the same as the point by point one, and a repeated search gives the same window', () => {
+  const ring = Array.from({ length: 40 }, (_, i) => [50 + 40 * Math.cos((i * Math.PI) / 20), 50 + 40 * Math.sin((i * Math.PI) / 20)])
+  const m = fromPolys([ring, [[30, 30], [70, 30], [70, 70], [30, 70]].reverse(), [[110, 10], [130, 10], [130, 90], [110, 90]]])
+  const on = new Uint8Array(80)
+  for (let v = 4; v < 96; v += 1.7) {
+    on.fill(0)
+    m.line(-12, 160, v, 80, on, 0)
+    for (let p = 0; p < 80; p++) assert.equal(on[p] === 1, m.ink(-12 + (p + 0.5) * 2, v), `row ${v}, point ${p}`)
+  }
+  const cuts = [[0.3, 0.54, 0.73, 0.88], [0.12, 0.27, 0.46, 0.7]], ask = () => bandWindow({ ...m, own: true, key: 'ring' }, 1280, 620, cuts)
+  const first = ask()
+  first.x = 1e9   // a page that changes its answer must not change the kept one
+  assert.deepEqual({ ...ask(), at: 0 }, { ...bandWindow({ ...m, own: true }, 1280, 620, cuts), at: 0 })
 })

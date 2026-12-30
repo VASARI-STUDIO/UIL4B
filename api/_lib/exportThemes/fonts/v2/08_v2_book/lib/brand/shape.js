@@ -58,9 +58,10 @@ export function fromPolys(polys) {
   // a point only meets the edges at its own height, so the edges are kept in bands down the mark: a detailed logo costs no more than a plain one
   const N = 256, step = (y1 - y0) / N || 1, band = (v) => Math.min(N - 1, Math.max(0, Math.floor((v - y0) / step))), bands = Array.from({ length: N }, () => []);
   for (let k = 0; k < E.length; k += 4) for (let q = band(Math.min(E[k + 1], E[k + 3])), z = band(Math.max(E[k + 1], E[k + 3])); q <= z; q++) bands[q].push(k);
-  // where the outline crosses one row, left to right, with the winding to the right of each crossing; samples come row by row, so the last row is kept
-  let row = NaN, xs = [], sum = [];
+  // where the outline crosses one row, left to right, with the winding to the right of each crossing; a scan comes back to the same rows (always, when it runs down a column), so each is worked out once
+  let row = NaN, xs = [], sum = []; const kept = new Map();
   const cross = (py) => {
+    const was = kept.get(py); if (was) { [xs, sum] = was; row = py; return; }
     const hits = [];
     if (py >= y0 && py <= y1) for (const k of bands[band(py)]) {
       const ay = E[k + 1], by = E[k + 3], up = ay <= py;
@@ -68,7 +69,7 @@ export function fromPolys(polys) {
     }
     hits.sort((a, b) => a[0] - b[0]); xs = hits.map((h) => h[0]); sum = new Array(hits.length + 1).fill(0);
     for (let q = hits.length - 1; q >= 0; q--) sum[q] = sum[q + 1] + hits[q][1];
-    row = py;
+    if (kept.size > 8000) kept.clear(); kept.set(py, [xs, sum]); row = py;
   };
   const ink = (px, py) => {
     if (py !== row) cross(py);
@@ -76,7 +77,13 @@ export function fromPolys(polys) {
     while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] > px) hi = m; else lo = m + 1; }
     return sum[lo] !== 0;
   };
-  return { bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, est: false };
+  // n points along one row, left to right, into on from q0: one walk along the crossings, the same answers as ink()
+  // (turns, when given, is told only where ink starts and stops, so a column count needs no picture)
+  const line = (x, w, py, n, on, q0, turns) => { if (py !== row) cross(py); let p = 0; for (let i = 0; i < xs.length && p < n; i++) {   // up to each crossing the answer is the same, so it is filled in one go
+    let e = Math.min(n, Math.max(p, Math.ceil(((xs[i] - x) * n) / w - 0.5))); while (e > p && xs[i] <= x + ((e - 0.5) * w) / n) e--; while (e < n && xs[i] > x + ((e + 0.5) * w) / n) e++;
+    if (sum[i] !== 0) { if (turns) { turns[p]++; turns[e]--; } else on.fill(1, q0 + p, q0 + e); } p = e;
+  } };
+  return { bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, line, points: E.length >> 2, est: false };
 }
 
 // ---- every shape of an SVG as polylines, with its own transform and its groups' transforms applied
@@ -148,20 +155,23 @@ export function paintLayers(svg) {
 
 // ---- the shape a page may crop. The customer's mark when it is a drawing with open ground in it; otherwise (a picture, a solid badge, no logo) the first letter of
 // their name in their own heading face, so a crop is always theirs and never a stock shape. { bbox, ink, own, draw({ x, y, w, h }, width, height, fg, ground, id) }
-const ART = new WeakMap();
+const ART = new WeakMap(), once = (f) => { const had = new Map(); return (k) => { if (!had.has(k)) had.set(k, f(k)); return had.get(k); }; };
+// a window found for a logo is kept, so the next page or the next look at the same logo doesn't search again (the last few dozen answers, as paintLayers keeps)
+const WINDOWS = new Map(), found = (m, ask, f) => { if (!m.key) return f(); const k = ask + m.key; if (!WINDOWS.has(k)) { if (WINDOWS.size > 60) WINDOWS.clear(); WINDOWS.set(k, f()); } return WINDOWS.get(k); };
 export function markArt(th) {
   if (ART.has(th)) return ART.get(th);
   const L = th.logo, polys = L?.svg && L.svg.length <= 60000 ? svgPolys(L.svg) : null;
   let art = null;
+  // a drawing of thousands of points has only tiny curves, so they need no finer steps
   if (polys) {
     const m = fromPolys(polys), c = inked(m, { x: m.bbox.x, y: m.bbox.y, w: m.bbox.w, h: m.bbox.h });
-    if (m.bbox.w > 0 && m.bbox.h > 0 && c > 0.04 && c < 0.86) art = { ...m, own: true, polys: (fine) => svgPolys(L.svg, fine), draw: (b, w, h, fg, ground, id, least) => drawPaints(L.svg, { vb: b, w, h, fg, ground, uid: id, least }) };
+    if (m.bbox.w > 0 && m.bbox.h > 0 && c > 0.04 && c < 0.86) art = { ...m, own: true, polys: once((fine) => { const f = polys.reduce((a, p) => a + p.length, 0) > 4000 ? Math.min(fine, 2) : fine; return f === 1 ? polys : svgPolys(L.svg, f); }), key: L.svg, draw: (b, w, h, fg, ground, id, least) => drawPaints(L.svg, { vb: b, w, h, fg, ground, uid: id, least }) };
   }
   if (!art) {
     const ch = ([...String(th.brand.name).trim()].find((c) => /[\p{L}\p{N}]/u.test(c)) || 'A').toUpperCase(), face = faceFor(th, 'display'), path = face.font?.getPath?.(ch, 0, 0, 100);
     const d = path?.toPathData?.(2), p = d ? flatten(d) : [];
     const open = (b, w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${b.x} ${b.y} ${b.w} ${b.h}" preserveAspectRatio="xMidYMid slice">`;
-    if (p.length) art = { ...fromPolys(p), own: false, polys: (fine) => flatten(d, fine), draw: (b, w, h, fg) => `${open(b, w, h)}<path d="${d}" fill="${fg}"/></svg>` };
+    if (p.length) art = { ...fromPolys(p), own: false, polys: once((fine) => flatten(d, fine)), key: d, draw: (b, w, h, fg) => `${open(b, w, h)}<path d="${d}" fill="${fg}"/></svg>` };
     else art = { bbox: { x: 6, y: -72, w: 60, h: 72 }, own: false, ink: (u, v) => u > 6 && u < 66 && v > -72 && v < 0 && (Math.floor(u / 4) + Math.floor(v / 4)) % 2 === 0,
       draw: (b, w, h, fg) => `${open(b, w, h)}<text x="36" y="0" text-anchor="middle" font-family="${esc(th.fonts.display)}" font-weight="${th.type.displayWeight}" font-size="100" fill="${fg}">${esc(ch)}</text></svg>` };
   }
@@ -173,13 +183,15 @@ export function inked(m, b, n = 24) { let c = 0; for (let j = 0; j < n; j++) for
 
 // How much of a window is thin pieces: the share of its scan lines that hold a run of ink or ground shorter than `least` (a share of the window's side). cuts: extra
 // upright edges (shares of the width) that end a run, for a drawing cut into bands. on: the n x n samples, row by row.
-function sample(m, x, y, w, h, n) { const on = new Uint8Array(n * n); for (let q = 0; q < n; q++) for (let p = 0; p < n; p++) on[q * n + p] = m.ink(x + ((p + 0.5) * w) / n, y + ((q + 0.5) * h) / n) ? 1 : 0; return on; }
-export function thinness(on, n, least, cuts = []) {
-  const stop = new Set(cuts.map((c) => Math.round(c * n))); let bad = 0;
-  for (let q = 0; q < n; q++) for (const down of [0, 1]) {
-    let run = 1, hit = 0;
-    for (let p = 1; p <= n; p++) { const same = p < n && (down ? on[p * n + q] === on[(p - 1) * n + q] : on[q * n + p] === on[q * n + p - 1] && !stop.has(p)); if (same) run++; else { if (run < least * n && run < n) hit = 1; run = 1; } }
-    bad += hit;
+function sample(m, x, y, w, h, n) { const on = new Uint8Array(n * n); if (m.line) { for (let q = 0; q < n; q++) m.line(x, w, y + ((q + 0.5) * h) / n, n, on, q * n); return on; } for (let q = 0; q < n; q++) for (let p = 0; p < n; p++) on[q * n + p] = m.ink(x + ((p + 0.5) * w) / n, y + ((q + 0.5) * h) / n) ? 1 : 0; return on; }
+// most: past this the exact share no longer matters, so the count stops there
+export function thinness(on, n, least, cuts = [], most = Infinity) {
+  const stop = new Uint8Array(n + 1); for (const c of cuts) stop[Math.round(c * n)] = 1; let bad = 0; const few = Math.min(least * n, n), cap = most * 2 * n;
+  for (let q = 0; q < n && bad <= cap; q++) {
+    let run = 1; const r = q * n;
+    for (let p = 1; p <= n; p++) if (p < n && on[r + p] === on[r + p - 1] && !stop[p]) run++; else { if (run < few) { bad++; break; } run = 1; }
+    run = 1;
+    for (let p = 1, d = q; p <= n; p++, d += n) if (p < n && on[d + n] === on[d]) run++; else { if (run < few) { bad++; break; } run = 1; }
   }
   return bad / (2 * n);
 }
@@ -191,21 +203,28 @@ function nicked(m, b) {
 }
 // The small scraps in a window: how many joined-up patches of ink or ground are under `least` of it. cuts: upright edges that part two patches.
 function scraps(on, n, least, cuts = []) {
-  const seen = new Uint8Array(n * n), stop = new Set(cuts.map((c) => Math.round(c * n))), todo = []; let found = 0;
+  const seen = new Uint8Array(n * n), stop = new Uint8Array(n + 1), todo = new Int32Array(n * n), few = least * n * n; let found = 0; for (const c of cuts) stop[Math.round(c * n)] = 1;
   for (let s = 0; s < n * n; s++) {
     if (seen[s]) continue;
-    let size = 0; seen[s] = 1; todo.push(s);
-    while (todo.length) { const c = todo.pop(), x = c % n; size++; for (const [ok, d] of [[x > 0 && !stop.has(x), c - 1], [x < n - 1 && !stop.has(x + 1), c + 1], [c >= n, c - n], [c < n * n - n, c + n]]) if (ok && !seen[d] && on[d] === on[s]) { seen[d] = 1; todo.push(d); } }
-    if (size < least * n * n) found++;
+    let size = 0, left = 1; const v = on[s]; seen[s] = 1; todo[0] = s;
+    while (left) {
+      const c = todo[--left], x = c % n; size++;
+      if (x > 0 && !stop[x] && !seen[c - 1] && on[c - 1] === v) { seen[c - 1] = 1; todo[left++] = c - 1; }
+      if (x < n - 1 && !stop[x + 1] && !seen[c + 1] && on[c + 1] === v) { seen[c + 1] = 1; todo[left++] = c + 1; }
+      if (c >= n && !seen[c - n] && on[c - n] === v) { seen[c - n] = 1; todo[left++] = c - n; }
+      if (c < n * n - n && !seen[c + n] && on[c + n] === v) { seen[c + n] = 1; todo[left++] = c + n; }
+    }
+    if (size < few) found++;
   }
   return found;
 }
 // The windows of a w x h box that crop the shape best: near half inked, no thin leftovers (a piece under a tenth of the tile), and each unlike the ones already used.
 // zoom: the box's height as a share of the shape's height; one list for all, or one list a box.
-export function crops(m, boxes, zoom = [0.45, 0.58, 0.72]) {
+export const crops = (m, boxes, zoom = [0.45, 0.58, 0.72]) => found(m, 'crops ' + JSON.stringify([m.own, boxes, zoom]), () => cropsOf(m, boxes, zoom)).map((c) => ({ ...c }));
+function cropsOf(m, boxes, zoom) {
   const B = m.bbox, used = [], n = 30;
   return boxes.map(({ w, h }, k) => {
-    const all = []; const ar = w / h, unit = Math.min(B.h, B.w * 1.6);
+    const all = []; let top = -Infinity; const ar = w / h, unit = Math.min(B.h, B.w * 1.6);
     for (const z of Array.isArray(zoom[0]) ? zoom[k] : zoom) {
       const bh = unit * z * (ar < 1 ? 1 : 1 / Math.sqrt(ar)), bw = bh * ar;
       for (let j = 0; j <= 12; j++) for (let i = 0; i <= 12; i++) {
@@ -214,11 +233,12 @@ export function crops(m, boxes, zoom = [0.45, 0.58, 0.72]) {
         c /= n * n; if (c < 0.2 || c > 0.76) continue;
         const lines = turns / (2 * n);   // one or two edges a line reads bold; more reads busy
         let like = 0; for (const u of used) { let e = 0; for (let q = 0; q < n * n; q++) if (u[q] === on[q]) e++; e /= n * n; like = Math.max(like, e, 1 - e); }
+        const most = -(m.own && !k && B.w < B.h * 1.2 ? (Math.max(0, y - B.y) / B.h) * 2 : 0) - Math.abs(c - 0.5) * 1.1 - Math.max(0, lines - 1.6) * 0.5 - Math.max(0, 1.15 - lines) * 1.8 - Math.max(0, like - 0.55) * 3.4; if (most < top - 0.3501) continue;   // it can't come close enough to be picked: the looks below only take points off
         // a sliver on the very edge falls between the samples: the shape changes between the edge and just inside it
         let edge = 0; for (let q = 0; q < n; q++) { const f = (q + 0.5) / n; for (const [e, d] of [[0.003, 0.04], [0.997, 0.96]]) { if (m.ink(x + e * bw, y + f * bh) !== m.ink(x + d * bw, y + f * bh)) edge++; if (m.ink(x + f * bw, y + e * bh) !== m.ink(x + f * bw, y + d * bh)) edge++; } }
         // the first and largest cut of a drawn figure keeps its head
         const score = -(m.own && !k && B.w < B.h * 1.2 ? (Math.max(0, y - B.y) / B.h) * 2 : 0) - scraps(on, n, 0.09) * 0.3 - edge * 0.08 - thinness(on, n, 0.13) * 3.2 - Math.abs(c - 0.5) * 1.1 - Math.max(0, lines - 1.6) * 0.5 - Math.max(0, 1.15 - lines) * 1.8 - Math.max(0, like - 0.55) * 3.4;
-        all.push({ score, x, y, w: bw, h: bh, on });
+        top = Math.max(top, score); all.push({ score, x, y, w: bw, h: bh, on });
       }
     }
     // the best of them, or the next best that clips no corner
@@ -230,30 +250,49 @@ export function crops(m, boxes, zoom = [0.45, 0.58, 0.72]) {
 }
 // The window for a drawing cut into upright bands: as much of the mark as reads, no thin piece either side of a cut, and no wide band left empty.
 // sets: the ways the bands may run (widest first, or widest last); the window says which it chose (set).
-export function bandWindow(m, w, h, sets) {
-  const B = m.bbox, n = 80; let best = null;
+const BESIDE = [0.004, 0.012, 0.028, -0.004, -0.012, -0.028];
+export const bandWindow = (m, w, h, sets) => ({ ...found(m, 'band ' + JSON.stringify([w, h, sets]), () => bandOf(m, w, h, sets)) });
+function bandOf(m, w, h, sets) {
+  const B = m.bbox, n = 80, tries = []; let best = null;
   const top = Math.max(1.12, (B.h * 1.12 * w) / h / B.w), scales = top <= 1.5 ? [1.06, 1.1, 1.14, 1.18, 1.22, 1.26, 1.3, 1.36, 1.42] : [1.12, 1.24, 1.36, 1.5, 1.68, 1.86, 2.1, 2.35, 2.7, 3.1];
-  for (const k of scales) {
+  const fast = m.points > 4000 ? 2 : 1;   // a drawing of thousands of points: half the places, half the sizes, so it is found in a quarter of the time
+  for (const k of scales.filter((_, q) => q % fast === 0)) {
     const vw = B.w * k, vh = (vw * h) / w, tall = vh < B.h;
-    for (let i = 0; i <= 14; i++) for (let j = 0; j <= (tall ? 6 : 0); j++) {
-      const x = B.x + B.w - vw + ((vw - B.w) * i) / 14, y = tall ? B.y - vh * 0.1 + ((B.h - vh * 0.8) * j) / 6 : B.y + B.h / 2 - vh / 2, on = sample(m, x, y, vw, vh, n);
-      const c = on.reduce((a, v) => a + v, 0) / (n * n), seen = Math.min(1, vh / B.h), off = Math.abs(x + vw / 2 - (B.x + B.w / 2)) / vw;
-      const base = -Math.abs(c - 0.48) * 0.9 + seen * 3.2 - off * 0.8 - (top <= 1.5 && Math.min(B.x - x, x + vw - B.x - B.w) < vw * 0.045 ? 0.8 : 0) - (m.own ? (tall ? Math.max(0, y - B.y) / B.h : 0) : Math.abs(y + vh / 2 - (B.y + B.h / 2)) / B.h) * 1.6;   // a letter cut at its foot reads as another letter, so it is cut evenly; a drawing keeps its head
-      sets.forEach((cuts, set) => {
-        const ends = [0, ...cuts, 1].map((v) => Math.round(v * n)); let empty = 0;
-        for (let b = 1; b < ends.length; b++) { let s = 0; for (let q = 0; q < n; q++) for (let p = ends[b - 1]; p < ends[b]; p++) s += on[q * n + p]; s /= n * (ends[b] - ends[b - 1]); if (s < 0.1 || s > 0.94) empty += (ends[b] - ends[b - 1]) / n; }
-        // an upright edge of the mark that lands just beside a cut leaves a hairline there, thinner than the samples see: look close to each cut
-        let near = 0; for (const c0 of cuts) for (const d of [0.004, 0.012, 0.028, -0.004, -0.012, -0.028]) for (let q = 0; q < 16; q++) { const v = y + ((q + 0.5) * vh) / 16; if (m.ink(x + c0 * vw, v) !== m.ink(x + (c0 + d) * vw, v)) near++; }
-        const score = base - thinness(on, n, 0.045, cuts) * 2 - empty * 1.6 - (near / (96 * cuts.length)) * 10 - Math.min(5, scraps(on, n, 0.006, cuts)) * 0.12;
-        if (!best || score > best.score) best = { score, x, y, w: vw, h: vh, set };
-      });
+    for (let i = 0; i <= 14; i += fast) for (let j = 0; j <= (tall ? 6 : 0); j++) {
+      const x = B.x + B.w - vw + ((vw - B.w) * i) / 14, y = tall ? B.y - vh * 0.1 + ((B.h - vh * 0.8) * j) / 6 : B.y + B.h / 2 - vh / 2, seen = Math.min(1, vh / B.h), off = Math.abs(x + vw / 2 - (B.x + B.w / 2)) / vw;
+      const baseOf = (c) => -Math.abs(c - 0.48) * 0.9 + seen * 3.2 - off * 0.8 - (top <= 1.5 && Math.min(B.x - x, x + vw - B.x - B.w) < vw * 0.045 ? 0.8 : 0) - (m.own ? (tall ? Math.max(0, y - B.y) / B.h : 0) : Math.abs(y + vh / 2 - (B.y + B.h / 2)) / B.h) * 1.6;   // a letter cut at its foot reads as another letter, so it is cut evenly; a drawing keeps its head
+      tries.push({ x, y, vw, vh, baseOf, most: baseOf(0.48), at: tries.length });
     }
+  }
+  tries.sort((a, b) => b.most - a.most || a.at - b.at);
+  // every look only takes points off, so a window is dropped as soon as it can't beat the best; equal scores go to the one listed first
+  const beats = (score, at, set) => !best || score > best.score || (score === best.score && (at < best.at || (at === best.at && set < best.set))), out = (score) => best && score < best.score - 1e-9;
+  for (const { x, y, vw, vh, baseOf, most, at } of tries) {
+    if (out(most)) break;
+    let on = m.line ? null : sample(m, x, y, vw, vh, n), all = 0; const inCol = new Int32Array(n + 1);
+    if (on) { for (let q = 0; q < n * n; q++) if (on[q]) { inCol[q % n]++; all++; } }
+    else { for (let q = 0; q < n; q++) m.line(x, vw, y + ((q + 0.5) * vh) / n, n, null, 0, inCol); for (let p = 0, run = 0; p < n; p++) { run += inCol[p]; inCol[p] = run; all += run; } }
+    const base = baseOf(all / (n * n));
+    if (!out(base)) sets.forEach((cuts, set) => {
+        const ends = [0, ...cuts, 1].map((v) => Math.round(v * n)); let empty = 0;
+        for (let b = 1; b < ends.length; b++) { let s = 0; for (let p = ends[b - 1]; p < ends[b]; p++) s += inCol[p]; s /= n * (ends[b] - ends[b - 1]); if (s < 0.1 || s > 0.94) empty += (ends[b] - ends[b - 1]) / n; }
+        if (out(base - empty * 1.6)) return;
+        // an upright edge of the mark that lands just beside a cut leaves a hairline there, thinner than the samples see: look close to each cut
+        let near = 0; for (let q = 0; q < 16; q++) for (const c0 of cuts) { const v = y + ((q + 0.5) * vh) / 16; for (const d of BESIDE) if (m.ink(x + c0 * vw, v) !== m.ink(x + (c0 + d) * vw, v)) near++; }
+        if (out(base - empty * 1.6 - (near / (96 * cuts.length)) * 10)) return;
+        on = on || sample(m, x, y, vw, vh, n);
+        const thin = thinness(on, n, 0.045, cuts, best ? (base - empty * 1.6 - (near / (96 * cuts.length)) * 10 - best.score) / 2 + 1e-6 : Infinity) * 2; if (out(base - thin - empty * 1.6 - (near / (96 * cuts.length)) * 10)) return;
+        const score = base - thin - empty * 1.6 - (near / (96 * cuts.length)) * 10 - Math.min(5, scraps(on, n, 0.006, cuts)) * 0.12;
+        if (beats(score, at, set)) best = { score, x, y, w: vw, h: vh, set, at };
+      });
   }
   return best;
 }
 // The pieces of a mark that stand side by side with clear ground between them (a letter and an ear of wheat; two rings and a square), left to right, the fullest one first in
 // `lead`. A mark that is one drawing, or a line of many letters, is one piece. Each: { bbox, ink, path(k, x, y, fine) }, path() being its outline in page units.
-export function pieces(th) {
+const PIECES = new WeakMap();
+export function pieces(th) { if (!PIECES.has(th)) PIECES.set(th, piecesOf(th)); return PIECES.get(th); }
+function piecesOf(th) {
   const art = markArt(th), polys = art.polys?.(1);
   if (!polys || (art.own && (Object.keys(gradients(th.logo.svg)).length || paintLayers(th.logo.svg).over.length))) return null;   // a gradient, or one part drawn on another: a single-colour cut would lose it, so the page draws the logo itself
   const box = (list) => { let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of list) for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return { x: a, y: b, w: c - a, h: d - b }; };

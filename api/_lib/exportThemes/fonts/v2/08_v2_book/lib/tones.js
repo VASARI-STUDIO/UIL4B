@@ -4,7 +4,9 @@ export const hex2rgb = (h) => { h = h.replace('#', ''); if (h.length === 3) h = 
 export const rgb2hex = (r) => '#' + r.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
 export const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((v, i) => v + (B[i] - v) * t)); };
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-export const lum = (h) => { const [r, g, b] = hex2rgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+// a book asks for the same few hundred colours thousands of times, so each is worked out once
+const LUM = new Map();
+export const lum = (h) => { let v = LUM.get(h); if (v === undefined) { const [r, g, b] = hex2rgb(h).map(lin); v = 0.2126 * r + 0.7152 * g + 0.0722 * b; if (LUM.size > 5000) LUM.clear(); LUM.set(h, v); } return v; };
 export const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 export const ratioText = (a, b) => contrast(a, b).toFixed(2).replace(/\.?0+$/, (m) => (m === '.00' ? '' : m)) + ':1';
 
@@ -52,7 +54,13 @@ export function ownRamp(hex, source) {
 }
 
 // Ink tones for a ground (SPEC 1.5): ink >= 7:1, quiet >= 5:1, soft >= 3.4:1, hair 30% of ink, wash 8%.
+const TONES = new Map();
 export function tones(ground, dark = '#0F0F10', light = '#F2F1EC') {
+  const k = ground + dark + light;
+  if (!TONES.has(k)) { if (TONES.size > 1000) TONES.clear(); TONES.set(k, tonesOf(ground, dark, light)); }
+  return { ...TONES.get(k) };
+}
+function tonesOf(ground, dark, light) {
   let ink = contrast(dark, ground) >= contrast(light, ground) ? dark : light;
   const away = lum(ink) < 0.4 ? '#000000' : '#FFFFFF';
   for (let t = 0; contrast(ink, ground) < 7 && t <= 1; t += 0.05) ink = mix(ink, away, 0.05);

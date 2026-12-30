@@ -280,7 +280,7 @@ function scaleTable(theme, P, tt, sizes) {
     s += t(P, { id: 'text', f: 'm', x: g.col(0), y: Math.round(y + h / 2 - 12), size: 18, line: 24, c: tt, h: String(r.z) });
     s += t(P, { id: 'text-b', f: r.head ? 'd' : 'b', x: x1, y: ty, w, size: r.z, line: r.line, c: tt, st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (r.head ? 'overflow:visible;' : ''), h: r.text });
     const fam = `${(r.head ? hd : bd).family} ${r.head ? dwt : 400}, line ${r.line}`, fz = [16, 15, 14, 13, 12].find((q) => measure(fam, faceFor(theme, 'body', 400), q) <= 246) ?? 12;
-    s += t(P, { fixed: true, x: rx, y: Math.round(y + h / 2 - (two ? 24 : 12)), w: 250, size: two ? 18 : 16, line: 24, wt: two ? 600 : 400, c: tt, h: two ? roleOf(r.z) : `${roleOf(r.z)}` });
+    s += t(P, { fixed: true, x: rx, y: Math.round(y + h / 2 - (two ? 24 : 12)), w: 250, size: two ? 18 : 16, line: 24, wt: two ? 500 : 400, c: tt, h: two ? roleOf(r.z) : `${roleOf(r.z)}` });
     if (two) s += t(P, { fixed: true, x: rx, y: Math.round(y + h / 2), w: 252, size: fz, line: 24, c: tt, st: 'white-space:nowrap;', h: fam });
     y += h;
   });
