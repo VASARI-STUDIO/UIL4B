@@ -16,11 +16,9 @@
   .grd .grd-pbar-gap { flex: 1; }
   .grd .grd-pbar-duo { display: inline-flex; align-items: center; }
   .grd .grd-pbtn, .grd .grd-pbar-back .tl-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 44px; min-height: 44px; min-width: 0; padding: 0 10px; border: 0; border-radius: var(--btn-radius); background: none; box-shadow: none; color: var(--ink); font: 500 15px var(--font); cursor: pointer; }
-  /* The name shows whole or not at all: with no room for it, it wraps to a second line that the button hides. */
-  .grd .grd-pbar-back { display: flex; flex: 0 1 auto; min-width: 44px; }
-  .grd .grd-pbar-back .tl-btn { flex: 0 1 auto; width: auto; min-width: 44px; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; gap: 0 4px; overflow: hidden; padding: 0 7px 0 8px; font-size: 16px; font-weight: 600; }
-  .grd .grd-pbar-back .tl-btn > svg { flex: none; margin-block: 14.5px; }
-  .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: block; line-height: 44px; }
+  /* The button is as wide as its name, so the name never runs past it. */
+  .grd .grd-pbar-back .tl-btn { width: auto; min-width: 44px; justify-content: flex-start; gap: 4px; padding: 0 7px 0 8px; font-size: 16px; font-weight: 600; }
+  .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: block; }
   .grd .grd-pbar-back .tl-back-sq { display: none; }
   .grd .grd-pbar-back .tl-back-pill { display: inline-flex; }
   .grd .grd-pbtn > span { font-size: 15px; }
@@ -229,8 +227,6 @@
   html[data-large-text] .grd.tl .grd-sheet-in .grd-vals .grd-nota { width: 140px; }
 }
 @media (max-width: 379px) {
-  html[data-large-text] .grd .grd-pbar-back .tl-btn { width: 44px; }
-  html[data-large-text] .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
   html[data-large-text] .grd.tl .grd-sheet--stops .grd-sech .grd-ct { display: none; }
 }
 

@@ -371,6 +371,79 @@ test.describe('every phone width, at the usual text size', () => {
     }
   })
 
+  // BREAK: hide the name under 360 and keep its room, or let one row of places wrap and not the rest.
+  test('Gradient: the tool says its name or shows the arrow alone, and every place breaks alike', async ({ page }) => {
+    watch(page, 'someone on a phone of any width, with text a little larger than usual')
+    await go(page, '/create/gradient')
+    await page.locator('.grd-m').first().click()
+    await expect(page.locator('.grd-sheet .grd-st-at').first()).toBeVisible()
+    // The longest place there is, beside short ones.
+    await page.locator('.grd-sheet .grd-st-at').nth(1).evaluate((el) => { el.children[0].textContent = '100 across,'; el.children[1].textContent = '100 down' })
+    const wrong = () => page.evaluate(() => {
+      const out = []
+      const back = [...document.querySelectorAll('.grd-pbar-back a')].find((el) => el.checkVisibility()).getBoundingClientRect()
+      const name = [...document.querySelectorAll('.grd-pbar-back .tl-btn-label')].find((el) => el.checkVisibility())?.getBoundingClientRect()
+      if (name ? name.right > back.right + 1 : back.width > 46) out.push('back button')
+      const places = [...document.querySelectorAll('.grd-sheet .grd-st-at')]
+      if (new Set(places.map((el) => el.children[0].getBoundingClientRect().top === el.children[1].getBoundingClientRect().top)).size > 1) out.push('places')
+      if (places.some((el) => el.getBoundingClientRect().right > el.closest('.grd-stop-select').getBoundingClientRect().right + 1)) out.push('place cut')
+      return out
+    })
+    for (const grown of [1, 1.25]) {
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 740 })
+        await page.evaluate((times) => {
+          const all = [...document.querySelectorAll('body *')].filter((el) => el.style)
+          for (const el of all) el.style.removeProperty('font-size')
+          if (times === 1) return
+          document.documentElement.setAttribute('data-text-grown', '')
+          for (const [el, size] of all.map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])) el.style.setProperty('font-size', `${size * times}px`, 'important')
+        }, grown)
+        await expect.poll(wrong, `${width}px at ${grown * 100}%`).toEqual([])
+      }
+    }
+  })
+
+  // BREAK: take a data-text-grown rule for .grd-m-long, .grd-sheet-more or .grd-tg out of gradient-large-text.css.
+  test('Gradient: with text a little larger, no words run together and no icon is squashed', async ({ page }) => {
+    watch(page, 'someone on a phone of any width, with text a little larger than usual')
+    const grow = () => page.evaluate(() => {
+      const all = [...document.querySelectorAll('body *')].filter((el) => el.style)
+      for (const el of all) el.style.removeProperty('font-size')
+      document.documentElement.setAttribute('data-text-grown', '')
+      for (const [el, size] of all.map((el) => [el, parseFloat(getComputedStyle(el).fontSize)])) el.style.setProperty('font-size', `${size * 1.25}px`, 'important')
+    })
+    const wrong = () => page.evaluate(() => {
+      const words = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
+      const out = []
+      const row = [...document.querySelectorAll('.grd-modes .grd-m, .grd-dock-copy')].filter((el) => el.checkVisibility()).map((el) => words([...el.children].findLast((c) => c.matches('span') && c.textContent.trim()) || el))
+      if (row.some((box, i) => i && row[i - 1].right > box.left)) out.push('bottom row')
+      const title = document.querySelector('.grd-sheet-t'), more = document.querySelector('.grd-sheet-more')
+      if (title && more) {
+        const [t, m] = [words(title), words(more)]
+        if (t.right > m.left && t.bottom > m.top + 4) out.push('sheet title')
+      }
+      if ([...document.querySelectorAll('.grd-sheet .grd-tg > svg')].some((el) => el.getBoundingClientRect().width < 13)) out.push('lock')
+      return out
+    })
+    for (const open of ['nothing', 'points', 'random']) {
+      await page.setViewportSize({ width: 390, height: 740 })
+      await go(page, '/create/gradient')
+      if (open === 'points') {
+        await page.locator('.grd-m').first().click()
+        await expect(page.locator('.grd-sheet .grd-tg > svg').first()).toBeAttached()
+      } else if (open === 'random') {
+        await page.getByRole('button', { name: 'Random settings', exact: true }).click()
+        await expect(page.locator('.grd-sheet-more')).toBeVisible()
+      } else await expect(page.locator('.grd-dock-copy')).toBeVisible()
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 740 })
+        await grow()
+        await expect.poll(wrong, `${open} open at ${width}px`).toEqual([])
+      }
+    }
+  })
+
   // BREAK: widen the choices, so the last one drops to a row alone.
   test('Gradient: no choice in Random settings stands alone on a row', async ({ page }) => {
     watch(page, 'someone on a phone of any width setting up Random')

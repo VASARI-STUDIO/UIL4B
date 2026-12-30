@@ -46,13 +46,46 @@
 }
 
 /* Text a little larger than usual: a point's place takes two short lines, on every row alike. */
+@media (max-width: 429px) {
+  /* No room for the tool's name beside Random: the arrow stands alone. */
+  html[data-text-grown] .grd .grd-pbar-back .tl-btn { width: 44px; }
+  html[data-text-grown] .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
+}
 @media (max-width: 479px) {
   html[data-text-grown] .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; line-height: 1.2; }
   html[data-text-grown] .grd.tl .grd-sheet-in .grd-st .grd-st-at > span { display: block; }
+  html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st .grd-st-at { text-align: left; }
 }
+@media (max-width: 349px) {
+  html[data-text-grown]:not([data-large-text]) .grd.tl .grd-sheet-in .grd-st { gap: 2px; }
+}
+html[data-text-grown]:not([data-large-text]) .grd .grd-bar .grd-bar-back .tl-btn { width: auto; }
 html[data-text-grown]:not([data-large-text]) .grd .grd-side .grd-st .grd-st-at { white-space: normal; line-height: 1.15; }
 html[data-text-grown]:not([data-large-text]) .grd .grd-side .grd-st .grd-st-at > span { display: block; }
 html[data-text-grown]:not([data-large-text]) .grd .grd-side .grd-lst { --row-h: 46px; }
+/* The list of colours to paint with says its whole name, on two lines if it must. */
+html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-in) .grd-paint-src :is(.menu-select-text, .menu-select-text *) { overflow: visible; white-space: normal; text-overflow: clip; text-align: right; line-height: 1.1; }
+/* The colour code's field grows with it. */
+html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st .grd-st-hex { width: auto; }
+html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-in) .grd-st .grd-st-hex .grd-hex { width: 5.4em; padding-right: 0; }
+
+/* Keep on Random: both locks stay whole, and the words beside them keep their line spacing. */
+html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keep-words { line-height: 1.2; }
+html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keeprow .grd-tg { flex: none; min-width: 0; }
+html[data-text-grown]:not([data-large-text]) .grd.tl :is(.grd-side, .grd-sheet-in) .grd-keeprow .grd-tg > svg { flex: none; }
+@media (max-width: 389px) {
+  /* The bottom row says Fill, so no label runs into the next. */
+  html[data-text-grown]:not([data-large-text]) .grd .grd-m-long { display: none; }
+}
+@media (max-width: 429px) {
+  /* More options stands under the sheet's title, not over it. */
+  html[data-text-grown]:not([data-large-text]) .grd .grd-sheet .grd-sheet-more { position: relative; top: auto; right: auto; flex: none; align-self: flex-start; margin: 0 20px; padding-inline: 0; }
+}
+@media (max-width: 359px) {
+  html[data-text-grown]:not([data-large-text]) .grd .grd-m { padding-inline: 4px; }
+  html[data-text-grown]:not([data-large-text]) .grd .grd-modes { gap: 2px; padding-inline: 6px 8px; }
+  html[data-text-grown]:not([data-large-text]) .grd .grd-modes .grd-dock-copy { padding-inline: 10px; }
+}
 
 /* The narrowest phones: a colour code and its place take a line each. */
 @media (max-width: 379px), (min-width: 768px) {
