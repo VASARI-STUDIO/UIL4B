@@ -1303,8 +1303,9 @@
 }
 
 /* The holder round the picture. It draws nothing until a phone pins it. */
-.fc .fc-hold { display: contents; }
-.fc .fc-hold[hidden] { display: none; }
+.fc .fc-hold { --fc-pic-h: 144px; display: contents; }
+.fc .fc-hold[hidden],
+.fc .fc-hold-play { display: none; }
 
 /* On an upright phone the picture stays under the toolbar while its controls are
    used (usePinnedPicture.js). The holder sticks for the length of the bench, so
@@ -1332,6 +1333,27 @@
     padding: 6px;
   }
   .fc .fc-bench--rail .fc-hold[data-small] .fc-stage-canvas { max-height: calc(var(--fc-pic-h) - 12px); }
+  /* The browser's controls are off while the picture is small; this stands in for its Play. */
+  .fc .fc-bench--rail .fc-hold[data-small] .fc-hold-play {
+    position: absolute;
+    left: var(--fc-pad);
+    bottom: calc(var(--fc-pic-h) / 2 - 22px);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--tl-ink);
+    background: var(--tl-card);
+    border: 1px solid var(--tl-line);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .fc .fc-hold-play svg { width: 20px; height: 20px; }
+  .fc .fc-hold-play:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+  /* On a small picture the corners leave the middle of the box free to move it. */
+  .fc .fc-bench--rail .fc-hold[data-small] .fc-crop-dot { width: min(44px, 34%); height: min(44px, 34%); }
   /* A focused control must not end up behind the picture. */
   .fc .fc-bench--rail .fc-inspector :is(button, input, [tabindex]) { scroll-margin-top: calc(var(--fc-pin-top, var(--chrome-h)) + 12px); }
 }

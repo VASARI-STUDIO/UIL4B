@@ -1255,6 +1255,32 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   )
 }
 
+/** Play for the small pinned picture on a phone, which has no room for the browser's own controls. */
+function SmallPlay({ videoRef }) {
+  const [playing, setPlaying] = useState(false)
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return undefined
+    const read = () => setPlaying(!video.paused)
+    read()
+    const news = ['play', 'pause', 'ended', 'emptied']
+    news.forEach((type) => video.addEventListener(type, read))
+    return () => news.forEach((type) => video.removeEventListener(type, read))
+  }, [videoRef])
+  const press = () => {
+    const video = videoRef.current
+    if (video?.paused) video.play().catch(() => {})
+    else video?.pause()
+  }
+  return (
+    <button type="button" className="fc-hold-play" onClick={press} aria-label={playing ? 'Pause the clip' : 'Play the clip'}>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d={playing ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} />
+      </svg>
+    </button>
+  )
+}
+
 /**
  * A video's source panel: the player, then the facts about the file. With
  * `editor` (the Video tab) the media sits in a stage that has the media's own
@@ -1302,6 +1328,7 @@ function VideoSource({ srcUrl, videoRef, imgRef, onLoadedMetadata, onError, fact
               />
             )}
           </div>
+          {!editor.isImage && <SmallPlay videoRef={videoRef} />}
         </div>
       ) : (
         <video ref={videoRef} src={srcUrl} controls muted className="fc-video" aria-label="Video preview" onLoadedMetadata={onLoadedMetadata} onError={onError} />
@@ -1957,7 +1984,7 @@ function VideoConvert({ toast, visible, onHold, incoming, onTaken }) {
           formats={['MP4', 'WebM', 'MOV', 'AVI', 'GIF', 'WebP']}
         />
       ) : (
-        <div className="fc-bench fc-bench--rail" ref={benchRef} data-bare={openGroup === 'clip' || openGroup === 'time' ? undefined : ''}>
+        <div className="fc-bench fc-bench--rail" ref={benchRef}>
           {railLayout === 'side' && rail}
           <div className="fc-bench-main">
             <VideoSource

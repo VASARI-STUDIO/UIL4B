@@ -24,8 +24,8 @@ function measure(bench) {
   return free - least - GAP < LEAST ? null : { hold, top, least }
 }
 
-// The browser's own video controls darken half of a small picture, so they show there only for the
-// tools that need Play; the page marks the others with data-bare.
+// The browser's own video controls darken half of a small picture, and leave Play out of a narrow
+// one. The page's own Play button (.fc-hold-play) stands beside it instead.
 function controls(hold, show) {
   const video = hold.querySelector('video')
   if (video && video.controls !== show) video.controls = show
@@ -70,7 +70,7 @@ export default function usePinnedPicture(benchRef, on) {
         hold.style.minHeight = ''
         hold.style.removeProperty('--fc-pic-h')
       }
-      controls(hold, !(gone > 0 && 'bare' in bench.dataset))
+      controls(hold, !(gone > 0))
       bench.style.setProperty('--fc-pin-top', `${top + small + GAP}px`)
     }
     const queue = () => { raf ||= requestAnimationFrame(draw) }
@@ -84,7 +84,7 @@ export default function usePinnedPicture(benchRef, on) {
       bench.querySelectorAll('.fc-hold').forEach((el) => sizer?.observe(el))
       queue()
     })
-    if (bench) watcher.observe(bench, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-bare'] })
+    if (bench) watcher.observe(bench, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] })
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('scroll', queue)
