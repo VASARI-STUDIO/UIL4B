@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { KIT_MENU } from '../../src/config/exportKitMenu.js'
 import { FREE_KIT } from '../../src/data/exportThemes.js'
-import { DEFAULT_KIND_ID, SHOWCASE_KINDS, SHOWCASE_SLOTS, showcaseImage, viewerKit } from '../../src/components/home/showcaseImages.js'
+import { DEFAULT_KIND_ID, SHOWCASE_KINDS, SHOWCASE_RUN, SHOWCASE_SLOTS, SHOWCASE_START, showcaseImage, viewerKit } from '../../src/components/home/showcaseImages.js'
 
 /** The pixel size of a lossy or extended WebP, read from its header. */
 function webpSize(file) {
@@ -46,10 +46,24 @@ test('no page of a kit appears twice under one pill, bar the cover and the free 
     // Mutation: file the kit's colour opener under Typography.
     assert.equal(p.pages.type, 'type', p.id)
   }
-  // Their rows sit one above the other and both start at the left, so the same page must not lead both.
-  const place = (wide) => SHOWCASE_SLOTS.filter((s) => s.ratio > 1 === wide).findIndex((s) => s.tier === 'free')
-  // Mutation: put Two Shores first in the tall row.
-  assert.ok(Math.abs(place(true) - place(false)) > 1, 'the two type pages meet')
+  // Mutation: put Two Shores beside Kerbside in SHOWCASE_RUN.
+  const free = SHOWCASE_RUN.flatMap((id, i) => (SHOWCASE_SLOTS.find((s) => s.brandId === id).tier === 'free' ? [i] : []))
+  assert.ok(free.every((at, i) => !i || at - free[i - 1] > 1), 'the two type pages meet')
+})
+
+test('the row runs through real places once each, shows every kit, and starts where both sides have a page', () => {
+  assert.equal(new Set(SHOWCASE_RUN).size, SHOWCASE_RUN.length)
+  const places = SHOWCASE_RUN.map((id) => SHOWCASE_SLOTS.find((s) => s.brandId === id))
+  // Mutation: misspell a brand in SHOWCASE_RUN.
+  assert.ok(places.every(Boolean))
+  assert.deepEqual([...new Set(places.map((p) => p.kit))].sort(), KIT_MENU.map((k) => k.name).sort())
+  const start = SHOWCASE_RUN.indexOf(SHOWCASE_START)
+  // Mutation: start on the first or the last brand.
+  assert.ok(start > 0 && start < SHOWCASE_RUN.length - 1)
+  // The line above the row says how many brands there are.
+  const said = fs.readFileSync('src/components/home/HomeShowcase.jsx', 'utf8').match(/(\w+) sample brands, each/)[1]
+  // Mutation: add a brand to the row and leave the line as it was.
+  assert.equal(said, ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][SHOWCASE_RUN.length])
 })
 
 test('all four kits on sale are shown, in both shapes, and only the free one says Free', () => {

@@ -1,8 +1,8 @@
 /* The homepage page showcase (#examples). ships with the export themes.
    Spacing comes from the homepage tokens in home-tokens.css. Page images carry a
-   hairline outline; on a pointer hover a page lifts and takes a soft shadow. The
+   hairline outline; on a pointer hover a page takes a soft shadow. The
    picked tab is the section's only filled control. Motion is transform and opacity
-   only: hover lift, the scroll-in reveal (data-hsc-reveal on .hsc) and the crossfade
+   only: the scroll-in reveal (data-hsc-reveal on .hsc) and the crossfade
    when a pick swaps the pages (.hsc-in over .hsc-out). */
 .hsc {
   --hsc-ink: var(--hm-ink);
@@ -13,9 +13,9 @@
   --hsc-line-cta: rgba(var(--hm-ink-rgb), .24);
   --hsc-on-ink: var(--hm-deep);
   --hsc-ease: cubic-bezier(.23, 1, .32, 1);
-  /* On a phone the next slide shows by about 32px, so the row reads as one to swipe. */
-  --hsc-rail-1: min(196px, calc((100vw - 60px) / 1.778));
-  --hsc-rail-2: 270px;
+  /* How tall a page is. It gives way so the next one always shows at each side, and so a page and its caption fit a short window. */
+  --hsc-ph: min(calc(500px * var(--ws, 1)), calc((100vw - 114px) / 1.778), max(240px, calc(100svh - 150px)));
+  --hsc-wide: calc(var(--hsc-ph) * 1.778);
   position: relative;
   box-sizing: border-box;
   padding: var(--section-y) var(--gutter-x);
@@ -109,13 +109,24 @@
   color: var(--hsc-ink-2);
 }
 
-/* Panel: two rows of pages. Each page's flex-grow is its width over its height,
-   so every page in a row is the same height and a row's height never changes. */
-.hsc-panel { margin-top: 32px; }
-.hsc-group + .hsc-group { margin-top: 40px; }
-.hsc-rowlabel { margin: 0 0 12px; font-size:calc(13px * var(--ws-t,1)); line-height: 1.4; color: var(--hsc-ink-3); }
-.hsc-row { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; }
-.hsc-row > li { flex: var(--ar) 1 0%; min-width: 0; margin: 0; }
+/* Panel: one row of pages, all one height, from edge to edge of the window. The browser scrolls it sideways and stops it with a
+   page in the middle. Its side padding lets the first and last page reach the middle too. */
+.hsc-panel { margin: 12px calc(var(--gutter-x) * -1) 0; }
+.hsc-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  margin: 0;
+  /* Top and bottom: room for the hover shadow and the focus ring, which the row would cut off. */
+  padding: 24px calc((100% - var(--hsc-wide)) / 2) 20px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.hsc-row::-webkit-scrollbar { display: none; }
+.hsc-row > li { flex: none; width: calc(var(--hsc-ph) * var(--ar)); margin: 0; scroll-snap-align: center; }
 .hsc-fig { margin: 0; }
 .hsc-open {
   position: relative;
@@ -124,7 +135,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   background: none;
   color: inherit;
   font: inherit;
@@ -134,6 +145,9 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 220ms var(--hsc-ease);
 }
+/* A page at the side comes to the middle when pressed; only the middle one opens. */
+.hsc-open[data-side] { cursor: pointer; }
+.hsc-open[data-side] .hsc-zoom { display: none; }
 /* Two layers that fade in on hover: a soft shadow beneath the page and a brighter hairline over it.
    They are separate from .hsc-page (which clips) so opacity is all that animates. */
 .hsc-open::before,
@@ -141,7 +155,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 4px;
+  border-radius: 6px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 220ms var(--hsc-ease);
@@ -149,15 +163,14 @@
 .hsc-open::before { z-index: -1; box-shadow: 0 1px 3px rgba(0, 0, 0, .5), 0 16px 32px -12px rgba(0, 0, 0, .5); }
 .hsc-open::after { z-index: 5; box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .4); }
 @media (hover: hover) and (pointer: fine) {
-  .hsc-open:hover { transform: translateY(-3px) scale(1.02); }
   .hsc-open:hover::before, .hsc-open:hover::after { opacity: 1; }
 }
-.hsc-open:active { transform: scale(.985); transition-duration: 120ms; }
+.hsc-open:active { transform: scale(.99); transition-duration: 120ms; }
 .hsc-page {
   position: relative;
   display: block;
   aspect-ratio: var(--ar);
-  border-radius: 4px;
+  border-radius: 6px;
   overflow: hidden;
   background: var(--hm-frame);
   isolation: isolate;
@@ -167,7 +180,7 @@
   position: absolute;
   inset: 0;
   z-index: 3;
-  border-radius: 4px;
+  border-radius: 6px;
   box-shadow: inset 0 0 0 1px rgba(var(--hm-ink-rgb), .14);
   pointer-events: none;
 }
@@ -184,13 +197,13 @@
 }
 .hsc-zoom {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 12px;
+  bottom: 12px;
   z-index: 4;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   background: rgba(6, 6, 7, .72);
   /* Light in both themes: the disc under it is always dark. */
@@ -223,6 +236,23 @@
 .hsc-tier--free { color: var(--hsc-ink); }
 .hsc-cap2 { display: block; margin-top: 2px; font-size:calc(13px * var(--ws-t,1)); line-height: 1.4; color: var(--hsc-ink-3); }
 
+/* Previous and next */
+.hsc-steps { display: flex; justify-content: center; gap: 12px; }
+.hsc-step {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hsc-line-cta);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hsc-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hsc-step[aria-disabled="true"] { opacity: .35; cursor: default; }
+
 /* Foot */
 .hsc-foot {
   display: flex;
@@ -248,15 +278,12 @@
   .hsc .hsc-cta:hover { background: transparent; border-color: var(--hsc-line-cta); color: var(--hsc-ink); }
 }
 
-/* Tablet: in one row a page would be too small to read, so the slides stand two by two and the A4 pages three by two. */
 @media (min-width: 768px) and (max-width: 1023px) {
-  .hsc-row--port { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
-  .hsc-row--land { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
   .hsc-tab { min-height: 44px; }
 }
 
-/* Phone: left-aligned header, a 3 x 2 picker of 44px cells, and each row a
-   swipe rail at a fixed height so a pick moves nothing. */
+/* Phone: left-aligned header and a 3 x 2 picker of 44px cells. A wide page takes the width and an A4 page stands taller, so both
+   can be read; they share a bottom edge, so the captions line up. */
 @media (max-width: 767px) {
   .hsc-head { text-align: left; }
   .hsc-h { margin: 0; max-width: none; font-size: clamp(28px, 8vw, 36px); }
@@ -269,23 +296,10 @@
   .hsc-tab, .hsc-tab[aria-selected="true"] { transition: transform 120ms var(--hsc-ease); }
   .hsc-tab[aria-selected="true"] { border-color: var(--hsc-ink); background: var(--hsc-ink); color: var(--hsc-on-ink); }
   .hsc-note { margin: 16px 0 0; max-width: none; text-align: left; }
-  .hsc-panel { margin-top: 24px; }
-  .hsc-group + .hsc-group { margin-top: 32px; }
-  .hsc-rowlabel { margin-bottom: 8px; }
-  .hsc-row {
-    gap: 12px;
-    margin: 0 calc(var(--gutter-x) * -1);
-    padding: 4px var(--gutter-x) 6px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding: 0 var(--gutter-x);
-    scrollbar-width: none;
-  }
-  .hsc-row::-webkit-scrollbar { display: none; }
-  .hsc-row--land { --hsc-ph: var(--hsc-rail-1); }
-  .hsc-row--port { --hsc-ph: var(--hsc-rail-2); }
-  .hsc-row > li { flex: none; width: calc(var(--hsc-ph) * var(--ar)); scroll-snap-align: start; }
-  .hsc-page { aspect-ratio: auto; height: var(--hsc-ph); }
+  .hsc { --hsc-ph: calc((100vw - 56px) / 1.778); --hsc-tall: min(calc((100vw - 110px) * 1.414), max(260px, calc(100svh - 220px))); }
+  .hsc-panel { margin-top: 8px; }
+  .hsc-row { gap: 12px; padding-block: 16px; }
+  .hsc-row > li[data-tall] { width: calc(var(--hsc-tall) * .7071); }
   /* Beside the caption, so it covers nothing on the page. Still part of the button, so a tap on it opens the page. */
   .hsc-zoom {
     top: calc(100% + 8px);
@@ -305,14 +319,11 @@
   .hsc-foot { display: block; margin-top: 40px; }
   .hsc .hsc-cta { display: flex; justify-content: center; height: 54px; }
 }
-@media (max-width: 374px) {
-  .hsc { --hsc-rail-1: 152px; --hsc-rail-2: 236px; }
-}
 @media (max-width: 359px) {
   .hsc-tab { font-size:calc(13px * var(--ws-t,1)); }
 }
 
-/* Reduced motion: no lift, no press, no rise and no stagger. The shadow and hairline
+/* Reduced motion: no slide, no press, no rise and no stagger. The shadow and hairline
    still appear on hover (instantly), and a pick keeps its opacity crossfade at 120ms.
    The site-wide backstop cuts every duration to a hundredth of a millisecond, so the
    crossfade's 120ms is set here with enough weight to win, under the same two inputs
@@ -324,8 +335,7 @@ html[data-reduced-motion="true"] .hsc-open::before,
 html[data-reduced-motion="true"] .hsc-open::after,
 html[data-reduced-motion="true"] .hsc-zoom { transition: none; }
 html[data-reduced-motion="true"] .hsc-tab:active,
-html[data-reduced-motion="true"] .hsc-open:active,
-html[data-reduced-motion="true"] .hsc-open:hover { transform: none; }
+html[data-reduced-motion="true"] .hsc-open:active { transform: none; }
 html[data-reduced-motion="true"] .hsc .hsc-in {
   animation-duration: 120ms !important;
   animation-delay: 0ms !important;
@@ -340,8 +350,7 @@ html[data-reduced-motion="true"] .hsc[data-hsc-reveal] .hsc-row > li { opacity: 
   html:not([data-reduced-motion="false"]) .hsc-open::after,
   html:not([data-reduced-motion="false"]) .hsc-zoom { transition: none; }
   html:not([data-reduced-motion="false"]) .hsc-tab:active,
-  html:not([data-reduced-motion="false"]) .hsc-open:active,
-  html:not([data-reduced-motion="false"]) .hsc-open:hover { transform: none; }
+  html:not([data-reduced-motion="false"]) .hsc-open:active { transform: none; }
   html:not([data-reduced-motion="false"]) .hsc .hsc-in {
     animation-duration: 120ms !important;
     animation-delay: 0ms !important;

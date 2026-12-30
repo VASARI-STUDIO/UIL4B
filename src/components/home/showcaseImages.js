@@ -15,7 +15,7 @@ export const SHOWCASE_KINDS = Object.freeze([
 ])
 
 /** The kind selected on load. */
-export const DEFAULT_KIND_ID = 'colour'
+export const DEFAULT_KIND_ID = 'in-use'
 
 const THUMB_H = 600
 const LARGE_H = 1080
@@ -46,7 +46,12 @@ export const SHOWCASE_SLOTS = Object.freeze([
   slot('43-daybook', 'offcut', 'Offcut', 'invoicing app', 'a4-portrait', ['cover', 'misuse', 'pairs', 'price-board', 'boxes', 'job-sheet']),
 ])
 
-/** One page's picture at a size: `t` for the rows, `l` for the viewer. */
+/** The order the brands slide past in, left to right, and the one in the middle on load. To change a brand or one of its pages,
+    change its line above. Margin and Offcut are left out until they have pages that hold up at this size. */
+export const SHOWCASE_RUN = Object.freeze(['kerbside', 'encore', 'shallow-end', 'plumbline', 'northern-current', 'long-room', 'two-shores', 'saltbush'])
+export const SHOWCASE_START = 'shallow-end'
+
+/** One page's picture at a size: `t` for the row on an ordinary screen, `l` for the viewer and for sharper screens. */
 export function showcaseImage(place, kindId, size = 't') {
   const page = place.pages[kindId]
   if (!page) throw new Error(`unknown showcase page kind ${kindId}`)

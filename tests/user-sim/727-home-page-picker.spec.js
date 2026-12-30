@@ -1,8 +1,12 @@
 // THE HOMEPAGE'S PAGE PICKER (#examples) FROM 768px UP, as a visitor uses it. Each test names the mutation that makes it fail.
 import { test, expect } from './base.js'
 import { go, homeSectionsLoaded, watch } from './helpers.js'
-import { SHOWCASE_KINDS, SHOWCASE_SLOTS } from '../../src/components/home/showcaseImages.js'
+import { SHOWCASE_KINDS, SHOWCASE_RUN, SHOWCASE_SLOTS, SHOWCASE_START } from '../../src/components/home/showcaseImages.js'
 
+const RUN = SHOWCASE_RUN.map((id) => SHOWCASE_SLOTS.find((p) => p.brandId === id))
+const START = SHOWCASE_RUN.indexOf(SHOWCASE_START)
+// The middle page and two either side have a picture.
+const LOADED = 5
 const LABELS = SHOWCASE_KINDS.map((k) => k.label)
 
 async function open(browser, { width = 1440, height = 900, reduced = false } = {}) {
@@ -12,8 +16,18 @@ async function open(browser, { width = 1440, height = 900, reduced = false } = {
   await go(page, '/')
   await homeSectionsLoaded(page)
   await page.locator('.hsc-bar').scrollIntoViewIfNeeded()
-  await expect(page.locator('.hsc-page img')).toHaveCount(SHOWCASE_SLOTS.length)
+  await expect(page.locator('.hsc-page img')).toHaveCount(LOADED)
   return { ctx, page }
+}
+const middle = (page) => page.locator('.hsc-open:not([data-side])')
+const step = (page, name) => page.getByRole('button', { name, exact: true })
+/** The brand in the middle, once the row is still with it there. */
+async function expectAt(page, pos) {
+  await expect(middle(page)).toHaveAccessibleName(new RegExp(`^Enlarge ${RUN[pos].brand} `))
+  await expect.poll(() => middle(page).evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return Math.abs(r.left + r.width / 2 - document.documentElement.clientWidth / 2)
+  })).toBeLessThan(2)
 }
 const tab = (page, name) => page.getByRole('tab', { name, exact: true })
 const srcs = (page) => page.locator('.hsc-page img').evaluateAll((all) => all.map((i) => i.getAttribute('src')))
@@ -26,6 +40,141 @@ const pillGap = (page) => page.evaluate(() => {
   return Math.max(Math.abs(box.left + left - b.left), Math.abs(box.right - right - b.right), Math.abs(box.top + top - b.top), Math.abs(box.bottom - bottom - b.bottom))
 })
 
+for (const [width, height] of [[1440, 900], [768, 1024], [844, 390]]) {
+  test(`at ${width} by ${height} one page stands in the middle and the next shows at each side`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, { width, height })
+    await expectAt(page, START)
+    const boxes = await page.locator('.hsc-open').evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.right] }))
+    // Mutation: drop the (100vw - 114px) term from --hsc-ph in home-showcase.css.
+    expect(boxes[START - 1][1], 'nothing shows at the left').toBeGreaterThan(20)
+    expect(boxes[START + 1][0], 'nothing shows at the right').toBeLessThan(width - 20)
+    const tall = await middle(page).evaluate((el) => el.offsetHeight)
+    // Mutation: drop the 100svh term.
+    expect(tall).toBeLessThan(height)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+    await ctx.close()
+  })
+}
+
+test('the arrows move one page at a time, to both ends and no further', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  for (let pos = START + 1; pos < RUN.length; pos += 1) {
+    await step(page, 'Next brand').click()
+    await expectAt(page, pos)
+  }
+  // Mutation: drop aria-disabled from the end button.
+  await expect(step(page, 'Next brand')).toHaveAttribute('aria-disabled', 'true')
+  await expect(step(page, 'Next brand')).toBeFocused()
+  await step(page, 'Next brand').click({ force: true })
+  await expectAt(page, RUN.length - 1)
+  for (let pos = RUN.length - 2; pos >= 0; pos -= 1) {
+    await step(page, 'Previous brand').click()
+    await expectAt(page, pos)
+  }
+  await expect(step(page, 'Previous brand')).toHaveAttribute('aria-disabled', 'true')
+  // Mutation: drop setAnnounce from show in HomeShowcase.jsx.
+  await expect(page.locator('.hsc [role=status]')).toContainText(RUN[0].brand)
+  await ctx.close()
+})
+
+test('pressing twice quickly moves two pages', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  // Mutation: drop `aim` from usePageSlider.js, and the pages passed on the way count as arrived at.
+  await page.evaluate(() => { const b = document.querySelector('[aria-label="Next brand"]'); b.click(); b.click() })
+  await expectAt(page, START + 2)
+  await ctx.close()
+})
+
+test('the row works from the keyboard: one Tab stop, arrows, Home and End', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  await expect(page.locator('.hsc-open[tabindex="0"]')).toHaveCount(1)
+  await middle(page).focus()
+  for (const [key, pos] of [['ArrowRight', START + 1], ['ArrowLeft', START], ['End', RUN.length - 1], ['ArrowRight', RUN.length - 1], ['Home', 0]]) {
+    await page.keyboard.press(key)
+    await expectAt(page, pos)
+    // Mutation: drop `focus: true` from onRowKeyDown.
+    await expect(middle(page)).toBeFocused()
+  }
+  await ctx.close()
+})
+
+test('a press on the page at the side brings it to the middle and opens nothing', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  await page.getByRole('button', { name: new RegExp(`^Show ${RUN[START + 1].brand}`), includeHidden: true }).click({ position: { x: 40, y: 200 } })
+  await expectAt(page, START + 1)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await ctx.close()
+})
+
+test('only the pages near the middle load, and the next is ready before it is reached', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  const asked = new Set()
+  // In use is the kind on show; the plans cards below use other pages of the same brands.
+  const inUse = RUN.map((p) => `/${p.id}/${p.pages['in-use']}-`)
+  page.on('request', (r) => { inUse.forEach((path, i) => { if (r.url().includes(path)) asked.add(i) }) })
+  const drawn = () => page.locator('.hsc-page').evaluateAll((all) => all.flatMap((el, i) => (el.querySelector('img') ? [i] : [])))
+  // Mutation: draw every picture whatever `near` says.
+  expect(await drawn()).toEqual([START - 2, START - 1, START, START + 1, START + 2])
+  await step(page, 'Next brand').click()
+  await expectAt(page, START + 1)
+  expect(await drawn()).toContain(START + 3)
+  await expect.poll(() => [...asked]).toContain(START + 3)
+  expect([...asked]).not.toContain(START + 4)
+  await ctx.close()
+})
+
+test('a swipe moves the row, and a swipe up the page is not held by it', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  watch(page, 'a visitor swiping the kits')
+  await go(page, '/')
+  await homeSectionsLoaded(page)
+  await page.locator('.hsc-row').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.waitForTimeout(500)
+  const cdp = await ctx.newCDPSession(page)
+  const swipe = async (from, to) => {
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await touch('touchStart', [{ x: from[0], y: from[1] }])
+    for (let i = 1; i <= 12; i += 1) {
+      await touch('touchMove', [{ x: from[0] + ((to[0] - from[0]) * i) / 12, y: from[1] + ((to[1] - from[1]) * i) / 12 }])
+      await page.waitForTimeout(16)
+    }
+    await touch('touchEnd', [])
+  }
+  await swipe([600, 190], [340, 190])
+  // Mutation: drop scroll-snap-type from .hsc-row.
+  await expectAt(page, START + 1)
+  const y = await page.evaluate(() => scrollY)
+  await swipe([422, 300], [422, 100])
+  // Mutation: touch-action: pan-x on .hsc-row.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y + 100)
+  await expectAt(page, START + 1)
+  await ctx.close()
+})
+
+test('a mouse wheel over the row still scrolls the page', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  await middle(page).hover()
+  const y = await page.evaluate(() => scrollY)
+  await page.mouse.wheel(0, 400)
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(y + 200)
+  await expectAt(page, START)
+  await ctx.close()
+})
+
+test('the page in the middle stays there when the window changes size and when the pill is used', async ({ browser }) => {
+  const { ctx, page } = await open(browser)
+  await step(page, 'Next brand').click()
+  await expectAt(page, START + 1)
+  await page.setViewportSize({ width: 900, height: 900 })
+  // Mutation: drop the ResizeObserver from usePageSlider.js.
+  await expectAt(page, START + 1)
+  await tab(page, 'Cover').click()
+  await expect(middle(page)).toHaveAccessibleName(/cover page/)
+  await expectAt(page, START + 1)
+  await ctx.close()
+})
+
 for (const width of [1440, 768]) {
   test(`at ${width} a pick changes every page, slides the pill to it and moves nothing else`, async ({ browser }) => {
     const { ctx, page } = await open(browser, { width })
@@ -35,7 +184,7 @@ for (const width of [1440, 768]) {
     await tab(page, 'Typography').click()
     await expect(tab(page, 'Typography')).toHaveAttribute('aria-selected', 'true')
     // Mutation: never clear `leaving` in HomeShowcase.jsx, and the old pages stay under the new.
-    await expect(page.locator('.hsc-page img')).toHaveCount(SHOWCASE_SLOTS.length)
+    await expect(page.locator('.hsc-page img')).toHaveCount(LOADED)
     await expect.poll(async () => (await srcs(page)).filter((s) => before.includes(s)).length).toBe(0)
     // Mutation: drop the effect that measures the picked tab.
     await expect.poll(() => pillGap(page)).toBeLessThanOrEqual(1)
@@ -46,7 +195,7 @@ for (const width of [1440, 768]) {
 
 test('the picker works from the keyboard: one Tab stop, arrows wrap, Home and End jump', async ({ browser }) => {
   const { ctx, page } = await open(browser)
-  await tab(page, 'Colour').focus()
+  await tab(page, 'In use').focus()
   // Mutation: tabIndex 0 on every tab.
   await expect(page.locator('.hsc-tab[tabindex="0"]')).toHaveCount(1)
   for (const [key, name] of [['End', LABELS.at(-1)], ['ArrowRight', LABELS[0]], ['ArrowLeft', LABELS.at(-1)], ['Home', LABELS[0]]]) {
@@ -59,7 +208,9 @@ test('the picker works from the keyboard: one Tab stop, arrows wrap, Home and En
 
 test('a page opens large, steps through its kit, and gives focus back', async ({ browser }) => {
   const { ctx, page } = await open(browser)
-  const place = SHOWCASE_SLOTS[1]
+  await tab(page, 'Colour').click()
+  await expect(middle(page)).toHaveAccessibleName(/colour page/)
+  const place = RUN[START]
   const tile = page.getByRole('button', { name: new RegExp(`Enlarge ${place.brand}`) })
   await tile.click()
   const dialog = page.getByRole('dialog')
@@ -83,7 +234,7 @@ test('arriving at #examples, closing the first page opened keeps focus on its ti
   watch(page, 'a visitor sent to the kits')
   await go(page, '/home#examples')
   await homeSectionsLoaded(page)
-  const tile = page.locator('#hsc-tile-1')
+  const tile = middle(page)
   await tile.click()
   await expect(page.getByRole('dialog')).toHaveCount(1)
   await page.keyboard.press('Escape')
@@ -104,10 +255,11 @@ test('with text at 200% no pill, caption or figure runs into the next', async ({
       await new Promise((done) => { setTimeout(done, 400) })
       const words = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect() }
       const out = []
-      for (const sel of ['.hsc-bar > .hsc-tab', '.hsc-cap', '.hp-l li']) {
+      for (const sel of ['.hsc-bar > .hsc-tab', '.hsc-cap', '.hsc-step', '.hp-l li']) {
         const boxes = [...document.querySelectorAll(sel)].map(words)
         boxes.forEach((a, i) => {
-          if (a.right > document.documentElement.clientWidth) out.push(`${sel} ${i} off the page`)
+          // The row runs past both edges on purpose; its captions only have to keep clear of each other.
+          if (sel !== '.hsc-cap' && a.right > document.documentElement.clientWidth) out.push(`${sel} ${i} off the page`)
           boxes.slice(i + 1).forEach((b, j) => {
             if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${sel} ${i} over ${i + 1 + j}`)
           })
@@ -134,12 +286,22 @@ test('pages that have appeared stay when the window changes size', async ({ brow
   await ctx.close()
 })
 
-test('with reduced motion the pill does not slide and the pages do not rise', async ({ browser }) => {
+test('with reduced motion the pill and the row do not slide and the pages do not rise', async ({ browser }) => {
   const { ctx, page } = await open(browser, { reduced: true })
   // Mutation: drop .hsc-over from the reduced-motion rules in home-showcase.css.
   const time = await page.locator('.hsc-over').evaluate((el) => Math.max(...getComputedStyle(el).transitionDuration.split(',').map(parseFloat)))
   expect(time).toBeLessThan(0.01)
   await expect(page.locator('.hsc-row > li').first()).toHaveCSS('opacity', '1')
+  // Mutation: scroll smoothly whatever prefersReducedMotion() says, and the row is still on its way a frame later.
+  const [now, later] = await page.evaluate(async () => {
+    const row = document.querySelector('.hsc-row')
+    document.querySelector('[aria-label="Next brand"]').click()
+    const at = row.scrollLeft
+    await new Promise((done) => { setTimeout(done, 700) })
+    return [at, row.scrollLeft]
+  })
+  expect(Math.abs(now - later)).toBeLessThan(2)
+  await expectAt(page, START + 1)
   await ctx.close()
 })
 
@@ -162,7 +324,7 @@ test('arriving at #examples, closing the viewer leaves the page where it was', a
   const y = () => page.evaluate(() => scrollY)
   const setting = () => page.evaluate(() => history.scrollRestoration)
   const before = await setting()
-  const tile = page.locator(`#hsc-tile-${SHOWCASE_SLOTS.length - 1}`)
+  const tile = middle(page)
   await tile.scrollIntoViewIfNeeded()
   for (const close of [() => page.keyboard.press('Escape'), () => page.getByRole('button', { name: 'Close' }).click(), () => page.goBack()]) {
     const at = await y()
@@ -181,15 +343,17 @@ test('arriving at #examples, closing the viewer leaves the page where it was', a
   await ctx.close()
 })
 
-test('on an upright tablet an A4 page opens at least twice the size of its tile', async ({ browser }) => {
+test('on an upright tablet a page opens larger than it stands in the row', async ({ browser }) => {
   const { ctx, page } = await open(browser, { width: 768, height: 1024, reduced: true })
-  const tile = page.locator(`#hsc-tile-${SHOWCASE_SLOTS.findIndex((p) => p.ratio < 1)}`)
+  await step(page, 'Next brand').click()
+  await expectAt(page, START + 1)
+  const tile = middle(page)
   await tile.click()
   const sheet = page.locator('.hsv-top')
   await expect(sheet).toBeVisible()
   const [small, large] = [await tile.locator('.hsc-page').boundingBox(), await sheet.boundingBox()]
   // Mutation: divide by 1.778 instead of --hsv-ar in home-showcase.css.
-  expect(large.width / small.width).toBeGreaterThan(2)
+  expect(large.width / small.width).toBeGreaterThan(1.5)
   expect(large.y).toBeGreaterThanOrEqual(0)
   expect(large.y + large.height, 'the page runs off the screen').toBeLessThanOrEqual(1024)
   await ctx.close()
@@ -199,9 +363,13 @@ test('with text at 200% in a short window every kit still opens whole on the scr
   const { ctx, page } = await open(browser, { width: 1024, height: 600, reduced: true })
   // The longest word, so the line above the page wraps.
   await tab(page, 'Typography').click()
-  await expect.poll(async () => (await srcs(page)).length).toBe(SHOWCASE_SLOTS.length)
-  for (let i = 0; i < SHOWCASE_SLOTS.length; i += 1) {
-    await page.locator(`#hsc-tile-${i}`).click()
+  await expect(middle(page)).toHaveAccessibleName(/typography page/)
+  await middle(page).focus()
+  await page.keyboard.press('Home')
+  for (let i = 0; i < RUN.length; i += 1) {
+    if (i) await step(page, 'Next brand').click()
+    await expectAt(page, i)
+    await middle(page).click()
     await expect(page.locator('.hsv-top')).toBeVisible()
     const box = await page.evaluate(async () => {
       const all = [...document.querySelectorAll('.hsv-dlg *')]
