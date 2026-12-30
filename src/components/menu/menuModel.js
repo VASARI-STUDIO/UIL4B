@@ -109,11 +109,14 @@ export function sheetCut(rows, room) {
 
 /**
  * The same for a panel with words above its rows: the furthest edge inside `room` that falls part
- * way through a row, the first one included. 0 when every row shows, or none reaches that far.
+ * way through a row, the first one included. 0 leaves the panel as it is: every row shows, one is
+ * already clearly part shown, or ending sooner would leave the last row no room to be seen whole.
  */
 export function panelCut(rows, room) {
   const last = rows.at(-1)
   if (!last || last.top + last.height <= room + 1) return 0
+  if (rows.some(({ top, height }) => room >= top + height * 0.3 && room < top + height * ROW_SHOWN)) return 0
   const row = rows.findLast(({ top, height }) => top + height * ROW_SHOWN <= room)
-  return row ? Math.floor(row.top + row.height * ROW_SHOWN) : 0
+  const edge = row ? Math.floor(row.top + row.height * ROW_SHOWN) : 0
+  return edge < last.height ? 0 : edge
 }

@@ -341,7 +341,7 @@
 /* The steps panel: opens upward from the bar's top edge, same ground and hairline,
    rows split by hairlines. Non-modal, so no scrim. It is a .bkit-card so the
    overlay rules (utils/openOverlays.js) treat it as the guide's own. */
-.bkit-rail .bkit-card--steps{position:absolute;inset-inline:0;bottom:100%;max-height:min(60dvh,440px);padding-block:0;background:var(--bg-0);border-inline:0;border-radius:0}
+.bkit-rail .bkit-card--steps{position:absolute;inset-inline:0;bottom:100%;max-height:min(60dvh,440px,100dvh - var(--nav-clear) + 8px - var(--bkit-h) - var(--bkit-toolbar-h,0px));padding-block:0;background:var(--bg-0);border-inline:0;border-radius:0}
 .bkit-rail .bkit-card--steps{scroll-padding-bottom:28px;transition-property:opacity,transform,visibility}
 /* Enlarged text: the steps come before the words about them, so opening it always shows a step. */
 .bkit-rail[data-large] .bkit-card--steps{display:flex;flex-direction:column}

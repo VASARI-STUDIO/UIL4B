@@ -283,5 +283,11 @@ test('a panel with words above its rows ends part way through the furthest row i
   assert.equal(panelCut(rows, 220), 201, 'the edge between two rows moves into the one above')
   assert.equal(panelCut(rows, 255), 251, 'the furthest row it can reach')
   assert.equal(panelCut(rows, 160), 151, 'the first row counts')
-  assert.equal(panelCut(rows, 140), 0, 'no row reaches that far')
+  assert.equal(panelCut(rows, 140), 0, 'a row is already part shown')
+  assert.equal(panelCut(rows, 125), 0, 'no row reaches that far')
+  const tall = [{ top: 70, height: 125 }, { top: 195, height: 172 }, { top: 367, height: 170 }]
+  assert.equal(panelCut(tall, 302), 301, 'part way through the second row')
+  assert.equal(panelCut(tall, 287), 0, 'ending in the first row would leave the last one no room')
+  const wrapped = [{ top: 107, height: 130 }, { top: 237, height: 208 }, { top: 445, height: 170 }]
+  assert.equal(panelCut(wrapped, 250), 187, 'a sliver of the second row gives way to part of the first')
 })

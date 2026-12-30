@@ -100,7 +100,7 @@ for (const width of [320, 360]) {
       await ctx.addInitScript(() => { localStorage.setItem('vs-uikit-guide', '1'); localStorage.setItem('vs-uikit-guide-seen', '1') })
       const page = await ctx.newPage()
       watch(page, `someone in the walkthrough at ${what}`)
-      for (const route of ['palette', 'icons']) {
+      for (const route of ['palette', 'semantic-color', 'font-pair', 'icons']) {
         await go(page, `/create/${route}`)
         await page.locator('.bkit-rail-steps').tap()
         const panel = page.locator('.bkit-card--steps')
@@ -112,8 +112,16 @@ for (const width of [320, 360]) {
             const shown = [...el.querySelectorAll('.bkit-card-steps li, .bkit-sheet-close')].map((row) => { const r = row.getBoundingClientRect(); return (edge - r.top) / r.height })
             const whole = shown.at(-1) > 0.98
             const more = el.hasAttribute('data-more')
-            return whole ? !more : more && shown.some((x) => x > 0.5 && x < 0.75)
+            return whole ? !more : more && shown.some((x) => x > 0.3 && x < 0.75)
           }), `${route}, ${height} high`).toBe(true)
+          // At the end of the list its last button is whole, however short the screen.
+          expect(await panel.evaluate((el) => {
+            el.scrollTop = el.scrollHeight
+            const [a, b] = [el, el.querySelector('.bkit-sheet-close')].map((x) => x.getBoundingClientRect())
+            el.scrollTop = 0
+            const header = document.querySelector('.pnav')?.getBoundingClientRect().bottom || 0
+            return a.top >= header - 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1
+          }), `${route}, ${height} high: Close the walkthrough is whole, and the panel stays under the header`).toBe(true)
         }
         await panel.evaluate((el) => { el.scrollTop = el.scrollHeight })
         await expect(panel).not.toHaveAttribute('data-more')
