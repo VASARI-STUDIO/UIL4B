@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, useCallback, Su
 import { lazyRoute } from '../utils/lazyRoute'
 import { useAuth } from './AuthContext'
 import { isLocalPath } from '../utils/localPath'
+import { readSessionHint } from '../utils/sessionHint'
 
 // The popup, its stylesheet and its artwork load on demand, not with the first
 // paint, and are fetched once the page is idle so the first open does not wait.
@@ -46,8 +47,12 @@ export function stashResumeTarget(explicitFrom) {
   } catch { /* ignore */ }
 }
 
+// How long the app gets to read a saved sign-in before a tap opens the popup after all. Counted from when the app
+// started, not from the tap, so it never adds to a wait a page has already made.
+const ACCOUNT_WAIT_MS = 8000
+
 export function LoginPromptProvider({ children }) {
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const [prompt, setPrompt] = useState(null)
   // Hold the pending promise's resolver plus a live view of the current user so
   // the success/dismiss handlers never close over a stale value. The user ref is
@@ -61,7 +66,15 @@ export function LoginPromptProvider({ children }) {
   const openerChainRef = useRef([])
   const promptIdRef = useRef(0)
   const userRef = useRef(user)
-  useEffect(() => { userRef.current = user }, [user])
+  // Taps made while a saved sign-in is still being read. Each goes on by itself once the answer is in.
+  const [startedAt] = useState(() => performance.now())
+  const loadingRef = useRef(loading)
+  const waitingRef = useRef(new Map())
+  useEffect(() => {
+    userRef.current = user
+    loadingRef.current = loading
+    if (user || !loading) [...waitingRef.current.keys()].forEach((go) => go())
+  }, [user, loading])
   useEffect(() => {
     const warm = () => { loadPopup().catch(() => {}) }
     if (typeof window.requestIdleCallback === 'function') {
@@ -115,10 +128,31 @@ export function LoginPromptProvider({ children }) {
     })
   }, [])
 
+  const requireLoginRef = useRef(null)
   const requireLogin = useCallback((reason, opts = {}) => {
     // Already signed in — nothing to prompt for.
     if (userRef.current && !opts.force) return Promise.resolve(userRef.current)
     if (pendingPromiseRef.current) return pendingPromiseRef.current
+    // Not signed out, only not read yet: this browser holds a sign-in, so a person who has an account is never asked
+    // for it because they were quick.
+    if (loadingRef.current && !opts.force && !opts.waited && readSessionHint()) {
+      // The control itself: Safari gives a pressed button no focus, so the event is asked first.
+      const opener = window.event?.target?.closest?.('button, a, [role]') || document.activeElement
+      // Pressed again because nothing had happened yet: the first press stands and this one is dropped. It is left
+      // unanswered, not answered null, which callers read as "changed my mind" and would undo the first.
+      const again = opener && opener !== document.body
+        && [...waitingRef.current.values()].some((w) => w.opener === opener && w.reason === reason)
+      if (again) return new Promise(() => {})
+      return new Promise((resolve) => {
+        const go = () => {
+          clearTimeout(timer)
+          waitingRef.current.delete(go)
+          resolve(requireLoginRef.current(reason, { ...opts, waited: true, opener }))
+        }
+        const timer = setTimeout(go, Math.max(0, startedAt + ACCOUNT_WAIT_MS - performance.now()))
+        waitingRef.current.set(go, { opener, reason })
+      })
+    }
     // Account switching never creates an account, so it never reaches
     // onboarding — leave whatever is stashed alone.
     if (opts.mode !== 'switch') stashResumeTarget(opts.from)
@@ -126,7 +160,7 @@ export function LoginPromptProvider({ children }) {
     // the control that asked for the prompt is guaranteed to still be in the
     // document.
     const chain = []
-    for (let n = document.activeElement; n && n !== document.body; n = n.parentElement) chain.push(n)
+    for (let n = opts.opener || document.activeElement; n && n !== document.body; n = n.parentElement) chain.push(n)
     openerChainRef.current = chain
     const promise = new Promise((resolve) => {
       resolverRef.current = resolve
@@ -158,7 +192,8 @@ export function LoginPromptProvider({ children }) {
     })
     pendingPromiseRef.current = promise
     return promise
-  }, [])
+  }, [startedAt])
+  useEffect(() => { requireLoginRef.current = requireLogin }, [requireLogin])
 
   // Imperative, reason-less variant for plain "Log in" affordances
   // (nav links). Same promise contract as requireLogin.
