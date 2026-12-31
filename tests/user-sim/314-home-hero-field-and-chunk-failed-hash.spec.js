@@ -22,7 +22,7 @@ import { go, watch } from './helpers.js'
 // hash, so a branch that adds a neighbouring chunk cannot be failed by mistake.
 // failPlansChunk records every distinct URL it matched; each test asserts it is
 // exactly one.
-const PLANS_CHUNK = /\/assets\/(?:HomePlans|PhonePlans)-[\w-]+\.js(\?.*)?$/
+const PLANS_CHUNK = /\/assets\/(?:HomeExports|PhonePlans)-[\w-]+\.js(\?.*)?$/
 // A ceiling for hanging, not a speed target. The landing is a CPU-bound chain
 // (document, failed fetch, reload, hydrate, section mount, scroll), and the
 // same chain took about 1s on an idle machine and over 8s with the CPU

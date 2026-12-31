@@ -73,6 +73,15 @@ test('two files are not merged round one that sits between them', () => {
   assert.notEqual(s.of('top.js'), s.of('base.js'))
 })
 
+test('code that is loaded on demand is never merged with code a page starts with', () => {
+  const s = site({
+    'main.jsx': { opens: pages }, 'pages/A.jsx': { uses: ['send.js', 'plain.js'], opens: ['queue.js'] }, 'pages/B.jsx': { uses: ['queue.js', 'plain.js'] }, 'pages/C.jsx': { uses: ['queue.js', 'plain.js'] },
+    'send.js': {}, 'queue.js': {}, 'plain.js': {},
+  })
+  assert.equal(s.of('queue.js'), null)
+  assert.ok(s.of('plain.js'))
+})
+
 test('the windows every page loads share a file, and the search window does not depend on it', () => {
   const windows = ['components/CommandPalette.jsx', 'components/ProUpgradeModal.jsx', 'components/LoginPopup.jsx']
   const s = site({

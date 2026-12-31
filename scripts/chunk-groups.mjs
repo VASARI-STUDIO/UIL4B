@@ -119,6 +119,9 @@ export function planGroups(start, info) {
       if (style) { plan.set(id, 'covers'); continue }
     } else if (others.every((r) => LOWER_HOME.has(r))) { plan.set(id, 'HomeExports'); continue }
     if (all.size < 2 || isSheet(id)) continue
+    // What something loads on demand keeps a file of its own, so nothing else can bring it in early.
+    // A file the windows use is on every page already.
+    if (!windows.length && info(id).dynamicImporters.length) { alone.set(id, { files: [id] }); continue }
     const key = placesOf(id)
     if (style || library || (!windows.length && sheetPlaces.has(key))) {
       if (!alone.has(key)) alone.set(key, { files: [] })
