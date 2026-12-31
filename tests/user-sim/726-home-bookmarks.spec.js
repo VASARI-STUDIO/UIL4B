@@ -354,7 +354,9 @@ for (const [width, height] of [[768, 890], [900, 800]]) {
     // Mutation: drop `position: sticky`, or put `overflow: hidden` on anything above the section.
     for (const [p, view] of [[0.2, 'going'], [0.4, 'going'], [0.58, 'going'], [0.7, 'app'], [1, 'app']]) {
       await bookmarksAt(page, p)
-      // The page answers the scroll on its next frame, which can come late on a busy machine.
+      // The page answers a scroll on its next frame, which can come late on a busy machine. Two frames on it has,
+      // so what shows belongs to this place and not the one before it.
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
       await expect(stage, `what shows at ${p}`).toHaveAttribute('data-view', view)
       expect(Math.abs((await held(page)).top - start.top), `it moved at ${p}`).toBeLessThan(1)
     }
