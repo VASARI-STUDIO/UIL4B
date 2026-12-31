@@ -100,7 +100,7 @@ function Comment({ who, face, time, text, reply, you, liked, onLike, onReply }) 
       {you ? <span className="bt-you"><Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4 0-7.500 2-7.500 5v1h15v-1c0-3-3.500-5-7.500-5z" /></span>
         : face ? <span className="bt-face-photo" style={{ '--zoom': zoom, '--x': x, '--y': y }}><PreviewImage asset={PREVIEW_ASSETS['pizza-table']} alt="" sizes="105px" /></span>
           : <ShopFace small />}
-      <p><b>{who}</b>{text}</p>
+      <p><b>{who}</b>{' '}{text}</p>
       <small>{time}{onReply && <button type="button" aria-label={`Reply to ${who}`} onClick={onReply}>Reply</button>}</small>
       {onLike && <button type="button" className="bt-heart" aria-label={`Heart ${who}’s comment`} aria-pressed={Boolean(liked)} onClick={onLike}><Icon d={HEART} /></button>}
     </li>

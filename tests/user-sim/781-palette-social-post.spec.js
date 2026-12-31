@@ -190,6 +190,18 @@ test.describe('where the window is small', () => {
       await expect(dialog.getByRole('button', { name: 'Back to the latest post' })).toBeVisible()
     })
   })
+  test.describe('with the browser text doubled', () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+    test('names, comments and buttons grow and wrap, and nothing is cut', async ({ page }) => {
+      const dialog = await open(page)
+      const size = () => dialog.locator('.bt-talk p').first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize))
+      const before = await size()
+      await page.addStyleTag({ content: 'html { font-size: 32px !important; }' })
+      expect(await size()).toBe(before * 2)
+      expect(await dialog.locator('.tp-stage').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+      expect(await dialog.locator('.bt-who :is(b, span), .bt-talk p').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 3).map((e) => e.textContent))).toEqual([])
+    })
+  })
   test.describe('a small computer screen', () => {
     test.use({ viewport: { width: 1024, height: 768 } })
     test('the page narrows instead of shrinking its words', async ({ page }) => {
