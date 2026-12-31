@@ -247,4 +247,5 @@
 @media (max-width:30em) and (max-height:15em) and (orientation:landscape){
   .bt:not([data-row],[data-wide]) .bt-who b{font-size:min(.9375rem,3.1vw);line-height:1.25}.bt:not([data-row],[data-wide]) .bt-who span{font-size:min(.8125rem,2.6vw);line-height:1.25}
   .bt:not([data-row],[data-wide]) .bt-follow{padding:.2rem .8rem;font-size:min(.9375rem,3vw)}
+  .bt:not([data-row],[data-wide]) .bt-head:has(.bt-back) .bt-ring{display:none}
 }
