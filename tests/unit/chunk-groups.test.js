@@ -82,6 +82,17 @@ test('code that is loaded on demand is never merged with code a page starts with
   assert.ok(s.of('plain.js'))
 })
 
+test('a merge that would drag a large file onto other pages is refused', () => {
+  // near and far would pay to merge on size alone, but far needs large, which pages C and D never use.
+  const s = site({
+    'main.jsx': { opens: [...pages, 'pages/D.jsx'] }, 'pages/A.jsx': { uses: ['near.js', 'far.js'] }, 'pages/B.jsx': { uses: ['near.js', 'far.js'] },
+    'pages/C.jsx': { uses: ['near.js'] }, 'pages/D.jsx': { uses: ['near.js'] },
+    'near.js': {}, 'far.js': { uses: ['large.js'] }, 'large.js': { size: 90_000 },
+  })
+  assert.ok(s.of('near.js') && s.of('far.js'))
+  assert.notEqual(s.of('near.js'), s.of('far.js'))
+})
+
 test('the windows every page loads share a file, and the search window does not depend on it', () => {
   const windows = ['components/CommandPalette.jsx', 'components/ProUpgradeModal.jsx', 'components/LoginPopup.jsx']
   const s = site({

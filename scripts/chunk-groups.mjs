@@ -8,6 +8,7 @@
 // Two shared files merge when the requests that saves are worth more than the code
 // it makes a page fetch without needing it (REQUEST and EARLY below). So a page's
 // first load stays about the size it was, and a large file few pages use stays alone.
+// The files a merge would drag along, because the merged code imports them, count too.
 //
 // Two files that need each other cannot start in the right order, so a merge that would
 // make a loop of files is refused, whatever it saves.
@@ -44,7 +45,7 @@ const visit = (root) => {
   return root.startsWith('components/home/') ? 'the homepage' : root
 }
 // What saving one request is worth, in KB of code sent to a page that does not need it.
-const REQUEST = 3
+const REQUEST = 4
 // The windows' code reaches every page anyway, so meeting it sooner costs this share of its size.
 const EARLY = 0.5
 // About how many pages a visitor can open: the windows' files save a request on each.
@@ -119,20 +120,20 @@ export function planGroups(start, info) {
       if (style) { plan.set(id, 'covers'); continue }
     } else if (others.every((r) => LOWER_HOME.has(r))) { plan.set(id, 'HomeExports'); continue }
     if (all.size < 2 || isSheet(id)) continue
+    const group = () => ({ files: [], kb: 0, everywhere: windows.length > 0, pages: new Set(others.map(visit)) })
+    const add = (to, file) => { to.files.push(file); to.kb += kb(codeLength(info(file))) }
     // What something loads on demand keeps a file of its own, so nothing else can bring it in early.
     // A file the windows use is on every page already.
-    if (!windows.length && info(id).dynamicImporters.length) { alone.set(id, { files: [id] }); continue }
+    if (!windows.length && info(id).dynamicImporters.length) { alone.set(id, group()); add(alone.get(id), id); continue }
     const key = placesOf(id)
     if (style || library || (!windows.length && sheetPlaces.has(key))) {
-      if (!alone.has(key)) alone.set(key, { files: [] })
-      alone.get(key).files.push(id)
+      if (!alone.has(key)) alone.set(key, group())
+      add(alone.get(key), id)
       continue
     }
 
-    if (!loose.has(key)) loose.set(key, { files: [], kb: 0, everywhere: windows.length > 0, pages: new Set(others.map(visit)) })
-    const group = loose.get(key)
-    group.files.push(id)
-    group.kb += kb(codeLength(info(id)))
+    if (!loose.has(key)) loose.set(key, group())
+    add(loose.get(key), id)
   }
 
   for (const group of mergeWhilePays([...loose.values()], [...alone.values()], (id) => info(id)?.importedIds || [])) {
@@ -161,12 +162,24 @@ function mergeWhilePays(groups, fixed, importsOf) {
   // Whether `from` reaches `to` by way of some other group: merged, the two would need that group and it would need them.
   const roundabout = (from, to) => walk(from, (at) => [...needs(at)].filter((next) => at !== from || next !== to)).includes(to)
 
+  const reach = (group) => walk(group, needs).filter((to) => to !== group)
+  // What the pages new to `to` would fetch along with it: every file it needs that they do not have.
+  const drags = (from, to, reached) => reached.reduce((sum, far) => {
+    if (far === from) return sum
+    const extra = [...from.pages].filter((page) => !to.pages.has(page) && !far.pages.has(page)).length
+    const others = from.everywhere && !to.everywhere && !far.everywhere ? PAGES - new Set([...from.pages, ...far.pages]).size : 0
+    return sum + (far.everywhere ? extra * far.kb * EARLY : (extra + Math.max(0, others)) * (far.kb + REQUEST))
+  }, 0)
+
   for (;;) {
+    const reached = new Map(groups.map((group) => [group, reach(group)]))
     const pairs = []
     for (let i = 0; i < groups.length; i++) {
       for (let j = i + 1; j < groups.length; j++) {
-        const gain = worth(groups[i], groups[j])
-        if (gain > 0) pairs.push([gain, groups[i], groups[j]])
+        const [a, b] = [groups[i], groups[j]]
+        let gain = worth(a, b)
+        if (gain > 0) gain -= drags(a, b, reached.get(b)) + drags(b, a, reached.get(a))
+        if (gain > 0) pairs.push([gain, a, b])
       }
     }
     const best = pairs.sort((a, b) => b[0] - a[0]).find(([, a, b]) => !roundabout(a, b) && !roundabout(b, a))
@@ -178,6 +191,11 @@ function mergeWhilePays(groups, fixed, importsOf) {
     a.everywhere ||= b.everywhere
     b.pages.forEach((page) => a.pages.add(page))
     groups.splice(groups.indexOf(b), 1)
+    // Whatever the merged file needs, its pages now fetch too.
+    for (const far of reach(a)) {
+      a.pages.forEach((page) => far.pages.add(page))
+      far.everywhere ||= a.everywhere
+    }
   }
 }
 
