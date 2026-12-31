@@ -186,6 +186,38 @@ for (const text of ['100%', '130%', '150%', '200%']) for (const [width, height] 
   }
 })
 
+// Another font can stand in for the brand's, and it runs a little wider.
+for (const text of ['100%', '130%', '200%']) for (const [width, height] of SIZES) test(`${width}x${height}, text at ${text}: a wider font still fits`, async ({ page }) => {
+  await page.setViewportSize({ width, height })
+  await signIn(page, { plan: 'pro' })
+  await go(page, '/create/semantic-color')
+  await page.addStyleTag({ content: `
+    @font-face { font-family: Wide; font-weight: 100 599; src: local('Arial'), local('Liberation Sans'); size-adjust: 106%; }
+    @font-face { font-family: Wide; font-weight: 600 900; src: local('Arial Bold'), local('Liberation Sans Bold'); size-adjust: 106%; }
+    :root { --font: Wide !important; --display: Wide !important; } body, button, input { font-family: Wide; }` })
+  await expect.poll(() => page.evaluate(() => document.fonts.check('16px Wide'))).toBe(true)
+  if (text !== '100%') await enlarge(page, text)
+  await clean(page, 'at rest')
+  for (const role of ROLES) {
+    await page.locator(`#sc-edit-${role}`).click()
+    await clean(page, `${role} open`)
+    for (const typed of ['#808080', 'hello there']) {
+      await page.locator(`#sc-code-${role}`).fill(typed)
+      await clean(page, `${role}, ${typed} typed`)
+      await expect(page.locator('.sc-editor-note'), typed).toBeInViewport({ ratio: 0.99 })
+    }
+    await button(page, 'Done').click()
+  }
+  for (const view of ['Blue-weak', 'Red-weak']) {
+    await menu(page, 'More', 'See as colour-blind', view)
+    await page.keyboard.press('Escape')
+    await clean(page, view)
+  }
+  await menu(page, 'More', 'Both themes')
+  await page.keyboard.press('Escape')
+  await clean(page, 'both themes, seen as red-weak')
+})
+
 test('messages stay over the colours, clear of the actions', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 })
   await go(page, '/create/semantic-color')

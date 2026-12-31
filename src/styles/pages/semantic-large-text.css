@@ -154,6 +154,7 @@
   html[data-large-text] .sc .sc-editor-head > .tf-b--out { padding-inline: 11px; }
   html[data-large-text="most"] .sc .sc-editor-head > b { font-size: 12px; }
   html[data-large-text="most"] .sc .sc-editor-head > .tf-b--out { padding-inline: 8px; }
+  html[data-large-text="most"] .sc .sc-editor > .sc-editor-note.sc-editor-note, html[data-large-text="most"] .sc .sc-editor > .sc-editor-note.sc-editor-note > span { line-height: 1.12 !important; }
   html[data-large-text] .sc .sc-hue.sc-hue { display: grid; }
   /* Its press area reaches down, not up into the field above. */
   html[data-large-text] .sc > .sc-summary .sc-vision-off.sc-vision-off { margin-block: -2px -20px; padding-block: 2px 20px; }
