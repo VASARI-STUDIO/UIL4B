@@ -136,9 +136,15 @@ export function planGroups(start, info) {
     add(loose.get(key), id)
   }
 
+  const taken = new Set()
   for (const group of mergeWhilePays([...loose.values()], [...alone.values()], (id) => info(id)?.importedIds || [])) {
     const largest = group.files.reduce((a, b) => (codeLength(info(b)) > codeLength(info(a)) ? b : a))
-    for (const id of group.files) plan.set(id, `shared-${name(largest).split('/').pop()}`)
+    // Two groups with one name would be one file, so a name already taken gets a number.
+    const base = `shared-${name(largest).split('/').pop()}`
+    let label = base
+    for (let n = 2; taken.has(label); n++) label = `${base}${n}`
+    taken.add(label)
+    for (const id of group.files) plan.set(id, label)
   }
   return plan
 }

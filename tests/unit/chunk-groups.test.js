@@ -94,6 +94,15 @@ test('a merge that would drag a large file onto other pages is refused', () => {
   assert.notEqual(s.of('near.js'), s.of('far.js'))
 })
 
+test('two groups whose largest files share a name stay two files', () => {
+  const s = site({
+    'main.jsx': { opens: [...pages, 'pages/D.jsx'] }, 'pages/A.jsx': { uses: ['one/rows.js'] }, 'pages/B.jsx': { uses: ['one/rows.js'] },
+    'pages/C.jsx': { uses: ['two/rows.js'] }, 'pages/D.jsx': { uses: ['two/rows.js'] }, 'one/rows.js': {}, 'two/rows.js': {},
+  })
+  assert.ok(s.of('one/rows.js') && s.of('two/rows.js'))
+  assert.notEqual(s.of('one/rows.js'), s.of('two/rows.js'))
+})
+
 test('the windows every page loads share a file, and the search window does not depend on it', () => {
   const windows = ['components/CommandPalette.jsx', 'components/ProUpgradeModal.jsx', 'components/LoginPopup.jsx']
   const s = site({
