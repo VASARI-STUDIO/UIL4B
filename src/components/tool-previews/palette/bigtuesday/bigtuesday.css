@@ -231,9 +231,20 @@
   .bt[data-row] .bt-more ul{grid-template-columns:repeat(3,min(calc((100svh - 205px)*.8),18vw))}
 }
 @media (max-width:767px) and (orientation:landscape) and (max-height:480px){.bt.bt[data-row] .bt-more ul{grid-template-columns:repeat(3,min(calc((100svh - 262px)*.8),21vw))}}
-/* The row ends where its last picture does, so the end of the scroll shows it whole. */
-.tp-viewport:has(> .bt[data-row]){position:relative;min-height:0!important}
-.tp-fitted:has(> .tp-viewport > .bt[data-row]){height:auto!important}
-/* "Following" is longer than "Follow": the place keeps its full name beside it. */
-@media (max-width:480px){.bt-follow{padding-inline:.75rem}}
+/* On a phone held sideways the page ends where its last picture does, so the end of the scroll shows it whole. */
+@media (orientation:landscape) and (max-height:480px){
+  .tp-viewport:has(> .bt:not([data-wide])){position:relative;min-height:0!important}
+  .tp-fitted:has(> .tp-viewport > .bt:not([data-wide])){height:auto!important}
+  .ps:has(.bt:not([data-wide])) .tp-frame>.tp-stage .tp-more{right:12px;left:auto;transform:none}
+  .bt:not([data-wide]) .bt-more{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:16px;padding:14px}
+  .bt:not([data-wide]) .bt-more>h2{padding:0;font-size:1.25rem;line-height:1.6rem}.bt:not([data-wide]) .bt-more>h2 b{display:block;overflow-wrap:anywhere}
+  .bt.bt:not([data-wide]) .bt-more ul{grid-template-columns:repeat(3,min(calc((100svh - 205px)*.8),18vw));padding:0}
+}
+@media (max-width:767px) and (orientation:landscape) and (max-height:480px){.bt.bt:not([data-wide]) .bt-more ul{grid-template-columns:repeat(3,min(calc((100svh - 262px)*.8),18vw))}}
+/* The way back takes room from the name row, and "Following" is longer than "Follow": the place keeps its full name. */
+@media (max-width:480px){.bt-follow{padding-inline:.75rem}.bt-head:has(.bt-back){gap:5px}}
 @media (max-width:389px){.bt-who span{white-space:normal}}
+@media (max-width:30em) and (max-height:15em) and (orientation:landscape){
+  .bt:not([data-row],[data-wide]) .bt-who b{font-size:min(.9375rem,3.1vw);line-height:1.25}.bt:not([data-row],[data-wide]) .bt-who span{font-size:min(.8125rem,2.6vw);line-height:1.25}
+  .bt:not([data-row],[data-wide]) .bt-follow{padding:.2rem .8rem;font-size:min(.9375rem,3vw)}
+}
