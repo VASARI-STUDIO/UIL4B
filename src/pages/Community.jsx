@@ -121,6 +121,9 @@ export default function Community({ toast }) {
 
   // On a phone both lists share one sheet, so each "All" says what it is all of.
   const kindGroup = { id: 'kind', title: phone ? 'Kind' : null, value: kind, onChange: setKind, options: SHOWN_KINDS.map((k) => (phone && k.id === 'all' ? { ...k, label: 'All kinds' } : k)) }
+  // One button stands for both lists, so it names whichever is on.
+  const kindLabel = KINDS.find((k) => k.id === kind).label
+  const narrowedBy = topic === 'All' ? { label: 'Kind', valueLabel: kindLabel } : kind === 'all' ? { label: 'Topic', valueLabel: topic } : { label: 'Filters', valueLabel: '2' }
   const topicGroup = { id: 'topic', title: 'Topic', value: topic, onChange: setTopic, options: [{ id: 'All', label: phone ? 'All topics' : 'All' }, ...SHOWN_TOPICS.map((t) => ({ id: t, label: t }))] }
   const sortGroup = { id: 'sort', value: sort, onChange: setSort, options: SORTS }
 
@@ -190,7 +193,7 @@ export default function Community({ toast }) {
         {!phone && <p className="cm-count" aria-live="polite">{unit(shown.length)}</p>}
         {phone ? (
           <div className="cm-selects">
-            <Picker label="Kind" valueLabel={KINDS.find((k) => k.id === kind).label} groups={[kindGroup, topicGroup]} />
+            <Picker {...narrowedBy} groups={[kindGroup, topicGroup]} />
             <Picker label="Sort" valueLabel={SORTS.find((s) => s.id === sort).label} groups={[sortGroup]} />
           </div>
         ) : (

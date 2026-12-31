@@ -144,7 +144,7 @@ function Submissions({ hub }) {
   const { rows } = hub
   // An empty list means nothing was shared only once every read has answered.
   const read = hub.designsRead && hub.iconsRead && hub.gradientsRead
-  // The button goes with the failure; the heading takes its focus.
+  // The button goes with the failure, and Withdraw with its row; the heading takes their focus.
   const retry = async () => {
     const ok = await hub.retryReads()
     if (ok) headRef.current?.focus()
@@ -178,7 +178,7 @@ function Submissions({ hub }) {
                 <span className="cm-sub-status" data-status={status}>{status}</span>
                 <div className="cm-sub-actions">
                   {retryable && <button type="button" className="cm-btn cm-btn-text" onClick={() => hub.retry(row)}>Retry</button>}
-                  <button type="button" className="cm-btn cm-btn-text" disabled={busy} onClick={() => hub.withdraw(row)}>Withdraw</button>
+                  <button type="button" className="cm-btn cm-btn-text" disabled={busy} onClick={() => { hub.withdraw(row); headRef.current?.focus({ preventScroll: true }) }}>Withdraw</button>
                 </div>
               </li>
             )
