@@ -190,6 +190,24 @@ test.describe('where the window is small', () => {
       await expect(dialog.getByRole('button', { name: 'Back to the latest post' })).toBeVisible()
     })
   })
+  for (const [width, height] of [[844, 390], [667, 375]]) test.describe(`the end of the scroll at ${width} by ${height}`, () => {
+    test.use({ viewport: { width, height } })
+    test('shows the earlier posts and their heading whole', async ({ page }) => {
+      const dialog = await open(page)
+      const stage = dialog.locator('.tp-stage')
+      await stage.evaluate((e) => e.scrollTo(0, e.scrollHeight))
+      const [top, first] = await stage.evaluate((e) => [e.getBoundingClientRect().top, e.querySelector('.bt-more').getBoundingClientRect().top])
+      expect(first).toBeGreaterThanOrEqual(top - 1)
+    })
+  })
+  test.describe('following', () => {
+    test.use({ viewport: { width: 390, height: 844 } })
+    test('leaves the place name whole', async ({ page }) => {
+      const dialog = await open(page)
+      await dialog.locator('.bt-follow').first().click()
+      expect(await dialog.locator('.bt-who span').first().evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0)
+    })
+  })
   test.describe('with the browser text doubled', () => {
     test.use({ viewport: { width: 390, height: 844 } })
     test('names, comments and buttons grow and wrap, and nothing is cut', async ({ page }) => {

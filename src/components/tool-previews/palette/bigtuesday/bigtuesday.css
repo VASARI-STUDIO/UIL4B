@@ -231,3 +231,9 @@
   .bt[data-row] .bt-more ul{grid-template-columns:repeat(3,min(calc((100svh - 205px)*.8),18vw))}
 }
 @media (max-width:767px) and (orientation:landscape) and (max-height:480px){.bt.bt[data-row] .bt-more ul{grid-template-columns:repeat(3,min(calc((100svh - 262px)*.8),21vw))}}
+/* The row ends where its last picture does, so the end of the scroll shows it whole. */
+.tp-viewport:has(> .bt[data-row]){position:relative;min-height:0!important}
+.tp-fitted:has(> .tp-viewport > .bt[data-row]){height:auto!important}
+/* "Following" is longer than "Follow": the place keeps its full name beside it. */
+@media (max-width:480px){.bt-follow{padding-inline:.75rem}}
+@media (max-width:389px){.bt-who span{white-space:normal}}
