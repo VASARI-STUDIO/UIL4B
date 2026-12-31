@@ -30,7 +30,7 @@ const Chevron = () => (
 )
 
 /** A select that opens the shared menu (a popover on desktop, a sheet on a phone). */
-function Picker({ label, valueLabel, groups }) {
+function Picker({ label, valueLabel, groups, menuLabel = label }) {
   const [open, setOpen] = useState(false)
   const [trigger, setTrigger] = useState(null)
   const [how, setHow] = useState({ keyboard: false, at: 'first' })
@@ -61,7 +61,7 @@ function Picker({ label, valueLabel, groups }) {
         <span>{label}: {valueLabel}</span>
         <Chevron />
       </button>
-      <Menu open={open} onClose={() => setOpen(false)} anchor={trigger} label={label} items={items} viaKeyboard={how.keyboard} startAt={how.at} className="cm-menu" />
+      <Menu open={open} onClose={() => setOpen(false)} anchor={trigger} label={menuLabel} items={items} viaKeyboard={how.keyboard} startAt={how.at} className="cm-menu" />
     </>
   )
 }
@@ -193,7 +193,7 @@ export default function Community({ toast }) {
         {!phone && <p className="cm-count" aria-live="polite">{unit(shown.length)}</p>}
         {phone ? (
           <div className="cm-selects">
-            <Picker {...narrowedBy} groups={[kindGroup, topicGroup]} />
+            <Picker {...narrowedBy} menuLabel="Filters" groups={[kindGroup, topicGroup]} />
             <Picker label="Sort" valueLabel={SORTS.find((s) => s.id === sort).label} groups={[sortGroup]} />
           </div>
         ) : (

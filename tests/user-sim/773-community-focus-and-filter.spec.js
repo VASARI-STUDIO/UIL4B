@@ -1,6 +1,6 @@
 // Community: the keyboard keeps its place, and the phone's filter button names what is on.
 //
-// MUTATIONS: take the focus effect out of ShareDialogs.jsx, the focus call out of Withdraw in
+// MUTATIONS: take the focus effect out of ShareDialogs.jsx, the focus call out of `withdraw` in
 // CommunityProfile.jsx, or put `label="Kind"` back on the phone Picker in Community.jsx.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -40,7 +40,7 @@ test.describe('with the keyboard', () => {
     await expect(page.locator('.cm-head').getByRole('button', { name: 'Share your work' }), 'closing goes back to the button').toBeFocused()
   })
 
-  test('Withdraw leaves the focus on Your submissions, not at the top of the page', async ({ page }) => {
+  test('Withdraw hands the focus to the row beside it, then to the heading, never to the top of the page', async ({ page }) => {
     watch(page, 'a member withdrawing a design by keyboard')
     const doc = (name, createdAt) => ({
       kind: 'design', name, authorUid: 'test-uid-free', authorName: 'Freya Free', status: 'pending', createdAt,
@@ -51,9 +51,13 @@ test.describe('with the keyboard', () => {
       docs: { 'community-submissions/d-1': doc('First Design', '2026-10-21T09:00:00.000Z'), 'community-submissions/d-2': doc('Second Design', '2026-10-20T09:00:00.000Z') },
     })
     await go(page, '/u/me')
-    const row = page.locator('#your-submissions .cm-sub', { hasText: 'First Design' })
-    await row.getByRole('button', { name: 'Withdraw' }).press('Enter')
-    await expect(row).toHaveCount(0)
+    const row = (name) => page.locator('#your-submissions .cm-sub', { hasText: name })
+    await row('First Design').getByRole('button', { name: 'Withdraw' }).press('Enter')
+    await expect(row('First Design')).toHaveCount(0)
+    await expect(row('Second Design')).toBeFocused()
+    await expect(row('Second Design')).toBeInViewport()
+    await row('Second Design').getByRole('button', { name: 'Withdraw' }).press('Enter')
+    await expect(row('Second Design')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 2, name: 'Your submissions' })).toBeFocused()
   })
 })
@@ -70,6 +74,8 @@ test.describe('on a phone', () => {
         await button.click()
         await page.getByRole('menuitemradio', { name, exact: true }).click()
         await expect(page.getByRole('menuitemradio')).toHaveCount(0)
+        // Mutation: give both buttons half the row again at 320.
+        expect(await page.locator('.cm-selects .cm-select span').evaluateAll((all) => Math.max(...all.map((el) => el.scrollWidth - el.clientWidth))), `words cut after ${name}, px`).toBeLessThanOrEqual(0)
       }
       await expect(button).toHaveText('Kind: All')
       await choose('Dashboard')
@@ -78,7 +84,6 @@ test.describe('on a phone', () => {
       await expect(button).toHaveText('Filters: 2')
       await choose('All topics')
       await expect(button).toHaveText('Kind: Kits')
-      expect(await button.locator('span').evaluate((el) => el.scrollWidth - el.clientWidth), 'its words are whole').toBeLessThanOrEqual(1)
     })
   }
 })

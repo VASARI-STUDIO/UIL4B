@@ -144,10 +144,16 @@ function Submissions({ hub }) {
   const { rows } = hub
   // An empty list means nothing was shared only once every read has answered.
   const read = hub.designsRead && hub.iconsRead && hub.gradientsRead
-  // The button goes with the failure, and Withdraw with its row; the heading takes their focus.
+  // The button goes with the failure; the heading takes its focus.
   const retry = async () => {
     const ok = await hub.retryReads()
     if (ok) headRef.current?.focus()
+  }
+  // Withdraw goes with its row, so the row beside it takes the focus, in view, or the heading once none is left.
+  const withdraw = (row, item) => {
+    const beside = item.nextElementSibling || item.previousElementSibling || headRef.current
+    hub.withdraw(row)
+    beside?.focus({ preventScroll: true })
   }
   return (
     <section className="cm-subs" id="your-submissions" aria-labelledby="cm-subs-h">
@@ -169,7 +175,7 @@ function Submissions({ hub }) {
             const busy = hub.busyIds.has(row.id)
             const retryable = row.kind !== 'image' && row.synced === false && !busy
             return (
-              <li key={row.id} className="cm-sub">
+              <li key={row.id} className="cm-sub" tabIndex={-1}>
                 <Thumb row={row} />
                 <div className="cm-sub-text">
                   <p className="cm-sub-name">{row.name}</p>
@@ -178,7 +184,7 @@ function Submissions({ hub }) {
                 <span className="cm-sub-status" data-status={status}>{status}</span>
                 <div className="cm-sub-actions">
                   {retryable && <button type="button" className="cm-btn cm-btn-text" onClick={() => hub.retry(row)}>Retry</button>}
-                  <button type="button" className="cm-btn cm-btn-text" disabled={busy} onClick={() => { hub.withdraw(row); headRef.current?.focus({ preventScroll: true }) }}>Withdraw</button>
+                  <button type="button" className="cm-btn cm-btn-text" disabled={busy} onClick={(e) => withdraw(row, e.currentTarget.closest('li'))}>Withdraw</button>
                 </div>
               </li>
             )
