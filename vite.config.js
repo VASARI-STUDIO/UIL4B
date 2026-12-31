@@ -315,7 +315,7 @@ export default defineConfig(({ mode }) => ({
         codeSplitting: {
           groups: [{ name: 'constants', test: /src[\\/]utils[\\/]constants\.js/, priority: 30 },
             // The last part is small files the entry always loads: they travel with the header, not in a request each.
-            { name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)|rolldown[\\/]runtime|src[\\/](components[\\/](spectrum[\\/](usePageAnchors|salesLinks)|home[\\/](useBelowFoldReady|uil4bKit))|contexts[\\/]I18nContext|utils[\\/]listboxKeys)/, priority: 20 },
+            { name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)|rolldown[\\/]runtime|src[\\/](components[\\/](spectrum[\\/](usePageAnchors|salesLinks)|home[\\/](useBelowFoldReady|uil4bKit|HeroLoop|LoopStill|homeFaces|phone[\\/]demoStill))|contexts[\\/]I18nContext|utils[\\/]listboxKeys)/, priority: 20 },
             // The sign-in library: utils/firebase.js imports all of it, so it always arrived as the same four files.
             { name: 'firebase', test: /node_modules[\\/](firebase[\\/](app|auth|firestore|storage)[\\/]|@firebase[\\/](?!app-check[\\/])|idb[\\/]|re2js[\\/])|src[\\/]utils[\\/](firebase|authDomain)\.js/, priority: 8 },
             // Shared code in a few files instead of one per set of pages.

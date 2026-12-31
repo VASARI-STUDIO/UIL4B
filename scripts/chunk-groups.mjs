@@ -3,140 +3,190 @@
 // Left alone, the bundler gives every distinct set of pages its own file for the
 // code they share, so one page asked for 50 to 85 scripts, most under 2 KB. Every
 // request counts against the hosting limit and adds a round of headers. The groups
-// below are worked out from who imports what, so a new file joins one by itself.
+// here are worked out from who imports what, so a new file joins one by itself.
 //
-// Four rules keep a group from putting something heavy, or a style, on a page
-// that never had it:
-//   · Code only one page uses stays in that page's own file.
-//   · Shared code that brings a style sheet is left to the bundler, so a sheet only
-//     ever loads on the pages that import it, in the order it always did. The
-//     pop-ups are the exception: every page loads all of them once it is idle.
-//     A file used by exactly the places that share a sheet stays with it: a sheet left
-//     with no code beside it loads after the page's own instead of before.
-//   · Code that brings a library (Firebase, three, a zip writer) is left to the
-//     bundler too, and `shared` takes a file only when many pages use it or when
-//     it is small, counting everything it imports.
-//   · A shared file's own imports are shared at least as widely as it is, so the
-//     groups only ever point one way: page, family, tool-kit, shared, common, entry.
+// Two shared files merge when the requests that saves are worth more than the code
+// it makes a page fetch without needing it (REQUEST and EARLY below). So a page's
+// first load stays about the size it was, and a large file few pages use stays alone.
 //
-// `popups` and `common` are what every page fetches anyway: `common` is the plain
-// data the pop-ups and the pages both read, `popups` the sign-in and Pro windows.
+// Two files that need each other cannot start in the right order, so a merge that would
+// make a loop of files is refused, whatever it saves.
+//
+// What is never merged that way:
+//   · Code only one page uses. It stays in that page's own file.
+//   · Shared code that brings a style sheet, so a sheet only ever loads on the pages
+//     that import it, in the order it always did. A file used by exactly the places
+//     that share a sheet stays with it: a sheet left with no code beside it loads
+//     after the page's own instead of before. The windows are the exception: every
+//     page loads all of them once it is idle.
+//   · Code that brings a library (Firebase, three, a zip writer).
 
 const SRC = /[\\/]src[\\/](.+?)(?:\?.*)?$/
 const name = (id) => SRC.exec(id)?.[1].replace(/\\/g, '/').replace(/\.jsx?$/, '')
+const isSheet = (id) => /\.css(\?|$)/.test(id)
 
 // Fetched on every page once it is idle.
 const WINDOWS = new Set(['components/CommandPalette', 'components/ProUpgradeModal', 'components/LoginPopup', 'components/auth/ProLayerHost'])
+// The sign-in page is a frame round the sign-in window's own form, so it travels with it.
+const SIGN_IN_PAGE = 'pages/LoginPage'
 // The only other places that draw the sign-in and Pro windows' parts.
-const WINDOW_PAGES = new Set(['pages/LoginPage', 'components/export/ExportDialog'])
-
-const pages = (...list) => list.map((p) => `pages/${p}`)
-const SITE_PAGES = new Set(pages('Pricing', 'SpectrumTools', 'SiteMap', 'HelpCentre', 'SurfaceIndex', 'Roadmap', 'InfoCentre', 'DesignPrinciples', 'LearnArticle', 'Community', 'CommunityPiece', 'CommunityProfile'))
-const TOOL_PAGES = new Set(pages('PaletteBuilder', 'ColorStudio', 'TintTool', 'GradientGenerator', 'ContrastChecker', 'FontGallery', 'FontMatcher',
-  'TypeScale', 'IconEmojiLibrary', 'IconLibrary', 'EmojiLibrary', 'IconGroups', 'IconStyleSpecimen', 'FileConverter', 'ModelConverter', 'RatioCalculator',
-  'AltTextGenerator', 'BrandStarter', 'SeoInspector', 'GradientGallery', 'PaletteGallery', 'ButtonLibrary', 'PromptLibrary'))
-
-// Pages a visitor moves between in one job: their shared helpers are one file.
-const home = (r) => r.startsWith('components/home/')
-const phone = (r) => r.startsWith('components/home/phone/')
-// Narrowest first: a file takes the first family that holds every page using it.
-const FAMILIES = {
-  'home-kit': (r) => home(r) && !phone(r),
-  'home-phone-kit': phone,
-  'home-both-kit': home,
-  'colour-kit': new Set(pages('PaletteBuilder', 'ColorStudio', 'TintTool', 'GradientGenerator', 'ContrastChecker')),
-  'type-kit': new Set(pages('FontGallery', 'FontMatcher', 'TypeScale')),
-  'icon-kit': new Set(pages('IconLibrary', 'IconGroups', 'IconStyleSpecimen')),
-  'gallery-kit': new Set(pages('GradientGallery', 'PaletteGallery', 'ButtonLibrary', 'PromptLibrary')),
-  'community-kit': new Set(pages('Community', 'CommunityPiece', 'CommunityProfile')),
-  'site-kit': (r) => home(r) || SITE_PAGES.has(r),
-}
+const WINDOW_PAGES = new Set([SIGN_IN_PAGE, 'components/export/ExportDialog'])
+// Smooth scrolling, which every page also fetches once it is idle.
+const SCROLLER = /[\\/]node_modules[\\/]lenis[\\/]/
+// The search window's own sheet, kept in one file with overlay.css, which it is written to follow.
+const SEARCH_SHEET = /[\\/]styles[\\/]deferred[\\/]v3-palette\.css$/
 // The homepage's lower sections are fetched together once the page is idle, so they are one file and one sheet.
 const LOWER_HOME = new Set(['HomeExports', 'HomeShowcase', 'HomePlans'].map((n) => `components/home/${n}`))
-// Sign-in's own set-up file and its settings travel with the library they start.
-const SIGN_IN = /^utils\/(firebase|authDomain)$/
-// `shared` is for code this many pages use, or that weighs under this many characters with its imports.
-const MANY_PAGES = 8
-const SMALL = 3000
-const BORROWED = 15000
-const isTool = (r) => TOOL_PAGES.has(r) || /^components\/(tool-previews|palette|font-gallery|library|export|converter)\//.test(r)
-const inFamily = (test, root) => (typeof test === 'function' ? test(root) : test.has(root))
+
+// The homepage is several import()s that all load in one visit; every other one counts as a page of its own.
+const visit = (root) => {
+  if (root.startsWith('components/home/phone/')) return 'the homepage on a phone'
+  return root.startsWith('components/home/') ? 'the homepage' : root
+}
+// What saving one request is worth, in KB of code sent to a page that does not need it.
+const REQUEST = 3
+// The windows' code reaches every page anyway, so meeting it sooner costs this share of its size.
+const EARLY = 0.5
+// About how many pages a visitor can open: the windows' files save a request on each.
+const PAGES = 30
+// Source characters to KB as sent, near enough to compare one file with another.
+const kb = (characters) => characters * 0.24 / 1024
 
 /** The function the build calls with each file and its lookup: a group's name, or null to leave it alone. */
 export function chunkGroups() {
+  let plan = null
+  return (id, ctx) => {
+    if (!plan) plan = planGroups(id, (one) => ctx.getModuleInfo(one))
+    return plan.get(id) || null
+  }
+}
+
+/** Every file's group, by id, worked out once from the whole graph `start` belongs to. */
+export function planGroups(start, info) {
+  const ids = wholeGraph(start, info).sort()
   const rootsOf = new Map()
-  const loads = new Map()
-  const sheets = new Map()
+  const bringsOf = new Map()
 
   // Every import() target and entry that reaches a file through ordinary imports.
-  const roots = (id, info) => {
+  const roots = (id) => {
     if (rootsOf.has(id)) return rootsOf.get(id)
     const found = new Set()
-    const seen = new Set([id])
-    const queue = [id]
-    while (queue.length) {
-      const at = queue.pop()
+    for (const at of walk(id, (one) => info(one)?.importers)) {
       const mod = info(at)
-      if (!mod) continue
-      if (mod.isEntry || mod.dynamicImporters.length) found.add(mod.isEntry ? 'entry' : name(at) || at)
-      for (const up of mod.importers) if (!seen.has(up)) { seen.add(up); queue.push(up) }
+      if (mod?.isEntry) found.add('entry')
+      else if (mod?.dynamicImporters.length) found.add(name(at) || at)
     }
     rootsOf.set(id, found)
     return found
   }
 
-  // What a file brings with it beyond the entry: a style sheet, a library, and how much code.
-  const load = (id, info) => {
-    if (loads.has(id)) return loads.get(id)
-    const found = { style: false, library: false, size: 0 }
-    const seen = new Set([id])
-    const queue = [id]
-    while (queue.length) {
-      const at = queue.pop()
-      const mod = info(at)
-      if (/\.css(\?|$)/.test(at)) { found.style = true; continue }
-      if (/node_modules/.test(at)) found.library = true
-      found.size += (mod?.code || '').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').length
-      for (const down of mod?.importedIds || []) {
-        if (!seen.has(down) && !roots(down, info).has('entry')) { seen.add(down); queue.push(down) }
-      }
+  // Whether a file brings a style sheet or a library that the entry has not already loaded.
+  const brings = (id) => {
+    if (!bringsOf.has(id)) {
+      const all = walk(id, (one) => (info(one)?.importedIds || []).filter((down) => !roots(down).has('entry')))
+      bringsOf.set(id, { style: all.some(isSheet), library: all.some((one) => /node_modules/.test(one) && !isSheet(one)) })
     }
-    loads.set(id, found)
-    return found
+    return bringsOf.get(id)
   }
 
-  // The style sheets a page's own file imports, each with the places that use it.
-  const sheetsOf = (page, info) => {
-    if (!sheets.has(page)) sheets.set(page, (info(page)?.importedIds || []).filter((one) => /\.css(\?|$)/.test(one)).map((one) => roots(one, info)))
-    return sheets.get(page)
-  }
-  // Whether a sheet is shared by exactly the places that share this file.
-  const hasSheet = (id, all, info) => {
-    const up = [...(info(id)?.importers || [])]
-    return up.some((page) => sheetsOf(page, info).some((used) => used.size === all.size && [...used].every((r) => all.has(r))))
+  const placesOf = (id) => [...roots(id)].sort().join('|')
+  // The sets of places that share a sheet, on a page with another sheet to be in order with.
+  const sheetPlaces = new Set()
+  for (const page of ids) {
+    const sheets = (info(page)?.importedIds || []).filter(isSheet)
+    if (sheets.length > 1) sheets.forEach((sheet) => sheetPlaces.add(placesOf(sheet)))
   }
 
-  return (id, ctx) => {
-    if (!name(id) || SIGN_IN.test(name(id))) return null
-    const info = (one) => ctx.getModuleInfo(one)
-    const all = roots(id, info)
-    if (all.has('entry')) return null
+  const plan = new Map()
+  const loose = new Map()
+  // Shared files the bundler groups itself, by the places that use them. Only watched for loops.
+  const alone = new Map()
+  for (const id of ids) {
+    if (SCROLLER.test(id)) { plan.set(id, 'popups'); continue }
+    if (!name(id)) continue
+    if (name(id) === SIGN_IN_PAGE) { plan.set(id, 'popups'); continue }
+    if (SEARCH_SHEET.test(id)) { plan.set(id, 'covers'); continue }
+    const all = roots(id)
+    if (all.size < 1 || all.has('entry')) continue
     const windows = [...all].filter((r) => WINDOWS.has(r))
     const others = [...all].filter((r) => !WINDOWS.has(r))
-    const { style, library, size } = load(id, info)
+    const { style, library } = brings(id)
     if (windows.length) {
-      const own = others.every((r) => WINDOW_PAGES.has(r))
       // The search window keeps files of its own: a miss while fetching it ahead is told by their name (searchLoader.js).
-      if (own && all.size === 1 && all.has('components/CommandPalette')) return null
-      if (own && !all.has('components/CommandPalette')) return 'popups'
-      return style ? 'covers' : 'common'
+      const search = all.has('components/CommandPalette')
+      if (search && all.size === 1) continue
+      if (!search && others.every((r) => WINDOW_PAGES.has(r))) { plan.set(id, 'popups'); continue }
+      if (style) { plan.set(id, 'covers'); continue }
+    } else if (others.every((r) => LOWER_HOME.has(r))) { plan.set(id, 'HomeExports'); continue }
+    if (all.size < 2 || isSheet(id)) continue
+    const key = placesOf(id)
+    if (style || library || (!windows.length && sheetPlaces.has(key))) {
+      if (!alone.has(key)) alone.set(key, { files: [] })
+      alone.get(key).files.push(id)
+      continue
     }
-    if ([...all].every((r) => LOWER_HOME.has(r))) return 'HomeExports'
-    if (all.size < 2 || style || library || hasSheet(id, all, info)) return null
-    for (const [group, test] of Object.entries(FAMILIES)) if (others.every((r) => inFamily(test, r))) return group
-    // The homepage's working tools borrow these from the tools themselves.
-    if (all.size < MANY_PAGES * 2 && size > SMALL && others.some(home) && size < BORROWED) return 'home-tools'
-    if (all.size < MANY_PAGES && size > SMALL) return null
-    return others.every(isTool) ? 'tool-kit' : 'shared'
+
+    if (!loose.has(key)) loose.set(key, { files: [], kb: 0, everywhere: windows.length > 0, pages: new Set(others.map(visit)) })
+    const group = loose.get(key)
+    group.files.push(id)
+    group.kb += kb(codeLength(info(id)))
+  }
+
+  for (const group of mergeWhilePays([...loose.values()], [...alone.values()], (id) => info(id)?.importedIds || [])) {
+    const largest = group.files.reduce((a, b) => (codeLength(info(b)) > codeLength(info(a)) ? b : a))
+    for (const id of group.files) plan.set(id, `shared-${name(largest).split('/').pop()}`)
+  }
+  return plan
+}
+
+/** What merging two groups is worth: requests saved, less code sent where it is not needed. */
+export function worth(a, b) {
+  const both = [...a.pages].filter((p) => b.pages.has(p)).length
+  const onlyA = a.pages.size - both
+  const onlyB = b.pages.size - both
+  if (a.everywhere && b.everywhere) return PAGES * REQUEST - (onlyA * b.kb + onlyB * a.kb) * EARLY
+  if (b.everywhere) return worth(b, a)
+  // Merged into a file every page fetches, b goes to every page.
+  if (a.everywhere) return both * REQUEST + onlyB * (REQUEST - a.kb * EARLY) - (PAGES - both - onlyB) * b.kb
+  return both * REQUEST - onlyA * b.kb - onlyB * a.kb
+}
+
+function mergeWhilePays(groups, fixed, importsOf) {
+  const homeOf = new Map()
+  ;[...groups, ...fixed].forEach((group) => group.files.forEach((id) => homeOf.set(id, group)))
+  const needs = (group) => new Set(group.files.flatMap(importsOf).map((id) => homeOf.get(id)).filter((to) => to && to !== group))
+  // Whether `from` reaches `to` by way of some other group: merged, the two would need that group and it would need them.
+  const roundabout = (from, to) => walk(from, (at) => [...needs(at)].filter((next) => at !== from || next !== to)).includes(to)
+
+  for (;;) {
+    const pairs = []
+    for (let i = 0; i < groups.length; i++) {
+      for (let j = i + 1; j < groups.length; j++) {
+        const gain = worth(groups[i], groups[j])
+        if (gain > 0) pairs.push([gain, groups[i], groups[j]])
+      }
+    }
+    const best = pairs.sort((a, b) => b[0] - a[0]).find(([, a, b]) => !roundabout(a, b) && !roundabout(b, a))
+    if (!best) return groups
+    const [, a, b] = best
+    a.files.push(...b.files)
+    b.files.forEach((id) => homeOf.set(id, a))
+    a.kb += b.kb
+    a.everywhere ||= b.everywhere
+    b.pages.forEach((page) => a.pages.add(page))
+    groups.splice(groups.indexOf(b), 1)
   }
 }
+
+const codeLength = (mod) => (mod?.code || '').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').length
+
+function walk(start, next) {
+  const seen = new Set([start])
+  for (const at of seen) for (const one of next(at) || []) seen.add(one)
+  return [...seen]
+}
+
+const wholeGraph = (start, info) => walk(start, (one) => {
+  const mod = info(one)
+  return mod ? [...mod.importers, ...mod.dynamicImporters, ...mod.importedIds, ...mod.dynamicallyImportedIds] : []
+})
