@@ -724,7 +724,7 @@ export default function ContrastChecker({ onCopy, toast }) {
       <FrameSpace />
       {phone && roomForPreview && <FrameButton className="cc-preview" onPointerDown={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
       {/* Before Copy link, so the open menu ends where the results begin. */}
-      <FrameMenu feedback={helpItems} width={hasPalette ? 288 : undefined} items={moreItems} />
+      <FrameMenu feedback={helpItems} width={large ? 352 : hasPalette ? 288 : undefined} items={moreItems} />
       {!phone && !large && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       {!phone && <>
         <FrameButton kind="out" onPointerEnter={loadSceneFonts} onFocus={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
@@ -796,7 +796,7 @@ export default function ContrastChecker({ onCopy, toast }) {
         <p><strong>Large text</strong> starts at 24&nbsp;px, or 18.66&nbsp;px bold.</p>
         <a href="/learn/colour-contrast" target="_blank" rel="noopener">How contrast is measured<ToolIcon name="arrow-square-out" size={14} /><span className="sr-only"> (opens in a new tab)</span></a>
       </Dialog>
-      {dialogOpen && <ContrastPreviewDialog fg={fg} bg={bg} ratio={ratio} initialTheme={previewTheme} paletteColors={context ? design?.palette?.colors : null} onClose={closeDialog} />}
+      {dialogOpen && <ContrastPreviewDialog fg={fg} bg={bg} ratio={ratio} initialTheme={previewTheme} paletteColors={context ? design?.palette?.colors : null} large={large} onClose={closeDialog} />}
     </ToolFrame>
   )
 }

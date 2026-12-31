@@ -390,16 +390,14 @@ html[data-reduced-motion="true"] .cc-start-dialog button:active { transform: non
   .cc[data-large] .tf-panel:has(.cc-field) .tf-panel-t { flex: 1; align-self: center; }
   .cc[data-large] .cc-hint { order: 2; }
   .cc[data-large] .cc-check { column-gap: 8px; }
-  .cc[data-large] .cc-fix { flex-wrap: wrap; row-gap: 4px; padding-block: 8px; }
-  .cc[data-large] .cc-fix-desc { flex: 1 1 calc(100% - 60px); }
-  .cc[data-large] .cc-fix-desc small { white-space: normal; }
-  .cc[data-large] .cc-fix-chip { font-size: 12px; }
-  .cc[data-large] .cc-fix-use { margin-left: 52px; }
 }
 @media (min-width: 768px) {
   .cc[data-large] .cc-check { column-gap: 8px; }
   @media (max-width: 1023px) and (min-height: 900px) { .cc[data-large] .tf-side { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 20px; padding-inline: 24px; } }
   .cc[data-large] .cc-check > span:first-child { text-wrap: balance; }
+  .cc[data-large] .tf-strip > .cc-pick { flex: 1 0 100%; }
+  .cc[data-large] .tf-strip > .tf-slide { flex: 1 1 0; min-width: 0; }
+  @media (min-width: 1024px) and (min-height: 480px) { .cc[data-large] .tf-side { width: 420px; } }
 }
 .cc-large .cc-targets { flex-wrap: wrap; }
 /* The picker's result goes under its name, so the X keeps its corner. */
@@ -407,6 +405,18 @@ html:has(.cc[data-large]) .cc-pop .cpk-head { flex-wrap: wrap; row-gap: 0; }
 html:has(.cc[data-large]) .cc-pop .cpk-head-name { flex: 1 1 calc(100% - 60px); }
 html:has(.cc[data-large]) .cc-pop .cpk-close--x { order: 1; }
 html:has(.cc[data-large]) .cc-pop .cc-picker-result { order: 2; flex: 1 0 100%; }
+.cc[data-large] .cc-fix { flex-wrap: wrap; row-gap: 4px; padding-block: 8px; }
+.cc[data-large] .cc-fix-desc { flex: 1 1 calc(100% - 60px); }
+.cc[data-large] .cc-fix-desc small { white-space: normal; }
+.cc[data-large] .cc-fix-chip { font-size: 12px; }
+.cc[data-large] .cc-fix-use { margin-left: 52px; }
+html:has(.cc[data-large]) .cc-pop .cpk-tools { flex-wrap: wrap; row-gap: 8px; }
+html:has(.cc[data-large]) .cc-pop .cpk-format { flex: 1 0 auto; }
+html:has(.cc[data-large]) .cc-pop .cpk-format .menu-select-text { overflow: visible; }
+html:has(.cc[data-large]) .cc-pop .cpk-copy { padding-inline: 8px; }
+html:has(.cc[data-large]) .v3m .v3m-l { white-space: normal; overflow: visible; }
+/* The message goes over the header: at this size it would cover the colour field. */
+@media (min-width: 768px) { html body:has(.cc[data-large]) .toast.toast { inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto !important; left: 12px; right: 12px; width: fit-content; max-width: calc(100vw - 24px); margin-inline: auto; } html body:has(.cc[data-large]) .toast.toast.show { transform: none; } }
 .cc-large .cc-pairs-summary, .cc-large .cc-lede { line-height: 1.35; }
 @media (forced-colors: active) {
   .cc-stage, .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot, .cc-picker .cpk-trigger-chip { forced-color-adjust: none; }

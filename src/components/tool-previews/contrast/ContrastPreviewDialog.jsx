@@ -58,14 +58,15 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
  * @param {number} props.ratio the unrounded contrast ratio of the pair
  * @param {'light'|'dark'} props.initialTheme
  * @param {string[]|null} [props.paletteColors] the project's palette when the surroundings should use it
+ * @param {boolean} [props.large] the reader's text is enlarged: the header then needs the phone layout's width
  * @param {() => void} props.onClose
  */
-export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, onClose }) {
+export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, large = false, onClose }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const roomy = useMediaQuery('(min-width: 1280px)')
   const tall = useMediaQuery('(min-height: 500px)')
-  const layout = !tall || !mid ? 'phone' : 'index'
+  const layout = !tall || !mid || large ? 'phone' : 'index'
   const phoneLayout = layout === 'phone'
   useBackClosesDialog(true, onClose)
   const dialogRef = useModalDialog(onClose)

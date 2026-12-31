@@ -6,8 +6,9 @@ import { go } from './helpers.js'
 const URL_ = '/create/contrast?fg=6B7280&bg=FFFFFF'
 const SAMPLES = ['.cc-ratio-num', '.cc-sample-large', '.cc-sample-bold', '.cc-sample-body', '.cc-sample-form']
 
-async function open(browser, width, height, { big = false, url = URL_ } = {}) {
+async function open(browser, width, height, { big = false, url = URL_, palette = '' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+  if (palette) await ctx.addInitScript((d) => localStorage.setItem('vs-current-design', d), palette)
   if (big) {
     await ctx.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend',
       '<style>html{-webkit-text-size-adjust:200%!important;text-size-adjust:200%!important}</style>')))
@@ -88,6 +89,43 @@ for (const [width, height] of [[320, 568], [390, 664]]) {
     await expect(x).toBeInViewport({ ratio: 1 })
     await x.click()
     await expect(page.locator('.cc-pop')).toHaveCount(0)
+    await ctx.close()
+  })
+}
+
+// A saved palette adds a row to the More menu and names to the suggested colours.
+const PALETTE = JSON.stringify({ palette: { base: '#1E3A8A', harmony: 'auto', extraColors: [], locked: [], activeIdx: 0, colors: ['#1E3A8A', '#F59E0B', '#0F766E', '#F7F7F4', '#0B1220'] } })
+for (const [width, height] of [[390, 664], [768, 1024], [1024, 1366], [1180, 820]]) {
+  test(`text at 200%, ${width}x${height}, with a saved palette: menu, suggestions, picker, Preview and message keep their words`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, width, height, { big: true, palette: PALETTE, url: '/create/contrast?fg=1E3A8A&bg=0B1220' })
+    const cut = (list) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > innerWidth + 1)).map((e) => e.textContent), list)
+    await expect.poll(() => barRows(page)).toBe(1)
+    await page.getByRole('button', { name: 'More', exact: true }).click()
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Use palette colours in Preview' })).toBeVisible()
+    expect(await cut('.v3m .v3m-l')).toEqual([])
+    await page.keyboard.press('Escape')
+    if (width < 768) await page.locator('#cc-details').click()
+    await expect(page.locator('.cc-fix').first()).toBeVisible()
+    expect(await cut('.cc-fix-desc, .cc-fix-desc *')).toEqual([])
+    if (width < 768) { await page.getByRole('button', { name: 'Done' }).click(); await page.locator('#cc-pick-text').click() }
+    await page.locator('.cc-picker').click()
+    await expect(page.locator('.cc-pop .cpk-close--x')).toBeInViewport({ ratio: 1 })
+    expect(await cut('.cc-pop .cpk-format .menu-select-text')).toEqual([])
+    await page.locator('.cc-pop .cpk-close--x').click()
+    if (width < 768) await page.getByRole('button', { name: 'Done' }).click()
+    await page.getByRole('button', { name: 'Copy codes' }).click()
+    await expect(page.locator('.toast.show')).toBeInViewport({ ratio: 1 })
+    if (width < 768) {
+      await page.getByRole('button', { name: 'More', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Preview', exact: true }).click()
+    } else await page.getByRole('button', { name: 'Preview', exact: true }).click()
+    const preview = page.getByRole('dialog', { name: 'Contrast preview' })
+    await expect(preview).toBeVisible()
+    for (const name of ['Light', 'Dark']) await expect(preview.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+    await preview.getByRole('button', { name: 'Dark', exact: true }).click()
+    await expect(preview).toHaveAttribute('data-theme', 'dark')
+    await preview.getByRole('button', { name: /^Close/ }).click()
+    await expect(preview).toHaveCount(0)
     await ctx.close()
   })
 }
