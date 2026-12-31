@@ -200,6 +200,22 @@ test.describe('where the window is small', () => {
       expect(first).toBeGreaterThanOrEqual(top - 1)
     })
   })
+  test('the keyboard ring can be seen on the picture, an arrow and an earlier post', async ({ page }) => {
+    const dialog = await open(page)
+    await page.addStyleTag({ content: '.bt *, .bt *::before, .bt *::after { transition: none !important; animation: none !important; }' })
+    // The outermost 3 px of what has focus, as painted: a ring the photograph hides leaves them unchanged.
+    for (const [focus, box] of [['.bt-track', '.bt-pic'], ['.bt-next', '.bt-next'], ['.bt-tile', '.bt-tile']]) {
+      const target = dialog.locator(focus).first()
+      await page.keyboard.press('Tab') // the ring is for the keyboard
+      await target.focus()
+      await target.scrollIntoViewIfNeeded()
+      const { x, y, width, height } = await dialog.locator(box).first().boundingBox()
+      const edge = box === '.bt-next' ? { x, y, width, height } : { x: x + width / 3, y: y + 1, width: 60, height: 2 }
+      const on = await page.screenshot({ clip: edge })
+      await target.evaluate((e) => e.blur())
+      expect(on.equals(await page.screenshot({ clip: edge })), `${focus} looks the same with and without focus`).toBe(false)
+    }
+  })
   test.describe('following', () => {
     test.use({ viewport: { width: 390, height: 844 } })
     test('leaves the place name whole', async ({ page }) => {

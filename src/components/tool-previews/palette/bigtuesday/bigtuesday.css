@@ -26,7 +26,9 @@
 
 .bt-pic{position:relative;overflow:hidden;min-width:0}
 .bt-track{container-type:inline-size;display:flex;aspect-ratio:4/5;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
-.bt .bt-track:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 2px #16181c}
+/* Photographs paint over an outline of their own strip, so the ring is drawn above them: dark with white inside, to show on any picture. */
+.bt .bt-track:focus-visible,.bt .bt-tile:focus-visible{outline:2px solid transparent;outline-offset:-2px}
+.bt-pic:has(>.bt-track:focus-visible)::after,.bt .bt-tile:focus-visible::after{content:"";position:absolute;z-index:4;inset:0;opacity:1;background:none;box-shadow:inset 0 0 0 3px #16181c,inset 0 0 0 6px #fff;pointer-events:none}
 .bt-track::-webkit-scrollbar{display:none}
 .bt-slide{--u:calc(100cqw/1080);position:relative;flex:none;width:100cqw;height:125cqw;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
 .bt-slide picture>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -37,7 +39,8 @@
 .bt-arrow svg{position:relative;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .bt-prev{left:-4px}.bt-next{right:-4px}
 .bt-arrow[aria-disabled=true]{opacity:0;pointer-events:none}
-.bt-arrow:focus-visible{opacity:1;border-radius:50%}
+.bt .bt-pic .bt-arrow:focus-visible{opacity:1;outline:2px solid transparent;outline-offset:-2px;border-radius:50%}
+.bt-arrow:focus-visible::before{box-shadow:0 0 0 3px #16181c,0 0 0 6px #fff}
 .bt-arrow:active::before{transform:scale(.9)}
 /* A finger swipes, as it does in the app: the arrows stay for a keyboard, a screen reader and a mouse. */
 @media (hover:none){.bt-arrow:not(:focus-visible){opacity:0;pointer-events:none}}
@@ -122,7 +125,6 @@
 .bt-more ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
 .bt-tile{position:relative;display:block;container-type:inline-size;width:100%;aspect-ratio:4/5;padding:0;border:0;background:none;text-align:left;overflow:hidden}
 .bt-tile::after{content:"";position:absolute;inset:0;background:rgb(0 0 0/.14);opacity:0;transition:opacity 160ms}
-.bt .bt-tile:focus-visible{outline:2px solid #fff;outline-offset:-5px;box-shadow:0 0 0 2px var(--shell-ink)}
 .bt-tile .bt-slide{pointer-events:none}
 
 /* A phone on its side and a tablet: the same column, centred. */
