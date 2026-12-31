@@ -120,3 +120,52 @@
   html[data-large-text] .sc-menu .sc-set-dots { gap: 2px; }
   html[data-large-text] .sc-pairs-dialog .stc-pt-toggle { margin-inline: -8px; width: calc(100% + 16px); }
 }
+/* A small phone on its side keeps its two columns, and the tool scrolls under its own toolbar instead of the page. */
+@media (min-width: 540px) and (max-width: 767px) and (max-height: 479px) {
+  html[data-large-text]:has(.sc.tf) body { padding-bottom: 0; }
+  html[data-large-text] .sc.tf.tf { --sc-side: clamp(272px, 43vw, 330px); grid-template-rows: 48px max-content max-content 1fr; height: calc(100dvh - var(--chrome-h)); overflow: hidden auto; scroll-padding-top: 48px; }
+  html[data-large-text="most"] .sc.tf.tf { --sc-side: max(308px, 43vw); }
+  html[data-large-text] .sc .tf-bar.tf-bar { flex-wrap: nowrap; padding-block: 2px; }
+  html[data-large-text] .sc .sc-brand.sc-brand { height: auto; min-height: 76px; padding-block: 6px; }
+  html[data-large-text] .sc > .sc-summary.sc-summary { padding: 0 16px 8px; font-size: 13px; color: var(--sc-ink); }
+  /* A refused code is said in one line, as tall as the name it stands in for, so the actions below never move under a tap. It is read out in full. */
+  html[data-large-text] .sc .sc-brand .sc-brand-error.sc-brand-error { white-space: nowrap; font-weight: 500; }
+  html[data-large-text] .sc .sc-brand .sc-brand-error > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-large-text] .sc .sc-brand .sc-brand-error::after { content: attr(data-short); content: attr(data-short) / ""; }
+  /* The message sits beside its colour while there is room for its longest word, and under it when there is not. */
+  html[data-large-text] .sc .sc-phone-role.sc-phone-role { flex: 1 0 auto; flex-flow: row wrap; }
+  html[data-large-text] .sc .sc-phone-code { flex: 1 0 auto; padding: 4px 34px 4px 16px; }
+  html[data-large-text] .sc .sc-phone-code > svg { right: 8px; }
+  /* The longest name, unseen, so all four bands are one width whatever the text size. */
+  html[data-large-text] .sc .sc-phone-code::before { content: 'Information'; height: 0; overflow: hidden; visibility: hidden; }
+  /* And the longest word, so the four messages drop under their colours together or not at all. */
+  html[data-large-text] .sc .sc-phone-message .sc-message-copy::before { content: 'Wednesday.'; display: block; height: 0; overflow: hidden; visibility: hidden; font-size: 14px; font-weight: 600; }
+  html[data-large-text] .sc .sc-phone-halves { flex: 999 1 min-content; }
+  html[data-large-text] .sc .sc-phone-message.sc-phone-message { align-items: center; margin: 3px 8px; padding: 4px 10px; }
+  html[data-large-text] .sc .sc-phone-message > svg { margin-top: 0; }
+  html[data-large-text] .sc .sc-phone-role:not([aria-pressed="true"]) .sc-message-copy > span.sc-message-copy, html[data-large-text] .sc .sc-phone-role:not([aria-pressed="true"]) .sc-phone-message .sc-message-copy > span { display: none; }
+  html[data-large-text] .sc .sc-phone-editor { position: sticky; top: 48px; bottom: auto; align-self: start; border-top: 0; overflow: visible; }
+  html[data-large-text] .sc .sc-editor-head { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; gap: 0; }
+  html[data-large-text] .sc > .sc-summary:not(.sc-summary--short) .sc-vision-off.sc-vision-off { margin-bottom: -8px; padding-bottom: 8px; }
+  html[data-large-text] .sc .sc-editor { padding: 0 8px 8px 12px; }
+  html[data-large-text] .sc .sc-editor-head .sc-edit-code { gap: 4px; margin-right: 0; }
+  html[data-large-text] .sc .sc-editor-head .sc-edit-code > input { padding-inline: 4px 0; }
+  html[data-large-text] .sc .sc-editor-head > b { font-size: 13px; }
+  html[data-large-text] .sc .sc-editor-head > .tf-b--out { padding-inline: 11px; }
+  html[data-large-text="most"] .sc .sc-editor-head > b { font-size: 12px; }
+  html[data-large-text="most"] .sc .sc-editor-head > .tf-b--out { padding-inline: 8px; }
+  html[data-large-text] .sc .sc-hue.sc-hue { display: grid; }
+  /* Its press area reaches down, not up into the field above. */
+  html[data-large-text] .sc > .sc-summary .sc-vision-off.sc-vision-off { margin-block: -2px -20px; padding-block: 2px 20px; }
+  /* Straight under your colour, and they stay while the colours scroll past. */
+  html[data-large-text] .sc .sc-phone-actions { position: sticky; top: 48px; align-self: start; padding-inline: 8px; }
+  html[data-large-text] .sc .sc-phone-actions .tf-b { padding-inline: 10px; }
+}
+/* The shortest screens at the largest text: the slider's words go, so what is said about a code is whole. */
+@media (min-width: 540px) and (max-width: 767px) and (max-height: 349px) {
+  html[data-large-text="most"] .sc .sc-brand.sc-brand { padding-block: 0; }
+  html[data-large-text="most"] .sc > .sc-summary.sc-summary { padding-bottom: 4px; line-height: 16px; }
+  html[data-large-text="most"] .sc .sc-hue.sc-hue > :is(span, output) { display: none; }
+  html[data-large-text="most"] .sc .sc-hue.sc-hue { grid-template: 44px / 1fr; padding-top: 0; }
+  html[data-large-text="most"] .sc .sc-hue.sc-hue > input { grid-area: 1 / 1; }
+}
