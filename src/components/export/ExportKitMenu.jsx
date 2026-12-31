@@ -131,6 +131,7 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
     const prev = prevKey.current
     prevKey.current = viewKey
     if (prev === viewKey) return undefined
+    const was = document.activeElement
     const raf = requestAnimationFrame(() => {
       const root = dialogRef.current
       if (!root) return
@@ -138,6 +139,8 @@ export default function ExportKitMenu({ dialogRef, titleId, runner, design, name
       const back = !viewKey || (prev === 'one' && !bigPage)
       // The All pages / One page switch stays on screen, so it keeps the focus it was pressed with.
       const on = document.activeElement
+      // Someone who has moved to another control since keeps their place.
+      if (on !== was && on !== root && root.contains(on)) { if (back) opener.current = null; return }
       if (back && root.contains(on) && on.closest('.xk-seg[aria-label="View"]')) { opener.current = null; return }
       let to
       if (back) {

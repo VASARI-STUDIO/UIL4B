@@ -508,6 +508,26 @@ test('All pages keeps the focus it was pressed with, and an A4 pair says which p
   await expect(all).toBeFocused()
 })
 
+// BREAK: in ExportKitMenu.jsx move focus to the new view's title wherever focus is.
+test('someone quick on the keyboard keeps their place as one page opens, and Enter on All pages works', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await routeKitPage(page)
+  const { panel } = await openExport(page)
+  await expect(mine(panel)).toHaveCount(1)
+  // The moment the page is there, before the next frame, they are already on All pages.
+  await page.evaluate(() => new MutationObserver((_, self) => {
+    if (!document.querySelector('#xk-one-t')) return
+    self.disconnect()
+    ;[...document.querySelectorAll('.xk-seg[aria-label="View"] button')].find((b) => b.textContent.includes('All pages')).focus()
+  }).observe(document.body, { subtree: true, childList: true }))
+  await panel.getByRole('button', { name: 'One page', exact: true }).click()
+  await expect(panel.locator('#xk-one-t')).toBeVisible()
+  await page.waitForTimeout(150)
+  await expect(panel.getByRole('button', { name: 'All pages', exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(panel.locator('.xk-wall')).toHaveCount(1)
+})
+
 for (const [width, height] of [[320, 568], [340, 640]]) {
   test(`at ${width} wide, every button that turns the page is whole and nothing shifts`, async ({ page }) => {
     await page.setViewportSize({ width, height })
