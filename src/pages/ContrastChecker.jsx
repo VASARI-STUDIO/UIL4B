@@ -6,6 +6,7 @@ import ToolIcon from '../components/tool/ToolIcon'
 import ColourSliders from '../components/tool/ColourSliders'
 import Dialog from '../components/overlay/Dialog'
 import useUndoStack from '../hooks/useUndoStack'
+import useLargeText from '../hooks/useLargeText'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { useProject } from '../contexts/ProjectContext'
 import { parseHandoff, roleAt, WHITE, NEAR_BLACK } from '../utils/contrastHandoff'
@@ -322,8 +323,13 @@ export default function ContrastChecker({ onCopy, toast }) {
   const [target, setTarget] = useState('text')
   const phone = useMediaQuery('(max-width: 767px)')
   // Narrower phones keep Preview in the More menu.
-  const roomForPreview = useMediaQuery('(min-width: 390px)')
+  const wideEnough = useMediaQuery('(min-width: 390px)')
   const backNamed = useMediaQuery('(min-width: 768px)')
+  // With enlarged text the toolbar stays one row: what no longer fits is in the More menu.
+  const probe = useRef(null)
+  const large = useLargeText(probe) === 'more'
+  const stepsInMenu = useMediaQuery('(max-width: 389px)') && large
+  const roomForPreview = wideEnough && !large
   const [check, setCheck] = useState(true)
   const { theme: siteTheme } = useTheme()
   const previewTheme = siteTheme === 'dark' ? 'dark' : 'light'
@@ -592,7 +598,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   const copyItems = [
     { id: 'result', label: 'Copy result', onSelect: () => copyOut(resultText(), `Copied the result, ${ratioText}:1 for ${fg} on ${bg}.`) },
     { id: 'css', label: 'Copy CSS', onSelect: () => copyOut(cssText(), 'Copied the CSS, with the ratio in a comment.') },
-    ...(phone ? [{ id: 'link', label: 'Copy link', onSelect: () => copyOut(linkText(), 'Copied a link that opens this pair of colours.') }] : []),
+    ...(phone || large ? [{ id: 'link', label: 'Copy link', onSelect: () => copyOut(linkText(), 'Copied a link that opens this pair of colours.') }] : []),
   ]
 
   // A stage that scrolls is a stop for the Tab key, so the arrow keys can reach every sample.
@@ -696,6 +702,7 @@ export default function ContrastChecker({ onCopy, toast }) {
   const moreItems = [
     ...(phone && !roomForPreview ? [{ id: 'preview', label: 'Preview', onSelect: () => openDialog() }] : []),
     ...copyItems,
+    ...(stepsInMenu ? ['sep', { id: 'undo', label: 'Undo', disabled: !history.canUndo, onSelect: undo }, { id: 'redo', label: 'Redo', disabled: !history.canRedo, onSelect: redo }] : []),
     'sep',
     ...(hasPalette ? [{ id: 'around', label: 'Use palette colours in Preview', role: 'menuitemcheckbox', checked: aroundOn, onSelect: () => setAroundOn(!aroundOn) }] : []),
     { id: 'sizes', label: 'Show size labels', role: 'menuitemcheckbox', checked: check, onSelect: () => setCheck(!check) },
@@ -704,20 +711,21 @@ export default function ContrastChecker({ onCopy, toast }) {
   ]
   const helpItems = phone ? [{ id: 'levels', label: 'What the levels mean', onSelect: () => setLevelsOpen(true) }] : []
   const copyCodes = (
-    <FrameButton kind="fill" className="cc-copy-codes" aria-label="Copy codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, `Copied text ${fg} and background ${bg}.`)}>
-      {phone ? 'Copy' : 'Copy codes'}
+    <FrameButton kind="fill" className="cc-copy-codes" aria-label="Copy codes" onClick={() => copyOut(`Text ${fg}\nBackground ${bg}`, phone ? `Copied ${fg} and ${bg}.` : `Copied text ${fg} and background ${bg}.`)}>
+      {phone || large ? 'Copy' : 'Copy codes'}
     </FrameButton>
   )
   const bar = (
     <>
       <FrameButton className="cc-start" aria-haspopup="dialog" aria-expanded={startOpen} onClick={() => setStartOpen(true)}>Start from</FrameButton>
       <FrameButton className="cc-swap" icon="arrows-left-right" aria-label="Swap text and background" onClick={swap}><span>Swap</span></FrameButton>
-      <FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
-      <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} />
+      {!stepsInMenu && <><FrameButton icon="arrow-counter-clockwise" aria-label="Undo" aria-disabled={!history.canUndo} onClick={undo} />
+      <FrameButton icon="arrow-clockwise" aria-label="Redo" aria-disabled={!history.canRedo} onClick={redo} /></>}
       <FrameSpace />
       {phone && roomForPreview && <FrameButton className="cc-preview" onPointerDown={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>}
-      {!phone && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
+      {/* Before Copy link, so the open menu ends where the results begin. */}
       <FrameMenu feedback={helpItems} width={hasPalette ? 288 : undefined} items={moreItems} />
+      {!phone && !large && <FrameButton onClick={() => copyOut(linkText(), 'Copied a link that opens this pair of colours.')}>Copy link</FrameButton>}
       {!phone && <>
         <FrameButton kind="out" onPointerEnter={loadSceneFonts} onFocus={loadSceneFonts} aria-haspopup="dialog" aria-expanded={dialogOpen} onClick={openDialog}>Preview</FrameButton>
         {copyCodes}
@@ -729,13 +737,15 @@ export default function ContrastChecker({ onCopy, toast }) {
   return (
     <ToolFrame
       className="cc" title="Contrast Checker" titleId="cc-title" back={back} bar={bar} panelOpen={phone && !!panel}
-      data-from={handoff.from || undefined} data-fg-role={fgRole || undefined} data-bg-role={bgRole || undefined}
+      data-large={large ? '' : undefined} data-from={handoff.from || undefined} data-fg-role={fgRole || undefined} data-bg-role={bgRole || undefined}
     >
+      <span className="xk-probe" ref={probe} aria-hidden="true">Aa</span>
       <span className="sr-only" aria-live="polite">{`${ratioText} to 1. ${verdict.head}.`}</span>
       <FrameWork>
         <section
           ref={stage}
           className="cc-stage"
+          data-scrolls={stageScrolls ? '' : undefined}
           tabIndex={stageScrolls ? 0 : undefined}
           style={{
             '--cc-fg': fg, '--cc-bg': bg, '--cc-weight': fg === '#FFFFFF' ? 360 : 400,
@@ -761,7 +771,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           {panel === 'edit' ? <FramePanel title={chosenName} note={chosenRole} tools={editField} returnTo={`cc-pick-${target}`} onClose={() => setPanel(null)}>{sliders}</FramePanel> : <div className="cc-phone-actions">{picks}{copyCodes}</div>}
         </>
       ) : <FrameStrip label="Colour"><div className="cc-pick">{picks}{editField}</div>{sliders}</FrameStrip>}
-      <Dialog open={startOpen} onClose={() => setStartOpen(false)} title="Start from" size="m" closeOnScrim showClose className="cc-start-dialog tf-outline">
+      <Dialog open={startOpen} onClose={() => setStartOpen(false)} title="Start from" size="m" closeOnScrim showClose className={`cc-start-dialog tf-outline${large ? ' cc-large' : ''}`}>
         <section>
           <h3>{hasPalette ? 'Your palette' : 'Sample colours'}</h3>
           <div className="cc-targets" role="group" aria-label="Swatches change the">
@@ -780,7 +790,7 @@ export default function ContrastChecker({ onCopy, toast }) {
           </button>)}</div>
         </section>)}
       </Dialog>
-      <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className="cc-levels-dialog tf-outline">
+      <Dialog open={levelsOpen} onClose={() => setLevelsOpen(false)} title="What the levels mean" size="m" closeOnScrim showClose className={`cc-levels-dialog tf-outline${large ? ' cc-large' : ''}`}>
         <p><strong>AA</strong> is the usual target: 4.5:1 for normal text, 3:1 for large text, icons and input borders.</p>
         <p><strong>AAA</strong> is stricter: 7:1 for normal text and 4.5:1 for large text. UI&nbsp;parts have no AAA&nbsp;level.</p>
         <p><strong>Large text</strong> starts at 24&nbsp;px, or 18.66&nbsp;px bold.</p>

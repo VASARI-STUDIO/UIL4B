@@ -104,6 +104,8 @@ html:has(.ctd) .v3m-layer{display:none}
 .ctd .ps--index .tp-frame{gap:0}
 .ctd .ps--index .ps-stagewrap{padding-bottom:0}
 .ctd .tp-viewport :is(h1,h2,h3){text-wrap:balance}
+/* The page is shown at the size the strip under it names, so a phone's own text size leaves it alone. */
+.ctd .tp-viewport{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* One look for "chosen" in the window, clear in light and dark. */
 .ctd :is(.ps-seg button[aria-pressed="true"],.ps-list .ps-tab.is-on){background:color-mix(in srgb,var(--v3-ink) 12%,transparent);color:var(--v3-ink)}
 /* The scene fills the stage, so a dark scene leaves no pale strip beneath it. */
@@ -114,8 +116,8 @@ html:has(.ctd) .v3m-layer{display:none}
 /* Phone dock: Show parts lives in the header's More menu; the legend button has no icon. */
 .ctd .ps-dock>.ps-tog{display:none}
 .ctd .ps-dock .ps-swatches{display:none}
-/* On a narrow phone a failure takes the whole line; the size note stays for screen readers, never cut short. */
-@media (max-width:374.98px){.ctd .ps--phone .ps-info:has(.ps-flag:not(.is-ok)) [data-scale-label]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}}
+/* On a narrow phone a mixed result takes the whole line; the size note stays for screen readers, never cut short. */
+@media (max-width:374.98px){.ctd:not([data-all-fail]) .ps--phone .ps-info:has(.ps-flag:not(.is-ok)) [data-scale-label]{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0)}}
 /* The switch says what it changes: the pair itself is never recoloured. */
 .ctd .ps-theme{display:flex;align-items:center;gap:8px}
 .ctd .ps-theme-l{font-size:13px;color:var(--v3-sec)}
@@ -173,3 +175,12 @@ html:has(.ctd) .v3m-layer{display:none}
    clear of the window's own controls. */
 html:has(.ctd) body .toast.toast:not(.toast-error){visibility:hidden}
 @media (max-width:767px){html:has(.ctd) body .toast.toast.toast-error{inset-block:calc(68px + env(safe-area-inset-top,0px)) auto!important}}
+
+/* A phone on its side: the result sits beside the two buttons, so the page keeps the height. */
+@media (min-width:560px) and (max-height:479.98px){
+  .ctd .ps.ps--phone{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto}
+  .ctd .ps--phone>*{grid-column:1/-1}
+  .ctd .ps--phone>.ps-info{grid-column:1;border-top:1px solid var(--v3-hair)}
+  .ctd .ps--phone>.ps-dock{grid-column:2;border-top:1px solid var(--v3-hair)}
+  .ctd .ps--phone .ps-dock .ps-pick{width:164px;white-space:nowrap}
+}

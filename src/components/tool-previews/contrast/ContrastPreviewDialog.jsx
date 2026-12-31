@@ -150,7 +150,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink, '--ctd-page': bg, '--ctd-ok': outlineOn(bg, 'ok'), '--ctd-err': outlineOn(bg, 'err') }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Contrast preview"
+    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink, '--ctd-page': bg, '--ctd-ok': outlineOn(bg, 'ok'), '--ctd-err': outlineOn(bg, 'err') }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-all-fail={flagFull.icon ? '' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
