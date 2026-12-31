@@ -104,4 +104,39 @@ test.describe('Font Pair bars with larger text', () => {
     await page.setViewportSize({ width: 568, height: 390 })
     await expect.poll(count).toBeGreaterThan(upright)
   })
+
+  // How far any letter of the Heading and Body pills reaches past the pill's drawn, rounded edge.
+  const pastTheCurve = (page) => page.evaluate(() => [...document.querySelectorAll('.fpr-dock .fpr-pill')].flatMap((pill) => {
+    const box = pill.getBoundingClientRect()
+    const r = Math.min(parseFloat(getComputedStyle(pill).borderTopLeftRadius), box.height / 2, box.width / 2)
+    const out = []
+    const words = document.createTreeWalker(pill, NodeFilter.SHOW_TEXT)
+    while (words.nextNode()) {
+      const range = document.createRange()
+      range.selectNodeContents(words.currentNode)
+      const shown = words.currentNode.parentElement.closest('.fpr-pill-l, .fpr-pill-n').getBoundingClientRect()
+      for (const line of range.getClientRects()) {
+        // A capital fills a little over half the height of its line.
+        const mid = (line.top + line.bottom) / 2
+        const cap = line.height * 0.28
+        if (!line.width || mid > shown.bottom || mid < shown.top) continue
+        for (const y of [mid - cap, mid + cap]) for (const x of [line.left, Math.min(line.right, shown.right)]) {
+          const dx = Math.max(box.left + r - x, x - (box.right - r), 0)
+          const dy = Math.max(box.top + r - y, y - (box.bottom - r), 0)
+          const past = Math.hypot(dx, dy) - r
+          if (dx && past > 0) out.push(`${words.currentNode.textContent.trim()} ${past.toFixed(1)}`)
+        }
+      }
+    }
+    return out
+  }))
+  for (const [width, height, percent] of [[360, 640, 110], [360, 640, 130], [390, 664, 130], [430, 740, 130], [360, 640, 200]]) {
+    test(`at ${width}x${height} with text at ${percent}% the pills' words stay inside the rounded edge`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/font-pair')
+      await enlarge(page, percent)
+      // Mutation: give the pills back `border-radius: 999px` with larger text.
+      await expect.poll(() => pastTheCurve(page)).toEqual([])
+    })
+  }
 })

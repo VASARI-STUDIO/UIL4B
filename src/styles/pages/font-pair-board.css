@@ -313,6 +313,8 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
    Much larger, the switcher and the pills keep the words that say what they open; each button's name still has the family. */
 @media (max-width: 767px) {
   .fpr-page:has(.tpv-host[data-large]) .fpr-pill { height: auto; min-height: 44px; }
+  /* Three lines fill the pill, so a full round would cut across the first and last. */
+  .fpr-page:has(.tpv-host[data-large="some"]) .fpr-pill { padding-block: 4px; border-radius: 16px; }
   .fpr-page:has(.tpv-host[data-large="more"]) :is(.ttn-vs, .fpr-pill-n, .fpr-copy-disc) { display: none; }
   .fpr-page:has(.tpv-host[data-large="more"]) .ttn { grid-template-columns: repeat(3, auto); }
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock { gap: 6px; }
@@ -323,11 +325,11 @@ html[data-reduced-motion="true"] :is(.fpr-page, .fpr-sheet) .fpr-wmenu svg { tra
 /* The two families and Copy CSS need the whole row: Save is in More, as it is below 360. */
 @media (max-width: 429px) {
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock-save { display: none; }
-}
-@media (max-width: 389px) {
-  /* Copy CSS gives up its arrow, so "Heading" keeps clear of its pill's edge, in a wider font too. */
+  /* Copy CSS gives up its arrow, so "Heading" keeps clear of its pill's edge, in a wider font too, and more of a family's name shows. */
   .fpr-page:has(.tpv-host[data-large]) .fpr-copy-disc { display: none; }
   .fpr-page:has(.tpv-host[data-large]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 12px; }
+}
+@media (max-width: 389px) {
   .fpr-page:has(.tpv-host[data-large="more"]) :is(.ttn-ls, .fpr-pill-l) { font-size: 11px; }
   .fpr-page:has(.tpv-host[data-large="more"]) .fpr-dock .fpr-copy-primary--disc.tl-btn { padding-inline: 8px; font-size: 12px; }
 }
