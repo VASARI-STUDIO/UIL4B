@@ -341,6 +341,9 @@ function FindGlyph() {
   )
 }
 
+// What an open group shows while it is not yet known whether this account may open it.
+const OPENING = { status: 'resolving' }
+
 function GroupView({ group, tier, asking, pro, onCopy, extras, onExtras }) {
   const { requireLogin } = useLoginPrompt()
   const requireExportAccount = useExportGate()
@@ -445,7 +448,14 @@ function GroupView({ group, tier, asking, pro, onCopy, extras, onExtras }) {
     </div>
   )
 
-  if (need && asking) return <div className="igp-view" data-group={group.id} aria-busy="true">{head}</div>
+  if (need && asking) {
+    return (
+      <div className="igp-view" data-group={group.id} aria-busy="true">
+        {head}
+        <ProLibraryStatus library={OPENING} noun="icon group" />
+      </div>
+    )
+  }
 
   if (need) {
     const lockedCopy = GALLERY_GATE_COPY.iconGroups.locked
@@ -598,8 +608,8 @@ export default function IconGroups({ onCopy, onCredits }) {
   const { isPro, planKnown } = useSubscription()
   const { user, loading: authLoading } = useAuth()
   const tier = viewerTier({ user, isPro, resolving: authLoading })
-  // Until the account's plan arrives a Pro member reads as Free, so nothing offers them Pro yet.
-  const asking = !!user && !planKnown
+  // Until sign-in and the account's plan answer, a Pro member reads as signed out or Free, so nothing offers them Pro yet.
+  const asking = authLoading || (!!user && !planKnown)
   const [params] = useSearchParams()
   // Pro groups ship as stubs; a Pro account's lists come from the library.
   const pro = useProLibrary('icongroups')
