@@ -135,7 +135,7 @@ test.describe('Font Pair bars with larger text', () => {
       await page.setViewportSize({ width, height })
       await go(page, '/create/font-pair')
       await enlarge(page, percent)
-      // Mutation: give the pills back `border-radius: 999px` with larger text.
+      // Mutation: line the pills' words up at the start again with larger text.
       await expect.poll(() => pastTheCurve(page)).toEqual([])
     })
   }
