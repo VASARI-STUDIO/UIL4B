@@ -1,11 +1,11 @@
-// The Palette preview's Low Tide poster (tab "Poster", A2) and Margins post (tab "Social post", 1080 x 1350).
+// The Palette preview's Low Tide poster (tab "Poster", A2). The Social post has its own page: 781.
 //
 // Like 613 and 615, each measurement returns a list of problems. It is run on the real page (must be []) and again with
 // a CSS or text fault injected (must report something); the second run stays in the suite, so a check that stops being
 // able to fail turns red. Nothing here hard-codes a scene colour or position: only roles, relations and sizes.
 //
-//   gutter            `.pps.lt, .pps.mg { transform: none !important }` (the sheet no longer shrinks to leave the gutter)
-//   outline           `.pps.lt::after, .pps.mg::after { box-shadow: none !important }`
+//   gutter            `.pps.lt { transform: none !important }` (the sheet no longer shrinks to leave the gutter)
+//   outline           `.pps.lt::after { box-shadow: none !important }`
 //   legend vs painted a painted Primary element is recoloured
 //   lift note         a lift note is injected into the footer note
 //   // BREAK: in sheetEdge.js make gutterShrink return 1 always: "the sheet sits 16 px inside the stage" fails (it touches the stage edge).
@@ -18,7 +18,6 @@ const WARM = ['#C43D29', '#F2C14E', '#2F6F5E', '#F4F6F5', '#1A2421']
 const PALE = ['#F2D16B', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
 const SCENES = {
   lowtide: { tab: 'Poster', sel: '.pps.lt', medium: 'A2 poster', size: '1190 × 1684' },
-  margins: { tab: 'Social post', sel: '.pps.mg', medium: '1080 × 1350 post', size: '1080 × 1350' },
 }
 
 async function open(page, { width, height = 900, colours = TEAL, scene, dark = false } = {}) {
@@ -167,8 +166,6 @@ const legendProblems = (dialog, sel) => dialog.evaluate((root, s) => {
     if (!/\d\.\d:1/.test(em)) continue
     const swatch = getComputedStyle(chip.querySelector('s')).backgroundColor
     const els = [...sheet.querySelectorAll(`[data-role="${name}"]`)]
-    // Margins paints Secondary as the post's own background.
-    if (name === 'secondary' && !els.length) els.push(sheet)
     if (!els.length) { out.push(`chip "${name}" shows a ratio but the scene paints no ${name} element`); continue }
     checked++
     const all = els.flatMap((el) => [...paints(el), ...[...el.querySelectorAll('*')].flatMap(paints)])
@@ -230,9 +227,9 @@ test.describe('the size label is the size the sheet is drawn at', () => {
   })
 })
 
-// ---- both scenes open by tab name ----
+// ---- the poster opens by tab name ----
 
-test.describe('both scenes open by tab name', () => {
+test.describe('the poster opens by tab name', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
   for (const [key, sc] of Object.entries(SCENES)) {
     test(`${sc.tab} opens from its tab, with no Device switch and the medium named`, async ({ page }) => {
@@ -283,36 +280,36 @@ test.describe('the frame checks can fail', () => {
     const dialog = await open(page, { scene: 'lowtide' })
     expect(await gutterProblems(dialog, '.pps.lt')).toEqual([])
     expect(await clipProblems(dialog, '.pps.lt')).toEqual([])
-    const bad = await page.addStyleTag({ content: '.pps.lt, .pps.mg { transform: none !important; margin: -40px !important; }' })
+    const bad = await page.addStyleTag({ content: '.pps.lt { transform: none !important; margin: -40px !important; }' })
     expect((await gutterProblems(dialog, '.pps.lt')).join(' ')).toMatch(/gutter|centred/)
     await bad.evaluate((el) => el.remove())
   })
 
   test('an outline removed, and one drawn thick, are both reported', async ({ page }) => {
-    const dialog = await open(page, { scene: 'margins' })
-    expect(await outlineProblems(dialog, '.pps.mg')).toEqual([])
-    const none = await page.addStyleTag({ content: '.pps.mg::after { box-shadow: none !important; }' })
-    expect((await outlineProblems(dialog, '.pps.mg')).join(' ')).toMatch(/no inset outline/)
+    const dialog = await open(page, { scene: 'lowtide' })
+    expect(await outlineProblems(dialog, '.pps.lt')).toEqual([])
+    const none = await page.addStyleTag({ content: '.pps.lt::after { box-shadow: none !important; }' })
+    expect((await outlineProblems(dialog, '.pps.lt')).join(' ')).toMatch(/no inset outline/)
     await none.evaluate((el) => el.remove())
-    const thick = await page.addStyleTag({ content: '.pps.mg::after { box-shadow: inset 0 0 0 6px #000 !important; }' })
-    expect((await outlineProblems(dialog, '.pps.mg')).join(' ')).toMatch(/not 1/)
+    const thick = await page.addStyleTag({ content: '.pps.lt::after { box-shadow: inset 0 0 0 6px #000 !important; }' })
+    expect((await outlineProblems(dialog, '.pps.lt')).join(' ')).toMatch(/not 1/)
     await thick.evaluate((el) => el.remove())
   })
 
   test('a clipping ancestor is reported', async ({ page }) => {
     const dialog = await open(page, { scene: 'lowtide' })
     expect(await clipProblems(dialog, '.pps.lt')).toEqual([])
-    const bad = await page.addStyleTag({ content: '.tp-stage { overflow: hidden !important; } .pps.lt, .pps.mg { transform: none !important; }' })
+    const bad = await page.addStyleTag({ content: '.tp-stage { overflow: hidden !important; } .pps.lt { transform: none !important; }' })
     expect((await clipProblems(dialog, '.pps.lt')).join(' ')).toMatch(/clips the sheet/)
     await bad.evaluate((el) => el.remove())
   })
 
   test('a footer made taller, and sideways scroll forced, are reported', async ({ page }) => {
-    const dialog = await open(page, { scene: 'margins' })
-    expect(await footerProblems(dialog, SCENES.margins.size)).toEqual([])
+    const dialog = await open(page, { scene: 'lowtide' })
+    expect(await footerProblems(dialog, SCENES.lowtide.size)).toEqual([])
     expect(await sidewaysProblems(dialog)).toEqual([])
     const bad = await page.addStyleTag({ content: '.ps-foot { min-height: 90px !important; } .tp-stage::after { content: ""; width: 3000px; height: 1px; display: block; }' })
-    expect((await footerProblems(dialog, SCENES.margins.size)).join(' ')).toMatch(/not 56/)
+    expect((await footerProblems(dialog, SCENES.lowtide.size)).join(' ')).toMatch(/not 56/)
     expect((await sidewaysProblems(dialog)).join(' ')).toMatch(/scrolls sideways/)
     await bad.evaluate((el) => el.remove())
   })
@@ -343,7 +340,7 @@ test.describe('the legend matches the painted pairs', () => {
     expect(text).toMatch(/graphic \d+\.\d:1/)
   })
 
-  test('the legend check can fail: a recoloured Primary element (and the Margins year line inside it) is reported', async ({ page }) => {
+  test('the legend check can fail: a recoloured Primary element is reported', async ({ page }) => {
     for (const key of Object.keys(SCENES)) {
       const dialog = await open(page, { scene: key })
       expect(await legendProblems(dialog, SCENES[key].sel)).toEqual([])
@@ -368,8 +365,8 @@ test.describe('the lift note', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
   for (const [label, colours] of [['teal', TEAL], ['warm', WARM], ['pale Primary #F2D16B', PALE]]) {
     for (const dark of [false, true]) {
-      test(`Low Tide never shows a lift note (${label}, ${dark ? 'dark' : 'light'})`, async ({ page }) => {
-        const dialog = await open(page, { scene: 'lowtide', colours, dark })
+      for (const key of Object.keys(SCENES)) test(`${SCENES[key].tab} never shows a lift note (${label}, ${dark ? 'dark' : 'light'})`, async ({ page }) => {
+        const dialog = await open(page, { scene: key, colours, dark })
         await dialog.locator('button.ps-more').click().catch(() => {})
         expect(await noteProblems(dialog)).toEqual([])
         await expect(dialog.locator('.ps-note')).not.toContainText(/lifted|as picked/)
@@ -377,35 +374,12 @@ test.describe('the lift note', () => {
     }
   }
 
-  test('Margins shows the lift note when its link text uses a lifted Primary, and says so in the legend text', async ({ page }) => {
-    const dialog = await open(page, { scene: 'margins', colours: PALE })
-    const link = await dialog.locator('.mg-link').evaluate((el) => getComputedStyle(el).color)
-    const primary = 'rgb(242, 209, 107)'
-    const shown = (await noteProblems(dialog)).length > 0
-    expect(shown, `link colour ${link}; the note shows exactly when the link is not the raw Primary`).toBe(link !== primary)
-  })
-
-  test('Margins: with Primary #F2D16B the Primary chip swatch is the cover fill, not the lifted link colour', async ({ page }) => {
-    const dialog = await open(page, { scene: 'margins', colours: PALE })
-    const cover = await dialog.locator('.mg-cover').evaluate((el) => getComputedStyle(el).backgroundColor)
-    expect(cover).toBe('rgb(242, 209, 107)')
-    await dialog.locator('button.ps-more').click().catch(() => {})
-    const swatch = await dialog.locator('.ps-chips .ps-lg, .ps-pop .ps-lg').filter({ hasText: /^Primary/ }).first().evaluate((c) => getComputedStyle(c.querySelector('s')).backgroundColor)
-    expect(swatch).toBe(cover)
-  })
-
   test('the phone label check can fail: a long, clipped label is reported', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    const dialog = await open(page, { scene: 'margins' })
+    const dialog = await open(page, { scene: 'lowtide' })
     expect(await phoneLabelProblems(dialog)).toEqual([])
     await dialog.locator('[data-scale-label]').first().evaluate((el) => { el.textContent = '1080 × 1350 px, shown at 31%'; el.style.cssText = 'display:block;width:40px;overflow:hidden' })
     expect((await phoneLabelProblems(dialog)).join(' ')).toMatch(/not "Shown at N%"|cut off/)
   })
 
-  test('Margins shows no lift note when its link text is the raw Primary', async ({ page }) => {
-    const dialog = await open(page, { scene: 'margins', colours: ['#1F3A5F', '#E8A33D', '#5B8C5A', '#F4F6F5', '#1A2421'] })
-    const link = await dialog.locator('.mg-link').evaluate((el) => getComputedStyle(el).color)
-    expect(link).toBe('rgb(31, 58, 95)')
-    expect(await noteProblems(dialog)).toEqual([])
-  })
 })

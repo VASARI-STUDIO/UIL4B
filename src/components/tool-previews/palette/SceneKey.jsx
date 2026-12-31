@@ -34,12 +34,12 @@ export default function SceneKey({ id, t }) {
       <i key="b" style={{ position: 'absolute', left: '30%', top: '60%', width: '40%', height: '32%', background: t.deep }} />,
       <i key="c" style={{ position: 'absolute', left: '44%', top: '48%', width: '12%', height: '12%', borderRadius: '50% 50% 0 0', background: t.primary }} />,
     ]
-  } else if (id === 'margins') {
-    // The post: a Secondary field with the Primary cover on it and the Accent horizon across the cover's foot.
+  } else if (id === 'bigtuesday') {
+    // The logo slide: Primary, with a Deep pie and Tuesday's big Secondary slice.
     parts = [
-      <i key="a" style={{ position: 'absolute', left: '0', top: '0', width: '100%', height: '100%', background: t.secondary }} />,
-      <i key="b" style={{ position: 'absolute', left: '16%', top: '14%', width: '34%', height: '60%', background: t.primary }} />,
-      <i key="c" style={{ position: 'absolute', left: '21%', top: '58%', width: '24%', height: '4%', background: t.accent }} />,
+      <i key="a" style={{ position: 'absolute', inset: 0, background: t.primary }} />,
+      <i key="b" style={{ position: 'absolute', left: '26%', top: '22%', width: '48%', aspectRatio: '1', borderRadius: '50%', background: `conic-gradient(transparent 0 25.7deg, transparent 77deg, ${t.deep} 77deg 385deg)`, boxSizing: 'border-box' }} />,
+      <i key="c" style={{ position: 'absolute', left: '18%', top: '8%', width: '68%', aspectRatio: '1', borderRadius: '50%', background: `conic-gradient(transparent 25.7deg, ${t.secondary} 25.7deg 77deg, transparent 77deg)` }} />,
     ]
   } else if (id === 'app') {
     parts = [

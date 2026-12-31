@@ -1,0 +1,208 @@
+/* The Big Tuesday post (BigTuesdayPost.jsx), on the app's own page: one column on a phone, the picture beside its comments on a
+ * computer. The page is in real px. A slide is drawn in slide units: --u is 1/1080 of the slide's width, whatever that is.
+ * Reads --bt-*, set on the root by bigTuesdayVars(). */
+@font-face{font-family:'BT Young Serif';font-weight:400;font-display:block;src:url('/fonts/young-serif/young-serif-400.woff2') format('woff2')}
+.pps.bt{--name:'BT Young Serif',Georgia,serif;--shell:#fff;--shell-ink:#16181c;--shell-soft:#5b5f66;--line:#e2e4e7;--press:rgb(0 0 0/.06);display:block;min-height:100%;background:var(--shell);color:var(--shell-ink);font:400 15px/20px var(--pv-sans);-webkit-font-smoothing:antialiased}
+.pps.bt[data-theme=dark]{--shell:#101113;--shell-ink:#f3f4f5;--shell-soft:#a9adb3;--line:#2b2e33;--press:rgb(255 255 255/.1)}
+.bt :where(p,h2,ul,li,b,span,form){margin:0;padding:0}
+.bt :where(ul){list-style:none}
+.bt :where(.bt-slide b){font-weight:inherit}
+.bt :is(.bt-panel,.bt-head) b{font-weight:600}
+.bt button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bt :is(button,input,.bt-track):focus-visible{outline:2px solid var(--shell-ink);outline-offset:2px}
+
+.bt-post{display:grid;grid-template-columns:minmax(0,1fr)}
+.bt-head{display:flex;align-items:center;gap:10px;height:56px;padding:0 12px}
+.bt .bt-who{min-width:0;margin-right:auto}
+.bt-who b,.bt-who span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-who span{font-size:13px;line-height:17px;color:var(--shell-soft)}
+.bt-ring{flex:none;display:block;width:38px;height:38px;padding:2px;border-radius:50%;background:var(--bt-card);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--shell-ink) 20%,transparent)}
+.bt-ring.is-small{width:32px;height:32px}
+.bt-face{display:grid;place-items:center;width:100%;height:100%;border:2px solid var(--shell);border-radius:50%;background:var(--bt-cover)}
+.bt-face .bt-pie{width:74%}.bt-face .bt-tue path{stroke-width:20}
+.bt .bt-follow{position:relative;flex:none;height:34px;padding:0 16px;border:0;border-radius:9px;background:var(--shell-ink);color:var(--shell)!important;font-weight:600!important;transition:background-color 160ms,color 160ms}
+.bt-follow::after{content:"";position:absolute;inset:-5px 0}
+.bt .bt-follow[aria-pressed=true]{background:var(--press);color:var(--shell-ink)!important}
+
+.bt-pic{position:relative;overflow:hidden;min-width:0}
+.bt-track{container-type:inline-size;display:flex;aspect-ratio:4/5;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.bt .bt-track:focus-visible{outline:2px solid #fff;outline-offset:-4px;box-shadow:inset 0 0 0 2px #16181c}
+.bt-track::-webkit-scrollbar{display:none}
+.bt-slide{--u:calc(100cqw/1080);position:relative;flex:none;width:100cqw;height:125cqw;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}
+.bt-slide picture>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bt-slide h2{font-family:var(--name);font-weight:400}
+.bt-count{position:absolute;z-index:3;right:12px;top:12px;padding:3px 10px;border-radius:99px;background:rgb(16 18 20/.78);color:#fff;font-size:13px;line-height:18px;font-variant-numeric:tabular-nums}
+.bt-arrow{position:absolute;z-index:3;top:50%;display:grid;place-items:center;width:44px;height:44px;margin-top:-22px;padding:0;border:0;background:none;color:#16181c!important;transition:opacity 160ms}
+.bt-arrow::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgb(0 0 0/.3);transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.bt-arrow svg{position:relative;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.bt-prev{left:-4px}.bt-next{right:-4px}
+.bt-arrow[aria-disabled=true]{opacity:0;pointer-events:none}
+.bt-arrow:focus-visible{opacity:1;border-radius:50%}
+.bt-arrow:active::before{transform:scale(.9)}
+/* A finger swipes, as it does in the app: the arrows stay for a keyboard, a screen reader and a mouse. */
+@media (hover:none){.bt-arrow:not(:focus-visible){opacity:0;pointer-events:none}}
+
+.bt-oven::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(rgb(26 5 0/.85),rgb(26 5 0/.5) 30%,rgb(26 5 0/0) 56%),linear-gradient(rgb(26 5 0/0) 66%,rgb(26 5 0/.78))}
+.bt-oven p{position:absolute;z-index:2}
+.bt-name{left:calc(52*var(--u));top:calc(54*var(--u));font:400 calc(256*var(--u))/.88 var(--name);letter-spacing:-.045em;color:var(--bt-photo)}
+.bt-line{left:calc(64*var(--u));bottom:calc(56*var(--u));font-size:calc(42*var(--u));font-weight:500;line-height:1.2;color:#fff}
+.bt-line b{display:block;margin-bottom:calc(18*var(--u));font:400 calc(92*var(--u))/1 var(--name);letter-spacing:-.03em}
+
+.bt-idea,.bt-menu{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--shell-ink) 16%,transparent)}   /* a pale slide keeps its edge on a pale frame */
+.bt-idea{background:var(--bt-cover);color:var(--bt-cover-ink)}
+.bt-pie{display:block;overflow:visible;fill:var(--bt-rest);stroke:var(--bt-rest)}
+.bt-pie g{transform:translate(var(--out))}
+.bt-tue path{fill:var(--bt-slice);stroke:var(--bt-edge)}
+.bt-tue circle{fill:var(--bt-dot);stroke:none}
+.bt-idea .bt-pie{position:absolute;left:calc(8*var(--u));top:calc(32*var(--u));width:calc(1000*var(--u))}
+.bt-idea .bt-pie g{transition:transform 620ms cubic-bezier(.34,1.4,.64,1) 120ms}
+.bt-idea:not([data-on]) .bt-tue{transform:translate(var(--rest)) scale(.67)}
+@media (hover:hover){.bt-idea:hover .bt-tue{transform:translate(var(--out)) rotate(5deg) scale(1.03);transition-delay:0ms;transition-duration:360ms}}
+/* The big slice's box, for Show roles: an SVG group has no background to name. */
+.bt-spot{position:absolute;left:calc(520*var(--u));top:calc(155*var(--u));width:calc(444*var(--u));height:calc(415*var(--u));background:none;color:var(--bt-slice);pointer-events:none}
+.bt-idea h2{position:absolute;left:calc(64*var(--u));bottom:calc(56*var(--u));font-size:calc(100*var(--u));line-height:1;letter-spacing:-.03em}
+
+.bt-menu{display:flex;flex-direction:column;justify-content:space-between;padding:calc(70*var(--u)) calc(96*var(--u)) calc(30*var(--u));background:var(--bt-field);color:var(--bt-field-ink)}
+.bt-menu h2{font-size:calc(108*var(--u));white-space:nowrap;line-height:.9;letter-spacing:-.04em}
+.bt-menu li{display:grid;grid-template-columns:1fr auto;padding:calc(30*var(--u)) 0 calc(32*var(--u));border-top:max(1px,calc(3*var(--u))) solid}
+.bt-menu li b{font:400 calc(64*var(--u))/1.05 var(--name);letter-spacing:-.015em}
+.bt-menu li span{grid-column:1/-1;margin-top:calc(10*var(--u));font-size:calc(44*var(--u));font-weight:500;line-height:1.25}
+
+.bt-deal>p{position:absolute;left:calc(56*var(--u));bottom:calc(56*var(--u));padding:calc(44*var(--u)) calc(50*var(--u)) calc(46*var(--u));border-radius:calc(12*var(--u));background:var(--bt-card);color:var(--bt-card-ink);font-weight:500}
+.bt-deal b{display:block;font:400 calc(78*var(--u))/1 var(--name);letter-spacing:-.03em;white-space:nowrap}
+.bt-deal span{display:block;margin-top:calc(18*var(--u));font-size:calc(42*var(--u))}
+
+
+/* The other posts' pictures */
+.bt-soon{display:flex;flex-direction:column;justify-content:flex-end;padding:calc(64*var(--u));background:var(--bt-card);color:var(--bt-card-ink)}
+.bt-soon h2{font-size:calc(250*var(--u));line-height:.9;letter-spacing:-.045em}
+.bt-soon p{margin-bottom:auto;font-size:calc(64*var(--u));font-weight:500;line-height:1.15}
+.bt-slice{background:var(--bt-field)}
+.bt-slice svg{position:absolute;left:0;top:0;width:100%;height:100%;fill:var(--bt-cover);stroke:var(--bt-crust);stroke-width:2.4}
+.bt-slice circle{stroke:none}
+.bt-slice circle{fill:var(--bt-seed)}
+.bt-soon,.bt-slice{box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--shell-ink) 16%,transparent)}
+.bt-fire picture>img{object-position:62% 80%}
+
+.bt-acts{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:0 4px}
+.bt-acts>div{display:flex}.bt-acts>:last-child{justify-content:flex-end}
+.bt-act{display:flex;align-items:center;gap:6px;min-width:44px;height:44px;padding:0 9px;border:0;border-radius:10px;background:none;font-weight:600!important;font-variant-numeric:tabular-nums;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.bt-act svg{flex:none;width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
+.bt-act:active svg{transform:scale(.88)}
+@media (hover:hover){.bt-act:hover svg{opacity:.6}.bt-arrow:hover::before{transform:scale(1.08)}.bt-tile:hover::after{opacity:1}.bt .bt-follow:hover{background:color-mix(in oklab,var(--shell-ink) 86%,var(--shell))}.bt .bt-follow[aria-pressed=true]:hover{background:var(--line)}}
+.bt-like[aria-pressed=true] svg{fill:var(--bt-heart);stroke:var(--bt-heart);opacity:1!important;animation:bt-like 320ms cubic-bezier(.34,1.56,.64,1)}
+.bt-save[aria-pressed=true] svg{fill:currentColor}
+@keyframes bt-like{from{transform:scale(.7)}}
+.bt-dots{display:flex;gap:5px}
+.bt-dots i{width:6px;height:6px;border-radius:50%;background:var(--shell-ink);opacity:.26;transition:opacity 160ms}
+.bt-dots i[data-on]{opacity:1}
+
+.bt-talk{padding:2px 14px 6px}
+.bt-talk li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 10px;padding:8px 0}
+.bt-talk li>:first-child{grid-row:1/3}
+.bt-talk p{overflow-wrap:anywhere;text-wrap:pretty}
+.bt-talk p b{margin-right:5px}
+.bt-talk small{display:block;margin-top:3px;font-size:13px;line-height:17px;color:var(--shell-soft)}
+.bt-talk .is-reply{padding-left:42px}
+.bt-face-photo{display:block;position:relative;width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--line)}
+.bt-face-photo picture>img{position:absolute;max-width:none;width:var(--zoom);height:auto;left:var(--x);top:var(--y)}
+.bt-you{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--line);color:var(--shell-soft)}
+.bt-you svg{width:20px;height:20px;fill:currentColor}
+.bt-add{display:flex;align-items:center;gap:10px;height:56px;padding:0 6px 0 14px;border-top:1px solid var(--line)}
+.bt-add input{flex:1;min-width:0;height:44px;padding:0;border:0;background:none;color:inherit;font:400 16px/20px var(--pv-sans)}
+.bt-add input::placeholder{color:var(--shell-soft);opacity:1}
+.bt .bt-add input:focus-visible{outline:0}
+.bt-add:has(input:focus-visible){box-shadow:inset 0 0 0 2px var(--shell-ink)}
+.bt-add button{height:44px;padding:0 10px;border:0;background:none;font-weight:600}
+.bt-add button[aria-disabled=true]{color:var(--shell-soft);cursor:default}
+
+.bt-more{border-top:1px solid var(--line);padding:20px 0 0}
+.bt-more>h2{padding:0 14px 12px;font:400 15px/20px var(--pv-sans);color:var(--shell-soft)}
+.bt-more>h2 b{color:var(--shell-ink);font-weight:600}
+.bt-more ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.bt-tile{position:relative;display:block;container-type:inline-size;width:100%;aspect-ratio:4/5;padding:0;border:0;background:none;text-align:left;overflow:hidden}
+.bt-tile::after{content:"";position:absolute;inset:0;background:rgb(0 0 0/.14);opacity:0;transition:opacity 160ms}
+.bt .bt-tile:focus-visible{outline:2px solid #fff;outline-offset:-5px;box-shadow:0 0 0 2px var(--shell-ink)}
+.bt-tile .bt-slide{pointer-events:none}
+
+/* A phone on its side and a tablet: the same column, centred. */
+.bt:not([data-wide]) .bt-in{max-width:470px;margin:0 auto}
+/* A computer: the picture, then who posted it, the comments and the buttons beside it. */
+.bt[data-wide] .bt-in{container-type:inline-size;width:min(1000px,calc(100% - 40px));margin:0 auto;padding:24px 0 56px}
+.bt[data-wide] .bt-post{grid-template:auto 1fr auto auto/46.4% minmax(0,1fr);height:58cqw;border:1px solid var(--line);box-sizing:content-box}
+.bt[data-wide] .bt-pic{grid-area:1/1/5/2}
+.bt[data-wide] .bt-head{grid-column:2;height:64px;padding:0 16px;border-bottom:1px solid var(--line)}
+.bt[data-wide] .bt-talk{grid-area:2/2;order:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 16px;scrollbar-width:thin}
+.bt[data-wide] .bt-acts{grid-area:3/2;height:56px;padding:0 6px;border-top:1px solid var(--line)}
+.bt[data-wide] .bt-add{grid-area:4/2}
+.bt[data-wide] .bt-more{border-top:0;margin-top:0;padding-top:44px}
+.bt[data-wide] .bt-more>h2{padding:0 0 16px}
+.bt[data-wide] .bt-more ul{gap:6px}
+.bt[data-wide] .bt-ring:not(.is-small){width:42px;height:42px}
+@media (prefers-reduced-motion:reduce){.bt *,.bt *::before{transition:none!important;animation:none!important}}
+
+/* The post's menu, sharing, and answering a comment */
+.bt-menu-box{position:relative;margin:0 -8px 0 -4px}
+.bt .bt-dots3 svg{stroke-width:3}
+.bt .bt-pop{position:absolute;z-index:5;right:4px;top:46px;min-width:190px;padding:6px;border-radius:12px;background:var(--shell);box-shadow:0 0 0 1px var(--line),0 10px 30px rgb(0 0 0/.22);animation:bt-pop 160ms cubic-bezier(.23,1,.32,1)}
+.bt-pop button{width:100%;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left}
+@media (hover:hover){.bt-pop button:hover{background:var(--press)}.bt-talk button:hover{color:var(--shell-ink)}}
+@keyframes bt-pop{from{opacity:0;transform:translateY(-6px)}}
+.bt-note{position:absolute;z-index:4;left:50%;bottom:14px;transform:translateX(-50%);padding:9px 16px;border-radius:99px;background:rgb(16 18 20/.88);color:#fff;font-weight:600;white-space:nowrap;animation:bt-pop 160ms}
+.bt-note:empty{display:none}
+.bt-talk li:has(.bt-heart){grid-template-columns:32px minmax(0,1fr) 38px}
+.bt-talk small button{position:relative;min-width:44px;height:44px;margin:-14px 0 -14px 4px;padding:0 6px;border:0;background:none;color:var(--shell-soft);font-weight:600}
+.bt .bt-talk .bt-heart{position:relative;grid-area:1/3/3/4;align-self:start;display:grid;place-items:center;width:44px;height:44px;margin:-6px -6px -6px 0;padding:0;border:0;border-radius:8px;background:none;color:var(--shell-soft)}
+.bt-heart svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.bt-heart[aria-pressed=true] svg{fill:var(--bt-heart);stroke:var(--bt-heart);animation:bt-like 320ms cubic-bezier(.34,1.56,.64,1)}
+
+/* A phone on its side: the whole picture stays in view on the left while the comments scroll beside it. */
+@media (orientation:landscape) and (max-height:480px){
+  .bt:not([data-wide]) .bt-in{--h:max(200px,calc(100svh - 176px));max-width:none}
+  .bt:not([data-wide]) .bt-post{grid-template:auto auto auto 1fr/calc(var(--h)*.8) minmax(0,1fr)}
+  .bt:not([data-wide]) .bt-count{display:none}   /* the dots beside it say the same */
+  .bt:not([data-wide]) .bt-pic{grid-area:1/1/5/2;position:sticky;top:0;align-self:start}
+  .bt:not([data-wide]) :is(.bt-head,.bt-acts,.bt-talk,.bt-add){grid-column:2}
+}
+/* A small picture says less, larger: what would be too small to read steps up or goes. */
+@container (max-width:260px){
+  .bt-line{font-size:calc(60*var(--u))}.bt-line br+*{display:none}
+  .bt-menu{padding-block:calc(60*var(--u))}.bt-menu li{padding:calc(30*var(--u)) 0}.bt-menu li b{font-size:calc(78*var(--u))}.bt-menu li span{display:none}
+  .bt-deal b{font-size:calc(96*var(--u))}.bt-deal span{font-size:calc(60*var(--u))}
+}
+.bt .bt-back{margin:0 -6px 0 -10px}
+/* On a computer: the arrows clear the menu's words, and a comment below the fold fades out instead of being cut. */
+.bt[data-wide] .bt-pic .bt-menu{padding-inline:calc(150*var(--u))}
+.bt[data-wide] .bt-pic .bt-menu h2{font-size:calc(96*var(--u))}
+.bt[data-wide] .bt-pic .bt-menu li b{font-size:calc(58*var(--u))}
+.bt[data-wide] .bt-talk{padding-bottom:26px;-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
+@media (orientation:landscape) and (max-height:480px){.bt:not([data-wide]) .bt-more ul{grid-template-columns:repeat(3,calc((100svh - 230px)*.8));gap:8px;padding:0 14px 16px}}
+/* Sideways, all four pictures in one row as tall as the scene, the shop's name beside them, and the rest one scroll down. */
+.bt[data-row] .bt-in{--sw:min(calc(var(--h)*.8),calc((100vw - 170px)/4))!important}
+.bt[data-row] .bt-post{grid-template:auto auto auto auto/auto minmax(0,1fr)!important}
+.bt[data-row] .bt-pic{grid-area:1/1!important;position:relative!important}
+.bt[data-row] .bt-track{container-type:normal;aspect-ratio:auto;gap:3px;overflow:hidden}
+.bt[data-row] .bt-pic .bt-slide{--u:calc(var(--sw)/1080);width:var(--sw);height:calc(var(--sw)*1.25)}
+.bt[data-row] .bt-head{grid-area:1/2!important;flex-wrap:wrap;align-content:start;height:auto;gap:6px 8px;padding:10px 6px 0 14px}
+.bt[data-row] .bt-who{flex:0 0 100%;margin:0}
+.bt[data-row] .bt-menu-box{margin:0}
+.bt[data-row] .bt-head .bt-ring{width:44px;height:44px}
+.bt[data-row] :is(.bt-acts,.bt-talk,.bt-add){grid-column:1/3!important}
+.bt[data-row] .bt-talk{max-width:720px}
+.bt[data-row] .bt-line{font-size:calc(60*var(--u))}.bt[data-row] .bt-line br+*{display:none}
+.bt[data-row] .bt-pic .bt-menu{padding-block:calc(60*var(--u))}
+.bt[data-row] .bt-pic .bt-menu li{padding:calc(30*var(--u)) 0}
+.bt[data-row] .bt-pic .bt-menu li b{font-size:calc(78*var(--u))}
+.bt[data-row] .bt-pic .bt-menu li span{display:none}
+.bt[data-row] .bt-deal b{font-size:calc(96*var(--u))}.bt[data-row] .bt-deal span{font-size:calc(60*var(--u))}
+/* The way down sits under the name, clear of the pictures. */
+.ps:has(.bt[data-row]) .tp-more{right:12px;left:auto;transform:none}
+.bt[data-row] .bt-add{padding-right:156px}
+/* A smaller phone, where the way down has its own strip under the scene. */
+@media (max-width:767px) and (orientation:landscape) and (max-height:480px){
+  .bt.bt[data-row] .bt-in{--h:max(120px,calc(100svh - 233px))}
+  .bt[data-row] .bt-head{padding-top:6px}
+  .bt[data-row] .bt-who{flex:1 1 130px}
+  .bt[data-row] .bt-head .bt-ring{width:34px;height:34px}
+  .bt[data-row] .bt-add{padding-right:6px}
+}

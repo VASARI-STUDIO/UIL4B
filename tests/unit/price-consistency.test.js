@@ -188,6 +188,11 @@ const NOT_A_PLAN_PRICE = [
       + 'values and totals are set dressing for a stockist table, not tiers of UIL4B.',
   },
   {
+    file: 'src/components/tool-previews/palette/bigtuesday/BigTuesdayPost.jsx',
+    context: /Two pizzas and<br \/>\{' '\}a bottle/,
+    why: 'The Palette preview\'s social post is for a made-up pizza shop. Its Tuesday deal is set dressing, not a tier of UIL4B.',
+  },
+  {
     file: 'src/components/tool-previews/palette/lowtide/LowTidePoster.jsx',
     context: /Tickets from/,
     why: 'The Palette preview\'s Low Tide Sessions scene is a made-up festival poster. Its ticket '

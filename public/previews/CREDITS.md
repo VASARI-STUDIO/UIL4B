@@ -135,3 +135,29 @@ The unprinted coffee pouch and hardware window display are AI-generated illustra
 - Files:
   - `kettlebird/steam.webp`
   - `kettlebird/steam-map.webp`
+
+## bigtuesday
+
+`pizza-oven` · Source: Photo
+
+- Author: Eneida Nieves, via StockSnap
+- Licence: CC0 1.0
+- URL: https://stocksnap.io/photo/rustic-pizza-F7EPDH2L1A
+- Changes: Cropped to 4:5 and resized.
+- Files:
+  - `bigtuesday/oven-1080.avif`
+  - `bigtuesday/oven-1080.webp`
+  - `bigtuesday/oven-1620.avif`
+  - `bigtuesday/oven-1620.webp`
+
+`pizza-table` · Source: Photo
+
+- Author: Burst, via StockSnap
+- Licence: CC0 1.0
+- URL: https://stocksnap.io/photo/pizza-wine-TWG15TEKMZ
+- Changes: Cropped to 4:5 and resized.
+- Files:
+  - `bigtuesday/table-1080.avif`
+  - `bigtuesday/table-1080.webp`
+  - `bigtuesday/table-1620.avif`
+  - `bigtuesday/table-1620.webp`

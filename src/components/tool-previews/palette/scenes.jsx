@@ -12,9 +12,9 @@ import TradeDashboard from './trade/TradeDashboard.jsx'
 import { paintedFills as tradePainted } from './trade/tradeVars.js'
 import { paintedFills as tidemarkPainted } from './tidemark/tidemarkVars.js'
 import LowTidePoster from './lowtide/LowTidePoster.jsx'
-import MarginsPost from './margins/MarginsPost.jsx'
+import BigTuesdayPost from './bigtuesday/BigTuesdayPost.jsx'
 import { paintedFills as lowTidePainted } from './lowtide/lowtideVars.js'
-import { paintedFills as marginsPainted } from './margins/marginsVars.js'
+import { paintedFills as bigTuesdayPainted } from './bigtuesday/bigTuesdayVars.js'
 import '../../../styles/tool-previews/palette-scenes.css'
 
 // The few glyphs ToolIcon does not carry. 24-unit box, 1.5 stroke, as ToolIcon draws.
@@ -278,10 +278,10 @@ export const PALETTE_SCENES = [
     where: { primary: 'sun, reflection', secondary: 'sky, title', accent: 'tide line', subtle: NOT_USED, deep: 'sea, line-up', status: NOT_USED },
   },
   {
-    id: 'margins', name: 'Social post', hint: 'Margins', width: 1080, height: 1350, fill: false, Scene: MarginsPost, usesRoles: true, fixed: true, medium: '1080 × 1350 post',
-    painted: marginsPainted, textRoles: ['primary', 'secondary'], note: 'Branding project: Margins Books. Sample content.',
-    group: 'Print and social', line2: 'Margins Books, 1080 × 1350', subtitle: 'Margins Books, 1080 × 1350 post',
-    where: { primary: 'book cover, link', secondary: 'post background', accent: 'year line, July dot', subtle: NOT_USED, deep: NOT_USED, status: NOT_USED },
+    id: 'bigtuesday', name: 'Social post', hint: 'Big Tuesday', width: 1120, height: 600, fill: true, wholeScreen: true, Scene: BigTuesdayPost, usesRoles: true,
+    painted: bigTuesdayPainted, textRoles: ['primary', 'secondary', 'accent'], note: 'Branding project: Big Tuesday. Sample content.',
+    group: 'Print and social', line2: 'Big Tuesday, 4 pictures', subtitle: 'Big Tuesday, social post',
+    where: { primary: 'logo picture, avatar', secondary: 'big slice, menu', accent: 'ring, Tuesday deal', subtle: NOT_USED, deep: 'slices, type', status: NOT_USED },
   },
   {
     id: 'page', name: 'Web page', hint: 'Article', width: 1280, height: 900, fill: true, Scene: PageScene,

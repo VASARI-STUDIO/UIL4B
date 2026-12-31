@@ -78,7 +78,8 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
       ...legendEntries(t).map((r) => ({ ...r, hex: r.colour })),
       { key: 'status', name: 'Status, 3', tagName: 'Status', swatch: `conic-gradient(${t.ok} 0 33%, ${t.warn} 0 66%, ${t.err} 0)` },
     ]
-    const withWhere = all.map((r) => ({ ...r, where: scene.where?.[r.key] }))
+    // `painted.also` names a use that falls to a different role from one palette to the next.
+    const withWhere = all.map((r) => ({ ...r, where: [painted.also?.[r.key], scene.where?.[r.key]].filter(Boolean).join(', ') || undefined }))
     if (phone) return withWhere // the Colours sheet lists every role, in order, with its where-text
     const used = (r) => (r.where === 'not used here' ? 1 : 0)
     return withWhere.sort((a, b) => used(a) - used(b))
@@ -104,10 +105,11 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   const pref = preview.device || 'auto'
   const webPhone = pref === 'phone' || (pref === 'auto' && !wide)
   const devicePhone = hasDevices ? webPhone : (noSwitch && !compare ? (webPhone || phone) : phone)
-  // A Pro scene has no height of its own: it fills the stage. On a phone it is as wide as the screen, so nothing
+  // A Pro scene has no height of its own: it fills the stage. On a phone it (and a `wholeScreen` scene) is as wide as the screen, so nothing
   // is left empty beside it when the phone is held sideways; choosing Phone there keeps the 390 layout.
+  // On a small computer screen a `wholeScreen` scene lays itself out narrower, rather than being shrunk until its words are too small.
   const proPhone = phone && (pref === 'auto' || screenWidth < 600) ? Math.max(390, screenWidth) : 390
-  const viewport = pro ? { width: devicePhone ? proPhone : pro.width, height: 1 } : fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: 390, height: 700 } : { width: scene.width, height: scene.height }
+  const viewport = pro ? { width: devicePhone ? proPhone : pro.width, height: 1 } : fixed ? { width: scene.width, height: scene.height } : scene.id === 'card' && devicePhone ? CARD_PHONE : devicePhone ? { width: scene.wholeScreen ? proPhone : 390, height: 700 } : { width: scene.wholeScreen && screenWidth < 1200 ? 760 : scene.width, height: scene.height }
   const cardPhoneSize = `${CARD_PHONE.width} × ${CARD_PHONE.height}`
   // Every place the card shows its size (list hint, second line, subtitle) reads the phone size on a phone.
   const cardPhone = phone || (!compare && webPhone)
