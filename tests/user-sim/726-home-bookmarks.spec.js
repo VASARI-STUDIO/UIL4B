@@ -351,15 +351,13 @@ for (const [width, height] of [[768, 890], [900, 800]]) {
     const start = await held(page)
     expect(start.top, 'the heading is under the bar').toBeGreaterThanOrEqual(bar)
     expect(start.bottom, 'the foot is cut off').toBeLessThanOrEqual(height)
-    const seen = []
     // Mutation: drop `position: sticky`, or put `overflow: hidden` on anything above the section.
-    for (const p of [0.2, 0.4, 0.58, 0.7, 1]) {
+    for (const [p, view] of [[0.2, 'going'], [0.4, 'going'], [0.58, 'going'], [0.7, 'app'], [1, 'app']]) {
       await bookmarksAt(page, p)
-      await page.waitForTimeout(60)
+      // The page answers the scroll on its next frame, which can come late on a busy machine.
+      await expect(stage, `what shows at ${p}`).toHaveAttribute('data-view', view)
       expect(Math.abs((await held(page)).top - start.top), `it moved at ${p}`).toBeLessThan(1)
-      seen.push(await stage.getAttribute('data-view'))
     }
-    expect(seen).toEqual(['going', 'going', 'going', 'app', 'app'])
     // And then it lets go.
     await page.evaluate(() => window.scrollBy({ top: 200, behavior: 'instant' }))
     expect((await held(page)).top).toBeLessThan(start.top - 150)
