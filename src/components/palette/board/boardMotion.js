@@ -3,6 +3,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 const EASE = 'cubic-bezier(.23,1,.32,1)'
 const WIPE = 'cubic-bezier(.5,0,.1,1)'
 
+// The name on an animation that changes where a column is.
+const SLIDE = 'pal-slide'
+/** True while the columns are on their way to new places, so what is under a pointer is about to change. */
+export const boardSliding = () => [...document.querySelectorAll('.pal-desk .pal-col')].some((el) => el.getAnimations?.().some((m) => m.id === SLIDE))
+
 const still = () => {
   // The site's own switch wins over the system setting, either way.
   const chosen = document.documentElement.dataset.reducedMotion
@@ -44,9 +49,9 @@ export function useBoardMotion({ colors, locked, roll, quiet, rows }) {
         const src = before.list[old.indexOf(colors[k])]
         const dx = src.rect.left - now[k].rect.left
         const dy = src.rect.top - now[k].rect.top
-        if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 260, easing: EASE })
+        if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { id: SLIDE, duration: 260, easing: EASE })
       } else if (now.length > old.length && !old.includes(colors[k])) {
-        el.animate([{ flexGrow: 0.001, minHeight: 0 }, { flexGrow: 1, minHeight: 0 }], { duration: 260, easing: EASE })
+        el.animate([{ flexGrow: 0.001, minHeight: 0 }, { flexGrow: 1, minHeight: 0 }], { id: SLIDE, duration: 260, easing: EASE })
       } else if (now.length === old.length && changed > 1 && from.colour !== colors[k]) {
         el.animate([{ backgroundColor: from.colour }, { backgroundColor: colors[k] }], { duration: 220, delay: k * 24, easing: EASE, fill: 'backwards' })
       }

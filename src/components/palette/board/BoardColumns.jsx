@@ -4,6 +4,7 @@ import { contrastRatio, textColorForBg } from '../../../utils/colors'
 import { shownRatio } from '../../../utils/shownRatio'
 import { tintRampForHex } from '../../../utils/tintRamp'
 import { isOnLink } from '../../../utils/elementSignature'
+import { boardSliding } from './boardMotion'
 import { ownStep } from './ownStep'
 
 const vars = (map) => (el) => { if (el) Object.entries(map).forEach(([k, v]) => el.style.setProperty(k, v)) }
@@ -164,7 +165,8 @@ export default function BoardColumns({
               <span className="pal-hov">
                 {tool('arrow-left', `Move left: ${role}`, { tabIndex: -1, disabled: i === 0, onClick: () => onMove(i, 'left') })}
                 {tool('arrow-right', `Move right: ${role}`, { tabIndex: -1, disabled: i === count - 1, onClick: () => onMove(i, 'right') })}
-                {tool('x', `Remove ${role}`, { tabIndex: -1, disabled: count <= 2, onClick: (e) => onRemove(i, e) })}
+                {/* A pointer press waits for the columns to stop: until then this may be another colour's Remove going past. */}
+                {tool('x', `Remove ${role}`, { tabIndex: -1, disabled: count <= 2, onClick: (e) => { if (!e.detail || !boardSliding()) onRemove(i, e) } })}
               </span>
               {tool('dots-three', `Options for ${role}, ${code}`, {
                 'data-pal': 'more',
