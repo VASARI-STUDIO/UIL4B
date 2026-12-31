@@ -6,6 +6,7 @@ import { applyPricingHtml } from './scripts/site-pricing.mjs'
 // The Learn guides' prose as a virtual module, derived from src/data/learn/*.jsx
 // on every build — see scripts/learn-search-text.mjs for why it is not rendered.
 import { learnSearchTextPlugin } from './scripts/learn-search-text.mjs'
+import { chunkGroups } from './scripts/chunk-groups.mjs'
 
 // The app version, baked in at build time so a bug report can say WHICH build
 // it came from. Without it "cannot reproduce" is ambiguous between "fixed
@@ -313,10 +314,12 @@ export default defineConfig(({ mode }) => ({
       output: {
         codeSplitting: {
           groups: [{ name: 'constants', test: /src[\\/]utils[\\/]constants\.js/, priority: 30 },
-            { name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)/, priority: 20 },
-            // These rode in shared chunks before the header got its own; with the
-            // header carved out they fell into the entry and pushed it over budget.
-            { name: 'entry-shared', test: /src[\\/](components[\\/]spectrum[\\/](usePageAnchors|salesLinks)|components[\\/]home[\\/]useBelowFoldReady|contexts[\\/]I18nContext)/, priority: 10 }],
+            // The last part is small files the entry always loads: they travel with the header, not in a request each.
+            { name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)|rolldown[\\/]runtime|src[\\/](components[\\/](spectrum[\\/](usePageAnchors|salesLinks)|home[\\/](useBelowFoldReady|uil4bKit))|contexts[\\/]I18nContext|utils[\\/]listboxKeys)/, priority: 20 },
+            // The sign-in library: utils/firebase.js imports all of it, so it always arrived as the same four files.
+            { name: 'firebase', test: /node_modules[\\/](firebase[\\/](app|auth|firestore|storage)[\\/]|@firebase[\\/](?!app-check[\\/])|idb[\\/]|re2js[\\/])|src[\\/]utils[\\/](firebase|authDomain)\.js/, priority: 8 },
+            // Shared code in a few files instead of one per set of pages.
+            { name: chunkGroups(), debugName: 'shared-code', priority: 5, includeDependenciesRecursively: false }],
         },
       },
     },
