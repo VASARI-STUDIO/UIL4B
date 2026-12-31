@@ -4,14 +4,21 @@ import { test, expect } from './base.js'
 import { go } from './helpers.js'
 
 const URL_ = '/create/contrast?fg=6B7280&bg=FFFFFF'
+// Letters wider than the site's own, as before its font arrives or where the stand-in is a wider face.
+const WIDER = "@font-face{font-family:'Switzer Fallback';font-weight:100 599;src:local('Arial'),local('Liberation Sans');size-adjust:107%}@font-face{font-family:'Switzer Fallback';font-weight:600 900;src:local('Arial Bold'),local('Liberation Sans Bold');size-adjust:102%}"
+const LETTERS = [['', false], [', with wider letters', true]]
 const SAMPLES = ['.cc-ratio-num', '.cc-sample-large', '.cc-sample-bold', '.cc-sample-body', '.cc-sample-form']
 
-async function open(browser, width, height, { big = false, url = URL_, palette = '' } = {}) {
+async function open(browser, width, height, { big = false, url = URL_, palette = '', wider = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
   if (palette) await ctx.addInitScript((d) => localStorage.setItem('vs-current-design', d), palette)
   if (big) {
     await ctx.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend',
       '<style>html{-webkit-text-size-adjust:200%!important;text-size-adjust:200%!important}</style>')))
+  }
+  if (wider) {
+    await ctx.route('**/fonts/switzer/**', (route) => route.abort())
+    await ctx.addInitScript((css) => document.addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', `<style>${css}</style>`)), WIDER)
   }
   const page = await ctx.newPage()
   await go(page, url)
@@ -41,9 +48,9 @@ const inView = (page, list) => page.evaluate((all) => all.filter((s) => {
   return !r || !r.height || r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1
 }), list)
 
-for (const [width, height] of [[320, 568], [390, 600], [390, 664], [768, 1024]]) {
-  test(`text at 200%, ${width}x${height}: one toolbar row, words inside their buttons, the page holds still`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, width, height, { big: true })
+for (const [letters, wider] of LETTERS) for (const [width, height] of [[320, 568], [390, 600], [390, 664], [768, 1024]]) {
+  test(`text at 200%, ${width}x${height}${letters}: one toolbar row, words inside their buttons, the page holds still`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, width, height, { big: true, wider })
     await expect.poll(() => barRows(page)).toBe(1)
     expect(await loose(page, '.cc')).toEqual([])
     expect(await page.evaluate(() => [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth])).toEqual([0, 0])
@@ -130,12 +137,13 @@ for (const [width, height] of [[390, 664], [768, 1024], [1024, 1366], [1180, 820
   })
 }
 
-for (const [width, height, controls] of [
+for (const [letters, wider] of LETTERS) for (const [width, height, controls] of [
+  [640, 360, ['.cc-details', '#cc-pick-text', '#cc-pick-background', '.cc-copy-codes']],
   [667, 375, ['.cc-details', '#cc-pick-text', '#cc-pick-background', '.cc-copy-codes']],
   [844, 390, ['.cc-verdict-t', '.cc-copy-codes']],
 ]) {
-  test(`a phone on its side, ${width}x${height}: every sample and the result are on the first screen`, async ({ browser }) => {
-    const { ctx, page } = await open(browser, width, height)
+  test(`a phone on its side, ${width}x${height}${letters}: every sample and the result are on the first screen`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, width, height, { wider })
     await expect.poll(() => inView(page, [...SAMPLES, ...controls])).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
     await ctx.close()

@@ -354,6 +354,12 @@
     .cc .cc-sample { padding-inline: 20px; column-gap: 12px; }
     .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(13cqw, 56px); }
   }
+  /* The shortest phones: every sample still fits when wider letters (before the site's font arrives) wrap the first one. */
+  @container cc-stage (width < 900px) and (height < 275px) {
+    .cc:not([data-large]) .cc-sample { padding-block: 10px; row-gap: 5px; }
+    .cc:not([data-large]) .cc-cap { line-height: 16px; }
+    .cc:not([data-large]) :is(.cc-sample-field, .cc-sample-send) { height: 36px; }
+  }
 }
 html[data-reduced-motion="true"] .cc-start-dialog button:active { transform: none; }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .cc-start-dialog button:active { transform: none; } }
@@ -377,7 +383,7 @@ html[data-reduced-motion="true"] .cc-start-dialog button:active { transform: non
   .cc[data-large] .cc-row-ratio, .cc[data-large] .cc-row-long { display: none; }
   .cc[data-large] .cc-row-short { display: inline; }
   .cc[data-large] .cc-details { padding-block: 6px; }
-  @media (max-width: 389px) { .cc[data-large] .cc-details { gap: 8px; padding-inline: 12px 6px; } .cc[data-large] .cc-sample { padding-inline: 12px; } .cc[data-large] .cc-sample-field { padding-inline: 7px; letter-spacing: -.04em; } }
+  @media (max-width: 389px) { .cc[data-large] .cc-details { gap: 8px; padding-inline: 12px 6px; } .cc[data-large] .cc-sample { padding-inline: 12px; } .cc[data-large] .cc-sample-field { padding-inline: 7px; letter-spacing: -.04em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; } }
   .cc[data-large] .cc-details b > small { line-height: 1.2; }
   .cc[data-large] .cc-phone-actions .tf-b:not(.cc-copy-codes) { height: auto; padding-block: 5px; }
   .cc[data-large] .cc-pick-caret { display: none; }
