@@ -146,13 +146,13 @@ function GroupCard({ group, tier }) {
 
 // The gate under the index for a viewer who cannot open every group. Signed
 // out it offers a free account when one opens more groups; otherwise Pro.
-function GroupIndexGate({ groups, tier }) {
+function GroupIndexGate({ groups, tier, asking }) {
   const { requireLogin } = useLoginPrompt()
   const copy = GALLERY_GATE_COPY.iconGroups
   const total = groups.length
   const shown = groups.filter((g) => !groupNeeds(g, tier)).length
   const opens = groups.filter((g) => !groupNeeds(g, 'free')).length
-  if (shown >= total) return null
+  if (asking || shown >= total) return null
   const withheld = groups
     .filter((g) => groupNeeds(g, tier))
     .slice(0, GROUP_STANDINS.length)
@@ -185,7 +185,7 @@ function GroupIndexGate({ groups, tier }) {
   )
 }
 
-function GroupIndex({ groups, tier, pro }) {
+function GroupIndex({ groups, tier, asking, pro }) {
   const [, failed, retry] = useGroupGlyphs(groups, tier, GROUP_PREVIEW_COUNT)
   return (
     <div className="igp-index">
@@ -195,7 +195,7 @@ function GroupIndex({ groups, tier, pro }) {
         {groups.map((g) => <GroupCard key={g.id} group={g} tier={tier} />)}
         {groups.some((g) => groupNeeds(g, tier)) && <GroupRowFill count={groups.length} />}
       </ul>
-      <GroupIndexGate groups={groups} tier={tier} />
+      <GroupIndexGate groups={groups} tier={tier} asking={asking} />
     </div>
   )
 }
@@ -341,7 +341,7 @@ function FindGlyph() {
   )
 }
 
-function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
+function GroupView({ group, tier, asking, pro, onCopy, extras, onExtras }) {
   const { requireLogin } = useLoginPrompt()
   const requireExportAccount = useExportGate()
   const { user, loading: authLoading } = useAuth()
@@ -444,6 +444,8 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
       <p className="igp-meta">{groupCount(group)} icons · {packNames(group)}</p>
     </div>
   )
+
+  if (need && asking) return <div className="igp-view" data-group={group.id} aria-busy="true">{head}</div>
 
   if (need) {
     const lockedCopy = GALLERY_GATE_COPY.iconGroups.locked
@@ -593,9 +595,11 @@ function GroupView({ group, tier, pro, onCopy, extras, onExtras }) {
 const NO_ROWS = []
 
 export default function IconGroups({ onCopy, onCredits }) {
-  const { isPro } = useSubscription()
+  const { isPro, planKnown } = useSubscription()
   const { user, loading: authLoading } = useAuth()
   const tier = viewerTier({ user, isPro, resolving: authLoading })
+  // Until the account's plan arrives a Pro member reads as Free, so nothing offers them Pro yet.
+  const asking = !!user && !planKnown
   const [params] = useSearchParams()
   // Pro groups ship as stubs; a Pro account's lists come from the library.
   const pro = useProLibrary('icongroups')
@@ -621,8 +625,8 @@ export default function IconGroups({ onCopy, onCredits }) {
   return (
     <div className="igp-page">
       {group
-        ? <GroupView key={group.id} group={group} tier={tier} pro={pro} onCopy={onCopy} extras={extras} onExtras={setExtras} />
-        : <GroupIndex groups={groups} tier={tier} pro={pro} />}
+        ? <GroupView key={group.id} group={group} tier={tier} asking={asking} pro={pro} onCopy={onCopy} extras={extras} onExtras={setExtras} />
+        : <GroupIndex groups={groups} tier={tier} asking={asking} pro={pro} />}
     </div>
   )
 }
