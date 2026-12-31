@@ -84,8 +84,9 @@ test('code that is loaded on demand is never merged with code a page starts with
 
 test('a merge that would drag a large file onto other pages is refused', () => {
   // near and far would pay to merge on size alone, but far needs large, which pages C and D never use.
+  // A opens large on demand as well, so it keeps a file of its own.
   const s = site({
-    'main.jsx': { opens: [...pages, 'pages/D.jsx'] }, 'pages/A.jsx': { uses: ['near.js', 'far.js'] }, 'pages/B.jsx': { uses: ['near.js', 'far.js'] },
+    'main.jsx': { opens: [...pages, 'pages/D.jsx'] }, 'pages/A.jsx': { uses: ['near.js', 'far.js'], opens: ['large.js'] }, 'pages/B.jsx': { uses: ['near.js', 'far.js'] },
     'pages/C.jsx': { uses: ['near.js'] }, 'pages/D.jsx': { uses: ['near.js'] },
     'near.js': {}, 'far.js': { uses: ['large.js'] }, 'large.js': { size: 90_000 },
   })
