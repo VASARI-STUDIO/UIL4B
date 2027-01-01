@@ -303,8 +303,10 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       // Measured once the sheet has finished sliding up: mid-slide, everything
       // is lower and the numbers mean nothing.
       await modal.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished)))
-      // The body is the sheet's scroll box and the footer sits under it, so "on
-      // the first screen" means inside the body's visible box at scrollTop 0 for
+      // The price error sits under the heading, above the sheet's scroll box, so
+      // nothing can scroll it away. The body is the scroll box and the footer sits
+      // under it, so "on the first screen" means whole between the sheet's top and
+      // the body for the error, inside the body's visible box at scrollTop 0 for
       // what scrolls, and inside the sheet for the footer's button.
       const rect = (loc) => loc.evaluate((el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrollTop: el.scrollTop } })
       const sheet = await rect(modal)
@@ -312,8 +314,9 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
       expect(body.scrollTop, 'measured before anyone scrolled').toBe(0)
       expect(sheet.bottom, 'the sheet sits on the bottom of the screen').toBeLessThanOrEqual(h + 0.5)
       const box = await rect(err)
-      expect(box.top, 'the error block must start inside the body').toBeGreaterThanOrEqual(body.top)
-      expect(box.bottom, `the error block must end inside the body on a ${h}px screen, without scrolling`).toBeLessThanOrEqual(body.bottom)
+      expect(sheet.top, 'the sheet starts on the screen').toBeGreaterThanOrEqual(0)
+      expect(box.top, 'the error block must start inside the sheet').toBeGreaterThanOrEqual(sheet.top)
+      expect(box.bottom, `the error block must end above the part that scrolls on a ${h}px screen`).toBeLessThanOrEqual(body.top + 0.5)
       // Both ways out are on that first screen too, whole.
       for (const [role, name, within] of [['button', 'Try again', sheet], ['link', 'See all plans', body]]) {
         const b = modal.getByRole(role, { name })
@@ -338,10 +341,13 @@ test.describe('flow 2 — the Pro modal tells the truth about money', () => {
     const yearly = ladder.find((p) => p.id === 'yearly')
     const monthly = ladder.find((p) => p.id === 'monthly')
 
-    // Each purchasable cadence has a layer: per-month and total from the same module.
+    // Each purchasable cadence has its price lines and its dated steps: per-month and total from the same module.
     for (const plan of [monthly, yearly]) {
       const layer = modal.locator(`[data-layer="${plan.id}"]`)
-      await expect(layer.locator('.pg-amt')).toHaveText(formatMoney(plan.perMonth, plan.currency, { qualify: true }))
+      const offer = modal.locator(`[data-offer="${plan.id}"]`)
+      await expect(offer.locator('.pg-amt')).toHaveText(formatMoney(plan.perMonth, plan.currency, { qualify: true }))
+      // A monthly figure for a longer cadence never stands without its total.
+      if (plan.months > 1) await expect(offer.locator('.pg-terms')).toContainText(formatMoney(plan.total, plan.currency, { qualify: true }))
       await expect(layer.locator('.pg-stops')).toContainText(formatMoney(plan.total, plan.currency, { qualify: true }))
     }
 

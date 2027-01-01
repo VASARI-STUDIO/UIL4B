@@ -11,6 +11,7 @@
 //    until a server response arrives only the daily ceiling can speak.
 
 import { Link } from 'react-router-dom'
+import ProPrice from './ProPrice'
 import { AI_LIMITS } from '../config/plans'
 import { nextAllowanceLine } from '../utils/aiQuota'
 
@@ -42,6 +43,7 @@ export default function QuotaMeter({ quota, className = '', planButton = false }
         <span className="quota-msg">
           Pro gives you {AI_LIMITS.pro.daily} a day.
           {!planButton && <> <Link className="quota-link" to="/plans">See what Pro adds</Link></>}
+          <ProPrice />
         </span>
       ) : (
         <Link className="quota-link" to="/plans">{`Get ${proLimit} a ${isMonth ? 'month' : 'day'} with Pro`}</Link>

@@ -170,7 +170,9 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
 .pal-near .n { display: block; margin-top: 5px; padding-right: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 500; line-height: 18px; }
 .pal-near .m { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t72); font-size: 13px; font-weight: 400; line-height: 17px; }
 .pal-near .wait .n, .pal-near .wait .m { height: 10px; margin-top: 8px; border-radius: 5px; background: var(--row); }
-.pal-lockline { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.pal-lockline { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 20px; }
+.pal-lockline .pro-price { grid-row: 2; }
+.pal-lockline > :is(a, button) { grid-area: 1 / 2 / span 2; }
 .pal-lockline p { margin: 0; font-size: 15px; font-weight: 500; }
 .pal-lockline small { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--t72); }
 
@@ -389,8 +391,11 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
   .pal-desk .pal-panel .pal-near .n { grid-row: 1; grid-column: 2; margin: 0; padding: 0; line-height: 20px; }
   .pal-desk .pal-panel .pal-near .m { grid-row: 2; grid-column: 2 / 4; margin: 0; line-height: 18px; }
   .pal-desk .pal-panel .pal-near > button > svg { position: static; grid-row: 1; grid-column: 3; align-self: center; }
-  .pal-desk .pal-panel .pal-lockline { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; height: 100%; padding-top: 4px; }
-  .pal-desk .pal-panel .pal-lockline p { max-width: 250px; line-height: 20px; }
+  /* the price sits beside the button, so both stay inside a panel that keeps its height */
+  .pal-desk .pal-panel .pal-lockline { align-content: start; column-gap: 12px; height: 100%; padding-top: 4px; }
+  .pal-desk .pal-panel .pal-lockline p { grid-column: 1 / -1; line-height: 20px; }
+  .pal-desk .pal-panel .pal-lockline > :is(a, button) { grid-area: 2 / 2; margin-top: 8px; }
+  .pal-desk .pal-panel .pal-lockline > :is(a, button):nth-child(2) { grid-area: 2 / 1; justify-self: start; }
   .pal-desk .pal-panel .pal-lockline small { margin-top: 4px; line-height: 18px; }
   .pal-menu.pal-menu.pal-help { left: 0 !important; top: auto !important; bottom: 0 !important; right: 0 !important; width: 100% !important; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; }
   .pal-pick-pop { max-height: var(--pal-sheet-h, 70dvh) !important; }
@@ -438,6 +443,7 @@ html[data-reduced-motion="true"] .pal-tints button span { transition: none; }
   .pal-desk.is-side:has(.pal-panel) .pal-pic { display: none; }
   .pal-desk.is-side .pal-dock.pal-panel { grid-row: 2 / 4; min-height: 0; overflow-y: auto; }
   .pal-desk.is-side .pal-hex svg { display: none; }
+  .pal-desk.is-side .pal-panel .pal-lockline > :is(a, button) { grid-area: 3 / 1; justify-self: start; }
   .pal-desk.is-side .pal-foot { grid-template-columns: minmax(0, 1fr); }
 }
 /* Short screens under the phone width: the tab bar would sit below the page, so
@@ -542,6 +548,7 @@ html[data-reduced-motion="true"] .pal-extabs[data-slide]::before { transition: n
 .pal-desk .pal-expro { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--hair); }
 .pal-desk .pal-ex :is(.pal-expro, .pal-exmore) p { font-size: 14px; font-weight: 400; line-height: 20px; color: var(--t86); text-wrap: pretty; }
 .pal-desk .pal-expro p b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+.pal-desk .pal-ex p .pro-price b { display: inline; font-size: inherit; }
 .pal-desk .pal-exmore .pal-exbtn { margin-top: 12px; }
 .pal-desk .pal-ex .pal-exbtn { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--pal-line); border-radius: var(--btn-radius); background: none; color: var(--ink); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .pal-desk .pal-exsearch { position: relative; display: flex; align-items: center; margin: 14px 0; }
@@ -739,6 +746,8 @@ html[data-reduced-motion="true"] :is(.pal-desk, .pal-menu) button:active { trans
 @media (min-width: 1280px) { .pal-vals button { grid-template-columns: auto 1fr; } .pal-vals button svg { justify-self: start; } }
 .pal-lockline p { line-height: 20px; }
 .pal-lockline small { line-height: 18px; }
+/* the smallest phones: the price needs the room, and the first line already says what it does */
+@media (max-width: 374.98px) { .pal-desk .pal-panel .pal-lockline p:has(+ .pro-price) small { display: none; } }
 .pal-desk :is(.plb-histmenu, .plb-modal-card) .plb-pop-x svg { width: 18px; height: 18px; }
 @media (min-width: 375px) and (max-width: 767.98px) {
   .plb.pal-desk .plb-histmenu .plb-float-head { gap: 4px; }
@@ -808,6 +817,7 @@ html[data-large-text] body:has(.pal-desk) .toast .toast-action { order: 2; flex:
 @media (max-width: 767.98px) {
   html[data-large-text] .pal-desk.is-ph .pal-dock.pal-panel { height: auto; max-height: none; }
   html[data-large-text] .pal-desk.is-ph .pal-dock.pal-panel :is(.pal-body, .pal-sliders, .pal-tints, .pal-vals, .pal-near, .pal-lockline) { height: auto; }
+  html[data-large-text] .pal-desk.is-ph .pal-panel .pal-lockline > :is(a, button) { grid-area: 3 / 1; justify-self: start; }
   html[data-large-text] .pal-desk.is-ph .pal-dock.pal-panel.all .pal-sliders { height: auto; }
   html[data-large-text] .pal-desk.is-ph .pal-dock.pal-panel .pal-sliders { grid-auto-rows: auto; }
   html[data-large-text] .pal-desk.is-ph .pal-dock.pal-panel .pal-sl { grid-template: auto 44px / minmax(0, 1fr) 84px; gap: 0 8px; padding-block: 6px; }

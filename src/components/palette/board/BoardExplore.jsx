@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BoardIcon from './BoardIcon'
+import ProPrice from '../../ProPrice'
 import useSlideIndicator from '../../../hooks/useSlideIndicator'
 import { reportUpgradeGate } from '../../../contexts/ProModalContext'
 
@@ -183,7 +184,7 @@ export default function BoardExplore({
         <Roving><div className="pal-stack">{shown.map(tile)}</div></Roving>
         {rest.length > 0 && (
           <div className="pal-expro">
-            <p><b>{rest.length} more {rest.length === 1 ? 'way' : 'ways'} to shift it</b>{restBody}</p>
+            <p><b>{rest.length} more {rest.length === 1 ? 'way' : 'ways'} to shift it</b>{restBody}<ProPrice /></p>
             <ProLink gate="palette-variation-apply" onNavigate={onNavigate} />
           </div>
         )}
@@ -235,14 +236,14 @@ export default function BoardExplore({
         {!q && !pending && brand && lockedBrandCount > 0 && (
           <div className="pal-exmore">
             <h3 className="pal-grp">{lockedBrandCount} more {lockedBrandCount === 1 ? 'brand' : 'brands'} with Pro</h3>
-            <p>{lockedBrands.slice(0, 8).map((p) => p.label).join(', ')} and more.</p>
+            <p>{lockedBrands.slice(0, 8).map((p) => p.label).join(', ')} and more.<ProPrice /></p>
             <ProLink gate="palette-builder-brand-lock" onNavigate={onNavigate} />
           </div>
         )}
         {!q && !pending && !brand && lockedPaletteCount > 0 && (
           <div className="pal-exmore">
             <h3 className="pal-grp">{lockedPaletteCount} more {lockedPaletteCount === 1 ? 'palette' : 'palettes'} with Pro</h3>
-            <p>Free covers {palettes.length} of the {paletteTotal} curated palettes.</p>
+            <p>Free covers {palettes.length} of the {paletteTotal} curated palettes.<ProPrice /></p>
             <ProLink gate="palette-builder-community-lock" onNavigate={onNavigate} />
           </div>
         )}

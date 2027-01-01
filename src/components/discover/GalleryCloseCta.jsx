@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 
 // The last thing on a gallery page.
@@ -75,6 +76,7 @@ export default function GalleryCloseCta({ detail, action, to, onAction, busy = f
           pretending to be inside the grid it follows. */}
       <h2 className="gcta-q" id={headingId}>Can’t find what you’re looking for?</h2>
       <p className="gcta-detail">{detail}</p>
+      {to === '/plans' && <ProPrice className="gcta-price" />}
       {/* `btn btn-accent` and not a bespoke pill. The app already has one
           primary-action shape, including the 44px touch floor it grows on
           mobile (#412/#413), and a closing CTA is the last place that should

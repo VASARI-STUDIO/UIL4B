@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { useProModal } from '../../contexts/ProModalContext'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
 import useAfter from '../../hooks/useAfter'
@@ -191,6 +192,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
           {locked ? (
             <section className="xk-gate" aria-labelledby="xk-gate-h">
               <p id="xk-gate-h" tabIndex={-1}>Your colours in {kit.name}, with Pro.</p>
+              <ProPrice className="xk-price" />
               {desk && <button type="button" className="xk-link" onClick={() => { pickKit(themeForFile('guidelines', FREE_KIT)); toPrimary() }}>Use Toolbook, free</button>}
             </section>
           ) : msg && <p className="xk-msg" role="status">{msg}</p>}

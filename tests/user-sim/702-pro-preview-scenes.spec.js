@@ -246,13 +246,34 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844]
   })
 }
 
-for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [320, 568]]) {
+// New Zealand has the longest price, and the wider letters stand in for a typeface that has not loaded.
+for (const [width, height] of [[844, 340], [667, 325], [568, 320], [700, 400], [320, 568]]) {
+  test(`the longest price keeps every button inside the card at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const offer = (await setupPiece(page)).locator('.psc-offer')
+    await expect(offer.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
+    await offer.locator('.psc-terms').evaluate((el) => {
+      el.firstElementChild.textContent = 'NZ$10.50 a month, billed yearly at NZ$126.'
+      el.style.letterSpacing = '.03em'
+    })
+    const card = await offer.boundingBox()
+    for (const c of ['.psc-terms', '.psc-btn', '.psc-no']) {
+      const b = await offer.locator(c).boundingBox()
+      expect(b.y + b.height, `${c} is inside the card`).toBeLessThanOrEqual(card.y + card.height)
+      expect(b.x + b.width, `${c} is inside the card`).toBeLessThanOrEqual(card.x + card.width)
+      if (c !== '.psc-terms') expect(b.height, `${c} is big enough to press`).toBeGreaterThanOrEqual(44)
+    }
+    expect(await offer.locator('.psc-words').evaluate((el) => el.scrollHeight - el.clientHeight), 'nothing to scroll').toBe(0)
+  })
+}
+
+for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664], [320, 568], [667, 325], [568, 320]]) {
   test(`with text at 200% every word and button of the offer can be reached at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const dialog = await setupPiece(page)
     await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
     await dialog.locator('.psc-words').evaluate((el) => {
-      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+      for (const n of el.querySelectorAll('h3, p, a, button, .psc-terms')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = dialog.locator('.psc-offer')
     if (height >= 768) {
@@ -269,9 +290,14 @@ for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 664]
       const say = el.querySelector('.psc-say')
       const under = (list) => { const kids = list.filter((n) => n.getClientRects().length); return kids.slice(1).map((n, i) => { const r = document.createRange(); r.selectNodeContents(kids[i]); return Math.round(n.getBoundingClientRect().top - r.getBoundingClientRect().bottom) }) }
       const rest = [...el.children].slice(1)
-      return [...under([...say.children]), ...under(rest), Math.round(rest[0].getBoundingClientRect().top - say.getBoundingClientRect().bottom)]
+      // On a phone held sideways the two buttons may share a row, so only one of them is under the price.
+      const [go, no] = ['.psc-btn', '.psc-no'].map((s) => el.querySelector(s).getBoundingClientRect())
+      const column = no.top < go.bottom && no.left >= go.right ? rest.slice(0, -1) : rest
+      return [...under([...say.children]), ...under(column), Math.round(rest[0].getBoundingClientRect().top - say.getBoundingClientRect().bottom)]
     })
     expect(Math.min(...gaps), 'gaps between the lines').toBeGreaterThanOrEqual(0)
+    const cut = await card.locator('.psc-words').evaluate((el) => { el.scrollTop = 0; return el.getBoundingClientRect().top - el.querySelector('h3').getBoundingClientRect().top })
+    expect(cut, 'the heading can be scrolled back to').toBeLessThanOrEqual(0)
     for (const sel of ['.psc-terms', '.psc-no']) {
       await card.locator(sel).evaluate((el) => { const w = el.closest('.psc-words'); w.scrollTop = w.scrollHeight })
       const [c, b] = [await card.boundingBox(), await card.locator(sel).boundingBox()]
@@ -347,12 +373,14 @@ for (const [width, height] of [[1440, 900], [390, 664]]) {
 }
 
 for (const [width, height] of [[1440, 900], [390, 664], [320, 568]]) {
-  test(`the price, the monthly figure and Cancel any time sit under the trial button at ${width}x${height}`, async ({ page }) => {
+  test(`the monthly figure, the yearly total and the trial sit just above the trial button at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height })
     const offer = (await setupPiece(page)).locator('.psc-offer')
-    await expect(offer.locator('.psc-terms')).toHaveText(/^Then \D*\d+(\.\d\d)? a year \(\D*\d+(\.\d\d)? a month\)\. Cancel any time\.$/)
-    const [go, terms, no] = await Promise.all(['.psc-btn', '.psc-terms', '.psc-no'].map((c) => offer.locator(c).boundingBox()))
-    expect(terms.y - go.y - go.height, 'the price sits closer to its button than to Not now').toBeLessThan(no.y - terms.y - terms.height + 1)
+    await expect(offer.locator('.psc-terms')).toHaveText('US$4 a month, billed yearly at US$48. 7 days free, cancel any time.')
+    const [go, terms] = await Promise.all(['.psc-btn', '.psc-terms'].map((c) => offer.locator(c).boundingBox()))
+    const gap = go.y - terms.y - terms.height
+    expect(gap, 'the price is above its button').toBeGreaterThanOrEqual(0)
+    expect(gap, 'and close to it').toBeLessThanOrEqual(32)
   })
 }
 
@@ -467,7 +495,7 @@ for (const [width, height] of [[390, 600], [320, 568]]) {
     const dialog = await setupPiece(page)
     await expect(dialog.locator('.psc-piece')).toHaveAttribute('data-drawn', 'true')
     await dialog.locator('.psc-words').evaluate((el) => {
-      for (const n of el.querySelectorAll('h3, p, a, button')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
+      for (const n of el.querySelectorAll('h3, p, a, button, .psc-terms')) { n.style.fontSize = `${parseFloat(getComputedStyle(n).fontSize) * 2}px`; n.style.lineHeight = '1.25' }
     })
     const card = await dialog.locator('.psc-offer').boundingBox()
     for (const sel of ['.psc-terms', '.psc-no']) {

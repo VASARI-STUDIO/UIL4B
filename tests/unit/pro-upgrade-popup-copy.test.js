@@ -57,9 +57,11 @@ test('the money lines say what is charged and when', () => {
   assert.ok(!/12 months[^`']*\bfree\b/i.test(MODAL), 'a yearly line calls the year free')
   assert.match(MODAL, /Monthly has no trial, so the first payment is taken today\./)
   assert.match(MODAL, /All \$\{THEME_FACTS\.countWord\} kits, unlimited projects, and exports without the “Made with UI L4B” line\./)
-  // The line beside the button: trial days, the amount that follows and how often.
-  assert.match(MODAL, /`Free for \$\{plan\.trialDays\} days, then \$\{total\} \$\{every\}\. Cancel any time\.`/)
-  assert.match(MODAL, /`\$\{total\} today, then \$\{total\} \$\{every\}\. Cancel any time\.`/)
+  // The price block: the monthly figure, then what is billed and the trial, from one source.
+  assert.match(MODAL, /const offer = offerWords\(plan\)/)
+  assert.match(MODAL, /className="pg-amt">\{offer\.amount\}/)
+  assert.match(MODAL, /className="pg-terms">[\s\S]{0,160}\{billed\}[\s\S]{0,160}\{terms\}/)
+  assert.match(MODAL, /Billed monthly, no trial\./)
 })
 
 test('a title or subtitle a caller passes wins, and the default stands in otherwise', () => {

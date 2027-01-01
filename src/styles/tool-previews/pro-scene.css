@@ -54,7 +54,7 @@
 .psc-words p{margin:var(--s-3) 0 0;font-size:16px;line-height:24px;color:var(--v3-sec);text-wrap:pretty}
 .ps .psc-words .psc-btn{flex:none;min-height:52px;margin-top:var(--s-6);font-size:16px;line-height:1.25;padding-block:10px;text-align:center;text-wrap:balance}
 .psc-terms>span{display:block;text-wrap:balance}
-.psc-words .psc-terms{min-height:36px;margin-top:var(--s-2);font-size:14px;line-height:18px;text-align:center}
+.psc-words .psc-terms{min-height:36px;margin-top:var(--s-2);font-size:14px;line-height:18px}
 .ps .psc-no{box-sizing:border-box;flex:none;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin-top:var(--s-5);padding:0 var(--s-4);border:1px solid color-mix(in srgb,var(--v3-ink) 28%,transparent);border-radius:999px;background:transparent;color:var(--v3-ink);font:500 14px/20px var(--font,inherit);cursor:pointer}
 .ps .psc-no:focus-visible{outline:2px solid var(--v3-ink);outline-offset:3px}
 .ps .psc-no:focus-visible::before{display:none}
@@ -114,7 +114,7 @@
 }
 /* A tablet: a wider card, so very large text leaves the piece its height and Not now stays in view. */
 @container psc (min-width:480px) and (max-width:599.98px) and (min-height:600px){
-  .psc-offer[data-piece="true"]{width:fit-content;min-width:min(100%,420px);max-width:min(100%,540px)}
+  .psc-offer[data-piece="true"]{width:fit-content;min-width:min(100%,420px);max-width:min(100%,600px)}
   .psc-words :is(h3,h3+p){width:0;min-width:100%}
   .psc-piece{flex-basis:396px;min-height:220px}
 }
@@ -129,13 +129,14 @@
   .psc-words .psc-terms{min-height:18px;font-size:13px}
   .ps .psc-no{margin-top:var(--s-2)}
 }
-/* The smallest phone on its side: a narrower piece, so the price fits on one line. */
+/* The smallest phone on its side: the two buttons share a row, so a price that wraps onto a second line still fits. */
 @container psc (max-height:229.98px){
   .psc-offer[data-piece="true"]{grid-template-columns:min(30cqw,70cqh) minmax(0,1fr)}
-  .ps .psc-words .psc-btn{margin-top:var(--s-1)}
+  .psc-words{flex-flow:row wrap;align-content:safe center;gap:0 var(--s-2);padding-block:var(--s-2)}
+  .psc-words>:is(.psc-say,.psc-terms){flex:0 0 100%}
   .psc-terms>span{display:inline}
-  .ps .psc-no{margin-top:var(--s-1)}
-  .psc-words .psc-terms{margin-top:2px}
+  .ps .psc-words .psc-btn{flex:1 1 auto;width:auto}
+  .ps .psc-no{flex:0 1 auto;width:auto}
 }
 /* The same with a little more height, as on a computer zoomed to 200%: the words get their margins back. */
 @container psc (max-height:379.98px) and (min-height:230px){.psc-words{padding:14px var(--s-4)}}

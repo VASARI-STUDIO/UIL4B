@@ -32,6 +32,7 @@
 // regex-scraping this file's source. Vite resolves it identically.
 import { PRICE_SYMBOLS } from '../utils/currency.js'
 import { minorUnitExponent } from '../utils/currencyUnits.js'
+import { BILLED_EVERY } from '../utils/billingCadence.js'
 
 // `trialDays` MIRRORS api/_lib/pricing.js#TRIAL_DAYS, which is what Stripe is
 // actually told. Saying "start your free trial" over a plan that bills
@@ -85,12 +86,12 @@ export function formatMoney(amount, currency = APPROVED_CURRENCY, { qualify = fa
   return `${symbol}${isWhole ? Math.round(amount) : amount.toFixed(Math.max(2, minorUnitExponent(currency)))}`
 }
 
-// Round a per-month figure the way a human would read it: $48/12 is exactly $4,
-// but $39.99/12 is $3.3325 and must not be shown as "$3.33" one render and
-// "$3.34" the next. One rule, applied once.
-function perMonthOf(total, months) {
-  if (typeof total !== 'number' || !months) return null
-  return Math.round((total / months) * 100) / 100
+// A total spread over its months, in the smallest coin of the currency. It rounds UP: $48/12 is
+// exactly $4, and $39.99/12 is $3.34, never $3.33, so the monthly figure is never less than what is paid.
+export function perMonthOf(total, months, currency = APPROVED_CURRENCY) {
+  if (typeof total !== 'number' || !Number.isFinite(total) || !months) return null
+  const unit = 10 ** minorUnitExponent(currency)
+  return Math.ceil(Math.round((total / months) * unit * 1e6) / 1e6) / unit
 }
 
 /**
@@ -129,7 +130,7 @@ export function resolvePlanLadder({ prices, currency = APPROVED_CURRENCY } = {})
     const isLive = typeof live === 'number'
     const total = isLive ? live : plan.approvedTotal
     const planCurrency = isLive ? currency : APPROVED_CURRENCY
-    const perMonth = perMonthOf(total, plan.months)
+    const perMonth = perMonthOf(total, plan.months, planCurrency)
     return {
       ...plan,
       total,
@@ -168,6 +169,28 @@ export function cheapestPerMonth(resolved) {
   if (!pool.length) return null
   const candidates = pool.filter((p) => p.currency === pool[0].currency)
   return candidates.reduce((low, p) => (p.perMonth < low.perMonth ? p : low), candidates[0])
+}
+
+/**
+ * What a Pro pop-up or lock says about money: the cheapest live plan, as a month.
+ * Null without a live price in this currency, so an amount that cannot be charged is never quoted.
+ *   amount  'A$8'     billed  'billed yearly at A$96' ('' for a plan billed monthly)
+ *   terms   '7 days free, cancel any time.'
+ */
+export function leadOffer({ prices, currency = APPROVED_CURRENCY } = {}) {
+  const live = livePlans(resolvePlanLadder({ prices, currency }))
+  const plan = live.length ? cheapestPerMonth(live) : null
+  return plan ? offerWords(plan) : null
+}
+
+export function offerWords(plan) {
+  const money = (n) => formatMoney(n, plan.currency, { qualify: true })
+  return {
+    plan,
+    amount: money(plan.perMonth),
+    billed: plan.months > 1 ? `billed ${BILLED_EVERY[plan.id]} at ${money(plan.total)}` : '',
+    terms: plan.trialDays > 0 ? `${plan.trialDays} days free, cancel any time.` : 'Cancel any time.',
+  }
 }
 
 // "Save 43%" against the monthly rate. Returns 0 rather than a negative or a

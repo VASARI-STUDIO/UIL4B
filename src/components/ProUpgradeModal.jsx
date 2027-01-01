@@ -9,6 +9,7 @@ import {
   formatMoney,
   resolvePlanLadder,
   livePlans,
+  offerWords,
   savingsVsMonthly,
 } from '../config/planLadder'
 import useModalDialog from '../hooks/useModalDialog'
@@ -31,8 +32,8 @@ import '../styles/v3-pro-gate.css'
 //  - Nothing counts down, expires or claims scarcity. Declining is as easy as
 //    accepting.
 //  - Billing errors are logged by the price hook, never shown here.
-//  - A yearly line says what is owed over the year. The line beside the button
-//    names the trial days, the amount that follows them and how often.
+//  - The monthly figure never stands without the yearly total beside it. Both sit
+//    with the trial under the heading, outside the part that scrolls.
 //  - Reduced motion is opacity only (v3-pro-gate.css).
 
 const DEFAULT_TITLE = 'Take your work further with Pro'
@@ -166,14 +167,22 @@ function ProofPane({ opts, meta }) {
   )
 }
 
-// What is charged and when, for the cadence selected. Live prices only.
-// Cancelling is a term of the offer, so a visitor reads it too, as on /plans.
-function chargeLine(plan) {
-  const total = money(plan.total, plan)
-  const every = plan.months === 12 ? 'a year' : plan.months === 1 ? 'each month' : `every ${plan.months} months`
-  return plan.trialDays > 0
-    ? `Free for ${plan.trialDays} days, then ${total} ${every}. Cancel any time.`
-    : `${total} today, then ${total} ${every}. Cancel any time.`
+// Under the heading, for the cadence selected: the monthly figure, what is billed, and the trial.
+// The yearly total always sits beside its monthly figure. Live prices only.
+const termsOf = ({ billed, terms }) => [billed ? `B${billed.slice(1)}.` : 'Billed monthly, no trial.', terms.replace(/^./, (c) => c.toUpperCase())]
+const spokenOffer = (plan) => { const offer = offerWords(plan); return [`${offer.amount} a month.`, ...termsOf(offer)].join(' ') }
+function PriceLines({ plan }) {
+  const offer = offerWords(plan)
+  const [billed, terms] = termsOf(offer)
+  return (
+    <>
+      <p className="pg-price"><span className="pg-amt">{offer.amount}</span> <span className="pg-per">a month</span></p>
+      <p className="pg-terms">
+        <span>{billed}</span>{' '}
+        <span>{terms}</span>
+      </p>
+    </>
+  )
 }
 
 // The dated steps of the bill for the chosen cadence: what is paid today, when
@@ -338,6 +347,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const segLabel = (p) => (p.id === 'yearly' && save > 0 && !priceUnavailable ? `${p.label} · Save ${save}%` : p.label)
 
   const hasTrial = !!shown?.trialDays
+  const spokenPrice = shown && layerKey === shown.id ? spokenOffer(shown) : ''
   const pillLabel = starting
     ? 'Opening plans…'
     : priceUnavailable
@@ -347,9 +357,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
   const reasonSub = !user && meta.reason
     ? <>You were about to <b>{meta.reason}</b>. Once your account is set up, you&rsquo;ll come back to this page.</>
     : null
-  // On wider screens the charge line and the plans link share one line in the footer. On phones
-  // the charge line stays in the fixed footer under the button, and the link ends the scrolling
-  // body. CSS shows one copy of each per breakpoint.
+  // The plans link closes the footer on wider screens and ends the scrolling body on phones.
   const plansLink = <a className="pg-link" href="/plans" onClick={seeAllPlans} aria-disabled={starting ? 'true' : undefined}>See all plans</a>
   const withPane = pane !== 'none'
   const PaneView = { system: SystemPane, colours: ColoursPane, projects: ProjectsPane, proof: ProofPane }[pane]
@@ -365,7 +373,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${uid}-title`}
-        aria-describedby={withPane ? `${uid}-sub ${uid}-lock` : `${uid}-sub`}
+        aria-describedby={`${uid}-sub ${withPane ? `${uid}-lock ` : ''}${uid}-cost`}
         data-gate={gate}
         tabIndex={-1}
       >
@@ -376,25 +384,27 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
         <div className="pg-main">
           {/* Outside the scrolling body, so nothing can scroll or take focus behind it. */}
           <h2 className="pg-title" id={`${uid}-title`}>{softBreak(title)}</h2>
-          <div className="pg-bd">
-            <p className="pg-sub" id={`${uid}-sub`}>{reasonSub || subtitle}</p>
-            {withPane && <p className="sr-only" id={`${uid}-lock`}>{meta.lock}.</p>}
-
-            <button
-              type="button"
-              className="pg-fold-btn"
-              aria-expanded={foldOpen}
-              aria-controls={`${uid}-fold`}
-              onClick={() => setFoldOpen((v) => !v)}
-            >
-              <span>What Pro adds</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-            </button>
-            <div className={'pg-fold-body' + (foldOpen ? ' is-open' : '')} id={`${uid}-fold`} inert={foldOpen ? undefined : ''}>
-              <div>
-                <ul className="pg-pts">{features.map((f) => <li key={f}>{f}</li>)}</ul>
-              </div>
+          <p className="pg-sub" id={`${uid}-sub`}>{reasonSub || subtitle}</p>
+          {withPane && <p className="sr-only" id={`${uid}-lock`}>{meta.lock}.</p>}
+          {/* Part of the description when the dialog opens, and spoken again when Monthly or Yearly is picked. */}
+          <p className="sr-only" role="status" id={`${uid}-cost`}>{spokenPrice}</p>
+          <div className="pg-offer">
+            {plans.map((p) => {
+              const off = layerKey !== p.id
+              return <div key={p.id} className={'pg-ly' + (off ? ' is-off' : '')} data-offer={p.id} aria-hidden={off ? 'true' : undefined}><PriceLines plan={p} /></div>
+            })}
+            <div className={'pg-ly' + (layerKey === 'ld' ? '' : ' is-off')} data-offer="ld" aria-hidden="true">
+              <span className="pg-sk pg-sk-a" />
+              <span className="pg-sk pg-sk-b" />
             </div>
+            <div className={'pg-ly' + (layerKey === 'er' ? '' : ' is-off')} data-offer="er" aria-hidden={layerKey === 'er' ? undefined : 'true'}>
+              <p className="pg-out" role="status">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5 M12 16h.01" /></svg>
+                <span>{layerKey === 'er' ? 'We couldn’t load current prices just now.' : ''}</span>
+              </p>
+            </div>
+          </div>
+          <div className="pg-bd">
 
             {showSeg && <div
               ref={segRef}
@@ -425,7 +435,6 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
                 const off = layerKey !== p.id
                 return (
                   <div key={p.id} className={'pg-ly' + (off ? ' is-off' : '')} data-layer={p.id} aria-hidden={off ? 'true' : undefined} inert={off ? '' : undefined}>
-                    <p className="pg-price"><span className="pg-amt">{money(p.perMonth, p)}</span><span className="pg-per">/mo</span></p>
                     <ul className="pg-stops">
                       {buildStops(p, !!user).map((t) => (
                         <li className="pg-stop" key={t.label}>
@@ -439,16 +448,24 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
                 )
               })}
               <div className={'pg-ly' + (layerKey === 'ld' ? '' : ' is-off')} data-layer="ld" aria-busy={layerKey === 'ld' ? 'true' : undefined} aria-hidden={layerKey === 'ld' ? undefined : 'true'} inert={layerKey === 'ld' ? undefined : ''}>
-                <span className="pg-sk pg-sk-a" />
                 <span className="pg-sk pg-sk-b" />
                 <span className="pg-sk pg-sk-b" />
                 <span className="pg-sk pg-sk-c" />
               </div>
-              <div className={'pg-ly' + (layerKey === 'er' ? '' : ' is-off')} data-layer="er" aria-hidden={layerKey === 'er' ? undefined : 'true'} inert={layerKey === 'er' ? undefined : ''}>
-                <p className="pg-out" role="status">
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5 M12 16h.01" /></svg>
-                  <span>{layerKey === 'er' ? 'We couldn’t load current prices just now.' : ''}</span>
-                </p>
+            </div>
+            <button
+              type="button"
+              className="pg-fold-btn"
+              aria-expanded={foldOpen}
+              aria-controls={`${uid}-fold`}
+              onClick={() => setFoldOpen((v) => !v)}
+            >
+              <span>What Pro adds</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </button>
+            <div className={'pg-fold-body' + (foldOpen ? ' is-open' : '')} id={`${uid}-fold`} inert={foldOpen ? undefined : ''}>
+              <div>
+                <ul className="pg-pts">{features.map((f) => <li key={f}>{f}</li>)}</ul>
               </div>
             </div>
             <p className="pg-more">{plansLink}</p>
@@ -466,10 +483,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
               <span>{pillLabel}</span>
             </button>
             <button type="button" className="pg-later" onClick={requestClose} aria-disabled={starting ? 'true' : undefined}>{opts.dismissLabel || 'Keep going on Free'}</button>
-            <p className="pg-note">
-              {settled && choice ? `${chargeLine(choice)} ` : ''}
-              {plansLink}
-            </p>
+            <p className="pg-note">{plansLink}</p>
           </div>
         </div>
         {/* A wall that names one feature keeps its words first and the picture of that feature after them. */}

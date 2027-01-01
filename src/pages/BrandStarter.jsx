@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import ProPrice from '../components/ProPrice'
 import { openFirebaseGate } from '../utils/firebaseAccess'
 import { Link } from 'react-router-dom'
 import { ToolLayout, ToolGrid, ToolMain, ToolPanel, ToolSection } from '../components/tool/ToolLayout'
@@ -445,9 +446,9 @@ export function BrandStarterWorkbench({ planId = 'free', signedOut = false, getT
           here to look at a previous result should not have to read it again. */}
       {wallMessage && !dismissedWall && (
         <div className="bs-wall" role="status" data-testid="brand-starter-wall">
-          <p className="bs-wall-text">{wallMessage}</p>
+          <p className="bs-wall-text">{wallMessage} <ProPrice /></p>
           <div className="bs-wall-actions">
-            <Link className="bs-wall-link" to="/plans">See what Pro adds</Link>
+            {planId !== 'pro' && <Link className="bs-wall-link" to="/plans">See what Pro adds</Link>}
             <button type="button" className="bs-wall-close" onClick={() => setDismissedWall(true)}>
               Dismiss
             </button>

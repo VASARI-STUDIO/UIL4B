@@ -145,7 +145,8 @@
 .pj .ws-cap{padding-right:0}
 .pj .pjv-planroom{display:grid;margin-top:28px}
 .pj .pjv-planroom>p{grid-area:1/1;min-width:0;margin:0}
-.pj .pjv-planghost{visibility:hidden}
+.pj .pjv-planroom>.pjv-price{grid-row:2}
+.pj :is(.pjv-planghost,.pjv-priceghost){visibility:hidden}
 .pj .pjv-planghost::before{content:attr(data-line)}
 .pj .pjv-planghost::after{content:attr(data-link)}
 .pj :is(.pjv-plan,.pjv-planghost){font-size:.875rem;line-height:1.25rem;color:var(--t1)}

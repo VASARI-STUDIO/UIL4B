@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import ProPrice from '../ProPrice'
 import { Link } from 'react-router-dom'
 import useModalDialog from '../../hooks/useModalDialog'
 import { useProject } from '../../contexts/ProjectContext'
@@ -95,6 +96,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
           {done ? (
             <>
               <p className="igp-pick-note" role="status" data-testid="group-save-result">{summary(done)}</p>
+              {done.skipped > 0 && <ProPrice className="igp-price" />}
               <div className="igp-pick-actions">
                 {done.skipped > 0 && <Link className="lib-btn" to="/plans">See what Pro adds</Link>}
                 <button type="button" className="lib-btn lib-btn--primary" onClick={onClose}>Done</button>
@@ -158,7 +160,7 @@ export default function GroupSavePicker({ count, onSave, onClose }) {
                 )}
               </div>
               {atProjectLimit && !newOpen && (
-                <p className="igp-pick-note">Your {projects.length} {projects.length === 1 ? 'project is' : 'projects are'} saved. Pro gives you as many as you like. <Link to="/plans">See what Pro adds</Link></p>
+                <p className="igp-pick-note">Your {projects.length} {projects.length === 1 ? 'project is' : 'projects are'} saved. Pro gives you as many as you like. <Link to="/plans">See what Pro adds</Link><ProPrice /></p>
               )}
               <div className="igp-pick-actions">
                 <button type="button" className="lib-btn" onClick={onClose}>Cancel</button>

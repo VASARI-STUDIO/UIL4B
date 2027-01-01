@@ -1,7 +1,7 @@
-// THE PROJECT PAGE'S UPGRADE LINE: ONE LINK TO /plans, NO PRICE, IN ONE PLACE.
+// THE PROJECT PAGE'S UPGRADE LINE: ONE LINK TO /plans, THE PRICE UNDER IT, IN ONE PLACE.
 //
 // For a free account the page ends with a sentence and a "See what Pro adds" link to /plans.
-// The link carries no price, so it reads the same while the price service has not
+// The price has its own line under the sentence. The link carries no price, so it reads the same while the price service has not
 // answered, when it has nothing live and when it has a live price, and it keeps one
 // place in every state: at the end of its sentence.
 // A Pro account sees neither.
@@ -62,9 +62,24 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 768, heig
   })
 }
 
+test('the price line doubles with the sentence above it when the browser text size is doubled', async ({ page }) => {
+  watch(page, 'a designer who sets larger text in the browser')
+  await page.setViewportSize({ width: 390, height: 664 })
+  await page.route('**/api/get-prices*', answer(LIVE_AUD))
+  await signIn(page, { plan: 'free', projects: [savedProject()] })
+  await go(page, '/projects/upgrade-link')
+  const price = page.locator('.pjv-price .pro-price').filter({ hasText: 'a month' })
+  await expect(price).toBeVisible()
+  const size = () => price.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const before = await size()
+  await page.addStyleTag({ content: 'html{font-size:200%!important}' })
+  expect(await size()).toBeCloseTo(before * 2, 1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'the page scrolled sideways').toBeLessThanOrEqual(0)
+})
+
 // The line and the count wrap to more rows in a wider font or at a larger text size, and their room has to grow with them.
 const WIDE = { name: 'wider letters', css: '.pj :is(.pjv-planroom,.pj-sec){letter-spacing:.08em}' }
-const DOUBLE = { name: 'text at 200%', css: '.pj :is(.pjv-planroom>p,.pj-sec span){font-size:28px;line-height:40px}.pj .pj-sec h2{font-size:36px;line-height:48px}' }
+const DOUBLE = { name: 'text at 200%', css: '.pj :is(.pjv-planroom>p,.pj-sec span){font-size:28px;line-height:40px}.pj .pj-sec h2{font-size:36px;line-height:48px}.pj .pjv-price .pro-price{font-size:26px;line-height:39px}' }
 
 for (const plan of ['pro', 'free']) {
   for (const { width, height, text } of [{ width: 320, height: 600 }, { width: 320, height: 600, text: WIDE }, { width: 390, height: 844 }, { width: 390, height: 844, text: DOUBLE }, { width: 1440, height: 900 }]) {
@@ -72,6 +87,7 @@ for (const plan of ['pro', 'free']) {
       watch(page, `a ${plan} designer opening a project before the plan has answered`)
       await page.setViewportSize({ width, height })
       const projects = [savedProject(), { ...savedProject(), id: 'second', name: 'Tenner' }]
+      await page.route('**/api/get-prices*', answer(LIVE_AUD))
       await signIn(page, { plan, projects, slowReads: [{ path: `users/test-uid-${plan}`, hold: true }] })
       await go(page, '/projects/upgrade-link')
 
@@ -81,8 +97,10 @@ for (const plan of ['pro', 'free']) {
       const line = page.locator('.pjv-plan')
       const count = page.getByText(/free projects used/)
       await expect(heading).toBeVisible()
+      const price = page.locator('.pjv-price b').filter({ hasText: 'a month' })
       await expect(line).toHaveCount(0)
       await expect(count).toHaveCount(0)
+      await expect(price).toHaveCount(0)
 
       // Where the parts already on the page sit, read again once the plan has arrived.
       await page.evaluate(() => document.fonts.ready)
@@ -96,11 +114,13 @@ for (const plan of ['pro', 'free']) {
       if (plan === 'free') {
         await expect(line.locator('a')).toHaveText('See what Pro adds')
         await expect(count).toHaveText('2 of 3 free projects used')
+        await expect(price).toBeVisible()
       } else {
         // The mark on the account button is what shows the Pro plan has arrived.
         await expect(page.locator('.pnav-avatar-btn')).toHaveClass(/is-pro/)
         await expect(line).toHaveCount(0)
         await expect(count).toHaveCount(0)
+        await expect(price).toHaveCount(0)
       }
       expect(await places()).toEqual(before)
     })

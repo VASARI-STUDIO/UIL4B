@@ -170,3 +170,7 @@ export async function cardInkRatios(page) {
   }
   return out
 }
+
+/** Waits for the columns to finish sliding after a move. A pointer set down mid-slide can end up over the column next door. */
+export const columnsStill = (page) => expect.poll(() => page.locator('.pal-board')
+  .evaluate((el) => el.getAnimations({ subtree: true }).filter((move) => move.playState === 'running').length), { message: 'the columns are still sliding' }).toBe(0)
