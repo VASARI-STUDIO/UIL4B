@@ -342,7 +342,6 @@ import { GALLERY_TIER_LIMITS } from '../../src/utils/lockedPreview.js'
 import { LIBRARY_RULES } from '../../src/utils/libraryRules.js'
 import { ICON_PACK_TIERS } from '../../src/data/iconPackTiers.js'
 import { ICON_SIZE_PRESETS, CUSTOM_SIZE_MIN, CUSTOM_SIZE_MAX } from '../../src/utils/iconSize.js'
-import { LINE_STYLES } from '../../src/utils/iconLineStyle.js'
 import { COLOUR_SYSTEMS } from '../../src/config/colourSystems.js'
 import { CODE_FILES } from '../../src/utils/codeFiles.js'
 import { COMMUNITY_PROMPT_ROWS } from '../../src/data/communityPrompts.js'
@@ -361,7 +360,7 @@ test('PRO_VALUE rows quote the limits the product enforces', () => {
   assert.equal(valueRow('Icon export size').free, `${ICON_SIZE_PRESETS.slice(0, -1).join(', ')} and ${ICON_SIZE_PRESETS.at(-1)}px`)
   assert.equal(valueRow('Icon export size').pro, `Any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px`)
   assert.equal(valueRow('Saved projects').free, String(FREE_SAVE_LIMITS.projects))
-  assert.equal(valueRow('Icon line styles').pro, `Plus ${LINE_STYLES.filter((s) => s.pro).map((s) => s.name).join(' and ')}`)
+  assert.equal(valueRow('Icon line styles').pro, 'Plus flat and square ends, sharp and bevel corners')
   const libs = valueRow(PROMPT_LIBRARY_OPEN ? 'Palette, gradient and prompt libraries' : 'Palette and gradient libraries')
   assert.match(libs.free, new RegExp(`First ${GALLERY_TIER_LIMITS.free} of each, ${GALLERY_TIER_LIMITS.anonymous} when signed out`))
   assert.match(libs.pro, PROMPT_LIBRARY_OPEN

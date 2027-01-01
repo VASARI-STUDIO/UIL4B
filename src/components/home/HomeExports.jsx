@@ -9,6 +9,7 @@ import {
   PIECES,
   PROJECTS,
   TOKEN_FORMATS,
+  TYPE_SCALE_FORMATS,
   artCaption,
   byteLength,
   dockTop,
@@ -180,7 +181,7 @@ export default function HomeExports() {
 
   // Card 1's file: its name, the size the bar shows and the text "Copy file" puts on the clipboard.
   const file = useMemo(() => {
-    const formats = piece < 2 ? TOKEN_FORMATS : [[piece === 2 ? 'WebP' : 'SVG', 'zip']]
+    const formats = piece === 0 ? TOKEN_FORMATS : piece === 1 ? TYPE_SCALE_FORMATS : [[piece === 2 ? 'WebP' : 'SVG', 'zip']]
     const f = Math.min(fmt, formats.length - 1)
     if (piece < 2) {
       const pairs = piece === 0

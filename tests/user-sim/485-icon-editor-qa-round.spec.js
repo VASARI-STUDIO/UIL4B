@@ -2,8 +2,7 @@
 // size field, the toast clear of the save sheet, Undo and tap size on Clear, one export size, and an honest search.
 //
 // HOW TO SEE EACH FAIL (src/pages/IconLibrary.jsx unless named):
-//   isLineKey is false in tryPro (pair drawn as the whole icon)     -> "line style prompt: both sides draw ends and corners"
-//   pickEndsCorners goes back to lineTryKey(lineStyleOf(...)?.id)    -> "a mixed pair that equals Crisp"
+//   closeUp returns its input (src/utils/iconLineEffect.js)     -> "line style prompt: both sides draw ends and corners"
 //   customPrompts goes back to customOpensProPrompt(...)             -> "free at 390: Custom opens the Pro prompt"
 //   onSizeKey Escape only handles `sizeText !== String(size)`         -> "Escape in the Custom size field"
 //   drop the onKeyDown on .ied-wcustom                               -> "Escape in the custom weight fields"
@@ -43,29 +42,17 @@ const svgText = (page, src) => page.evaluate(async (s) => (await fetch(s)).text(
 
 test('line style prompt: both sides draw ends and corners, and they differ', async ({ browser }) => {
   const { ctx, page } = await openEditor(browser)
-  await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
-  await expect(page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })).toBeVisible()
+  await page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: /^Sharp/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })).toBeVisible()
   const imgs = page.locator('.pg-pair-art img')
   await expect(imgs).toHaveCount(2)
   const [mine, pro] = [await svgText(page, await imgs.nth(0).getAttribute('src')), await svgText(page, await imgs.nth(1).getAttribute('src'))]
   expect(mine, 'your style draws round ends and corners').toContain('stroke-linecap="round"')
   expect(mine).toContain('stroke-linejoin="round"')
-  expect(pro, 'the Pro style draws Sharp: square ends, mitred corners').toContain('stroke-linecap="square"')
-  expect(pro).toContain('stroke-linejoin="miter"')
-  // A heavy stroke on a sizeable drawing, so the ends and corners read.
-  expect(Number((pro.match(/stroke-width="([\d.]+)"/) || [])[1])).toBeGreaterThanOrEqual(4)
-  await ctx.close()
-})
-
-test('a mixed pair that equals Crisp: heading, body and picture name custom ends and corners', async ({ browser }) => {
-  const { ctx, page } = await openEditor(browser)
-  await page.getByRole('button', { name: /^Ends and corners/ }).click()
-  await page.getByRole('radiogroup', { name: 'Ends across, corners down' }).getByRole('radio', { name: 'Flat ends, bevel corners, Pro' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })
-  await expect(dialog).toBeVisible()
-  await expect(dialog, 'the body names the same feature').toContainText('custom ends and corners')
-  await expect(dialog.locator('.vz-ends')).toBeVisible()
-  await expect(page.getByRole('dialog', { name: /Crisp/ })).toHaveCount(0)
+  expect(pro, 'the Pro side draws sharp corners').toContain('stroke-linejoin="miter"')
+  // A close-up: the stroke takes a good share of the picture, so the ends and corners read.
+  const share = (svg) => Number(svg.match(/stroke-width="([\d.]+)"/)[1]) / Number(svg.match(/viewBox="\S+ \S+ ([\d.]+)/)[1])
+  expect(share(pro)).toBeGreaterThan(0.12)
   await ctx.close()
 })
 

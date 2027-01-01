@@ -267,6 +267,8 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 /* Short phones in portrait: the title moves up beside Close so the whole form
    fits the sheet without scrolling. Close still ends 8px above the first control. */
 @media(max-width:767px) and (max-height:600px){.pp-offer{padding-top:16px}}
+/* Short phones either way up: Not now sits closer to the form. */
+@media(max-width:767px) and (max-height:600px),(min-width:768px) and (max-height:480px){.auth-notnow{margin-top:8px}}
 /* Phones on their side: the form tightens so the sign-up link shows above the
    fold. Controls stay at the 44px touch minimum. */
 @media(max-height:480px) and (min-width:768px){
