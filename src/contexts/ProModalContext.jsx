@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef, Suspense } from 'react'
 import { lazyRoute } from '../utils/lazyRoute'
-import { trackUpgradeGate } from '../utils/analytics'
+import { trackUpgradeClick, trackUpgradeGate } from '../utils/analytics'
 
 // The modal and its stylesheet load on demand, not with the first paint, and
 // are fetched once the page is idle so the first open does not wait.
@@ -69,8 +69,15 @@ export function ProModalProvider({ children }) {
 // /plans (every Pro CTA goes to /plans).
 // Kept in this file so there is still ONE place the upgrade-gate event fires
 // from (tests/unit/upgrade-gate-names.test.js).
-export function reportUpgradeGate(gate) {
+// Such a wall is a link, so meeting it and pressing it are one press. A gate
+// that opens a popup of its own passes `pressed: false`; the popup reports the press.
+export function reportUpgradeGate(gate, { pressed = true } = {}) {
   try { trackUpgradeGate(gate || 'unnamed') } catch { /* analytics must never block a gate */ }
+  if (pressed) reportUpgradeClick(gate)
+}
+
+export function reportUpgradeClick(gate) {
+  try { trackUpgradeClick(gate || 'unnamed') } catch { /* analytics must never block a gate */ }
 }
 
 export function useProModal() {

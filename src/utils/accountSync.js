@@ -162,6 +162,7 @@ export const STORAGE_INVENTORY = Object.freeze({
   'vs-previous-design': { scope: 'account-mirror', why: 'Unsaved work put aside on this browser; cleared at sign-out and switch so the next person never sees it' },
   'vs-previous-designs': { scope: 'account-mirror', why: 'Older unsaved work waiting behind the one put aside; cleared at sign-out and switch with it' },
   'vs-accounts': { scope: 'device', why: 'Accounts remembered on THIS device for the switcher; forgotten at sign-out unless vs-remember-device is on' },
+  'vs-analytics-off': { scope: 'device', why: 'Analytics turned off in this browser with ?analytics=off; stays when people sign in or out' },
   'vs-remember-device': { scope: 'device', why: 'Opt-in: keep the accounts list after sign-out. Off by default, so a shared machine forgets the last person' },
   'vs-google-returning': { scope: 'device', why: 'Has this browser used Google sign-in (One Tap hint)' },
   'vs-signed-out': { scope: 'device', why: 'A new random value at every sign-out, so a read can tell which visit it belongs to' },

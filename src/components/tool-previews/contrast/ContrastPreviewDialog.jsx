@@ -3,6 +3,7 @@
 // Light and Dark paint only the scene's neutral surroundings. "Show parts" outlines, in place, one
 // kind of part at a time, a failing kind first; the legend says which kind, what it needs and whether
 // it passes, and choosing another kind there moves the outlines to it.
+import { usePreviewOpened } from '../../../hooks/useEventOnShow'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
@@ -61,6 +62,7 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
  * @param {() => void} props.onClose
  */
 export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, onClose }) {
+  usePreviewOpened('contrast')
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const roomy = useMediaQuery('(min-width: 1280px)')

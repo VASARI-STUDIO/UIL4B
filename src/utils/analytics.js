@@ -1,7 +1,7 @@
 import { firebaseNow, firestoreNow, loadFirestore } from './firebaseAccess'
 import { canWriteSharedAnalytics } from './environment'
 import { startTtvClock, takeTimeToValue } from './timeToValue'
-import { EVENTS, sendEvent, sendOnce } from './productEvents'
+import { EVENTS, eventPlan, sendEvent, sendOnce, toolFromPath } from './productEvents'
 // The Firestore SDK now arrives through the access broker rather than as a
 // static import, so a deferred build can keep it out of the first request
 // wave. Analytics is the easiest consumer to move: every shared write is
@@ -452,6 +452,11 @@ export function trackUpgradeGate(gateId) {
   sendEvent(EVENTS.upgradeGateShown, { gate: id })
 }
 
+/** A press on a gate's way to Pro, by the id the gate is shown under. */
+export function trackUpgradeClick(gateId) {
+  sendEvent(EVENTS.upgradeGateClicked, { gate: String(gateId || 'unknown').slice(0, 48) })
+}
+
 /**
  * ACTIVATION — "completed a real piece of work", which the proposal defines as
  * saving or exporting a palette, gradient or type scale.
@@ -462,7 +467,7 @@ export function trackUpgradeGate(gateId) {
  * works. Kept separate from trackToolAction so ordinary usage can never
  * inflate it.
  */
-export function trackActivation(toolId, kind = 'save') {
+export function trackActivation(toolId, kind = 'save', { file = 'copy', kit = '' } = {}) {
   const id = String(toolId || 'unknown').slice(0, 48)
   const k = kind === 'export' ? 'export' : 'save'
   const data = loadDesignAnalytics()
@@ -487,7 +492,13 @@ export function trackActivation(toolId, kind = 'save') {
   recordAggregateTool(`activation__${id}__${k}`)
   // First copy or export of a result, once per browser and for signed-out
   // visitors too. A project save is not an export, so it is not counted here.
-  if (k === 'export') sendOnce(EVENTS.firstCopyExport, { tool: id })
+  if (k === 'export') {
+    sendOnce(EVENTS.firstCopyExport, { tool: id })
+    sendEvent(EVENTS.exportMade, { tool: id, kind: file, plan: eventPlan() })
+    if (kit) sendEvent(EVENTS.kitExported, { kit })
+  } else {
+    sendEvent(EVENTS.projectSaved, { tool: toolFromPath(window.location?.pathname) })
+  }
   if (ttv) {
     // Two counters, not one. The bare bucket is the headline distribution; the
     // per-tool bucket says WHICH first win the time was spent reaching, which
@@ -575,6 +586,8 @@ function mayNameIcon(iconKey) {
 // blob; cross-user via per-icon / per-pack fields on the daily aggregate doc.
 export function trackIconCopy(pack, name) {
   if (!name) return
+  // The icon itself is not named.
+  sendEvent(EVENTS.exportMade, { tool: 'icons', kind: 'icon', plan: eventPlan() })
   const data = loadDesignAnalytics()
   if (!data.iconCopies) data.iconCopies = {}
   if (!data.packCopies) data.packCopies = {}

@@ -39,7 +39,7 @@ test('a signed-out visitor: first tool use and first export, once each', async (
 
   // No property carries anything but the allowlisted ids.
   for (const e of await events(page)) {
-    for (const key of Object.keys(e.data || {})) expect(['tool', 'kind', 'plan', 'gate']).toContain(key)
+    for (const key of Object.keys(e.data || {})) expect(['tool', 'kind', 'plan', 'gate', 'scene']).toContain(key)
   }
 })
 
@@ -49,4 +49,45 @@ test('a signed-out visitor meeting a Pro gate is counted with the gate id', asyn
   await expect(page.locator('.pg-dialog')).toBeVisible()
   await expect.poll(() => named(page, 'upgrade_gate_shown'))
     .toContainEqual({ name: 'upgrade_gate_shown', data: { gate: 'palette-harmony-system' } })
+})
+
+test('using, exporting and meeting Pro are counted, and the filter is ahead of them all', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await go(page, '/create/gradient')
+  await page.locator('.grd .grd-bar-copy').click()
+  await page.locator('.grd .grd-bar-copy').click()
+  await expect.poll(() => named(page, 'export_made')).toHaveLength(2)
+  expect((await named(page, 'export_made'))[0].data).toEqual({ tool: 'gradient', kind: 'copy', plan: 'free' })
+  expect(await named(page, 'tool_used')).toEqual([{ name: 'tool_used', data: { tool: 'gradient' } }])
+
+  await go(page, '/create/palette')
+  await chooseColourSystem(page, 'Analogous')
+  const popup = page.locator('.pg-dialog')
+  await expect(popup).toBeVisible()
+  expect(await named(page, 'upgrade_gate_clicked'), 'seeing is not pressing').toEqual([])
+  await popup.getByRole('link', { name: 'See all plans' }).click()
+  await expect.poll(() => named(page, 'upgrade_gate_clicked'))
+    .toEqual([{ name: 'upgrade_gate_clicked', data: { gate: 'palette-harmony-system' } }])
+  // A queued event is only filtered if the filter is in the queue, and this browser is automated, so it drops everything.
+  expect(await page.evaluate(() => {
+    const first = (name) => window.vaq.findIndex((q) => q[0] === name)
+    return first('beforeSend') > -1 && first('beforeSend') < first('event') && window.vaq[first('beforeSend')][1]({ type: 'event', url: location.href }) === null
+  })).toBe(true)
+})
+
+test('a search that finds nothing is counted once, without its words', async ({ page }) => {
+  await go(page, '/discover/palettes')
+  await page.locator('main').locator('input[type="search"]:visible, input[type="text"]:visible').first().fill('zzqxkw')
+  await expect.poll(() => named(page, 'search_empty')).toEqual([{ name: 'search_empty', data: { tool: 'palette-library' } }])
+  expect(JSON.stringify(await events(page))).not.toContain('zzqxkw')
+})
+
+test('?analytics=off is kept in this browser and ?analytics=on forgets it', async ({ page }) => {
+  const kept = () => page.evaluate(() => localStorage.getItem('vs-analytics-off'))
+  await go(page, '/?analytics=off')
+  expect(await kept()).toBe('1')
+  await go(page, '/plans')
+  expect(await kept()).toBe('1')
+  await go(page, '/plans?analytics=on')
+  expect(await kept()).toBeNull()
 })

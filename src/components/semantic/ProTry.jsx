@@ -39,7 +39,7 @@ export default function useProTry() {
     restoreRef.current = restore
     cancelAnimationFrame(frameRef.current)
     frameRef.current = requestAnimationFrame(() => {
-      reportUpgradeGate(spec.gate)
+      reportUpgradeGate(spec.gate, { pressed: false })
       setOpen(spec)
     })
   }, [])

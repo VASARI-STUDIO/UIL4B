@@ -147,6 +147,7 @@ export default function ButtonLibrary({ onCopy }) {
         ) : (
           <LibraryEmpty
             className="blib-empty"
+            searched={query.trim() ? 'buttons' : ''}
             title={`No buttons match ${query.trim() ? `“${query.trim()}”` : 'that role'}.`}
             detail={query.trim()
               ? `Try a broader search, or ${clearPhrase(query, role !== 'all')} to see every design.`

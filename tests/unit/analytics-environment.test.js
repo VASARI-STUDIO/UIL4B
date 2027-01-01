@@ -156,7 +156,7 @@ test('the privacy page discloses Vercel Web Analytics exactly when main.jsx moun
   // what runs; it is held here to the import that decides what runs, in both
   // directions, so removing the package must also remove the sentence.
   const main = stripComments(read('src/main.jsx'))
-  const mounted = /from '@vercel\/analytics\/react'/.test(main) && /<Analytics \/>/.test(main)
+  const mounted = /from '@vercel\/analytics\/react'/.test(main) && /<Analytics\b[^>]*\/>/.test(main)
   const privacy = stripComments(read('src/pages/Privacy.jsx'))
   if (mounted) {
     assert.match(privacy, /Vercel Web Analytics/, 'main.jsx mounts Vercel Analytics and /privacy does not name it')

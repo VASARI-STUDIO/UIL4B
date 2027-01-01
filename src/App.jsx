@@ -43,7 +43,8 @@ import { maintenanceOn } from './config/maintenance'
 import { BrandLockup } from './components/BrandLogo'
 import RouteLoading from './components/RouteLoading'
 import ToolReadyMark from './components/ToolReadyMark'
-import { EVENTS, sendEvent } from './utils/productEvents'
+import { EVENTS, sendEvent, setEventPlan } from './utils/productEvents'
+import { useSubscription } from './contexts/SubscriptionContext'
 // `lazy` in this file is lazyRoute, not React's: a page file that failed to
 // download waits for the recovery reload instead of crashing the route.
 import { lazyRoute as lazy } from './utils/lazyRoute'
@@ -313,6 +314,10 @@ function AppInner({ toast }) {
   // The flag stays raised until the route is /onboarding. The login page holds
   // its own redirect while the flag is up, and clearing it before the route
   // change lands let that redirect win and skip onboarding.
+  // The plan export_made carries. Left out until the account's own plan is known.
+  const { isPro, planKnown } = useSubscription()
+  useEffect(() => { setEventPlan(planKnown && !authLoading ? (isPro ? 'pro' : 'free') : null) }, [isPro, planKnown, authLoading])
+
   // An export started signed out finishes its download first (exportHold.js).
   const onboardingHeldForExport = useOnboardingHold()
   useEffect(() => {

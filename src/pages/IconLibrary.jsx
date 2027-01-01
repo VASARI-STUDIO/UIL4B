@@ -108,6 +108,7 @@ import '../styles/deferred/library.css'
 import '../styles/pages/icon-editor.css'
 import '../styles/deferred/tool-shell.css'
 import { LOGODEV_BRANDS } from '../data/logoDevBrands.js'
+import { useSearchEmpty } from '../hooks/useEventOnShow'
 // The attribution line's own sheet. It is NOT in library.css, deliberately: a
 // licence condition should be editable — and reviewable — without opening a
 // 900-line shared stylesheet, and a rule that disappears by accident here is a
@@ -5816,6 +5817,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     endKind,
     searchEmpty: searchEmpty && !authLoading && planKnown,
   })
+  useSearchEmpty('icons', source === 'search' && !!query.trim() && searchEmpty && teaseBand !== 'empty' && !loadError)
   const teaseNeed = searchTeaseNeed(searchTease)
   const teaseWhere = searchTeaseWhere(searchTease)
   // A signed-out visitor on a Pro scope gets a log-in wall that says it is Pro (the

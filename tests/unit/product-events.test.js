@@ -1,7 +1,9 @@
 // The activation funnel sent to Vercel Web Analytics (src/utils/productEvents.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { EVENTS, cleanProps, clearOldMarkers, sendEvent, sendOnce } from '../../src/utils/productEvents.js'
+import {
+  EVENTS, beforeSend, cleanProps, cleanUrl, clearOldMarkers, readOptOut, sendEvent, sendOnce, toolFromPath,
+} from '../../src/utils/productEvents.js'
 import { read, stripComments } from './helpers/source-text.js'
 import { ONE_TAP_ROUTES } from '../../src/components/oneTapRoutes.js'
 
@@ -32,7 +34,8 @@ test('a first_ event is sent once per tab, and nothing is written to storage', (
   assert.equal(sendOnce(EVENTS.firstToolUsed, { tool: 'contrast' }, { seen, send }), false)
   assert.deepEqual(sent, [['first_tool_used', { tool: 'palette' }]])
   const src = stripComments(read('src/utils/productEvents.js'))
-  assert.doesNotMatch(src, /setItem\(/, 'productEvents.js writes to browser storage again')
+  const writes = src.match(/setItem\([^)]*\)/g) || []
+  assert.deepEqual(writes, ["setItem(OPT_OUT_KEY, '1')"], 'productEvents.js stores something other than the opt-out')
 })
 
 test('markers left by earlier builds are removed, and nothing else is', () => {
@@ -51,13 +54,109 @@ test('a failing sender never throws into the product', () => {
 
 // Each event is raised where the thing actually happens. Asserted on the call
 // sites, because a helper nobody calls measures nothing.
-test('all five events are wired to their moments', () => {
+test('the first five events are wired to their moments', () => {
   const at = (file) => stripComments(read(file))
   assert.match(at('src/pages/CreateTool.jsx'), /sendOnce\(EVENTS\.firstToolUsed/)
   assert.match(at('src/utils/analytics.js'), /sendOnce\(EVENTS\.firstCopyExport/)
   assert.match(at('src/utils/analytics.js'), /sendEvent\(EVENTS\.upgradeGateShown/)
   assert.match(at('src/App.jsx'), /sendEvent\(EVENTS\.signUp\)/)
   assert.match(at('src/pages/Checkout.jsx'), /sendEvent\(EVENTS\.checkoutStarted/)
+})
+
+test('the new events are wired to their moments', () => {
+  const at = (file) => stripComments(read(file))
+  assert.match(at('src/pages/CreateTool.jsx'), /sendOnce\(EVENTS\.toolUsed, \{ tool: toolSlug \}, \{ key: /)
+  const analytics = at('src/utils/analytics.js')
+  for (const name of ['exportMade', 'kitExported', 'projectSaved', 'upgradeGateClicked']) {
+    assert.match(analytics, new RegExp(`sendEvent\\(EVENTS\\.${name}`), `${name} is not sent`)
+  }
+  for (const [file, call] of [
+    ['palette/PalettePreviewDialog', "usePreviewOpened('palette', pro ? 'pro' : 'free')"],
+    ['tool-previews/contrast/ContrastPreviewDialog', "usePreviewOpened('contrast')"],
+    ['tool-previews/gradient/GradientPreviewDialog', "usePreviewOpened('gradient')"],
+    ['tool-previews/type-scale/TypeScalePreviewDialog', "usePreviewOpened('type-scale')"],
+  ]) assert.ok(at(`src/components/${file}.jsx`).includes(call), `${file} does not report its preview`)
+  for (const file of ['ButtonLibrary', 'EmojiLibrary', 'GradientGallery', 'PaletteGallery', 'PromptLibrary', 'FontGallery']) {
+    const id = /searched=\{(.*)\}/.exec(at(`src/pages/${file}.jsx`))?.[1]
+    assert.match(id || '', /'[a-z-]+'/, `${file} does not report an empty search`)
+  }
+  assert.match(at('src/pages/IconLibrary.jsx'), /useSearchEmpty\('icons', /)
+  assert.match(at('src/components/ProUpgradeModal.jsx'), /reportUpgradeClick\(gate\)/)
+})
+
+test('a purchase is sent only when the server has confirmed the plan, and not on a reload', () => {
+  const src = stripComments(read('src/pages/CheckoutReturn.jsx'))
+  assert.equal(src.match(/reportPurchase\(data\)/g)?.length, 1)
+  assert.match(src, /setState\('success'\)\s*if \(!pending\) reportPurchase\(data\)/)
+  assert.match(src, /\['reload', 'back_forward'\]\.includes\([^\n]*\) return\s*sendOnce\(EVENTS\.purchaseCompleted/)
+})
+
+test('tool_used is sent once per tool per tab', () => {
+  const sent = []
+  const seen = new Set()
+  const use = (tool) => sendOnce(EVENTS.toolUsed, { tool }, { key: `${EVENTS.toolUsed}:${tool}`, seen, send: (n, p) => sent.push(p.tool) })
+  assert.deepEqual(['palette', 'palette', 'gradient', 'palette'].map(use), [true, false, true, false])
+  assert.deepEqual(sent, ['palette', 'gradient'])
+})
+
+test('a scene is sent as free or pro, never by its own name, and search words have no key', () => {
+  assert.deepEqual(cleanProps({ tool: 'palette', scene: 'pro' }), { tool: 'palette', scene: 'pro' })
+  assert.deepEqual(cleanProps({ tool: 'palette', scene: 'private-scene' }), { tool: 'palette' })
+  assert.deepEqual(cleanProps({ tool: 'icons', query: 'words', q: 'words', name: 'x' }), { tool: 'icons' })
+  assert.match(stripComments(read('src/hooks/useEventOnShow.js')), /sendEvent\(EVENTS\.searchEmpty, \{ tool \}\)/)
+})
+
+test('only a Create tool name is ever read from an address', () => {
+  assert.equal(toolFromPath('/create/palette'), 'palette')
+  assert.equal(toolFromPath('/create/icons/groups'), 'icons')
+  assert.equal(toolFromPath('/projects/abc123'), 'other')
+  assert.equal(toolFromPath(undefined), 'other')
+})
+
+test('automated browsers and opted-out browsers send nothing', () => {
+  const event = { type: 'pageview', url: 'https://uil4b.com/create/palette' }
+  assert.equal(beforeSend(event, { automated: true, off: false }), null)
+  assert.equal(beforeSend(event, { automated: false, off: true }), null)
+  assert.deepEqual(beforeSend(event, { automated: false, off: false }), event)
+  const main = stripComments(read('src/main.jsx'))
+  assert.match(main, /<Analytics beforeSend=\{analyticsBeforeSend\} \/>/)
+  // The filter joins the queue before the first event can.
+  assert.match(stripComments(read('src/utils/productEvents.js')), /window\.va\('beforeSend', analyticsBeforeSend\)/)
+})
+
+test('?analytics=off is remembered, ?analytics=on forgets it, and blocked storage still holds for the tab', () => {
+  const storage = memoryStorage()
+  assert.equal(readOptOut('', storage), false)
+  assert.equal(readOptOut('?analytics=off', storage), true)
+  assert.equal(readOptOut('', storage), true)
+  assert.equal(readOptOut('?analytics=on', storage), false)
+  assert.equal(readOptOut('', storage), false)
+  assert.equal(storage.length, 0)
+  const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
+  assert.equal(readOptOut('?analytics=off', blocked), true)
+  assert.equal(readOptOut('', null), false)
+})
+
+test('addresses lose every query but utm_ tags, the fragment and project ids', () => {
+  const at = (path) => cleanUrl(`https://uil4b.com${path}`)?.replace('https://uil4b.com', '')
+  assert.equal(at('/checkout/return?session_id=cs_live_abc&from=kit-gallery'), '/checkout/return')
+  assert.equal(at('/reset-password?oobCode=secret&mode=resetPassword'), '/reset-password')
+  assert.equal(at('/create/palette?c=14224A,249EAF#share'), '/create/palette')
+  assert.equal(at('/create/icons?q=typed+words&utm_source=instagram&utm_campaign=launch'), '/create/icons?utm_source=instagram&utm_campaign=launch')
+  assert.equal(at('/?utm_content=someone@example.test'), '/')
+  assert.equal(at('/projects/abc123/export'), '/projects/[id]/export')
+  assert.equal(at('/projects'), '/projects')
+  assert.equal(cleanUrl('not an address'), null)
+  assert.equal(beforeSend({ url: 'not an address' }, { automated: false, off: false }), null)
+})
+
+test('the Privacy page names every event, no other, and how to turn them off', () => {
+  const src = read('src/pages/Privacy.jsx')
+  const section = src.slice(src.indexOf('function VercelSection'), src.indexOf('Cookies.</strong>'))
+  const named = [...section.matchAll(/<li><span className="storage-key">([a-z_]+)<\/span>/g)].map((m) => m[1])
+  assert.deepEqual(named.sort(), Object.values(EVENTS).sort())
+  assert.match(section, /\?analytics=off/)
+  assert.match(section, /\?analytics=on/)
 })
 
 test('`from` is kept only for our own surfaces', () => {

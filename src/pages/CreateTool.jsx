@@ -188,6 +188,7 @@ export default function CreateTool({ toast }) {
   const usedSlug = useRef(null)
   const markToolUsed = useCallback(() => {
     sendOnce(EVENTS.firstToolUsed, { tool: toolSlug })
+    sendOnce(EVENTS.toolUsed, { tool: toolSlug }, { key: `${EVENTS.toolUsed}:${toolSlug}` })
     if (usedSlug.current === toolSlug) return
     usedSlug.current = toolSlug
     try { trackToolAction(toolSlug) } catch { /* never break a tool */ }
