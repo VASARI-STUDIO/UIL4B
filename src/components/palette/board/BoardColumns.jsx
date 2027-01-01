@@ -46,12 +46,26 @@ export default function BoardColumns({
       if (cut()) el.setAttribute('data-snug', '')
       if (cut()) el.setAttribute('data-fine', '')
     }
-    measure()
-    document.fonts?.ready.then(measure)
+    // How wide each name is drawn. It changes when the letters do, and then nothing else says so: the board keeps
+    // its size and the page draws nothing again.
+    const spans = [...el.querySelectorAll('.pal-nm span')]
+    const widths = () => spans.map((n) => n.getBoundingClientRect().width).join()
+    let at = ''
+    const fit = () => { measure(); at = widths() }
+    fit()
+    document.fonts?.ready.then(fit)
     if (!window.ResizeObserver) return undefined
-    const seen = new ResizeObserver(measure)
+    const seen = new ResizeObserver(fit)
     seen.observe(el)
-    return () => seen.disconnect()
+    let frame = 0
+    // In the next frame: fitting the names resizes them, and an observer may not do that to what it watches.
+    const letters = new ResizeObserver(() => {
+      if (widths() === at) return
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    })
+    spans.forEach((n) => letters.observe(n))
+    return () => { seen.disconnect(); letters.disconnect(); cancelAnimationFrame(frame) }
   })
 
   // The code says "Copied" itself, so there is no success message; a refused
