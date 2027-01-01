@@ -221,6 +221,9 @@ body:has(.ied-overlay) .pg-layer { background: color-mix(in srgb, var(--pg-groun
   background: var(--pg-l2);
 }
 .pg-pair-art img { display: block; width: 56%; height: auto; }
+/* A close-up runs to the edges, so its lines leave the picture instead of ending in cuts. */
+.pg-pair-art[data-close-up] { overflow: hidden; }
+.pg-pair-art[data-close-up] img { width: 100%; }
 .pg-pair-cap { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.3; text-align: center; color: var(--pg-sec); }
 .pg-pair-cap.is-pro { color: var(--t0); font-weight: 500; }
 .pg-pair-cap svg { flex: none; }

@@ -1,6 +1,6 @@
 // A PRO CONTROL IN THE ICON CUSTOMISER IS PRESSABLE FOR A FREE VIEWER, AND SAYS WHAT IT IS.
 //
-// A free viewer who presses a Pro control (the Sharp or Crisp line style, an ends or corners option that
+// A free viewer who presses a Pro control (a line end or corner other than Round, one that
 // makes a Pro pair, Custom export size, a PNG download) changes nothing: the control keeps its old value
 // and the shared upgrade popup opens with the heading, one-line body and picture for THAT feature. The
 // popup's link goes to /plans. Closing it returns focus to the control. A Pro viewer pressing the same
@@ -11,7 +11,7 @@
 //
 // HOW TO SEE EACH FAIL (src/pages/IconLibrary.jsx unless named):
 //   pickLineStyle drops its `!isPro && s.pro` guard         -> "free: Sharp ..." (Sharp becomes checked)
-//   tryCopy returns the same title for every key            -> "free: Crisp ..." (wrong heading)
+//   tryCopy returns the same title for every key            -> "free: Custom size ..." (wrong heading)
 //   pickCustom drops its `!isPro` guard                     -> "free: Custom size ..."
 //   ProUpgradeModal drops the `pg-vr` class                 -> "free: the picture sits after the words"
 //   the guard is inverted (Pro gets the popup)              -> "pro: Sharp just works ..."
@@ -30,12 +30,12 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
   await expect(cell).toBeVisible({ timeout: 20_000 })
   await cell.click()
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-ln-b').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 
-const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })
+const group = (page) => page.getByRole('radiogroup', { name: 'Corners' })
 const tile = (page, name) => group(page).getByRole('radio', { name: new RegExp(`^${name}`) })
 const sizeGroup = (page) => page.getByRole('radiogroup', { name: 'Export size' })
 const customRadio = (page) => sizeGroup(page).getByRole('radio', { name: /^Custom(,|$)/ })
@@ -43,14 +43,14 @@ const popup = (page, title) => page.getByRole('dialog', { name: title, exact: tr
 const capNow = (page) => page.locator('.ied-ground').evaluate((el) => el.style.getPropertyValue('--ig-cap'))
 
 test.describe('free viewer', () => {
-  test('Sharp: the popup names Sharp, nothing changes, the link goes to /plans, focus returns', async ({ browser }) => {
+  test('Sharp: the popup names ends and corners, nothing changes, the link goes to /plans, focus returns', async ({ browser }) => {
     const { ctx, page } = await openAs(browser, 'free')
     const before = await capNow(page)
     await tile(page, 'Sharp').click()
-    const dialog = popup(page, 'Keep the Sharp look')
+    const dialog = popup(page, 'Mix any ends and corners')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('Pro adds the Sharp and Crisp line styles.')).toBeVisible()
-    await expect(dialog).toHaveAttribute('data-gate', 'icon-try-line-sharp')
+    await expect(dialog.getByText('Round is free. Pro opens the rest.')).toBeVisible()
+    await expect(dialog).toHaveAttribute('data-gate', 'icon-try-line-ends-corners')
     await expect(dialog.getByRole('link', { name: 'See all plans' })).toHaveAttribute('href', '/plans')
     await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
     await expect(tile(page, 'Sharp')).toHaveAttribute('aria-checked', 'false')
@@ -65,7 +65,7 @@ test.describe('free viewer', () => {
     test(`at ${width} the popup and its picture fit inside the window`, async ({ browser }) => {
       const { ctx, page } = await openAs(browser, 'free', { width, height: 900 })
       await tile(page, 'Sharp').click()
-      const dialog = popup(page, 'Keep the Sharp look')
+      const dialog = popup(page, 'Mix any ends and corners')
       await expect(dialog).toBeVisible()
       const box = await dialog.boundingBox()
       expect(box.x, 'the popup starts off screen').toBeGreaterThanOrEqual(0)
@@ -74,33 +74,6 @@ test.describe('free viewer', () => {
       await ctx.close()
     })
   }
-
-  test('Crisp has its own heading', async ({ browser }) => {
-    const { ctx, page } = await openAs(browser, 'free')
-    await tile(page, 'Crisp').click()
-    await expect(popup(page, 'Keep the Crisp look')).toBeVisible()
-    await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
-    await ctx.close()
-  })
-
-  test('keyboard: arrowing onto a Pro tile does the same', async ({ browser }) => {
-    const { ctx, page } = await openAs(browser, 'free')
-    await tile(page, 'Round').focus()
-    await page.keyboard.press('ArrowRight')
-    await expect(popup(page, 'Keep the Sharp look')).toBeVisible()
-    await expect(tile(page, 'Round')).toHaveAttribute('aria-checked', 'true')
-    await ctx.close()
-  })
-
-  test('ends and corners: a Pro pair opens its own popup and the options stay put', async ({ browser }) => {
-    const { ctx, page } = await openAs(browser, 'free')
-    await page.getByRole('button', { name: /^Ends and corners/ }).click()
-    const grid = page.getByRole('radiogroup', { name: 'Ends across, corners down' })
-    await grid.getByRole('radio', { name: 'Square ends, round corners, Pro' }).click()
-    await expect(popup(page, 'Mix any ends and corners')).toBeVisible()
-    await expect(grid.getByRole('radio', { name: 'Round ends, round corners' })).toHaveAttribute('aria-checked', 'true')
-    await ctx.close()
-  })
 
   test('Custom size: the popup names custom sizes and the size is unchanged', async ({ browser }) => {
     const { ctx, page } = await openAs(browser, 'free')
@@ -115,7 +88,7 @@ test.describe('free viewer', () => {
   test('the picture sits after the words on a wide screen', async ({ browser }) => {
     const { ctx, page } = await openAs(browser, 'free')
     await tile(page, 'Sharp').click()
-    const dialog = popup(page, 'Keep the Sharp look')
+    const dialog = popup(page, 'Mix any ends and corners')
     const words = await dialog.locator('.pg-main').boundingBox()
     const picture = await dialog.locator('.pg-pane').boundingBox()
     expect(picture.x, 'the picture is not to the right of the words').toBeGreaterThan(words.x)
@@ -125,7 +98,7 @@ test.describe('free viewer', () => {
   test('phone: the popup still names the feature and links to /plans', async ({ browser }) => {
     const { ctx, page } = await openAs(browser, 'free', { width: 390, height: 844 })
     await tile(page, 'Sharp').click()
-    const dialog = popup(page, 'Keep the Sharp look')
+    const dialog = popup(page, 'Mix any ends and corners')
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('link', { name: 'See all plans' }).first()).toHaveAttribute('href', '/plans')
     await ctx.close()

@@ -22,6 +22,10 @@ export async function setSeed(page, hex) {
   await expect(dialog).toHaveCount(0)
 }
 
+/** The preview grows into place as it opens. Wait for its own opening animation before measuring a box inside it. */
+export const previewOpened = (page) => page.getByRole('dialog', { name: 'Palette preview' }).locator('.plb-modal-card')
+  .evaluate((card) => Promise.all(card.getAnimations().map((a) => a.finished)))
+
 /** The palette's toolbar. */
 export const paletteToolbar = (page) => page.locator('.plb .pal-bar')
 
