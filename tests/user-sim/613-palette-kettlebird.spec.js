@@ -12,7 +12,7 @@
 //   Semantic sheet       `.ps-sheet-chips .ps-lg em { margin-left: auto }`, `.ps-sheet-chips .ps-lg { width: 100% }` unscoped
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { clickPaletteAction } from './palette-helpers.js'
+import { clickPaletteAction, previewOpened } from './palette-helpers.js'
 import { openPreview } from './semantic-page.js'
 
 const TEAL = ['#20838d', '#2994c7', '#5b89d7', '#8a9fea', '#0f3a4a']
@@ -54,6 +54,7 @@ async function open(page, { width, height = 900, colours = TEAL, plan = 'pro' } 
   const dialog = page.getByRole('dialog', { name: 'Palette preview' })
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.pps.kb')).toBeVisible()
+  await previewOpened(page)
   return dialog
 }
 

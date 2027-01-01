@@ -31,7 +31,7 @@ import { LIBRARY_TOTALS } from '../data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
 import { ICON_PACK_TIERS } from '../data/iconPackTiers.js'
 import { CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, ICON_SIZE_PRESETS } from '../utils/iconSize.js'
-import { LINE_STYLES } from '../utils/iconLineStyle.js'
+import { LINE_CORNERS, LINE_ENDS } from '../utils/iconLineStyle.js'
 import { PLAN_LADDER, formatMoney, livePriceOf } from './planLadder.js'
 import { createTools, PROMPT_LIBRARY_OPEN } from '../data/toolTree.js'
 import { toolGroups } from '../data/toolGroups.js'
@@ -178,8 +178,9 @@ const PAID_PACK_WORDS = PAID_PACK_GROUPS
   .filter((g) => Object.values(ICON_PACK_TIERS).some((t) => t.tier === 'paid' && t.group === g))
   .map((g) => PACK_GROUP_WORD[g])
 
-const PRO_LINE_STYLE_NAMES = LINE_STYLES.filter((s) => s.pro).map((s) => s.name)
-const FREE_LINE_STYLE_NAMES = LINE_STYLES.filter((s) => !s.pro).map((s) => s.name)
+// Round ends and round corners are free; the rest of each row is Pro.
+const proLines = (rows) => joinAnd(rows.filter((o) => o.v !== 'round').map((o) => o.name.toLowerCase()))
+const PRO_LINE_WORDS = `${proLines(LINE_ENDS)} ends, ${proLines(LINE_CORNERS)} corners`
 const FREE_SIZE_NAMES = `${joinAnd(ICON_SIZE_PRESETS.map(String))}px`
 const LIBRARY_CAP = GALLERY_TIER_LIMITS.free
 const LIBRARY_CAP_SIGNED_OUT = GALLERY_TIER_LIMITS.anonymous
@@ -223,7 +224,7 @@ export const proValue = () => Object.freeze([
   { group: 'Icons', rows: [
     { label: 'Icon packs', free: 'Outline and solid interface packs', pro: `Plus ${joinAnd(PAID_PACK_WORDS)} packs, and Carbon’s brand logos` },
     { label: 'Icon export size', free: FREE_SIZE_NAMES, pro: `Any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px` },
-    { label: 'Icon line styles', free: joinAnd(FREE_LINE_STYLE_NAMES), pro: `Plus ${joinAnd(PRO_LINE_STYLE_NAMES)}` },
+    { label: 'Icon line styles', free: 'Round ends and corners', pro: `Plus ${PRO_LINE_WORDS}` },
   ] },
   { group: 'Your work', rows: [
     { label: 'Saved projects', free: String(FREE_SAVE_LIMITS.projects), pro: 'Unlimited' },
@@ -329,7 +330,7 @@ const proRowsById = () => Object.freeze(Object.fromEntries([
   proRow('export-documents', 'book', PRO_THEME_DOCS_TITLE, DOCUMENTS_ROW_SUB),
   proRow('mockups', 'picture', 'Premium mockups', `${capitalise(numberWord(proMockupCount()))} mockups in your colours, inside the Palette preview.`),
   proRow('icon-packs', 'star', 'Premium icon packs', `${capitalise(joinAnd(PAID_PACK_WORDS))} packs, beside the free outline and solid sets.`),
-  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${joinAnd(PRO_LINE_STYLE_NAMES)} line styles.`),
+  proRow('icon-tools', 'pencil', 'Icon editing tools', `Any export size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px, ${PRO_LINE_WORDS}.`),
   proRow(
     'ai', 'sparkles',
     Number.isInteger(AI_MULTIPLE) ? `${capitalise(numberWord(AI_MULTIPLE))} times the AI` : 'More AI',

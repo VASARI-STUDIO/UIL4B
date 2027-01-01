@@ -81,18 +81,6 @@ test('on a phone every editor control is at least 44px tall', async ({ page }) =
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
   const small = await dialog.evaluate((d) => [...d.querySelectorAll('button, [role=radio], input:not([type=hidden])')]
     .filter((e) => e.offsetParent && !e.closest('.ied-chips-row') && e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().height < 44)
-    // the disclosure row is held out here and pinned by the test below
-    .filter((e) => !/Ends and corners/.test(e.getAttribute('aria-label') || e.textContent || ''))
     .map((e) => `${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 20)}:${Math.round(e.getBoundingClientRect().height)}`))
   expect(small, 'controls under 44px').toEqual([])
-})
-
-// The Ends and corners disclosure row on the phone sheet is a 44px target.
-test('the Ends and corners row on a phone is at least 44px tall', async ({ page }) => {
-  await openLibrary(page, 390, 844)
-  await page.locator(REAL_CELL).nth(2).click()
-  const row = page.getByRole('dialog').first().getByRole('button', { name: /Ends and corners/ })
-  await expect(row).toBeVisible()
-  const h = (await row.boundingBox()).height
-  expect(h).toBeGreaterThanOrEqual(44)
 })

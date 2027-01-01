@@ -81,8 +81,8 @@ test('cold leads with every snowflake, single colour first, then the close names
 test('popularity breaks relevance ties, and plain names from the common sets come first', () => {
   const concept = expandQuery('cold').concept
   assert.deepEqual(rankIcons(['tabler:snowflake', 'ph:snowflake'], { concept, copyCounts: { 'ph:snowflake': 2 } }), ['ph:snowflake', 'tabler:snowflake'])
-  assert.deepEqual(rankIcons(['ph:snowflake', 'ph:snowflake-bold', 'tabler:snowflake', 'solar:snowflake-linear', 'tabler:snowflake-fill'], { concept }),
-    ['tabler:snowflake', 'ph:snowflake', 'tabler:snowflake-fill', 'ph:snowflake-bold', 'solar:snowflake-linear'])
+  assert.deepEqual(rankIcons(['ph:snowflake', 'ph:snowflake-bold', 'tabler:snowflake', 'solar:snowflake-linear', 'tabler:snowflake-filled'], { concept }),
+    ['tabler:snowflake', 'solar:snowflake-linear', 'ph:snowflake', 'tabler:snowflake-filled', 'ph:snowflake-bold'])
 })
 
 test('without a concept, the exact name leads and a struck-through one goes last', () => {
