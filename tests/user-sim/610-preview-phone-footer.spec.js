@@ -18,7 +18,7 @@
 //   4  change an INFO_H value by 5 px, or add `.ps-trace { white-space: normal; min-height: 80px }`: check 4 fails
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { clickPaletteAction } from './palette-helpers.js'
+import { clickPaletteAction, previewOpened } from './palette-helpers.js'
 import { openTypeScalePreview } from './type-scale-view.js'
 import { openPreview } from './semantic-page.js'
 
@@ -55,6 +55,7 @@ async function open(page, route) {
   if (route === 'palette') {
     await clickPaletteAction(page, 'Preview')
     await expect(page.getByRole('dialog', { name: 'Palette preview' })).toBeVisible()
+    await previewOpened(page)
   }
   // Type Scale's frame lives in a dialog: the Preview button opens it.
   if (route === 'type-scale') await openTypeScalePreview(page)

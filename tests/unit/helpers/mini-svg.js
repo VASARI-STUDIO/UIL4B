@@ -12,6 +12,7 @@ class El {
   getAttribute(n) { return this.attrs.has(n) ? this.attrs.get(n) : null }
   setAttribute(n, v) { this.attrs.set(n, String(v)) }
   removeAttribute(n) { this.attrs.delete(n) }
+  remove() { this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1); this.parentNode = null }
 
   querySelectorAll() { return this.children.flatMap((c) => [c, ...c.querySelectorAll()]) }
 
