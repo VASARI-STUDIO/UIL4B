@@ -9,7 +9,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { assertStripperWorks, read, stripComments } from './helpers/source-text.js'
 import { exportCopy, exportRows, projectsLimit } from '../../src/components/home/homeExportsData.js'
-import { PROJECTS, artCaption } from '../../src/components/home/homeExportsKit.js'
+import { PIECES, PROJECTS, TYPE_SCALE_FORMATS, artCaption } from '../../src/components/home/homeExportsKit.js'
 import { EXPORT_THEME_EXPORTS } from '../../src/config/exportFormats.js'
 import { THEME_FACTS, numberWord } from '../../src/config/planFacts.js'
 import { FREE_SAVE_LIMITS } from '../../src/config/plans.js'
@@ -73,6 +73,15 @@ test('the copy names the kit file types and every visible kit, and counts no exp
 
 
 // ── Card 3's pill ───────────────────────────────────────────────────────────
+
+test('no exports line on the homepage says the type scale comes as JSON', () => {
+  // Mutation: put JSON back in the type tag, in TYPE_SCALE_FORMATS or in the phone line.
+  const names = TYPE_SCALE_FORMATS.map(([name]) => name)
+  assert.deepEqual(names, ['CSS', 'Tailwind'])
+  assert.equal(PIECES.find((p) => p.id === 'type').tag, names.join(', '))
+  const phone = stripComments(read('src/components/home/phone/PhoneExports.jsx'))
+  assert.match(phone, new RegExp(`Type as ${names.join(' or ')}\\.`))
+})
 
 test('card 3 counts its projects against the real Free limit', () => {
   const limit = FREE_SAVE_LIMITS.projects

@@ -28,11 +28,13 @@ export function dockTop({ width, height, top }) {
 export const RATIO = 1.333
 export const PIECES = Object.freeze([
   { id: 'palette', name: 'Palette', short: 'Palette', tag: 'CSS, Tailwind, JSON', shortTag: 'CSS, Tailwind, JSON' },
-  { id: 'type', name: 'Type scale', short: 'Type scale', tag: 'CSS, Tailwind, JSON', shortTag: 'CSS, Tailwind, JSON' },
+  { id: 'type', name: 'Type scale', short: 'Type scale', tag: 'CSS, Tailwind', shortTag: 'CSS, Tailwind' },
   { id: 'images', name: 'Compressed images', short: 'Images', tag: 'JPEG or PNG in, WebP out', shortTag: 'WebP out' },
   { id: 'icons', name: 'Icons', short: 'Icons', tag: 'SVG', shortTag: 'SVG' },
 ])
 export const TOKEN_FORMATS = Object.freeze([['CSS', 'css'], ['Tailwind', 'js'], ['JSON', 'json']])
+// Type Scale writes no JSON, so its card offers none.
+export const TYPE_SCALE_FORMATS = Object.freeze(TOKEN_FORMATS.slice(0, 2))
 
 const LEADS = ['Build', 'Build', 'Build the', 'Build the kit once.']
 const BODY_LINE = 'Build the kit once. Use it everywhere.'
