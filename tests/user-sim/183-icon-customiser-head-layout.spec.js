@@ -98,7 +98,7 @@ const flipV = (page) => page.getByRole('button', { name: 'Flip vertically', exac
 const sizeRadio = (page, name) => page.getByRole('radiogroup', { name: 'Export size' }).getByRole('radio', { name })
 /** Let every finite animation and transition finish, so a computed colour is where it rests. */
 const settle = (page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))))
-const tileFor = (page, name) => page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: new RegExp(`^${name}`) })
+const tileFor = (page, name) => page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: new RegExp(`^${name}`) })
 
 /** The stage drawing's computed transform, rounded so 6e-17 reads as 0 ('none' stays 'none'). */
 async function stageTransform(page) {
@@ -642,7 +642,7 @@ test.describe('SVG code disclosure', () => {
     const { ctx, page } = await openCustomiser(browser)
     await summary(page).click()
     await tileFor(page, 'Sharp').click()
-    await expect(page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })).toBeVisible()
     await expect(codeCopy(page)).not.toHaveAttribute('aria-disabled', /.*/)
     await expect(codeBox(page)).not.toHaveClass(/is-locked/)
     await expect(codeBox(page).locator('code')).toContainText('<svg')
@@ -672,8 +672,7 @@ function motionOf(page, selector) {
 
 test.describe('reduced motion', () => {
   const CODE_CARET = '#ied-sec-code .ied-disc svg'
-  const ENDS_CARET = '.ied-ec .ied-ec-caret'
-  const TARGETS = [['the dialog', '.ied'], ['the code caret', CODE_CARET], ['the Ends and corners caret', ENDS_CARET]]
+  const TARGETS = [['the dialog', '.ied'], ['the code caret', CODE_CARET]]
 
   test('under reduced motion no transform transitions on the dialog or the carets, and the dialog does not move in', async ({ browser }) => {
     const { ctx, page } = await openCustomiser(browser, { reducedMotion: 'reduce' })
@@ -694,8 +693,6 @@ test.describe('reduced motion', () => {
     const { ctx, page } = await openCustomiser(browser, { reducedMotion: 'no-preference' })
     const caret = await motionOf(page, CODE_CARET)
     expect(caret.transforms, 'the code caret never transitions, so the reduced-motion test above proves nothing').toBe(true)
-    const toggle = await motionOf(page, ENDS_CARET)
-    expect(toggle.transforms, 'the Ends and corners caret never transitions').toBe(true)
     const dialog = await motionOf(page, '.ied')
     expect(dialog.animatesTransform, `the dialog never animates a transform (${dialog.animation}), so the reduced-motion test above proves nothing`).toBe(true)
     await ctx.close()

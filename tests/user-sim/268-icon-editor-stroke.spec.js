@@ -232,7 +232,7 @@ test.describe('the Stroke control follows the artwork', () => {
     await expect(page.getByRole('slider')).toHaveCount(0)
     await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
     // Line style is absent, not dimmed.
-    await expect(page.getByRole('radiogroup', { name: 'Line style' })).toHaveCount(0)
+    await expect(page.getByRole('radiogroup', { name: 'Corners' })).toHaveCount(0)
   })
 
   test('a Phosphor icon never shows the Stroke control, even while its artwork is on the way', async ({ page }) => {
@@ -265,7 +265,7 @@ test.describe('the Stroke control follows the artwork', () => {
       await expect(page.getByRole('slider'), 'a Stroke slider is reachable while the artwork loads').toHaveCount(0)
       await expect(page.getByRole('textbox', { name: 'Stroke width in pixels' })).toHaveCount(0)
       await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
-      await expect(page.getByRole('radiogroup', { name: 'Line style' })).toHaveCount(0)
+      await expect(page.getByRole('radiogroup', { name: 'Corners' })).toHaveCount(0)
       // Any placeholder for the section is hidden from assistive tech and inert.
       const placeholders = await page.locator('#ied-sec-stroke, #ied-sec-line').evaluateAll((els) => els.map((el) => ({ hidden: el.getAttribute('aria-hidden'), inert: el.inert })))
       for (const p of placeholders) expect(p, 'a Stroke placeholder is neither aria-hidden nor inert').toEqual({ hidden: 'true', inert: true })

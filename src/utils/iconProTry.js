@@ -13,18 +13,13 @@ import { CUSTOM_SIZE_MIN, CUSTOM_SIZE_MAX } from './iconSize.js'
  */
 export const PRO_TRY = Object.freeze({
   'custom-size': { phrase: 'a custom export size', title: 'Save this icon at any size', subtitle: `Pro exports from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX} pixels.`, lock: 'Custom sizes come with Pro' },
-  'line-sharp': { phrase: 'the Sharp line style', title: 'Keep the Sharp look', subtitle: 'Pro adds the Sharp and Crisp line styles.', lock: 'Sharp comes with Pro' },
-  'line-crisp': { phrase: 'the Crisp line style', title: 'Keep the Crisp look', subtitle: 'Pro adds the Sharp and Crisp line styles.', lock: 'Crisp comes with Pro' },
-  'line-ends-corners': { phrase: 'custom ends and corners', title: 'Mix any ends and corners', subtitle: 'Round with round is free. Pro opens every other mix.', lock: 'Custom ends and corners come with Pro' },
+  'line-ends-corners': { phrase: 'custom ends and corners', title: 'Mix any ends and corners', subtitle: 'Round is free. Pro opens the rest.', lock: 'Custom ends and corners come with Pro' },
   'export-png': { phrase: 'PNG export', title: 'Save it as a PNG with Pro', subtitle: 'Three sizes: 1x, 2x and 4x. SVG downloads stay free.', lock: 'PNG export comes with Pro' },
   'emoji-export': { phrase: 'emoji export', title: 'Take this emoji with you', subtitle: 'Pro saves it as an SVG or PNG, in each art style.', lock: 'Emoji export comes with Pro' },
 })
 
 /** The gate id the upgrade event reports under for a key. */
 export const tryGateId = (key) => `icon-try-${key}`
-
-/** The line style key for a tile id ('sharp' or 'crisp'), or the mixed-pair key. */
-export const lineTryKey = (tileId) => (tileId === 'sharp' || tileId === 'crisp' ? `line-${tileId}` : 'line-ends-corners')
 
 /**
  * The popup copy for a key, or null for one this table does not know.

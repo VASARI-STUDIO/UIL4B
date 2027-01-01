@@ -1,13 +1,11 @@
-// THE ICON EDITOR'S STAGE CARD, SIZE CHIPS, WEIGHT CONTROL, ENDS POPOVER AND PHONE TABS.
+// THE ICON EDITOR'S STAGE CARD, SIZE CHIPS, WEIGHT CONTROL AND PHONE TABS.
 //
 // What a person relies on:
 //   1. The ground chips (Page, Light, Dark, Checker) sit on the stage card and switch its ground.
 //   2. The size chips select an export size; Custom opens the Pro prompt for a Free viewer.
 //   3. Weight is Fine / Light / Regular / Custom; a preset changes the stroke and the slider only
 //      appears under Custom.
-//   4. Ends and corners is a popover beside its row at 1440 and a bottom sheet with a Done button
-//      at 390; Escape closes it and leaves the editor open.
-//   5. On a phone the tabs under the card move the sheet to their section.
+//   4. On a phone the tabs under the card move the sheet to their section.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
 
@@ -25,14 +23,13 @@ async function open(browser, { width = 1440, height = 900, plan = 'free' } = {})
   await cell.click()
   await expect(page.locator('.ied-card')).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
-  await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-ln-b').first()).toBeVisible({ timeout: 20_000 })
   return { ctx, page }
 }
 
 const card = (page) => page.locator('.ied-card')
 const sizes = (page) => page.getByRole('radiogroup', { name: 'Export size' })
 const weight = (page) => page.locator('#ied-stroke')
-const endsRow = (page) => page.getByRole('button', { name: /^Ends and corners/ })
 
 test.describe('ground chips', () => {
   test('Page, Light, Dark and Checker are text chips on the card and each one sets the card ground', async ({ browser }) => {
@@ -114,42 +111,6 @@ test.describe('weight', () => {
   })
 })
 
-test.describe('ends and corners', () => {
-  test('at 1440 it is a popover with no Done button, and Escape closes it but not the editor', async ({ browser }) => {
-    const { ctx, page } = await open(browser)
-    await endsRow(page).scrollIntoViewIfNeeded()
-    await endsRow(page).click()
-    const grid = page.locator('#ied-line-split')
-    await expect(grid).toBeVisible()
-    await expect(grid.getByRole('radio').first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Done', exact: true }), 'a popover has no Done button').toHaveCount(0)
-    expect(await grid.getAttribute('role'), 'a popover is not a modal dialog').toBeNull()
-    await page.keyboard.press('Escape')
-    await expect(grid).toBeHidden()
-    await expect(card(page), 'Escape closed the whole editor').toBeVisible()
-    await expect(endsRow(page)).toBeFocused()
-    await ctx.close()
-  })
-
-  test('at 390 it is a bottom sheet with a Done button, and Escape closes it but not the editor', async ({ browser }) => {
-    const { ctx, page } = await open(browser, { width: 390, height: 844 })
-    await endsRow(page).scrollIntoViewIfNeeded()
-    await endsRow(page).tap()
-    const sheet = page.getByRole('dialog', { name: 'Ends and corners', exact: true })
-    await expect(sheet).toBeVisible()
-    const done = sheet.getByRole('button', { name: 'Done', exact: true })
-    await expect(done).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(sheet).toBeHidden()
-    await expect(card(page), 'Escape closed the whole editor').toBeVisible()
-    await endsRow(page).tap()
-    await expect(sheet).toBeVisible()
-    await done.tap()
-    await expect(sheet).toBeHidden()
-    await ctx.close()
-  })
-})
-
 test.describe('phone tabs', () => {
   test('a tab moves the sheet to its section and marks itself current', async ({ browser }) => {
     const { ctx, page } = await open(browser, { width: 390, height: 844 })
@@ -178,15 +139,4 @@ test.describe('phone tabs', () => {
     expect(await page.locator('#ied-scroll').evaluate((el) => el.scrollTop), 'the sheet did not scroll').toBeGreaterThan(0)
     await ctx.close()
   })
-})
-
-// Opening the Ends and corners sheet moves focus into it; the sheet must still rest on the bottom edge.
-test('at 390 the ends and corners sheet rests on the bottom edge after it opens', async ({ browser }) => {
-  const { ctx, page } = await open(browser, { width: 390, height: 844 })
-  await endsRow(page).scrollIntoViewIfNeeded()
-  await endsRow(page).tap()
-  const sheet = page.getByRole('dialog', { name: 'Ends and corners', exact: true })
-  await expect(sheet).toBeVisible()
-  await expect.poll(async () => { const b = await sheet.boundingBox(); return Math.abs(b.y + b.height - page.viewportSize().height) }, { message: 'the sheet sits on the bottom edge', timeout: 5_000 }).toBeLessThanOrEqual(1)
-  await ctx.close()
 })
