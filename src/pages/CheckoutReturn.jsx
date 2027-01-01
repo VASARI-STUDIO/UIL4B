@@ -10,7 +10,7 @@ import ReportProblemLink from '../components/ReportProblemLink'
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/account.css'
 import '../styles/deferred/tool-shell.css'
-import { EVENTS, sendOnce } from '../utils/productEvents'
+import { EVENTS, purchaseKind, sendOnce } from '../utils/productEvents'
 import '../styles/pages/checkout.css'
 
 // How often, and how many times, a settling payment re-asks the server.
@@ -31,7 +31,7 @@ function GoArrow() {
 function reportPurchase({ interval, paymentStatus }) {
   try {
     if (['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)) return
-    sendOnce(EVENTS.purchaseCompleted, { plan: interval, kind: paymentStatus === 'paid' ? 'paid' : 'trial' })
+    sendOnce(EVENTS.purchaseCompleted, { plan: interval, kind: purchaseKind(paymentStatus) })
   } catch { /* analytics never breaks the return page */ }
 }
 

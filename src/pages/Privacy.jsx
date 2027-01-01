@@ -199,10 +199,13 @@ function VercelSection() {
     <>
       <p className="lgl-p">
         UI L4B also runs Vercel Web Analytics for every visitor, signed in or not. It records each page view with the page URL, referrer, approximate location, device type, operating system and browser; it sets no cookies, ties nothing to your IP address, and tells visits apart by a hash of the request that Vercel discards after 24 hours.
-        {' '}Before a URL is sent, we remove project IDs and everything after the question mark except <span className="storage-key">utm_</span> tags, which say which link or campaign brought you here.
+        {' '}Before a URL is sent, we remove project IDs, profile names and everything after the question mark except <span className="storage-key">utm_</span> tags, which say which link or campaign brought you here.
       </p>
       <p className="lgl-p">
         We also send Vercel these named product events, for signed-out visitors too:
+      </p>
+      <p className="lgl-p">
+        <strong>Accounts and payments</strong>
       </p>
       <ul className="lgl-list">
         <li><span className="storage-key">sign_up</span>: a new account was made</li>
@@ -210,20 +213,30 @@ function VercelSection() {
         <li><span className="storage-key">purchase_completed</span>: a payment or trial was confirmed, with the billing period and which of the two it was</li>
         <li><span className="storage-key">upgrade_gate_shown</span>: a Pro prompt was shown, with the prompt’s name</li>
         <li><span className="storage-key">upgrade_gate_clicked</span>: a button or link to Pro was pressed, with the prompt’s name</li>
+      </ul>
+      <p className="lgl-p">
+        <strong>Using the tools</strong>
+      </p>
+      <ul className="lgl-list">
         <li><span className="storage-key">first_tool_used</span>: the first tool used in a tab, with the tool’s name</li>
         <li><span className="storage-key">tool_used</span>: each tool used, once per tab, with the tool’s name</li>
         <li><span className="storage-key">preview_opened</span>: a preview was opened, with the tool’s name and whether the scene was free or Pro</li>
+        <li><span className="storage-key">search_empty</span>: a search found nothing, with the tool’s name</li>
+        <li><span className="storage-key">project_saved</span>: a new project was saved, with the tool it was saved from</li>
+      </ul>
+      <p className="lgl-p">
+        <strong>Copies and exports</strong>
+      </p>
+      <ul className="lgl-list">
         <li><span className="storage-key">first_copy_export</span>: the first copy or export in a tab, with the tool’s name</li>
         <li><span className="storage-key">export_made</span>: something was copied or exported, with the tool’s name, the kind of file, and whether you are on Free or Pro</li>
         <li><span className="storage-key">kit_exported</span>: a brand kit was exported, with the kit’s name</li>
-        <li><span className="storage-key">project_saved</span>: a new project was saved, with the tool it was saved from</li>
-        <li><span className="storage-key">search_empty</span>: a search found nothing, with the tool’s name</li>
       </ul>
       <p className="lgl-p">
         They never carry your name, email, account ID, project names or the words you search for.
       </p>
       <p className="lgl-p">
-        <strong>Turning it off.</strong> Add <span className="storage-key">?analytics=off</span> to the end of any UI L4B page address and open it. This browser then sends no page views or product events to Vercel Web Analytics. <span className="storage-key">?analytics=on</span> turns them back on. Your choice is kept in this browser only, so clearing its data turns them back on too.
+        <strong>Turning it off.</strong> Add <span className="storage-key">?analytics=off</span> to the end of any UI L4B page address and open it. This browser then sends no page views or product events to Vercel Web Analytics. <span className="storage-key">?analytics=on</span> turns them back on. Tabs already open follow the same choice. It is kept in this browser only, so clearing its data turns them back on too.
       </p>
       <p className="lgl-p">
         <strong>Cookies.</strong> We set no advertising or cross-site tracking cookies. Stripe may set fraud-prevention cookies when you open checkout. Google&apos;s sign-in code loads only after you click Continue with Google (see above), so Google may use its own cookies on your device only if you use Google sign-in. The one exception is Google&apos;s bot check (see above), which can set Google cookies once a sign-in form opens.

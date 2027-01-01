@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import useExportGate from '../../hooks/useExportGate'
 import { getLenis } from '../../hooks/useSmoothScroll'
+import { exportMade } from '../../utils/productEvents'
 
 export function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -155,6 +156,7 @@ function triggerDownload(blobOrUrl, filename) {
   a.click()
   document.body.removeChild(a)
   if (typeof blobOrUrl !== 'string') URL.revokeObjectURL(url)
+  exportMade(filename)
 }
 
 /**

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadAuthSdk } from '../utils/firebaseAccess'
 import { requestKitPage } from '../utils/exportThemeRequest'
 import { kitPageFileName } from '../utils/exportFileName'
+import { exportMade } from '../utils/productEvents'
 import { refusalOf, FAILED_LINE, KIT_PAGE_CONTRAST_LINE } from '../utils/exportRefusal'
 
 // A tool's PNG: one page of the chosen guideline kit, drawn by the server (the same code as the kit's book, one page, no folio) and turned
@@ -91,6 +92,7 @@ export default function useKitPageExport() {
       if (gone()) return { status: 'aborted' }
       const file = save(png, kitPageFileName({ projectName, pageId, theme }))
       setDone({ file })
+      exportMade(file, { tool: 'brand-guidelines', kit: theme })
       return { status: 'done', file }
     } finally {
       // A reset (or a newer run) has already taken over: only the run that is still current clears the flags.

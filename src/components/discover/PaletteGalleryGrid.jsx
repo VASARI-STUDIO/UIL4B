@@ -1,3 +1,4 @@
+import { exportMade } from '../../utils/productEvents'
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -204,6 +205,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
   const copyHex = useCallback(async (hex) => {
     try {
       await navigator.clipboard.writeText(hex)
+      exportMade('copy')
       if (toast) toast(`Copied ${hex}`)
     } catch {
       if (toast) toast('Failed to copy', 'error')
@@ -213,6 +215,7 @@ export default function PaletteGalleryGrid({ toast, onPick, onCompare, selectedI
   const copyText = useCallback(async (text, label) => {
     try {
       await navigator.clipboard.writeText(text)
+      exportMade('copy')
       toast?.(label)
     } catch {
       toast?.('Failed to copy', 'error')

@@ -1,3 +1,4 @@
+import { exportMade } from '../../utils/productEvents'
 import { useState, useCallback, useEffect } from 'react'
 import VerticalPanelTile, { VptGrid } from '../library/VerticalPanelTile'
 import GalleryPreviewDialog from '../library/GalleryPreviewDialog'
@@ -40,6 +41,7 @@ export default function GradientGalleryGrid({ toast, gradients = [], labelledBy,
     const css = `background: ${gradientItemCss(g)};`
     try {
       await navigator.clipboard.writeText(css)
+      exportMade('copy')
       toast?.(`Copied ${g.name} CSS`)
       return true
     } catch {

@@ -1,3 +1,4 @@
+import { exportMade } from '../../utils/productEvents'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { lazyRoute as lazy } from '../../utils/lazyRoute'
 import { createPortal } from 'react-dom'
@@ -132,6 +133,7 @@ export default function GalleryPreviewDialog({ kind, items, index, onIndex, onCl
   const copyCss = useCallback(async (text) => {
     try {
       await navigator.clipboard.writeText(text)
+      exportMade('copy')
       toast?.(`Copied ${itemName} CSS`)
       return true
     } catch {

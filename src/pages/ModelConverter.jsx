@@ -35,6 +35,7 @@ import {
 import '../styles/pages/model-converter.css'
 import AccountHint from '../components/tool/AccountHint'
 import { sampleModelFile } from '../utils/sampleModel'
+import { exportMade } from '../utils/productEvents'
 
 // ── /create/3d-converter ────────────────────────────────────────────────────────
 //
@@ -431,6 +432,7 @@ export default function ModelConverter({ toast }) {
     if (!output) return
     if (!(await requireExportAccount('download the converted model'))) return
     triggerDownload(output.blob, output.name)
+    exportMade(output.name)
   }, [output, requireExportAccount])
 
   // Keyboard orbit on the focused canvas. OrbitControls pans from the keyboard

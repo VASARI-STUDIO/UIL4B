@@ -1,3 +1,4 @@
+import { exportMade } from '../../utils/productEvents'
 import { useEffect, useRef, useState } from 'react'
 import { useProModal } from '../../contexts/ProModalContext'
 import useKitPageExport, { KIT_PAGE_PNG } from '../../hooks/useKitPageExport'
@@ -88,7 +89,7 @@ export default function PaletteExport({ kit, onKit, isPro, checking, design, nam
   const pickFile = (id) => { reset(); setCopied(''); setFile(id) }
   const toPrimary = () => requestAnimationFrame(() => primaryRef.current?.focus({ preventScroll: true }))
   const copy = async () => {
-    try { await navigator.clipboard.writeText(css); setCopied('CSS copied.') } catch { setCopied('Copying didn’t work. Select the text and copy it.') }
+    try { await navigator.clipboard.writeText(css); setCopied('CSS copied.'); exportMade('copy', { tool: 'palette' }) } catch { setCopied('Copying didn’t work. Select the text and copy it.') }
   }
   // Cancel gives its place back to this button, so the second click of a double-click never starts an export.
   const go = (e) => {

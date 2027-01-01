@@ -70,7 +70,7 @@ export function cleanProps(props) {
 // ── What never leaves the browser ───────────────────────────────────────────
 
 const OPT_OUT_KEY = 'vs-analytics-off'
-let optedOut = false
+let offInTab = false
 
 /**
  * `?analytics=off` on any page turns analytics off for this browser, and
@@ -94,12 +94,24 @@ export function readOptOut(search, storage) {
 if (typeof window !== 'undefined') {
   let storage = null
   try { storage = window.localStorage } catch { /* blocked */ }
-  optedOut = readOptOut(window.location?.search, storage)
+  offInTab = readOptOut(window.location?.search, storage)
+}
+
+// Read at every send, so a tab that was already open stops as well.
+function optedOut() {
+  if (offInTab) return true
+  try { return window.localStorage.getItem(OPT_OUT_KEY) === '1' } catch { return false }
+}
+
+/** 'off' or 'on' when this address asked for it, so the page can say it worked. */
+export function optOutAsked(search) {
+  const choice = new URLSearchParams(search || '').get('analytics')
+  return choice === 'off' || choice === 'on' ? choice : null
 }
 
 /**
- * The address as it may be sent: no fragment, no project id, and no query but
- * utm_ tags. Checkout sessions, reset links, share links and typed searches all
+ * The address as it may be sent: no fragment, no project id or profile name, and
+ * no query but utm_ tags. Checkout sessions, reset links, share links and typed searches all
  * live in the query. Null when it cannot be read, and then nothing is sent.
  */
 export function cleanUrl(raw) {
@@ -110,7 +122,7 @@ export function cleanUrl(raw) {
       if (/^utm_[a-z_]+$/.test(key) && value && !value.includes('@')) kept.append(key, value.slice(0, 100))
     }
     const query = kept.toString()
-    const path = url.pathname.replace(/^\/projects\/[^/]+/, '/projects/[id]')
+    const path = url.pathname.replace(/^\/projects\/[^/]+/i, '/projects/[id]').replace(/^\/u\/[^/]+/i, '/u/[name]')
     return `${url.origin}${path}${query ? `?${query}` : ''}`
   } catch {
     return null
@@ -118,7 +130,7 @@ export function cleanUrl(raw) {
 }
 
 /** Every page view and event passes through here last. Null sends nothing. */
-export function beforeSend(event, { automated = typeof navigator !== 'undefined' && navigator.webdriver === true, off = optedOut } = {}) {
+export function beforeSend(event, { automated = typeof navigator !== 'undefined' && navigator.webdriver === true, off = optedOut() } = {}) {
   if (automated || off) return null
   const url = cleanUrl(event?.url)
   return url ? { ...event, url } : null
@@ -131,9 +143,27 @@ let currentPlan = null
 export const setEventPlan = (plan) => { currentPlan = plan }
 export const eventPlan = () => currentPlan
 
-/** The Create tool an address belongs to, or 'other'. Never anything else from the address. */
+const GALLERIES = { palettes: 'palette-library', gradients: 'gradient-library', buttons: 'buttons', prompts: 'prompts' }
+
+/** The tool or gallery an address belongs to, or 'other'. Never anything else from the address. */
 export function toolFromPath(pathname) {
-  return /^\/create\/([a-z-]{1,40})(?:\/|$)/.exec(String(pathname || ''))?.[1] || 'other'
+  const [, area, name] = /^\/(create|discover)\/([a-z-]{1,40})(?:\/|$)/.exec(String(pathname || '')) || []
+  return (area === 'create' ? name : GALLERIES[name]) || 'other'
+}
+
+/** 'paid', 'trial', or nothing when the checkout says neither. */
+export const purchaseKind = (paymentStatus) => ({ paid: 'paid', no_payment_required: 'trial' })[paymentStatus]
+
+/**
+ * export_made, for a copy or a file that has already landed. `what` is 'copy' or
+ * the file's name, of which only the ending is kept. Anywhere but a tool or a
+ * gallery sends nothing, unless the caller names the tool.
+ */
+export function exportMade(what, { tool = toolFromPath(globalThis.window?.location?.pathname), kit = '', send = track } = {}) {
+  if (tool === 'other') return
+  const kind = /\.([a-z0-9]{1,8})$/i.exec(what)?.[1].toLowerCase() || (what === 'copy' ? 'copy' : 'file')
+  sendEvent(EVENTS.exportMade, { tool, kind, plan: eventPlan() }, { send })
+  if (kit) sendEvent(EVENTS.kitExported, { kit }, { send })
 }
 
 function queueReady() {

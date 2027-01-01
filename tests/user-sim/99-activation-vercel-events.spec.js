@@ -75,19 +75,35 @@ test('using, exporting and meeting Pro are counted, and the filter is ahead of t
   })).toBe(true)
 })
 
-test('a search that finds nothing is counted once, without its words', async ({ page }) => {
+test('each search that finds nothing is counted once the typing stops, without its words', async ({ page }) => {
   await go(page, '/discover/palettes')
-  await page.locator('main').locator('input[type="search"]:visible, input[type="text"]:visible').first().fill('zzqxkw')
+  await page.locator('main').locator('input[type="search"]:visible, input[type="text"]:visible').first().pressSequentially('zzqxkw', { delay: 400 })
+  expect(await named(page, 'search_empty'), 'still typing').toEqual([])
   await expect.poll(() => named(page, 'search_empty')).toEqual([{ name: 'search_empty', data: { tool: 'palette-library' } }])
-  expect(JSON.stringify(await events(page))).not.toContain('zzqxkw')
+  await page.locator('main').locator('input[type="search"]:visible, input[type="text"]:visible').first().fill('qqvvxx')
+  await expect.poll(() => named(page, 'search_empty'), 'a second search').toHaveLength(2)
+  expect(JSON.stringify(await events(page))).not.toMatch(/zzqxkw|qqvvxx/)
 })
 
 test('?analytics=off is kept in this browser and ?analytics=on forgets it', async ({ page }) => {
   const kept = () => page.evaluate(() => localStorage.getItem('vs-analytics-off'))
   await go(page, '/?analytics=off')
   expect(await kept()).toBe('1')
+  await expect(page.getByText('Analytics is off in this browser.')).toBeVisible()
   await go(page, '/plans')
   expect(await kept()).toBe('1')
   await go(page, '/plans?analytics=on')
   expect(await kept()).toBeNull()
+})
+
+test('a tab already open stops when analytics is turned off', async ({ page }) => {
+  await go(page, '/create/emoji')
+  // The filter as it was handed to Vercel, asked as an ordinary browser would be.
+  const sends = () => page.evaluate(() => {
+    Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false, configurable: true })
+    return window.vaq.find((q) => q[0] === 'beforeSend')[1]({ type: 'event', url: 'https://uil4b.com/u/someone?x=1' })
+  })
+  expect(await sends()).toEqual({ type: 'event', url: 'https://uil4b.com/u/[name]' })
+  await page.evaluate(() => localStorage.setItem('vs-analytics-off', '1'))
+  expect(await sends()).toBeNull()
 })

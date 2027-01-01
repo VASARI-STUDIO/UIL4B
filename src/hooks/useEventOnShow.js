@@ -12,13 +12,17 @@ export function usePreviewOpened(tool, scene = 'free') {
 }
 
 // Long enough that a word still being typed is not counted as a search that failed.
-const SETTLE_MS = 1000
+const SETTLE_MS = 1500
 
-/** search_empty: a search has found nothing and stayed that way. The words are never passed in. */
-export function useSearchEmpty(tool, empty) {
+/**
+ * search_empty: a search found nothing and the person stopped there. `words` is '' unless the
+ * search came back empty; it only tells one search from the next here and is never sent.
+ */
+export function useSearchEmpty(tool, words) {
+  const search = (words || '').trim()
   useEffect(() => {
-    if (!tool || !empty) return undefined
+    if (!search) return undefined
     const t = setTimeout(() => sendEvent(EVENTS.searchEmpty, { tool }), SETTLE_MS)
     return () => clearTimeout(t)
-  }, [tool, empty])
+  }, [tool, search])
 }

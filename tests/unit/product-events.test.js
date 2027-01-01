@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  EVENTS, beforeSend, cleanProps, cleanUrl, clearOldMarkers, readOptOut, sendEvent, sendOnce, toolFromPath,
+  EVENTS, beforeSend, cleanProps, cleanUrl, clearOldMarkers, exportMade, optOutAsked, purchaseKind, readOptOut,
+  sendEvent, sendOnce, toolFromPath,
 } from '../../src/utils/productEvents.js'
 import { read, stripComments } from './helpers/source-text.js'
 import { ONE_TAP_ROUTES } from '../../src/components/oneTapRoutes.js'
@@ -67,7 +68,7 @@ test('the new events are wired to their moments', () => {
   const at = (file) => stripComments(read(file))
   assert.match(at('src/pages/CreateTool.jsx'), /sendOnce\(EVENTS\.toolUsed, \{ tool: toolSlug \}, \{ key: /)
   const analytics = at('src/utils/analytics.js')
-  for (const name of ['exportMade', 'kitExported', 'projectSaved', 'upgradeGateClicked']) {
+  for (const name of ['kitExported', 'projectSaved', 'upgradeGateClicked']) {
     assert.match(analytics, new RegExp(`sendEvent\\(EVENTS\\.${name}`), `${name} is not sent`)
   }
   for (const [file, call] of [
@@ -77,8 +78,7 @@ test('the new events are wired to their moments', () => {
     ['tool-previews/type-scale/TypeScalePreviewDialog', "usePreviewOpened('type-scale')"],
   ]) assert.ok(at(`src/components/${file}.jsx`).includes(call), `${file} does not report its preview`)
   for (const file of ['ButtonLibrary', 'EmojiLibrary', 'GradientGallery', 'PaletteGallery', 'PromptLibrary', 'FontGallery']) {
-    const id = /searched=\{(.*)\}/.exec(at(`src/pages/${file}.jsx`))?.[1]
-    assert.match(id || '', /'[a-z-]+'/, `${file} does not report an empty search`)
+    assert.match(at(`src/pages/${file}.jsx`), /tool="[a-z-]+" searched=\{/, `${file} does not report an empty search`)
   }
   assert.match(at('src/pages/IconLibrary.jsx'), /useSearchEmpty\('icons', /)
   assert.match(at('src/components/ProUpgradeModal.jsx'), /reportUpgradeClick\(gate\)/)
@@ -106,9 +106,46 @@ test('a scene is sent as free or pro, never by its own name, and search words ha
   assert.match(stripComments(read('src/hooks/useEventOnShow.js')), /sendEvent\(EVENTS\.searchEmpty, \{ tool \}\)/)
 })
 
+test('a copy or a file is counted by tool, kind and nothing else, and only for a tool', () => {
+  const sent = []
+  const send = (name, props) => sent.push([name, props])
+  exportMade('copy', { tool: 'gradient', send })
+  exportMade('My secret project.SVG', { tool: 'gradient', send })
+  exportMade('no ending', { tool: 'icons', send })
+  exportMade('cover.png', { tool: 'brand-guidelines', kit: 'foundry', send })
+  exportMade('copy', { tool: toolFromPath('/settings'), send })
+  assert.deepEqual(sent, [
+    ['export_made', { tool: 'gradient', kind: 'copy' }],
+    ['export_made', { tool: 'gradient', kind: 'svg' }],
+    ['export_made', { tool: 'icons', kind: 'file' }],
+    ['export_made', { tool: 'brand-guidelines', kind: 'png' }],
+    ['kit_exported', { kit: 'foundry' }],
+  ])
+})
+
+test('every place that saves a file or writes a copy for a tool counts it', () => {
+  for (const file of ['utils/saveBlobAs.js', 'components/converter/shared.js', 'pages/ModelConverter.jsx', 'pages/AltTextGenerator.jsx',
+    'pages/IconGroups.jsx', 'pages/GradientGenerator.jsx', 'hooks/useKitPageExport.js']) {
+    const src = stripComments(read(`src/${file}`))
+    assert.ok(/\.download = /.test(src) && /exportMade\(/.test(src), `${file} saves a file and does not count it`)
+  }
+  assert.equal(stripComments(read('src/hooks/useClipboard.js')).match(/exportMade\('copy'\)/g)?.length, 2)
+  // The server loads iconDownload.js, so the browser's analytics stays out of it.
+  assert.doesNotMatch(read('src/utils/iconDownload.js'), /productEvents/)
+})
+
+test('a purchase says paid or trial only when the checkout does', () => {
+  assert.equal(purchaseKind('paid'), 'paid')
+  assert.equal(purchaseKind('no_payment_required'), 'trial')
+  assert.equal(purchaseKind('unpaid'), undefined)
+  assert.equal(purchaseKind(undefined), undefined)
+})
+
 test('only a Create tool name is ever read from an address', () => {
   assert.equal(toolFromPath('/create/palette'), 'palette')
   assert.equal(toolFromPath('/create/icons/groups'), 'icons')
+  assert.equal(toolFromPath('/discover/palettes'), 'palette-library')
+  assert.equal(toolFromPath('/discover/someone'), 'other')
   assert.equal(toolFromPath('/projects/abc123'), 'other')
   assert.equal(toolFromPath(undefined), 'other')
 })
@@ -134,6 +171,7 @@ test('?analytics=off is remembered, ?analytics=on forgets it, and blocked storag
   assert.equal(storage.length, 0)
   const blocked = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
   assert.equal(readOptOut('?analytics=off', blocked), true)
+  assert.deepEqual(['?analytics=off', '?analytics=on', '?analytics=maybe', ''].map(optOutAsked), ['off', 'on', null, null])
   assert.equal(readOptOut('', null), false)
 })
 
@@ -146,6 +184,8 @@ test('addresses lose every query but utm_ tags, the fragment and project ids', (
   assert.equal(at('/?utm_content=someone@example.test'), '/')
   assert.equal(at('/projects/abc123/export'), '/projects/[id]/export')
   assert.equal(at('/projects'), '/projects')
+  assert.equal(at('/Projects/abc123'), '/projects/[id]')
+  assert.equal(at('/u/someone'), '/u/[name]')
   assert.equal(cleanUrl('not an address'), null)
   assert.equal(beforeSend({ url: 'not an address' }, { automated: false, off: false }), null)
 })

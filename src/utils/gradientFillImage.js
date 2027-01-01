@@ -1,5 +1,5 @@
 import fillCss from '../styles/pages/gradient-fill.css?inline'
-import { saveBlobAs } from './iconDownload'
+import { saveBlobAs } from './saveBlobAs'
 import { fillPngSize } from './gradientFillShapes'
 
 const material = {
