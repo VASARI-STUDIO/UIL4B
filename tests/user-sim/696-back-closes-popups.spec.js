@@ -160,7 +160,7 @@ test('signing in on a page that needs an account opens that page', async ({ page
 // ── The Pro popup ────────────────────────────────────────────────────────────
 
 const editor = (page) => page.locator('.ied-ground')
-const pro = (page) => page.getByRole('dialog', { name: 'Keep the Sharp look', exact: true })
+const pro = (page) => page.getByRole('dialog', { name: 'Mix any ends and corners', exact: true })
 
 async function proOverEditor(page) {
   await signIn(page, { plan: 'free' })
@@ -169,7 +169,7 @@ async function proOverEditor(page) {
   await page.locator('.ig .ic').first().click()
   await expect(editor(page)).toBeVisible({ timeout: 20_000 })
   await expect.poll(() => overlays(page)).toBe(1)
-  await page.getByRole('radiogroup', { name: 'Line style' }).getByRole('radio', { name: /^Sharp/ }).click()
+  await page.getByRole('radiogroup', { name: 'Corners' }).getByRole('radio', { name: /^Sharp/ }).click()
   await expect(pro(page)).toBeVisible()
   await expect.poll(() => overlays(page), 'the Pro popup has its own entry').toBe(2)
 }

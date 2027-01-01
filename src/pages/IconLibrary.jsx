@@ -24,6 +24,7 @@ import { useAppearance } from '../contexts/AppearanceContext'
 import { frameInfo, hasAnimation, staticFrame } from '../utils/animatedFrame'
 import { subscribeLoopClock } from '../utils/loopClock'
 import AccountHint from '../components/tool/AccountHint'
+import { useLargeText } from '../components/home/phone/useLargeText'
 import SplitDownload from '../components/library/SplitDownload'
 import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
@@ -47,22 +48,22 @@ import { EDITABLE_PACKS, NOTE_FILL, iconCapabilities, likelyKind, readArtwork } 
 import { loadPackHead } from '../data/iconHeads'
 import { isMulticolourSvg, isNearBlackMono, monochromeSvg } from '../utils/iconPaint'
 import { colourChoice, normaliseGround, groundContrastNote, groundHex, groundVars, checkerUri } from '../utils/iconColourRow'
-import { concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
+import { browseOrder, concatenatePackLists, orderIconsByPack } from '../utils/iconPackOrder'
 import { consumeIconDraft, readIconDraft, validateIconDraft } from '../utils/iconHandoff'
-import { lineTryKey, tryCopy } from '../utils/iconProTry'
+import { tryCopy } from '../utils/iconProTry'
+import { DIFF_PX, changeSpot, closeUp, lineEffect, sameFrame } from '../utils/iconLineEffect'
+import IconLineRows from '../components/library/IconLineRows'
 import {
   STROKE_PX, STROKE_UNIT_REF, customIconStroke, draftStrokePx,
   parseViewBoxRect, strokeAttrForPx, strokeScaleCaption,
   transformScale, viewBoxOf, zoomedStroke,
 } from '../utils/iconStroke'
-import { MITER_LIMIT, applyBake, dotCap, measureBake, namesAStroke, takeDots, viewBoxText } from '../utils/iconBake'
+import { MITER_LIMIT, bakeStroke, dotCap, joinStrokes, measureBake, miterLimitOf, namesAStroke, takeDots, takeLoops, viewBoxText } from '../utils/iconBake'
 import {
   CUSTOM_SIZE_MAX, CUSTOM_SIZE_MIN, DEFAULT_EXPORT_SIZE, ICON_SIZE_PRESETS, 
   freeSettings, isPresetSize, isProSetting, parseCustomSize,
 } from '../utils/iconSize'
-import {
-  DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, LINE_CORNERS, LINE_ENDS, LINE_STYLES, isProLineStyle, lineStyleOf,
-} from '../utils/iconLineStyle'
+import { DEFAULT_LINE_CAP, DEFAULT_LINE_JOIN, isProLineStyle } from '../utils/iconLineStyle'
 import { WIDE_INK, inkShape } from '../utils/glyphShape'
 import { registerSymbolsSliced, symbolRef, touchSymbol } from '../utils/iconSprite'
 import { cleanCustomIcons, customSymbolKey, customSymbolRef, registerCustomSymbols, saveGroupIcons } from '../utils/customIcons'
@@ -1472,13 +1473,13 @@ function serializeCustomizedSvg(rawSvg, opts = {}) {
   // exported file cannot disagree. See src/utils/iconStroke.js.
   // The Stage forces stroke width/cap/join on every descendant (CSS `svg, svg *`). Mirror that
   // here so icons whose child shapes carry their own stroke attributes export with the edits
-  // applied, but only on elements that draw a stroke. `measureBake` also works out the viewBox
-  // that holds the wider, squarer or turned stroke (src/utils/iconBake.js), as the Stage does.
-  const plan = measureBake(svg, isStroke
-    ? { size, stroke, absStroke, cap, join, rotate }
-    : { size, stroke: null, rotate })
-  if (isStroke) applyBake(svg, plan, { cap, join })
-  else if (plan.frame) svg.setAttribute('viewBox', viewBoxText(plan.frame))
+  // applied, but only on elements that draw a stroke. `bakeStroke` also joins the lines that meet
+  // and works out the viewBox that holds the result (src/utils/iconBake.js), as the Stage does.
+  if (isStroke) bakeStroke(svg, { size, stroke, absStroke, cap, join, rotate })
+  else {
+    const { frame } = measureBake(svg, { size, stroke: null, rotate })
+    if (frame) svg.setAttribute('viewBox', viewBoxText(frame))
+  }
   const vb = parseViewBoxRect(svg.getAttribute('viewBox'))
   const cx = vb.x + vb.w / 2
   const cy = vb.y + vb.h / 2
@@ -1524,9 +1525,6 @@ function recentPayload(icon) {
   if (icon.d) return { cdn: false, name: icon.name, d: icon.d, filled: !!icon.filled }
   return null
 }
-
-// A line-style tile draws the icon at 40px with the stroke the editor is set to, in each style.
-const LINE_TILE_PX = 40
 
 // One "Similar in this pack" tile. It stays invisible (but in layout, so the
 // 44px row never shifts) until its glyph has loaded, then fades in: an empty
@@ -1720,12 +1718,10 @@ function SizeArt({ markup, className = 'ied-size-art', style }) {
   useLayoutEffect(() => { if (ref.current) ref.current.innerHTML = markup ? prefixSvgIds(markup, prefix) : '' }, [markup, prefix])
   return <span className={className} style={style} ref={ref} aria-hidden="true" />
 }
-const LineArt = ({ markup }) => <SizeArt markup={markup} className="ied-line-art" />
 
 // The free-versus-Pro picture on the right of an icon Pro prompt, for the controls whose difference
 // is not one icon drawn two ways. The prompt renders outside the editor, so its styles read the
-// global tokens. `src` is the icon as the viewer has it; `cellSrc(cap, join)` draws it with those
-// line ends and corners; `plate` is the ground style.
+// global tokens. `src` is the icon as the viewer has it; `plate` is the ground style.
 const PRO_LOCK = (
   <svg className="vz-lock" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
@@ -1733,7 +1729,7 @@ const PRO_LOCK = (
 )
 const PNG_SCALES = [{ x: 1, px: 16 }, { x: 2, px: 24 }, { x: 4, px: 32 }]
 const CUSTOM_DRAWN_PX = 56
-function ProVisual({ kind, src, plate, cellSrc }) {
+function ProVisual({ kind, src, plate }) {
   const art = (px) => <img src={src} width={px} height={px} alt="" />
   if (kind === 'custom-size') {
     return (
@@ -1754,30 +1750,12 @@ function ProVisual({ kind, src, plate, cellSrc }) {
       </div>
     )
   }
-  if (kind === 'export-png') {
-    return (
-      <div className="vz vz-files" role="img" aria-label="Free: an SVG file. Pro: PNG at 1x, 2x and 4x.">
-        <div className="vz-file" style={plate}>{art(24)}<b>SVG</b><span className="vz-mono">Free</span></div>
-        {PNG_SCALES.map(({ x, px }) => (
-          <div className="vz-file is-pro" key={x} style={plate}>{art(px)}<b>PNG {x}x</b><span className="vz-mono">{PRO_LOCK}Pro</span></div>
-        ))}
-      </div>
-    )
-  }
   return (
-    <div className="vz vz-ends" role="img" aria-label="Free line ends and corners are marked. The other combinations come with Pro.">
-      <div className="vz-mini">
-        {LINE_CORNERS.flatMap((c) => LINE_ENDS.map((o) => {
-          const pro = isProLineStyle(o.v, c.v)
-          return (
-            <div key={`${c.v}:${o.v}`} className={pro ? 'is-pro' : 'on'} style={plate}>
-              <img src={cellSrc(o.v, c.v)} width="24" height="24" alt="" />
-              {pro && PRO_LOCK}
-            </div>
-          )
-        }))}
-      </div>
-      <span className="vz-lab">Marked: free. Others: Pro</span>
+    <div className="vz vz-files" role="img" aria-label="Free: an SVG file. Pro: PNG at 1x, 2x and 4x.">
+      <div className="vz-file" style={plate}>{art(24)}<b>SVG</b><span className="vz-mono">Free</span></div>
+      {PNG_SCALES.map(({ x, px }) => (
+        <div className="vz-file is-pro" key={x} style={plate}>{art(px)}<b>PNG {x}x</b><span className="vz-mono">{PRO_LOCK}Pro</span></div>
+      ))}
     </div>
   )
 }
@@ -1945,8 +1923,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   const [absStroke, setAbsStroke] = useState(() => kept?.absStroke ?? !!(icon?.custom && icon.absStroke))
   const [cap, setCap] = useState(() => kept?.cap || (icon?.custom && icon.cap) || CUSTOMISER_DEFAULTS.cap)
   const [join, setJoin] = useState(() => kept?.join || (icon?.custom && icon.join) || CUSTOMISER_DEFAULTS.join)
-  // The ends and corners grid under the Line style tiles; open only when someone opens it.
-  const [splitOpen, setSplitOpen] = useState(false)
   // The Weight control's Custom segment: it reveals the slider and the number field.
   const [weightCustom, setWeightCustom] = useState(false)
   const [rotate, setRotate] = useState(() => kept?.rotate ?? CUSTOMISER_DEFAULTS.rotate)
@@ -2183,8 +2159,11 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     }
     // A dot takes the end the exported file gives it.
     const art = host.querySelector('svg')
+    // Lines that meet share a corner, as in the exported file.
+    if (art && isStroke) for (const r of joinStrokes(art)) if (miterLimitOf(r) !== MITER_LIMIT) r.el.style.setProperty('--ig-miter', String(miterLimitOf(r)))
+    if (art && isStroke) for (const el of takeLoops(art)) el.style.setProperty('--ig-cap', 'round')
     if (art) for (const el of takeDots(art)) el.style.setProperty('--ig-cap', 'var(--ig-dot-cap)')
-  }, [rendersInline, baseSvgText, color, isColoredPack])
+  }, [rendersInline, baseSvgText, color, isColoredPack, isStroke])
 
   // Live preview via the ONLY permitted inline-style channel: setProperty.
   //
@@ -2257,9 +2236,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // the panel) every time the picker opens or closes.
   const savePickerOpenRef = useRef(false)
   useEffect(() => { savePickerOpenRef.current = savePickerOpen }, [savePickerOpen])
-  const splitOpenRef = useRef(false)
-  useEffect(() => { splitOpenRef.current = splitOpen }, [splitOpen])
-  const endsRowRef = useRef(null)
 
   // Opening moves focus to the back arrow. Closing hands it to the Save button, but only when
   // nothing else has it: a click on another control keeps its own focus.
@@ -2331,7 +2307,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     const onKey = (e) => {
       if (e.key === 'Escape') {
         if (savePickerOpenRef.current) { setSavePickerOpen(false); setNewProjOpen(false); setNewProjName('') }
-        else if (splitOpenRef.current) { setSplitOpen(false); endsRowRef.current?.focus() }
         else onClose()
         return
       }
@@ -2373,9 +2348,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   if (planKnown && isProSetting({ size, isPro, cap, join })) {
     const free = freeSettings({ size, isPro, cap, join })
     setSize(free.size); setCustomOpen(false); setLastCustom(null); setSizeText(String(free.size)); setClampedTo(null)
-    setCap(free.cap); setJoin(free.join); setSplitOpen(false)
+    setCap(free.cap); setJoin(free.join)
   }
-  const lineStyle = lineStyleOf(cap, join)
   // A change of ends or corners fades the stage art and the size rail in, once, without
   // remounting them. Not on the first draw; not under reduced motion.
   const lookKey = `${cap}|${join}`
@@ -2387,20 +2361,26 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     const parts = [stageRef.current?.querySelector('.ied-stage-host, .ied-stage-img'), railRef.current?.querySelector('.ied-sizes-rail')]
     for (const el of parts) el?.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }, [lookKey])
-  const pickLineStyle = (s, el) => {
-    if (!isPro && s.pro) { tryPro(lineTryKey(s.id), el, { cap: s.cap, join: s.join, caption: s.name }); return }
-    setCap(s.cap); setJoin(s.join); markDirty()
+  // Ends and Corners: a Free viewer pressing a Pro choice changes nothing; the popup shows it close up.
+  const pickEnds = (o, el, locked) => {
+    if (locked) { tryPro('line-ends-corners', el, { cap: o.v, caption: `With ${o.name.toLowerCase()} ends` }); return }
+    setCap(o.v); markDirty()
   }
-  // A Free viewer pressing an ends or corners option that makes a Pro pair: nothing changes, the popup names it.
-  const pickEndsCorners = (el, nextCap, nextJoin) => {
-    if (!isPro && isProLineStyle(nextCap, nextJoin)) {
-      // Always the ends-and-corners prompt: a pair that equals Sharp or Crisp is still the control
-      // the viewer pressed, so the heading, body and picture name one feature.
-      tryPro('line-ends-corners', el, { cap: nextCap, join: nextJoin, caption: 'Custom ends and corners' })
-      return
-    }
-    setSplitOpen(true); setCap(nextCap); setJoin(nextJoin); markDirty()
+  const pickCorners = (o, el, locked) => {
+    if (locked) { tryPro('line-ends-corners', el, { join: o.v, caption: `With ${o.name.toLowerCase()} corners` }); return }
+    setJoin(o.v); markDirty()
   }
+  // Whether other ends or corners would change this icon. Worked out once an icon; until then both rows show.
+  const [lineFx, setLineFx] = useState({ of: '', effect: null })
+  useEffect(() => {
+    if (!baseSvgText || !isStroke) return undefined
+    let live = true
+    lineEffect((c, j) => serializeCustomizedSvg(baseSvgText, { size: DIFF_PX, color: '#000000', stroke: Math.max(strokeBase, 2), isStroke, absStroke: false, cap: c, join: j }))
+      .then(effect => { if (live) setLineFx({ of: baseSvgText, effect }) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [baseSvgText, isStroke, strokeBase])
+  const lineFxNow = lineFx.of === baseSvgText ? lineFx.effect : null
   // The rail's five drawings: the icon exported at each preset with the settings now on screen.
   const railArt = useMemo(() => {
     if (!baseSvgText) return {}
@@ -2412,32 +2392,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     }
     return out
   }, [baseSvgText, color, themeInk, isColoredPack, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV])
-  // The line-style tiles' three drawings: the same icon, each in one style.
-  const lineArt = useMemo(() => {
-    if (!baseSvgText || !isStroke) return {}
-    const out = {}
-    for (const s of LINE_STYLES) {
-      out[s.id] = serializeCustomizedSvg(baseSvgText, {
-        size: LINE_TILE_PX, color: isColoredPack ? undefined : themeInk, stroke,
-        isStroke, absStroke, cap: s.cap, join: s.join, rotate, flipH, flipV,
-      })
-    }
-    return out
-  }, [baseSvgText, themeInk, isColoredPack, isStroke, stroke, absStroke, rotate, flipH, flipV])
-  // The ends and corners grid: the same icon at every pairing of an end with a corner.
-  const pairArt = useMemo(() => {
-    if (!baseSvgText || !isStroke) return {}
-    const out = {}
-    for (const c of LINE_CORNERS) {
-      for (const e of LINE_ENDS) {
-        out[`${e.v}|${c.v}`] = serializeCustomizedSvg(baseSvgText, {
-          size: LINE_TILE_PX, color: isColoredPack ? undefined : themeInk, stroke,
-          isStroke, absStroke, cap: e.v, join: c.v, rotate, flipH, flipV,
-        })
-      }
-    }
-    return out
-  }, [baseSvgText, themeInk, isColoredPack, isStroke, stroke, absStroke, rotate, flipH, flipV])
   const serializedOutput = useMemo(
     () => serializeCustomizedSvg(baseSvgText, { size, color: (!isColoredPack && color) || undefined, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV }),
     [baseSvgText, size, color, isColoredPack, stroke, isStroke, absStroke, cap, join, rotate, flipH, flipV],
@@ -2728,7 +2682,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     setAbsStroke(d.absStroke)
     setCap(d.cap)
     setJoin(d.join)
-    setSplitOpen(false)
     setRotate(d.rotate)
     setFlipH(d.flipH)
     setFlipV(d.flipV)
@@ -2741,7 +2694,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   // beside this icon drawn the way they tried. The control is focused first (Safari does not
   // focus a button on click), so closing the popup hands focus back to it.
   const sizeRangeCaption = `Any size from ${CUSTOM_SIZE_MIN} to ${CUSTOM_SIZE_MAX}px`
-  const tryPro = (key, el, { cap: tryCap = cap, join: tryJoin = join, caption } = {}) => {
+  const tryPro = async (key, el, { cap: tryCap = cap, join: tryJoin = join, caption } = {}) => {
     const copy = tryCopy(key)
     if (!copy) return
     el?.focus?.()
@@ -2753,16 +2706,15 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     const svg = proofSvg(tryCap, tryJoin)
     const freeSvg = proofSvg(cap, join)
     const plate = proofGround(ground, theme)
-    // These three show what the plan adds as a picture of the feature itself; the line styles
+    // These two show what the plan adds as a picture of the feature itself; the line styles
     // show the viewer's own icon before and after.
-    const visual = !!svg && ['custom-size', 'export-png', 'line-ends-corners'].includes(key)
-    // The line styles differ at the ends and corners of a stroke, which a whole icon at 64px
-    // hides. Both sides draw one chunky zigzag, so every end and corner reads.
-    const isLineKey = key === 'line-sharp' || key === 'line-crisp'
-    const ink = isColoredPack ? themeInk : (color || themeInk)
-    const zigzag = (zCap, zJoin) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 30 30" width="${PROOF_PX}" height="${PROOF_PX}" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="${zCap}" stroke-linejoin="${zJoin}" stroke-miterlimit="4"><path d="M5 18L10 7L15 17L19 6"/></svg>`
+    const visual = !!svg && ['custom-size', 'export-png'].includes(key)
+    // Ends and corners differ in a few pixels a whole icon hides, so both pictures zoom in on the
+    // spot of this icon that changes most.
+    const isLineKey = key === 'line-ends-corners'
+    const spot = isLineKey && svg ? await changeSpot(freeSvg, svg) : null
     const proof = visual ? (
-      <ProVisual kind={key} src={svgToDataUri(freeSvg)} plate={plate} cellSrc={(c, j) => svgToDataUri(proofSvg(c, j))} />
+      <ProVisual kind={key} src={svgToDataUri(freeSvg)} plate={plate} />
     ) : svg ? (
       <>
         <div className="ui-pro-proof-art" style={plate}>
@@ -2773,8 +2725,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     ) : undefined
     openProModal({ gate: copy.gate, title: copy.title, subtitle: copy.subtitle, lock: copy.lock, reason: copy.reason, visualRight: true, proof,
       proofPair: svg && !visual ? [
-        { src: svgToDataUri(isLineKey ? zigzag(cap, join) : freeSvg), label: 'Your style', style: plate },
-        { src: svgToDataUri(isLineKey ? zigzag(tryCap, tryJoin) : svg), label: caption || 'Pro style', style: plate, pro: true },
+        { src: svgToDataUri(closeUp(freeSvg, spot)), label: isLineKey ? 'Now' : 'Your style', style: plate, closeUp: isLineKey },
+        { src: svgToDataUri(isLineKey ? closeUp(sameFrame(svg, freeSvg), spot) : svg), label: caption || 'Pro style', style: plate, pro: true, closeUp: isLineKey },
       ] : undefined })
   }
 
@@ -2884,7 +2836,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
       return false
     }
     if (savePickerOpen) { closeSavePicker(); return false }
-    if (splitOpen) { setSplitOpen(false); endsRowRef.current?.focus(); return false }
     if (savedState !== 'saved' && (touched || edited || pasted || pasteText)) {
       keptEdits.set(keptKey, { size, color, stroke, absStroke, cap, join, rotate, flipH, flipV, pasted, pasteText })
     }
@@ -2968,7 +2919,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
   }, [activeIcon])
 
   // While the save sheet covers the editor on a phone, everything beneath it is inert.
-  const lockBase = (savePickerOpen || splitOpen) && onSheet
+  const lockBase = savePickerOpen && onSheet
 
   // A ground chip: a label on a pill. The card's group (768+) and the Preview ground section
   // (phones) both draw it; the stylesheet shows one.
@@ -3049,7 +3000,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     ...(colourRow !== 'none' ? [{ id: 'colour', label: 'Colour', value: colourRow === 'original' ? 'Original' : choice === 'text' ? 'Default' : choice === 'custom' ? 'Custom' : choiceName, section: 'ied-sec-colour', focus: '.ied-chip, .ied-chips button', aria: 'Go to Colour' }] : []),
     ...(isStroke ? [
       { id: 'stroke', label: 'Weight', value: `${stroke}px`, section: 'ied-sec-stroke', focus: '.ied-seg button[tabindex="0"]', aria: `Go to Weight, ${stroke} pixels` },
-      { id: 'line', label: 'Line style', value: lineStyle?.name || 'Custom', section: 'ied-sec-line', focus: '.ied-tile[tabindex="0"], .ied-seg button', aria: `Go to Line style, ${lineStyle?.name || 'custom'}` },
+      { id: 'line', label: 'Line style', value: isProLineStyle(cap, join) ? 'Custom' : 'Round', section: 'ied-sec-line', focus: '.ied-ln-b[tabindex="0"]', aria: `Go to Line style, ${isProLineStyle(cap, join) ? 'custom' : 'round'}` },
     ] : []),
     { id: 'rotate', label: 'Rotate', value: `${rotate}°`, section: 'ied-sec-rotate', focus: '.ied-ib', aria: `Go to Rotate and flip, ${rotate ? `rotated ${rotate} degrees` : 'not rotated'}` },
     { id: 'code', label: 'Code', value: `${codeBytes.toLocaleString('en-AU')} ${codeBytes === 1 ? 'byte' : 'bytes'}`, section: 'ied-sec-code', focus: '.ied-disc', aria: `Go to SVG code, ${codeBytes.toLocaleString('en-AU')} ${codeBytes === 1 ? 'byte' : 'bytes'}` },
@@ -3215,7 +3166,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
           className="ied-scroll"
           id="ied-scroll"
           data-hide={savePickerOpen ? 'true' : undefined}
-          inert={savePickerOpen || (splitOpen && onSheet) || undefined}
+          inert={savePickerOpen || undefined}
           onScroll={onSheet && activeIcon ? (e) => {
             if (jumpHoldRef.current) return
             const sc = e.currentTarget
@@ -3406,59 +3357,8 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
               )}
 
               {(isStroke || ghostLines) && (
-                <div id="ied-sec-line" {...(isStroke ? {} : ghostProps)}>
-                  <div className="ied-lblrow">
-                    <span className="ied-lbl" id="ied-line-label">Line style</span>
-                  </div>
-                  {/* Each tile draws the icon being edited in its own style. Pressing a Pro
-                      tile previews it for a free viewer; the export block below is what holds
-                      the file back. */}
-                  <div className="ied-tiles" role="radiogroup" aria-labelledby="ied-line-label" onKeyDown={steerRadios}>
-                    {LINE_STYLES.map((s, i) => {
-                      const on = lineStyle?.id === s.id
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          aria-label={s.pro && !isPro ? `${s.name}, Pro` : s.name}
-                          aria-describedby={`ied-line-note-${s.id}`}
-                          tabIndex={on || (!lineStyle && i === 0) ? 0 : -1}
-                          className="ied-tile"
-                          data-style={s.id}
-                          onClick={(e) => pickLineStyle(s, e.currentTarget)}
-                        >
-                          <LineArt markup={lineArt[s.id] || ''} />
-                          <span className="nm">
-                            {s.name}
-                            {s.pro && !isPro && <span className="ied-tag"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>Pro</span>}
-                          </span>
-                          <span className="nm nt" id={`ied-line-note-${s.id}`}>{s.note}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {/* The tiles pair an end with a corner. This row opens the grid that sets them
-                      apart; a pair no tile draws leaves every tile unselected and names itself here. */}
-                  <button
-                    type="button"
-                    className="ied-ec"
-                    ref={endsRowRef}
-                    aria-haspopup="true"
-                    aria-expanded={splitOpen}
-                    aria-controls="ied-line-split"
-                    onClick={() => {
-                      if (splitOpen) { setSplitOpen(false); return }
-                      setSplitOpen(true)
-                      // The grid is a popover (768+) or a bottom sheet (phones); focus goes to the chosen pair.
-                      requestAnimationFrame(() => document.querySelector('#ied-line-split [role="radio"][tabindex="0"]')?.focus({ preventScroll: true }))
-                    }}
-                  >
-                    <span className="l">Ends and corners</span>
-                    {!lineStyle && <span className="t">{LINE_ENDS.find(o => o.v === cap)?.name}, {LINE_CORNERS.find(o => o.v === join)?.name.toLowerCase()}</span>}
-                    <svg className="ied-ec-caret" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
-                  </button>
+                <div className="ied-lns" id="ied-sec-line" {...(isStroke ? {} : ghostProps)}>
+                  <IconLineRows cap={cap} join={join} isPro={isPro} effect={lineFxNow} onEnds={pickEnds} onCorners={pickCorners} onKeyDown={steerRadios} />
                 </div>
               )}
 
@@ -3545,74 +3445,6 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
             </div>
           )}
         </div>
-
-        {/* Ends and corners: a popover beside its row on 768+, a bottom sheet over a scrim on phones.
-            Escape (the editor-wide handler) closes it and returns focus to the row. */}
-        {activeIcon && isStroke && (
-          <div
-            className="ied-mxw"
-            hidden={!splitOpen}
-            onMouseDown={(e) => { if (onSheet && e.target === e.currentTarget) setSplitOpen(false) }}
-          >
-            <div
-              className="ied-mx"
-              id="ied-line-split"
-              role={onSheet ? 'dialog' : undefined}
-              aria-modal={onSheet ? 'true' : undefined}
-              aria-label={onSheet ? 'Ends and corners' : undefined}
-              ref={(el) => {
-                // Beside the row, right-aligned, flipping above when there is no room below.
-                const row = endsRowRef.current
-                const root = panelRef.current
-                if (!el || !row || !root || onSheet || !splitOpen) return
-                const box = root.getBoundingClientRect()
-                const r = row.getBoundingClientRect()
-                const w = el.offsetWidth
-                el.style.left = `${Math.min(Math.max(r.right - box.left - w, 12), box.width - w - 12)}px`
-                const h = el.offsetHeight
-                let top = r.bottom - box.top + 8
-                if (top + h > box.height - 8) top = Math.max(8, r.top - box.top - 8 - h)
-                el.style.top = `${top}px`
-              }}
-            >
-              {onSheet ? <h3 className="ied-mx-t">Ends and corners</h3> : <p className="ied-mx-h" id="ied-mx-label">Ends across, corners down</p>}
-              <div className="ied-mx-grid" role="radiogroup" aria-label={onSheet ? 'Ends across, corners down' : undefined} aria-labelledby={onSheet ? undefined : 'ied-mx-label'} onKeyDown={steerRadios}>
-                <span />
-                {LINE_ENDS.map(o => <span key={o.v} className="ied-mx-col" aria-hidden="true">{o.name}</span>)}
-                {LINE_CORNERS.map(c => (
-                  <Fragment key={c.v}>
-                    <span className="ied-mx-row" aria-hidden="true">{c.name}</span>
-                    {LINE_ENDS.map(o => {
-                      const on = cap === o.v && join === c.v
-                      const pairPro = !isPro && isProLineStyle(o.v, c.v)
-                      const named = lineStyleOf(o.v, c.v)
-                      return (
-                        <button
-                          key={o.v}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          aria-label={`${o.name} ends, ${c.name.toLowerCase()} corners${pairPro ? ', Pro' : ''}`}
-                          tabIndex={on || (!lineStyle && o.v === 'round' && c.v === 'round') ? 0 : -1}
-                          className="ied-mx-cell"
-                          data-pair={`${o.v}|${c.v}`}
-                          data-opens-popup={pairPro ? '' : undefined}
-                          onClick={(e) => pickEndsCorners(e.currentTarget, o.v, c.v)}
-                        >
-                          <LineArt markup={pairArt[`${o.v}|${c.v}`] || ''} />
-                          {named && <small>{named.name}</small>}
-                          {pairPro && <svg className="lkc" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3 M5 11h14v9H5z" /></svg>}
-                        </button>
-                      )
-                    })}
-                  </Fragment>
-                ))}
-              </div>
-              {!isPro && <p className="ied-note">Round with round is free. Pro opens every other mix.</p>}
-              {onSheet && <button type="button" className="ied-pri ied-mx-done" onClick={() => { setSplitOpen(false); endsRowRef.current?.focus() }}><span>Done</span></button>}
-            </div>
-          </div>
-        )}
 
         {activeIcon && savePickerOpen && (
           <div className="ied-spn" id="ied-spn" role="group" aria-labelledby="ied-spt">
@@ -4347,15 +4179,16 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   // THE SORT (utils/librarySort.js, shared with the Emoji library). It orders the WHOLE filtered set here,
   // before `shown` slices a page off it, so scrolling and "show more" carry on in the same order, and it runs
   // AFTER the signed-out trim so the sample keeps its five-pack spread. Recommended hands back the very same
-  // array, so today's order (and the identity this memo had) is untouched.
+  // array: a search is ranked already, and a browse opens on the icons whose lines can be edited (browseOrder).
+  const [source, setSource] = useState('all')  // all | group | pack | custom | search
   const [sort] = useLibrarySort()
   const sortedIcons = useMemo(
     () => sortLibraryList(
-      capped ? capAnonList(fetchedIcons, anonCap) : fetchedIcons,
+      browseOrder(capped ? capAnonList(fetchedIcons, anonCap) : fetchedIcons, sort, source),
       sort,
       { nameOf: (icon) => icon.name, packOf: iconPackSortKey },
     ),
-    [capped, fetchedIcons, anonCap, sort],
+    [capped, fetchedIcons, anonCap, sort, source],
   )
   const [visible, setVisible] = useState(PAGE_SIZE)
   // A new order starts from its first page, like any other change to the list.
@@ -4401,7 +4234,6 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const facet = category === 'coloured'
     ? (STYLE_OPTIONS.coloured.some((o) => o.id === group) ? group : '')
     : category === 'all' ? '' : (categoryPacks(category).includes(pack) ? pack : '')
-  const [source, setSource] = useState('all')  // all | group | pack | custom | search
   const sourceRef = useRef(source)
   useEffect(() => { sourceRef.current = source }, [source])
   /* The pack or group the viewer chose and may not have: `{ kind, label, need }`
@@ -5824,6 +5656,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
   const gateCopy = gated ? (gated.need === 'free' ? ICON_GATE_COPY.lockedFree : anonOnPro ? GATE_COPY_PRO_ANON : ICON_GATE_COPY.lockedPro) : null
   const gateSample = gated ? gateSampleKind({ category, group, pack }) : null
   const phone = useMediaQuery('(max-width: 640px)')
+  useLargeText()
   const tablet = useMediaQuery('(max-width: 1099px)')
   const tinyPhone = useMediaQuery('(max-width: 359px)')
   const barMode = phone ? 'phone' : tablet ? 'tablet' : 'wide'

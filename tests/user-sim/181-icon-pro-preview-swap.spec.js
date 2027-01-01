@@ -1,6 +1,6 @@
 // A FREE VIEWER NEVER PREVIEWS A PRO SETTING; A PRO VIEWER JUST GETS IT.
 //
-// The customiser used to let a Free or signed-out viewer preview Sharp, Crisp, a mixed pair or a custom
+// The customiser used to let a Free or signed-out viewer preview other line ends, corners or a custom
 // size, with Copy SVG swapped for Upgrade to Pro. It no longer does: pressing a Pro control changes
 // nothing and opens the shared Pro popup (covered in 464-icon-pro-control-cta.spec.js). This file keeps
 // the other half of the rule: the primary button never turns into Upgrade to Pro, there is no preview
@@ -8,7 +8,7 @@
 // viewer takes Sharp at 40 with no popup and exports it.
 //
 // HOW TO SEE EACH FAIL (src/pages/IconLibrary.jsx):
-//   pickLineStyle or pickCustom drops its `!isPro` guard -> the free test (the stage changes, the primary swaps)
+//   pickCorners or pickCustom drops its `!isPro` guard -> the free test (the stage changes, the primary swaps)
 //   the guard is inverted (Pro gets the popup)           -> "a Pro viewer never sees a preview"
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
@@ -36,7 +36,7 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
   await expect(page.locator('.ied-ground')).toBeVisible({ timeout: 20_000 })
   // The code sits in a closed disclosure; open it so its Copy can be reached.
   await page.locator('#ied-sec-code .ied-disc').click()
-  await expect(page.locator('.ied-tile svg').first()).toBeVisible({ timeout: 20_000 })
+  await expect(page.locator('.ied-ln-b').first()).toBeVisible({ timeout: 20_000 })
   await expect(page.locator('.ied-cell-s[data-s="16"]')).toBeVisible({ timeout: 20_000 })
   await expect(primary(page)).toBeEnabled({ timeout: 20_000 })
   return { ctx, page, downloads }
@@ -45,7 +45,7 @@ async function openAs(browser, plan, viewport = { width: 1440, height: 900 }) {
 const primary = (page) => page.locator('.ied-pri.ied-pr')
 const line = (page) => page.locator('#ied-preview-line')
 const back = (page) => page.getByRole('button', { name: 'Back to free settings', exact: true })
-const group = (page) => page.getByRole('radiogroup', { name: 'Line style' })
+const group = (page) => page.getByRole('radiogroup', { name: 'Corners' })
 const tile = (page, name) => group(page).getByRole('radio', { name: new RegExp(`^${name}`) })
 const sizeGroup = (page) => page.getByRole('radiogroup', { name: 'Export size' })
 const customRadio = (page) => sizeGroup(page).getByRole('radio', { name: /^Custom(,|$)/ })
@@ -71,9 +71,9 @@ for (const [who, plan] of VIEWERS) {
   test(`${who} pressing Sharp and a custom size never previews: no swap, no reason line, no way back, and Copy SVG writes the round 24 file`, async ({ browser }) => {
     const { ctx, page } = await openAs(browser, plan)
     await tile(page, 'Sharp').click()
-    await expect(upgradeDialog(page, 'Keep the Sharp look')).toBeVisible()
+    await expect(upgradeDialog(page, 'Mix any ends and corners')).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(upgradeDialog(page, 'Keep the Sharp look')).toHaveCount(0)
+    await expect(upgradeDialog(page, 'Mix any ends and corners')).toHaveCount(0)
     await customRadio(page).click()
     await expect(upgradeDialog(page, 'Save this icon at any size')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -110,7 +110,6 @@ test('a Pro viewer never sees a preview: no line, Copy SVG stays, and Sharp at 4
   await expect.poll(() => page.evaluate(() => window.__clipboardWrites.length), { timeout: 10_000 }).toBeGreaterThan(0)
   const written = await page.evaluate(() => window.__clipboardWrites.at(-1))
   expect(written).toMatch(/<svg[^>]* width="40" height="40"/)
-  expect(written).toMatch(/stroke-linecap="square"/)
   expect(written).toMatch(/stroke-linejoin="miter"/)
   await expect(page.locator('[role="dialog"]:not(.ied)'), 'an upgrade popup opened for Pro').toHaveCount(0)
   await ctx.close()
