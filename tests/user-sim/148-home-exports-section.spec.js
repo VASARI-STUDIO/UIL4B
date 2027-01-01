@@ -130,6 +130,9 @@ test('card 1 format segments rename the file, and a new piece starts on its firs
     await pieces(page).nth(3).click()
     // Red if pickPiece stops resetting the format (the type scale would stay on JSON).
     await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
+    // Type Scale writes no JSON. Red if the card or its label offers it again.
+    await expect(formats(page)).toHaveText(['CSS', 'Tailwind'])
+    await expect(pieces(page).nth(3)).not.toContainText('JSON')
     // Images and icons make one kind of file each, so it is named and there is nothing to press.
     await pieces(page).nth(1).click()
     await expect(formats(page)).toHaveCount(0)
@@ -714,7 +717,7 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
   try {
     await page.locator('#exports-h').focus()
     const stops = []
-    for (let n = 0; n < 13; n++) {
+    for (let n = 0; n < 12; n++) {
       await page.keyboard.press('Tab')
       stops.push(await page.evaluate(() => {
         const el = document.activeElement
@@ -733,12 +736,12 @@ test('Tab walks card 1, 2 and 3 in order, each stop shows a 2px focus ring, and 
         await expect(fileName(page)).toHaveText('uil4b-type-scale.css')
       }
     }
-    // Four pieces, three formats and Copy file are card 1. Card 2 is the book: the
+    // Four pieces, the type scale's two formats and Copy file are card 1. Card 2 is the book: the
     // page (one stop) and the thumbnail strip (one stop, on the current page). There is no plan switch.
     // Card 3 is its three rows.
-    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '0', '1', '1', '2', '2', '2'])
+    expect(stops.map((s) => s.card)).toEqual(['0', '0', '0', '0', '0', '0', '0', '1', '1', '2', '2', '2'])
     expect(stops.slice(0, 4).map((s) => s.text)).toEqual(['Icons SVG', 'Images WebP ', 'Palette CSS,', 'Type scale C'])
-    expect(stops.slice(8, 10).map((s) => s.label)).toEqual([
+    expect(stops.slice(7, 9).map((s) => s.label)).toEqual([
       'Enlarge page 22 of 25, social', 'Page 22 of 25, social',
     ])
     // Red if the focus-visible rule on .hx buttons is removed or recoloured. The ring is the page ink token, which follows the theme.
