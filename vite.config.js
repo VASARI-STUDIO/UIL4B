@@ -312,7 +312,12 @@ export default defineConfig(({ mode }) => ({
       } : {}),
       output: {
         codeSplitting: {
-          groups: [{ name: 'constants', test: /src[\\/]utils[\\/]constants\.js/, priority: 30 },
+          groups: [
+            // TEST BUILD ONLY. The component sheet, a page the live build leaves out, also uses auth.css, which
+            // split it from v3-pro-auth.css and put it last. Both set some of the same rules, so the sign-in
+            // window passed its tests with a layout nobody gets. One file keeps them in the live order.
+            ...(mode === 'test' ? [{ name: 'sign-in-styles', test: /src[\\/]styles[\\/](pages[\\/]auth|v3-pro-auth)\.css/, priority: 40 }] : []),
+            { name: 'constants', test: /src[\\/]utils[\\/]constants\.js/, priority: 30 },
             { name: 'PillNav', test: /src[\\/](components[\\/](PillNav\.jsx|nav[\\/])|styles[\\/]pages[\\/]spectrum-chrome\.css)/, priority: 20 },
             // These rode in shared chunks before the header got its own; with the
             // header carved out they fell into the entry and pushed it over budget.

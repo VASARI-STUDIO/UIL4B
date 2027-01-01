@@ -56,7 +56,7 @@ async function openIcon(page, cell, pick, term = cell.split('|')[1]) {
 }
 
 const width = (page) => page.getByRole('textbox', { name: 'Stroke width in pixels' })
-const lineStyle = (page) => page.getByRole('radiogroup', { name: 'Line style' })
+const lineStyle = (page) => page.getByRole('radiogroup', { name: 'Corners' })
 
 const weight = (page) => page.getByRole('radiogroup', { name: 'Weight' })
 const weightValue = (page) => page.locator('#ied-sec-stroke .ied-val')
@@ -95,7 +95,7 @@ test('a fill icon has no Stroke or Line style section and says why once', async 
   await expect(page.getByRole('slider')).toHaveCount(0)
   await expect(page.getByRole('radiogroup', { name: 'Stroke scaling' })).toHaveCount(0)
   await expect(lineStyle(page), 'hidden, not dimmed').toHaveCount(0)
-  await expect(page.getByText('Line style', { exact: true })).toHaveCount(0)
+  await expect(page.locator('.ied').getByText('Corners', { exact: true })).toHaveCount(0)
 })
 
 test('an icon with outlined and filled parts keeps the line controls and names what changes', async ({ page }) => {

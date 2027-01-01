@@ -17,13 +17,26 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const FIXTURE = join(ROOT, 'tests', 'fixtures', 'kit-pages-base.json')
 export const stripSlots = (html) => html.replace(/ data-(?:slot|kind)="[^"]*"/g, '').replace(/ data-fixed(?:="[^"]*")?(?=[ >])/g, '')
 
+// The covers print the current month, so the pages are drawn with the clock held at the month the fixture was made in.
+const FIXTURE_DAY = Date.UTC(2026, 11, 15, 12)
+async function atFixtureDay(draw) {
+  const RealDate = globalThis.Date
+  globalThis.Date = class extends RealDate {
+    constructor(...a) { super(...(a.length ? a : [FIXTURE_DAY])) }
+    static now() { return FIXTURE_DAY }
+  }
+  try { return await draw() } finally { globalThis.Date = RealDate }
+}
+
 export async function pageHashes() {
   const { KITS, SIZES, SHAPES, renderKitPages } = await import('./kit-render-pages.mjs')
-  const out = {}
-  for (const k of KITS) for (const shape of SHAPES) for (const size of SIZES) for (const p of await renderKitPages(k, shape, size)) {
-    out[`${k}/${shape}/${size}/${p.id}`] = createHash('sha1').update(stripSlots(p.html)).digest('hex')
-  }
-  return out
+  return atFixtureDay(async () => {
+    const out = {}
+    for (const k of KITS) for (const shape of SHAPES) for (const size of SIZES) for (const p of await renderKitPages(k, shape, size)) {
+      out[`${k}/${shape}/${size}/${p.id}`] = createHash('sha1').update(stripSlots(p.html)).digest('hex')
+    }
+    return out
+  })
 }
 export const hashText = (h) => JSON.stringify(h, null, 1) + '\n'
 
