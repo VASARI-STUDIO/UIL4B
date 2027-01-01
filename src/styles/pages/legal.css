@@ -539,6 +539,6 @@
 @media (max-width: 767px) {
   .lgl .lgl-p:has(.storage-key) { container-type: inline-size; }
   @container (max-width: 16em) {
-    .lgl .lgl-p .storage-key { white-space: normal; overflow-wrap: anywhere; }
+    .lgl :is(.lgl-p, .lgl-list) .storage-key { white-space: normal; overflow-wrap: anywhere; }
   }
 }

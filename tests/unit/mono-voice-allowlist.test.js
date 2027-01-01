@@ -295,6 +295,7 @@ const ALLOWED = {
   },
   'pages/legal.css': {
     '.lgl .lgl-p .storage-key': 'token',
+    '.lgl .lgl-list .storage-key': 'token',
     '.storage-table .storage-key': 'token',
   },
   'pages/palette-builder.css': {

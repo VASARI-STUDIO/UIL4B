@@ -238,7 +238,7 @@
 .pv3.lgl .lgl-table { font-size: 14px; }
 .pv3.lgl .lgl-table th, .pv3.lgl .storage-table th { font-size: 14px; }
 .pv3.lgl .storage-table .storage-key,
-.pv3.lgl .lgl-p .storage-key { color: var(--plv-ink); }
+.pv3.lgl :is(.lgl-p, .lgl-list) .storage-key { color: var(--plv-ink); }
 .pv3 .lgl-table-wrap { border-radius: 12px; }
 
 /* ── Credits ──────────────────────────────────────────────────────────────── */
