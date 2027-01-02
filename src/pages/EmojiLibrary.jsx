@@ -431,6 +431,7 @@ export default function EmojiLibrary({ onCopy }) {
         {query && index && results.count === 0 && (
           <LibraryEmpty
             className="emoji-empty"
+            tool="emoji" searched={query}
             title={`No emoji found for “${search.trim()}”${activeCat ? ` in ${activeCat}` : ''}`}
             clearLabel="Clear search"
             onClear={clearSearch}

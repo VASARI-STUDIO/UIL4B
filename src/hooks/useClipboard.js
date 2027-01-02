@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { exportMade } from '../utils/productEvents'
 
 export function normalizeClipboardText(value) {
   if (typeof value === 'string') return value.trim()
@@ -23,6 +24,7 @@ export function useClipboard(toast) {
     }
     if (written) {
       say?.('Copied')
+      exportMade('copy')
       return Promise.resolve(true)
     }
     if (typeof navigator === 'undefined' || typeof navigator.clipboard?.writeText !== 'function') {
@@ -33,6 +35,7 @@ export function useClipboard(toast) {
       return Promise.resolve(navigator.clipboard.writeText(value))
         .then(() => {
           if (!quiet) say?.('Copied')
+          exportMade('copy')
           return true
         })
         .catch(() => {

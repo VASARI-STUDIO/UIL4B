@@ -1422,6 +1422,7 @@ export default function FontGallery({ onCopy, toast }) {
         {filtered.length === 0 ? (
           <LibraryEmpty
             className="fg-empty"
+            tool="font-gallery" searched={query}
             title={query.trim() ? `No families match “${query.trim()}”.` : 'No families match those filters.'}
             clearLabel={clearLabel(query, category !== 'all' || activeStyle !== 'any')}
             onClear={(event) => {

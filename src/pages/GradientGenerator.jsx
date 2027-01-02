@@ -1,3 +1,4 @@
+import { exportMade } from '../utils/productEvents'
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo, useId, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useProject } from '../contexts/ProjectContext'
@@ -1667,6 +1668,7 @@ export default function GradientGenerator({ onCopy, onExport = onCopy, toast: si
     a.href = url
     a.download = fileName(design?.name, 'gradient', 'svg')
     a.click()
+    exportMade('gradient.svg')
     setTimeout(() => URL.revokeObjectURL(url), 4000)
     return true
   }

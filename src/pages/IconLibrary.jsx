@@ -30,8 +30,9 @@ import { requestGlyphExport, glyphPngBlob } from '../utils/glyphExport'
 import FooterGlyph from '../components/library/FooterGlyph'
 import {
   ANIMATED_DOWNLOAD, animatedDownloadBlob, animatedDownloadFileName, downloadFileName, effectiveFormat,
-  offersAnimatedDownload, readDownloadFormat, saveBlobAs, writeDownloadFormat,
+  offersAnimatedDownload, readDownloadFormat, writeDownloadFormat,
 } from '../utils/iconDownload'
+import { saveBlobAs } from '../utils/saveBlobAs'
 import useBuiltinIcons from '../hooks/useBuiltinIcons'
 import { builtinIcons, loadBuiltinIcons } from '../utils/iconsBuiltin'
 import { addRecentIcon, getRecentIcons, clearRecentIcons, restoreRecentIcons, recentIsFilled, SOLID_BUILTIN_PACK } from '../utils/recentIcons'
@@ -109,6 +110,8 @@ import '../styles/deferred/library.css'
 import '../styles/pages/icon-editor.css'
 import '../styles/deferred/tool-shell.css'
 import { LOGODEV_BRANDS } from '../data/logoDevBrands.js'
+import { useSearchEmpty } from '../hooks/useEventOnShow'
+import { exportMade } from '../utils/productEvents'
 // The attribution line's own sheet. It is NOT in library.css, deliberately: a
 // licence condition should be editable — and reviewable — without opening a
 // 900-line shared stylesheet, and a rule that disappears by accident here is a
@@ -2530,6 +2533,7 @@ function IconCustomizer({ icon, addMode, isPro, planKnown, saveLimit = Infinity,
     if (!baseSvgText) return
     const ok = await writeClipboard(serializedOutput)
     if (!ok) return
+    exportMade('copy')
     trackIconCopy(activeIcon?.pack || null, activeIcon?.name || 'icon')
     setCopied('code')
     setTimeout(() => setCopied(''), 2000)
@@ -5648,6 +5652,7 @@ export default function IconLibrary({ onCopy, onCatalogue, onCredits }) {
     endKind,
     searchEmpty: searchEmpty && !authLoading && planKnown,
   })
+  useSearchEmpty('icons', source === 'search' && searchEmpty && teaseBand !== 'empty' && !loadError ? query : '')
   const teaseNeed = searchTeaseNeed(searchTease)
   const teaseWhere = searchTeaseWhere(searchTease)
   // A signed-out visitor on a Pro scope gets a log-in wall that says it is Pro (the

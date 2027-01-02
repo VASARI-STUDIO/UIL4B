@@ -483,6 +483,7 @@ export default function GradientGallery({ toast }) {
           // gate's to answer, never an empty state.
           <LibraryEmpty
             className="grg-empty"
+            tool="gradient-library" searched={liked ? '' : rawQuery}
             title={query ? `No gradients match “${rawQuery.trim()}”.` : 'Nothing in the library matches those filters.'}
             detail={rawQuery.trim()
               ? `Try a broader search, or ${clearPhrase(rawQuery, tag !== 'all' || !types.includes('all'))} to see every gradient.`

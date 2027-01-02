@@ -125,15 +125,3 @@ export function animatedDownloadFileName(iconName) {
 export function animatedDownloadBlob(svgText) {
   return typeof svgText === 'string' && svgText.trim() ? new Blob([svgText], { type: ANIMATED_DOWNLOAD.mime }) : null
 }
-
-/** Hand a blob to the browser as a file download. */
-export function saveBlobAs(blob, fileName) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}

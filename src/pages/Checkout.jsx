@@ -482,7 +482,7 @@ export default function Checkout() {
     // a new session, not a new checkout, so it is sent once per visit.
     if (!startedSent.current) {
       startedSent.current = true
-      sendEvent(EVENTS.checkoutStarted, { plan: sessionInterval, from })
+      sendEvent(EVENTS.checkoutStarted, { plan: sessionInterval, period: sessionInterval, from })
     }
     return createCheckoutSession(sessionInterval, (session) => {
       setSessionCurrencies((prev) => ({ ...prev, [sessionInterval]: session?.currency || null }))

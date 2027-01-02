@@ -307,11 +307,13 @@
 /* THE TOKEN CORRECTION. See the note on .lgl-a. --accent-text tracks
  * --accent; --accent-strong does not. */
 .lgl .storage-table .storage-key,
-.lgl .lgl-p .storage-key { color: var(--accent-text); }
+.lgl .lgl-p .storage-key,
+.lgl .lgl-list .storage-key { color: var(--accent-text); }
 /* The inline `/create/color` example inside the aggregate-counts clause is the
  * same class as a table cell but sits in a 15px sentence, so it needs to read
  * as code in a line of prose rather than as a table value. */
-.lgl .lgl-p .storage-key {
+.lgl .lgl-p .storage-key,
+.lgl .lgl-list .storage-key {
   font-family: var(--mono);
   font-size: .88em;
   padding: 1px 5px;
@@ -537,6 +539,6 @@
 @media (max-width: 767px) {
   .lgl .lgl-p:has(.storage-key) { container-type: inline-size; }
   @container (max-width: 16em) {
-    .lgl .lgl-p .storage-key { white-space: normal; overflow-wrap: anywhere; }
+    .lgl :is(.lgl-p, .lgl-list) .storage-key { white-space: normal; overflow-wrap: anywhere; }
   }
 }

@@ -10,6 +10,9 @@
 // role="status" so the change is announced — the grid emptying is silent
 // otherwise, and on a long page it happens below the fold.
 
+import { useSearchEmpty } from '../../hooks/useEventOnShow'
+
+// `tool` and `searched` (the typed words, or '') count a search that found nothing. The words are never sent.
 export default function LibraryEmpty({
   title,
   detail,
@@ -17,7 +20,10 @@ export default function LibraryEmpty({
   clearLabel = 'Clear filters',
   className = '',
   action = null,
+  tool = '',
+  searched = '',
 }) {
+  useSearchEmpty(tool, searched)
   return (
     <div className={`lbry-empty${className ? ` ${className}` : ''}`} role="status">
       <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

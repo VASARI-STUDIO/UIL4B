@@ -2,6 +2,7 @@
 // phone layout below). Scenes are set on the user's live scale at the chosen device's width and
 // painted with the palette's roles. "Check sizes" draws size marks in the scene margin; the legend
 // lists the steps the open scene uses and pinning one outlines every line set in it.
+import { usePreviewOpened } from '../../../hooks/useEventOnShow'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
 import useMediaQuery from '../../../hooks/useMediaQuery'
@@ -38,6 +39,7 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
  * @param {() => void} props.onClose
  */
 export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme = 'light', heading, body, onClose }) {
+  usePreviewOpened('type-scale')
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const tall = useMediaQuery('(min-height: 500px)')

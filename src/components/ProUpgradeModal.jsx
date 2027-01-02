@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { useProLayer } from '../contexts/ProLayerContext'
+import { reportUpgradeClick } from '../contexts/ProModalContext'
 import { usePrices, refreshPrices } from '../hooks/usePrices'
 import { detectCurrency } from '../utils/currency'
 import { PRO_POINTS, THEME_FACTS } from '../config/planFacts'
@@ -287,12 +288,14 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     if (shown?.trialDays) {
       if (closingRef.current) return
       closingRef.current = true
+      reportUpgradeClick(gate)
       setClosing(true)
       onLeave?.()
       timers.current.push(setTimeout(() => { onClose(); openLayer({ billing: shown.id }) }, CLOSE_MS))
       return
     }
     startingRef.current = true
+    reportUpgradeClick(gate)
     setStarting(true)
     startKey.current = location.key
     onLeave?.()
@@ -310,6 +313,7 @@ export default function ProUpgradeModal({ opts = {}, onClose }) {
     e.preventDefault()
     if (startingRef.current) return
     onLeave?.()
+    reportUpgradeClick(gate)
     startingRef.current = true
     setStarting(true)
     startKey.current = location.key

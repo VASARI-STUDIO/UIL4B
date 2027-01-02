@@ -28,6 +28,7 @@ import { groupFileNames, groupIconDataUri, groupIconSvg, groupSprite } from '../
 import { refsToPlan, searchGroupLibrary } from '../utils/iconGroupSearch'
 import { preloadIconLexicon } from '../utils/iconSearch'
 import { saveGroupIcons } from '../utils/customIcons'
+import { exportMade } from '../utils/productEvents'
 import '../styles/pages/icon-groups.css'
 
 const packNames = (g) => groupPacks(g).map((p) => packCredit(p)?.name || p).join(' · ')
@@ -410,6 +411,7 @@ function GroupView({ group, tier, asking, pro, onCopy, extras, onExtras }) {
       document.body.appendChild(a)
       a.click()
       a.remove()
+      exportMade('icons.zip')
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch {
       setExportProblem(EXPORT_FAILED)

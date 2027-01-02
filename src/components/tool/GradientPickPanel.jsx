@@ -1,3 +1,4 @@
+import { exportMade } from '../../utils/productEvents'
 import { useEffect, useRef, useState } from 'react'
 import MenuSelect from './MenuSelect'
 import ToolIcon from './ToolIcon'
@@ -83,6 +84,7 @@ export default function GradientPickPanel({ title, value, groups, onChange, onCl
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(shown)
+      exportMade('copy')
       setCopied(hex)
     } catch {
       setCopied('failed')

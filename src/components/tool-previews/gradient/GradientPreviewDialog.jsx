@@ -5,6 +5,7 @@
 //
 // The frame carries the Check text toggle (controlled here), the headline flag, the Copy CSS
 // action and the overlay that holds the ring and the two fixes.
+import { usePreviewOpened } from '../../../hooks/useEventOnShow'
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useEscapeLayer } from '../../palette/escapeLayer'
 import PreviewStage from '../PreviewStage.jsx'
@@ -219,6 +220,7 @@ export function GradientPreviewStage({ layout, preview, onChange, onClose, g, na
 
 /** The Gradient tool's modal: the stage in its own card, closed by Back on phones. */
 export default function GradientPreviewDialog({ preview, onChange, onClose, g, name, onCopy }) {
+  usePreviewOpened('gradient')
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const tall = useMediaQuery('(min-height: 500px)')

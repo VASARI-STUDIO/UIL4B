@@ -690,6 +690,7 @@ export default function PromptLibrary({ onCopy, toast }) {
               proPending ? null : (
                 <LibraryEmpty
                   className="pl-empty"
+                  tool="prompts" searched={search}
                   title="No prompts match your search"
                   detail={search.trim()
                     ? `Try a shorter word, or ${clearPhrase(search, access !== 'all' || listCat !== null)} to see every prompt.`

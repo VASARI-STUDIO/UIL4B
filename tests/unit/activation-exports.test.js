@@ -171,7 +171,7 @@ test('activation stays separate from ordinary tool usage', () => {
   // ordinary usage can inflate it, it stops answering the question it exists
   // for.
   const analytics = read('src/utils/analytics.js')
-  assert.match(analytics, /export function trackActivation\(toolId, kind = 'save'\)/)
+  assert.match(analytics, /export function trackActivation\(toolId, kind = 'save', \{ file = '', kit = '' \} = \{\}\)/)
   assert.doesNotMatch(
     stripComments(analytics).slice(stripComments(analytics).indexOf('export function trackToolAction')),
     /trackActivation\(/,

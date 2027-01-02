@@ -4,6 +4,7 @@
 // a key rail under 1024px), and a
 // full-screen phone sheet below that (or under 500px tall). The dialog owns the modal contract
 // (useModalDialog); the phone sheet is closed by the system Back button.
+import { usePreviewOpened } from '../../hooks/useEventOnShow'
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import PreviewStage from '../tool-previews/PreviewStage.jsx'
 import { PALETTE_SCENES, CARD_PHONE } from '../tool-previews/palette/scenes.jsx'
@@ -50,6 +51,7 @@ export default function PalettePreviewDialog({ preview, onChange, onClose, color
   // more than a phone should draw, so a comparison shows the free scenes only.
   const opened = sceneById(preview.scene)
   const pro = opened.pro && !compare ? opened : null
+  usePreviewOpened('palette', pro ? 'pro' : 'free')
   const proScene = useProScene(pro)
   const scene = pro || PALETTE_SCENES.find((s) => s.id === opened.id) || PALETTE_SCENES.find((s) => s.id === DEFAULT_SCENE)
   const dark = mode === 'dark'

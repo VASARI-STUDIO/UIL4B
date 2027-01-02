@@ -35,6 +35,7 @@ import { isEmailUnverifiedReply, beginVerifyRun, refuseForVerify, verifyRetryTar
 // route's own lazy chunk, so they arrive with it and never with the homepage.
 import '../styles/deferred/studio.css'
 import '../styles/deferred/tool-shell.css'
+import { exportMade } from '../utils/productEvents'
 import '../styles/pages/alt-text.css'
 
 const ALT_TEXT_TOOL_ID = 'alt-text'
@@ -433,6 +434,7 @@ export default function AltTextGenerator({ toast }) {
   const copyOne = async (it) => {
     try {
       await navigator.clipboard.writeText(it.decorative ? '' : it.altText)
+      exportMade('copy')
       return true
     } catch {
       return false
@@ -448,6 +450,7 @@ export default function AltTextGenerator({ toast }) {
     const text = tabRows(outputRows.map(it => [it.name, altOf(it)]))
     try {
       await navigator.clipboard.writeText(text)
+      exportMade('copy')
       toast?.(`Copied ${outputRows.length} alt text${outputRows.length === 1 ? '' : 's'}`)
     } catch {
       toast?.('Copy failed', 'error')
@@ -471,6 +474,7 @@ export default function AltTextGenerator({ toast }) {
     a.click()
     document.body.removeChild(a)
     URL.revokeObjectURL(a.href)
+    exportMade('alt-text.csv')
   }
 
   const editAlt = (id, value) => {

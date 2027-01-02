@@ -23,7 +23,7 @@ import { kitPageFor, kitPageIsStandIn } from '../../config/kitToolPages'
 import { FREE_KIT } from '../../data/exportThemes'
 import { PALETTE_CARD, drawPaletteCard } from '../../utils/paletteCard'
 import { fileName } from '../../utils/exportFileName'
-import { saveBlobAs } from '../../utils/iconDownload'
+import { saveBlobAs } from '../../utils/saveBlobAs'
 import { FAILED_LINE, KIT_PAGE_CONTRAST_LINE, LIMIT_LINE, SLOW_AFTER_MS, SLOW_LINE } from '../../utils/exportRefusal'
 import '../../styles/pages/kit-page-sheet.css'
 
@@ -229,7 +229,7 @@ export default function KitPageSheet({ tool, design, projectName = '', swatches,
     setCardBusy(false)
     if (!blob) { setCardError(FAILED_LINE); return }
     const file = fileName(projectName, 'palette', 'png')
-    saveBlobAs(blob, file)
+    saveBlobAs(blob, file, { tool: 'palette' })
     toast(`Saved ${file}`)
     onClose()
   }

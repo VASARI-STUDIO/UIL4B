@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { trackActivation } from '../utils/analytics'
-import { reportUpgradeGate } from '../contexts/ProModalContext'
+import { reportUpgradeClick, reportUpgradeGate } from '../contexts/ProModalContext'
 import useExportDesign from './useExportDesign'
 import { useSubscription } from '../contexts/SubscriptionContext'
 import { useAuth } from '../contexts/AuthContext'
@@ -171,6 +171,7 @@ export default function useExportRunner() {
       // Checkout cannot load offline, so say so here and keep the pick.
       if (isOffline()) { stop(OFFLINE_LINE); return { status: 'offline' } }
       storePick(projectId, target.pick, { uid: live.current.user?.uid })
+      reportUpgradeClick(gateOf(formatId))
     } else {
       reportUpgradeGate(gateOf(formatId))
     }
@@ -305,7 +306,7 @@ export default function useExportRunner() {
       // and counting the attempt would inflate the one number meant to say
       // whether the product was useful. The book reports under its own name so
       // the paid deliverable is not averaged into the free one.
-      try { trackActivation(activation, 'export') } catch { /* never break an export */ }
+      try { trackActivation(activation, 'export', { file: format, kit: theme }) } catch { /* never break an export */ }
       if (!mounted.current) {
         // The dialog went away while the file was building, so there is no dock to say
         // what downloaded. Raised through the app's one toast host (useToast listens for this event).

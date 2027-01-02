@@ -9,7 +9,7 @@ import { packCredit } from '../data/iconPackCredits'
 import { parseIconRef } from '../data/iconGroups'
 import { glyphFor, loadGroupGlyphs } from '../utils/iconGroupGlyphs'
 import { groupIconDataUri } from '../utils/iconGroupSvg'
-import { saveBlobAs } from '../utils/iconDownload'
+import { saveBlobAs } from '../utils/saveBlobAs'
 import { specimenSheetPngBlob } from '../utils/specimenSheetPng'
 import { sheetFileName, specimenSheetSvg, splitStyle, styleVariants, variantPlan } from '../utils/iconStyleVariants'
 import '../styles/pages/icon-style-specimen.css'
@@ -93,7 +93,7 @@ export default function IconStyleSpecimen() {
 
   const downloadSvg = () => {
     setProblem('')
-    saveBlobAs(new Blob([sheet()], { type: 'image/svg+xml' }), sheetFileName(ref, 'svg'))
+    saveBlobAs(new Blob([sheet()], { type: 'image/svg+xml' }), sheetFileName(ref, 'svg'), { tool: 'icons' })
   }
   const downloadPng = async () => {
     if (!isPro) {
@@ -107,7 +107,7 @@ export default function IconStyleSpecimen() {
     setBusy(true)
     setProblem('')
     try {
-      saveBlobAs(await specimenSheetPngBlob(sheet()), sheetFileName(ref, 'png'))
+      saveBlobAs(await specimenSheetPngBlob(sheet()), sheetFileName(ref, 'png'), { tool: 'icons' })
     } catch {
       setProblem('The PNG sheet could not be made. Try the SVG sheet, or try again.')
     } finally {

@@ -1,3 +1,4 @@
+import { exportMade } from '../utils/productEvents'
 import { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { openFirebaseGate } from '../utils/firebaseAccess'
 import { useSubscription } from '../contexts/SubscriptionContext'
@@ -227,6 +228,7 @@ export default function AiPromptGenerator({ toast }) {
   const copyText = async (text, label = 'Prompt copied') => {
     try {
       await navigator.clipboard.writeText(text)
+      exportMade('copy')
       toast?.(label)
     } catch {
       toast?.('Copy failed', 'error')
