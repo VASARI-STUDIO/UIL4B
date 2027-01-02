@@ -73,7 +73,8 @@ test('every turn of a wheel moves the screen or the line beside the tools, both 
   const spots = places(WINDOWS[0])
   const looks = (y) => { const { run, box, card, dash, pane, turns, at } = frameAt(follow(y, COUNT), spots, COUNT); return JSON.stringify([run, box, card, dash, pane.show, turns, at, at || pane.show === 1 ? through(y, COUNT).toFixed(2) : 0]) }
   // Mutation: put the long rests back (DASH_AT, REST), or drop the line's own movement.
-  for (let y = 0; y + 100 <= END; y += 10) assert.notEqual(looks(y), looks(y + 100), `nothing moves between ${y}px and ${y + 100}px`)
+  // The app the names ran into is the one part that stands still for a turn, before the dashboard.
+  for (let y = 0; y + 100 <= END; y += 10) if (follow(y, COUNT) !== follow(60, COUNT) || y >= 160) assert.notEqual(looks(y), looks(y + 100), `nothing moves between ${y}px and ${y + 100}px`)
   for (let y = 0; y <= END; y += 2) {
     const f = frameAt(follow(y, COUNT), spots, COUNT)
     // Mutation: return y from follow.
@@ -86,10 +87,21 @@ test('every turn of a wheel moves the screen or the line beside the tools, both 
   }
   // Mutation: drop the first line of follow. A stop a fraction of a pixel in has not set the names off.
   assert.equal(follow(0.4, COUNT), 0)
-  // Each part comes within three turns of the wheel.
+  // Each part comes within four turns of the wheel.
   const stages = [0, DASH_AT, ...Array.from({ length: COUNT }, (_, i) => toolAt(i)), END]
   stages.slice(2).forEach((y, i) => assert.ok(y - stages[i + 1] <= 440, `${y - stages[i + 1]}px to stage ${i + 2}`))
-  assert.ok(END <= 1320, `${END}px in all`)
+  assert.ok(END <= 2100, `${END}px in all`)
+})
+
+test('one turn of a wheel never carries a part past, and four always bring the next', () => {
+  const spots = places(WINDOWS[0])
+  const stage = (y) => { const f = frameAt(follow(y, COUNT), spots, COUNT); return f.phase === 'tools' ? 2 + f.at : f.dash ? 1 : 0 }
+  for (const turn of [100, 53, 120]) for (let from = 0; from < turn; from += 1) {
+    const turns = [0, 0, 0, 0, 0, 0]
+    for (let y = from; y < END; y += turn) turns[stage(y)] += 1
+    // Mutation: put REST back to 80, GROW_GO to 120, or the slide back to 380.
+    turns.forEach((n, i) => assert.ok(n * turn >= 200 && (n - 1) * turn < 400, `part ${i} lasts ${n} turns of ${turn}px from ${from}px`))
+  }
 })
 
 test('the dashboard\'s heading never shows beside the tools', () => {
