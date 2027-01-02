@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 // THE BACK GESTURE CLOSES THE OVERLAY — the one history stack every overlay shares.
 //
@@ -22,6 +22,10 @@ import { useEffect, useRef } from 'react'
 // Back pops it; the overlay whose id is no longer on the stack calls onBack, so
 // one Back closes only the top overlay. Closing any other way takes the entry
 // back off; overlays closing together come off in one go.
+//
+// WHEN. The entry goes on in a layout effect, in the same task that puts the
+// overlay on screen. From a passive effect it came after the paint, 10ms later on
+// a computer and 200ms on a slow phone, and a Back in between left the page.
 //
 // ONE OVERLAY HANDING OVER TO ANOTHER. history.back() is asynchronous, so a
 // push made straight after it would be the entry that back() then pops. While
@@ -196,7 +200,7 @@ export function useCloseOnBack(open, onBack, extra) {
   useEffect(() => { onBackRef.current = onBack }, [onBack])
   const extraRef = useRef(extra)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || typeof window === 'undefined') return undefined
     markExplicit()
     const entry = claim(() => {
@@ -212,7 +216,7 @@ export function useBackOnPhone(open, onBack, ref) {
   const onBackRef = useRef(onBack)
   useEffect(() => { onBackRef.current = onBack })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || typeof window === 'undefined' || !window.matchMedia?.(PHONE_QUERY).matches) return undefined
     let alive = true
     let key = null
