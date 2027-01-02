@@ -175,27 +175,46 @@ for (const width of [768, 1024, 1440]) {
   })
 }
 
-test('no line in Try the tools is cut from 768 to 1440', async ({ page }) => {
-  watch(page, 'a visitor reading the tools at any window width')
-  await page.setViewportSize({ width: 1024, height: 800 })
+// Every 16px from 768 to 1440. Each new width lays the whole homepage out again, so one test that took all 43 ran
+// up to its time limit on a busy machine. In three parts, each has its own.
+const WIDTHS = Array.from({ length: 43 }, (_, i) => 768 + i * 16)
+const PARTS = [WIDTHS.slice(0, 15), WIDTHS.slice(15, 29), WIDTHS.slice(29)]
+
+/** The font tool open, with a family's own face on show. */
+async function openFonts(page) {
   await go(page, '/#try')
   await mountAll(page)
-  await page.locator('#ht-n-2').click()
+  await openTryTool(page, 2)
   await expect(page.locator('#ht-s-2 .ht-fn-row:not([data-load="true"]) .ht-fn-spec').nth(1)).toBeVisible()
+}
+
+for (const widths of PARTS) test(`no line in Try the tools is cut from ${widths[0]} to ${widths.at(-1)}`, async ({ page }) => {
+  watch(page, 'a visitor reading the tools at any window width')
+  await page.setViewportSize({ width: 1024, height: 800 })
+  await openFonts(page)
   const cut = []
-  for (let width = 768; width <= 1440; width += 16) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 800 })
     cut.push(...await page.evaluate(async (w) => {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-      return [...document.querySelectorAll('.ht-fn-spec, .ht-ln')]
-        .filter((el) => el.offsetWidth && el.scrollWidth > el.clientWidth)
-        .map((el) => `${w}: ${el.innerText.trim()} (${getComputedStyle(el).fontFamily.split(',')[0]})`)
+      const shown = (what) => [...document.querySelectorAll(what)].filter((el) => el.offsetWidth)
+      const samples = shown('.ht-fn-spec')
+      const status = shown('.ht-ln')
+      // Each of the four tools has a status line. The list of sample lines is on show above 1024.
+      const missing = [status.length !== 4 && `${w}: ${status.length} status lines`, w > 1024 && !samples.length && `${w}: no sample line`]
+      return [...missing.filter(Boolean), ...[...samples, ...status]
+        .filter((el) => el.scrollWidth > el.clientWidth)
+        .map((el) => `${w}: ${el.innerText.trim()} (${getComputedStyle(el).fontFamily.split(',')[0]})`)]
     }, width))
   }
   expect(cut).toEqual([])
+})
 
-  // The narrowest card, with the letters a little wider than this machine draws them.
+test('the narrowest tool cards take slightly wider letters without a cut line', async ({ page }) => {
+  watch(page, 'a visitor whose letters are drawn a little wider')
   await page.setViewportSize({ width: 1024, height: 800 })
+  await openFonts(page)
+  // A little wider than this machine draws them.
   await page.addStyleTag({ content: '.ht-ln { letter-spacing: .02em }' })
   const lines = await page.locator('.ht-ln').evaluateAll((els) => els.filter((el) => el.offsetWidth).map((el) => ({
     text: el.innerText.trim(), cut: el.scrollWidth > el.clientWidth, foot: el.parentElement.offsetHeight, height: el.offsetHeight,
@@ -218,21 +237,19 @@ test('a damaged photo in the File Converter leaves the sample on show and says s
   await expect.poll(() => tool.locator('.ht-cv-thumb img').evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
 })
 
-test('three picked fonts are named in full from 768 to 1440', async ({ page }) => {
+for (const widths of PARTS) test(`three picked fonts are named in full from ${widths[0]} to ${widths.at(-1)}`, async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 })
-  await go(page, '/#try')
-  await mountAll(page)
-  await openTryTool(page, 2)
+  await openFonts(page)
   const third = page.locator('.ht-fn-pick[aria-pressed="false"]').first()
   await third.click()
   const line = page.locator('.ht-fn-tray .ht-fn-trn')
   await expect(line).toHaveText(/, .+ and /)
   const cut = []
-  for (let width = 768; width <= 1440; width += 16) {
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 900 })
     // Mutation: keep the line on one row.
     const [over, height] = await line.evaluate((el) => [el.scrollWidth - el.clientWidth, el.offsetHeight])
-    if (over > 0 || height > 36) cut.push(width)
+    if (over > 0 || !height || height > 36) cut.push(width)
   }
   expect(cut).toEqual([])
 })
