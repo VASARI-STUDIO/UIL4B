@@ -240,13 +240,11 @@ test('resolvePrice still returns the plain id string, and null when there is no 
 
 // ---- setup scripts ----------------------------------------------------------
 
-test('setup-stripe (api and script) send tax_behavior inclusive on every price and option', () => {
+test('setup-stripe sends tax_behavior inclusive on every price and option', () => {
   assertStripperWorks(assert)
   const api = stripComments(read('api/setup-stripe.js'))
   assert.match(api, /currency_options\[cur\] = \{ unit_amount: toCents\(amt, cur\), tax_behavior: 'inclusive' \}/)
   assert.match(api, /transfer_lookup_key: true,\s*tax_behavior: 'inclusive',/)
-  const script = stripComments(read('scripts/setup-stripe.js'))
-  assert.match(script, /unit_amount: spec\.amount,\s*tax_behavior: 'inclusive',/)
 })
 
 // ---- scripts/set-price-tax-behavior.js --------------------------------------

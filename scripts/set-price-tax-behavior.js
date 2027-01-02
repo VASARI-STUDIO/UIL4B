@@ -7,9 +7,13 @@
  * and prints a table.
  *
  * Usage:
- *   STRIPE_SECRET_KEY=sk_test_... node scripts/set-price-tax-behavior.js
- *   STRIPE_SECRET_KEY=sk_test_... node scripts/set-price-tax-behavior.js --apply --mode test
- *   STRIPE_SECRET_KEY=sk_live_... node scripts/set-price-tax-behavior.js --apply --mode live
+ *   npm run stripe:tax-inclusive                               (test key, reads only)
+ *   npm run stripe:tax-inclusive -- --apply --mode test
+ *   npm run stripe:tax-inclusive -- --mode live                (live key, reads only)
+ *   npm run stripe:tax-inclusive -- --apply --mode live
+ *
+ * It asks for the key and keeps it hidden, or uses STRIPE_SECRET_KEY when that is
+ * set. A live key typed in is refused unless the command says `--mode live`.
  *
  * `--apply` needs `--mode` to match the key's prefix, so a live key cannot be
  * applied by a command written for test mode. A field already `inclusive` is
@@ -20,14 +24,9 @@
 import { pathToFileURL } from 'node:url'
 import Stripe from 'stripe'
 import { LOOKUP_KEYS } from '../api/_lib/pricing.js'
+import { askHidden, modeOfKey } from './lib/stripe-key.mjs'
 
-/** 'live', 'test', or null for a key whose prefix is neither. */
-export function modeOfKey(key) {
-  if (typeof key !== 'string') return null
-  if (/^(sk|rk)_live_/.test(key)) return 'live'
-  if (/^(sk|rk)_test_/.test(key)) return 'test'
-  return null
-}
+export { modeOfKey }
 
 /** `{ apply, mode }` from argv. An unknown flag is an error, not ignored. */
 export function parseArgs(argv) {
@@ -103,11 +102,17 @@ export async function run(stripe, { apply, log = console.log }) {
 }
 
 async function main() {
-  const key = process.env.STRIPE_SECRET_KEY
   const args = parseArgs(process.argv.slice(2))
-  if (args.unknown.length) { console.error(`Unknown argument: ${args.unknown[0]}`); process.exit(1) }
+  // Not repeated back: a key pasted here by mistake would be printed.
+  if (args.unknown.length) { console.error('Unknown argument. Only --apply and --mode are allowed.'); process.exit(1) }
+  const set = process.env.STRIPE_SECRET_KEY
+  const key = set || await askHidden('Paste the Stripe secret key (it stays hidden), then press Enter: ')
   const keyMode = modeOfKey(key)
-  if (!keyMode) { console.error('A Stripe test or live secret must be set in the environment.'); process.exit(1) }
+  if (!keyMode) { console.error('That is not a Stripe secret. Nothing was sent.'); process.exit(1) }
+  if (!set && keyMode === 'live' && args.mode !== 'live') {
+    console.error('That is a live credential. Add --mode live if you mean it. Nothing was sent to Stripe.')
+    process.exit(1)
+  }
   console.log(`Stripe ${keyMode} mode`)
   if (args.apply && args.mode !== keyMode) {
     console.error(`--apply needs --mode ${keyMode} to match the credential. Nothing was changed.`)
@@ -119,6 +124,8 @@ async function main() {
 const isEntry = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
 if (isEntry) {
   main().catch((err) => {
+    const noTerminal = err?.message === 'no-terminal'
+    if (noTerminal) console.error('Run this in a PowerShell window, where typing can be hidden.')
     // Type only: a Stripe message for a bad key can quote part of the key.
     console.error('Failed:', err?.type || 'error')
     process.exit(1)
