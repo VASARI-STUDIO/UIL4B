@@ -1276,14 +1276,14 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // to settle (signed out reads as a known free plan while auth is still loading)
   // and does nothing when the plan settled on free only because it could not be read.
   const savedClampDone = useRef(false)
-  const [trimmed, setTrimmed] = useState(null) // { from: how many colours it opened with, key: the ones shown }
+  const [trimmed, setTrimmed] = useState(null) // { from: how many colours it opened with, key: the ones shown, rest and locks: what is hidden }
   useEffect(() => {
     // A trial on the board is put back first, then the trim looks at what is there.
     if (savedClampDone.current || !planKnown || authLoading || catching) return
     savedClampDone.current = true
     if (isPro || planError || colors.length <= PRO_MAX) return
     if (initial.source === 'saved') clampedRef.current = true
-    setTrimmed({ from: colors.length, key: JSON.stringify([colors.slice(0, PRO_MAX), adjust]) })
+    setTrimmed({ from: colors.length, key: JSON.stringify([colors.slice(0, PRO_MAX), adjust]), rest: colors.slice(PRO_MAX), locks: [...locked].filter((k) => k >= PRO_MAX) })
     setColors((prev) => prev.slice(0, PRO_MAX))
     setLocked((prev) => (prev.size && [...prev].some((k) => k >= PRO_MAX) ? new Set([...prev].filter((k) => k < PRO_MAX)) : prev))
     // A saved Pro system is left to the collapsed-system notice, which names it.
@@ -1568,6 +1568,19 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     }, openingKept.current ? 900 : 0)
     return () => clearTimeout(t)
   }, [colors, seed, seedInput, harmony, locked, adjust, vision, showContrast, importedGalleryId, catching, sliding, isPro])
+
+  // Pro can begin with the page open: a purchase in another tab, or signing in here. The hidden
+  // colours come back if the board is still as it opened; a changed board stays as it was left.
+  useEffect(() => {
+    if (!isPro || !trimmed || catching) return
+    const { rest, locks } = trimmed
+    setTrimmed(null)
+    setColors((prev) => [...prev, ...rest])
+    if (locks.length) setLocked((prev) => new Set([...prev, ...locks]))
+    // The whole palette is now the board this visit opened on, so Undo comes back to it.
+    openingKept.current = false
+    setHistory((prev) => (prev[0] && JSON.stringify([prev[0].colors, prev[0].adjust]) === trimmed.key ? prev.slice(1) : prev))
+  }, [isPro, trimmed, catching])
 
   // Close the "…" menu after a choice and hand focus to the "…" of swatch `at`.
   const closeCtxMenu = (at) => { ctxReturnRef.current = at; setCtxMenu(null) }

@@ -152,6 +152,83 @@ test('Pro: a shared palette of ten opens whole, with every code and no line', as
   await expect(page.locator('.plb-trimmed')).toHaveCount(0)
 })
 
+// Pro can begin with the page open: a purchase in another tab, or signing in to a Pro account from here.
+const goPro = (page) => page.evaluate((uid) => window.__UIL4B_TEST_STORE__.set(`users/${uid}`, {
+  subscription: { status: 'active', interval: 'monthly', currentPeriodEnd: Date.now() + 30 * 86_400_000, cancelAtPeriodEnd: false },
+}, true), 'test-uid-free')
+const HEX = TEN.map((c) => `#${c}`)
+const randomise = (page) => page.getByRole('button', { name: /^Randomise/ }).first()
+
+test.describe('Pro begins with the page open', () => {
+  // MUTATION: leave the board at eight when the plan changes.
+  for (const [what, path] of [['a saved palette', '/create/palette'], ['a shared palette', link(10)]]) {
+    test(`${what} of ten shows all ten, and the next change saves ten`, async ({ page }) => {
+      if (!path.includes('?')) await keepTen(page)
+      await start(page, 'free', path)
+      await expect(cols(page)).toHaveCount(8)
+      await page.waitForTimeout(500)
+      await goPro(page)
+      await expect.poll(() => codes(page)).toEqual(HEX)
+      await expect(page.locator('.plb-trimmed')).toHaveCount(0)
+      await page.waitForTimeout(500)
+      expect(await saved(page)).toBe(10)
+      await randomise(page).click()
+      await expect(cols(page)).toHaveCount(10)
+      await page.waitForTimeout(500)
+      expect(await saved(page), 'the first change on Pro saved fewer').toBe(10)
+      await page.keyboard.press('Control+z')
+      await expect.poll(() => codes(page), 'Undo did not go back to all ten').toEqual(HEX)
+    })
+  }
+
+  test('signing in to a Pro account on the page opens the other two colours', async ({ page }) => {
+    watch(page, 'a Pro member who opened a shared palette before signing in')
+    await signIn(page, { plan: 'pro', lateSignIn: true })
+    await go(page, link(10))
+    await expect(cols(page)).toHaveCount(8)
+    await page.waitForFunction(() => window.__UIL4B_TEST_AUTH__, null, { timeout: 20000 })
+    await page.evaluate(() => window.__UIL4B_TEST_AUTH__.signInNow())
+    await expect.poll(() => codes(page)).toEqual(HEX)
+  })
+
+  test('a lock on a hidden colour comes back with it, and one set meanwhile stays', async ({ page }) => {
+    await page.addInitScript((c) => { if (!localStorage.getItem('vs-current-design')) localStorage.setItem('vs-current-design', JSON.stringify({ palette: { base: c[0], harmony: 'auto', extraColors: [], locked: [9], activeIdx: 0, colors: c } })) }, HEX)
+    await start(page, 'free', '/create/palette')
+    await expect(cols(page)).toHaveCount(8)
+    await page.getByRole('button', { name: /^Lock/ }).first().click()
+    await goPro(page)
+    await expect(cols(page)).toHaveCount(10)
+    await randomise(page).click()
+    await expect.poll(async () => (await codes(page))[4]).not.toBe(HEX[4])
+    const now = await codes(page)
+    expect([now[0], now[9]]).toEqual([HEX[0], HEX[9]])
+  })
+
+  // MUTATION: put the hidden colours back whatever has been done since.
+  test('a palette changed on Free stays as the person left it', async ({ page }) => {
+    await start(page, 'free', link(10))
+    await expect(cols(page)).toHaveCount(8)
+    await randomise(page).click()
+    await expect(page.locator('.plb-trimmed')).toHaveCount(0)
+    const left = await codes(page)
+    await goPro(page)
+    await page.waitForTimeout(1200)
+    expect(await codes(page)).toEqual(left)
+  })
+
+  // MUTATION: put the hidden colours back under the colour being tried.
+  test('while a colour is being tried, all ten come back once the offer closes', async ({ page }) => {
+    await start(page, 'free', link(10))
+    await expect(cols(page)).toHaveCount(8)
+    await page.getByRole('button', { name: 'Add a colour' }).first().click()
+    await expect(page.getByRole('dialog', { name: /Keep all 9 colours/ })).toBeVisible()
+    await goPro(page)
+    await page.waitForTimeout(600)
+    await page.keyboard.press('Escape')
+    await expect.poll(() => codes(page)).toEqual(HEX)
+  })
+})
+
 // MUTATION: stop the line wrapping on a phone.
 for (const [width, large] of [[320, false], [390, false], [320, true], [390, true]]) {
   test(`the line reads across a ${width}px phone${large ? ' with text at 200%' : ''}`, async ({ browser }) => {
