@@ -143,7 +143,7 @@ export default function SceneFrame({
         )}
         {scroll && moreBelow && !band && (
           <div className="tp-more-anchor">
-            <button type="button" className="tp-more" onClick={scrollDown} aria-label="Scroll the preview down">
+            <button type="button" className="tp-more" onClick={scrollDown} aria-label="More below, scroll the preview down">
               <span aria-hidden="true">More below</span><ToolIcon name="caret-down" size={16} />
             </button>
           </div>
@@ -152,7 +152,7 @@ export default function SceneFrame({
       {band && (
         <div className="tp-more-band">
           {moreBelow && (
-            <button type="button" className="tp-more" onClick={scrollDown} aria-label="Scroll the preview down">
+            <button type="button" className="tp-more" onClick={scrollDown} aria-label="More below, scroll the preview down">
               <span aria-hidden="true">More below</span><ToolIcon name="caret-down" size={16} />
             </button>
           )}

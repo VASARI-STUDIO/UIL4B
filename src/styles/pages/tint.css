@@ -560,7 +560,7 @@ html[data-reduced-motion="true"] .tn[data-layout="phone"] .tf-panel, html[data-r
 
 /* With a keyboard up the sheet rests on it and takes the room that is left above. */
 @media (max-width: 47.9375em) {
-  :root:has(.tn[data-keyboard]) .pop.cpk-pop.tn-pop { top: auto !important; }
+  :root .pop.cpk-pop.tn-pop[data-pop-keyboard] { top: auto !important; }
 }
 
 /* Phone: two halves sharing the height, every tile a full touch target */

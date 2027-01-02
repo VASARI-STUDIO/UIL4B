@@ -133,7 +133,7 @@ for (const width of [1440, 768, 390]) {
         if (line && window.__said.at(-1) !== line.textContent) window.__said.push(line.textContent)
       }).observe(document, { childList: true, subtree: true, characterData: true })
     })
-    await page.route(/\/assets\/(Home|Phone)Plans-[\w-]+\.js(\?.*)?$/, (route) => (blocked ? route.abort('failed') : route.continue()))
+    await page.route(/\/assets\/(HomeExports|PhonePlans)-[\w-]+\.js(\?.*)?$/, (route) => (blocked ? route.abort('failed') : route.continue()))
     await go(page, '/#plans')
     const box = page.locator('#plans[data-deferred-failed]')
     await expect(box).toBeAttached({ timeout: 20000 })

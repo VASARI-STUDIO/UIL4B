@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { prefersReducedMotion } from '../spectrum/reducedMotion'
 import ShowcaseViewer from './ShowcaseViewer'
-import { kitPageSrc, pageLabel, shotPage, viewerPagesFor } from './homeKits'
+import { kitPageSrc, kitStripThumb, pageLabel, shotPage, viewerPagesFor } from './homeKits'
 import '../../styles/pages/home-kits.css'
 
 // Card 2's book: one studio kit's guidelines, every page, page by page.
@@ -160,7 +160,7 @@ export default function KitBook({ kit }) {
             tabIndex={n === at ? 0 : -1}
             onClick={() => go(n, undefined, false)}
           >
-            <img src={kitPageSrc(kit, n, 's')} alt="" width="120" height="68" loading="lazy" decoding="async" />
+            <i aria-hidden="true" style={kitStripThumb(kit, n)} />
           </button>
         ))}
       </div>
