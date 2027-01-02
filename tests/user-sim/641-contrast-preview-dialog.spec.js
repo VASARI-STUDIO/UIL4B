@@ -279,7 +279,11 @@ for (const height of [600, 664, 740, 844]) {
     await go(page, `/create/contrast${PASS}`)
     await expect(page.locator('.cc-stage')).toBeVisible()
     await page.evaluate(() => document.documentElement.style.setProperty('text-size-adjust', '200%', 'important'))
-    await openDialog(page)
+    // With enlarged text Preview is in the More menu, so the toolbar keeps one row.
+    await expect(previewButton(page)).toHaveCount(0)
+    await moreButton(page).click()
+    await previewItem(page).click()
+    await expect(dialog(page)).toBeVisible()
     for (const scene of SCENES) {
       await dialog(page).locator('.ps-pick').click()
       await page.getByRole('dialog', { name: 'Previews' }).getByRole('tab', { name: new RegExp(`^${scene}`) }).click()

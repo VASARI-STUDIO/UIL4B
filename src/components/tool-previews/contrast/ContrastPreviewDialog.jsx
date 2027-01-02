@@ -58,14 +58,15 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
  * @param {number} props.ratio the unrounded contrast ratio of the pair
  * @param {'light'|'dark'} props.initialTheme
  * @param {string[]|null} [props.paletteColors] the project's palette when the surroundings should use it
+ * @param {boolean} [props.large] the reader's text is enlarged: the header then needs the phone layout's width
  * @param {() => void} props.onClose
  */
-export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, onClose }) {
+export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'light', paletteColors = null, large = false, onClose }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const roomy = useMediaQuery('(min-width: 1280px)')
   const tall = useMediaQuery('(min-height: 500px)')
-  const layout = !tall || !mid ? 'phone' : 'index'
+  const layout = !tall || !mid || large ? 'phone' : 'index'
   const phoneLayout = layout === 'phone'
   useBackClosesDialog(true, onClose)
   const dialogRef = useModalDialog(onClose)
@@ -150,7 +151,7 @@ export default function ContrastPreviewDialog({ fg, bg, ratio, initialTheme = 'l
   const sceneList = SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink, '--ctd-page': bg, '--ctd-ok': outlineOn(bg, 'ok'), '--ctd-err': outlineOn(bg, 'err') }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Contrast preview"
+    <div className="ctd" style={{ '--ctd-ground': chrome.bg, '--ctd-ink': chrome.ink, '--ctd-page': bg, '--ctd-ok': outlineOn(bg, 'ok'), '--ctd-err': outlineOn(bg, 'err') }} data-theme={theme} data-layout={phoneLayout ? 'strip' : 'index'} data-all-fail={flagFull.icon ? '' : undefined} role="dialog" aria-modal="true" aria-label="Contrast preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="ctd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage

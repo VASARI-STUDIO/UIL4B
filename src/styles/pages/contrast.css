@@ -1,6 +1,8 @@
 ﻿.cc.tf { min-height: 0; --cc-ring: color-mix(in srgb, var(--v3-ink) 30%, transparent); --cc-chosen: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
 /* The dialogs are drawn outside the page root. */
 .cc-start-dialog { --cc-ring: color-mix(in srgb, var(--v3-ink) 30%, transparent); --cc-chosen: color-mix(in srgb, var(--v3-ink) 14%, transparent); }
+/* The hidden line hooks/useLargeText measures. */
+.cc .xk-probe { position: absolute; visibility: hidden; font-size: 16px; line-height: 1; pointer-events: none; }
 .cc .tf-work { min-width: 0; }
 /* A window too short for every sample scrolls them here; nothing is ever cut. */
 .cc-stage { flex: 1; min-width: 0; min-height: 0; container: cc-stage / size; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--cc-fg) transparent; background: var(--cc-bg); color: var(--cc-fg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 8%, transparent); }
@@ -11,6 +13,8 @@
 .cc-sample:has(.cc-ratio-num--wide) { --cc-num: min(42cqw, 82cqh); }
 /* The samples take their height first. The number fills the row that is left, however they wrap. */
 .cc-num { grid-column: 1 / -1; min-width: 0; container-type: size; }
+/* Already as large as the page allows, so a phone's own text size leaves it alone. */
+.cc-num { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 .cc .cc-ratio-num { font-size: min(var(--cc-num), 118cqh); line-height: .8; padding-top: .04em; font-weight: 600; letter-spacing: -.05em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cc-ratio-num i { font-style: normal; font-size: .4em; letter-spacing: -.02em; margin-left: .08em; }
 .cc-sample-large { text-wrap: balance; font-size: 24px; line-height: 1.25; font-weight: var(--cc-weight); }
@@ -44,6 +48,7 @@
   .cc-num { container-type: normal; }
   .cc-sample-form { order: 1; }
   .cc-cap { margin-bottom: 2px; }
+  .cc-sample-form .cc-cap { margin-bottom: 5px; }
   .cc-sample-field, .cc-sample-send { height: 44px; }
   .cc .cc-ratio-num { font-size: min(30cqw, 30cqh); }
   .cc .cc-ratio-num--wide { font-size: min(26cqw, 30cqh); }
@@ -51,6 +56,7 @@
 @container cc-stage (width < 430px) and (height < 340px) {
   .cc-sample { padding: 12px 20px; gap: 8px; }
   .cc-cap { margin-bottom: 0; }
+  .cc-sample-form .cc-cap { margin-bottom: 3px; }
   .cc-body-hue { display: none; }
 }
 @container cc-stage (width < 430px) and (height < 400px) { .cc-body-hue { display: none; } }
@@ -211,7 +217,7 @@
 @media (min-width: 768px) and (pointer: coarse) { .cc-pop .cpk-head { gap: 4px; } .cc-pop .cpk-close--x { margin-right: -12px; } }
 .cc-picker-result { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--v3-ink); font-size: 15px; font-weight: 500; }
 .cc-picker-result b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.cc-picker-pair { display: grid; place-items: center; width: 32px; height: 32px; margin-right: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 30%, transparent); font-size: 14px; font-weight: 600; }
+.cc-picker-pair { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; display: grid; place-items: center; width: 32px; height: 32px; margin-right: 3px; border-radius: 8px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v3-ink) 30%, transparent); font-size: 14px; font-weight: 600; }
 @media (max-width: 359px) { .cc-picker-result { font-size: 13px; } }
 /* The sheet is solid from its first frame, so no words show through it. */
 .pop.cpk-pop.cc-picker-sheet { animation-name: cc-sheet-in; }
@@ -290,19 +296,134 @@
 @media (max-width: 767px) { .cc .cc-swap span { display: none; } .cc .cc-start { padding-inline: 4px; } }
 @media (max-width: 375px) { .cc-phone-actions { gap: 6px; } .cc-pick-caret { display: none; } }
 @media (max-width: 359px) { .cc .cc-phone-actions { padding-inline: 8px; gap: 4px; } .cc .cc-phone-actions .tf-b:not(.cc-copy-codes) { padding-inline: 8px; gap: 6px; } .cc-phone-actions .cc-dot { width: 18px; height: 18px; } .cc-phone-actions .cc-copy-codes { padding-inline: 12px; } }
-/* Under 480px high (a phone on its side, a zoomed screen) the frame grows and the page scrolls,
-   so every sample can be reached. */
-@media (max-height: 479px) {
+/* Under 480px high and narrow, the frame grows and the page scrolls, so every sample can be reached. */
+@media (max-width: 559px) and (max-height: 479px) {
   .cc.tf { height: auto; min-height: 0; }
   .cc :is(.tf-work, .cc-stage) { flex: none; }
   .cc .tf-work > .cc-stage { flex: 1; container-type: inline-size; overflow: visible; }
   .cc .cc-num { container-type: normal; grid-column: auto; }
   .cc .cc-sample { min-height: 0; padding: 20px 28px 28px; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 20px; }
   .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(30cqw, 128px); }
-  .cc .tf-side, .cc .tf-panel--scroll { max-height: none; overflow: visible; }
+  .cc .tf-panel--scroll { max-height: none; overflow: visible; }
+}
+/* A phone on its side: the sample keeps the left of the screen, with the result and the colours
+   beside it, so a change is seen as it is made. */
+@media (min-width: 560px) and (max-height: 479px) {
+  .cc.tf { --cc-tall: max(248px, calc(100dvh - var(--chrome-h) - 52px)); display: grid; grid-template-columns: minmax(0, 1fr) 256px; grid-template-rows: auto auto minmax(0, 1fr); height: auto; min-height: 0; }
+  @media (min-width: 768px) { .cc.tf { grid-template-columns: minmax(0, 1fr) 320px; } }
+  /* An open panel takes the width its heading, field and Done need to share one row. */
+  .cc.tf[data-panel] { grid-template-columns: minmax(0, 1fr) min(316px, 55vw); }
+  .cc[data-large] .cc-details { flex-wrap: wrap; row-gap: 0; }
+  .cc[data-large] .cc-details b { flex: 1 0 calc(100% - 40px); }
+  .cc[data-large] .cc-row-more { margin-left: 30px; }
+  .cc .tf-bar { grid-column: 1 / -1; }
+  /* A message shows over the header, as on an upright phone: the sample and its result fill the rest.
+     !important: the site also holds the message to the foot. */
+  html body:has(.cc.tf) .toast.toast { inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto !important; }
+  .cc .tf-work { display: contents; }
+  .cc .cc-stage { grid-area: 2 / 1 / span 2; position: sticky; top: var(--chrome-h); align-self: start; height: var(--cc-tall); }
+  .cc > :is(.cc-details, .tf-panel, .cc-phone-actions, .tf-strip), .cc .tf-side { grid-column: 2; }
+  .cc > .tf-panel--scroll { grid-row: 2 / span 2; max-height: var(--cc-tall); }
+  .cc .cc-details { padding-inline: 16px 12px; }
+  .cc :is(.cc-row-long, .cc-row-ratio) { display: none; }
+  .cc .cc-row-short { display: inline; }
+  .cc .cc-phone-actions { align-content: start; }
+  .cc .cc-phone-actions .cc-copy-codes { flex: 1 0 100%; }
+  .cc .tf-side { width: auto; max-height: none; overflow: visible; gap: 20px; }
+  .cc .tf-strip { align-content: start; padding: 4px 20px 20px; }
+  .cc .tf-strip > .cc-pick { flex: 0 0 100%; }
+  .cc .tf-strip .cc-pick { margin-left: -12px; }
+  .cc .tf-strip > .tf-slide { flex: 1 0 100%; }
+  .cc .tf-strip .cc-field { flex: 0 0 auto; margin-left: 12px; display: block; }
+  .cc .tf-strip .cc-field-row { flex: none; }
+  @container cc-stage (width < 900px) {
+    .cc .cc-sample { padding: 14px 24px; gap: 10px 20px; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: none; align-content: space-between; }
+    .cc .cc-sample > :not(.cc-num, .cc-sample-large) { grid-column: 1 / -1; }
+    .cc .cc-num { grid-column: 1; container-type: normal; align-self: end; }
+    .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(18cqw, 72px); }
+    .cc .cc-sample-large { align-self: end; }
+    .cc[data-large] .cc-sample { grid-template-columns: minmax(0, 1fr); }
+    .cc .cc-sample-form { order: 1; }
+    .cc .cc-cap { margin-bottom: 0; }
+    .cc .cc-sample-form .cc-cap { margin-bottom: 3px; }
+    .cc .cc-body-hue { display: none; }
+    .cc .cc-sample-field, .cc .cc-sample-send { height: 44px; }
+  }
+  /* The first sample keeps to one line beside the number. */
+  @container cc-stage (width < 480px) {
+    .cc .cc-sample { padding-inline: 20px; column-gap: 12px; }
+    .cc .cc-ratio-num, .cc .cc-ratio-num--wide { font-size: min(13cqw, 56px); }
+  }
+  /* The shortest phones: every sample still fits when wider letters (before the site's font arrives) wrap the first one. */
+  @container cc-stage (width < 900px) and (height < 275px) {
+    .cc:not([data-large]) .cc-sample { padding-block: 10px; row-gap: 5px; }
+    .cc:not([data-large]) .cc-cap { line-height: 16px; }
+    .cc:not([data-large]) :is(.cc-sample-field, .cc-sample-send) { height: 36px; }
+  }
 }
 html[data-reduced-motion="true"] .cc-start-dialog button:active { transform: none; }
 @media (prefers-reduced-motion: reduce) { html:not([data-reduced-motion="false"]) .cc-start-dialog button:active { transform: none; } }
+/* Whatever scrolls fades at its foot instead of cutting a line through; at the end only padding is under the fade. */
+.cc-stage[data-scrolls]::after, .cc-details-panel::after { content: ""; display: block; flex: none; position: sticky; bottom: 0; height: 24px; margin-top: -24px; pointer-events: none; background: linear-gradient(transparent, var(--cc-bg)); }
+.cc-details-panel::after { bottom: -8px; margin: -16px -16px -8px -20px; background: linear-gradient(transparent, var(--v3-ground)); }
+
+/* Enlarged text (data-large): the toolbar keeps one row, and every part takes the height its words need. */
+.cc[data-large] .cc-sample { padding-bottom: 28px; }
+.cc[data-large] .cc-sample-field { height: auto; min-height: 48px; }
+.cc[data-large] .cc-sample-send { height: auto; min-height: 48px; }
+.cc[data-large] .cc-sample-field { flex: 1 1 100%; }
+.cc[data-large] :is(.cc-sample-send, .cc-pick-code, .cc-pick-code b, .cc-details b) { line-height: 1.2; }
+.cc[data-large] .cc-swap span { display: none; }
+.cc[data-large] .cc-swap { width: 44px; padding: 0; }
+.cc[data-large] .tf-slide--row .tf-slide-v { padding-left: 8px; }
+.cc-details-panel > * { flex: none; }
+@container cc-stage (width < 767px) { .cc[data-large] .cc-ratio-num.cc-ratio-num { font-size: min(24cqw, 96px); } }
+@media (max-width: 767px) {
+  .cc[data-large] .cc-stage { min-height: 96px; }
+  .cc[data-large] .cc-row-ratio, .cc[data-large] .cc-row-long { display: none; }
+  .cc[data-large] .cc-row-short { display: inline; }
+  .cc[data-large] .cc-details { padding-block: 6px; }
+  @media (max-width: 389px) { .cc[data-large] .cc-details { gap: 8px; padding-inline: 12px 6px; } .cc[data-large] .cc-sample { padding-inline: 12px; } .cc[data-large] .cc-sample-field { padding-inline: 7px; letter-spacing: -.04em; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; } }
+  .cc[data-large] .cc-details b > small { line-height: 1.2; }
+  .cc[data-large] .cc-phone-actions .tf-b:not(.cc-copy-codes) { height: auto; padding-block: 5px; }
+  .cc[data-large] .cc-pick-caret { display: none; }
+  /* Editing: the toolbar steps aside too, and is back on Done. */
+  .cc[data-large][data-panel] .tf-bar { display: none; }
+  .cc[data-large] .tf-panel-t b { white-space: normal; overflow: visible; }
+  .cc[data-large] .tf-panel-t small { line-height: 1.3; }
+  .cc[data-large] .tf-panel-h { position: static; padding-block: 8px; align-items: flex-start; }
+  .cc[data-large] .cc-field-row { flex-basis: 100%; order: 1; }
+  .cc[data-large] .tf-panel:has(.cc-field) .tf-panel-t { flex: 1; align-self: center; }
+  .cc[data-large] .cc-hint { order: 2; }
+  .cc[data-large] .cc-check { column-gap: 8px; }
+}
+@media (min-width: 768px) {
+  .cc[data-large] .cc-check { column-gap: 8px; }
+  @media (max-width: 1023px) and (min-height: 900px) { .cc[data-large] .tf-side { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 20px; padding-inline: 24px; } }
+  .cc[data-large] .cc-check > span:first-child { text-wrap: balance; }
+  .cc[data-large] .tf-strip > .cc-pick { flex: 1 0 100%; }
+  .cc[data-large] .tf-strip > .tf-slide { flex: 1 1 0; min-width: 0; }
+  @media (min-width: 1024px) and (min-height: 480px) { .cc[data-large] .tf-side { width: 420px; } }
+}
+.cc-large .cc-targets { flex-wrap: wrap; }
+/* The picker's result goes under its name, so the X keeps its corner. */
+html:has(.cc[data-large]) .cc-pop .cpk-head { flex-wrap: wrap; row-gap: 0; }
+html:has(.cc[data-large]) .cc-pop .cpk-head-name { flex: 1 1 calc(100% - 60px); }
+html:has(.cc[data-large]) .cc-pop .cpk-close--x { order: 1; }
+html:has(.cc[data-large]) .cc-pop .cc-picker-result { order: 2; flex: 1 0 100%; }
+.cc[data-large] .cc-fix { flex-wrap: wrap; row-gap: 4px; padding-block: 8px; }
+.cc[data-large] .cc-fix-desc { flex: 1 1 calc(100% - 60px); }
+.cc[data-large] .cc-fix-desc small { white-space: normal; }
+.cc[data-large] .cc-fix-chip { font-size: 12px; }
+.cc[data-large] .cc-fix-use { margin-left: 52px; }
+html:has(.cc[data-large]) .cc-pop .cpk-tools { flex-wrap: wrap; row-gap: 8px; }
+html:has(.cc[data-large]) .cc-pop .cpk-format { flex: 1 0 auto; }
+html:has(.cc[data-large]) .cc-pop .cpk-format .menu-select-text { overflow: visible; }
+html:has(.cc[data-large]) .cc-pop .cpk-copy { padding-inline: 8px; }
+html:has(.cc[data-large]) .v3m .v3m-l { white-space: normal; overflow: visible; }
+/* The message goes over the header: at this size it would cover the colour field. */
+@media (min-width: 768px) { html body:has(.cc[data-large]) .toast.toast { inset-block: calc(8px + env(safe-area-inset-top, 0px)) auto !important; left: 12px; right: 12px; width: fit-content; max-width: calc(100vw - 24px); margin-inline: auto; } html body:has(.cc[data-large]) .toast.toast.show { transform: none; } }
+.cc-large .cc-pairs-summary, .cc-large .cc-lede { line-height: 1.35; }
 @media (forced-colors: active) {
   .cc-stage, .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot, .cc-picker .cpk-trigger-chip { forced-color-adjust: none; }
   .cc-fix-chip, .cc-pair-chip, .cc-swatch span, .cc-dot { box-shadow: inset 0 0 0 1px CanvasText; }
