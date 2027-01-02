@@ -14,6 +14,7 @@ import { useSubscription } from '../contexts/SubscriptionContext'
 import useMediaQuery from '../hooks/useMediaQuery'
 import useRowEdge from '../components/tool-previews/semantic/useRowEdge'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
+import focusIfLost from '../utils/focusIfLost'
 import { buildTokensCss } from '../utils/designTokens'
 import { documentProjectName, exportProjectName } from '../utils/projectFileName'
 import { semanticPairs, stateTokens, GROUNDS } from '../utils/semanticRoleModel'
@@ -179,7 +180,7 @@ export default function ColorStudio({ onCopy, toast }) {
   useEffect(() => {
     if (!menu) return undefined
     const anchor = menu.anchor
-    return () => { setTimeout(() => { if (document.activeElement === document.body && anchor?.isConnected) anchor.focus({ preventScroll: true }) }, 180) }
+    return () => focusIfLost(anchor, 180)
   }, [menu])
   const edit = (r, opener) => {
     if (r === editing) { closeEditor(); return }

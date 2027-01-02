@@ -771,6 +771,28 @@ test.describe('the page itself', () => {
     }
   })
 
+  // The wait More starts when its menu closes is for focus that was never handed on. Once it has been, More leaves it alone.
+  test('focus that has moved on from the More menu is not pulled back to it', async ({ page }) => {
+    await go(page, '/create/contrast')
+    await expect(root(page)).toBeVisible()
+    const landed = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((done) => { setTimeout(done, ms) })
+      const until = async (ready) => { for (let i = 0; i < 1000 && !ready(); i += 1) await wait(5) }
+      const named = (name) => [...document.querySelectorAll('button')].find((b) => b.checkVisibility() && (b.getAttribute('aria-label') || b.textContent.trim()) === name)
+      const more = named('More')
+      more.focus()
+      more.click()
+      await until(() => document.activeElement.closest('[role="menu"]'))
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await until(() => more.getAttribute('aria-expanded') === 'false')
+      const back = document.activeElement === more
+      named('Preview').focus()
+      named('Preview').blur()
+      await wait(400)
+      return { back, end: document.activeElement === document.body ? 'nothing' : document.activeElement.getAttribute('aria-label') }
+    })
+    expect(landed).toEqual({ back: true, end: 'nothing' })
+  })
   test('Tab and Shift+Tab close the More menu, Escape returns focus to More', async ({ page }) => {
     for (const [width, height] of [[390, 664], [1440, 900]]) {
       await page.setViewportSize({ width, height })

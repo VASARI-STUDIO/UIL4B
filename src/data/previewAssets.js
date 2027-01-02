@@ -53,6 +53,55 @@ export const PREVIEW_ASSETS = {
       changes: 'Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
     },
   },
+  'can-sunrise': {
+    folder: 'kettlebird',
+    // Drawn on a canvas by RealCan.jsx: the cut-out, and its map (printed area, name and light, side by side).
+    canvas: { files: ['sunrise.webp', 'sunrise-map.webp'] },
+    width: 467,
+    height: 1200,
+    alt: 'A tall drinks can with a raised pattern of a sun with feathers for rays and the name Kettlebird',
+    recolourable: false,
+    credit: {
+      source: 'Generated',
+      author: 'UI L4B, over a can generated with Google Flow',
+      licence: 'Generated image, made for UI L4B; no person depicted',
+      url: '',
+      changes: 'The metal, rim, base and light are the first can\'s; the raised sunrise pattern was drawn for UI L4B with code. Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.',
+    },
+  },
+  'can-tray': {
+    folder: 'kettlebird',
+    // Drawn on a canvas by CanPack.jsx: the tray and its shadow, then the cans, then the tray's front wall.
+    canvas: { files: ['tray-back.webp', 'tray-front.webp'] },
+    width: 1200,
+    height: 643,
+    alt: 'An open cardboard tray with the Kettlebird name on its front',
+    recolourable: false,
+    credit: {
+      source: 'Render',
+      author: 'Tray made for UI L4B in Blender; cardboard surface Cardboard002 by ambientCG',
+      licence: 'CC0 1.0',
+      url: 'https://ambientcg.com/a/Cardboard002',
+      changes: 'The surface was made paler and used on a tray built for UI L4B, with the sample brand\'s own logo printed on it.',
+    },
+  },
+  'night-pitch': {
+    folder: 'kettlebird',
+    file: 'pitch',
+    widths: [1080, 2160],
+    width: 2160,
+    height: 1125,
+    alt: 'Players running across a wet football pitch at night, under one floodlight',
+    recolourable: false,
+    placeholder: 'data:image/webp;base64,UklGRkgAAABXRUJQVlA4IDwAAACQAQCdASoQAAgAA4BaJQBOgBgpxpAA/vaTi3/sAR1nXMtoGBmMQZRZJOeQmzkeYRv+8XrvoeTskYatgAA=',
+    credit: {
+      source: 'Photo',
+      author: 'Abigail Keenan, via StockSnap',
+      licence: 'CC0 1.0',
+      url: 'https://stocksnap.io/photo/soccer-field-5FKA3VHPRW',
+      changes: 'Cropped at the edges, and resized to 1080 and 2160 pixels wide.',
+    },
+  },
   'coot-tha-osm': {
     folder: 'ridgeline',
     // Painted back to front: bush and parks, water, streets, then paths.

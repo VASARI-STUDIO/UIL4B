@@ -135,3 +135,35 @@ The unprinted coffee pouch and hardware window display are AI-generated illustra
 - Files:
   - `kettlebird/steam.webp`
   - `kettlebird/steam-map.webp`
+
+`can-sunrise` · Source: Generated
+
+- Author: UI L4B, over a can generated with Google Flow
+- Licence: Generated image, made for UI L4B; no person depicted
+- URL: none
+- Changes: The metal, rim, base and light are the first can's; the raised sunrise pattern was drawn for UI L4B with code. Cut out, scaled to 1200 pixels tall, with a second picture holding the printed area, the name and the light on the metal, so the preview can repaint it in any colour. The metal lid and base are never repainted.
+- Files:
+  - `kettlebird/sunrise.webp`
+  - `kettlebird/sunrise-map.webp`
+
+`can-tray` · Source: Render
+
+- Author: Tray made for UI L4B in Blender; cardboard surface Cardboard002 by ambientCG
+- Licence: CC0 1.0
+- URL: https://ambientcg.com/a/Cardboard002
+- Changes: The surface was made paler and used on a tray built for UI L4B, with the sample brand's own logo printed on it.
+- Files:
+  - `kettlebird/tray-back.webp`
+  - `kettlebird/tray-front.webp`
+
+`night-pitch` · Source: Photo
+
+- Author: Abigail Keenan, via StockSnap
+- Licence: CC0 1.0
+- URL: https://stocksnap.io/photo/soccer-field-5FKA3VHPRW
+- Changes: Cropped at the edges, and resized to 1080 and 2160 pixels wide.
+- Files:
+  - `kettlebird/pitch-1080.avif`
+  - `kettlebird/pitch-1080.webp`
+  - `kettlebird/pitch-2160.avif`
+  - `kettlebird/pitch-2160.webp`

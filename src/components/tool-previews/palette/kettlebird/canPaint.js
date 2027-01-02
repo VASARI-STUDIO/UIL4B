@@ -13,6 +13,7 @@ export const DARK = '#101010'
 export const CANS = {
   wing: { width: 468, height: 1200, ref: 0.5935, keep: 0.88 },
   steam: { width: 467, height: 1200, ref: 0.6523, keep: 0.6 },
+  sunrise: { width: 467, height: 1200, ref: 0.5621, keep: 0.6 },
 }
 
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
@@ -33,7 +34,7 @@ export function canInk(fill) {
 }
 
 /**
- * @param {'wing'|'steam'} can
+ * @param {'wing'|'steam'|'sunrise'} can
  * @param {string} fill the can's colour, #rrggbb
  * @param {{photo: Uint8ClampedArray, print: Uint8ClampedArray, name: Uint8ClampedArray, soft: Uint8ClampedArray}} layers
  *   RGBA pixels of one size
