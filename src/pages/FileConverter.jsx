@@ -1255,6 +1255,11 @@ function ImageConvert({ toast, initialFiles, initialDraft, onSeeded, visible, on
   )
 }
 
+const playOrPause = (video) => {
+  if (video?.paused) video.play().catch(() => {})
+  else video?.pause()
+}
+
 /** Play for the small pinned picture on a phone, which has no room for the browser's own controls. */
 function SmallPlay({ videoRef }) {
   const [playing, setPlaying] = useState(false)
@@ -1267,13 +1272,8 @@ function SmallPlay({ videoRef }) {
     news.forEach((type) => video.addEventListener(type, read))
     return () => news.forEach((type) => video.removeEventListener(type, read))
   }, [videoRef])
-  const press = () => {
-    const video = videoRef.current
-    if (video?.paused) video.play().catch(() => {})
-    else video?.pause()
-  }
   return (
-    <button type="button" className="fc-hold-play" onClick={press} aria-label={playing ? 'Pause the clip' : 'Play the clip'}>
+    <button type="button" className="fc-hold-play" onClick={() => playOrPause(videoRef.current)} aria-label={playing ? 'Pause the clip' : 'Play the clip'}>
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
         <path d={playing ? 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z' : 'M8 5v14l11-7z'} />
       </svg>
@@ -1290,6 +1290,7 @@ function SmallPlay({ videoRef }) {
 function VideoSource({ srcUrl, videoRef, imgRef, onLoadedMetadata, onError, facts, onReplace, busy, editor, toggle, after, edits }) {
   const size = editor?.size
   const crop = editor?.crop
+  const onTap = editor && !editor.isImage ? () => playOrPause(videoRef.current) : undefined
   return (
     <div className="fc-source">
       {toggle}
@@ -1309,12 +1310,12 @@ function VideoSource({ srcUrl, videoRef, imgRef, onLoadedMetadata, onError, fact
             )}
             {editor.censor && size && (
               <CropBox
-                box={editor.censor.box} size={size} onChange={editor.censor.onBox} disabled={editor.disabled}
+                box={editor.censor.box} size={size} onChange={editor.censor.onBox} onTap={onTap} disabled={editor.disabled}
                 ariaLabel="Censor box. Arrow keys move it, Alt with the arrow keys resizes it." tone="censor"
               />
             )}
             {!editor.censor && editor.box && size ? (
-              <CropBox box={editor.box} size={size} onChange={editor.onBox} disabled={editor.disabled} />
+              <CropBox box={editor.box} size={size} onChange={editor.onBox} onTap={onTap} disabled={editor.disabled} />
             ) : crop && size && (
               <div
                 className="fc-crop-keep"
