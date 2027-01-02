@@ -3,7 +3,7 @@
 //
 // `pages` is the kit's guideline pages in order, by name; the book shows every one. `shot`
 // names the page the Studio kits row shows.
-// Files: p01-s / p01-m / p01-l are page 1 (strip thumb, sheet tile, large).
+// Files: p01-m / p01-l are page 1 (sheet tile, large); strip.webp is every page small, side by side.
 
 import { EXPORT_THEMES } from '../../data/exportThemes.js'
 import { BRAND, KIT_BUSINESS } from './uil4bKit.js'
@@ -55,8 +55,22 @@ export const FEATURED_KIT = { ...KITS[0], shot: 'social' }
 /** A page's name as words: "open-logo" is "Open logo". */
 export const pageLabel = (kit, n) => capitalise(kit.pages[n - 1].replace(/-/g, ' '))
 
-/** One page's picture. `tag` is s (strip), m (tile) or l (large). */
+/** One page's picture. `tag` is m (tile) or l (large). */
 export const kitPageSrc = (kit, n, tag) => `${DIR}/${kit.id}/p${pad(n)}-${tag}.webp`
+
+// strip.webp (scripts/kit-strip.py): each page 120 wide, with 2 of its own edge colour either side so none shows its neighbour.
+const CELL = 124 / 120
+const EDGE = 2 / 120
+
+/** One page of the kit's strip picture as a background, so 25 thumbnails are one request. */
+export function kitStripThumb(kit, n) {
+  const wide = kit.pages.length * CELL
+  return {
+    backgroundImage: `url(${DIR}/${kit.id}/strip.webp)`,
+    backgroundSize: `${(wide * 100).toFixed(3)}% 100%`,
+    backgroundPosition: `${(((n - 1) * CELL + EDGE) / (wide - 1) * 100).toFixed(4)}% 0`,
+  }
+}
 
 /** The page number a kit's book opens on. */
 export const shotPage = (kit) => kit.pages.indexOf(kit.shot) + 1

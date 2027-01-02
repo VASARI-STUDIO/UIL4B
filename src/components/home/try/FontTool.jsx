@@ -10,9 +10,9 @@ import { loadHomeFaces } from '../homeFaces'
 import { FONT_SAMPLE } from '../uil4bKit'
 
 // FONT GALLERY. Thirteen families in one list, the UI L4B kit's two first, set in the
-// visitor's own words. All of the faces come in one stylesheet request, from our own origin, once the
-// frame is near the window; until a family's face is in, its row shows a skeleton
-// block, never fallback text. "Open in Font Gallery" carries the first picked
+// visitor's own words. The faces' rules come in one stylesheet, from our own origin, once the
+// frame is near the window, and each face as its row comes near the list's own window: the list shows
+// three of the thirteen. Until a family's face is in, its row shows a skeleton block, never fallback text. "Open in Font Gallery" carries the first picked
 // family as ?font=, which the full tool reads.
 
 // Category labels are the full tool's own ("handwriting" is shown there as "Script").
@@ -87,7 +87,10 @@ const START = ['Instrument Sans', 'Geist Mono']
 
 export default function FontTool() {
   const root = useRef(null)
+  const list = useRef(null)
+  const asked = useRef(new Set())
   const dead = useRef(false)
+  const [near, setNear] = useState(false)
   const [text, setText] = useState(SAMPLE)
   const [cat, setCat] = useState(0)
   const [open, setOpen] = useState('')
@@ -106,18 +109,27 @@ export default function FontTool() {
     return () => { dead.current = true }
   }, [])
 
-  const startLoading = useCallback(() => {
-    loadHomeFaces().then((sheetLoaded) => {
-      FAMILIES.forEach(({ f }) => {
-        faceReady(f, sheetLoaded).then((state) => {
-          if (dead.current) return
-          if (state === 'fail') keepFocus(f)
-          setReady((r) => (r[f] === state ? r : { ...r, [f]: state }))
-        })
-      })
+  const loadFace = useCallback((f) => {
+    if (asked.current.has(f)) return
+    asked.current.add(f)
+    loadHomeFaces().then((sheetLoaded) => faceReady(f, sheetLoaded)).then((state) => {
+      if (dead.current) return
+      if (state === 'fail') keepFocus(f)
+      setReady((r) => (r[f] === state ? r : { ...r, [f]: state }))
     })
   }, [])
-  useNear(root, startLoading)
+  useNear(root, useCallback(() => setNear(true), []))
+  // The rows on show and the next list's worth, so a scroll of the list meets faces already in.
+  useEffect(() => {
+    if (!near || !list.current) return undefined
+    const items = [...list.current.children]
+    if (typeof IntersectionObserver === 'undefined') { items.forEach((li) => loadFace(li.dataset.f)); return undefined }
+    const observer = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { loadFace(e.target.dataset.f); observer.unobserve(e.target) }
+    }, { root: list.current, rootMargin: '100% 0px' })
+    items.forEach((li) => observer.observe(li))
+    return () => observer.disconnect()
+  }, [near, cat, compare, loadFace])
 
   const pickCat = (i) => { setCat(i); setCompare(false); setMsg('') }
   const step = (by) => setSize((s) => Math.min(SIZE_MAX, Math.max(SIZE_MIN, (s ?? start) + by)))
@@ -172,13 +184,13 @@ export default function FontTool() {
         options={CATS.map((c, i) => ({ value: i, label: c }))} onChange={(v) => pickCat(Number(v))} />
 
       {!compare && (
-        <ul className="ht-fn-list" aria-label="Font families">
+        <ul className="ht-fn-list" ref={list} aria-label="Font families">
           {rows.map(({ f, c, n, w, kit, kind }) => {
             const state = ready[f]
             const picked = picks.includes(f)
             const style = state === 'fail' ? { fontFamily: 'var(--hm-font)' } : face(f)
             return (
-              <li key={f}>
+              <li key={f} data-f={f}>
                 <button
                   type="button"
                   className="ht-fn-row"
