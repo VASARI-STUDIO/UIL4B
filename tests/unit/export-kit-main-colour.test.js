@@ -15,11 +15,11 @@ const BRANDS = {
   oneColour: { colors: ['#C8553D'], family: 'Geist' },
 }
 // The page that is one full field of the main colour in each kit
-const FIELD = { '45-uil4b': 'cover', '38-foundry': 'mark', '42-fieldwork': 'cover', '43-daybook': 'bags' }
+const FIELD = { '45-uil4b': 'cover', '38-foundry': 'mark', '42-fieldwork': 'cover', '43-daybook': 'who' }
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ?')
 
 for (const [name, { colors, family }] of Object.entries(BRANDS)) {
-  const design = { palette: { base: colors[0], harmony: 'auto', colors }, fonts: { heading: { family, weight: 600, category: 'sans-serif' }, body: { family, weight: 400, category: 'sans-serif' } } }
+  const design = { identity: { name: 'Probe', description: 'Probe makes measuring tools for small workshops.' }, palette: { base: colors[0], harmony: 'auto', colors }, fonts: { heading: { family, weight: 600, category: 'sans-serif' }, body: { family, weight: 400, category: 'sans-serif' } } }
   for (const [theme, pageId] of Object.entries(FIELD)) {
     test(`${theme}: ${name} fills its field page with the main colour, in the chosen font`, async () => {
       const book = await renderV2Book({ theme, brand: projectToBrand({ design, projectName: 'Probe', fit: true }), design, page: '16x9', free: false })

@@ -2335,6 +2335,16 @@
     "sample"
    ]
   },
+  "imagery.box": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "imagery.box3": {
    "type": "logo",
    "default": "",
@@ -2342,17 +2352,12 @@
     "imagery"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
-  "imagery.label": {
-   "type": "text",
-   "default": "On ink",
-   "size": 12,
-   "lines": 1,
-   "width": 1184,
-   "limit": 97,
+  "imagery.mark-band1": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "imagery"
    ],
@@ -2360,13 +2365,39 @@
     "project"
    ]
   },
-  "imagery.label2": {
-   "type": "text",
-   "default": "On Muted Malachite",
-   "size": 12,
-   "lines": 1,
-   "width": 544,
-   "limit": 74,
+  "imagery.mark-band2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark-band3": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark-band4": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark-band5": {
+   "type": "logo",
+   "default": "",
    "pages": [
     "imagery"
    ],
@@ -2469,16 +2500,6 @@
     "sample"
    ]
   },
-  "mark.box2": {
-   "type": "logo",
-   "default": "",
-   "pages": [
-    "mark"
-   ],
-   "shapes": [
-    "project"
-   ]
-  },
   "mark.box3": {
    "type": "logo",
    "default": "",
@@ -2486,7 +2507,8 @@
     "mark"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
    ]
   },
   "mark.runhead": {
@@ -7637,7 +7659,7 @@
    "size": 12,
    "lines": 1,
    "width": 1104,
-   "limit": 10,
+   "limit": 8,
    "pages": [
     "scale"
    ],
@@ -7652,7 +7674,7 @@
    "size": 12,
    "lines": 1,
    "width": 1104,
-   "limit": 16,
+   "limit": 12,
    "pages": [
     "scale"
    ],
@@ -7674,49 +7696,53 @@
    "shapes": [
     "sample",
     "project"
-   ]
+   ],
+   "brand": "line"
   },
   "scale.text-b4": {
    "type": "text",
    "default": "Plain Co",
    "size": 24,
    "lines": 1,
-   "width": 1112,
+   "width": 790,
    "limit": 39,
    "pages": [
     "scale"
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "scale.text-b5": {
    "type": "text",
    "default": "Plain Co",
    "size": 16,
    "lines": 1,
-   "width": 1112,
+   "width": 790,
    "limit": 58,
    "pages": [
     "scale"
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "scale.text-b6": {
    "type": "text",
    "default": "Plain Co",
    "size": 12,
    "lines": 1,
-   "width": 1112,
+   "width": 790,
    "limit": 58,
    "pages": [
     "scale"
    ],
    "shapes": [
     "project"
-   ]
+   ],
+   "brand": "about"
   },
   "scale.text-c": {
    "type": "text",
@@ -8092,10 +8118,10 @@
   "social.text": {
    "type": "text",
    "default": "Plain Co",
-   "size": 62,
+   "size": 160,
    "lines": 1,
-   "width": 395,
-   "limit": 9,
+   "width": 750,
+   "limit": 8,
    "pages": [
     "social"
    ],

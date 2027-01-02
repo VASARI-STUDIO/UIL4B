@@ -3,8 +3,10 @@
 // mark 8 | 8 (a field cropped by the top-left), construction 4 | 12 (a field down the left), mark-grounds stacked full-width bands, misuse 12 | 4 (cells on the left, the sheet on the right).
 // Drawn from th.hooks.mark, th.logo and the brand's own colours only: the sample uses UI L4B's mark, a customer uses theirs or the monogram. Nothing is invented.
 import { t, num, rect, esc, page, C, contrast, mix, oklch } from './tokens.js';
+import { slotAttr } from '../../08_v2_book/lib/blocks.js';
 import { readableOn } from '../../08_v2_book/lib/tones.js';
-import { layout } from '../../08_v2_book/lib/brand/logo.js';
+import { aspectOf, layout } from '../../08_v2_book/lib/brand/logo.js';
+import { wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID, TYPE, ORDER, BAND, nc, headBox, runHead, folio, credit, field, crop, coverage, fieldColours, markModel, markHtml, displayFit, dispWt, pad2, section, ctxTitle } from './pages12.js';
 
@@ -61,7 +63,7 @@ function balance(th, lines, size, w, ls) {
 }
 // sizes (optional): steps to try, largest first, for a face too wide to hold the title in two lines at the page's size; the first step that gives two lines or fewer is used
 function title(P, th, ctx, a4, x, y, w, c, sizes) {
-  const tryAt = (size) => { const d = displayFit(th, ctxTitle(th, ctx), [size], w * 0.97, 4), ls = th.source ? th.type.track(size) : -0.03; return { size, ls, lines: balance(th, d.lines, size, w, ls) }; };
+  const tryAt = (size) => { const d = displayFit(th, ctx.headline || ctxTitle(th, ctx), [size], w * 0.97, 4), ls = th.source ? th.type.track(size) : -0.03; return { size, ls, lines: balance(th, d.lines, size, w, ls) }; };
   let r = tryAt(titleSize(a4)); if (sizes && r.lines.length > 2) for (const sz of sizes) { r = tryAt(sz); if (r.lines.length <= 2) break; }
   const { size, ls, lines } = r, line = Math.round(size * 1.05);
   return { html: lines.map((l, i) => t(P, { id: 'text', f: 'd', x, y: y + i * line, size, line, wt: dispWt(th), ls, c, h: l, st: 'white-space:nowrap;' })).join(''), h: lines.length * line };
@@ -76,7 +78,7 @@ const value = (P, x, y, c, text) => t(P, { id: 'text', f: 'm', x, y, size: 12, l
 // the chrome every page carries: running head (name and section), folio, and the Free credit. Each takes the colour of the ground it sits on.
 function chrome(P, th, ctx, G, c) {   // c: { head, folio, credit }
   const cy = G === GRID.wide ? 672 : 1123 - 90.8 / 2 - 8;
-  return runHead(P, th, G, { w: c.headW, part: c.part !== undefined ? c.part : ctx.secName, c: c.head, c2: c.head }) + folio(P, ctx, G, c.folio) + credit(P, ctx, c.creditX !== undefined ? c.creditX : G.m, cy, c.credit);
+  return runHead(P, th, G, { w: c.headW, part: c.part !== undefined ? c.part : ctx.secName, c: c.head, c2: c.head }) + folio(P, ctx, G, c.folio, c.folioRight) + credit(P, ctx, c.creditX !== undefined ? c.creditX : G.m, cy, c.credit);
 }
 
 // the anchor for a Field at x = nx modules: the first of the nine candidates whose crop inks 35 to 65% of the field, else the nearest
@@ -107,37 +109,38 @@ function block(P, th, o) {   // o: x, y, w, h, cl, kind (symbol | lockup), text,
 }
 
 // =====================================================================================================================================
-// mark (row 4): the mark at x = 1 module, cropped by a Field cut from the top-left, and the symbol and the lockup as two Blocks
+// mark: the logo page. The whole lockup, very large, on the first colour across six rows; under it the page's words and the mark alone on two more of the brand's colours.
+// The parts are never cut: every logo shows whole, and a tall or a wide one fills its room as well as a square one.
 PAGES.mark = page((P, g, ctx, th) => {
-  const { a4, G, Ty } = geo(g), mono = isMono(th), cl = fieldColours('accent'), quiet = C.t2;
-  // the mark is cut only by page edges: its right end falls 40 to 120 px inside the Field's inner edge, so that edge always reads against the sheet
-  // a long name (a lockup that would set under 30 px high in a 4 module Block) gets its own Block: both Blocks run 8 modules wide, one above the other, so the lockup is large enough to read as the logo
-  const probeAr = lockup(P, th, 100, cl.mark, 'mkp').w / 100, wideLk = (4 * G.m - 80) / probeAr < 30;
-  const [b1, b2] = pickBlocks(cl.field, a4 || wideLk);
-  const F = a4 ? { x: 0, y: 3 * G.m, w: 794, h: (wideLk ? 7 : 8) * G.m } : { x: 0, y: 0, w: 640, h: 720 };   // 16:9: cols 0 to 7, bleeding top, left and bottom; A4: rows 3 to 10 (3 to 9 with wide Blocks), bleeding left and right
-  const M = markModel(th), nx = a4 ? 0.75 : 1, ms = (nx * G.m * 8) / M.bbox.h, markW = M.bbox.w * ms, oy = a4 && wideLk ? (F.h - nx * G.m * 8) / 2 : G.m;
-  // a mark with room to spare (A4, a squarish mark) is centred on the Field, so the Field reads composed; any other mark is cut by the left edge
-  let ox; if (a4 && markW <= F.w - 2 * G.m) ox = Math.round((F.w - markW) / 2); else { let kk = 1; while (-kk * G.m + markW > F.w - G.m / 2 && kk < 40) kk++; ox = -kk * G.m; }
-  const f = field(P, th, { ...F, kind: 'accent', a: { s: ms, ox, oy }, id: 'mk', m: G.m, nx, keep: [] });
-  let s = seal(f.html);
-  const tx = a4 ? G.m : 720, tw = a4 ? G.w - 2 * G.m : 480, ty = a4 ? G.m : G.m;
-  const ti = title(P, th, ctx, a4, tx, ty, tw, C.ink);
-  const sentence = mono ? 'The monogram stands alone where space is tight. The lockup adds the name beside it.' : 'The symbol stands alone where space is tight. The lockup adds the name beside it.';
-  const bd = body(P, th, a4, sentence, tx, ty + ti.h + (a4 ? 16 : 24), a4 ? 560 : 440, C.ink);
-  s += ti.html + bd.html;
-  const symText = mono ? 'Monogram' : 'Symbol';
-  if (wideLk) {   // two bands, 8 modules wide (2 tall at 16:9, 1.5 on A4): the symbol above, the lockup below
-    const bx = a4 ? G.m : 8 * G.m, bw = 8 * G.m, bh = (a4 ? 1.5 : 2) * G.m, y1 = a4 ? Y(G, 10) : 4 * G.m, y2 = y1 + bh;
-    s += block(P, th, { x: bx, y: y1, w: bw, h: bh, cl: b1, kind: 'symbol', text: symText, id: 'mb1' });
-    s += block(P, th, { x: bx, y: y2, w: bw, h: bh, cl: b2, kind: 'lockup', text: 'Lockup', id: 'mb2' });
-  } else {
-    const bw = 4 * G.m, bh = a4 ? 2 * G.m : 3 * G.m, bx = a4 ? [G.m, G.m + bw] : [8 * G.m, 12 * G.m], by = a4 ? Y(G, 11) : 5 * G.m;
-    s += block(P, th, { x: bx[0], y: by, w: bw, h: bh, cl: b1, kind: 'symbol', text: symText, id: 'mb1' });
-    s += block(P, th, { x: bx[1], y: by, w: bw, h: bh, cl: b2, kind: 'lockup', text: 'Lockup', id: 'mb2' });
+  const { a4, G } = geo(g), mono = isMono(th), cl = fieldColours('accent'), quiet = C.t2, wide = th.logo?.type === 'lockup' && aspectOf(th.logo) > 1.3;
+  const F = { x: 0, y: 0, w: G.w, h: (a4 ? 7 : 5.25) * G.m }, [b1, b2] = pickBlocks(cl.field, true);
+  const sym = (w, h, c, id) => { if (!mono && th.source) return wholeMark(th, w, h, c.mark, c.field, id); const M = markModel(th), k = Math.min(w / M.bbox.w, h / M.bbox.h), hh = M.bbox.h * k; return { html: seal(markHtml(th, M, hh, c.mark, id)), w: M.bbox.w * k, h: hh }; };
+  let s = rect(P, { x: F.x, y: F.y, w: F.w, h: F.h, bg: cl.field });
+  // the lockup: the mark and the name side by side at 16:9, one above the other on A4 or when the name is long
+  const roomW = F.w - 2 * G.m, roomH = F.h - (a4 ? 2 : 1.8) * G.m, cy = F.y + F.h / 2 + (a4 ? 10 : 20);
+  if (wide) { const m = sym(roomW * 0.86, roomH * 0.8, cl, 'mk'); s += place(P, (F.w - m.w) / 2, cy - m.h / 2, m); }
+  else {
+    const face = faceFor(th, 'display'), nameW = (z) => measure(th.brand.name, face, z, th.source ? th.type.track(z) : -0.03), ar = (() => { const q = sym(1e4, 100, cl, 'mkp'); return q.w / q.h; })();
+    const tall = Math.max(1, Math.min(1.15, 0.9 / ar)), row = (z) => { const h = z * 1.1 * tall; return { z, h, w: h * ar, gap: z * 0.42, t: h * ar + z * 0.42 + nameW(z), H: h }; };
+    const col = (z) => { const h = Math.min(roomH - z * 1.7, z * 3.2); return { z, h, w: h * ar, gap: z * 0.4, t: Math.max(h * ar, nameW(z)), H: h + z * 1.5, stack: true }; };
+    const best = (fn) => { for (let z = 216; z >= 20; z -= 4) { const r = fn(z); if (r.t <= roomW && r.H <= roomH && r.h >= z * 1.05) return r; } return fn(20); };
+    // a long name takes two lines beside the mark, split where the longer line is shortest, and the mark stands as tall as both
+    const words = th.brand.name.trim().split(/\s+/), split = words.length < 2 ? null : words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]).sort((a, b) => Math.max(...a.map((q) => measure(q, face, 100, 0))) - Math.max(...b.map((q) => measure(q, face, 100, 0))))[0];
+    const two = (z) => { const h = z * 1.9, tw = Math.max(...split.map((q) => measure(q, face, z, th.source ? th.type.track(z) : -0.03))); return { z, h, w: h * ar, gap: z * 0.42, t: h * ar + z * 0.42 + tw, H: z * 2.1, tw, two: true }; };
+    const col2 = (z) => { const h = Math.min(roomH - z * 2.8, z * 3.2), tw = Math.max(...split.map((q) => measure(q, face, z, th.source ? th.type.track(z) : -0.03))); return { z, h, w: h * ar, gap: z * 0.4, t: Math.max(h * ar, tw), H: h + z * 2.6, stack: true, two: true }; };
+    const A = best(row), S = best(col), r = a4 ? (S.z < 36 && split ? best(col2) : S) : A.z < 90 ? (split ? best(two) : S) : A, m = sym(r.w, r.h, cl, 'mk'), nl = Math.round(r.z * 1.1), size = Math.round(r.z), ls = th.source ? th.type.track(size) : -0.03;
+    // the slot carries the room at the smallest step, not this name's own width: a longer name steps down to fit
+    // the browser centres the pair, so a face measured by estimate still sits in the middle
+    s += rect(P, { x: 0, y: Math.round(cy - roomH / 2), w: F.w, h: roomH, st: `display:flex;flex-direction:${r.stack ? 'column' : 'row'};align-items:center;justify-content:center;gap:${Math.round(r.gap)}px;`, html: `<div data-nocheck style="flex:none;line-height:0;${r.stack ? '' : `transform:translateY(${Math.round(r.z * 0.055)}px)`}">${m.html}</div>${t(P, { id: null, fixed: true, f: 'd', x: 0, y: 0, size, line: nl, wt: dispWt(th), ls, c: cl.mark, st: `position:static;flex:none;white-space:nowrap;${r.stack && r.two ? 'text-align:center;' : ''}`, html: `<span${slotAttr(P, { id: 'all.name', h: th.brand.name, x: G.m, w: roomW, size: 20, f: 'd', wt: dispWt(th) }, 'text')}>${r.two ? split.map(esc).join('<br>') : esc(th.brand.name)}</span>` })}` });
   }
-  // chrome: at 16:9 the running head sits on clear Field (row 0 is above the mark); the folio and the credit on the Bone sheet, the credit clear of the mark at x 720
-  s += chrome(P, th, ctx, G, { head: a4 ? C.ink : cl.text, part: !a4 && headBox(th, G, ctx.secName).w > 8 * G.m ? '' : undefined, folio: quiet, credit: quiet, creditX: a4 ? G.m : 9 * G.m });
-  return section(P, ctx, g, C.bone, C.ink, s);
+  // the words, then the two blocks: 6 | 5 | 5 modules at 16:9, a row of its own above two halves on A4
+  const ty = F.h + (a4 ? 40 : 36), ti = title(P, th, wide && th.source ? { ...ctx, headline: 'The logo' } : ctx, a4, G.m, ty, a4 ? roomW : 5 * G.m - 24, C.ink, [40, 36, 32, 28]);
+  s += ti.html + body(P, th, a4, mono ? 'The monogram stands alone where space is tight. The lockup adds the name beside it.' : wide ? 'The logo is one drawing. Keep it whole, and give it room.' : 'The symbol stands alone where space is tight. The lockup adds the name beside it.', G.m, ty + ti.h + 14, a4 ? 520 : 4.5 * G.m, C.ink).html;
+  const by = a4 ? Y(G, 9) : F.h, bh = a4 ? 4 * G.m : G.h - F.h, bw = a4 ? G.w / 2 : 5 * G.m, bx = a4 ? 0 : 6 * G.m;
+  [b1, b2].forEach((c, i) => { const m = sym(bw * 0.68, bh - (a4 ? 1.6 : 1.3) * G.m, c, 'mb' + i); s += rect(P, { x: bx + i * bw, y: by, w: bw, h: bh, bg: c.field }) + place(P, bx + i * bw + (bw - m.w) / 2, by + (bh - m.h) / 2, m); });
+  // the page number and the credit stay with the words, clear of the marks
+  s += chrome(P, th, ctx, G, { head: cl.text, folio: quiet, folioRight: a4 ? undefined : bx - 24, credit: quiet, creditX: G.m });
+  return section(P, ctx, g, C.bone, C.ink, s).replace('style="', `style="${a4 ? '' : `--credit-right:${G.w - G.m - 110}px;--credit-bottom:29px;`}`);
 });
 
 // =====================================================================================================================================

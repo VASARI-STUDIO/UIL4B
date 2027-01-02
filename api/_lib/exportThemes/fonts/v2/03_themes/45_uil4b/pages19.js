@@ -2,7 +2,7 @@
 import { t, rect, page, C, contrast } from './tokens.js';
 import { faceFor, wrap, measure, widestWord } from '../../08_v2_book/lib/brand/fit.js';
 import { GRID } from './pages12.js';
-import { oklch } from '../../08_v2_book/lib/tones.js';
+import { oklch, rgbText, cmykText } from '../../08_v2_book/lib/tones.js';
 import { folio, section } from './pages14.js';
 
 export const PAGES = {};
@@ -83,8 +83,10 @@ PAGES.palette = page((P, g, ctx, th) => {
   // the shares as whole numbers give the largest what is left over, so equal parts are read from the parts themselves
   const parts = set.map((c) => c.part ?? c.sh / 100), equal = n > 1 && Math.max(...parts) - Math.min(...parts) < 0.008;
   if (equal) set.forEach((c) => { c.sh = 100 / n; });
-  const first = set[0], rest = equal ? set : set.slice(1), even = rest.every((c) => c.sh === rest[0].sh), figure = !equal && !even;
-  const band = equal ? (a4 ? 176 : 128) : 0, h = H - foot - band, head = n === 1 ? 'Our colour' : equal ? 'Our colours, in equal parts' : 'Our colours, by share';
+  // one colour chosen: the page shows it large, and the text and page colours the kit adds beside it at a real size
+  const lone = n === 1 && !a4 ? [[th.pal?.ink?.hex, 'Text and lines'], [th.pal?.ground?.hex, 'Most pages']].flatMap(([hex, job]) => { const c = all.find((x) => x.added && x.hex === String(hex).toUpperCase()); return c ? [{ ...c, job, sh: 20 }] : []; }) : [];
+  const first = set[0], rest = equal ? set : lone.length ? lone : set.slice(1), even = rest.every((c) => c.sh === rest[0].sh), figure = !equal && !even;
+  const band = equal ? (a4 ? 176 : 128) : 0, h = H - foot - band, head = n === 1 ? 'Our colour' : equal ? 'Our colours, in equal parts' : even && n > 2 ? 'Our colours' : 'Our colours, by share';
   const others = n === 2 ? `The other one takes the rest, about ${Math.round(rest[0].sh)}%.` : `The other ${WORDS[n - 1] || n - 1} share the rest evenly, about ${Math.round(rest[0]?.sh)}% each.`;
   const say = [n > 1 && even ? `${first.sh}% of the design.` : '', first.job ? `${first.job}.` : '', n > 1 && even ? others : ''].filter(Boolean).join(' ');
   let top = 32;
@@ -93,15 +95,15 @@ PAGES.palette = page((P, g, ctx, th) => {
 
   // ---- the largest colour holds the title
   const lead = { x: 0, y: 0, hex: first.hex }, ink = inkOn(first.hex);
-  const id = (c, k, z, w, max = 2) => { const f = fit(th, c.name, w, [z, z - 4, z - 8, 20, 16], { max }); return { h: f.n * (f.size + 4) + 62, html: p(P, k, f.size, f.size + 4, c.name, { id: 'name', wt: 600, w, st: f.st }) + val(P, k, Math.min(30, z), 38, c.hex) + calc(P, k, one(th, reads(c.hex), w, 18), 24, reads(c.hex)) }; };
+  const id = (c, k, z, w, max = 2) => { const f = fit(th, c.name, w, [z, z - 4, z - 8, 20, 16], { max }); return { h: f.n * (f.size + 4) + 62, html: p(P, k, f.size, f.size + 4, c.name, { id: 'name', wt: 600, w, st: f.st }) + val(P, k, Math.min(30, z), 38, c.hex) + calc(P, k, one(th, reads(c.hex), w, 18), 24, reads(c.hex)) + (a4 || w < 200 ? '' : [`RGB ${rgbText(c.hex)}`, `CMYK ${cmykText(c.hex)}`].map((q) => val(P, k, w < 240 ? 16 : 18, 24, q)).join('')) }; };
   if (equal) {
     const b = { x: 0, y: 0, w: W, h: band, hex: ground }, k = inkOn(ground), text = `Each colour has an equal share, about ${Math.round(first.sh)}%.`, tw = a4 ? W - 64 : Math.ceil(wide(th, text, 18) * 1.03);
     const hw = a4 ? W - 64 : W - 88 - tw;
     body += area(P, b, col(kick(P, th, k, kw(hw)) + `<div style="height:12px"></div>${title(P, th, k, head, hw, 40, 1).html}`) + p(P, k, 18, 24, text, { w: tw, fixed: true, id: undefined, st: a4 ? '' : 'text-align:right;' }), `24px ${side}px`, a4 ? 'flex-direction:column;justify-content:space-between;' : 'justify-content:space-between;align-items:flex-end;');
     boxes.push(b);
   } else {
-    const gap = '<div style="height:12px"></div>', part = n === 1 ? 1 : first.sh / 100;
-    lead.w = a4 ? W : Math.max(n === 1 ? W : 243, Math.round(W * part)); lead.h = a4 ? Math.round(h * part) : h;
+    const gap = '<div style="height:12px"></div>', part = lone.length ? 0.6 : n === 1 ? 1 : first.sh / 100;
+    lead.w = a4 ? W : Math.max(n === 1 && !lone.length ? W : 243, Math.round(W * part)); lead.h = a4 ? Math.round(h * part) : h;
     if (a4 && lead.h < 270) {
       top = 24;
       const lw = 418, rw = W - 64 - lw - 32, T = title(P, th, ink, head, lw, 32, 1), who = id(first, ink, 28, rw), f = fit(th, say, lw, [18, 17, 16], { wt: 400, max: 4 });
@@ -144,7 +146,8 @@ PAGES.palette = page((P, g, ctx, th) => {
         const name = p(P, k, f.size, f.size + 4, c.name, { id: 'name', wt: 600, w: nw, st: f.st }), share = pct ? calc(P, k, narrow ? 22 : 26, 30, pct, { wt: 600 }) : '';
         const top = narrow ? name + share : `<div style="display:flex;justify-content:space-between;gap:12px">${name}${share}</div>`;
         const job = fits ? p(P, k, fits.z, fits.l, c.job, { id: 'job', w: iw, st: 'margin-top:4px;' }) : '';
-        body += area(P, b, col(top + job) + col(val(P, k, narrow ? 24 : 30, 36, c.hex) + calc(P, k, one(th, reads(c.hex), iw, 18), 24, reads(c.hex))), `24px ${side}px`);
+        const more = !a4 && iw >= 160 && tall >= need + (fits?.h || 0) + 52 ? [`RGB ${rgbText(c.hex)}`, `CMYK ${cmykText(c.hex)}`].map((q) => val(P, k, iw < 190 ? 14 : iw < 240 ? 16 : 18, 24, q)).join('') : '';
+        body += area(P, b, col(top + job) + col(val(P, k, narrow ? 24 : 30, 36, c.hex) + more + calc(P, k, one(th, reads(c.hex), iw, 18), 24, reads(c.hex))), `24px ${side}px`);
         boxes.push(b); x += w;
       });
       y += tall;
@@ -159,13 +162,13 @@ PAGES.palette = page((P, g, ctx, th) => {
   }
 
   // ---- the foot: the text and page colours, when the kit had to add them
-  const k = inkOn(ground), added = [[th.pal?.ink?.hex, 'Text and lines'], [th.pal?.ground?.hex, 'Most pages']].flatMap(([hex, job]) => { const c = all.find((x) => x.added && x.hex === String(hex).toUpperCase()); return c ? [{ ...c, job }] : []; });
+  const k = inkOn(ground), added = [[th.pal?.ink?.hex, 'Text and lines'], [th.pal?.ground?.hex, 'Most pages']].flatMap(([hex, job]) => { const c = all.find((x) => x.added && x.hex === String(hex).toUpperCase()); return c && !lone.length ? [{ ...c, job }] : []; });
   const f = { x: 0, y: H - foot, w: W, h: foot, hex: ground }, gap = a4 ? 10 : 12, before = a4 ? 14 : 32;
   const both = added.length === 2 ? `${ratio(contrast(added[0].hex, added[1].hex))} together` : '', room = W - side - (a4 && ctx.single ? side : 150) - added.length * (32 + before + 2 * gap);
-  let z = 16; while (z > 11 && wide(th, 'Added by the kit', z) + added.reduce((a, c) => a + Math.max(wide(th, c.name, z, 600) + z * 4.6, wide(th, c.job, z)), 0) > room) z -= 1;
+  let z = 16; while (z > 11 && wide(th, 'Also in use', z) + added.reduce((a, c) => a + Math.max(wide(th, c.name, z, 600) + z * 4.6, wide(th, c.job, z)), 0) > room) z -= 1;
   const entry = (c) => `<i style="flex:none;box-sizing:border-box;width:32px;height:32px;border-radius:50%;margin-left:${before}px;background:${c.hex};${contrast(c.hex, ground) < 1.5 ? `border:1px solid ${k}3D;` : ''}"></i>`
     + col(`<div style="display:flex;gap:4px">${p(P, k, z, 22, c.name, { id: 'name', wt: 600 })}${val(P, k, z, 22, c.hex)}</div>${calc(P, k, z, 22, c.job)}`);
-  body += area(P, f, added.length ? col(calc(P, k, z, 22, 'Added by the kit') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k);
+  body += area(P, f, lone.length ? `<div style="display:flex;gap:12px">${calc(P, k, 16, 22, 'Also in use')}${p(P, k, 16, 22, lone.length === 2 ? `${lone[0].name} for text, ${lone[1].name} for pages. Contrast ${ratio(contrast(lone[0].hex, lone[1].hex))}.` : `${lone[0].name}.`, { fixed: true, id: undefined })}</div>` : added.length ? col(calc(P, k, z, 22, 'Also in use') + (both ? calc(P, k, z, 22, both) : '')) + added.map(entry).join('') : '', `0 ${side}px`, `align-items:center;gap:${gap}px;`) + folio(P, ctx, GRID[a4 ? 'a4' : 'wide'], k);
   boxes.push(f);
   const html = section(g, ctx, ground, k, body + seams(P, boxes));
   if (!ctx.single) return html;

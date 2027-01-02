@@ -6,6 +6,8 @@ import { t, frame, page, C, sv, demo, ratio, verdictWord, rect, esc, textOn, con
 import { pages as pageList } from '../../08_v2_book/lib/pagelist.js';
 import { normalise } from '../../08_v2_book/lib/brand/palette.js';
 import { faceFor, wrap, measure, fitWord } from '../../08_v2_book/lib/brand/fit.js';
+import { manyPaints } from '../../08_v2_book/lib/brand/logo.js';
+import { wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { ico } from './pages1.js';
 
 const TITLES = { contents: 'A working day, in six parts', who: 'Small studio, front shop', mark: 'The mark is a stamp', pairs: 'Which colours read on a label' };
@@ -190,6 +192,7 @@ export const mark = page((P, g, ctx, th) => {
   const mw = a4 ? 480 : 480, mh = br ? 160 : 160, bw = br ? mh : mw;   // the big mark: 480 x 160 (tag) or 160 x 160 (symbol)
   const draw = (h, fg, id, role) => (br ? `<div data-nocheck>${th.hooks.mark(h, fg, fg, id).replace('<svg ', role ? '<svg data-role="mark" ' : '<svg ')}</div>` : cpMark(h, fg, role));
   const w3 = (h) => (br ? h : h * 3);
+  const multi = br && !!th.logo?.svg && manyPaints(th.logo.svg);
   const hw = a4 ? g.inner : 560;
   let s = head(P, th, 'mark', hw);
   const hy = 56 + est(title(th, 'mark'), hw) * 52;
@@ -198,18 +201,20 @@ export const mark = page((P, g, ctx, th) => {
   // a customer's one-line headline leaves a 74 px gap at 184, so their panel rises under it and ends level with the reversed panel
   const py1 = a4 ? hy + 32 : br ? hy + 32 : 184, ph1 = a4 ? 216 : br ? 96 + 264 - (hy + 32) : 232, pw1 = a4 ? g.inner : 544;
   s += rect(P, { x: m, y: py1, w: pw1, h: ph1, bd: C.iron });
-  s += lab(P, { id: 'on', x: m + 12, y: py1 + 12, c: C.iron6, h: `${iN} on ${gN}` });
+  s += lab(P, { id: 'on', x: m + 12, y: py1 + 12, c: C.iron6, h: multi ? `On ${gN}` : `${iN} on ${gN}` });
   s += rect(P, { id: 'box', x: m + Math.round((pw1 - bw) / 2), y: py1 + Math.round((ph1 + 24 - mh) / 2), w: bw, h: mh, html: draw(mh, C.iron, 'mk1', true) });
   // setting 2: reversed out of a dark panel (the panel stops 24 px or more above the tag)
-  const px = a4 ? m : 640, pw = a4 ? g.inner : g.right - 640, ph2 = a4 ? 200 : 264, py2 = a4 ? py1 + ph1 + 16 : 96;
+  const px = a4 ? m : 640, pw = a4 ? g.inner : g.right - 640, ph2 = a4 ? 200 : br ? ph1 : 264, py2 = a4 ? py1 + ph1 + 16 : br ? py1 : 96;   // a customer's first two panels start and end on the same lines
   s += rect(P, { x: px, y: py2, w: pw, h: ph2, bg: C.iron });
-  s += lab(P, { id: 'reversed', x: px + 12, y: py2 + 12, c: C.chalk, h: `${br ? gN : 'Chalk'} on ${iN}, reversed` });
+  s += lab(P, { id: 'reversed', x: px + 12, y: py2 + 12, c: C.chalk, h: multi ? `On ${iN}` : `${br ? gN : 'Chalk'} on ${iN}, reversed` });
   const rh = a4 ? 96 : 160, rmw = w3(rh);
-  s += rect(P, { id: 'box-b', x: px + Math.round((pw - rmw) / 2), y: py2 + Math.round((ph2 + 24 - rh) / 2), w: rmw, h: rh, html: draw(rh, C.chalk, 'mk2', false) });
+  // a logo of several colours: the parts a dark ground would hide turn light, the rest keep their colour
+  if (multi) { const k = wholeMark(th, pw * 0.6, rh * 0.54, C.chalk, C.iron, 'mk2'); s += rect(P, { id: 'box-b', x: px, y: py2 + 24, w: pw, h: ph2 - 24, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: `<div data-nocheck>${k.html}</div>` }); }
+  else s += rect(P, { id: 'box-b', x: px + Math.round((pw - rmw) / 2), y: py2 + Math.round((ph2 + 24 - rh) / 2), w: rmw, h: rh, html: draw(rh, C.chalk, 'mk2', false) });
   // setting 3: the lockup on a light panel
   const py3 = py2 + ph2 + 16, ph3 = a4 ? 152 : 216;
   s += rect(P, { x: px, y: py3, w: pw, h: ph3, bg: C.chalk });
-  s += lab(P, { id: 'lockup', x: px + 12, y: py3 + 12, c: C.iron, h: `Lockup on ${lN}` });
+  s += lab(P, { id: 'lockup', x: px + 12, y: py3 + 12, c: C.iron, h: br && th.hooks.whole ? `Full logo on ${lN}` : `Lockup on ${lN}` });
   const lh = br ? 56 : 48, lmw = w3(lh), gap = 24, name = th.brand.name, avail = pw - 2 * 24 - lmw - gap;
   let perLine = Math.floor(avail / 19.5), nl = Math.min(3, Math.ceil(name.length / perLine)), tw = Math.min(avail, Math.ceil(name.length / nl) * 20.5);
   if (br) {   // a customer's name in its own face: measure the real lines, so the lockup centres as one group
@@ -225,7 +230,7 @@ export const mark = page((P, g, ctx, th) => {
     s += t(P, { id: 'all.name', f: 'd', x: lx + lmw + gap, y: ty + Math.round((lh - nl * 32) / 2), w: br ? tw + 8 : avail, size: 24, line: 32, c: C.iron, h: name });
   }
   // the three notes
-  const note = br ? [th.brand.markNote, `${iN} on ${gN}, and ${gN} on ${iN}. Never a third colour.`] : [th.rules.say.mark, 'The letters and the slot are cut through the shape, so the ground shows in them.'];
+  const note = br ? [th.brand.markNote, multi ? 'On a dark ground, any colour that would be lost changes to one that reads.' : `${iN} on ${gN}, and ${gN} on ${iN}. Never a third colour.`] : [th.rules.say.mark, 'The letters and the slot are cut through the shape, so the ground shows in them.'];
   note.push('Clear space, smallest size and misuse each have a page later in the book.');
   let ny = a4 ? py3 + ph3 + 32 : py1 + ph1 + 32;
   const nw = a4 ? 640 : 480;

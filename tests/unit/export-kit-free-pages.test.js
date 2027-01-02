@@ -36,8 +36,8 @@ test('colours: every chosen colour is there once, twelve included, and the share
   for (const n of [1, 4, 7, 10, 12]) {
     const { texts } = await draw('palette', { palette: { base: ALL[0], harmony: 'auto', colors: ALL.slice(0, n) } })
     for (const hex of ALL.slice(0, n)) assert.equal(texts.filter((s) => s === hex).length, 1, `${n} colours: ${hex}`)
-    assert.ok(texts.includes(n === 1 ? 'Our colour' : 'Our colours, by share'))
-    assert.ok(texts.includes('Added by the kit'))
+    assert.ok(texts.includes(n === 1 ? 'Our colour' : texts.some((s) => /share the rest evenly/.test(s)) ? 'Our colours' : 'Our colours, by share'))
+    assert.ok(texts.includes('Also in use'))
     if (n === 7) assert.ok(texts.includes('28% of the design. Buttons, links and the one thing to do next. The other six share the rest evenly, about 12% each.'))
   }
 })

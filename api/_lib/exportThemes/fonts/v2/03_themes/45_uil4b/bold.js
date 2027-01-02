@@ -3,16 +3,16 @@
 import { t, rect, esc, page, C } from './tokens.js';
 import { GRID, runHead, folio, credit, fieldColours, section, dispWt, nc } from './pages12.js';
 import { faceFor } from '../../08_v2_book/lib/brand/fit.js';
-import { markAt, markW, markOf, fitLines, block, abs, clampLines, contactOf, titleBlock, rows, k2, footY, partName } from './pages17.js';
+import { markAt, markFit, markW, markOf, fitLines, block, abs, clampLines, contactOf, titleBlock, rows, k2, footY, partName } from './pages17.js';
 
 export const PAGES = {};
 
 // ---- the letter: A4 at 794 x 1123 art units; letterhead (mark and name), the sender's details, the brand's line. No grey bars, no strip.
 function letter(th, id) {
-  const W = 794, H = 1123, pd = 64, MH = 64, mw = markW(th, MH), d = th.fonts.display, bf = th.fonts.body, mono = th.fonts.mono, dw = dispWt(th), tr = th.type.track;
+  const W = 794, H = 1123, pd = 64, MH = markFit(th, 64, W - 2 * pd - (contactOf(th).length ? 304 : 0)), mw = markW(th, MH), d = th.fonts.display, bf = th.fonts.body, mono = th.fonts.mono, dw = dispWt(th), tr = th.type.track;
   const fd = faceFor(th, 'display', dw), fb = faceFor(th, 'body', 600), contact = contactOf(th), cw = 280;
   const nm = fitLines(fb, th.brand.name, [28, 26, 24, 22], W - 2 * pd - mw - 24 - cw - 24, 2), nlh = Math.round(nm.size * 1.25);
-  let h = abs(0, 0, W, H, `background:${C.bone};`) + markAt(th, pd, pd, MH, C.ink, id) + block(pd + mw + 24, pd + (MH - nm.lines.length * nlh) / 2, nm.lines, nm.size, nlh, bf, 600, C.ink);
+  let h = abs(0, 0, W, H, `background:${C.bone};`) + markAt(th, pd, pd, MH, C.ink, id) + (W - 2 * pd - mw >= 120 ? block(pd + mw + 24, pd + (MH - nm.lines.length * nlh) / 2, nm.lines, nm.size, nlh, bf, 600, C.ink) : '');
   if (contact.length) h += abs(W - pd - cw, pd + (MH - contact.length * 28) / 2, cw, contact.length * 28, `font-family:${mono};font-size:18px;line-height:28px;color:${C.ink};text-align:right;white-space:nowrap;`, contact.map((c) => `<div>${esc(c)}</div>`).join(''));
   h += abs(pd, pd + MH + 40, W - 2 * pd, 1, `background:${C.hair};`);
   if (th.brand.line) { const ln = fitLines(fd, th.brand.line, [64, 56, 48, 40], W - 2 * pd, 3, tr), lh = Math.round(ln.size * 1.12); h += block(pd, 400, ln.lines, ln.size, lh, d, dw, C.ink, tr(ln.size)); }
@@ -21,7 +21,7 @@ function letter(th, id) {
 
 // the signature at real size: mark, name, line, contact fields (16 / 12 px)
 function signature(th, w, id) {
-  const fb = faceFor(th, 'body', 600), fl = faceFor(th, 'body', 400), contact = contactOf(th), PX = 24, MKH = 32, bf = th.fonts.body, mono = th.fonts.mono;
+  const fb = faceFor(th, 'body', 600), fl = faceFor(th, 'body', 400), contact = contactOf(th), PX = 24, MKH = markFit(th, 32, w - 48), bf = th.fonts.body, mono = th.fonts.mono;
   const nm = clampLines(fb, th.brand.name, 16, w - 2 * PX, 2), lines = th.brand.line ? clampLines(fl, th.brand.line, 12, w - 2 * PX, 2) : [];
   let y = PX, h = markAt(th, PX, y, MKH, C.ink, id); y += MKH + 12;
   h += block(PX, y, nm, 16, 24, bf, 600, C.ink); y += nm.length * 24 + 2;

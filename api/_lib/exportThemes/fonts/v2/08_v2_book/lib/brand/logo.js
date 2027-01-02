@@ -7,6 +7,8 @@
 import { esc, logoHtml as baseLogoHtml, slotAttr } from '../blocks.js';
 const LOGO_SLOT = { id: 'all.logo', shared: true, kind: 'logo' };
 import { faceFor, fitName, measure } from './fit.js';
+import { contrast } from '../tones.js';
+import { paintLayers } from './shape.js';
 
 const n = (v) => Math.round(v * 100) / 100;
 
@@ -118,6 +120,58 @@ function placeColour(th, L, { w, h, fg, ground, uid }) {
     inner = `<svg x="${pad}" y="${pad}" width="${n(bw)}" height="${n(bh)}" viewBox="${box.vb}" preserveAspectRatio="xMidYMid meet"${rf ? ` fill="${rf[1]}"` : ''}>${body}</svg>`;
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(w)}" height="${n(h)}" viewBox="0 0 ${n(W)} 100">${plate ? `<rect width="${n(W)}" height="100" rx="${n(Math.min(W, 100) * 0.12)}" fill="${pale ? (lum(dark) < 0.45 ? dark : '#111111') : paper}"/>` : ''}${inner}</svg>`;
+}
+// A window of the logo's drawing (vb, in its own units) at a size. One paint: drawn in fg. Several paints: each keeps its colour where it reads on the ground (least, 1.6:1 unless given), else takes fg;
+// a near-white part is a hole and takes the ground.
+// Where one part of a logo is drawn on top of another, the two must still be told apart after a lost colour is changed. When the plain rule would run them
+// together, every part's colour is chosen again: its own, the page's ink, the logo's strongest colour or the ground, changing as few as possible. null: nothing to do.
+function keepParts(svg, plain0, picks, ground, least) {
+  const grads = gradients(svg), flat = (v) => grads[(/^url\(#([^)]+)\)/.exec(v) || [])[1]] || hexOf(v), plain = (p) => (grads[(/^url\(#([^)]+)\)/.exec(p) || [])[1]] ? (contrast(flat(p), ground) >= least ? p : picks[0]) : plain0(p));
+  const { paints, over, bare } = paintLayers(svg), fixed = (p) => nearWhite(p) || !flat(p), seen = (a, b) => contrast(flat(a), flat(b)), low = (a, b) => Math.min(least, 1.6, seen(a, b));
+  const said = (p, at) => (at ? at[p] : null) ?? plain(p), clash = (at) => over.filter(([a, b]) => flat(a) && flat(b) && flat(said(a, at)) && flat(said(b, at)) && seen(said(a, at), said(b, at)) < low(a, b) - 0.01);
+  // a part that never touches the page is judged by what it sits on, so it keeps its own colour there
+  const inner = paints.some((p) => !fixed(p) && !bare.has(p) && plain(p) !== p);
+  if (!inner && !clash(null).length && !Object.keys(grads).length) return null;
+  const free = paints.filter((p) => !fixed(p)); if (!free.length || free.length > 5) return Object.fromEntries(free.map((p) => [p, p]));
+  const pale = lum(ground) > 0.45; let best = null, cost = Infinity;
+  const walk = (i, at) => {
+    if (i < free.length) { for (const c of new Set([free[i], ...picks, ground])) walk(i + 1, { ...at, [free[i]]: c }); return; }
+    let q = 0;
+    for (const p of free) { const r = contrast(flat(at[p]), ground); if (at[p] !== p) q += at[p] === picks[picks.length - 1] && at[p] !== picks[0] ? 1.3 : 1; if (bare.has(p)) q += r < 1.25 ? 6 : r < least ? (pale ? 0.8 : 1.5) : 0; }
+    for (const [a, b] of clash(at)) q += seen(said(a, at), said(b, at)) < 1.25 ? 6 : 3;
+    if (q < cost) { cost = q; best = at; }
+  };
+  walk(0, {});
+  return best;
+}
+// The gradients of a logo: { id: the middle of its stops }, so a gradient part is judged like a flat colour. A gradient counts as a colour of its own.
+export function gradients(svg) {
+  const out = {}, from = {}, rgb = (v) => { const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(v); return m ? '#' + [1, 2, 3].map((i) => Math.min(255, +m[i]).toString(16).padStart(2, '0')).join('') : null; };
+  for (const [, , attrs, , body = ''] of String(svg).matchAll(/<(linear|radial)Gradient\b([^>]*?)(\/>|>([\s\S]*?)<\/\1Gradient>)/gi)) {
+    const id = /(?:^|\s)id=["']([^"']+)/i.exec(attrs)?.[1]; if (!id) continue;
+    const stops = [...body.matchAll(/stop-color\s*(?:=\s*["']|:)\s*([^;"']+)/gi)].map((m) => m[1].trim());
+    if (!stops.length) { from[id] = /href=["']#([^"']+)/i.exec(attrs)?.[1]; continue; }   // it takes its colours from another gradient
+    const c = stops.map((v) => hexOf(v) ?? rgb(v)).filter(Boolean);
+    out[id] = c.length ? '#' + [1, 3, 5].map((i) => Math.round(c.reduce((a, h) => a + parseInt(h.slice(i, i + 2), 16), 0) / c.length).toString(16).padStart(2, '0')).join('').toUpperCase() : '#808080';   // colours by name: a middle grey stands in for the reading, the drawing is untouched
+  }
+  for (const id of Object.keys(from)) { let at = from[id]; for (let i = 0; i < 5 && at && !out[at]; i++) at = from[at]; if (at && out[at]) out[id] = out[at]; }
+  return out;
+}
+export const manyPaints = (svg) => paintCount(svg) > 1 || Object.keys(gradients(svg)).length > 0;   // a gradient is colour of its own: it is never filled with one ink
+export function drawPaints(svg, { vb, w, h, fg, ground, uid, least = 1.6 }) {
+  const ink = fg, many = manyPaints(svg), box = `${n(vb.x)} ${n(vb.y)} ${n(vb.w)} ${n(vb.h)}`;
+  // a part whose own colour is lost here takes the logo's own strongest colour that reads, else fg
+  const own = many ? [...new Set([...String(svg).matchAll(/\b(?:fill|stroke)\s*[=:]\s*["']?(#[0-9a-f]{3,6})/gi)].map((m) => hexOf(m[1])).filter((v) => v && !nearWhite(v)))].sort((a, b) => contrast(b, ground) - contrast(a, ground))[0] : null;
+  if (own && contrast(own, ground) >= 4.5) fg = own;
+  const shaded = Object.keys(gradients(svg)).length > 0;   // on a gradient a white part is a colour of its own: the ground showing through it could match the gradient
+  const flatParts = !/stroke/i.test(String(svg));   // parts that now share a colour are closed up, or a hairline shows where they touch
+  const plain = (v) => { const x = hexOf(v); return !x ? v : nearWhite(v) ? (shaded ? v : ground) : contrast(x, ground) >= least ? x : fg; };
+  const sole = shaded && !paintCount(svg) && !hasWhite(String(svg).replace(/<(linear|radial)Gradient\b[\s\S]*?<\/\1Gradient>/gi, ''));   // nothing but the gradient: there is no part to keep apart, so it stays as it is
+  const kept = many && !sole ? keepParts(svg, plain, [ink, own, contrast(ground, '#FFFFFF') < 3 ? '#111111' : '#FFFFFF'].map(hexOf).filter(Boolean), hexOf(ground) || '#FFFFFF', least) : null, one = (v) => { const g = kept && Object.keys(kept).find((k) => k.startsWith('url(#') && v === k.replace('url(#', `url(#${uid}-`)); return g ? (kept[g] === g ? v : kept[g]) : kept?.[hexOf(v)?.toUpperCase()] ?? plain(v); };
+  let out = placeSvg(svg, { w, h, fg, mono: !many, uid });
+  if (many) out = out.replace(/\b(fill|stroke)="([^"]*)"/g, (m, a, v) => { const c = one(v); return a === 'fill' && c === fg && flatParts && !kept ? `fill="${c}" stroke="${c}" stroke-width="1" vector-effect="non-scaling-stroke"` : `${a}="${c}"`; }).replace(/\b(fill|stroke)\s*:\s*([^;"']+)/g, (m, a, v) => `${a}:${one(v.trim())}`);
+  if (!many && flatParts && !/<mask\b/.test(out) && (out.match(/<(path|rect|circle|ellipse|polygon)\b/g) || []).length > 1) out = out.replace(/fill="currentColor"/g, 'fill="currentColor" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"');
+  return out.replace(/viewBox="[^"]*"/, `viewBox="${box}"`);
 }
 export const aspectOf = (L) => (L.image ? L.image.w / L.image.h : svgBox(L.svg).aspect);
 const hasLogo = (L) => !!(L && (L.svg || L.image));

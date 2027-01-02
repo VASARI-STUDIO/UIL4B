@@ -160,10 +160,8 @@
     "bags"
    ],
    "shapes": [
-    "sample",
-    "project"
-   ],
-   "brand": "line"
+    "sample"
+   ]
   },
   "bags.text-c": {
    "type": "text",
@@ -195,6 +193,20 @@
     "project"
    ]
   },
+  "bags.text-c3": {
+   "type": "text",
+   "default": "Sizes",
+   "size": 18,
+   "lines": 1,
+   "width": 1184,
+   "limit": 98,
+   "pages": [
+    "bags"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "bags.text-d": {
    "type": "text",
    "default": "90 gsm paper, light, uncoated.",
@@ -216,12 +228,26 @@
    "size": 16,
    "lines": 1,
    "width": 320,
-   "limit": 30,
+   "limit": 23,
    "pages": [
     "bags"
    ],
    "shapes": [
     "sample",
+    "project"
+   ]
+  },
+  "bags.text-d3": {
+   "type": "text",
+   "default": "Large and small, one layout.",
+   "size": 18,
+   "lines": 1,
+   "width": 270,
+   "limit": 28,
+   "pages": [
+    "bags"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -1726,8 +1752,7 @@
     "cover"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "cover.mark": {
@@ -1740,13 +1765,23 @@
     "project"
    ]
   },
+  "cover.mark-large": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "cover"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "cover.part": {
    "type": "text",
    "default": "Part 1",
-   "size": 24,
+   "size": 20,
    "lines": 1,
    "width": 1184,
-   "limit": 79,
+   "limit": 95,
    "pages": [
     "cover"
    ],
@@ -1841,10 +1876,10 @@
   "cover.part2": {
    "type": "text",
    "default": "Part 2",
-   "size": 24,
+   "size": 20,
    "lines": 1,
-   "width": 987,
-   "limit": 66,
+   "width": 1056,
+   "limit": 85,
    "pages": [
     "cover"
    ],
@@ -1855,10 +1890,10 @@
   "cover.part3": {
    "type": "text",
    "default": "Part 3",
-   "size": 24,
+   "size": 20,
    "lines": 1,
-   "width": 789,
-   "limit": 52,
+   "width": 928,
+   "limit": 74,
    "pages": [
     "cover"
    ],
@@ -1869,10 +1904,10 @@
   "cover.part4": {
    "type": "text",
    "default": "Part 4",
-   "size": 24,
+   "size": 20,
    "lines": 1,
-   "width": 592,
-   "limit": 39,
+   "width": 800,
+   "limit": 64,
    "pages": [
     "cover"
    ],
@@ -1883,10 +1918,10 @@
   "cover.part5": {
    "type": "text",
    "default": "Part 5",
-   "size": 24,
+   "size": 20,
    "lines": 1,
-   "width": 395,
-   "limit": 26,
+   "width": 672,
+   "limit": 54,
    "pages": [
     "cover"
    ],
@@ -1897,10 +1932,10 @@
   "cover.part6": {
    "type": "text",
    "default": "Part 6",
-   "size": 24,
+   "size": 20,
    "lines": 1,
-   "width": 197,
-   "limit": 13,
+   "width": 544,
+   "limit": 43,
    "pages": [
     "cover"
    ],
@@ -1929,7 +1964,7 @@
    "size": 24,
    "lines": 1,
    "width": 181,
-   "limit": 11,
+   "limit": 9,
    "pages": [
     "cover"
    ],
@@ -1944,7 +1979,7 @@
    "size": 24,
    "lines": 1,
    "width": 181,
-   "limit": 11,
+   "limit": 9,
    "pages": [
     "cover"
    ],
@@ -1959,7 +1994,7 @@
    "size": 24,
    "lines": 1,
    "width": 181,
-   "limit": 11,
+   "limit": 9,
    "pages": [
     "cover"
    ],
@@ -1974,7 +2009,7 @@
    "size": 24,
    "lines": 1,
    "width": 181,
-   "limit": 11,
+   "limit": 9,
    "pages": [
     "cover"
    ],
@@ -1989,7 +2024,7 @@
    "size": 24,
    "lines": 1,
    "width": 181,
-   "limit": 11,
+   "limit": 9,
    "pages": [
     "cover"
    ],
@@ -6226,7 +6261,7 @@
   },
   "palette.band-size-follows": {
    "type": "text",
-   "default": "Band size follows share of use.",
+   "default": "Band size follows share of use. Flare is held at its 96 px floor; its true share is 8%.",
    "size": 13,
    "lines": 1,
    "width": 960,
@@ -6260,7 +6295,7 @@
    "size": 13,
    "lines": 1,
    "width": 418,
-   "limit": 40,
+   "limit": 33,
    "pages": [
     "palette"
    ],
@@ -6354,8 +6389,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-c10": {
@@ -6364,13 +6398,12 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 11,
+   "limit": 19,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-c11": {
@@ -6412,8 +6445,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-c3": {
@@ -6422,27 +6454,12 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 62,
+   "limit": 69,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
-   ]
-  },
-  "palette.label-c4": {
-   "type": "text",
-   "default": "AA",
-   "size": 13,
-   "lines": 1,
-   "width": 646,
-   "limit": 62,
-   "pages": [
-    "palette"
-   ],
-   "shapes": [
-    "project"
+    "sample"
    ]
   },
   "palette.label-c6": {
@@ -6451,13 +6468,12 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 36,
+   "limit": 50,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-c7": {
@@ -6466,13 +6482,12 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 23,
+   "limit": 33,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-c8": {
@@ -6481,13 +6496,12 @@
    "size": 13,
    "lines": 1,
    "width": 340,
-   "limit": 23,
+   "limit": 33,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-c9": {
@@ -6496,13 +6510,12 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 11,
+   "limit": 19,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.label-d": {
@@ -6663,6 +6676,76 @@
     "sample"
    ]
   },
+  "palette.reads": {
+   "type": "text",
+   "default": "Dark text 18.7:1",
+   "size": 13,
+   "lines": 1,
+   "width": 180,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "palette.reads2": {
+   "type": "text",
+   "default": "Light text 6.1:1",
+   "size": 13,
+   "lines": 1,
+   "width": 180,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "palette.reads3": {
+   "type": "text",
+   "default": "Light text 19.4:1",
+   "size": 13,
+   "lines": 1,
+   "width": 180,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "palette.reads4": {
+   "type": "text",
+   "default": "Light text 16.2:1",
+   "size": 13,
+   "lines": 1,
+   "width": 180,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "palette.reads5": {
+   "type": "text",
+   "default": "Dark text 17.7:1",
+   "size": 13,
+   "lines": 1,
+   "width": 180,
+   "limit": 17,
+   "pages": [
+    "palette"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "palette.text": {
    "type": "text",
    "default": "Six colours, Flare is the stamp",
@@ -6773,7 +6856,7 @@
    "size": 16,
    "lines": 1,
    "width": 418,
-   "limit": 40,
+   "limit": 21,
    "pages": [
     "palette"
    ],
@@ -6805,7 +6888,7 @@
    "size": 16,
    "lines": 1,
    "width": 145,
-   "limit": 12,
+   "limit": 14,
    "pages": [
     "palette"
    ],
@@ -6869,13 +6952,12 @@
    "size": 13,
    "lines": 1,
    "width": 517,
-   "limit": 37,
+   "limit": 51,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text11": {
@@ -6903,8 +6985,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text13": {
@@ -6918,8 +6999,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text15": {
@@ -6928,13 +7008,12 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 11,
+   "limit": 20,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text16": {
@@ -6943,13 +7022,12 @@
    "size": 13,
    "lines": 1,
    "width": 204,
-   "limit": 11,
+   "limit": 14,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text17": {
@@ -6963,8 +7041,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text18": {
@@ -7006,8 +7083,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text21": {
@@ -7021,8 +7097,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text23": {
@@ -7078,8 +7153,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text4": {
@@ -7093,8 +7167,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text5": {
@@ -7108,8 +7181,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text6": {
@@ -7118,13 +7190,12 @@
    "size": 13,
    "lines": 1,
    "width": 718,
-   "limit": 65,
+   "limit": 72,
    "pages": [
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text7": {
@@ -7138,8 +7209,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text8": {
@@ -7153,8 +7223,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "palette.text9": {
@@ -7168,8 +7237,7 @@
     "palette"
    ],
    "shapes": [
-    "sample",
-    "project"
+    "sample"
    ]
   },
   "price-board.label": {
@@ -12026,12 +12094,41 @@
    "size": 13,
    "lines": 1,
    "width": 300,
-   "limit": 29,
+   "limit": 25,
    "pages": [
     "type"
    ],
    "shapes": [
-    "sample"
+    "sample",
+    "project"
+   ]
+  },
+  "type.label2": {
+   "type": "text",
+   "default": "Weights 400, 500, 600",
+   "size": 18,
+   "lines": 1,
+   "width": 300,
+   "limit": 25,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "type.label3": {
+   "type": "text",
+   "default": "Weight 400",
+   "size": 18,
+   "lines": 1,
+   "width": 300,
+   "limit": 25,
+   "pages": [
+    "type"
+   ],
+   "shapes": [
+    "project"
    ]
   },
   "type.text": {
@@ -12055,7 +12152,7 @@
    "size": 16,
    "lines": 1,
    "width": 300,
-   "limit": 30,
+   "limit": 25,
    "pages": [
     "type"
    ],
@@ -12070,7 +12167,7 @@
    "size": 16,
    "lines": 1,
    "width": 300,
-   "limit": 30,
+   "limit": 25,
    "pages": [
     "type"
    ],
@@ -12085,7 +12182,7 @@
    "size": 16,
    "lines": 1,
    "width": 300,
-   "limit": 30,
+   "limit": 25,
    "pages": [
     "type"
    ],
@@ -12482,6 +12579,36 @@
     "sample"
    ]
   },
+  "window.mark-large": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "window.mark-pattern": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "window.mark-whole": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "window.open-closed": {
    "type": "text",
    "default": "Open 09:00, closed 17:00.",
@@ -12494,6 +12621,20 @@
    ],
    "shapes": [
     "sample"
+   ]
+  },
+  "window.text": {
+   "type": "text",
+   "default": "Graphics",
+   "size": 13,
+   "lines": 1,
+   "width": 472,
+   "limit": 34,
+   "pages": [
+    "window"
+   ],
+   "shapes": [
+    "project"
    ]
   }
  }

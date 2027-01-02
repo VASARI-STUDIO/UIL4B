@@ -1,8 +1,9 @@
 // Fieldwork part 3, second half: tints, pairs, grid, imagery, digital, summary, voice, versions, social. Helpers come from pages4.js.
 import { logo, logoHtml } from '../../08_v2_book/lib/blocks.js';
-import { mix, contrast, lum, verdict, ownRamp, ratioText } from '../../08_v2_book/lib/tones.js';
+import { fillText, losesColour, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
+import { mix, contrast, oklch, lum, verdict, ownRamp, ratioText } from '../../08_v2_book/lib/tones.js';
 import { fitDisplay } from '../../08_v2_book/lib/brand/fit.js';
-import { rect, t, hr, kit, esc, C, tn, clause, rows, fwFrame, fieldOf, fieldList, scaleX, numOf, fmtN, meter, heightAt, firstColour, secondColour, markFor } from './tokens.js';
+import { rect, t, hr, kit, esc, C, tn, clause, rows, fwFrame, fieldOf, fieldList, scaleX, numOf, fmtN, meter, heightAt, firstColour, secondColour, chapterColours, markFor } from './tokens.js';
 import { bigLine } from './pages.js';
 import { lg, clauseBody, fieldName, photoSlot, heat, inkTint } from './pages4.js';
 
@@ -382,7 +383,7 @@ function outdoors(theme, size, ctx) {
   // the billboard: two legs, the panel in the first colour, the line on the left, the mark on the right
   s += rect(P, { x: bx + Math.round(bw * 0.14), y: by + ah, w: lw, h: ry - by - ah, bg: C.ink }) + rect(P, { x: bx + bw - Math.round(bw * 0.14) - lw, y: by + ah, w: lw, h: ry - by - ah, bg: C.ink });
   s += rect(P, { x: bx, y: by, w: bw, h: ah, bg: bf });
-  const tw = Math.round(bw * 0.52), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.082 * 1.0), min: 14, maxLines: 4 }), lh1 = Math.round(l1.size * 1.0);
+  const tw = Math.round(bw * 0.61), l1 = bigLine(theme, B.line, B.lineHtml, tw - 16, { max: Math.round(bw * 0.088), min: 14, maxLines: 3 }), lh1 = Math.round(l1.size * 1.0);
   s += t(P, { id: 'text', f: 'd', x: bx + Math.round(bw * 0.045), y: by + Math.round(bw * 0.045), w: tw, size: l1.size, line: lh1, c: TB.ink, html: l1.rows.map(esc).join('<br>') });
   const mh = Math.round(ah * 0.56);
   s += rect(P, { id: 'box', x: bx + bw - mh - Math.round(bw * 0.07), y: by + Math.round((ah - mh) / 2), w: mh, h: mh, html: markFor(theme, mh, TB.ink, 'ob1') });
@@ -395,8 +396,25 @@ function outdoors(theme, size, ctx) {
   s += rect(P, { id: 'box-b', x: px + pt, y: py + ph - pt - pm, w: pm, h: pm, html: markFor(theme, pm, TI.ink, 'ob2') });
   return fwFrame(P, s, { sz: g.lead.size });
 }
+// a wide page shows the two pieces of artwork themselves, large, flat and named, never a drawing of a street
+function sites(theme, size, ctx) {
+  const P = kit(theme, size, ctx, theme.ground), g = P.g, B = theme.brand, bf = firstColour(theme), TB = tn(bf), text = B.line || B.name, top = g.liveTop - 4, h = g.footY - 52 - top, pw = Math.round(h * 0.7), gap = 24, bw = g.inner - pw - gap, bx = g.col(0), px = bx + bw + gap, pad = 40;
+  const others = chapterColours(theme, C.ink, C.paper).filter((c) => contrast(c, bf) >= 1.35 && !losesColour(theme, c)), pc = others.find((c) => oklch(c).c >= 0.04) ?? C.ink, TP = tn(pc);
+  let s = rect(P, { x: bx, y: top, w: bw, h, bg: bf }) + rect(P, { x: px, y: top, w: pw, h, bg: pc });
+  // the billboard: the line takes the lower two thirds, the mark stands top left
+  const mh = 112, l1 = fillText(theme, text, bw - 2 * pad, h - mh - 3 * pad + 8, { max: 168 }), l2 = fillText(theme, text, pw - 2 * 32, h * 0.44, { max: 96 });
+  const mk = (w, q, fg, bg, id) => (!theme.logo?.svg && !theme.logo?.image ? theme.hooks.mark(Math.min(w, q), fg, fg, id) : wholeMark(theme, w, q, fg, bg, id).html);
+  s += rect(P, { id: 'box', x: bx + pad, y: top + pad, w: 340, h: mh, st: 'line-height:0;', html: `<div data-nocheck>${mk(340, mh, TB.ink, bf, 'ob1')}</div>` });
+  s += t(P, { id: 'text', f: 'd', x: bx + pad, y: top + h - pad + 6 - l1.rows.length * l1.line, w: bw - pad, size: l1.size, line: l1.line, c: TB.ink, st: 'white-space:nowrap;', html: l1.rows.map(esc).join('<br>') });
+  // the poster: the line at the top, the mark as wide as the sheet allows at the foot
+  const mw = pw - 64, q = h - 32 * 2 - l2.rows.length * l2.line - 32;
+  s += t(P, { id: 'text-b', f: 'd', x: px + 32, y: top + 28, w: pw - 40, size: l2.size, line: l2.line, c: TP.ink, st: 'white-space:nowrap;', html: l2.rows.map(esc).join('<br>') });
+  s += rect(P, { id: 'box-b', x: px + 32, y: top + h - 32 - q, w: mw, h: q, st: 'display:flex;align-items:flex-end;line-height:0;', html: `<div data-nocheck>${mk(mw, q, TP.ink, pc, 'ob2')}</div>` });
+  s += t(P, { fixed: true, x: bx, y: top + h + 12, size: 16, line: 24, c: C.ink, h: 'Billboard' }) + t(P, { fixed: true, x: px, y: top + h + 12, size: 16, line: 24, c: C.ink, h: 'Poster' });
+  return fwFrame(P, s, { sz: g.lead.size });
+}
 export function social(theme, size, ctx) {
-  if (theme.source) return outdoors(theme, size, ctx);
+  if (theme.source) return (kit(theme, size, ctx, theme.ground).g.a4 ? outdoors : sites)(theme, size, ctx);
   const P = kit(theme, size, ctx, theme.ground), g = P.g, a4 = g.a4, B = theme.brand, y = 96;
   // Two posts when the brand has a before reading: the incident post (the Mark field, Clay) and the fixed one (the Documents field, Sage). One post otherwise.
   const both = !!B.copy.postBefore, gap = a4 ? 24 : 32, pw = a4 ? (both ? Math.floor((g.inner - gap) / 2) : g.span(4)) : 400, ph = Math.round(pw * 1.25), photoH = Math.round(pw * (a4 ? (both ? 0.43 : 0.6) : 0.46));

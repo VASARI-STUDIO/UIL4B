@@ -1891,9 +1891,9 @@
   "faces.family3": {
    "type": "text",
    "default": "IBM Plex Mono",
-   "size": 121,
+   "size": 44,
    "lines": 1,
-   "width": 1188,
+   "width": 1184,
    "limit": 18,
    "pages": [
     "faces"
@@ -1920,10 +1920,10 @@
   "faces.weights": {
    "type": "text",
    "default": "Display and body. Weights 400, 500, 600.",
-   "size": 16,
+   "size": 22,
    "lines": 1,
    "width": 1184,
-   "limit": 71,
+   "limit": 40,
    "pages": [
     "faces"
    ],
@@ -1934,11 +1934,11 @@
   },
   "faces.weights2": {
    "type": "text",
-   "default": "Values and specs. Weights 400.",
-   "size": 16,
+   "default": "Values and specs. Weight 400.",
+   "size": 22,
    "lines": 1,
    "width": 1184,
-   "limit": 71,
+   "limit": 29,
    "pages": [
     "faces"
    ],
@@ -1949,11 +1949,11 @@
   },
   "faces.weights3": {
    "type": "text",
-   "default": "Values. Weights 400.",
-   "size": 16,
+   "default": "Values. Weight 400.",
+   "size": 18,
    "lines": 1,
-   "width": 1184,
-   "limit": 71,
+   "width": 340,
+   "limit": 29,
    "pages": [
     "faces"
    ],
@@ -2508,7 +2508,27 @@
     "project"
    ]
   },
+  "imagery.mark-whole": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "imagery.mark2": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "imagery"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
+  "imagery.mark3": {
    "type": "logo",
    "default": "",
    "pages": [
@@ -2582,7 +2602,16 @@
     "mark"
    ],
    "shapes": [
-    "sample",
+    "sample"
+   ]
+  },
+  "mark.mark-large": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "mark"
+   ],
+   "shapes": [
     "project"
    ]
   },
@@ -4589,10 +4618,10 @@
   "palette.job": {
    "type": "text",
    "default": "The page ground, and text on Ledger",
-   "size": 16,
+   "size": 20,
    "lines": 1,
    "width": 640,
-   "limit": 64,
+   "limit": 51,
    "pages": [
     "palette"
    ],
@@ -4604,9 +4633,9 @@
   "palette.job-b": {
    "type": "text",
    "default": "Due dates and warnings",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 40,
    "pages": [
     "palette"
@@ -4619,9 +4648,9 @@
   "palette.job-b2": {
    "type": "text",
    "default": "Money set aside and success",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 40,
    "pages": [
     "palette"
@@ -4634,9 +4663,9 @@
   "palette.job-b3": {
    "type": "text",
    "default": "Danger and overdue",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 40,
    "pages": [
     "palette"
@@ -4649,9 +4678,9 @@
   "palette.job-b4": {
    "type": "text",
    "default": "The highlight, behind words",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 640,
+   "width": 700,
    "limit": 41,
    "pages": [
     "palette"
@@ -4663,10 +4692,10 @@
   "palette.job2": {
    "type": "text",
    "default": "Ink, the mark and every action",
-   "size": 16,
+   "size": 20,
    "lines": 1,
    "width": 640,
-   "limit": 64,
+   "limit": 51,
    "pages": [
     "palette"
    ],
@@ -4694,9 +4723,9 @@
   "palette.text-b": {
    "type": "text",
    "default": "Marigold",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4710,9 +4739,9 @@
   "palette.text-b2": {
    "type": "text",
    "default": "Fern",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4726,9 +4755,9 @@
   "palette.text-b3": {
    "type": "text",
    "default": "Clay",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4742,9 +4771,9 @@
   "palette.text-b4": {
    "type": "text",
    "default": "Lime",
-   "size": 16,
+   "size": 20,
    "lines": 1,
-   "width": 200,
+   "width": 300,
    "limit": 15,
    "pages": [
     "palette"
@@ -4776,7 +4805,7 @@
    "size": 40,
    "lines": 1,
    "width": 1184,
-   "limit": 26,
+   "limit": 21,
    "pages": [
     "palette"
    ],
@@ -5531,11 +5560,11 @@
   },
   "social.banner-wide": {
    "type": "text",
-   "default": "Banner, wide",
+   "default": "Banner, profile image and cover",
    "size": 12,
    "lines": 1,
-   "width": 160,
-   "limit": 21,
+   "width": 460,
+   "limit": 31,
    "pages": [
     "social"
    ],
@@ -5753,6 +5782,16 @@
     "project"
    ]
   },
+  "social.mark-c": {
+   "type": "logo",
+   "default": "",
+   "pages": [
+    "social"
+   ],
+   "shapes": [
+    "project"
+   ]
+  },
   "social.name": {
    "type": "text",
    "default": "quarterday",
@@ -5769,10 +5808,10 @@
   },
   "social.post-square": {
    "type": "text",
-   "default": "Post, square",
+   "default": "Post, 1:1",
    "size": 12,
    "lines": 1,
-   "width": 160,
+   "width": 300,
    "limit": 21,
    "pages": [
     "social"
@@ -5826,10 +5865,10 @@
   "social.text": {
    "type": "text",
    "default": "Plain Co",
-   "size": 64,
+   "size": 116,
    "lines": 1,
-   "width": 456,
-   "limit": 10,
+   "width": 500,
+   "limit": 8,
    "pages": [
     "social"
    ],
@@ -5851,8 +5890,7 @@
    "shapes": [
     "sample",
     "project"
-   ],
-   "brand": "line"
+   ]
   },
   "social.text-c": {
    "type": "text",

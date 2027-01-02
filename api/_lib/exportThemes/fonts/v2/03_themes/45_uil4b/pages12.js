@@ -4,7 +4,8 @@
 // pages.js spreads PAGES last, so these ids win over the older placeholders. Owned by one builder at a time.
 import { t, num, rect, esc, page, C, contrast, mix, CREDIT, MARK_PATHS } from './tokens.js';
 import { faceFor, wrap, measure } from '../../08_v2_book/lib/brand/fit.js';
-import { svgBox, aspectOf, layout as logoLayout } from '../../08_v2_book/lib/brand/logo.js';
+import { drawPaints, svgBox, aspectOf, layout as logoLayout } from '../../08_v2_book/lib/brand/logo.js';
+import { asSupplied, flatten, fromPolys, markArt, supplied, svgPolys } from '../../08_v2_book/lib/brand/shape.js';
 import { pages as pageLists } from '../../08_v2_book/lib/pagelist.js';
 
 export const PAGES = {};
@@ -28,78 +29,6 @@ const ORDER = [[1, 1, 'centre'], [1, 2, 'bottom-middle'], [2, 0, 'top-right'], [
 const OPENERS = ['open-mark', 'open-colour', 'open-expression', 'open-in-use'];
 const OPEN_TITLE = { 'open-mark': 'Logo', 'open-colour': 'Colour and type', 'open-expression': 'Expression', 'open-in-use': 'In use' };
 
-// ---- the mark as a shape: flattened outlines, so coverage can be counted in plain JS (the page build is synchronous)
-function arcTo(out, x1, y1, rx, ry, phi, fa, fs, x2, y2) {
-  if (!rx || !ry) { out.push([x2, y2]); return; }
-  rx = Math.abs(rx); ry = Math.abs(ry);
-  const p = (phi * Math.PI) / 180, cp = Math.cos(p), sp = Math.sin(p), dx = (x1 - x2) / 2, dy = (y1 - y2) / 2;
-  const x1p = cp * dx + sp * dy, y1p = -sp * dx + cp * dy, lam = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry);
-  if (lam > 1) { const s = Math.sqrt(lam); rx *= s; ry *= s; }
-  const num2 = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p, den = rx * rx * y1p * y1p + ry * ry * x1p * x1p;
-  let co = Math.sqrt(Math.max(0, num2 / den)); if (fa === fs) co = -co;
-  const cxp = (co * rx * y1p) / ry, cyp = (-co * ry * x1p) / rx, cx = cp * cxp - sp * cyp + (x1 + x2) / 2, cy = sp * cxp + cp * cyp + (y1 + y2) / 2;
-  const ang = (ux, uy, vx, vy) => Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);
-  const a0 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry);
-  let da = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry);
-  if (!fs && da > 0) da -= 2 * Math.PI; if (fs && da < 0) da += 2 * Math.PI;
-  const n = Math.max(4, Math.ceil(Math.abs(da) / (Math.PI / 16)));
-  for (let i = 1; i <= n; i++) { const a = a0 + (da * i) / n; out.push([cp * rx * Math.cos(a) - sp * ry * Math.sin(a) + cx, sp * rx * Math.cos(a) + cp * ry * Math.sin(a) + cy]); }
-}
-function flatten(d) {   // an SVG path (M L H V C S Q T A Z, absolute or relative) as closed polylines
-  const tk = d.match(/[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g) || [], polys = [];
-  let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0, cur = null, lcx = 0, lcy = 0, lastC = '';
-  const nx = () => parseFloat(tk[i++]), go = (px, py) => { cur.push([px, py]); x = px; y = py; };
-  const bez = (pts) => { for (let k = 1; k <= 12; k++) { const u = k / 12, a = (1 - u) ** 3, b = 3 * (1 - u) ** 2 * u, c = 3 * (1 - u) * u * u, e = u ** 3; cur.push([a * pts[0][0] + b * pts[1][0] + c * pts[2][0] + e * pts[3][0], a * pts[0][1] + b * pts[1][1] + c * pts[2][1] + e * pts[3][1]]); } };
-  while (i < tk.length) {
-    if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++]; else if (cmd === 'M') cmd = 'L'; else if (cmd === 'm') cmd = 'l';
-    const rel = cmd === cmd.toLowerCase(), K = cmd.toUpperCase(), ox = rel ? x : 0, oy = rel ? y : 0;
-    if (K === 'M') { cur = []; polys.push(cur); const px = nx() + ox, py = nx() + oy; go(px, py); sx = px; sy = py; }
-    else if (K === 'L') go(nx() + ox, nx() + oy);
-    else if (K === 'H') go(nx() + ox, y);
-    else if (K === 'V') go(x, nx() + oy);
-    else if (K === 'C' || K === 'S') {
-      const c1 = K === 'C' ? [nx() + ox, nx() + oy] : (lastC === 'C' || lastC === 'S' ? [2 * x - lcx, 2 * y - lcy] : [x, y]), c2 = [nx() + ox, nx() + oy], e = [nx() + ox, nx() + oy];
-      bez([[x, y], c1, c2, e]); lcx = c2[0]; lcy = c2[1]; x = e[0]; y = e[1];
-    } else if (K === 'Q' || K === 'T') {
-      const c = K === 'Q' ? [nx() + ox, nx() + oy] : (lastC === 'Q' || lastC === 'T' ? [2 * x - lcx, 2 * y - lcy] : [x, y]), e = [nx() + ox, nx() + oy];
-      bez([[x, y], [x + (2 / 3) * (c[0] - x), y + (2 / 3) * (c[1] - y)], [e[0] + (2 / 3) * (c[0] - e[0]), e[1] + (2 / 3) * (c[1] - e[1])], e]); lcx = c[0]; lcy = c[1]; x = e[0]; y = e[1];
-    } else if (K === 'A') { const rx = nx(), ry = nx(), ph = nx(), fa = nx(), fs = nx(), ex = nx() + ox, ey = nx() + oy; arcTo(cur, x, y, rx, ry, ph, fa, fs, ex, ey); x = ex; y = ey; }
-    else if (K === 'Z') { x = sx; y = sy; cur = [[x, y]]; polys.push(cur); }
-    else break;
-    lastC = K;
-  }
-  return polys.filter((p) => p.length > 2);
-}
-// a model: { bbox, ink(u, v), est } in the mark's own units. ink() is the nonzero winding test over every outline.
-function fromPolys(polys) {
-  const E = []; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of polys) for (let k = 0; k < p.length; k++) {
-    const a = p[k], b = p[(k + 1) % p.length]; E.push(a[0], a[1], b[0], b[1]);
-    x0 = Math.min(x0, a[0]); y0 = Math.min(y0, a[1]); x1 = Math.max(x1, a[0]); y1 = Math.max(y1, a[1]);
-  }
-  // a point only meets the edges at its own height, so the edges are kept in bands down the mark: a detailed logo costs no more than a plain one
-  const N = 256, step = (y1 - y0) / N || 1, band = (v) => Math.min(N - 1, Math.max(0, Math.floor((v - y0) / step))), bands = Array.from({ length: N }, () => []);
-  for (let k = 0; k < E.length; k += 4) for (let q = band(Math.min(E[k + 1], E[k + 3])), z = band(Math.max(E[k + 1], E[k + 3])); q <= z; q++) bands[q].push(k);
-  // where the outline crosses one row, left to right, with the winding to the right of each crossing; samples come row by row, so the last row is kept
-  let row = NaN, xs = [], sum = [];
-  const cross = (py) => {
-    const hits = [];
-    if (py >= y0 && py <= y1) for (const k of bands[band(py)]) {
-      const ay = E[k + 1], by = E[k + 3], up = ay <= py;
-      if (up !== (by <= py)) hits.push([E[k] + ((E[k + 2] - E[k]) * (py - ay)) / (by - ay), up ? 1 : -1]);
-    }
-    hits.sort((a, b) => a[0] - b[0]); xs = hits.map((h) => h[0]); sum = new Array(hits.length + 1).fill(0);
-    for (let q = hits.length - 1; q >= 0; q--) sum[q] = sum[q + 1] + hits[q][1];
-    row = py;
-  };
-  const ink = (px, py) => {
-    if (py !== row) cross(py);
-    let lo = 0, hi = xs.length;   // the first crossing to the right of the point
-    while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] > px) hi = m; else lo = m + 1; }
-    return sum[lo] !== 0;
-  };
-  return { bbox: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, ink, est: false };
-}
 const MODELS = new WeakMap();
 function markModel(th) {
   if (MODELS.has(th)) return MODELS.get(th);
@@ -115,6 +44,10 @@ function markModel(th) {
       else if (k === 'circle') { const cx = +at('cx') || 0, cy = +at('cy') || 0, rr = +at('r'); polys.push(Array.from({ length: 48 }, (_, q) => [cx + rr * Math.cos((q * Math.PI) / 24), cy + rr * Math.sin((q * Math.PI) / 24)])); }
       else if (k === 'polygon' && at('points')) { const nn = at('points').trim().split(/[\s,]+/).map(Number); polys.push(Array.from({ length: nn.length >> 1 }, (_, q) => [nn[2 * q], nn[2 * q + 1]])); }
     }
+    // outlines drawn as strokes (a ring, a frame) are read by the shared reader, so the mark's box holds all of it
+    const lined = readable && /fill\s*=\s*["']none["']/.test(svg) ? svgPolys(svg) : null; if (lined) polys.splice(0, polys.length, ...lined);
+    // words, lines and moved parts are read by the shared reader too; what it cannot measure is taken at its file's own box, never by the one part that could be read
+    if (readable && /\stransform\s*=|<(?:text|use|image|line|polyline|ellipse)\b/i.test(svg)) polys.splice(0, polys.length, ...(svgPolys(svg) || []));
     const good = polys.filter((p) => p.length > 2 && p.every((q) => q.every(Number.isFinite)));
     if (good.length) m = fromPolys(good);
     else { const b = svgBox(svg); m = { bbox: { x: b.x, y: b.y, w: b.w, h: b.h }, ink: (u, v) => (Math.floor(u / 3) + Math.floor(v / 3)) % 2 === 0, est: true }; }
@@ -131,6 +64,8 @@ function markModel(th) {
 // the mark from the brand's hook, re-boxed to the ink's own bounding box so that x = height / 8 is the mark's, not its file's
 function markHtml(th, M, h, fg, id) {
   const b = M.bbox, w = (h * b.w) / b.h;
+  // a drawing of several colours keeps those that read on the field, with no plate behind it; the rest take the mark's colour
+  if (th.source && th.logo?.svg && th.logo.mono === false) return drawPaints(th.logo.svg, { vb: b, w, h, fg, ground: fg === C.ink || fg === C.accent ? C.bone : C.accent, uid: id });
   return th.hooks.mark(h, fg, fg, id).replace(/<svg[^>]*>/i, (o) => o.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`).replace(/viewBox="[^"]*"/, `viewBox="${b.x} ${b.y} ${b.w} ${b.h}"`));
 }
 
@@ -138,6 +73,21 @@ function markHtml(th, M, h, fg, id) {
 function cropMark(th, M, h, fg, id) {
   const s = markHtml(th, M, h, fg, id);
   return M.focus ? s.replace(/<rect\b[^>]*\/>/i, '') : s;
+}
+
+// a brand whose logo is letters, or that has none: the first large cell holds the whole of it, the next its first letter from the top left at the cell's full height, so a cell never reads as a blank slab
+// (a very narrow drawing does the same: whole, then its foot, large)
+// a browser tab shows as many whole words of a long name as fit; one word too long for it fades out at the tab's edge
+const tabName = (th, w) => { const face = faceFor(th, 'body', 500), all = String(th.brand.name).trim().split(/\s+/), said = (n) => (n < all.length ? all.slice(0, n).join(' ') + '\u2026' : th.brand.name); let n = all.length; while (n > 1 && measure(said(n), face, 14) > w) n--; return said(n); };
+const slimMark = (th) => { const b = markModel(th).bbox; return b.w < b.h * 0.5; };
+export const lettered = (th) => { return !!th.source && !wholeOwn(th); };   // every customer's mark stands whole on the cover: a close cut of it said nothing
+export function letterCell(th, boxes, heights, i, fg, bg, id) {
+  const art = markArt(th), B = art.bbox, { w, h } = boxes[i], q = B;
+  if (asSupplied(th, bg)) return supplied(th, w, h, fg, bg, id, 0.8);
+  if (i && slimMark(th)) { const k = Math.min((w * 1.2) / B.w, h / (B.h * 0.42)), vh = h / k; return art.draw({ x: B.x + B.w / 2 - w / k / 2, y: B.y + B.h * 1.04 - vh, w: w / k, h: vh }, w, h, fg, bg, id, 2.4); }
+  const tall = i && w > h && q.w > B.w * 0.98, k = tall && slimMark(th) ? (h * 1.7) / q.h : Math.min((w * (i || boxes.length === 1 ? 0.84 : 0.56)) / q.w, (h * 0.84) / q.h), vw = w / k, vh = h / k;
+  const x = q.x + q.w / 2 - vw / 2;   // a letter stands whole at every size: cut, it reads as a bar
+  return art.draw({ x, y: tall && slimMark(th) ? q.y - vh * 0.12 : q.y + q.h / 2 - vh / 2, w: vw, h: vh }, w, h, fg, bg, id, 2.4);
 }
 
 // ---- the picker's own copy of the mark (the exported markModel is left as it was). It differs in one thing: the neutral monogram's letter, when it is an N or a P, is drawn as a polygon
@@ -518,10 +468,15 @@ function strip(P, th, o) {   // o: cells, heights, ai (anchor index), fg, bg, id
   const M = markModel(th), b = M.bbox, PM = pickModel(th);
   return nc(o.cells.map((cell, n) => {
     if (wholeOwn(th)) return rect(P, { id: 'box', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: wholeBox(th, cell.w, cell.h, o.heights[n]) });
-    if (cell.whole && o.heights[n] === STRIP_H[1] && !PM.mono) {   // the 180 px cell is an app icon: a 180 px tile (22% corner), Ink (or the ground when Ink is under 3:1 on the field) with the mark inside it at 60% of the tile, so the mark has clear space
-      const inkTile = contrast(C.ink, o.bg) >= 3, tile = inkTile ? C.ink : o.fg, fg = inkTile ? o.fg : o.bg, bx = 108, w = Math.min(bx, (bx * b.w) / b.h), h = (w * b.h) / b.w;
-      return rect(P, { id: 'box-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${markHtml(th, M, h, fg, `${o.id}s${n}`)}</div>` });
+    if (cell.whole && o.heights[n] === STRIP_H[0]) {   // the 16 px cell is a browser tab, so the smallest size is seen where it is used
+      const inkTab = contrast(C.ink, o.bg) >= 1.5, bg = inkTab ? C.ink : o.fg, fg = inkTab ? (contrast(o.fg, C.ink) >= 3 ? o.fg : C.bone) : o.bg, tw = Math.min(208, cell.w - 40), mw = Math.min(20, (16 * b.w) / b.h), mh = (mw * b.h) / b.w;
+      return rect(P, { fixed: true, x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - tw / 2, y: cell.h / 2 - 22, w: tw, h: 44, bg, r: 12 }) + `<div style="position:absolute;left:${cell.w / 2 - tw / 2 + 24 - mw / 2}px;top:${cell.h / 2 - mh / 2}px;line-height:0">${markHtml(th, M, mh, fg, `${o.id}s${n}`)}</div>${t(P, { fixed: true, x: cell.w / 2 - tw / 2 + 44, y: cell.h / 2 - 10, w: tw - 80, size: 14, line: 20, wt: 500, c: fg, h: tabName(th, tw - 80), st: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' })}<svg width="10" height="10" viewBox="0 0 10 10" style="position:absolute;left:${cell.w / 2 + tw / 2 - 26}px;top:${cell.h / 2 - 5}px"><path d="M1 1 9 9M9 1 1 9" stroke="${fg}" stroke-width="1.5" fill="none"/></svg>` });
     }
+    if (cell.whole && o.heights[n] === STRIP_H[1] && (!PM.mono || M.focus)) {   // the 180 px cell is an app icon: a 180 px tile (22% corner), Ink (or the ground when Ink is under 3:1 on the field) with the mark inside it at 60% of the tile, so the mark has clear space
+      const inkTile = contrast(C.ink, o.bg) >= 3, tile = inkTile ? C.ink : o.fg, fg = !inkTile ? o.bg : contrast(o.fg, C.ink) >= 3 ? o.fg : C.bone, bx = M.focus ? 190 : 108, w = Math.min(bx, (bx * b.w) / b.h), h = (w * b.h) / b.w;
+      return rect(P, { id: 'box-b', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: rect(P, { x: cell.w / 2 - 90, y: cell.h / 2 - 90, w: 180, h: 180, bg: tile, r: 40 }) + `<div style="position:absolute;left:${cell.w / 2 - w / 2}px;top:${cell.h / 2 - h / 2}px;line-height:0">${cropMark(th, M, h, fg, `${o.id}s${n}`)}</div>` });
+    }
+    if (!cell.whole && lettered(th)) { const big = o.cells.map((q, k) => [q, o.heights[k]]).filter(([q]) => !q.whole), at = big.findIndex(([q]) => q === cell); return rect(P, { id: 'mark', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;line-height:0;', html: letterCell(th, big.map(([q]) => q), big.map(([, z]) => z), at, o.fg, o.bg, `${o.id}s${n}`) }); }
     const [c, r] = ORDER[cell.whole ? 0 : o.ai], s = o.heights[n] / b.h, pt = o.pick && o.pick[n], ax = pt ? (pt.au - b.x) * s : ((b.w * (2 * c + 1)) / 6) * s, ay = pt ? (pt.av - b.y) * s : ((b.h * (2 * r + 1)) / 6) * s;
     return rect(P, { id: 'mark', x: cell.x, y: cell.y, w: cell.w, h: cell.h, bg: o.bg, st: 'overflow:hidden;', html: `<div style="position:absolute;left:${cell.w / 2 - ax}px;top:${cell.h / 2 - ay}px;line-height:0">${cropMark(th, M, o.heights[n], o.fg, `${o.id}s${n}`)}</div>` });
   }).join(''));
@@ -578,11 +533,14 @@ function coverOrBack(P, g, ctx, th, back) {
   let body = '', cells = [];
   if (!g.a4) {   // 4 cells of 4 modules; the crop cells fill rows 1 to 7, the two small cells (16 and 180 px) rows 1 to 4 and show the whole mark, so the title sits clear under them
     cells = heights.map((h, n) => ({ x: n * 320 + 1, y: 80, w: 318, h: SMALL(h) ? 320 : 560, whole: SMALL(h) }));
-    body += strip(P, th, { cells, heights, ai: stripAnchor(th, false, cells.find((c) => !c.whole)), pick: pickFor(cells, heights, th), fg: cl.mark, bg: cl.field, id: 'c' + ctx.folio });
+    const one = lettered(th) && !slimMark(th), at = cells.findIndex((c) => !c.whole);   // a letter or a name gets one large cell in place of two, and stands whole in it
+    if (one) { cells = cells.filter((c, i) => c.whole || i === at).map((c) => (c.whole ? c : { ...c, w: 638 })); }
+    const hs2 = one ? cells.map((c) => (c.whole ? heights[Math.round((c.x - 1) / 320)] : STRIP_H[3])) : heights;
+    body += strip(P, th, { cells, heights: hs2, ai: stripAnchor(th, false, cells.find((c) => !c.whole)), pick: pickFor(cells, hs2, th), fg: cl.mark, bg: cl.field, id: 'c' + ctx.folio });
     // every cell is framed in one solid hairline in the mark colour, on each edge that is not a page edge (where it crosses a crop's cream it disappears into it)
     const xs = back ? 640 : 0, xb = back ? 0 : 640, hl = (x, y, w, h) => rect(P, { x, y, w, h, bg: cl.mark, cls: 'hl' });
-    body += hl(0, 80, 1280, 1) + hl(xs, 399, 640, 1) + hl(xb, 639, 640, 1) + hl(xs + 319.5, 80, 1, 320) + hl(xb + 319.5, 80, 1, 560) + hl(639.5, 80, 1, 560);
-    labels.forEach((n, i) => { body += stripLabel(P, n, i * 320 + 20, cells[i].whole ? 80 + 320 - 20 - 16 : 672, cl.text); });
+    body += hl(0, 80, 1280, 1) + hl(xs, 399, 640, 1) + hl(xb, 639, 640, 1) + hl(xs + 319.5, 80, 1, 320) + (one ? '' : hl(xb + 319.5, 80, 1, 560)) + hl(639.5, 80, 1, 560);
+    labels.forEach((n, i) => { const small = SMALL(heights[i]); if (one && !small && n !== 3) return; body += stripLabel(P, n, (one && !small ? xb : i * 320) + 20, small ? 80 + 320 - 20 - 16 : 672, cl.text); });
     body += T(P, { id: 'all.name', x: G.m, y: 40 - 10, size: Ty.body, line: 20, wt: 500, c: cl.text, h: th.brand.name });
     if (back) body += credit(P, ctx, 0, 32, cl.text, G.w - G.m);
     else body += t(P, { fixed: true, right: G.w - G.m, y: 32, size: 12, line: 16, wt: 400, c: cl.text, html: `${ctx.free ? `<span>${esc(CREDIT)}</span>` : ''}<span>${esc(th.brand.version)}</span>`, st: 'display:flex;gap:24px;white-space:nowrap;' });

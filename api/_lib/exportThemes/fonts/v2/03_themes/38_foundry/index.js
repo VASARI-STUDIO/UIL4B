@@ -8,6 +8,7 @@ import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { ramp } from '../../08_v2_book/lib/tones.js';
 import { col, rule, money as moneyOf } from '../../08_v2_book/lib/rules.js';
 import { pages as appPages, divider, credit, setBrandColours } from './pages.js';
+import { wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { BOLD, CUSTOMER_PAGES, CUSTOMER_DROP } from './bold.js';
 import { said, trimList } from '../../08_v2_book/lib/brand/said.js';
 const F = (w, file, family = 'Geist') => ({ family, weight: w, file });
@@ -480,7 +481,7 @@ export default {
       pagelist: ((pl) => (k.voice || k.words ? pl : { ...pl, SECTIONS: pl.SECTIONS.map((s) => (s.key === 'parts' ? { ...s, name: 'Components' } : s)) }))(trimList((() => {
         const keep = (l) => l.filter((x) => !CUSTOMER_DROP.includes(x));
         return { ...t.pagelist, PRO: keep(t.pagelist.PRO), FREE: keep(t.pagelist.FREE), SECTIONS: t.pagelist.SECTIONS.map((s) => ({ ...s, ids: keep(s.ids) })),
-          TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', misuse: 'Ways to break it', pairs: 'Status colours', tints: 'Scales, light to dark', voice: 'How we sound', words: 'Write this, not this', device: 'Components', social: 'Posts and banners', imagery: 'Pictures' } };
+          TITLES: { ...t.pagelist.TITLES, palette: `${NUM[n]} colours`, faces: faceNames(t).title, mark: 'The mark', misuse: 'Ways to break it', pairs: 'Status colours', tints: 'Scales, light to dark', voice: 'How we sound', words: 'Write this, not this', device: 'Components', social: 'Posts and banners', imagery: 'Graphics' } };
       })(), omit)),
       // every row of the type scale shows something in its own style: the name, then letters and figures (none of Quarterday's sentences)
       uiType: t.uiType.map((u, i) => ({ ...u, sample: [b.name, b.name, 'Aa Bb Cc Dd Ee Ff Gg', 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'Aa Bb Cc', u.sample][i] })),
@@ -502,7 +503,10 @@ function coverPage(theme, size, ctx) {
   let s = logo(P, 'lockup', { x: g.col(0), y: 20, h: 32, fg: K.ink }); // centre y 36, where the running head holds it
   // the quarter mark, large and cropped by the right edge; the filled quarter stays in view
   const mh = g.a4 ? 400 : 440, vis = Math.round(mh * 0.8), my = g.a4 ? 152 : 144;
-  s += rect(P, { id: 'mark', x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.source ? theme.hooks.mark(mh, K.ink, K.ink, 'cv') : mark(mh, K.ink, K.ink, 'cv')}</div>` });
+  if (theme.source) {   // a customer's mark stands whole, as large as the page holds, and never runs off it
+    const mw = g.a4 ? 600 : 660, H = g.a4 ? 460 : 520, none = !theme.logo?.svg && !theme.logo?.image, m = none ? { w: H, html: theme.hooks.mark(H, K.ink, K.ink, 'cv') } : wholeMark(theme, mw, H, K.ink, theme.ground, 'cv');
+    s += rect(P, { id: 'mark', x: g.right - mw, y: 100, w: mw, h: H, st: 'display:flex;align-items:center;justify-content:flex-end;line-height:0;', html: `<div class="lg" style="line-height:0">${m.html}</div>` });
+  } else s += rect(P, { id: 'mark', x: g.w - vis, y: my, w: vis, h: mh, st: 'overflow:hidden', html: `<div class="a lg" style="left:0;top:0">${theme.source ? theme.hooks.mark(mh, K.ink, K.ink, 'cv') : mark(mh, K.ink, K.ink, 'cv')}</div>` });
   s += t(P, { id: 'visual-guidelines', f: 'd', x: g.col(0), base: g.a4 ? 1000 : 600, size: g.display(96), line: g.display(96) + 8, lines: 2, w: g.inner, html: `Visual<br><span data-role="highlight" style="background:${K.marker};${theme.source ? `color:${K.markerInk};` : ''}padding:0 ${g.a4 ? 8 : 16}px">guidelines</span>` });
   s += t(P, { id: 'version', f: 'm', x: g.col(0), base: g.a4 ? 1100 : 700, size: 12, c: 'quiet', h: B.version });
   s += credit(P, ctx, g.right);

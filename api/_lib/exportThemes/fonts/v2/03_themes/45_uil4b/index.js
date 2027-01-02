@@ -144,7 +144,7 @@ const NEUTRAL = {
   type: 'Typefaces', scale: 'Sizes for each kind of text', iconography: 'Interface icons', 'app-screen': 'A product screen, built from the roles', images: 'Images and their words',
   buttons: 'Buttons and their states', inputs: 'Fields and their states', cards: 'Cards, badges and alerts',
   device: 'The Field and the Strip', voice: 'How we sound', words: 'Words to use and avoid',
-  social: 'Social images', email: 'Email and documents', slides: 'Slides', 'co-brand': 'Working with partners',
+  social: 'Social graphics', email: 'Email and documents', slides: 'Slides', 'co-brand': 'Working with partners',
   code: 'Tokens as code', files: 'Files in this download', contact: 'Questions about this book',
 };
 const PAGELIST = { PRO, FREE, SECTIONS, TITLES };

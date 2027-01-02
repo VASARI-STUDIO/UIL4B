@@ -10,6 +10,7 @@ import { fitDisplay, fitName, fitWord, faceFor, measure, wrap } from '../../08_v
 import { lineParts } from '../../08_v2_book/lib/brand/adapter.js';
 import { ensureContrast } from '../../08_v2_book/lib/brand/palette.js';
 import { layout as brandLayout } from '../../08_v2_book/lib/brand/logo.js';
+import { losesColour } from '../../08_v2_book/lib/brand/shape.js';
 import { logoSlot } from '../../08_v2_book/lib/blocks.js';
 // a customer's headline highlight arrives from the brand adapter with a background and no text colour, so the ink showed on the fill (dark on Northbridge's blue); it takes the book's highlight ink
 const lineHi = (theme, html) => (theme.source ? html.replace(/(<span (?:data-role="highlight" )?style="background:[^;"]+;)(?!color)/g, `$1color:${tk(theme).markerInk};`) : html);
@@ -25,7 +26,7 @@ export function setBrandColours(theme) {
 }
 
 // the theme's own titles (theme.pagelist.TITLES, read through pages(theme)); the rail has 244 px, so a few long ones are cut here
-const RAIL_NAME = { system: 'Colour tokens', 'type-use': 'The invoice list', imagery: 'Pictures', social: 'Store listing and posts' };
+const RAIL_NAME = { system: 'Colour tokens', 'type-use': 'The invoice list', imagery: 'Graphics', social: 'Store listing and posts' };
 const titleOf = (theme, id) => pageList(theme).TITLES[id] || id;
 const railName = (theme, id) => RAIL_NAME[id] || titleOf(theme, id);
 const range = (x) => (x.from === x.to ? `${x.from}` : `${x.from} to ${x.to}`);
@@ -68,7 +69,7 @@ function brandHead(P, title, hasNo, sx0, stripX) {
   const nm = `<span style="font-family:${th.fonts.display};font-weight:${th.type.displayWeight};${th.type.wordmarkStyle ? `font-style:${th.type.wordmarkStyle};` : ''}font-size:${r.size}px;line-height:${lh};letter-spacing:${track(r.size)}em;color:${fg};white-space:nowrap">${r.lines.map(esc).join('<br>')}</span>`;
   // a wide logo already holds the name: the head draws it alone, never the logo and the typed name
   const alone = th.source && th.logo && th.logo.type === 'lockup' && (th.logo.svg || th.logo.image) ? brandLayout(P, 'lockup', { h: mh, fg, id: 'hd', maxW: Math.max(80, room + mh + gap) }) : null;
-  const lock = alone ? `<div class="a lg"${logoSlot(P)} style="left:${g.margin}px;top:${g.a4 ? 24 : 23}px">${alone.html}</div>` : `<div class="a lg"${logoSlot(P)} style="left:${g.margin}px;top:${g.a4 ? 24 : 23}px"><span style="display:inline-flex;align-items:center;gap:${gap}px">${th.hooks.mark(mh, fg, fg, 'hd')}${nm}</span></div>`;
+  const lock = alone ? `<div class="a lg"${logoSlot(P)} style="left:${g.margin}px;top:${g.a4 ? 24 : 23}px">${alone.html}</div>` : `<div class="a lg"${logoSlot(P)} style="left:${g.margin}px;top:${g.a4 ? 24 : 23}px"><span style="display:inline-flex;align-items:center;gap:${gap}px">${losesColour(th, P.ground) ? `<span style="display:inline-flex;padding:2px;border-radius:5px;background:${th.ground}">${th.hooks.mark(mh - 4, tk(th).ink, tk(th).ink, 'hd')}</span>` : th.hooks.mark(mh, fg, fg, 'hd')}${nm}</span></div>`;
   const sx = Math.max(sx0, Math.ceil(g.margin + (alone ? alone.w : mh + gap + r.width)) + 24), tx = hasNo ? sx + 36 : sx, tw = stripX - 16 - tx;
   const tf = fitName(title, faceFor(th, 'body', 500), tw, [16, 12], { maxLines: 2 });
   return { lock, sx, tx, title: tf };
@@ -732,7 +733,7 @@ const faces = page((P, B, a4, ctx, theme) => {
     F.forEach((f, i) => {
       const x = B.x + i * (cw2 + 16), m = mono(f); let y = 96;
       s += nameT(f, x, y, m);
-      s += t(P, { id: 'weights', x, y: y + nlines * nl + 8, w: cw2, size: 12, c: 'quiet', html: `${esc(f.role)}. Weights ${esc(f.weights)}.<br>${f.note ? esc(f.note) : `${esc(f.source)}. ${esc(f.licence)}.`}` });
+      s += t(P, { id: 'weights', x, y: y + nlines * nl + 8, w: cw2, size: 12, c: 'quiet', html: `${esc(f.role)}. ${/[,\s]/.test(String(f.weights).trim()) ? 'Weights' : 'Weight'} ${esc(f.weights)}.<br>${f.note ? esc(f.note) : `${esc(f.source)}. ${esc(f.licence)}.`}` });
       y += nlines * nl + 56; s += hr(P, x, y, cw2, C.line);
       s += t(P, { id: 'text-b', f: m ? 'm' : bodyRole(f) === 'display' ? 'd' : 'b', x, y: y + 16, w: cw2, size: 16, line: 24, h: m ? monoSample.sample : theme.brand.faceSample });
       y += 64; s += t(P, { id: 'characters', x, y, size: 12, c: 'quiet', h: 'Characters' });
@@ -753,7 +754,7 @@ const faces = page((P, B, a4, ctx, theme) => {
     if (i) s += rect(P, { x: x - gap / 2, y: B.y + 24, w: 1, h: B.h - 48, bg: C.line });
     s += nameT(f, x, y, m);
     y += nlines * nl + 8;
-    s += t(P, { id: 'weights-b', x, y, w: cw, size: 12, c: 'quiet', html: `${esc(f.role)}. Weights ${esc(f.weights)}.<br>${f.note ? esc(f.note) : `${esc(f.source)}. ${esc(f.licence)}.`}` });
+    s += t(P, { id: 'weights-b', x, y, w: cw, size: 12, c: 'quiet', html: `${esc(f.role)}. ${/[,\s]/.test(String(f.weights).trim()) ? 'Weights' : 'Weight'} ${esc(f.weights)}.<br>${f.note ? esc(f.note) : `${esc(f.source)}. ${esc(f.licence)}.`}` });
     y += 48;
     s += t(P, { id: 'aa', f: m ? 'm' : nameRole(f) === 'body' ? 'b' : 'd', x, y, w: cw, size: aaZ, line: aaL, wt: m ? 400 : 500, ls: -0.02, h: 'Aa' }); y += aaL + 24;
     s += hr(P, x, y, cw, C.line);

@@ -5,6 +5,7 @@
 // receipt a single tall object with callouts, window a large elevation with a detail. The tag stays the folio (the pages draw no second one).
 import { t, frame, page, C, rect, esc, num, lab, ratio, mix, contrast, onGround, inkOn, firstColour, secondColour } from './tokens.js';
 import { cpMark } from './pages3.js';
+import { detailed, asSupplied, inked, markArt, needle, pieces, supplied, wholeMark } from '../../08_v2_book/lib/brand/shape.js';
 import { faceFor, fitName, wrap } from '../../08_v2_book/lib/brand/fit.js';
 
 const NBSP = ' ';
@@ -193,7 +194,61 @@ export const receipt = page((P, g, ctx, th) => {
 
 // ================================================================== window
 // the window fills the page. Fascia with the name across the top, dark glass in frames of the first colour, a door; the mark large on the glass. Opening hours only in the sample.
+// A customer's graphics: one piece of their mark cut very large on the first colour, a wrapping-paper repeat of every piece on the second, and the whole mark on ink.
+// Three fields that meet edge to edge, no gaps. A mark of one piece, or the first letter of the name when there is no drawing to cut, repeats on its own.
+function graphics(P, g, ctx, th) {
+  const a4 = g.a4, W = g.w, top = 56, bot = a4 ? 984 : 612, H = bot - top, first = firstColour(th), up = (h) => h.toUpperCase(), art = markArt(th), set = pieces(th);
+  const own = [secondColour(th), ...(th.colours || []).map((c) => c.hex)].map(up).filter((h, i, l) => l.indexOf(h) === i && h !== up(first));
+  const dark = own.find((h) => contrast(h, C.chalk) >= 11) ?? C.iron, light = mix(first, C.chalk, 0.72);
+  // the second field stands off the first and off the page
+  const second = own.find((h) => h !== up(dark) && contrast(h, first) >= 1.3 && contrast(h, C.chalk) >= 1.2) ?? (contrast(first, C.chalk) > 3 ? light : mix(first, C.iron, 0.4));
+  const read = (bg, list, least = 2.6) => list.find((c) => contrast(c, bg) >= least) ?? inkOn(bg);
+  const big = a4 ? { x: 0, y: top, w: W, h: Math.round(H * 0.5) } : { x: 0, y: top, w: 736, h: H };
+  const box = (b, bg, id, inner) => rect(P, { id, kind: 'logo', x: b.x, y: b.y, w: b.w, h: b.h, bg, st: 'overflow:hidden;line-height:0;', html: `<div data-nocheck>${inner}</div>` });
+  const svg = (b, inner) => `<svg width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}" style="display:block">${inner}</svg>`;
+  // the large cut
+  // the fullest piece (a drawing before a letter), and the part of it that reads best at this size: about half inked, much of it in view, as wide as the field allows and never into the field beside it
+  const fgBig = read(first, [second, ...own.filter((h) => contrast(h, C.chalk) >= 1.25), dark]), most = set ? set.lead.count : 1; let best = null;
+  for (const q of set ? set.list : [art]) for (const f of [0.9, 0.8, 0.72]) for (const at of art.own ? ['top', 'foot', 'mid'] : ['mid']) {
+    const w = q.bbox.w / f, h = (w * big.h) / big.w, tall = q.bbox.h > h * 1.05;
+    const y = !tall || at === 'mid' ? q.bbox.y + (q.bbox.h - h) / 2 : at === 'top' ? q.bbox.y - h * 0.09 : q.bbox.y + q.bbox.h - h * 0.91, v = { x: q.bbox.x + q.bbox.w / 2 - w / 2, y, w, h };
+    const score = Math.min(1, h / q.bbox.h) * 0.6 - Math.abs(inked(q, v) - 0.48) + f * 0.5 + (q.count === most ? 0.4 : 0) + (at === 'top' ? 0.28 : 0) - (Math.abs((h - q.bbox.h) / 2 / h - 0.01) < 0.06 ? 0.5 : 0);   // clear air above and below, or a plain cut: never nearly touching
+    if (!best || score > best.score) best = { score, q, v, k: big.w / w };
+  }
+  if (!art.own || art.bbox.w > art.bbox.h * 1.25) {   // a letter is always shown whole: cut, it says nothing
+    const q = set ? (set.word ? set.whole : set.lead) : art, B = q.bbox, k = Math.min((big.w * 0.78) / B.w, (big.h * 0.82) / B.h), w = big.w / k, h = big.h / k; best = { q, k, v: { x: B.x + B.w / 2 - w / 2, y: B.y + B.h / 2 - h / 2, w, h } };
+  }
+  const { q: lead, v, k } = best;
+  // on A4 the three fields stack, and the one under the large cut is never its colour
+  const y2 = top + big.h, hp = Math.round(H * 0.31), first2 = contrast(fgBig, dark) < 1.3;
+  const pat = a4 ? { x: 0, y: first2 ? y2 : bot - hp, w: W, h: hp } : { x: 736, y: top, w: W - 736, h: 372 }, own3 = a4 ? { x: 0, y: first2 ? y2 + hp : y2, w: W, h: H - big.h - hp } : { x: 736, y: top + 372, w: W - 736, h: H - 372 };
+  let s = box(big, first, 'mark-large', asSupplied(th, first) || needle(th) ? supplied(th, big.w, big.h, fgBig, first, 'gdl') : set ? svg(big, `<path fill="${fgBig}" d="${lead.path(k, (lead.bbox.x - v.x) * k, (lead.bbox.y - v.y) * k, 6)}"/>`) : art.draw(v, big.w, big.h, fgBig, first, 'gdl', 2.4));
+  // the repeat: rows half a step apart, the pieces in turn, every one whole
+  // three pieces or more are a word: it repeats whole
+  const list = set ? (set.word ? [set.whole] : set.list) : null, inks = [read(second, [dark, first]), read(second, [first, dark])], rows = Math.max(2, Math.round(pat.h / (detailed(art) ? 190 : 124))), row = pat.h / rows, ph = row * 0.68; let body = '';
+  if (asSupplied(th, second)) body = supplied(th, pat.w, pat.h, inks[0], second, 'gdp');
+  else if (list) {
+    const widest = Math.max(...list.map((q) => (q.bbox.w * ph) / q.bbox.h)), kk = Math.min(1, (list.length > 1 ? 150 : 210) / widest), want = Math.max(widest * kk, ph * 0.5) + ph * 0.42, d = list.map(() => '');
+    // a whole number of steps across: every other row stands whole, the rows between hold one fewer
+    const n = Math.max(2, Math.round(pat.w / (want * list.length))) * list.length, step = pat.w / n;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) {
+      const at = (((i + j * (list.length > 1 ? 1 : 0)) % list.length) + list.length) % list.length, q = list[at], z = (ph * kk) / q.bbox.h, cx = (i + (j & 1 ? 1 : 0.5)) * step, cy = j * row + row * 0.5;
+      d[at] += q.path(z, cx - (q.bbox.w * z) / 2, cy - (q.bbox.h * z) / 2);
+    }
+    body = svg(pat, d.map((p, i) => `<path fill="${inks[i % 2]}" d="${p}"/>`).join(''));
+  } else if (art.own) {   // a logo with one part on top of another repeats whole, in its own colours
+    const B = art.bbox, z = Math.min(ph / B.h, 210 / B.w), w = B.w * z, h = B.h * z, n = Math.max(2, Math.round(pat.w / (Math.max(w, ph * 0.5) + ph * 0.42))), step = pat.w / n, one = art.draw(B, w, h, inks[0], second, 'gdp');
+    for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) body += one.replace('<svg ', `<svg x="${Math.round((i + (j & 1 ? 1 : 0.5)) * step - w / 2)}" y="${Math.round((j + 0.5) * row - h / 2)}" `);
+    body = svg(pat, body);
+  }
+  s += box(pat, second, 'mark-pattern', body);
+  const m = wholeMark(th, own3.w * 0.6, own3.h * 0.62, C.chalk, dark, 'gdw');
+  s += rect(P, { id: 'mark-whole', kind: 'logo', x: own3.x, y: own3.y, w: own3.w, h: own3.h, bg: dark, st: 'display:flex;align-items:center;justify-content:center;line-height:0;', html: `<div data-nocheck>${m.html}</div>` });
+  s += t(P, { id: 'text', x: a4 ? W / 2 : 760, y: 20, size: 13, line: 17, wt: 600, c: C.iron, h: 'Graphics' });
+  return frame(P, s);
+}
 export const windowPage = page((P0, g, ctx, th) => {
+  if (th.source) return graphics(P0, g, ctx, th);
   const br = !!th.source, a4 = g.a4, m = g.margin, ground = br ? firstColour(th) : C.rust, P = onGround(P0, ground), ink = inkOn(ground);
   const glass = C.iron, gk = inkOn(glass), fas = glass;
   const fh = a4 ? 150 : 112, floor = a4 ? g.h - 88 : g.h, top = fh + (a4 ? 40 : 28), bot = a4 ? 940 : 604;
