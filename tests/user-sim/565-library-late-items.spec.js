@@ -263,7 +263,7 @@ test('a palette link written with dashes opens like one with commas', async ({ p
 test.describe('reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-  for (const [tab, sel] of [['Poster', '.pps.lt'], ['Social post', '.pps.mg']]) {
+  for (const [tab, sel] of [['Poster', '.pps.lt'], ['Social post', '.bt-track p, .bt-track h2, .bt-track li']]) {
     test(`a cold ${tab} preview is never drawn before its fonts`, async ({ page }) => {
       await signIn(page, { plan: 'pro' })
       await go(page, '/create/palette')
@@ -276,17 +276,17 @@ test.describe('reduced motion', () => {
         window.__early = 0
         window.__frames = 0
         const look = () => {
-          const sheet = document.querySelector(selector)
-          if (sheet && document.fonts.status === 'loading') {
+          const sheets = document.querySelectorAll(selector)
+          if (sheets.length && document.fonts.status === 'loading') {
             window.__frames += 1
-            if ([sheet, ...sheet.querySelectorAll('*')].some((el) => getComputedStyle(el).visibility === 'visible')) window.__early += 1
+            if ([...sheets].flatMap((sheet) => [sheet, ...sheet.querySelectorAll('*')]).some((el) => getComputedStyle(el).visibility === 'visible')) window.__early += 1
           }
           requestAnimationFrame(look)
         }
         requestAnimationFrame(look)
       }, sel)
       await dialog.getByRole('tab', { name: new RegExp(`^${tab}`) }).click()
-      await expect(dialog.locator(sel)).toBeVisible()
+      await expect(dialog.locator(sel).first()).toBeVisible()
       expect(await page.evaluate(() => window.__frames)).toBeGreaterThan(0)
       expect(await page.evaluate(() => window.__early)).toBe(0)
     })

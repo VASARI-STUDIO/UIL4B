@@ -31,10 +31,10 @@ function pairFor(roles, key, extras, painted = {}) {
 export function legendFromRoles(roles, where = {}, extras = [], painted = {}) {
   const entries = ['primary', 'secondary', 'accent', 'deep', 'subtle'].map((key) => {
     let pair = key === 'primary' || key === 'secondary' || key === 'accent' ? pairFor(roles, key, extras, painted) : null
-    // Opt-in: a chip that shows a different colour from the pair the status line reads (Margins: the cover fill, while the link text is lifted).
+    // Opt-in: a chip that shows a different colour from the pair the status line reads (a fill, while the text in the same role is lifted).
     const chip = painted.chip?.[key]
     if (pair && chip) pair = { kind: 'graphic', colour: chip.colour, ratio: contrastRatio(chip.colour, chip.against) }
-    const colour = pair ? pair.colour : roles[key]
+    const colour = pair ? pair.colour : painted[key] || roles[key]
     return {
       key, name: NAMES[key], colour, hex: colour,
       ratio: pair ? `${pair.kind} ${floorRatio(pair.ratio)}:1` : null,

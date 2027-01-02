@@ -757,7 +757,7 @@
       ]
     },
     {
-      "source": "/previews/(prompts|card|overshirt|ridgeline|ferry|vendor|kits|kettlebird)/(.*)",
+      "source": "/previews/(prompts|card|overshirt|ridgeline|ferry|vendor|kits|kettlebird|bigtuesday)/(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -788,7 +788,7 @@
       ]
     },
     {
-      "source": "/previews/(prompts|card|overshirt|ridgeline|ferry|kettlebird)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
+      "source": "/previews/(prompts|card|overshirt|ridgeline|ferry|kettlebird|bigtuesday)/(.*)\\.(webp|avif|png|jpe?g|gif|svg)",
       "headers": [
         {
           "key": "Cross-Origin-Resource-Policy",
