@@ -1,4 +1,4 @@
-import { closeRandomSettings, openRandomSettings, pressableSize } from './gradient-controls.js'
+import { closeRandomSettings, openRandomSettings, pressableSize, startLinear, LINEAR_START } from './gradient-controls.js'
 // /create/gradient: the page is the same height whatever the gradient holds, and
 // every swatch in the panel is a circle.
 //
@@ -22,6 +22,8 @@ import { closeRandomSettings, openRandomSettings, pressableSize } from './gradie
 //   the angle keep ignored by Random              -> "Radial draws no angle field ..."
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, signIn, watch, openGradientControls, closeGradientControls } from './helpers.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 const ROUTE = '/create/gradient'
 const MAX_STOPS = 12
@@ -459,9 +461,10 @@ for (const screen of SCREENS) {
     test('no palette: starter colours, target moves, locks and every sentence change nothing', async ({ page }) => {
       watch(page, 'someone with no palette starting from the starter colours')
       // A fresh visit holds one seed colour; an empty palette is the no-palette state.
-      await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
+      await page.addInitScript((gradient) => localStorage.setItem('vs-current-design', JSON.stringify({
         palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: [] },
-      })))
+        gradient,
+      })), LINEAR_START)
       await open(page)
       await expect(page.locator('.grd-sub').getByRole('link')).toHaveText('Make a palette')
       await expect(page.getByRole('button', { name: 'Colour source' })).toContainText('Starter colours')
@@ -494,9 +497,10 @@ for (const screen of SCREENS) {
     // a palette; the single colour is not a chip. Pressing through it moves nothing.
     test('one colour: the same presses change nothing either', async ({ page }) => {
       watch(page, 'someone with a one-colour palette starting from the starter colours')
-      await page.addInitScript(() => localStorage.setItem('vs-current-design', JSON.stringify({
+      await page.addInitScript((gradient) => localStorage.setItem('vs-current-design', JSON.stringify({
         palette: { base: '#0051FF', harmony: 'auto', extraColors: [], activeIdx: 0, colors: ['#0051FF'] },
-      })))
+        gradient,
+      })), LINEAR_START)
       await open(page)
       await expect(page.locator('.grd-sub').getByRole('link')).toHaveText('Make a palette')
       const l = ledger(page)

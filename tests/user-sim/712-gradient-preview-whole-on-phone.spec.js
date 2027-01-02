@@ -5,6 +5,9 @@
 // working it out from the scene's size, and the resize test fails.
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 for (const [width, height] of [[390, 664], [390, 600], [390, 568], [390, 752], [390, 844], [320, 568]]) {
   test.describe(`gradient preview at ${width}x${height}`, () => {

@@ -29,7 +29,7 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 import { everyColour, openAdjustAll } from './palette-helpers.js'
-import { openGeometry } from './gradient-controls.js'
+import { openGeometry, startLinear } from './gradient-controls.js'
 
 const MIN = 24
 
@@ -181,6 +181,7 @@ test.describe('the small in-page controls that actually do something', () => {
     test(`${selector} on ${route} — ${human}`, async ({ page }) => {
       watch(page, 'someone copying a value out of a tool on a phone')
       await page.setViewportSize({ width: 390, height: 844 })
+      if (selector === '.grd-angle-input') await startLinear(page)
       await go(page, route)
       // On a phone the angle field is in the Shape sheet.
       if (selector === '.grd-angle-input') await openGeometry(page)

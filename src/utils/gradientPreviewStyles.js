@@ -201,20 +201,44 @@ export function cleanMeshLayout(raw) {
   const bounded = (value, low, high) => Math.max(low, Math.min(high, Math.round(value)))
   return raw.slice(0, limit).map(point => {
     if (!point || ![point.x, point.y, point.size].every(Number.isFinite)) return null
-    return { x: bounded(point.x, -10, 110), y: bounded(point.y, -10, 110), size: bounded(point.size, 20, 160) }
+    return { x: bounded(point.x, -10, 110), y: bounded(point.y, -10, 110), size: bounded(point.size, 20, 160), ...(point.soft === true && { soft: true }) }
   })
 }
+
+// Two fades. `soft` points ease out and leave no edge; every mesh made since they came in uses them.
+// A mesh saved, shared or published before has no mark and keeps the straight fade it was made with.
+export const isSoftMesh = (layout) => Array.isArray(layout) && layout.some((p) => p?.soft === true)
+
+/** The points a new mesh starts from: the ones already placed, else the fixed table, soft. */
+export const newMeshLayout = (layout) => (layout?.length ? layout : MESH_TABLE.map(([x, y]) => ({ x, y, size: 100, soft: true })))
+
+// How far out (0 the core, 1 the rim) and how solid a soft point is there.
+const SOFT_FADE = [[0, 1], [0.25, 0.82], [0.5, 0.46], [0.75, 0.14], [1, 0]]
+function softOpacity(t) {
+  if (t <= 0) return 1
+  const i = SOFT_FADE.findIndex(([at]) => at >= t)
+  if (i < 0) return 0
+  const [a, from] = SOFT_FADE[i - 1]
+  const [b, to] = SOFT_FADE[i]
+  return from + (to - from) * (t - a) / (b - a)
+}
+const alphaHex = (color, opacity) => `${color}${Math.round(opacity * 255).toString(16).padStart(2, '0').toUpperCase()}`
+const softStops = (color, core) => [
+  `${color} 0 ${core}%`,
+  ...SOFT_FADE.slice(1).map(([t, o]) => `${alphaHex(color, o)} ${Math.round(core + (100 - core) * t)}%`),
+].join(', ')
 
 export function meshLayoutPoints(stops, oklch, layout) {
   const base = meshPoints(stops, oklch).map(p => ({ ...p, size: 100 }))
   const clean = cleanMeshLayout(layout)
-  return base.map((point, i) => ({ ...point, ...clean[i] }))
+  const soft = isSoftMesh(clean) && { soft: true }
+  return base.map((point, i) => ({ ...point, ...clean[i], ...soft }))
 }
 
 export const meshBackground = (points) => points.map((p, index) => {
   const [width, height, core] = MESH_POOLS[index]
   const scale = (p.size ?? 100) / 100
-  return `radial-gradient(ellipse ${Math.round(width * scale)}% ${Math.round(height * scale)}% at ${p.x}% ${p.y}%, ${p.color} 0 ${core}%, transparent 100%)`
+  return `radial-gradient(ellipse ${Math.round(width * scale)}% ${Math.round(height * scale)}% at ${p.x}% ${p.y}%, ${p.soft ? softStops(p.color, core) : `${p.color} 0 ${core}%, transparent 100%`})`
 }).join(', ')
 
 // A solid image layer keeps the mesh opaque wherever it is used as a background-image.
@@ -235,7 +259,8 @@ export function meshInkSamples({ points, ground }, box = { x: 0, y: 0, w: 1, h: 
         const point = points[i]
         const [w, h, core] = MESH_POOLS[i]
         const radius = Math.hypot((x - point.x) / Math.round(w * point.size / 100), (y - point.y) / Math.round(h * point.size / 100))
-        const opacity = Math.max(0, Math.min(1, (1 - radius) / (1 - core / 100)))
+        const out = (radius - core / 100) / (1 - core / 100)
+        const opacity = point.soft ? softOpacity(out) : Math.max(0, Math.min(1, 1 - out))
         colour = mixHex(colour, point.color, opacity)
       }
       samples.push(colour)

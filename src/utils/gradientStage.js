@@ -190,6 +190,8 @@ function placeDiscs(input, geometry, lines) {
     const spot = geometry.at(stop.position, i)
     if (!spot) return
     let [x, y] = spot
+    // A radial centre can sit on the edge. Its handle stays whole inside the picture, as a mesh point does.
+    if (type === 'Radial' && !i && stop.position < 4) [x, y] = [clamp(x, 26, width - 26), clamp(y, 26, height - 26)]
     const around = { width, height, geometry, seen }
     if (type === 'Conic' && seen.some((q) => dist(q, [x, y]) < 20)) {
       const a = Math.atan2(y - geometry.cy, x - geometry.cx)

@@ -136,26 +136,24 @@ test.describe('the whole preset library is on screen on a desktop (A6)', () => {
     await go(page, '/create/gradient')
     await expectRendered(page)
     await openPresets(page)
-    await expect(page.locator('.grd-ps-starters')).toBeVisible()
+    await expect(page.locator('.grd-ps-starters')).toHaveCount(2)
 
     const report = await page.evaluate(() => {
-      const rail = document.querySelector('.grd-ps-starters')
-      const box = rail.getBoundingClientRect()
-      const cs = getComputedStyle(rail)
-      const tiles = [...rail.children]
+      const grids = [...document.querySelectorAll('.grd-ps-starters')]
+      const tiles = grids.flatMap((g) => [...g.children])
       return {
         total: tiles.length,
-        needsScroll: rail.scrollWidth > rail.clientWidth + 1,
+        needsScroll: grids.some((g) => g.scrollWidth > g.clientWidth + 1),
         // A fade is a claim that there is more. There is not, so it must be off.
-        masked: (cs.maskImage || 'none') !== 'none',
+        masked: grids.some((g) => (getComputedStyle(g).maskImage || 'none') !== 'none'),
         rows: new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().top))).size,
         offscreen: tiles
-          .map((t) => ({ name: t.textContent.trim(), right: Math.round(t.getBoundingClientRect().right) }))
-          .filter((t) => t.right > Math.round(box.right) + 1),
+          .map((t) => ({ name: t.textContent.trim(), right: Math.round(t.getBoundingClientRect().right), edge: Math.round(t.parentElement.getBoundingClientRect().right) }))
+          .filter((t) => t.right > t.edge + 1),
       }
     })
 
-    expect(report.total, 'the starter grid holds exactly the twelve presets').toBe(12)
+    expect(report.total, 'the two grids hold exactly the twelve presets').toBe(12)
     // The list scrolls up and down in the design, so the last preset has to come into view that way.
     const last = page.locator('.grd-ps-starters .grd-ps-tile').last()
     await last.scrollIntoViewIfNeeded()

@@ -103,6 +103,7 @@ import path from 'node:path'
 import { test, expect } from './base.js'
 import { go, openComparison } from './helpers.js'
 import { withAvailability } from './price-payload.js'
+import { startLinear } from './gradient-controls.js'
 
 const BASELINE_FILE = path.join(process.cwd(), 'tests', 'user-sim', 'fixtures', 'computed-style-baseline.json')
 const UPDATING = process.env.UPDATE_STYLE_BASELINE === '1'
@@ -519,6 +520,8 @@ async function openSettled(browser, route, width, selectors) {
     // `go()` rather than page.goto: it carries the readiness wait that tells a
     // rendered route apart from the lazy-chunk fallback, which measures as a
     // full page (421 characters of chrome) and would be snapshotted as one.
+    // The baseline holds the controls of a linear gradient; the tool opens on a mesh, which has fewer.
+    if (route === '/create/gradient') await startLinear(page)
     await go(page, route)
     // /plans keeps its comparison closed at rest; it is opened so its rows stay measured.
     // Back at the top after the press, so the docked bar and the stuck head are measured at rest.

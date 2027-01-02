@@ -155,7 +155,9 @@ html[data-large-text] .grd .grd-tag:not(.is-step) .grd-stag { height: 44px; }
 @media (max-width: 767px) {
   .grd .grd-rail-wrap { --grd-disc: 22px; --grd-railh: 14px; padding: 15px 27px; }
   .grd .grd-rail-wrap.is-many { --grd-disc: 18px; }
-  .grd .grd-points { height: 32px; margin: -9px 0; }
+  /* Each colour is a full 44 to touch, drawn 32 tall. */
+  .grd .grd-points { height: 44px; margin: -15px 0; }
+  .grd .grd-points button::before { inset: 6px 0; }
   .grd .grd-handle-dot { border-width: 2.5px; }
 }
 

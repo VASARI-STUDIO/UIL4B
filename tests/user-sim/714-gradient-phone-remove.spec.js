@@ -13,6 +13,9 @@
 // gradient-touch.css (4); let a touch add at once in pictureDown (5); drop `undo` from the refusal (6); drop the removedRef effect (7).
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true })
 

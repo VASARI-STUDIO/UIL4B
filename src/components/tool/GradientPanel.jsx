@@ -207,8 +207,8 @@ export function Stops({
                 <span className="grd-st-end grd-st-kept" role="img" title="Kept on Random" aria-label="Kept on Random"><ToolIcon name="lock-simple" size={16} /></span>
               ) : (
                 <button type="button" className="grd-st-end grd-stop-x" onClick={(e) => onRemove(i, e)} aria-disabled={n <= 2 || undefined}
-                  aria-label={`Remove stop ${i + 1}`}
-                  title={n <= 2 ? 'Needs two stops' : mesh ? 'Remove point' : 'Remove'}>
+                  aria-label={`Remove ${mesh ? 'point' : 'stop'} ${i + 1}`}
+                  title={n <= 2 ? `Needs two ${mesh ? 'points' : 'stops'}` : mesh ? 'Remove point' : 'Remove'}>
                   <ToolIcon name="x" size={16} />
                 </button>
               )}

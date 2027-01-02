@@ -1,4 +1,4 @@
-import { openGeometry } from './gradient-controls.js'
+import { openGeometry, startLinear } from './gradient-controls.js'
 // /create/gradient: three editor corrections, at 1440 and 390.
 //
 //   1. The stop's hex field takes `2f6bff` (no #), pasted text with spaces round it and a
@@ -27,6 +27,9 @@ import { openGeometry } from './gradient-controls.js'
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls, closeGradientControls, outsideGradientControls } from './helpers.js'
 import { openPresets } from './tool-views.js'
+import { PRESETS } from '../../src/data/gradientPresets.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 const ROUTE = '/create/gradient'
 const CITRUS = {
@@ -194,25 +197,29 @@ for (const [width, height, touch] of [[1440, 900, false], [390, 844, true]]) {
 
     // ── 3 · the preset tile ────────────────────────────────────────────────
 
+    const startOnPreset = (page) => page.addInitScript((gradient) => localStorage.setItem('vs-current-design', JSON.stringify({ gradient })), PRESETS.find((p) => p.n === 'House Signal'))
+
     test('the preset tile drops its pressed state when the gradient stops matching it', async ({ page }) => {
+      await startOnPreset(page)
       await open(page)
-      await tilePressed(page, 'House Signal', 'true', 'the first-visit gradient is House Signal')
+      await tilePressed(page, 'House Signal', 'true', 'the saved gradient is House Signal')
 
       await setAngle(page, '161')
       await tilePressed(page, 'House Signal', 'false', 'a different angle')
       await setAngle(page, '160')
       await tilePressed(page, 'House Signal', 'true', 'back at 160')
 
-      await chooseBlend(page, 'Standard')
-      await tilePressed(page, 'House Signal', 'false', 'a different interpolation')
       await chooseBlend(page, 'Perceived')
-      await tilePressed(page, 'House Signal', 'true', 'back in Perceived')
+      await tilePressed(page, 'House Signal', 'false', 'a different interpolation')
+      await chooseBlend(page, 'Standard')
+      await tilePressed(page, 'House Signal', 'true', 'back in Standard')
 
       await page.getByRole('button', { name: 'Add a stop' }).click()
       await tilePressed(page, 'House Signal', 'false', 'a different set of stops')
     })
 
     test('the preset tile drops its pressed state on a type change and on a changed stop colour', async ({ page }) => {
+      await startOnPreset(page)
       await open(page)
       await tilePressed(page, 'House Signal', 'true')
 

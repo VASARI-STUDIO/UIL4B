@@ -187,7 +187,7 @@ test('the OKLCH line is the same gradient the canvas paints', () => {
 
 test('the code well and the Save or share panel both use the one function', () => {
   const src = read('src/pages/GradientGenerator.jsx')
-  assert.match(src, /const cssCode = gradientCssText\(type, angle, stops, space, layouts.mesh, layouts.centre\)/)
+  assert.match(src, /: gradientCssText\(type, angle, stops, space, layouts\.mesh, layouts\.centre\)/)
   assert.match(src, /id: 'css'[^\n]*sendExport\(cssCode,/)
   assert.ok(!/`background: \$\{css\};`/.test(src), 'no second hand-built CSS line in the page')
 })

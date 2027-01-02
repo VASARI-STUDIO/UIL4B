@@ -19,17 +19,20 @@ export const BURST_MS = 500
 
 /**
  * A look as the history keeps it: the stops (colour, position and the lock flags they
- * carry), type, angle and interpolation. The stops are copied, so a later edit to the
+ * carry), type, angle and interpolation, the fill style, and whether it is still the library's. The stops are copied, so a later edit to the
  * page's stops cannot reach back into the history.
  */
-export function snapshotLook({ stops, type, angle, space, layouts }) {
-  return { stops: stops.map((s) => ({ ...s })), type, angle, space, ...(layouts && { layouts: structuredClone(layouts) }) }
+export function snapshotLook({ stops, type, angle, space, layouts, fill, strength, fromLibrary }) {
+  return {
+    stops: stops.map((s) => ({ ...s })), type, angle, space, ...(layouts && { layouts: structuredClone(layouts) }),
+    ...(fill && { fill, strength }), ...(fromLibrary && { fromLibrary }),
+  }
 }
 
 /** Whether two looks are the same gradient, lock flags included. */
 export function sameLook(a, b) {
   if (!a || !b) return false
-  if (a.type !== b.type || a.angle !== b.angle || a.space !== b.space) return false
+  if (a.type !== b.type || a.angle !== b.angle || a.space !== b.space || a.fill !== b.fill || a.strength !== b.strength) return false
   if (JSON.stringify(a.layouts) !== JSON.stringify(b.layouts)) return false
   if (a.stops.length !== b.stops.length) return false
   return a.stops.every((s, i) => JSON.stringify(s) === JSON.stringify(b.stops[i]))

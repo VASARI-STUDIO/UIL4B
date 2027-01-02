@@ -254,8 +254,3 @@
 .grd .grd-fx[data-fx="ring"] .grd-fx-ring { left: 63%; top: 57%; width: min(95cqh,83cqw); }
 .grd .grd-fx[data-fx="ring"] .grd-fx-halo { left: 63%; top: 57%; }
 .grd .grd-fx[data-fx="fade"] .grd-fx-wash { transform: scale(1.25) rotate(-18deg); }
-.grd .grd-fx[data-fx="grain"] .grd-fx-fill::before {
-  content: ''; position: absolute; inset: -14%;
-  background: var(--fx-paint); background-size: 147% 132%; background-position: 84% 78%;
-  mask-image: radial-gradient(ellipse 56% 83% at 79% 15%, black 27%, transparent 84%);
-}

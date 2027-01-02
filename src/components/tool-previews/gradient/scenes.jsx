@@ -2,7 +2,7 @@
 // Learn social card, the app icon at each store size, and the spec card. Scenes are pictures (no
 // focusable parts). Every number printed is worked out from the gradient.
 //
-// `g` is the gradient: { paint (CSS background), stops, type, angle, oklch, mesh, cssCode }.
+// `g` is the gradient: { paint (CSS background), blend (its background-blend-mode, for Grain), stops, type, angle, oklch, mesh, cssCode }.
 import { useLayoutEffect, useRef } from 'react'
 import { contrast, floorRatio } from '../contrast.js'
 import { specStrip, specHexes, specTypeLine, specSampledNote } from '../../../utils/gradientPreviewStyles.js'
@@ -22,7 +22,7 @@ const ICON_RADIUS = 0.2237
 const ratioText = (hex) => `${floorRatio(contrast('#FFFFFF', hex))}:1`
 
 const Icon = ({ g, size, font }) => (
-  <div className="gp-ic" style={{ width: size, height: size, borderRadius: size * ICON_RADIUS, fontSize: font ?? size * 0.34, background: g.paint }}>L4B</div>
+  <div className="gp-ic" style={{ width: size, height: size, borderRadius: size * ICON_RADIUS, fontSize: font ?? size * 0.34, background: g.paint, backgroundBlendMode: g.blend }}>L4B</div>
 )
 
 /**
@@ -31,7 +31,7 @@ const Icon = ({ g, size, font }) => (
  * block sits ({ width, height, left, top, block: {left, top, width, height} } in scene px) so the
  * host can run the text check; the invisible `data-check-box` marks where the ring goes.
  */
-export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
+export function HeroScene({ g, phone, short = false, wide = false, top, scrim, onBlock }) {
   const root = useRef(null)
   const text = useRef(null)
   useLayoutEffect(() => {
@@ -55,7 +55,7 @@ export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
     return () => ro.disconnect()
   }, [onBlock, top, phone, scrim])
   return (
-    <div ref={root} className={phone ? `gp-hero is-phone${short ? ' is-short' : ''}` : 'gp-hero'} style={{ background: g.paint }} role="img" aria-label="UI L4B home hero on your gradient">
+    <div ref={root} className={phone ? `gp-hero is-phone${short ? ' is-short' : ''}${wide ? ' is-wide' : ''}` : 'gp-hero'} style={{ background: g.paint, backgroundBlendMode: g.blend }} role="img" aria-label="UI L4B home hero on your gradient">
       <nav>
         <b>UI L4B</b>
         {phone ? <span className="gp-burger" /> : (
@@ -83,7 +83,7 @@ export function HeroScene({ g, phone, short = false, top, scrim, onBlock }) {
 
 export function SocialScene({ g }) {
   return (
-    <div className="gp-social" style={{ background: g.paint }} role="img" aria-label="UI L4B Learn social card on your gradient">
+    <div className="gp-social" style={{ background: g.paint, backgroundBlendMode: g.blend }} role="img" aria-label="UI L4B Learn social card on your gradient">
       <b>UI L4B Learn</b>
       <h1>Colour contrast and the WCAG thresholds</h1>
     </div>
@@ -124,13 +124,13 @@ export function IconScene({ g, theme, phone }) {
   )
 }
 
-export function SpecScene({ g, theme, name, phone }) {
+export function SpecScene({ g, theme, name, phone, wide }) {
   const strip = specStrip(g.stops, g.oklch)
   const hexes = specHexes(g.stops)
   const note = specSampledNote(g.stops)
   return (
-    <div className={phone ? 'gp-spec is-phone' : 'gp-spec'} style={themeVars(theme)} role="img" aria-label={`${name} spec card`}>
-      <div className="gp-bar" style={{ background: g.paint }} />
+    <div className={`gp-spec${phone ? ' is-phone' : ''}${wide ? ' is-wide' : ''}`} style={themeVars(theme)} role="img" aria-label={`${name} spec card`}>
+      <div className="gp-bar" style={{ background: g.paint, backgroundBlendMode: g.blend }} />
       <div>
         <h3>{name}</h3>
         <p className="gp-sub">{specTypeLine(g.type, g.angle, g.oklch)}{note ? `. ${note}` : ''}</p>
@@ -148,7 +148,7 @@ export function SpecScene({ g, theme, name, phone }) {
           </tbody>
         </table>
       </div>
-      <pre>{g.cssCode}</pre>
+      <pre>{g.cssCode.replace(/url\("data:[^"]+"\)/, 'url("data:…")')}</pre>
     </div>
   )
 }

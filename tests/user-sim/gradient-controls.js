@@ -1,4 +1,13 @@
 import { closeGradientControls } from './helpers.js'
+// A plain three-stop linear gradient, already saved, for specs about editing a gradient and not about
+// the look the tool opens on. Call before the page loads. A reload keeps what the page saved since.
+export const LINEAR_START = {
+  type: 'Linear', angle: 160, space: 'oklch',
+  stops: [{ color: '#0F0F10', position: 0 }, { color: '#2A60E8', position: 60 }, { color: '#E9FF64', position: 100 }],
+}
+export const startLinear = (page) => page.addInitScript((gradient) => {
+  if (!localStorage.getItem('vs-current-design')) localStorage.setItem('vs-current-design', JSON.stringify({ gradient }))
+}, LINEAR_START)
 // Random settings and Shape are reached by name. From 768 wide, Random settings takes the side panel's place (the
 // stop rows come back with Done); on a phone each is a sheet, so the Stops sheet closes first.
 const settings = (page) => page.getByRole('group', { name: 'Random settings', exact: true })

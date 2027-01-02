@@ -1,4 +1,4 @@
-import { openRandomSettings, closeRandomSettings, openGeometry, pressableSize } from './gradient-controls.js'
+import { openRandomSettings, closeRandomSettings, openGeometry, pressableSize, startLinear } from './gradient-controls.js'
 // /create/gradient: what Random is told to make (Type and Stops under More options, the
 // Colours row and its Pick… checklist), selecting several stops, and chip presses on a
 // selection.
@@ -59,6 +59,8 @@ import { openRandomSettings, closeRandomSettings, openGeometry, pressableSize } 
 // behaviour (picker first, then the selection), not that guard.
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls, closeGradientControls } from './helpers.js'
+
+test.beforeEach(({ page }) => startLinear(page))
 
 const ROUTE = '/create/gradient'
 

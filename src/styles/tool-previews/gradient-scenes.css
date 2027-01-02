@@ -35,6 +35,8 @@ html[data-large-text] .gp-hero.is-phone .gp-text :has(> .gp-btn){flex-wrap:wrap}
 .gp-hero.is-short .gp-text h1{font-size:30px}
 .gp-hero.is-short .gp-ctas{margin-top:14px}
 .gp-hero.is-short .gp-text{width:fit-content}
+/* On its side the text leaves the end of the scene to the scroll cue. */
+.gp-hero.is-wide .gp-text{max-width:calc(100% - 140px)}
 .gp-hero.is-phone .gp-checkbox{inset:-10px}
 .gp-hero.is-phone .gp-scrim{inset:-14px;border-radius:16px}
 
@@ -70,3 +72,4 @@ html[data-large-text] .gp-hero.is-phone .gp-text :has(> .gp-btn){flex-wrap:wrap}
 .gp-r{text-align:right;font-weight:600}
 .gp-spec pre{grid-column:1/-1;padding:16px 18px;border-radius:12px;background:var(--gp-tint);font:14px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .gp-spec.is-phone{grid-template-columns:1fr;padding:20px 16px;gap:22px}
+.gp-spec.is-phone.is-wide{grid-template-columns:1fr 1fr}

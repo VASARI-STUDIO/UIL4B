@@ -37,6 +37,7 @@
 import { test, expect } from './base.js'
 import { go, watch, signIn, openGradientControls } from './helpers.js'
 import { openPreview } from './semantic-page.js'
+import { startLinear } from './gradient-controls.js'
 
 const IOS_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
 
@@ -407,6 +408,7 @@ for (const width of [320, 390, 430, 768, 1024, 1097, 1120, 1136, 1280, 1440, 192
   test(`the gradient stop's hex field is at least 24px tall at ${width}`, async ({ browser }) => {
     const { ctx, page } = await at(browser, width)
     watch(page, 'someone typing a hex into a gradient stop on a phone')
+    await startLinear(page)
     await go(page, '/create/gradient')
     // The stop editor is in the Controls sheet on a phone (a no-op from 768 up).
     await openGradientControls(page)

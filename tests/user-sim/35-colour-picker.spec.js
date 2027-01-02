@@ -17,6 +17,7 @@
 // wired to both.
 import { test, expect } from './base.js'
 import { chooseMenuOption, go, watch } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
 
 const ROUTE = '/create/tint'
 const TRIGGER = '.cpk-trigger'
@@ -347,6 +348,7 @@ test.describe('Gradient stop picker', () => {
 
   test('formats, Recent, an unreadable value, Copy, the keyboard and Escape', async ({ page }) => {
     watch(page, 'designer mixing a stop colour')
+    await startLinear(page)
     await go(page, '/create/gradient')
     const swatch = page.getByRole('button', { name: 'Pick stop 2 colour', exact: true })
     await swatch.click()

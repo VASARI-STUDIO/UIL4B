@@ -95,8 +95,8 @@
   .grd .grd-side .grd-rs button.tl-pill { min-width: 44px; }
   .grd .grd-side .grd-rs .grd-gen-lockbtn { height: 44px; min-height: 44px; }
   .grd .grd-ps-foot ul { gap: 8px 4px; }
-  .grd .grd-points button { position: relative; }
-  .grd .grd-points button::after { content: ""; position: absolute; inset: -6px 0; }
+  .grd .grd-points { height: 44px; margin: -6px 0; }
+  .grd .grd-points button::before { inset: 6px 0; }
   .grd .grd-side .grd-rs .grd-pool { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .grd .grd-side .grd-rs .grd-pool-opt { width: auto; height: 36px; border-radius: 10px; }
   .grd .grd-side .grd-rs .grd-pool-opt input { inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); }

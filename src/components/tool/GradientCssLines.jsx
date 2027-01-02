@@ -7,7 +7,7 @@ export default function CssLines({ code }) {
   return lines.map((line, i) => (
     <span key={i} className="grd-code-ln">
       {cssLineParts(line).map((part, k) => (
-        <span key={k}>{part.lead}<wbr /><span>{part.text}</span></span>
+        <span key={k}>{part.lead}<wbr /><span className={part.url ? 'grd-code-url' : undefined}>{part.text}</span></span>
       ))}
       {i < lines.length - 1 ? '\n' : ''}
     </span>

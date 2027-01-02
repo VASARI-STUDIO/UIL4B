@@ -18,7 +18,7 @@
 import { test, expect } from './base.js'
 import { toProjectStep } from './save-panel.js'
 import { go, watch, signIn, openGradientControls, closeGradientControls } from './helpers.js'
-import { openGeometry } from './gradient-controls.js'
+import { openGeometry, startLinear } from './gradient-controls.js'
 import { openPresets } from './tool-views.js'
 import { clickPaletteAction } from './palette-helpers.js'
 
@@ -589,6 +589,7 @@ test('/create/gradient · the presets, mood links and angle controls stay inside
   for (const width of [320, 390, 768, 1024, 1440]) {
     const { ctx, page } = await at(browser, width)
     watch(page, `a designer on /create/gradient at ${width}px`)
+    await startLinear(page)
     await go(page, '/create/gradient')
     const list = await openPresets(page)
     await expect(list.locator('.grd-ps-tile').first()).toBeVisible()

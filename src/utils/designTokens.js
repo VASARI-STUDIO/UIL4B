@@ -310,7 +310,7 @@ function cssValue(token) {
     case 'dimension':
       return isFontSize(token) ? { value: remOf(v.value), note: `${v.value}px` } : { value: `${v.value}${v.unit}`, note: '' }
     case 'fontFamily': return { value: v.map((f, i) => (i === 0 ? `"${String(f).replace(/["\\]/g, '')}"` : f)).join(', '), note: '' }
-    case 'gradient': return { value: gradientCss(v.type, v.angle, v.stops, v.mesh, v.space, v.centre).replace(/#[0-9A-F]{6}/g, lower), note: '' }
+    case 'gradient': return { value: gradientCss(v.type, v.angle, v.stops, v.mesh, v.space, v.centre).replace(/#[0-9A-F]{6}(?:[0-9A-F]{2})?/g, lower), note: '' }
     case 'duration': return { value: `${v.value}${v.unit}`, note: '' }
     case 'cubicBezier': return { value: `cubic-bezier(${v.join(', ')})`, note: '' }
     default:

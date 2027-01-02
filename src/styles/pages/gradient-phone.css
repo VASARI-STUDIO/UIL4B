@@ -16,13 +16,15 @@
   .grd .grd-pbar-gap { flex: 1; }
   .grd .grd-pbar-duo { display: inline-flex; align-items: center; }
   .grd .grd-pbtn, .grd .grd-pbar-back .tl-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; height: 44px; min-height: 44px; min-width: 0; padding: 0 10px; border: 0; border-radius: var(--btn-radius); background: none; box-shadow: none; color: var(--ink); font: 500 15px var(--font); cursor: pointer; }
-  .grd .grd-pbar-back .tl-btn { width: 98px; justify-content: flex-start; gap: 4px; padding: 0 0 0 8px; font-size: 16px; font-weight: 600; }
+  /* The button is as wide as its name, so the name never runs past it. */
+  .grd .grd-pbar-back .tl-btn { width: auto; min-width: 44px; justify-content: flex-start; gap: 4px; padding: 0 7px 0 8px; font-size: 16px; font-weight: 600; }
+  .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: block; }
   .grd .grd-pbar-back .tl-back-sq { display: none; }
   .grd .grd-pbar-back .tl-back-pill { display: inline-flex; }
   .grd .grd-pbtn > span { font-size: 15px; }
   .grd .grd-pbar-duo .grd-random > :first-child { display: none; }
   .grd .grd-pbtn--sq { width: 44px; padding: 0; }
-  .grd .grd-pbar-tune { position: relative; width: 40px; }
+  .grd .grd-pbar-tune { position: relative; width: 44px; }
   .grd .grd-pbar-tune[aria-expanded="true"] { background: var(--row); }
   .grd .grd-pbar-tune::before { content: ""; position: absolute; left: 0; top: 14px; height: 16px; border-left: 1px solid var(--grd-line); }
   .grd .grd-pbtn[aria-disabled] { color: var(--t62); opacity: .6; }
@@ -128,7 +130,7 @@
   .grd.tl .grd-sheet-in .grd-fill-tile { flex: none; width: 92px; font-size: 14px; }
   .grd.tl .grd-sheet-in .grd-fill-thumb { height: 76px; }
   .grd.tl .grd-sheet-in .grd-fstrip .grd-str { margin-top: 14px; padding: 0 6px; line-height: 20px; }
-  .grd.tl .grd-sheet-in .grd-ps-tile { flex: none; width: 156px; font-size: 14px; }
+  .grd.tl .grd-sheet-in .grd-ps-tile { flex: none; width: 146px; font-size: 14px; }
   .grd.tl .grd-sheet-in .grd-ps-tile small { font-size: 14px; }
   .grd.tl .grd-sheet-in .grd-pstrip > .grd-gh { margin: 8px 0 0; font-size: 14px; line-height: 18px; }
   .grd.tl .grd-sheet-in .grd-moods { gap: 6px; margin-top: 10px; margin-bottom: 0; padding-bottom: 10px; }
@@ -145,8 +147,15 @@
   .grd .grd-pmsg .grd-msg-ok { color: var(--ok); }
 }
 
-/* The chosen colour and its Remove, under the colour bar; and Remove in the picker's header. */
-@media (max-width: 767px) {
+/* The chosen colour and its Remove, under the colour bar; and Remove in the picker's header.
+   On a phone on its side Remove sits beside the colour bar. */
+@media (min-width: 768px) and (max-height: 480px) {
+  .grd.tl .tl-main > .grd-rail-wrap.has-end { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 40px; }
+  .grd .grd-rail-wrap.has-end > :first-child { flex: 1; min-width: 0; }
+  .grd .grd-rail-wrap.has-end > .grd-rail { margin-right: 20px; }
+  .grd .grd-rail-wrap .grd-rm { flex: none; }
+}
+@media (max-width: 767px), (min-width: 768px) and (max-height: 480px) {
   .grd .grd-rm {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 44px; min-width: 44px; padding: 0 10px;
     border: 0; border-radius: var(--btn-radius); background: none; color: var(--ink); font: 500 14px/1 var(--font); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
@@ -159,6 +168,8 @@
   html[data-large-text] .grd .grd-chosen .grd-chosen-pick { gap: 6px; padding-inline: 0; }
   html[data-large-text] .grd .grd-chosen.grd-chosen { padding-right: 0; }
   .grd .grd-rm:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+}
+@media (max-width: 767px) {
   .grd.tl .tl-grid > .tl-main { grid-auto-rows: 44px; }
   .grd .grd-chosen { display: flex; align-items: center; justify-content: space-between; min-width: 0; padding: 0 10px 0 16px; }
   .grd .grd-chosen-pick {
@@ -199,7 +210,7 @@
   html[data-large-text] .grd.tl .grd-sheet-in .grd-paint-src, html[data-large-text] .grd.tl .grd-sheet-in .grd-paint-src * { height: auto; overflow: visible; white-space: normal; text-overflow: clip; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-stop-select { order: 9; flex: 1 0 100%; height: auto; min-height: 0; padding-left: 52px; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-ptabs, .grd-paint-sec > div) { flex-wrap: wrap; }
-  html[data-large-text] .grd.tl .grd-sheet-in .grd-code-ln span { white-space: normal; overflow-wrap: anywhere; }
+  html[data-large-text] .grd.tl .grd-sheet-in .grd-code-ln span:not(.grd-code-url) { white-space: normal; overflow-wrap: anywhere; }
   html[data-large-text] .grd.tl .grd-sheet-in .grd-code-text { line-height: 1.4; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-tile, .grd-ps-tile) { width: 164px; }
   html[data-large-text] .grd.tl .grd-sheet-in :is(.grd-fill-name, .grd-ps-name, .grd-ps-tile small) { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
@@ -216,8 +227,6 @@
   html[data-large-text] .grd.tl .grd-sheet-in .grd-vals .grd-nota { width: 140px; }
 }
 @media (max-width: 379px) {
-  html[data-large-text] .grd .grd-pbar-back .tl-btn { width: 44px; }
-  html[data-large-text] .grd .grd-pbar-back .tl-btn span { display: none; }
   html[data-large-text] .grd.tl .grd-sheet--stops .grd-sech .grd-ct { display: none; }
 }
 
@@ -227,16 +236,47 @@
   .grd.tl { height: calc(100dvh - 56px); }
 }
 
-@media (max-width: 349px) {
+@media (max-width: 389px) {
+  /* A point's place reads whole. */
+  .grd.tl .grd-sheet-in .grd-st { gap: 5px; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at { font-size: 14px; }
+  /* Every Tone fits one row. */
+  .grd.tl .grd-sheet-in .grd-rs button.tl-pill { padding: 0 8px; }
+}
+/* The Use choices wrap three and two, so none is left alone. */
+@media (max-width: 429px) {
+  .grd.tl .grd-sheet-in .grd-rs .grd-gen-chips:has(> [data-v="background"]) { max-width: 240px; }
+}
+/* The name, Random and four full buttons share one row. */
+@media (max-width: 384px) {
+  .grd .grd-pbar { padding-inline: 6px 4px; }
+  .grd .grd-pbar-back .tl-btn { padding-inline: 6px 4px; }
+  .grd .grd-pbar-duo .grd-random { padding-inline: 6px; }
+}
+@media (max-width: 369px) {
+  .grd.tl .grd-sheet-in .grd-st { gap: 2px; }
+  .grd .grd-pbar-back .tl-btn { gap: 2px; }
+  .grd .grd-pbar-duo .grd-random { padding-inline: 4px; }
+  .grd .grd-m-deg { display: none; }
+}
+/* The row keeps 8px to spare, which a wider stand-in font needs: below this the arrow stands alone. */
+@media (max-width: 359px) {
   .grd .grd-pbar-back .tl-btn { width: 44px; }
-  .grd .grd-pbar-back .tl-btn span { display: none; }
+  .grd .grd-pbar-back .tl-btn--back .tl-btn-label { display: none; }
+}
+@media (max-width: 349px) {
+  .grd.tl .grd-sheet-in .grd-st { gap: 5px; }
   /* The narrowest phones: the live shape says its type only, so no label runs into the next. */
   .grd .grd-modes { gap: 0; }
   .grd .grd-m { padding-inline: 7px; }
-  .grd .grd-m-deg { display: none; }
-  /* Room for the stop's name, and for More options beside its title. */
-  .grd.tl .grd-sheet-in .grd-st { gap: 7px; }
+  /* A point's place takes two short lines, on every row alike. */
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at > span { display: block; }
+  .grd.tl .grd-sheet-in .grd-st .grd-st-at { white-space: normal; font-size: 14px; line-height: 1.2; }
+  .grd.tl .grd-sheet-in .grd-rs .tl-pills { gap: 4px; }
+  .grd.tl .grd-sheet-in .grd-rs button.tl-pill { padding: 0 7px; }
   .grd .grd-sheet-t { font-size: 16px; }
+  /* A whole colour code beside its format. */
+  .grd.tl .grd-sheet-in .grd-vals input.grd-val { padding: 0 6px; min-width: 84px; }
 }
 
 @media (max-width: 767px) {
@@ -257,7 +297,7 @@
   .grd.tl .grd-rs button.tl-pill.is-on { border-color: var(--ink); background: var(--ink); color: var(--ground); }
   .grd.tl .grd-rs button.tl-pill[aria-disabled="true"], .grd.tl .grd-rs [data-locked] button.tl-pill:not(.is-on) { border-style: dashed; color: var(--t62); opacity: 1; }
   .grd.tl .grd-rs button.tl-pill:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .grd.tl .grd-rs :is(.grd-gen-help, .grd-shuf-lock, .grd-shuf-hint, .grd-pool-count) { margin: 8px 0 0; font-size: 13px; line-height: 18px; color: var(--t72); }
+  .grd.tl .grd-rs :is(.grd-gen-help, .grd-shuf-lock, .grd-shuf-hint, .grd-pool-count) { margin: 8px 0 0; font-size: 13px; line-height: 1.3846154; color: var(--t72); }
   .grd.tl .grd-rs .grd-shuf-lock { order: 2; }
   .grd.tl .grd-rs .grd-linkbtn { min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--ink); font: 400 14px var(--font); text-decoration: underline; }
   .grd.tl .grd-rs .grd-pool { display: flex; flex-wrap: wrap; gap: 0; max-height: none; margin: 10px -20px 0; padding: 0; border: 0; overflow: visible; }

@@ -6,6 +6,7 @@
 // stops test fails.
 import { test, expect } from './base.js'
 import { go, watch, openGradientControls } from './helpers.js'
+import { startLinear } from './gradient-controls.js'
 
 const more = (loc) => loc.evaluate((el) => ({
   flag: el.dataset.more,
@@ -27,6 +28,7 @@ for (const [width, height] of [[390, 664], [390, 600], [320, 568]]) {
 
     test('Gradient controls: the sheet meets the tab bar and fades while there is more', async ({ page }) => {
       watch(page, 'a designer editing a gradient on a phone')
+      await startLinear(page)
       await go(page, '/create/gradient')
       await openGradientControls(page)
       const sheet = await page.locator('.grd-sheet').boundingBox()

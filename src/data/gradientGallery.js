@@ -1,4 +1,4 @@
-import { cleanMeshLayout, meshPaint } from '../utils/gradientPreviewStyles.js'
+import { cleanMeshLayout, isFillStyle, meshPaint } from '../utils/gradientPreviewStyles.js'
 import { centrePosition, centreParam, centreFromParam, isDefaultCentre } from '../utils/gradientCentre.js'
 
 // Gradient gallery helpers — the filter tags, the CSS composer and the Gradient
@@ -42,14 +42,20 @@ export const gradientItemCss = g => gradientCss(g.type, g.angle, g.stops, g.mesh
 // only when the gradient has them, so a plain gradient's link is the short one:
 //   gi  interpolation space (oklch or srgb); a link without it opens in sRGB
 //   st  style family      sp  its parameters
-//   sd  seed              fx  finishes
+//   sd  seed              fx  fill style and strength, "grain-100"; left off for Plain
 //   gc  centre of a radial or conic gradient, "x-y" in percent; left off at 50-50
 //   src 'link' on a link someone copied from the tool, so it opens as their own
 //       editable gradient; a library hand-off leaves it off
 // The generator validates the mesh geometry after the base stops decode.
+const fillParam = (fill, strength) => (fill && fill !== 'plain' ? `${fill}-${strength ?? 100}` : undefined)
+function fillFromParam(value) {
+  const m = /^([a-z]+)-(\d{1,3})$/.exec(value || '')
+  return m && m[1] !== 'plain' && isFillStyle(m[1]) ? { fill: m[1], strength: Math.min(100, +m[2]) } : null
+}
+
 export function gradientToolUrl(g) {
   const gs = g.stops.map(s => `${s.color.replace('#', '')}-${Math.round(s.position)}`).join('_')
-  const optional = [['gn', g.name], ['gi', g.gi ?? g.space], ['st', g.st], ['sp', g.sp ?? (g.type === 'Mesh' && g.mesh?.length ? JSON.stringify(g.mesh) : undefined)], ['gc', centreParam(g.centre)], ['sd', g.sd], ['fx', g.fx], ['src', g.src]]
+  const optional = [['gn', g.name], ['gi', g.gi ?? g.space], ['st', g.st], ['sp', g.sp ?? (g.type === 'Mesh' && g.mesh?.length ? JSON.stringify(g.mesh) : undefined)], ['gc', centreParam(g.centre)], ['sd', g.sd], ['fx', fillParam(g.fill, g.strength)], ['src', g.src]]
     .filter(([, v]) => v != null && v !== '')
     .map(([k, v]) => `&${k}=${encodeURIComponent(v)}`)
     .join('')
@@ -66,7 +72,7 @@ export function meshLayoutFromParams(params) {
 const MAX_STOPS = 12
 
 // Parse a gallery hand-off out of the tool's search params. Returns
-// { type, angle, stops, name, space, link, centre? } or null when there is no (valid) hand-off —
+// { type, angle, stops, name, space, link, centre?, fill?, strength? } or null when there is no (valid) hand-off —
 // every field is validated so a mangled URL can never produce broken stops.
 export function decodeGradientParams(params) {
   const gs = params.get('gs')
@@ -85,5 +91,5 @@ export function decodeGradientParams(params) {
   const space = gi === 'oklch' || gi === 'srgb' ? gi : null
   const link = params.get('src') === 'link'
   const centre = centreFromParam(params.get('gc'))
-  return { type, angle, stops, name, space, link, ...(centre && { centre }) }
+  return { type, angle, stops, name, space, link, ...(centre && { centre }), ...fillFromParam(params.get('fx')) }
 }
