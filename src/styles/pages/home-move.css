@@ -10,12 +10,12 @@
 .mv-pin { position: sticky; top: var(--chrome-h); display: flex; flex-direction: column; justify-content: center; height: calc(100vh - var(--chrome-h)); }
 @supports (height: 1svh) { .mv-pin { height: calc(100svh - var(--chrome-h)); } }
 .mv-track { position: relative; }
-.mv-track::after { content: ""; display: block; height: calc(1300px * var(--ws, 1)); }
+.mv-track::after { content: ""; display: block; height: calc(2050px * var(--ws, 1)); }
 .mv-pin .bm-h { flex: none; width: 100%; }
 .mv-stage { flex: none; width: 100%; max-width: 1336px; margin-inline: auto; }
 @media (min-width: 1920px) { .mv-stage { max-width: calc(1336px * var(--ws, 1)); } }
 /* A link to the tools lands with the screen aside and its first tool open. */
-.mv-try { position: absolute; top: calc(630px * var(--ws, 1)); left: 0; width: 1px; height: 1px; pointer-events: none; }
+.mv-try { position: absolute; top: calc(810px * var(--ws, 1)); left: 0; width: 1px; height: 1px; pointer-events: none; }
 .spectrum.spectrum-home .mv-try { scroll-margin-top: calc(var(--chrome-h) - 104px); }
 
 /* The names have gone in, and stay in the tab order. */

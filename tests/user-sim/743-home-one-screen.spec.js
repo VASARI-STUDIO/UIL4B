@@ -205,7 +205,7 @@ test('the dashboard opens its tools, and the row under it holds the rest', async
   await go(page, '/')
   await homeSectionsLoaded(page)
   // At the dashboard's rest its tiles can be pressed.
-  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 370, behavior: 'instant' }))
+  await page.locator('.mv-track').evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(el.firstElementChild).top) + 510, behavior: 'instant' }))
   await expect(page.locator('.mv-dash')).toHaveJSProperty('inert', false)
   await page.locator('.mv-dash a', { hasText: 'Contrast' }).click()
   await expect(page).toHaveURL(/contrast/)
@@ -241,7 +241,7 @@ test("the dashboard's heading stays where it is and goes with the dashboard", as
     const track = document.querySelector('.mv-track')
     const from = track.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(track.firstElementChild).top)
     const places = new Set(); let withList = 0
-    for (let y = 0; y <= 1300; y += 12) {
+    for (let y = 0; y <= 2050; y += 12) {
       scrollTo({ top: from + y, behavior: 'instant' })
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
       const el = document.querySelector('#try-h'); const b = el.getBoundingClientRect()

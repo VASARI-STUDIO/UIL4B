@@ -3,23 +3,25 @@
 //
 // Four parts, in px: the bookmark names run into the app card, the card grows into the dashboard, the whole
 // dashboard slides aside and opens Palette once it is there, and then each of the other tools comes up over
-// the last one. The scroll moves the screen directly, with less than one turn of a wheel (100px) between
-// parts. A change that would look broken half way (`swaps`) plays through in time instead, so no stop shows
-// half of two things.
+// the last one. One turn of a wheel (100px) never carries a part past, and four always bring the next.
+// A change that would look broken half way (`swaps`) plays through in time instead, so no stop shows half of
+// two things.
 
 export const HEAD = 52 // the screen's own bar
 export const TOOL_H = 600 // a tool's frame (home-try.css)
 const RUN = 160
-const GROW = [160, 360]
-const SLIDE = [380, 600]
+const GROW = [200, 500]
+const SLIDE = [560, 780]
 // The scroll that sets the names off, and then the dashboard. It opens to nearly full size at once, and the
-// scroll after that brings it the last of the way, so it never stands small.
-const NAMES_GO = 24
-const GROW_GO = 120
+// scroll after that brings it the last of the way, so it never stands small. SLIDE_GO is how far into the slide
+// the scroll is when the dashboard goes aside.
+const NAMES_GO = 60
+const GROW_GO = 260
+const SLIDE_GO = 40
 const OPENED = GROW[0] + (GROW[1] - GROW[0]) * .82
-const FIRST_REST = 40
+const FIRST_REST = 130
 const TURN = 140
-const REST = 80
+const REST = 240
 const ASIDE = 0.64 // how far into the slide the dashboard stands in its place
 const THERE = SLIDE[0] + (SLIDE[1] - SLIDE[0]) * ASIDE
 
@@ -36,9 +38,9 @@ export const travelFor = (count) => turnAt(count - 1) + TURN + REST
 
 /** The rest a scroll position stands for: the names, the app they ran into, the dashboard, each tool. */
 export function settled(y, count) {
-  if (y < RUN / 2) return 0
-  if (y < (GROW[0] + GROW[1]) / 2) return RUN
-  if (y < (SLIDE[0] + SLIDE[1]) / 2) return DASH_AT
+  if (y < NAMES_GO) return 0
+  if (y < GROW_GO) return RUN
+  if (y < SLIDE[0] + SLIDE_GO) return DASH_AT
   let i = 0
   while (i + 1 < count && y >= turnAt(i + 1) + TURN / 2) i++
   return toolAt(i)
@@ -46,7 +48,7 @@ export function settled(y, count) {
 
 // The dashboard aside for Palette, and one tool for the next: where each starts and ends, and how much scroll
 // into it sets it off.
-const swaps = (count) => [[...SLIDE, 33], ...Array.from({ length: count - 1 }, (_, i) => [turnAt(i + 1), turnAt(i + 1) + TURN, TURN / 2])]
+const swaps = (count) => [[...SLIDE, SLIDE_GO], ...Array.from({ length: count - 1 }, (_, i) => [turnAt(i + 1), turnAt(i + 1) + TURN, TURN / 2])]
 
 /** Where the move goes for a scroll position: there exactly, or to one end of a swap. */
 export function follow(y, count) {
@@ -60,7 +62,7 @@ export function follow(y, count) {
 
 /** How much of the scroll given to the tool on show has gone by, for the line beside its name. */
 export function through(y, count) {
-  const starts = Array.from({ length: count }, (_, i) => (i ? turnAt(i) + TURN / 2 : SLIDE[0] + 33))
+  const starts = Array.from({ length: count }, (_, i) => (i ? turnAt(i) + TURN / 2 : SLIDE[0] + SLIDE_GO))
   const i = Math.max(0, starts.findLastIndex((from) => y >= from))
   return clamp((y - starts[i]) / ((starts[i + 1] ?? travelFor(count)) - starts[i]))
 }
