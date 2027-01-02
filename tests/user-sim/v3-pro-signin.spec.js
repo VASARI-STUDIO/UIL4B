@@ -314,7 +314,7 @@ for (const size of SIZES) {
       await expect(layer).toHaveAttribute('data-step', '1')
       await expect(layer.locator('.pf-step')).toHaveText('Step 1 of 3')
       await expect(layer.locator('#ui-login-title')).toHaveText('Create your account for Pro')
-      await expect(layer).toContainText('Pro is attached to your account, so payment needs one.')
+      await expect(layer).toContainText('Your account keeps Pro and your projects together.')
       await expect(layer.getByRole('button', { name: 'Back to plans' })).toBeVisible()
       await expect(layer.locator('h2.pf-h')).toHaveText('Sample exports made with UI L4B')
 

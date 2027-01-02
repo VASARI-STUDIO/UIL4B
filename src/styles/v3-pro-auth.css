@@ -20,7 +20,7 @@
 @media(max-width:359px){:root .auth-form-root .auth-title{font-size:26px}}
 
 /* The only mono: an email or file name inside a sentence. */
-.auth-mono{font-family:var(--font);font-size:13px;letter-spacing:0;color:var(--v3-ink);overflow-wrap:anywhere}
+.auth-mono{font-family:var(--font);font-size:inherit;letter-spacing:0;color:var(--v3-ink);overflow-wrap:anywhere}
 
 :root .auth-form-root .auth-why-h{color:var(--v3-ink)}
 :root .auth-form-root .auth-list{color:var(--v3-sec)}
@@ -32,19 +32,21 @@
 :root .auth-form-root .auth-msg--err{color:var(--danger)}
 :root .auth-form-root .auth-msg--err svg{color:var(--danger)}
 :root .auth-form-root .auth-msg--quiet{color:var(--v3-sec)}
+:root .auth-form-root .auth-field .auth-msg{margin:6px 0 0;font-size:13px}
+:root .auth-form-root .auth-field .auth-msg svg{margin-top:2px}
 :root .auth-form-root .auth-inline{background:none;border:0;padding:0;font:inherit;font-weight:500;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 :root .auth-form-root .auth-msg--err .auth-inline{color:var(--danger)}
 
 /* Continue with Google: the ink pill on step 1. */
-:root .auth-form-root .auth-google-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:var(--ctl-pill);padding:0 20px;border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-family:var(--font);font-size:15px;font-weight:500;transition:background-color 200ms var(--v3-ease),transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
+:root .auth-form-root .auth-google-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:var(--ctl-pill);padding:0 20px;border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-family:var(--font);font-size:15px;font-weight:500;text-align:start;transition:background-color 200ms var(--v3-ease),transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
 :root .auth-form-root .auth-google-btn--primary{background:var(--v3-ink);color:var(--v3-on-ink);border:0}
 :root .auth-form-root .auth-google-btn:disabled,:root .auth-form-root .auth-google-btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 :root .auth-form-root .auth-google-mark{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:6px;background:#fff}
 @media(hover:hover){:root .auth-form-root .auth-google-btn--primary:hover:not(:disabled):not([aria-disabled="true"]){background:var(--v3-ink-hover);border:0}}
 :root .auth-form-root .auth-google-btn:active:not(:disabled):not([aria-disabled="true"]),:root .auth-form-root .auth-submit:active:not(:disabled):not([aria-disabled="true"]),:root .auth-form-root .auth-continue:active{transform:scale(.97)}
 
-/* "or with email": the hairline is for these rules only. */
-:root .auth-form-root .auth-divider{display:flex;align-items:center;gap:12px;margin:24px 0;color:var(--v3-t62);font-size:13px;line-height:16px;font-family:var(--font)}
+/* "or with email": the hairline is for these rules only. The form's own 16px gap makes this 24px each side. */
+:root .auth-form-root .auth-divider{display:flex;align-items:center;gap:12px;margin:8px 0;color:var(--v3-t62);font-size:13px;line-height:16px;font-family:var(--font)}
 :root .auth-form-root .auth-divider::before,:root .auth-form-root .auth-divider::after{content:"";flex:1;height:1px;background:var(--v3-hair)}
 
 :root .auth-form-root .auth-form{display:flex;flex-direction:column;gap:16px}
@@ -55,10 +57,15 @@
 :root .auth-form-root .auth-field input[aria-invalid="true"]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
 :root .auth-form-root .auth-field input:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:767px){:root .auth-form-root .auth-field input{font-size:16px}}
+/* The example address is shown whole at very large text; what someone types keeps its full size. */
+:root .auth-form-root .auth-field{container-type:inline-size}
+@container (max-width:12em){:root .auth-form-root .auth-field input::placeholder{font-size:.8em}}
 :root .auth-form-root .auth-pw input{padding-right:72px}
 :root .auth-form-root .auth-show{position:absolute;top:0;right:0;min-width:64px;height:var(--ctl);padding:0 14px 0 0;background:none;border:0;font-family:var(--font);font-size:13px;font-weight:500;color:var(--v3-ink);text-align:right;cursor:pointer}
 :root .auth-form-root .auth-help{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--v3-sec)}
 :root .auth-form-root .auth-help--err{color:var(--danger)}
+/* Under its field, not on the button: the form's own 16px gap would sit it halfway. */
+:root .auth-form-root .auth-form>.auth-help{margin-top:-10px}
 
 /* Continue with email: the outline pill with the chroma ring. */
 :root .auth-form-root .auth-continue{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:var(--ctl);margin-top:0;padding:0 20px;border:0;border-radius:999px;background:transparent;color:var(--v3-ink);font-family:var(--font);font-size:15px;font-weight:500;box-shadow:inset 0 0 0 1.5px rgba(239,238,234,.4);transition:transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
@@ -119,8 +126,10 @@
 .pw-tile .aw-icons{grid-template-columns:repeat(3,1fr);gap:22px;padding:22px 24px 8px;justify-items:center;color:var(--v3-ink)}
 .pw-tile .aw-ico{height:auto}
 .pw-tile .aw-ico svg{width:26px;height:26px}
-.pw-cap{display:block;padding:10px 14px 12px;font-size:12px;line-height:1.4;color:var(--v3-sec)}
+/* One line: at very large text the pack drops away instead of wrapping on its dot. */
+.pw-cap{display:flex;flex-wrap:wrap;column-gap:.3em;box-sizing:border-box;height:calc(1.4em + 10px);margin-bottom:12px;overflow:hidden;padding:10px 14px 0;font-size:12px;line-height:1.4;color:var(--v3-sec)}
 .pw-tile .aw-ramp{display:flex;flex-direction:column}
+.pw-tile .aw-step{height:auto}
 .pw-label{position:absolute;z-index:1;right:24px;bottom:24px;padding:6px 12px;border-radius:999px;background:var(--v3-ground);color:var(--v3-sec);font-size:12px;line-height:1.5;box-shadow:0 0 0 1px var(--v3-hair)}
 /* The wall drifts: each column holds its tiles twice and slides one copy up, so the loop has no seam.
    The tilt is centred on the first copy so the second fills what the first leaves. */
@@ -133,12 +142,17 @@
 html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 @media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) .pw .pw-col{animation:none}}
 .pw--strip{position:relative;inset:auto;height:88px;background:var(--v3-raised)}
-.pw--strip .pw-tilt{transform:translate(-50%,-50%) rotate(-20deg)}
+/* 88px is too shallow for a type or icon card, so the strip keeps to colour, which no edge cuts badly. */
+.pw--strip .pw-tilt{align-items:center;transform:translate(-50%,-50%)}
+.pw--strip .pw-col{margin-top:0}
+.pw--strip .pw-set{padding-bottom:0}
+.pw--strip .pw-tile:not(.pw-tile--palette),.pw--strip .pw-tile--palette~.pw-tile--palette,.pw--strip .pw-col:not(:has(.pw-tile--palette)){display:none}
 
 /* ---- Full-screen frame: /login and the Pro layer ------------------------- */
 .pf{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100dvh;background:var(--v3-ground);color:var(--v3-ink);font-family:var(--font)}
 .pf:focus-visible{outline:none}
-.pf-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;padding-inline:16px}
+/* At very large text the step count drops under the way back, so neither breaks or meets the screen's edge. */
+.pf-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;min-height:56px;padding:6px 16px}
 .pf-step{flex:none;margin:0;font-size:12px;line-height:1.5;color:var(--v3-sec)}
 .pf-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0;background:none;border:0;font-family:var(--font);font-size:14px;font-weight:500;text-align:left;color:var(--v3-ink);cursor:pointer;text-decoration:none}
 .pf-back svg{width:16px;height:16px;flex:none}
@@ -148,6 +162,9 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 .pf-strip{position:relative;height:88px;overflow:hidden}
 .pf[data-fold="true"] .pf-strip{display:none}
 @media(max-height:520px){.pf-strip{display:none}}
+/* At very large text the words get the band's room. */
+.pf--layer{container-type:inline-size}
+@container (max-width:13em){.pf-strip{display:none}}
 .pf-main{padding:24px 16px calc(32px + env(safe-area-inset-bottom))}
 .pf-col{width:100%;max-width:360px;margin-inline:auto}
 .pf-wall{display:none}
@@ -173,7 +190,7 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 /* Tablet: one centred column, no wall. */
 @media(min-width:768px){
   .pf{--pf-x:max(32px,calc((100% - 360px)/2))}
-  .pf-bar{height:64px}
+  .pf-bar{min-height:64px}
   .pf-strip{display:none}
   .pf-main{padding-block:64px 48px}
 }
@@ -190,8 +207,8 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 }
 
 /* ---- Plan step ----------------------------------------------------------- */
-.pl-root .pl-seg{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:4px;margin:24px 0 0;border-radius:999px;background:var(--v3-l2)}
-.pl-seg-btn{display:flex;align-items:center;justify-content:center;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--v3-sec);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms var(--v3-ease),color 150ms var(--v3-ease)}
+.pl-root .pl-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.6em),1fr));gap:0;padding:4px;margin:24px 0 0;border-radius:30px;font-size:14px;background:var(--v3-l2)}
+.pl-seg-btn{display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:6px;min-height:36px;padding:0 12px;border:0;border-radius:var(--btn-radius);background:transparent;color:var(--v3-sec);font-family:var(--font);font-size:14px;font-weight:500;cursor:pointer;transition:background-color 150ms var(--v3-ease),color 150ms var(--v3-ease)}
 .pl-seg-btn[aria-checked="true"]{background:var(--v3-seg-on);color:var(--v3-ink);box-shadow:0 0 0 1px var(--v3-hair)}
 .pl-seg-btn:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 @media(max-width:767px){.pl-seg-btn{min-height:44px}}
@@ -202,25 +219,43 @@ html[data-reduced-motion="true"] .pw .pw-col{animation:none}
 @media(max-width:767px){.pl-fig-n{font-size:40px}}
 .pl-lines{min-height:44px;margin:8px 0 0}
 .pl-lines p{margin:0;font-size:14px;line-height:22px;color:var(--v3-sec)}
+/* No price: said apart from the switch and at full strength, so it does not read as a hint. */
+.pl-lines--out{margin-top:24px}
+.pl-lines--out p:first-child{color:var(--v3-ink);font-weight:500}
+@media(min-width:768px) and (max-width:1023px){.pf--layer .pf-main:has(.pl-lines--out){display:grid;align-content:center}}
+/* A short phone gives the picture band's height to the price and the button. */
+@media(max-width:767px) and (max-height:600px){
+  .pf--layer .pf-strip{display:none}
+  .pf--layer .pf-main{padding-top:16px}
+  .pl-root :is(.pl-seg,.pl-fig,.pl-ledger){margin-top:16px}
+}
 .pl-ledger{margin:24px 0 0;border-bottom:1px solid var(--v3-hair);font-variant-numeric:tabular-nums}
 .pl-row{display:grid;grid-template-columns:max(56px,2.8em) 1fr auto;column-gap:16px;padding:12px 0;border-top:1px solid var(--v3-hair);font-size:14px;line-height:1.45}
 .pl-when,.pl-amt{font-weight:500;color:var(--v3-ink)}
 .pl-what{color:var(--v3-sec)}
 .pl-amt{text-align:right}
+/* A date with no amount: its words use the empty column too. */
+.pl-amt:empty{display:none}
+.pl-what:where(:has(+ .pl-amt:empty)){grid-column:2/-1}
 .pl-cancel{margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--v3-sec)}
 @media(max-width:767px){.pl-row{grid-template-columns:max(52px,2.8em) 1fr auto}}
-.pl-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0 16px;margin-top:8px}
-.pl-stripe{font-size:12px;line-height:1.5;color:var(--v3-sec);white-space:nowrap}
+/* At very large text three columns push the amount off a phone, so what the date is for takes its own line
+   under the date and the amount. The width is in the list's own text size: nothing changes at normal size. */
+.pl-ledger{container-type:inline-size}
+@container (max-width:12em){.pl-row.pl-row{grid-template-columns:minmax(0,1fr) auto}.pl-what{grid-column:1/-1;grid-row:2}}
+.pl-stripe{margin:16px 0 0;font-size:12px;line-height:1.5;color:var(--v3-sec);text-align:center}
 .pl-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin-top:24px;padding:0 20px;border:0;border-radius:999px;background:var(--v3-ink);color:var(--v3-on-ink);font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;transition:background-color 200ms var(--v3-ease),transform 140ms var(--v3-ease),opacity 150ms var(--v3-ease)}
 @media(hover:hover){.pl-go:hover:not(:disabled):not([aria-disabled="true"]){background:var(--v3-ink-hover)}}
 .pl-go:active:not(:disabled):not([aria-disabled="true"]){transform:scale(.97)}
+/* These answer a press by shrinking, so the browser's square tint stays off their round shape.
+   With less motion they dim instead. */
+:is(.auth-form-root :is(.auth-google-btn,.auth-submit,.auth-continue),.pl-go){-webkit-tap-highlight-color:transparent}
+html[data-reduced-motion="true"] :is(.auth-form-root :is(.auth-google-btn,.auth-submit,.auth-continue),.pl-go):active:not(:disabled):not([aria-disabled="true"]){opacity:.7;transform:none}
+@media(prefers-reduced-motion:reduce){html:not([data-reduced-motion="false"]) :is(.auth-form-root :is(.auth-google-btn,.auth-submit,.auth-continue),.pl-go):active:not(:disabled):not([aria-disabled="true"]){opacity:.7;transform:none}}
 .pl-go:disabled,.pl-go[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 .pl-go:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
 .pl-err{margin:16px 0 0;font-size:14px;line-height:1.5;color:var(--danger)}
 .pl-err:focus-visible{outline:none}
-.pl-keep{display:flex;align-items:center;width:fit-content;min-height:44px;margin:0;padding:0;background:none;border:0;font-family:var(--font);font-size:14px;font-weight:500;color:var(--v3-sec);cursor:pointer}
-.pl-keep:focus-visible{outline:2px solid var(--v3-ink);outline-offset:2px}
-@media(hover:hover){.pl-keep:hover{color:var(--v3-ink);text-decoration:underline;text-underline-offset:3px}}
 
 /* ---- Popup (tool pages) -------------------------------------------------- */
 /* The scroll cue (two local layers masking two shadows) is painted on the dialog, so the form pane stays clear to show it. */

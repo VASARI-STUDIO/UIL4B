@@ -24,7 +24,7 @@ const BackArrow = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
 )
 
-function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
+function PlanStep({ cadence, onCadence, account, onDone }) {
   const { t } = useI18n()
   const price = useProPrice()
   const { prices } = usePrices()
@@ -34,7 +34,7 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
   const state = priceState({ price, offers, selectedId: offer.id, retrying })
   const live = canCheckout(state)
   const other = offers.find((o) => o.id !== offer.id && o.amountLabel)
-  const copy = priceStateCopy(state, { currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: other?.label })
+  const copy = priceStateCopy(state, { surface: 'plans', currencyLabel: price.currencyLabel, selectedLabel: offer.label, otherLabel: other?.label })
   const money = (n) => formatMoney(n, price.currency, { qualify: true })
   const waiting = state === 'loading' || state === 'retrying'
   const titleRef = useRef(null)
@@ -45,8 +45,9 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
   let line1 = ''
   let line2 = ''
   if (!live) {
-    line1 = copy.line1 || ''
-    line2 = copy.line2 || ''
+    // What went wrong first, then what it means for them.
+    line1 = copy.bar || copy.line1 || ''
+    line2 = (copy.bar ? copy.line1 : copy.line2) || ''
   }
   const ledger = live
     ? buildLedger({ months: offer.months, trialDays: offer.trialDays, total: offer.total, now: new Date(), locale: undefined, money })
@@ -68,14 +69,18 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
     retry()
   }
   const showAction = state !== 'no-currency'
-  const actionLabel = live
-    ? (offer.trialDays ? t('auth.proAuth.startTrial', { days: offer.trialDays }) : t('auth.proAuth.upgrade'))
-    : (waiting ? (copy.button || t('auth.proAuth.upgrade')) : copy.button)
+  // "Get Pro" is for a plan with no trial, so a trial plan keeps its own words while its price is checked.
+  const buyLabel = offer.trialDays ? t('auth.proAuth.startTrial', { days: offer.trialDays }) : t('auth.proAuth.upgrade')
+  const actionLabel = live ? buyLabel : (waiting ? (copy.button || buyLabel) : copy.button)
+
+  // A long address breaks before its @, not one letter from the end.
+  const signedIn = account?.email ? t('auth.proAuth.loggedInAs', { email: account.email }) : ''
+  const [before, after] = [signedIn.slice(0, signedIn.lastIndexOf('@')), signedIn.slice(signedIn.lastIndexOf('@'))]
 
   return (
     <div className="auth-form-root pl-root" data-step="3">
       <h2 className="auth-title" id="pro-layer-title" ref={titleRef} tabIndex={-1}>{t('auth.proAuth.planTitle')}</h2>
-      {account?.email && <p className="auth-sub">{t('auth.proAuth.loggedInAs', { email: account.email })}</p>}
+      {account?.email && <p className="auth-sub">{before}<wbr />{after}</p>}
       <div className="pl-seg" role="radiogroup" aria-label={t('auth.proAuth.cadence')}>
         {offers.map((o, i) => (
           <button
@@ -89,7 +94,8 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
             onClick={() => onCadence(o.id)}
             onKeyDown={(e) => onKey(e, i)}
           >
-            {o.savingLabel ? t('auth.proAuth.yearlySave', { saving: o.savingLabel }) : o.label}
+            <span>{o.label}</span>
+            {o.savingLabel && <> <span>{o.savingLabel}</span></>}
           </button>
         ))}
       </div>
@@ -121,7 +127,7 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
           </p>
         </div>
       ) : (
-        <div className="pl-lines" aria-live="polite">
+        <div className={`pl-lines${waiting ? '' : ' pl-lines--out'}`} aria-live="polite">
           {line1 && <p>{line1}</p>}
           {line2 && <p>{line2}</p>}
         </div>
@@ -137,10 +143,7 @@ function PlanStep({ cadence, onCadence, account, onDone, onKeep }) {
           {actionLabel}
         </button>
       )}
-      <div className="pl-foot">
-        <button type="button" className="pl-keep" onClick={onKeep}>{t('auth.proAuth.keepFree')}</button>
-        {live && <span className="pl-stripe">{t('auth.proAuth.stripe')}</span>}
-      </div>
+      {live && <p className="pl-stripe">{t('auth.proAuth.stripe')}</p>}
     </div>
   )
 }
@@ -183,7 +186,7 @@ export default function ProUpgradeLayer({ step, leaving, cadence, onCadence, onS
       <main className="pf-main">
         <div className="pf-col">
           {step === 3 ? (
-            <PlanStep cadence={cadence} onCadence={onCadence} account={account} onDone={handOff} onKeep={onClose} />
+            <PlanStep cadence={cadence} onCadence={onCadence} account={account} onDone={handOff} />
           ) : loading ? (
             <p className="pf-checking" role="status" aria-busy="true" />
           ) : (
