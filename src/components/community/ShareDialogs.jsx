@@ -430,6 +430,14 @@ export default function ShareDialogs({ hub }) {
   const onSent = (what) => { setSent(what); hub.setOpen('sent') }
   const close = () => hub.setOpen(null)
   const known = step && (step in TITLES || step === 'sent')
+  // Each step takes the button that opened it off the screen. The dialog takes the focus, as it does
+  // when it opens, so the keyboard stays inside and the new step's title is read out.
+  const shown = useRef(null)
+  useEffect(() => {
+    const before = shown.current
+    shown.current = known ? step : null
+    if (before && known && before !== step) document.querySelector('.cm-dialog')?.focus({ preventScroll: true })
+  }, [known, step])
   return (
     <Dialog
       open={!!known}
