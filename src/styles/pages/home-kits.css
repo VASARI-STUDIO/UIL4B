@@ -17,10 +17,10 @@
 /* The strip scrolls a whole thumbnail at a time and ends on one: --tail (HomeKitBook.jsx) is the part-thumbnail left over. */
 .kb-strip { --padx: 3px; display: flex; gap: 4px; margin: 4px calc(var(--tail, 0px) - 3px) 0 -3px; padding: 6px var(--padx) 12px var(--padx); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 var(--padx); scrollbar-width: thin; scrollbar-color: rgba(var(--hm-ink-rgb), .24) transparent; }
 .kb-th { position: relative; isolation: isolate; flex: none; width: 56px; height: 32px; padding: 0; border: 0; border-radius: 3px; background: var(--hm-well); outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; overflow: hidden; scroll-snap-align: start; transition: outline-color 150ms ease; }
-.kb-th img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.kb-th i { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background-repeat: no-repeat; }
 @media (hover: hover) { .kb-th:hover { outline-color: oklch(1 0 0 / .4); } }
 .kb-th[aria-current="true"] { overflow: visible; outline: 2px solid var(--hm-ink); outline-offset: 0; }
-.kb-th[aria-current="true"] img { border-radius: 3px; }
+.kb-th[aria-current="true"] i { border-radius: 3px; }
 .kb-th:focus-visible { outline: 2px solid var(--hm-ink); outline-offset: 4px; }
 .kb-cap { max-width: 52ch; margin: 0; font-size: 12.5px; line-height: 1.5; color: rgba(var(--hm-ink-rgb), .72); }
 
@@ -47,7 +47,7 @@
   .kb-view { left: 16px; top: 16px; width: calc(100% - 32px); }
   /* Thumbs stay 40 x 23 but the button is a 44 x 44 hit area; the picture and its frame sit inside it. */
   .kb-th { width: 44px; height: 44px; background: transparent; outline: 0; overflow: visible; --pw: 40px; --ph: 23px; }
-  .kb-th img { inset: auto; left: 2px; top: 10px; right: auto; bottom: auto; width: var(--pw); height: var(--ph); border-radius: 3px; }
+  .kb-th i { inset: auto; left: 2px; top: 10px; right: auto; bottom: auto; width: var(--pw); height: var(--ph); border-radius: 3px; }
   .kb-th::after { content: ""; position: absolute; z-index: 3; left: 2px; top: 10px; width: var(--pw); height: var(--ph); border-radius: 3px; outline: 1px solid oklch(1 0 0 / .1); outline-offset: -1px; pointer-events: none; transition: outline-color 150ms ease; }
   .kb-th[aria-current="true"]::after { outline: 2px solid var(--hm-ink); outline-offset: 0; }
   .kb-th[aria-current="true"], .kb-th:focus-visible { outline: 0; }

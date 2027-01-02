@@ -186,6 +186,17 @@ const report = (route, tag, bad) => bad
     + `${b.fg} on ${b.bg} at ${b.size}px/${b.weight} — ${JSON.stringify(b.text)}`)
   .join('\n')
 
+// The homepage's sections arrive one after another. A page counts as arrived once it has 20 pieces of text of its
+// own, so it is read again until it does; one that never does still comes back short, and fails as empty.
+async function walkArrived(page) {
+  const until = Date.now() + 10_000
+  for (;;) {
+    const res = await page.evaluate(INK_WALK)
+    if (res.walked >= 20 || Date.now() > until) return res
+    await page.waitForTimeout(100)
+  }
+}
+
 test.describe('accent-family text clears its AA floor', () => {
   for (const theme of ['light', 'dark']) {
     test(`${theme} theme: no accent text under its floor on any sampled route`, async ({ browser }) => {
@@ -204,7 +215,7 @@ test.describe('accent-family text clears its AA floor', () => {
         await go(page, route)
         await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
         await page.waitForTimeout(150)
-        const res = await page.evaluate(INK_WALK)
+        const res = await walkArrived(page)
         measured += res.measured
         if (res.walked < 20) empty.push(`${route} (${res.walked} text nodes in main)`)
         if (res.bad.length) failures.push(report(route, theme, res.bad))
@@ -242,7 +253,7 @@ test.describe('accent-family text clears its AA floor', () => {
       // Gradient's controls sit in the Controls sheet on a phone: measure them open too.
       if (route === '/create/gradient') await openGradientControls(page)
       await page.waitForTimeout(150)
-      const res = await page.evaluate(INK_WALK)
+      const res = await walkArrived(page)
       measured += res.measured
       if (res.walked < 20) empty.push(`${route} (${res.walked} text nodes in main)`)
       if (res.bad.length) failures.push(report(route, '390', res.bad))

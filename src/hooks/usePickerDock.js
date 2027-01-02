@@ -10,6 +10,8 @@ const SIDE_W = 280
 const SIDE_MAX_H = 480
 // The least height to leave under the header for scrolling.
 const BODY_MIN = 180
+// The most an Android browser's own bars take from the screen's height; a keyboard takes more.
+const BARS_MAX = 160
 
 const coarse = () => window.matchMedia('(pointer: coarse)').matches
 
@@ -54,13 +56,19 @@ function showFocused(panel) {
   const box = block.getBoundingClientRect()
   if (box.top >= from && box.bottom <= to) return
   const tooTall = box.height > to - from
-  panel.scrollTop += tooTall || box.top < from ? box.top - from - 4 : box.bottom - to + 4
+  // The field itself stays whole where there is hardly more room than it needs.
+  const gap = Math.max(0, Math.min(4, to - from - active.offsetHeight))
+  panel.scrollTop += tooTall || box.top < from ? box.top - from - gap : box.bottom - to + gap
 }
 
 // `restRef` holds the sheet's height when no keyboard is up. Returns a ref to
-// call after changing it.
+// call after changing it, which says whether a keyboard is up.
 export function usePickerDock({ open, dock, panelRef, triggerRef, restRef }) {
   const fitRef = useRef(null)
+  // An Android keyboard shows only as a page shorter than it was, so the tallest page is kept for each
+  // width while the picker is open. `short` says a keyboard was up, for a turn to a width not seen before.
+  const seen = useRef({ tallest: {}, short: false })
+  useLayoutEffect(() => { if (!open) seen.current = { tallest: {}, short: false } }, [open])
 
   useLayoutEffect(() => {
     const panel = panelRef.current
@@ -68,17 +76,23 @@ export function usePickerDock({ open, dock, panelRef, triggerRef, restRef }) {
     const trigger = triggerRef.current?.getBoundingClientRect()
     // Away from the trigger, so the colour being changed stays in view.
     const edge = trigger && trigger.left + trigger.width / 2 > window.innerWidth * 0.55 ? 'left' : 'right'
-    let tallest = window.innerHeight
     let last = ''
     let frame = 0
 
     const fit = () => {
       frame = 0
-      tallest = Math.max(tallest, window.innerHeight)
+      const { innerWidth: across, innerHeight: down } = window
+      const memory = seen.current
+      const typing = panel.contains(document.activeElement) && document.activeElement.matches('input')
+      const stillUp = memory.short && typing && window.screen.height - down > BARS_MAX
+      memory.tallest[across] = Math.max(memory.tallest[across] ?? (stillUp ? down + KEYBOARD_MIN + 1 : 0), down)
+      memory.short = coarse() && memory.tallest[across] - down > KEYBOARD_MIN
       const band = visibleBand()
       // An iPhone keyboard covers the page; an Android keyboard shortens it.
       const inset = Math.max(0, window.innerHeight - band.top - band.height)
-      const keyboard = inset > KEYBOARD_MIN || (coarse() && tallest - window.innerHeight > KEYBOARD_MIN)
+      const keyboard = inset > KEYBOARD_MIN || memory.short
+      panel.toggleAttribute('data-pop-keyboard', keyboard)
+      const scrolled = panel.scrollTop
 
       if (dock === 'side') {
         const height = `${Math.max(0, Math.floor(band.height - GAP * 2))}px`
@@ -103,11 +117,14 @@ export function usePickerDock({ open, dock, panelRef, triggerRef, restRef }) {
       panel.style.setProperty('--cpk-pad-left', pad.paddingLeft)
       panel.style.setProperty('--cpk-pad-right', pad.paddingRight)
       trimHeader(panel)
+      // Measuring lets the panel grow for a moment, which would lose its place.
+      panel.scrollTop = scrolled
 
       // Only when the space changes, so a person's own scrolling is left alone.
       const next = `${keyboard}:${Math.round(band.top)}:${Math.round(band.height)}`
       if (next !== last && (keyboard || last.startsWith('true'))) showFocused(panel)
       last = next
+      return keyboard
     }
     const schedule = () => { if (!frame) frame = requestAnimationFrame(fit) }
 
@@ -125,6 +142,7 @@ export function usePickerDock({ open, dock, panelRef, triggerRef, restRef }) {
       // Turning the phone changes the dock, and the next one starts clean.
       PLACED.forEach((name) => panel.style.removeProperty(name))
       panel.removeAttribute('data-pop-tight')
+      panel.removeAttribute('data-pop-keyboard')
       fitRef.current = null
     }
   }, [open, dock, panelRef, triggerRef, restRef])

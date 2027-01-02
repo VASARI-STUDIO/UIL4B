@@ -384,3 +384,59 @@ test('no eagerly loaded module imports a bulk data table', () => {
     + 'src/data/communityPromptsPreview.js), load the page lazily, or add it to ALLOWED above '
     + 'with the reason it belongs in the shell.')
 })
+
+// ── HOW MANY FILES A PAGE ASKS FOR ──────────────────────────────────────────
+//
+// Every request counts against the hosting limit. Before scripts/chunk-groups.mjs
+// a page's own code arrived as 16 to 49 scripts, one per distinct set of pages;
+// these are the scripts a page needs before it can show, beyond the entry's.
+// MUTATION: drop `chunkGroups()` from the groups in vite.config.js and the first test
+// names the pages; delete the `roundabout` checks in mergeWhilePays and the second fails.
+const PAGE_SCRIPTS = 22
+const SAMPLE_PAGES = ['HomeMove', 'Pricing', 'SpectrumTools', 'SurfaceIndex', 'Projects', 'PaletteBuilder', 'ColorStudio', 'TintTool',
+  'GradientGenerator', 'ContrastChecker', 'FontGallery', 'FontMatcher', 'TypeScale', 'IconLibrary', 'EmojiLibrary', 'FileConverter',
+  'PaletteGallery', 'GradientGallery', 'Community']
+
+async function scriptGraph() {
+  const { assets, files } = await buildOnce()
+  const graph = new Map(files.filter((f) => f.endsWith('.js')).map((f) => [f, new Set([...fs.readFileSync(path.join(assets, f), 'utf8')
+    .matchAll(/(?:from|import)\s*["']\.\/([\w.-]+\.js)["']/g)].map((m) => m[1]))]))
+  // Everything a file loads through static imports, itself left out unless something in there loads it back.
+  const reach = (file) => {
+    const seen = new Set(graph.get(file))
+    for (const at of seen) for (const next of graph.get(at) || []) seen.add(next)
+    return seen
+  }
+  const named = (name) => files.filter((f) => new RegExp(`^${name}-[\\w-]{8}\\.js$`).test(f))
+  return { graph, reach, named }
+}
+
+test('no page needs more than a few scripts of its own', async () => {
+  const { graph, reach, named } = await scriptGraph()
+  assert.ok(graph.size > 100, `a real build has many scripts, found ${graph.size}`)
+  const entry = named('index')[0]
+  const shell = new Set([entry, ...reach(entry)])
+  const over = []
+  for (const page of SAMPLE_PAGES) {
+    const chunk = named(page).sort((a, b) => reach(b).size - reach(a).size)[0]
+    assert.ok(chunk, `no script is named for ${page}, so this page is not being counted`)
+    const own = [chunk, ...reach(chunk)].filter((f) => !shell.has(f))
+    assert.ok(own.length > 1, `${page} imports nothing beyond the shell: is the graph being read?`)
+    if (own.length > PAGE_SCRIPTS) over.push(`${page}: ${own.length}`)
+  }
+  assert.deepEqual(over, [], `pages asking for more than ${PAGE_SCRIPTS} scripts before they can show`)
+})
+
+test('no two scripts need each other, so each one runs after what it uses', async () => {
+  const { graph, reach } = await scriptGraph()
+  assert.deepEqual([...graph.keys()].filter((f) => reach(f).has(f)), [])
+})
+
+test('the sign-in library is one script, and no shared script brings it along', async () => {
+  const { graph, reach, named } = await scriptGraph()
+  const [library, ...more] = named('firebase')
+  assert.ok(library && !more.length, 'the sign-in library is not one script named firebase')
+  const shared = [...graph.keys()].filter((f) => /^(shared|popups|covers|index|PillNav)-/.test(f))
+  assert.ok(shared.length > 10, 'found no shared scripts to check')
+  assert.deepEqual(shared.filter((f) => reach(f).has(library)), [])
+})

@@ -13,7 +13,7 @@
 import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
-const AUTH_SDK_CHUNK = /\/assets\/firebase-auth-[\w-]{6,}\.js/
+const AUTH_SDK_CHUNK = /\/assets\/firebase-[\w-]{6,}\.js/
 
 test('the Google button is focusable but inert and busy until the auth SDK loads, then live', async ({ page }) => {
   watch(page, 'a visitor on the log-in page while the auth SDK is still downloading')
