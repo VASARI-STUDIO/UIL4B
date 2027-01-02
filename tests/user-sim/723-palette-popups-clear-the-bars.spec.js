@@ -1,7 +1,7 @@
 // A colour's panel stays whole on a phone, and the move buttons move it.
 import { test, expect } from './base.js'
 import { go, signIn, watch } from './helpers.js'
-import { column, columns, editPanel, openColourMenu } from './palette-helpers.js'
+import { column, columns, columnsStill, editPanel, openColourMenu } from './palette-helpers.js'
 
 const box = async (locator) => { const b = await locator.boundingBox(); return { ...b, bottom: b.y + b.height, right: b.x + b.width } }
 const fromMenu = async (page, index, item) => (await openColourMenu(page, index)).getByRole('menuitem', { name: item }).click()
@@ -35,6 +35,7 @@ test('on a computer the move buttons move a colour one place, and the ends have 
   await expect(column(page, 0).getByRole('button', { name: /^Move left/ })).toBeDisabled()
   await column(page, 0).getByRole('button', { name: /^Move right/ }).click()
   await expect.poll(hexes).toEqual([b, a, c, d, e])
+  await columnsStill(page)
   await column(page, 1).hover()
   await column(page, 1).getByRole('button', { name: /^Move left/ }).click()
   await expect.poll(hexes).toEqual([a, b, c, d, e])

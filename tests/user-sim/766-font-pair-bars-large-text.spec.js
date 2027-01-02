@@ -7,6 +7,13 @@ import { test, expect } from './base.js'
 import { go, watch } from './helpers.js'
 
 const enlarge = (page, percent) => page.addStyleTag({ content: `html { -webkit-text-size-adjust: ${percent}% !important; text-size-adjust: ${percent}% !important }` })
+// Our stylesheets load the same fonts again about a second in, and each load makes the page count its line again.
+// That hid a page that did not count when the text or the screen changed, so from `settled` on those loads are kept quiet.
+const muteFontLoads = (page) => page.addInitScript(() => document.fonts.addEventListener('loadingdone', (event) => { if (window.__fontsMuted) event.stopImmediatePropagation() }))
+const settled = async (page) => {
+  await expect.poll(() => page.evaluate(() => document.fonts.status === 'loaded' && [...document.fonts].some((f) => /Instrument Sans/.test(f.family) && f.status === 'loaded'))).toBe(true)
+  await page.evaluate(() => { window.__fontsMuted = true })
+}
 // How far any word reaches outside the button it sits in, in px, with the words measured as drawn.
 const spill = (buttons) => Math.max(...buttons.flatMap((button) => {
   const box = button.getBoundingClientRect()
@@ -29,7 +36,7 @@ test.describe('Font Pair bars with larger text', () => {
 
   const cases = [[320, 600], [360, 640], [390, 664], [430, 740], [664, 390]].flatMap(([width, height]) => [130, 200].map((percent) => [width, height, percent, true]))
   // Before our own font arrives, or without it, the words are drawn in a wider one.
-  cases.push([320, 600, 200, false], [360, 640, 200, false], [390, 664, 200, false], [430, 740, 200, false])
+  cases.push([320, 600, 130, false], [360, 640, 130, false], [320, 600, 200, false], [360, 640, 200, false], [390, 664, 200, false], [430, 740, 200, false])
   for (const [width, height, percent, ownFont] of cases) {
     test(`at ${width}x${height} with text at ${percent}% every word stays inside its button${ownFont ? '' : ', without our font'}`, async ({ page }) => {
       watch(page, 'someone who reads with larger text')
@@ -70,8 +77,11 @@ test.describe('Font Pair bars with larger text', () => {
   })
 
   test('sideways with text at 200% the line-length message shows at the foot of the page', async ({ page }) => {
+    await muteFontLoads(page)
     await page.setViewportSize({ width: 664, height: 390 })
     await go(page, '/create/font-pair')
+    await settled(page)
+    // Mutation: take the ResizeObserver out of useLineLength in scenes.jsx, and the line is not counted again.
     await enlarge(page, 200)
     const message = page.locator('.tpv-host .ps-flag')
     await expect(message).toBeVisible()
@@ -81,4 +91,52 @@ test.describe('Font Pair bars with larger text', () => {
       return [r.top + 2, r.bottom - 2].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
     })).toBe(true)
   })
+
+  test('turning the phone counts the line again', async ({ page }) => {
+    await muteFontLoads(page)
+    await page.setViewportSize({ width: 390, height: 664 })
+    await go(page, '/create/font-pair')
+    await settled(page)
+    await enlarge(page, 200)
+    const count = () => page.locator('.tpv-host .ps-flag').textContent().then((words) => Number(words.match(/\d+/)[0]))
+    await expect(page.locator('.tpv-host .ps-flag')).toBeVisible()
+    const upright = await count()
+    await page.setViewportSize({ width: 568, height: 390 })
+    await expect.poll(count).toBeGreaterThan(upright)
+  })
+
+  // How far any letter of the Heading and Body pills reaches past the pill's drawn, rounded edge.
+  const pastTheCurve = (page) => page.evaluate(() => [...document.querySelectorAll('.fpr-dock .fpr-pill')].flatMap((pill) => {
+    const box = pill.getBoundingClientRect()
+    const r = Math.min(parseFloat(getComputedStyle(pill).borderTopLeftRadius), box.height / 2, box.width / 2)
+    const out = []
+    const words = document.createTreeWalker(pill, NodeFilter.SHOW_TEXT)
+    while (words.nextNode()) {
+      const range = document.createRange()
+      range.selectNodeContents(words.currentNode)
+      const shown = words.currentNode.parentElement.closest('.fpr-pill-l, .fpr-pill-n').getBoundingClientRect()
+      for (const line of range.getClientRects()) {
+        // A capital fills a little over half the height of its line.
+        const mid = (line.top + line.bottom) / 2
+        const cap = line.height * 0.28
+        if (!line.width || mid > shown.bottom || mid < shown.top) continue
+        for (const y of [mid - cap, mid + cap]) for (const x of [line.left, Math.min(line.right, shown.right)]) {
+          const dx = Math.max(box.left + r - x, x - (box.right - r), 0)
+          const dy = Math.max(box.top + r - y, y - (box.bottom - r), 0)
+          const past = Math.hypot(dx, dy) - r
+          if (dx && past > 0) out.push(`${words.currentNode.textContent.trim()} ${past.toFixed(1)}`)
+        }
+      }
+    }
+    return out
+  }))
+  for (const [width, height, percent] of [[360, 640, 110], [360, 640, 130], [390, 664, 130], [430, 740, 130], [360, 640, 200]]) {
+    test(`at ${width}x${height} with text at ${percent}% the pills' words stay inside the rounded edge`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await go(page, '/create/font-pair')
+      await enlarge(page, percent)
+      // Mutation: line the pills' words up at the start again with larger text.
+      await expect.poll(() => pastTheCurve(page)).toEqual([])
+    })
+  }
 })
