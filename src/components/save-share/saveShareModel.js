@@ -35,17 +35,3 @@ export const heldWords = (name) => `${name} isn’t saved in this browser yet. K
 
 /** The project on offer, or being asked about, was deleted in another tab or on another device. */
 export const goneWords = (name, noun) => `${name} was deleted somewhere else. Your ${noun} is still here. Save it to a new project.`
-
-/**
- * Where the popover sits. `anchor` is the button's box. Under it with right edges level; against
- * the right of the screen when it would cover the middle of the work, or when the tool asks.
- */
-export function placePanel({ anchor, width, view, place = 'button' }) {
-  const edge = view.width >= 1200 ? 8 : 16
-  const top = anchor ? Math.round(anchor.bottom) + 8 : 112
-  let right = anchor ? Math.round(view.width - anchor.right) : 16
-  if (place === 'screen-edge') right = edge
-  else if (view.width < 1200 && view.width - right - width < view.width / 2) right = 16
-  right = Math.max(8, Math.min(right, view.width - width - 8))
-  return { top, right, maxHeight: Math.max(240, view.height - top - 8) }
-}

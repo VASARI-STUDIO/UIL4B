@@ -2971,7 +2971,7 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
     preview: () => barButton('Preview', { className: 'pal-b pal-b--out pal-pv', ...warmPreview, onClick: openPreview, 'aria-haspopup': 'dialog', 'aria-expanded': !!preview }, <><span className="pal-pw"><Suspense fallback={null}><ShirtRail colors={adjusted} theme={siteTheme === 'dark' ? 'dark' : 'light'} page={230} /></Suspense></span><span>Preview</span></>),
     save: () => (
       <span className="plb-menuwrap plb-savewrap">
-        <button type="button" ref={saveButtonRef} className={`tl-btn pal-b plb-save${saveOpen ? '' : ' tl-btn--accent'}${coachOn && coachBeat === 1 ? ' is-coached' : ''}`} aria-label="Save or share" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={() => (coachOn && coachBeat === 1 && !saveOpen ? coachSave() : toggleMenu(saveOpen, setSaveOpen))}>Save or share</button>
+        <button type="button" ref={saveButtonRef} data-sav-opener="" className={`tl-btn pal-b plb-save${saveOpen ? '' : ' tl-btn--accent'}${coachOn && coachBeat === 1 ? ' is-coached' : ''}`} aria-label="Save or share" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={() => (coachOn && coachBeat === 1 && !saveOpen ? coachSave() : toggleMenu(saveOpen, setSaveOpen))}>Save or share</button>
       </span>
     ),
   }

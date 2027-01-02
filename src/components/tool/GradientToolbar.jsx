@@ -103,7 +103,7 @@ export default function GradientToolbar({
           aria-disabled={!canForward || undefined} aria-label="Redo" title={canForward ? 'Redo' : 'Nothing to redo yet'} />
       </span>
       <span className="grd-bar-gap" />
-      <ToolButton ref={saveRef} className="grd-bar-save" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={onSave}>Save<span className="grd-bar-rest"> or share</span></ToolButton>
+      <ToolButton ref={saveRef} data-sav-opener="" className="grd-bar-save" aria-haspopup="dialog" aria-expanded={saveOpen} onClick={onSave}>Save<span className="grd-bar-rest"> or share</span></ToolButton>
       <GradientMenu label="More" buttonClass="tl-btn tl-btn--square grd-bar-more" button={<ToolIcon name="dots-three" size={18} />} items={more} />
       <button type="button" className="tl-btn grd-bar-preview ui-ring" {...previewProps} onClick={onPreview}
         aria-haspopup="dialog" aria-expanded={previewOpen}>Preview</button>

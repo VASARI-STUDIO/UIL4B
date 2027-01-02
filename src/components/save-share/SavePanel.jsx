@@ -7,12 +7,11 @@ import useModalDialog from '../../hooks/useModalDialog'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import scrollCue from '../../utils/scrollCue'
 import sheetEdge from '../../utils/sheetEdge'
-import { asksFirst, goneWords, hasPart, heldWords, placePanel, replaceQuestion } from './saveShareModel'
+import { asksFirst, goneWords, hasPart, heldWords, replaceQuestion } from './saveShareModel'
 import { Icon, Spinner } from './icons'
 import RowList, { CodeStep, useRowRunner } from './Rows'
 import './SaveShare.css'
 
-const WIDTH = 340
 // Every line of words a row can hold, the small ones too.
 const WORDS = '.sav-label, .sav-mi small, .sav-pjname b, .sav-pjname small, .sav-sizes label'
 
@@ -20,8 +19,8 @@ const Say = ({ text, warn }) => (
   <p className={warn ? 'sav-say is-warn' : 'sav-say'} role="status">{warn && <Icon name="warn" />}<span>{text}</span></p>
 )
 
-// The panel while it is open: which step shows, the question before a replace, and its place
-// on the screen. SaveShare holds what has to outlive it.
+// The panel while it is open: which step shows and the question before a replace. SaveShare holds what has to
+// outlive it, and SaveShare.css alone places it.
 export default function Panel({
   onClose, triggerRef, place, startStep, noun, part, patch, picture, projectPicture, has, rows, community,
   signedOut, authLoading, suggested, name, onName, onSaveNew, pending, nameError, newError, note,
@@ -135,23 +134,6 @@ export default function Panel({
       if (to instanceof HTMLElement && to !== document.body && to.isConnected) to.focus({ preventScroll: true })
     }
   }, [triggerRef])
-
-  const [spot, setSpot] = useState(null)
-  useLayoutEffect(() => {
-    if (sheet) { setSpot(null); return undefined }
-    const measure = () => {
-      const box = triggerRef?.current?.getBoundingClientRect()
-      setSpot(placePanel({
-        anchor: box && box.width ? box : null,
-        width: WIDTH,
-        view: { width: document.documentElement.clientWidth, height: window.innerHeight },
-        place,
-      }))
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [sheet, triggerRef, place])
 
   // Focus goes in as the panel opens and as a step or a question changes it.
   const coarse = () => !!window.matchMedia?.('(pointer: coarse)').matches
@@ -394,7 +376,7 @@ export default function Panel({
   const title = codeRow ? codeRow.show.title : step === 'pick' ? 'Save to a project' : 'Save or share'
 
   return (
-    <div className="sav-root plb-menuwrap">
+    <div className="sav-root plb-menuwrap" data-place={place}>
       {sheet && <div className="sav-scrim" aria-hidden="true" onPointerDown={onClose} />}
       <div
         ref={panelRef}
@@ -404,7 +386,6 @@ export default function Panel({
         aria-modal={sheet || undefined}
         tabIndex={-1}
         data-lenis-prevent
-        style={spot || undefined}
       >
         <div className={`sav-head${step === 'main' ? '' : ' has-back'}`}>
           {step !== 'main' && <button type="button" className="sav-x" aria-label="Back" onClick={() => goTo('main')}><Icon name="back" /></button>}
