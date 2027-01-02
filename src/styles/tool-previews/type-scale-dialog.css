@@ -110,6 +110,11 @@
 .tsd-scene.is-mid .tsd-e-copy,.tsd-scene.is-mid .tsd-e-copy2,.tsd-scene.is-mid .tsd-e-end{grid-column:4/span 9}
 .tsd-scene.is-mid .tsd-e-fig{grid-column:4/span 6;margin-top:40px}
 .tsd-scene.is-mid .tsd-e-pq{grid-column:1/-1}
+/* With Check sizes on, the copy's marks need the rail's column, so the rail is a row above the copy. */
+.tsd-scene.is-mid[data-marks="on"] .tsd-e-rail{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;margin-bottom:32px}
+.tsd-scene.is-mid[data-marks="on"] .tsd-e-rail>*{margin-top:0!important}
+.tsd-scene.is-mid[data-marks="on"] .tsd-e-rail .tsd-t{max-width:none}
+.tsd-scene.is-mid[data-marks="on"] .tsd-e-share{margin-left:auto}
 /* Phone: one column; the masthead keeps the wordmark and Menu; the lead photograph bleeds. */
 .tsd-scene.is-narrow .tsd-e-top{grid-template-columns:1fr auto;padding:12px 0}
 .tsd-scene.is-narrow .tsd-e-issue,.tsd-scene.is-narrow .tsd-e-nav,.tsd-scene.is-narrow .tsd-e-sign,.tsd-scene.is-narrow .tsd-e-sub{display:none}
@@ -210,6 +215,9 @@
 .tsd-scene.is-mid .tsd-o-canvas{width:100%;bottom:auto;top:calc(180px - 55cqw)}
 .tsd-scene.is-mid .tsd-o-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;padding-top:32px;align-items:start}
 .tsd-scene.is-mid .tsd-o-order{margin-top:0}
+.tsd-scene.is-mid .tsd-o-rider-row{flex-wrap:wrap;row-gap:16px}
+.tsd-scene.is-mid .tsd-o-btns{flex-basis:100%}
+.tsd-scene.is-mid .tsd-o-b{flex:1}
 /* Phone: the map is 300 tall and the sheet overlaps it by 24; the credit moves to the bottom-left. */
 .tsd-scene.is-narrow .tsd-o{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
 .tsd-scene.is-narrow :is(.tsd-o-bar,.tsd-o-panel,.tsd-o-map){grid-column:1;grid-row:auto}

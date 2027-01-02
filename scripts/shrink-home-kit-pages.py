@@ -3,6 +3,7 @@
   python scripts/shrink-home-kit-pages.py <png folder> <public folder>
 
 Kit pages: <png>/<kit>/pNN.png (1920x1080) -> public/home-exports/v2/<kit>/pNN-{s,m,l}.webp at 120x68, 480x270 and 1920x1080.
+Run scripts/kit-strip.py after it: the homepage's page strip is one picture made from the -s files.
 Hero loop: <png>/guide/gN.png -> public/hero-loop/book-{cover,colours,type}-{560,1120}.{webp,avif}; <png>/kit/ui-kit.png -> ui-kit-{870,1740}.{webp,avif}.
 Each file takes the highest quality that stays inside LIMIT bytes (the file it replaces, when `--limits <json>` names one) and not
 below FLOOR (55 for a 1920 page, so it stays sharp); one that cannot is printed as OVER.

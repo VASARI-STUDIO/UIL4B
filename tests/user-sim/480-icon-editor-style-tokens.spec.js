@@ -4,7 +4,7 @@
 // smaller than 12px, and the plate message ink follows the editor's two named inks.
 //
 // HOW TO SEE EACH FAIL (src/styles/pages/icon-editor.css, src/styles/deferred/library.css):
-//   put `border-radius:12px` back on `.ied-tile`                    -> "cards use the radius token" (passes only while --radius is not 12px; set --radius in the test's theme to see it)
+//   put `border-radius:12px` back on `.ied-chip`                    -> "cards use the radius token" (passes only while --radius is not 12px; set --radius in the test's theme to see it)
 //   set `.ied-note` to `font-size:11px`                              -> "no text in the editor is under 12px"
 //   set the `.ic>span:not([class])` rule back to `font-size:10px`    -> "library tile labels are at least 12px"
 //   put `#18181B` back on `.ied-ground--light .ied-stage-retry`      -> "plate ink comes from the named inks"
@@ -61,7 +61,7 @@ test('cards and the stage card use the radius tokens', async ({ browser }) => {
   const r = await page.evaluate(() => {
     const probe = (v) => { const d = document.createElement('div'); d.style.borderRadius = `var(${v})`; document.body.appendChild(d); const x = getComputedStyle(d).borderTopLeftRadius; d.remove(); return x }
     const of = (sel) => getComputedStyle(document.querySelector(sel)).borderTopLeftRadius
-    return { tile: of('.ied-tile'), tileTok: probe('--radius-control'), plate: of('.ied-card'), plateTok: probe('--radius'), field: of('.ied-in'), fieldTok: probe('--ov-r-row') }
+    return { tile: of('.ied-chip'), tileTok: probe('--radius-control'), plate: of('.ied-card'), plateTok: probe('--radius'), field: of('.ied-in'), fieldTok: probe('--ov-r-row') }
   })
   expect(r.tile).toBe(r.tileTok)
   // On the wide dialog the stage card is the dialog's own left half, so it is square; only the phone sheet rounds it to the token.

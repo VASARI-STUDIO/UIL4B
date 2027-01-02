@@ -7,6 +7,7 @@ import assert from 'node:assert/strict'
 import { loadSearch } from '../helpers/iconSearchPage.js'
 import { expandQuery } from '../../src/data/iconConcepts.js'
 import { sortLibraryList, SORT_KEYS } from '../../src/utils/librarySort.js'
+import { isLineIcon } from '../../src/data/iconLineNames.js'
 
 const ROW = 13
 // word | first tile is one of these | also in the first row | never in the first row
@@ -114,6 +115,21 @@ for (const [[word], first, wanted, unwanted] of CASES) {
     for (const not of unwanted) assert.ok(!row.includes(not), `${not} is in: ${row.join(' ')}`)
   })
 }
+
+// HOW TO SEE EACH FAIL (src/utils/iconSearchRank.js): drop `first` from `within` -> the first;
+// drop `lead` from `within` -> the second (money opens on cash).
+test('among equal matches the icons whose lines can be edited come first', async () => {
+  const lineOf = tile => isLineIcon(...tile.id.split(':'))
+  for (const [word, count] of [['arrow', 3], ['cart', 5], ['trash', 7]]) {
+    const { tiles } = await run(word)
+    assert.ok(tiles.slice(0, count).every(lineOf), `${word}: ${tiles.slice(0, count).map(t => t.id).join(' ')}`)
+  }
+})
+
+test('an editable icon never goes ahead of a better match', async () => {
+  for (const word of ['money', 'fire', 'bank']) assert.equal(name((await run(word)).tiles[0]), word)
+  assert.equal(name((await run('arrow')).tiles[0]), 'arrow-right')
+})
 
 test('one word asks the service at most five times, two words six', async () => {
   for (const [[word]] of CASES) {

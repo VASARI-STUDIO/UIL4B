@@ -2,6 +2,7 @@ import { mainShapeFor } from '../data/iconMainShapes.js'
 import { COLORED_PACKS } from './iconEditable.js'
 import { respellName } from '../data/iconSpellings.js'
 import { stemWord } from './iconSearch.js'
+import { isLineIcon } from '../data/iconLineNames.js'
 
 /** Popularity source hook: replace this reader when server counts are available. */
 export function readIconSearchCopyCounts(storage) {
@@ -39,8 +40,9 @@ const toneOf = (pack, name) => (COLORED_PACKS.has(pack) || pack === 'icon-park' 
  * Best match, for a search across every set. In steps: the main drawing for the word, a name that is
  * the word, close names holding it, names starting with it, names holding it as a whole word, other
  * close names, names holding one of those, and the rest. Single colour comes before two-tone and
- * colour, and inside a step one drawing of each look comes before its repeats, then what this
- * visitor copies and the best-known sets.
+ * colour. Inside a step the best match comes first, then icons whose lines can be edited (a numbered
+ * copy gains nothing by it), then one drawing of each look comes before its repeats, then what this visitor copies and
+ * the best-known sets.
  */
 export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } = {}) {
   const typed = String(query).trim().toLowerCase().replace(/[\s_]+/g, '-') || concept?.key || ''
@@ -96,7 +98,7 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     const count = Number(copyCounts?.[id])
     // 0 the bare name, 1 a style or other suffix on it, 2 numbered.
     const plain = /\d/.test(lower) ? 2 : lower === drawn && !/-(variant|alt)(-|$)/.test(look) ? 0 : 1
-    return { id, index, look, step, at, plain, tone: toneOf(pack, lower), pack: packRank(pack), length: lower.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
+    return { id, index, look, step, at, plain, line: isLineIcon(pack, name) ? 0 : 1, tone: toneOf(pack, lower), pack: packRank(pack), length: lower.length, count: Number.isFinite(count) && count > 0 ? count : 0 }
   })
   // Which repeat of its look each icon is within its step, best-known set first.
   const seen = new Map()
@@ -105,12 +107,26 @@ export function rankIcons(ids, { concept = null, query = '', copyCounts = {} } =
     item.round = seen.get(key) ?? 0
     seen.set(key, item.round + 1)
   }
-  const within = (a, b) => a.round - b.round || b.count - a.count || a.at - b.at || a.plain - b.plain || a.pack - b.pack || a.length - b.length
+  const alike = (a, b) => a.round - b.round || b.count - a.count || a.at - b.at || a.plain - b.plain || a.line - b.line || a.pack - b.pack || a.length - b.length
+  const first = (item) => (item.line === 0 && item.plain < 2 ? 0 : 1)
+  const within = (a, b) => a.lead - b.lead || first(a) - first(b) || alike(a, b)
   // The last step (nothing of the word in the name) keeps the order the search built.
   const order = (a, b) => a.part - b.part || a.tone - b.tone || a.step - b.step
     || (a.step < 8 ? within(a, b) : 0) || a.index - b.index
   // The main drawing, then names holding the word (clear ones first), then close names, then the loose ones.
   for (const item of items) item.part = item.step === 0 ? 0 : item.step < 5 ? 1 : item.step < 7 ? 2 : item.step
+  // The best match opens its step whether or not it can be edited, in an editable drawing if it has one.
+  const best = new Map()
+  for (const item of items) {
+    item.lead = 1
+    const key = `${item.part}:${item.tone}:${item.step}`
+    if (!best.has(key) || alike(item, best.get(key)) < 0) best.set(key, item)
+  }
+  for (const [key, top] of best) {
+    // What this visitor copies stays in front.
+    const same = top.count ? [] : items.filter(item => item.line === 0 && item.look === top.look && item.plain <= top.plain && `${item.part}:${item.tone}:${item.step}` === key).sort(alike)
+    ;(same[0] ?? top).lead = 0
+  }
   items.sort(order)
   // Past the first row, numbered copies of the main drawing give way to the other names.
   items.forEach((item, i) => { if (item.part === 0 && i >= FIRST_ROW && item.plain === 2) item.part = 2 })
