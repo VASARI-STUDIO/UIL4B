@@ -4,6 +4,8 @@ const SAMPLE = '0000000000'
 const SIZE = 16
 // Below this the ordinary layout still has room.
 const LARGE = 1.25
+// From here a phone held sideways needs a wider side column.
+const LARGEST = 1.6
 
 /**
  * Phones can enlarge text without telling the page: no media query changes and no width does.
@@ -20,12 +22,23 @@ export default function LargeText({ editing, phone }) {
     ink.font = `${SIZE}px ${getComputedStyle(el).fontFamily}`
     const usual = ink.measureText(SAMPLE).width
     if (!usual) return undefined
-    const read = () => { root.toggleAttribute('data-large-text', el.getBoundingClientRect().width / usual >= LARGE) }
+    const read = () => {
+      const scale = el.getBoundingClientRect().width / usual
+      if (scale >= LARGE) root.setAttribute('data-large-text', scale >= LARGEST ? 'most' : '')
+      else root.removeAttribute('data-large-text')
+    }
     const watch = new ResizeObserver(read)
     watch.observe(el)
     read()
     return () => { watch.disconnect(); root.removeAttribute('data-large-text') }
   }, [])
+  // Closing the editor gives focus back to the colour, which enlarged rows or a very short screen can leave out of sight.
+  const last = useRef(null)
+  useEffect(() => {
+    const scrolls = document.documentElement.hasAttribute('data-large-text') || matchMedia('(min-width: 540px) and (max-width: 767px) and (max-height: 479px)').matches
+    if (!editing && last.current && scrolls) document.getElementById(`sc-edit-${last.current}`)?.scrollIntoView({ block: 'nearest' })
+    last.current = editing
+  }, [editing])
   // The strip covers the lower half of a long page, so the colour being changed moves above it.
   useEffect(() => {
     if (!editing) return undefined

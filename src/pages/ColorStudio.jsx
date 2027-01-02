@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import ToolFrame, { FrameButton, FrameSpace, FrameWork } from '../components/tool/ToolFrame'
 import ToolIcon from '../components/tool/ToolIcon'
 import Menu from '../components/menu/Menu'
@@ -69,9 +70,16 @@ function BrandColour({ value, onChange }) {
     if (read.hex) { onChange(read.hex.toUpperCase()); setRefused(null) }
     else setRefused({ at: value, text: draft, say: read.reason === 'transparent' ? 'Use a solid colour.' : `Not a colour. Try ${value}.` })
   }
+  // Enter keeps the field, so the reason is brought into view. Leaving it does not scroll: the tap that left it has to land.
+  const enter = (e) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault()
+    accept()
+    requestAnimationFrame(() => document.getElementById('sc-brand-error')?.scrollIntoView({ block: 'nearest' }))
+  }
   return <div className="sc-brand" style={{ '--sc-fill': value, '--sc-ink': textColorForBg(value) }}>
-    <div><label htmlFor="sc-brand" className={error ? 'sr-only' : undefined}>Your colour</label>{error && <span id="sc-brand-error" className="sc-brand-error" role="status">{error}</span>}<input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? kept?.text ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
-      onChange={(e) => { setDraft(e.target.value); setRefused(null); const h = normaliseHex(e.target.value); if (h && /^#?[0-9a-f]{6}$/i.test(e.target.value.trim())) onChange(h) }} onBlur={accept} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); accept() } }} /></div>
+    <div><label htmlFor="sc-brand" className={error ? 'sr-only' : undefined}>Your colour</label>{error && <span id="sc-brand-error" className="sc-brand-error" role="status" data-short={error.startsWith('Not') ? 'Not a colour.' : 'Not see-through.'}><span>{error}</span></span>}<input id="sc-brand" aria-describedby={error ? 'sc-brand-error' : undefined} aria-invalid={!!error} value={draft ?? kept?.text ?? value} spellCheck={false} autoComplete="off" autoCapitalize="off" enterKeyHint="done"
+      onChange={(e) => { setDraft(e.target.value); setRefused(null); const h = normaliseHex(e.target.value); if (h && /^#?[0-9a-f]{6}$/i.test(e.target.value.trim())) onChange(h) }} onBlur={accept} onKeyDown={enter} /></div>
     <ColourPicker className="sc-brand-picker" value={value} label="Pick your comparison colour"
       result={<span className="sc-picker-comparison" style={{ background: value, color: textColorForBg(value) }}>Your colour {value}</span>}
       onChange={(hex) => { setDraft(null); setRefused(null); onChange(hex.toUpperCase()) }}>
@@ -85,7 +93,10 @@ export default function ColorStudio({ onCopy, toast }) {
   const { user } = useAuth()
   const { requireLogin } = useLoginPrompt()
   const { theme } = useTheme()
+  const navigate = useNavigate()
   const phone = useMediaQuery('(max-width: 767px)')
+  // Here the tab bar steps aside (semantic-color.css), and it holds the only link to the dashboard at this width.
+  const sideways = useMediaQuery('(min-width: 540px) and (max-width: 767px) and (max-height: 479px)')
   const touch = useMediaQuery('(pointer: coarse)')
   const wide = useMediaQuery('(min-width: 1000px)')
   const roomy = useMediaQuery('(min-width: 1280px)')
@@ -250,7 +261,7 @@ export default function ColorStudio({ onCopy, toast }) {
   const apart = (r) => { const d = Math.abs(hexToHsl(api.baseOf(r))[0] - brandHue) % 360; return Math.min(d, 360 - d) }
   const near = brandSat < 12 ? null : DRAW_ORDER.filter((r) => apart(r) <= 15).sort((a, b) => apart(a) - apart(b))[0]
   const summary = flag?.text || (failures ? `${failures} text pairs to check. Open Text pairs.` : near ? `${phone ? 'Easy' : 'All four are easy'} to read. ${STATE_META[near].label} is close to your colour.` : 'All four are easy to read, in light and dark.')
-  const summaryLine = <p className={flag ? 'sc-summary' : 'sc-summary sc-summary--short'} role="status" style={{ '--sc-ink': textColorForBg(brand) }}><span>{!flag && !failures && near ? <>{phone ? 'Easy' : 'All four are easy'} to read. <button type="button" className="sc-vision-off" onClick={(e) => edit(near, e.currentTarget)}>{STATE_META[near].label}</button> is close to your colour.</> : summary}{flag && !trialing && <> <button type="button" className="sc-vision-off" onClick={() => setVision('typical')}>Turn off</button></>}</span></p>
+  const summaryLine = <p className={flag ? 'sc-summary' : 'sc-summary sc-summary--short'} role="status" style={{ '--sc-fill': brand, '--sc-ink': textColorForBg(brand) }}><span>{!flag && !failures && near ? <>{phone ? 'Easy' : 'All four are easy'} to read. <button type="button" className="sc-vision-off" onClick={(e) => edit(near, e.currentTarget)}>{STATE_META[near].label}</button> is close to your colour.</> : summary}{flag && !trialing && <> <button type="button" className="sc-vision-off" onClick={() => setVision('typical')}>Turn off</button></>}</span></p>
   const { isPro } = useSubscription() || {}
   const tokensCSS = useMemo(() => buildTokensCss(design, { projectName: documentProjectName(exportProjectName({ projects, design })), watermark: !isPro, scope: 'semantic', modes: true }), [design, projects, isPro])
   const copyCss = () => copy(tokensCSS, 'CSS copied')
@@ -292,6 +303,7 @@ export default function ColorStudio({ onCopy, toast }) {
     { id: 'reset', label: 'Reset all four', disabled: api.isDefault, onSelect: () => change(api.resetAll, '', true) },
     ...(phone && touch ? [] : [{ id: 'shortcuts', label: 'Keyboard shortcuts', onSelect: () => setWindowId('shortcuts') }]),
     { id: 'about', label: 'About this page', onSelect: () => setWindowId('about') },
+    ...(sideways ? [{ id: 'dashboard', label: 'Go to your dashboard', onSelect: () => navigate('/projects') }] : []),
   ]
   const set = (name, codes) => <span className="sc-set"><span>{name}</span><span className="sc-set-dots" aria-hidden="true">{codes.map((hex, i) => <i key={DRAW_ORDER[i]} style={{ background: hex }} />)}</span></span>
   const startItems = [
