@@ -1,26 +1,32 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { prefersReducedMotion } from '../spectrum/reducedMotion'
-import { DEFAULT_KIND_ID, SHOWCASE_KINDS, SHOWCASE_SLOTS, showcaseImage, viewerKit } from './showcaseImages'
+import { DEFAULT_KIND_ID, SHOWCASE_KINDS, SHOWCASE_RUN, SHOWCASE_SLOTS, SHOWCASE_START, showcaseImage, viewerKit } from './showcaseImages'
 import { preloadPage } from './showcasePreload'
 import ShowcaseViewer from './ShowcaseViewer'
+import usePageSlider from './usePageSlider'
 import { whenSettled } from '../../hooks/useCloseOnBack'
 import '../../styles/pages/home-showcase.css'
 
-// "Pick a page, compare the kits": a sliding pill of page kinds over two rows of pages. Each place in the rows is one of
-// today's kits filled in by its own sample brand (showcaseImages.js), so a pick shows the same page as ten brands would have it.
-// Only the picked kind's images are in the DOM (bar the old page for a moment while it fades out). A pick swaps all of them in
-// one commit, once every new page has loaded, or after SLOW_SWAP_MS with the ones that have. The new page is already in the
-// cache when it appears, and crossfades in over the old one, each tile a beat after the one before. When the section first
-// scrolls into view the tiles rise in the same way. Opacity and transform only; reduced motion drops the movement and the
-// stagger.
+// "Pick a page, compare the kits": a sliding pill of page kinds over one row of large pages, one in the middle and the next
+// showing at each side. Each page belongs to a sample brand in one of today's kits (showcaseImages.js), so a pick shows the same
+// page as each brand would have it. The row is the browser's own sideways scroll (usePageSlider.js); a press on a page at the side
+// brings it to the middle, and on the middle one opens it large.
+// Only the pages near the middle have a picture in the DOM, and only of the picked kind (bar the old page for a moment while it
+// fades out). A pick swaps them in one commit, once every new page has loaded, or after SLOW_SWAP_MS with the ones that have.
+// When the section first scrolls into view the pages rise in the same way. Reduced motion drops the slide and the rise.
 
 const capitalise = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 
-// Which row a place sits in follows its page shape; the order is the list's.
-const SLOTS = SHOWCASE_SLOTS.map((place, index) => ({ place, index }))
-const LANDSCAPE = SLOTS.filter((s) => s.place.ratio > 1)
-const PORTRAIT = SLOTS.filter((s) => s.place.ratio < 1)
+// The brands in the order they slide past; `index` is the place's own number in SHOWCASE_SLOTS.
+const RUN = SHOWCASE_RUN.map((id) => {
+  const index = SHOWCASE_SLOTS.findIndex((p) => p.id === id)
+  return { place: SHOWCASE_SLOTS[index], index }
+})
+const START = SHOWCASE_RUN.indexOf(SHOWCASE_START)
+// How many pages either side of the middle one have their picture: the ones in view, and the next.
+const NEAR = 2
+const isNear = (pos, at) => Math.abs(pos - at) <= NEAR
 
 const INTENT_DELAY_MS = 80
 // How long a pick waits for every page before swapping the ones it has.
@@ -32,7 +38,7 @@ const FADE_STEP_MS = 24
 // The scroll-in reveal: each tile moves for REVEAL_MS (the same in the CSS), REVEAL_STEP_MS apart.
 const REVEAL_MS = 300
 const REVEAL_STEP_MS = 32
-const REVEAL_LAST = SHOWCASE_SLOTS.length - 1
+const REVEAL_LAST = NEAR
 const kindIndex = (id) => SHOWCASE_KINDS.findIndex((k) => k.id === id)
 const kindLabel = (id) => SHOWCASE_KINDS[kindIndex(id)].label
 
@@ -45,10 +51,24 @@ const loads = new Map()
 const ready = new Set()
 const pageKey = (place, kindId) => `${place.id}/${kindId}`
 
+// The picture in the row, with the larger file for a sharper screen. A page is 500px tall, up to 800px on a very
+// wide screen, or as wide as a tablet lets it be.
+function rowImage(place, kindId) {
+  const small = showcaseImage(place, kindId)
+  const large = showcaseImage(place, kindId, 'l')
+  const width = Math.round(500 * place.ratio)
+  const wide = `(min-width: 2100px) ${Math.round(800 * place.ratio)}px, `
+  return {
+    ...small,
+    srcSet: `${small.webp} ${small.width}w, ${large.webp} ${large.width}w`,
+    sizes: `${wide}(max-width: 1002px) calc(100vw - 114px), ${width}px`,
+  }
+}
+
 function loadPage(place, kindId) {
   const key = pageKey(place, kindId)
   if (loads.has(key)) return loads.get(key)
-  const promise = preloadPage(showcaseImage(place, kindId)).then((ok) => {
+  const promise = preloadPage(rowImage(place, kindId)).then((ok) => {
     if (ok) ready.add(key)
     else loads.delete(key)
     return ok
@@ -57,7 +77,7 @@ function loadPage(place, kindId) {
   return promise
 }
 
-const loadKind = (kindId) => Promise.all(SHOWCASE_SLOTS.map((place) => loadPage(place, kindId)))
+const loadKind = (kindId, at) => RUN.forEach(({ place }, pos) => { if (isNear(pos, at)) loadPage(place, kindId) })
 
 // ── One page ─────────────────────────────────────────────────────────────────
 
@@ -79,18 +99,18 @@ function useLeavingKind(kindId, place) {
   return [leaving, drop]
 }
 
-const ShowcaseTile = memo(function ShowcaseTile({ slot, kindId, failed, onFailed, onOpen }) {
+const ShowcaseTile = memo(function ShowcaseTile({ slot, pos, current, near, away, eager, kindId, failed, onFailed, onOpen, onShow }) {
   const { place, index } = slot
   const alt = `${place.brand} ${kindLabel(kindId).toLowerCase()} page, ${place.kit} kit`
-  const thumb = showcaseImage(place, kindId)
-  const [leaving, dropLeaving] = useLeavingKind(kindId, index)
-  const out = leaving !== null && !failed ? showcaseImage(place, leaving) : null
+  const thumb = rowImage(place, kindId)
+  const [leaving, dropLeaving] = useLeavingKind(kindId, away)
+  const out = leaving !== null && !failed ? rowImage(place, leaving) : null
   return (
     <li
       style={{
         '--ar': place.ratio,
-        '--fade-delay': `${index * FADE_STEP_MS}ms`,
-        '--reveal-delay': `${index * REVEAL_STEP_MS}ms`,
+        '--fade-delay': `${away * FADE_STEP_MS}ms`,
+        '--reveal-delay': `${away * REVEAL_STEP_MS}ms`,
       }}
     >
       <figure className="hsc-fig">
@@ -98,31 +118,36 @@ const ShowcaseTile = memo(function ShowcaseTile({ slot, kindId, failed, onFailed
           type="button"
           id={`hsc-tile-${index}`}
           className="hsc-open"
-          aria-haspopup="dialog"
-          aria-label={`Enlarge ${alt}`}
+          data-side={current ? undefined : ''}
+          aria-haspopup={current ? 'dialog' : undefined}
+          aria-label={current ? `Enlarge ${alt}` : `Show ${alt}`}
+          tabIndex={current ? 0 : -1}
           onClick={(event) => {
             // Safari doesn't focus a button when it is tapped, and focus is what returns here on close.
             event.currentTarget.focus({ preventScroll: true })
-            onOpen(index, kindId)
+            if (current) onOpen(index, kindId)
+            else onShow(pos)
           }}
         >
           <span className="hsc-page">
-            {failed ? (
+            {!near ? null : failed ? (
               <span className="hsc-fail">Page didn’t load</span>
             ) : (
               <>
                 {out && (
-                  <img key={`out-${leaving}`} src={out.webp} alt="" width={out.width} height={out.height} className="hsc-out" data-pin-nopin="true" onError={dropLeaving} />
+                  <img key={`out-${leaving}`} src={out.webp} srcSet={out.srcSet} sizes={out.sizes} alt="" width={out.width} height={out.height} className="hsc-out" data-pin-nopin="true" onError={dropLeaving} />
                 )}
                 <img
                   key={kindId}
+                  sizes={thumb.sizes}
+                  srcSet={thumb.srcSet}
                   src={thumb.webp}
                   alt={alt}
                   width={thumb.width}
                   height={thumb.height}
                   className={out ? 'hsc-in' : undefined}
                   data-pin-nopin="true"
-                  loading={leaving === null ? 'lazy' : 'eager'}
+                  loading={eager || leaving !== null ? 'eager' : 'lazy'}
                   decoding="async"
                   onError={() => onFailed(index)}
                 />
@@ -171,6 +196,14 @@ export default function HomeShowcase() {
   // held back until the panel scrolls near), in (tiles moving), done (all at rest).
   const [reveal, setReveal] = useState('off')
   const revealed = useRef(false)
+  // However the row was moved, the brand now in the middle and its number are read out.
+  const announceAt = useCallback((pos) => {
+    const { place } = RUN[pos]
+    setAnnounce(`${place.brand}, ${place.business}. ${place.kit} kit, ${capitalise(place.tier)}. ${pos + 1} of ${RUN.length}.`)
+  }, [])
+  const { trackRef, at, atRef, go } = usePageSlider(RUN.length, START, announceAt)
+  // Until the row is on screen or has been moved, its pictures wait for the browser to need them.
+  const eager = reveal === 'in' || reveal === 'done' || at !== START
 
   // The filled pill is a second copy of the words, light on dark, seen only through a pill-shaped window over the picked
   // tab. The window slides, so every word is readable inside the pill and outside it. It is measured, because the words differ in
@@ -267,27 +300,28 @@ export default function HomeShowcase() {
     const apply = (results) => {
       setShown((prev) => prev.map((k, i) => (results[i] ? id : k)))
       setFailed((prev) => prev.map((f, i) => (results[i] ? false : f)))
-      rootRef.current?.querySelectorAll('[data-hsc-rail]').forEach((rail) => { rail.scrollLeft = 0 })
     }
-    if (SHOWCASE_SLOTS.every((p) => ready.has(pageKey(p, id)))) {
+    // A page out of reach has no picture to wait for: it takes the new kind now and loads it when it comes near.
+    const waits = SHOWCASE_SLOTS.map((p) => SHOWCASE_RUN.includes(p.id) && isNear(SHOWCASE_RUN.indexOf(p.id), atRef.current))
+    if (SHOWCASE_SLOTS.every((p, i) => !waits[i] || ready.has(pageKey(p, id)))) {
       apply(SHOWCASE_SLOTS.map(() => true))
       return
     }
-    const loading = SHOWCASE_SLOTS.map((p) => loadPage(p, id))
+    const loading = SHOWCASE_SLOTS.map((p, i) => (waits[i] ? loadPage(p, id) : Promise.resolve(true)))
     let swapped = false
     // Not everything arrived in time: swap the pages that are ready. Each of the others keeps
     // its old image, and swaps on its own as soon as its new one has loaded.
     swapTimer.current = window.setTimeout(() => {
       if (!current() || swapped) return
       swapped = true
-      const results = SHOWCASE_SLOTS.map((p) => ready.has(pageKey(p, id)))
+      const results = SHOWCASE_SLOTS.map((p, i) => !waits[i] || ready.has(pageKey(p, id)))
       apply(results)
-      loading.forEach((load, at) => {
-        if (results[at]) return
+      loading.forEach((load, n) => {
+        if (results[n]) return
         load.then((ok) => {
           if (!ok || !current()) return
-          setShown((prev) => prev.map((k, i) => (i === at ? id : k)))
-          setFailed((prev) => prev.map((f, i) => (i === at ? false : f)))
+          setShown((prev) => prev.map((k, i) => (i === n ? id : k)))
+          setFailed((prev) => prev.map((f, i) => (i === n ? false : f)))
         })
       })
     }, SLOW_SWAP_MS)
@@ -297,18 +331,18 @@ export default function HomeShowcase() {
       window.clearTimeout(swapTimer.current)
       apply(results)
     })
-  }, [])
+  }, [atRef])
 
   const pick = useCallback((id, { focus = false } = {}) => {
     if (focus) tabRefs.current[kindIndex(id)]?.focus()
     if (id === kindId) return
     setKindId(id)
-    setAnnounce(`Showing the ${kindLabel(id).toLowerCase()} page for all ${SHOWCASE_SLOTS.length} brands.`)
+    setAnnounce(`Showing the ${kindLabel(id).toLowerCase()} page for all ${RUN.length} brands.`)
     swapTo(id)
   }, [kindId, swapTo])
 
   // Intent to pick a kind: the pointer rests on its tab, the tab takes focus, or it is pressed.
-  const preload = useCallback((id) => { loadKind(id) }, [])
+  const preload = useCallback((id) => { loadKind(id, atRef.current) }, [atRef])
   const onTabEnter = (id) => {
     window.clearTimeout(intentTimer.current)
     intentTimer.current = window.setTimeout(() => preload(id), INTENT_DELAY_MS)
@@ -328,20 +362,32 @@ export default function HomeShowcase() {
     pick(SHOWCASE_KINDS[to].id, { focus: true })
   }
 
-  const renderRow = (slots, modifier, labelId) => (
-    <ul className={`hsc-row hsc-row--${modifier}`} role="list" aria-labelledby={labelId} data-hsc-rail="">
-      {slots.map((slot) => (
-        <ShowcaseTile
-          key={slot.place.id}
-          slot={slot}
-          kindId={shown[slot.index]}
-          failed={failed[slot.index]}
-          onFailed={markFailed}
-          onOpen={openViewer}
-        />
-      ))}
-    </ul>
-  )
+  const show = useCallback((pos, { focus = false } = {}) => {
+    const to = RUN[pos]
+    if (!to || pos === atRef.current) return
+    go(pos)
+    if (focus) document.getElementById(`hsc-tile-${to.index}`)?.focus({ preventScroll: true })
+  }, [atRef, go])
+
+  const onRowKeyDown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const to = { ArrowLeft: atRef.current - 1, ArrowRight: atRef.current + 1, Home: 0, End: RUN.length - 1 }[event.key]
+    if (to === undefined) return
+    event.preventDefault()
+    show(to, { focus: true })
+  }
+
+  const step = (by, label, path) => {
+    const end = !RUN[at + by]
+    return (
+      // aria-disabled, not disabled: at the last page the button keeps the focus it has.
+      <button type="button" className="hsc-step ui-pill-out" aria-label={label} aria-controls="hsc-row" aria-disabled={end || undefined} onClick={() => show(atRef.current + by)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={path} />
+        </svg>
+      </button>
+    )
+  }
 
   return (
     <div className="hsc" ref={rootRef} data-hsc-reveal={reveal}>
@@ -379,25 +425,40 @@ export default function HomeShowcase() {
             {SHOWCASE_KINDS.map((kind) => <span key={kind.id} className="hsc-tab">{kind.label}</span>)}
           </span>
         </div>
-        <p className="hsc-note">Ten sample brands, each in one of our four kits. Toolbook guidelines are free.</p>
+        <p className="hsc-note">Four sample brands, one in each of our four kits. Toolbook guidelines are free.</p>
         <p className="sr-only" role="status" aria-live="polite">{announce}</p>
+      </div>
 
-        <div className="hsc-panel" id="hsc-panel" role="tabpanel" aria-labelledby={`hsc-tab-${kindId}`} data-kind={kindId}>
-          <div className="hsc-group">
-            <p className="hsc-rowlabel" id="hsc-label-land">Slides, 16:9</p>
-            {renderRow(LANDSCAPE, 'land', 'hsc-label-land')}
-          </div>
-          <div className="hsc-group">
-            <p className="hsc-rowlabel" id="hsc-label-port">Pages, A4</p>
-            {renderRow(PORTRAIT, 'port', 'hsc-label-port')}
-          </div>
+      <div className="hsc-panel" id="hsc-panel" role="tabpanel" aria-labelledby={`hsc-tab-${kindId}`} data-kind={kindId}>
+        <ul className="hsc-row" id="hsc-row" role="list" aria-label="Sample brands" data-hsc-rail="" ref={trackRef} onKeyDown={onRowKeyDown}>
+          {RUN.map((slot, pos) => (
+            <ShowcaseTile
+              key={slot.place.id}
+              slot={slot}
+              pos={pos}
+              current={pos === at}
+              near={isNear(pos, at)}
+              away={Math.min(NEAR, Math.abs(pos - at))}
+              eager={eager}
+              kindId={shown[slot.index]}
+              failed={failed[slot.index]}
+              onFailed={markFailed}
+              onOpen={openViewer}
+              onShow={show}
+            />
+          ))}
+        </ul>
+        <div className="hsc-steps">
+          {step(-1, 'Previous brand', 'M15 5l-7 7 7 7')}
+          <p className="hsc-at">{at + 1} of {RUN.length}</p>
+          {step(1, 'Next brand', 'M9 5l7 7-7 7')}
         </div>
+      </div>
 
-        <div className="hsc-foot">
-          <Link className="hsc-cta ui-pill-out" to="/projects">
-            Open the toolkit
-          </Link>
-        </div>
+      <div className="hsc-foot">
+        <Link className="hsc-cta ui-pill-out" to="/projects">
+          Open the toolkit
+        </Link>
       </div>
       {viewer && <ShowcaseViewer kit={viewer} onClose={closeViewer} />}
     </div>
