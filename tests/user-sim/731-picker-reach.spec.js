@@ -116,7 +116,10 @@ const fieldProblems = (page) => page.evaluate(() => {
   const view = window.visualViewport
   const r = field.getBoundingClientRect()
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
-  return r.top >= view.offsetTop && r.bottom <= view.offsetTop + view.height && hit === field ? [] : ['the field is out of view']
+  // Whole: not half under the header, nor past the foot of the panel.
+  const from = document.querySelector('.cpk-pop .cpk-head').getBoundingClientRect().bottom
+  const to = Math.min(view.offsetTop + view.height, field.closest('.cpk-pop').getBoundingClientRect().bottom)
+  return r.top >= from - .5 && r.bottom <= to + .5 && hit === field ? [] : [`the field is cut: ${Math.round(r.top)}..${Math.round(r.bottom)} in ${Math.round(from)}..${Math.round(to)}`]
 })
 
 const softly = (check, what) => expect.soft.poll(check, { message: what, timeout: 2500 }).toEqual([])
@@ -242,6 +245,43 @@ test('turned upright again, the picker is the full-width sheet it was', async ({
   await expect(panel(page)).not.toHaveAttribute('data-pop-dock', 'side')
   await expect.poll(box).toEqual(upright)
   await softly(() => problems(page), 'turned upright again')
+})
+
+// The phone is turned with its keyboard up. The real screen keeps its size there,
+// so a page that is short on arrival is told apart from a short phone.
+test.describe('turned with a keyboard up', () => {
+  const TURNS = [[[375, 553], [667, 375]], [[320, 568], [568, 320]]]
+  const place = (page) => panel(page).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round) })
+
+  // Each turn has its own page: a size held here would outlast a later change of viewport.
+  const cases = Object.entries(TOOLS).flatMap(([name, tool]) => ['Android', 'iPhone'].flatMap((kind) => TURNS.flatMap(([a, b]) => [[name, tool, kind, a, b], [name, tool, kind, b, a]])))
+  for (const [name, tool, kind, from, to] of cases) {
+    test(`${name}, ${kind}, ${from.join('x')} to ${to.join('x')}: the field stays in view and the picker comes back whole`, async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page)
+      const hold = async ([width, height], typing) => {
+        const short = typing ? lost(width, height) : 0
+        if (kind === 'iPhone') await page.evaluate((h) => { window.__viewHeight = h ?? undefined }, typing ? height - short : null)
+        await cdp.send('Emulation.setDeviceMetricsOverride', {
+          width, height: kind === 'Android' ? height - short : height, deviceScaleFactor: 1, mobile: true, screenWidth: width, screenHeight: height,
+          screenOrientation: width > height ? { type: 'landscapePrimary', angle: 90 } : { type: 'portraitPrimary', angle: 0 },
+        })
+        await page.evaluate(() => window.visualViewport.dispatchEvent(new Event('resize')))
+        // Past the wait for the new dock and its slide in.
+        await page.waitForTimeout(150)
+        await panel(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      }
+      await openAt(page, tool, from)
+      const rest = await place(page)
+      await panel(page).getByRole('textbox', { name: 'Colour value' }).focus()
+      await hold(from, true)
+      for (const size of [to, from, to, from]) {
+        await hold(size, true)
+        await softly(() => fieldProblems(page), `now ${size.join('x')}`)
+      }
+      await hold(from, false)
+      await expect.soft.poll(() => place(page), { message: 'keyboard gone', timeout: 2500 }).toEqual(rest)
+    })
+  }
 })
 
 test.describe('dark', () => {

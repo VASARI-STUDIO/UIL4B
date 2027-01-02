@@ -13,7 +13,7 @@ import { lockScroll } from '../utils/scrollLock'
 import '../styles/deferred/colour-picker.css'
 import ToolIcon from './tool/ToolIcon'
 import { useCloseOnBack } from '../hooks/useCloseOnBack'
-import { KEYBOARD_MIN, chooseDock, usePickerDock } from '../hooks/usePickerDock'
+import { chooseDock, usePickerDock } from '../hooks/usePickerDock'
 
 // ── ColorPickerPop ────────────────────────────────────────────────────────────
 // THE colour input for this app. Not "a shared component available to surfaces
@@ -371,8 +371,7 @@ export default function ColorPickerPop({
     const trigger = triggerRef.current
     if (!open || !sheet || !panel || !trigger) return undefined
     // With a keyboard up the sheet rests on it, and the page stays where it is.
-    const view = window.visualViewport
-    if (view && window.innerHeight - view.offsetTop - view.height > KEYBOARD_MIN) return undefined
+    if (fitRef.current?.()) return undefined
     restRef.current = ''
     fitRef.current?.()
     let second = 0
