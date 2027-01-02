@@ -42,13 +42,13 @@ import { articleJsonLd, breadcrumbJsonLd, breadcrumbRoutes, toolAppJsonLd } from
 import { JSONLD_MARKER, PRICING_MARKER, homeGraphJsonLd, ladderOffers } from './site-pricing.mjs'
 import { buildLlmsTxt } from './llms-txt.mjs'
 import { applyPhoneBar } from './phone-bar-shell.mjs'
-import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied } from './home-shell.mjs'
+import { HOME_SHELL_ROUTES, applyHomeShell, assertHomeShellApplied, stylesheetsBeforeScripts } from './home-shell.mjs'
 import { applyPageShell, assertPageShellApplied, faqJsonLd, guideFor, shellContentFor, wantsPageShell } from './page-shell.mjs'
 import { toolCardFor } from './shell-copy.mjs'
 import { renderGuideBodies } from './guide-html.mjs'
 import { routePageFiles } from '../src/utils/routeChunks.js'
 import { PRIVATE_SHELL_ROUTES, privateShellMeta } from './private-shells.mjs'
-import { extraPreloads } from './preload-extras.mjs'
+import { extraPreloads, monoWhereShown } from './preload-extras.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 /* WHICH BUILD TO PRERENDER. Defaults to `dist`, so `npm run build` and every
@@ -390,7 +390,8 @@ async function main() {
 
     const dir = path.join(dist, route.replace(/^\//, ''))
     await mkdir(dir, { recursive: true })
-    body = applyPhoneBar(body, route)
+    // The sheets the first paint waits for go ahead of the scripts, as on the homepage.
+    body = monoWhereShown(stylesheetsBeforeScripts(applyPhoneBar(body, route)), route)
     await writeFile(path.join(dir, 'index.html'), stripHtmlComments(body), 'utf8')
   }
 
@@ -450,7 +451,7 @@ async function main() {
     const body = links ? meta.html.replace('</head>', () => `${links}\n</head>`) : meta.html
     const dir = path.join(dist, route.slice(1))
     await mkdir(dir, { recursive: true })
-    await writeFile(path.join(dir, 'index.html'), stripHtmlComments(applyPhoneBar(body, route)), 'utf8')
+    await writeFile(path.join(dir, 'index.html'), stripHtmlComments(monoWhereShown(stylesheetsBeforeScripts(applyPhoneBar(body, route)), route)), 'utf8')
   }
 
   if (allMisses.size) {

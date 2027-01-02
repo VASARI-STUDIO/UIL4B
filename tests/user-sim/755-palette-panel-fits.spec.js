@@ -370,6 +370,31 @@ for (const [width, height] of [[320, 568], [360, 640], [375, 553], [390, 664], [
   })
 }
 
+// The same, once the page has settled: nothing on it is being drawn again when the letters change.
+// MUTATION: take the `letters` observer out of BoardColumns.
+const WIDER = "@font-face{font-family:'Switzer Fallback';font-weight:100 599;src:local('Arial'),local('Liberation Sans');size-adjust:107%}@font-face{font-family:'Switzer Fallback';font-weight:600 900;src:local('Arial Bold'),local('Liberation Sans Bold');size-adjust:102%}"
+for (const [width, height] of [[320, 568], [360, 640], [375, 553], [390, 664], [430, 739], [568, 320], [667, 375], [740, 360], [844, 390]]) {
+  test(`letters that grow after the page has settled cut no name, and the rows go back after, at ${width}x${height}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+    const page = await context.newPage()
+    watch(page, 'someone whose letters change while they look')
+    await page.route('**/fonts/switzer/**', (route) => route.abort())
+    await signIn(page, { plan: 'pro' })
+    await go(page, `/create/palette?c=${LONG.join(',')}`)
+    await expect(page.locator('.pal-col')).toHaveCount(10)
+    await page.waitForTimeout(2000) // the last thing the page draws by itself is its History entry
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.pal-nm, .pal-ct, .pal-hex')].map((el) => { const r = el.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join() }))
+    const before = await rows()
+    const style = await page.addStyleTag({ content: WIDER })
+    await page.waitForTimeout(300)
+    await expect.poll(() => cutNames(page)).toEqual([])
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/late-${width}.png` })
+    await style.evaluate((el) => el.remove())
+    await expect.poll(rows, 'the rows did not go back').toEqual(before)
+    await context.close()
+  })
+}
+
 // MUTATION: give the code's button 44px again where the name has a line to itself.
 for (const [width, height] of [[320, 568], [360, 640], [375, 553], [390, 664], [568, 320], [667, 375], [844, 390]]) {
   test(`a press on a long name opens Edit, to its last letter, at ${width}x${height}`, async ({ browser }) => {

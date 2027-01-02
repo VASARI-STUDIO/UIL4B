@@ -142,7 +142,7 @@ function PairPane({ pair, meta }) {
       <div className="pg-pair">
         {pair.slice(0, 2).map((p, i) => (
           <figure className="pg-pair-i" key={i}>
-            <div className="pg-pair-art" style={p.style}><img src={p.src} alt="" /></div>
+            <div className="pg-pair-art" data-close-up={p.closeUp || undefined} style={p.style}><img src={p.src} alt="" /></div>
             <figcaption className={'pg-pair-cap' + (p.pro ? ' is-pro' : '')}>
               {p.pro && <Lock />}
               <span>{p.label}</span>

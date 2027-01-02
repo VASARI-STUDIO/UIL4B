@@ -262,7 +262,7 @@ for (const width of [320, 390]) {
 
       const before = await page.locator('.cm-grid .cm-tile').count()
       await kind.tap()
-      const menu = page.getByRole('menu', { name: 'Kind' })
+      const menu = page.getByRole('menu', { name: 'Filters' })
       await expect(menu).toBeVisible()
       const kinds = await menu.getByRole('menuitemradio').evaluateAll((els) => els.map((e) => e.textContent.trim()))
       expect(kinds.slice(0, KINDS_ON_OFFER.length), 'every kind is reachable from the sheet').toEqual(['All kinds', ...KINDS_ON_OFFER.slice(1)])

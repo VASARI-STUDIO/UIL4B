@@ -39,7 +39,7 @@ test('a Lucide dot keeps a round end and the lines around it go flat', () => {
 
 test('a path that mixes lines and a dot is split, and only the dot stays round', () => {
   const svg = bake(TABLER_ALERT)
-  assert.deepEqual(lines(svg), [['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0M12 8v4', 'butt'], ['M12 16h.01', 'round']])
+  assert.deepEqual(lines(svg), [['M12 8v4', 'butt'], ['M12 16h.01', 'round'], ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0', 'round']])
 })
 
 test('a split keeps the attributes, the baked width and the order, and never repeats an id', () => {
@@ -68,9 +68,11 @@ test('every way of writing a dot keeps a round end', () => {
 })
 
 test('a short ray is not a dot, and neither is a ring that ends beside its start', () => {
-  for (const d of ['M12 3v1', 'M5.6 5.6l.7.7', 'M12 2a10 10 0 1 0 .01 0']) {
+  for (const d of ['M12 3v1', 'M5.6 5.6l.7.7']) {
     assert.deepEqual(lines(bake(wrap(`<path d="${d}"/>`))), [[d, 'butt']])
   }
+  // A ring has no end to show, so it keeps a round one, which closes the hairline where it meets.
+  assert.deepEqual(lines(bake(wrap('<path d="M12 2a10 10 0 1 0 .01 0"/>'))), [['M12 2a10 10 0 1 0 .01 0', 'round']])
 })
 
 test('relative moves, compact numbers and a line drawn on after a close are placed where they were', () => {
@@ -88,11 +90,12 @@ test('the chosen width does not decide what a dot is', () => {
   }
 })
 
-test('square and round ends reach every line, dots included, and split nothing', () => {
+test('square and round ends reach every line, dots included, and split off only a ring', () => {
   for (const cap of ['round', 'square']) {
     assert.equal(dotCap(cap), cap)
-    assert.deepEqual(lines(bake(TABLER_ALERT, { cap })), [['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-4v4m0 4h.01', cap]])
   }
+  assert.deepEqual(lines(bake(TABLER_ALERT, { cap: 'round' })), [['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-4v4m0 4h.01', 'round']])
+  assert.deepEqual(lines(bake(TABLER_ALERT, { cap: 'square' })), [['M12 8v4M12 16h.01', 'square'], ['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0', 'round']])
 })
 
 test('a file with no dots changes only in the attributes the bake writes', () => {

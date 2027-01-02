@@ -127,7 +127,7 @@ test.describe('m · a plan that changes, and trials that overlap', () => {
     let release
     const held = new Promise((resolve) => { release = resolve })
     let asked = 0
-    await page.context().route('**/assets/ProUpgradeModal-*', async (route) => { asked += 1; await held; await route.continue() })
+    await page.context().route('**/assets/popups-*', async (route) => { asked += 1; await held; await route.continue() })
     await open(page, { plan: 'free' })
     await menu(page, 'More', 'See as')
     await expect.poll(() => filter(page)).not.toBe('none')
