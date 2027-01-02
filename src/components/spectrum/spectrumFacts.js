@@ -317,7 +317,7 @@ const exportFaqAnswer = () => {
   const free = freeEditionKitNames()
   const pro = joinAnd(kits.filter((n) => n !== free))
   const soon = EXPORTS.unbuilt.length ? ` ${EXPORTS.unbuilt.length === 1 ? `One more format (${EXPORTS.unbuiltNames}) is` : `${EXPORTS.unbuilt.length} more formats (${EXPORTS.unbuiltNames}) are`} listed in the export panel as Soon: not built, so nobody has it and Pro does not sell it.` : ''
-  return `${free ? `${free} is the free brand guidelines kit. ${pro} ${kits.length - 1 === 1 ? 'is' : 'are'} Pro. ` : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro. `}Every code copy is free, and so are images of your palettes, tints and status colours. Pro adds more formats, sizes and page styles.${soon}`
+  return `${free ? `${free} is the free brand guidelines kit. ${pro} ${kits.length - 1 === 1 ? 'is' : 'are'} Pro. ` : `${joinAnd(kits)} ${kits.length === 1 ? 'is' : 'are'} Pro. `}CSS from every colour and type tool is free to copy, and so are images of your palettes, tints and status colours. Pro adds more formats, sizes and page styles.${soon}`
 }
 
 export const FAQS = [

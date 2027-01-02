@@ -26,6 +26,7 @@ import {
 } from './exportFormats.js'
 import { PICKER_THEMES, freeEditionKitList, freeEditionKitNames } from './exportThemePicker.js'
 import { FREE_KIT } from '../data/exportThemes.js'
+import { FREE_TYPE_FORMAT, PRO_TYPE_FORMATS } from './typeFormats.js'
 import { proMockupCount } from '../data/proScenes.js'
 import { LIBRARY_TOTALS } from '../data/libraryTotals.js'
 import { GALLERY_TIER_LIMITS } from '../utils/lockedPreview.js'
@@ -241,6 +242,8 @@ export const proValue = () => Object.freeze([
       pro: `All ${THEME_COUNT}, with every export in each`,
     },
     ...[...themedProFormats(), ...proOnlyFormats().filter((f) => !FREE_THEME_GROUPS.includes(f.group))].map((f) => ({ label: f.name, free: f.group === 'guidelines' && FREE_KIT_NAME ? `Included in ${FREE_KIT_NAME}` : null, pro: 'Included' })),
+    { label: 'Type Scale previews', free: 'Your fonts in sample colours', pro: 'Your fonts in your colours' },
+    { label: 'Type Scale code', free: FREE_TYPE_FORMAT.label, pro: `Plus ${joinAnd(PRO_TYPE_FORMATS.map((f) => f.label))}` },
     {
       label: '“Made with UI L4B” line on exports',
       free: CREDIT_NONE_NAMES ? `Small line, except on ${CREDIT_NONE_NAMES}` : 'Small line',
@@ -289,7 +292,7 @@ const FREE_ICON_SIZES_LINE = `Outline and solid icon packs, at ${numberWord(ICON
 
 /** What Free exports from the tools, in one place for the cards and llms.txt. Only Palette, Tint and Semantic Colour
  *  make an image for everyone (KitPageSheet), so the line names those three. */
-export const FREE_TOOL_EXPORT_LINE = 'Every code copy, plus images of your palettes, tints and status colours'
+export const FREE_TOOL_EXPORT_LINE = 'CSS from every colour and type tool, plus images of your palettes, tints and status colours'
 
 /** What Free includes, one line each, in the order a full-width Free card prints them. */
 export const freeLines = () => Object.freeze([

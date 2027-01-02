@@ -29,7 +29,7 @@
 //       -> "a multi-select group draws no pill while several are on"
 import fs from 'node:fs'
 import { test, expect } from './base.js'
-import { go, watch } from './helpers.js'
+import { go, signIn, watch } from './helpers.js'
 import { clickPaletteAction } from './palette-helpers.js'
 import { openGroup } from './converter-rail-helpers.js'
 import { openRandomSettings } from './gradient-controls.js'
@@ -163,6 +163,8 @@ const CASES = [
       // With the full catalogue served (no bundled-list notice) the drawer is clear of the docked bar.
       const catalogue = JSON.parse(fs.readFileSync(new URL('../../public/data/font-catalogue.json', import.meta.url), 'utf8'))
       await page.route('**/api/fonts', (r) => r.fulfill({ json: catalogue }))
+      // Every format is open to choose with Pro.
+      await signIn(page, { plan: 'pro' })
       await go(page, '/create/type-scale')
       await showTypeScaleCode(page)
       return page.locator('#tsc-code-drawer .tsc-fmt')

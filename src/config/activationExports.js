@@ -22,7 +22,7 @@
 // another tool can consume:
 //   palette     — the CSS custom properties for every colour and its role
 //   gradient    — the gradient's export code
-//   type-scale  — the full scale as CSS, SCSS or a Tailwind config
+//   type-scale  — the full scale as CSS, or with Pro as SCSS or Tailwind
 // Copying ONE hex, ONE step's font-size, a share link or a Google Fonts import
 // URL stays on plain `onCopy` and is NOT an activation. Those are lookups, not
 // completed work, and counting them would inflate the one number meant to say

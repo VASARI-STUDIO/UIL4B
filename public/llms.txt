@@ -12,7 +12,7 @@
 - [Emoji Library: Copy and Paste Emoji](https://uil4b.com/create/emoji): Browse, search, and copy emojis by category. Preview skin tones and find the perfect emoji for any context.
 - [Google Fonts Gallery for UI Design](https://uil4b.com/create/font-gallery): Browse the Google Fonts catalogue with full specimens, category filters and side-by-side comparison, then carry a family into a pairing or a type scale.
 - [Font Pairing Tool for Google Fonts](https://uil4b.com/create/font-pair): Free font pairing tool. Pick a heading face and see which body faces work under it, with the reasoning, previewed as a real page. Copy the import and CSS.
-- [Type Scale Generator for CSS](https://uil4b.com/create/type-scale): Free modular type scale generator. Set a base size and a ratio, preview the whole scale in a real layout, and copy CSS custom properties, Tailwind or SCSS.
+- [Type Scale Generator for CSS](https://uil4b.com/create/type-scale): Free modular type scale generator. Set a base size and a ratio, preview it in a real layout and copy the CSS. Tailwind and SCSS come with Pro.
 - [Image and Video File Converter](https://uil4b.com/create/file-converter): Convert files between formats directly in your browser. Fast, private, client-side processing.
 - [Aspect Ratio and Resolution Calculator](https://uil4b.com/create/aspect-ratio): Free aspect ratio and resolution calculator. Pick a device, screen, social format or ratio for exact dimensions, PPI, and diagonal with a live shape preview.
 - [3D Model Converter for STEP, FBX, OBJ and STL (beta)](https://uil4b.com/create/3d-converter): View STEP, IGES, FBX, OBJ, STL and 19 more 3D formats in your browser and convert them to GLB, OBJ, PLY, STL, 3MF, glTF, GLB (compressed) and USDZ.
@@ -38,8 +38,8 @@
 - [Design Community: Sample Kits and Icons](https://uil4b.com/community): Browse sample brand kits, palettes and icons made by UI L4B, save your favourites and send in your own work for review.
 
 ## Plans
-- Free: 5 AI generations a day and 40 a month; every code copy, plus images of your palettes, tints and status colours.
-- Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format. Same AI model as Free.
+- Free: 5 AI generations a day and 40 a month; CSS from every colour and type tool, plus images of your palettes, tints and status colours.
+- Pro, US$7 a month, or US$48 a year: 30 AI generations a day and 300 a month; adds the other three kits and every export format; Type Scale previews in your own colours. Same AI model as Free.
 
 ## More
 - [Pricing & Plans](https://uil4b.com/plans): Honest pricing for UI L4B. Every tool is free forever. Pro adds three more kits, more AI and removes the “Made with UI L4B” line from exports.

@@ -33,6 +33,8 @@ import '../styles/pages/type-scale-sample.css'
 import TypeScalePreviewDialog from '../components/tool-previews/type-scale/TypeScalePreviewDialog.jsx'
 import FamilyRow from '../components/typescale/FamilyRow'
 import RatioLabel from '../components/typescale/RatioLabel'
+import useTypeFormat from '../components/typescale/useTypeFormat'
+import { TYPE_FORMATS } from '../config/typeFormats'
 import { typeToolsBarItems } from '../components/tool/TypeToolsBar'
 import { useAuth } from '../contexts/AuthContext'
 import { BRAND, FONT_SAMPLE, TYPE } from '../components/home/uil4bKit'
@@ -347,7 +349,8 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // From 1024 Code is a drawer over the foot of the page, opened from the docked bar.
   const [codeOpen, setCodeOpen] = useState(false)
   const codeBtnRef = useRef(null)
-  const [format, setFormat] = useState('css')
+  const { format: shownFormat, choose: chooseFormat, locked: formatLocked } = useTypeFormat(toast)
+  const format = shownFormat.id
   // THE WORDS IN THE PREVIEW. Empty means the pangram below.
   //
   // This tool judged type with a string the visitor could not change, while the
@@ -863,7 +866,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [sheetOpen, closeSheet])
 
-  const formatLabel = { css: 'CSS', tailwind: 'v3 config', tailwind4: 'v4 theme', scss: 'SCSS' }[format] || 'SCSS'
+  const formatLabel = shownFormat.short
 
   // Keeping the scale in a project is the one step here that asks for an
   // account; everything else on the page works signed out. From 1024 the trigger
@@ -1152,15 +1155,18 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
   // Declared before pageView, which shows them as the Code half at 1440.
   const formatPills = (
     <SlidePills className="tsc-fmt tl-pills" role="group" aria-label="Export format" value={format}>
-      {[['css', 'CSS variables'], ['tailwind4', 'Tailwind v4'], ['tailwind', 'Tailwind v3'], ['scss', 'SCSS']].map(([id, label]) => (
+      {TYPE_FORMATS.map(({ id, label }) => (
         <button
           key={id}
           type="button"
           className={format === id ? 'tsc-fmt-btn tl-pill is-on' : 'tsc-fmt-btn tl-pill'}
           aria-pressed={format === id}
-          onClick={() => setFormat(id)}
+          aria-label={formatLocked(id) ? `${label}, Pro` : undefined}
+          aria-haspopup={formatLocked(id) ? 'dialog' : undefined}
+          onClick={() => chooseFormat(id)}
         >
           {label}
+          {formatLocked(id) && <ToolIcon name="lock-simple" size={12} />}
         </button>
       ))}
     </SlidePills>
@@ -1635,6 +1641,7 @@ export default function TypeScale({ onCopy, onExport = onCopy, toast }) {
         <TypeScalePreviewDialog
           stepsAt={stepsAt}
           colors={design?.palette?.colors}
+          toast={toast}
           initialTheme={ground === 'l' ? 'light' : 'dark'}
           heading={{ stack: headingStack, weight: headingW }}
           body={{ stack: bodyStack, weight: bodyW }}

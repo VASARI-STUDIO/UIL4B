@@ -72,7 +72,7 @@ const SHEETS = [
       name: `${host}: Colours / Steps legend sheet`,
       viaDialog: host === 'Type Scale preview',
       route,
-      trigger: (p) => p.locator('.ps-quiet').first(),
+      trigger: (p) => p.locator('.ps-quiet[aria-expanded]').first(),
       sheet: (p) => p.locator('.ps-sheet'),
     },
   ]),

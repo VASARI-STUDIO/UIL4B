@@ -1,6 +1,6 @@
 // The Type Scale's preview dialog, on the shared PreviewStage frame (index layout from 768px, the
 // phone layout below). Scenes are set on the user's live scale at the chosen device's width and
-// painted with the palette's roles. "Check sizes" draws size marks in the scene margin; the legend
+// painted with the sample colours, or a Pro member's own palette (usePreviewColours). "Check sizes" draws size marks in the scene margin; the legend
 // lists the steps the open scene uses and pinning one outlines every line set in it.
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PreviewStage from '../PreviewStage.jsx'
@@ -8,11 +8,12 @@ import useMediaQuery from '../../../hooks/useMediaQuery'
 import useModalDialog from '../../../hooks/useModalDialog'
 import useBackClosesDialog from '../../../hooks/useBackClosesDialog'
 import { derivePaletteRoles, pvVars, inkOnField } from '../../../utils/palettePreviewRoles.js'
-import { defaultPaletteBoard } from '../../../utils/paletteDefaults.js'
 import { fitTypePreviewSize, TYPE_PREVIEW_MAX_PX, TYPE_PREVIEW_MIN_PX } from '../../../utils/typeScalePreview.js'
 import { DIALOG_SCENES } from './scenes/index.js'
 import { resolveJobs, sceneVars, trim } from './scenes/common.jsx'
 import { MIN_TEXT_PX } from './flags.js'
+import usePreviewColours from './usePreviewColours.jsx'
+import { sceneGround } from '../palette/sceneVars.js'
 import '../../../styles/tool-previews/type-scale-dialog.css'
 
 const DEVICES = [
@@ -22,8 +23,6 @@ const DEVICES = [
 ]
 const NOTE = 'Branding projects. Sample content.'
 const KEY = 'tsd-check-sizes'
-// The palette Palette Builder falls back to when nothing is saved.
-const FALLBACK = defaultPaletteBoard(() => []).colors
 
 const readCheck = () => { try { return sessionStorage.getItem(KEY) === '1' } catch { return false } }
 const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') } catch { /* private mode */ }}
@@ -36,8 +35,9 @@ const writeCheck = (on) => { try { sessionStorage.setItem(KEY, on ? '1' : '0') }
  * @param {{stack: string, weight: number}} props.heading
  * @param {{stack: string, weight: number}} props.body
  * @param {() => void} props.onClose
+ * @param {Function} [props.toast]
  */
-export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme = 'light', heading, body, onClose }) {
+export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme = 'light', heading, body, onClose, toast }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const mid = useMediaQuery('(min-width: 768px)')
   const tall = useMediaQuery('(min-height: 500px)')
@@ -52,13 +52,14 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
   const [check, setCheck] = useState(readCheck)
   const scene = DIALOG_SCENES.find((s) => s.id === sceneId) || DIALOG_SCENES[0]
 
-  const auto = scene.openOn || (phoneLayout || !wide ? 'phone' : 'desktop')
+  // A phone held sideways is wider than the phone layout, so it opens on the tablet one.
+  const auto = phoneLayout && mid ? 'tablet' : scene.openOn || (phoneLayout || !wide ? 'phone' : 'desktop')
   const device = DEVICES.find((d) => d.id === (picked || auto)) || DEVICES[2]
   const steps = useMemo(() => stepsAt(device.width), [stepsAt, device.width])
 
-  const palette = (colors || []).filter((c) => /^#[0-9a-f]{6}$/i.test(c))
-  const paletteKey = palette.join(',')
-  const roles = useMemo(() => derivePaletteRoles(paletteKey.split(',').length >= 2 ? paletteKey.split(',') : FALLBACK, { mode: theme }), [paletteKey, theme])
+  const { colours, list: colourList, dock: colourDock } = usePreviewColours(colors, { heading, theme, toast })
+  const roles = useMemo(() => derivePaletteRoles(colours, { mode: theme }), [colours, theme])
+  const extras = useMemo(() => colours.slice(5), [colours])
   const field = inkOnField(roles.primary, { on: roles.onPrimary, text: roles.text, canvas: roles.canvas }).hex
   const vars = useMemo(() => ({
     ...pvVars(roles), '--tsd-on-field': field,
@@ -140,11 +141,11 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
 
   const Scene = scene.Scene
   const sceneLayout = device.width >= 1000 ? 'wide' : device.width >= 700 ? 'mid' : 'narrow'
-  const node = <Scene steps={steps} vars={vars} theme={theme} marks={check} layout={sceneLayout} />
+  const node = <Scene steps={steps} vars={vars} theme={theme} marks={check} layout={sceneLayout} roles={roles} extras={extras} />
   const sceneList = DIALOG_SCENES.map(({ id, name, group, line2 }) => ({ id, name, group, line2 }))
 
   return (
-    <div className="tsd" style={{ '--tsd-ground': roles.canvas }} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Type scale preview"
+    <div className="tsd" style={{ '--tsd-ground': scene.id === 'kettlebird' ? sceneGround(roles) : roles.canvas }} data-layout={phoneLayout ? 'strip' : 'index'} role="dialog" aria-modal="true" aria-label="Type scale preview"
       tabIndex={-1} ref={dialogRef} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="tsd-card" ref={cardRef} onClickCapture={onPinCapture}>
         <PreviewStage
@@ -178,6 +179,8 @@ export default function TypeScalePreviewDialog({ stepsAt, colors, initialTheme =
           flag={flag}
           footerNote={footerNote}
           note={NOTE}
+          extra={colourList}
+          dockAction={colourDock}
         />
       </div>
     </div>

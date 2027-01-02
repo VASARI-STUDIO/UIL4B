@@ -44,12 +44,12 @@ export function sceneVars(steps, fonts) {
   return v
 }
 
-/** Mark: `5xl 61.04 —`, in the margin gutter at 12 px after the frame's scale. */
+/** Mark: `5xl 61.04 —`, in the margin gutter at 12 px after the frame's scale; `5xl 61` on a page drawn very small. */
 function Mk({ s, side }) {
   return (
     <span className={side === 'r' ? 'tsd-mk is-r' : 'tsd-mk'} aria-hidden="true"
       style={{ top: `calc(var(--step-${s.name}) * var(--lh-${s.name}) / 2)` }}>
-      {s.name} <b>{trim(s.previewPx)}</b>
+      {s.name} <b className="is-exact">{trim(s.previewPx)}</b><b className="is-near">{Math.round(s.previewPx)}</b>
     </span>
   )
 }
@@ -83,7 +83,11 @@ export function Root({ vars, theme, marks, layout, label, children }) {
     const el = ref.current
     const vp = el?.closest('.tp-viewport')
     if (!el || !vp) return undefined
-    const set = () => el.style.setProperty('--tsd-inv', String(1 / Math.max(0.2, parseFloat(vp.dataset.fitScale) || 1)))
+    const set = () => {
+      const scale = Math.max(0.2, parseFloat(vp.dataset.fitScale) || 1)
+      el.style.setProperty('--tsd-inv', String(1 / scale))
+      el.toggleAttribute('data-small', scale < 0.6)
+    }
     set()
     const mo = new MutationObserver(set)
     mo.observe(vp, { attributes: true, attributeFilter: ['data-fit-scale'] })

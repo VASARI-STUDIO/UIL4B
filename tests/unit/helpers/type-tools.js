@@ -50,7 +50,7 @@ const STUBS = [
   [/useFitHeight/, none(['useFitPanel'])],
   [/utils\/googleFonts/, `export { headingWeight, bodyWeight } from '${SRC}utils/fontPairing.js'; export const fontStack = (f) => f.family; export const getFontImportUrl = () => ''; export const suggestPairings = async () => []\n${none(['loadFont', 'reloadFont', 'verifyFontLoaded'])}`],
   [/utils\/(analytics|firebaseAccess)/, none(['trackActivation', 'trackFontCopy', 'loadFirestore'])],
-  [/components\/(?!SaveTypeSystem|home\/uil4bKit|tool\/TypeToolsBar)/, 'export default () => null'],
+  [/components\/(?!SaveTypeSystem|home\/uil4bKit|tool\/TypeToolsBar|typescale\/useTypeFormat)/, 'export default () => null'],
   [/\.css$/, ''],
 ]
 
