@@ -1293,6 +1293,21 @@ export default function PaletteBuilder({ onCopy, onExport = onCopy, toast }) {
   // The line about it goes for good with the first change of the person's own.
   if (trimmed && !catching && trimmed.key !== JSON.stringify([colors, adjust])) setTrimmed(null)
 
+  // A palette opened from a link is the person's own from their first change, so the link's colours leave the
+  // address: a reload then opens the saved board, and copying the address no longer shares the old colours. Nothing
+  // goes in their place, as the saved board also holds the locks and sliders. `replace` adds no Back step.
+  // The plan's own trim and a Pro trial are not the person's changes. A board that did not open from a link has none
+  // to show either: after a reload with a phone sheet open, Back can land on the entry the link made.
+  const leftLink = initial.source !== 'query' || (!trimmed && !catching && adjusted.join() !== initial.colors.join())
+  useEffect(() => {
+    if (!leftLink) return
+    const params = new URLSearchParams(window.location.search)
+    if (!params.has('c')) return
+    params.delete('c')
+    navigate({ pathname: window.location.pathname, search: params.toString(), hash: window.location.hash }, { replace: true, state: location.state })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leftLink, location.search])
+
   const rollBackTrial = () => {
     const snap = catchSnap.current
     catchSnap.current = null
